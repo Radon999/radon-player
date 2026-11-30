@@ -82,4 +82,24 @@ object BtIgnoreRules {
      *  the car) when the devices just stirred: earbuds the car pushed off take several seconds to come back. Any other
      *  time it looks for about four seconds, as before. */
     const val NOISY_STIRRED_MS = 20_000L
+
+    /** How long after an ignored device comes or goes a Play from outside the app is taken for that device's own (a
+     *  car tells the phone to play each time it connects). */
+    const val PLAY_STIRRED_MS = 12_000L
+
+    /** Whether a Play from outside the app (the car, earbuds, the lock screen) is left alone: Ignore Bluetooth devices
+     *  is on, the music isn't playing, an ignored device just came or went, and there is nowhere to play but the
+     *  phone's own speaker or a device you ignore. That Play is the car's, sent as it connects: obeyed, with the car
+     *  ignored and no headphones, it started your music out of the phone's speaker in your pocket, again each time you
+     *  walked out of the car's range and back. The app's own Play button always plays. */
+    fun carsOwnPlay(ignoring: Boolean, playing: Boolean, stirredLately: Boolean, somewhereToPlay: Boolean): Boolean =
+        ignoring && !playing && stirredLately && !somewhereToPlay
+
+    /** Whether a connected output is somewhere the music may play by itself (go on after a pause that wasn't yours):
+     *  not a Bluetooth device you ignore (the car, when Android Auto is the one ignored, too). */
+    fun mayPlayOn(name: String?, bluetooth: Boolean, ignoring: Boolean, ignored: Set<String>, isCar: (String) -> Boolean): Boolean {
+        if (!ignoring || !bluetooth) return true
+        val n = name ?: return true
+        return n !in ignored && !(AUTO in ignored && isCar(n))
+    }
 }

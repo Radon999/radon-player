@@ -2,6 +2,9 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 5.3.4 · November 2026
+- **Music no longer starts by itself from the phone's speaker with the car ignored (the phone):** a car tells the phone to play every time its Bluetooth connects. With Ignore Bluetooth devices on, the car ignored and no headphones on, that Play was obeyed and came out of the phone's speaker, again each time you walked out of the car's range and back. A Play from outside the app within a few seconds of an ignored device coming or going is now left alone when there's nowhere to play but the phone's speaker. And pauses are only undone by themselves when headphones (or something else you don't ignore) are there to play through: the ignored car itself had counted. The app's own Play button always plays.
+
 ## 5.3.3 · November 2026
 - **The DJ never brings a song back too soon (the phone and the PC):** every set it picks ahead is checked again at the moment it's used, against what it played and what's still to come. Sets picked while the queue changed (you asked for something, switched it up, added a song of your own, skipped as it began) could share songs with the set before or after. A stream and your own file of one song no longer both land in a set, an ask can't return the song already playing or one you queued, a first set made ahead isn't used after its songs were played, and a song you queued yourself during the DJ's run is remembered like the DJ's own.
 - **The DJ's numbers are the song's own:** “your 100th play of…”, “you've played it N times” and the top ten remarks go by the song on its album, as Most played does. With two songs of one name (the two “Yesterday”s), the lesser one was credited with the other's plays and called your most played.

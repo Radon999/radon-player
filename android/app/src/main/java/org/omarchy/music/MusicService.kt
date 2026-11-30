@@ -43,6 +43,20 @@ class MusicService : MediaLibraryService() {
         am.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS).any { it.type in kinds }
     }.getOrDefault(false)
 
+    /** Somewhere to play that is neither the phone's own speaker nor a Bluetooth device you ignore: where the music may
+     *  go on by itself after a pause that wasn't yours, and where a Play from the car may start it. (The ignored car
+     *  itself counted, so the car leaving or coming "undid" pauses and obeyed its own Play, onto the phone's speaker.) */
+    private fun placeToPlay(am: android.media.AudioManager): Boolean = runCatching {
+        if (!IgnoreBt.on) return stillPlugged(am)
+        val bt = setOf(android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, 26, 27)
+        val other = setOf(android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET, android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+            android.media.AudioDeviceInfo.TYPE_USB_HEADSET, android.media.AudioDeviceInfo.TYPE_USB_DEVICE, android.media.AudioDeviceInfo.TYPE_HEARING_AID)
+        val ignored = IgnoreBt.ignored().toSet()
+        am.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS).any { d ->
+            (d.type in bt || d.type in other) && BtIgnoreRules.mayPlayOn(d.productName?.toString()?.trim(), d.type in bt, true, ignored) { IgnoreBt.isCar(it) }
+        }
+    }.getOrDefault(false)
+
     override fun onCreate() {
         super.onCreate()
         Music.init(this)
@@ -330,7 +344,7 @@ class MusicService : MediaLibraryService() {
                 val h = android.os.Handler(mainLooper)
                 fun look(tries: Int) {
                     if (noisyPause != stoppedAt || exo.playWhenReady) return   // started again, or paused again, meanwhile
-                    if (stillPlugged(am)) {
+                    if (placeToPlay(am)) {
                         SoundLog.note("the sound moved to another device mid-song (not an unplug): the music went on by itself")
                         noisyPause = 0L
                         exo.play()
@@ -344,7 +358,7 @@ class MusicService : MediaLibraryService() {
         // long as there's somewhere other than the phone's speaker to play.
         BtRoute.onStir = {
             val am = getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
-            if (!exo.playWhenReady && BtIgnoreRules.near(outsidePauseAt, BtRoute.stirAt) && stillPlugged(am)) {
+            if (!exo.playWhenReady && BtIgnoreRules.near(outsidePauseAt, BtRoute.stirAt) && placeToPlay(am)) {
                 outsidePauseAt = 0L
                 SoundLog.note("a Pause from outside the app just as a device you ignore came or went: the music plays on")
                 exo.play()
@@ -457,7 +471,17 @@ class MusicService : MediaLibraryService() {
         override fun seekToPrevious() = Music.previous()
         override fun seekToPreviousMediaItem() = Music.previous()
         // Play from the headphones, the car or the lock screen: the app's own Play (so the DJ never stays stuck)
-        override fun play() { if (p is RemotePlayer || Music.current() == null) super.play() else Music.sessionPlay() }
+        override fun play() {
+            // Ignore Bluetooth devices: a car tells the phone to play every time it connects. With the car ignored and no
+            // headphones on, that Play started your music out of the phone's speaker (in your pocket, again each time
+            // you walked out of the car's range and back): left alone. The app's own Play always plays.
+            if (p is androidx.media3.exoplayer.ExoPlayer && BtIgnoreRules.carsOwnPlay(IgnoreBt.on, p.playWhenReady,
+                    BtRoute.stirred(BtIgnoreRules.PLAY_STIRRED_MS), placeToPlay(getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager))) {
+                SoundLog.note("a Play from outside the app just as a device you ignore came or went, with nowhere to play but the phone's speaker: left alone")
+                return
+            }
+            if (p is RemotePlayer || Music.current() == null) super.play() else Music.sessionPlay()
+        }
         // Pause there while the DJ talks: she stops too, and the music stays paused
         override fun pause() {
             // Some phones send a Pause when the USB DAC "goes away" (bit-perfect taking it from Android looks like an
@@ -468,7 +492,7 @@ class MusicService : MediaLibraryService() {
             // it's left alone; seconds before one, it's undone when the moment comes (BtRoute.onStir, above).
             if (p is androidx.media3.exoplayer.ExoPlayer && p.playWhenReady && IgnoreBt.on) {
                 val am = getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
-                if (BtRoute.stirred() && stillPlugged(am)) {
+                if (BtRoute.stirred() && placeToPlay(am)) {
                     SoundLog.note("a Pause from outside the app just as a device you ignore came or went: left alone, the music plays on")
                     return
                 }
