@@ -18,6 +18,9 @@ object Outputs {
     /** Android Auto is on (wired over USB or wireless): the sound goes to the car through it, not as a Bluetooth
      *  or USB audio device, so Android names no output for it. That's the Chevy, with its own EQ. */
     @Volatile var carProjecting = false
+    /** Told when the music has moved to another output while it plays (MusicService: the sound is started again in
+     *  place on the new one). Main thread. */
+    var onMoved: (() -> Unit)? = null
     @Volatile private var lastUsb: Out? = null   // the USB DAC last seen (for while bit-perfect has it)
 
     /** Whether Android Auto is connected now, wired or wireless: what Android Auto tells apps (androidx's CarConnection

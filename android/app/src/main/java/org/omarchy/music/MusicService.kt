@@ -356,6 +356,25 @@ class MusicService : MediaLibraryService() {
         // A Pause from outside the app (see queueAware's pause) a moment before an ignored device came or went was the
         // car's or the earbuds' doing (Android Auto ending sends one, then lets go): the music plays on by itself, as
         // long as there's somewhere other than the phone's speaker to play.
+        // The music moved to another output while it played (the earbuds to the car): now and then the song went on, its
+        // bar moving, with no sound until it was paused and played again: the sound output was still tied to where it
+        // had been. So the song is started again in place a moment after the move (a seek to where it is: the output
+        // is made anew, on the device the music is on now), as the pause and play did by hand.
+        run {
+            val h = android.os.Handler(mainLooper)
+            var kick: Runnable? = null
+            Outputs.onMoved = {
+                kick?.let { h.removeCallbacks(it) }
+                kick = Runnable {
+                    runCatching {
+                        if (exo.isPlaying && !Music.usbDirect && Music.cast == null) {
+                            SoundLog.note("the music moved to ${Music.outputNow.label}: the sound started again there, in place")
+                            exo.seekTo(exo.currentPosition)
+                        }
+                    }
+                }.also { h.postDelayed(it, 900) }
+            }
+        }
         BtRoute.onStir = {
             val am = getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
             if (!exo.playWhenReady && BtIgnoreRules.near(outsidePauseAt, BtRoute.stirAt) && placeToPlay(am)) {

@@ -117,7 +117,13 @@ fun closeApp(activity: Any?) { (activity as? android.app.Activity)?.finishAffini
 /** Outputs coming and going (headphones, Bluetooth, USB): run changed. */
 fun watchOutputs(ctx: Ctx, changed0: () -> Unit) {
     // Ignore Bluetooth devices looks first, so the EQ that follows sees where the music really plays
-    val changed = { runCatching { BtRoute.check() }; changed0() }
+    val changed = {
+        val was = runCatching { Music.outputNow.key }.getOrDefault("")
+        runCatching { BtRoute.check() }; changed0()
+        // The music is on another output now: said, so the sound is started again there (see MusicService)
+        val now = runCatching { Music.outputNow.key }.getOrDefault("")
+        if (was.isNotEmpty() && now != was) runCatching { Outputs.onMoved?.invoke() }
+    }
     // Android Auto coming and going (wired or wireless): it says so with a broadcast, and its state is asked for
     Outputs.carProjecting = Outputs.projecting(ctx)
     runCatching { BtRoute.check() }

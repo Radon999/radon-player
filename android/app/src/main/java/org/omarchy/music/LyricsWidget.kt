@@ -76,6 +76,22 @@ class LyricsWidget : AppWidgetProvider() {
         @Volatile var plain: List<String> = emptyList()
         private var shownCur = Int.MIN_VALUE
         private var stale = false   // something changed with the screen off: drawn as it comes back on
+        // What the home screen was last sent (the song, playing or not, and what of its lyrics): checked against how
+        // things are every few seconds while the widget can be seen ([heal]), so a change that wasn't drawn (missed,
+        // or refused by Android) never leaves another song's name and lyrics there
+        private var drawn: Triple<String?, Boolean, String>? = null
+        private var loadAt = 0L
+        private var refusedFor: String? = null
+
+        /** (every few seconds, while a Lyrics widget is on the home screen and the screen is on) What it shows put right
+         *  when it isn't the song playing, its play/pause, or its lyrics as they stand; lyrics still being looked for
+         *  after half a minute are looked for again. */
+        fun heal(ctx: Context) {
+            if (!present || !screenOn) return
+            val t = Music.shownTrack()
+            if (state == "loading" && t != null && forId == t.id && android.os.SystemClock.elapsedRealtime() - loadAt > 30_000) forId = null
+            if (stale || t?.id != forId || drawn != Triple(t?.id, playing(), state + "|" + mode())) update(ctx)
+        }
 
         /** (blocking; the list's own thread) The words to list: the ones read, or (the app closed by Android and started
          *  again for the list alone: nothing read yet, and the list came up empty) read now, from what's kept. */
@@ -106,6 +122,7 @@ class LyricsWidget : AppWidgetProvider() {
             synced = false
             if (t == null) { state = "nothing"; return }
             state = "loading"
+            loadAt = android.os.SystemClock.elapsedRealtime()
             val id = t.id
             Music.bg({ Lyrics.get(Music.ctx, t) }) { g, err ->
                 if (forId != id) return@bg
@@ -134,16 +151,18 @@ class LyricsWidget : AppWidgetProvider() {
             draw(ctx, rows)
         }
 
-        private fun draw(ctx: Context, rows: Boolean) {
+        private fun draw(ctx: Context, rows: Boolean, cover: Boolean = true) {
             val ids = HomeWidgets.ids(ctx, LyricsWidget::class.java)
             if (ids.isEmpty()) return
             val t = Music.shownTrack()
+            // (never one song's name over another's lyrics: the song changed since they were fetched)
+            if (t?.id != forId) load(ctx, t)
             val v = RemoteViews(ctx.packageName, R.layout.widget_lyrics)
             HomeWidgets.paint(ctx, v)
             HomeWidgets.volume(ctx, v)   // the volume row (as every widget with play/pause has)
             v.setTextViewText(R.id.wy_title, t?.title ?: "Nothing playing")
             v.setTextViewText(R.id.wy_artist, t?.artist?.takeIf { it.isNotEmpty() } ?: "Lyrics")
-            val bmp = if (t != null && !Remote.active) HomeWidgets.coverOf(ctx, t) else null
+            val bmp = if (cover && t != null && !Remote.active) HomeWidgets.coverOf(ctx, t) else null
             if (bmp != null) v.setImageViewBitmap(R.id.wy_cover, bmp) else v.setImageViewResource(R.id.wy_cover, R.drawable.ic_launcher)
             val g = got
             val mode = mode()
@@ -180,11 +199,21 @@ class LyricsWidget : AppWidgetProvider() {
             v.setOnClickPendingIntent(R.id.wy_edit, HomeWidgets.open(ctx, "lyrics_edit", 7453))
             v.setOnClickPendingIntent(R.id.wy_open, HomeWidgets.open(ctx, "lyrics", 7450))
             v.setOnClickPendingIntent(R.id.wy_cover, HomeWidgets.open(ctx, "lyrics", 7450))
-            runCatching {
+            val sent = runCatching {
                 val mgr = AppWidgetManager.getInstance(ctx)
                 mgr.updateAppWidget(ids, v)
                 @Suppress("DEPRECATION") if (rows) mgr.notifyAppWidgetViewDataChanged(ids, R.id.wy_plain)
             }
+            // Android refused it (too big to send, with the cover's picture): once more without the cover, so the song and
+            // its lyrics are right at least. Before, a refusal went unseen and the widget stayed on the song before.
+            if (sent.isFailure && cover && bmp != null) {
+                if (refusedFor != t?.id) {   // (written down once a song, not at every look)
+                    refusedFor = t?.id
+                    Crashes.caught(sent.exceptionOrNull() ?: Exception("widget"), "The Lyrics widget couldn't be drawn (tried again without its cover)")
+                }
+                draw(ctx, rows, cover = false); return
+            }
+            if (sent.isSuccess) drawn = Triple(t?.id, playing(), state + "|" + mode)
         }
 
         /** The timed lines in the slots, cur lit (a tap on one goes to it). */

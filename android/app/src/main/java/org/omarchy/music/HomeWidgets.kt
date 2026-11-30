@@ -302,6 +302,7 @@ object HomeWidgets {
                     if (screen != unlocked) unlocked = screen
                     val front = AppVisible.on && appInFront(svc)
                     if (front != appShown) appShown = front
+                    runCatching { LyricsWidget.heal(svc) }   // what it shows, checked against the song playing
                     kotlinx.coroutines.withTimeoutOrNull(4000) { screenOn.receive() }
                 }
             },

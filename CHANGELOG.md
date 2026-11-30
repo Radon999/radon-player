@@ -4,6 +4,10 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 5.3.5: The Lyrics widget keeps to the song, and sound when the music moves to the car (Android, Windows and Linux)
+- **The phone's Lyrics widget keeps to the song playing:** every few seconds while it's on screen it checks what it shows against the song actually playing (its name, cover, play/pause and lyrics) and puts itself right. A change it missed, or one Android refused to draw, had left another song's name and lyrics there. Lyrics still being looked for after half a minute are looked for again, and a song's name is never shown over another song's lyrics.
+- **Sound on the new device when the music moves (the phone):** moving from one Bluetooth device to another (earbuds to the car) could leave the song playing, its bar moving, with no sound until you paused and played it. The app now starts the sound again in place a moment after the music moves, as that pause and play did.
+
 ## 5.3.4: No more music starting by itself with the car ignored (Android, Windows and Linux)
 - **Music no longer starts by itself from the phone's speaker with the car ignored (the phone):** a car tells the phone to play every time its Bluetooth connects. With Ignore Bluetooth devices on, the car ignored and no headphones on, that Play was obeyed and came out of the phone's speaker, again each time you walked out of the car's range and back. A Play from outside the app within a few seconds of an ignored device coming or going is now left alone when there's nowhere to play but the phone's speaker. And pauses are only undone by themselves when headphones (or something else you don't ignore) are there to play through: the ignored car itself had counted. The app's own Play button always plays.
 
