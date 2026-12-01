@@ -1638,7 +1638,7 @@ private fun ArtistPage(ui: Ui, page: Ui.Page.Artist) {
                 }
                 PinPill(org.omarchy.music.Pin("artist", page.name, page.name, thumb = i?.thumb ?: "", source = page.prefer ?: ""))
                 Pill("Change picture…", quiet = true) { ui.artistPictureFor = page.name }
-                Pill("Discovery playlist", quiet = true) { Music.makeDiscovery(page.name) }
+                Pill("Discovery playlist", quiet = true) { askDiscovery(ui, page.name) }
                 Pill("Create artist playlist", quiet = true) { askArtistPlaylist(ui, page.name) }
                 Pill("Merge into…", quiet = true) { ui.mergeArtist = page.name }
             }
@@ -1856,6 +1856,16 @@ internal object ArtistFrom {
     private fun yours(t: Track) = t.isFile || t.file != null || Music.lib.has(t.id)
     /** The artist's songs the choice means (of the ones you played or have: [Music.artistSongs]). */
     fun songs(name: String): List<Track> { val from = now; return Music.artistSongs(name).filter { org.omarchy.music.ArtistFromRules.keeps(from, yours(it)) } }
+}
+
+/** Discovery playlist asks each time which songs it is made of: the artist's songs you haven't downloaded (to go through
+ *  what isn't on the device, whether or not you stream it from a playlist), or the ones you have nowhere at all (not
+ *  downloaded and in none of your playlists or favorites: what is really new to you). */
+internal fun askDiscovery(ui: Ui, artist: String) {
+    val R = org.omarchy.music.DiscoveryRules
+    ui.choices = "Discovery playlist for $artist: which songs?" to listOf(
+        "Their songs I haven't downloaded" to { Music.makeDiscovery(artist, R.NOT_DOWNLOADED) },
+        "Their songs I don't have anywhere (not downloaded, and in none of my playlists or favorites)" to { Music.makeDiscovery(artist, R.NOWHERE) })
 }
 
 /** Create artist playlist asks each time which songs it is made of (it was a switch in Settings, set once for every

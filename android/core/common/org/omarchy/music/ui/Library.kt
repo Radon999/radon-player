@@ -840,7 +840,7 @@ fun songOptions(ui: Ui, one: Track?, picked: List<Track>, place: RowPlace?): Lis
         if (picked.size == 1) {   // one song: the options about a single song
             val one = picked[0]
             org.omarchy.music.splitArtists(one.artist).firstOrNull()?.let { lead ->
-                add(Triple(Ico.COMPASS, "Discovery playlist for $lead") { Music.makeDiscovery(lead) }) }
+                add(Triple(Ico.COMPASS, "Discovery playlist for $lead") { askDiscovery(ui, lead) }) }
             if (one.isFile || Music.lib.has(one.id)) add(Triple(Ico.FOLDER_OPEN, "File location") { showLocation(ui, one) })
             // A song a history has under a name your file doesn't have: you say which of yours it is
             if (!one.isFile && one.file == null && !Music.lib.has(one.id)) add(Triple(Ico.CHECK, "This is a song of mine…") { ui.mySongFor = one })

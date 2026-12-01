@@ -449,7 +449,7 @@ object Music {
     // Discovery playlists (the pairs, making them, a song heard to the end) are Discoveries' own: these hand on.
     val discovering get() = Discoveries.making
     fun discoveryLists(): List<Triple<String, Playlist?, Playlist?>> = Discoveries.pairs()
-    fun makeDiscovery(artist: String) = Discoveries.make(artist)
+    fun makeDiscovery(artist: String, which: String) = Discoveries.make(artist, which)
     fun releaseName(r: NewReleases.Release) = Discoveries.releaseName(r)
     fun makeReleaseDiscoveries(chosen: List<Pair<NewReleases.Release, List<Track>>>, quiet: Boolean = false): List<String> =
         Discoveries.makeForReleases(chosen, quiet)

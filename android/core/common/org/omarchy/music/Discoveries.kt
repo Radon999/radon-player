@@ -19,16 +19,22 @@ object Discoveries {
         }
 
     /** A discovery playlist for artist: every song of theirs the services have that you don't, album by
-     *  album ("Artist Discovery playlist"), and one for the songs you hear to the end ("Artist discovered"). */
-    fun make(artist0: String) {
+     *  album ("Artist Discovery playlist"), and one for the songs you hear to the end ("Artist discovered").
+     *  which (asked each time, [DiscoveryRules]): the songs you haven't downloaded (a song you only stream from a
+     *  playlist still comes), or the songs you have nowhere (not downloaded, and in none of your playlists or favorites). */
+    fun make(artist0: String, which: String = DiscoveryRules.NOT_DOWNLOADED) {
         val artist = artist0.split(",")[0].trim()
         if (artist.isEmpty() || norm(artist) in making) return
         making += norm(artist)
-        toast("Finding $artist's songs you haven't got…")
+        toast(DiscoveryRules.finding(artist, which))
         Music.bg({
             val info = Music.artistInfo(artist, null) ?: error("no service knows $artist")
             val src = Music.sources[info.source]
-            val have = HashSet(Music.songIndex().keys)
+            // (your playlists: every one that isn't a discovery playlist itself; and your favorites)
+            val inLists = if (which != DiscoveryRules.NOWHERE) emptySet() else
+                (lists.all().filter { it.discovery == null }.flatMap { it.tracks } + runCatching { Music.favorites.tracks() }.getOrDefault(emptyList()))
+                    .mapTo(HashSet()) { songKey(it) }
+            val have = HashSet(DiscoveryRules.got(Music.songIndex().keys, inLists, which))
             pairs().firstOrNull { norm(it.first) == norm(artist) }?.let { (_, d, f) ->
                 (d?.tracks.orEmpty() + f?.tracks.orEmpty()).forEach { have += songKey(it) } }
             val name = info.name.ifEmpty { artist }
@@ -45,7 +51,7 @@ object Discoveries {
             pairs().firstOrNull { norm(it.first) == norm(name) }?.second?.let { d ->
                 d.tracks.filter { SameArtist.title(it.title) in yours }.map { it.id }.toSet().takeIf { it.isNotEmpty() }?.let { lists.remove(d.id, it) } }
             val (disc, n) = keep(name, songs)
-            toast(if (n > 0) "“${disc.name}”: $n song${if (n != 1) "s" else ""} of $name's you haven't got" else "You have every song of $name's the services list")
+            toast(DiscoveryRules.made(disc.name, n, name, which))
             Music.musicVersion++
         }
     }
