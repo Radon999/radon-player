@@ -1,0 +1,3 @@
+v5.3.7
+Radon Player 5.3.7: The car plays when it connects mid-song
+- **The car plays when it connects mid-song (the phone):** connecting to the truck while music was playing could leave the song going, its bar moving, with nothing from the speakers until you paused and played. A car's stereo starts its sound when it sees the music start, and a song already playing never gave it that. Now, each time a car the music goes to arrives while music plays (its Bluetooth, and Android Auto when it starts a few seconds after), the app pauses and plays once for it, three seconds after it connects. 5.3.5 had restarted the sound in place for this, which the car never saw as a pause and a play. A car you ignore is left alone, and nothing happens if the music is paused.
