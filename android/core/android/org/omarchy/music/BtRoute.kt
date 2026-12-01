@@ -69,11 +69,24 @@ object BtRoute {
     private var wasOn: Boolean? = null
     private var offAt = 0L          // when the switch went off (elapsed ms), until the car has had its nudge
     private var carWasHere = false
+    // The same for a car that connects while music is already playing, whatever the switch (5.3.7): the music moved to
+    // the truck, the song went on with its bar moving, and the truck stayed silent until a pause and play. The stereo
+    // was waiting to see the music start. So each time a car you don't ignore arrives (its Bluetooth, and Android Auto
+    // when it starts a few seconds after) while music plays, that pause and play is done for it once it has settled.
+    // (5.3.5 started the sound again in place for this; the car never saw a pause and a play, so it changed nothing.)
+    private var looked = false
+    private var carPlayWas = false
+    private var autoWas = false
+    /** A pause and play for the car is on its way (the sound isn't started again in place as well: see MusicService). */
+    @Volatile var nudgePending = false
+        private set
     private val nudge = Runnable {
         offAt = 0L
+        nudgePending = false
         val playing = players.keys.filter { runCatching { it.isPlaying }.getOrDefault(false) }
         if (playing.isEmpty()) return@Runnable
-        SoundLog.note("the car has the music again: paused and played once, for its sound to start")
+        if (runCatching { Music.djTalking || Music.usbDirect || Music.cast != null }.getOrDefault(false)) return@Runnable
+        SoundLog.note("the car has the music: paused and played once, for its sound to start")
         playing.forEach { runCatching { it.pause() } }
         h.postDelayed({ playing.forEach { runCatching { it.play() } } }, 400)
     }
@@ -183,13 +196,21 @@ object BtRoute {
         // The switch just went off: the car, here now or within NUDGE_WINDOW_MS, gets a pause and play (see nudge)
         val nowEl = android.os.SystemClock.elapsedRealtime()
         if (wasOn == true && !IgnoreBt.on) offAt = nowEl
-        if (IgnoreBt.on) { offAt = 0L; h.removeCallbacks(nudge) }
+        if (IgnoreBt.on) offAt = 0L
         wasOn = IgnoreBt.on
         val carHere = auto || bt.any { it in ignored || isCar(it) }
         if (offAt > 0 && nowEl - offAt < NUDGE_WINDOW_MS && carHere && (offAt == nowEl || !carWasHere)) {
-            h.removeCallbacks(nudge); h.postDelayed(nudge, NUDGE_AFTER_MS)
+            h.removeCallbacks(nudge); nudgePending = true; h.postDelayed(nudge, NUDGE_AFTER_MS)
         }
         carWasHere = carHere
+        // A car the music goes to (not one you ignore) just arrived, or Android Auto just started on it: its pause and
+        // play, three seconds after the last of those (the first look after the app starts only notes what is there)
+        val carPlays = BtIgnoreRules.carPlays(auto, carIgnored, IgnoreBt.on, ignored, bt, isCar)
+        if (looked && BtIgnoreRules.carArrived(carPlays, carPlayWas, auto, autoWas)) {
+            h.removeCallbacks(nudge); nudgePending = true; h.postDelayed(nudge, NUDGE_AFTER_MS)
+        }
+        if (!carPlays && offAt == 0L && nudgePending) { h.removeCallbacks(nudge); nudgePending = false }   // it left again first
+        carPlayWas = carPlays; autoWas = auto; looked = true
         // The devices stirring around an ignored one (see stirAt)
         val ignoredHere = if (IgnoreBt.on) ((bt + calls).filter { it in ignored } + (if (carIgnored) listOf(AUTO) else emptyList())).toSet()
             else emptySet()

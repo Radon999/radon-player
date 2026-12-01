@@ -110,4 +110,19 @@ class AutoIgnoredTest {
         org.junit.Assert.assertTrue("wired headphones", R.mayPlayOn(null, false, true, setOf("Chevy"), car))
         org.junit.Assert.assertTrue("not ignoring: anything connected", R.mayPlayOn("Chevy", true, false, setOf("Chevy"), car))
     }
+
+    @Test fun aCarThatArrivesWhileMusicPlaysGetsItsPauseAndPlay() {
+        val R = BtIgnoreRules
+        val car = { n: String -> n == "Chevy" }
+        // the truck's Bluetooth connects
+        org.junit.Assert.assertTrue(R.carPlays(false, false, false, emptySet(), listOf("Buds", "Chevy"), car))
+        org.junit.Assert.assertTrue("it just came", R.carArrived(plays = true, played = false, auto = false, autoWas = false))
+        org.junit.Assert.assertFalse("still here: once is enough", R.carArrived(true, true, false, false))
+        org.junit.Assert.assertTrue("Android Auto starts on it a few seconds later: again", R.carArrived(true, true, auto = true, autoWas = false))
+        // a car you ignore gets none: the music isn't going to it
+        org.junit.Assert.assertFalse(R.carPlays(false, false, true, setOf("Chevy"), listOf("Buds", "Chevy"), car))
+        org.junit.Assert.assertFalse(R.carPlays(auto = true, autoIgnored = true, ignoring = true, ignored = setOf(R.AUTO), bluetooth = emptyList(), isCar = car))
+        org.junit.Assert.assertFalse("earbuds alone are no car", R.carPlays(false, false, false, emptySet(), listOf("Buds"), car))
+        org.junit.Assert.assertTrue("Android Auto alone is the car", R.carPlays(true, false, false, emptySet(), emptyList(), car))
+    }
 }

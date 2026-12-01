@@ -367,7 +367,8 @@ class MusicService : MediaLibraryService() {
                 kick?.let { h.removeCallbacks(it) }
                 kick = Runnable {
                     runCatching {
-                        if (exo.isPlaying && !Music.usbDirect && Music.cast == null) {
+                        // (a car that just arrived gets a real pause and play instead, BtRoute's: not both)
+                        if (exo.isPlaying && !Music.usbDirect && Music.cast == null && !BtRoute.nudgePending) {
                             SoundLog.note("the music moved to ${Music.outputNow.label}: the sound started again there, in place")
                             exo.seekTo(exo.currentPosition)
                         }

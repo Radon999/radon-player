@@ -83,6 +83,15 @@ object BtIgnoreRules {
      *  time it looks for about four seconds, as before. */
     const val NOISY_STIRRED_MS = 20_000L
 
+    /** Whether a car the music goes to is here: Android Auto (unless the car is ignored), or a Bluetooth output that's a
+     *  car's and isn't one you ignore. */
+    fun carPlays(auto: Boolean, autoIgnored: Boolean, ignoring: Boolean, ignored: Set<String>, bluetooth: Collection<String>, isCar: (String) -> Boolean): Boolean =
+        (auto && !autoIgnored) || bluetooth.any { isCar(it) && !(ignoring && it in ignored) }
+
+    /** Whether the car needs its pause and play now: it just arrived, or Android Auto just started on it (the sound
+     *  then goes another way to the same car, which waits to see the music start again). */
+    fun carArrived(plays: Boolean, played: Boolean, auto: Boolean, autoWas: Boolean): Boolean = plays && (!played || (auto && !autoWas))
+
     /** How long after an ignored device comes or goes a Play from outside the app is taken for that device's own (a
      *  car tells the phone to play each time it connects). */
     const val PLAY_STIRRED_MS = 12_000L
