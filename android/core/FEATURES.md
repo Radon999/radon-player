@@ -40,6 +40,8 @@ Everything is in the ☰ menu, and **Menu entries** (Settings) takes out what yo
 - **Compilations are one album:** an album whose songs are by different artists is one album under its album artist (read from your files with each song's track and disc number).
 - **What a Refresh found:** reading your music again ends with how many songs are new, changed or gone, and on the PC any folder that isn't connected (its songs are left alone).
 - **Your songs, streaming, or both (Artists):** a dropdown at the top of the Artists tab chooses which of an artist's songs are meant: everything, only your music (downloads and files), or only streaming. Selecting artists (for a playlist, the queue, a download) takes just those, and each artist's own page opens on the same choice; change it on the page and the tab follows.
+- **The same choice on every list of both kinds:** a playlist, Favorites, Recently played, Listen later, Most played and Skips get the dropdown too when they hold both your own songs and streaming ones: everything, only your music, or only streaming. Each list keeps its own choice, and Play, Shuffle and Select take what is shown.
+- **Create artist playlist asks which songs:** only the ones on this device, or every song of theirs with the streaming ones too. Your own copy of a song is always the one taken; a streamed one only for songs you haven't got.
 - **Names that stay whole** (Settings › Scanner › Last.fm & your stats): artists with a comma or “&” in their own name (Tyler, The Creator; Earth, Wind & Fire) are never taken for two; add your own.
 - **Each playlist keeps its own sort,** smart playlists and mood lists too.
 - **Plays everywhere:** every song, album, artist, playlist, genre, folder and mood shows how often you've played it.

@@ -41,13 +41,13 @@ object ArtistSongs {
             if (unreachable) ": only yours, the services couldn't be reached" else ""
 
     /** Create artist playlist: a playlist named after the artist with every song of theirs you have, by album, then
-     *  track number (from the files' tags), then title. With Settings › Artist playlists include songs you don't have,
-     *  their songs on the streaming service too (top songs and every album's, ones you have left out by title). A
+     *  track number (from the files' tags), then title. withStreams (asked each time it's made): their songs on the
+     *  streaming service too, their top songs and every album's; a song you have is always your own copy, never the
+     *  streamed one (those are left out by title). A
      *  playlist of that exact name already there is brought up to date instead of made again. */
-    fun makePlaylist(name0: String) {
+    fun makePlaylist(name0: String, withStreams: Boolean) {
         val name = name0.trim()
         if (name.isEmpty() || !making.add(norm(name))) return
-        val withStreams = Prefs.on(Music.ARTIST_LISTS_ALL)
         if (withStreams) toast("Making the playlist $name: looking up their songs…")
         Music.bg({
             val out = ArrayList<Pair<Track, Int>>()   // each song and its number on its album (9999: none)

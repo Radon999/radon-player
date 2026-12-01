@@ -386,12 +386,6 @@ private fun AccountsSheet(ui: Ui) {
                 "you left it, so you can go back to any of them later, rename them or reorder them. Off: there's one queue, and " +
                 "playing something new replaces it",
                 Music.multiQueue) { Switch(Music.multiQueue, { Music.setMultiQueue(it) }, colors = swColors()) }
-            Line("Artist playlists include songs you don't have", "Create artist playlist (on an artist's page, or " +
-                "$LONG_PRESS an artist) makes a playlist of every song of theirs you have. On: it also gets their songs from the " +
-                "streaming service, their top songs and every album's", false) {
-                var on by remember { mutableStateOf(org.omarchy.music.Prefs.on(Music.ARTIST_LISTS_ALL)) }
-                Switch(on, { on = it; org.omarchy.music.Prefs.set(Music.ARTIST_LISTS_ALL, it) }, colors = swColors())
-            }
             StreamQualityLine()
             DownloadQualityLine()
             VersionLine()

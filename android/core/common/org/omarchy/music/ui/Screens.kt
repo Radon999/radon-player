@@ -431,7 +431,7 @@ fun MusicTab(ui: Ui) {
                         .groupBy { org.omarchy.music.songKey(it.first) }.values.map { g -> Triple(g.first().first, g.sumOf { it.second }, g.sumOf { it.third }) }
                         else emptyList()
                     val skipInfo = skipRows.associate { (t, k, f) -> org.omarchy.music.songKey(t) to (k to f) }
-                    val tracks = when (ui.musicView) {
+                    val tracksAll = when (ui.musicView) {
                         "all", "recent", "favorites", "unfavorited", "later", "theirs" -> songSorted
                         "skips" -> {
                             val r = { a: Int, b: Int -> org.omarchy.music.SongStats.rate(a, b) }
@@ -444,7 +444,11 @@ fun MusicTab(ui: Ui) {
                         // (less what you hid: a song, its album or its artist)
                         else -> Music.mostPlayed(Music.topPeriod).filter { !org.omarchy.music.StatHides.play(it.title, it.artist, it.album) }
                     }
-                    if (tracks.isEmpty() && !(ui.musicView == "skips" && Music.skipPeriod != "all") && !(ui.musicView == "top" && Music.topPeriod != "all")) item {   // (a period with none: its chips stay)
+                    // The lists that hold both your own songs and streaming ones: everything, only your music, or only
+                    // streaming, as the list's dropdown says (ListFrom)
+                    val fromKey = ui.musicView.takeIf { it in setOf("recent", "favorites", "later", "top", "skips") }?.let { "music-$it" }
+                    val tracks = if (fromKey != null) ListFrom.filter(fromKey, tracksAll) else tracksAll
+                    if (tracksAll.isEmpty() && !(ui.musicView == "skips" && Music.skipPeriod != "all") && !(ui.musicView == "top" && Music.topPeriod != "all")) item {   // (a period with none: its chips stay)
                         val (t, b) = when (ui.musicView) {
                             "all" -> "No music yet" to "Songs you download, and the music in your folders\n(${Music.folders.joinToString()}), show up here."
                             "recent" -> "Nothing played yet" to "The songs you listen to show up here, the last one first."
@@ -497,6 +501,7 @@ fun MusicTab(ui: Ui) {
                                 "theirs" -> org.omarchy.music.LibraryMatchRules.heading(tracks.size, org.omarchy.music.LibraryMatch.from.ifEmpty { "your other device" }).uppercase()
                                 else -> if (Music.mostPlayedFromStats) "MOST PLAYED · STATS" else "MOST PLAYED"
                             })
+                            if (fromKey != null) ListFromMenu(fromKey, tracksAll)
                             // Listen later › Review: the songs on it you haven't got, each to download or leave streaming
                             if (ui.musicView == "later" && tracks.isNotEmpty()) Row(Modifier.padding(horizontal = 10.dp, vertical = 2.dp)) {
                                 Pill("Review…", quiet = true) { org.omarchy.music.ListenLater.playlist()?.let { ui.reviewFor = it } }
@@ -1024,7 +1029,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.minePlaylist(ui: Ui, 
     // Find duplicates, open: its songs in it more than once, in place of the playlist's songs until Back
     Music.playlistDupes?.takeIf { it.id == open.id }?.let { playlistDupesView(ui, it); return }
     item { BackRow(open.shown) { ui.openMine = null } }
-    val sorted = Music.sortedPlaylist(open.tracks, open.id)
+    // (its own songs and streaming ones: everything, only your music or only streaming, as its dropdown says)
+    val sorted = Music.sortedPlaylist(ListFrom.filter("playlist", open.tracks), open.id)
     item {
         ListActions(sorted, onDj = { ui.djFrom(Dj.From("playlist", id = open.id)) }, extra = listOfNotNull(
             // Its own order (the Order sort), put the way you want: drag the songs
@@ -1042,8 +1048,12 @@ private fun androidx.compose.foundation.lazy.LazyListScope.minePlaylist(ui: Ui, 
             "Export" to { ui.exportFor = open.name to sorted },
         ), pin = org.omarchy.music.Pin("mine", open.id, open.name))
     }
-    if (sorted.isEmpty()) item { Empty("No songs in it yet", "${LONG_PRESS.cap()} a song anywhere and pick Add to playlist.") }
-    else { item { PlaylistSortChips(open.id) }; tracks(sorted, ui, "mine", playlistId = open.id) }
+    if (open.tracks.isEmpty()) item { Empty("No songs in it yet", "${LONG_PRESS.cap()} a song anywhere and pick Add to playlist.") }
+    else {
+        item { ListFromMenu("playlist", open.tracks); PlaylistSortChips(open.id) }
+        if (sorted.isEmpty()) item { Empty("None of that kind in it", "Pick Everything in the dropdown above to see all its songs.") }
+        tracks(sorted, ui, "mine", playlistId = open.id)
+    }
 }
 
 /** In the DJ's queue only (the DJ on and its song playing): what it said last, the set's category (this song's) and the
@@ -1172,7 +1182,7 @@ fun ArtistsTab(ui: Ui) {
             (if (said == -1) "Less of $name: on (tap to undo)" to { org.omarchy.music.Signals.artistThumb(name, null) } else "Less of $name" to { org.omarchy.music.Signals.artistThumb(name, false) }),
             (if ((sig?.noAuto ?: 0) > 0) "Let autoplay put $name in again" to { org.omarchy.music.Signals.artistNoAuto(name, false) }
              else "$name: not for autoplay, radios or the DJ" to { org.omarchy.music.Signals.artistNoAuto(name, true) }))
-        ui.choices = ui.choices?.let { (t, l) -> t to (l + taste + listOf("Create artist playlist" to { Music.makeArtistPlaylist(name) },
+        ui.choices = ui.choices?.let { (t, l) -> t to (l + taste + listOf("Create artist playlist" to { askArtistPlaylist(ui, name) },
             "Options…" to { ui.optionsFor(ArtistFrom.songs(name)) },
             "Select" to { ui.startPick("artists", name, ArtistFrom.songs(name)) })) }
     }
@@ -1629,7 +1639,7 @@ private fun ArtistPage(ui: Ui, page: Ui.Page.Artist) {
                 PinPill(org.omarchy.music.Pin("artist", page.name, page.name, thumb = i?.thumb ?: "", source = page.prefer ?: ""))
                 Pill("Change picture…", quiet = true) { ui.artistPictureFor = page.name }
                 Pill("Discovery playlist", quiet = true) { Music.makeDiscovery(page.name) }
-                Pill("Create artist playlist", quiet = true) { Music.makeArtistPlaylist(page.name) }
+                Pill("Create artist playlist", quiet = true) { askArtistPlaylist(ui, page.name) }
                 Pill("Merge into…", quiet = true) { ui.mergeArtist = page.name }
             }
         }
@@ -1846,6 +1856,43 @@ internal object ArtistFrom {
     private fun yours(t: Track) = t.isFile || t.file != null || Music.lib.has(t.id)
     /** The artist's songs the choice means (of the ones you played or have: [Music.artistSongs]). */
     fun songs(name: String): List<Track> { val from = now; return Music.artistSongs(name).filter { org.omarchy.music.ArtistFromRules.keeps(from, yours(it)) } }
+}
+
+/** Create artist playlist asks each time which songs it is made of (it was a switch in Settings, set once for every
+ *  artist): only the ones on this device, or every song of theirs, the streaming service's too. With every song, your
+ *  own copy of a song is always the one taken; the streamed one only for songs you haven't got. */
+internal fun askArtistPlaylist(ui: Ui, name: String) {
+    ui.choices = "Create the playlist “$name” with" to listOf(
+        "Only the songs I have on this $DEVICE" to { Music.makeArtistPlaylist(name, withStreams = false) },
+        "Every song of theirs, streaming ones too (my own copy wherever I have one)" to { Music.makeArtistPlaylist(name, withStreams = true) })
+}
+
+/** Any list that can hold both your own songs and streaming ones (a playlist, Favorites, Recently played, Listen later,
+ *  Most played, Skips): the same dropdown, each list's choice its own and kept. Everything, only your music, or only
+ *  streaming: what is shown, and so what Play, Shuffle and Select all take. */
+internal object ListFrom {
+    private val kept = androidx.compose.runtime.mutableStateMapOf<String, String>()
+    private fun pref(key: String) = "list_from_$key"
+    fun of(key: String): String = kept[key] ?: org.omarchy.music.ArtistFromRules.of(org.omarchy.music.Prefs.text(pref(key)))
+    fun pick(key: String, v: String) { val now = org.omarchy.music.ArtistFromRules.of(v); kept[key] = now; org.omarchy.music.Prefs.setText(pref(key), now) }
+    fun yours(t: Track) = t.isFile || t.file != null || Music.lib.has(t.id)
+    fun filter(key: String, list: List<Track>): List<Track> {
+        val from = of(key)
+        return if (from == org.omarchy.music.ArtistFromRules.ALL) list else list.filter { org.omarchy.music.ArtistFromRules.keeps(from, yours(it)) }
+    }
+    /** Whether the list holds both kinds (only then is there anything to choose between). */
+    fun mixed(list: List<Track>): Boolean { var mine = false; var other = false
+        for (t in list) { if (yours(t)) mine = true else other = true; if (mine && other) return true }
+        return false }
+}
+
+/** The dropdown for a list of both kinds ([ListFrom]): shown when the list has both, or when a choice other than
+ *  everything is on (so it can always be put back). all: the list before the choice. */
+@Composable
+internal fun ListFromMenu(key: String, all: List<Track>) {
+    val from = ListFrom.of(key)
+    if (from == org.omarchy.music.ArtistFromRules.ALL && !remember(all) { ListFrom.mixed(all) }) return
+    ArtistFromMenu(from) { ListFrom.pick(key, it) }
 }
 
 /** The dropdown at the top of the Artists tab and of an artist's page: everything (streaming and yours), only your music

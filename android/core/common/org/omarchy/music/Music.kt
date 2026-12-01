@@ -358,15 +358,13 @@ object Music {
     fun yourCopies(tracks: List<Track>): List<Track> = YourCopies.yourCopies(tracks)
 
     // ---- an artist's own songs and albums; Create artist playlist ----
-    /** Prefs key: Settings › Your music › Artist playlists include songs you don't have. */
-    const val ARTIST_LISTS_ALL = "artist_playlist_all"
     /** Prefs key: an artist page's songs, "all" (streaming and yours) or "mine" (only your downloads and files). */
     const val ARTIST_PAGE_FROM = "artist_page_from"
 
     // What is an artist's among your music, and Create artist playlist, are ArtistSongs' own: these hand on.
     fun creditsArtist(t: Track, name: String): Boolean = ArtistSongs.credits(t, name)
     fun artistOwnAlbums(name: String): List<Pair<Album, List<Track>>> = ArtistSongs.ownAlbums(name)
-    fun makeArtistPlaylist(name0: String) = ArtistSongs.makePlaylist(name0)
+    fun makeArtistPlaylist(name0: String, withStreams: Boolean) = ArtistSongs.makePlaylist(name0, withStreams)
 
     // ---- the DJ ----
     // The DJ's own part is DjDirector's (starting and stopping it, its sets, its lines and its voice): these hand on.
