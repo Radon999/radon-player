@@ -39,6 +39,7 @@ Everything is in the ☰ menu, and **Menu entries** (Settings) takes out what yo
 - **My music, Albums, EPs, Singles, Artists, Genres, Folders,** from your files and downloads. Albums has a second tab, **Low song count albums** (one to four songs here). A release tagged "- Single" or "- EP", or in a folder named so, goes in that tab; the Tagger can move one by hand.
 - **Compilations are one album:** an album whose songs are by different artists is one album under its album artist (read from your files with each song's track and disc number).
 - **What a Refresh found:** reading your music again ends with how many songs are new, changed or gone, and on the PC any folder that isn't connected (its songs are left alone).
+- **Your songs, streaming, or both (Artists):** a dropdown at the top of the Artists tab chooses which of an artist's songs are meant: everything, only your music (downloads and files), or only streaming. Selecting artists (for a playlist, the queue, a download) takes just those, and each artist's own page opens on the same choice; change it on the page and the tab follows.
 - **Names that stay whole** (Settings › Scanner › Last.fm & your stats): artists with a comma or “&” in their own name (Tyler, The Creator; Earth, Wind & Fire) are never taken for two; add your own.
 - **Each playlist keeps its own sort,** smart playlists and mood lists too.
 - **Plays everywhere:** every song, album, artist, playlist, genre, folder and mood shows how often you've played it.

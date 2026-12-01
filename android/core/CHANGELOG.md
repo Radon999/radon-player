@@ -2,6 +2,9 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 5.3.6 · December 2026
+- **Your songs, streaming, or both, on the Artists tab (the phone and the PC):** a dropdown at the top of the Artists tab, the same one an artist's page has: **Everything**, **Only my music** or **Only streaming**. Selecting several artists and adding their songs to a playlist (or the queue, or a download) takes only the songs the dropdown says, so with Only my music picked no streaming song you don't have comes along. While artists are selected a line says which songs are being taken, and changing the dropdown takes the selected artists' songs again. It is one choice for the tab and for every artist's page: changed in either, the other follows.
+
 ## 5.3.5 · November 2026
 - **The phone's Lyrics widget keeps to the song playing:** every few seconds while it's on screen it checks what it shows against the song actually playing (its name, cover, play/pause and lyrics) and puts itself right. A change it missed, or one Android refused to draw, had left another song's name and lyrics there. Lyrics still being looked for after half a minute are looked for again, and a song's name is never shown over another song's lyrics.
 - **Sound on the new device when the music moves (the phone):** moving from one Bluetooth device to another (earbuds to the car) could leave the song playing, its bar moving, with no sound until you paused and played it. The app now starts the sound again in place a moment after the music moves, as that pause and play did.

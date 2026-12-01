@@ -1162,7 +1162,7 @@ fun ArtistsTab(ui: Ui) {
     val picking = ui.pickingIn("artists")
     val picked = ui.albumsPicked
     fun menu(name: String, thumb: String) {
-        if (picking) { picked[name] = Music.artistSongs(name); ui.optionsFor(picked.values.flatten()); return }
+        if (picking) { picked[name] = ArtistFrom.songs(name); ui.optionsFor(picked.values.flatten()); return }
         artistMenu(ui, name, thumb)
         val sig = org.omarchy.music.Signals.ofArtist(name)
         val said = org.omarchy.music.SignalRules.thumb(sig)
@@ -1173,11 +1173,11 @@ fun ArtistsTab(ui: Ui) {
             (if ((sig?.noAuto ?: 0) > 0) "Let autoplay put $name in again" to { org.omarchy.music.Signals.artistNoAuto(name, false) }
              else "$name: not for autoplay, radios or the DJ" to { org.omarchy.music.Signals.artistNoAuto(name, true) }))
         ui.choices = ui.choices?.let { (t, l) -> t to (l + taste + listOf("Create artist playlist" to { Music.makeArtistPlaylist(name) },
-            "Options…" to { ui.optionsFor(Music.artistSongs(name)) },
-            "Select" to { ui.startPick("artists", name, Music.artistSongs(name)) })) }
+            "Options…" to { ui.optionsFor(ArtistFrom.songs(name)) },
+            "Select" to { ui.startPick("artists", name, ArtistFrom.songs(name)) })) }
     }
     fun open(name: String) {
-        if (picking) { if (name in picked) picked.remove(name) else picked[name] = Music.artistSongs(name); return }
+        if (picking) { if (name in picked) picked.remove(name) else picked[name] = ArtistFrom.songs(name); return }
         ui.pages += Ui.Page.Artist(name)
     }
     fun plays(n: Int) = "%,d play%s".format(n, if (n != 1) "s" else "")
@@ -1185,7 +1185,17 @@ fun ArtistsTab(ui: Ui) {
         item {
             Section((listOf("${top.size} ARTISTS" + if (sort == "plays") ", YOUR MOST PLAYED FIRST" else "") + org.omarchy.music.Stats.sources.joinToString(" + ").uppercase().ifEmpty { null })
                 .filterNotNull().joinToString(" · "))
-            if (picking) PickBar(ui, "artists")
+            // Which of an artist's songs are meant when artists are selected (for a playlist, the queue, a download…), and
+            // on each artist's own page: everything, only your music, or only streaming. Changed here with artists already
+            // selected, their songs are taken again by the new choice.
+            ArtistFromMenu(ArtistFrom.now) { v ->
+                ArtistFrom.pick(v)
+                if (picking) picked.keys.toList().forEach { picked[it] = ArtistFrom.songs(it) }
+            }
+            if (picking) {
+                Text(org.omarchy.music.ArtistFromRules.selecting(ArtistFrom.now), style = T.sub, modifier = Modifier.padding(horizontal = 12.dp))
+                PickBar(ui, "artists")
+            }
             else Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 viewMenu()
                 Chip("Collage…", false) { ui.collageFor = "artists-all" }
@@ -1308,7 +1318,7 @@ private fun ArtistPage(ui: Ui, page: Ui.Page.Artist) {
     }
     // Where the page's songs and albums come from (the dropdown at the top, remembered): everything (the service's,
     // with your own copy in place of each one you have) or only your music (your downloads and files).
-    var from by remember { mutableStateOf(org.omarchy.music.Prefs.text(Music.ARTIST_PAGE_FROM).ifEmpty { "all" }) }
+    val from = ArtistFrom.now   // (the Artists tab's choice too: changed here or there)
     val onlyMine = from == "mine"
     val onlyStream = from == "stream"
     // Every song of theirs is listed without being asked for: as soon as the page knows them (and, with a Genius
@@ -1550,7 +1560,7 @@ private fun ArtistPage(ui: Ui, page: Ui.Page.Artist) {
     }
     PlaceColumn(Modifier.fillMaxSize()) {
         item { BackRow(page.name) { ui.pages.removeAt(ui.pages.lastIndex) } }
-        item { ArtistFromMenu(from) { from = it; org.omarchy.music.Prefs.setText(Music.ARTIST_PAGE_FROM, it) } }
+        item { ArtistFromMenu(from) { ArtistFrom.pick(it) } }
         val i = info
         // Two bands with one name: which one this page is (kept: the name means that one from now on)
         if (choices.size > 1 && i != null) item {
@@ -1825,12 +1835,25 @@ private data class ArtistAlbum(val al: Album, val own: Pair<Album, List<Track>>?
     fun ownCover(): Any? = own?.second?.firstOrNull()?.let { artModel(it) }
 }
 
-/** The dropdown at the top of an artist's page: everything (streaming and yours) or only your music (downloads and files). */
+/** Which of an artist's songs are meant: everything, only your music, or only streaming. One choice, kept, for the
+ *  Artists tab (what selecting artists takes: their songs for a playlist, the queue…) and for an artist's own page;
+ *  changed in either, it is the other's too. */
+internal object ArtistFrom {
+    private val state by lazy { mutableStateOf(org.omarchy.music.ArtistFromRules.of(org.omarchy.music.Prefs.text(Music.ARTIST_PAGE_FROM))) }
+    val now: String get() = state.value
+    fun pick(v: String) { state.value = org.omarchy.music.ArtistFromRules.of(v); org.omarchy.music.Prefs.setText(Music.ARTIST_PAGE_FROM, state.value) }
+
+    private fun yours(t: Track) = t.isFile || t.file != null || Music.lib.has(t.id)
+    /** The artist's songs the choice means (of the ones you played or have: [Music.artistSongs]). */
+    fun songs(name: String): List<Track> { val from = now; return Music.artistSongs(name).filter { org.omarchy.music.ArtistFromRules.keeps(from, yours(it)) } }
+}
+
+/** The dropdown at the top of the Artists tab and of an artist's page: everything (streaming and yours), only your music
+ *  (downloads and files), or only streaming. */
 @Composable
 private fun ArtistFromMenu(from: String, pick: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
-    val names = linkedMapOf("all" to "Everything (streaming and yours)", "mine" to "Only my music (downloaded and local)",
-        "stream" to "Only streaming (not my music)")
+    val names = org.omarchy.music.ArtistFromRules.NAMES
     Box(Modifier.padding(horizontal = 12.dp, vertical = 2.dp)) {
         Chip("${names[from] ?: "Everything (streaming and yours)"} ▾", false) { open = true }
         DropdownMenu(open, { open = false }, containerColor = C.light) {
