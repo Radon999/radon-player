@@ -2,6 +2,9 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 5.3.8 · December 2026
+- **Queued lyrics edits (Utilities, the phone and the PC):** a new tab beside Queued mood edits and Queued clean/explicit changes. When you notice a song's lyrics are wrong and haven't the time, select it anywhere (My music, a playlist, the queue, a DJ set; several at once too) and pick **Queue a lyrics edit**. In the tab, each song shows what it has now (timed lyrics, words only, or none) with **Listen**, **Edit lyrics** (its lyrics to change, type or paste; timed lines keep their times), **Open in Lyrics** and **Take off the list**. **Save** writes them as the Lyrics tab's Edit does, into the song's file, or kept in the app for a streamed song, and the song leaves the list. The list goes across with Sync.
+
 ## 5.3.7 · December 2026
 - **The car plays when it connects mid-song (the phone):** connecting to the truck while music was playing could leave the song going, its bar moving, with nothing from the speakers until you paused and played. A car's stereo starts its sound when it sees the music start, and a song already playing never gave it that. Now, each time a car the music goes to arrives while music plays (its Bluetooth, and Android Auto when it starts a few seconds after), the app pauses and plays once for it, three seconds after it connects. 5.3.5 had restarted the sound in place for this, which the car never saw as a pause and a play. A car you ignore is left alone, and nothing happens if the music is paused.
 

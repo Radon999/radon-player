@@ -113,6 +113,7 @@ Short sets from your own listening, with a voice like a radio host's.
 
 ## Lyrics
 
+- **Queued lyrics edits** (Utilities): a song whose lyrics are wrong and no time to fix them? Select it anywhere (My music, a playlist, the queue) and pick **Queue a lyrics edit**. Later, go through them all: each shows what it has now, **Listen**, and **Edit lyrics** to change, type or paste them; **Save** writes them into the song's file (kept in the app for a streamed song) and takes it off the list. The list syncs between your devices.
 - **Synced lyrics** light up line by line (tap a line to jump); **Genius** shows them as written, with annotations.
 - **Edit lyrics** in the Lyrics tab (the words, and the times of synced lines): saved straight into the song's file. The song playing gets them the moment it ends (shown at once); a file the app may not change, or a streamed song, keeps them in the app.
 - **Lyrics cards:** tick up to 25 lines (tick the first and last to get every line between) for a picture to share or save, in one of 60 styles, your look, Now playing's colours, or your own.

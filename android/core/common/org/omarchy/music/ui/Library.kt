@@ -796,6 +796,7 @@ fun songOptions(ui: Ui, one: Track?, picked: List<Track>, place: RowPlace?): Lis
         add(Triple(Ico.PLAYLIST, "Add to a playlist…") { ui.pickPlaylistFor = picked })
         add(Triple(Ico.MOOD, "Queue a mood edit (look at its moods later)") { org.omarchy.music.MoodQueue.add(picked) })
         add(Triple(Ico.REFRESH, "Queue a clean/explicit change (swap it for the other version)") { org.omarchy.music.VersionQueue.add(picked) })
+        add(Triple(Ico.LYRICS, "Queue a lyrics edit (fix its lyrics later)") { org.omarchy.music.LyricsQueue.add(picked) })
         // Listen later: what's picked (songs, or the songs of the albums and EPs picked) put aside for another time
         // Other device's songs: the ones ticked that you don't want here, never offered again
         if (place?.kind == "theirs") add(Triple(Ico.CLOSE, "Leave out (don't offer again)") { org.omarchy.music.LibraryMatch.leaveOut(picked) })
