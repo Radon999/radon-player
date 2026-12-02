@@ -118,10 +118,10 @@ fun LyricsTab(ui: Ui) {
     editing?.let { text ->
         Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 4.dp)) {
             Text("EDIT THE LYRICS", style = T.section)
-            Text((if (synced) "Each line starts with when it's sung ([minutes:seconds]): change the words, or the times. " else "") +
+            Text((if (synced) "Each line starts with when it's sung ([minutes:seconds]): change the words, or the times. ${TAP.replaceFirstChar { it.uppercase() }} a line to hear the song from there. " else "") +
                 "Saving puts them straight into the song's file" + (if (org.omarchy.music.LyricsScan.pathOf(t) == null) " (this one is streamed: kept in the app)" else "") +
                 ".", style = T.sub, modifier = Modifier.padding(vertical = 4.dp))
-            androidx.compose.material3.OutlinedTextField(text, { editing = it }, modifier = Modifier.fillMaxWidth().weight(1f).typing())
+            LyricsEditField(text, { editing = it }, Modifier.fillMaxWidth().weight(1f).typing()) { at -> playFromLine(t, at) }
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
                 Pill("Cancel", quiet = true) { editing = null }
                 Pill("Save") {

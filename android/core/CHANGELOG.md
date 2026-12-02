@@ -2,6 +2,9 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 5.3.9 · December 2026
+- **Tap a line to hear it while editing lyrics (the phone and the PC):** in the lyrics editor (Queued lyrics edits, and the Lyrics tab's Edit), tapping a timed line plays the song from just before that line, as tapping a line of synced lyrics does. Tap the line you doubt, hear it, correct it. If the song was paused it plays; if another song was playing, this one is started first. Typing never moves the song, and lines without a time do nothing.
+
 ## 5.3.8 · December 2026
 - **Queued lyrics edits (Utilities, the phone and the PC):** a new tab beside Queued mood edits and Queued clean/explicit changes. When you notice a song's lyrics are wrong and haven't the time, select it anywhere (My music, a playlist, the queue, a DJ set; several at once too) and pick **Queue a lyrics edit**. In the tab, each song shows what it has now (timed lyrics, words only, or none) with **Listen**, **Edit lyrics** (its lyrics to change, type or paste; timed lines keep their times), **Open in Lyrics** and **Take off the list**. **Save** writes them as the Lyrics tab's Edit does, into the song's file, or kept in the app for a streamed song, and the song leaves the list. The list goes across with Sync.
 
