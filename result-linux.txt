@@ -1,5 +1,5 @@
-commit 6bea072da572638525f62c7d9808a4c1a982ec24 · run 46964706133 · Wed Dec  2 20:57:15 UTC 2026
-SHARED TESTS: no results (it didn't get that far)
+commit 62f56d96b3b27ba52af44337b62c14889c9f588e · run 46970482937 · Wed Dec  2 21:20:03 UTC 2026
+SHARED TESTS: 176 suites, 846 tests, 0 failed
 APP TESTS: 19 suites, 54 tests, 0 failed
 PC TESTS (the app's logic, started without a window): no results (it didn't get that far)
 THE DJ'S VOICE (Pocket TTS, made for real): 
@@ -21,43 +21,30 @@ LINUX SCREENS: Settings' 10 sections pictured on one sheet (linux-settings.jpg)
 LINUX SCREENS: the 32 new presets pictured on one sheet (linux-presets.jpg)
 LINUX LINKS: Tidal's sign-in was asked for, and the desktop's opener was handed: https://login.tidal.com/authorize
 --- errors
-> Task :shared:compileTestKotlin FAILED
-e: file:///home/runner/work/radon-player/radon-player/android/shared/src/test/kotlin/org/omarchy/music/LyricsQueueRulesTest.kt:10:19 Unresolved reference 'Item'.
-e: file:///home/runner/work/radon-player/radon-player/android/shared/src/test/kotlin/org/omarchy/music/LyricsQueueRulesTest.kt:13:47 Unresolved reference 'Item'.
-e: file:///home/runner/work/radon-player/radon-player/android/shared/src/test/kotlin/org/omarchy/music/LyricsQueueRulesTest.kt:13:84 Unresolved reference 'Item'.
-e: file:///home/runner/work/radon-player/radon-player/android/shared/src/test/kotlin/org/omarchy/music/LyricsQueueRulesTest.kt:19:27 Cannot infer type for this parameter. Please specify it explicitly.
-e: file:///home/runner/work/radon-player/radon-player/android/shared/src/test/kotlin/org/omarchy/music/LyricsQueueRulesTest.kt:19:29 Unresolved reference 'Item'.
-e: file:///home/runner/work/radon-player/radon-player/android/shared/src/test/kotlin/org/omarchy/music/LyricsQueueRulesTest.kt:19:71 Unresolved reference 'Item'.
-
-> Task :ui-common:compileKotlinDesktop
---
 > Task :desktop:test FAILED
 
-FAILURE: Build completed with 2 failures.
---
-* What went wrong:
-Execution failed for task ':shared:compileTestKotlin'.
-> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
+FAILURE: Build failed with an exception.
 --
 * What went wrong:
 Execution failed for task ':desktop:test'.
-> Process 'Gradle Test Executor 2' finished with non-zero exit value 134
+> Process 'Gradle Test Executor 3' finished with non-zero exit value 134
 --
-BUILD FAILED in 4m 31s
-59 actionable tasks: 59 executed
+BUILD FAILED in 4m 38s
+60 actionable tasks: 60 executed
 --- the end of the log
-* Try:
-> Run with --stacktrace option to get the stack trace.
-> Run with --info or --debug option to get more log output.
-> Run with --scan to get full insights.
-> Get more help at https://help.gradle.org.
-==============================================================================
+# If you would like to submit a bug report, please visit:
+#   https://github.com/adoptium/adoptium-support/issues
+# The crash happened outside the Java Virtual Machine in native code.
+# See problematic frame for where to report the bug.
+#
 
-2: Task failed with an exception.
------------
+> Task :desktop:test FAILED
+
+FAILURE: Build failed with an exception.
+
 * What went wrong:
 Execution failed for task ':desktop:test'.
-> Process 'Gradle Test Executor 2' finished with non-zero exit value 134
+> Process 'Gradle Test Executor 3' finished with non-zero exit value 134
   This problem might be caused by incorrect test process configuration.
   For more on test execution, please refer to https://docs.gradle.org/8.7/userguide/java_testing.html#sec:test_execution in the Gradle documentation.
 
@@ -66,7 +53,6 @@ Execution failed for task ':desktop:test'.
 > Run with --info or --debug option to get more log output.
 > Run with --scan to get full insights.
 > Get more help at https://help.gradle.org.
-==============================================================================
 
 Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
 
@@ -74,5 +60,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 4m 31s
-59 actionable tasks: 59 executed
+BUILD FAILED in 4m 38s
+60 actionable tasks: 60 executed
