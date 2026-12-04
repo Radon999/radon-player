@@ -34,6 +34,6 @@ class LineRangeRulesTest {
         assertEquals("no room: a tap on another line does nothing", full, R.tap(full, 9, 3))
         val s = R.fill(taps(0, 40), 25)
         assertEquals(25, s.picked.size)
-        assertEquals("from the first on, and the last one ticked stays", (0..22).toList() + 40, s.picked)
+        assertEquals("from the first on, and the last one ticked stays", (0..23).toList() + 40, s.picked)
     }
 }
