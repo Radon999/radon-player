@@ -14,7 +14,7 @@ import kotlin.math.PI
 object AudioTools {
     val supported = true
 
-    /** The phone cuts FLAC, MP3 and WAV ([SongCut]); it has no ffmpeg for the other kinds (M4A, Ogg, Opus…). */
+    /** The phone cuts what [SongCut] cuts (every kind but WMA); it has no ffmpeg for the rest. */
     const val CUTS_ANY = false
     fun cutCopy(src: java.io.File, out: java.io.File, from: Double, to: Double): Boolean = false
 

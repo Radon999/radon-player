@@ -16,7 +16,7 @@ object AudioTools {
 
     private fun ffmpeg(): String = Bins.ffmpeg
 
-    /** The PC cuts any kind of song file: the ones [SongCut] doesn't know (M4A, Ogg, Opus…) with ffmpeg. */
+    /** The PC cuts any kind of song file: what [SongCut] doesn't (WMA, a file built in a way it can't follow) with ffmpeg. */
     const val CUTS_ANY = true
 
     /** (blocking) src from [from] to [to] seconds written to out (a file of the same kind, by its ending) without

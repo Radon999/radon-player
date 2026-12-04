@@ -158,7 +158,7 @@ class SongCutTest {
         // a FLAC broken off in the middle of a frame isn't cut (its end can't be followed)
         val broken = flacOf(sound).let { it.copyOf(it.size - 700) }
         assertTrue(runCatching { cut(broken, "flac", 0.0, 2.0) }.exceptionOrNull() is SongCut.CantCut)
-        assertTrue(SongCut.can("FLAC")); assertTrue(SongCut.can("mp3")); assertTrue(!SongCut.can("m4a"))
+        assertTrue(SongCut.can("FLAC")); assertTrue(SongCut.can("mp3")); assertTrue(SongCut.can("m4a")); assertTrue(!SongCut.can("wma"))
     }
 
     // ---- MP3: 128 kbit/s, 44.1 kHz, stereo: frames of 417 bytes, 1152 samples each ----

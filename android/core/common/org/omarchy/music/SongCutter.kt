@@ -2,8 +2,8 @@ package org.omarchy.music
 
 import java.io.File
 
-/** Cut… (one song's options): the start or the end of the song's file taken off for good ([SongCut] for FLAC, MP3 and
- *  WAV, the same on the phone and the PC; ffmpeg for the other kinds, on the PC only). The cut is made on a copy,
+/** Cut… (one song's options): the start or the end of the song's file taken off for good ([SongCut], the same on the
+ *  phone and the PC, for every kind of file but WMA; the PC cuts that, and any file SongCut can't follow, with ffmpeg). The cut is made on a copy,
  *  checked, and put over your file ([SafeWrite]); a song that is playing gets it once it has finished. */
 object SongCutter {
     private fun realOf(file: String): String = runCatching { FileTags.pathOf(file) }.getOrNull() ?: file
@@ -47,8 +47,10 @@ object SongCutter {
         val secs = SafeWrite.edit(Music.ctx, key, ext, shorter = true) { copy ->
             val made = File(copy.parentFile, "cut-" + copy.name)
             try {
-                val s = if (SongCut.can(ext)) SongCut.cut(copy, made, ext, from, to)
-                    else { if (!AudioTools.cutCopy(copy, made, from, to)) error("ffmpeg couldn't cut this file"); to - from }
+                val s = if (SongCut.can(ext)) try { SongCut.cut(copy, made, ext, from, to) } catch (e: SongCut.CantCut) {
+                        // (a file built in a way SongCut doesn't follow, an M4A with chapters say: the PC has ffmpeg for it)
+                        if (AudioTools.CUTS_ANY && AudioTools.cutCopy(copy, made, from, to)) to - from else throw e
+                    } else { if (!AudioTools.cutCopy(copy, made, from, to)) error("ffmpeg couldn't cut this file"); to - from }
                 if (!made.isFile || made.length() <= 0) error("nothing was written")
                 made.copyTo(copy, overwrite = true)
                 s

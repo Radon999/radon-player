@@ -10,11 +10,11 @@ import java.io.RandomAccessFile
  *  loses no quality, and the cut falls on a frame's edge (within a few hundredths of a second of the place asked for).
  *  The tags and the cover in the file stay as they are; what the file says about its own length is put right.
  *
- *  FLAC, MP3 and WAV, the same on the phone and the PC. (The PC cuts the other kinds with ffmpeg; the phone has no
- *  ffmpeg, and can't cut those.) */
+ *  FLAC, MP3, WAV, M4A (AAC and ALAC), AAC, Ogg Vorbis, Opus, AIFF and DSF, the same on the phone and the PC. (The PC
+ *  cuts what is left, WMA and files built in a way this doesn't know, with ffmpeg; the phone has no ffmpeg.) */
 object SongCut {
     /** The kinds cut here, by a file's ending. */
-    val KINDS = setOf("flac", "mp3", "wav")
+    val KINDS = setOf("flac", "mp3", "wav", "m4a", "mp4", "m4b", "alac", "aac", "ogg", "opus", "oga", "aiff", "aif", "dsf")
     fun can(ext: String): Boolean = ext.lowercase() in KINDS
 
     class CantCut(what: String) : RuntimeException(what)
@@ -27,10 +27,15 @@ object SongCut {
         return RandomAccessFile(src, "r").use { r ->
             val w = Win(r)
             out.outputStream().buffered(1 shl 16).use { o ->
-                when (ext.lowercase()) {
+                when (kindOf(w, ext)) {
                     "flac" -> flac(w, o, from, to)
                     "mp3" -> mp3(w, o, from, to)
                     "wav" -> wav(w, o, from, to)
+                    "mp4" -> mp4(w, o, from, to)
+                    "aac" -> adts(w, o, from, to)
+                    "ogg" -> ogg(w, o, from, to)
+                    "aiff" -> aiff(w, o, from, to)
+                    "dsf" -> dsf(w, o, from, to)
                     else -> throw CantCut("a .$ext file can't be cut here")
                 }
             }
@@ -41,10 +46,15 @@ object SongCut {
     fun length(src: File, ext: String): Double? = runCatching {
         RandomAccessFile(src, "r").use { r ->
             val w = Win(r)
-            when (ext.lowercase()) {
+            when (kindOf(w, ext)) {
                 "flac" -> flacRead(w).let { f -> f.frames.sumOf { it.block.toLong() }.toDouble() / f.rate }
                 "mp3" -> mp3Read(w).let { m -> m.frames.size.toDouble() * m.spf / m.rate }
                 "wav" -> wavRead(w).let { v -> (v.dataLen / v.align).toDouble() / v.rate }
+                "mp4" -> mp4Read(w).let { m -> (m.deltas.sumOf { it.toLong() } - m.priming).toDouble() / m.scale }
+                "aac" -> adtsRead(w).let { a -> a.frames.size.toDouble() * a.spf / a.rate }
+                "ogg" -> oggRead(w).let { g -> (g.ends.last() - g.pre).toDouble() / g.rate }
+                "aiff" -> aiffRead(w).let { a -> a.frames / a.rate }
+                "dsf" -> dsfRead(w).let { d -> d.samples.toDouble() / d.rate }
                 else -> null
             }
         }
@@ -82,6 +92,21 @@ object SongCut {
         fun text(p: Long, count: Int): String = if (p < 0 || p + count > len) "" else String(ByteArray(count) { u(p + it).toByte() }, Charsets.ISO_8859_1)
         fun be(p: Long, count: Int): Long { var v = 0L; for (i in 0 until count) v = (v shl 8) or u(p + i).toLong(); return v }
         fun le(p: Long, count: Int): Long { var v = 0L; for (i in 0 until count) v = v or (u(p + i).toLong() shl (8 * i)); return v }
+    }
+
+    /** The kind of file it is, by how it begins (a song is now and then named as another kind than it is), else by its ending. */
+    private fun kindOf(w: Win, ext: String): String = when {
+        w.len < 12 -> ""
+        w.text(4, 4) == "ftyp" -> "mp4"
+        w.text(0, 4) == "OggS" -> "ogg"
+        w.text(0, 4) == "fLaC" -> "flac"
+        w.text(0, 4) == "RIFF" -> "wav"
+        w.text(0, 4) == "FORM" -> "aiff"
+        w.text(0, 4) == "DSD " -> "dsf"
+        else -> when (ext.lowercase()) {
+            "flac" -> "flac"; "mp3" -> "mp3"; "wav" -> "wav"; "aac" -> "aac"; "m4a", "mp4", "m4b", "alac" -> "mp4"
+            "ogg", "opus", "oga" -> "ogg"; "aiff", "aif" -> "aiff"; "dsf" -> "dsf"; else -> ""
+        }
     }
 
     /** The size of an ID3v2 tag at p (0: none there). */
@@ -393,5 +418,377 @@ object SongCut {
         if (len and 1 == 1L) o.write(0)
         w.copy(v.after, w.len, o)
         return (b - a).toDouble() / v.rate
+    }
+
+    // ---- AAC on its own (.aac): a row of frames, each with a small header saying how long it is ----
+    private class AdtsFile(val firstAt: Long, val frames: List<LongRange>, val tail: Long, val rate: Int, val spf: Int)
+    private val ADTS_RATES = intArrayOf(96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350)
+
+    private fun adtsLen(w: Win, p: Long): Int {
+        if (p + 7 > w.len || w.u(p) != 0xff || (w.u(p + 1) and 0xf6) != 0xf0) return 0
+        if (((w.u(p + 2) shr 2) and 15) > 12) return 0
+        val len = ((w.u(p + 3) and 3) shl 11) or (w.u(p + 4) shl 3) or (w.u(p + 5) shr 5)
+        return if (len < 7) 0 else len
+    }
+
+    private fun adtsRead(w: Win): AdtsFile {
+        var p = 0L
+        while (true) { val s = id3Size(w, p); if (s <= 0) break; p += s }
+        var q = p; var found = false
+        val lookTo = minOf(w.len - 7, p + (1 shl 20))
+        while (q < lookTo) { val l = adtsLen(w, q); if (l > 0 && (q + l == w.len || adtsLen(w, q + l) > 0)) { found = true; break }; q++ }
+        if (!found) throw CantCut("it isn't an AAC file inside")
+        val firstAt = q
+        val rate = ADTS_RATES[(w.u(q + 2) shr 2) and 15]
+        val spf = 1024 * ((w.u(q + 6) and 3) + 1)
+        val frames = ArrayList<LongRange>()
+        while (true) { val l = adtsLen(w, q); if (l <= 0 || q + l > w.len) break; frames += q until q + l; q += l }
+        if (frames.isEmpty()) throw CantCut("there is no sound in the file")
+        val end = frames.last().last + 1
+        val tail = if (w.len - 128 >= end && w.text(w.len - 128, 3) == "TAG") w.len - 128 else w.len
+        return AdtsFile(firstAt, frames, tail, rate, spf)
+    }
+
+    private fun adts(w: Win, o: OutputStream, from: Double, to: Double): Double {
+        val a = adtsRead(w)
+        val range = keep(LongArray(a.frames.size) { it.toLong() * a.spf }, IntArray(a.frames.size) { a.spf }, from, to, a.rate)
+        w.copy(0, a.firstAt, o)
+        w.copy(a.frames[range.first].first, a.frames[range.last].last + 1, o)
+        w.copy(a.tail, w.len, o)
+        return (range.last - range.first + 1).toDouble() * a.spf / a.rate
+    }
+
+    // ---- AIFF: as a WAV, its numbers the other way round ----
+    private class AiffFile(val chunks: List<Triple<String, Long, Long>>, val dataAt: Long, val dataLen: Long, val rate: Double, val align: Int, val frames: Long)
+
+    private fun aiffRead(w: Win): AiffFile {
+        if (w.text(0, 4) != "FORM" || (w.text(8, 4) != "AIFF" && w.text(8, 4) != "AIFC")) throw CantCut("it isn't an AIFF file inside")
+        val chunks = ArrayList<Triple<String, Long, Long>>()   // its name, where it begins, how long its content is
+        var p = 12L
+        while (p + 8 <= w.len) {
+            val size = minOf(w.be(p + 4, 4), w.len - (p + 8))
+            chunks += Triple(w.text(p, 4), p, size)
+            p += 8 + size + (size and 1)
+        }
+        val c = chunks.firstOrNull { it.first == "COMM" && it.third >= 18 }?.second ?: throw CantCut("the file doesn't say what its sound is")
+        val s = chunks.firstOrNull { it.first == "SSND" && it.third >= 8 } ?: throw CantCut("there is no sound in the file")
+        if (w.text(8, 4) == "AIFC" && w.text(c + 26, 4) !in setOf("NONE", "sowt", "fl32", "fl64", "raw ", "twos")) throw CantCut("its sound is packed in a way that can't be cut here")
+        if (w.be(s.second + 8, 4) != 0L) throw CantCut("its sound is laid out in a way that can't be cut here")
+        val ch = w.be(c + 8, 2).toInt(); val frames = w.be(c + 10, 4); val bits = w.be(c + 14, 2).toInt()
+        val exp = (((w.u(c + 16) and 0x7f) shl 8) or w.u(c + 17)) - 16383
+        val mant = w.be(c + 18, 8)
+        val rate = (mant ushr 1).toDouble() * 2.0 * Math.pow(2.0, (exp - 63).toDouble())
+        val align = ch * ((bits + 7) / 8)
+        if (align <= 0 || rate < 1000 || rate > 1e7) throw CantCut("the file doesn't say what its sound is")
+        val there = (s.third - 8) / align
+        return AiffFile(chunks, s.second + 16, minOf(frames, there) * align, rate, align, minOf(frames, there))
+    }
+
+    private fun aiff(w: Win, o: OutputStream, from: Double, to: Double): Double {
+        val f = aiffRead(w)
+        val a = minOf(f.frames, Math.round(from * f.rate)); val b = minOf(f.frames, Math.round(to * f.rate))
+        if (b <= a) throw CantCut("nothing of the song would be left")
+        val len = (b - a) * f.align
+        fun be4(x: Long) = byteArrayOf((x shr 24).toByte(), (x shr 16).toByte(), (x shr 8).toByte(), x.toByte())
+        var total = 4L
+        for ((id, _, size) in f.chunks) total += 8 + (if (id == "SSND") 8 + len else size).let { it + (it and 1) }
+        o.write("FORM".toByteArray(Charsets.ISO_8859_1)); o.write(be4(total)); o.write(w.bytes(8, 4))
+        var sound = false
+        for ((id, at, size) in f.chunks) {
+            if (id == "SSND" && !sound) {
+                sound = true
+                o.write(w.bytes(at, 4)); o.write(be4(8 + len)); o.write(w.bytes(at + 8, 8))
+                w.copy(f.dataAt + a * f.align, f.dataAt + b * f.align, o)
+                if (len and 1 == 1L) o.write(0)
+            } else {
+                val all = w.bytes(at, (8 + size).toInt())
+                if (id == "COMM") System.arraycopy(be4(b - a), 0, all, 10, 4)
+                o.write(all)
+                if (size and 1 == 1L) o.write(0)
+            }
+        }
+        return (b - a) / f.rate
+    }
+
+    // ---- DSF (DSD): blocks of 4096 bytes a channel, one channel after another ----
+    private class DsfFile(val dataAt: Long, val blocks: Long, val block: Int, val ch: Int, val rate: Int, val samples: Long, val tagAt: Long)
+
+    private fun dsfRead(w: Win): DsfFile {
+        if (w.text(0, 4) != "DSD " || w.text(28, 4) != "fmt " || w.le(32, 8) != 52L || w.text(80, 4) != "data") throw CantCut("it isn't a DSF file inside")
+        val ch = w.le(52, 4).toInt(); val rate = w.le(56, 4).toInt(); val bits = w.le(60, 4).toInt()
+        val samples = w.le(64, 8); val block = w.le(72, 4).toInt()
+        if (ch <= 0 || rate <= 0 || block <= 0 || (bits != 1 && bits != 8)) throw CantCut("the file doesn't say what its sound is")
+        val tag = w.le(20, 8).let { if (it in 92 until w.len) it else 0L }
+        val dataLen = minOf(w.le(84, 8) - 12, (if (tag > 0) tag else w.len) - 92)
+        val blocks = dataLen / (block.toLong() * ch)
+        if (blocks <= 0) throw CantCut("there is no sound in the file")
+        return DsfFile(92, blocks, block, ch, rate, minOf(samples, blocks * block * 8), tag)
+    }
+
+    private fun dsf(w: Win, o: OutputStream, from: Double, to: Double): Double {
+        val d = dsfRead(w)
+        val per = d.block * 8L   // samples of one channel in a block
+        val a = minOf(d.blocks, Math.round(from * d.rate / per)); val b = minOf(d.blocks, Math.round(to * d.rate / per).coerceAtLeast(a + 1))
+        if (b <= a) throw CantCut("nothing of the song would be left")
+        val samples = minOf(d.samples, b * per) - a * per
+        if (samples <= 0) throw CantCut("nothing of the song would be left")
+        val len = (b - a) * d.block * d.ch
+        val tagLen = if (d.tagAt > 0) w.len - d.tagAt else 0
+        fun le8(x: Long) = ByteArray(8) { (x shr (8 * it)).toByte() }
+        val head = w.bytes(0, 92)
+        System.arraycopy(le8(92 + len + tagLen), 0, head, 12, 8)
+        System.arraycopy(le8(if (tagLen > 0) 92 + len else 0), 0, head, 20, 8)
+        System.arraycopy(le8(samples), 0, head, 64, 8)
+        System.arraycopy(le8(len + 12), 0, head, 84, 8)
+        o.write(head)
+        val frame = d.block.toLong() * d.ch
+        w.copy(d.dataAt + a * frame, d.dataAt + b * frame, o)
+        if (tagLen > 0) w.copy(d.tagAt, w.len, o)
+        return samples.toDouble() / d.rate
+    }
+
+    // ---- Ogg (Vorbis, Opus): pages, each saying where in the song its last sound ends ----
+    private class OPage(val at: Long, val size: Int, val granule: Long, val continued: Boolean, val open: Boolean, val packets: Int)
+    private class OggFile(val pages: List<OPage>, val first: Int, val rate: Int, val pre: Long, val ends: LongArray)
+
+    private val OGG_CRC = IntArray(256) { i -> var r = i shl 24; repeat(8) { r = if (r < 0) (r shl 1) xor 0x04c11db7 else r shl 1 }; r }
+    private fun oggCrc(b: ByteArray): Int { var c = 0; for (x in b) c = (c shl 8) xor OGG_CRC[((c ushr 24) xor (x.toInt() and 255)) and 255]; return c }
+
+    private fun oggRead(w: Win): OggFile {
+        val pages = ArrayList<OPage>()
+        var p = 0L; var serial = -1L
+        while (p + 27 <= w.len && w.text(p, 4) == "OggS") {
+            val n = w.u(p + 26)
+            if (p + 27 + n > w.len) break
+            var body = 0; var packets = 0; var last = 0
+            for (i in 0 until n) { last = w.u(p + 27 + i); body += last; if (last < 255) packets++ }
+            val size = 27 + n + body
+            if (p + size > w.len) break
+            val ser = w.le(p + 14, 4)
+            if (serial < 0) serial = ser else if (ser != serial) throw CantCut("it holds more than one stream, which can't be cut here")
+            pages += OPage(p, size, w.le(p + 6, 8), (w.u(p + 5) and 1) != 0, n > 0 && last == 255, packets)
+            p += size
+        }
+        if (pages.isEmpty()) throw CantCut("it isn't an Ogg file inside")
+        val body = pages[0].at + 27 + w.u(pages[0].at + 26)
+        val rate: Int; val pre: Long; val heads: Int
+        if (w.u(body) == 1 && w.text(body + 1, 6) == "vorbis") { rate = w.le(body + 12, 4).toInt(); pre = 0; heads = 3 }
+        else if (w.text(body, 8) == "OpusHead") { rate = 48000; pre = w.le(body + 10, 2); heads = 2 }
+        else throw CantCut("its sound is of a kind that can't be cut here")
+        if (rate <= 0) throw CantCut("the file doesn't say what its sound is")
+        // The pages that describe the stream (and hold its tags) come first; the sound starts on a page of its own after them
+        var done = 0; var first = -1
+        for ((i, pg) in pages.withIndex()) { done += pg.packets; if (done >= heads) { if (done > heads) throw CantCut("its sound doesn't begin where it should"); first = i + 1; break } }
+        if (first < 0 || first >= pages.size) throw CantCut("there is no sound in the file")
+        val ends = LongArray(pages.size - first)
+        var at = 0L
+        for (i in ends.indices) { val g = pages[first + i].granule; if (g >= 0) at = maxOf(at, g); ends[i] = at }
+        return OggFile(pages, first, rate, pre, ends)
+    }
+
+    private fun ogg(w: Win, o: OutputStream, from: Double, to: Double): Double {
+        val g = oggRead(w)
+        val n = g.ends.size
+        val starts = LongArray(n) { if (it == 0) 0 else g.ends[it - 1] }
+        val shift = g.pre.toDouble() / g.rate   // (Opus counts a little lead-in before the song)
+        val range = keep(starts, IntArray(n) { (g.ends[it] - starts[it]).toInt() }, if (from <= 0) 0.0 else from + shift, to + shift, g.rate)
+        var a = range.first; var b = range.last
+        // Never from the middle of a piece of sound that began on the page before, nor ending on one that goes on
+        while (a < b && g.pages[g.first + a].continued) a++
+        while (b > a && g.pages[g.first + b].open) b--
+        val less = starts[a]
+        w.copy(0, g.pages[g.first].at, o)
+        var seq = w.le(g.pages[g.first - 1].at + 18, 4)
+        for (i in a..b) {
+            val pg = g.pages[g.first + i]
+            val x = w.bytes(pg.at, pg.size)
+            x[5] = ((x[5].toInt() and 0xfb) or (if (i == b) 4 else 0)).toByte()   // the last page says it is the last
+            if (pg.granule >= 0) { val v = pg.granule - less; for (k in 0 until 8) x[6 + k] = (v shr (8 * k)).toByte() }
+            seq++
+            for (k in 0 until 4) x[18 + k] = (seq shr (8 * k)).toByte()
+            for (k in 22 until 26) x[k] = 0
+            val c = oggCrc(x)
+            for (k in 0 until 4) x[22 + k] = (c ushr (8 * k)).toByte()
+            o.write(x)
+        }
+        return (g.ends[b] - less - g.pre).coerceAtLeast(0).toDouble() / g.rate
+    }
+
+    // ---- M4A / MP4 (AAC, ALAC): the sound in one part, a table of where each piece of it lies in another ----
+    private class A(val type: String, val at: Int, val head: Int, val size: Int)
+    private class Mp4File(val ftyp: LongRange?, val moov: ByteArray, val trak: A, val scale: Int, val movieScale: Int, val priming: Long, val hasEdit: Boolean,
+                          val sizes: IntArray, val offs: LongArray, val deltas: IntArray, val uniform: Int)
+
+    private fun b4(b: ByteArray, at: Int): Long = ((b[at].toLong() and 255) shl 24) or ((b[at + 1].toLong() and 255) shl 16) or ((b[at + 2].toLong() and 255) shl 8) or (b[at + 3].toLong() and 255)
+    private fun b8(b: ByteArray, at: Int): Long = (b4(b, at) shl 32) or b4(b, at + 4)
+    private fun name(b: ByteArray, at: Int) = String(b, at, 4, Charsets.ISO_8859_1)
+    private fun kids(b: ByteArray, from: Int, to: Int): List<A> {
+        val out = ArrayList<A>(); var p = from
+        while (p + 8 <= to) {
+            var size = b4(b, p); var head = 8
+            if (size == 1L) { if (p + 16 > to) break; size = b8(b, p + 8); head = 16 } else if (size == 0L) size = (to - p).toLong()
+            if (size < head || p + size > to) throw CantCut("the file's parts don't add up (it may be damaged)")
+            out += A(name(b, p + 4), p, head, size.toInt()); p += size.toInt()
+        }
+        return out
+    }
+    private fun kid(b: ByteArray, a: A, type: String): A? = kids(b, a.at + a.head, a.at + a.size).firstOrNull { it.type == type }
+
+    private class Out { val o = java.io.ByteArrayOutputStream()
+        fun u32(v: Long) { o.write((v shr 24).toInt()); o.write((v shr 16).toInt()); o.write((v shr 8).toInt()); o.write(v.toInt()) }
+        fun u64(v: Long) { u32(v ushr 32); u32(v and 0xffffffffL) }
+        fun bytes() : ByteArray = o.toByteArray() }
+    private fun atom(type: String, body: ByteArray): ByteArray {
+        val x = Out(); x.u32(body.size + 8L); x.o.write(type.toByteArray(Charsets.ISO_8859_1)); x.o.write(body); return x.bytes()
+    }
+
+    private fun mp4Read(w: Win): Mp4File {
+        var p = 0L; var ftyp: LongRange? = null; var moovAt = -1L; var moovSize = 0L
+        while (p + 8 <= w.len) {
+            var size = w.be(p, 4); var head = 8
+            if (size == 1L) { size = w.be(p + 8, 8); head = 16 } else if (size == 0L) size = w.len - p
+            if (size < head || p + size > w.len) { if (moovAt >= 0) break; throw CantCut("the file's parts don't add up (it may be damaged)") }
+            when (w.text(p + 4, 4)) {
+                "ftyp" -> ftyp = p until p + size
+                "moov" -> { moovAt = p; moovSize = size }
+                "moof" -> throw CantCut("it is laid out in pieces (a stream's file), which can't be cut here")
+            }
+            p += size
+        }
+        if (moovAt < 0 || moovSize > 300_000_000L) throw CantCut("the file's table of its sound can't be found")
+        val m = w.bytes(moovAt, moovSize.toInt())
+        val moov = kids(m, 0, m.size).first()
+        val traks = kids(m, moov.at + moov.head, moov.at + moov.size).filter { it.type == "trak" }
+        if (traks.size != 1) throw CantCut("it holds more than its sound (chapters, a video), which can't be cut here")
+        val trak = traks[0]
+        val mvhd = kid(m, moov, "mvhd") ?: throw CantCut("the file's table of its sound can't be read")
+        val movieScale = (if (m[mvhd.at + 8].toInt() == 1) b4(m, mvhd.at + 28) else b4(m, mvhd.at + 20)).toInt()
+        val mdia = kid(m, trak, "mdia") ?: throw CantCut("the file's table of its sound can't be read")
+        val hdlr = kid(m, mdia, "hdlr")
+        if (hdlr == null || name(m, hdlr.at + 16) != "soun") throw CantCut("it isn't a sound file inside")
+        val mdhd = kid(m, mdia, "mdhd") ?: throw CantCut("the file's table of its sound can't be read")
+        val scale = (if (m[mdhd.at + 8].toInt() == 1) b4(m, mdhd.at + 28) else b4(m, mdhd.at + 20)).toInt()
+        val stbl = kid(m, mdia, "minf")?.let { kid(m, it, "stbl") } ?: throw CantCut("the file's table of its sound can't be read")
+        if (scale <= 0 || movieScale <= 0) throw CantCut("the file doesn't say what its sound is")
+        if (kid(m, stbl, "ctts") != null || kid(m, stbl, "stz2") != null) throw CantCut("its table of sound is of a kind that can't be cut here")
+        val stsz = kid(m, stbl, "stsz") ?: throw CantCut("the file's table of its sound can't be read")
+        val uniform = b4(m, stsz.at + 12).toInt(); val n = b4(m, stsz.at + 16).toInt()
+        if (n <= 0 || n > 50_000_000) throw CantCut("there is no sound in the file")
+        val sizes = IntArray(n) { if (uniform != 0) uniform else b4(m, stsz.at + 20 + 4 * it).toInt() }
+        // which pieces lie one after another in each run ("chunk"), and where each run begins
+        val stsc = kid(m, stbl, "stsc") ?: throw CantCut("the file's table of its sound can't be read")
+        val co = kid(m, stbl, "stco") ?: kid(m, stbl, "co64") ?: throw CantCut("the file's table of its sound can't be read")
+        val chunks = b4(m, co.at + 12).toInt()
+        fun chunkAt(i: Int) = if (co.type == "stco") b4(m, co.at + 16 + 4 * i) else b8(m, co.at + 16 + 8 * i)
+        val runs = b4(m, stsc.at + 12).toInt()
+        val offs = LongArray(n)
+        var s = 0
+        for (r in 0 until runs) {
+            val firstChunk = b4(m, stsc.at + 16 + 12 * r).toInt(); val per = b4(m, stsc.at + 20 + 12 * r).toInt()
+            if (b4(m, stsc.at + 24 + 12 * r) != 1L) throw CantCut("its sound changes kind part way, which can't be cut here")
+            val until = if (r + 1 < runs) b4(m, stsc.at + 16 + 12 * (r + 1)).toInt() else chunks + 1
+            for (c in firstChunk until until) {
+                if (c - 1 >= chunks) break
+                var at = chunkAt(c - 1)
+                for (k in 0 until per) { if (s >= n) break; offs[s] = at; at += sizes[s]; s++ }
+            }
+        }
+        if (s != n) throw CantCut("the file's table of its sound doesn't add up")
+        val stts = kid(m, stbl, "stts") ?: throw CantCut("the file's table of its sound can't be read")
+        val deltas = IntArray(n); var d = 0
+        for (r in 0 until b4(m, stts.at + 12).toInt()) { val count = b4(m, stts.at + 16 + 8 * r).toInt(); val delta = b4(m, stts.at + 20 + 8 * r).toInt(); for (k in 0 until count) { if (d < n) deltas[d++] = delta } }
+        if (d != n) throw CantCut("the file's table of its sound doesn't add up")
+        // A lead-in the encoder made, skipped when played (an edit list of one entry says how much)
+        var priming = 0L; var hasEdit = false
+        kid(m, trak, "edts")?.let { e -> hasEdit = true; kid(m, e, "elst")?.let { l ->
+            val v1 = m[l.at + 8].toInt() == 1
+            if (b4(m, l.at + 12) == 1L) { val t = if (v1) b8(m, l.at + 24) else b4(m, l.at + 20).let { if (it >= 0x80000000L) -1L else it }; if (t > 0) priming = t }
+        } }
+        return Mp4File(ftyp, m, trak, scale, movieScale, priming, hasEdit, sizes, offs, deltas, uniform)
+    }
+
+    private fun mp4(w: Win, o: OutputStream, from: Double, to: Double): Double {
+        val f = mp4Read(w)
+        val m = f.moov
+        val n = f.sizes.size
+        val starts = LongArray(n); var t = -f.priming
+        for (i in 0 until n) { starts[i] = t; t += f.deltas[i] }
+        val range = keep(starts, f.deltas, from, to, f.scale).let { if (from <= 0) 0..it.last else it }   // (the lead-in stays with a start that isn't cut)
+        val a = range.first; val b = range.last; val count = b - a + 1
+        val priming = if (a == 0) f.priming else 0L
+        var media = 0L; var data = 0L
+        for (i in a..b) { media += f.deltas[i]; data += f.sizes[i] }
+        val shown = (media - priming).coerceAtLeast(0)                 // what is heard, in the sound's own time
+        val movie = shown * f.movieScale / f.scale                     // and in the file's
+        val per = 32                                                   // pieces in a run
+        val runs = (count + per - 1) / per
+        val big = (f.ftyp?.let { it.last - it.first + 1 } ?: 0) + m.size + data + 64 > 0xfffffff0L
+
+        fun timed(x: A, value: Long): ByteArray {   // mvhd, tkhd, mdhd with a new length
+            val c = m.copyOfRange(x.at, x.at + x.size)
+            val v1 = c[8].toInt() == 1
+            val at = when (x.type) { "tkhd" -> if (v1) 36 else 28; else -> if (v1) 32 else 24 }
+            if (v1) for (k in 0 until 8) c[at + k] = (value shr (8 * (7 - k))).toByte() else for (k in 0 until 4) c[at + k] = (minOf(value, 0xffffffffL) shr (8 * (3 - k))).toByte()
+            return c
+        }
+        fun build(base: Long): ByteArray {
+            fun part(x: A, path: String): ByteArray {
+                when (path) {
+                    "moov/mvhd" -> return timed(x, movie)
+                    "moov/trak/tkhd" -> return timed(x, movie)
+                    "moov/trak/mdia/mdhd" -> return timed(x, media)
+                    "moov/trak/edts" -> { val e = Out(); e.u32(0); e.u32(1); e.u32(minOf(movie, 0xffffffffL)); e.u32(priming); e.u32(0x10000); return atom("edts", atom("elst", e.bytes())) }
+                    "moov/trak/mdia/minf/stbl/stss", "moov/trak/mdia/minf/stbl/sbgp", "moov/trak/mdia/minf/stbl/sgpd", "moov/trak/mdia/minf/stbl/sdtp" -> return ByteArray(0)
+                    "moov/trak/mdia/minf/stbl/stts" -> {
+                        val e = Out(); val rows = ArrayList<Pair<Int, Int>>()
+                        for (i in a..b) { val l = rows.lastOrNull(); if (l != null && l.second == f.deltas[i]) rows[rows.size - 1] = (l.first + 1) to l.second else rows += 1 to f.deltas[i] }
+                        e.u32(0); e.u32(rows.size.toLong()); for ((c, dl) in rows) { e.u32(c.toLong()); e.u32(dl.toLong()) }
+                        return atom("stts", e.bytes())
+                    }
+                    "moov/trak/mdia/minf/stbl/stsz" -> {
+                        val e = Out(); e.u32(0); e.u32(f.uniform.toLong()); e.u32(count.toLong())
+                        if (f.uniform == 0) for (i in a..b) e.u32(f.sizes[i].toLong())
+                        return atom("stsz", e.bytes())
+                    }
+                    "moov/trak/mdia/minf/stbl/stsc" -> {
+                        val e = Out(); val rest = count - (runs - 1) * per
+                        e.u32(0)
+                        if (runs == 1 || rest == per) { e.u32(1); e.u32(1); e.u32(minOf(count, per).toLong()); e.u32(1) }
+                        else { e.u32(2); e.u32(1); e.u32(per.toLong()); e.u32(1); e.u32(runs.toLong()); e.u32(rest.toLong()); e.u32(1) }
+                        return atom("stsc", e.bytes())
+                    }
+                    "moov/trak/mdia/minf/stbl/stco", "moov/trak/mdia/minf/stbl/co64" -> {
+                        val e = Out(); e.u32(0); e.u32(runs.toLong())
+                        var at = base
+                        for (i in 0 until count) { if (i % per == 0) { if (big) e.u64(at) else e.u32(at) }; at += f.sizes[a + i] }
+                        return atom(if (big) "co64" else "stco", e.bytes())
+                    }
+                    "moov", "moov/trak", "moov/trak/mdia", "moov/trak/mdia/minf", "moov/trak/mdia/minf/stbl" -> {
+                        val e = java.io.ByteArrayOutputStream()
+                        for (k in kids(m, x.at + x.head, x.at + x.size)) e.write(part(k, path + "/" + k.type))
+                        return atom(x.type, e.toByteArray())
+                    }
+                    else -> return m.copyOfRange(x.at, x.at + x.size)
+                }
+            }
+            return part(kids(m, 0, m.size).first(), "moov")
+        }
+        val ftypLen = f.ftyp?.let { it.last - it.first + 1 } ?: 0L
+        val mdatHead = if (data + 8 > 0xffffffffL) 16 else 8
+        val moov = build(ftypLen + build(0).size + mdatHead)
+        f.ftyp?.let { w.copy(it.first, it.last + 1, o) }
+        o.write(moov)
+        val h = Out()
+        if (mdatHead == 16) { h.u32(1); h.o.write("mdat".toByteArray(Charsets.ISO_8859_1)); h.u64(data + 16) } else { h.u32(data + 8); h.o.write("mdat".toByteArray(Charsets.ISO_8859_1)) }
+        o.write(h.bytes())
+        // the pieces kept, one stretch of the old file after another
+        var i = a
+        while (i <= b) {
+            val start = f.offs[i]; var end = start + f.sizes[i]; var j = i + 1
+            while (j <= b && f.offs[j] == end) { end += f.sizes[j]; j++ }
+            w.copy(start, end, o)
+            i = j
+        }
+        return shown.toDouble() / f.scale
     }
 }
