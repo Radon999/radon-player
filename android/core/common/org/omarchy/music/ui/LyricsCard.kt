@@ -191,7 +191,8 @@ fun LyricsCardDialog(ui: Ui, t: Track, got: Lyrics.Got) {
             .lines().filter { it.isNotBlank() && !(it.startsWith("[") && it.endsWith("]")) }
     }
     // The lines ticked, by their place in the song: a line sung more than once (a chorus) is ticked on its own each time
-    // Two taps at a time (LineRangeRules): the first line ticked is marked 1, the next 2, and the lines between are ticked too
+    // One line a tap (LineRangeRules), and Select all between for a run (the second line ticked used to take every line
+    // between by itself)
     var ticks by remember(got, timedOn, timed) { mutableStateOf(org.omarchy.music.LineRangeRules.State()) }
     val picked = ticks.picked
     // Where the sound starts and ends: by the lines ticked when the lyrics are timed, else (or once you move a slider) as you set it
@@ -250,7 +251,10 @@ fun LyricsCardDialog(ui: Ui, t: Track, got: Lyrics.Got) {
                     }
                 }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Tick the first line and the last: the lines between are ticked too (up to 25)", style = T.sub, modifier = Modifier.weight(1f).padding(vertical = 6.dp))
+                    Text("Tick the lines for the card, one at a time (up to 25)", style = T.sub, modifier = Modifier.weight(1f).padding(vertical = 6.dp))
+                    // With a gap between the first and the last line ticked: one tap ticks the whole run (a verse)
+                    val gap = org.omarchy.music.LineRangeRules.between(ticks)
+                    if (gap > 0) TextButton({ ticks = org.omarchy.music.LineRangeRules.fill(ticks, 25) }) { Text("Select all between", color = C.accent) }
                     if (picked.isNotEmpty()) TextButton({ ticks = org.omarchy.music.LineRangeRules.State() }) { Text("Clear", color = C.muted) }
                 }
                 LazyColumn(Modifier.heightIn(max = 240.dp)) {
@@ -260,10 +264,6 @@ fun LyricsCardDialog(ui: Ui, t: Track, got: Lyrics.Got) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Box {
                                 Checkbox(on, { ticks = org.omarchy.music.LineRangeRules.tap(ticks, i, 25) }, enabled = on || picked.size < 25, colors = box)
-                                // The 1 and the 2: a small number on the box's corner
-                                val mark = org.omarchy.music.LineRangeRules.mark(ticks, i)
-                                if (mark.isNotEmpty()) Text(mark, style = T.sub.copy(color = C.darker, fontSize = 11.sp, lineHeight = 16.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
-                                    modifier = Modifier.align(Alignment.TopEnd).padding(top = 2.dp, end = 2.dp).size(16.dp).background(C.fg, CircleShape))
                             }
                             Text(wd, style = T.body)
                         }

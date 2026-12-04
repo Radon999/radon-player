@@ -1,34 +1,31 @@
 package org.omarchy.music
 
-/** Ticking lines for a lyrics card two taps at a time: the first line ticked is marked 1, the next one ticked is marked 2
- *  and every line between them is ticked with it, so a whole verse is the first line and the last one, not each line in
- *  turn. A third line ticked is a new 1 (what was ticked stays), so a second run can be added the same way. A ticked line
- *  tapped is unticked on its own. */
+/** Ticking lines for a lyrics card: one at a time, each tap ticking or unticking just that line. With two or more
+ *  ticked and lines left unticked between the first and the last of them, Select all between ticks those too, so a
+ *  whole verse is still its first line, its last one and one tap. (Before 5.3.9 the second tick took everything between
+ *  by itself, which made a card of a few lines picked from here and there awkward to make.) */
 object LineRangeRules {
-    /** picked: the lines ticked, in the order the card shows them. first, last: the lines marked 1 and 2 (null: none). */
-    data class State(val picked: List<Int> = emptyList(), val first: Int? = null, val last: Int? = null)
+    /** picked: the lines ticked, in the song's order. */
+    data class State(val picked: List<Int> = emptyList())
 
-    /** Line i tapped, with at most max lines ticked at once. */
-    fun tap(s: State, i: Int, max: Int): State {
-        if (i in s.picked) {
-            // Unticked on its own. The 1 unticked: both marks go. The 2 unticked: the 1 waits for a new 2
-            val left = s.picked - i
-            return when (i) {
-                s.first -> State(left, null, null)
-                s.last -> State(left, s.first, null)
-                else -> s.copy(picked = left)
-            }
-        }
-        if (s.picked.size >= max) return s
-        val from = s.first
-        if (from == null || s.last != null || from !in s.picked) return State(s.picked + i, i, null)
-        // The 2: every line from the 1 to here, nearest the 1 first, as far as there is room; then in the song's order
-        val run = if (i > from) (from + 1)..i else (from - 1) downTo i
-        val added = run.filter { it !in s.picked }.take(max - s.picked.size)
-        // The 2 lands on the line tapped, or on the furthest one there was room for
-        return State((s.picked + added).sorted(), from, added.lastOrNull())
+    /** Line i tapped: ticked, or unticked if it was; with at most max lines ticked at once. */
+    fun tap(s: State, i: Int, max: Int): State = when {
+        i in s.picked -> State(s.picked - i)
+        s.picked.size >= max -> s
+        else -> State((s.picked + i).sorted())
     }
 
-    /** What a line's box shows on top of its tick: "1", "2" or nothing. */
-    fun mark(s: State, i: Int): String = when (i) { s.first -> "1"; s.last -> "2"; else -> "" }
+    /** How many lines between the first and the last ticked aren't ticked (0: nothing to fill, or fewer than two ticked). */
+    fun between(s: State): Int {
+        if (s.picked.size < 2) return 0
+        return (s.picked.last() - s.picked.first() + 1) - s.picked.size
+    }
+
+    /** Select all between: every line from the first ticked to the last, from the first on as far as there is room. */
+    fun fill(s: State, max: Int): State {
+        if (between(s) == 0) return s
+        val room = max - s.picked.size
+        val added = (s.picked.first()..s.picked.last()).filter { it !in s.picked }.take(room.coerceAtLeast(0))
+        return State((s.picked + added).sorted())
+    }
 }
