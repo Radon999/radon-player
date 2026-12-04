@@ -1530,12 +1530,14 @@ object Dj {
     }
 
     // ---- Repeats (RepeatLoops): the songs you let play again with Repeat one ----
-    /** Your repeated songs on days from since up to until ("": open), the most repeated first, as your own copies of
-     *  them, each with its count. One the history shows that you have no copy of is left out (it can't be played). */
+    /** The songs you really had on repeat on days from since up to until ("": open): let play again twice or more on
+     *  those days ([RepeatLoopRules.onRepeat]: one repeat is no obsession, and the DJ called a song that started over
+     *  once "on repeat lately"), the most repeated first, as your own copies of them, each with its count. One hidden
+     *  from the stats lists is left out, as the Repeats tab leaves it out, and one the history shows that you have no
+     *  copy of (it can't be played). */
     private fun loopTracks(since: String = "", until: String = ""): List<Pair<Track, Int>> =
-        RepeatLoops.all().songs.values.map { l -> l to l.days.filterKeys { (since.isEmpty() || it >= since) && (until.isEmpty() || it < until) }.values.sum() }
-            .filter { it.second > 0 }.sortedByDescending { it.second }
-            .map { (l, n) -> Music.mineOf(l.track) to n }.filter { !it.first.id.startsWith("repeat:") }
+        RepeatLoopRules.onRepeat(RepeatLoops.all(), since, until).filter { !StatHides.song(it.first.track) }
+            .map { (l, n) -> Music.mineOf(l.track) to n }.filter { !it.first.id.startsWith("repeat:") && !StatHides.song(it.first) }
 
     /** The artist you put on repeat most (ten times or more), and how often. */
     private fun loopArtist(): Pair<String, Int>? =
@@ -1544,7 +1546,7 @@ object Dj {
 
     /** Can't let go: the songs you've let play again most, ever. */
     private fun setLoops(taste: Taste): Pair<List<Track>, String>? {
-        val counts = loopTracks().filter { it.second >= 2 }
+        val counts = loopTracks()
         val times = counts.associate { songKey(it.first) to it.second }
         val songs = pick(ok(taste, counts.take(40).map { it.first }), SET, used)
         if (songs.size < 3) return null

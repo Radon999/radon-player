@@ -85,6 +85,18 @@ object RepeatLoopRules {
         s.songs.values.map { it to count(it, since) }.filter { it.second > 0 }
             .sortedWith(compareByDescending<Pair<Loop, Int>> { it.second }.thenByDescending { it.first.last }).take(limit)
 
+    /** A song counts as "on repeat" for the DJ only when it was let play again this many times in the days asked
+     *  about: once is no obsession (Repeat one left on for a moment, or a history that only looks like a repeat). */
+    const val ON_REPEAT = 2
+
+    /** The songs really on repeat on the days from since up to until ("": open), for the DJ's sets about them: each
+     *  repeated [atLeast] times or more on those days alone (never by what it was repeated at another time), the
+     *  most repeated first. They are songs the Repeats tab lists for those days, with the same counts. */
+    fun onRepeat(s: Saved, since: String = "", until: String = "", atLeast: Int = ON_REPEAT): List<Pair<Loop, Int>> =
+        s.songs.values.map { l -> l to l.days.filterKeys { (since.isEmpty() || it >= since) && (until.isEmpty() || it < until) }.values.sum() }
+            .filter { it.second >= maxOf(1, atLeast) }
+            .sortedWith(compareByDescending<Pair<Loop, Int>> { it.second }.thenByDescending { it.first.last })
+
     fun total(s: Saved, since: String = ""): Int = s.songs.values.sumOf { count(it, since) }
 
     /** "repeated 50 times", "repeated once". */
