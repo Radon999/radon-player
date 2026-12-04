@@ -27,6 +27,7 @@ object FileTags {
 
     private fun file(uri: String) = File(if (uri.startsWith("file:")) java.net.URI(uri).path else uri)
     /** A song's file as a path (the PC's are paths already). */
+    fun readAgain(uri: String) {}   // (the PC reads a changed file at its next look through your folders)
     fun pathOf(uri: String): String? = runCatching { file(uri).path }.getOrNull()
 
     fun canWrite(uri: String) = file(uri).let { it.isFile && it.canWrite() }

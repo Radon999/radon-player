@@ -14,6 +14,10 @@ import kotlin.math.PI
 object AudioTools {
     val supported = true
 
+    /** The phone cuts FLAC, MP3 and WAV ([SongCut]); it has no ffmpeg for the other kinds (M4A, Ogg, Opus…). */
+    const val CUTS_ANY = false
+    fun cutCopy(src: java.io.File, out: java.io.File, from: Double, to: Double): Boolean = false
+
     /** The phone checks songs only while it's charging, so the check never costs battery. */
     fun canRunNow(): Boolean = runCatching {
         (Music.ctx.getSystemService(android.content.Context.BATTERY_SERVICE) as android.os.BatteryManager).isCharging

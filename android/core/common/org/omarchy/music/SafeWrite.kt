@@ -21,7 +21,8 @@ object SafeWrite {
 
     /** key: where your file is (a path, or the phone's address for it); ext: its kind ("flac"), which the copy keeps.
      *  work changes the copy it is given and may return something. (blocking) */
-    fun <T> edit(ctx: Ctx, key: String, ext: String, unchanged: (T) -> Boolean = { false }, work: (File) -> T): T = synchronized(lock) {
+    fun <T> edit(ctx: Ctx, key: String, ext: String, unchanged: (T) -> Boolean = { false }, shorter: Boolean = false, work: (File) -> T): T = synchronized(lock) {
+        // (shorter: Cut, the one change that is meant to leave less sound in the file)
         recover(ctx)
         val copy = File(dir(ctx), "w-${System.nanoTime()}.$ext")
         val out: T
@@ -36,7 +37,7 @@ object SafeWrite {
             if (unchanged(out)) { copy.delete(); return@synchronized out }   // nothing to write: your file isn't touched
             if (!FileWhole.sound(copy)) error("the change left the copy unreadable: your file is untouched")
             // The music itself must all still be there (a tag write changes the tags, never the sound)
-            if (!FileWhole.kept(before, FileWhole.soundBytes(copy))) error("the change would have cut the music short: your file is untouched")
+            if (!shorter && !FileWhole.kept(before, FileWhole.soundBytes(copy))) error("the change would have cut the music short: your file is untouched")
         } catch (e: Throwable) { copy.delete(); throw e }
         // The song is playing (or is the next one): its file isn't touched under the player. The finished copy is kept,
         // and put in its place once the song is free (when the next song starts, or the app does).

@@ -96,6 +96,7 @@ class Ui {
     fun openSettings(section: String? = null) { settingsOpen.clear(); section?.let { settingsOpen += it }; sheet = "accounts" }
     var pickPlaylistFor by mutableStateOf<List<Track>?>(null)
     var editTagsFor by mutableStateOf<List<Track>?>(null)
+    var cutFor by mutableStateOf<Track?>(null)          // Cut…: the song whose start or end is being cut off
     var taggerFor by mutableStateOf<List<Track>?>(null)
     var jointArtists by mutableStateOf(false)   // Settings › Joint artists…
     var similarArtists by mutableStateOf(false)   // Settings › Similar artists…

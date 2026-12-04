@@ -110,6 +110,7 @@ fun Sheets(ui: Ui) {
     ui.pickPlaylistFor?.let { tracks -> PlaylistPicker(ui, tracks) }
     ui.folderFor?.let { item -> FolderPicker(ui, item) }
     ui.editTagsFor?.let { tracks -> TagsDialog(ui, tracks) }
+    ui.cutFor?.let { t -> CutDialog(ui, t) }
     ui.taggerFor?.let { tracks -> TaggerSheet(ui, tracks) }
     ToolScreens(ui)
     if (ui.guide) GuideScreen(ui)

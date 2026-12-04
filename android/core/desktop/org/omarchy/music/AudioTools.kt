@@ -16,6 +16,17 @@ object AudioTools {
 
     private fun ffmpeg(): String = Bins.ffmpeg
 
+    /** The PC cuts any kind of song file: the ones [SongCut] doesn't know (M4A, Ogg, Opus…) with ffmpeg. */
+    const val CUTS_ANY = true
+
+    /** (blocking) src from [from] to [to] seconds written to out (a file of the same kind, by its ending) without
+     *  decoding it: the sound, tags and cover are copied as they are. false: ffmpeg couldn't. */
+    fun cutCopy(src: File, out: File, from: Double, to: Double): Boolean {
+        run("-v", "error", "-nostdin", "-y", "-ss", "%.3f".format(java.util.Locale.ROOT, from), "-to", "%.3f".format(java.util.Locale.ROOT, to),
+            "-i", src.path, "-map", "0", "-c", "copy", "-map_metadata", "0", out.path, timeoutS = 300)
+        return out.isFile && out.length() > 1000
+    }
+
     private fun run(vararg args: String, timeoutS: Long = 600): Pair<String, String> {
         val p = ProcessBuilder(ffmpeg(), *args).redirectInput(ProcessBuilder.Redirect.from(File(if (windows) "NUL" else "/dev/null"))).start()
         val err = StringBuilder()

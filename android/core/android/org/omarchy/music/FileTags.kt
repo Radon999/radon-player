@@ -46,6 +46,9 @@ object FileTags {
         return f.takeIf { it.isFile && it.canWrite() && it.extension.lowercase() in EXTS }
     }
 
+    /** Android's own list of songs reads the file again (its length, after a Cut). */
+    fun readAgain(uri: String) { runCatching { pathOf(uri)?.let { android.media.MediaScannerConnection.scanFile(Music.ctx, arrayOf(it), null, null) } } }
+
     /** What stood in the way the last time a file's tags couldn't be written ("" if nothing did). */
     @Volatile private var lastError = ""
 
