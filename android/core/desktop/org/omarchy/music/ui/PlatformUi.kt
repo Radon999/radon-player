@@ -472,7 +472,7 @@ fun makeClip(card: ImageBitmap, bar: org.omarchy.music.ClipRules.Bar?, source: S
         val said = runCatching {
             val p = ProcessBuilder(args).redirectErrorStream(true).start()
             val text = p.inputStream.bufferedReader().readText()
-            if (!p.waitFor(180, java.util.concurrent.TimeUnit.SECONDS)) { p.destroyForcibly(); "it took too long" } else text
+            if (!p.waitFor(maxOf(180L, (secs * 3).toLong()), java.util.concurrent.TimeUnit.SECONDS)) { p.destroyForcibly(); "it took too long" } else text
         }.getOrElse { "ffmpeg couldn't be started (${it.message})" }
         if (out.isFile && out.length() > 1000) return out
         why = said.lines().lastOrNull { it.isNotBlank() }?.take(160) ?: why

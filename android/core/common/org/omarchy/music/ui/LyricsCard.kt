@@ -219,7 +219,7 @@ fun LyricsCardDialog(ui: Ui, t: Track, got: Lyrics.Got) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(sound, { soundOn = it; org.omarchy.music.Prefs.set(ClipRules.CARD_SOUND, it) }, colors = box)
                     Text(when {
-                        busy -> "Making the clip… a few seconds"
+                        busy -> if (range.second - range.first > 90) "Making the clip… a long one takes a minute or so" else "Making the clip… a few seconds"
                         !sound -> "With the song's sound (a short video)"
                         looking -> "With the song's sound: looking for this song's timed lyrics…"
                         timedOn && manual == null -> "With the song's sound: from the first line ticked to where the last one stops. Move a slider to set it yourself"

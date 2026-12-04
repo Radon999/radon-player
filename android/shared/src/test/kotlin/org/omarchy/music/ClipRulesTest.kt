@@ -22,7 +22,9 @@ class ClipRulesTest {
         assertEquals("or to the song's end", 30.0 to 33.0, ClipRules.fromLyrics(times, listOf(4), 33.0))
         assertEquals("one short line still makes a clip", 12.0 to 15.5, ClipRules.fromLyrics(times, listOf(0), 200.0))
         assertNull(ClipRules.fromLyrics(times, emptyList(), 200.0))
-        assertEquals("far apart: a minute and a half at most", 0.0 to 90.0, ClipRules.fromLyrics(listOf(0.0, 100.0, 200.0), listOf(0, 1), 300.0))
+        assertEquals("far apart: still from the first line to the end of the last, however long", 0.0 to 200.0, ClipRules.fromLyrics(listOf(0.0, 100.0, 200.0), listOf(0, 1), 300.0))
+        assertEquals("the first line and the last of a long song: all of it", 12.0 to 290.0, ClipRules.fromLyrics(listOf(12.0, 100.0, 284.0), listOf(0, 2), 300.0))
+        assertEquals("set by hand on a lyrics card: as long as you like, inside the song", 10.0 to 240.0, ClipRules.bounds(10.0, 400.0, 240.0, ClipRules.MAX_LYRICS))
     }
 
     @Test fun theBarAtTheVideosSizeAndTheVideosHeight() {

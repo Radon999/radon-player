@@ -7,10 +7,12 @@ package org.omarchy.music
  *  comes from the song's file when you have it, else from its stream (one that comes as a single address: Tidal in CD
  *  quality, YouTube's audio; a stream that only comes in pieces can't be cut from). */
 object ClipRules {
-    /** The shortest and longest clip, in seconds; a lyrics clip may be longer (it has to hold its lines). */
+    /** The shortest and longest clip, in seconds. A lyrics clip has no longest of its own: it runs from the first line
+     *  ticked to the end of the last, however far apart they are (the whole song, if that is what's ticked). It was cut
+     *  off at a minute and a half, so a card of a verse and a later chorus stopped before its last lines were sung. */
     const val MIN = 3.0
     const val MAX = 60.0
-    const val MAX_LYRICS = 90.0
+    const val MAX_LYRICS = 3600.0
     /** The video: 720 wide (the cards are drawn 1080 wide and brought down), 12 pictures a second (a bar filling). */
     const val WIDTH = 720
     const val FPS = 12
