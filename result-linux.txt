@@ -1,6 +1,5 @@
-commit 79882170a100a5e55d369431d22b09cf70dc5a94 · run 47366703782 · Fri Dec  4 16:26:50 UTC 2026
-SHARED TESTS: 177 suites, 848 tests, 1 failed
-  FAILED org.omarchy.music.LineRangeRulesTest.neverMoreThanThereIsRoomFor
+commit add20773a1372a82e27a7952f099b8fedd03a6e1 · run 47378641430 · Fri Dec  4 16:52:30 UTC 2026
+SHARED TESTS: 177 suites, 848 tests, 0 failed
 APP TESTS: 19 suites, 54 tests, 0 failed
 PC TESTS (the app's logic, started without a window): no results (it didn't get that far)
 THE DJ'S VOICE (Pocket TTS, made for real): 
@@ -13,7 +12,7 @@ LINUX PLAY: asked to play a 40 s tone. After 8 s: Playing: Linux test tone · Ra
 LINUX MEDIA KEYS: the app is on the bus as a media player: (true,) 
 LINUX MEDIA KEYS: it says it is: (<'Playing'>,) 
 LINUX MEDIA KEYS: the song it shows: (<{'mpris:trackid': <objectpath '/org/radonplayer/track/f368e577e'>, 'mpris:length': <int64 40000000>, 'xesam:title': <'Linux test tone'>, 'xesam:artist': <['Radon checks']>}>,) 
-LINUX MEDIA KEYS: after the Pause key: (<'Paused'>,)  · the app: Paused: Linux test tone · Radon checks (0:14 of 0:40)
+LINUX MEDIA KEYS: after the Pause key: (<'Paused'>,)  · the app: Paused: Linux test tone · Radon checks (0:13 of 0:40)
 LINUX MEDIA KEYS: after the Play/Pause key: (<'Playing'>,)  · the app: Playing: Linux test tone · Radon checks (0:17 of 0:40)
 LINUX MEDIA KEYS: the player's name: (<'Radon Player'>,) 
 LINUX START: a picture of its window was taken (linux-start.jpg)
@@ -22,38 +21,27 @@ LINUX SCREENS: Settings' 10 sections pictured on one sheet (linux-settings.jpg)
 LINUX SCREENS: the 32 new presets pictured on one sheet (linux-presets.jpg)
 LINUX LINKS: Tidal's sign-in was asked for, and the desktop's opener was handed: https://login.tidal.com/authorize
 --- errors
-org.omarchy.music.LineRangeRulesTest > neverMoreThanThereIsRoomFor FAILED
-    java.lang.AssertionError at LineRangeRulesTest.kt:37
-
---
-> Task :shared:test FAILED
-
-848 tests completed, 1 failed
---
 > Task :desktop:test FAILED
 
-FAILURE: Build completed with 2 failures.
---
-* What went wrong:
-Execution failed for task ':shared:test'.
-> There were failing tests. See the report at: file:///home/runner/work/radon-player/radon-player/android/shared/build/reports/tests/test/index.html
+FAILURE: Build failed with an exception.
 --
 * What went wrong:
 Execution failed for task ':desktop:test'.
 > Process 'Gradle Test Executor 3' finished with non-zero exit value 134
 --
-BUILD FAILED in 6m 34s
+BUILD FAILED in 4m 58s
 60 actionable tasks: 60 executed
 --- the end of the log
-Execution failed for task ':shared:test'.
-> There were failing tests. See the report at: file:///home/runner/work/radon-player/radon-player/android/shared/build/reports/tests/test/index.html
+# If you would like to submit a bug report, please visit:
+#   https://github.com/adoptium/adoptium-support/issues
+# The crash happened outside the Java Virtual Machine in native code.
+# See problematic frame for where to report the bug.
+#
 
-* Try:
-> Run with --scan to get full insights.
-==============================================================================
+> Task :desktop:test FAILED
 
-2: Task failed with an exception.
------------
+FAILURE: Build failed with an exception.
+
 * What went wrong:
 Execution failed for task ':desktop:test'.
 > Process 'Gradle Test Executor 3' finished with non-zero exit value 134
@@ -65,7 +53,6 @@ Execution failed for task ':desktop:test'.
 > Run with --info or --debug option to get more log output.
 > Run with --scan to get full insights.
 > Get more help at https://help.gradle.org.
-==============================================================================
 
 Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
 
@@ -73,5 +60,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 6m 34s
+BUILD FAILED in 4m 58s
 60 actionable tasks: 60 executed
