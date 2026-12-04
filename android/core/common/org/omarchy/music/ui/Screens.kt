@@ -2259,7 +2259,7 @@ fun androidx.compose.foundation.lazy.LazyListScope.repeatsView(ui: Ui) {
     val days = periods.firstOrNull { it.first == Music.repeatsPeriod }?.second?.second ?: 0
     val since = org.omarchy.music.RepeatLoops.since(days)
     val saved = org.omarchy.music.RepeatLoops.all()
-    val top = RR.top(saved, since, 200)
+    val top = RR.top(saved, since)   // every song repeated in that time (it stopped at 200, and a song further down couldn't be found by searching)
     // The repeats your imported history and scrobbles show, and the two things said about repeats
     item {
         val RL = org.omarchy.music.RepeatLoops; val P = org.omarchy.music.Prefs
@@ -2289,7 +2289,6 @@ fun androidx.compose.foundation.lazy.LazyListScope.repeatsView(ui: Ui) {
             .mapIndexed { i, p -> TopArt.withCover(Music.mineOf(p.first.track)) to RR.line(i + 1, p.second, p.first.best) }
             .filter { !org.omarchy.music.StatHides.song(it.first) }
         item {
-            // (every song repeated: the list shows 200 at most, the count is all of them)
             Section(RR.summary(saved.songs.values.count { RR.count(it, since) > 0 }, RR.total(saved, since)).uppercase())
             LaunchedEffect(top.size, Music.repeatsPeriod, Music.musicVersion) { TopArt.lookUp { rows.map { it.first } } }
         }
