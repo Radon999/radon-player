@@ -35,7 +35,9 @@ data class Album(val id: String, val title: String, val sub: String = "", val th
 /** What a search found: songs, and the artists and albums whose names you typed. Albums of
  *  your own songs carry their songs in albumTracks (by the album's id). */
 data class Found(val songs: List<Track>, val artists: List<Album> = emptyList(), val albums: List<Album> = emptyList(),
-                 val albumTracks: Map<String, List<Track>> = emptyMap()) {
+                 val albumTracks: Map<String, List<Track>> = emptyMap(),
+                 /** Songs that are just what was typed (SearchRank.best): shown first, as Best match. */
+                 val best: List<Track> = emptyList()) {
     val isEmpty get() = songs.isEmpty() && artists.isEmpty() && albums.isEmpty()
 }
 

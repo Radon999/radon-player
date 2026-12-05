@@ -103,6 +103,13 @@ fun SearchTab(ui: Ui) {
             res == null -> item { Empty("Search ${searchName(Music.searchIn)}", "Songs, artists or albums: pick where with the menu by the search bar. Or paste a link to a song, an album or a playlist.") }
             res.isEmpty -> item { Empty("Nothing found", "${ui.query}\nin $where") }
             else -> {
+                // The song that is just what you typed, before everything else (it is in Songs below as well)
+                if (res.best.isNotEmpty() && (res.songs.size > res.best.size || res.artists.isNotEmpty() || res.albums.isNotEmpty())) {
+                    item { Section("BEST MATCH") }
+                    tracks(res.best, ui, "search", section = "search-best") { t ->
+                        when (Music.tabOf(t)) { "album" -> "In Albums"; "ep" -> "In EPs"; "single" -> "In Singles"; else -> "" }
+                    }
+                }
                 if (res.artists.isNotEmpty()) {
                     item { Section("ARTISTS") }
                     // Their pictures as on the Artists tab (looked up for the ones not known yet)
@@ -152,7 +159,7 @@ fun SearchTab(ui: Ui) {
                     }
                 }
                 if (res.songs.isNotEmpty()) {
-                    if (res.artists.isNotEmpty() || res.albums.isNotEmpty()) item { Section(if (ui.foundIn == "genius") "SINGLES" else "SONGS") }
+                    if (res.artists.isNotEmpty() || res.albums.isNotEmpty() || res.best.isNotEmpty()) item { Section(if (ui.foundIn == "genius") "SINGLES" else "SONGS") }
                     tracks(res.songs, ui, "search", radio = res.songs.size > 1 && !ui.resultsAreList) { t ->
                         // Your own songs: which tab of My music they're in
                         when (Music.tabOf(t)) { "album" -> "In Albums"; "ep" -> "In EPs"; "single" -> "In Singles"
@@ -214,7 +221,7 @@ fun runSearch(ui: Ui, quiet: Boolean = false) {
     val cacheKey = "$key|${q.lowercase()}"
     SearchCache.get(cacheKey)?.let { ui.searching = false; ui.found = it; return }
     ui.searching = true
-    Music.bg({ if (link != null) Found(src.search(q)) else src.find(q).let { org.omarchy.music.ReleaseRules.search(it) }.let { it.copy(songs = rankSongs(it.songs, q)) } }) { res, err ->
+    Music.bg({ if (link != null) Found(src.search(q)) else src.find(q).let { org.omarchy.music.ReleaseRules.search(it) }.let { it.copy(songs = rankSongs(it.songs, q)) }.let { it.copy(best = org.omarchy.music.SearchRank.best(it.songs, q)) } }) { res, err ->
         if (res != null && err == null) SearchCache.put(cacheKey, res)
         if (seq != ui.searchSeq) return@bg   // a newer search is on its way
         ui.searching = false

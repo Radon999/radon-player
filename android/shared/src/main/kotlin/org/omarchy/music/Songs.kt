@@ -181,12 +181,13 @@ fun bestMatch(hits: List<Track>, artist: String, title: String, seconds: Int): T
     return best
 }
 
-/** Your songs, artists and albums whose names have every word of q in them. */
+/** Your songs, artists and albums whose names have every word of q in them, the best fits first. */
 fun localMatches(songs: List<Track>, q: String): Found {
     val words = searchWords(q)   // commas, apostrophes and other symbols don't matter
     if (words.isEmpty()) return Found(emptyList())
     fun has(text: String) = searchHit(words, text)
-    val hits = songs.filter { has("${it.title} ${it.artist} ${it.album}") }
+    // the best fits first (SearchRank): the song named just what was typed, then whole words before letters inside one
+    val hits = SearchRank.sorted(songs.filter { has("${it.title} ${it.artist} ${it.album}") }, words, { it.title }, { it.artist }, { it.album })
     val artists = sortedMapOf<String, String>()
     val albums = LinkedHashMap<String, Pair<Album, MutableList<Track>>>()
     for (t in songs) {
@@ -197,11 +198,14 @@ fun localMatches(songs: List<Track>, q: String): Found {
             albums.getOrPut(id) { Album(id, t.album, lead) to ArrayList() }.second += t
         }
     }
-    val shown = albums.values.take(12).map { (al, tr) ->
+    val shown = SearchRank.sorted(albums.values.toList(), words, { it.first.title }, { it.first.sub }).take(12).map { (al, tr) ->
         al.copy(sub = listOf(al.sub, "${tr.size} song${if (tr.size != 1) "s" else ""}").filter { it.isNotEmpty() }.joinToString(" · ")) to tr
     }
-    return Found(hits, artists.values.take(8).map { Album("ar-" + norm(it), it, "Artist") }, shown.map { it.first },
-        shown.associate { it.first.id to it.second })
+    // artists: the one named just what was typed first, then names that start with it, then the rest by name
+    val whole = words.joinToString(" ")
+    val named = artists.values.sortedBy { n -> searchNorm(n).let { if (it == whole) 0 else if (it.startsWith(whole)) 1 else 2 } }
+    return Found(hits, named.take(8).map { Album("ar-" + norm(it), it, "Artist") }, shown.map { it.first },
+        shown.associate { it.first.id to it.second }, best = SearchRank.best(hits, q))
 }
 
 
