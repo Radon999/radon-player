@@ -1519,6 +1519,7 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
                menu: ((String, String) -> List<Pair<String, () -> Unit>>)? = null,   // right-click (or hold) on one: these
                group: ((String) -> String)? = null,   // a long menu in sections that fold: the section each choice is in (MenuGroups)
                kind: String? = null,          // a Personalization menu (its favourites' kind): Select several, Hide, the hidden ones, Reset default preset edits
+               title: String? = null,         // what the pill says, whatever is picked ("Preview"): a menu to look through, not a choice shown
                pick: (String) -> Unit) {
     Box {
         var open by remember { mutableStateOf(false) }
@@ -1547,7 +1548,7 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
         val allOptions = options
         @Suppress("NAME_SHADOWING") val options = org.omarchy.music.PresetEditRules.shown(allOptions, hiddenNow, inUse)
         val stays = (onPhone && preview != null) || twice
-        Pill("$prefix$name \u25BE", quiet = true) { open = true; over = null; tapped = if (stays && chosen == null) current else null }
+        Pill((title ?: "$prefix$name") + " \u25BE", quiet = true) { open = true; over = null; tapped = if (stays && chosen == null) current else null }
         val dismiss = {
             open = false
             if (later && stays && !twice) tapped?.let { if (it != current) pick(it) }

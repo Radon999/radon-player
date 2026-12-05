@@ -1,0 +1,140 @@
+package org.omarchy.music
+
+/** Scenes from the cover, made your own (5.3.13): scenes you make for a colour, the ready-made ones you take out of the
+ *  rotation, the ones you edited (a copy is made; the ready-made one stays, out of the rotation while its copy lives)
+ *  and your favourites. The ready-made scenes themselves ([CoverSceneRules]) are never changed or removed. What comes
+ *  up for a cover is picked by chance from that colour's rotation: its ready-made scenes still in, and yours. Pure. */
+object SceneBookRules {
+    /** The seventeen colours, in [CoverSceneRules.GROUPS]' order: a name and a colour to show it by. */
+    val COLOURS: List<Pair<String, Int>> = listOf(
+        "Black and white" to 0x1A1A1A, "Grey" to 0x808080, "Misty" to 0xE0E0E0, "Very dark" to 0x0A1030, "Very pale" to 0xFFE0EC,
+        "Red" to 0xD8201C, "Orange" to 0xE8842A, "Yellow" to 0xE6CF2E, "Lime" to 0x9ACD32, "Green" to 0x2E9E3C, "Sea green" to 0x2EC88A,
+        "Teal" to 0x1FB8A8, "Sky blue" to 0x2AA0E0, "Blue" to 0x2E4FD0, "Violet" to 0x6A2ED0, "Purple" to 0xB42ED0, "Pink" to 0xE02E90)
+
+    /** A scene of yours. base: the ready-made scene it is an edited copy of ("": one you made from nothing). */
+    data class Mine(val id: String, val slot: Int, val name: String, val fx: List<String>, val vis: String, val bottom: String,
+                    val stars: Boolean = false, val base: String = "") {
+        val key get() = "c:$id"
+        val edited get() = base.isNotEmpty()
+        val scene get() = CoverSceneRules.Scene(name, fx, vis, bottom, stars)
+    }
+
+    // ---- kept as text (settings) ----
+    private fun clean(s: String) = s.replace('\t', ' ').replace('\n', ' ').replace('\r', ' ').trim()
+    fun write(list: List<Mine>): String = list.joinToString("\n") { m ->
+        listOf(clean(m.id), m.slot.toString(), clean(m.name), m.fx.joinToString(",") { clean(it) }, clean(m.vis), clean(m.bottom), if (m.stars) "1" else "0", clean(m.base)).joinToString("\t") }
+    fun parse(text: String): List<Mine> = text.lines().mapNotNull { l ->
+        val f = l.split("\t")
+        val slot = f.getOrNull(1)?.toIntOrNull()
+        if (f.size < 6 || f[0].isBlank() || slot == null || slot !in COLOURS.indices || f[2].isBlank() || f[4].isBlank() || f[5].isBlank()) null
+        else Mine(f[0], slot, f[2], f[3].split(",").map { it.trim() }.filter { it.isNotEmpty() }, f[4], f[5], f.getOrNull(6) == "1", f.getOrNull(7).orEmpty())
+    }.distinctBy { it.id }
+    fun lines(text: String): Set<String> = text.lines().map { it.trim() }.filter { it.isNotEmpty() }.toCollection(LinkedHashSet())
+    fun writeLines(set: Set<String>): String = set.joinToString("\n")
+
+    // ---- the rotation ----
+    fun defaultKey(name: String) = "d:$name"
+    private fun defaultsOf(slot: Int) = CoverSceneRules.GROUPS.getOrNull(slot).orEmpty()
+    /** The ready-made scene of that name, and the colour it is for. */
+    fun defaultNamed(name: String): Pair<CoverSceneRules.Scene, Int>? {
+        CoverSceneRules.GROUPS.forEachIndexed { i, g -> g.firstOrNull { it.name == name }?.let { return it to i } }
+        return null
+    }
+
+    /** Whether a ready-made scene comes up: not when you took it out ([out]: their names), nor while you have an edited copy of it. */
+    fun inRotation(name: String, mine: List<Mine>, out: Set<String>) = name !in out && mine.none { it.base == name }
+
+    /** What may come up for a colour: its ready-made scenes still in the rotation, and yours for it. With every one
+     *  taken out and none of yours, the ready-made ones all the same: a cover is never left without a scene. */
+    fun rotation(slot: Int, mine: List<Mine>, out: Set<String>): List<CoverSceneRules.Scene> {
+        val all = defaultsOf(slot)
+        val list = all.filter { inRotation(it.name, mine, out) } + mine.filter { it.slot == slot }.map { it.scene }
+        return list.ifEmpty { all }
+    }
+
+    /** One of the colour's rotation by chance, never [last] (the one just on) when there is another. */
+    fun pick(rgb: Int?, mine: List<Mine>, out: Set<String>, last: CoverSceneRules.Scene? = null,
+             rnd: kotlin.random.Random = kotlin.random.Random.Default): CoverSceneRules.Scene? {
+        val slot = CoverSceneRules.slot(rgb) ?: return null
+        val list = rotation(slot, mine, out)
+        return (list.filter { it != last }.ifEmpty { list }).randomOrNull(rnd)
+    }
+
+    // ---- making, editing, deleting ----
+    fun newId(mine: List<Mine>): String { var i = mine.size + 1; while (mine.any { it.id == "s$i" }) i++; return "s$i" }
+
+    /** A new scene to start from, for a colour: that colour's first ready-made scene's parts, to change. */
+    fun blank(slot: Int, mine: List<Mine>): Mine {
+        val d = defaultsOf(slot).first()
+        return Mine(newId(mine), slot, "", d.fx, d.vis, d.bottom, d.stars)
+    }
+
+    /** The copy that editing a ready-made scene makes (the one you have of it already, if you edited it before). */
+    fun editOf(name: String, mine: List<Mine>): Mine? {
+        mine.firstOrNull { it.base == name }?.let { return it }
+        val (d, slot) = defaultNamed(name) ?: return null
+        return Mine(newId(mine), slot, d.name, d.fx, d.vis, d.bottom, d.stars, base = d.name)
+    }
+
+    /** Why a scene can't be saved as it is ("": it can). */
+    fun problem(m: Mine): String = when {
+        m.name.isBlank() -> "Give the scene a name"
+        m.vis.isBlank() || m.bottom.isBlank() -> "Pick its two visualizers"
+        else -> ""
+    }
+
+    /** The list with this one saved (in its place if it was there, else at the end). */
+    fun saved(mine: List<Mine>, m: Mine): List<Mine> = if (mine.any { it.id == m.id }) mine.map { if (it.id == m.id) m else it } else mine + m
+
+    /** A scene of yours deleted: (the list, your favourites) without it. An edited copy gone: its ready-made scene is
+     *  back in the rotation by itself (unless you took that out yourself: [out] isn't touched). */
+    fun deleted(mine: List<Mine>, favs: Set<String>, id: String): Pair<List<Mine>, Set<String>> =
+        mine.filter { it.id != id } to favs.filterTo(LinkedHashSet()) { it != "c:$id" }
+
+    // ---- the menu ----
+    const val CUSTOM = "Custom scenes"; const val DEFAULT = "Default scenes"; const val FAVS = "Favourites"; const val EDITED = "Edited defaults"
+
+    /** One row of the Preview menu. key: "d:Embers", "c:s3", and "fav:" before either for its second row under Favourites. */
+    data class Row(val key: String, val label: String, val section: String)
+
+    private fun colour(slot: Int) = COLOURS[slot].first
+
+    /** Every scene, in the menu's four sections (in this order: yours, the ready-made ones, favourites, edited ready-made
+     *  ones). The ready-made ones are always all there, by colour; one out of the rotation says so. */
+    fun rows(mine: List<Mine>, out: Set<String>, favs: Set<String>): List<Row> {
+        val rows = ArrayList<Row>()
+        fun mineLabel(m: Mine) = colour(m.slot) + " · " + m.name + (if (m.edited) " (edited)" else "")
+        for (m in mine.filter { !it.edited }.sortedBy { it.slot }) rows += Row(m.key, mineLabel(m), CUSTOM)
+        CoverSceneRules.GROUPS.forEachIndexed { slot, g -> for (d in g) rows += Row(defaultKey(d.name),
+            colour(slot) + " · " + d.name + when { mine.any { it.base == d.name } -> "  (off: your edited one is used)"; d.name in out -> "  (off: not in the rotation)"; else -> "" }, DEFAULT) }
+        val byKey = rows.associateBy { it.key } + mine.filter { it.edited }.associate { it.key to Row(it.key, mineLabel(it), EDITED) }
+        for (k in favs) byKey[k]?.let { rows += Row("fav:$k", "★ " + it.label.substringBefore("  (off"), FAVS) }
+        for (m in mine.filter { it.edited }.sortedBy { it.slot }) rows += Row(m.key, mineLabel(m), EDITED)
+        return rows
+    }
+
+    /** The key a row stands for (a favourite's second row is the scene itself). */
+    fun real(key: String) = key.removePrefix("fav:")
+
+    /** The scene a row shows, and the colour it is for. */
+    fun sceneOf(key: String, mine: List<Mine>): Pair<CoverSceneRules.Scene, Int>? {
+        val k = real(key)
+        return if (k.startsWith("d:")) defaultNamed(k.removePrefix("d:")) else mine.firstOrNull { it.key == k }?.let { it.scene to it.slot }
+    }
+
+    /** What a row's ⋯ offers, in order. */
+    fun actions(key: String, mine: List<Mine>, out: Set<String>, favs: Set<String>): List<String> {
+        val k = real(key)
+        val fav = if (k in favs) "Unfavourite" else "★ Favourite"
+        if (!k.startsWith("d:")) return listOf("Edit", fav, "Delete")
+        val name = k.removePrefix("d:")
+        return listOf(when { mine.any { it.base == name } -> "Edit"; name in out -> "Put back in the rotation"; else -> "Take out of the rotation" },
+            if (mine.any { it.base == name }) fav else "Edit", fav).distinct()
+    }
+
+    /** What is said of a colour's rotation, under the editor: how many scenes may come up for it. */
+    fun rotationText(slot: Int, mine: List<Mine>, out: Set<String>): String {
+        val n = rotation(slot, mine, out).size
+        return "%s covers have %d scene%s to pick from".format(colour(slot), n, if (n != 1) "s" else "")
+    }
+}

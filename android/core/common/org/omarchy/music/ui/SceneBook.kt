@@ -1,0 +1,179 @@
+package org.omarchy.music.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import org.omarchy.music.CoverSceneRules
+import org.omarchy.music.Music
+import org.omarchy.music.Prefs
+import org.omarchy.music.SceneBookRules
+
+/** Scenes from the cover, made your own ([SceneBookRules]): the scenes you made, the ready-made ones you took out of
+ *  the rotation and your favourites, kept as settings; the Preview menu of every scene and the screen a scene is made
+ *  or edited in (Settings › Personalization, under Scenes from the cover). */
+object SceneBook {
+    private val R = SceneBookRules
+    const val MINE = "cover_scenes_mine"
+    const val OUT = "cover_scenes_out"
+    const val FAV = "cover_scenes_fav"
+
+    /** Bumped at every change, so the menu and the settings line are drawn again. */
+    var version by mutableStateOf(0)
+        private set
+    /** The scene being made or edited (null: none): its screen is open. */
+    var editing by mutableStateOf<SceneBookRules.Mine?>(null)
+
+    fun mine(): List<SceneBookRules.Mine> = R.parse(Prefs.text(MINE))
+    fun out(): Set<String> = R.lines(Prefs.text(OUT))
+    fun favs(): Set<String> = R.lines(Prefs.text(FAV))
+
+    fun rows(): List<SceneBookRules.Row> { version; return R.rows(mine(), out(), favs()) }
+
+    fun save(m: SceneBookRules.Mine) { Prefs.setText(MINE, R.write(R.saved(mine(), m))); version++ }
+    fun delete(id: String) {
+        val (list, favs) = R.deleted(mine(), favs(), id)
+        Prefs.setText(MINE, R.write(list)); Prefs.setText(FAV, R.writeLines(favs)); version++
+    }
+    private fun toggle(pref: String, key: String) {
+        val now = LinkedHashSet(R.lines(Prefs.text(pref)))
+        if (!now.remove(key)) now.add(key)
+        Prefs.setText(pref, R.writeLines(now)); version++
+    }
+
+    /** What a row's ⋯ (a right-click on the PC) does: [SceneBookRules.actions], each with what it does. */
+    fun menu(key: String): List<Pair<String, () -> Unit>> {
+        val k = R.real(key)
+        val mine = mine()
+        return R.actions(key, mine, out(), favs()).map { what -> what to {
+            when (what) {
+                "Take out of the rotation" -> { toggle(OUT, k.removePrefix("d:")); Music.toast("Out of the rotation: it stays in this list, to put back") }
+                "Put back in the rotation" -> toggle(OUT, k.removePrefix("d:"))
+                "★ Favourite", "Unfavourite" -> toggle(FAV, k)
+                "Delete" -> mine.firstOrNull { it.key == k }?.let { m ->
+                    delete(m.id)
+                    if (m.edited) Music.toast("Deleted: “${m.base}” as it came is back in the rotation") }
+                "Edit" -> editing = if (k.startsWith("d:")) R.editOf(k.removePrefix("d:"), mine) else mine.firstOrNull { it.key == k }
+            }
+            Unit
+        } }
+    }
+
+    private val fxNames by lazy { LookFx.MENU.toMap() }
+    private val visNames by lazy { VIS_BASES.toMap() }
+    /** A scene in words: its effects and its two visualizers. */
+    fun describe(key: String): String {
+        val (s, _) = R.sceneOf(key, mine()) ?: return ""
+        val fx = (if (s.stars) listOf("Stars") else emptyList()) + s.fx.map { fxNames[it] ?: it }
+        return "Effects: " + fx.joinToString(", ").ifEmpty { "none" } + ". Round the cover: " + (visNames[s.vis] ?: s.vis) +
+            ". Along the bottom: " + (visNames[s.bottom] ?: s.bottom) + "."
+    }
+
+    /** The colours, for a menu: its place in the list as the key. */
+    val colourOptions: List<Pair<String, String>> get() = R.COLOURS.mapIndexed { i, c -> i.toString() to c.first }
+    fun colourSwatch(key: String): Pair<Color, Brush>? = key.toIntOrNull()?.let { R.COLOURS.getOrNull(it) }?.let { Color(0xFF101014) to SolidColor(Color(0xFF000000L or it.second.toLong())) }
+}
+
+/** A scene as it would look, moving: a dark backdrop in the colour it is for, its effects, a square where the cover is
+ *  with its middle visualizer round it, and its bottom visualizer, all in that colour. */
+@Composable
+internal fun ScenePreview(s: CoverSceneRules.Scene, slot: Int, w: Dp = PW, h: Dp = PH) {
+    val rgb = SceneBookRules.COLOURS.getOrNull(slot)?.second ?: 0x808080
+    val (hue, sat, light) = CoverSceneRules.hsl(rgb)
+    fun col(l: Float, s2: Float = sat) = Color(0xFF000000L or CoverSceneRules.rgb(hue, s2, l).toLong())
+    val top = col(0.22f, sat.coerceAtMost(0.7f)); val bottom = col(0.08f, sat.coerceAtMost(0.7f))
+    val bright = col(light.coerceIn(0.58f, 0.8f))   // what it is drawn in: the colour, light enough to show on the dark
+    val shape = RoundedCornerShape(12.dp)
+    Box(Modifier.size(w, h).clip(shape).background(Brush.verticalGradient(listOf(top, bottom))).border(1.dp, C.line, shape)) {
+        if (s.stars) Stars()
+        if (s.fx.isNotEmpty()) LookEffects(s.fx.toSet(), accent = bright, fg = Color.White, bg = bottom)
+        NowVisSample(s.vis, bright, Modifier.fillMaxSize(), colorKey = "!auto")
+        Box(Modifier.align(Alignment.Center).size(w * 0.34f).clip(RoundedCornerShape(8.dp)).background(Color(0xFF000000L or rgb.toLong())))
+        NowVisSample(s.bottom, bright, Modifier.fillMaxSize(), colorKey = "!auto", bottomOnly = true)
+    }
+}
+
+/** The Preview menu's picture for a row. */
+@Composable
+internal fun ScenePreviewOf(key: String) {
+    SceneBook.version
+    val (s, slot) = SceneBookRules.sceneOf(key, SceneBook.mine()) ?: return
+    ScenePreview(s, slot)
+}
+
+/** A scene made or edited: its name, the colour of cover it is for, its effects and its two visualizers, with how it
+ *  looks underneath. An edited ready-made scene is a copy: the ready-made one stays in the list, out of the rotation
+ *  while the copy lives. */
+@Composable
+internal fun SceneEditDialog(start: SceneBookRules.Mine) {
+    var m by remember(start.id) { mutableStateOf(start) }
+    val isNew = remember(start.id) { SceneBook.mine().none { it.id == start.id } }
+    val close = { SceneBook.editing = null }
+    val centred = remember { VIS_BASES.filter { it.first in Vis.BUILT_CENTRED } }
+    val bottoms = remember { VIS_BASES.filter { it.first !in Vis.BUILT_CENTRED } }
+    val fxOptions = remember { LookFx.MENU }
+    AlertDialog(onDismissRequest = close, containerColor = C.light,
+        title = { Text(if (start.edited) "Edit “${start.base}”" else if (isNew) "A scene of your own" else "Edit “${start.name}”", style = T.title, maxLines = 2) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(if (start.edited) "This is your copy of the ready-made scene. While you keep it, it comes up in place of the ready-made one, which stays in " +
+                        "Default scenes as it came; delete your copy and the ready-made one is back in the rotation."
+                    else "A scene of yours comes up, with the ready-made ones still in the rotation, when a cover of its colour comes along.", style = T.sub)
+                Field(m.name, "The scene's name") { m = m.copy(name = it) }
+                Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("For covers that are", style = T.body, modifier = Modifier.weight(1f))
+                    if (start.edited) Text(SceneBookRules.COLOURS[m.slot].first, style = T.body.copy(color = C.accent))
+                    else ChoicePill(SceneBook.colourOptions, m.slot.toString(), swatch = { SceneBook.colourSwatch(it) }) { k -> k.toIntOrNull()?.let { m = m.copy(slot = it) } }
+                }
+                Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Effects", style = T.body, modifier = Modifier.weight(1f))
+                    ChoicePill(fxOptions, "", group = { MenuGroups.effect(it) }, describe = { LookFx.describe(it) },
+                        chosen = m.fx.toSet() + (if (m.stars) setOf("stars") else emptySet())) { k ->
+                        m = if (k == "stars") m.copy(stars = !m.stars) else if (k in m.fx) m.copy(fx = m.fx - k) else m.copy(fx = m.fx + k)
+                    }
+                }
+                Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Round the cover", style = T.body, modifier = Modifier.weight(1f))
+                    ChoicePill(centred, m.vis, group = { MenuGroups.vis(it) }) { m = m.copy(vis = it) }
+                }
+                Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Along the bottom", style = T.body, modifier = Modifier.weight(1f))
+                    ChoicePill(bottoms, m.bottom, group = { MenuGroups.vis(it) }) { m = m.copy(bottom = it) }
+                }
+                Box(Modifier.fillMaxWidth().padding(top = 10.dp), contentAlignment = Alignment.Center) { ScenePreview(m.scene, m.slot) }
+                Text(SceneBookRules.rotationText(m.slot, SceneBookRules.saved(SceneBook.mine(), m), SceneBook.out()) + " with this one.", style = T.sub, modifier = Modifier.padding(top = 6.dp))
+            }
+        },
+        confirmButton = {
+            TextButton({
+                val why = SceneBookRules.problem(m)
+                if (why.isNotEmpty()) Music.toast(why)
+                else { SceneBook.save(m.copy(name = m.name.trim())); Music.toast("Saved: “${m.name.trim()}” is in the rotation for ${SceneBookRules.COLOURS[m.slot].first.lowercase()} covers"); close() }
+            }) { Text("Save", color = C.accent) }
+        },
+        dismissButton = { TextButton(close) { Text("Cancel", color = C.muted) } })
+}

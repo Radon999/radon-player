@@ -58,11 +58,23 @@ object CoverScene {
         val album = albumNow()
         if (!on() || Music.look != Looks.NOW_PLAYING || rgb == null) { now = null; forRgb = null }
         // the same album still: the scene it was given stays (this is called for many things besides a new song)
-        else if (rgb != forRgb || album != forAlbum || now == null) { now = CoverSceneRules.scene(rgb, last); last = now; forRgb = rgb; forAlbum = album }
+        // (from the colour's rotation: its ready-made scenes still in it, and the ones you made: SceneBook)
+        else if (rgb != forRgb || album != forAlbum || now == null) {
+            now = org.omarchy.music.SceneBookRules.pick(rgb, SceneBook.mine(), SceneBook.out(), last); last = now; forRgb = rgb; forAlbum = album }
         glassNow = glassOn() && Music.look == Looks.NOW_PLAYING
     }
 
     fun set(on: Boolean) { Prefs.set(ON, on); Music.applyLook() }
+
+    /** A scene put on to look at (the Preview menu), whatever colour the cover is: it stays until the next album.
+     *  false: nothing to put it on (Scenes from the cover is off, another look is on, or nothing with a cover plays). */
+    fun tryOn(s: CoverSceneRules.Scene): Boolean {
+        if (!on() || Music.look != Looks.NOW_PLAYING || Music.coverRgb == null) return false
+        forRgb = Music.coverRgb; forAlbum = albumNow()
+        now = s; last = s
+        Music.applyLook()
+        return true
+    }
 }
 
 /** Glass cover's backdrop, behind every screen: the playing song's cover, blurred until it is only its colours and

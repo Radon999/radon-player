@@ -156,6 +156,9 @@ object CoverSceneRules {
         }
     }
 
+    /** Which of the seventeen colours a cover is: its place in [GROUPS] (null: no cover). */
+    fun slot(rgb: Int?): Int? = scenes(rgb)?.let { five -> GROUPS.indexOfFirst { it === five } }
+
     /** One of the five for this colour, by chance. Never [last] (the scene that was just on), so two albums of the same
      *  colour one after the other don't look alike. */
     fun scene(rgb: Int?, last: Scene? = null, rnd: kotlin.random.Random = kotlin.random.Random.Default): Scene? {
