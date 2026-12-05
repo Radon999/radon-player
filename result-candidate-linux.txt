@@ -1,11 +1,11 @@
-commit a70c2ff4249fd4c2de6478787c1fa31b893da39d · run 47484652616 · Sat Dec  5 05:41:08 UTC 2026
-LINUX INSTALL-OVER: made, radon-player_5.2.2_amd64.deb, 92M, needs: libasound2t64, libbrotli1, libbz2-1.0, libc6, libexpat1, libfontconfig1, libfreetype6, libgl1, libglvnd0, libglx0, libpng16-16t64, libx11-6, libxau6, libxcb1, libxdmcp6, libxext6, libxi6, libxrender1, libxtst6, xdg-utils, zlib1g, mpv, ffmpeg
-DOWNLOAD: https://github.com/Radon999/radon-player/actions/runs/47484652616/artifacts/15918520458
+commit 4892f29b08343c440ac7d48b156c20194c63f743 · run 47492095642 · Sat Dec  5 07:08:45 UTC 2026
+LINUX INSTALL-OVER: made, radon-player_5.3.11_amd64.deb, 92M, needs: libasound2t64, libbrotli1, libbz2-1.0, libc6, libexpat1, libfontconfig1, libfreetype6, libgl1, libglvnd0, libglx0, libpng16-16t64, libx11-6, libxau6, libxcb1, libxdmcp6, libxext6, libxi6, libxrender1, libxtst6, xdg-utils, zlib1g, mpv, ffmpeg
+DOWNLOAD: https://github.com/Radon999/radon-player/actions/runs/47492095642/artifacts/15920966848
 --- errors
 --- the end of the log
 > Task :desktop:jar
 > Task :desktop:packageDeb
-The distribution is written to /home/runner/work/radon-player/radon-player/android/desktop/build/compose/binaries/main/deb/radon-player_5.2.2_amd64.deb
+The distribution is written to /home/runner/work/radon-player/radon-player/android/desktop/build/compose/binaries/main/deb/radon-player_5.3.11_amd64.deb
 
 Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
 
