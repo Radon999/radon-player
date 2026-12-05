@@ -65,7 +65,7 @@ private fun QueuedCutRow(ui: Ui, r: CutQueue.Shown) {
                 val playing = Music.current()?.id == t.id
                 if (!playing) Pill("▶ Listen", quiet = true) { Music.playList(listOf(t)) }
                 else Pill(if (Music.paused) "▶ Play" else "⏸ Pause", quiet = true) { Music.togglePause() }
-                if (r.canCut) Pill("Cut…") { ui.cutFor = t }
+                if (r.canCut) Pill("Cut/Separate…") { ui.cutFor = t }
             }
             Pill("Take off the list", quiet = true) { CutQueue.remove(i) }
         }

@@ -2,7 +2,7 @@ package org.omarchy.music
 
 import java.io.File
 
-/** Cut… (one song's options): the start or the end of the song's file taken off for good ([SongCut], the same on the
+/** Cut/Separate… (one song's options): the start or the end of the song's file taken off for good ([SongCut], the same on the
  *  phone and the PC, for every kind of file but WMA; the PC cuts that, and any file SongCut can't follow, with ffmpeg). The cut is made on a copy,
  *  checked, and put over your file ([SafeWrite]); a song that is playing gets it once it has finished. */
 object SongCutter {
@@ -58,6 +58,64 @@ object SongCutter {
         }
         if (!waits) FileTags.readAgain(file)
         return secs to waits
+    }
+
+    /** (blocking) Separate: one part of the song's file made a song of its own, in a new file beside it, with every tag
+     *  of the first but its name; then the song's own file cut down to the other part. What lies between [firstEnds]
+     *  and [secondStarts] is in neither. newIsSecond: the second part is the new song (else the first). Returns (how
+     *  long the song itself is now, whether its cut waits for it to finish playing, the new file). Throws, in words,
+     *  when it couldn't be done: your file is then as it was, and no new file is left. */
+    fun separate(t: Track, firstEnds: Double, secondStarts: Double, newIsSecond: Boolean, name: String): Triple<Double, Boolean, String> {
+        val file = fileOf(t) ?: error("this song's file can't be changed here")
+        val ext = extOf(t, file)
+        val real = File(realOf(file))
+        val folder = real.parentFile?.takeIf { real.isFile && it.isDirectory } ?: error("the app can't tell which folder this song's file is in")
+        val work = File(Music.ctx.filesDir, "separate-work").apply { mkdirs() }
+        val src = File(work, "src-${System.nanoTime()}.$ext")
+        val part = File(work, "part-${System.nanoTime()}.$ext")
+        val named = File(work, "named-${System.nanoTime()}.$ext")
+        var dest: File? = null
+        try {
+            (Music.ctx.openIn(file) ?: error("couldn't open the file")).use { i -> src.outputStream().use { o -> i.copyTo(o) } }
+            if (!FileWhole.sound(src)) error("the file is already damaged, so it is left alone (it needs replacing)")
+            val len = runCatching { SongCut.length(src, ext) }.getOrNull()?.takeIf { it > 0 } ?: t.duration
+            val (a, b) = SeparateRules.bounds(firstEnds, secondStarts, len)
+            val (from, to) = if (newIsSecond) b to len else 0.0 to a
+            if (SongCut.can(ext)) {
+                try { SongCut.cut(src, part, ext, from, to) } catch (e: SongCut.CantCut) {
+                    if (!(AudioTools.CUTS_ANY && AudioTools.cutCopy(src, part, from, to))) throw e
+                }
+            } else if (!AudioTools.cutCopy(src, part, from, to)) error("ffmpeg couldn't cut this file")
+            if (!part.isFile || part.length() <= 0 || !FileWhole.sound(part)) error("the new song couldn't be written")
+            // Its name: the one tag that changes
+            val ready = if (ext == "flac") {
+                named.outputStream().buffered().use { Flac.retag(part, it, Tags.comments(mapOf("title" to name)), null, keepOther = true) }
+                named
+            } else { if (!FileTags.retitleFile(part, name)) error("this kind of file can't be given a new name here, so the two would share their plays"); part }
+            if (!FileWhole.sound(ready)) error("naming the new song left it unreadable")
+            val out = File(folder, SeparateRules.fileName(real.name, name, folder.list()?.toSet() ?: emptySet()))
+            runCatching { ready.copyTo(out, overwrite = false) }.getOrElse {
+                out.delete()
+                error("the new song couldn't be saved in the song's folder" + if (platformName == "android") " (allow All files access: Settings › Tagger)" else " (${it.message?.take(60)})")
+            }
+            if (out.length() != ready.length()) { out.delete(); error("the new song wasn't saved whole") }
+            dest = out
+            // Now the song itself: down to the part that stays
+            val (secs, waits) = if (newIsSecond) cut(t, 0.0, a) else cut(t, b, len)
+            runCatching { FileTags.readAgain(out.path) }
+            return Triple(secs, waits, out.path)
+        } catch (e: Throwable) {
+            dest?.delete()   // (the song couldn't be cut: no half-done pair is left)
+            throw e
+        } finally { src.delete(); part.delete(); named.delete() }
+    }
+
+    /** (blocking) Where the silence between two songs in one file is ([SeparateRules.gap]); null: none found, or the
+     *  song couldn't be listened to. */
+    fun gap(t: Track): Pair<Double, Double>? {
+        val file = fileOf(t) ?: return null
+        val pcm = runCatching { AudioTools.songPcm(file, 4000, 3 * 3600) { false } }.getOrNull() ?: return null
+        return SeparateRules.gap(pcm.samples, pcm.rate)
     }
 
     /** After a cut (on the main thread): the song's new length wherever the app keeps it, and, with its start cut off,

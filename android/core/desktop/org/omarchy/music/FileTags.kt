@@ -49,6 +49,16 @@ object FileTags {
      *  (bext, regn, DGDA…) that the tag library chokes on. */
     private fun isWav(uri: String) = uri.substringAfterLast('.').equals("wav", true)
 
+    /** A name written into a file that isn't one of your songs yet (Separate's new song, before it is put beside
+     *  the first); true if it worked. */
+    fun retitleFile(f: File, title: String): Boolean = runCatching {
+        if (f.extension.equals("wav", true) && runCatching { WavTags.write(f, mapOf("title" to title)); true }.getOrDefault(false)) return@runCatching true
+        val af = AudioFileIO.read(f)
+        af.tagOrCreateAndSetDefault.setField(FieldKey.TITLE, title)
+        af.commit()
+        true
+    }.getOrDefault(false)
+
     /** Write changes ("" clears a field); true if it worked. */
     fun write(ctx: Ctx, uri: String, changes: Map<String, String>): Boolean {
         val before = runCatching { read(ctx, uri) }.getOrNull()

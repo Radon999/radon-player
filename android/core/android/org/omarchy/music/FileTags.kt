@@ -109,6 +109,10 @@ object FileTags {
         true
     }.getOrElse { lastError = "the tag library said: " + (it.message?.take(90) ?: it.javaClass.simpleName); false }
 
+    /** A name written into a file that isn't one of your songs yet (Separate's new song, before it is put beside
+     *  the first); true if it worked. */
+    fun retitleFile(f: java.io.File, title: String): Boolean = runCatching { writeInto(f, mapOf("title" to title)); true }.getOrDefault(false)
+
     /** The changes written into f (a copy of your file). */
     private fun writeInto(f: java.io.File, changes: Map<String, String>) {
         if (isWav(f)) {
