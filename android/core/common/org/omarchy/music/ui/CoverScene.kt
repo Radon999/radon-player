@@ -18,7 +18,7 @@ import org.omarchy.music.Music
 import org.omarchy.music.Prefs
 
 /** The Now playing preset, "Follows the cover" ([CoverSceneRules]): with it on and the Now playing look in use, each
- *  song's cover picks a whole scene, not just the colours: the effects behind everything and Now playing's two
+ *  song's cover picks a whole scene (one of five for its colour, by chance), not just the colours: the effects behind everything and Now playing's two
  *  visualizers, in the cover's colour. It changes with every song. Nothing of yours is overwritten: the effects and
  *  visualizers you picked are kept as they are and come back the moment it is switched off (or another look is put
  *  on, or nothing is playing). */
@@ -43,9 +43,22 @@ object CoverScene {
         private set
     fun glassOn(): Boolean = Prefs.on(GLASS)
 
+    /** The cover colour [now] was picked for, and the scene before it (the next pick is another one). */
+    private var forRgb: Int? = null
+    private var forAlbum = ""
+    private var last: CoverSceneRules.Scene? = null
+    private fun albumNow(): String = (if (Remote.active) Remote.status.track else Music.current())?.let { it.album + "\n" + it.artist }.orEmpty()
+    /** Another album has come along whose cover is so near the last one's colour that the look didn't change: it
+     *  still gets a scene of its own (true: put the look on again). */
+    fun anotherAlbum(): Boolean = on() && now != null && albumNow() != forAlbum
+
     /** Worked out again: called whenever the look is put on, which is also each time the cover's colour changes. */
     fun update() {
-        now = if (on() && Music.look == Looks.NOW_PLAYING) CoverSceneRules.scene(Music.coverRgb) else null
+        val rgb = Music.coverRgb
+        val album = albumNow()
+        if (!on() || Music.look != Looks.NOW_PLAYING || rgb == null) { now = null; forRgb = null }
+        // the same album still: the scene it was given stays (this is called for many things besides a new song)
+        else if (rgb != forRgb || album != forAlbum || now == null) { now = CoverSceneRules.scene(rgb, last); last = now; forRgb = rgb; forAlbum = album }
         glassNow = glassOn() && Music.look == Looks.NOW_PLAYING
     }
 

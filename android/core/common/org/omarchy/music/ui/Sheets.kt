@@ -1819,9 +1819,10 @@ private fun EffectsLines() {
     val scenes = CoverScene.on()
     val sc = CoverScene.now
     Line("Scenes from the cover", "With the Now playing look: each song's cover picks a whole scene to go with its colours, the effects behind " +
-        "everything and Now playing's two visualizers, all in the cover's colour, so the app changes with every song. There are 17 scenes: twelve by " +
-        "colour (Embers for red, Lantern light for orange, Reef for teal, Rain for blue, Galaxy for violet, Blossom for pink…), and Noir, Silver, Mist, " +
-        "Night and Daylight for covers that are black-and-white, grey, very dark or very pale. The effects and visualizers you picked yourself are kept " +
+        "everything and Now playing's two visualizers, all in the cover's colour, so the app changes with every song. There are 85 scenes, five for " +
+        "each colour, and one of the five is picked by chance each time: red may be Embers, Volcano, Theatre, Fire dance or Red planet, blue Rain, " +
+        "Thunderstorm, City night, Denim or Arcade, and so on round twelve colours, with five each as well for covers that are black-and-white, grey, " +
+        "misty, very dark or very pale. The effects and visualizers you picked yourself are kept " +
         "and come back when this is off. The preset Follows the cover turns it on with the Now playing look",
         scenes, note = if (!scenes) "" else if (Music.look != Looks.NOW_PLAYING) "Waiting for the Now playing look: put it on under Look" else if (sc == null) "Play a song with a cover to see one" else "Now: ${sc.name}") {
         Switch(scenes, { CoverScene.set(it); MyPresets.applied++ }, colors = swColors())

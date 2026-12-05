@@ -7,7 +7,8 @@ import org.junit.Test
 
 /** The Now playing preset: a scene (effects and visualizers) for whatever colour a cover is. */
 class CoverSceneRulesTest {
-    private fun name(rgb: Int) = CoverSceneRules.scene(rgb)!!.name
+    /** The first of the colour's five: the scene that colour always had. */
+    private fun name(rgb: Int) = CoverSceneRules.scenes(rgb)!![0].name
 
     @Test fun aSceneForEachColourRoundTheWheel() {
         assertEquals("Embers", name(0xD8201C))          // red
@@ -32,18 +33,41 @@ class CoverSceneRulesTest {
         assertNull("no cover: no scene, the app as you set it", CoverSceneRules.scene(null))
     }
 
-    @Test fun thereIsAlwaysOneAndTheSameCoverAlwaysGivesTheSame() {
+    @Test fun thereAreAlwaysFiveToPickFrom() {
         var n = 0
         for (r in 0..255 step 15) for (g in 0..255 step 15) for (b in 0..255 step 15) {
             val rgb = (r shl 16) or (g shl 8) or b
-            val s = CoverSceneRules.scene(rgb)
-            assertTrue(s != null && s.fx.isNotEmpty() && s.vis.isNotEmpty() && s.bottom.isNotEmpty())
-            assertEquals(s, CoverSceneRules.scene(rgb)); n++
+            val five = CoverSceneRules.scenes(rgb)!!
+            assertEquals(5, five.size)
+            for (s in five) assertTrue(s.fx.isNotEmpty() && s.vis.isNotEmpty() && s.bottom.isNotEmpty())
+            assertTrue(CoverSceneRules.scene(rgb) in five); n++
         }
         assertTrue(n > 4000)
-        assertEquals("seventeen scenes, each with a name of its own", 17, CoverSceneRules.ALL.map { it.name }.toSet().size)
+        assertEquals("seventeen colours", 17, CoverSceneRules.GROUPS.size)
+        assertEquals("eighty-five scenes, each with a name of its own", 85, CoverSceneRules.ALL.map { it.name }.toSet().size)
+        assertEquals("and no two of them the same thing under two names", 85, CoverSceneRules.ALL.map { Triple(it.fx, it.vis, it.bottom) }.toSet().size)
         // every one of the twelve colours is reached
-        assertEquals(12, (0 until 360 step 5).map { h -> CoverSceneRules.scene(hslRgb(h.toFloat()))!!.name }.toSet().size)
+        assertEquals(12, (0 until 360 step 5).map { h -> CoverSceneRules.scenes(hslRgb(h.toFloat()))!![0].name }.toSet().size)
+    }
+
+    @Test fun oneOfTheFiveByChanceAndNeverTheOneJustOn() {
+        val red = 0xD8201C
+        val five = CoverSceneRules.scenes(red)!!
+        assertEquals(listOf("Embers", "Volcano", "Theatre", "Fire dance", "Red planet"), five.map { it.name })
+        val rnd = kotlin.random.Random(7)
+        val seen = HashSet<String>()
+        var last: CoverSceneRules.Scene? = null
+        repeat(300) {
+            val s = CoverSceneRules.scene(red, last, rnd)!!
+            assertTrue("a red scene", s in five)
+            assertTrue("not the one that was just on", s != last)
+            seen += s.name; last = s
+        }
+        assertEquals("all five turn up", 5, seen.size)
+        // the scene before was another colour's: any of the five may come
+        val all = HashSet<String>(); repeat(300) { all += CoverSceneRules.scene(red, CoverSceneRules.NOIR[0], rnd)!!.name }
+        assertEquals(5, all.size)
+        assertNull(CoverSceneRules.scene(null, last, rnd))
     }
 
     @Test fun theBackdropKeepsTheCoversColoursDarkEnoughToReadOn() {

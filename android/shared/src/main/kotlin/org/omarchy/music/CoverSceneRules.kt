@@ -3,34 +3,118 @@ package org.omarchy.music
 /** The Now playing preset ("Follows the cover"): with it on, not only the colours come from the cover of the song
  *  playing (the Now playing look does that) but a whole scene chosen to go with them: effects behind everything and two
  *  visualizers (one round the cover, one along the bottom), all drawn in the cover's colour. So every song changes the
- *  app, and there is a scene ready for any cover: twelve by colour, three for covers with no colour to speak of
- *  (black-and-white, grey, misty), one for very dark covers and one for very pale ones. The same cover always gives
- *  the same scene. */
+ *  app, and there are scenes ready for any cover: twelve colours, three kinds of cover with no colour to speak of
+ *  (black-and-white, grey, misty), very dark covers and very pale ones. Each of those seventeen has five scenes
+ *  (5.3.11; one each before), and one of the five is picked by chance each time a cover of that colour comes along. */
 object CoverSceneRules {
     data class Scene(val name: String, val fx: List<String>, val vis: String, val bottom: String, val stars: Boolean = false)
 
-    val NOIR = Scene("Noir", listOf("grain", "vignette", "spotlight"), "lissajous", "echoes")
-    val SILVER = Scene("Silver", listOf("scanlines", "sheen"), "clockwork", "dotbars")
-    val MIST = Scene("Mist", listOf("fog", "clouds"), "ripples", "curtain")
-    val NIGHT = Scene("Night", listOf("twinkle", "constellation", "moon"), "starfield", "echoes", stars = true)
-    val DAYLIGHT = Scene("Daylight", listOf("bokeh", "sunbeams"), "flower", "ribbon")
+    private fun five(vararg s: Scene): List<Scene> = s.toList().also { require(it.size == PER_COLOUR) }
+    /** How many scenes each colour has to pick from. */
+    const val PER_COLOUR = 5
 
-    /** By colour, round the wheel from red: each a slice of 30 degrees (red is the slice either side of 0). */
-    val BY_HUE: List<Scene> = listOf(
-        Scene("Embers", listOf("embers", "lava"), "vortex", "flames"),
-        Scene("Lantern light", listOf("lanterns", "sunbeams"), "sunburst", "hills"),
-        Scene("Fireflies", listOf("fireflies", "drops"), "sunflower", "grass"),
-        Scene("Meadow", listOf("spores", "pebbles"), "lotus", "toadstools"),
-        Scene("Forest", listOf("pines", "fog"), "mandala", "coralbars"),
-        Scene("Jungle pool", listOf("leaves", "waves"), "iris", "tides"),
-        Scene("Reef", listOf("coral", "bubbles"), "anemone", "tides"),
-        Scene("Open sky", listOf("clouds", "kites"), "kite", "ribbon"),
-        Scene("Rain", listOf("rain", "clouds"), "pulse", "rain"),
-        Scene("Galaxy", listOf("nebula", "spiral", "twinkle"), "galaxy", "echoes", stars = true),
-        Scene("Dream", listOf("orbs", "drift", "sparkle"), "orbits", "bubbles"),
-        Scene("Blossom", listOf("petals", "hearts"), "heart", "bounce"),
-    )
-    val ALL: List<Scene> = listOf(NOIR, SILVER, MIST, NIGHT, DAYLIGHT) + BY_HUE
+    /** No colour to speak of and dark: black-and-white covers. The first of each five is the one there always was. */
+    val NOIR = five(
+        Scene("Noir", listOf("grain", "vignette", "spotlight"), "lissajous", "echoes"),
+        Scene("Silent film", listOf("crt", "grain"), "vinyl", "pianokeys"),
+        Scene("Ink", listOf("blots", "vignette"), "enso", "inkstrokes"),
+        Scene("Obsidian", listOf("facets", "sheen"), "gem", "shards"),
+        Scene("Back alley", listOf("skyline", "fog", "grain"), "radar", "skyline"))
+    /** No colour and neither dark nor pale: grey. */
+    val SILVER = five(
+        Scene("Silver", listOf("scanlines", "sheen"), "clockwork", "dotbars"),
+        Scene("Steel", listOf("rivets", "sheen"), "polygons", "needles"),
+        Scene("Blueprint", listOf("draft", "graph"), "compass", "draftbars"),
+        Scene("Marble", listOf("veins", "sheen"), "rosewindow", "pipes"),
+        Scene("Static", listOf("halftone", "glitch"), "tunnel", "chunky"))
+    /** No colour and pale. */
+    val MIST = five(
+        Scene("Mist", listOf("fog", "clouds"), "ripples", "curtain"),
+        Scene("Snowfall", listOf("snow", "fog"), "crystal", "stalactites"),
+        Scene("Paper", listOf("cranes", "swirls"), "pinwheel", "stitches"),
+        Scene("Steam", listOf("steam", "bokeh"), "ring", "capsules"),
+        Scene("Frost", listOf("icicles", "sparkle"), "honeycomb", "glasstiles"))
+    /** A colour, but very dark. */
+    val NIGHT = five(
+        Scene("Night", listOf("twinkle", "constellation", "moon"), "starfield", "echoes", stars = true),
+        Scene("Meteor shower", listOf("meteors", "twinkle"), "nova", "outlines", stars = true),
+        Scene("Night sea", listOf("sea", "moon"), "beacon", "tides"),
+        Scene("Deep space", listOf("planet", "comets", "twinkle"), "orbits", "dots", stars = true),
+        Scene("Northern lights", listOf("aurora", "mountains", "twinkle"), "lightrays", "aurora", stars = true))
+    /** A colour, but very pale. */
+    val DAYLIGHT = five(
+        Scene("Daylight", listOf("bokeh", "sunbeams"), "flower", "ribbon"),
+        Scene("Confetti", listOf("confetti", "bunting"), "pinwheel", "pennants"),
+        Scene("Cloud nine", listOf("clouds", "swirls"), "kite", "hills"),
+        Scene("Prism", listOf("prism", "shimmer"), "kaleido", "glasstiles"),
+        Scene("Picnic", listOf("plaid", "polka"), "sunflower", "bounce"))
+
+    /** By colour, round the wheel from red: each a slice of 30 degrees (red is the slice either side of 0), five scenes each. */
+    val BY_HUE: List<List<Scene>> = listOf(
+        five(Scene("Embers", listOf("embers", "lava"), "vortex", "flames"),                    // red
+            Scene("Volcano", listOf("mountains", "beat-blobs"), "nova", "ziggurat"),
+            Scene("Theatre", listOf("drapes", "spotlight"), "rosewindow", "drapefolds"),
+            Scene("Fire dance", listOf("beat-sparks", "beat-glow"), "sunburst", "flames"),
+            Scene("Red planet", listOf("planet", "dunes"), "radar", "terrain")),
+        five(Scene("Lantern light", listOf("lanterns", "sunbeams"), "sunburst", "hills"),      // orange
+            Scene("Desert", listOf("dunes", "sun"), "compass", "terrain"),
+            Scene("Autumn", listOf("leaves", "sunbeams"), "mandala", "grass"),
+            Scene("Foundry", listOf("rivets", "embers"), "clockwork", "pipes"),
+            Scene("Sunset drive", listOf("sun", "grid"), "tunnel", "skyline")),
+        five(Scene("Fireflies", listOf("fireflies", "drops"), "sunflower", "grass"),           // yellow
+            Scene("Honey", listOf("hexagons", "drops"), "honeycomb", "capsules"),
+            Scene("Carnival", listOf("bunting", "beat-confetti"), "pinwheel", "pennants"),
+            Scene("Gold", listOf("sparkle", "fans"), "decofan", "ziggurat"),
+            Scene("Sunny day", listOf("sunbeams", "slices"), "sunburst", "bounce")),
+        five(Scene("Meadow", listOf("spores", "pebbles"), "lotus", "toadstools"),              // yellow-green
+            Scene("Glow worms", listOf("beat-fireflies", "fog"), "ring", "grass"),
+            Scene("Orchard", listOf("slices", "leaves"), "flower", "hills"),
+            Scene("Spring", listOf("petals", "sunbeams"), "sunflower", "ribbon"),
+            Scene("Moss garden", listOf("pebbles", "steam"), "enso", "inkstrokes")),
+        five(Scene("Forest", listOf("pines", "fog"), "mandala", "coralbars"),                  // green
+            Scene("Emerald", listOf("facets", "shimmer"), "gem", "shards"),
+            Scene("Fern gully", listOf("leaves", "rain"), "spiral", "grass"),
+            Scene("Code", listOf("digital", "circuit"), "radar", "matrix"),
+            Scene("Northern forest", listOf("pines", "aurora"), "lightrays", "aurora")),
+        five(Scene("Jungle pool", listOf("leaves", "waves"), "iris", "tides"),                 // sea green
+            Scene("Jade", listOf("veins", "shimmer"), "gem", "glasstiles"),
+            Scene("Peacock", listOf("feathers", "sparkle"), "peacockfan", "coralbars"),
+            Scene("Lagoon", listOf("waves", "bokeh"), "whirlpool", "wave"),
+            Scene("Mint", listOf("polka", "bubbles"), "lotus", "capsules")),
+        five(Scene("Reef", listOf("coral", "bubbles"), "anemone", "tides"),                    // teal
+            Scene("Whirlpool", listOf("eddy", "bubbles"), "whirlpool", "bubbles"),
+            Scene("Patina", listOf("patina", "rivets"), "clockwork", "pipes"),
+            Scene("Glacier", listOf("icicles", "fog"), "crystal", "stalactites"),
+            Scene("Deep water", listOf("sea", "beat-bubbles"), "ripples", "echoes")),
+        five(Scene("Open sky", listOf("clouds", "kites"), "kite", "ribbon"),                   // sky blue
+            Scene("Lighthouse", listOf("beam", "sea"), "beacon", "tides"),
+            Scene("Snow day", listOf("snow", "mountains"), "crystal", "hills"),
+            Scene("Sound waves", listOf("beat-wave", "beat-ripples"), "ripples", "wave"),
+            Scene("Regatta", listOf("bunting", "waves"), "compass", "pennants")),
+        five(Scene("Rain", listOf("rain", "clouds"), "pulse", "rain"),                         // blue
+            Scene("Thunderstorm", listOf("lightning", "rain", "clouds"), "vortex", "rain"),
+            Scene("City night", listOf("skyline", "twinkle"), "tunnel", "skyline"),
+            Scene("Denim", listOf("weave", "stripes"), "stringart", "stitches"),
+            Scene("Arcade", listOf("pixels", "crt"), "polygons", "chunky")),
+        five(Scene("Galaxy", listOf("nebula", "spiral", "twinkle"), "galaxy", "echoes", stars = true),   // violet
+            Scene("Warp", listOf("warp", "comets"), "tunnel", "outlines", stars = true),
+            Scene("Stained glass", listOf("mosaic", "rays"), "rosewindow", "glasstiles"),
+            Scene("Laser show", listOf("beat-lasers", "beat-fog"), "atom", "neon"),
+            Scene("Shooting stars", listOf("shooting", "constellation", "planet"), "starfield", "dots", stars = true)),
+        five(Scene("Dream", listOf("orbs", "drift", "sparkle"), "orbits", "bubbles"),          // purple
+            Scene("Synthwave", listOf("grid", "sun", "scanlines"), "lissajous", "skyline"),
+            Scene("Disco", listOf("beat-disco", "beat-spots"), "kaleido", "led"),
+            Scene("Opal", listOf("shimmer", "prism"), "gem", "glow"),
+            Scene("Plum wine", listOf("drapes", "bokeh"), "vinyl", "drapefolds")),
+        five(Scene("Blossom", listOf("petals", "hearts"), "heart", "bounce"),                  // pink
+            Scene("Valentine", listOf("hearts", "beat-heart"), "heart", "ecg"),
+            Scene("Cherry blossom", listOf("petals", "lanterns"), "flower", "lanternrow"),
+            Scene("Bubblegum", listOf("polka", "bubbles"), "pinwheel", "bounce"),
+            Scene("Fireworks", listOf("beat-fireworks", "sparkle"), "nova", "fireworks")))
+
+    /** Every colour's five: Noir, Silver, Mist, Night, Daylight, then the twelve round the wheel. */
+    val GROUPS: List<List<Scene>> = listOf(NOIR, SILVER, MIST, NIGHT, DAYLIGHT) + BY_HUE
+    val ALL: List<Scene> = GROUPS.flatten()
 
     /** A colour's hue (0 to 360), saturation and lightness (0 to 1). */
     fun hsl(rgb: Int): Triple<Float, Float, Float> {
@@ -60,8 +144,8 @@ object CoverSceneRules {
         return bands.map { val (h, s, l) = hsl(it); rgb(h, s.coerceAtMost(0.7f), l.coerceIn(0.15f, 0.36f)) }
     }
 
-    /** The scene for a cover's main colour (0xRRGGBB). null (no cover, nothing playing): none, the app as you set it. */
-    fun scene(rgb: Int?): Scene? {
+    /** The five scenes for a cover's main colour (0xRRGGBB). null (no cover, nothing playing): none, the app as you set it. */
+    fun scenes(rgb: Int?): List<Scene>? {
         if (rgb == null) return null
         val (h, s, l) = hsl(rgb)
         return when {
@@ -70,5 +154,12 @@ object CoverSceneRules {
             l > 0.82f -> DAYLIGHT
             else -> BY_HUE[(((h + 15f) % 360f) / 30f).toInt().coerceIn(0, 11)]
         }
+    }
+
+    /** One of the five for this colour, by chance. Never [last] (the scene that was just on), so two albums of the same
+     *  colour one after the other don't look alike. */
+    fun scene(rgb: Int?, last: Scene? = null, rnd: kotlin.random.Random = kotlin.random.Random.Default): Scene? {
+        val five = scenes(rgb) ?: return null
+        return five.filter { it != last }.random(rnd)
     }
 }

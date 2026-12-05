@@ -123,6 +123,7 @@ fun App() {
             kotlin.math.abs(Rgb.green(rgb) - Rgb.green(old)) +
             kotlin.math.abs(Rgb.blue(rgb) - Rgb.blue(old)) < 18
         if (!same) { Music.coverRgb = rgb; Music.applyLook() }
+        else if (CoverScene.anotherAlbum()) Music.applyLook()   // 5.3.11: one of the colour's five scenes for each album
     }
     // Follow artists by themselves: anyone new in your songs or playlists followed, a little after they change
     LaunchedEffect(Music.musicVersion) {
