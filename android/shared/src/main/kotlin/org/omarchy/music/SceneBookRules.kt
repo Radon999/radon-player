@@ -94,22 +94,26 @@ object SceneBookRules {
     // ---- the menu ----
     const val CUSTOM = "Custom scenes"; const val DEFAULT = "Default scenes"; const val FAVS = "Favourites"; const val EDITED = "Edited defaults"
 
-    /** One row of the Preview menu. key: "d:Embers", "c:s3", and "fav:" before either for its second row under Favourites. */
-    data class Row(val key: String, val label: String, val section: String)
+    /** One row of the Preview menu. key: "d:Embers", "c:s3", and "fav:" before either for its second row under Favourites.
+     *  colour: the colour of cover it is for: inside each section the scenes fold away under their colour. */
+    data class Row(val key: String, val label: String, val section: String, val colour: String)
 
     private fun colour(slot: Int) = COLOURS[slot].first
 
     /** Every scene, in the menu's four sections (in this order: yours, the ready-made ones, favourites, edited ready-made
-     *  ones). The ready-made ones are always all there, by colour; one out of the rotation says so. */
+     *  ones), each under its colour. The ready-made ones are always all there; one out of the rotation says so. */
     fun rows(mine: List<Mine>, out: Set<String>, favs: Set<String>): List<Row> {
         val rows = ArrayList<Row>()
-        fun mineLabel(m: Mine) = colour(m.slot) + " · " + m.name + (if (m.edited) " (edited)" else "")
-        for (m in mine.filter { !it.edited }.sortedBy { it.slot }) rows += Row(m.key, mineLabel(m), CUSTOM)
+        fun mineLabel(m: Mine) = m.name + (if (m.edited) " (edited)" else "")
+        for (m in mine.filter { !it.edited }.sortedBy { it.slot }) rows += Row(m.key, mineLabel(m), CUSTOM, colour(m.slot))
         CoverSceneRules.GROUPS.forEachIndexed { slot, g -> for (d in g) rows += Row(defaultKey(d.name),
-            colour(slot) + " · " + d.name + when { mine.any { it.base == d.name } -> "  (off: your edited one is used)"; d.name in out -> "  (off: not in the rotation)"; else -> "" }, DEFAULT) }
-        val byKey = rows.associateBy { it.key } + mine.filter { it.edited }.associate { it.key to Row(it.key, mineLabel(it), EDITED) }
-        for (k in favs) byKey[k]?.let { rows += Row("fav:$k", "★ " + it.label.substringBefore("  (off"), FAVS) }
-        for (m in mine.filter { it.edited }.sortedBy { it.slot }) rows += Row(m.key, mineLabel(m), EDITED)
+            d.name + when { mine.any { it.base == d.name } -> "  (off: your edited one is used)"; d.name in out -> "  (off: not in the rotation)"; else -> "" }, DEFAULT, colour(slot)) }
+        val edited = mine.filter { it.edited }.sortedBy { it.slot }.map { Row(it.key, mineLabel(it), EDITED, colour(it.slot)) }
+        val byKey = (rows + edited).associateBy { it.key }
+        // (favourites by colour too, in the colours' order)
+        for (r in favs.mapNotNull { byKey[it] }.sortedBy { r -> COLOURS.indexOfFirst { it.first == r.colour } })
+            rows += Row("fav:" + r.key, "★ " + r.label.substringBefore("  (off"), FAVS, r.colour)
+        rows += edited
         return rows
     }
 

@@ -1519,6 +1519,7 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
                menu: ((String, String) -> List<Pair<String, () -> Unit>>)? = null,   // right-click (or hold) on one: these
                group: ((String) -> String)? = null,   // a long menu in sections that fold: the section each choice is in (MenuGroups)
                kind: String? = null,          // a Personalization menu (its favourites' kind): Select several, Hide, the hidden ones, Reset default preset edits
+               subgroup: ((String) -> String)? = null,   // inside each section, a second fold: the one each choice is under (a scene's colour)
                title: String? = null,         // what the pill says, whatever is picked ("Preview"): a menu to look through, not a choice shown
                pick: (String) -> Unit) {
     Box {
@@ -1696,10 +1697,23 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
             if (sections != null && sections.size > 1 && options.size > 12) {
                 var openSection by remember(open) { mutableStateOf(sections.entries.firstOrNull { e -> e.value.any { it.first == current || chosen?.contains(it.first) == true } }?.key
                     ?: sections.keys.first()) }
+                // (with folds inside the folds: the one the choice in use is under starts open)
+                var openSub by remember(open) { mutableStateOf(if (subgroup == null) "" else sections.entries.firstNotNullOfOrNull { e ->
+                    e.value.firstOrNull { it.first == current }?.let { e.key + "/" + subgroup(it.first) } }.orEmpty()) }
                 sections.forEach { (name, items) -> androidx.compose.runtime.key("section:$name") {
                     DropdownMenuItem(text = { Text((if (openSection == name) "▾  " else "▸  ") + name + "   " + items.size,
                         style = T.body.copy(color = C.accent, fontWeight = FontWeight.SemiBold)) }, onClick = { openSection = if (openSection == name) "" else name })
-                    if (openSection == name) items.forEach { (k, label) -> androidx.compose.runtime.key(k) { item(k, label) } }
+                    if (openSection == name && subgroup == null) items.forEach { (k, label) -> androidx.compose.runtime.key(k) { item(k, label) } }
+                    // Folds inside the fold (Scenes: a colour at a time): each opens to its own few
+                    else if (openSection == name) {
+                        val subs = LinkedHashMap<String, MutableList<Pair<String, String>>>().also { m -> items.forEach { o -> m.getOrPut(subgroup(o.first)) { ArrayList() }.add(o) } }
+                        subs.forEach { (sub, its) -> androidx.compose.runtime.key("sub:$name:$sub") {
+                            val id = "$name/$sub"
+                            DropdownMenuItem(text = { Text("      " + (if (openSub == id) "▾  " else "▸  ") + sub + "   " + its.size, style = T.body.copy(color = C.fg, fontWeight = FontWeight.SemiBold)) },
+                                onClick = { openSub = if (openSub == id) "" else id })
+                            if (openSub == id) its.forEach { (k, label) -> androidx.compose.runtime.key(k) { item(k, label) } }
+                        } }
+                    }
                 } }
             }
             // Each one keyed by what it is, so after a favourite moves to the top its taps and holds still go to it

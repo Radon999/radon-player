@@ -111,6 +111,7 @@ fun Sheets(ui: Ui) {
     ui.folderFor?.let { item -> FolderPicker(ui, item) }
     ui.editTagsFor?.let { tracks -> TagsDialog(ui, tracks) }
     ui.cutFor?.let { t -> CutDialog(ui, t) }
+    CutQueueAsk()
     SceneBook.editing?.let { m -> androidx.compose.runtime.key(m.id) { SceneEditDialog(m) } }
     ui.taggerFor?.let { tracks -> TaggerSheet(ui, tracks) }
     ToolScreens(ui)
@@ -1832,9 +1833,10 @@ private fun EffectsLines() {
     if (!LocalFavOnly.current || "Scenes from the cover" in SettingFavs.of()) {
         val rows = SceneBook.rows()
         val section = remember(rows) { rows.associate { it.key to it.section } }
+        val colour = remember(rows) { rows.associate { it.key to it.colour } }
         val nowKey = sc?.let { s -> rows.firstOrNull { r -> !r.key.startsWith("fav:") && org.omarchy.music.SceneBookRules.sceneOf(r.key, SceneBook.mine())?.first == s }?.key }.orEmpty()
         Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            ChoicePill(rows.map { it.key to it.label }, nowKey, title = "Preview", group = { section[it] ?: org.omarchy.music.SceneBookRules.DEFAULT },
+            ChoicePill(rows.map { it.key to it.label }, nowKey, title = "Preview", group = { section[it] ?: org.omarchy.music.SceneBookRules.DEFAULT }, subgroup = { colour[it].orEmpty() },
                 describe = { SceneBook.describe(it) }, preview = { ScenePreviewOf(it) }, menu = { k, _ -> SceneBook.menu(k) }) { k ->
                 // (a tap shows its picture; with Scenes from the cover on and a song playing, it is put on the whole app too, until the next album)
                 org.omarchy.music.SceneBookRules.sceneOf(k, SceneBook.mine())?.first?.let { CoverScene.tryOn(it) }
@@ -1843,7 +1845,7 @@ private fun EffectsLines() {
                 k.toIntOrNull()?.let { SceneBook.editing = org.omarchy.music.SceneBookRules.blank(it, SceneBook.mine()) }
             }
         }
-        Text("Preview lists every scene by colour: tap one to see it (on the phone ⋯ beside it, on the PC a right-click, takes it out of the rotation, " +
+        Text("Preview lists every scene, each section folded by colour (open Default scenes, then Red, to see red covers' scenes): tap one to see it (on the phone ⋯ beside it, on the PC a right-click, takes it out of the rotation, " +
             "edits it or makes it a favourite). Custom makes a scene of your own for a colour you pick. The ready-made scenes always stay in the list: " +
             "editing one makes a copy of yours that comes up in its place.", style = T.sub, modifier = Modifier.padding(bottom = 6.dp))
     }

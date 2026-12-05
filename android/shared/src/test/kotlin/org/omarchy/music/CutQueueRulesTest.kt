@@ -28,8 +28,18 @@ class CutQueueRulesTest {
         assertEquals("2 songs put in Queued song cuts (Utilities) (1 left out: only files of yours can be cut)", R.addedText(2, 1))
     }
 
+    @Test fun cutsAndSeparatesAreToldApart() {
+        assertEquals("2 songs put in Queued song cuts (Utilities), to separate", R.addedText(2, 0, separate = true))
+        assertTrue(R.shows("all", true) && R.shows("all", false))
+        assertTrue(R.shows("cut", false) && !R.shows("cut", true))
+        assertTrue(R.shows("separate", true) && !R.shows("separate", false))
+        assertTrue(R.ask(1).startsWith("Queue this song to cut")); assertTrue(R.ask(3).startsWith("Queue these 3 songs"))
+        assertTrue(R.SEPARATE != R.PREF)
+    }
+
     @Test fun aRowSaysHowLongOrWhyNot() {
-        assertEquals("Noah Kahan · 3:25 long", R.rowText("Noah Kahan", 205.4, canCut = true, yours = true))
+        assertEquals("Noah Kahan · 3:25 long · to cut", R.rowText("Noah Kahan", 205.4, canCut = true, yours = true))
+        assertEquals("Coldplay · 6:16 long · to separate", R.rowText("Coldplay", 376.0, canCut = true, yours = true, separate = true))
         assertEquals("A · this kind of file can't be cut on this device", R.rowText("A", 200.0, canCut = false, yours = true))
         assertEquals("A · not among your songs on this device", R.rowText("A", 0.0, canCut = false, yours = false))
     }

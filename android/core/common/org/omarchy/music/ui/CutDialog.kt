@@ -40,7 +40,7 @@ internal fun CutDialog(ui: Ui, t: Track) {
     var end by remember(t.id) { mutableStateOf(0.0) }
     var busy by remember(t.id) { mutableStateOf("") }           // what is going on, in words ("": nothing)
     // Separate (the tick): one part of the song made a song of its own, instead of a cut
-    var separate by remember(t.id) { mutableStateOf(false) }
+    var separate by remember(t.id) { mutableStateOf(ui.cutAsSeparate) }
     var firstEnds by remember(t.id) { mutableStateOf(0.0) }     // where the first part ends
     var secondStarts by remember(t.id) { mutableStateOf(0.0) }  // where the second starts (what's between is thrown away)
     var newIsSecond by remember(t.id) { mutableStateOf(true) }  // which part becomes the new song
