@@ -2263,8 +2263,16 @@ private fun SoundQuality(ui: Ui) {
         Music.bitPerfect) {
         Switch(Music.bitPerfect, { Music.chooseBitPerfect(it) }, colors = swColors())
     }
-    DacEqRow()
     val P = org.omarchy.music.Prefs
+    Line("Bit-perfect by itself", "Turns bit-perfect on when the sound goes to a USB DAC and off when it goes anywhere else (Bluetooth headphones, the " +
+        (if (onPhone) "phone's" else "PC's") + " speakers), so it's never left on by accident. Off: you switch bit-perfect yourself, above" +
+        (if (onPhone) "" else ". (On the PC a DAC is any USB sound device; bit-perfect to the built-in sound card is switched by hand)"), P.on(P.BP_AUTO)) {
+        Switch(P.on(P.BP_AUTO), { v ->
+            P.set(P.BP_AUTO, v)
+            if (v) org.omarchy.music.BitPerfectAutoRules.onSwitchedOn(Music.bitPerfect, Music.outputNow.kind)?.let { Music.chooseBitPerfect(it) }
+        }, colors = swColors())
+    }
+    DacEqRow()
     Line("Clip guard", "When a song's volume or the EQ would push the loudest moments (peaks) past the " +
         "maximum level, a limiter gently holds them down instead of letting them crackle. It only ever touches a peak that would " +
         "clip", P.on(P.CLIP_GUARD)) {

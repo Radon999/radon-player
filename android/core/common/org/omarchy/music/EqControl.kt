@@ -215,10 +215,18 @@ object EqControl {
         Music.output = AutoEq.output(Music.ctx)
     }
 
+    private var outputSeen = false   // whether the output has been looked at since the app started
+
     /** The sound went somewhere else: that output's own EQ comes in (a separate EQ for each output). */
     private fun switchOutput() {
         val o = Outputs.now(Music.ctx)
+        // Bit-perfect by itself: on as the sound goes to a DAC, off as it goes anywhere else
+        val was = if (outputSeen) Music.outputNow.key else ""
+        outputSeen = true
         Music.outputNow = o
+        BitPerfectAutoRules.onMove(Prefs.on(Prefs.BP_AUTO), Music.bitPerfect, was, o.key, o.kind)?.let { on ->
+            Music.chooseBitPerfect(on); Music.toast(BitPerfectAutoRules.said(on, o.label))
+        }
         Music.eqProcessor.bypass = Music.bitPerfectNow()
         Music.current()?.let { Music.eqProcessor.songGain = Music.gainOf(it) }   // a song's volume change for this output, if it has one
         apply()

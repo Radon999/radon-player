@@ -19,7 +19,7 @@ object Prefs {
     /** Switches on from the start (until you turn them off), so a new install sounds its best without a look at
      *  Settings: Clip guard, Smooth distortion on loud songs, Dither, HQ resampling, Detail. (Loudness compensation
      *  starts off.) */
-    private val ON_AT_FIRST get() = setOf(CLIP_GUARD, SMOOTH_PEAKS, DITHER, HQ_RESAMPLE, DETAIL)
+    private val ON_AT_FIRST get() = setOf(CLIP_GUARD, SMOOTH_PEAKS, DITHER, HQ_RESAMPLE, DETAIL, BP_AUTO)
 
     fun on(key: String, default: Boolean = false): Boolean = values[key] as? Boolean ?: (default || key in ON_AT_FIRST)
     fun set(key: String, on: Boolean) { values[key] = on; store?.put(key, on) }
@@ -52,6 +52,7 @@ object Prefs {
     const val TILT = "tilt"                      // dB: > 0 brighter, < 0 warmer (a number)
     const val RG_TARGET = "rg_target"            // ReplayGain's levelling target, LUFS (a number: -23, -18, -16, -14)
     const val LOUDNESS = "loudness_comp"         // loudness compensation at low volume
+    const val BP_AUTO = "bit_perfect_auto"       // bit-perfect turns itself on with a USB DAC and off without one (BitPerfectAutoRules)
     const val BP_TONES = "bp_tones"              // bit-perfect: the equalizer's Bass and Treble still heard (then not bit-perfect)
     const val PLAIN_FLAC = "plain_flac_decoder"   // the phone: Android's own FLAC decoder, not the phone maker's (off at first)
     const val HQ_RESAMPLE = "hq_resample"        // the PC: a longer, sharper resampling filter when the rate has to change
