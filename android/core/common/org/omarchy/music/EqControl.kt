@@ -221,10 +221,10 @@ object EqControl {
     private fun switchOutput() {
         val o = Outputs.now(Music.ctx)
         // Bit-perfect by itself: on as the sound goes to a DAC, off as it goes anywhere else
-        val was = if (outputSeen) Music.outputNow.key else ""
+        val before = if (outputSeen) Music.outputNow.key else ""
         outputSeen = true
         Music.outputNow = o
-        BitPerfectAutoRules.onMove(Prefs.on(Prefs.BP_AUTO), Music.bitPerfect, was, o.key, o.kind)?.let { on ->
+        BitPerfectAutoRules.onMove(Prefs.on(Prefs.BP_AUTO), Music.bitPerfect, before, o.key, o.kind)?.let { on ->
             Music.chooseBitPerfect(on); Music.toast(BitPerfectAutoRules.said(on, o.label))
         }
         Music.eqProcessor.bypass = Music.bitPerfectNow()
