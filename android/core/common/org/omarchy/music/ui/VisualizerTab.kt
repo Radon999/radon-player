@@ -1699,14 +1699,14 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
                     ?: sections.keys.first()) }
                 // (with folds inside the folds: the one the choice in use is under starts open)
                 var openSub by remember(open) { mutableStateOf(if (subgroup == null) "" else sections.entries.firstNotNullOfOrNull { e ->
-                    e.value.firstOrNull { it.first == current }?.let { e.key + "/" + subgroup(it.first) } }.orEmpty()) }
+                    e.value.firstOrNull { it.first == current }?.let { e.key + "/" + subgroup?.invoke(it.first).orEmpty() } }.orEmpty()) }
                 sections.forEach { (name, items) -> androidx.compose.runtime.key("section:$name") {
                     DropdownMenuItem(text = { Text((if (openSection == name) "▾  " else "▸  ") + name + "   " + items.size,
                         style = T.body.copy(color = C.accent, fontWeight = FontWeight.SemiBold)) }, onClick = { openSection = if (openSection == name) "" else name })
                     if (openSection == name && subgroup == null) items.forEach { (k, label) -> androidx.compose.runtime.key(k) { item(k, label) } }
                     // Folds inside the fold (Scenes: a colour at a time): each opens to its own few
                     else if (openSection == name) {
-                        val subs = LinkedHashMap<String, MutableList<Pair<String, String>>>().also { m -> items.forEach { o -> m.getOrPut(subgroup(o.first)) { ArrayList() }.add(o) } }
+                        val subs = LinkedHashMap<String, MutableList<Pair<String, String>>>().also { m -> items.forEach { o -> m.getOrPut(subgroup?.invoke(o.first).orEmpty()) { ArrayList() }.add(o) } }
                         subs.forEach { (sub, its) -> androidx.compose.runtime.key("sub:$name:$sub") {
                             val id = "$name/$sub"
                             DropdownMenuItem(text = { Text("      " + (if (openSub == id) "▾  " else "▸  ") + sub + "   " + its.size, style = T.body.copy(color = C.fg, fontWeight = FontWeight.SemiBold)) },
