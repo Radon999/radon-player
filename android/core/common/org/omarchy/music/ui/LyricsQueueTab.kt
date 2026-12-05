@@ -50,6 +50,24 @@ fun androidx.compose.foundation.lazy.LazyListScope.lyricsQueueView(ui: Ui) {
     for (r in rows) item(key = "lq-" + r.item.title + "\t" + r.item.artist) { QueuedLyricsRow(ui, r) }
 }
 
+/** Whether a tap on a line in the lyrics editor moves the song to that line (on, until you untick it: kept). */
+internal object LyricsTapJump {
+    const val PREF = "lyrics_edit_tap_jumps"
+    var on by mutableStateOf(org.omarchy.music.Prefs.on(PREF, true))
+    fun set(v: Boolean) { on = v; org.omarchy.music.Prefs.set(PREF, v) }
+}
+
+/** The tick above the lyrics editor: unticked, a tap on a line only puts the cursor there and the song plays on (for
+ *  when you know what you want to change and would rather keep listening). */
+@Composable
+internal fun LyricsTapSwitch() {
+    Row(Modifier.fillMaxWidth().clickable { LyricsTapJump.set(!LyricsTapJump.on) }, verticalAlignment = Alignment.CenterVertically) {
+        androidx.compose.material3.Checkbox(LyricsTapJump.on, { LyricsTapJump.set(it) },
+            colors = androidx.compose.material3.CheckboxDefaults.colors(checkedColor = C.accent, uncheckedColor = C.muted))
+        Text("${TAP.replaceFirstChar { it.uppercase() }} a line to go to it in the song", style = T.sub.copy(color = C.fg))
+    }
+}
+
 /** The box lyrics are edited in (the Lyrics tab's Edit, and Queued lyrics edits). With timed lines, a tap on a line (or
  *  moving the cursor to it) plays the song from that line, as a tap on a line of synced lyrics does: hear the line you
  *  doubt, and put it right. Words with no times (most lyrics waiting to be fixed): while the song is playing, a tap
@@ -68,7 +86,7 @@ internal fun LyricsEditField(text: String, onChange: (String) -> Unit, modifier:
         if (typed) { onChange(v.text); line = at }
         else if (v.selection.collapsed && at != line) {
             line = at
-            (R.timeAtCursor(v.text, v.selection.start) ?: (if (R.timed(v.text)) null else R.guessTime(v.text, at, playingSecs())))?.let(onLine)
+            if (LyricsTapJump.on) (R.timeAtCursor(v.text, v.selection.start) ?: (if (R.timed(v.text)) null else R.guessTime(v.text, at, playingSecs())))?.let(onLine)
         }
     }, modifier = modifier)
 }
@@ -134,6 +152,7 @@ private fun QueuedLyricsRow(ui: Ui, r: LyricsQueue.Shown) {
                     else "Press Listen, then $TAP a line to hear about where it's sung. ") else "") +
             "Saving puts them straight into the song's file" + (if (org.omarchy.music.LyricsScan.pathOf(t) == null) " (this one is streamed: kept in the app)" else "") + ".",
             style = T.sub, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
+        LyricsTapSwitch()
         LyricsEditField(editing, { text = it }, Modifier.fillMaxWidth().heightIn(min = 160.dp, max = 380.dp).typing(), { playingSecsOf(t) }) { at -> playFromLine(t, at) }
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
             Pill("Cancel", quiet = true) { text = null }

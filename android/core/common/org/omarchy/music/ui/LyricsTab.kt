@@ -121,6 +121,7 @@ fun LyricsTab(ui: Ui) {
             Text((if (synced) "Each line starts with when it's sung ([minutes:seconds]): change the words, or the times. ${TAP.replaceFirstChar { it.uppercase() }} a line to hear the song from there. " else if (text.isNotBlank()) "These words have no times: ${TAP} a line while the song plays to hear about where it's sung (a close guess). " else "") +
                 "Saving puts them straight into the song's file" + (if (org.omarchy.music.LyricsScan.pathOf(t) == null) " (this one is streamed: kept in the app)" else "") +
                 ".", style = T.sub, modifier = Modifier.padding(vertical = 4.dp))
+            LyricsTapSwitch()
             LyricsEditField(text, { editing = it }, Modifier.fillMaxWidth().weight(1f).typing(), { playingSecsOf(t) }) { at -> playFromLine(t, at) }
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
                 Pill("Cancel", quiet = true) { editing = null }
