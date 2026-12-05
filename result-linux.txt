@@ -1,10 +1,10 @@
-commit d13bedfbf4ab43ce8196ed03e31efcc242f37320 · run 47492798961 · Sat Dec  5 07:35:08 UTC 2026
-SHARED TESTS: 181 suites, 870 tests, 0 failed
+commit 959dc172f3b995773c9dde4de238c78993d7b546 · run 47564502087 · Sat Dec  5 20:30:29 UTC 2026
+SHARED TESTS: 182 suites, 875 tests, 0 failed
 APP TESTS: 19 suites, 54 tests, 0 failed
 PC TESTS (the app's logic, started without a window): no results (it didn't get that far)
 THE DJ'S VOICE (Pocket TTS, made for real): 
 PC COMPILES: yes
-LINUX PACKAGE: radon-player_5.3.11_amd64.deb, 92M
+LINUX PACKAGE: radon-player_5.3.12_amd64.deb, 92M
 LINUX PACKAGE NEEDS: libasound2t64, libbrotli1, libbz2-1.0, libc6, libexpat1, libfontconfig1, libfreetype6, libgl1, libglvnd0, libglx0, libpng16-16t64, libx11-6, libxau6, libxcb1, libxdmcp6, libxext6, libxi6, libxrender1, libxtst6, xdg-utils, zlib1g, mpv, ffmpeg
 LINUX MPV: mpv v0.41.0 Copyright © 2000-2025 mpv/MPlayer/mplayer2 projects
 LINUX START: the installed app started and was still running after 45 s
@@ -21,10 +21,6 @@ LINUX SCREENS: Settings' 10 sections pictured on one sheet (linux-settings.jpg)
 LINUX SCREENS: the 32 new presets pictured on one sheet (linux-presets.jpg)
 LINUX LINKS: Tidal's sign-in was asked for, and the desktop's opener was handed: https://login.tidal.com/authorize
 --- errors
-e: The daemon has terminated unexpectedly on startup attempt #1 with error code: 0. The daemon process output:
-    1. Kotlin compile daemon is ready
-
---
 > Task :desktop:test FAILED
 
 FAILURE: Build failed with an exception.
@@ -33,7 +29,7 @@ FAILURE: Build failed with an exception.
 Execution failed for task ':desktop:test'.
 > Process 'Gradle Test Executor 3' finished with non-zero exit value 134
 --
-BUILD FAILED in 5m 28s
+BUILD FAILED in 6m 16s
 60 actionable tasks: 60 executed
 --- the end of the log
 # If you would like to submit a bug report, please visit:
@@ -64,5 +60,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 5m 28s
+BUILD FAILED in 6m 16s
 60 actionable tasks: 60 executed
