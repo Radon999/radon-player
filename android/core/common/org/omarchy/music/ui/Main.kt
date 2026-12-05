@@ -403,7 +403,8 @@ private fun sections(): List<Triple<String, String, List<Entry>>> = listOf(
         // (not pages: the equalizer opens over the screen, the mini player takes the app's place)
         Entry("Equalizer", Ico.EQ, "eq"), *(if (hasMiniPlayer) arrayOf(Entry("Mini player", Ico.VIS, "mini")) else emptyArray()), Entry("Duplicates", Ico.COPY, "music", "dupes"), Entry("Queued mood edits", Ico.MOOD, "music", "moodqueue"),
         Entry("Queued clean/explicit changes", Ico.REFRESH, "music", "versionqueue"),
-        Entry("Queued lyrics edits", Ico.LYRICS, "music", "lyricsqueue"))),
+        Entry("Queued lyrics edits", Ico.LYRICS, "music", "lyricsqueue"),
+        Entry("Queued song cuts", Ico.CUT, "music", "cutqueue"))),
 )
 
 /** The ☰ menu's entries you chose to hide (Settings › Personalization › Menu entries): a screen you never use needn't

@@ -99,6 +99,15 @@ fun fits(ui: Ui, vararg text: String): Boolean {
 
 fun trackFits(ui: Ui, t: Track) = fits(ui, t.title, t.artist, t.album)
 
+/** What the page's search found, the best fits first (SearchRank, as the Search tab): the one named just what was
+ *  typed, then names with the word whole, then names it starts, then the rest; ones that fit the same stay in the
+ *  page's own order. Nothing typed: the list as it is. */
+fun <T> ranked(ui: Ui, list: List<T>, by: (T) -> String = { "" }, of: (T) -> String = { "" }, name: (T) -> String): List<T> {
+    val q = ui.filter?.trim().orEmpty()
+    if (q.isEmpty() || list.size < 2) return list
+    return org.omarchy.music.SearchRank.sorted(list, org.omarchy.music.searchWords(q), name, by, of)
+}
+
 /** A list laid out as the page's layout: rows, or rows of covers. (names and otherNames fed the jump-to-a-letter strip,
  *  taken out in 4.0.34; nothing reads them now.) */
 fun <T> LazyListScope.laidOutItems(list: List<T>, ui: Ui, key: (Int) -> String, names: ((Int) -> String)? = null,
@@ -308,7 +317,7 @@ private fun pinIco(p: Pin) = when (p.kind) {
 
 /** Pinned: what you pinned, the newest first; a tap opens it, a long-press unpins it or moves it up. */
 fun LazyListScope.pinnedView(ui: Ui) {
-    val pins = Music.pins.filter { fits(ui, it.title, it.sub, PIN_KINDS[it.kind] ?: "") }
+    val pins = ranked(ui, Music.pins.filter { fits(ui, it.title, it.sub, PIN_KINDS[it.kind] ?: "") }, by = { it.sub }) { it.title }
     if (Music.pins.isEmpty()) { item { Empty("Nothing pinned yet", "Long-press a playlist, artist, album, genre or folder and pick Pin, or tap Pin on its page.") }; return }
     item { Section("${pins.size} PINNED") }
     fun menu(p: Pin) {

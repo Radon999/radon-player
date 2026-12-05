@@ -32,7 +32,7 @@ fun LazyListScope.followedView(ui: Ui) {
     val P = FollowedPicks
     val NR = org.omarchy.music.NewReleases
     val all = Follows.list().sortedBy { it.lowercase() }
-    val shown = all.filter { fits(ui, it) && (!P.favOnly || NR.isFavorite(it)) }
+    val shown = ranked(ui, all.filter { fits(ui, it) && (!P.favOnly || NR.isFavorite(it)) }) { it }
     item {
         Row(Modifier.padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (P.on) {

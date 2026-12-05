@@ -65,6 +65,7 @@ internal fun CutDialog(ui: Ui, t: Track) {
             if (res == null) { Music.toast("Couldn't cut it: " + (err?.message ?: "?").take(140) + ". Your file is as it was."); return@bg }
             val (secs, waits) = res
             SongCutter.applied(t, secs, a)
+            org.omarchy.music.CutQueue.done(t)   // (it was waiting in Queued song cuts: done with)
             Music.toast(if (waits) "Cut: “${t.title}” is playing, so its file is changed as soon as it has finished (it will be ${CutRules.clock(secs)} long)"
                 else "Cut: “${t.title}” is now ${CutRules.clock(secs)} long")
             close()

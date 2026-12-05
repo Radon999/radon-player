@@ -10,12 +10,21 @@ package org.omarchy.music
 object SearchRank {
     const val EXACT = 1000
 
-    private fun wordsOf(s: String) = searchNorm(s).split(" ").filter { it.isNotEmpty() }
+    // (a page's search ranks every row at every letter typed: a name's words are worked out once and kept)
+    private val WORDS = object : LinkedHashMap<String, List<String>>(1024, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<String>>?) = size > 30_000
+    }
+    private fun wordsOf(s: String): List<String> = synchronized(WORDS) { WORDS[s] } ?:
+        searchNorm(s).split(" ").filter { it.isNotEmpty() }.also { synchronized(WORDS) { WORDS[s] = it } }
+    private val CLEAN = object : LinkedHashMap<String, String>(1024, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>?) = size > 30_000
+    }
+    private fun clean(s: String): String = synchronized(CLEAN) { CLEAN[s] } ?: cleanTitle(s).also { synchronized(CLEAN) { CLEAN[s] = it } }
 
     /** [name] is the song's (or album's) name, [by] its artist, [of] the album a song is on ("" for an album). */
     fun score(words: List<String>, name: String, by: String, of: String = ""): Int {
         if (words.isEmpty()) return 0
-        val n = wordsOf(cleanTitle(name)).ifEmpty { wordsOf(name) }
+        val n = wordsOf(clean(name)).ifEmpty { wordsOf(name) }
         val raw = wordsOf(name)
         val a = wordsOf(by); val al = wordsOf(of)
         if (exact(words, n, a + al) || (raw != n && exact(words, raw, a + al))) return EXACT

@@ -80,6 +80,7 @@ internal fun LazyListScope.smartPlaylists(ui: Ui) {
     val plSort = sortNow("smartlists", PLAYLISTS_SORTS)
     val shown = org.omarchy.music.sortGroups(org.omarchy.music.YourPlaylists.outsideFolders(lists).filter { fits(ui, it.name) }, plSort) { pl ->
         org.omarchy.music.GroupFacts(pl.name, songs = songsOf(pl), created = pl.created, updated = pl.updated, added = pl.created) }
+        .let { l -> ranked(ui, l) { it.name } }
     val picking = ui.pickingIn("smartlists")
     val picked = ui.albumsPicked
     fun menu(pl: Playlist) {

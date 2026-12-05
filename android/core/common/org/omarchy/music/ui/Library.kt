@@ -94,7 +94,7 @@ fun AlbumsTab(ui: Ui, kind: String = "albums") {
     val fitting = sized.filter { fits(ui, it.first.title, it.first.sub) }
     val albums = rememberSorted(fitting, sort) { d ->
         org.omarchy.music.sortGroups(fitting, sort, d) { (al, songs) ->
-            org.omarchy.music.GroupFacts(al.title, al.sub, songs) } }
+            org.omarchy.music.GroupFacts(al.title, al.sub, songs) } }.let { l -> ranked(ui, l, by = { it.first.sub }) { it.first.title } }
     // The ones not counted yet (what of each is here, what you'd still only stream): their tracklists looked up in the
     // background, a few at a time, and kept
     androidx.compose.runtime.LaunchedEffect(all, kind) {
@@ -222,7 +222,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.groups(ui: Ui, kind: 
 fun GenresTab(ui: Ui) {
     val all = remember(Music.musicVersion, Music.savedVersion) { runCatching { Music.genres() }.getOrDefault(emptyList()) }
     if (all.isEmpty()) { Empty("No genres yet", "Your songs, by the genre their files give, show up here."); return }
-    val genres = sortedGroups("genres", all.filter { fits(ui, it.first) }) { it }
+    val genres = ranked(ui, sortedGroups("genres", all.filter { fits(ui, it.first) }) { it }) { it.first }
     PlaceColumn(Modifier.fillMaxSize()) {
         item { Section("${genres.size} GENRES") }
         groups(ui, "genre", genres, { it }) { _, songs -> songs.take(3).joinToString { it.artist.split(",")[0] } }
@@ -431,7 +431,7 @@ fun MoodsTab(ui: Ui) {
         return
     }
     val sortTab = "moods"
-    val moods = sortedGroups(sortTab, all.filter { fits(ui, it.first) }) { it }
+    val moods = ranked(ui, sortedGroups(sortTab, all.filter { fits(ui, it.first) }) { it }) { it.first }
     val picking = ui.pickingIn("mood")
     val picked = ui.albumsPicked
     fun open(mood: String, songs: List<Track>) {
@@ -560,7 +560,7 @@ fun ArtistFoldersView(ui: Ui, viewMenu: @Composable () -> Unit) {
         return
     }
     val name = { f: String -> f.substringAfterLast('/') }
-    val folders = sortedGroups("artist-folders", all.filter { fits(ui, name(it.first)) }, name)
+    val folders = ranked(ui, sortedGroups("artist-folders", all.filter { fits(ui, name(it.first)) }, name)) { name(it.first) }
     PlaceColumn(Modifier.fillMaxSize()) {
         item { Section("${folders.size} ARTIST FOLDERS") }
         groups(ui, "folder", folders, name, sortTab = "artist-folders", pinnable = false, head = viewMenu) { _, songs -> "%,d songs".format(songs.size) }
@@ -581,7 +581,7 @@ private fun sortedGroups(tab: String, list: List<Pair<String, List<Track>>>, nam
 fun FoldersTab(ui: Ui) {
     val all = remember(Music.musicVersion, Music.savedVersion) { runCatching { Music.folderSongs() }.getOrDefault(emptyList()) }
     if (all.isEmpty()) { Empty("No folders yet", "The folders your songs are in show up here."); return }
-    val folders = sortedGroups("folders", all.filter { fits(ui, it.first) }) { f -> f.trimEnd('/').substringAfterLast('/').ifEmpty { f } }
+    val folders = ranked(ui, sortedGroups("folders", all.filter { fits(ui, it.first) }) { f -> f.trimEnd('/').substringAfterLast('/').ifEmpty { f } }) { f -> f.first.trimEnd('/').substringAfterLast('/').ifEmpty { f.first } }
     PlaceColumn(Modifier.fillMaxSize()) {
         item { Section("${folders.size} FOLDERS") }
         groups(ui, "folder", folders, { f -> f.trimEnd('/').substringAfterLast('/').ifEmpty { f } }) { f, _ -> fullFolderPath(f.trimEnd('/')) }
@@ -602,7 +602,7 @@ fun UnreleasedTab(ui: Ui) {
         Empty("No unreleased music yet", "Songs in a folder named Unreleased (and the folders inside it) show up here by themselves. " +
             "${TAP.cap()} Folders… to put other folders of yours here too.")
     } else {
-        val folders = sortedGroups("unreleased", all.filter { fits(ui, name(it.first)) }, name)
+        val folders = ranked(ui, sortedGroups("unreleased", all.filter { fits(ui, name(it.first)) }, name)) { name(it.first) }
         val songs = remember(folders) { folders.flatMap { it.second } }
         PlaceColumn(Modifier.fillMaxSize()) {
             item { ListActions(songs, onDj = { ui.djFrom(Dj.From("songs", name = "Unreleased", songs = songs)) }) }
@@ -622,7 +622,7 @@ private fun UnreleasedFolders(close: () -> Unit) {
     var find by remember { androidx.compose.runtime.mutableStateOf("") }
     val others = remember(Music.musicVersion, chosen) { runCatching { un.candidates() }.getOrDefault(emptyList()) }
     val words = org.omarchy.music.searchWords(find)
-    val shown = remember(others, find) { if (words.isEmpty()) others else others.filter { org.omarchy.music.searchHit(words, it) } }
+    val shown = remember(others, find) { if (words.isEmpty()) others else org.omarchy.music.SearchRank.sorted(others.filter { org.omarchy.music.searchHit(words, it) }, words, { it }, { "" }) }
     androidx.compose.material3.AlertDialog(onDismissRequest = close, containerColor = C.light,
         title = { Text("Folders in Unreleased", style = T.head) },
         text = {
@@ -797,6 +797,7 @@ fun songOptions(ui: Ui, one: Track?, picked: List<Track>, place: RowPlace?): Lis
         add(Triple(Ico.MOOD, "Queue a mood edit (look at its moods later)") { org.omarchy.music.MoodQueue.add(picked) })
         add(Triple(Ico.REFRESH, "Queue a clean/explicit change (swap it for the other version)") { org.omarchy.music.VersionQueue.add(picked) })
         add(Triple(Ico.LYRICS, "Queue a lyrics edit (fix its lyrics later)") { org.omarchy.music.LyricsQueue.add(picked) })
+        add(Triple(Ico.CUT, "Queue a cut (cut its start or end later)") { org.omarchy.music.CutQueue.add(picked) })
         // Cut…: one song alone (never several at once), and one whose file the app can change
         if (picked.size == 1 && org.omarchy.music.SongCutter.fileOf(picked[0]) != null) add(Triple(Ico.CUT, "Cut… (take silence off its start or end)") { ui.cutFor = picked[0] })
         // Listen later: what's picked (songs, or the songs of the albums and EPs picked) put aside for another time

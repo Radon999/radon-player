@@ -479,7 +479,7 @@ fun PlaylistRow(p: Album, art: Any? = null, onLongClick: (() -> Unit)? = null, c
 
 fun LazyListScope.tracks(list: List<Track>, ui: Ui, kind: String = "", playlistId: String? = null, radio: Boolean = false,
                          section: String = kind, extra: (Track) -> String = { "" }) {
-    val shown = if (ui.filter.isNullOrBlank() || !laidOut(ui)) list else list.filter { trackFits(ui, it) }
+    val shown = if (ui.filter.isNullOrBlank() || !laidOut(ui)) list else ranked(ui, list.filter { trackFits(ui, it) }, by = { it.artist }, of = { it.album }) { it.title }
     // Keys unique on the page even when two lists of it hold the same song (an artist's songs of yours and their top songs)
     laidOutItems(shown, ui, key = { "$section:${shown[it].id}#$it" }, names = { shown[it].title },
         otherNames = listOf({ shown[it].artist }, { shown[it].album }), row = { i ->
