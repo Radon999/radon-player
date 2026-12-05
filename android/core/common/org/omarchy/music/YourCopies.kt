@@ -22,6 +22,22 @@ object YourCopies {
             copies.getOrPut(k) { ArrayList() } += t
             byTitle.getOrPut(k.first) { ArrayList() } += t
         }
+        // Songs you separated: the whole song, as a service still names it, is the part that stayed (SeparatedRules)
+        val pairs = runCatching { SeparatedRules.parse(Prefs.text(SeparatedRules.PREF)) }.getOrDefault(emptyList())
+        if (pairs.isNotEmpty()) {
+            val byId = mySongs().associateBy { it.id }
+            for (p in pairs) {
+                val stayed = byId[p.id]
+                val yours = stayed ?: copies[Stats.statsKey(p.was, p.artist)]?.firstOrNull() ?: copies[Stats.statsKey(p.part, p.artist)]?.firstOrNull() ?: continue
+                for (name in SeparatedRules.names(p, stayed?.title)) {
+                    val k = Stats.statsKey(name, p.artist)
+                    if (k in copies) continue   // (a song of yours by that name: itself)
+                    mine[k] = yours; mine[songKey(yours.copy(title = name))] = yours
+                    copies[k] = arrayListOf(yours)
+                    byTitle.getOrPut(k.first) { ArrayList() } += yours
+                }
+            }
+        }
         localCopies = copies
         localByTitle = byTitle
         return mine

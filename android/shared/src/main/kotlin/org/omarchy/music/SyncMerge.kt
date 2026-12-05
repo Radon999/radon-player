@@ -28,7 +28,7 @@ object SyncRules {
     const val SWITCHES = "switches.json"   // the switches (Prefs): all but the device's own ([prefSyncs])
     /** Switches that are lists, a line each, merged line by line ([Rule.Lines]): the artists you follow, the ones offered
      *  for following already, your favorite artists for New releases, and "Not my artist"s. */
-    val LINE_SWITCHES = setOf("followed_artists", "follow_seen", "new_releases_favorites", "new_releases_not_mine", "lyrics_queue", "cut_queue", "separate_queue")
+    val LINE_SWITCHES = setOf("followed_artists", "follow_seen", "new_releases_favorites", "new_releases_not_mine", "lyrics_queue", "cut_queue", "separate_queue", "separated_songs")
     const val MOODS = "moods-backup.json"  // songs' moods, by song (Moods.backup): given to the same songs on the other device
 
     /** Never synced (kept for reference, and checked by the tests): your songs and where they are, sign-ins, the other

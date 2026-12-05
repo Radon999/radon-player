@@ -93,6 +93,9 @@ internal fun CutDialog(ui: Ui, t: Track) {
             val (secs, waits, _) = res
             SongCutter.applied(t, secs, if (second) 0.0 else b)   // (the first part gone: its timed lyrics move sooner)
             org.omarchy.music.CutQueue.done(t)
+            // Remembered: the two were one song, which a service still lists as one (you have it, whatever you rename them to)
+            org.omarchy.music.SeparatedRules.let { R -> org.omarchy.music.Prefs.setText(R.PREF, R.write(R.added(R.parse(org.omarchy.music.Prefs.text(R.PREF)),
+                org.omarchy.music.SeparatedRules.Pair2(t.artist, t.title, name, t.id)))) }
             Music.toast(SeparateRules.doneText(t.title, name, waits))
             // The new song is read into your music (the phone's own list of songs takes a moment to see a new file)
             Music.scope.launch { delay(2500); Music.rescan(); delay(6000); Music.rescan() }
