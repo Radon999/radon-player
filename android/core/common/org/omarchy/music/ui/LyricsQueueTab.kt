@@ -52,9 +52,11 @@ fun androidx.compose.foundation.lazy.LazyListScope.lyricsQueueView(ui: Ui) {
 
 /** The box lyrics are edited in (the Lyrics tab's Edit, and Queued lyrics edits). With timed lines, a tap on a line (or
  *  moving the cursor to it) plays the song from that line, as a tap on a line of synced lyrics does: hear the line you
- *  doubt, and put it right. Typing never moves the song. onLine: the time (seconds) of the line gone to. */
+ *  doubt, and put it right. Words with no times (most lyrics waiting to be fixed): while the song is playing, a tap
+ *  goes to about where that line is sung ([LyricEditRules.guessTime]). Typing never moves the song. onLine: the time
+ *  (seconds) of the line gone to. playingSecs: the song's length while it is the one playing, else 0. */
 @Composable
-internal fun LyricsEditField(text: String, onChange: (String) -> Unit, modifier: Modifier, onLine: (Double) -> Unit) {
+internal fun LyricsEditField(text: String, onChange: (String) -> Unit, modifier: Modifier, playingSecs: () -> Double = { 0.0 }, onLine: (Double) -> Unit) {
     val R = org.omarchy.music.LyricEditRules
     var tf by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(text)) }
     if (tf.text != text) tf = tf.copy(text = text)   // (changed from outside)
@@ -64,9 +66,15 @@ internal fun LyricsEditField(text: String, onChange: (String) -> Unit, modifier:
         tf = v
         val at = R.lineAt(v.text, v.selection.start)
         if (typed) { onChange(v.text); line = at }
-        else if (v.selection.collapsed && at != line) { line = at; R.timeAtCursor(v.text, v.selection.start)?.let(onLine) }
+        else if (v.selection.collapsed && at != line) {
+            line = at
+            (R.timeAtCursor(v.text, v.selection.start) ?: (if (R.timed(v.text)) null else R.guessTime(v.text, at, playingSecs())))?.let(onLine)
+        }
     }, modifier = modifier)
 }
+
+/** The song's length while it is the one playing (for [LyricsEditField]): 0 when another song, or none, is. */
+internal fun playingSecsOf(t: org.omarchy.music.Track): Double = if (Music.current()?.id == t.id) Music.duration else 0.0
 
 /** Plays t from a line's time (see [LyricsEditField]): the song playing is moved there (and goes on if it was paused);
  *  another song playing, this one is started first. */
@@ -121,10 +129,12 @@ private fun QueuedLyricsRow(ui: Ui, r: LyricsQueue.Shown) {
         val editing = text ?: return@Column
         Text((if (mark.isNotEmpty() || org.omarchy.music.Lyrics.parseLrc(editing).isNotEmpty()) "Each line starts with when it's sung ([minutes:seconds]): change the words, or the times. " else "") +
             (if (editing.isBlank()) "It has no lyrics yet: type or paste them. " else "") +
-            (if (org.omarchy.music.LyricEditRules.timed(editing)) "${TAP.replaceFirstChar { it.uppercase() }} a line to hear the song from there. " else "") +
+            (if (org.omarchy.music.LyricEditRules.timed(editing)) "${TAP.replaceFirstChar { it.uppercase() }} a line to hear the song from there. "
+                else if (editing.isNotBlank()) (if (playing) "${TAP.replaceFirstChar { it.uppercase() }} a line to hear about where it's sung (these words have no times, so it's a close guess: −10 s and +20 s move it). "
+                    else "Press Listen, then $TAP a line to hear about where it's sung. ") else "") +
             "Saving puts them straight into the song's file" + (if (org.omarchy.music.LyricsScan.pathOf(t) == null) " (this one is streamed: kept in the app)" else "") + ".",
             style = T.sub, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
-        LyricsEditField(editing, { text = it }, Modifier.fillMaxWidth().heightIn(min = 160.dp, max = 380.dp).typing()) { at -> playFromLine(t, at) }
+        LyricsEditField(editing, { text = it }, Modifier.fillMaxWidth().heightIn(min = 160.dp, max = 380.dp).typing(), { playingSecsOf(t) }) { at -> playFromLine(t, at) }
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
             Pill("Cancel", quiet = true) { text = null }
             Pill(if (saving) "Saving…" else "Save") {

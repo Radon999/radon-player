@@ -32,4 +32,23 @@ class LyricEditRulesTest {
         assertEquals(43.16, R.startFor(43.56), 1e-9); assertEquals(0.0, R.startFor(0.1), 1e-9)
         assertTrue(R.timed(text)); assertFalse(R.timed("only words\nand more"))
     }
+
+    @Test fun aLineWithNoTimeIsFoundByWhereItStandsAmongTheWords() {
+        val text = "[Verse 1]\nNever expected too much\nWe just fell out of touch\n\n[Chorus]\nIt's okay, darling\nYou're just too far away for talking"
+        val song = 200.0
+        // the first sung line: a little into the song (6% of it); its heading goes to the same place
+        assertEquals(12.0, LyricEditRules.guessTime(text, 1, song)!!, 1e-9)
+        assertEquals(12.0, LyricEditRules.guessTime(text, 0, song)!!, 1e-9)
+        // later lines later, in order, and none past the song's last twentieth
+        val times = listOf(1, 2, 5, 6).map { LyricEditRules.guessTime(text, it, song)!! }
+        assertEquals(times.sorted(), times); assertTrue(times.last() < 190.0); assertTrue(times[1] > 12.0)
+        // a blank line or a heading: the next sung line's
+        assertEquals(times[2], LyricEditRules.guessTime(text, 3, song)!!, 1e-9)
+        assertEquals(times[2], LyricEditRules.guessTime(text, 4, song)!!, 1e-9)
+        // a long song's singing starts no later than twenty seconds in
+        assertEquals(20.0, LyricEditRules.guessTime(text, 1, 900.0)!!, 1e-9)
+        // nothing to go by: no length (the song isn't playing), past the last line, only headings left
+        assertEquals(null, LyricEditRules.guessTime(text, 1, 0.0)); assertEquals(null, LyricEditRules.guessTime(text, 9, song))
+        assertEquals(null, LyricEditRules.guessTime("words\n[Outro]\n", 1, song))
+    }
 }
