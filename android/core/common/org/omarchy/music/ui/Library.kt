@@ -809,6 +809,8 @@ private fun allSongOptions(ui: Ui, one: Track?, picked: List<Track>, place: RowP
         add(Triple(Ico.CUT, "Queue a cut/separate (cut its ends, or separate a hidden track, later)") { org.omarchy.music.CutQueue.asking = picked })
         // Cut…: one song alone (never several at once), and one whose file the app can change
         if (picked.size == 1 && org.omarchy.music.SongCutter.fileOf(picked[0]) != null) add(Triple(Ico.CUT, "Cut/Separate… (take silence off its ends, or make a hidden track its own song)") { ui.cutAsSeparate = false; ui.cutFor = picked[0] })
+        // Correct the length: one song of yours whose length shows wrong (cut or separated before the app kept track)
+        if (picked.size == 1 && (picked[0].isFile || picked[0].file != null || Music.lib.has(picked[0].id))) add(Triple(Ico.CLOCK, "Correct the length (reads it from the file)") { org.omarchy.music.SongCutter.fixLength(picked[0]) })
         // Edit plays…: one song alone, its play count put right by hand
         if (picked.size == 1) add(Triple(Ico.CHART, "Edit plays… (count plays the app couldn't: heard elsewhere, or a song separated earlier)") { ui.playsFor = picked[0] })
         // Listen later: what's picked (songs, or the songs of the albums and EPs picked) put aside for another time

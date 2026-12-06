@@ -30,6 +30,7 @@ object MenuOptionsRules {
         Option("q_lyrics", "Queue a lyrics edit", "Queue a lyrics edit"),
         Option("q_cut", "Queue a cut/separate", "Queue a cut/separate"),
         Option("cut", "Cut/Separate…", "Cut/Separate"),
+        Option("length", "Correct the length", "Correct the length"),
         Option("plays", "Edit plays…", "Edit plays"),
         Option("later", "Add to Listen later playlist", "Add to Listen later"),
         Option("later_album", "Listen later: the album's songs I don't have", "Listen later: the album"),

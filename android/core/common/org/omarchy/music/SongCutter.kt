@@ -26,6 +26,23 @@ object SongCutter {
         return exact?.takeIf { it > 0 } ?: t.duration
     }
 
+    /** (blocking) How long the song's file really is, as its frames add up; null: no file of yours here, or a kind that
+     *  can't be read that way. */
+    fun exactLength(t: Track): Double? {
+        val file = runCatching { Tags.editableAny(t) }.getOrNull() ?: t.file ?: return null
+        return runCatching { File(realOf(file)).takeIf { it.isFile && it.canRead() }?.let { SongCut.length(it, extOf(t, file)) } }.getOrNull()?.takeIf { it > 0 }
+    }
+
+    /** Correct the length (one song's options): the file is read and, where the app shows another length, that is
+     *  put right everywhere it is kept ([applied]); the phone is told to read the file again. Says what it found. */
+    fun fixLength(t: Track) {
+        Music.toast("Reading “${t.title}”…")
+        Music.bg({ exactLength(t) }) { exact, _ ->
+            if (CutLengthRules.wrong(t.duration, exact)) { applied(t, exact!!, 0.0); runCatching { (Tags.editableAny(t) ?: t.file)?.let { FileTags.readAgain(it) } } }
+            Music.toast(CutLengthRules.fixText(t.title, t.duration, exact))
+        }
+    }
+
     /** (blocking) Where the silence at the song's two ends stops and starts ([CutRules.silence]); null when the song
      *  couldn't be listened to. */
     fun silence(t: Track): Pair<Double, Double>? {
