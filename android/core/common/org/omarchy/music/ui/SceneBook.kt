@@ -245,11 +245,11 @@ fun SceneGallery(names: List<String>) {
     androidx.compose.ui.window.Dialog(onDismissRequest = { SceneBook.gallery = null },
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
         Column(Modifier.fillMaxSize().background(Color(0xFF101014)).clickable { SceneBook.gallery = null }.padding(10.dp)) {
-            found.chunked(7).forEach { row ->
+            found.chunked(5).forEach { row ->
                 Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
                     row.forEach { (s, slot) ->
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            ScenePreview(s, slot, w = 166.dp, h = 200.dp)
+                            ScenePreview(s, slot, w = 236.dp, h = 214.dp)
                             Text(s.name + " · " + SceneBookRules.COLOURS[slot].first, style = T.sub.copy(color = Color.White), maxLines = 1)
                         }
                     }

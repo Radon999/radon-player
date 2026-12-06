@@ -96,7 +96,7 @@ object LookFx {
         Fx("glitch", "Glitch", "Now and then bands of the screen glitch sideways", true),
         Fx("warp", "Warp speed", "Stars streaking out from the middle", true),
         Fx("sunbeams", "Sunbeams", "Warm beams of light from a top corner", true),
-    ) + MORE_FX + BEAT_FX   // 4.0.14: thirty more (Effects2.kt); 4.5.3: thirty that move to the music (Effects3.kt)
+    ) + MORE_FX + BEAT_FX + SCENE_FX   // (5.3.15: thirty-seven for the scenes, Effects4.kt)   // 4.0.14: thirty more (Effects2.kt); 4.5.3: thirty that move to the music (Effects3.kt)
     fun moves(fx: Set<String>) = keys(fx).let { k -> ALL.any { it.moves && it.key in k } }
     fun hears(fx: Set<String>) = keys(fx).any { it.startsWith("beat-") }
 
@@ -192,6 +192,7 @@ internal fun DrawScope.drawFx(k: String, t: Float, s: List<FloatArray>, lookAcce
     val light = lerp(accent, Color.White, 0.5f)
     if (drawFx2(k, t, s, accent, fg, bg, tint)) return   // one of the thirty added in 4.0.14
     if (drawFx3(k, t, s, accent, fg, tint)) return   // one that moves to the music (4.5.3)
+    if (drawFx4(k, t, s, accent, fg, bg, tint)) return   // one of the thirty-seven made for the scenes (5.3.15)
     when (k) {
         "twinkle" -> for (i in 0 until 90) { val p = s[i]
             val a = 0.15f + 0.75f * (0.5f + 0.5f * sin(t * (0.6f + p[2] * 1.4f) + p[3] * 6.28f))

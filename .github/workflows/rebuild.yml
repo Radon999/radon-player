@@ -161,17 +161,26 @@ jobs:
                 if montage "$RUNNER_TEMP"/pshots/*.png -tile 5x -geometry 560x350+4+4 -background '#202020' "$RUNNER_TEMP/psheet.png" 2>/dev/null && convert "$RUNNER_TEMP/psheet.png" -quality 72 "$RUNNER_TEMP/linux-presets.jpg" 2>/dev/null; then
                   echo "LINUX SCREENS: the $(ls "$RUNNER_TEMP/pshots" | wc -l) new presets pictured on one sheet (linux-presets.jpg)"
                 fi
-                # The ready-made scenes replaced in 5.3.15 (Scenes from the cover), side by side as their Preview pictures,
-                # for the owner to look at before they are released (linux-scenes.jpg)
-                DISPLAY=:99 timeout 20 "$exe" show scenes "Newsprint, Graphite, First snow, Pearl, Linen, Porcelain, Morning haze, Ruby, Sunrise, Amber, Lemonade, Citrus, Greenhouse, Neon lime, Seaglass, Rose quartz, Flamingo, Candy floss, Neon pink" >/dev/null 2>&1 || true
-                sleep 6
-                win=$(DISPLAY=:99 xdotool search --onlyvisible --name "Radon Player" 2>/dev/null | head -1)
-                DISPLAY=:99 xdotool mousemove 1279 0 2>/dev/null || true
-                if DISPLAY=:99 import -window root "$RUNNER_TEMP/scenes1.png" 2>/dev/null; then sleep 3; DISPLAY=:99 import -window root "$RUNNER_TEMP/scenes2.png" 2>/dev/null || true
-                  convert "$RUNNER_TEMP/scenes1.png" -quality 88 "$RUNNER_TEMP/linux-scenes.jpg" 2>/dev/null || true
-                  convert "$RUNNER_TEMP/scenes2.png" -quality 88 "$RUNNER_TEMP/linux-scenes2.jpg" 2>/dev/null || true
-                  echo "LINUX SCENES: the new scenes pictured (linux-scenes.jpg, and again three seconds on: linux-scenes2.jpg)"
-                fi
+                # The ready-made scenes new in 5.3.15 (Scenes from the cover: the nineteen replaced, then five more for each
+                # of the seventeen colours), side by side as their Preview pictures, for the owner to look at before they are
+                # released: fifteen to a sheet, a colour's five to a row (linux-scenes-1.jpg and on)
+                n=1
+                for names in \
+                  "Newsprint, Graphite, First snow, Pearl, Linen, Porcelain, Morning haze, Ruby, Sunrise, Amber, Lemonade, Citrus, Greenhouse, Neon lime, Seaglass" \
+                  "Rose quartz, Flamingo, Candy floss, Neon pink" \
+                  "Eclipse, Film reel, Cathedral, Cobweb, Marquee, Clockworks, Rainy window, Dust motes, Monuments, Mercury, Frosted glass, Blizzard, Polar, Dandelion clock, Gossamer" \
+                  "Milky Way, Corona, Moonlit pond, Abyss, Oasis night, Balloon fiesta, Butterfly garden, Summer field, Silk, Seaside, Magma, Opening night, Blood moon, Candlelight, Red silk" \
+                  "Savanna, Giza, Monarchs, Campfire, Golden hour, Harvest, Vigil, Gold dust, High noon, Balloon race, Bamboo grove, Firefly field, Hanging garden, Lily pond, Neon jungle" \
+                  "Rainforest, Koi pond, Emerald city, Greenwood, Crystal cave, Jellyfish bloom, Mangrove, Sea cave, Aurora bay, Tropic, Glow tide, Tea garden, Ice cave, Sunken city, Kelp forest" \
+                  "Balloon morning, Fjord, Blue hour, Windswept, Snow globe, Neon rain, Night window, The deep, Sapphire, Polar night, Event horizon, Cosmic dust, Amethyst, Neon alley, Twilight temple" \
+                  "Wisteria, Masquerade, Lavender field, Moon jellies, Encore, Sakura, Butterfly ball, Pink dawn, Ballet, Carousel"; do
+                  DISPLAY=:99 timeout 20 "$exe" show scenes "$names" >/dev/null 2>&1 || true
+                  sleep 5
+                  DISPLAY=:99 xdotool mousemove 1279 0 2>/dev/null || true
+                  DISPLAY=:99 import -window root "$RUNNER_TEMP/scenes-$n.png" 2>/dev/null && convert "$RUNNER_TEMP/scenes-$n.png" -quality 86 "$RUNNER_TEMP/linux-scenes-$n.jpg" 2>/dev/null || true
+                  n=$((n + 1))
+                done
+                echo "LINUX SCENES: $(ls "$RUNNER_TEMP"/linux-scenes-*.jpg 2>/dev/null | wc -l) sheets of the new scenes pictured (linux-scenes-N.jpg)"
                 DISPLAY=:99 timeout 20 "$exe" show scenes off >/dev/null 2>&1 || true
                 sleep 1
                 # A film for the website: Now playing with the Blocks visualizer along its bottom, twelve seconds of it, while a
@@ -283,8 +292,7 @@ jobs:
           cp "$RUNNER_TEMP/linux-signin.jpg" linux-signin.jpg 2>/dev/null || true
           cp "$RUNNER_TEMP/linux-settings.jpg" linux-settings.jpg 2>/dev/null || true
           cp "$RUNNER_TEMP/linux-presets.jpg" linux-presets.jpg 2>/dev/null || true
-          cp "$RUNNER_TEMP/linux-scenes.jpg" linux-scenes.jpg 2>/dev/null || true
-          cp "$RUNNER_TEMP/linux-scenes2.jpg" linux-scenes2.jpg 2>/dev/null || true
+          rm -f linux-scenes*.jpg; cp "$RUNNER_TEMP"/linux-scenes-*.jpg . 2>/dev/null || true
           cp "$RUNNER_TEMP/linux-vis.mp4" linux-vis.mp4 2>/dev/null || true
           cp "$RUNNER_TEMP/linux-nowsize.jpg" linux-nowsize.jpg 2>/dev/null || true
           # The app's own compiled code (three small jars, made from this branch's source and nothing else: no keys, no

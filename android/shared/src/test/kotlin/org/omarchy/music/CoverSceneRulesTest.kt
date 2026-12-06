@@ -38,14 +38,14 @@ class CoverSceneRulesTest {
         for (r in 0..255 step 15) for (g in 0..255 step 15) for (b in 0..255 step 15) {
             val rgb = (r shl 16) or (g shl 8) or b
             val five = CoverSceneRules.scenes(rgb)!!
-            assertEquals(5, five.size)
+            assertEquals(10, five.size)
             for (s in five) assertTrue(s.fx.isNotEmpty() && s.vis.isNotEmpty() && s.bottom.isNotEmpty())
             assertTrue(CoverSceneRules.scene(rgb) in five); n++
         }
         assertTrue(n > 4000)
         assertEquals("seventeen colours", 17, CoverSceneRules.GROUPS.size)
-        assertEquals("eighty-five scenes, each with a name of its own", 85, CoverSceneRules.ALL.map { it.name }.toSet().size)
-        assertEquals("and no two of them the same thing under two names", 85, CoverSceneRules.ALL.map { Triple(it.fx, it.vis, it.bottom) }.toSet().size)
+        assertEquals("eighty-five scenes, each with a name of its own", 170, CoverSceneRules.ALL.map { it.name }.toSet().size)
+        assertEquals("and no two of them the same thing under two names", 170, CoverSceneRules.ALL.map { Triple(it.fx, it.vis, it.bottom) }.toSet().size)
         // every one of the twelve colours is reached
         assertEquals(12, (0 until 360 step 5).map { h -> CoverSceneRules.scenes(hslRgb(h.toFloat()))!![0].name }.toSet().size)
     }
@@ -53,7 +53,7 @@ class CoverSceneRulesTest {
     @Test fun oneOfTheFiveByChanceAndNeverTheOneJustOn() {
         val red = 0xD8201C
         val five = CoverSceneRules.scenes(red)!!
-        assertEquals(listOf("Embers", "Volcano", "Ruby", "Fire dance", "Red planet"), five.map { it.name })
+        assertEquals(listOf("Embers", "Volcano", "Ruby", "Fire dance", "Red planet", "Magma", "Opening night", "Blood moon", "Candlelight", "Red silk"), five.map { it.name })
         val rnd = kotlin.random.Random(7)
         val seen = HashSet<String>()
         var last: CoverSceneRules.Scene? = null
@@ -63,10 +63,10 @@ class CoverSceneRulesTest {
             assertTrue("not the one that was just on", s != last)
             seen += s.name; last = s
         }
-        assertEquals("all five turn up", 5, seen.size)
+        assertEquals("all ten turn up", 10, seen.size)
         // the scene before was another colour's: any of the five may come
         val all = HashSet<String>(); repeat(300) { all += CoverSceneRules.scene(red, CoverSceneRules.NOIR[0], rnd)!!.name }
-        assertEquals(5, all.size)
+        assertEquals(10, all.size)
         assertNull(CoverSceneRules.scene(null, last, rnd))
     }
 

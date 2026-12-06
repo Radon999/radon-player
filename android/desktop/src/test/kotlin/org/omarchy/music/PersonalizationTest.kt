@@ -32,7 +32,7 @@ class PersonalizationTest {
         assertTrue("the thirty new looks are in the Look menu", looks.containsAll(MenuGroups.NEW))
         assertEquals(30, MenuGroups.NEW.size)
         assertEquals(45, Themes.ALL.size); assertEquals(45, UiLayouts.BUILT_IN.size)
-        assertEquals("121: thirty more that move to the music", 121, LookFx.ALL.size); assertEquals(30, LookFx.ALL.count { it.music }); assertEquals("thirty Music scenes", 30, looks.count { it.startsWith("scene-") }); assertEquals(60, LyricsCards.PRESETS.size); assertEquals("ninety, and Follows the cover and Glass cover", 92, MyPresets.BUILT.size)
+        assertEquals("158: thirty more that move to the music, thirty-seven for the scenes", 158, LookFx.ALL.size); assertEquals(30, LookFx.ALL.count { it.music }); assertEquals("thirty Music scenes", 30, looks.count { it.startsWith("scene-") }); assertEquals(60, LyricsCards.PRESETS.size); assertEquals("ninety, and Follows the cover and Glass cover", 92, MyPresets.BUILT.size)
         // The thirty for the Music scenes: everything they name is there
         for (p in MyPresets.BUILT.filter { it.look.startsWith("scene-") }) {
             assertTrue("look ${p.look}", p.look in looks); assertTrue("theme ${p.theme}", Themes.known(p.theme))
