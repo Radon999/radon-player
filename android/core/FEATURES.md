@@ -142,6 +142,7 @@ Short sets from your own listening, with a voice like a radio host's.
 
 Settings › Personalization (or the palette on Now playing). Every menu shows each choice as live screens to swipe through (an effect with the others you have on, as they would look together), and each device keeps its own.
 
+- **Vibrancy** (the first line of Personalization): a slider from 0% (the colours as they are) to 100% (as strong as they go) for the app's own colours: the look's background and accent, the scenes, the visualizers and the effects' own colours, on cards and clips too. Album covers, pictures, white, grey and black stay as they are.
 - **Song options menu:** leave the options you never use out of the menu a song opens (Settings › Personalization › Song options menu), so it is shorter, and put the rest in the order you like; a tick brings any back, and the menu's foot says when some are hidden.
 - **Looks** (the colours): Light, Dark, **Now playing** (every screen in the cover's colours) and over ninety more, neon, and places and materials (Stained glass, Blueprint, Tea house…), and **Music scenes**: thirty looks of kinds of music (Jazz club, Punk, Disco, Techno, Concert hall…), each with an effect that moves to the music.
 - **Themes** (how things are drawn): 45, from Rounded and Glass to Retro and Brutalist, with any look.

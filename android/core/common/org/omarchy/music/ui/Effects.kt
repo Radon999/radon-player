@@ -187,6 +187,8 @@ fun LookEffects(fx: Set<String> = C.fx, modifier: Modifier = Modifier.fillMaxSiz
 internal fun DrawScope.drawFx(k: String, t: Float, s: List<FloatArray>, lookAccent: Color, fg: Color, bg: Color, tint: Color? = null) {
     val W = size.width; val H = size.height; val d = density
     // Its own colour (Effects › its colour) in place of its usual main colour
+    // (an effect's own colour as strong as Personalization › Vibrancy says; the look's colours already are)
+    val tint = tint?.let { Vibrancy.of(it) }
     val accent = tint ?: lookAccent
     fun m(def: Color) = tint ?: def
     val light = lerp(accent, Color.White, 0.5f)

@@ -597,6 +597,7 @@ object Music {
         if (look == "nowplaying") org.omarchy.music.ui.Looks.applyCover(coverRgb, npFallback)
         else org.omarchy.music.ui.Looks.apply(look)
         org.omarchy.music.ui.LookFx.override()   // Personalization › Effects: your own pick over the look's
+        org.omarchy.music.ui.Vibrancy.apply()    // Personalization › Vibrancy: those colours as strong as its slider says
     }
     fun chooseVisPreset(p: String) { visPreset = p; saveState() }
     fun chooseWrappedStyle(s: String) { wrappedStyle = s; saveState() }

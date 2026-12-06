@@ -295,7 +295,9 @@ class VisPalette(val key: String, private val base: Color, private val shift: Fl
     /** One colour all over (the look's own or a plain one), not a blend. */
     val single = neon != null || (grad == null && key !in setOf("rainbow", "twilight", "fire", "ice", "pastel", "lookglow", "cover"))
 
-    fun at(t: Float, lv: Float): Color = when (key) {
+    /** (as strong as Personalization › Vibrancy says) */
+    fun at(t: Float, lv: Float): Color = Vibrancy.amount.let { a -> if (a <= 0f) plain(t, lv) else Vibrancy.of(plain(t, lv), a) }
+    private fun plain(t: Float, lv: Float): Color = when (key) {
         "rainbow" -> { val f = ((t * 0.85f + shift) % 1f + 1f) % 1f; RAINBOW[(f * RAINBOW.size).toInt().coerceIn(0, RAINBOW.size - 1)] }
         "pastel" -> { val f = ((t * 0.85f + shift) % 1f + 1f) % 1f; PASTEL[(f * PASTEL.size).toInt().coerceIn(0, PASTEL.size - 1)] }
         "twilight" -> lerp(TW_A, TW_B, t.coerceIn(0f, 1f))

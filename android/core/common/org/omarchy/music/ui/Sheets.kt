@@ -1779,6 +1779,20 @@ fun PersonalizationLines(ui: Ui) {
 
 @Composable
 private fun PersonalizationBody(ui: Ui) {
+            // Vibrancy: the app's own colours stronger, from as they are to as strong as they go
+            run {
+                val pct = org.omarchy.music.VibrancyRules.percent(Vibrancy.amount)
+                Line("Vibrancy", "How strong the app's colours are: the look's background and accent, the scenes, the visualizers and the " +
+                    "effects' own colours, on lyrics cards and clips too. 0% is the colours as they are made; 100% is as strong as they go. " +
+                    "Album covers and pictures stay as they are, and so do white, grey and black", pct != 0) {}
+                Row(Modifier.fillMaxWidth().padding(start = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Slider(pct.toFloat(), { Vibrancy.set(Math.round(it / 5f) * 5f / 100f) }, valueRange = 0f..100f, steps = 19,
+                        colors = SliderDefaults.colors(thumbColor = C.accent, activeTrackColor = C.accent, inactiveTrackColor = C.fg.copy(alpha = 0.1f)),
+                        modifier = Modifier.weight(1f))
+                    Text("$pct%", style = T.time, modifier = Modifier.width(52.dp).padding(start = 8.dp))
+                    if (pct != 0) Pill("0%", quiet = true) { Vibrancy.set(0f) }
+                }
+            }
             PresetShuffleLines()
             // Every theme and look of the app's screens in one place (the Visualizer's own looks stay on the Visualizer).
             Text("Look picks the colours, Theme how things are drawn (corners, type, spacing) and Layout where they are: any of " +
