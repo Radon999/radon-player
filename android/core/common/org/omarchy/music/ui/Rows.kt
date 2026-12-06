@@ -97,7 +97,8 @@ class Ui {
     var pickPlaylistFor by mutableStateOf<List<Track>?>(null)
     var editTagsFor by mutableStateOf<List<Track>?>(null)
     var cutAsSeparate by mutableStateOf(false)          // …opened with Separate ticked (from Queued song cuts, a song queued to separate)
-    var cutFor by mutableStateOf<Track?>(null)          // Cut…: the song whose start or end is being cut off
+    var cutFor by mutableStateOf<Track?>(null)
+    var playsFor by mutableStateOf<Track?>(null)        // Edit plays… is open for this song          // Cut…: the song whose start or end is being cut off
     var taggerFor by mutableStateOf<List<Track>?>(null)
     var jointArtists by mutableStateOf(false)   // Settings › Joint artists…
     var similarArtists by mutableStateOf(false)   // Settings › Similar artists…

@@ -800,6 +800,8 @@ fun songOptions(ui: Ui, one: Track?, picked: List<Track>, place: RowPlace?): Lis
         add(Triple(Ico.CUT, "Queue a cut/separate (cut its ends, or separate a hidden track, later)") { org.omarchy.music.CutQueue.asking = picked })
         // Cut…: one song alone (never several at once), and one whose file the app can change
         if (picked.size == 1 && org.omarchy.music.SongCutter.fileOf(picked[0]) != null) add(Triple(Ico.CUT, "Cut/Separate… (take silence off its ends, or make a hidden track its own song)") { ui.cutAsSeparate = false; ui.cutFor = picked[0] })
+        // Edit plays…: one song alone, its play count put right by hand
+        if (picked.size == 1) add(Triple(Ico.CHART, "Edit plays… (count plays the app couldn't: heard elsewhere, or a song separated earlier)") { ui.playsFor = picked[0] })
         // Listen later: what's picked (songs, or the songs of the albums and EPs picked) put aside for another time
         // Other device's songs: the ones ticked that you don't want here, never offered again
         if (place?.kind == "theirs") add(Triple(Ico.CLOSE, "Leave out (don't offer again)") { org.omarchy.music.LibraryMatch.leaveOut(picked) })

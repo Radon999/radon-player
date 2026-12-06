@@ -47,13 +47,15 @@ object MostPlayed {
         fun yours(t: Track) = t.isFile || t.file != null || runCatching { Music.lib.has(t.id) }.getOrDefault(false)
         val rows = MostPlayedRules.oneEach(at.values.toList(), ::yours, { Stats.statsKey(it.title, it.artist) }, { it.id },
             { r -> mine[Stats.statsKey(r.title, r.artist)]?.takeIf { yours(it) }?.id })
-        return rows.sortedByDescending { it.plays }
+        return rows.filter { it.plays > 0 }.sortedByDescending { it.plays }   // (plays taken off by hand, down to none: not played)
     }
 
     /** The plays given to songs you separated (Cut/Separate…, "give the new song this song's plays"): counted for
      *  all time, as songs of their own. */
     private fun carried(): List<Stats.Song> = runCatching { SeparatedRules.parse(Prefs.text(SeparatedRules.PREF)) }.getOrDefault(emptyList())
-        .filter { it.carried > 0 }.map { Stats.Song(it.part, it.artist, plays = it.carried) }
+        .filter { it.carried > 0 }.map { Stats.Song(it.part, it.artist, plays = it.carried) } +
+        // …and the plays put right by hand (Edit plays…)
+        runCatching { PlayEditRules.parse(Prefs.text(PlayEditRules.PREF)) }.getOrDefault(emptyList()).map { Stats.Song(it.title, it.artist, it.album, plays = it.delta) }
 
     private fun sameAlbum(a: String, b: String) = PlaysApart.versionOf(a, listOf(listOf(PlaysApart.albumKey(b)))) != null
 

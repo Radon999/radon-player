@@ -112,6 +112,7 @@ fun Sheets(ui: Ui) {
     ui.editTagsFor?.let { tracks -> TagsDialog(ui, tracks) }
     ui.cutFor?.let { t -> CutDialog(ui, t) }
     CutQueueAsk()
+    ui.playsFor?.let { t -> PlayEditDialog(ui, t) }
     SceneBook.editing?.let { m -> androidx.compose.runtime.key(m.id) { SceneEditDialog(m) } }
     ui.taggerFor?.let { tracks -> TaggerSheet(ui, tracks) }
     ToolScreens(ui)
