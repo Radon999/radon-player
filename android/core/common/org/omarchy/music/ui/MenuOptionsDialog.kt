@@ -29,22 +29,29 @@ import org.omarchy.music.Prefs
 internal fun MenuOptionsDialog(ui: Ui) {
     val R = MenuOptionsRules
     var hidden by remember { mutableStateOf(R.parse(Prefs.text(R.PREF))) }
+    var order by remember { mutableStateOf(R.order(Prefs.text(R.ORDER))) }
     fun set(h: Set<String>) { hidden = h; Prefs.setText(R.PREF, R.write(h)) }
+    fun move(id: String, by: Int) { order = R.moved(order, id, by); Prefs.setText(R.ORDER, R.writeOrder(order)) }
+    val own = hidden.isNotEmpty() || order != R.ALL.map { it.id }
     val close = { ui.menuEdit = false }
     AlertDialog(onDismissRequest = close, containerColor = C.light,
         title = { Text("Song options menu", style = T.title) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text("Ticked: in the menu. Untick the ones you never use. " + R.note(hidden) + ".", style = T.sub, modifier = Modifier.padding(bottom = 6.dp))
-                R.ALL.forEach { o ->
-                    Row(Modifier.fillMaxWidth().clickable { set(R.toggled(hidden, o.id)) }, verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(o.id !in hidden, { set(R.toggled(hidden, o.id)) }, colors = CheckboxDefaults.colors(checkedColor = C.accent, uncheckedColor = C.muted, checkmarkColor = C.light))
-                        Text(o.name, style = T.body.copy(color = if (o.id in hidden) C.muted else C.fg))
+                Text("Ticked: in the menu. Untick the ones you never use; the arrows move one up or down the menu. " + R.note(hidden, order) + ".", style = T.sub, modifier = Modifier.padding(bottom = 6.dp))
+                order.forEachIndexed { i, id -> androidx.compose.runtime.key(id) {
+                    val o = R.byId(id) ?: R.ALL[0]
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(id !in hidden, { set(R.toggled(hidden, id)) }, colors = CheckboxDefaults.colors(checkedColor = C.accent, uncheckedColor = C.muted, checkmarkColor = C.light))
+                        Text(o.name, style = T.body.copy(color = if (id in hidden) C.muted else C.fg), modifier = Modifier.weight(1f).clickable { set(R.toggled(hidden, id)) })
+                        IconButton(Ico.UP, if (i > 0) C.accent else C.muted.copy(alpha = 0.3f), 20.dp, desc = "Move ${o.name} up") { move(id, -1) }
+                        IconButton(Ico.DOWN, if (i < order.size - 1) C.accent else C.muted.copy(alpha = 0.3f), 20.dp, desc = "Move ${o.name} down") { move(id, 1) }
                     }
-                }
+                } }
+                Text("Play, Select… and the options of the place you are in keep their own places in the menu.", style = T.sub, modifier = Modifier.padding(top = 6.dp))
                 Text("Some options only show for certain songs (Download for a song you haven't got, Cut/Separate… for a file of yours).", style = T.sub, modifier = Modifier.padding(top = 6.dp))
             }
         },
         confirmButton = { TextButton(close) { Text("Done", color = C.accent) } },
-        dismissButton = { if (hidden.isNotEmpty()) TextButton({ set(emptySet()) }) { Text("Show all", color = C.muted) } })
+        dismissButton = { if (own) TextButton({ set(emptySet()); order = R.ALL.map { it.id }; Prefs.setText(R.ORDER, "") }) { Text("Reset", color = C.muted) } })
 }

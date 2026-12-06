@@ -1823,9 +1823,9 @@ private fun EffectsLines() {
     run {
         val left = org.omarchy.music.MenuOptionsRules.parse(org.omarchy.music.Prefs.text(org.omarchy.music.MenuOptionsRules.PREF))
         Line("Song options menu", "The menu that opens for a song (⋯, a long press, a right-click) or for the songs you selected has a lot in it. " +
-            "Untick the options you never use and it gets shorter; nothing is taken away, a tick puts one back, and the menu says at its foot when " +
+            "Untick the options you never use and it gets shorter, and move the ones you use most to the top with the arrows; nothing is taken away, a tick puts one back, and the menu says at its foot when " +
             "some are hidden. Play, Select… and the options of the place you are in (Remove from this playlist…) are always there",
-            left.isNotEmpty(), note = org.omarchy.music.MenuOptionsRules.note(left)) {
+            left.isNotEmpty(), note = org.omarchy.music.MenuOptionsRules.note(left, org.omarchy.music.MenuOptionsRules.order(org.omarchy.music.Prefs.text(org.omarchy.music.MenuOptionsRules.ORDER)))) {
             Pill("Choose…") { Ui.current?.menuEdit = true }
         }
     }

@@ -770,8 +770,10 @@ private fun BarButton(ico: Ico, label: String, onClick: () -> Unit) {
  *  window's screens, for the options that open something there. */
 fun songOptions(ui: Ui, one: Track?, picked: List<Track>, place: RowPlace?): List<Triple<Ico, String, () -> Unit>> {
     // The options you left out of the menu aren't in it (Settings › Personalization › Song options menu); its foot says so
-    val (shown, off) = org.omarchy.music.MenuOptionsRules.shown(allSongOptions(ui, one, picked, place),
-        org.omarchy.music.MenuOptionsRules.parse(org.omarchy.music.Prefs.text(org.omarchy.music.MenuOptionsRules.PREF))) { it.second }
+    // …and the rest are in the order you put them in
+    val M = org.omarchy.music.MenuOptionsRules
+    val all = allSongOptions(ui, one, picked, place).let { rows -> org.omarchy.music.Prefs.text(M.ORDER).let { o -> if (o.isBlank()) rows else M.ordered(rows, M.order(o)) { it.second } } }
+    val (shown, off) = M.shown(all, M.parse(org.omarchy.music.Prefs.text(M.PREF))) { it.second }
     return if (off == 0) shown else shown + Triple(Ico.SETTINGS, org.omarchy.music.MenuOptionsRules.footText(off)) { ui.menuEdit = true }
 }
 

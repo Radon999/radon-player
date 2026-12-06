@@ -32,6 +32,27 @@ class MenuOptionsRulesTest {
         assertEquals("an option that isn't in this menu takes nothing off", rows to 0, R.shown(rows, setOf("delete")) { it })
     }
 
+    @Test fun theOptionsGoInYourOrderAndTheFixedOnesStayPut() {
+        val rows = listOf("Play", "Shuffle play", "Song radio (songs like this)", "Remove from this playlist", "Add to the queue", "Select…")
+        val order = R.moved(R.moved(R.order(""), "queue", -1), "queue", -1).let { o -> generateSequence(o) { R.moved(it, "queue", -1) }.first { it[0] == "queue" } }
+        assertEquals(listOf("Play", "Add to the queue", "Shuffle play", "Remove from this playlist", "Song radio (songs like this)", "Select…"),
+            R.ordered(rows, order) { it })
+        assertEquals("the app's own order changes nothing", rows, R.ordered(rows, R.order("")) { it })
+    }
+
+    @Test fun theOrderIsKeptAndNewOptionsGoAfterIt() {
+        val all = R.ALL.map { it.id }
+        assertEquals(all, R.order("")); assertEquals("", R.writeOrder(all))
+        val mine = R.moved(all, "shuffle", 1)
+        assertEquals("radio", mine[0]); assertEquals("shuffle", mine[1])
+        assertEquals(mine, R.order(R.writeOrder(mine)))
+        assertEquals("at the top already", all, R.moved(all, "shuffle", -1)); assertEquals(all, R.moved(all, all.last(), 1))
+        // an order saved before an option existed: that option comes after the ones named
+        assertEquals(listOf("speed", "radio") + all.filter { it != "speed" && it != "radio" }, R.order("speed\nnothing\nradio\nspeed"))
+        assertEquals("2 options left out, in your own order", R.note(setOf("speed", "radio"), mine))
+        assertEquals("Every option is in the menu", R.note(emptySet(), all))
+    }
+
     @Test fun theChoiceIsKeptAndEveryOptionIsItsOwn() {
         val hidden = setOf("speed", "radio")
         assertEquals(hidden, R.parse(R.write(hidden)))
