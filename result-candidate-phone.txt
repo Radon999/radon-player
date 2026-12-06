@@ -1,14 +1,35 @@
-commit 315d7a14b04c3c35ec692386167992bc54d3e03c · run 47621536162 · Sun Dec  6 07:17:57 UTC 2026
-PHONE INSTALL-OVER: made, Radon Player Next 5.3.16, the test key: it installs over the app on the phone
-package: name='org.omarchy.music.next' versionCode='50316' versionName='5.3.16' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
-/home/runner/work/_temp/badging.txt:application-label:'Radon Player Next'
-/home/runner/work/_temp/certs.txt:V2 Signer: certificate SHA-256 digest: ecb1d00a5af31235763dd087351edecf9237999628ad09002c481e1e152a76f9
-DOWNLOAD: https://github.com/Radon999/radon-player/actions/runs/47621536162/artifacts/15976236396
+commit 24f1979478d31d11fee4e18451d264b3d3e10134 · run 47622428651 · Sun Dec  6 07:26:57 UTC 2026
+PHONE INSTALL-OVER: not made (or not the owner's app in every way: not handed out)
+DOWNLOAD: 
 --- errors
+> Task :app:compileReleaseKotlin FAILED
+e: file:///home/runner/work/radon-player/radon-player/android/core/android/org/omarchy/music/FileTags.kt:227:51 Classifier 'class Media : Any, MediaStore.Audio.AudioColumns' does not have a companion object, so it cannot be used as an expression.
+e: file:///home/runner/work/radon-player/radon-player/android/core/android/org/omarchy/music/FileTags.kt:228:22 Unresolved reference 'EXTERNAL_CONTENT_URI'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/android/org/omarchy/music/FileTags.kt:229:26 Unresolved reference 'RELATIVE_PATH'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/android/org/omarchy/music/FileTags.kt:231:51 Unresolved reference '_ID'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/android/org/omarchy/music/FileTags.kt:231:58 Unresolved reference 'DISPLAY_NAME'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/android/org/omarchy/music/FileTags.kt:231:74 Unresolved reference 'ALBUM'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/android/org/omarchy/music/FileTags.kt:231:83 Unresolved reference 'ARTIST'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/android/org/omarchy/music/FileTags.kt:236:79 Unresolved reference 'RELATIVE_PATH'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/android/org/omarchy/music/FileTags.kt:237:22 Unresolved reference 'ALBUM'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/android/org/omarchy/music/FileTags.kt:237:41 Unresolved reference 'ARTIST'.
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:compileReleaseKotlin'.
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
+   > Compilation error. See log for more details
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+--
+BUILD FAILED in 3m 54s
+72 actionable tasks: 72 executed
 --- the end of the log
-> Task :app:lintVitalReportRelease
-> Task :app:lintVitalRelease
-> Task :app:assembleRelease
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights.
+> Get more help at https://help.gradle.org.
 
 Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
 
@@ -16,5 +37,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 5m 33s
-96 actionable tasks: 96 executed
+BUILD FAILED in 3m 54s
+72 actionable tasks: 72 executed
