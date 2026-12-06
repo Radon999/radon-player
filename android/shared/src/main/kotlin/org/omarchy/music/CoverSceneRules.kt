@@ -64,7 +64,8 @@ object CoverSceneRules {
         five(Scene("Fireflies", listOf("fireflies", "drops"), "sunflower", "grass"),           // yellow
             Scene("Honey", listOf("hexagons", "drops"), "honeycomb", "capsules"),
             Scene("Carnival", listOf("bunting", "beat-confetti"), "pinwheel", "pennants"),
-            Scene("Gold", listOf("sparkle", "fans"), "decofan", "ziggurat"),
+            // (Gold, with its fans behind an Art Deco fan, was taken out in 5.3.15: the two drew over each other. The owner's call.)
+            Scene("Lemonade", listOf("bokeh", "shimmer"), "ripples", "dotbars"),
             Scene("Sunny day", listOf("sunbeams", "slices"), "sunburst", "bounce")),
         five(Scene("Meadow", listOf("spores", "pebbles"), "lotus", "toadstools"),              // yellow-green
             Scene("Glow worms", listOf("beat-fireflies", "fog"), "ring", "grass"),
