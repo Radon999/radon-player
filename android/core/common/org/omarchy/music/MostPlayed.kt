@@ -17,6 +17,17 @@ object MostPlayed {
     /** What you chose changed (the period): the songs are made again. */
     fun forget() { made = null }
 
+    /** A song's plays were put right by hand (Edit plays…), by [change]: its row shows it at once and moves to its
+     *  place, with nothing counted again (counting every song anew took seconds). A song with no row yet (no plays
+     *  before): the list is made again. Only the all-time list holds plays added by hand. */
+    fun edited(id: String, change: Int) {
+        val m = made ?: return
+        if (m.first !== Stats.songs) return
+        if (m.second.none { it.id == id }) { made = null; return }
+        made = m.first to m.second.map { if (it.id == id) it.copy(plays = (it.plays + change).coerceAtLeast(0)) else it }
+            .filter { it.plays > 0 }.sortedByDescending { it.plays }
+    }
+
     /** Whether Most played's counts come from somewhere other than the plays here. */
     val fromStats get() = Stats.songs.isNotEmpty() && (LastFm.connected || SpotifyHistory.count > 0 || OtherPlays.count > 0 || AppleHistory.count > 0)
 

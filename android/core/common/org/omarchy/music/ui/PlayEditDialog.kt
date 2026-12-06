@@ -46,7 +46,7 @@ internal fun PlayEditDialog(ui: Ui, t: Track) {
             TextButton({
                 if (want != null && ok) {
                     Prefs.setText(R.PREF, R.write(R.set(R.parse(Prefs.text(R.PREF)), t.artist, t.title, t.album, shown, want)))
-                    org.omarchy.music.MostPlayed.forget(); Music.savedVersion++
+                    org.omarchy.music.MostPlayed.edited(t.id, want - shown); Music.savedVersion++
                     Music.toast(R.doneText(t.title, want)); close()
                 }
             }, enabled = ok) { Text("Save", color = if (ok) C.accent else C.muted) }
