@@ -1549,10 +1549,13 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
         val allOptions = options
         @Suppress("NAME_SHADOWING") val options = org.omarchy.music.PresetEditRules.shown(allOptions, hiddenNow, inUse)
         val stays = (onPhone && preview != null) || twice
+        // On the phone every menu with pictures is looked at first: a tap shows a choice's picture, a tap on it again puts it on
+        // (the owner's rule, 5.3.14: you can look at the others and keep the one you have). On the PC pointing at one shows it.
+        val two = twice || (onPhone && preview != null)
         Pill((title ?: "$prefix$name") + " \u25BE", quiet = true) { open = true; over = null; tapped = if (stays && chosen == null) current else null }
         val dismiss = {
             open = false
-            if (later && stays && !twice) tapped?.let { if (it != current) pick(it) }
+            if (later && stays && !two) tapped?.let { if (it != current) pick(it) }
             Unit
         }
         val body: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
@@ -1601,8 +1604,8 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
                         // puts it on or off
                         else if (stays && chosen != null && tapped != k) tapped = k
                         // Two taps (a preset): the first only shows its picture, a tap on it again puts it on
-                        else if (twice && chosen == null && tapped != k) tapped = k
-                        else if (twice && chosen == null) { open = false; if (k != current) pick(k) }
+                        else if (two && chosen == null && tapped != k) tapped = k
+                        else if (two && chosen == null) { open = false; if (k != current) pick(k) }
                         else { if (chosen == null && !stays) open = false; tapped = k; if (!(later && stays)) pick(k) }
                         Unit
                     }
@@ -1647,7 +1650,7 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
                     }
                     if (onPhone && stays && tapped == k) Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 10.dp).widthIn(max = 320.dp)) {
                         preview?.invoke(k)
-                        if (twice && k != current) Text("Tap it again to put it on", style = T.sub.copy(color = C.accent),
+                        if (two && k != current) Text("Tap it again to put it on", style = T.sub.copy(color = C.accent),
                             modifier = Modifier.padding(top = 6.dp))
                     }
                     if (!onPhone && over == k && (preview != null || describe != null)) {
@@ -1659,7 +1662,7 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
                                 Text(label, style = T.title.copy(fontSize = 14.sp),
                                     modifier = Modifier.padding(top = if (preview != null) 8.dp else 0.dp))
                                 describe?.invoke(k)?.takeIf { it.isNotEmpty() }?.let { Text(it, style = T.sub) }
-                                if (twice && k != current) Text(if (tapped == k) "Click it again to put it on" else "Click it twice to put it on",
+                                if (two && k != current) Text(if (tapped == k) "Click it again to put it on" else "Click it two to put it on",
                                     style = T.sub.copy(color = C.accent), modifier = Modifier.padding(top = 4.dp))
                             }
                         }
