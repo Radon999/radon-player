@@ -210,13 +210,13 @@ fun SongClipDialog(ui: Ui, t: Track) {
                         Text("Starts", style = T.body, modifier = Modifier.width(56.dp))
                         Slider(start.toFloat(), { v -> range = ClipRules.bounds(v.toDouble(), v + (end - start), song) }, valueRange = 0f..top,
                             modifier = Modifier.weight(1f), colors = sliders)
-                        Text(ClipRules.clock(start), style = T.time, modifier = Modifier.width(44.dp).padding(start = 6.dp))
+                        TimeTap(ClipRules.clock(start), start, song, "Starts at", T.time, Modifier.width(44.dp).padding(start = 6.dp)) { v -> range = ClipRules.bounds(v, v + (end - start), song) }
                     }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text("Ends", style = T.body, modifier = Modifier.width(56.dp))
                         Slider(end.toFloat(), { v -> range = ClipRules.bounds(start, v.toDouble(), song) }, valueRange = 0f..top,
                             modifier = Modifier.weight(1f), colors = sliders)
-                        Text(ClipRules.clock(end), style = T.time, modifier = Modifier.width(44.dp).padding(start = 6.dp))
+                        TimeTap(ClipRules.clock(end), end, song, "Ends at", T.time, Modifier.width(44.dp).padding(start = 6.dp)) { v -> range = ClipRules.bounds(start, v, song) }
                     }
                     Row {
                         if (playingIt) TextButton({ val at = Music.position; range = ClipRules.bounds(at, at + (end - start), song); if (Music.paused) Music.togglePause() }) { Text("Start where it's playing", color = C.accent) }

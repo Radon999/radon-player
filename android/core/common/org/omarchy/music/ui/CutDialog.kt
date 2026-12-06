@@ -145,13 +145,13 @@ internal fun CutDialog(ui: Ui, t: Track) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Slider(firstEnds.toFloat(), { v -> SeparateRules.bounds(v.toDouble(), secondStarts, song, "first").let { firstEnds = it.first; secondStarts = it.second } },
                                 valueRange = 0f..song.toFloat(), enabled = busy.isEmpty(), modifier = Modifier.weight(1f), colors = sliders)
-                            Text(CutRules.clock(firstEnds), style = T.sub, modifier = Modifier.width(58.dp).padding(start = 6.dp))
+                            TimeTap(CutRules.clock(firstEnds), firstEnds, song, "The first song ends at", T.sub, Modifier.width(58.dp).padding(start = 6.dp), busy.isEmpty()) { v -> SeparateRules.bounds(v, secondStarts, song, "first").let { firstEnds = it.first; secondStarts = it.second } }
                         }
                         Text("The second song starts at", style = T.sub)
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Slider(secondStarts.toFloat(), { v -> SeparateRules.bounds(firstEnds, v.toDouble(), song, "second").let { firstEnds = it.first; secondStarts = it.second } },
                                 valueRange = 0f..song.toFloat(), enabled = busy.isEmpty(), modifier = Modifier.weight(1f), colors = sliders)
-                            Text(CutRules.clock(secondStarts), style = T.sub, modifier = Modifier.width(58.dp).padding(start = 6.dp))
+                            TimeTap(CutRules.clock(secondStarts), secondStarts, song, "The second song starts at", T.sub, Modifier.width(58.dp).padding(start = 6.dp), busy.isEmpty()) { v -> SeparateRules.bounds(firstEnds, v, song, "second").let { firstEnds = it.first; secondStarts = it.second } }
                         }
                         Row(Modifier.horizontalScroll(rememberScrollState())) {
                             TextButton({
@@ -192,13 +192,13 @@ internal fun CutDialog(ui: Ui, t: Track) {
                         Text("Starts", style = T.sub, modifier = Modifier.width(48.dp))
                         Slider(start.toFloat(), { v -> CutRules.bounds(v.toDouble(), end, song, "start").let { start = it.first; end = it.second } },
                             valueRange = 0f..song.toFloat(), enabled = busy.isEmpty(), modifier = Modifier.weight(1f), colors = sliders)
-                        Text(CutRules.clock(start), style = T.sub, modifier = Modifier.width(58.dp).padding(start = 6.dp))
+                        TimeTap(CutRules.clock(start), start, song, "Starts at", T.sub, Modifier.width(58.dp).padding(start = 6.dp), busy.isEmpty()) { v -> CutRules.bounds(v, end, song, "start").let { start = it.first; end = it.second } }
                     }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text("Ends", style = T.sub, modifier = Modifier.width(48.dp))
                         Slider(end.toFloat(), { v -> CutRules.bounds(start, v.toDouble(), song, "end").let { start = it.first; end = it.second } },
                             valueRange = 0f..song.toFloat(), enabled = busy.isEmpty(), modifier = Modifier.weight(1f), colors = sliders)
-                        Text(CutRules.clock(end), style = T.sub, modifier = Modifier.width(58.dp).padding(start = 6.dp))
+                        TimeTap(CutRules.clock(end), end, song, "Ends at", T.sub, Modifier.width(58.dp).padding(start = 6.dp), busy.isEmpty()) { v -> CutRules.bounds(start, v, song, "end").let { start = it.first; end = it.second } }
                     }
                     Row(Modifier.horizontalScroll(rememberScrollState())) {
                         TextButton({

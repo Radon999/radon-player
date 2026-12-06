@@ -236,13 +236,13 @@ fun LyricsCardDialog(ui: Ui, t: Track, got: Lyrics.Got) {
                         Text("Starts", style = T.sub, modifier = Modifier.width(48.dp))
                         Slider(start.toFloat(), { v -> manual = ClipRules.bounds(v.toDouble(), v + (end - start), song, ClipRules.MAX_LYRICS) }, valueRange = 0f..top,
                             modifier = Modifier.weight(1f), colors = sliders)
-                        Text(ClipRules.clock(start), style = T.sub, modifier = Modifier.width(40.dp).padding(start = 6.dp))
+                        TimeTap(ClipRules.clock(start), start, song, "Starts at", T.sub, Modifier.width(40.dp).padding(start = 6.dp)) { v -> manual = ClipRules.bounds(v, v + (end - start), song, ClipRules.MAX_LYRICS) }
                     }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text("Ends", style = T.sub, modifier = Modifier.width(48.dp))
                         Slider(end.toFloat(), { v -> manual = ClipRules.bounds(start, v.toDouble(), song, ClipRules.MAX_LYRICS) }, valueRange = 0f..top,
                             modifier = Modifier.weight(1f), colors = sliders)
-                        Text(ClipRules.clock(end), style = T.sub, modifier = Modifier.width(40.dp).padding(start = 6.dp))
+                        TimeTap(ClipRules.clock(end), end, song, "Ends at", T.sub, Modifier.width(40.dp).padding(start = 6.dp)) { v -> manual = ClipRules.bounds(start, v, song, ClipRules.MAX_LYRICS) }
                     }
                     Row {
                         if (playingIt) TextButton({ val at = Music.position; manual = ClipRules.bounds(at, at + (end - start), song, ClipRules.MAX_LYRICS); if (Music.paused) Music.togglePause() }) { Text("Start where it's playing", color = C.accent) }
