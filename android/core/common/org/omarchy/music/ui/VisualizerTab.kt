@@ -1883,7 +1883,9 @@ fun VisualizerTab() {
         }
         val accent = C.accent
         val fg = C.fg
-        Canvas(Modifier.weight(1f).fillMaxWidth().padding(16.dp)) {
+        // To the screen's edges and its foot, as Now playing's is (5.3.16: it stood 16dp in, over the song's name)
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+        Canvas(Modifier.fillMaxSize().padding(top = 8.dp)) {
             if (s.frame < 0) return@Canvas   // read, so it's drawn again each frame
             if (Vis.sameAsNow()) {
                 // As Now playing draws it: its style over the whole area, Dual's bottom style along the bottom under it
@@ -1893,7 +1895,12 @@ fun VisualizerTab() {
                     MyVis.drawingPart(part) { drawVis(st, s, VisPalette.of(st, colorKey, accent, s.phase), fg, backdrop = false) }
                 }
                 clipRect {
-                    one(main, if (second != null) MyVis.PART_MIDDLE else MyVis.PART_ALL)
+                    if (second == null) one(main, MyVis.PART_ALL)
+                    else {
+                        // The middle one as high as it goes: in a square under the row of styles, not centred on the whole tab
+                        val side = 16.dp.toPx(); val w = (size.width - 2 * side).coerceAtLeast(1f)
+                        translate(left = side) { withSize(w, minOf(w, size.height)) { one(main, MyVis.PART_MIDDLE) } }
+                    }
                     second?.let { b ->
                         val h = size.height * 0.4f
                         translate(top = size.height - h) { withSize(size.width, h) { one(b, MyVis.PART_BOTTOM) } }
@@ -1904,8 +1911,10 @@ fun VisualizerTab() {
             val pal = VisPalette.of(style, colorKey, accent, s.phase)
             clipRect { drawVis(style, s, pal, fg, backdrop = false) }
         }
-        Text(failed ?: Music.current()?.title ?: "Nothing playing", style = T.sub,
-            modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp), textAlign = TextAlign.Center)
+        // (the song's name is in the mini player above; only what went wrong, or nothing playing, is said here)
+        (failed ?: if (Music.current() == null) "Nothing playing" else null)?.let {
+            Text(it, style = T.sub, modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 10.dp), textAlign = TextAlign.Center) }
+        }
     }
 }
 
