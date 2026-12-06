@@ -41,6 +41,10 @@ import org.omarchy.music.Track
 
 /** A lyrics card, as the desktop draws it: the lines you tick, big, on the cover's colour, with the cover,
  *  title and artist; 1080×1350 (1080×1920 for more than 15 lines), to share or save. */
+/** A card is as wide as a phone's screen in pixels (1080): a look's effects are drawn on it at a phone's density, so its
+ *  flowers, snow and lights are the size they are in the app (they were drawn as for a screen 1080 units wide: tiny). */
+const val CARD_FX_DENSITY = 2.75f
+
 fun lyricsCard(lines: List<String>, t: Track, style: MyCard? = LyricsCards.of(LyricsCards.picked()),
                nowPlaying: Boolean = LyricsCards.picked() == LyricsCards.NOW, layer: CardLayer? = null): ImageBitmap {
     val w = 1080; val h = if (lines.size > 15) 1920 else 1350; val pad = 96f   // more than 15 lines: a tall (story-sized) card, so they stay readable
@@ -58,10 +62,11 @@ fun lyricsCard(lines: List<String>, t: Track, style: MyCard? = LyricsCards.of(Ly
         val n = px.size.coerceAtLeast(1)
         Rgb.toHsv(Rgb.rgb((r / n).toInt(), (g / n).toInt(), (b / n).toInt()), hsv)
     } else { hsv[0] = 240f; hsv[1] = 0.25f }
-    hsv[1] = hsv[1].coerceIn(0.2f, 0.7f).let { if (hsv[1] < 0.08f) hsv[1] else it }
-    hsv[2] = 0.42f
+    // (rich, not washed out: the colour kept strong and the top bright enough to be a colour, the bottom deep)
+    hsv[1] = (hsv[1] * 1.25f).coerceIn(0.35f, 0.8f).let { if (hsv[1] < 0.08f) hsv[1] else it }
+    hsv[2] = 0.58f
     val coverTop = Rgb.fromHsv(hsv)
-    hsv[2] = 0.22f
+    hsv[2] = 0.24f
     val coverBottom = Rgb.fromHsv(hsv)
     // The look in use on this device: its background (and fade), its text, accent and muted colours. The Now playing
     // look takes the cover's colours, as it does on every screen.
@@ -75,7 +80,13 @@ fun lyricsCard(lines: List<String>, t: Track, style: MyCard? = LyricsCards.of(Ly
     val grad = C.gradient
     val top = if (plain) Rgb.rgb(0, 0, 0) else if (coverLook) coverTop else (grad?.firstOrNull() ?: C.bg).toArgb()
     val bottom = if (plain) Rgb.rgb(0, 0, 0) else if (coverLook) coverBottom else (grad?.lastOrNull() ?: C.bg).toArgb()
-    if (layer?.front != true) pt.gradient(0f, 0f, w.toFloat(), h.toFloat(), top, bottom)
+    // With the Now playing look on, the app's screen is already in the cover's colours (its scene's backdrop): the card
+    // takes that very background, corner to corner as the screen has it, so it is as vivid as what you see in the app.
+    val screen = grad?.takeIf { it.size > 1 && (Music.look == Looks.NOW_PLAYING || !coverLook) }
+    if (layer?.front != true) {
+        if (screen != null) pt.draw { drawRect(C.bg); drawRect(androidx.compose.ui.graphics.Brush.linearGradient(screen)) }
+        else pt.gradient(0f, 0f, w.toFloat(), h.toFloat(), top, bottom)
+    }
     // The look's stars and effects on the card too, as they are on the screen (standing still), the Now playing look's
     // as well (the ones picked in Personalization, in the cover's colours)
     run {
@@ -83,9 +94,9 @@ fun lyricsCard(lines: List<String>, t: Track, style: MyCard? = LyricsCards.of(Ly
         val fx = LookFx.keys(C.fx); val tints = LookFx.colors(C.fx)
         val acc = if (coverLook) coverAccent else C.accent; val fg = C.fg; val bgc = C.bg
         layer?.set(C.fx, acc, fg, bgc)
-        if (layer?.front != true) pt.draw {
+        if (layer?.front != true) pt.drawAt(CARD_FX_DENSITY) {
             if (C.stars) for (i in 0 until 70) { val p = seeds[i]
-                drawCircle(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.25f + p[3] * 0.5f), (1f + p[2] * 2.2f), androidx.compose.ui.geometry.Offset(p[0] * size.width, p[1] * size.height)) }
+                drawCircle(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.25f + p[3] * 0.5f), (1f + p[2] * 2.2f) * 1.6f, androidx.compose.ui.geometry.Offset(p[0] * size.width, p[1] * size.height)) }
             if (layer == null) for (k in LookFx.ALL.map { it.key }.filter { it in fx }) drawFx(k, 3f, seeds, acc, fg, bgc, tints[k])
         }
     }
@@ -135,7 +146,7 @@ private fun styledCard(pt: Painter, w: Int, h: Int, pad: Float, lines: List<Stri
     val seeds = java.util.Random(11).let { r -> List(200) { floatArrayOf(r.nextFloat(), r.nextFloat(), r.nextFloat(), r.nextFloat()) } }
     val fx = LookFx.keys(c.fx); val tints = LookFx.colors(c.fx)
     layer?.set(c.fx, col(c.title), col(c.words), col(c.top))
-    if (layer?.front != true) pt.draw {
+    if (layer?.front != true) pt.drawAt(CARD_FX_DENSITY) {
         if (c.stars) for (i in 0 until 70) { val p = seeds[i]
             drawCircle(col(c.words).copy(alpha = 0.25f + p[3] * 0.5f), (1f + p[2] * 2.2f), androidx.compose.ui.geometry.Offset(p[0] * size.width, p[1] * size.height)) }
         if (layer == null) for (k in LookFx.ALL.map { it.key }.filter { it in fx }) drawFx(k, 3f, seeds, col(c.title), col(c.words), col(c.top), tints[k])
@@ -173,6 +184,8 @@ fun LyricsCardDialog(ui: Ui, t: Track, got: Lyrics.Got) {
     // With the song's sound: the card as a short video with the song playing, from the first line ticked to where the
     // last one stops (ClipRules). It needs the song's timed lyrics (to know when each line is sung) and its file.
     var soundOn by remember { mutableStateOf(org.omarchy.music.Prefs.on(ClipRules.CARD_SOUND)) }
+    // Moving effects: only a video can move, so ticking it ticks the sound too (a card without the sound is a picture)
+    var movingOn by remember { mutableStateOf(org.omarchy.music.Prefs.on(ClipRules.CARD_MOVING, true)) }
     // The timed lyrics: the ones that came with the lyrics shown, else looked up when the sound is ticked (a song whose
     // words are in its file is shown those, with no times)
     var found by remember(got) { mutableStateOf<String?>(null) }
@@ -232,6 +245,10 @@ fun LyricsCardDialog(ui: Ui, t: Track, got: Lyrics.Got) {
                         (if (sound && file == null && !busy) " (taken from the stream: it needs the internet)" else ""),
                         style = T.sub.copy(color = if (busy || looking) C.accent else C.muted))
                 }
+                MovingEffectsBox(sound && movingOn) {
+                    movingOn = it; org.omarchy.music.Prefs.set(ClipRules.CARD_MOVING, it)
+                    if (it && !soundOn) { soundOn = true; org.omarchy.music.Prefs.set(ClipRules.CARD_SOUND, true) }
+                }
                 if (sound) {
                     val sliders = SliderDefaults.colors(thumbColor = C.accent, activeTrackColor = C.accent, inactiveTrackColor = C.fg.copy(alpha = 0.15f))
                     val top = if (song > 0) song.toFloat() else 600f
@@ -288,7 +305,7 @@ fun LyricsCardDialog(ui: Ui, t: Track, got: Lyrics.Got) {
                     }
                 }
                 // With the song's sound: the card made a video first (the lines ticked say where it starts and ends)
-                val clip: ((java.io.File) -> Unit) -> Unit = { then -> make(listOf(bmp, t.id, range.first, range.second), bmp, null, { movingCard(null, range.second - range.first) { l -> lyricsCard(lines.toList(), t, LyricsCards.of(styleKey), styleKey == LyricsCards.NOW, l) } }, { SongClips.source(t) }, range.first, range.second, clipName, then) }
+                val clip: ((java.io.File) -> Unit) -> Unit = { then -> make(listOf(bmp, t.id, range.first, range.second), bmp, null, { if (movingOn) movingCard(null, range.second - range.first) { l -> lyricsCard(lines.toList(), t, LyricsCards.of(styleKey), styleKey == LyricsCards.NOW, l) } else null }, { SongClips.source(t) }, range.first, range.second, clipName, then) }
                 if (onPhone) Row {
                     TextButton({ if (sound) clip { f -> if (!shareClip(f, clipName, "com.instagram.android")) Music.toast("Instagram isn't on this $DEVICE") }
                         else if (!sharePicture(bmp, "${t.title} lyrics", "com.instagram.android")) Music.toast("Instagram isn't on this $DEVICE") }, enabled = !busy) {

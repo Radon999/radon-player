@@ -4,8 +4,10 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
-## 5.3.21: A widget's X can close every widget (Android, Windows and Linux)
+## 5.3.21: Lyrics cards as vivid as the app, a Moving effects tick box, and a widget's X that closes them all (Android, Windows and Linux)
 
+- **Lyrics cards and clips as vivid as the app (the phone and the PC):** a card's effects were drawn far too small (a card is 1080 pixels wide, and the flowers, snow and lights were sized as for a screen 1080 units wide), and with the Now playing look its background was a dulled average of the cover. Now the effects are the size they are on the screen, and with the Now playing look the card takes the very background the app is showing (the scene's colours, corner to corner); the other looks' fades run corner to corner as on the screen too, and the Now playing card style's own colours are richer.
+- **Moving effects is a tick box (the phone and the PC):** the lyrics card's box and the song clip's box have **Moving effects**. On: the video's effects move as they do in the app, which takes longer to make (the longer the clip, the longer). Off: the card stands still in the video and is made sooner. On a lyrics card, ticking it ticks With the song's sound too, since only a video can move; a card shared as a plain picture is still.
 - **A widget's X can close every widget (the PC):** Settings › General › Widgets has a new switch, **A widget's X closes every widget**. On: pressing the X on any desktop widget takes all of them off your desktop at once. They aren't switched off, so they come back when the app starts again, or right away with **Show widgets again** in the same place (opening any widget, or Put widgets back, brings them back too). Off, as before: the X closes only the widget it is on. This is on the PC only: the phone's widgets are Android's own and have no X.
 
 ## 5.3.20: Clips whose effects move, Close application, and the artist and the DJ in Discord's song line (Android, Windows and Linux)

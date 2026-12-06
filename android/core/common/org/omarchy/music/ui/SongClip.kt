@@ -114,7 +114,7 @@ object SongClips {
         val fx = LookFx.keys(k.fx); val tints = LookFx.colors(k.fx)
         layer?.set(k.fx, k.accent, k.fg, k.bg)
         val bar = ClipRules.Bar(BAR_X, BAR_Y, BAR_W, BAR_H, k.accent.toArgb() and 0xFFFFFF)
-        if (layer?.front != true) pt.draw {
+        if (layer?.front != true) pt.drawAt(CARD_FX_DENSITY) {
             if (k.stars) for (i in 0 until 70) { val p = seeds[i]
                 drawCircle(k.fg.copy(alpha = 0.25f + p[3] * 0.5f), (1f + p[2] * 2.2f), Offset(p[0] * size.width, p[1] * size.height)) }
             if (layer == null) for (key in LookFx.ALL.map { it.key }.filter { it in fx }) drawFx(key, 3f, seeds, k.accent, k.fg, k.bg, tints[key])
@@ -201,10 +201,11 @@ fun SongClipDialog(ui: Ui, t: Track) {
     val shown = remember(t.id, start.toInt(), end.toInt(), Music.look, C.bg, C.fg, C.accent, styleKey, mine, thumb) { SongClips.card(t, styleKey, start, end, 0.4f).first }
     val (busy, make) = rememberClipMaker()
     val name = ClipRules.fileName(t.title)
+    var moving by remember { mutableStateOf(org.omarchy.music.Prefs.on(ClipRules.CARD_MOVING, true)) }
     fun go(then: (java.io.File) -> Unit) {
         val (base, bar) = SongClips.card(t, styleKey, start, end, 0f)
         make(listOf(t.id, styleKey, start, end, mine, Music.look, C.bg, C.fg, C.accent, thumb != null), base, bar,
-            { movingCard(bar, end - start) { l -> SongClips.card(t, styleKey, start, end, 0f, l).first } }, { SongClips.source(t) }, start, end, name, then)
+            { if (moving) movingCard(bar, end - start) { l -> SongClips.card(t, styleKey, start, end, 0f, l).first } else null }, { SongClips.source(t) }, start, end, name, then)
     }
     val sliders = SliderDefaults.colors(thumbColor = C.accent, activeTrackColor = C.accent, inactiveTrackColor = C.fg.copy(alpha = 0.15f))
     val top = if (song > 0) song.toFloat() else 600f
@@ -218,6 +219,7 @@ fun SongClipDialog(ui: Ui, t: Track) {
                         style = T.sub.copy(color = C.accent), modifier = Modifier.padding(top = 6.dp))
                     Text("A short video of this card with the song playing, its bar filling as it goes. ${ClipRules.clock(start)} to ${ClipRules.clock(end)}: " +
                         "${(end - start).toInt()} seconds (up to ${ClipRules.MAX.toInt()})", style = T.sub, modifier = Modifier.padding(vertical = 6.dp))
+                    MovingEffectsBox(moving) { moving = it; org.omarchy.music.Prefs.set(ClipRules.CARD_MOVING, it) }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text("Starts", style = T.body, modifier = Modifier.width(56.dp))
                         Slider(start.toFloat(), { v -> range = ClipRules.bounds(v.toDouble(), v + (end - start), song) }, valueRange = 0f..top,
@@ -270,6 +272,16 @@ class CardLayer(val front: Boolean) {
     fun set(fx: Set<String>, accent: Color, fg: Color, bg: Color) { this.fx = fx; this.accent = accent; this.fg = fg; this.bg = bg }
 }
 
+/** The tick box of a card's or a clip's box: its effects moving in the video (it takes longer to make), or standing still. */
+@Composable
+fun MovingEffectsBox(on: Boolean, set: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        androidx.compose.material3.Checkbox(on, set, colors = androidx.compose.material3.CheckboxDefaults.colors(checkedColor = C.accent, checkmarkColor = C.darker, uncheckedColor = C.muted))
+        Text("Moving effects: the card's effects move in the video as they do in the app (snow falls, petals drift). " +
+            "It takes longer to make, the longer the clip the longer. Off: the card stands still", style = T.sub, modifier = Modifier.weight(1f))
+    }
+}
+
 /** A clip's pictures, one after another: [frame] draws the picture at a place (0, 1, 2…) and hands back the same
  *  bitmap each time (w × h, the video's size), drawn anew. */
 class ClipFrames(val w: Int, val h: Int, val fps: Int, val frame: (Int) -> ImageBitmap)
@@ -294,7 +306,7 @@ fun movingCard(bar: ClipRules.Bar?, secs: Double, draw: (CardLayer) -> ImageBitm
         // (3 seconds in, where the still card's effects stand: the clip starts as the card you saw)
         val t = 3f + i.toFloat() / fps
         canvas.save(); canvas.scale(s, s)
-        scope.draw(androidx.compose.ui.unit.Density(1f), androidx.compose.ui.unit.LayoutDirection.Ltr, canvas, Size(bg.width.toFloat(), bg.height.toFloat())) {
+        scope.draw(androidx.compose.ui.unit.Density(CARD_FX_DENSITY), androidx.compose.ui.unit.LayoutDirection.Ltr, canvas, Size(bg.width.toFloat(), bg.height.toFloat())) {
             drawRect(back.bg)   // (the picture before is under this one: nothing of it may show through)
             drawImage(bg)
             for (k in keys) drawFx(k, t, seeds, back.accent, back.fg, back.bg, tints[k])

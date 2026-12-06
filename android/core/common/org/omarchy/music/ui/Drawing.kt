@@ -39,6 +39,11 @@ class Painter(val w: Int, val h: Int) {
     fun draw(block: DrawScope.() -> Unit) =
         scope.draw(Density(1f), LayoutDirection.Ltr, canvas, Size(w.toFloat(), h.toFloat()), block)
 
+    /** The same, for what is sized as on a screen (a look's effects): density is how many of the picture's pixels one of
+     *  the screen's units takes, so the effects come out the size they are in the app, not tiny. */
+    fun drawAt(density: Float, block: DrawScope.() -> Unit) =
+        scope.draw(Density(density), LayoutDirection.Ltr, canvas, Size(w.toFloat(), h.toFloat()), block)
+
     fun fill(argb: Int) = draw { drawRect(Color(argb)) }
 
     fun rect(x: Float, y: Float, x2: Float, y2: Float, argb: Int) =
