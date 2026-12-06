@@ -1414,6 +1414,13 @@ object Favs {
         Prefs.setText(kind, (if (key in now) now - key else now + key).joinToString(";"))
         Music.toast(if (key in now) "Taken off your favourites" else "A favourite: it's at the top of the list now")
     }
+    /** Several made favourites (or taken off) at once: Select several in a menu. */
+    fun setMany(kind: String, keys: List<String>, on: Boolean) {
+        val now = of(kind); val next = if (on) now + keys else now - keys.toSet()
+        Prefs.setText(kind, next.joinToString(";"))
+        val n = if (on) (next - now).size else (now - next).size
+        Music.toast(if (on) "$n made favourite${if (n != 1) "s" else ""}: at the top of the list now" else "$n taken off your favourites")
+    }
     /** The favourites first (★ before their names), the rest after, each in their own order. */
     fun sorted(kind: String, options: List<Pair<String, String>>): List<Pair<String, String>> {
         val f = of(kind)

@@ -65,6 +65,14 @@ object SceneBook {
         val (list, favs) = R.deleted(mine(), favs(), id)
         Prefs.setText(MINE, R.write(list)); Prefs.setText(FAV, R.writeLines(favs)); version++
     }
+    /** Several scenes made favourites (or taken off) at once: Preview's Select several. */
+    fun favMany(keys: List<String>, on: Boolean) {
+        val now = LinkedHashSet(R.lines(Prefs.text(FAV))); val had = now.size
+        keys.map { R.real(it) }.forEach { if (on) now.add(it) else now.remove(it) }
+        Prefs.setText(FAV, R.writeLines(now)); version++
+        val n = kotlin.math.abs(now.size - had)
+        Music.toast(if (on) "$n made favourite${if (n != 1) "s" else ""}: under Favourites too now" else "$n taken off your favourites")
+    }
     private fun toggle(pref: String, key: String) {
         val now = LinkedHashSet(R.lines(Prefs.text(pref)))
         if (!now.remove(key)) now.add(key)

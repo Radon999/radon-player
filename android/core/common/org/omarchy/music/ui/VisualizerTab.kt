@@ -1522,6 +1522,8 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
                subgroup: ((String) -> String)? = null,   // inside each section, a second fold: the one each choice is under (a scene's colour)
                editor: (@Composable (String, () -> Unit) -> Unit)? = null,   // Edit in a row's little menu: this, right under the row (the menu stays open)
                title: String? = null,         // what the pill says, whatever is picked ("Preview"): a menu to look through, not a choice shown
+               several: List<Pair<String, (List<String>) -> Unit>>? = null,   // a menu with no kind (the scenes'): Select several, and these for the ones ticked
+               starGroup: Boolean = true,     // ★ ones gathered under ★ Favourites (false: each stays in its own section, the scenes' has a Favourites section of its own)
                pick: (String) -> Unit) {
     Box {
         var open by remember { mutableStateOf(false) }
@@ -1677,18 +1679,26 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
                 }
             }
             // A Personalization menu's first row: Select several, then what to do with the ones ticked
-            if (kind != null) Row(Modifier.padding(horizontal = 12.dp, vertical = 4.dp).horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+            if (kind != null || several != null) Row(Modifier.padding(horizontal = 12.dp, vertical = 4.dp).horizontalScroll(androidx.compose.foundation.rememberScrollState()),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (!selecting) Pill("Select several", quiet = true) { selecting = true; pickedMany.clear(); ctx = null }
                 else {
                     Text(if (pickedMany.isEmpty()) "Tap the ones you mean" else "${pickedMany.size} picked", style = T.sub)
-                    Pill("Hide") {
+                    // Favourite (or not) all the ones ticked at once (5.3.17: it was one at a time)
+                    @Composable fun many(what: String, act: (List<String>) -> Unit) { Pill(what, quiet = true) {
+                        if (pickedMany.isEmpty()) Music.toast("Tap some first") else { act(pickedMany.toList()); pickedMany.clear(); selecting = false } } }
+                    if (kind != null) {
+                        many("★ Favourite") { Favs.setMany(kind, it, true) }
+                        many("☆ Unfavourite") { Favs.setMany(kind, it, false) }
+                    }
+                    several?.forEach { (what, act) -> many(what, act) }
+                    if (kind != null) Pill("Hide") {
                         val n = Hidden.hide(kind, pickedMany.toList(), inUse)
                         Music.toast(if (n == 0) (if (pickedMany.isEmpty()) "Tap some first" else "The one in use can't be hidden while it is in use")
                             else "$n hidden: they're under Hidden at the end of this list" + if (n < pickedMany.size) " (not the one in use)" else "")
                         pickedMany.clear(); if (n > 0) selecting = false
                     }
-                    Pill("Copy codes", quiet = true) { ShareCodes.copy(kind, pickedMany.toList()) }
+                    if (kind != null) Pill("Copy codes", quiet = true) { ShareCodes.copy(kind, pickedMany.toList()) }
                     if (kind == Favs.PRESETS) Pill("Edit") {
                         val ready = pickedMany.filter { MyPresets.raw(it) != null }
                         if (ready.isEmpty()) Music.toast("Tick ready-made presets to edit their effects and visualizers (one of yours has Edit of its own)")
@@ -1703,7 +1713,7 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
             // one where all are of one kind, stays a plain list.)
             val sections = if (group == null) null else remember(options) {
                 LinkedHashMap<String, MutableList<Pair<String, String>>>().also { m ->
-                    options.forEach { o -> m.getOrPut(if (o.second.startsWith("★ ")) "★ Favourites" else group(o.first)) { ArrayList() }.add(o) } } }
+                    options.forEach { o -> m.getOrPut(if (starGroup && o.second.startsWith("★ ")) "★ Favourites" else group(o.first)) { ArrayList() }.add(o) } } }
             if (sections != null && (sections.size > 1 || subgroup != null) && options.size > 12) {   // (folds inside it: folded even when all are of one kind)
                 var openSection by remember(open) { mutableStateOf(sections.entries.firstOrNull { e -> e.value.any { it.first == current || chosen?.contains(it.first) == true } }?.key
                     ?: sections.keys.first()) }

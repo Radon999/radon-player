@@ -5,6 +5,8 @@ What's new in each update of Radon Player, the newest at the top, from 4.0 on. E
 ## 5.3.17 · December 2026
 
 - **A renamed song could leave your music (the phone):** this is why “Nothing Left To Say” vanished from My music after its Separate. Renaming a song on the phone with its file renamed to match worked the new file name out from the song's address inside Android, not from its real folder, so the file was moved into a folder named after that address (“content_/(invalid)/media/external/audio/media”), outside your music. The new name now comes from the file's real folder, a move to anything that isn't a folder is refused, and at its next start the app looks for songs left in that wrong folder and puts each back beside the other songs of its album (in Music if it finds none), noting which in Settings › Problems.
+- **Favourite several at once (the phone and the PC):** **Select several**, at the top of every Personalization menu (looks, themes, layouts, effects, presets, visualizers and their colours, lyrics cards, Wrapped styles), now has **★ Favourite** and **☆ Unfavourite** for all the ones ticked; before it could only hide them or copy their codes. Scenes from the cover's Preview has Select several too, with the same two.
+- **Favourite scenes stay in their colour's list (the phone and the PC):** 5.3.16's star on favourite scenes moved them out of Default scenes into the Favourites section a second time, so a colour showed fewer than its ten and Favourites counted each twice. Each is back in its own list, with its star, and once under Favourites.
 
 ## 5.3.16 · December 2026
 
