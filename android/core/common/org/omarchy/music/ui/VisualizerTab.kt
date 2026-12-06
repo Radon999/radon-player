@@ -1662,7 +1662,7 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
                                 Text(label, style = T.title.copy(fontSize = 14.sp),
                                     modifier = Modifier.padding(top = if (preview != null) 8.dp else 0.dp))
                                 describe?.invoke(k)?.takeIf { it.isNotEmpty() }?.let { Text(it, style = T.sub) }
-                                if (two && k != current) Text(if (tapped == k) "Click it again to put it on" else "Click it two to put it on",
+                                if (two && k != current) Text(if (tapped == k) "Click it again to put it on" else "Click it twice to put it on",
                                     style = T.sub.copy(color = C.accent), modifier = Modifier.padding(top = 4.dp))
                             }
                         }
