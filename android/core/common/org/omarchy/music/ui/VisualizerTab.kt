@@ -1922,7 +1922,8 @@ fun VisualizerTab() {
                 return@Canvas
             }
             val pal = VisPalette.of(style, colorKey, accent, s.phase)
-            clipRect { drawVis(style, s, pal, fg, backdrop = false) }
+            // (the tab's own style too: one that stands along the bottom goes right down to the edge, no floor under it)
+            clipRect { drawVis(style, s, pal, fg, backdrop = !(style in Vis.CENTRED || Vis.full(style))) }
         }
         // (the song's name is in the mini player above; only what went wrong, or nothing playing, is said here)
         (failed ?: if (Music.current() == null) "Nothing playing" else null)?.let {
