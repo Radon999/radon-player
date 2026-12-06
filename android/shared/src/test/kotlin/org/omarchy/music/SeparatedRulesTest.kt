@@ -41,4 +41,12 @@ class SeparatedRulesTest {
         assertTrue(statsKey("Army of One / X Marks the Spot", "Coldplay") in keys)
         assertTrue(statsKey("Something else", "Coldplay") !in keys)
     }
+
+    @Test fun theWholeSongsPlaysAreNeverTheNewSongs() {
+        val w = R.wholes(listOf(SeparatedRules.Pair2("Imagine Dragons", "Nothing Left To Say / Rocks", "Rocks", "x", 0)))
+        val rocks = statsKey("Rocks", "Imagine Dragons").first
+        assertEquals(rocks, w[statsKey("Nothing Left To Say / Rocks", "Imagine Dragons")])
+        assertEquals("the part that stayed, as it is likely called", rocks, w[statsKey("Nothing Left To Say", "Imagine Dragons")])
+        assertTrue("the new song's own plays are its own", statsKey("Rocks", "Imagine Dragons") !in w)
+    }
 }

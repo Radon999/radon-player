@@ -35,6 +35,13 @@ object SeparatedRules {
     fun carried(list: List<Pair2>): Map<Pair<String, String>, Int> = HashMap<Pair<String, String>, Int>().also { m ->
         for (p in list) if (p.carried > 0) m.merge(statsKey(p.part, p.artist), p.carried, Int::plus)
     }
+    /** Every name the whole song is played under, to the new song's name (its key's first half): a play under one of
+     *  them is never the new song's, even when the part that stayed can't be found here (5.3.15: "Rocks" was shown
+     *  with the plays of "Nothing Left to Say / Rocks" on top of its own). */
+    fun wholes(list: List<Pair2>): Map<Pair<String, String>, String> = HashMap<Pair<String, String>, String>().also { m ->
+        for (p in list) { val part = statsKey(p.part, p.artist)
+            for (name in names(p) + listOfNotNull(stayedGuess(p))) statsKey(name, p.artist).let { k -> if (k != part) m[k] = part.first } }
+    }
     /** What the tick box says (plays: the song's plays now). */
     fun carryText(plays: Int) = if (plays > 0) "Give the new song this song's %,d play%s too (you heard the two together every time)".format(plays, if (plays != 1) "s" else "")
         else "Give the new song this song's plays too (it has none yet)"

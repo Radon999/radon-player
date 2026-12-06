@@ -34,8 +34,12 @@ object MostPlayed {
     fun songsOf(counts: List<Stats.Song>, mine: Map<Pair<String, String>, Track>): List<Track> {
         // Two names for one song of yours (a remaster's, a feat.'s): one row, its plays added up.
         val at = LinkedHashMap<String, Track>()
+        // The whole of a song you separated is never the new song (SeparatedRules.wholes): its plays stay its own
+        val wholes = runCatching { SeparatedRules.wholes(SeparatedRules.parse(Prefs.text(SeparatedRules.PREF))) }.getOrDefault(emptyMap())
+        fun thePart(k: Pair<String, String>, t: Track) = wholes[k]?.let { it == Stats.statsKey(t.title, t.artist).first } == true
         for (c in counts) {
             var t = YourCopies.fmSong(c.title, c.artist, c.thumb, mine, c.album)
+            if (thePart(Stats.statsKey(c.title, c.artist), t)) t = standIn(c)
             // A song is its album's too: plays on an album your copy isn't on are another song's (one you haven't got),
             // never added to your copy from another album
             // (plays on the song's own single are the song's: your copy's, whichever album it's on)
@@ -46,7 +50,7 @@ object MostPlayed {
         // Never a song twice: your copy is in the list, so the same song as a stream isn't (MostPlayedRules)
         fun yours(t: Track) = t.isFile || t.file != null || runCatching { Music.lib.has(t.id) }.getOrDefault(false)
         val rows = MostPlayedRules.oneEach(at.values.toList(), ::yours, { Stats.statsKey(it.title, it.artist) }, { it.id },
-            { r -> mine[Stats.statsKey(r.title, r.artist)]?.takeIf { yours(it) }?.id })
+            { r -> Stats.statsKey(r.title, r.artist).let { k -> mine[k]?.takeIf { yours(it) && !thePart(k, it) }?.id } })
         return rows.filter { it.plays > 0 }.sortedByDescending { it.plays }   // (plays taken off by hand, down to none: not played)
     }
 

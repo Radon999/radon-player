@@ -28,7 +28,8 @@ object YourCopies {
             val byId = mySongs().associateBy { it.id }
             for (p in pairs) {
                 val stayed = byId[p.id]
-                val yours = stayed ?: copies[Stats.statsKey(p.was, p.artist)]?.firstOrNull() ?: copies[Stats.statsKey(p.part, p.artist)]?.firstOrNull() ?: continue
+                val yours = stayed ?: copies[Stats.statsKey(p.was, p.artist)]?.firstOrNull()
+                    ?: SeparatedRules.stayedGuess(p)?.let { copies[Stats.statsKey(it, p.artist)]?.firstOrNull() } ?: copies[Stats.statsKey(p.part, p.artist)]?.firstOrNull() ?: continue
                 for (name in SeparatedRules.names(p, stayed?.title)) {
                     val k = Stats.statsKey(name, p.artist)
                     if (k in copies) continue   // (a song of yours by that name: itself)
