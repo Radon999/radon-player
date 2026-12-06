@@ -238,8 +238,9 @@ jobs:
                   shot() { DISPLAY=:99 import -window root "$RUNNER_TEMP/g.png" 2>/dev/null && convert "$RUNNER_TEMP/g.png" -resize 960x600 -quality 80 "$g/$1.jpg" 2>/dev/null; }
                   covered() { # a song with a cover of one plain colour ($1: RRGGBB), played
                     f="$RUNNER_TEMP/Radon colour $1.flac"
-                    [ -f "$f" ] || ffmpeg -loglevel error -y -i "$long" -f lavfi -i "color=c=0x$1:s=600x600" -map 0:a -map 1:v -frames:v 1 -c:a copy -c:v mjpeg -disposition:v attached_pic \
-                      -metadata title="Radon demo" -metadata artist="Radon Player" -metadata album="A ${2:-plain} cover" "$f" 2>/dev/null
+                    # (the cover made as a picture first: with the colour as a second input and one frame asked for, the sound was cut to nothing, and nothing played)
+                    [ -f "$f" ] || { ffmpeg -loglevel error -y -f lavfi -i "color=c=0x$1:s=600x600" -frames:v 1 "$RUNNER_TEMP/cover-$1.jpg" 2>/dev/null; ffmpeg -loglevel error -y -i "$long" -i "$RUNNER_TEMP/cover-$1.jpg" -map 0:a -map 1:v -c:a copy -c:v copy -disposition:v attached_pic \
+                      -metadata title="Radon demo" -metadata artist="Radon Player" -metadata album="A ${2:-plain} cover" "$f" 2>/dev/null; }
                     DISPLAY=:99 timeout 20 "$exe" "$f" >/dev/null 2>&1 || true
                   }
                   np=0; i=0
