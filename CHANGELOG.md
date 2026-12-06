@@ -4,6 +4,10 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 5.3.19: The song in Discord's lists (Android, Windows and Linux)
+
+- **The song in Discord's lists (the phone and the PC):** in Direct Messages, Friends and a server's member list, your line said only “Game”, and the song showed only after a click on your name. The lists now show the song with your plays of it (“Halo - 12 plays”), whichever **Show it as** is picked (Listening to, Always on top or Like a game). Discord decides the words and the little icon in front of it; a Discord that doesn't know this newer setting keeps showing the application's name there.
+
 ## 5.3.18: Select several in every menu with favourites, and hold one to start it (Android, Windows and Linux)
 
 - **Hold one to select several (the phone):** in a Personalization menu and in Scenes from the cover › Preview, holding a finger on a choice now starts **Select several** with that one ticked, the way holding a song does; tap the others you mean, then **★ Favourite** or **☆ Unfavourite**. Before, a hold opened that one choice's own menu, so it looked as if several couldn't be picked. A choice's own menu (Edit, Favourite, Delete) is the **⋯** at its right. On the PC there is no hold: **Select several** at the top of the menu starts it, and a right-click is still a choice's own menu.

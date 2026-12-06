@@ -148,7 +148,9 @@ object Discord {
         val cover = coverUrl(t) ?: ICON
         val act = buildJsonObject {
             put("type", typeOf(shownKind))
-            if (!basic) put("status_display_type", 0)
+            // What the one line in Discord's lists says (Direct Messages, Friends, a server's members): 2 is the details
+            // line, the song with its plays (5.3.19). It was 0, the application's name, which those lists showed as "Game".
+            if (!basic) put("status_display_type", 2)
             put("details", text(details(t.title, plays(t)))); put("state", text(t.artist))
             putJsonObject("timestamps") {
                 put("start", start)
