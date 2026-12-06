@@ -904,8 +904,8 @@ private fun allSongOptions(ui: Ui, one: Track?, picked: List<Track>, place: RowP
         })
         if (one != null) add(Triple(Ico.SHARE, "Share as a picture card…") { ui.songCard = one })
         if (one != null) add(Triple(Ico.SHARE, "Share a clip with sound…") { ui.songClip = one })
-        if (org.omarchy.music.PlaylistSend.canSend) add(Triple(Ico.CLOUD, "Send to the ${if (onPhone) "PC" else "phone"} (as a playlist there)") {
-            org.omarchy.music.PlaylistSend.sendSongs(picked) })
+        if (org.omarchy.music.PlaylistSend.canSend) add(Triple(Ico.CLOUD, "Send to the ${if (onPhone) "PC" else "phone"} (as files)") {
+            org.omarchy.music.SongCopy.send(picked) })
         if (files.isNotEmpty()) add(Triple(Ico.SHARE, "Share") {
             shareFiles(files, "Share ${files.size} songs")
         })

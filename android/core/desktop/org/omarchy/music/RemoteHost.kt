@@ -148,6 +148,7 @@ object RemoteHost {
                     put("covers", TagMatch.covers)   // Sync album covers, as this PC has it (for a Sync now tapped here)
                     put("autoPlaylists", Prefs.on(SyncPlaylists.AUTO_SYNC)); put("playlistsAt", Sync.playlistsAt())
                     put("sent", PlaylistSend.waiting())   // (and playlists sent from here that wait for the phone)
+                    put("filesSent", SongCopy.offeredCount())   // (and song files sent from here that wait for the phone: Send to the phone)
                     put("copyWanted", SongCopy.wantedCount()) })   // (and song files asked of the phone: Other device's songs)
                 "/playlist/outbox" -> answer(ex, 200, PlaylistSend.handOver())
                 // Other device's songs: one of this PC's song files for the phone (only those), how much of a file the
@@ -155,6 +156,7 @@ object RemoteHost {
                 "/song-file" -> SongFiles.serve(ex, q["path"])
                 "/song-file/part" -> SongFiles.partState(ex, q)
                 "/song-file/wanted" -> answer(ex, 200, SongCopy.wantedText())
+                "/song-file/offered" -> answer(ex, 200, SongCopy.offeredText())
                 // The visualizer's levels for the phone's (its remote): the spectrum runs while the phone asks
                 "/levels" -> { holdSpectrum(); answer(ex, 200, kotlinx.serialization.json.JsonArray(
                     PcSpectrum.levels.map { kotlinx.serialization.json.JsonPrimitive((it * 1000).toInt() / 1000f) })) }
@@ -182,6 +184,10 @@ object RemoteHost {
         if (path == "/playlist/send") return runCatching { PlaylistSend.received(body) }.fold(
             { answer(ex, 200, it) }, { answer(ex, 400, err(it.message ?: "error")) })
         if (path == "/playlist/taken") { PlaylistSend.told(body); return answer(ex, 200, buildJsonObject { put("ok", true) }) }
+        if (path == "/song-file/offered/taken") {
+            SongCopy.offerTaken((body["refs"] as? kotlinx.serialization.json.JsonArray).orEmpty().mapNotNull { it.str }.toSet())
+            return answer(ex, 200, buildJsonObject { put("ok", true) })
+        }
         if (path == "/song-file/drop") { SongFiles.dropped(body); return answer(ex, 200, buildJsonObject { put("ok", true) }) }
         if (path == "/cmd") {
             val phoneAddr = ex.remoteAddress.address.hostAddress

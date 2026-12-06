@@ -239,6 +239,8 @@ object SongCopy {
             }
             progress(100)
             if (sha256(part.inputStream()) != sha) throw IOException("it didn't come through whole (its checksum differs): try again")
+            // (the very file is here already, sent or copied before: not kept twice)
+            if (Music.lib.has(SongTransferRules.libraryId(shown.id, shown.source, sha).first)) return
             val orig = name.ifEmpty { ref.substringAfterLast('/').substringAfterLast('\\') }
             val (where, fname) = SongTransferRules.savePlace(Music.downloadFolder(), theirs.artist, theirs.album, theirs.title, orig)
                 ?: throw IOException("“$orig” isn't a song file")
@@ -275,12 +277,18 @@ object SongCopy {
     private val pushing = AtomicBoolean(false)
 
     /** (the phone, from Sync's question) The PC has files waiting to be sent: send them now, one by one. */
-    fun sendWanted() {
-        if (!Remote.paired || !pushing.compareAndSet(false, true)) return
+    fun sendWanted() = pushFiles(null, 0)
+
+    /** given: files you chose to send (Send to the PC); null: the ones the PC asked for. streams: songs picked that
+     *  have no file (said at the end). */
+    private fun pushFiles(given: List<Wanted>?, streams: Int) {
+        if (!Remote.paired) { if (given != null) Music.toast("Pair with the PC first (Settings › Remote & sync)"); return }
+        if (!pushing.compareAndSet(false, true)) { if (given != null) Music.toast("Songs are being sent already: try again when they're there"); return }
         stop.set(false)
         val host = Remote.host; val headers = Remote.headers()
+        if (given != null) Music.toast("Sending %,d song%s to $other as %s".format(given.size, if (given.size != 1) "s" else "", if (given.size != 1) "files" else "a file"))
         Music.bg({
-            val want = JSON.decodeFromString(wantedSer, http("http://$host/song-file/wanted", headers))
+            val want = given ?: JSON.decodeFromString(wantedSer, http("http://$host/song-file/wanted", headers))
             val own = ownFiles()
             var sent = 0; var already = 0; var failed = 0; var why = ""
             for ((i, w) in want.withIndex()) {
@@ -308,7 +316,55 @@ object SongCopy {
             if (r == null) { if (err !is Stopped) logWarn("sending songs to $other", err); return@bg }
             val (s, a, fw) = r
             if (s + a + fw.first > 0) Music.toast(if (fw.second == SongTransferRules.unreachable(other)) fw.second
-                else SongTransferRules.summary(s, a, fw.first, fw.second, other).replace("Copied", "Sent").replace("from $other", "to $other"))
+                else SongTransferRules.summary(s, a, fw.first, fw.second, other).replace("Copied", "Sent").replace("from $other", "to $other").replace("here already", "there already") + streamsNote(streams))
+        }
+    }
+
+    // ---- Send to the other device (a song's Options): your own files, sent across as files ----
+
+    private fun streamsNote(n: Int) = if (n <= 0) "" else ". %,d play%s as a stream and %s no file to send".format(n, if (n != 1) "" else "s", if (n != 1) "have" else "has")
+
+    /** These songs' own files sent to the other device, into its music (kept there as its downloads are): from the phone
+     *  straight to the PC; from the PC the phone takes them the next time it checks in (the PC can't call the phone).
+     *  A song that only plays as a stream has no file, and is left out (said). Never a playlist (the owner's rule, 5.3.20). */
+    fun send(tracks: List<Track>) {
+        val songs = tracks.distinctBy { it.id }
+        val now = System.currentTimeMillis() / 1000
+        val files = songs.mapNotNull { t -> (t.file ?: synchronized(Music.lib) { Music.lib.items[t.id]?.file })?.takeIf { it.isNotEmpty() }
+            ?.let { f -> Wanted(f, t.title, t.artist, t.album, t.id, t.source, t.duration, now) } }
+        val streams = songs.size - files.size
+        if (files.isEmpty()) { Music.toast("Only a song you have as a file (yours, or a download) can be sent: " + (if (songs.size != 1) "these play as streams" else "this one plays as a stream")); return }
+        if (isPc) offer(files, streams) else pushFiles(files, streams)
+    }
+
+    /** (the PC) The files waiting for the phone to take. */
+    @Volatile private var offered: List<Wanted> = emptyList()
+    private fun offer(files: List<Wanted>, streams: Int) {
+        if (!RemoteHost.running) { Music.toast("Turn on Phone remote first (Settings › Remote & sync), so the phone can take them"); return }
+        synchronized(this) { offered = offered.filter { o -> files.none { it.ref == o.ref } } + files }
+        Music.toast("Sending %,d song%s to the phone as %s: it takes them the next time it checks in (within 20 seconds while Radon Player is open on it, on the same network)"
+            .format(files.size, if (files.size != 1) "s" else "", if (files.size != 1) "files" else "a file") + streamsNote(streams))
+    }
+    /** (the PC, the server's thread) For the phone's question, its fetch of the list, and its word that it has it. */
+    fun offeredCount(): Int = offered.size
+    fun offeredText(): String = JSON.encodeToString(wantedSer, offered)
+    fun offerTaken(refs: Set<String>) { synchronized(this) { offered = offered.filter { it.ref !in refs } } }
+
+    private val taking = AtomicBoolean(false)
+    /** (the phone, from Sync's question) The PC has files it is sending here: they are fetched as Other device's songs
+     *  fetches them, into your music. */
+    fun takeOffered() {
+        if (!Remote.paired || !taking.compareAndSet(false, true)) return
+        val host = Remote.host; val headers = Remote.headers()
+        Music.bg({
+            val list = JSON.decodeFromString(wantedSer, http("http://$host/song-file/offered", headers))
+            if (list.isNotEmpty()) runCatching { http("http://$host/song-file/offered/taken", headers,
+                jsonBody(buildJsonObject { put("refs", kotlinx.serialization.json.JsonArray(list.map { kotlinx.serialization.json.JsonPrimitive(it.ref) })) })) }
+            list
+        }) { list, _ ->
+            taking.set(false)
+            if (!list.isNullOrEmpty()) pull(list.map { w -> Track(w.id.ifEmpty { "sent:" + w.ref }, w.source, w.title, w.artist, w.album, w.duration) to
+                Track("", "file", w.title, w.artist, w.album, w.duration, file = w.ref) })
         }
     }
 

@@ -306,6 +306,8 @@ object Instance {
         // "show preset preset-31": that Personalization preset put on, with Now playing in front (the checks picture each)
         if (low.startsWith("preset ")) {
             org.omarchy.music.ui.MyPresets.apply(rest.drop(7).trim())
+            // (what was put on, for the checks that picture every preset: its name, or nothing when there is no such preset)
+            runCatching { File(System.getProperty("java.io.tmpdir"), "radon-shown.txt").writeText("preset\t" + rest.drop(7).trim() + "\t" + (org.omarchy.music.ui.MyPresets.of(rest.drop(7).trim())?.name ?: "")) }
             ui.sheet = null   // (Settings, if it is open, would be in the way)
             org.omarchy.music.ui.goTo(ui, "player"); ui.pane = "art"; return
         }
@@ -329,6 +331,24 @@ object Instance {
             org.omarchy.music.Prefs.setNum(org.omarchy.music.ui.Vis.NOW_STRENGTH, 1f)
             org.omarchy.music.ui.MyPresets.applied++
             ui.sheet = null
+            org.omarchy.music.ui.goTo(ui, "player"); ui.pane = "art"; return
+        }
+        // "show scene 12": the ready-made scene at that place (0 on, a colour's ten after another's) put on the whole app,
+        // with Now playing in front, and what it is written down (its name, its colour and that colour's number and RGB;
+        // "end" past the last): the checks picture every one for the website
+        if (low.startsWith("scene ")) {
+            val R = org.omarchy.music.SceneBookRules
+            val all = org.omarchy.music.CoverSceneRules.GROUPS.flatMapIndexed { i, g -> g.map { it to i } }
+            val n = rest.drop(6).trim().toIntOrNull()
+            val hit = n?.let { all.getOrNull(it) }
+            runCatching { File(System.getProperty("java.io.tmpdir"), "radon-shown.txt").writeText(if (hit == null) "end" else
+                "scene\t$n\t${hit.first.name}\t${R.COLOURS[hit.second].first}\t${hit.second}\t" + "%06X".format(R.COLOURS[hit.second].second)) }
+            if (hit == null) return
+            ui.sheet = null; org.omarchy.music.ui.SceneBook.gallery = null
+            if (!org.omarchy.music.ui.CoverScene.on() || Music.look != org.omarchy.music.ui.Looks.NOW_PLAYING)
+                org.omarchy.music.ui.MyPresets.apply(org.omarchy.music.ui.CoverScene.PRESET)
+            Music.coverRgb = R.COLOURS[hit.second].second   // (the colour it is for, whatever the cover playing gave)
+            org.omarchy.music.ui.CoverScene.show(hit.first)
             org.omarchy.music.ui.goTo(ui, "player"); ui.pane = "art"; return
         }
         // "show scenes Ruby, Amber": those ready-made scenes side by side (the checks picture them); "show scenes off": away

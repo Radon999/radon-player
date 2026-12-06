@@ -66,6 +66,14 @@ object CoverScene {
 
     fun set(on: Boolean) { Prefs.set(ON, on); Music.applyLook() }
 
+    /** A scene put on whatever the cover's colour (the checks picture every ready-made one for the website): it stays
+     *  until the next album. Scenes from the cover must be on with the Now playing look, and a cover's colour known. */
+    fun show(s: CoverSceneRules.Scene) {
+        forRgb = Music.coverRgb; forAlbum = albumNow()
+        now = s; last = s
+        Music.applyLook()
+    }
+
     /** A scene put on to look at (the Preview menu), whatever colour the cover is: it stays until the next album.
      *  false: nothing to put it on (Scenes from the cover is off, another look is on, or nothing with a cover plays). */
     fun tryOn(s: CoverSceneRules.Scene): Boolean {
