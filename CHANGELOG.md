@@ -5,6 +5,7 @@ Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full his
 in this repository, so `git log` shows where every feature came from.
 
 ## 5.3.15: A song missing from My music (Android, Windows and Linux)
+- **Edit a scene right in the menu (the phone and the PC):** Edit on a scene in Scenes from the cover › Preview used to close the menu and open a separate box. Now the editor opens right under that scene, inside the menu: its name, effects (your favourites first, with pictures), the two visualizers and a picture of how it looks. **Save** keeps it and puts it on at once (with Scenes from the cover on and a song playing); Cancel leaves it as it was. A new scene (Custom) still opens in its own box.
 - **A song that vanished from My music after a cut is back (the phone):** after Separate, Cut or Correct the length the app asks the phone to read the song's file again, and for one song (“Nothing Left To Say”) the phone then stopped counting the file as music: it was still in its folder and still played from Recently played, but was gone from My music. The app now also looks through the phone's list of all files for song files in your folders that its music list leaves out, and shows them as the songs they are (names read from the file itself), with their plays, playlists and favorites as before. Settings › Problems notes which files those were and how the phone has them. The PC reads your folders itself and never had this.
 
 ## 5.3.14: Separate's finishing touches (Android, Windows and Linux)

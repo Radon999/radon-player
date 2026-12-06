@@ -131,54 +131,78 @@ internal fun ScenePreviewOf(key: String) {
 /** A scene made or edited: its name, the colour of cover it is for, its effects and its two visualizers, with how it
  *  looks underneath. An edited ready-made scene is a copy: the ready-made one stays in the list, out of the rotation
  *  while the copy lives. */
+/** The editor itself: a scene's name, colour, effects and two visualizers, how it looks underneath, and Save / Cancel.
+ *  Shown right in the Preview menu under the scene being edited (the owner's wish, 5.3.15: no leaving the menu), and
+ *  in a box of its own for a new scene (Custom). Saved: kept, and put on at once to see. */
 @Composable
-internal fun SceneEditDialog(start: SceneBookRules.Mine) {
+internal fun SceneEditBody(start: SceneBookRules.Mine, close: () -> Unit) {
     var m by remember(start.id) { mutableStateOf(start) }
-    val isNew = remember(start.id) { SceneBook.mine().none { it.id == start.id } }
-    val close = { SceneBook.editing = null }
     val centred = remember { VIS_BASES.filter { it.first in Vis.BUILT_CENTRED } }
     val bottoms = remember { VIS_BASES.filter { it.first !in Vis.BUILT_CENTRED } }
     val fxOptions = remember { LookFx.MENU }
+    Text(if (start.edited) "This is your copy of the ready-made scene. While you keep it, it comes up in place of the ready-made one, which stays in " +
+            "Default scenes as it came; delete your copy and the ready-made one is back in the rotation."
+        else "A scene of yours comes up, with the ready-made ones still in the rotation, when a cover of its colour comes along.", style = T.sub)
+    Field(m.name, "The scene's name") { m = m.copy(name = it) }
+    Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("For covers that are", style = T.body, modifier = Modifier.weight(1f))
+        if (start.edited) Text(SceneBookRules.COLOURS[m.slot].first, style = T.body.copy(color = C.accent))
+        else ChoicePill(SceneBook.colourOptions, m.slot.toString(), swatch = { SceneBook.colourSwatch(it) }) { k -> k.toIntOrNull()?.let { m = m.copy(slot = it) } }
+    }
+    Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("Effects", style = T.body, modifier = Modifier.weight(1f))
+        ChoicePill(Favs.sorted(Favs.EFFECTS, fxOptions), "", group = { MenuGroups.effect(it) }, describe = { LookFx.describe(it) }, preview = { FxPages(it, with = m.fx.toSet()) },
+            chosen = m.fx.toSet() + (if (m.stars) setOf("stars") else emptySet())) { k ->
+            m = if (k == "stars") m.copy(stars = !m.stars) else if (k in m.fx) m.copy(fx = m.fx - k) else m.copy(fx = m.fx + k)
+        }
+    }
+    Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("Round the cover", style = T.body, modifier = Modifier.weight(1f))
+        ChoicePill(Favs.sorted(Favs.VIS, centred), m.vis, group = { MenuGroups.vis(it) }, preview = { VisPages(it) }) { m = m.copy(vis = it) }
+    }
+    Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("Along the bottom", style = T.body, modifier = Modifier.weight(1f))
+        ChoicePill(Favs.sorted(Favs.VIS, bottoms), m.bottom, group = { MenuGroups.vis(it) }, preview = { NowVisPreview(it) }) { m = m.copy(bottom = it) }
+    }
+    Box(Modifier.fillMaxWidth().padding(top = 10.dp), contentAlignment = Alignment.Center) { ScenePreview(m.scene, m.slot) }
+    Text(SceneBookRules.rotationText(m.slot, SceneBookRules.saved(SceneBook.mine(), m), SceneBook.out()) + " with this one.", style = T.sub, modifier = Modifier.padding(top = 6.dp))
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+        Pill("Save") {
+            val why = SceneBookRules.problem(m)
+            if (why.isNotEmpty()) Music.toast(why)
+            else {
+                val done = m.copy(name = m.name.trim())
+                SceneBook.save(done)
+                runCatching { CoverScene.tryOn(done.scene) }   // (seen at once, when Scenes from the cover is on and a song is playing)
+                Music.toast("Saved: “${done.name}” is in the rotation for ${SceneBookRules.COLOURS[done.slot].first.lowercase()} covers"); close()
+            }
+        }
+        Pill("Cancel", quiet = true) { close() }
+    }
+}
+
+/** Edit, in the Preview menu: the editor for that row's scene, right under it (a ready-made one: your copy of it). */
+@Composable
+internal fun SceneEditInline(key: String, done: () -> Unit) {
+    val start = remember(key) {
+        val mine = SceneBook.mine(); val k = SceneBookRules.real(key)
+        if (k.startsWith("d:")) SceneBookRules.editOf(k.removePrefix("d:"), mine) else mine.firstOrNull { it.key == k }
+    }
+    if (start == null) { androidx.compose.runtime.LaunchedEffect(key) { done() }; return }
+    Column(Modifier.padding(top = 4.dp)) {
+        Text(if (start.edited) "Editing “${start.base}” (your copy of it)" else "Editing “${start.name}”", style = T.body.copy(color = C.accent))
+        SceneEditBody(start, done)
+    }
+}
+
+@Composable
+internal fun SceneEditDialog(start: SceneBookRules.Mine) {
+    val isNew = remember(start.id) { SceneBook.mine().none { it.id == start.id } }
+    val close = { SceneBook.editing = null }
     AlertDialog(onDismissRequest = close, containerColor = C.light,
         title = { Text(if (start.edited) "Edit “${start.base}”" else if (isNew) "A scene of your own" else "Edit “${start.name}”", style = T.title, maxLines = 2) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text(if (start.edited) "This is your copy of the ready-made scene. While you keep it, it comes up in place of the ready-made one, which stays in " +
-                        "Default scenes as it came; delete your copy and the ready-made one is back in the rotation."
-                    else "A scene of yours comes up, with the ready-made ones still in the rotation, when a cover of its colour comes along.", style = T.sub)
-                Field(m.name, "The scene's name") { m = m.copy(name = it) }
-                Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("For covers that are", style = T.body, modifier = Modifier.weight(1f))
-                    if (start.edited) Text(SceneBookRules.COLOURS[m.slot].first, style = T.body.copy(color = C.accent))
-                    else ChoicePill(SceneBook.colourOptions, m.slot.toString(), swatch = { SceneBook.colourSwatch(it) }) { k -> k.toIntOrNull()?.let { m = m.copy(slot = it) } }
-                }
-                Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Effects", style = T.body, modifier = Modifier.weight(1f))
-                    ChoicePill(Favs.sorted(Favs.EFFECTS, fxOptions), "", group = { MenuGroups.effect(it) }, describe = { LookFx.describe(it) }, preview = { FxPages(it, with = m.fx.toSet()) },
-                        chosen = m.fx.toSet() + (if (m.stars) setOf("stars") else emptySet())) { k ->
-                        m = if (k == "stars") m.copy(stars = !m.stars) else if (k in m.fx) m.copy(fx = m.fx - k) else m.copy(fx = m.fx + k)
-                    }
-                }
-                Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Round the cover", style = T.body, modifier = Modifier.weight(1f))
-                    ChoicePill(Favs.sorted(Favs.VIS, centred), m.vis, group = { MenuGroups.vis(it) }, preview = { VisPages(it) }) { m = m.copy(vis = it) }
-                }
-                Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Along the bottom", style = T.body, modifier = Modifier.weight(1f))
-                    ChoicePill(Favs.sorted(Favs.VIS, bottoms), m.bottom, group = { MenuGroups.vis(it) }, preview = { NowVisPreview(it) }) { m = m.copy(bottom = it) }
-                }
-                Box(Modifier.fillMaxWidth().padding(top = 10.dp), contentAlignment = Alignment.Center) { ScenePreview(m.scene, m.slot) }
-                Text(SceneBookRules.rotationText(m.slot, SceneBookRules.saved(SceneBook.mine(), m), SceneBook.out()) + " with this one.", style = T.sub, modifier = Modifier.padding(top = 6.dp))
-            }
-        },
-        confirmButton = {
-            TextButton({
-                val why = SceneBookRules.problem(m)
-                if (why.isNotEmpty()) Music.toast(why)
-                else { SceneBook.save(m.copy(name = m.name.trim())); Music.toast("Saved: “${m.name.trim()}” is in the rotation for ${SceneBookRules.COLOURS[m.slot].first.lowercase()} covers"); close() }
-            }) { Text("Save", color = C.accent) }
-        },
-        dismissButton = { TextButton(close) { Text("Cancel", color = C.muted) } })
+        text = { Column(Modifier.verticalScroll(rememberScrollState())) { SceneEditBody(start, close) } },
+        confirmButton = {}, dismissButton = {})
 }
 
 
