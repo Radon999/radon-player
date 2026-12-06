@@ -113,6 +113,7 @@ fun Sheets(ui: Ui) {
     ui.cutFor?.let { t -> CutDialog(ui, t) }
     CutQueueAsk()
     ui.playsFor?.let { t -> PlayEditDialog(ui, t) }
+    if (ui.menuEdit) MenuOptionsDialog(ui)
     SceneBook.editing?.let { m -> androidx.compose.runtime.key(m.id) { SceneEditDialog(m) } }
     ui.taggerFor?.let { tracks -> TaggerSheet(ui, tracks) }
     ToolScreens(ui)
@@ -1818,6 +1819,16 @@ private fun PersonalizationBody(ui: Ui) {
 /** Settings › Personalization › Effects: the looks' own effects, or any of them with any look or theme. */
 @Composable
 private fun EffectsLines() {
+    // Song options menu: the options you never use left out of it
+    run {
+        val left = org.omarchy.music.MenuOptionsRules.parse(org.omarchy.music.Prefs.text(org.omarchy.music.MenuOptionsRules.PREF))
+        Line("Song options menu", "The menu that opens for a song (⋯, a long press, a right-click) or for the songs you selected has a lot in it. " +
+            "Untick the options you never use and it gets shorter; nothing is taken away, a tick puts one back, and the menu says at its foot when " +
+            "some are hidden. Play, Select… and the options of the place you are in (Remove from this playlist…) are always there",
+            left.isNotEmpty(), note = org.omarchy.music.MenuOptionsRules.note(left)) {
+            Pill("Choose…") { ui.menuEdit = true }
+        }
+    }
     // Scenes from the cover: with the Now playing look, each song's cover picks the effects and the two visualizers too
     val scenes = CoverScene.on()
     val sc = CoverScene.now

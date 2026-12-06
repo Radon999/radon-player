@@ -768,7 +768,14 @@ private fun BarButton(ico: Ico, label: String, onClick: () -> Unit) {
 /** The options for songs (one, or picked several): the same everywhere they're offered, the options sheet and the PC's
  *  widgets (right-click there). place: where they were picked (a playlist, the queue, an artist's page…); ui: the main
  *  window's screens, for the options that open something there. */
-fun songOptions(ui: Ui, one: Track?, picked: List<Track>, place: RowPlace?): List<Triple<Ico, String, () -> Unit>> =
+fun songOptions(ui: Ui, one: Track?, picked: List<Track>, place: RowPlace?): List<Triple<Ico, String, () -> Unit>> {
+    // The options you left out of the menu aren't in it (Settings › Personalization › Song options menu); its foot says so
+    val (shown, off) = org.omarchy.music.MenuOptionsRules.shown(allSongOptions(ui, one, picked, place),
+        org.omarchy.music.MenuOptionsRules.parse(org.omarchy.music.Prefs.text(org.omarchy.music.MenuOptionsRules.PREF))) { it.second }
+    return if (off == 0) shown else shown + Triple(Ico.SETTINGS, org.omarchy.music.MenuOptionsRules.footText(off)) { ui.menuEdit = true }
+}
+
+private fun allSongOptions(ui: Ui, one: Track?, picked: List<Track>, place: RowPlace?): List<Triple<Ico, String, () -> Unit>> =
     buildList {
         if (one != null && place?.kind == "queue" && place.queueIndex != Music.shownIndex()) {
             add(Triple(Ico.PLAY, "Play now") { Music.playIndex(place.queueIndex) })
