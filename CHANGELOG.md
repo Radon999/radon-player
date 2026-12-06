@@ -4,7 +4,7 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
-## 5.3.16: The Visualizer tab uses the whole screen (Android, Windows and Linux)
+## 5.3.16: A dragged row that stays in sight, custom scenes from scratch, and the Visualizer tab edge to edge (Android, Windows and Linux)
 
 - **The Visualizer tab uses the whole screen (the phone and the PC):** with Same as Now playing on, the bottom visualizer now sits on the foot of the screen and reaches its sides, as it does on Now playing (it stood a little in from every edge, above the song's name). The middle one moves up to just under the row of styles in place of the middle of the tab. The song's name is no longer written at the foot (it is in the mini player); only “Nothing playing”, or what went wrong, is said there.
 - **A dragged row really stays in sight now (the phone and the PC):** 5.3.15's fix wasn't enough: dragged far enough for the list to scroll a long way, the row still vanished until it was dropped, and could be drawn below the list, over the seek bar. A list keeps a row that has left the screen parked just outside it, so the row was being drawn in the wrong place. It is now put back under your finger every frame, inside the list, wherever the list has scrolled to. The queue, Your queues, Rearrange and the Song options menu.
