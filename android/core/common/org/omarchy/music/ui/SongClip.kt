@@ -276,10 +276,9 @@ class ClipFrames(val w: Int, val h: Int, val fps: Int, val frame: (Int) -> Image
 
 /** The pictures of a clip whose card's effects move as they do in the app (snow falling, rain, lights drifting): the
  *  card's background, its effects at each moment, then the rest of the card over them, and the seek bar filled to where
- *  the clip is. null when there is nothing to move (no effect that moves on this card) or the clip is longer than
- *  [ClipRules.MOVING_MAX]: then the card stands still, as before. draw: the card, a layer at a time. */
+ *  the clip is. null when there is nothing to move (no effect that moves on this card): then the card stands still.
+ *  However long the clip is (a whole song): each picture is drawn as it is asked for, none are kept. draw: the card, a layer at a time. */
 fun movingCard(bar: ClipRules.Bar?, secs: Double, draw: (CardLayer) -> ImageBitmap): ClipFrames? {
-    if (secs > ClipRules.MOVING_MAX) return null
     val back = CardLayer(false); val bg = draw(back)
     if (!LookFx.moves(back.fx)) return null
     val fg = draw(CardLayer(true))

@@ -30,7 +30,8 @@ class MovingClipTest {
         assertNull(movingCard(null, 10.0) { l -> l.set(emptySet(), Color.White, Color.White, Color.Black); blank() })
     }
 
-    @Test fun aVeryLongClipStandsStill() {
-        assertNull(movingCard(null, ClipRules.MOVING_MAX + 1) { l -> l.set(setOf("snow"), Color.White, Color.White, Color.Black); blank() })
+    @Test fun aLongClipsCardMovesToo() {
+        val f = movingCard(null, 600.0) { l -> l.set(setOf("snow"), Color.White, Color.White, Color.Black); blank() }
+        assertNotNull(f)
     }
 }

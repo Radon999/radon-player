@@ -19,7 +19,6 @@ object ClipRules {
     /** A clip whose card's effects move (snow, rain…): 24 pictures a second, and only up to a minute and a half (every
      *  picture is drawn; longer than that the card stands still, as before). */
     const val MOVING_FPS = 24
-    const val MOVING_MAX = 90.0
     /** How long a clip is when the box opens, if nothing else is set (Settings › Personalization › Song clip length). */
     const val LENGTH = "clip_length"
     val LENGTHS = listOf(15, 30, 45, 60)
