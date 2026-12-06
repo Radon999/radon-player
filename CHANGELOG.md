@@ -4,8 +4,9 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
-## 5.3.20: The app's icon on Discord opens the website (Android, Windows and Linux)
+## 5.3.20: The artist and the DJ in Discord's song line, and the app's icon opens the website (Android, Windows and Linux)
 
+- **The artist and the DJ in the song's line on Discord (the phone and the PC):** the line now reads title, artist, then your plays (“Halo - Beyoncé - 12 plays”), so Discord's lists show whose song it is too. When the DJ is playing the song, **DJ** comes first (“DJ · Halo - Beyoncé - 12 plays”); a song you put on yourself has no DJ in front, even with the DJ on.
 - **The app's icon on Discord opens the website (the phone and the PC):** in your activity on Discord, the little Radon Player icon in the cover's corner (the one that says “Radon Player” when pointed at) is now a link: a click on it opens the app's website. While a song's cover hasn't been found yet and the big picture is the app's icon, that one opens it too. The **Get Radon Player** button still goes to the download.
 
 ## 5.3.19: The song in Discord's lists (Android, Windows and Linux)

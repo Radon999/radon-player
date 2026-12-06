@@ -95,13 +95,17 @@ object Discord {
     /** Discord's activity type for a kind: 5 Competing, 0 Playing, 2 Listening. */
     fun typeOf(kind: String) = when (kind) { GAME -> 0; LISTEN -> 2; else -> 5 }
 
-    /** The song's line: its title with your plays of it after a dash ("Halo - 12 plays"), cut to Discord's 128 characters
-     *  from the title's end so the plays always show; no plays yet: the title alone. */
-    fun details(title: String, plays: Int): String {
-        val t = title.trim()
-        if (plays <= 0) return t.take(128)
-        val tail = " - %,d play%s".format(plays, if (plays != 1) "s" else "")
-        return t.take(128 - tail.length).trimEnd() + tail
+    /** The song's line: "DJ · " first when the DJ is playing it, its title, its artist, then your plays of it, with
+     *  dashes between ("DJ · Halo - Beyoncé - 12 plays"); cut to Discord's 128 characters from the title's end (then the
+     *  artist's) so the plays always show. No plays yet, or no artist known: that part is left out. */
+    fun details(title: String, plays: Int, artist: String = "", dj: Boolean = false): String {
+        val head = if (dj) "DJ · " else ""
+        val tail = if (plays <= 0) "" else " - %,d play%s".format(plays, if (plays != 1) "s" else "")
+        val room = (128 - head.length - tail.length).coerceAtLeast(0)
+        val a = artist.trim()
+        // (the artist gets at most half the room, the title what is left of it)
+        val by = if (a.isEmpty()) "" else " - " + a.take((room / 2 - 3).coerceAtLeast(0)).trimEnd()
+        return head + title.trim().take(room - by.length).trimEnd() + by + tail
     }
 
     /** The playing song's plays (yours here and the stats', as Most played counts them), looked up again at most every
@@ -148,12 +152,14 @@ object Discord {
         // The song's cover (Discord shows only pictures on the web: a file of yours gets its cover's address looked
         // up once, as Most played does), the app's icon until it's found; the icon stays small in the corner
         val cover = coverUrl(t) ?: ICON
+        // (a song the DJ put on, while the DJ is on)
+        val dj = runCatching { Music.shownDj().on && t.dj > 0 }.getOrDefault(false)
         val act = buildJsonObject {
             put("type", typeOf(shownKind))
             // What the one line in Discord's lists says (Direct Messages, Friends, a server's members): 2 is the details
             // line, the song with its plays (5.3.19). It was 0, the application's name, which those lists showed as "Game".
             if (!basic) put("status_display_type", 2)
-            put("details", text(details(t.title, plays(t)))); put("state", text(t.artist))
+            put("details", text(details(t.title, plays(t), t.artist, dj))); put("state", text(t.artist))
             putJsonObject("timestamps") {
                 put("start", start)
                 if (dur > 0) put("end", start + (dur * 1000).toLong().coerceAtLeast(1000))
@@ -176,7 +182,7 @@ object Discord {
             }
         }
         // The bar a few seconds off isn't worth an update; a cover found, a play counted or another kind is
-        return act to "${t.id}|${start / 3000}|$cover|$shownKind|${playsOf.second}"
+        return act to "${t.id}|${start / 3000}|$cover|$shownKind|${playsOf.second}|$dj"
     }
 
     /** A picture's address Discord takes: on the web, 256 characters at most (a longer one makes it refuse the whole activity). */

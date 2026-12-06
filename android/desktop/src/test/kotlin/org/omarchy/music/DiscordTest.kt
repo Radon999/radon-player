@@ -13,6 +13,16 @@ class DiscordTest {
         assertEquals("not played yet: the title alone", "Halo", Discord.details("Halo", 0))
     }
 
+    @Test fun theArtistIsBetweenTheTitleAndThePlaysAndTheDjIsFirst() {
+        assertEquals("Halo - Beyoncé - 12 plays", Discord.details("Halo", 12, "Beyoncé"))
+        assertEquals("Halo - Beyoncé", Discord.details("Halo", 0, "Beyoncé"))
+        assertEquals("DJ · Halo - Beyoncé - 12 plays", Discord.details("Halo", 12, "Beyoncé", dj = true))
+        assertEquals("not the DJ's: no DJ", "Halo - Beyoncé - 12 plays", Discord.details("Halo", 12, "Beyoncé", dj = false))
+        val d = Discord.details("x".repeat(200), 7, "y".repeat(200), dj = true)
+        assertEquals(128, d.length)
+        assertTrue(d.startsWith("DJ · x")); assertTrue(d.endsWith("y - 7 plays"))
+    }
+
     @Test fun aLongTitleIsCutSoThePlaysStillShow() {
         val d = Discord.details("x".repeat(200), 7)
         assertEquals("Discord takes 128 characters", 128, d.length)
