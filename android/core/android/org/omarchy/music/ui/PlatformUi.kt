@@ -419,10 +419,11 @@ fun navBarBottom(): androidx.compose.ui.unit.Dp {
 
 /** (blocking) A song clip ([org.omarchy.music.ClipRules]) made with the phone's own coders: the card as a video with the
  *  song's sound from startSecs for secs, kept where sharing reads it from. Throws, with why in words. */
-fun makeClip(card: ImageBitmap, bar: org.omarchy.music.ClipRules.Bar?, source: String, startSecs: Double, secs: Double, name: String): java.io.File {
+fun makeClip(card: ImageBitmap, bar: org.omarchy.music.ClipRules.Bar?, source: String, startSecs: Double, secs: Double, name: String, frames: ClipFrames? = null): java.io.File {
     val dir = java.io.File(Music.ctx.cacheDir, "shared").apply { mkdirs(); listFiles()?.forEach { it.delete() } }   // only the latest one is kept
     val out = java.io.File(dir, "$name.mp4")
-    org.omarchy.music.ClipMaker.make(plainBitmap(card), bar, source, startSecs, secs, out)
+    if (frames != null) org.omarchy.music.ClipMaker.makeMoving(frames.w, frames.h, frames.fps, { plainBitmap(frames.frame(it)) }, source, startSecs, secs, out)
+    else org.omarchy.music.ClipMaker.make(plainBitmap(card), bar, source, startSecs, secs, out)
     return out
 }
 

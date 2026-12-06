@@ -45,4 +45,14 @@ class ClipRulesTest {
         assertTrue("a lyrics clip has no bar", "lavfi" !in plain && "[0:v]scale=720:1280,format=yuv420p[v]" in plain)
         assertEquals("1:05", ClipRules.clock(65.4)); assertEquals("ACDC - Thunder clip", ClipRules.fileName("AC/DC — Thunder"))
     }
+
+    @Test fun aMovingClipsPicturesComeInOneByOne() {
+        val a = ClipRules.ffmpegMovingArgs("ffmpeg", "song.flac", "out.mp4", 42.5, 15.0, 720, 900, "libx264")
+        val s = a.joinToString(" ")
+        assertTrue("the pictures on its input, as they are, at the video's size", "-f rawvideo -pix_fmt bgra -s 720x900 -framerate 24 -i pipe:0" in s)
+        assertTrue("the song from where the clip starts", "-ss 42.500 -t 15.000 -i song.flac" in s)
+        assertTrue("-map 0:v:0 -map 1:a:0" in s)
+        assertEquals("out.mp4", a.last())
+        assertTrue("no still picture's tuning: the pictures move", "stillimage" !in s)
+    }
 }

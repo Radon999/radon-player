@@ -16,6 +16,10 @@ object ClipRules {
     /** The video: 720 wide (the cards are drawn 1080 wide and brought down), 12 pictures a second (a bar filling). */
     const val WIDTH = 720
     const val FPS = 12
+    /** A clip whose card's effects move (snow, rain…): 24 pictures a second, and only up to a minute and a half (every
+     *  picture is drawn; longer than that the card stands still, as before). */
+    const val MOVING_FPS = 24
+    const val MOVING_MAX = 90.0
     /** How long a clip is when the box opens, if nothing else is set (Settings › Personalization › Song clip length). */
     const val LENGTH = "clip_length"
     val LENGTHS = listOf(15, 30, 45, 60)
@@ -92,6 +96,21 @@ object ClipRules {
             else -> listOf("-b:v", "2500k")
         }
         a += listOf("-pix_fmt", "yuv420p", "-r", FPS.toString(), "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2",
+            "-t", num(secs), "-movflags", "+faststart", out)
+        return a
+    }
+
+    /** What the PC's ffmpeg is told for a clip whose pictures are drawn one by one (the effects moving): the pictures
+     *  come in on its input as they are drawn (bgra, w×h, [MOVING_FPS] a second), the song from [start] for [secs]. */
+    fun ffmpegMovingArgs(ffmpeg: String, audio: String, out: String, start: Double, secs: Double, w: Int, h: Int, codec: String): List<String> {
+        val a = mutableListOf(ffmpeg, "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgra", "-s", "${w}x$h", "-framerate", MOVING_FPS.toString(), "-i", "pipe:0",
+            "-ss", num(start), "-t", num(secs), "-i", audio, "-map", "0:v:0", "-map", "1:a:0", "-c:v", codec)
+        a += when (codec) {
+            "libx264" -> listOf("-preset", "veryfast", "-crf", "21")
+            "mpeg4" -> listOf("-q:v", "4")
+            else -> listOf("-b:v", "3500k")
+        }
+        a += listOf("-pix_fmt", "yuv420p", "-r", MOVING_FPS.toString(), "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2",
             "-t", num(secs), "-movflags", "+faststart", out)
         return a
     }

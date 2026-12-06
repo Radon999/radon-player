@@ -456,8 +456,9 @@ fun navBarBottom(): androidx.compose.ui.unit.Dp = 0.dp
 
 /** (blocking) A song clip ([org.omarchy.music.ClipRules]) made by ffmpeg: the card as a video with the song's sound from
  *  startSecs for secs, in the PC's temporary folder. Throws, with why in words. */
-fun makeClip(card: ImageBitmap, bar: org.omarchy.music.ClipRules.Bar?, source: String, startSecs: Double, secs: Double, name: String): File {
+fun makeClip(card: ImageBitmap, bar: org.omarchy.music.ClipRules.Bar?, source: String, startSecs: Double, secs: Double, name: String, frames: ClipFrames? = null): File {
     val R = org.omarchy.music.ClipRules
+    if (frames != null) return makeMovingClip(frames, source, startSecs, secs, name)
     val dir = File(System.getProperty("java.io.tmpdir"), "radon-player-clip").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
     val png = File(dir, "card.png")
     val bytes = runCatching { org.jetbrains.skia.Image.makeFromBitmap(card.asSkiaBitmap()).encodeToData(org.jetbrains.skia.EncodedImageFormat.PNG)?.bytes }.getOrNull()
@@ -473,6 +474,34 @@ fun makeClip(card: ImageBitmap, bar: org.omarchy.music.ClipRules.Bar?, source: S
             val p = ProcessBuilder(args).redirectErrorStream(true).start()
             val text = p.inputStream.bufferedReader().readText()
             if (!p.waitFor(maxOf(180L, (secs * 3).toLong()), java.util.concurrent.TimeUnit.SECONDS)) { p.destroyForcibly(); "it took too long" } else text
+        }.getOrElse { "ffmpeg couldn't be started (${it.message})" }
+        if (out.isFile && out.length() > 1000) return out
+        why = said.lines().lastOrNull { it.isNotBlank() }?.take(160) ?: why
+    }
+    error("ffmpeg couldn't make the video" + if (why.isNotEmpty()) ": $why" else "")
+}
+
+/** (blocking) A clip whose pictures are drawn one by one (the card's effects moving): each is handed to ffmpeg as it is
+ *  drawn, with the song's sound. Throws, with why in words. */
+private fun makeMovingClip(frames: ClipFrames, source: String, startSecs: Double, secs: Double, name: String): File {
+    val R = org.omarchy.music.ClipRules
+    val dir = File(System.getProperty("java.io.tmpdir"), "radon-player-clip").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
+    val out = File(dir, "$name.mp4"); val log = File(dir, "ffmpeg.log")
+    val audio = if (source.startsWith("file:")) java.net.URI(source).path else source
+    val info = org.jetbrains.skia.ImageInfo(frames.w, frames.h, org.jetbrains.skia.ColorType.BGRA_8888, org.jetbrains.skia.ColorAlphaType.PREMUL)
+    val n = (secs * frames.fps).toInt().coerceAtLeast(1)
+    var why = ""
+    for (codec in R.CODECS) {
+        out.delete(); log.delete()
+        val said = runCatching {
+            val p = ProcessBuilder(R.ffmpegMovingArgs(org.omarchy.music.Bins.ffmpeg, audio, out.path, startSecs, secs, frames.w, frames.h, codec))
+                .redirectErrorStream(true).redirectOutput(log).start()
+            // (ffmpeg stopping early, a coder it doesn't have, shows as its input closing: what it said is in its log)
+            runCatching { java.io.BufferedOutputStream(p.outputStream, 1 shl 20).use { o ->
+                for (i in 0 until n) o.write(frames.frame(i).asSkiaBitmap().readPixels(info, frames.w * 4, 0, 0) ?: error("a picture couldn't be read"))
+            } }
+            if (!p.waitFor(maxOf(180L, (secs * 3).toLong()), java.util.concurrent.TimeUnit.SECONDS)) { p.destroyForcibly(); "it took too long" }
+            else runCatching { log.readText() }.getOrDefault("")
         }.getOrElse { "ffmpeg couldn't be started (${it.message})" }
         if (out.isFile && out.length() > 1000) return out
         why = said.lines().lastOrNull { it.isNotBlank() }?.take(160) ?: why

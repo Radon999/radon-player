@@ -42,6 +42,88 @@ object ClipMaker {
         if (!out.isFile || out.length() < 1000) error("the clip came out empty")
     }
 
+    /** (blocking) A clip whose pictures are drawn one by one (the card's effects moving): [frame] gives the picture at
+     *  a place (w × h, drawn anew each time), [fps] a second. Throws, with why in words. */
+    fun makeMoving(w: Int, h: Int, fps: Int, frame: (Int) -> Bitmap, source: String, startSecs: Double, secs: Double, out: File) {
+        val pcm = decode(source, startSecs, secs)
+        val audio = encodeAudio(pcm.first, pcm.second, pcm.third)
+        val video = encodeMoving(w, h, fps, frame, secs)
+        write(video, audio, out)
+    }
+
+    private fun write(video: Coded, audio: Coded, out: File) {
+        out.parentFile?.mkdirs(); out.delete()
+        val mux = MediaMuxer(out.path, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+        try {
+            val vt = mux.addTrack(video.format); val at = mux.addTrack(audio.format)
+            mux.start()
+            var v = 0; var a = 0; val info = MediaCodec.BufferInfo()
+            while (v < video.samples.size || a < audio.samples.size) {
+                val takeV = a >= audio.samples.size || (v < video.samples.size && video.samples[v].timeUs <= audio.samples[a].timeUs)
+                val s = if (takeV) video.samples[v++] else audio.samples[a++]
+                info.set(0, s.data.size, s.timeUs, s.flags)
+                mux.writeSampleData(if (takeV) vt else at, ByteBuffer.wrap(s.data), info)
+            }
+            mux.stop()
+        } finally { runCatching { mux.release() } }
+        if (!out.isFile || out.length() < 1000) error("the clip came out empty")
+    }
+
+    /** Pictures that each differ, as video: every one is turned into the video's own kind of picture (brightness and
+     *  two colour planes) and handed to the coder. */
+    private fun encodeMoving(w: Int, h: Int, fps: Int, frame: (Int) -> Bitmap, secs: Double): Coded {
+        val px = IntArray(w * h)
+        val cw = w / 2; val chh = h / 2
+        val y = ByteArray(w * h); val u = ByteArray(cw * chh); val v = ByteArray(cw * chh)
+        val fmt = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, w, h)
+        fmt.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible)
+        fmt.setInteger(MediaFormat.KEY_BIT_RATE, 3_500_000)
+        fmt.setInteger(MediaFormat.KEY_FRAME_RATE, fps)
+        fmt.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
+        val codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
+        try {
+            codec.configure(fmt, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE); codec.start()
+            val frames = (secs * fps).toInt().coerceAtLeast(1)
+            val out = ArrayList<Sample>(); val info = MediaCodec.BufferInfo()
+            var format: MediaFormat? = null; var sent = 0; var done = false; var idle = 0
+            val time: (Int) -> Long = { it * 1_000_000L / fps }
+            while (!done) {
+                if (sent <= frames) {
+                    val i = codec.dequeueInputBuffer(10_000)
+                    if (i >= 0) {
+                        if (sent == frames) { codec.queueInputBuffer(i, 0, 0, time(sent), MediaCodec.BUFFER_FLAG_END_OF_STREAM); sent++ }
+                        else {
+                            val bmp = frame(sent)
+                            if (bmp.width != w || bmp.height != h) error("a picture of the clip came out the wrong size")
+                            bmp.getPixels(px, 0, w, 0, 0, w, h)
+                            var at = 0
+                            for (j in 0 until h) {
+                                val even = j % 2 == 0 && j / 2 < chh; val crow = j / 2 * cw
+                                for (k in 0 until w) {
+                                    val p = px[at]; val r = (p shr 16) and 0xFF; val g = (p shr 8) and 0xFF; val b = p and 0xFF
+                                    y[at++] = (((66 * r + 129 * g + 25 * b + 128) shr 8) + 16).toByte()   // (16 to 235: always inside a byte)
+                                    if (even && k % 2 == 0 && k / 2 < cw) {
+                                        u[crow + k / 2] = (((-38 * r - 74 * g + 112 * b + 128) shr 8) + 128).toByte()
+                                        v[crow + k / 2] = (((112 * r - 94 * g - 18 * b + 128) shr 8) + 128).toByte()
+                                    }
+                                }
+                            }
+                            val img = codec.getInputImage(i) ?: error("the phone's video coder can't take pictures this way")
+                            put(img.planes[0], y, w, h); put(img.planes[1], u, cw, chh); put(img.planes[2], v, cw, chh)
+                            codec.queueInputBuffer(i, 0, w * h * 3 / 2, time(sent), 0); sent++
+                        }
+                    }
+                }
+                val (f, end) = drain(codec, info, out, if (sent > frames) 5_000 else 0, time)
+                if (f != null) format = f
+                done = end
+                if (sent > frames && !end && ++idle > 600) break
+            }
+            if (out.isEmpty()) error("the phone couldn't make the clip's picture")
+            return Coded(format ?: error("the phone couldn't make the clip's picture"), out)
+        } finally { runCatching { codec.stop() }; codec.release() }
+    }
+
     /** The song's sound from [startSecs] for [secs]: 16-bit samples, interleaved, with their rate and channels (one or
      *  two; 48 kHz or less: a hi-res file is brought down by whole steps, 96 to 48, 176.4 to 44.1). */
     private fun decode(path: String, startSecs: Double, secs: Double): Triple<ShortArray, Int, Int> {

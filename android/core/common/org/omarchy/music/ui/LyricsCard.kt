@@ -42,13 +42,13 @@ import org.omarchy.music.Track
 /** A lyrics card, as the desktop draws it: the lines you tick, big, on the cover's colour, with the cover,
  *  title and artist; 1080×1350 (1080×1920 for more than 15 lines), to share or save. */
 fun lyricsCard(lines: List<String>, t: Track, style: MyCard? = LyricsCards.of(LyricsCards.picked()),
-               nowPlaying: Boolean = LyricsCards.picked() == LyricsCards.NOW): ImageBitmap {
+               nowPlaying: Boolean = LyricsCards.picked() == LyricsCards.NOW, layer: CardLayer? = null): ImageBitmap {
     val w = 1080; val h = if (lines.size > 15) 1920 else 1350; val pad = 96f   // more than 15 lines: a tall (story-sized) card, so they stay readable
     val pt = Painter(w, h)
     val artPath = Music.lib.items[t.id]?.art?.takeIf { it.isNotEmpty() }
     val art = artPath?.let { runCatching { decodeImage(java.io.File(it).readBytes()) }.getOrNull() }
         ?: t.file?.let { f -> runCatching { org.omarchy.music.FileTags.cover(Music.ctx, f)?.let { decodeImage(it) } }.getOrNull() }   // your own file's cover
-    if (style != null) return styledCard(pt, w, h, pad, lines, t, art, style)
+    if (style != null) return styledCard(pt, w, h, pad, lines, t, art, style, layer)
     // The cover's colour: its average, made darker for white words to read on.
     val hsv = FloatArray(3)
     if (art != null) {
@@ -75,19 +75,21 @@ fun lyricsCard(lines: List<String>, t: Track, style: MyCard? = LyricsCards.of(Ly
     val grad = C.gradient
     val top = if (plain) Rgb.rgb(0, 0, 0) else if (coverLook) coverTop else (grad?.firstOrNull() ?: C.bg).toArgb()
     val bottom = if (plain) Rgb.rgb(0, 0, 0) else if (coverLook) coverBottom else (grad?.lastOrNull() ?: C.bg).toArgb()
-    pt.gradient(0f, 0f, w.toFloat(), h.toFloat(), top, bottom)
+    if (layer?.front != true) pt.gradient(0f, 0f, w.toFloat(), h.toFloat(), top, bottom)
     // The look's stars and effects on the card too, as they are on the screen (standing still), the Now playing look's
     // as well (the ones picked in Personalization, in the cover's colours)
     run {
         val seeds = java.util.Random(11).let { r -> List(200) { floatArrayOf(r.nextFloat(), r.nextFloat(), r.nextFloat(), r.nextFloat()) } }
         val fx = LookFx.keys(C.fx); val tints = LookFx.colors(C.fx)
         val acc = if (coverLook) coverAccent else C.accent; val fg = C.fg; val bgc = C.bg
-        pt.draw {
+        layer?.set(C.fx, acc, fg, bgc)
+        if (layer?.front != true) pt.draw {
             if (C.stars) for (i in 0 until 70) { val p = seeds[i]
                 drawCircle(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.25f + p[3] * 0.5f), (1f + p[2] * 2.2f), androidx.compose.ui.geometry.Offset(p[0] * size.width, p[1] * size.height)) }
-            for (k in LookFx.ALL.map { it.key }.filter { it in fx }) drawFx(k, 3f, seeds, acc, fg, bgc, tints[k])
+            if (layer == null) for (k in LookFx.ALL.map { it.key }.filter { it in fx }) drawFx(k, 3f, seeds, acc, fg, bgc, tints[k])
         }
     }
+    if (layer?.front == false) return pt.img
     fun ink(c: androidx.compose.ui.graphics.Color, alpha: Int) = Rgb.argb(alpha, (c.red * 255).toInt(), (c.green * 255).toInt(), (c.blue * 255).toInt())
     var left = pad
     if (art != null) {
@@ -126,17 +128,19 @@ fun lyricsCard(lines: List<String>, t: Track, style: MyCard? = LyricsCards.of(Ly
 }
 
 /** A card in one of the lyrics card styles (a ready-made one or yours): laid out as the look's card is. */
-private fun styledCard(pt: Painter, w: Int, h: Int, pad: Float, lines: List<String>, t: Track, art: ImageBitmap?, c: MyCard): ImageBitmap {
+private fun styledCard(pt: Painter, w: Int, h: Int, pad: Float, lines: List<String>, t: Track, art: ImageBitmap?, c: MyCard, layer: CardLayer? = null): ImageBitmap {
     fun col(v: Long) = androidx.compose.ui.graphics.Color(v)
     fun ink(v: Long, alpha: Int) = Rgb.argb(alpha, ((v shr 16) and 0xFF).toInt(), ((v shr 8) and 0xFF).toInt(), (v and 0xFF).toInt())
-    pt.gradient(0f, 0f, w.toFloat(), h.toFloat(), ink(c.top, 255), ink(c.bottom, 255))
+    if (layer?.front != true) pt.gradient(0f, 0f, w.toFloat(), h.toFloat(), ink(c.top, 255), ink(c.bottom, 255))
     val seeds = java.util.Random(11).let { r -> List(200) { floatArrayOf(r.nextFloat(), r.nextFloat(), r.nextFloat(), r.nextFloat()) } }
     val fx = LookFx.keys(c.fx); val tints = LookFx.colors(c.fx)
-    pt.draw {
+    layer?.set(c.fx, col(c.title), col(c.words), col(c.top))
+    if (layer?.front != true) pt.draw {
         if (c.stars) for (i in 0 until 70) { val p = seeds[i]
             drawCircle(col(c.words).copy(alpha = 0.25f + p[3] * 0.5f), (1f + p[2] * 2.2f), androidx.compose.ui.geometry.Offset(p[0] * size.width, p[1] * size.height)) }
-        for (k in LookFx.ALL.map { it.key }.filter { it in fx }) drawFx(k, 3f, seeds, col(c.title), col(c.words), col(c.top), tints[k])
+        if (layer == null) for (k in LookFx.ALL.map { it.key }.filter { it in fx }) drawFx(k, 3f, seeds, col(c.title), col(c.words), col(c.top), tints[k])
     }
+    if (layer?.front == false) return pt.img
     var left = pad
     if (art != null) {
         pt.picture(art, pad, pad, 132f, if (c.roundCover) 66f else 14f)
@@ -284,7 +288,7 @@ fun LyricsCardDialog(ui: Ui, t: Track, got: Lyrics.Got) {
                     }
                 }
                 // With the song's sound: the card made a video first (the lines ticked say where it starts and ends)
-                val clip: ((java.io.File) -> Unit) -> Unit = { then -> make(listOf(bmp, t.id, range.first, range.second), bmp, null, { SongClips.source(t) }, range.first, range.second, clipName, then) }
+                val clip: ((java.io.File) -> Unit) -> Unit = { then -> make(listOf(bmp, t.id, range.first, range.second), bmp, null, { movingCard(null, range.second - range.first) { l -> lyricsCard(lines.toList(), t, LyricsCards.of(styleKey), styleKey == LyricsCards.NOW, l) } }, { SongClips.source(t) }, range.first, range.second, clipName, then) }
                 if (onPhone) Row {
                     TextButton({ if (sound) clip { f -> if (!shareClip(f, clipName, "com.instagram.android")) Music.toast("Instagram isn't on this $DEVICE") }
                         else if (!sharePicture(bmp, "${t.title} lyrics", "com.instagram.android")) Music.toast("Instagram isn't on this $DEVICE") }, enabled = !busy) {
