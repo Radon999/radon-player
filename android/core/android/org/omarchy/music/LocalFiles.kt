@@ -59,11 +59,14 @@ class LocalFiles(private val ctx: Context) {
         val everyPath = HashMap<String, String>()
         val extra = HashMap<String, SongExtra>()
         val gCol = if (android.os.Build.VERSION.SDK_INT >= 30) "genre" else null
-        query { c, uri, path, modified ->
+        val listed = HashSet<String>()
+        var leftOut = false
+        val each = fun(c: android.database.Cursor, uri: String, path: String, modified: Long) {
+            mediaId(uri)?.let { listed += it }
             if (gCol != null) c.getColumnIndex(gCol).takeIf { it >= 0 }?.let { i -> c.getString(i)?.trim()?.takeIf { it.isNotEmpty() }
                 ?.let { g -> mediaId(uri)?.let { id -> genre[id] = g } } }
             everyPath[mediaId(uri) ?: uri] = path.trimEnd('/') + "/"
-            if (mediaId(uri) in saved || (!path.startsWith(DOWNLOADS) && folders.none { path.startsWith(it) })) return@query
+            if (mediaId(uri) in saved || (!path.startsWith(DOWNLOADS) && folders.none { path.startsWith(it) })) return
             where[uri] = path.trimEnd('/') + "/"
             runCatching {
                 val aa = c.getColumnIndex("album_artist").takeIf { it >= 0 }?.let { c.getString(it) }?.trim().orEmpty()
@@ -76,12 +79,25 @@ class LocalFiles(private val ctx: Context) {
             // unknown), so a WAV you tagged went back to "Unknown artist" at the next scan. Its tags are read from the
             // file itself, once each time it changes.
             val name = c.getColumnIndex(MediaStore.Audio.Media.DISPLAY_NAME).takeIf { it >= 0 }?.let { c.getString(it) }.orEmpty()
-            val wav = if (!name.endsWith(".wav", true)) null
+            // (a song the phone leaves out of its music: its names are read from the file too, the phone's may be empty)
+            val wav = if (leftOut) old?.wav?.takeIf { old.modified == modified } ?: ownTags(c)
+                else if (!name.endsWith(".wav", true)) null
                 else old?.wav?.takeIf { old.modified == modified } ?: wavTags(c)
             keep[uri] = Seen(modified, added, wav)
             val t = track(c, uri, added)
-            out += if (wav == null) t else t.copy(title = wav.getOrNull(0).orEmpty().ifBlank { t.title },
-                artist = wav.getOrNull(1).orEmpty().ifBlank { t.artist }, album = wav.getOrNull(2).orEmpty().ifBlank { t.album })
+            val named = if (leftOut && (t.title == "Unknown" || t.title.isBlank())) t.copy(title = name.substringBeforeLast('.')) else t
+            out += if (wav == null) named else named.copy(title = wav.getOrNull(0).orEmpty().ifBlank { named.title },
+                artist = wav.getOrNull(1).orEmpty().ifBlank { named.artist }, album = wav.getOrNull(2).orEmpty().ifBlank { named.album })
+        }
+        query(each)
+        // Songs in your folders that the phone's own list of music leaves out (it read the file again after a Cut and no
+        // longer counts it as music: “Nothing Left To Say”, 6 Dec 2026, there in the folder and playable, gone from My
+        // music): found among all its files, by their kind, and listed as the songs they are.
+        leftOut = true
+        runCatching { val before = out.size; val why = ArrayList<String>()
+            others(listed) { c, uri, path, modified, what -> val n = out.size; each(c, uri, path, modified); if (out.size > n) why += what }
+            if (out.size > before && why.sorted().joinToString("|").hashCode().toString() != Prefs.text("left_out_told")) { Prefs.setText("left_out_told", why.sorted().joinToString("|").hashCode().toString())
+                Crashes.note("${why.size} song${if (why.size != 1) "s" else ""} in your folders the phone doesn't list as music (shown in My music all the same): " + why.take(8).joinToString("; ")) }
         }
         val changed = out != files || extra != extras   // (a song named anew counts: a WAV whose tags were just written)
         extras = extra
@@ -92,6 +108,43 @@ class LocalFiles(private val ctx: Context) {
         if (keep != seen) writeAtomic(index, JSON.encodeToString(ser, keep))
         scanned = now()
         return changed
+    }
+
+    /** A file's title, artist and album as its own tags have them (any kind of song file); null if it can't be read. */
+    private fun ownTags(c: android.database.Cursor): List<String>? = runCatching {
+        @Suppress("DEPRECATION") val i = c.getColumnIndex(MediaStore.MediaColumns.DATA)
+        val path = c.getString(i)?.takeIf { it.isNotBlank() } ?: return@runCatching null
+        if (path.endsWith(".wav", true)) return@runCatching wavTags(c)
+        val tags = FileTags.read(ctx, path) ?: return@runCatching null
+        listOf(tags["title"].orEmpty().trim(), tags["artist"].orEmpty().trim(), tags["album"].orEmpty().trim())
+    }.getOrNull()
+
+    /** Every song file the phone knows of that its list of music ([query]) didn't give (listed: the ones it did, by
+     *  their numbers): by the file's kind, whatever the phone takes it for. what: its name and how the phone has it. */
+    private fun others(listed: Set<String>, each: (android.database.Cursor, String, String, Long, String) -> Unit) {
+        if (android.os.Build.VERSION.SDK_INT < 30) return   // (before Android 11 the list of all files has no artist or album to read)
+        val kinds = listOf("flac", "mp3", "m4a", "aac", "ogg", "opus", "wma", "aiff", "aif", "wav", "dsf")
+        val cols = arrayOf(MediaStore.Audio.Media._ID, MediaStore.Audio.Media.TITLE, MediaStore.Audio.Media.ARTIST,
+            MediaStore.Audio.Media.ALBUM, MediaStore.Audio.Media.DURATION, MediaStore.Audio.Media.RELATIVE_PATH,
+            MediaStore.Audio.Media.DATE_MODIFIED, MediaStore.Audio.Media.DISPLAY_NAME, @Suppress("DEPRECATION") MediaStore.MediaColumns.DATA,
+            MediaStore.Audio.Media.TRACK, "genre", "album_artist", "is_music", "media_type", "mime_type")
+        ctx.contentResolver.query(MediaStore.Files.getContentUri("external"), cols,
+            kinds.joinToString(" OR ") { "${MediaStore.Audio.Media.DISPLAY_NAME} LIKE ?" }, kinds.map { "%.$it" }.toTypedArray(), null)?.use { c ->
+            val idCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
+            val pathCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media.RELATIVE_PATH)
+            val modCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_MODIFIED)
+            val nameCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media.DISPLAY_NAME)
+            while (c.moveToNext()) {
+                val id = c.getLong(idCol)
+                if (id.toString() in listed) continue
+                // (the same address the phone's music list gives a song: a song that was listed before keeps its plays,
+                // its place in playlists and its favorite)
+                val uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id).toString()
+                fun s(col: String) = runCatching { c.getString(c.getColumnIndexOrThrow(col)) }.getOrNull() ?: "none"
+                each(c, uri, c.getString(pathCol) ?: "", c.getLong(modCol),
+                    "${c.getString(nameCol)} (is_music ${s("is_music")}, media_type ${s("media_type")}, ${s("mime_type")})")
+            }
+        }
     }
 
     /** A WAV's title, artist and album as its own tags have them ("" for one it doesn't name); null if the file
