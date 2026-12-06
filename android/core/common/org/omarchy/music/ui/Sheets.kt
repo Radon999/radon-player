@@ -2721,15 +2721,17 @@ private fun ChipRow(items: List<Pair<String, String>>, on: String, pick: (String
 
 @Composable
 private fun PlaylistPicker(ui: Ui, tracks: List<org.omarchy.music.Track>) {
-    AlertDialog(onDismissRequest = { ui.pickPlaylistFor = null }, containerColor = C.light,
+    val then = ui.pickPlaylistThen
+    val close = { ui.pickPlaylistFor = null; ui.pickPlaylistThen = null }
+    AlertDialog(onDismissRequest = close, containerColor = C.light,
         title = { Text(if (tracks.size == 1) "Add “${tracks[0].title}” to…" else "Add ${tracks.size} songs to…", style = T.title,
             maxLines = 2, overflow = TextOverflow.Ellipsis) },
         text = {
             LazyColumn {
                 item {
                     Text("＋  New playlist", style = T.body.copy(color = C.accent), modifier = Modifier.fillMaxWidth().clickable {
-                        ui.pickPlaylistFor = null
-                        ui.askName = Triple("New playlist", "") { n -> Music.addToPlaylist(Music.newPlaylist(n), tracks) }
+                        close()
+                        ui.askName = Triple("New playlist", "") { n -> Music.addToPlaylist(Music.newPlaylist(n), tracks); then?.invoke() }
                     }.padding(vertical = 10.dp))
                 }
                 // Not the ones the app fills itself (discovery pairs, artist playlists, weekly mixes, smart playlists, Listen later): AddToRules
@@ -2738,12 +2740,12 @@ private fun PlaylistPicker(ui: Ui, tracks: List<org.omarchy.music.Track>) {
                 items(lists.size) { i ->
                     val pl = lists[i]
                     Text("${pl.shown}  ·  ${pl.tracks.size}", style = T.body, modifier = Modifier.fillMaxWidth().clickable {
-                        ui.pickPlaylistFor = null; Music.addToPlaylist(pl.id, tracks)
+                        close(); Music.addToPlaylist(pl.id, tracks); then?.invoke()
                     }.padding(vertical = 10.dp))
                 }
             }
         },
-        confirmButton = { TextButton({ ui.pickPlaylistFor = null }) { Text("Cancel", color = C.muted) } })
+        confirmButton = { TextButton(close) { Text("Cancel", color = C.muted) } })
 }
 
 /** Long-press on a playlist: which folder to put it in (or a new one). */

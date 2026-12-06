@@ -95,6 +95,8 @@ class Ui {
     val settingsOpen = androidx.compose.runtime.mutableStateListOf<String>()
     fun openSettings(section: String? = null) { settingsOpen.clear(); section?.let { settingsOpen += it }; sheet = "accounts" }
     var pickPlaylistFor by mutableStateOf<List<Track>?>(null)
+    /** What follows once those songs are in a playlist (a review takes them off the list they were on); nothing after a Cancel. */
+    var pickPlaylistThen: (() -> Unit)? = null
     var editTagsFor by mutableStateOf<List<Track>?>(null)
     var cutAsSeparate by mutableStateOf(false)          // …opened with Separate ticked (from Queued song cuts, a song queued to separate)
     var cutFor by mutableStateOf<Track?>(null)

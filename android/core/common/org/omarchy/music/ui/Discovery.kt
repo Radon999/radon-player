@@ -18,17 +18,20 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.omarchy.music.Music
 import org.omarchy.music.Playlist
 import org.omarchy.music.Track
 
-/** The discovered songs, each with Download and Remove, and Apply. */
+/** The discovered songs, each with Download, Playlist (into a playlist of yours, and off this list) and Remove, and Apply. */
 @Composable
 fun ReviewDialog(ui: Ui, pl: Playlist) {
     val get = remember(pl.id) { mutableStateMapOf<String, Boolean>() }
     val drop = remember(pl.id) { mutableStateMapOf<String, Boolean>() }
+    val add = remember(pl.id) { mutableStateMapOf<String, Boolean>() }
     val box = CheckboxDefaults.colors(checkedColor = C.accent, checkmarkColor = C.darker, uncheckedColor = C.muted)
     // Listen later's Review: only the songs on it you haven't got (a song of yours has nothing to decide)
     val later = pl.id == org.omarchy.music.ListenLater.playlist()?.id
@@ -38,11 +41,12 @@ fun ReviewDialog(ui: Ui, pl: Playlist) {
         text = {
             Column {
                 Text(if (later) (if (songs.isEmpty()) "Every song on Listen later is on this device already." else
-                        "The songs on it you haven't got. Download the ones to keep; the others stay as streaming songs. Remove takes a song off Listen later. Then Apply.")
-                    else "Download the ones to keep, remove the ones to let go, then Apply.", style = T.sub)
-                Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        "The songs on it you haven't got. Download the ones to keep; the others stay as streaming songs. Playlist puts a song in a playlist of yours and takes it off Listen later; Remove just takes it off. Then Apply.")
+                    else "Download the ones to keep, tick Playlist for the ones to put in a playlist of yours (they leave this list), remove the ones to let go, then Apply.", style = T.sub)
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Pill("Download all", quiet = true) { songs.filter { !Music.lib.has(it.id) }.forEach { get[it.id] = true } }
-                    Pill("Remove all", quiet = true) { songs.forEach { drop[it.id] = true } }
+                    Pill("All to a playlist", quiet = true) { songs.forEach { add[it.id] = true; drop.remove(it.id) } }
+                    Pill("Remove all", quiet = true) { songs.forEach { drop[it.id] = true; add.remove(it.id) } }
                 }
                 LazyColumn(Modifier.heightIn(max = 380.dp)) {
                     items(songs.size) { i ->
@@ -59,7 +63,11 @@ fun ReviewDialog(ui: Ui, pl: Playlist) {
                                 Text(if (have) "Saved" else "Download", style = T.time)
                             }
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Checkbox(drop[t.id] == true, { drop[t.id] = it }, colors = box)
+                                Checkbox(add[t.id] == true, { add[t.id] = it; if (it) drop.remove(t.id) }, colors = box)
+                                Text("Playlist", style = T.time)
+                            }
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Checkbox(drop[t.id] == true, { drop[t.id] = it; if (it) add.remove(t.id) }, colors = box)
                                 Text("Remove", style = T.time)
                             }
                         }
@@ -70,7 +78,12 @@ fun ReviewDialog(ui: Ui, pl: Playlist) {
         confirmButton = {
             TextButton({
                 val g = get.filterValues { it }.keys; val d = drop.filterValues { it }.keys
-                val apply = { Music.reviewDiscovered(pl.id, g, d); ui.reviewFor = null }
+                val into = songs.filter { add[it.id] == true }
+                // (the ones for a playlist: which playlist is asked next; they leave this list once they are in it)
+                val apply = {
+                    Music.reviewDiscovered(pl.id, g, d); ui.reviewFor = null
+                    if (into.isNotEmpty()) { ui.pickPlaylistThen = { Music.reviewDiscovered(pl.id, emptySet(), into.map { it.id }.toSet()) }; ui.pickPlaylistFor = into }
+                }
                 if (d.isEmpty()) apply()
                 else ui.confirm = "Remove ${d.size} song${if (d.size != 1) "s" else ""} from “${pl.name}”?" to apply
             }) { Text("Apply", color = C.accent) }
