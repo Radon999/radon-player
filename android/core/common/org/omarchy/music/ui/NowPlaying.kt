@@ -838,7 +838,11 @@ private fun QueuePane(ui: Ui, n: Now) {
                     }
                 }
                 itemsIndexed(Music.queues, key = { _, s -> "s" + s.id }) { _, s ->
-                    Row(Modifier.fillMaxWidth().clip(R.card).clickable { Music.switchQueue(s.id) }.padding(vertical = 8.dp),
+                    var dy by remember(s.id) { mutableFloatStateOf(0f) }
+                    var rowPx by remember { mutableFloatStateOf(0f) }
+                    Row(Modifier.fillMaxWidth().onSizeChanged { rowPx = it.height.toFloat() }.graphicsLayer(translationY = dy)
+                        .background(if (dy != 0f) Color.Black.copy(alpha = 0.2f) else Color.Transparent, R.card)
+                        .clip(R.card).clickable { Music.switchQueue(s.id) }.padding(vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         Icon(Ico.QUEUE, SOFT, 20.dp)
                         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
@@ -852,6 +856,10 @@ private fun QueuePane(ui: Ui, n: Now) {
                             ui.askName = Triple("Rename the queue", s.name) { nm -> Music.renameQueue(s.id, nm) }
                         }
                         IconButton(Ico.TRASH, SOFT, 18.dp, 8.dp) { ui.confirm = "Delete this queue?" to { Music.deleteQueue(s.id) } }
+                        // ≡: the queue dragged to its place (the arrows move it one)
+                        Box(Modifier.size(40.dp).then(dragHandle(s.id, start = { dy = 0f }, add = { dy += it },
+                            end = { val steps = if (rowPx > 0) (dy / rowPx).roundToInt() else 0; dy = 0f; if (steps != 0) Music.dragQueue(s.id, steps) }, cancel = { dy = 0f })),
+                            contentAlignment = Alignment.Center) { Icon(Ico.GRIP, WHITE.copy(alpha = 0.4f), 20.dp) }
                     }
                 }
             }

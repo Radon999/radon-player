@@ -141,6 +141,17 @@ object PlaybackCore {
         Music.toast("Back to “${q.name}”")
     }
 
+    /** One of your other queues dragged a number of places up (steps < 0) or down, as far as the list goes. */
+    fun dragQueue(id: String, steps: Int) {
+        val l = queues.toMutableList()
+        val k = l.indexOfFirst { it.id == id }
+        if (k < 0 || steps == 0) return
+        val q = l.removeAt(k)
+        l.add((k + steps).coerceIn(0, l.size), q)
+        queues = l
+        Music.saveState()
+    }
+
     /** Move one of your other queues up (-1) or down (+1). */
     fun moveQueue(id: String, step: Int) {
         val l = queues.toMutableList()

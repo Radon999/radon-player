@@ -679,6 +679,7 @@ object Music {
 
     /** Move one of your other queues up (-1) or down (+1). */
     fun moveQueue(id: String, step: Int) = PlaybackCore.moveQueue(id, step)
+    fun dragQueue(id: String, steps: Int) = PlaybackCore.dragQueue(id, steps)
 
     fun renameQueue(id: String, name: String) = PlaybackCore.renameQueue(id, name)
 
