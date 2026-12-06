@@ -308,6 +308,8 @@ object Instance {
             org.omarchy.music.ui.MyPresets.apply(rest.drop(7).trim())
             // (what was put on, for the checks that picture every preset: its name, or nothing when there is no such preset)
             org.omarchy.music.ui.tidalNoticeOff = true
+            // (the checks' pictures showed the app as paused, its visualizers flat, while the song played: what the player says is taken)
+            if (runCatching { Music.player?.isPlaying == true }.getOrDefault(false) && Music.paused) { Music.paused = false; org.omarchy.music.Crashes.note("shown as paused while the player played (put right for the picture)") }
             runCatching { File(System.getProperty("java.io.tmpdir"), "radon-shown.txt").writeText("preset\t" + rest.drop(7).trim() + "\t" + (org.omarchy.music.ui.MyPresets.of(rest.drop(7).trim())?.name ?: "")) }
             ui.sheet = null   // (Settings, if it is open, would be in the way)
             org.omarchy.music.ui.goTo(ui, "player"); ui.pane = "art"; return
@@ -343,6 +345,8 @@ object Instance {
             val n = rest.drop(6).trim().toIntOrNull()
             val hit = n?.let { all.getOrNull(it) }
             org.omarchy.music.ui.tidalNoticeOff = true
+            // (the checks' pictures showed the app as paused, its visualizers flat, while the song played: what the player says is taken)
+            if (runCatching { Music.player?.isPlaying == true }.getOrDefault(false) && Music.paused) { Music.paused = false; org.omarchy.music.Crashes.note("shown as paused while the player played (put right for the picture)") }
             runCatching { File(System.getProperty("java.io.tmpdir"), "radon-shown.txt").writeText(if (hit == null) "end" else
                 "scene\t$n\t${hit.first.name}\t${R.COLOURS[hit.second].first}\t${hit.second}\t" + "%06X".format(R.COLOURS[hit.second].second)) }
             if (hit == null) return

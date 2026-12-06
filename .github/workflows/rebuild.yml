@@ -231,7 +231,10 @@ jobs:
                 if [ -f "$GITHUB_WORKSPACE/ci/GALLERY" ] && [ -f "$demo" ]; then
                   g="$RUNNER_TEMP/gallery"; mkdir -p "$g"; : > "$g/list.tsv"
                   long="$RUNNER_TEMP/Radon gallery.flac"
-                  ffmpeg -loglevel error -y -stream_loop 3 -i "$demo" -c:a flac -metadata title="Radon demo" -metadata artist="Radon Player" "$long" 2>/dev/null || cp "$demo" "$long"
+                  # (a loud, full sound, never quiet for a moment: a still picture must catch every visualizer well up)
+                  ffmpeg -loglevel error -y -f lavfi -i "anoisesrc=c=pink:d=160:a=0.9:r=44100" -f lavfi -i "aevalsrc=0.3*sin(2*PI*82*t)+0.25*sin(2*PI*220*t)+0.2*sin(2*PI*660*t)+0.2*sin(2*PI*1760*t)+0.15*sin(2*PI*5000*t):d=160:s=44100" \
+                    -filter_complex "[0]tremolo=f=3:d=0.5[n];[n][1]amix=inputs=2:normalize=0,alimiter=limit=0.95" -metadata title="Radon demo" -metadata artist="Radon Player" "$long" 2>/dev/null \
+                    || ffmpeg -loglevel error -y -stream_loop 3 -i "$demo" -c:a flac -metadata title="Radon demo" -metadata artist="Radon Player" "$long" 2>/dev/null || cp "$demo" "$long"
                   win=$(DISPLAY=:99 xdotool search --onlyvisible --name "Radon Player" 2>/dev/null | head -1)
                   if [ -n "$win" ]; then DISPLAY=:99 xdotool windowmove "$win" 0 0 windowsize "$win" 1280 800 2>/dev/null || true; fi
                   DISPLAY=:99 xdotool mousemove 1279 0 2>/dev/null || true
@@ -253,6 +256,7 @@ jobs:
                     name=$(cut -f3 /tmp/radon-shown.txt 2>/dev/null)
                     if [ -z "$name" ]; then continue; fi
                     i=$((i + 1)); sleep 2.5
+                    if [ "$k" = 1 ] || [ "$k" = 45 ]; then echo "LINUX GALLERY: at preset $k the app says: $(DISPLAY=:99 timeout 20 "$exe" status 2>/dev/null | head -1)"; fi
                     if shot "p-$k"; then printf 'preset\tp-%s.jpg\t%s\t\t\n' "$k" "$name" >> "$g/list.tsv"; np=$((np + 1)); fi
                   done
                   ns=0; slot=-1; n=0
