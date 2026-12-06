@@ -95,7 +95,10 @@ object Instance {
                         if (r.readLine()?.trim() != key) return@use
                         val got = generateSequence { r.readLine()?.takeIf { l -> l.isNotEmpty() } }.toList()
                         val answer = when (got.firstOrNull { a -> !a.startsWith("--") }?.lowercase()) {
-                            "status" -> status(); "help", "-h" -> HELP; else -> ""
+                            "status" -> status(); "help", "-h" -> HELP
+                            // (for the checks that picture the app: is the music shown as playing, and how high its visualizers' levels are, 0 to 1)
+                            "levels" -> PcSpectrum.levels.let { l -> "%s %.2f %.2f".format(java.util.Locale.ROOT, if (Music.paused) "paused" else "playing", l.maxOrNull() ?: 0f, l.average()) }
+                            else -> ""
                         }
                         it.getOutputStream().write((answer + (if (answer.isEmpty()) "" else "\n") + "ok\n").toByteArray()); it.getOutputStream().flush()
                         Music.scope.launch(Dispatchers.Main) { onArgs(got) }

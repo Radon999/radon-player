@@ -269,7 +269,22 @@ jobs:
                       -metadata title="$title" -metadata artist="$artist" -metadata album="A ${2:-plain} cover" "$f" 2>/dev/null; }
                     DISPLAY=:99 timeout 20 "$exe" "$f" >/dev/null 2>&1 || true
                   }
-                  np=0; i=0
+                  # Before any picture: are the visualizers up? (Now playing with Blocks along its bottom, the song playing; the
+                  # app is asked its levels, 0 to 1, a few times.) If they are flat, no pictures are taken: flat ones are no use.
+                  lev() { DISPLAY=:99 timeout 20 "$exe" levels 2>/dev/null | head -1; }
+                  up() { [ "$(printf '%s' "$1" | awk '{print ($3 >= 0.12) ? 1 : 0}')" = 1 ]; }
+                  ready() { for t in 1 2 3 4 5 6; do l=$(lev); if up "$l"; then return 0; fi; sleep 0.4; done; return 1; }
+                  DISPLAY=:99 timeout 20 "$exe" "$long" >/dev/null 2>&1 || true; sleep 3
+                  DISPLAY=:99 timeout 20 "$exe" show preset "preset-41" >/dev/null 2>&1 || true; sleep 1
+                  DISPLAY=:99 timeout 20 "$exe" show vis blocks >/dev/null 2>&1 || true; sleep 4
+                  seen=""; good=0
+                  for t in 1 2 3 4 5 6; do l=$(lev); seen="$seen [$l]"; if up "$l"; then good=$((good + 1)); fi; sleep 0.7; done
+                  echo "LINUX GALLERY: before the pictures, the app said (playing or paused, highest level, average level):$seen"
+                  gallery_ok=yes
+                  if [ "$good" -lt 3 ]; then gallery_ok=no; echo "LINUX GALLERY: the visualizers are NOT up ($good of 6 looks), so no pictures were taken"; fi
+                  DISPLAY=:99 timeout 20 "$exe" show vis slim >/dev/null 2>&1 || true
+                  np=0; i=0; low=0
+                  if [ "$gallery_ok" = yes ]; then
                   for k in $(seq 1 140) cover glass; do
                     if [ "$k" = cover ]; then covered 1FB8A8 teal; sleep 4; fi
                     if [ $((i % 20)) = 0 ] && [ "$k" != cover ] && [ "$k" != glass ]; then DISPLAY=:99 timeout 20 "$exe" "$long" >/dev/null 2>&1 || true; sleep 2; fi
@@ -280,6 +295,7 @@ jobs:
                     if [ -z "$name" ]; then continue; fi
                     i=$((i + 1)); sleep 2.5
                     if [ "$k" = 1 ] || [ "$k" = 45 ]; then echo "LINUX GALLERY: at preset $k the app says: $(DISPLAY=:99 timeout 20 "$exe" status 2>/dev/null | head -1)"; fi
+                    ready || low=$((low + 1))
                     if shot "p-$k"; then printf 'preset\tp-%s.jpg\t%s\t\t\n' "$k" "$name" >> "$g/list.tsv"; np=$((np + 1)); fi
                   done
                   ns=0; slot=-1; n=0
@@ -295,10 +311,12 @@ jobs:
                       DISPLAY=:99 timeout 20 "$exe" show scene "$n" >/dev/null 2>&1 || true
                     fi
                     sleep 2.5
+                    ready || low=$((low + 1))
                     if shot "s-$n"; then printf 'scene\ts-%s.jpg\t%s\t%s\t%s\n' "$n" "$(printf '%s' "$line" | cut -f3)" "$(printf '%s' "$line" | cut -f4)" "$s2" >> "$g/list.tsv"; ns=$((ns + 1)); fi
                     n=$((n + 1))
                   done
-                  echo "LINUX GALLERY: $np presets and $ns scenes pictured for the website (gallery/)"
+                  echo "LINUX GALLERY: $np presets and $ns scenes pictured for the website (gallery/); $low of them taken with the levels low (a look with no visualizer, or a quiet moment)"
+                  fi
                   DISPLAY=:99 timeout 20 "$exe" show preset "preset-1" >/dev/null 2>&1 || true
                 fi
                 # A sign-in page (Tidal's), asked for the way its button asks: what the desktop's opener was handed
