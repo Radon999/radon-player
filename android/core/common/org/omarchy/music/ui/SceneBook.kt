@@ -249,7 +249,7 @@ fun SceneGallery(names: List<String>) {
                 Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
                     row.forEach { (s, slot) ->
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            ScenePreview(s, slot, w = 236.dp, h = 214.dp)
+                            ScenePreview(s, slot, w = 206.dp, h = 206.dp)
                             Text(s.name + " · " + SceneBookRules.COLOURS[slot].first, style = T.sub.copy(color = Color.White), maxLines = 1)
                         }
                     }

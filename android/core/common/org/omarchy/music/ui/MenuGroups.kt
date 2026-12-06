@@ -40,9 +40,9 @@ object MenuGroups {
     private val NATURE = setOf("rain", "snow", "fireflies", "bubbles", "waves", "mountains", "petals", "leaves", "embers", "lightning", "clouds", "fog",
         "sea", "dunes", "pines", "coral", "pebbles", "feathers", "spores", "swirls", "steam", "icicles",
         "jellyfish", "koi", "bamboo", "branches", "vines", "wetglass", "wheat", "icebergs", "palms", "birds", "butterflies", "dandelion", "frost", "snowflakes",
-        "lilypads", "cacti", "web", "dust", "crystals", "cracks")
+        "lilypads", "cacti", "dust")
     private val PATTERNS = setOf("grid", "halftone", "stripes", "hexagons", "graph", "polka", "checker", "plaid", "circuit", "topo", "weave", "chips",
-        "mosaic", "facets", "veins", "rivets", "draft", "shapes", "fans")
+        "mosaic", "facets", "veins", "rivets", "draft", "shapes", "fans", "web", "crystals", "cracks")
     private val THINGS = setOf("skyline", "confetti", "hearts", "notes", "drops", "blots", "drapes", "slices", "bunting", "cranes", "scribbles",
         "lanterns", "pixels", "kites", "balloons", "candles", "arches", "pyramids", "gears", "filmstrip", "footlights", "marquee", "ribbons", "zen")
     fun effect(k: String): String = when {
