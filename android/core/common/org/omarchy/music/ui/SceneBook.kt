@@ -217,17 +217,23 @@ internal fun SceneBaseDialog(slot: Int) {
     val mine = SceneBook.mine()
     val close = { SceneBook.choosing = null }
     val colour = R.COLOURS.getOrNull(slot)?.first ?: ""
+    // The one tapped to look at: its picture opens under it; a second tap on it starts from it (as in Preview).
+    var seen by remember(slot) { androidx.compose.runtime.mutableStateOf("") }
     androidx.compose.material3.AlertDialog(onDismissRequest = close, containerColor = C.light,
         title = { androidx.compose.material3.Text("A scene for $colour covers", style = T.title) },
         text = {
             androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
-                androidx.compose.material3.Text("Which scene should yours start from? It begins as a copy of the one you pick, to name and change; that one stays as it is.", style = T.sub,
+                androidx.compose.material3.Text("Which scene should yours start from? Tap one to see it, tap it again to start from it. Yours begins as a copy, to name and change; the one you pick stays as it is.", style = T.sub,
                     modifier = androidx.compose.ui.Modifier.padding(bottom = 6.dp))
                 R.bases(slot, mine).forEach { (key, name) -> androidx.compose.runtime.key(key) {
                     androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.fillMaxWidth()
-                        .clickable { SceneBook.editing = R.from(key, slot, mine); close() }.padding(vertical = 8.dp)) {
+                        .clickable { if (seen == key) { SceneBook.editing = R.from(key, slot, mine); close() } else seen = key }.padding(vertical = 8.dp)) {
                         androidx.compose.material3.Text(name, style = T.body.copy(color = C.fg))
                         SceneBook.describe(key).takeIf { it.isNotBlank() }?.let { androidx.compose.material3.Text(it, style = T.sub, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }
+                        if (seen == key) {
+                            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.padding(top = 6.dp)) { ScenePreviewOf(key) }
+                            androidx.compose.material3.Text("Tap again to start from this one", style = T.sub.copy(color = C.accent), modifier = androidx.compose.ui.Modifier.padding(top = 4.dp))
+                        }
                     }
                 } }
             }
