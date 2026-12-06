@@ -1523,6 +1523,7 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
                editor: (@Composable (String, () -> Unit) -> Unit)? = null,   // Edit in a row's little menu: this, right under the row (the menu stays open)
                title: String? = null,         // what the pill says, whatever is picked ("Preview"): a menu to look through, not a choice shown
                several: List<Pair<String, (List<String>) -> Unit>>? = null,   // a menu with no kind (the scenes'): Select several, and these for the ones ticked
+               favKind: String? = null,       // a menu of a kind's choices that isn't its Personalization menu (a maker's, a widget's): Select several to favourite or unfavourite, no more (5.3.18)
                starGroup: Boolean = true,     // ★ ones gathered under ★ Favourites (false: each stays in its own section, the scenes' has a Favourites section of its own)
                pick: (String) -> Unit) {
     Box {
@@ -1564,7 +1565,7 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
         }
         // A Personalization menu's first row: Select several, then what to do with the ones ticked. (The phone: it stays
         // at the top while the list scrolls under it, 5.3.18, so Favourite is in reach from the 170th scene too.)
-        val bar: @Composable () -> Unit = { if (kind != null || several != null) Row(Modifier.padding(horizontal = 12.dp, vertical = 4.dp).horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+        val bar: @Composable () -> Unit = { if (kind != null || favKind != null || several != null) Row(Modifier.padding(horizontal = 12.dp, vertical = 4.dp).horizontalScroll(androidx.compose.foundation.rememberScrollState()),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (!selecting) Pill("Select several", quiet = true) { selecting = true; pickedMany.clear(); ctx = null }
             else {
@@ -1572,9 +1573,10 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
                 // Favourite (or not) all the ones ticked at once (5.3.17: it was one at a time)
                 @Composable fun many(what: String, act: (List<String>) -> Unit) { Pill(what, quiet = true) {
                     if (pickedMany.isEmpty()) Music.toast("Tap some first") else { act(pickedMany.toList()); pickedMany.clear(); selecting = false } } }
-                if (kind != null) {
-                    many("★ Favourite") { Favs.setMany(kind, it, true) }
-                    many("☆ Unfavourite") { Favs.setMany(kind, it, false) }
+                (kind ?: favKind)?.let { fk ->
+                    // (never the rows that aren't choices of the kind: "Same as the middle one", "None")
+                    many("★ Favourite") { Favs.setMany(fk, it.filter { k -> k.isNotBlank() && k != "off" }, true) }
+                    many("☆ Unfavourite") { Favs.setMany(fk, it.filter { k -> k.isNotBlank() && k != "off" }, false) }
                 }
                 several?.forEach { (what, act) -> many(what, act) }
                 if (kind != null) Pill("Hide") {
@@ -1643,21 +1645,21 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
                         else { if (chosen == null && !stays) open = false; tapped = k; if (!(later && stays)) pick(k) }
                         Unit
                     }
-                    if (onPhone && menu != null) {
+                    if (onPhone && (menu != null || kind != null || favKind != null || several != null)) {
                         // The phone: a tap picks it, holding a finger on it opens its Edit / Favourite / Delete right under it
                         Row(Modifier.fillMaxWidth().combinedClickable(onClick = tap, onLongClick = {
                             // Holding one starts Select several with it ticked (5.3.18), as holding a song does; ⋯ is its own menu
-                            if (kind != null || several != null) { if (!selecting) { selecting = true; pickedMany.clear() }; if (k !in pickedMany) pickedMany.add(k); ctx = null }
+                            if (kind != null || favKind != null || several != null) { if (!selecting) { selecting = true; pickedMany.clear() }; if (k !in pickedMany) pickedMany.add(k); ctx = null }
                             else ctx = if (ctx == k) null else k })
-                            .padding(start = 12.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically,
+                            .padding(start = 12.dp, top = 12.dp, bottom = 12.dp, end = if (menu == null) 12.dp else 0.dp), verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             lead?.invoke()
                             Box(Modifier.weight(1f)) { text() }
                             // ⋯ opens the same choices with a plain tap, for when a hold isn't caught
-                            Text("\u22EF", style = T.title.copy(color = if (ctx == k) C.accent else C.muted),
+                            if (menu != null) Text("\u22EF", style = T.title.copy(color = if (ctx == k) C.accent else C.muted),
                                 modifier = Modifier.clip(R.pill).clickable { ctx = if (ctx == k) null else k }.padding(horizontal = 12.dp, vertical = 6.dp))
                         }
-                        if (ctx == k) Row(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 10.dp)
+                        if (ctx == k && menu != null) Row(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 10.dp)
                             .horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (sure == k) {
                                 Text("Delete it?", style = T.body.copy(color = C.red), modifier = Modifier.align(Alignment.CenterVertically))

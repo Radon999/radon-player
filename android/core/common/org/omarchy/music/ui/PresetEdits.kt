@@ -96,17 +96,17 @@ fun PresetEditDialog(ui: Ui, keys: List<String>) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Add effects", style = T.body, modifier = Modifier.weight(1f))
                     ChoicePill(Favs.sorted(Favs.EFFECTS, LookFx.MENU.filter { it.first !in came }), "", chosen = add, group = { MenuGroups.effect(it) },
-                        describe = { LookFx.describe(it) }, preview = { FxPages(it) }) { k -> add = if (k in add) add - k else add + k }
+                        describe = { LookFx.describe(it) }, preview = { FxPages(it) }, favKind = Favs.EFFECTS) { k -> add = if (k in add) add - k else add + k }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Middle visualizer", style = T.body, modifier = Modifier.weight(1f))
                     ChoicePill(listOf("" to asIs, "off" to "None") + Favs.sorted(Favs.VIS, Vis.MIDDLE_STYLES), middle, group = { if (it.isEmpty() || it == "off") "Basics" else MenuGroups.vis(it) },
-                        preview = { k -> if (k.isNotEmpty() && k != "off") VisPages(k) }) { middle = it }
+                        preview = { k -> if (k.isNotEmpty() && k != "off") VisPages(k) }, favKind = Favs.VIS) { middle = it }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Bottom visualizer", style = T.body, modifier = Modifier.weight(1f))
                     ChoicePill(listOf("" to asIs, "off" to "None") + Favs.sorted(Favs.VIS, Vis.BOTTOM_STYLES), bottom, group = { if (it.isEmpty() || it == "off") "Basics" else MenuGroups.vis(it) },
-                        preview = { k -> if (k.isNotEmpty() && k != "off") NowVisPreview(k) }) { bottom = it }
+                        preview = { k -> if (k.isNotEmpty() && k != "off") NowVisPreview(k) }, favKind = Favs.VIS) { bottom = it }
                 }
             }
         },

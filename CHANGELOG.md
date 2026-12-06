@@ -4,9 +4,10 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
-## 5.3.18: Hold one to select several (Android, Windows and Linux)
+## 5.3.18: Select several in every menu with favourites, and hold one to start it (Android, Windows and Linux)
 
 - **Hold one to select several (the phone):** in a Personalization menu and in Scenes from the cover › Preview, holding a finger on a choice now starts **Select several** with that one ticked, the way holding a song does; tap the others you mean, then **★ Favourite** or **☆ Unfavourite**. Before, a hold opened that one choice's own menu, so it looked as if several couldn't be picked. A choice's own menu (Edit, Favourite, Delete) is the **⋯** at its right. On the PC there is no hold: **Select several** at the top of the menu starts it, and a right-click is still a choice's own menu.
+- **Select several in every menu with favourites (the phone and the PC):** it was only in the Personalization menus and the scenes' Preview. Now every menu that lists looks, themes, layouts, effects, visualizers, their colours, presets, lyrics cards or Wrapped styles has it: the ones inside a custom scene (its effects and both visualizers), the makers' **Start from** menus, the widget's, Now playing's visualizers and their colours, a preset's edits and a playlist's preset. There it favourites and unfavourites; hiding and copying codes stay in Personalization.
 - **Select several stays in reach (the phone):** its row (how many are picked, ★ Favourite, ☆ Unfavourite, Done) now stays at the top of the menu while the list scrolls under it. Before, it scrolled away with the list, so after ticking scenes far down you had to scroll all the way back up to favourite them.
 
 ## 5.3.17: A renamed song that left your music, and favourite several at once (Android, Windows and Linux)

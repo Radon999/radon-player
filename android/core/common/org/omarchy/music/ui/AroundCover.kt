@@ -280,7 +280,7 @@ fun AroundPicker(current: String, picked: (String) -> Unit) {
     androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically) {
         ChoicePill(Favs.sorted(Favs.VIS, AROUND_ALL), current, group = { if (it.startsWith("myvis-")) "Yours" else "Made for it" }, preview = { AroundPreview(it) },
-            menu = { k, l -> if (k.startsWith("myvis-")) Favs.menu(Favs.VIS, k, l) else emptyList() }) { Around.set(it); picked(it) }
+            menu = { k, l -> if (k.startsWith("myvis-")) Favs.menu(Favs.VIS, k, l) else emptyList() }, favKind = Favs.VIS) { Around.set(it); picked(it) }
         Pill("Make your own", quiet = true) {
             Ui.current?.let { Around.makeNext = true; it.makerEdit = null; it.sheet = "vismaker" }
         }

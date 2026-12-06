@@ -1939,7 +1939,7 @@ private fun VisColourLine(title: String, key: String, made: String) {
         val style = key.substringBefore('#')
         ChoicePill(listOf("" to comes) + Favs.sorted(Favs.VIS_COLOURS, VIS_COLORS), set, swatch = { k -> if (k.isEmpty()) null else visSwatch(k, accent) },
             preview = { k -> val c = k.ifEmpty { made.ifEmpty { Vis.color() } }
-                if (Around.isAround(style)) AroundPreview(style, c) else VisColourPages(style, c) }) {
+                if (Around.isAround(style)) AroundPreview(style, c) else VisColourPages(style, c) }, favKind = Favs.VIS_COLOURS) {
             Vis.setColorFor(key, it); set = it }
     }
 }
@@ -1994,7 +1994,7 @@ private fun WidgetLines() {
         "visualizer, and its Dual bottom one, whenever you change it there; Now playing's Off shows the Visualizer tab's. " +
         "Or pick one for the widget alone", false) {
         val group: (String) -> String = { k -> if (k == org.omarchy.music.WidgetVisRules.TAB) "Basics" else MenuGroups.vis(k) }
-        ChoicePill(WidgetLook.VIS_CHOICES.take(2) + Favs.sorted(Favs.VIS, WidgetLook.VIS_CHOICES.drop(2)), vis, group = group, preview = { k -> if (k.isNotEmpty() && k != org.omarchy.music.WidgetVisRules.TAB) VisPages(k) }) {
+        ChoicePill(WidgetLook.VIS_CHOICES.take(2) + Favs.sorted(Favs.VIS, WidgetLook.VIS_CHOICES.drop(2)), vis, group = group, preview = { k -> if (k.isNotEmpty() && k != org.omarchy.music.WidgetVisRules.TAB) VisPages(k) }, favKind = Favs.VIS) {
             vis = it; org.omarchy.music.Prefs.setText(WidgetLook.VIS, it)
         }
     }
@@ -2002,7 +2002,7 @@ private fun WidgetLines() {
         val accent = C.accent
         ChoicePill(WidgetLook.COLOR_CHOICES.take(1) + Favs.sorted(Favs.VIS_COLOURS, WidgetLook.COLOR_CHOICES.drop(1)), colour, group = { k -> if (k.isEmpty()) "Basics" else MenuGroups.visColour(k) },
             swatch = { k -> if (k.isEmpty()) null else visSwatch(k, accent) },
-            preview = { k -> if (k.isNotEmpty()) VisColourPages(vis.takeIf { it.isNotEmpty() && it != org.omarchy.music.WidgetVisRules.TAB } ?: Vis.nowStyle(), k) }) {
+            preview = { k -> if (k.isNotEmpty()) VisColourPages(vis.takeIf { it.isNotEmpty() && it != org.omarchy.music.WidgetVisRules.TAB } ?: Vis.nowStyle(), k) }, favKind = Favs.VIS_COLOURS) {
             colour = it; org.omarchy.music.Prefs.setText(WidgetLook.VIS_COLOR, it)
         }
     }
@@ -2042,7 +2042,7 @@ private fun NowPlayingLookLines() {
         var mid by remember { mutableStateOf(around.ifEmpty { Vis.nowStyle() }) }
         ChoicePill(Favs.sorted(Favs.VIS, Vis.MIDDLE_STYLES + AROUND_ALL), mid, group = { if (Around.isAround(it)) "Around the cover" else MenuGroups.vis(it) },
             preview = { k -> if (Around.isAround(k)) AroundPreview(k) else VisPages(k) },
-            menu = { k, l -> if (k.startsWith("myvis-")) Favs.menu(Favs.VIS, k, l) else emptyList() }) { k ->
+            menu = { k, l -> if (k.startsWith("myvis-")) Favs.menu(Favs.VIS, k, l) else emptyList() }, favKind = Favs.VIS) { k ->
             if (Around.isAround(k)) { Around.set(k); around = k }
             else { org.omarchy.music.Prefs.setText(Vis.NOW, k); Around.set(""); around = "" }
             mid = k
@@ -2050,7 +2050,7 @@ private fun NowPlayingLookLines() {
     }
     if (dual) Line("Along the bottom", "Dual's style along the bottom of Now playing", false) {
         var bottom by remember { mutableStateOf(Vis.nowBottom()) }
-        ChoicePill(Favs.sorted(Favs.VIS, Vis.BOTTOM_STYLES), bottom, group = { MenuGroups.vis(it) }, preview = { NowVisPreview(it) }) { org.omarchy.music.Prefs.setText(Vis.NOW_BOTTOM, it); bottom = it }
+        ChoicePill(Favs.sorted(Favs.VIS, Vis.BOTTOM_STYLES), bottom, group = { MenuGroups.vis(it) }, preview = { NowVisPreview(it) }, favKind = Favs.VIS) { org.omarchy.music.Prefs.setText(Vis.NOW_BOTTOM, it); bottom = it }
     }
     // How strongly it shows (was on Now playing's visualizer button, which opens the Visualizer tab now): 10% … 100%
     run {
@@ -2083,7 +2083,7 @@ private fun NowPlayingLookLines() {
         "under Make your own › New lyrics card", false) {
         var clip by remember { mutableStateOf(P.text(CR.STYLE)) }
         ChoicePill(listOf("" to "Same as the lyrics card") + Favs.sorted(Favs.CARDS, LyricsCards.menu()), clip, group = { if (it.isEmpty()) "" else MenuGroups.card(it) },
-            describe = { if (it.isEmpty()) "Whatever style the lyrics card has" else LyricsCards.describe(it) }) { P.setText(CR.STYLE, it); clip = it }
+            describe = { if (it.isEmpty()) "Whatever style the lyrics card has" else LyricsCards.describe(it) }, favKind = Favs.CARDS) { P.setText(CR.STYLE, it); clip = it }
     }
     Line("Song clip length", "How long a clip is when its box opens. There, Starts and Ends set it to anything from 3 seconds to a minute", false) {
         var len by remember { mutableStateOf(SongClips.length()) }
@@ -3691,7 +3691,7 @@ private fun PresetShuffleLines() {
         Row(Modifier.fillMaxWidth().padding(start = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(org.omarchy.music.TimeOfDayRules.label(part), style = T.body, modifier = Modifier.weight(1f))
             ChoicePill(listOf("" to "No change") + Favs.sorted(Favs.PRESETS, MyPresets.all().map { it.key to MyPresets.label(it) }), picked, group = { MenuGroups.preset(it) },
-                preview = { k -> if (k.isNotEmpty()) PresetPreview(k) }) { picked = it; MyPresets.setTodPreset(part, it) }
+                preview = { k -> if (k.isNotEmpty()) PresetPreview(k) }, favKind = Favs.PRESETS) { picked = it; MyPresets.setTodPreset(part, it) }
         }
     }
     var on by remember(MyPresets.applied) { mutableStateOf(MyPresets.shuffleOn()) }

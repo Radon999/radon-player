@@ -173,17 +173,17 @@ internal fun SceneEditBody(start: SceneBookRules.Mine, close: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("Effects", style = T.body, modifier = Modifier.weight(1f))
         ChoicePill(Favs.sorted(Favs.EFFECTS, fxOptions), "", group = { MenuGroups.effect(it) }, describe = { LookFx.describe(it) }, preview = { k -> ScenePreview((if (k == "stars") m.copy(stars = true) else if (k in m.fx) m else m.copy(fx = m.fx + k)).scene, m.slot) },
-            chosen = m.fx.toSet() + (if (m.stars) setOf("stars") else emptySet())) { k ->
+            chosen = m.fx.toSet() + (if (m.stars) setOf("stars") else emptySet()), favKind = Favs.EFFECTS) { k ->
             m = if (k == "stars") m.copy(stars = !m.stars) else if (k in m.fx) m.copy(fx = m.fx - k) else m.copy(fx = m.fx + k)
         }
     }
     Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("Round the cover", style = T.body, modifier = Modifier.weight(1f))
-        ChoicePill((if (m.vis.isBlank()) NONE_YET else emptyList()) + Favs.sorted(Favs.VIS, centred), m.vis, group = { MenuGroups.vis(it) }, preview = { k -> ScenePreview(m.copy(vis = k).scene, m.slot) }) { if (it.isNotBlank()) m = m.copy(vis = it) }
+        ChoicePill((if (m.vis.isBlank()) NONE_YET else emptyList()) + Favs.sorted(Favs.VIS, centred), m.vis, group = { MenuGroups.vis(it) }, preview = { k -> ScenePreview(m.copy(vis = k).scene, m.slot) }, favKind = Favs.VIS) { if (it.isNotBlank()) m = m.copy(vis = it) }
     }
     Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("Along the bottom", style = T.body, modifier = Modifier.weight(1f))
-        ChoicePill((if (m.bottom.isBlank()) NONE_YET else emptyList()) + Favs.sorted(Favs.VIS, bottoms), m.bottom, group = { MenuGroups.vis(it) }, preview = { k -> ScenePreview(m.copy(bottom = k).scene, m.slot) }) { if (it.isNotBlank()) m = m.copy(bottom = it) }
+        ChoicePill((if (m.bottom.isBlank()) NONE_YET else emptyList()) + Favs.sorted(Favs.VIS, bottoms), m.bottom, group = { MenuGroups.vis(it) }, preview = { k -> ScenePreview(m.copy(bottom = k).scene, m.slot) }, favKind = Favs.VIS) { if (it.isNotBlank()) m = m.copy(bottom = it) }
     }
     Box(Modifier.fillMaxWidth().padding(top = 10.dp), contentAlignment = Alignment.Center) { ScenePreview(m.scene, m.slot) }
     Text(SceneBookRules.rotationText(m.slot, SceneBookRules.saved(SceneBook.mine(), m), SceneBook.out()) + " with this one.", style = T.sub, modifier = Modifier.padding(top = 6.dp))
