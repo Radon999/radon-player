@@ -468,6 +468,15 @@ private fun DrawerSheet(ui: Ui, right: Boolean = false) {
             DrawerItem("Settings", Ico.SETTINGS, false, quiet = true) { ui.drawer = false; ui.openSettings() }
             DrawerItem("Changelog", Ico.CLOCK, false, quiet = true) { ui.drawer = false; ui.changelog = true }
             DrawerItem("Features", Ico.LYRICS, false, quiet = true) { ui.drawer = false; ui.guide = true }
+            // Close the app for good (5.3.20, asked for on GitHub): no music in the background, nothing left in the tray
+            DrawerItem("Close application", Ico.CLOSE, false, quiet = true) {
+                ui.drawer = false
+                ui.confirm = "Close Radon Player completely? The music stops, and it won't be in the ${if (onPhone) "background" else "tray"} any more." to { org.omarchy.music.quitApp() }
+            }
+            Text("This closes Radon Player completely: out of the background on Android, out of the tray on the PC, and the music stops. " +
+                "Only press it when you are done with the app and don't plan to listen in the background. To keep the music playing, " +
+                (if (onPhone) "swipe the app away instead." else "press the window's X instead."),
+                style = T.sub.copy(fontSize = 11.sp), modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 10.dp))
         }
     }
 }

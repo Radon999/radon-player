@@ -108,6 +108,9 @@ fun Ctx.newMusicFile(name: String, where: String, write: (java.io.OutputStream) 
 fun notificationsOn(ctx: Ctx) = true
 fun canWriteOwnFiles(ctx: Ctx) = true
 fun prefsFile(ctx: Ctx, name: String) = File(ctx.filesDir, "$name.json")
+/** Close application (the ☰ menu): everything saved, then the app gone, its tray icon too. */
+fun quitApp() { runCatching { Music.saveStateNow() }; Instance.window.quit() }
+
 /** Close the app for good (after a backup is restored: it starts again from the restored files). */
 fun closeApp(activity: Any?) {
     Thread({ Thread.sleep(800); kotlin.system.exitProcess(0) }, "close").apply { isDaemon = false }.start()

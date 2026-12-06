@@ -111,6 +111,18 @@ fun canWriteOwnFiles(ctx: Ctx) = !sdkAtLeast(30) || android.os.Environment.isExt
 /** The file the switches (Prefs) live in, for backups. */
 fun prefsFile(ctx: Ctx, name: String) = java.io.File(ctx.applicationInfo.dataDir, "shared_prefs/$name.xml")
 
+/** Close application (the ☰ menu): the music stopped, everything saved, the app's screens taken off the recents, its
+ *  playback service stopped, then the app itself ended: nothing of it is left in the background. */
+fun quitApp() {
+    runCatching { if (!Music.paused) Music.togglePause() }
+    runCatching { Music.saveStateNow() }
+    val ctx = Music.ctx
+    runCatching { (ctx.getSystemService(android.content.Context.ACTIVITY_SERVICE) as android.app.ActivityManager).appTasks.forEach { it.finishAndRemoveTask() } }
+    runCatching { ctx.stopService(android.content.Intent().setClassName(ctx, "org.omarchy.music.MusicService")) }
+    // (a moment for the pause and the save to land, and the notification to go)
+    android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ android.os.Process.killProcess(android.os.Process.myPid()) }, 700)
+}
+
 /** After a restore: the app's screens close. */
 fun closeApp(activity: Any?) { (activity as? android.app.Activity)?.finishAffinity() }
 

@@ -23,4 +23,17 @@ class SongExtraRulesTest {
         assertEquals("The Weeknd", R.albumOwner("", "The Weeknd, Daft Punk"))
         assertEquals("The Weeknd", R.albumOwner(null, "The Weeknd"))
     }
+
+    @Test fun aSongWithAGuestStaysOnItsAlbum() {
+        val album = listOf("Band" to 9, "Band feat. Guest" to 1, "Guest & Band" to 1, "Band x Other" to 1, "Stranger" to 1)
+        assertEquals("Band", R.albumOwner(null, "Band feat. Guest", album))
+        assertEquals("Band", R.albumOwner("", "Guest & Band", album))
+        assertEquals("Band", R.albumOwner(null, "Band x Other", album))
+        assertEquals("Band", R.albumOwner(null, "Band", album))
+        assertEquals("another artist's album by the same name stays its own", "Stranger", R.albumOwner(null, "Stranger", album))
+        assertEquals("the file's own word wins", "Various Artists", R.albumOwner("Various Artists", "Band feat. Guest", album))
+        assertEquals("an album all by the two is theirs", "Band feat. Guest", R.albumOwner(null, "Band feat. Guest", listOf("Band feat. Guest" to 8)))
+        assertEquals("one song each: the one alone", "Band", R.albumOwner(null, "Band feat. Guest", listOf("Band" to 1, "Band feat. Guest" to 1)))
+        assertEquals("Band", R.albumOwner(null, "Band", listOf("Band" to 1, "Band feat. Guest" to 1)))
+    }
 }

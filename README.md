@@ -189,6 +189,7 @@ Settings › Personalization (or the palette on Now playing). Every menu shows e
 
 ## Computer only (Windows and Linux)
 
+- **Close application**, at the bottom of the ☰ menu on the phone and the PC: closes the app completely (out of the background on Android, out of the tray on the PC; the music stops). It asks first.
 - **Mini player** that stays on top, with your look, effects, visualizer and queue, and the **system tray**.
 - **Media keys** on the keyboard or a headset, and the system's own controls (Windows' media flyout; MPRIS on Linux).
 - **Start with Windows / Linux** (Settings › General), **Discord** status, and **keyboard shortcuts** (Space, ←/→, W for Wrapped, E for the equalizer, / to search) with right-click menus everywhere.

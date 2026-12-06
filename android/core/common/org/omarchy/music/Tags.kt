@@ -106,8 +106,28 @@ object Covers {
 
     /** Whose album the song is on: its file's album artist where the read of your music found one (a compilation is
      *  then one album, not one for each of its artists), else its own lead artist. */
-    internal fun albumOwner(t: Track): String =
-        SongExtraRules.albumOwner(t.file?.let { f -> runCatching { Music.local.extras[f]?.albumArtist }.getOrNull() }, t.artist)
+    internal fun albumOwner(t: Track): String {
+        val aa = albumArtistOf(t)
+        if (!aa.isNullOrBlank() || t.album.isBlank()) return SongExtraRules.albumOwner(aa, t.artist)
+        return SongExtraRules.albumOwner(aa, t.artist, owners()[albumBase(t.album)].orEmpty())
+    }
+
+    private fun albumArtistOf(t: Track) = t.file?.let { f -> runCatching { Music.local.extras[f]?.albumArtist }.getOrNull() }
+
+    // Who each album of yours is by (album -> owner and songs), worked out once for the music as it is now: so a song
+    // with a guest and no album artist in its file stays on its album (SongExtraRules.albumOwner).
+    @Volatile private var ownersOf: Pair<Any, Map<String, List<Pair<String, Int>>>>? = null
+    private fun owners(): Map<String, List<Pair<String, Int>>> {
+        val stamp = runCatching { Triple(Music.musicVersion, Music.lib.items.size, Music.local.files.size) }.getOrNull() ?: return emptyMap()
+        ownersOf?.let { if (it.first == stamp) return it.second }
+        val m = HashMap<String, HashMap<String, Pair<String, Int>>>()
+        for (s in runCatching { Music.mySongs() }.getOrDefault(emptyList())) {
+            if (s.album.isBlank()) continue
+            val o = SongExtraRules.albumOwner(albumArtistOf(s), s.artist)
+            m.getOrPut(albumBase(s.album)) { HashMap() }.merge(norm(o), o to 1) { a, _ -> a.first to a.second + 1 }
+        }
+        return m.filterValues { it.size > 1 }.mapValues { it.value.values.toList() }.also { ownersOf = stamp to it }
+    }
 
     internal fun isJpeg(b: ByteArray) = b.size > 3 && b[0] == 0xff.toByte() && b[1] == 0xd8.toByte() && b[2] == 0xff.toByte()
 

@@ -37,7 +37,7 @@ Almost everything here is a choice: where something can be switched off or chang
 Everything is in the ☰ menu, and **Menu entries** (Settings) takes out what you never use. Each page is a list, a grid or a compact grid, with its own search and sort, remembered.
 
 - **My music, Albums, EPs, Singles, Artists, Genres, Folders,** from your files and downloads. Albums has a second tab, **Low song count albums** (one to four songs here). A release tagged "- Single" or "- EP", or in a folder named so, goes in that tab; the Tagger can move one by hand.
-- **Compilations are one album:** an album whose songs are by different artists is one album under its album artist (read from your files with each song's track and disc number).
+- **Compilations are one album:** an album whose songs are by different artists is one album under its album artist (read from your files with each song's track and disc number). A song with a guest (“Band feat. Guest”, “Guest & Band”) whose file names no album artist stays on its album too, under the artist most of the album is by.
 - **What a Refresh found:** reading your music again ends with how many songs are new, changed or gone, and on the PC any folder that isn't connected (its songs are left alone).
 - **Your songs, streaming, or both (Artists):** a dropdown at the top of the Artists tab chooses which of an artist's songs are meant: everything, only your music (downloads and files), or only streaming. Selecting artists (for a playlist, the queue, a download) takes just those, and each artist's own page opens on the same choice; change it on the page and the tab follows.
 - **The same choice on every list of both kinds:** a playlist, Favorites, Recently played, Listen later, Most played and Skips get the dropdown too when they hold both your own songs and streaming ones: everything, only your music, or only streaming. Each list keeps its own choice, and Play, Shuffle and Select take what is shown.
@@ -196,6 +196,7 @@ Settings › Personalization (or the palette on Now playing). Every menu shows e
 
 ## Computer only (Windows and Linux)
 
+- **Close application**, at the bottom of the ☰ menu on the phone and the PC: closes the app completely (out of the background on Android, out of the tray on the PC; the music stops). It asks first.
 - **Mini player** that stays on top, with your look, effects, visualizer and queue, and the **system tray**.
 - **Media keys** on the keyboard or a headset, and the system's own controls (Windows' media flyout; MPRIS on Linux).
 - **Start with Windows / Linux** (Settings › General) and **keyboard shortcuts** (Space, ←/→, W for Wrapped, E for the equalizer, / to search) with right-click menus everywhere.
