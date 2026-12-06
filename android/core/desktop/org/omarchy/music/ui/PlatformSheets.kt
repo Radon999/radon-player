@@ -179,6 +179,19 @@ fun PcWidgetLines(ui: Ui, line: @Composable (String, String, Boolean, @Composabl
             androidx.compose.material3.Switch(DesktopWidgets.isOpen(kind), { DesktopWidgets.open(kind, it) }, colors = swColors())
         }
     }
+    // What a widget's X does: that widget closed, or the desktop cleared of all of them for now
+    var xAll by remember { mutableStateOf(org.omarchy.music.Prefs.on(DesktopWidgets.X_ALL)) }
+    Row(Modifier.fillMaxWidth().padding(start = 8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        Text("A widget's X closes every widget", style = T.body, modifier = Modifier.weight(1f))
+        androidx.compose.material3.Switch(xAll, { xAll = it; org.omarchy.music.Prefs.set(DesktopWidgets.X_ALL, it) }, colors = swColors())
+    }
+    Text("On: the X on any widget takes every widget off your desktop at once. They aren't switched off: they come back when the app " +
+        "starts again, or right away with Show widgets again here. Off: the X closes only the widget it is on.", style = T.sub,
+        modifier = Modifier.padding(start = 8.dp, bottom = 4.dp))
+    if (DesktopWidgets.hidden && DesktopWidgets.anyOpen) Row(Modifier.fillMaxWidth().padding(start = 8.dp, bottom = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        Text("Your widgets are off the desktop for now", style = T.body, modifier = Modifier.weight(1f))
+        Pill("Show widgets again") { DesktopWidgets.hidden = false }
+    }
     // The layout: where every open widget is (and the app's window), kept to come back to
     val layout = DesktopWidgets.layout()
     line("Widget layout", (layout?.let { org.omarchy.music.DesktopWidgetRules.savedLabel(it.saved, System.currentTimeMillis(),

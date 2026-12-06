@@ -4,6 +4,10 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 5.3.21: A widget's X can close every widget (Android, Windows and Linux)
+
+- **A widget's X can close every widget (the PC):** Settings › General › Widgets has a new switch, **A widget's X closes every widget**. On: pressing the X on any desktop widget takes all of them off your desktop at once. They aren't switched off, so they come back when the app starts again, or right away with **Show widgets again** in the same place (opening any widget, or Put widgets back, brings them back too). Off, as before: the X closes only the widget it is on. This is on the PC only: the phone's widgets are Android's own and have no X.
+
 ## 5.3.20: Clips whose effects move, Close application, and the artist and the DJ in Discord's song line (Android, Windows and Linux)
 
 - **A clip's effects move (the phone and the PC):** a lyrics card or a song clip shared or saved **with the song's sound** is a video, and until now its card stood still in it. Now the card's effects move in the video exactly as they do in the app: snow falls, rain comes down, lights drift, behind the cover and the words and in the card's own colours. The visualizer is left out, so the card stays clear. Three things to know: a card shared as a plain picture (no sound) is a still picture and can't move; every picture of a moving card is drawn, so a long clip takes longer to make (about as long as a few minutes for a whole song) and is a bigger file, but however long it is, its card moves; and if a phone or PC can't make the moving video, it makes the still one instead and says so under Settings › Problems.

@@ -110,7 +110,14 @@ object DesktopWidgets {
         places[kind] = p; Prefs.setText(PREF + kind, DesktopWidgetRules.encode(p))
     }
     fun isOpen(kind: String) = place(kind).open
-    fun open(kind: String, on: Boolean) = save(kind, place(kind).copy(open = on))
+    fun open(kind: String, on: Boolean) { hidden = false; save(kind, place(kind).copy(open = on)) }
+    /** Settings › General › "A widget's X closes every widget": on, a widget's X clears the desktop of all of them. */
+    const val X_ALL = "pc_widget_x_all"
+    /** Every widget off the desktop for now (the X, with that switch on): none is closed for good, so they are back when
+     *  the app starts again, or at once with Show widgets again (or by opening any one). */
+    var hidden by mutableStateOf(false)
+    /** A widget's X (and its window's own close): that widget closed, or all of them off the desktop for now. */
+    fun closed(kind: String) { if (Prefs.on(X_ALL)) hidden = true else open(kind, false) }
     val anyOpen: Boolean get() = DesktopWidgetRules.KINDS.any { isOpen(it.first) }
     fun title(kind: String) = "Radon Player · " + (DesktopWidgetRules.KINDS.firstOrNull { it.first == kind }?.second ?: kind)
 
@@ -189,6 +196,7 @@ object DesktopWidgets {
     /** Put widgets back: the saved ones opened, the others closed, each (and the app's windows) put back exactly. */
     fun putBackLayout() {
         val l = layout() ?: run { Music.toast("No widget layout saved yet"); return }
+        hidden = false
         for ((k, _) in DesktopWidgetRules.KINDS) save(k, l.widgets[k]?.copy(open = true) ?: place(k).copy(open = false))
         putBack++
     }
@@ -292,7 +300,7 @@ private val seeThrough = System.getProperty("os.name").lowercase().let { "win" i
  *  cover's colour is worked out here, once a song, for all of them. */
 @Composable
 fun DesktopWidgetWindows(icon: Painter) {
-    if (!DesktopWidgets.anyOpen) return
+    if (!DesktopWidgets.anyOpen || DesktopWidgets.hidden) return
     val t = Music.current()
     LaunchedEffect(t?.id) { DesktopWidgets.coverRgb = t?.let { runCatching { Tint.rgbOf(artModel(it, 200)) }.getOrNull() } }
     val look = DesktopWidgets.copied
@@ -330,7 +338,7 @@ private fun WidgetWindow(kind: String, name: String, i: Int, icon: Painter, bg: 
         position = if (x != null && y != null && !hypr) WindowPosition(x.dp, y.dp) else WindowPosition(Alignment.TopEnd),
         size = DpSize(start.w.dp, start.h.dp))
     val onTop = DesktopWidgets.place(kind).onTop
-    Window(onCloseRequest = { DesktopWidgets.open(kind, false) }, state = state, title = title, icon = icon,
+    Window(onCloseRequest = { DesktopWidgets.closed(kind) }, state = state, title = title, icon = icon,
         undecorated = true, transparent = seeThrough, resizable = true, alwaysOnTop = onTop) {
         // Hyprland: once it's on the screen, anything the rule didn't do is put right (nothing is kept before that: the
         // size and place Hyprland gives a new window aren't the widget's)
@@ -461,7 +469,7 @@ fun WidgetCard(kind: String, bg: Color, rounded: Boolean = true, drag: @Composab
             // Full screen: the widget's own place in the app, in front (Lyrics: Now playing's lyrics of the song playing)
             IconButton(Ico.FULLSCREEN, W.copy(alpha = 0.7f), 14.dp, 6.dp, desc = "Full screen in the app") { fullScreen(kind) }
             IconButton(Ico.SETTINGS, W.copy(alpha = if (options) 1f else 0.7f), 14.dp, 6.dp, desc = "Widget options") { options = !options }
-            IconButton(Ico.CLOSE, W.copy(alpha = 0.7f), 14.dp, 6.dp, desc = "Close the widget") { DesktopWidgets.open(kind, false) }
+            IconButton(Ico.CLOSE, W.copy(alpha = 0.7f), 14.dp, 6.dp, desc = "Close the widget") { DesktopWidgets.closed(kind) }
         }
         Canvas(grip.align(Alignment.BottomEnd).size(18.dp).padding(5.dp)) {   // the sizing corner: three short lines
             for (k in 1..3) {
