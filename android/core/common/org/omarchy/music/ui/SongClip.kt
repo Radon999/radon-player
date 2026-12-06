@@ -296,6 +296,7 @@ fun movingCard(bar: ClipRules.Bar?, secs: Double, draw: (CardLayer) -> ImageBitm
         val t = 3f + i.toFloat() / fps
         canvas.save(); canvas.scale(s, s)
         scope.draw(androidx.compose.ui.unit.Density(1f), androidx.compose.ui.unit.LayoutDirection.Ltr, canvas, Size(bg.width.toFloat(), bg.height.toFloat())) {
+            drawRect(back.bg)   // (the picture before is under this one: nothing of it may show through)
             drawImage(bg)
             for (k in keys) drawFx(k, t, seeds, back.accent, back.fg, back.bg, tints[k])
             drawImage(fg)
