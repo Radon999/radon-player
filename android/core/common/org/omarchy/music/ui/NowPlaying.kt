@@ -813,7 +813,10 @@ private fun QueuePane(ui: Ui, n: Now) {
         val rest = (start until q.size).filter { !q[it].queued }
         val list = rememberLazyListState()
         // (↑ Top and ↓ Back come with the list: every list has them)
-        LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = list) {
+        // (a song dragged by its ≡ near the top or the foot: the queue scrolls under it)
+        val dragScroll = rememberDragScroll(list)
+        androidx.compose.runtime.CompositionLocalProvider(LocalDragScroll provides dragScroll) {
+        LazyColumn(Modifier.weight(1f).fillMaxWidth().dragScrollArea(dragScroll), state = list) {
             // First, above the songs: there are far fewer queues than songs, and switching shouldn't need a scroll to the very
             // bottom (they had been after the last song). A dropdown: folded to its one line until you open it (kept)
             val queuesOpen = org.omarchy.music.Prefs.on(QUEUES_OPEN)
@@ -870,6 +873,7 @@ private fun QueuePane(ui: Ui, n: Now) {
             }
             itemsIndexed(rest, key = { _, j -> "n$j-${q[j].id}" }) { _, j -> QueueSong(q[j], j, ui, n.remote) }
             item("end") { Spacer(Modifier.height(12.dp)) }
+        }
         }
     }
 }
@@ -933,15 +937,13 @@ private fun QueueSong(t: Track, j: Int, ui: Ui, remote: Boolean) {
                 Text(if (kind.isNotEmpty()) "${t.artist}  ·  $kind" else t.artist, style = T.sub.copy(shadow = LIFT, color = SOFT), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (streams) Text(STREAMING, style = T.time.copy(shadow = LIFT, color = SOFT, fontSize = 10.sp))
-            if (!remote) Box(Modifier.size(44.dp).pointerInput(j) {
-                detectVerticalDragGestures(onDragStart = { dy = 0f },
-                    onDragEnd = {
-                        val steps = (dy / rowPx).roundToInt()
-                        dy = 0f
-                        if (steps != 0) Music.moveInQueue(j, (j + steps).coerceIn(Music.index + 1, Music.queue.size - 1))
-                    },
-                    onDragCancel = { dy = 0f }) { _, d -> dy += d }
-            }, contentAlignment = Alignment.Center) { Icon(Ico.GRIP, WHITE.copy(alpha = 0.4f), 20.dp) }
+            if (!remote) Box(Modifier.size(44.dp).then(dragHandle(j, start = { dy = 0f }, add = { dy += it },
+                end = {
+                    val steps = (dy / rowPx).roundToInt()
+                    dy = 0f
+                    if (steps != 0) Music.moveInQueue(j, (j + steps).coerceIn(Music.index + 1, Music.queue.size - 1))
+                }, cancel = { dy = 0f })),
+                contentAlignment = Alignment.Center) { Icon(Ico.GRIP, WHITE.copy(alpha = 0.4f), 20.dp) }
         }
         TrackMenu(t, RowPlace(Music.shownQueue(), j, kind = "queue", queueIndex = j), ui, menu) { menu = false }
     }

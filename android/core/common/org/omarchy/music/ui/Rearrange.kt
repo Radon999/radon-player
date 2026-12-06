@@ -100,11 +100,14 @@ fun RearrangeScreen(ui: Ui, what: RearrangeWhat) {
         close()
     }
     FullScreen(title, close, actions = { Pill("Done") { done() } }) {
-        Text("Drag the ≡ of a row up or down, or tap ▲ ▼ to move it one place. Done keeps the new order.",
+        Text("Drag the ≡ of a row up or down (the list scrolls as you near its top or foot), or tap ▲ ▼ to move it one place. Done keeps the new order.",
             style = T.sub, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
         val rowH = 60.dp
         val rowPx = with(LocalDensity.current) { rowH.toPx() }
-        LazyColumn(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+        val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+        val ds = rememberDragScroll(listState)
+        androidx.compose.runtime.CompositionLocalProvider(LocalDragScroll provides ds) {
+        LazyColumn(Modifier.fillMaxWidth().padding(horizontal = 8.dp).dragScrollArea(ds), state = listState) {
             items(items.size, key = { items[it].key }) { i ->
                 val item = items[i]
                 var dy by remember(item.key) { mutableFloatStateOf(0f) }
@@ -120,18 +123,17 @@ fun RearrangeScreen(ui: Ui, what: RearrangeWhat) {
                     else Box(Modifier.size(30.dp))
                     if (i < items.size - 1) IconButton(Ico.DOWN, C.muted, 18.dp, 6.dp, desc = "Move down") { move(i, i + 1) }
                     else Box(Modifier.size(30.dp))
-                    Box(Modifier.size(44.dp).pointerInput(item.key) {
-                        detectVerticalDragGestures(onDragStart = { dy = 0f },
-                            onDragEnd = {
-                                val steps = (dy / rowPx).roundToInt()
-                                dy = 0f
-                                val from = items.indexOfFirst { it.key == item.key }
-                                if (steps != 0 && from >= 0) move(from, from + steps)
-                            },
-                            onDragCancel = { dy = 0f }) { _, d -> dy += d }
-                    }, contentAlignment = Alignment.Center) { Icon(Ico.GRIP, C.muted, 20.dp) }
+                    Box(Modifier.size(44.dp).then(dragHandle(item.key, start = { dy = 0f }, add = { dy += it },
+                        end = {
+                            val steps = (dy / rowPx).roundToInt()
+                            dy = 0f
+                            val from = items.indexOfFirst { it.key == item.key }
+                            if (steps != 0 && from >= 0) move(from, (from + steps).coerceIn(0, items.size - 1))
+                        }, cancel = { dy = 0f })),
+                        contentAlignment = Alignment.Center) { Icon(Ico.GRIP, C.muted, 20.dp) }
                 }
             }
+        }
         }
     }
 }

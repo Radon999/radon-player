@@ -48,7 +48,10 @@ internal fun MenuOptionsDialog(ui: Ui) {
     AlertDialog(onDismissRequest = close, containerColor = C.light,
         title = { Text("Song options menu", style = T.title) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
+            val scroll = rememberScrollState()
+            val ds = rememberDragScroll(scroll)
+            androidx.compose.runtime.CompositionLocalProvider(LocalDragScroll provides ds) {
+            Column(Modifier.dragScrollArea(ds).verticalScroll(scroll)) {
                 Text("Ticked: in the menu. Untick the ones you never use. Drag the ≡ of one up or down the menu, or tap ▲ ▼ to move it a place. " + R.note(hidden, order) + ".", style = T.sub, modifier = Modifier.padding(bottom = 6.dp))
                 order.forEachIndexed { i, id -> androidx.compose.runtime.key(id) {
                     val o = R.byId(id) ?: R.ALL[0]
@@ -61,15 +64,14 @@ internal fun MenuOptionsDialog(ui: Ui) {
                         IconButton(Ico.UP, if (i > 0) C.accent else C.muted.copy(alpha = 0.3f), 18.dp, 6.dp, desc = "Move ${o.name} up") { move(id, -1) }
                         IconButton(Ico.DOWN, if (i < order.size - 1) C.accent else C.muted.copy(alpha = 0.3f), 18.dp, 6.dp, desc = "Move ${o.name} down") { move(id, 1) }
                         // ≡: dragged up or down, the row follows the finger and lands that many places away
-                        Box(Modifier.size(40.dp).pointerInput(id) {
-                            detectVerticalDragGestures(onDragStart = { dy = 0f },
-                                onDragEnd = { val steps = Math.round(dy / rowPx); dy = 0f; if (steps != 0) drag(id, steps) },
-                                onDragCancel = { dy = 0f }) { ch, d -> ch.consume(); dy += d }
-                        }, contentAlignment = Alignment.Center) { Icon(Ico.GRIP, C.muted, 20.dp) }
+                        Box(Modifier.size(40.dp).then(dragHandle(id, start = { dy = 0f }, add = { dy += it },
+                            end = { val steps = Math.round(dy / rowPx); dy = 0f; if (steps != 0) drag(id, steps) }, cancel = { dy = 0f })),
+                            contentAlignment = Alignment.Center) { Icon(Ico.GRIP, C.muted, 20.dp) }
                     }
                 } }
                 Text("Play, Select… and the options of the place you are in keep their own places in the menu.", style = T.sub, modifier = Modifier.padding(top = 6.dp))
                 Text("Some options only show for certain songs (Download for a song you haven't got, Cut/Separate… for a file of yours).", style = T.sub, modifier = Modifier.padding(top = 6.dp))
+            }
             }
         },
         confirmButton = { TextButton(close) { Text("Done", color = C.accent) } },
