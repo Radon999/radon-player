@@ -5,6 +5,7 @@ What's new in each update of Radon Player, the newest at the top, from 4.0 on. E
 ## 5.3.16 · December 2026
 
 - **The Visualizer tab uses the whole screen (the phone and the PC):** with Same as Now playing on, the bottom visualizer now sits on the foot of the screen and reaches its sides, as it does on Now playing (it stood a little in from every edge, above the song's name). The middle one moves up to just under the row of styles in place of the middle of the tab. The song's name is no longer written at the foot (it is in the mini player); only “Nothing playing”, or what went wrong, is said there.
+- **A star on favourite scenes (the phone and the PC):** in Scenes from the cover's Preview, a scene you made a favourite now has ★ before its name in its own section too (Default scenes, Custom scenes, Edited defaults), not only under Favourites, as every other menu with favourites shows them.
 
 ## 5.3.15 · December 2026
 - **The row you drag always stays in sight (the phone and the PC):** dragging a song quickly past the top or the foot of a list (the queue, Rearrange, Your queues, the Song options menu) carried it off the screen: the other rows still moved aside, but what you were carrying couldn't be seen until you let go. The row now stops at the list's edge while the list scrolls under it, however far the finger goes.

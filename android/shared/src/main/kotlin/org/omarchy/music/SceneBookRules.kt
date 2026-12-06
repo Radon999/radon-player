@@ -127,7 +127,8 @@ object SceneBookRules {
         for (r in favs.mapNotNull { byKey[it] }.sortedBy { r -> COLOURS.indexOfFirst { it.first == r.colour } })
             rows += Row("fav:" + r.key, "★ " + r.label.substringBefore("  (off"), FAVS, r.colour)
         rows += edited
-        return rows
+        // A favourite wears its star in its own section too, as in every menu with favourites (5.3.16)
+        return rows.map { if (it.key in favs) it.copy(label = "★ " + it.label) else it }
     }
 
     /** The key a row stands for (a favourite's second row is the scene itself). */
