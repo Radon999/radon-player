@@ -87,7 +87,7 @@ object Stats {
 
     private fun inputs() = listOf("v12", runCatching { Music.artistPicks.toSortedMap().toString() }.getOrDefault(""),
         runCatching { Music.albumPicks.toSortedMap().toString() }.getOrDefault(""),
-        runCatching { Music.songPicks.toSortedMap().toString() }.getOrDefault(""), if (LastFm.connected) LastFm.user else "", SpotifyHistory.count, OtherPlays.count, AppleHistory.count,
+        runCatching { YourCopies.picks().toSortedMap().toString() }.getOrDefault(""), if (LastFm.connected) LastFm.user else "", SpotifyHistory.count, OtherPlays.count, AppleHistory.count,
         if (LastFm.connected) 0 else Music.plays.items.values.sumOf { it.plays }).joinToString("|")
 
     /** Where the counts come from, for the label over Most played. */
@@ -364,7 +364,7 @@ object Stats {
 
     /** The song a song's plays count as: the one you merged it into (Duplicates in Most played), else itself. */
     private fun sameSong(title: String, artist: String): Pair<String, String> {
-        val picks = runCatching { Music.songPicks }.getOrDefault(emptyMap())
+        val picks = runCatching { YourCopies.picks() }.getOrElse { runCatching { Music.songPicks }.getOrDefault(emptyMap()) }
         var t = title; var a = artist
         repeat(5) {
             val p = picks[statsKey(t, a).let { "${it.first}|${it.second}" }]?.takeIf { it.isNotEmpty() } ?: return t to a

@@ -187,6 +187,17 @@ object TagEdits {
             queue = queue.map { x -> renamed[x.id]?.let { (a, b, c) -> x.copy(title = a, artist = b, album = c) } ?: x }
             if (renamed.keys.any { k -> local.files.any { it.id == k } })
                 local.files = local.files.map { x -> renamed[x.id]?.let { (a, b, c) -> x.copy(title = a, artist = b, album = c) } ?: x }
+            // A song renamed keeps its plays: the name it had counts as it from now on (FormerNameRules), unless
+            // another song of yours still has that name (its plays are that one's)
+            runCatching {
+                val rest = mySongs().filter { it.id !in renamed.keys }.mapTo(HashSet()) { songPickKey(it.title, it.artist) }
+                var notes = Music.songPicks; val add = LinkedHashMap<String, String>()
+                for (t in todo) { val (title, artist, _) = renamed[t.id] ?: continue
+                    if (songPickKey(t.title, t.artist) in rest || noArtistNamed(artist)) continue
+                    val more = FormerNameRules.renamed(notes, t.title, t.artist, title, artist)
+                    add += more; notes = notes + more }
+                if (add.isNotEmpty()) Music.addSongPicks(add)
+            }
             if (failed.isNotEmpty()) toast("Couldn't write the tags: ${failed[0].take(100)}")
             val n = todo.size - failed.size
             if (n > 0) toast("Tags written to $n song${if (n != 1) "s" else ""}")

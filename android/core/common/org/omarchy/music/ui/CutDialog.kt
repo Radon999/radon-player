@@ -101,7 +101,7 @@ internal fun CutDialog(ui: Ui, t: Track) {
             org.omarchy.music.MostPlayed.forget()
             Music.toast(SeparateRules.doneText(t.title, name, waits))
             // The new song is read into your music (the phone's own list of songs takes a moment to see a new file)
-            Music.scope.launch { delay(2500); Music.rescan(); delay(6000); Music.rescan() }
+            Music.scope.launch { delay(2500); Music.rescan(); delay(6000); Music.rescan(); delay(1500); runCatching { org.omarchy.music.Stats.refresh() } }
             close()
         }
     }

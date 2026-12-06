@@ -150,9 +150,27 @@ object YourCopies {
         return sameLength(title, artist, 0.0, mineOfTitle[mineKeys(t).first.first])
     }
 
+    /** Which song a name's plays count as: what you said (Music.songPicks: This is a song of mine…, Duplicates in Most
+     *  played, a song renamed in Edit tags), and under those the songs you separated: every name the whole song is
+     *  played under is the part that stayed, as it is called now ([SeparatedRules.picks]), so it keeps its plays.
+     *  Made once per change to your music, your notes or the songs separated. */
+    fun picks(): Map<String, String> {
+        val said = Music.songPicks
+        val pairs = runCatching { Prefs.text(SeparatedRules.PREF) }.getOrDefault("")
+        if (pairs.isBlank()) return said
+        val mark = Triple(System.identityHashCode(said), pairs, musicVersion)
+        picksMade?.takeIf { it.first == mark }?.let { return it.second }
+        val songs = runCatching { mySongs() }.getOrDefault(emptyList())
+        val byId = songs.associateBy { it.id }
+        val own = songs.mapTo(HashSet()) { Stats.statsKey(it.title, it.artist) }
+        val more = SeparatedRules.picks(SeparatedRules.parse(pairs), { p -> byId[p.id]?.takeIf { !noArtistNamed(it.artist) }?.let { it.title to it.artist } }, { it in own })
+        return (more + said.filterValues { it.isNotEmpty() } + said.filter { it.value.isEmpty() && it.key !in more }).also { picksMade = mark to it }
+    }
+    @Volatile private var picksMade: Pair<Triple<Int, String, Int>, Map<String, String>>? = null
+
     /** The song you said this one is (Music.songPicks: its name and artist), or null. */
     private fun saidToBe(title: String, artist: String): Pair<String, String>? =
-        runCatching { Music.songPicks }.getOrNull()?.get(songPickKey(title, artist))?.takeIf { it.isNotEmpty() }
+        runCatching { picks() }.getOrNull()?.get(songPickKey(title, artist))?.takeIf { it.isNotEmpty() }
             ?.split("\u0000")?.let { p -> p[0] to p.getOrElse(1) { artist } }
 
     /** This is a song of mine…: a song that isn't yours is your file mine from now on: shown as it, played from it,

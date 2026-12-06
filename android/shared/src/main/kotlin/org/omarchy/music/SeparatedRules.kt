@@ -39,5 +39,32 @@ object SeparatedRules {
     fun carryText(plays: Int) = if (plays > 0) "Give the new song this song's %,d play%s too (you heard the two together every time)".format(plays, if (plays != 1) "s" else "")
         else "Give the new song this song's plays too (it has none yet)"
 
+    /** What the part that stayed is likely called when it was renamed and can't be found by its id: the whole song's
+     *  name without the new song's after the slash ("Nothing Left to Say / Rocks" without "Rocks"); null: no such name. */
+    fun stayedGuess(p: Pair2): String? {
+        for (sep in listOf(" / ", "/", " - ")) {
+            val i = p.was.lastIndexOf(sep); if (i <= 0) continue
+            if (statsKey(p.was.substring(i + sep.length), p.artist).first == statsKey(p.part, p.artist).first) return p.was.substring(0, i).trim().ifEmpty { null }
+        }
+        return null
+    }
+
+    /** The song that stayed keeps the plays it had (the owner's rule): every name the whole song is played under
+     *  counts as the part that stayed, as it is called now. As song picks ([songPickKey] to "title\u0000artist").
+     *  now: the song that stayed found by its id (its name and artist; null: not found); own: a song of yours has that key. */
+    fun picks(list: List<Pair2>, now: (Pair2) -> Pair<String, String>?, own: (Pair<String, String>) -> Boolean): Map<String, String> {
+        val out = LinkedHashMap<String, String>()
+        for (p in list) {
+            val (title, artist) = now(p) ?: listOfNotNull(p.was, stayedGuess(p)).firstOrNull { own(statsKey(it, p.artist)) }?.let { it to p.artist } ?: continue
+            val target = statsKey(title, artist)
+            for (name in (names(p, title) + listOfNotNull(stayedGuess(p))).distinct()) {
+                val k = statsKey(name, p.artist)
+                if (k == target || own(k)) continue   // (itself; or a song of yours by that name: its plays are its own)
+                out["${k.first}|${k.second}"] = "$title\u0000$artist"
+            }
+        }
+        return out
+    }
+
     fun keys(p: Pair2, now: String? = null): List<Pair<String, String>> = names(p, now).map { statsKey(it, p.artist) }.distinct()
 }
