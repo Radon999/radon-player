@@ -65,16 +65,17 @@ fun lyricsCard(lines: List<String>, t: Track, style: MyCard? = LyricsCards.of(Ly
     // (rich, not washed out: the colour kept strong and the top bright enough to be a colour, the bottom deep)
     hsv[1] = (hsv[1] * 1.25f).coerceIn(0.35f, 0.8f).let { if (hsv[1] < 0.08f) hsv[1] else it }
     hsv[2] = 0.58f
-    val coverTop = Rgb.fromHsv(hsv)
+    // (as strong as Personalization › Vibrancy says, like the screen's own colours)
+    val coverTop = Vibrancy.of(androidx.compose.ui.graphics.Color(Rgb.fromHsv(hsv))).toArgb()
     hsv[2] = 0.24f
-    val coverBottom = Rgb.fromHsv(hsv)
+    val coverBottom = Vibrancy.of(androidx.compose.ui.graphics.Color(Rgb.fromHsv(hsv))).toArgb()
     // The look in use on this device: its background (and fade), its text, accent and muted colours. The Now playing
     // look takes the cover's colours, as it does on every screen.
     // The Now playing style: the card in the cover's colours, as with the Now playing look, whatever the look in use
     val coverLook = Music.look == Looks.NOW_PLAYING || nowPlaying
     // The cover's own bright colour (as the Now playing look makes its accent) when the look in use isn't the Now playing one
     val coverAccent = if (Music.look == Looks.NOW_PLAYING) LOOK_ACCENT else hsv.copyOf().let { c ->
-        c[1] = (c[1] + 0.15f).coerceIn(0.25f, 0.9f); c[2] = 0.92f; androidx.compose.ui.graphics.Color(Rgb.fromHsv(c)) }
+        c[1] = (c[1] + 0.15f).coerceIn(0.25f, 0.9f); c[2] = 0.92f; Vibrancy.of(androidx.compose.ui.graphics.Color(Rgb.fromHsv(c))) }
     // The Now playing look's Lyrics screen is in the cover's colours, its words white: the card is too
     val plain = false
     val grad = C.gradient
@@ -232,7 +233,9 @@ fun LyricsCardDialog(ui: Ui, t: Track, got: Lyrics.Got) {
         text = {
             // The whole box scrolls, so the lines keep their full height under the card and the sliders on a small screen
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                Image(bmp, "The card", Modifier.size(208.dp, (208f * bmp.height / bmp.width).dp).align(Alignment.CenterHorizontally))
+                // (with Moving effects ticked the card moves here as it will in the video)
+                MovingCardPreview(bmp, sound && movingOn && !busy, bmp, null, 1.0, Modifier.size(208.dp, (208f * bmp.height / bmp.width).dp).align(Alignment.CenterHorizontally)) { l ->
+                    lyricsCard(lines.toList(), t, LyricsCards.of(styleKey), styleKey == LyricsCards.NOW, l) }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(sound, { soundOn = it; org.omarchy.music.Prefs.set(ClipRules.CARD_SOUND, it) }, colors = box)
                     Text(when {

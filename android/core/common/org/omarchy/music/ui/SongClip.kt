@@ -213,7 +213,9 @@ fun SongClipDialog(ui: Ui, t: Track) {
         title = { Text("Clip with sound", style = T.head) },
         text = {
             Column {
-                Image(shown, "The clip's card", Modifier.size(192.dp, 240.dp).align(Alignment.CenterHorizontally))
+                val bar = remember(shown) { SongClips.card(t, styleKey, start, end, 0f).second }
+                MovingCardPreview(shown, moving && !busy, shown, bar, end - start, Modifier.size(192.dp, 240.dp).align(Alignment.CenterHorizontally)) { l ->
+                    SongClips.card(t, styleKey, start, end, 0f, l).first }
                 run {
                     if (file == null) Text("This song plays as a stream: its sound is taken from the stream when you save or share, so that needs the internet and takes a little longer",
                         style = T.sub.copy(color = C.accent), modifier = Modifier.padding(top = 6.dp))
@@ -279,6 +281,25 @@ fun MovingEffectsBox(on: Boolean, set: (Boolean) -> Unit) {
         androidx.compose.material3.Checkbox(on, set, colors = androidx.compose.material3.CheckboxDefaults.colors(checkedColor = C.accent, checkmarkColor = C.darker, uncheckedColor = C.muted))
         Text("Moving effects: the card's effects move in the video as they do in the app (snow falls, petals drift). " +
             "It takes longer to make, the longer the clip the longer. Off: the card stands still", style = T.sub, modifier = Modifier.weight(1f))
+    }
+}
+
+/** The card as its box shows it while Moving effects is ticked: the effects moving as they will in the video (and the
+ *  seek bar filling, where the card has one, over and over), so what you see is what is saved. [still] when it is off,
+ *  while the clip is being made, or when nothing on this card moves. key: what the card is made from. */
+@Composable
+fun MovingCardPreview(still: ImageBitmap, moving: Boolean, key: Any?, bar: ClipRules.Bar?, secs: Double, modifier: Modifier, draw: (CardLayer) -> ImageBitmap) {
+    val frames = remember(key, moving) { if (moving) runCatching { movingCard(bar, secs, draw) }.getOrNull() else null }
+    if (frames == null) { Image(still, "The card", modifier); return }
+    var at by remember(frames) { mutableStateOf(0) }
+    androidx.compose.runtime.LaunchedEffect(frames) {
+        val t0 = androidx.compose.runtime.withFrameNanos { it }
+        while (true) { val n = androidx.compose.runtime.withFrameNanos { it }; at = ((n - t0) / 1e9 * frames.fps).toInt() }
+    }
+    // (a card with a seek bar plays its length over and over; one without runs on)
+    val loop = if (bar != null) (secs * frames.fps).toInt().coerceAtLeast(1) else Int.MAX_VALUE
+    androidx.compose.foundation.Canvas(modifier) {
+        drawImage(frames.frame(at % loop), dstSize = androidx.compose.ui.unit.IntSize(Math.round(size.width), Math.round(size.height)))
     }
 }
 
