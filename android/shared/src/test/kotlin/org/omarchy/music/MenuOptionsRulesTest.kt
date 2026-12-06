@@ -46,6 +46,10 @@ class MenuOptionsRulesTest {
         val mine = R.moved(all, "shuffle", 1)
         assertEquals("radio", mine[0]); assertEquals("shuffle", mine[1])
         assertEquals(mine, R.order(R.writeOrder(mine)))
+        assertEquals("dragged three places down", listOf("radio", "more", "less", "shuffle"), R.dragged(all, "shuffle", 3).take(4))
+        assertEquals("dragged past the top: first", "queue", R.dragged(all, "queue", -99)[0])
+        assertEquals("…past the foot: last", "shuffle", R.dragged(all, "shuffle", 999).last())
+        assertEquals(all.size, R.dragged(all, "queue", -3).toSet().size); assertEquals(all, R.dragged(all, "queue", 0))
         assertEquals("at the top already", all, R.moved(all, "shuffle", -1)); assertEquals(all, R.moved(all, all.last(), 1))
         // an order saved before an option existed: that option comes after the ones named
         assertEquals(listOf("speed", "radio") + all.filter { it != "speed" && it != "radio" }, R.order("speed\nnothing\nradio\nspeed"))

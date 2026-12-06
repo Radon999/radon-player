@@ -84,6 +84,12 @@ object MenuOptionsRules {
         if (i < 0 || j !in order.indices) return order
         return order.toMutableList().also { it[i] = order[j]; it[j] = id }
     }
+    /** The order with the option dragged a number of places up (steps < 0) or down, as far as the list goes. */
+    fun dragged(order: List<String>, id: String, steps: Int): List<String> {
+        val i = order.indexOf(id)
+        if (i < 0 || steps == 0) return order
+        return order.toMutableList().also { it.removeAt(i); it.add((i + steps).coerceIn(0, it.size), id) }
+    }
     fun byId(id: String): Option? = ALL.firstOrNull { it.id == id }
 
     /** The menu's rows in your order: the options that can be moved change places among themselves; the ones that are
