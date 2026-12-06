@@ -1902,7 +1902,10 @@ fun VisualizerTab() {
                 val main = Vis.nowStyle(); val second = Vis.nowSecond()
                 fun androidx.compose.ui.graphics.drawscope.DrawScope.one(st: String, part: Int) {
                     if (st == "slim") { drawSlim(s.levels, VisPalette.of("bars", colorKey, accent, s.phase).main, 2.6f); return }
-                    MyVis.drawingPart(part) { drawVis(st, s, VisPalette.of(st, colorKey, accent, s.phase), fg, backdrop = false) }
+                    // One that stands along the bottom is drawn as Now playing draws it: right down to the edge (5.3.17:
+                    // drawn the tab's way, it stood on a floor a fifth of the way up, with its reflection under it)
+                    val low = part == MyVis.PART_BOTTOM || !(st in Vis.CENTRED || Vis.full(st))
+                    MyVis.drawingPart(part) { drawVis(st, s, VisPalette.of(st, colorKey, accent, s.phase), fg, backdrop = low) }
                 }
                 clipRect {
                     if (second == null) one(main, MyVis.PART_ALL)
@@ -1912,7 +1915,7 @@ fun VisualizerTab() {
                         translate(left = side) { withSize(w, minOf(w, size.height)) { one(main, MyVis.PART_MIDDLE) } }
                     }
                     second?.let { b ->
-                        val h = size.height * 0.4f
+                        val h = size.height * 0.34f   // (about Now playing's share of the height)
                         translate(top = size.height - h) { withSize(size.width, h) { one(b, MyVis.PART_BOTTOM) } }
                     }
                 }
