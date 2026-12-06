@@ -1,29 +1,24 @@
-commit a630c521a912ef934c86fb7d18892693888d7df9 · run 47708260611 · Sun Dec  6 22:45:17 UTC 2026
+commit 1ec33b82f1bd899b2ba3a1f2a080b536c9a95e42 · run 47711989025 · Sun Dec  6 23:05:51 UTC 2026
 SHARED TESTS: 193 suites, 929 tests, 0 failed
 APP TESTS: 19 suites, 54 tests, 0 failed
 PC TESTS (the app's logic, started without a window): no results (it didn't get that far)
 THE DJ'S VOICE (Pocket TTS, made for real): 
 PC COMPILES: yes
-LINUX PACKAGE: radon-player_5.3.20_amd64.deb, 93M
+LINUX PACKAGE: radon-player_5.3.21_amd64.deb, 93M
 LINUX PACKAGE NEEDS: libasound2t64, libbrotli1, libbz2-1.0, libc6, libexpat1, libfontconfig1, libfreetype6, libgl1, libglvnd0, libglx0, libpng16-16t64, libx11-6, libxau6, libxcb1, libxdmcp6, libxext6, libxi6, libxrender1, libxtst6, xdg-utils, zlib1g, mpv, ffmpeg
 LINUX MPV: mpv v0.41.0 Copyright © 2000-2025 mpv/MPlayer/mplayer2 projects
 LINUX START: the installed app started and was still running after 45 s
-LINUX PLAY: asked to play a 40 s tone. After 8 s: Playing: Linux test tone · Radon checks (0:07 of 0:40). After 14 s: Playing: Linux test tone · Radon checks (0:13 of 0:40)
+LINUX PLAY: asked to play a 40 s tone. After 8 s: Playing: Linux test tone · Radon checks (0:07 of 0:40). After 14 s: Playing: Linux test tone · Radon checks (0:14 of 0:40)
 LINUX MEDIA KEYS: the app is on the bus as a media player: (true,) 
 LINUX MEDIA KEYS: it says it is: (<'Playing'>,) 
 LINUX MEDIA KEYS: the song it shows: (<{'mpris:trackid': <objectpath '/org/radonplayer/track/f368e577e'>, 'mpris:length': <int64 40000000>, 'xesam:title': <'Linux test tone'>, 'xesam:artist': <['Radon checks']>}>,) 
-LINUX MEDIA KEYS: after the Pause key: (<'Paused'>,)  · the app: Paused: Linux test tone · Radon checks (0:13 of 0:40)
+LINUX MEDIA KEYS: after the Pause key: (<'Paused'>,)  · the app: Paused: Linux test tone · Radon checks (0:14 of 0:40)
 LINUX MEDIA KEYS: after the Play/Pause key: (<'Playing'>,)  · the app: Playing: Linux test tone · Radon checks (0:17 of 0:40)
 LINUX MEDIA KEYS: the player's name: (<'Radon Player'>,) 
 LINUX START: a picture of its window was taken (linux-start.jpg)
 LINUX SCREENS: pictures of 12 tabs on one sheet (linux-screens.jpg): music albums singles artists folders unreleased downloads playlists top skips queue settings
 LINUX SCREENS: Settings' 10 sections pictured on one sheet (linux-settings.jpg)
 LINUX SCREENS: the 32 new presets pictured on one sheet (linux-presets.jpg)
-LINUX GALLERY: the song is Little Bit (Futuristik, an NCS release), from 221 s in for 40 s, played over
-LINUX GALLERY: before the pictures, the app said (playing or paused, highest level, average level): [playing 0.92 0.54] [playing 0.91 0.65] [playing 0.92 0.61] [playing 0.91 0.65] [playing 0.91 0.62] [playing 0.91 0.67]
-LINUX GALLERY: at preset 1 the app says: Playing: Little Bit (feat. Sethh) · Futuristik (0:05 of 2:40)
-LINUX GALLERY: at preset 45 the app says: Playing: Little Bit (feat. Sethh) · Futuristik (0:22 of 2:40)
-LINUX GALLERY: 92 presets and 170 scenes pictured for the website (gallery/); 0 of them taken with the levels low (a look with no visualizer, or a quiet moment)
 LINUX LINKS: Tidal's sign-in was asked for, and the desktop's opener was handed: https://login.tidal.com/authorize
 --- errors
 > Task :desktop:test FAILED
@@ -34,7 +29,7 @@ FAILURE: Build failed with an exception.
 Execution failed for task ':desktop:test'.
 > Process 'Gradle Test Executor 3' finished with non-zero exit value 134
 --
-BUILD FAILED in 4m 47s
+BUILD FAILED in 6m 43s
 60 actionable tasks: 60 executed
 --- the end of the log
 # If you would like to submit a bug report, please visit:
@@ -65,5 +60,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 4m 47s
+BUILD FAILED in 6m 43s
 60 actionable tasks: 60 executed
