@@ -15,6 +15,15 @@ class SeparatedRulesTest {
         assertTrue(R.parse("\n\nbroken line\n").isEmpty())
     }
 
+    @Test fun theNewSongCanBeGivenThePlays() {
+        val a = SeparatedRules.Pair2("Imagine Dragons", "Nothing Left to Say / Rocks", "Rocks", "f:1", carried = 212)
+        val b = SeparatedRules.Pair2("Coldplay", "Army of One", "X Marks the Spot")
+        assertEquals(listOf(a, b), R.parse(R.write(listOf(a, b))))
+        assertEquals(mapOf(statsKey("Rocks", "Imagine Dragons") to 212), R.carried(listOf(a, b)))
+        assertEquals("a line written before plays could be given", 0, R.parse("A\tOld\tNew\tf:9").single().carried)
+        assertTrue("212 plays" in R.carryText(212)); assertTrue("1 play " in R.carryText(1))
+    }
+
     @Test fun theWholeSongIsKnownUnderItsOldNameAfterARename() {
         // Renamed to "Nothing Left to Say" after separating: the service's name for the two together is still yours
         val p = SeparatedRules.Pair2("Imagine Dragons", "Nothing Left to Say / Rocks", "Rocks")

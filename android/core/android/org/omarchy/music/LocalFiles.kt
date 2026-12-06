@@ -110,8 +110,10 @@ class LocalFiles(private val ctx: Context) {
             ?.takeIf { it != MediaStore.UNKNOWN_STRING } ?: "Unknown artist"
         val album = c.getString(c.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM)) ?: ""
         val dur = c.getLong(c.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)) / 1000.0
-        return Track(id = "f" + uri.hashCode().toUInt().toString(16), source = "file", title = title, artist = artist,
-            album = album, duration = dur, file = uri, added = added)
+        val id = "f" + uri.hashCode().toUInt().toString(16)
+        // (a song cut here: its new length, while the phone's list still gives the old one)
+        return Track(id = id, source = "file", title = title, artist = artist,
+            album = album, duration = SongCutter.shownLength(id, dur), file = uri, added = added)
     }
 
     /** Every song on the phone, in your folders or not, by where it is ("Music/Album/01 Song.flac"), for

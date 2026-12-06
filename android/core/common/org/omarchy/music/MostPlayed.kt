@@ -24,7 +24,7 @@ object MostPlayed {
         val counts = if (period == "all") Stats.songs else Stats.periods[period] ?: emptyList()
         if (Stats.songs.isEmpty()) return if (period == "all") Music.plays.top(Int.MAX_VALUE) else emptyList()   // Most played: every song
         made?.let { if (it.first === counts) return it.second }
-        val songs = songsOf(counts, Music.songIndex())
+        val songs = songsOf(if (period == "all") counts + carried() else counts, Music.songIndex())
         made = counts to songs
         return songs
     }
@@ -43,8 +43,17 @@ object MostPlayed {
                 !PlaysApart.ownSingle(c.title, c.album) && !PlaysApart.ownSingle(t.title, t.album)) t = standIn(c)
             at[t.id] = at[t.id]?.let { it.copy(plays = it.plays + c.plays) } ?: t.copy(plays = c.plays)
         }
-        return at.values.sortedByDescending { it.plays }
+        // Never a song twice: your copy is in the list, so the same song as a stream isn't (MostPlayedRules)
+        fun yours(t: Track) = t.isFile || t.file != null || runCatching { Music.lib.has(t.id) }.getOrDefault(false)
+        val rows = MostPlayedRules.oneEach(at.values.toList(), ::yours, { Stats.statsKey(it.title, it.artist) }, { it.id },
+            { r -> mine[Stats.statsKey(r.title, r.artist)]?.takeIf { yours(it) }?.id })
+        return rows.sortedByDescending { it.plays }
     }
+
+    /** The plays given to songs you separated (Cut/Separate…, "give the new song this song's plays"): counted for
+     *  all time, as songs of their own. */
+    private fun carried(): List<Stats.Song> = runCatching { SeparatedRules.parse(Prefs.text(SeparatedRules.PREF)) }.getOrDefault(emptyList())
+        .filter { it.carried > 0 }.map { Stats.Song(it.part, it.artist, plays = it.carried) }
 
     private fun sameAlbum(a: String, b: String) = PlaysApart.versionOf(a, listOf(listOf(PlaysApart.albumKey(b)))) != null
 

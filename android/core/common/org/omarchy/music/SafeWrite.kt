@@ -100,6 +100,8 @@ object SafeWrite {
                     writeAtomic(journal(ctx), copy.path + "\n" + key)
                     put(ctx, key, copy)
                     journal(ctx).delete()
+                    // (the phone's list of songs reads the file again: its length, its tags)
+                    runCatching { FileTags.readAgain(key) }
                 }
                 copy.delete(); m.remove(k); laterKeys.remove(k)
             }

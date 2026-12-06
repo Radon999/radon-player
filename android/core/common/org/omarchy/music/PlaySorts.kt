@@ -24,7 +24,7 @@ object PlaySorts {
         // (made once and kept until the stats, the plays here or the songs' albums change: every list sorted by plays,
         // and every row's plays, asked for it afresh)
         val mark = listOf(System.identityHashCode(Stats.songs), Music.plays.items.size, Music.plays.items.values.sumOf { it.plays },
-            System.identityHashCode(PlaysApart.split))
+            System.identityHashCode(PlaysApart.split), Prefs.text(SeparatedRules.PREF).hashCode())
         countsMade?.takeIf { it.first == mark }?.let { return it.second }
         return countsNow().also { countsMade = mark to it }
     }
@@ -33,7 +33,11 @@ object PlaySorts {
     private fun countsNow(): Map<Pair<String, String>, Int> = merged(
         Music.plays.items.values.map { PlaysApart.playKey(it.track) to it.plays },
         // (two different songs of one name: each its own count, by its album: PlaysApart)
-        Stats.songs.map { s -> PlaysApart.key(Stats.statsKey(s.title, s.artist), s.title, s.artist, s.album) to s.plays })
+        Stats.songs.map { s -> PlaysApart.key(Stats.statsKey(s.title, s.artist), s.title, s.artist, s.album) to s.plays }).let { all ->
+            // …and the plays a song you separated was given (SeparatedRules.carried), on top of its own
+            val given = runCatching { SeparatedRules.carried(SeparatedRules.parse(Prefs.text(SeparatedRules.PREF))) }.getOrDefault(emptyMap())
+            if (given.isEmpty()) all else HashMap(all).also { m -> given.forEach { (k, n) -> m.merge(k, n, Int::plus) } }
+        }
 
     /** The plays here and the stats' as one count per song: where both know a song, the higher of the two (the
      *  stats hold the plays here too, so they are not added up). */

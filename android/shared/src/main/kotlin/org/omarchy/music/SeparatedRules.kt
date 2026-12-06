@@ -9,13 +9,14 @@ object SeparatedRules {
     const val PREF = "separated_songs"
 
     /** artist and was: the song as it was when separated; part: the new song's name; id: the song that stayed, on the
-     *  device it was done on (found by it there even after it is renamed). */
-    data class Pair2(val artist: String, val was: String, val part: String, val id: String = "")
+     *  device it was done on (found by it there even after it is renamed); carried: the plays the new song was given
+     *  (those the song had when it was separated, when you said you had heard the two together every time; 0: none). */
+    data class Pair2(val artist: String, val was: String, val part: String, val id: String = "", val carried: Int = 0)
 
     private fun tidy(s: String) = s.replace('\t', ' ').replace('\n', ' ').replace('\r', ' ').trim()
-    fun write(list: List<Pair2>) = list.joinToString("\n") { listOf(it.artist, it.was, it.part, it.id).joinToString("\t") { f -> tidy(f) } }
+    fun write(list: List<Pair2>) = list.joinToString("\n") { listOf(it.artist, it.was, it.part, it.id, it.carried.toString()).joinToString("\t") { f -> tidy(f) } }
     fun parse(text: String): List<Pair2> = text.lines().mapNotNull { l ->
-        val f = l.split('\t'); if (f.size < 3 || f[1].isBlank() || f[2].isBlank()) null else Pair2(f[0], f[1], f[2], f.getOrElse(3) { "" })
+        val f = l.split('\t'); if (f.size < 3 || f[1].isBlank() || f[2].isBlank()) null else Pair2(f[0], f[1], f[2], f.getOrElse(3) { "" }, f.getOrNull(4)?.toIntOrNull()?.coerceAtLeast(0) ?: 0)
     }
 
     /** The list with one more pair (the same pair once). */
@@ -30,5 +31,13 @@ object SeparatedRules {
         val whole = listOfNotNull(p.was, now?.takeIf { it.isNotBlank() })
         return (whole + whole.flatMap { w -> listOf("$w / ${p.part}", "$w/${p.part}", "$w - ${p.part}") }).distinct()
     }
+    /** The plays given to new songs, by song (two of one name by one artist: added up). */
+    fun carried(list: List<Pair2>): Map<Pair<String, String>, Int> = HashMap<Pair<String, String>, Int>().also { m ->
+        for (p in list) if (p.carried > 0) m.merge(statsKey(p.part, p.artist), p.carried, Int::plus)
+    }
+    /** What the tick box says (plays: the song's plays now). */
+    fun carryText(plays: Int) = if (plays > 0) "Give the new song this song's %,d play%s too (you heard the two together every time)".format(plays, if (plays != 1) "s" else "")
+        else "Give the new song this song's plays too (it has none yet)"
+
     fun keys(p: Pair2, now: String? = null): List<Pair<String, String>> = names(p, now).map { statsKey(it, p.artist) }.distinct()
 }

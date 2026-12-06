@@ -148,6 +148,14 @@ class Plays(ctx: Ctx) {
         writeAtomic(file, JSON.encodeToString(ser, items))
     }
 
+    /** A song's file was cut: the song as it is kept here is that long now. */
+    @Synchronized
+    fun retime(id: String, secs: Double) {
+        val e = items[id] ?: return
+        items[id] = e.copy(track = e.track.copy(duration = secs))
+        writeAtomic(file, JSON.encodeToString(ser, items))
+    }
+
     /** Another device's plays (This app's own play history): each song's added to yours of the same name and artist
      *  ([PlayExportRules.merge]), a song you never played here added as it is. (songs changed, plays added). */
     @Synchronized

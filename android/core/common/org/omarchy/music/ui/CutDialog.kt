@@ -43,6 +43,8 @@ internal fun CutDialog(ui: Ui, t: Track) {
     var separate by remember(t.id) { mutableStateOf(ui.cutAsSeparate) }
     var firstEnds by remember(t.id) { mutableStateOf(0.0) }     // where the first part ends
     var secondStarts by remember(t.id) { mutableStateOf(0.0) }  // where the second starts (what's between is thrown away)
+    var carry by remember(t.id) { mutableStateOf(false) }       // the new song is given this song's plays
+    val playsNow = remember(t.id) { runCatching { Music.playCounts()[org.omarchy.music.PlaysApart.playKey(t)] ?: 0 }.getOrDefault(0) }
     var newIsSecond by remember(t.id) { mutableStateOf(true) }  // which part becomes the new song
     var naming by remember(t.id) { mutableStateOf(false) }      // the new song's name is being asked
     var newName by remember(t.id) { mutableStateOf("") }
@@ -85,7 +87,7 @@ internal fun CutDialog(ui: Ui, t: Track) {
     }
     fun separateNow() {
         val (a, b) = SeparateRules.bounds(firstEnds, secondStarts, song)
-        val second = newIsSecond; val name = newName.trim()
+        val second = newIsSecond; val name = newName.trim(); val given = if (carry) playsNow else 0
         busy = "Separating…"
         Music.bg({ SongCutter.separate(t, a, b, second, name) }) { res, err ->
             busy = ""
@@ -95,7 +97,8 @@ internal fun CutDialog(ui: Ui, t: Track) {
             org.omarchy.music.CutQueue.done(t)
             // Remembered: the two were one song, which a service still lists as one (you have it, whatever you rename them to)
             org.omarchy.music.SeparatedRules.let { R -> org.omarchy.music.Prefs.setText(R.PREF, R.write(R.added(R.parse(org.omarchy.music.Prefs.text(R.PREF)),
-                org.omarchy.music.SeparatedRules.Pair2(t.artist, t.title, name, t.id)))) }
+                org.omarchy.music.SeparatedRules.Pair2(t.artist, t.title, name, t.id, given)))) }
+            org.omarchy.music.MostPlayed.forget()
             Music.toast(SeparateRules.doneText(t.title, name, waits))
             // The new song is read into your music (the phone's own list of songs takes a moment to see a new file)
             Music.scope.launch { delay(2500); Music.rescan(); delay(6000); Music.rescan() }
@@ -106,7 +109,8 @@ internal fun CutDialog(ui: Ui, t: Track) {
         title = { Text("Name the new song", style = T.title) },
         text = {
             Column {
-                Text("Everything else (artist, album, cover, year…) is copied from “${t.title}”. It starts with no plays.", style = T.sub)
+                Text("Everything else (artist, album, cover, year…) is copied from “${t.title}”. " +
+                    (if (carry && playsNow > 0) "It starts with that song's %,d plays.".format(playsNow) else "It starts with no plays."), style = T.sub)
                 Field(newName, "The new song's name") { newName = it }
                 SeparateRules.nameProblem(newName, t.title).takeIf { it.isNotEmpty() && newName.isNotBlank() }?.let {
                     Text(it, style = T.sub.copy(color = C.red), modifier = Modifier.padding(top = 4.dp)) }
@@ -171,6 +175,11 @@ internal fun CutDialog(ui: Ui, t: Track) {
                             androidx.compose.material3.Checkbox(!newIsSecond, { if (busy.isEmpty()) newIsSecond = !it },
                                 colors = androidx.compose.material3.CheckboxDefaults.colors(checkedColor = C.accent, uncheckedColor = C.muted))
                             Text("The first part is the new song (unticked: the second part is)", style = T.sub.copy(color = C.fg))
+                        }
+                        Row(Modifier.fillMaxWidth().clickable(enabled = busy.isEmpty()) { carry = !carry }, verticalAlignment = Alignment.CenterVertically) {
+                            androidx.compose.material3.Checkbox(carry, { if (busy.isEmpty()) carry = it },
+                                colors = androidx.compose.material3.CheckboxDefaults.colors(checkedColor = C.accent, uncheckedColor = C.muted))
+                            Text(org.omarchy.music.SeparatedRules.carryText(playsNow) + " (unticked: it starts at none)", style = T.sub.copy(color = C.fg))
                         }
                         Text(if (busy.isNotEmpty()) busy else SeparateRules.summary(t.title, firstEnds, secondStarts, song, newIsSecond),
                             style = T.sub.copy(color = if (busy.isNotEmpty()) C.accent else C.fg), modifier = Modifier.padding(top = 6.dp))
