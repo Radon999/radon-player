@@ -224,17 +224,16 @@ object FileTags {
      *  The names of the ones put back. */
     fun rescueStrays(ctx: Ctx): List<String> = runCatching {
         if (android.os.Build.VERSION.SDK_INT < 29) return emptyList()
-        val M = android.provider.MediaStore.Audio.Media
-        val base = M.EXTERNAL_CONTENT_URI
-        val stray = "${M.RELATIVE_PATH} LIKE 'content%media/external/audio/media%'"
+        val base = android.provider.MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+        val stray = "${android.provider.MediaStore.Audio.Media.RELATIVE_PATH} LIKE 'content%media/external/audio/media%'"
         val found = ArrayList<List<String>>()   // id, name, album, artist
-        ctx.contentResolver.query(base, arrayOf(M._ID, M.DISPLAY_NAME, M.ALBUM, M.ARTIST), stray, null, null)?.use { c ->
+        ctx.contentResolver.query(base, arrayOf(android.provider.MediaStore.Audio.Media._ID, android.provider.MediaStore.Audio.Media.DISPLAY_NAME, android.provider.MediaStore.Audio.Media.ALBUM, android.provider.MediaStore.Audio.Media.ARTIST), stray, null, null)?.use { c ->
             while (c.moveToNext()) found += listOf(c.getLong(0).toString(), c.getString(1).orEmpty(), c.getString(2).orEmpty(), c.getString(3).orEmpty()) }
         val back = ArrayList<String>()
         for ((id, name, album, artist) in found) {
             var home = "Music/"
-            if (album.isNotBlank()) ctx.contentResolver.query(base, arrayOf(M.RELATIVE_PATH),
-                "${M.ALBUM} = ? AND ${M.ARTIST} = ? AND NOT ($stray)", arrayOf(album, artist), null)?.use { c ->
+            if (album.isNotBlank()) ctx.contentResolver.query(base, arrayOf(android.provider.MediaStore.Audio.Media.RELATIVE_PATH),
+                "${android.provider.MediaStore.Audio.Media.ALBUM} = ? AND ${android.provider.MediaStore.Audio.Media.ARTIST} = ? AND NOT ($stray)", arrayOf(album, artist), null)?.use { c ->
                 if (c.moveToFirst()) c.getString(0)?.takeIf { it.isNotBlank() }?.let { home = it.trimEnd('/') + "/" } }
             if (java.io.File("/storage/emulated/0/$home$name").exists()) continue   // (never over a file that's there)
             val uri = android.content.ContentUris.withAppendedId(base, id.toLong())
