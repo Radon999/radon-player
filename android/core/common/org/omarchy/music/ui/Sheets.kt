@@ -115,6 +115,7 @@ fun Sheets(ui: Ui) {
     ui.playsFor?.let { t -> PlayEditDialog(ui, t) }
     if (ui.menuEdit) MenuOptionsDialog(ui)
     SceneBook.editing?.let { m -> androidx.compose.runtime.key(m.id) { SceneEditDialog(m) } }
+    SceneBook.choosing?.let { SceneBaseDialog(it) }
     ui.taggerFor?.let { tracks -> TaggerSheet(ui, tracks) }
     ToolScreens(ui)
     if (ui.guide) GuideScreen(ui)
@@ -1854,11 +1855,11 @@ private fun EffectsLines() {
                 org.omarchy.music.SceneBookRules.sceneOf(k, SceneBook.mine())?.first?.let { CoverScene.tryOn(it) }
             }
             ChoicePill(SceneBook.colourOptions, "", title = "Custom", swatch = { SceneBook.colourSwatch(it) }) { k ->
-                k.toIntOrNull()?.let { SceneBook.editing = org.omarchy.music.SceneBookRules.blank(it, SceneBook.mine()) }
+                k.toIntOrNull()?.let { SceneBook.choosing = it }   // (then: which of that colour's scenes to start from)
             }
         }
         Text("Preview lists every scene, each section folded by colour (open Default scenes, then Red, to see red covers' scenes): tap one to see it (on the phone ⋯ beside it, on the PC a right-click, takes it out of the rotation, " +
-            "edits it or makes it a favourite). Custom makes a scene of your own for a colour you pick. The ready-made scenes always stay in the list: " +
+            "edits it or makes it a favourite). Custom makes a scene of your own for a colour you pick: it lists that colour's scenes, yours too, to pick the one yours starts from. The ready-made scenes always stay in the list: " +
             "editing one makes a copy of yours that comes up in its place.", style = T.sub, modifier = Modifier.padding(bottom = 6.dp))
     }
     var own by remember { mutableStateOf(LookFx.ownOn()) }

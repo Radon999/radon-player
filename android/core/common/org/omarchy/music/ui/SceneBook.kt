@@ -2,6 +2,7 @@ package org.omarchy.music.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -47,6 +48,8 @@ object SceneBook {
         private set
     /** The scene being made or edited (null: none): its screen is open. */
     var editing by mutableStateOf<SceneBookRules.Mine?>(null)
+    /** Custom: the colour picked, while it is asked which scene to start from (null: not asked). */
+    var choosing by mutableStateOf<Int?>(null)
 
     fun mine(): List<SceneBookRules.Mine> = R.parse(Prefs.text(MINE))
     fun out(): Set<String> = R.lines(Prefs.text(OUT))
@@ -176,4 +179,32 @@ internal fun SceneEditDialog(start: SceneBookRules.Mine) {
             }) { Text("Save", color = C.accent) }
         },
         dismissButton = { TextButton(close) { Text("Cancel", color = C.muted) } })
+}
+
+
+/** Custom, once a colour is picked: every scene there is for that colour (the ready-made five, then your own), to
+ *  pick the one the new scene starts as a copy of. */
+@Composable
+internal fun SceneBaseDialog(slot: Int) {
+    val R = SceneBookRules
+    val mine = SceneBook.mine()
+    val close = { SceneBook.choosing = null }
+    val colour = R.COLOURS.getOrNull(slot)?.first ?: ""
+    androidx.compose.material3.AlertDialog(onDismissRequest = close, containerColor = C.light,
+        title = { androidx.compose.material3.Text("A scene for $colour covers", style = T.title) },
+        text = {
+            androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+                androidx.compose.material3.Text("Which scene should yours start from? It begins as a copy of the one you pick, to name and change; that one stays as it is.", style = T.sub,
+                    modifier = androidx.compose.ui.Modifier.padding(bottom = 6.dp))
+                R.bases(slot, mine).forEach { (key, name) -> androidx.compose.runtime.key(key) {
+                    androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.fillMaxWidth()
+                        .clickable { SceneBook.editing = R.from(key, slot, mine); close() }.padding(vertical = 8.dp)) {
+                        androidx.compose.material3.Text(name, style = T.body.copy(color = C.fg))
+                        SceneBook.describe(key).takeIf { it.isNotBlank() }?.let { androidx.compose.material3.Text(it, style = T.sub, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }
+                    }
+                } }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { androidx.compose.material3.TextButton(close) { androidx.compose.material3.Text("Cancel", color = C.muted) } })
 }

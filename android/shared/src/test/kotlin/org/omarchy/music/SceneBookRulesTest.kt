@@ -6,6 +6,25 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SceneBookRulesTest {
+    @org.junit.Test fun aNewSceneStartsFromTheOneYouPick() {
+        val S = SceneBookRules
+        val red = 0
+        val names = CoverSceneRules.GROUPS[red].map { it.name }
+        val first = S.blank(red, emptyList())
+        val mine = listOf(first.copy(name = "Bonfire"), S.editOf(names[1], emptyList())!!.copy(id = "s9"), S.blank(3, emptyList()).copy(id = "s7", name = "Elsewhere"))
+        val bases = S.bases(red, mine)
+        org.junit.Assert.assertEquals("the colour's five, then yours for it", names + listOf("Bonfire (yours)", names[1] + " (your edited one)"), bases.map { it.second })
+        // picked: a new scene with that one's parts, no name yet, a scene of its own
+        val d = CoverSceneRules.GROUPS[red][2]
+        val made = S.from(S.defaultKey(d.name), red, mine)
+        org.junit.Assert.assertEquals(listOf(d.fx, d.vis, d.bottom), listOf(made.fx, made.vis, made.bottom))
+        org.junit.Assert.assertEquals("", made.name); org.junit.Assert.assertEquals("", made.base); org.junit.Assert.assertEquals(red, made.slot)
+        org.junit.Assert.assertTrue(mine.none { it.id == made.id })
+        val own = S.from(mine[0].key, red, mine)
+        org.junit.Assert.assertEquals(mine[0].fx, own.fx); org.junit.Assert.assertTrue(own.id != mine[0].id)
+        org.junit.Assert.assertEquals("one that is gone: the colour's first", first.fx, S.from("c:nothing", red, mine).fx)
+    }
+
     private val R = SceneBookRules
     private val red = 0xD8201C
     private val RED = 5

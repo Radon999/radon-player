@@ -69,6 +69,19 @@ object SceneBookRules {
         return Mine(newId(mine), slot, "", d.fx, d.vis, d.bottom, d.stars)
     }
 
+    /** The scenes a new one for a colour can start from (Custom: "start from which?"): that colour's ready-made ones,
+     *  then your own for it (the ones you made, and your edited copies), each by its row's key and its name. */
+    fun bases(slot: Int, mine: List<Mine>): List<Pair<String, String>> =
+        defaultsOf(slot).map { defaultKey(it.name) to it.name } +
+            mine.filter { it.slot == slot }.map { it.key to it.name + if (it.edited) " (your edited one)" else " (yours)" }
+
+    /** A new scene of your own for the colour, starting as a copy of the one picked (its effects and visualizers), to
+     *  name and change: a scene of its own, the one it started from is left as it is. */
+    fun from(key: String, slot: Int, mine: List<Mine>): Mine {
+        val s = sceneOf(key, mine)?.first ?: return blank(slot, mine)
+        return Mine(newId(mine), slot, "", s.fx, s.vis, s.bottom, s.stars)
+    }
+
     /** The copy that editing a ready-made scene makes (the one you have of it already, if you edited it before). */
     fun editOf(name: String, mine: List<Mine>): Mine? {
         mine.firstOrNull { it.base == name }?.let { return it }
