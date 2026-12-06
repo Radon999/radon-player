@@ -41,6 +41,11 @@ internal class DragScroll(val state: ScrollableState) {
     var steps by mutableStateOf(0)
     var rowPx by mutableStateOf(0f)
     @Volatile var dy = 0f
+    // The dragged row put back under the finger, each frame: a lazy list parks a row that has left the screen just
+    // outside it, not where it belongs in the list, so what the list scrolled no longer says where the row is drawn
+    // (5.3.16: dragged far, the row was drawn far off the list, over the seek bar, and couldn't be seen)
+    var shift by mutableStateOf(0f)
+    @Volatile var settle: (() -> Unit)? = null
 }
 
 /** How far this row is slid aside by the one being dragged past it ([DragScrollRules.slide]): eased while the drag
@@ -49,6 +54,7 @@ internal class DragScroll(val state: ScrollableState) {
 internal fun dragSlide(group: Any?, index: Int): Float {
     val ds = LocalDragScroll.current ?: return 0f
     val on = ds.dragging && ds.group == group
+    if (on && index == ds.from) return ds.shift   // the dragged row itself: held under the finger
     val to = if (on) DragScrollRules.slide(index, ds.from, ds.steps, ds.rowPx) else 0f
     val at by androidx.compose.animation.core.animateFloatAsState(to, if (on) androidx.compose.animation.core.tween(140) else androidx.compose.animation.core.snap())
     return at
@@ -68,6 +74,7 @@ internal fun rememberDragScroll(state: ScrollableState): DragScroll {
                 withFrameNanos { }
                 val v = DragScrollRules.speed(ds.pointerY, ds.top, ds.bottom, edge) * fast
                 if (v != 0f) { val moved = runCatching { ds.state.scrollBy(v) }.getOrDefault(0f); if (moved != 0f) ds.scrolled?.invoke(moved) }
+                ds.settle?.invoke()
             }
         }
     }
@@ -92,11 +99,12 @@ internal fun dragHandle(key: Any?, start: () -> Unit, add: (Float) -> Unit, end:
     val held = remember { arrayOfNulls<PinnableContainer.PinnedHandle>(1) }
     val mine = remember { booleanArrayOf(false) }
     val lastY = remember { floatArrayOf(Float.NaN) }   // where the finger last was, kept inside the list
+    val grab = remember { floatArrayOf(0f) }           // where on the ≡ the finger took hold
     val half = with(LocalDensity.current) { 22.dp.toPx() }
     fun inList(y: Float): Float = if (ds == null) y else DragScrollRules.kept(y, ds.top, ds.bottom, maxOf(half, ds.rowPx / 2f))
     fun stop() {
         held[0]?.release(); held[0] = null; lastY[0] = Float.NaN
-        if (mine[0]) { mine[0] = false; ds?.dragging = false; ds?.scrolled = null; ds?.from = -1; ds?.steps = 0; ds?.dy = 0f }
+        if (mine[0]) { mine[0] = false; ds?.dragging = false; ds?.scrolled = null; ds?.settle = null; ds?.shift = 0f; ds?.from = -1; ds?.steps = 0; ds?.dy = 0f }
     }
     DisposableEffect(ds) { onDispose { stop() } }
     return Modifier.onGloballyPositioned { at[0] = it }.pointerInput(key, ds) {
@@ -109,7 +117,13 @@ internal fun dragHandle(key: Any?, start: () -> Unit, add: (Float) -> Unit, end:
                     fun went(by: Float) { ds.dy += by; DragScrollRules.steps(ds.dy, ds.rowPx).let { if (it != ds.steps) ds.steps = it } }
                     ds.dy = 0f; ds.steps = 0; ds.group = groupNow; ds.from = indexNow; ds.rowPx = rowNow
                     ds.scrolled = { moved -> went(moved); addNow(moved) }
-                    y(o)?.let { ds.pointerY = it; lastY[0] = inList(it) }; ds.dragging = true
+                    y(o)?.let { ds.pointerY = it; lastY[0] = inList(it) }
+                    grab[0] = o.y; ds.shift = 0f
+                    ds.settle = {
+                        val top = y(androidx.compose.ui.geometry.Offset.Zero)   // where the ≡ is drawn now
+                        if (top != null && !lastY[0].isNaN()) (lastY[0] - grab[0] - top).let { off -> if (kotlin.math.abs(off) > 0.5f) ds.shift += off }
+                    }
+                    ds.dragging = true
                 }
                 startNow()
             },
