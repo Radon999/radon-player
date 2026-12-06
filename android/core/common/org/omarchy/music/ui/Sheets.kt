@@ -116,6 +116,7 @@ fun Sheets(ui: Ui) {
     if (ui.menuEdit) MenuOptionsDialog(ui)
     SceneBook.editing?.let { m -> androidx.compose.runtime.key(m.id) { SceneEditDialog(m) } }
     SceneBook.choosing?.let { SceneBaseDialog(it) }
+    SceneBook.gallery?.let { SceneGallery(it) }
     ui.taggerFor?.let { tracks -> TaggerSheet(ui, tracks) }
     ToolScreens(ui)
     if (ui.guide) GuideScreen(ui)

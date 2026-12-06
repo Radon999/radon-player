@@ -19,21 +19,21 @@ object CoverSceneRules {
         Scene("Silent film", listOf("crt", "grain"), "vinyl", "pianokeys"),
         Scene("Ink", listOf("blots", "vignette"), "enso", "inkstrokes"),
         Scene("Obsidian", listOf("facets", "sheen"), "gem", "shards"),
-        Scene("Back alley", listOf("skyline", "fog", "grain"), "radar", "skyline"))
+        Scene("Newsprint", listOf("halftone", "grain"), "polygons", "blocks"))
     /** No colour and neither dark nor pale: grey. */
     val SILVER = five(
         Scene("Silver", listOf("scanlines", "sheen"), "clockwork", "dotbars"),
         Scene("Steel", listOf("rivets", "sheen"), "polygons", "needles"),
-        Scene("Blueprint", listOf("draft", "graph"), "compass", "draftbars"),
+        Scene("Graphite", listOf("topo", "vignette"), "orbits", "scope"),
         Scene("Marble", listOf("veins", "sheen"), "rosewindow", "pipes"),
         Scene("Static", listOf("halftone", "glitch"), "tunnel", "chunky"))
     /** No colour and pale. */
     val MIST = five(
         Scene("Mist", listOf("fog", "clouds"), "ripples", "curtain"),
-        Scene("Snowfall", listOf("snow", "fog"), "crystal", "stalactites"),
-        Scene("Paper", listOf("cranes", "swirls"), "pinwheel", "stitches"),
+        Scene("First snow", listOf("snow", "bokeh"), "particles", "glow"),
+        Scene("Pearl", listOf("orbs", "sheen"), "iris", "mirror"),
         Scene("Steam", listOf("steam", "bokeh"), "ring", "capsules"),
-        Scene("Frost", listOf("icicles", "sparkle"), "honeycomb", "glasstiles"))
+        Scene("Linen", listOf("stripes", "vignette"), "spiral", "needles"))
     /** A colour, but very dark. */
     val NIGHT = five(
         Scene("Night", listOf("twinkle", "constellation", "moon"), "starfield", "echoes", stars = true),
@@ -44,8 +44,8 @@ object CoverSceneRules {
     /** A colour, but very pale. */
     val DAYLIGHT = five(
         Scene("Daylight", listOf("bokeh", "sunbeams"), "flower", "ribbon"),
-        Scene("Confetti", listOf("confetti", "bunting"), "pinwheel", "pennants"),
-        Scene("Cloud nine", listOf("clouds", "swirls"), "kite", "hills"),
+        Scene("Porcelain", listOf("sheen", "topo"), "mandala", "dotbars"),
+        Scene("Morning haze", listOf("fog", "drift"), "iris", "curtain"),
         Scene("Prism", listOf("prism", "shimmer"), "kaleido", "glasstiles"),
         Scene("Picnic", listOf("plaid", "polka"), "sunflower", "bounce"))
 
@@ -53,7 +53,7 @@ object CoverSceneRules {
     val BY_HUE: List<List<Scene>> = listOf(
         five(Scene("Embers", listOf("embers", "lava"), "vortex", "flames"),                    // red
             Scene("Volcano", listOf("mountains", "beat-blobs"), "nova", "ziggurat"),
-            Scene("Theatre", listOf("drapes", "spotlight"), "rosewindow", "drapefolds"),
+            Scene("Ruby", listOf("sheen", "vignette"), "kaleido", "led"),
             Scene("Fire dance", listOf("beat-sparks", "beat-glow"), "sunburst", "flames"),
             Scene("Red planet", listOf("planet", "dunes"), "radar", "terrain")),
         five(Scene("Lantern light", listOf("lanterns", "sunbeams"), "sunburst", "hills"),      // orange
@@ -61,17 +61,18 @@ object CoverSceneRules {
             Scene("Autumn", listOf("leaves", "sunbeams"), "mandala", "grass"),
             Scene("Foundry", listOf("rivets", "embers"), "clockwork", "pipes"),
             Scene("Sunset drive", listOf("sun", "grid"), "tunnel", "skyline")),
-        five(Scene("Fireflies", listOf("fireflies", "drops"), "sunflower", "grass"),           // yellow
+        five(Scene("Sunrise", listOf("sun", "mountains"), "lightrays", "glow"),           // yellow
             Scene("Honey", listOf("hexagons", "drops"), "honeycomb", "capsules"),
-            Scene("Carnival", listOf("bunting", "beat-confetti"), "pinwheel", "pennants"),
-            // (Gold, with its fans behind an Art Deco fan, was taken out in 5.3.15: the two drew over each other. The owner's call.)
+            Scene("Amber", listOf("orbs", "vignette"), "vinyl", "mirror"),
+            // (5.3.15, the owner's call: nineteen scenes that didn't look right were replaced, here and in other colours.
+            // Gold, with its fans behind an Art Deco fan, was taken out in 5.3.15: the two drew over each other. The owner's call.)
             Scene("Lemonade", listOf("bokeh", "shimmer"), "ripples", "dotbars"),
             Scene("Sunny day", listOf("sunbeams", "slices"), "sunburst", "bounce")),
-        five(Scene("Meadow", listOf("spores", "pebbles"), "lotus", "toadstools"),              // yellow-green
+        five(Scene("Citrus", listOf("bokeh", "stripes"), "sunburst", "capsules"),              // yellow-green
             Scene("Glow worms", listOf("beat-fireflies", "fog"), "ring", "grass"),
-            Scene("Orchard", listOf("slices", "leaves"), "flower", "hills"),
+            Scene("Greenhouse", listOf("sunbeams", "topo"), "mandala", "wave"),
             Scene("Spring", listOf("petals", "sunbeams"), "sunflower", "ribbon"),
-            Scene("Moss garden", listOf("pebbles", "steam"), "enso", "inkstrokes")),
+            Scene("Neon lime", listOf("frame", "halftone"), "atom", "led")),
         five(Scene("Forest", listOf("pines", "fog"), "mandala", "coralbars"),                  // green
             Scene("Emerald", listOf("facets", "shimmer"), "gem", "shards"),
             Scene("Fern gully", listOf("leaves", "rain"), "spiral", "grass"),
@@ -79,7 +80,7 @@ object CoverSceneRules {
             Scene("Northern forest", listOf("pines", "aurora"), "lightrays", "aurora")),
         five(Scene("Jungle pool", listOf("leaves", "waves"), "iris", "tides"),                 // sea green
             Scene("Jade", listOf("veins", "shimmer"), "gem", "glasstiles"),
-            Scene("Peacock", listOf("feathers", "sparkle"), "peacockfan", "coralbars"),
+            Scene("Seaglass", listOf("orbs", "sheen"), "polygons", "mirror"),
             Scene("Lagoon", listOf("waves", "bokeh"), "whirlpool", "wave"),
             Scene("Mint", listOf("polka", "bubbles"), "lotus", "capsules")),
         five(Scene("Reef", listOf("coral", "bubbles"), "anemone", "tides"),                    // teal
@@ -107,11 +108,11 @@ object CoverSceneRules {
             Scene("Disco", listOf("beat-disco", "beat-spots"), "kaleido", "led"),
             Scene("Opal", listOf("shimmer", "prism"), "gem", "glow"),
             Scene("Plum wine", listOf("drapes", "bokeh"), "vinyl", "drapefolds")),
-        five(Scene("Blossom", listOf("petals", "hearts"), "heart", "bounce"),                  // pink
+        five(Scene("Rose quartz", listOf("orbs", "sheen"), "iris", "glow"),                  // pink
             Scene("Valentine", listOf("hearts", "beat-heart"), "heart", "ecg"),
-            Scene("Cherry blossom", listOf("petals", "lanterns"), "flower", "lanternrow"),
-            Scene("Bubblegum", listOf("polka", "bubbles"), "pinwheel", "bounce"),
-            Scene("Fireworks", listOf("beat-fireworks", "sparkle"), "nova", "fireworks")))
+            Scene("Flamingo", listOf("bokeh", "drift"), "ring", "ribbon"),
+            Scene("Candy floss", listOf("clouds", "breathe"), "particles", "capsules"),
+            Scene("Neon pink", listOf("frame", "scanlines"), "lissajous", "neon")))
 
     /** Every colour's five: Noir, Silver, Mist, Night, Daylight, then the twelve round the wheel. */
     val GROUPS: List<List<Scene>> = listOf(NOIR, SILVER, MIST, NIGHT, DAYLIGHT) + BY_HUE

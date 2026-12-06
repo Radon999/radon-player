@@ -50,6 +50,9 @@ object SceneBook {
     var editing by mutableStateOf<SceneBookRules.Mine?>(null)
     /** Custom: the colour picked, while it is asked which scene to start from (null: not asked). */
     var choosing by mutableStateOf<Int?>(null)
+    /** A sheet of ready-made scenes side by side, by name (the PC's "show scenes A, B": the checks picture it, so new
+     *  scenes can be looked at before a release); null: not shown. */
+    var gallery by mutableStateOf<List<String>?>(null)
 
     fun mine(): List<SceneBookRules.Mine> = R.parse(Prefs.text(MINE))
     fun out(): Set<String> = R.lines(Prefs.text(OUT))
@@ -231,4 +234,27 @@ internal fun SceneBaseDialog(slot: Int) {
         },
         confirmButton = {},
         dismissButton = { androidx.compose.material3.TextButton(close) { androidx.compose.material3.Text("Cancel", color = C.muted) } })
+}
+
+
+/** Ready-made scenes side by side, each as its Preview picture with its name and the colour of cover it is for
+ *  ([SceneBook.gallery]). A click anywhere closes it. */
+@Composable
+fun SceneGallery(names: List<String>) {
+    val found = names.mapNotNull { n -> SceneBookRules.defaultNamed(n.trim()) }
+    androidx.compose.ui.window.Dialog(onDismissRequest = { SceneBook.gallery = null },
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+        Column(Modifier.fillMaxSize().background(Color(0xFF101014)).clickable { SceneBook.gallery = null }.padding(10.dp)) {
+            found.chunked(7).forEach { row ->
+                Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                    row.forEach { (s, slot) ->
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            ScenePreview(s, slot, w = 166.dp, h = 200.dp)
+                            Text(s.name + " · " + SceneBookRules.COLOURS[slot].first, style = T.sub.copy(color = Color.White), maxLines = 1)
+                        }
+                    }
+                }
+            }
+        }
+    }
 }

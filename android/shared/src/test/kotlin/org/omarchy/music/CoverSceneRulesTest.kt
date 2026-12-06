@@ -13,14 +13,14 @@ class CoverSceneRulesTest {
     @Test fun aSceneForEachColourRoundTheWheel() {
         assertEquals("Embers", name(0xD8201C))          // red
         assertEquals("Lantern light", name(0xE8842A))   // orange
-        assertEquals("Fireflies", name(0xE6CF2E))       // yellow
+        assertEquals("Sunrise", name(0xE6CF2E))       // yellow
         assertEquals("Forest", name(0x2E9E3C))          // green
         assertEquals("Reef", name(0x1FB8A8))            // teal
         assertEquals("Open sky", name(0x2AA0E0))        // sky blue
         assertEquals("Rain", name(0x2E4FD0))            // blue
         assertEquals("Galaxy", name(0x6A2ED0))          // violet
         assertEquals("Dream", name(0xB42ED0))           // purple
-        assertEquals("Blossom", name(0xE02E90))         // pink
+        assertEquals("Rose quartz", name(0xE02E90))         // pink
         assertEquals("a red just under 360 degrees is still red", "Embers", name(0xD81C3A))
     }
 
@@ -53,7 +53,7 @@ class CoverSceneRulesTest {
     @Test fun oneOfTheFiveByChanceAndNeverTheOneJustOn() {
         val red = 0xD8201C
         val five = CoverSceneRules.scenes(red)!!
-        assertEquals(listOf("Embers", "Volcano", "Theatre", "Fire dance", "Red planet"), five.map { it.name })
+        assertEquals(listOf("Embers", "Volcano", "Ruby", "Fire dance", "Red planet"), five.map { it.name })
         val rnd = kotlin.random.Random(7)
         val seen = HashSet<String>()
         var last: CoverSceneRules.Scene? = null

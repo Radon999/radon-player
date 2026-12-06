@@ -331,6 +331,12 @@ object Instance {
             ui.sheet = null
             org.omarchy.music.ui.goTo(ui, "player"); ui.pane = "art"; return
         }
+        // "show scenes Ruby, Amber": those ready-made scenes side by side (the checks picture them); "show scenes off": away
+        if (low == "scenes" || low.startsWith("scenes ")) {
+            val names = rest.drop(6).split(",").map { it.trim() }.filter { it.isNotEmpty() && !it.equals("off", true) }
+            ui.sheet = null
+            org.omarchy.music.ui.SceneBook.gallery = names.ifEmpty { null }; return
+        }
         // "show wrapped month": Wrapped on this week, this month, every year or a year
         if (low == "wrapped" || low.startsWith("wrapped ")) { openWrapped(ui, rest.drop(7).trim()); return }
         // "show pin Road trip": something pinned, opened where it lives (the Pinned widget's rows)

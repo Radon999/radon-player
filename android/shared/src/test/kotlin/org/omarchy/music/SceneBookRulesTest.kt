@@ -48,26 +48,26 @@ class SceneBookRulesTest {
 
     @Test fun theRotationIsTheReadyMadeOnesStillInAndYours() {
         val names = { m: List<SceneBookRules.Mine>, out: Set<String> -> R.rotation(RED, m, out).map { it.name } }
-        assertEquals(listOf("Embers", "Volcano", "Theatre", "Fire dance", "Red planet"), names(emptyList(), emptySet()))
-        assertEquals("one taken out", listOf("Embers", "Theatre", "Fire dance", "Red planet"), names(emptyList(), setOf("Volcano")))
+        assertEquals(listOf("Embers", "Volcano", "Ruby", "Fire dance", "Red planet"), names(emptyList(), emptySet()))
+        assertEquals("one taken out", listOf("Embers", "Ruby", "Fire dance", "Red planet"), names(emptyList(), setOf("Volcano")))
         assertEquals("one of yours added", 6, names(listOf(mine("s1", "Bonfire")), emptySet()).size)
         assertEquals("another colour's isn't", 5, names(listOf(mine("s1", "Bonfire", slot = 13)), emptySet()).size)
         val edited = listOf(mine("s2", "Embers", base = "Embers"))
         assertEquals("an edited one stands in for the ready-made one", 5, names(edited, emptySet()).size)
         assertEquals(1, R.rotation(RED, edited, emptySet()).count { it.name == "Embers" && it.fx == listOf("embers", "rain") })
-        val all = setOf("Embers", "Volcano", "Theatre", "Fire dance", "Red planet")
+        val all = setOf("Embers", "Volcano", "Ruby", "Fire dance", "Red planet")
         assertEquals("all taken out and none of yours: the ready-made ones all the same", 5, names(emptyList(), all).size)
         assertEquals("all taken out but one of yours: only yours", listOf("Bonfire"), names(listOf(mine("s1", "Bonfire")), all))
     }
 
     @Test fun pickedByChanceFromTheRotationNeverTheSameTwice() {
         val rnd = kotlin.random.Random(3)
-        val out = setOf("Volcano", "Theatre")
+        val out = setOf("Volcano", "Ruby")
         val m = listOf(mine("s1", "Bonfire"))
         val seen = HashSet<String>(); var last: CoverSceneRules.Scene? = null
         repeat(300) { val s = R.pick(red, m, out, last, rnd)!!; assertTrue(s != last); seen += s.name; last = s }
         assertEquals(setOf("Embers", "Fire dance", "Red planet", "Bonfire"), seen)
-        val only = R.pick(red, m, setOf("Embers", "Volcano", "Theatre", "Fire dance", "Red planet"), m[0].scene, rnd)
+        val only = R.pick(red, m, setOf("Embers", "Volcano", "Ruby", "Fire dance", "Red planet"), m[0].scene, rnd)
         assertEquals("only one left: it comes again", "Bonfire", only!!.name)
         assertNull(R.pick(null, m, out, null, rnd))
     }
@@ -97,7 +97,7 @@ class SceneBookRulesTest {
         assertEquals("Bonfire", rows.first { it.key == "c:s1" }.label); assertEquals("Red", rows.first { it.key == "c:s1" }.colour)
         assertEquals("Embers  (off: your edited one is used)", rows.first { it.key == "d:Embers" }.label)
         assertEquals("Volcano  (off: not in the rotation)", rows.first { it.key == "d:Volcano" }.label)
-        assertEquals("Theatre", rows.first { it.key == "d:Theatre" }.label)
+        assertEquals("Ruby", rows.first { it.key == "d:Ruby" }.label)
         assertEquals("seventeen colours under Default scenes, five in each", List(17) { 5 }, rows.filter { it.section == R.DEFAULT }.groupBy { it.colour }.values.map { it.size })
         assertEquals(SceneBookRules.COLOURS.map { it.first }, rows.filter { it.section == R.DEFAULT }.map { it.colour }.distinct())
         assertEquals(listOf("Red" to "★ Bonfire", "Red" to "★ Embers (edited)", "Blue" to "★ Rain"), rows.filter { it.section == R.FAVS }.map { it.colour to it.label })
@@ -109,7 +109,7 @@ class SceneBookRulesTest {
 
     @Test fun whatEachRowOffers() {
         val m = listOf(mine("s1", "Bonfire"), mine("s2", "Embers", base = "Embers"))
-        assertEquals(listOf("Take out of the rotation", "Edit", "★ Favourite"), R.actions("d:Theatre", m, emptySet(), emptySet()))
+        assertEquals(listOf("Take out of the rotation", "Edit", "★ Favourite"), R.actions("d:Ruby", m, emptySet(), emptySet()))
         assertEquals(listOf("Put back in the rotation", "Edit", "Unfavourite"), R.actions("fav:d:Volcano", m, setOf("Volcano"), setOf("d:Volcano")))
         assertEquals("one you edited: Edit opens your copy", listOf("Edit", "★ Favourite"), R.actions("d:Embers", m, emptySet(), emptySet()))
         assertEquals(listOf("Edit", "★ Favourite", "Delete"), R.actions("c:s1", m, emptySet(), emptySet()))
