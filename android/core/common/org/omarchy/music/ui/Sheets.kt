@@ -1826,7 +1826,7 @@ private fun EffectsLines() {
             "Untick the options you never use and it gets shorter; nothing is taken away, a tick puts one back, and the menu says at its foot when " +
             "some are hidden. Play, Select… and the options of the place you are in (Remove from this playlist…) are always there",
             left.isNotEmpty(), note = org.omarchy.music.MenuOptionsRules.note(left)) {
-            Pill("Choose…") { ui.menuEdit = true }
+            Pill("Choose…") { Ui.current?.menuEdit = true }
         }
     }
     // Scenes from the cover: with the Now playing look, each song's cover picks the effects and the two visualizers too
