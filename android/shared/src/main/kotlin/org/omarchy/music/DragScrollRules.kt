@@ -16,6 +16,11 @@ object DragScrollRules {
         else -> 0f
     }
 
+    /** Where the dragged row is held when the finger is at y: the finger's place, but never nearer the list's top or
+     *  foot than half a row (margin), so the row being carried is always in sight. A list too short for that: its middle. */
+    fun kept(y: Float, top: Float, bottom: Float, margin: Float): Float =
+        if (bottom <= top) y else if (bottom - top <= margin * 2f) (top + bottom) / 2f else y.coerceIn(top + margin, bottom - margin)
+
     /** How fast to scroll, -1 (up, full speed) to 1 (down): y is where the finger is, top and bottom the list's edges
      *  on the screen, edge how near to one counts. 0: not near either (or a list too short to have a middle). */
     fun speed(y: Float, top: Float, bottom: Float, edge: Float): Float {

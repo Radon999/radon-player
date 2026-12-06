@@ -33,4 +33,13 @@ class DragScrollRulesTest {
         assertEquals(-1f, DragScrollRules.speed(90f, 100f, 200f, 80f), 0.0001f)
         assertEquals("not laid out yet", 0f, DragScrollRules.speed(50f, 0f, 0f, 80f), 0.0001f)
     }
+
+    @Test fun theRowCarriedNeverLeavesTheList() {
+        val R = DragScrollRules
+        assertEquals("in the list: where the finger is", 400f, R.kept(400f, 100f, 900f, 30f), 0.001f)
+        assertEquals("flung past the foot: held at the foot", 870f, R.kept(1500f, 100f, 900f, 30f), 0.001f)
+        assertEquals("flung past the top: held at the top", 130f, R.kept(-200f, 100f, 900f, 30f), 0.001f)
+        assertEquals("a list shorter than a row: its middle", 120f, R.kept(500f, 100f, 140f, 30f), 0.001f)
+        assertEquals("the list's place not known yet: the finger's", 500f, R.kept(500f, 0f, 0f, 30f), 0.001f)
+    }
 }

@@ -91,8 +91,11 @@ internal fun dragHandle(key: Any?, start: () -> Unit, add: (Float) -> Unit, end:
     val at = remember { arrayOfNulls<LayoutCoordinates>(1) }
     val held = remember { arrayOfNulls<PinnableContainer.PinnedHandle>(1) }
     val mine = remember { booleanArrayOf(false) }
+    val lastY = remember { floatArrayOf(Float.NaN) }   // where the finger last was, kept inside the list
+    val half = with(LocalDensity.current) { 22.dp.toPx() }
+    fun inList(y: Float): Float = if (ds == null) y else DragScrollRules.kept(y, ds.top, ds.bottom, maxOf(half, ds.rowPx / 2f))
     fun stop() {
-        held[0]?.release(); held[0] = null
+        held[0]?.release(); held[0] = null; lastY[0] = Float.NaN
         if (mine[0]) { mine[0] = false; ds?.dragging = false; ds?.scrolled = null; ds?.from = -1; ds?.steps = 0; ds?.dy = 0f }
     }
     DisposableEffect(ds) { onDispose { stop() } }
@@ -106,18 +109,22 @@ internal fun dragHandle(key: Any?, start: () -> Unit, add: (Float) -> Unit, end:
                     fun went(by: Float) { ds.dy += by; DragScrollRules.steps(ds.dy, ds.rowPx).let { if (it != ds.steps) ds.steps = it } }
                     ds.dy = 0f; ds.steps = 0; ds.group = groupNow; ds.from = indexNow; ds.rowPx = rowNow
                     ds.scrolled = { moved -> went(moved); addNow(moved) }
-                    y(o)?.let { ds.pointerY = it }; ds.dragging = true
+                    y(o)?.let { ds.pointerY = it; lastY[0] = inList(it) }; ds.dragging = true
                 }
                 startNow()
             },
             onDragEnd = { stop(); endNow() },
             onDragCancel = { stop(); cancelNow() }) { ch, d ->
             ch.consume()
+            // The row goes where the finger goes, but never out of the list: a finger flung past the list's top or foot
+            // (the list scrolls then) carried the row off the screen with it, and it couldn't be seen until it was dropped
+            var by = d
             if (ds != null) {
-                y(ch.position)?.let { ds.pointerY = it }
-                ds.dy += d; DragScrollRules.steps(ds.dy, ds.rowPx).let { if (it != ds.steps) ds.steps = it }
+                val now = y(ch.position)
+                if (now != null) { ds.pointerY = now; val kept = inList(now); if (!lastY[0].isNaN()) by = kept - lastY[0]; lastY[0] = kept }
+                ds.dy += by; DragScrollRules.steps(ds.dy, ds.rowPx).let { if (it != ds.steps) ds.steps = it }
             }
-            addNow(d)
+            if (by != 0f) addNow(by)
         }
     }
 }
