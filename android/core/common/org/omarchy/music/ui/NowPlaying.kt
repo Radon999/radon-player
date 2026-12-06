@@ -1,5 +1,6 @@
 package org.omarchy.music.ui
 
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.layout.requiredSize
@@ -837,10 +838,10 @@ private fun QueuePane(ui: Ui, n: Now) {
                         }
                     }
                 }
-                itemsIndexed(Music.queues, key = { _, s -> "s" + s.id }) { _, s ->
+                itemsIndexed(Music.queues, key = { _, s -> "s" + s.id }) { qi, s ->
                     var dy by remember(s.id) { mutableFloatStateOf(0f) }
                     var rowPx by remember { mutableFloatStateOf(0f) }
-                    Row(Modifier.fillMaxWidth().onSizeChanged { rowPx = it.height.toFloat() }.graphicsLayer(translationY = dy)
+                    Row(Modifier.fillMaxWidth().onSizeChanged { rowPx = it.height.toFloat() }.zIndex(if (dy != 0f) 1f else 0f).graphicsLayer(translationY = dy + dragSlide("queues", qi))
                         .background(if (dy != 0f) Color.Black.copy(alpha = 0.2f) else Color.Transparent, R.card)
                         .clip(R.card).clickable { Music.switchQueue(s.id) }.padding(vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically) {
@@ -858,7 +859,7 @@ private fun QueuePane(ui: Ui, n: Now) {
                         IconButton(Ico.TRASH, SOFT, 18.dp, 8.dp) { ui.confirm = "Delete this queue?" to { Music.deleteQueue(s.id) } }
                         // ≡: the queue dragged to its place (the arrows move it one)
                         Box(Modifier.size(40.dp).then(dragHandle(s.id, start = { dy = 0f }, add = { dy += it },
-                            end = { val steps = if (rowPx > 0) (dy / rowPx).roundToInt() else 0; dy = 0f; if (steps != 0) Music.dragQueue(s.id, steps) }, cancel = { dy = 0f })),
+                            end = { val steps = if (rowPx > 0) (dy / rowPx).roundToInt() else 0; dy = 0f; if (steps != 0) Music.dragQueue(s.id, steps) }, cancel = { dy = 0f }, group = "queues", index = qi, rowPx = rowPx)),
                             contentAlignment = Alignment.Center) { Icon(Ico.GRIP, WHITE.copy(alpha = 0.4f), 20.dp) }
                     }
                 }
@@ -917,7 +918,7 @@ private fun QueueSong(t: Track, j: Int, ui: Ui, remote: Boolean) {
     var menu by remember { mutableStateOf(false) }
     var dy by remember { mutableFloatStateOf(0f) }
     val rowPx = with(LocalDensity.current) { 60.dp.toPx() }
-    Box(Modifier.graphicsLayer(translationY = dy).background(if (dy != 0f) Color.Black.copy(alpha = 0.2f) else Color.Transparent, R.card)) {
+    Box(Modifier.zIndex(if (dy != 0f) 1f else 0f).graphicsLayer(translationY = dy + dragSlide("songs", j)).background(if (dy != 0f) Color.Black.copy(alpha = 0.2f) else Color.Transparent, R.card)) {
         // This row of the queue, not the song: the same song waiting twice is two rows, each picked by itself
         val here = RowPlace(emptyList(), j, kind = "queue", queueIndex = j)
         val checked = ui.picked(t, here)
@@ -950,7 +951,7 @@ private fun QueueSong(t: Track, j: Int, ui: Ui, remote: Boolean) {
                     val steps = (dy / rowPx).roundToInt()
                     dy = 0f
                     if (steps != 0) Music.moveInQueue(j, (j + steps).coerceIn(Music.index + 1, Music.queue.size - 1))
-                }, cancel = { dy = 0f })),
+                }, cancel = { dy = 0f }, group = "songs", index = j, rowPx = rowPx)),
                 contentAlignment = Alignment.Center) { Icon(Ico.GRIP, WHITE.copy(alpha = 0.4f), 20.dp) }
         }
         TrackMenu(t, RowPlace(Music.shownQueue(), j, kind = "queue", queueIndex = j), ui, menu) { menu = false }

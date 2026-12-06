@@ -34,6 +34,24 @@ internal class DragScroll(val state: ScrollableState) {
     var dragging by mutableStateOf(false)
     @Volatile var pointerY = 0f                         // where the finger is, in the window
     @Volatile var scrolled: ((Float) -> Unit)? = null   // the list moved this far under the row being dragged
+    // The row being dragged, for the others to slide out of its way: which list of rows (a list can hold two), where it
+    // was, how many places it has gone, and how tall a row is
+    var group by mutableStateOf<Any?>(null)
+    var from by mutableStateOf(-1)
+    var steps by mutableStateOf(0)
+    var rowPx by mutableStateOf(0f)
+    @Volatile var dy = 0f
+}
+
+/** How far this row is slid aside by the one being dragged past it ([DragScrollRules.slide]): eased while the drag
+ *  goes on, and back at once when it ends (the rows are in their new order then). 0 for the dragged row itself. */
+@Composable
+internal fun dragSlide(group: Any?, index: Int): Float {
+    val ds = LocalDragScroll.current ?: return 0f
+    val on = ds.dragging && ds.group == group
+    val to = if (on) DragScrollRules.slide(index, ds.from, ds.steps, ds.rowPx) else 0f
+    val at by androidx.compose.animation.core.animateFloatAsState(to, if (on) androidx.compose.animation.core.tween(140) else androidx.compose.animation.core.snap())
+    return at
 }
 
 internal val LocalDragScroll = compositionLocalOf<DragScroll?> { null }
@@ -63,7 +81,9 @@ internal fun Modifier.dragScrollArea(ds: DragScroll): Modifier = onGloballyPosit
  *  it); end: let go; cancel: the drag was broken off. The row stays drawn while it is dragged, however far the list
  *  scrolls (a lazy list would otherwise drop a row that left the screen, and the drag with it). */
 @Composable
-internal fun dragHandle(key: Any?, start: () -> Unit, add: (Float) -> Unit, end: () -> Unit, cancel: () -> Unit = end): Modifier {
+internal fun dragHandle(key: Any?, start: () -> Unit, add: (Float) -> Unit, end: () -> Unit, cancel: () -> Unit = end,
+                        group: Any? = null, index: Int = -1, rowPx: Float = 0f): Modifier {
+    val indexNow by rememberUpdatedState(index); val rowNow by rememberUpdatedState(rowPx); val groupNow by rememberUpdatedState(group)
     val ds = LocalDragScroll.current
     val pinner = LocalPinnableContainer.current
     val startNow by rememberUpdatedState(start); val addNow by rememberUpdatedState(add)
@@ -73,7 +93,7 @@ internal fun dragHandle(key: Any?, start: () -> Unit, add: (Float) -> Unit, end:
     val mine = remember { booleanArrayOf(false) }
     fun stop() {
         held[0]?.release(); held[0] = null
-        if (mine[0]) { mine[0] = false; ds?.dragging = false; ds?.scrolled = null }
+        if (mine[0]) { mine[0] = false; ds?.dragging = false; ds?.scrolled = null; ds?.from = -1; ds?.steps = 0; ds?.dy = 0f }
     }
     DisposableEffect(ds) { onDispose { stop() } }
     return Modifier.onGloballyPositioned { at[0] = it }.pointerInput(key, ds) {
@@ -81,13 +101,22 @@ internal fun dragHandle(key: Any?, start: () -> Unit, add: (Float) -> Unit, end:
         detectVerticalDragGestures(
             onDragStart = { o ->
                 held[0] = runCatching { pinner?.pin() }.getOrNull()
-                if (ds != null) { mine[0] = true; ds.scrolled = { moved -> addNow(moved) }; y(o)?.let { ds.pointerY = it }; ds.dragging = true }
+                if (ds != null) {
+                    mine[0] = true
+                    fun went(by: Float) { ds.dy += by; DragScrollRules.steps(ds.dy, ds.rowPx).let { if (it != ds.steps) ds.steps = it } }
+                    ds.dy = 0f; ds.steps = 0; ds.group = groupNow; ds.from = indexNow; ds.rowPx = rowNow
+                    ds.scrolled = { moved -> went(moved); addNow(moved) }
+                    y(o)?.let { ds.pointerY = it }; ds.dragging = true
+                }
                 startNow()
             },
             onDragEnd = { stop(); endNow() },
             onDragCancel = { stop(); cancelNow() }) { ch, d ->
             ch.consume()
-            if (ds != null) y(ch.position)?.let { ds.pointerY = it }
+            if (ds != null) {
+                y(ch.position)?.let { ds.pointerY = it }
+                ds.dy += d; DragScrollRules.steps(ds.dy, ds.rowPx).let { if (it != ds.steps) ds.steps = it }
+            }
             addNow(d)
         }
     }

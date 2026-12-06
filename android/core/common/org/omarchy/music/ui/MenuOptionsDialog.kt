@@ -56,7 +56,7 @@ internal fun MenuOptionsDialog(ui: Ui) {
                 order.forEachIndexed { i, id -> androidx.compose.runtime.key(id) {
                     val o = R.byId(id) ?: R.ALL[0]
                     var dy by remember(id) { androidx.compose.runtime.mutableFloatStateOf(0f) }
-                    Row(Modifier.fillMaxWidth().height(rowH).zIndex(if (dy != 0f) 1f else 0f).graphicsLayer(translationY = dy)
+                    Row(Modifier.fillMaxWidth().height(rowH).zIndex(if (dy != 0f) 1f else 0f).graphicsLayer(translationY = dy + dragSlide("options", i))
                         .background(if (dy != 0f) C.fg.copy(alpha = 0.10f) else androidx.compose.ui.graphics.Color.Transparent), verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(id !in hidden, { set(R.toggled(hidden, id)) }, colors = CheckboxDefaults.colors(checkedColor = C.accent, uncheckedColor = C.muted, checkmarkColor = C.light))
                         Text(o.name, style = T.body.copy(color = if (id in hidden) C.muted else C.fg), maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
@@ -65,7 +65,7 @@ internal fun MenuOptionsDialog(ui: Ui) {
                         IconButton(Ico.DOWN, if (i < order.size - 1) C.accent else C.muted.copy(alpha = 0.3f), 18.dp, 6.dp, desc = "Move ${o.name} down") { move(id, 1) }
                         // ≡: dragged up or down, the row follows the finger and lands that many places away
                         Box(Modifier.size(40.dp).then(dragHandle(id, start = { dy = 0f }, add = { dy += it },
-                            end = { val steps = Math.round(dy / rowPx); dy = 0f; if (steps != 0) drag(id, steps) }, cancel = { dy = 0f })),
+                            end = { val steps = Math.round(dy / rowPx); dy = 0f; if (steps != 0) drag(id, steps) }, cancel = { dy = 0f }, group = "options", index = i, rowPx = rowPx)),
                             contentAlignment = Alignment.Center) { Icon(Ico.GRIP, C.muted, 20.dp) }
                     }
                 } }

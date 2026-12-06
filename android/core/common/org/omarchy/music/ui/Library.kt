@@ -1,5 +1,6 @@
 package org.omarchy.music.ui
 
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
@@ -705,7 +706,7 @@ fun QueuesDialog(ui: Ui) {
                     item("playing") { QueueLine(ui, Music.queueId, Music.queueName.ifEmpty { "Queue" }, Music.queue, Music.index, true) }
                     items(Music.queues.size, key = { "q" + Music.queues[it].id }) { i ->
                         val q = Music.queues[i]
-                        QueueLine(ui, q.id, q.name, q.tracks, q.index, false)
+                        QueueLine(ui, q.id, q.name, q.tracks, q.index, false, i)
                     }
                 }
                 }
@@ -718,10 +719,10 @@ fun QueuesDialog(ui: Ui) {
 }
 
 @Composable
-private fun QueueLine(ui: Ui, id: String, name: String, tracks: List<Track>, index: Int, current: Boolean) {
+private fun QueueLine(ui: Ui, id: String, name: String, tracks: List<Track>, index: Int, current: Boolean, place: Int = -1) {
     var dy by remember(id) { androidx.compose.runtime.mutableFloatStateOf(0f) }
     var rowPx by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
-    Row(Modifier.fillMaxWidth().onSizeChanged { rowPx = it.height.toFloat() }.graphicsLayer(translationY = dy)
+    Row(Modifier.fillMaxWidth().onSizeChanged { rowPx = it.height.toFloat() }.zIndex(if (dy != 0f) 1f else 0f).graphicsLayer(translationY = dy + if (place >= 0) dragSlide("queues", place) else 0f)
         .background(if (dy != 0f) C.fg.copy(alpha = 0.10f) else Color.Transparent, R.small)
         .clip(R.small).clickable(enabled = !current) { Music.switchQueue(id); ui.showQueues = false }
         .padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -737,7 +738,7 @@ private fun QueueLine(ui: Ui, id: String, name: String, tracks: List<Track>, ind
             IconButton(Ico.DOWN, C.muted, 18.dp, 6.dp, desc = "Move down") { Music.moveQueue(id, 1) }
             // ≡: the queue dragged to its place
             Box(Modifier.size(36.dp).then(dragHandle(id, start = { dy = 0f }, add = { dy += it },
-                end = { val steps = if (rowPx > 0) Math.round(dy / rowPx) else 0; dy = 0f; if (steps != 0) Music.dragQueue(id, steps) }, cancel = { dy = 0f })),
+                end = { val steps = if (rowPx > 0) Math.round(dy / rowPx) else 0; dy = 0f; if (steps != 0) Music.dragQueue(id, steps) }, cancel = { dy = 0f }, group = "queues", index = place, rowPx = rowPx)),
                 contentAlignment = Alignment.Center) { Icon(Ico.GRIP, C.muted, 18.dp) }
         }
         IconButton(Ico.EDIT, C.muted, 18.dp, 6.dp, desc = "Rename") {

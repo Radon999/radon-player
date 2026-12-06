@@ -19,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -111,7 +112,7 @@ fun RearrangeScreen(ui: Ui, what: RearrangeWhat) {
             items(items.size, key = { items[it].key }) { i ->
                 val item = items[i]
                 var dy by remember(item.key) { mutableFloatStateOf(0f) }
-                Row(Modifier.fillMaxWidth().height(rowH).graphicsLayer(translationY = dy)
+                Row(Modifier.fillMaxWidth().height(rowH).zIndex(if (dy != 0f) 1f else 0f).graphicsLayer(translationY = dy + dragSlide("rows", i))
                     .background(if (dy != 0f) C.light else Color.Transparent, R.card).padding(horizontal = 6.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     ArtImage(item.art, 46.dp)
@@ -129,7 +130,7 @@ fun RearrangeScreen(ui: Ui, what: RearrangeWhat) {
                             dy = 0f
                             val from = items.indexOfFirst { it.key == item.key }
                             if (steps != 0 && from >= 0) move(from, (from + steps).coerceIn(0, items.size - 1))
-                        }, cancel = { dy = 0f })),
+                        }, cancel = { dy = 0f }, group = "rows", index = i, rowPx = rowPx)),
                         contentAlignment = Alignment.Center) { Icon(Ico.GRIP, C.muted, 20.dp) }
                 }
             }

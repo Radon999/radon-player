@@ -17,6 +17,16 @@ class DragScrollRulesTest {
         assertTrue(s(110f) < s(170f))
     }
 
+    @Test fun theRowsPassedSlideIntoTheGap() {
+        val R = DragScrollRules
+        // row 2 dragged three places down: rows 3, 4 and 5 move up one; the rest stay
+        assertEquals(listOf(0f, 0f, 0f, -60f, -60f, -60f, 0f), (0..6).map { R.slide(it, 2, 3, 60f) })
+        // row 4 dragged two places up: rows 2 and 3 move down one
+        assertEquals(listOf(0f, 0f, 60f, 60f, 0f, 0f), (0..5).map { R.slide(it, 4, -2, 60f) })
+        assertEquals("nothing dragged", 0f, R.slide(3, -1, 2, 60f), 0.0001f); assertEquals("not moved a place yet", 0f, R.slide(3, 2, 0, 60f), 0.0001f)
+        assertEquals(2, R.steps(110f, 60f)); assertEquals(-1, R.steps(-40f, 60f)); assertEquals(0, R.steps(25f, 60f)); assertEquals(0, R.steps(500f, 0f))
+    }
+
     @Test fun aShortListScrollsOnlyPastItsEdges() {
         assertEquals(0f, DragScrollRules.speed(150f, 100f, 200f, 80f), 0.0001f)
         assertEquals(1f, DragScrollRules.speed(210f, 100f, 200f, 80f), 0.0001f)
