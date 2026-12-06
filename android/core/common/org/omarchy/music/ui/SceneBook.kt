@@ -86,7 +86,13 @@ object SceneBook {
                 "Edit" -> editing = if (k.startsWith("d:")) R.editOf(k.removePrefix("d:"), mine) else mine.firstOrNull { it.key == k }
             }
             Unit
-        } }
+        } } + ("Add to Personalization presets" to {
+            R.sceneOf(key, mine)?.first?.let { sc ->
+                val name = sc.name.ifBlank { "My scene" }
+                Music.toast(if (MyPresets.addScene(name, sc)) "“$name” is in Personalization presets, with yours" else "“$name” is already one of your presets")
+            }
+            Unit
+        })
     }
 
     private val fxNames by lazy { LookFx.MENU.toMap() }

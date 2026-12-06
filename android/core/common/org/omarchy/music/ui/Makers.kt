@@ -1145,6 +1145,20 @@ object MyPresets {
         UiLayouts.current.key, LookFx.ownOn(), Prefs.text(LookFx.PICK), Music.npFallback, Around.style().ifEmpty { Vis.nowStyle() },
         Vis.nowDual(), Vis.nowBottom(), Music.wrappedStyle, LyricsCards.picked(), Prefs.text(Vis.COLOR))
 
+    /** A scene from Scenes from the cover kept as a preset of yours, to use outside the scenes: its effects and two
+     *  visualizers, on the Now playing look in the cover's colours (as the scene is drawn); the theme, layout, Wrapped and
+     *  lyrics card styles are the ones on now. false: one of yours has that name already. */
+    fun addScene(name: String, s: org.omarchy.music.CoverSceneRules.Scene): Boolean {
+        val list = mine()
+        if (list.any { it.name == name }) return false
+        val n = now(name, "mypreset-" + System.currentTimeMillis().toString(36))
+        val fx = ((if (s.stars) listOf("stars") else emptyList()) + s.fx).joinToString(";")
+        val p = Preset(n.key, n.name, Looks.NOW_PLAYING, n.theme, n.layout, false, fx, n.npFallback, s.vis, true, s.bottom, n.wrapped, n.card, "cover")
+        Prefs.setText(PREF, (list + p).joinToString("\n") { encode(it) })
+        applied++
+        return true
+    }
+
     /** The tab's choices saved under name (over the one with key, when it's given). */
     fun save(name: String, key: String? = null): Preset {
         val p = now(name.trim().ifEmpty { "My preset" }, key ?: ("mypreset-" + System.currentTimeMillis().toString(36)))
