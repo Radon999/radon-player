@@ -10,7 +10,7 @@ import androidx.compose.foundation.combinedClickable
 val onPhone: Boolean get() = org.omarchy.music.platformName == "android" || phoneLook
 
 /** The PC's app laid out as the phone's (only for the website's pictures of the phone: started with RADON_PHONE_LOOK=1). */
-var phoneLook: Boolean by androidx.compose.runtime.mutableStateOf(false)
+var phoneLook: Boolean = false
 /** A phone's dots per dp (1080 wide = 411 dp), for those pictures. */
 const val PHONE_LOOK_DENSITY = 2.625f
 
