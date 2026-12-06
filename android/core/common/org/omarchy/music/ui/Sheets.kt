@@ -3831,6 +3831,8 @@ private fun WhatsNewCard(ui: Ui) {
         dismissButton = { TextButton({ done() }) { Text("Later", color = C.muted) } })
 }
 
+/** No notice over the app while it is being pictured (the PC's `show preset`, `show scene`). */
+var tidalNoticeOff by mutableStateOf(false)
 private var tidalNoticeShown = false   // once each time the app starts (the screen drawn again doesn't bring it back)
 
 /** At start, not signed in to Tidal: streaming is YouTube's audio until you are, Tidal's for FLAC. Sign in, Not now, or
@@ -3840,7 +3842,7 @@ private fun TidalNotice(ui: Ui) {
     val never = "tidal_notice_never"
     var show by remember { mutableStateOf(!tidalNoticeShown && !org.omarchy.music.Prefs.on(never) &&
         !org.omarchy.music.Remote.active && runCatching { !Music.tidal.signedIn }.getOrDefault(false)) }
-    if (!show) return
+    if (!show || tidalNoticeOff) return
     fun done() { tidalNoticeShown = true; show = false }
     AlertDialog(onDismissRequest = { done() }, containerColor = C.light,
         title = { Text("Streaming without Tidal", style = T.title) },

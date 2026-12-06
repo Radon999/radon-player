@@ -239,12 +239,12 @@ jobs:
                   covered() { # a song with a cover of one plain colour ($1: RRGGBB), played
                     f="$RUNNER_TEMP/Radon colour $1.flac"
                     [ -f "$f" ] || ffmpeg -loglevel error -y -i "$long" -f lavfi -i "color=c=0x$1:s=600x600" -map 0:a -map 1:v -frames:v 1 -c:a copy -c:v mjpeg -disposition:v attached_pic \
-                      -metadata title="Radon demo" -metadata artist="Radon Player" -metadata album="Colour $1" "$f" 2>/dev/null
+                      -metadata title="Radon demo" -metadata artist="Radon Player" -metadata album="A ${2:-plain} cover" "$f" 2>/dev/null
                     DISPLAY=:99 timeout 20 "$exe" "$f" >/dev/null 2>&1 || true
                   }
                   np=0; i=0
                   for k in $(seq 1 140) cover glass; do
-                    if [ "$k" = cover ]; then covered 1FB8A8; sleep 4; fi
+                    if [ "$k" = cover ]; then covered 1FB8A8 teal; sleep 4; fi
                     if [ $((i % 20)) = 0 ] && [ "$k" != cover ] && [ "$k" != glass ]; then DISPLAY=:99 timeout 20 "$exe" "$long" >/dev/null 2>&1 || true; sleep 2; fi
                     rm -f /tmp/radon-shown.txt
                     DISPLAY=:99 timeout 20 "$exe" show preset "preset-$k" >/dev/null 2>&1 || true
@@ -263,7 +263,7 @@ jobs:
                     if [ -z "$line" ] || [ "$line" = end ]; then break; fi
                     s2=$(printf '%s' "$line" | cut -f5); rgb=$(printf '%s' "$line" | cut -f6)
                     if [ "$s2" != "$slot" ]; then
-                      slot="$s2"; covered "$rgb"; sleep 4
+                      slot="$s2"; covered "$rgb" "$(printf '%s' "$line" | cut -f4 | tr '[:upper:]' '[:lower:]')"; sleep 4
                       DISPLAY=:99 timeout 20 "$exe" show scene "$n" >/dev/null 2>&1 || true
                     fi
                     sleep 2.5
