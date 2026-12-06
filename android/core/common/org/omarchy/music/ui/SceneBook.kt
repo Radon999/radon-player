@@ -123,9 +123,9 @@ internal fun ScenePreview(s: CoverSceneRules.Scene, slot: Int, w: Dp = PW, h: Dp
     Box(Modifier.size(w, h).clip(shape).background(Brush.verticalGradient(listOf(top, bottom))).border(1.dp, C.line, shape)) {
         if (s.stars) Stars()
         if (s.fx.isNotEmpty()) LookEffects(s.fx.toSet(), accent = bright, fg = Color.White, bg = bottom)
-        NowVisSample(s.vis, bright, Modifier.fillMaxSize(), colorKey = "!auto")
+        if (s.vis.isNotBlank()) NowVisSample(s.vis, bright, Modifier.fillMaxSize(), colorKey = "!auto")
         Box(Modifier.align(Alignment.Center).size(w * 0.34f).clip(RoundedCornerShape(8.dp)).background(Color(0xFF000000L or rgb.toLong())))
-        NowVisSample(s.bottom, bright, Modifier.fillMaxSize(), colorKey = "!auto", bottomOnly = true)
+        if (s.bottom.isNotBlank()) NowVisSample(s.bottom, bright, Modifier.fillMaxSize(), colorKey = "!auto", bottomOnly = true)
     }
 }
 
@@ -143,6 +143,9 @@ internal fun ScenePreviewOf(key: String) {
 /** The editor itself: a scene's name, colour, effects and two visualizers, how it looks underneath, and Save / Cancel.
  *  Shown right in the Preview menu under the scene being edited (the owner's wish, 5.3.15: no leaving the menu), and
  *  in a box of its own for a new scene (Custom). Saved: kept, and put on at once to see. */
+/** (a scene from scratch: no visualizer picked yet) */
+private val NONE_YET = listOf("" to "Pick one")
+
 // (each menu's picture is this scene with that choice in it, in the cover's colour: not the app's look, the owner's wish, 5.3.16)
 @Composable
 internal fun SceneEditBody(start: SceneBookRules.Mine, close: () -> Unit) {
@@ -168,11 +171,11 @@ internal fun SceneEditBody(start: SceneBookRules.Mine, close: () -> Unit) {
     }
     Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("Round the cover", style = T.body, modifier = Modifier.weight(1f))
-        ChoicePill(Favs.sorted(Favs.VIS, centred), m.vis, group = { MenuGroups.vis(it) }, preview = { k -> ScenePreview(m.copy(vis = k).scene, m.slot) }) { m = m.copy(vis = it) }
+        ChoicePill((if (m.vis.isBlank()) NONE_YET else emptyList()) + Favs.sorted(Favs.VIS, centred), m.vis, group = { MenuGroups.vis(it) }, preview = { k -> ScenePreview(m.copy(vis = k).scene, m.slot) }) { if (it.isNotBlank()) m = m.copy(vis = it) }
     }
     Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("Along the bottom", style = T.body, modifier = Modifier.weight(1f))
-        ChoicePill(Favs.sorted(Favs.VIS, bottoms), m.bottom, group = { MenuGroups.vis(it) }, preview = { k -> ScenePreview(m.copy(bottom = k).scene, m.slot) }) { m = m.copy(bottom = it) }
+        ChoicePill((if (m.bottom.isBlank()) NONE_YET else emptyList()) + Favs.sorted(Favs.VIS, bottoms), m.bottom, group = { MenuGroups.vis(it) }, preview = { k -> ScenePreview(m.copy(bottom = k).scene, m.slot) }) { if (it.isNotBlank()) m = m.copy(bottom = it) }
     }
     Box(Modifier.fillMaxWidth().padding(top = 10.dp), contentAlignment = Alignment.Center) { ScenePreview(m.scene, m.slot) }
     Text(SceneBookRules.rotationText(m.slot, SceneBookRules.saved(SceneBook.mine(), m), SceneBook.out()) + " with this one.", style = T.sub, modifier = Modifier.padding(top = 6.dp))
@@ -230,8 +233,13 @@ internal fun SceneBaseDialog(slot: Int) {
         title = { androidx.compose.material3.Text("A scene for $colour covers", style = T.title) },
         text = {
             androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
-                androidx.compose.material3.Text("Which scene should yours start from? Tap one to see it, tap it again to start from it. Yours begins as a copy, to name and change; the one you pick stays as it is.", style = T.sub,
+                androidx.compose.material3.Text("Start from scratch, or from a scene: tap one to see it, tap it again to start from it. Yours begins as a copy, to name and change; the one you pick stays as it is.", style = T.sub,
                     modifier = androidx.compose.ui.Modifier.padding(bottom = 6.dp))
+                androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.fillMaxWidth()
+                    .clickable { SceneBook.editing = R.scratch(slot, mine); close() }.padding(vertical = 8.dp)) {
+                    androidx.compose.material3.Text("Start from scratch", style = T.body.copy(color = C.accent))
+                    androidx.compose.material3.Text("Only the $colour background: no effects, and the two visualizers for you to pick.", style = T.sub)
+                }
                 R.bases(slot, mine).forEach { (key, name) -> androidx.compose.runtime.key(key) {
                     androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.fillMaxWidth()
                         .clickable { if (seen == key) { SceneBook.editing = R.from(key, slot, mine); close() } else seen = key }.padding(vertical = 8.dp)) {

@@ -115,4 +115,11 @@ class SceneBookRulesTest {
         assertEquals(listOf("Edit", "★ Favourite", "Delete"), R.actions("c:s1", m, emptySet(), emptySet()))
         assertEquals("Red covers have 11 scenes to pick from", R.rotationText(5, m, emptySet()))
     }
+
+    @Test fun aSceneCanStartFromScratch() {
+        val m = SceneBookRules.scratch(3, emptyList())
+        assertEquals(3, m.slot); assertEquals(emptyList<String>(), m.fx); assertEquals(false, m.stars)
+        assertEquals("its visualizers are still to pick", "Pick its two visualizers", SceneBookRules.problem(m.copy(name = "Mine")))
+        assertEquals("", SceneBookRules.problem(m.copy(name = "Mine", vis = "radar", bottom = "bars")))
+    }
 }

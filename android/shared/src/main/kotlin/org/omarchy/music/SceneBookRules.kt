@@ -69,6 +69,10 @@ object SceneBookRules {
         return Mine(newId(mine), slot, "", d.fx, d.vis, d.bottom, d.stars)
     }
 
+    /** A new scene from scratch (Custom: "Start from scratch"): only the colour's background, with no effects and its
+     *  two visualizers still to pick. */
+    fun scratch(slot: Int, mine: List<Mine>) = Mine(newId(mine), slot, "", emptyList(), "", "", false)
+
     /** The scenes a new one for a colour can start from (Custom: "start from which?"): that colour's ready-made ones,
      *  then your own for it (the ones you made, and your edited copies), each by its row's key and its name. */
     fun bases(slot: Int, mine: List<Mine>): List<Pair<String, String>> =
