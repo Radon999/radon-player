@@ -4,6 +4,10 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 5.3.17: A renamed song that left your music (Android, Windows and Linux)
+
+- **A renamed song could leave your music (the phone):** this is why “Nothing Left To Say” vanished from My music after its Separate. Renaming a song on the phone with its file renamed to match worked the new file name out from the song's address inside Android, not from its real folder, so the file was moved into a folder named after that address (“content_/(invalid)/media/external/audio/media”), outside your music. The new name now comes from the file's real folder, a move to anything that isn't a folder is refused, and at its next start the app looks for songs left in that wrong folder and puts each back beside the other songs of its album (in Music if it finds none), noting which in Settings › Problems.
+
 ## 5.3.16: A dragged row that stays in sight, custom scenes from scratch, and the Visualizer tab edge to edge (Android, Windows and Linux)
 
 - **The Visualizer tab uses the whole screen (the phone and the PC):** with Same as Now playing on, the bottom visualizer now sits on the foot of the screen and reaches its sides, as it does on Now playing (it stood a little in from every edge, above the song's name). The middle one moves up to just under the row of styles in place of the middle of the tab. The song's name is no longer written at the foot (it is in the mini player); only “Nothing playing”, or what went wrong, is said there.

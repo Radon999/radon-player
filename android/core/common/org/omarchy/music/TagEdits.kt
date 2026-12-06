@@ -159,8 +159,12 @@ object TagEdits {
                 val title = c["TITLE"]?.firstOrNull() ?: e?.title ?: t.title
                 val artist = c["ARTIST"]?.joinToString(", ")?.ifEmpty { null } ?: "Unknown artist"
                 val album = c["ALBUM"]?.firstOrNull() ?: ""
-                var dest: String? = if (renameFiles && FileTags.canMove && title != (e?.title ?: t.title))
-                    renamedFile(file, e?.title ?: t.title, title) else null
+                // (the phone: the new name is worked out from the file's real path, never from its content:// address.
+                // 5.3.15 and before made the address into a folder, "content:/media/external/audio/media/", and moved
+                // the song there, out of your music: “Nothing Left To Say” after its Separate)
+                val real = if (file.startsWith("content:")) runCatching { FileTags.pathOf(file) }.getOrNull()?.takeIf { it.startsWith("/") } else file
+                var dest: String? = if (renameFiles && FileTags.canMove && real != null && title != (e?.title ?: t.title))
+                    renamedFile(real, e?.title ?: t.title, title) else null
                 // A new artist or album: the file goes to that artist's and album's folder (made if it isn't there)
                 if (changes.keys.any { it.lowercase() in setOf("artist", "album", "albumartist") }) {
                     val lead = (c["ALBUMARTIST"]?.firstOrNull()?.takeIf { it.isNotBlank() } ?: artist).split(",")[0].trim()
@@ -168,7 +172,7 @@ object TagEdits {
                         dest = if (file.startsWith("content:")) folder else folder + (dest ?: file).replace('\\', '/').substringAfterLast('/')
                     }
                 }
-                dest?.let { d -> if (!d.replace('\\', '/').equals(file.replace('\\', '/'), ignoreCase = true)) moves += file.replace('\\', '/') to d.replace('\\', '/') }
+                dest?.let { d -> if (!d.replace('\\', '/').equals((real ?: file).replace('\\', '/'), ignoreCase = true)) moves += file.replace('\\', '/') to d.replace('\\', '/') }
                 if (e == null) { renamed[t.id] = Triple(title, artist, album); continue }
                 lib.items.values.filter { it.file == e.file }.forEach { same ->
                     lib.update(same.id) { it.copy(title = title, artist = artist, album = album, genre = c["GENRE"]?.firstOrNull() ?: "") }

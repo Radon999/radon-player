@@ -48,8 +48,13 @@ class LocalFiles(private val ctx: Context) {
         return out
     }
 
+    @Volatile private var rescued = false
+
     /** Read the media library again (blocking). Returns whether anything changed. */
     fun scan(folders: List<String>, saved: Set<String>): Boolean {
+        // (once a start: songs an old rename left in a folder made of their address come back to their album's)
+        if (!rescued) { rescued = true
+            FileTags.rescueStrays(ctx).takeIf { it.isNotEmpty() }?.let { Crashes.note("Put back in your music (an old rename had moved ${if (it.size == 1) "it" else "them"} to a wrong folder): " + it.take(8).joinToString("; ")) } }
         val seen = readText(index)?.let { runCatching { JSON.decodeFromString(ser, it) }.getOrNull() } ?: emptyMap()
         val first = seen.isEmpty()
         val keep = HashMap<String, Seen>()

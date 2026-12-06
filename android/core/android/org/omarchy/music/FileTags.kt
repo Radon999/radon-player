@@ -194,6 +194,7 @@ object FileTags {
      *  kept) or folder and name. Its address stays the same. Only the app's own files (Android 10 and up). */
     fun move(ctx: Ctx, src: String, dest: String): String? = runCatching {
         if (!src.startsWith("content:") || android.os.Build.VERSION.SDK_INT < 29) return null
+        if (dest.startsWith("content:") || "://" in dest) return null   // (never an address taken for a folder)
         // Never over a file that's there already: Android would name it "… (1)", or refuse
         if (java.io.File(dest).exists()) return null
         val was = pathOf(src)   // (where it was: its lyrics file beside it goes with it)
@@ -218,6 +219,31 @@ object FileTags {
         }
         src
     }.getOrNull()
+    /** Songs 5.3.15 and before moved into a folder made of their own address ("content:/media/external/audio/media/",
+     *  after a rename on the phone) are put back: beside another song of the same album and artist, else in Music/.
+     *  The names of the ones put back. */
+    fun rescueStrays(ctx: Ctx): List<String> = runCatching {
+        if (android.os.Build.VERSION.SDK_INT < 29) return emptyList()
+        val M = android.provider.MediaStore.Audio.Media
+        val base = M.EXTERNAL_CONTENT_URI
+        val stray = "${M.RELATIVE_PATH} LIKE 'content%media/external/audio/media%'"
+        val found = ArrayList<List<String>>()   // id, name, album, artist
+        ctx.contentResolver.query(base, arrayOf(M._ID, M.DISPLAY_NAME, M.ALBUM, M.ARTIST), stray, null, null)?.use { c ->
+            while (c.moveToNext()) found += listOf(c.getLong(0).toString(), c.getString(1).orEmpty(), c.getString(2).orEmpty(), c.getString(3).orEmpty()) }
+        val back = ArrayList<String>()
+        for ((id, name, album, artist) in found) {
+            var home = "Music/"
+            if (album.isNotBlank()) ctx.contentResolver.query(base, arrayOf(M.RELATIVE_PATH),
+                "${M.ALBUM} = ? AND ${M.ARTIST} = ? AND NOT ($stray)", arrayOf(album, artist), null)?.use { c ->
+                if (c.moveToFirst()) c.getString(0)?.takeIf { it.isNotBlank() }?.let { home = it.trimEnd('/') + "/" } }
+            if (java.io.File("/storage/emulated/0/$home$name").exists()) continue   // (never over a file that's there)
+            val uri = android.content.ContentUris.withAppendedId(base, id.toLong())
+            val cv = android.content.ContentValues().apply { put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, home) }
+            if (runCatching { ctx.contentResolver.update(uri, cv, null, null) }.getOrDefault(0) > 0) { paths.remove(uri.toString()); back += "$name → $home" }
+        }
+        back
+    }.getOrDefault(emptyList())
+
     /** With All files access the folders can be looked in (for where a moved song goes, never over another file). */
     fun exists(path: String) = runCatching { canMove && java.io.File(path).exists() }.getOrDefault(false)
     fun subfolders(folder: String): List<String> = runCatching {
