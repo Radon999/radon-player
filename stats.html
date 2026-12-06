@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Radon Player downloads</title>
+<style>
+:root { color-scheme: dark; --bg:#0f0d15; --card:#191624; --line:#2b2640; --fg:#f1eef9; --muted:#a199b8; --accent:#b79cff; --gold:#f0c56b; --and:#7fd6a0; --win:#7db4ff; --lin:#f0a36b; --other:#8a84a0 }
+* { box-sizing: border-box }
+body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding:20px max(16px, env(safe-area-inset-right, 0px)) 40px max(16px, env(safe-area-inset-left, 0px)) }
+main { max-width:860px; margin:0 auto }
+h1 { font-size:22px; margin:0 0 2px }
+.sub { color:var(--muted); font-size:13px }
+.top { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:16px }
+button { background:var(--card); color:var(--fg); border:1px solid var(--line); border-radius:999px; padding:8px 16px; font:inherit; cursor:pointer }
+button:hover { border-color:var(--accent) }
+.cards { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; margin-bottom:10px }
+.card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 14px; min-width:0 }
+.card .n { font-size:26px; font-weight:700; font-variant-numeric:tabular-nums }
+.card .l { color:var(--muted); font-size:12.5px }
+.card .d { color:var(--and); font-size:12.5px; min-height:1.3em }
+.big .n { color:var(--gold); font-size:34px }
+h2 { font-size:15px; margin:22px 0 8px; color:var(--muted); font-weight:600 }
+.wrap { overflow-x:auto; background:var(--card); border:1px solid var(--line); border-radius:14px }
+table { border-collapse:collapse; width:100%; font-variant-numeric:tabular-nums }
+th, td { padding:9px 12px; text-align:right; white-space:nowrap; border-bottom:1px solid var(--line) }
+th:first-child, td:first-child { text-align:left }
+th { color:var(--muted); font-size:12px; font-weight:600; position:sticky; top:0; background:var(--card) }
+tr:last-child td { border-bottom:0 }
+td.t { font-weight:700 }
+td .when { color:var(--muted); font-size:12px; display:block }
+td .up { color:var(--and); font-size:12px; margin-left:4px }
+.bar { height:6px; border-radius:3px; background:var(--line); overflow:hidden; display:flex; min-width:60px; margin-top:4px }
+.bar i { display:block; height:100% }
+.k { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:5px }
+.legend { display:flex; gap:14px; flex-wrap:wrap; color:var(--muted); font-size:12.5px; margin:8px 2px }
+a { color:var(--accent) }
+#err { color:#ff9c9c; margin:12px 0 }
+.note { color:var(--muted); font-size:12.5px; margin-top:14px }
+.weeks { display:flex; align-items:flex-end; gap:6px; height:150px; overflow-x:auto }
+.weeks .w { flex:1 0 34px; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; font-size:11px; color:var(--muted); font-variant-numeric:tabular-nums }
+.weeks .col { width:100%; border-radius:5px 5px 0 0; overflow:hidden; display:flex; flex-direction:column-reverse; min-height:2px }
+.weeks .col i { display:block; width:100% }
+.weeks .v { color:var(--fg); margin-bottom:3px }
+.weeks .dt { margin-top:4px; white-space:nowrap }
+.flat { color:var(--muted) !important } .down { color:#ff9c9c !important }
+.list { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:4px 14px }
+.list div { padding:9px 0; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; gap:14px }
+.list div:last-child { border-bottom:0 } .list b { font-variant-numeric:tabular-nums; text-align:right; flex:0 1 auto; max-width:60% } .list span { color:var(--muted); flex:1 1 40%; min-width:0 }
+#facts { margin-top:10px }
+[hidden] { display:none !important }
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <div><h1>Radon Player downloads</h1><div class="sub" id="when">Loading…</div></div>
+    <button id="again">Refresh</button>
+  </div>
+  <div id="err" hidden></div>
+  <div class="cards">
+    <div class="card big"><div class="n" id="total">–</div><div class="l">downloads, every release</div><div class="d" id="dtotal"></div></div>
+    <div class="card"><div class="n" id="latest">–</div><div class="l" id="latestl">the newest release</div><div class="d" id="dlatest"></div></div>
+    <div class="card"><div class="n" id="week">–</div><div class="l">from releases of the last 7 days</div><div class="d"></div></div>
+  </div>
+  <div class="cards">
+    <div class="card"><div class="n" id="and">–</div><div class="l"><span class="k" style="background:var(--and)"></span>Android (.apk)</div><div class="d" id="dand"></div></div>
+    <div class="card"><div class="n" id="win">–</div><div class="l"><span class="k" style="background:var(--win)"></span>Windows (.msi, .exe)</div><div class="d" id="dwin"></div></div>
+    <div class="card"><div class="n" id="lin">–</div><div class="l"><span class="k" style="background:var(--lin)"></span>Linux (.deb and others)</div><div class="d" id="dlin"></div></div>
+    <div class="card"><div class="n" id="stars">–</div><div class="l">stars · <span id="forks">–</span> forks · <span id="watch">–</span> watching</div><div class="d"></div></div>
+  </div>
+
+  <h2>People keeping up with updates (an estimate)</h2>
+  <div class="cards">
+    <div class="card"><div class="n" id="kand">–</div><div class="l"><span class="k" style="background:var(--and)"></span>Android, a typical release</div><div class="d" id="tand"></div></div>
+    <div class="card"><div class="n" id="kwin">–</div><div class="l"><span class="k" style="background:var(--win)"></span>Windows, a typical release</div><div class="d" id="twin"></div></div>
+    <div class="card"><div class="n" id="klin">–</div><div class="l"><span class="k" style="background:var(--lin)"></span>Linux, a typical release</div><div class="d" id="tlin"></div></div>
+  </div>
+  <p class="note" style="margin-top:0">GitHub doesn't say who downloads, so this can't tell a new person from one updating. What it can show: the downloads a typical release gets (the middle one of the last 10 releases). An update that keeps getting about the same number, release after release, is people who keep the app up to date; under it, how that compares with the 10 releases before.</p>
+
+  <h2>Who really keeps using it (estimates)</h2>
+  <div class="cards">
+    <div class="card"><div class="n" id="daily">–</div><div class="l">people updating on a typical release day</div><div class="d" id="dailyd"></div></div>
+    <div class="card"><div class="n" id="floor">–</div><div class="l">got every one of the last 10 releases (at least)</div><div class="d" id="floord"></div></div>
+    <div class="card"><div class="n" id="streak">–</div><div class="l">releases in a row that someone downloaded on every platform</div><div class="d"></div></div>
+    <div class="card"><div class="n" id="pace">–</div><div class="l" id="pacel">downloads an hour, the newest release</div><div class="d" id="paced"></div></div>
+  </div>
+  <div class="list" id="facts"></div>
+
+  <h2>What was really downloaded since you started looking</h2>
+  <div class="cards">
+    <div class="card"><div class="n" id="h1">–</div><div class="l">in the last 24 hours</div><div class="d"></div></div>
+    <div class="card"><div class="n" id="h7">–</div><div class="l">in the last 7 days</div><div class="d"></div></div>
+    <div class="card"><div class="n" id="h30">–</div><div class="l">in the last 30 days</div><div class="d"></div></div>
+    <div class="card"><div class="n" id="hold">–</div><div class="l">of the last 7 days' were older releases (not the newest)</div><div class="d"></div></div>
+  </div>
+  <p class="note" style="margin-top:0" id="hnote"></p>
+
+  <h2>People keeping an eye on it</h2>
+  <div class="list" id="eyes"></div>
+
+  <h2>Records</h2>
+  <div class="list" id="records"></div>
+
+  <h2>Downloads by the week a release came out</h2>
+  <div class="card"><div id="weeks" class="weeks"></div></div>
+
+  <h2>Each release, the newest first</h2>
+  <div class="legend"><span><span class="k" style="background:var(--and)"></span>Android</span><span><span class="k" style="background:var(--win)"></span>Windows</span><span><span class="k" style="background:var(--lin)"></span>Linux</span><span><span class="k" style="background:var(--other)"></span>other files</span></div>
+  <div class="wrap"><table>
+    <thead><tr><th>Release</th><th>Android</th><th>Windows</th><th>Linux</th><th>All</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table></div>
+  <button id="more" hidden style="margin-top:10px">Show the older ones</button>
+
+  <p class="note">The numbers come straight from GitHub each time this page opens. Green “+” numbers are what was added since you last opened it on this device. GitHub counts every download of a release's file, so an update fetched twice counts twice, and each release has one or two from being checked when it was made.</p>
+</main>
+<script>
+const REPO = "Radon999/radon-player", KEY = "radon-stats-seen";
+const $ = id => document.getElementById(id), fmt = n => n.toLocaleString("en-US");
+const kind = name => { const n = name.toLowerCase();
+  if (n.endsWith(".apk")) return "and";
+  if (n.endsWith(".msi") || n.endsWith(".exe")) return "win";
+  if (/\.(deb|rpm|appimage|tar\.gz|tar\.zst|tar\.xz|flatpak|pkg\.tar\.zst)$/.test(n)) return "lin";
+  return "other"; };
+let showAll = false, data = null;
+
+async function get(path) {
+  const r = await fetch("https://api.github.com/" + path, { headers: { Accept: "application/vnd.github+json" } });
+  if (!r.ok) throw new Error(r.status === 403 || r.status === 429 ? "GitHub is asking to wait a little before looking again (it allows about 60 looks an hour). Try again in a few minutes." : "GitHub answered " + r.status);
+  return r.json();
+}
+async function get2(path, accept) {
+  const r = await fetch("https://api.github.com/" + path, { headers: { Accept: accept } });
+  if (!r.ok) throw new Error("GitHub answered " + r.status);
+  return r.json();
+}
+// What this device has seen, a look an hour at most, kept a year: [when, total, the newest release's tag, its downloads]
+const HIST = "radon-stats-history";
+function history() { try { return JSON.parse(localStorage.getItem(HIST) || "[]"); } catch (e) { return []; } }
+function remember(total, tag, n) { const h = history(), now = Date.now(), last = h[h.length - 1];
+  if (last && now - last[0] < 36e5) { last[1] = total; last[2] = tag; last[3] = n; } else h.push([now, total, tag, n]);
+  try { localStorage.setItem(HIST, JSON.stringify(h.filter(x => now - x[0] < 366 * 864e5))); } catch (e) {} return h; }
+const row = (box, what, n) => { const d = document.createElement("div"), a = document.createElement("span"), b = document.createElement("b"); a.textContent = what; b.textContent = n; d.append(a, b); box.append(d); };
+const ago = t => { const d = (Date.now() - Date.parse(t)) / 864e5; return d < 1 ? "today" : d < 2 ? "yesterday" : Math.round(d) + " days ago"; };
+async function load() {
+  $("err").hidden = true; $("when").textContent = "Loading…";
+  try {
+    const repo = await get("repos/" + REPO);
+    let rel = [];
+    for (let p = 1; p <= 10; p++) { const page = await get("repos/" + REPO + "/releases?per_page=100&page=" + p); rel = rel.concat(page); if (page.length < 100) break; }
+    const stars = await get2("repos/" + REPO + "/stargazers?per_page=100", "application/vnd.github.star+json").catch(e => { console.log("stars", e.message); return []; });
+    const issues = await get("repos/" + REPO + "/issues?state=all&per_page=100").catch(() => []);
+    data = { repo, stars, issues, rel: rel.filter(r => !r.draft).map(r => { const c = { and: 0, win: 0, lin: 0, other: 0 };
+      (r.assets || []).forEach(a => c[kind(a.name)] += a.download_count);
+      return { tag: r.tag_name, name: r.name || "", at: r.published_at, url: r.html_url, ...c, all: c.and + c.win + c.lin + c.other }; }) };
+    draw();
+  } catch (e) { $("err").textContent = "Couldn't get the numbers: " + e.message; $("err").hidden = false; $("when").textContent = ""; }
+}
+function seen() { try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { return null; } }
+function draw() {
+  const { repo, rel } = data, was = seen();
+  const sum = k => rel.reduce((s, r) => s + r[k], 0);
+  const tot = { all: sum("all"), and: sum("and"), win: sum("win"), lin: sum("lin") };
+  const up = (now, old) => old != null && now > old ? "+" + fmt(now - old) + " since you last looked" : "";
+  $("total").textContent = fmt(tot.all); $("dtotal").textContent = up(tot.all, was?.tot?.all);
+  $("and").textContent = fmt(tot.and); $("dand").textContent = up(tot.and, was?.tot?.and);
+  $("win").textContent = fmt(tot.win); $("dwin").textContent = up(tot.win, was?.tot?.win);
+  $("lin").textContent = fmt(tot.lin); $("dlin").textContent = up(tot.lin, was?.tot?.lin);
+  $("stars").textContent = fmt(repo.stargazers_count); $("forks").textContent = fmt(repo.forks_count); $("watch").textContent = fmt(repo.subscribers_count);
+  const first = rel[0];
+  if (first) { $("latest").textContent = fmt(first.all); $("latestl").textContent = "the newest release, " + first.tag; $("dlatest").textContent = up(first.all, was?.per?.[first.tag]); }
+  const weekAgo = Date.now() - 7 * 864e5;
+  $("week").textContent = fmt(rel.filter(r => Date.parse(r.at) >= weekAgo).reduce((s, r) => s + r.all, 0));
+  // A typical release: the middle one of the last 10, beside the 10 before
+  const mid = a => { if (!a.length) return 0; const b = [...a].sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
+  [["and", "kand", "tand"], ["win", "kwin", "twin"], ["lin", "klin", "tlin"]].forEach(([k, n, t]) => {
+    const has = rel.filter(r => r[k] > 0 || r.all > 0), now = Math.round(mid(has.slice(0, 10).map(r => r[k]))), before = Math.round(mid(has.slice(10, 20).map(r => r[k])));
+    $(n).textContent = "≈ " + fmt(Math.round(now));
+    const e = $(t); e.className = "d " + (now > before ? "" : now < before ? "down" : "flat");
+    e.textContent = has.length < 20 ? "" : now > before ? "up from ≈ " + fmt(Math.round(before)) + " in the 10 before" : now < before ? "down from ≈ " + fmt(Math.round(before)) + " in the 10 before" : "the same as the 10 before";
+  });
+  extras(rel, repo, tot, mid);
+  // Weeks (Monday first), the last 12 with a release
+  const wk = {}; rel.forEach(r => { const d = new Date(r.at); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); const key = d.getTime();
+    const w = wk[key] ||= { and: 0, win: 0, lin: 0, other: 0, all: 0 }; ["and", "win", "lin", "other", "all"].forEach(k => w[k] += r[k]); });
+  const weeks = Object.keys(wk).map(Number).sort((a, b) => a - b).slice(-12), wmax = Math.max(1, ...weeks.map(k => wk[k].all));
+  const box = $("weeks"); box.textContent = "";
+  weeks.forEach(k => { const w = wk[k], el = document.createElement("div"); el.className = "w";
+    const pct = x => (w[x] / w.all * 100 || 0).toFixed(2) + "%";
+    el.innerHTML = `<span class="v">${fmt(w.all)}</span><div class="col" style="height:${(w.all / wmax * 100).toFixed(1)}%"><i style="height:${pct("and")};background:var(--and)"></i><i style="height:${pct("win")};background:var(--win)"></i><i style="height:${pct("lin")};background:var(--lin)"></i><i style="height:${pct("other")};background:var(--other)"></i></div><span class="dt">${new Date(k).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span>`;
+    box.append(el); });
+  const max = Math.max(1, ...rel.map(r => r.all));
+  const list = showAll ? rel : rel.slice(0, 30);
+  const tb = $("rows"); tb.textContent = "";
+  list.forEach(r => {
+    const tr = document.createElement("tr");
+    const d = new Date(r.at).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+    const old = was?.per?.[r.tag], plus = old != null && r.all > old ? `<span class="up">+${fmt(r.all - old)}</span>` : "";
+    const w = k => (r[k] / max * 100).toFixed(2) + "%";
+    const first = document.createElement("td");
+    const a = document.createElement("a"); a.href = r.url; a.textContent = r.tag; a.target = "_blank"; a.rel = "noopener";
+    const when = document.createElement("span"); when.className = "when"; when.textContent = d;
+    const bar = document.createElement("div"); bar.className = "bar";
+    bar.innerHTML = `<i style="width:${w("and")};background:var(--and)"></i><i style="width:${w("win")};background:var(--win)"></i><i style="width:${w("lin")};background:var(--lin)"></i><i style="width:${w("other")};background:var(--other)"></i>`;
+    first.append(a, when, bar); tr.append(first);
+    ["and", "win", "lin"].forEach(k => { const td = document.createElement("td"); td.textContent = r[k] ? fmt(r[k]) : "–"; tr.append(td); });
+    const all = document.createElement("td"); all.className = "t"; all.innerHTML = fmt(r.all) + plus; tr.append(all);
+    tb.append(tr);
+  });
+  $("more").hidden = showAll || rel.length <= 30;
+  $("more").textContent = "Show the older " + (rel.length - 30) + " releases";
+  $("when").textContent = rel.length + " releases · looked up " + new Date().toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }) +
+    (was?.at ? " · last looked " + new Date(was.at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "");
+  // What was seen is kept only once this look is at least 10 minutes after the last one, so a Refresh still shows what's new
+  if (!was || Date.now() - was.at > 6e5) { try { localStorage.setItem(KEY, JSON.stringify({ at: Date.now(), tot, per: Object.fromEntries(rel.map(r => [r.tag, r.all])) })); } catch (e) {} }
+}
+function extras(rel, repo, tot, mid) {
+  const P = ["and", "win", "lin"], last10 = rel.slice(0, 10);
+  // A release day: several updates in a day are the same people, so the day's best release stands for them
+  const days = {}; rel.forEach(r => { const k = new Date(r.at).toDateString(); const d = days[k] ||= { and: 0, win: 0, lin: 0, n: 0, at: r.at }; d.n++; P.forEach(p => d[p] = Math.max(d[p], r[p])); });
+  const dl = Object.values(days).sort((a, b) => Date.parse(b.at) - Date.parse(a.at)), per = d => d.and + d.win + d.lin;
+  const now = Math.round(mid(dl.slice(1, 15).map(per))), before = Math.round(mid(dl.slice(15, 29).map(per)));   // (not today: it isn't over)
+  $("daily").textContent = "≈ " + fmt(now);
+  $("dailyd").textContent = dl.length < 29 ? "" : now > before ? "up from ≈ " + before + " the 14 release days before" : now < before ? "down from ≈ " + before + " the 14 release days before" : "the same as the 14 release days before";
+  $("dailyd").className = "d " + (now > before ? "" : now < before ? "down" : "flat");
+  const fl = P.map(p => Math.min(...last10.map(r => r[p])));
+  $("floor").textContent = fmt(fl[0] + fl[1] + fl[2]); $("floord").textContent = fl[0] + " Android · " + fl[1] + " Windows · " + fl[2] + " Linux";
+  let st = 0; for (const r of rel) { if (P.every(p => r[p] > 0)) st++; else break; } $("streak").textContent = fmt(st);
+  const f = rel[0], hrs = f ? Math.max(1, (Date.now() - Date.parse(f.at)) / 36e5) : 1;
+  if (f) { $("pace").textContent = (f.all / hrs).toFixed(hrs > 48 ? 2 : 1); $("pacel").textContent = "downloads an hour, " + f.tag + " (out " + (hrs < 1.5 ? "an hour" : hrs < 48 ? Math.round(hrs) + " hours" : Math.round(hrs / 24) + " days") + ")"; }
+  const facts = $("facts"); facts.textContent = "";
+  const share = k => Math.round(tot[k] / Math.max(1, tot.all) * 100) + "%";
+  row(facts, "Where people use it", share("and") + " Android · " + share("win") + " Windows · " + share("lin") + " Linux");
+  const m30 = rel.filter(r => Date.now() - Date.parse(r.at) < 30 * 864e5), p30 = rel.filter(r => { const d = Date.now() - Date.parse(r.at); return d >= 30 * 864e5 && d < 60 * 864e5; });
+  const sumAll = a => a.reduce((x, r) => x + r.all, 0);
+  row(facts, "Downloads of the last 30 days' releases", fmt(sumAll(m30)) + " (" + m30.length + " releases)");
+  row(facts, "The 30 days before that", fmt(sumAll(p30)) + " (" + p30.length + " releases)");
+  row(facts, "Downloads a release, the last 30 days / the 30 before", (sumAll(m30) / Math.max(1, m30.length)).toFixed(1) + " / " + (sumAll(p30) / Math.max(1, p30.length)).toFixed(1));
+  const none = last10.filter(r => r.all <= 1).length;
+  row(facts, "Of the last 10 releases, ones nobody picked up", none ? String(none) : "none");
+  const upd = rel[1] ? Math.round(rel[0].all / Math.max(1, rel[1].all) * 100) : 0;
+  if (rel[1]) row(facts, "The newest release against the one before it", upd + "% of its downloads so far");
+
+  // The device's own history: real downloads over time
+  const h = remember(tot.all, f?.tag || "", f?.all || 0), nowT = Date.now();
+  const since = ms => { const old = h.filter(x => nowT - x[0] >= ms).pop() || (nowT - h[0][0] >= ms * 0.5 ? h[0] : null); return old ? tot.all - old[1] : null; };
+  const show = (id, v) => $(id).textContent = v == null ? "…" : "+" + fmt(v);
+  show("h1", since(864e5)); show("h7", since(7 * 864e5)); show("h30", since(30 * 864e5));
+  const w = h.filter(x => nowT - x[0] >= 7 * 864e5).pop();
+  if (w && f && w[2] === f.tag) { const all = tot.all - w[1], newest = f.all - w[3]; $("hold").textContent = all > 0 ? Math.round((all - newest) / all * 100) + "%" : "0%"; } else $("hold").textContent = "…";
+  const first = new Date(h[0][0]).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  $("hnote").textContent = "GitHub only gives today's totals, never the past, so these fill in as this page is opened on this device: it has kept " + h.length + " look" + (h.length != 1 ? "s" : "") + " since " + first + ". A “…” means it hasn't been looking that long yet. Opening it most days makes these exact.";
+
+  // Eyes on it
+  const eyes = $("eyes"); eyes.textContent = "";
+  const me = repo.owner.login, st2 = data.stars.filter(x => x.starred_at).sort((a, b) => Date.parse(b.starred_at) - Date.parse(a.starred_at));
+  row(eyes, "Stars", fmt(repo.stargazers_count) + (st2[0] ? " · the latest " + ago(st2[0].starred_at) : ""));
+  if (st2.length) row(eyes, "Stars in the last 30 days", fmt(st2.filter(x => Date.now() - Date.parse(x.starred_at) < 30 * 864e5).length));
+  row(eyes, "Watching every change", fmt(repo.subscribers_count));
+  row(eyes, "Copies made to build on (forks)", fmt(repo.forks_count));
+  const iss = data.issues.filter(i => !i.pull_request), others = iss.filter(i => i.user.login !== me);
+  row(eyes, "Reports and requests from other people", fmt(others.length) + (others.length ? " · " + (n => n + (n == 1 ? " person" : " people"))(new Set(others.map(i => i.user.login)).size) : ""));
+  row(eyes, "Still open", fmt(iss.filter(i => i.state === "open").length));
+  if (others[0]) row(eyes, "The latest from someone else", ago(others[0].created_at));
+
+  // Records
+  const rec = $("records"); rec.textContent = "";
+  const best = k => [...rel].sort((a, b) => b[k] - a[k])[0];
+  [["all", "Most downloaded release"], ["and", "Most on Android"], ["win", "Most on Windows"], ["lin", "Most on Linux"]].forEach(([k, what]) => { const b = best(k); if (b) row(rec, what, b.tag + " · " + fmt(b[k])); });
+  const bd = [...dl].sort((a, b) => per(b) - per(a))[0]; if (bd) row(rec, "Busiest release day", new Date(bd.at).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) + " · ≈ " + per(bd) + " people");
+  const firstRel = rel[rel.length - 1]; if (firstRel) row(rec, "Releases since " + new Date(firstRel.at).toLocaleDateString(undefined, { year: "numeric", month: "short" }), fmt(rel.length) + " · " + (rel.length / Math.max(1, (Date.now() - Date.parse(firstRel.at)) / (7 * 864e5))).toFixed(1) + " a week");
+}
+$("again").onclick = load;
+$("more").onclick = () => { showAll = true; draw(); };
+load();
+</script>
+</body>
+</html>
