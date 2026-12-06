@@ -25,6 +25,8 @@ object Discord {
     const val DEFAULT_APP_ID = "1566634240345383148"
     private const val APP_ID_KEY = "discord_app_id"
     private const val ICON = "https://raw.githubusercontent.com/Radon999/radon-player/radon-player/docs/icon.png"
+    /** The website: where a click on the app's little icon in the activity goes (5.3.20). */
+    private const val SITE = "https://radon999.github.io/radon-player/"
     private const val DOWNLOAD = "https://github.com/Radon999/radon-player/releases/latest"
     private var onNow by mutableStateOf(false)
     val on: Boolean get() = onNow
@@ -159,7 +161,11 @@ object Discord {
             putJsonObject("assets") {
                 put("large_image", cover)
                 if (t.album.isNotEmpty()) put("large_text", text(t.album))
-                if (!basic) { put("small_image", ICON); put("small_text", "Radon Player") }
+                if (!basic) {
+                    put("small_image", ICON); put("small_text", "Radon Player"); put("small_url", SITE)
+                    // (no cover yet: the big picture is the app's icon too, and goes there as well)
+                    if (cover == ICON) put("large_url", SITE)
+                }
             }
             if (!basic) {
                 p?.let { if (it.second.length <= 256) put("details_url", it.second) }

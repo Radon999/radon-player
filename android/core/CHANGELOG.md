@@ -2,6 +2,10 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 5.3.20 · December 2026
+
+- **The app's icon on Discord opens the website (the phone and the PC):** in your activity on Discord, the little Radon Player icon in the cover's corner (the one that says “Radon Player” when pointed at) is now a link: a click on it opens the app's website. While a song's cover hasn't been found yet and the big picture is the app's icon, that one opens it too. The **Get Radon Player** button still goes to the download.
+
 ## 5.3.19 · December 2026
 
 - **The song in Discord's lists (the phone and the PC):** in Direct Messages, Friends and a server's member list, your line said only “Game”, and the song showed only after a click on your name. The lists now show the song with your plays of it (“Halo - 12 plays”), whichever **Show it as** is picked (Listening to, Always on top or Like a game). Discord decides the words and the little icon in front of it; a Discord that doesn't know this newer setting keeps showing the application's name there.
