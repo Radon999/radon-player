@@ -2,6 +2,11 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 5.3.18 · December 2026
+
+- **Hold one to select several (the phone):** in a Personalization menu and in Scenes from the cover › Preview, holding a finger on a choice now starts **Select several** with that one ticked, the way holding a song does; tap the others you mean, then **★ Favourite** or **☆ Unfavourite**. Before, a hold opened that one choice's own menu, so it looked as if several couldn't be picked. A choice's own menu (Edit, Favourite, Delete) is the **⋯** at its right. On the PC there is no hold: **Select several** at the top of the menu starts it, and a right-click is still a choice's own menu.
+- **Select several stays in reach (the phone):** its row (how many are picked, ★ Favourite, ☆ Unfavourite, Done) now stays at the top of the menu while the list scrolls under it. Before, it scrolled away with the list, so after ticking scenes far down you had to scroll all the way back up to favourite them.
+
 ## 5.3.17 · December 2026
 
 - **A renamed song could leave your music (the phone):** this is why “Nothing Left To Say” vanished from My music after its Separate. Renaming a song on the phone with its file renamed to match worked the new file name out from the song's address inside Android, not from its real folder, so the file was moved into a folder named after that address (“content_/(invalid)/media/external/audio/media”), outside your music. The new name now comes from the file's real folder, a move to anything that isn't a folder is refused, and at its next start the app looks for songs left in that wrong folder and puts each back beside the other songs of its album (in Music if it finds none), noting which in Settings › Problems.

@@ -1562,6 +1562,36 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
             if (later && stays && !two) tapped?.let { if (it != current) pick(it) }
             Unit
         }
+        // A Personalization menu's first row: Select several, then what to do with the ones ticked. (The phone: it stays
+        // at the top while the list scrolls under it, 5.3.18, so Favourite is in reach from the 170th scene too.)
+        val bar: @Composable () -> Unit = { if (kind != null || several != null) Row(Modifier.padding(horizontal = 12.dp, vertical = 4.dp).horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (!selecting) Pill("Select several", quiet = true) { selecting = true; pickedMany.clear(); ctx = null }
+            else {
+                Text(if (pickedMany.isEmpty()) "Tap the ones you mean" else "${pickedMany.size} picked", style = T.sub)
+                // Favourite (or not) all the ones ticked at once (5.3.17: it was one at a time)
+                @Composable fun many(what: String, act: (List<String>) -> Unit) { Pill(what, quiet = true) {
+                    if (pickedMany.isEmpty()) Music.toast("Tap some first") else { act(pickedMany.toList()); pickedMany.clear(); selecting = false } } }
+                if (kind != null) {
+                    many("★ Favourite") { Favs.setMany(kind, it, true) }
+                    many("☆ Unfavourite") { Favs.setMany(kind, it, false) }
+                }
+                several?.forEach { (what, act) -> many(what, act) }
+                if (kind != null) Pill("Hide") {
+                    val n = Hidden.hide(kind, pickedMany.toList(), inUse)
+                    Music.toast(if (n == 0) (if (pickedMany.isEmpty()) "Tap some first" else "The one in use can't be hidden while it is in use")
+                        else "$n hidden: they're under Hidden at the end of this list" + if (n < pickedMany.size) " (not the one in use)" else "")
+                    pickedMany.clear(); if (n > 0) selecting = false
+                }
+                if (kind != null) Pill("Copy codes", quiet = true) { ShareCodes.copy(kind, pickedMany.toList()) }
+                if (kind == Favs.PRESETS) Pill("Edit") {
+                    val ready = pickedMany.filter { MyPresets.raw(it) != null }
+                    if (ready.isEmpty()) Music.toast("Tick ready-made presets to edit their effects and visualizers (one of yours has Edit of its own)")
+                    else { open = false; Ui.current?.presetEdit = ready }
+                }
+                Pill("Done", quiet = true) { selecting = false; pickedMany.clear() }
+            }
+        } }
         val body: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
             // On the PC each one's picture pokes out beside it as the pointer goes over it. On the phone (no pointer) a tap
             // puts that one on and shows its picture right under it, and the menu stays open to try others: Back or a tap
@@ -1615,7 +1645,10 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
                     }
                     if (onPhone && menu != null) {
                         // The phone: a tap picks it, holding a finger on it opens its Edit / Favourite / Delete right under it
-                        Row(Modifier.fillMaxWidth().combinedClickable(onClick = tap, onLongClick = { ctx = if (ctx == k) null else k })
+                        Row(Modifier.fillMaxWidth().combinedClickable(onClick = tap, onLongClick = {
+                            // Holding one starts Select several with it ticked (5.3.18), as holding a song does; ⋯ is its own menu
+                            if (kind != null || several != null) { if (!selecting) { selecting = true; pickedMany.clear() }; if (k !in pickedMany) pickedMany.add(k); ctx = null }
+                            else ctx = if (ctx == k) null else k })
                             .padding(start = 12.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             lead?.invoke()
@@ -1678,35 +1711,7 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
                     }
                 }
             }
-            // A Personalization menu's first row: Select several, then what to do with the ones ticked
-            if (kind != null || several != null) Row(Modifier.padding(horizontal = 12.dp, vertical = 4.dp).horizontalScroll(androidx.compose.foundation.rememberScrollState()),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (!selecting) Pill("Select several", quiet = true) { selecting = true; pickedMany.clear(); ctx = null }
-                else {
-                    Text(if (pickedMany.isEmpty()) "Tap the ones you mean" else "${pickedMany.size} picked", style = T.sub)
-                    // Favourite (or not) all the ones ticked at once (5.3.17: it was one at a time)
-                    @Composable fun many(what: String, act: (List<String>) -> Unit) { Pill(what, quiet = true) {
-                        if (pickedMany.isEmpty()) Music.toast("Tap some first") else { act(pickedMany.toList()); pickedMany.clear(); selecting = false } } }
-                    if (kind != null) {
-                        many("★ Favourite") { Favs.setMany(kind, it, true) }
-                        many("☆ Unfavourite") { Favs.setMany(kind, it, false) }
-                    }
-                    several?.forEach { (what, act) -> many(what, act) }
-                    if (kind != null) Pill("Hide") {
-                        val n = Hidden.hide(kind, pickedMany.toList(), inUse)
-                        Music.toast(if (n == 0) (if (pickedMany.isEmpty()) "Tap some first" else "The one in use can't be hidden while it is in use")
-                            else "$n hidden: they're under Hidden at the end of this list" + if (n < pickedMany.size) " (not the one in use)" else "")
-                        pickedMany.clear(); if (n > 0) selecting = false
-                    }
-                    if (kind != null) Pill("Copy codes", quiet = true) { ShareCodes.copy(kind, pickedMany.toList()) }
-                    if (kind == Favs.PRESETS) Pill("Edit") {
-                        val ready = pickedMany.filter { MyPresets.raw(it) != null }
-                        if (ready.isEmpty()) Music.toast("Tick ready-made presets to edit their effects and visualizers (one of yours has Edit of its own)")
-                        else { open = false; Ui.current?.presetEdit = ready }
-                    }
-                    Pill("Done", quiet = true) { selecting = false; pickedMany.clear() }
-                }
-            }
+            if (!onPhone) bar()
             val perCol = if (onPhone) options.size else ((screenHeightDp() - 72) / 48).coerceAtLeast(6)
             // A long menu in sections that fold open and shut, so it is a short list of sections first: your favourites,
             // then each kind. The section the one in use is in starts open; the rest are a tap away. (A short menu, or
@@ -1776,8 +1781,10 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
         // ones can be tapped; it scrolls inside that. The PC: a dropdown under the pill.
         if (onPhone) {
             if (open) androidx.compose.ui.window.Dialog(onDismissRequest = dismiss) {
-                Column(Modifier.fillMaxWidth().heightIn(max = (screenHeightDp() * 0.82f).dp).clip(R.big).background(C.light)
-                    .verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(vertical = 8.dp), content = body)
+                Column(Modifier.fillMaxWidth().heightIn(max = (screenHeightDp() * 0.82f).dp).clip(R.big).background(C.light).padding(vertical = 8.dp)) {
+                    bar()
+                    Column(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(androidx.compose.foundation.rememberScrollState()), content = body)
+                }
             }
         } else DropdownMenu(open, dismiss, containerColor = C.light, content = body)
     }
