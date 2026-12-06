@@ -853,7 +853,7 @@ fun VisMaker(ui: Ui, editing: String?) {
                         SliderLine("Strength", amp, 0.5f..2f, "%.1f×".format(amp)) { amp = it }
                         Heading("Its colour", "Its own, or whatever the Visualizer's colour is (Colours changes it later too)")
                         val acc = C.accent
-                        ChoicePill(listOf("" to "The Visualizer's colour") + VIS_COLORS, ownColor, swatch = { k -> if (k.isEmpty()) null else visSwatch(k, acc) }) { ownColor = it }
+                        ChoicePill(listOf("" to "The Visualizer's colour") + Favs.sorted(Favs.VIS_COLOURS, VIS_COLORS), ownColor, swatch = { k -> if (k.isEmpty()) null else visSwatch(k, acc) }) { ownColor = it }
                     } else {
                     Toggle("Dual", "Two at once: one in the middle (over the cover on Now playing) and one along the bottom", dual) { on ->
                         dual = on
@@ -888,7 +888,7 @@ fun VisMaker(ui: Ui, editing: String?) {
                     SliderLine("Strength", amp, 0.5f..2f, "%.1f×".format(amp)) { amp = it }
                     Heading(if (dual) "Its colour: the middle one" else "Its colour", "Its own, or whatever the Visualizer's colour is")
                     val acc = C.accent
-                    ChoicePill(listOf("" to "The Visualizer's colour") + VIS_COLORS, ownColor, swatch = { k -> if (k.isEmpty()) null else visSwatch(k, acc) }) { ownColor = it }
+                    ChoicePill(listOf("" to "The Visualizer's colour") + Favs.sorted(Favs.VIS_COLOURS, VIS_COLORS), ownColor, swatch = { k -> if (k.isEmpty()) null else visSwatch(k, acc) }) { ownColor = it }
                     if (dual) {
                         // The bottom one, shaped and coloured on its own
                         Heading("Shape it: the bottom one")
@@ -899,7 +899,7 @@ fun VisMaker(ui: Ui, editing: String?) {
                         SliderLine("Spin", spin2, 0f..1f, if (spin2 < 0.05f) "off" else "%.0f%%".format(spin2 * 100)) { spin2 = it }
                         SliderLine("Strength", amp2, 0.5f..2f, "%.1f×".format(amp2)) { amp2 = it }
                         Heading("Its colour: the bottom one", "Its own, or the same as the middle one")
-                        ChoicePill(listOf("" to "Same as the middle one") + VIS_COLORS, color2, swatch = { k -> if (k.isEmpty()) null else visSwatch(k, acc) }) { color2 = it }
+                        ChoicePill(listOf("" to "Same as the middle one") + Favs.sorted(Favs.VIS_COLOURS, VIS_COLORS), color2, swatch = { k -> if (k.isEmpty()) null else visSwatch(k, acc) }) { color2 = it }
                     }
                     }   // (not Around the cover)
                 } else {
@@ -1661,7 +1661,7 @@ fun CardMaker(ui: Ui, editing: String?) {
                 Row(Modifier.padding(bottom = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     // Start from any of the ready-made ones (or yours), then change what you like
-                    ChoicePill(LyricsCards.all().map { it.key to "Start from: " + it.name }, "", describe = { LyricsCards.describe(it) }) { k ->
+                    ChoicePill(Favs.sorted(Favs.CARDS, LyricsCards.all().map { it.key to "Start from: " + it.name }), "", describe = { LyricsCards.describe(it) }, preview = { k -> PresetCard(k) }) { k ->
                         LyricsCards.all().firstOrNull { it.key == k }?.let { use(it) }
                     }
                     Pill("Copy my look", quiet = true) {
