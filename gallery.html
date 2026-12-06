@@ -21,6 +21,7 @@
   h3 small { color:var(--muted); font-family:var(--body); font-weight:400; font-size:.85rem }
   p { margin:0 } a { color:var(--accent) }
   .top { padding-block:36px 8px; display:flex; flex-direction:column; gap:14px }
+  .note { max-width:70ch; border-left:3px solid var(--accent); background:var(--surface); border-radius:0 10px 10px 0; padding:10px 14px }
   .back { font-size:.9rem; text-decoration:none }
   .lead, .sub { color:var(--muted); max-width:70ch } .sub { margin-top:8px }
   nav { position:sticky; top:0; z-index:5; background:color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter:blur(8px); border-bottom:1px solid var(--line); margin-top:18px }
@@ -44,7 +45,8 @@
 <header class="wrap top">
   <a class="back" href="./">← Radon Player</a>
   <h1>Presets and scenes</h1>
-  <p class="lead">Every ready-made preset and every scene from the cover, pictured in the app itself: the same Now playing screen, on the computer, with a made-up sound playing so the visualizers move. Tap a picture to see it bigger.</p>
+  <p class="lead">Every ready-made preset and every scene from the cover, pictured in the app itself: the same Now playing screen, on the computer. Tap a picture to see it bigger.</p>
+  <p class="note"><b>These are still pictures.</b> The visualizers aren't shown here, and they and many of the effects move to the music. You can only see that in the app.</p>
 </header>
 <nav aria-label="Jump to"><div class="wrap">
   <a class="main" href="#presets">Presets · 92</a><a class="main" href="#scenes">Scenes · 170</a>
