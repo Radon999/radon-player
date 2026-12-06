@@ -1694,7 +1694,7 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
             val sections = if (group == null) null else remember(options) {
                 LinkedHashMap<String, MutableList<Pair<String, String>>>().also { m ->
                     options.forEach { o -> m.getOrPut(if (o.second.startsWith("★ ")) "★ Favourites" else group(o.first)) { ArrayList() }.add(o) } } }
-            if (sections != null && sections.size > 1 && options.size > 12) {
+            if (sections != null && (sections.size > 1 || subgroup != null) && options.size > 12) {   // (folds inside it: folded even when all are of one kind)
                 var openSection by remember(open) { mutableStateOf(sections.entries.firstOrNull { e -> e.value.any { it.first == current || chosen?.contains(it.first) == true } }?.key
                     ?: sections.keys.first()) }
                 // (with folds inside the folds: the one the choice in use is under starts open)
