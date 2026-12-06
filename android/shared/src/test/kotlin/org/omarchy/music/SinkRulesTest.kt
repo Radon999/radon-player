@@ -19,4 +19,10 @@ class SinkRulesTest {
     @Test fun withoutBitPerfectHiResComesDownForAndroidsOutput() {
         assertFalse("the phone's speaker, Bluetooth, the car: 16 bits, as before", SinkRules.asItIs(bitPerfectNow = false, dacWanted = false))
     }
+
+    @Test fun aFloatWavIsPlayedNotLeftSilent() {
+        assertFalse("a file's own float samples are taken", SinkRules.refusesFloat(asItIs = false, fromFile = true))
+        assertTrue("decoders still aren't asked for float", SinkRules.refusesFloat(asItIs = false, fromFile = false))
+        assertFalse(SinkRules.refusesFloat(asItIs = true, fromFile = false))
+    }
 }

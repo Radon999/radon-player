@@ -38,7 +38,9 @@ class EqSink(sink: AudioSink, private val eq: EqProcessor, private val core: Aud
      *  decoder gives 16-bit anyway, were fine). */
     override fun getFormatSupport(format: Format): Int =
         if (format.sampleMimeType == androidx.media3.common.MimeTypes.AUDIO_RAW && format.pcmEncoding == C.ENCODING_PCM_FLOAT &&
-            !asItIs()) AudioSink.SINK_FORMAT_UNSUPPORTED
+            // (a float WAV's own track is taken, and brought down to 16 bits in configure: refused, it played in silence)
+            SinkRules.refusesFloat(asItIs(), fromFile = format.maxInputSize != Format.NO_VALUE || format.averageBitrate != Format.NO_VALUE ||
+                format.peakBitrate != Format.NO_VALUE)) AudioSink.SINK_FORMAT_UNSUPPORTED
         else super.getFormatSupport(format)
 
     /** The music goes on with all its bits: bit-perfect in effect, or about to go straight to the DAC (SinkRules.asItIs:

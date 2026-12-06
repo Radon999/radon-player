@@ -25,6 +25,19 @@ class ExoEngine(val p: Player, private val ctx: Ctx, private val eq: EqProcessor
                 .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build()
         }
     }
+    // A song with sound in it that the player can't play (a kind of samples it has no way with) "plays" in silence, its
+    // clock counting: said in Settings › Problems with what the file holds, and to the listener.
+    init {
+        p.addListener(object : Player.Listener {
+            override fun onTracksChanged(tracks: androidx.media3.common.Tracks) {
+                if (!tracks.containsType(C.TRACK_TYPE_AUDIO) || tracks.isTypeSupported(C.TRACK_TYPE_AUDIO)) return
+                val what = tracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO }.flatMap { g -> (0 until g.length).map { g.getTrackFormat(it) } }
+                    .joinToString("; ") { f -> "${f.sampleMimeType}, samples ${f.pcmEncoding}, ${f.sampleRate} Hz, ${f.channelCount} ch" }
+                Crashes.note("“${Music.current()?.title}” has sound the player can't play, so it is silent ($what)")
+                Music.toast("This song's sound is of a kind the app can't play: it's noted in Settings › Problems")
+            }
+        })
+    }
     // The music is all played out: the output says so, or (an output that never says so: seen over Bluetooth with the
     // DJ on, where every song heard to its end was followed by a minute of nothing) the song's end was handed to it half
     // a second ago or more and the player's clock has reached the song's length.

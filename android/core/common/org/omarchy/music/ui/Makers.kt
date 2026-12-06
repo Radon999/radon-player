@@ -394,6 +394,8 @@ fun LookMaker(ui: Ui, editing: String?) {
     var fx by remember { mutableStateOf(start?.fx ?: emptySet()) }
     var fxShown by remember { mutableStateOf<String?>(null) }
     var picking by remember { mutableStateOf("accent") }
+    // The look that was on when this opened, for Copy my look (the app shows the draft while you work on it)
+    val mine = remember { Looks.LookColors(C.bg, C.light, C.fg, C.muted, C.accent, C.gradient, C.stars, C.glow, C.fx) }
     fun draft() = Looks.CustomLook(editing ?: "mylook-draft", name.ifBlank { "My look" }, accent.long(), bg.long(), card.long(), text.long(),
         grad?.long() ?: 0L, glow, stars, fx)
     // Tried out live: the draft is kept (under its own key) while you work on it, so the whole app shows it
@@ -422,8 +424,19 @@ fun LookMaker(ui: Ui, editing: String?) {
             Text("Pick each colour and the whole app shows it as you go. It works with every theme and layout. Glow makes it a " +
                 "neon look: the accent glows on what's playing and what's on.", style = T.sub)
             Spacer(Modifier.height(10.dp))
-            // A random look to start from: every colour, the fade, the glow, the stars and the effects (all still yours to change)
-            Box(Modifier.padding(bottom = 8.dp)) { Pill("Randomize") {
+            // Start from any look there is (the ready-made ones and yours), or from the one you have on, then change what you like
+            fun use(c: Looks.LookColors) {
+                accent = c.accent; bg = c.bg; card = c.card; text = c.fg
+                grad = c.grad?.firstOrNull { it != c.bg }
+                glow = c.glow; stars = c.stars; fx = c.fx; fxShown = null
+                tryIt()
+            }
+            Row(Modifier.padding(bottom = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+            ChoicePill(Favs.sorted(Favs.LOOKS, Looks.FALLBACK.filter { it.first != "mylook-draft" && it.first != editing }.map { it.first to "Start from: " + it.second }), "",
+                describe = { Looks.describe(it) }, preview = { LookPages(it) }) { k -> use(Looks.colors(k)) }
+            Pill("Copy my look", quiet = true) { use(mine) }
+            Pill("Randomize") {
                 val r = kotlin.random.Random
                 val dark = r.nextFloat() < 0.75f
                 val bgHue = r.nextFloat() * 360f
@@ -563,8 +576,21 @@ fun LayoutMaker(ui: Ui, editing: String?) {
             Text("Started from ${from.name}. Each choice shows on the app straight away. The ☰ menu is always there (on the bar " +
                 "if there is one), so every tab and feature stays a tap or two away.", style = T.sub)
             Spacer(Modifier.height(10.dp))
-            // A random layout to start from: the way round, the bar's buttons, the mini player, Now playing and every More choice
-            Box(Modifier.padding(bottom = 8.dp)) { Pill("Randomize") {
+            // Start from any layout there is (the ready-made ones and yours), or from the one you had on, then change what you like
+            fun use(p: UiLayout) {
+                l = p.copy(name = l.name, key = l.key)
+                slots.clear(); slots.addAll(p.slots.ifEmpty { listOf("player", "search", "music", "playlists", "menu") })
+                tryIt()
+            }
+            Row(Modifier.padding(bottom = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+            ChoicePill(Favs.sorted(Favs.LAYOUTS, UiLayouts.MENU.filter { it.first != "mine-draft" && it.first != l.key }.map { it.first to "Start from: " + it.second }), "",
+                preview = { k -> UiLayouts.all().firstOrNull { it.key == k }?.let { LayoutPages(it) } }, later = onPhone) { k ->
+                UiLayouts.all().firstOrNull { it.key == k }?.let { use(it) }
+            }
+            // (a layout has no colours of its own: this is the layout you had on when you came here)
+            Pill("Copy my layout", quiet = true) { UiLayouts.all().firstOrNull { it.key == before }?.let { use(it) } }
+            Pill("Randomize") {
                 val r = kotlin.random.Random
                 val pick = UiLayouts.SLOTS.map { it.key }.filter { it != "menu" }.shuffled(r).take(r.nextInt(3, 7))
                 slots.clear(); slots.addAll(pick + "menu")
@@ -807,8 +833,41 @@ fun VisMaker(ui: Ui, editing: String?) {
                     Chip("A colour blend", what == "color") { what = "color" }
                 }
                 Spacer(Modifier.height(10.dp))
-                // A random one to start from: the style and every way of shaping it, or the colours and how they spread
-                Box(Modifier.padding(bottom = 8.dp)) { Pill("Randomize") {
+                // Start from any there is (the ready-made ones and yours), or from what you have on, then change what you like
+                fun useStyle(k: String) {
+                    val m = MyVis.style(k)
+                    if (m == null) { base = k; if (dual && k !in Vis.BUILT_CENTRED) dual = false; return }
+                    base = m.base; mirror = m.mirror; flip = m.flip; reflect = m.reflect; echo = m.echo; spin = m.spin; amp = m.amp
+                    ownColor = m.color; full = m.full && !around; dual = m.dual && !around; base2 = m.base2
+                    mirror2 = m.mirror2; flip2 = m.flip2; reflect2 = m.reflect2; echo2 = m.echo2; spin2 = m.spin2; amp2 = m.amp2; color2 = m.color2
+                }
+                fun useColour(k: String) {
+                    val m = MyVis.color(k)
+                    val got = m?.stops?.map { it.col() } ?: VisPalette(k, C.accent, 0f).let { pal -> List(5) { pal.at(it / 4f, 0.3f + 0.6f * it / 4f) } }
+                    stops.clear(); stops.addAll(got.take(5)); picking = 0
+                    if (m != null) { spread = m.mode; glow = m.glow }
+                }
+                Row(Modifier.padding(bottom = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                if (what == "style") {
+                    val yours = MyVis.styles().filter { it.base.startsWith("ar-") == around && it.key != editing }.map { it.key to it.name + " (yours)" }
+                    ChoicePill(Favs.sorted(Favs.VIS, ((if (around) AROUND_STYLES else VIS_BASES) + yours).map { it.first to "Start from: " + it.second }), "",
+                        group = if (around) null else { k: String -> MenuGroups.vis(k) },
+                        preview = { k -> if (around) AroundPreview(k) else VisPages(k) }) { useStyle(it) }
+                    // (a visualizer has no colours of the look's to copy: this is the visualizer you have on now)
+                    Pill("Copy my visualizer", quiet = true) { useStyle(if (around) Around.style().ifEmpty { AROUND_STYLES.first().first } else Vis.style()) }
+                } else {
+                    val acc = C.accent
+                    ChoicePill(Favs.sorted(Favs.VIS_COLOURS, VIS_COLORS.filter { it.first != "auto" && it.first != "cover" && it.first != editing }.map { it.first to "Start from: " + it.second }), "",
+                        swatch = { k -> visSwatch(k, acc) }) { useColour(it) }
+                    // Your look's colours as a blend: its fade (if it has one), its accent and its text colour
+                    Pill("Copy my look", quiet = true) {
+                        val got = listOfNotNull(C.gradient?.firstOrNull { it != C.bg }, C.accent, C.fg).distinct()
+                        stops.clear(); stops.addAll(if (got.size >= 2) got else listOf(C.accent, androidx.compose.ui.graphics.lerp(C.accent, Color.White, 0.6f)))
+                        picking = 0; glow = C.glow
+                    }
+                }
+                Pill("Randomize") {
                     val r = kotlin.random.Random
                     if (what == "style" && around) {
                         base = AROUND_STYLES.random(r).first
@@ -1516,6 +1575,17 @@ fun WrapMaker(ui: Ui, editing: String?) {
                 Text("Your own style for Wrapped's slides. The pictures show your Wrapped's slides in it as you go: swipe them left and right.", style = T.sub)
                 Spacer(Modifier.height(10.dp))
                 Row(Modifier.padding(bottom = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // Start from any of the ready-made styles (or yours), then change what you like
+                    ChoicePill(Favs.sorted(Favs.WRAPPED, WS.STYLES.filter { it.first != editing && it.first != "mywrap-draft" && MyWraps.style(it.first) != null }
+                        .map { it.first to "Start from: " + it.second }), "", preview = { k -> WrapPages(k) }) { k ->
+                        MyWraps.style(k)?.let { m ->
+                            bg = m.bg.col(); fg = m.fg.col(); muted = m.muted.col(); accent = m.accent.col()
+                            for (i in slides.indices) slides[i] = (m.slides.getOrNull(i) ?: m.slides.lastOrNull() ?: m.accent).col()
+                            gradients = m.gradients; glow = m.glow; neonText = m.neonText; heavy = m.heavy; textScale = m.textScale
+                            corners = m.corners.toFloat(); roundCovers = m.roundCovers; coverSize = m.coverSize; bar = m.bar; tiles = m.tiles
+                            spacing = m.spacing; stars = m.stars; fx = m.fx
+                        }
+                    }
                     // Your look's colours (its background, text, soft text and accent, the slides in shades of its accent),
                     // its glow, stars and effects: a start to add your own effects and changes on top of
                     Pill("Copy my look", quiet = true) {
