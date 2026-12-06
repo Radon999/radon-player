@@ -1,16 +1,16 @@
-commit d656e04bf297339356cba64877adf2c739df4617 · run 47673336241 · Sun Dec  6 16:49:47 UTC 2026
+commit bba1c401cbd42b8d3b4056cf544b291999798077 · run 47674456704 · Sun Dec  6 17:10:33 UTC 2026
 PC TESTS ON WINDOWS: 50 suites, tests 198, failed 0
-THE DJ'S VOICE ON WINDOWS: POCKET VOICE: first line 2.3 s of speech in 2.6 s (with loading the voice); then 5.0 s of speech in 2.3 s (2.2x real time)
+THE DJ'S VOICE ON WINDOWS: POCKET VOICE: first line 2.5 s of speech in 1.5 s (with loading the voice); then 4.9 s of speech in 1.0 s (4.9x real time)
 WINDOWS INSTALLER: Radon Player-5.3.18.msi, 99M
 --- errors
 --- the end of the log
-w: file:///D:/a/radon-player/radon-player/android/core/common/org/omarchy/music/ui/VisualizerTab.kt:1394:110 '@Deprecated(...) fun quadraticBezierTo(x1: Float, y1: Float, x2: Float, y2: Float): Unit' is deprecated. Use quadraticTo() for consistency with cubicTo().
 w: file:///D:/a/radon-player/radon-player/android/core/desktop/org/omarchy/music/Updater.kt:132:22 '@Deprecated(...) constructor(p0: String!): URL' is deprecated. Deprecated in Java.
 
 > Task :desktop:compileJava NO-SOURCE
 > Task :desktop:classes
 > Task :desktop:jar
 > Task :desktop:compileTestKotlin
+
 > Task :desktop:packageMsi
 The distribution is written to D:\a\radon-player\radon-player\android\desktop\build\compose\binaries\main\msi\Radon Player-5.3.18.msi
 
@@ -27,5 +27,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 6m 10s
+BUILD SUCCESSFUL in 4m 47s
 21 actionable tasks: 21 executed
