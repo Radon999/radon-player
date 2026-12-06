@@ -1,4 +1,4 @@
-commit 77c0fe1ff96c17757079b4ba6c717ce7b538ec90 · run 47692884105 · Sun Dec  6 20:07:42 UTC 2026
+commit d7d13d5015456304949ad32c74803a572b59d014 · run 47694884719 · Sun Dec  6 20:47:37 UTC 2026
 SHARED TESTS: 193 suites, 928 tests, 0 failed
 APP TESTS: 19 suites, 54 tests, 0 failed
 PC TESTS (the app's logic, started without a window): no results (it didn't get that far)
@@ -19,8 +19,13 @@ LINUX START: a picture of its window was taken (linux-start.jpg)
 LINUX SCREENS: pictures of 12 tabs on one sheet (linux-screens.jpg): music albums singles artists folders unreleased downloads playlists top skips queue settings
 LINUX SCREENS: Settings' 10 sections pictured on one sheet (linux-settings.jpg)
 LINUX SCREENS: the 32 new presets pictured on one sheet (linux-presets.jpg)
+LINUX GALLERY: 92 presets and 170 scenes pictured for the website (gallery/)
 LINUX LINKS: Tidal's sign-in was asked for, and the desktop's opener was handed: https://login.tidal.com/authorize
 --- errors
+e: The daemon has terminated unexpectedly on startup attempt #1 with error code: 0. The daemon process output:
+    1. Kotlin compile daemon is ready
+
+--
 org.omarchy.music.MovingClipTest > snowFallsFromOnePictureToTheNext FAILED
     java.lang.AssertionError: the same moment is the same picture
         at org.junit.Assert.fail(Assert.java:89)
@@ -33,7 +38,7 @@ org.omarchy.music.MovingClipTest > snowFallsFromOnePictureToTheNext FAILED
 Execution failed for task ':desktop:test'.
 > Process 'Gradle Test Executor 3' finished with non-zero exit value 134
 --
-BUILD FAILED in 3m 59s
+BUILD FAILED in 4m 42s
 60 actionable tasks: 60 executed
 --- the end of the log
 # The crash happened outside the Java Virtual Machine in native code.
@@ -64,5 +69,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 3m 59s
+BUILD FAILED in 4m 42s
 60 actionable tasks: 60 executed
