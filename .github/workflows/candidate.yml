@@ -280,6 +280,7 @@ jobs:
           dpkg-deb -f "radon-player_${V}_amd64.deb" Depends | grep -q mpv
           ls -la RadonPlayer-Next.apk "Radon-Player-$V.msi" "radon-player_${V}_amd64.deb"
           TITLE="$(sed -n 2p ci/RELEASE)"; sed 1,2d ci/RELEASE > notes.md
+          python3 ci/notes-dropdowns.py notes.md   # each change folds into a drop-down on the release page
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "$TITLE" --notes-file notes.md \
             RadonPlayer-Next.apk "Radon-Player-$V.msi" "radon-player_${V}_amd64.deb"
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest

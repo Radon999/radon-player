@@ -37,7 +37,7 @@ and Linux**, stays Kotlin, and is restructured into separate services with one s
 
 **From 4.0 on** (the rebuilt app): bump the versions; add the section to `CHANGELOG.md` (here) and to
 `android/core/CHANGELOG.md` (the app's Changelog tab, which starts at 4.0), update `android/core/FEATURES.md`, then
-run `android/core/gen-guide.ps1` (or `.py`); the README's feature sections are FEATURES.md's, each `## ` section inside a `<details>` drop-down (its name in `<summary><b>…</b></summary>`). Write `ci/RELEASE`
+run `android/core/gen-guide.ps1` (or `.py`); the README's feature sections are FEATURES.md's, each `## ` section inside a `<details>` drop-down (its name in `<summary><b>…</b></summary>`). Write `ci/RELEASE` (the release page shows each `- **Title:** text` bullet as a drop-down: `ci/notes-dropdowns.py`, run by the workflow)
 (first line: the tag, `v4.0.1`; second: the title; the rest: the notes) and push: `.github/workflows/candidate.yml`
 builds the phone app (Radon Player Next, the test key, checked), the `.msi` and the `.deb`, and makes the GitHub
 release on that commit. Then push the same commit to `radon-player` (a plain push, it follows on) and **delete
