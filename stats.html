@@ -100,6 +100,16 @@ a { color:var(--accent) }
   <h2>People keeping an eye on it</h2>
   <div class="list" id="eyes"></div>
 
+  <h2>Issues on GitHub (problems and requests people have written in)</h2>
+  <div class="cards">
+    <div class="card"><div class="n" id="iopen">–</div><div class="l">open now</div><div class="d"></div></div>
+    <div class="card"><div class="n" id="iall">–</div><div class="l">written in, all time</div><div class="d" id="ialld"></div></div>
+    <div class="card"><div class="n" id="i30">–</div><div class="l">new in the last 30 days</div><div class="d" id="i30d"></div></div>
+    <div class="card"><div class="n" id="ifix">–</div><div class="l">days a typical one takes to be closed</div><div class="d" id="ifixd"></div></div>
+  </div>
+  <div class="list" id="ifacts"></div>
+  <div class="list" id="ilist" style="margin-top:10px"></div>
+
   <h2>Records</h2>
   <div class="list" id="records"></div>
 
@@ -261,9 +271,46 @@ function extras(rel, repo, tot, mid) {
   row(eyes, "Watching every change", fmt(repo.subscribers_count));
   row(eyes, "Copies made to build on (forks)", fmt(repo.forks_count));
   const iss = data.issues.filter(i => !i.pull_request), others = iss.filter(i => i.user.login !== me);
-  row(eyes, "Reports and requests from other people", fmt(others.length) + (others.length ? " · " + (n => n + (n == 1 ? " person" : " people"))(new Set(others.map(i => i.user.login)).size) : ""));
-  row(eyes, "Still open", fmt(iss.filter(i => i.state === "open").length));
-  if (others[0]) row(eyes, "The latest from someone else", ago(others[0].created_at));
+
+  // Issues: how many, how often, how long they stay open, and each one
+  { const now = Date.now(), day = 864e5, t = x => Date.parse(x), pl = (n, w) => fmt(n) + " " + w + (n == 1 ? "" : "s");
+    const open = iss.filter(i => i.state === "open"), closed = iss.filter(i => i.state === "closed" && i.closed_at);
+    const took = closed.map(i => (t(i.closed_at) - t(i.created_at)) / day).sort((a, b) => a - b);
+    const days = n => n < 1 ? "under a day" : pl(Math.round(n), "day");
+    const new30 = iss.filter(i => now - t(i.created_at) < 30 * day).length, shut30 = closed.filter(i => now - t(i.closed_at) < 30 * day).length;
+    $("iopen").textContent = fmt(open.length); $("iall").textContent = fmt(iss.length);
+    $("ialld").textContent = iss.length ? fmt(closed.length) + " closed (" + Math.round(100 * closed.length / iss.length) + "%)" : "";
+    $("i30").textContent = fmt(new30); $("i30d").textContent = fmt(shut30) + " closed in that time";
+    $("ifix").textContent = took.length ? (took[took.length >> 1] < 1 ? "<1" : fmt(Math.round(took[took.length >> 1]))) : "–";
+    $("ifixd").textContent = took.length > 1 ? "quickest " + days(took[0]) + " · slowest " + days(took[took.length - 1]) : "";
+    const f = $("ifacts"), l = $("ilist"); f.textContent = ""; l.textContent = ""; f.hidden = l.hidden = !iss.length;
+    if (iss.length) {
+      const by = [...iss].sort((a, b) => t(a.created_at) - t(b.created_at)), first = t(by[0].created_at), last = by[by.length - 1];
+      const months = Math.max(1, (now - first) / (30.44 * day));
+      row(f, "How often one comes in", iss.length < 2 ? "one so far, " + ago(by[0].created_at) : "about " + (iss.length / months >= 1 ? (iss.length / months).toFixed(1) + " a month" : "one every " + pl(Math.round(months / iss.length), "month")));
+      if (iss.length > 1) { const gaps = by.slice(1).map((x, k) => (t(x.created_at) - t(by[k].created_at)) / day).sort((a, b) => a - b);
+        row(f, "Typical wait between two", days(gaps[gaps.length >> 1]) + " · longest quiet spell " + days(gaps[gaps.length - 1])); }
+      row(f, "The newest", ago(last.created_at));
+      row(f, "New in the last 7 days · 90 days · year", [7, 90, 365].map(d => fmt(iss.filter(i => now - t(i.created_at) < d * day).length)).join(" · "));
+      if (open.length) { const old = [...open].sort((a, b) => t(a.created_at) - t(b.created_at))[0];
+        row(f, "The oldest still open", "#" + old.number + ", " + days((now - t(old.created_at)) / day)); }
+      if (closed.length) row(f, "The last one closed", ago([...closed].sort((a, b) => t(b.closed_at) - t(a.closed_at))[0].closed_at));
+      row(f, "From other people · from you", fmt(others.length) + " · " + fmt(iss.length - others.length));
+      row(f, "People who have written one", fmt(new Set(iss.map(i => i.user.login)).size));
+      const com = iss.reduce((n, i) => n + i.comments, 0), talk = [...iss].sort((a, b) => b.comments - a.comments)[0];
+      row(f, "Replies in all", fmt(com) + " · " + (com / iss.length).toFixed(1) + " an issue");
+      if (talk.comments) row(f, "The most talked about", "#" + talk.number + ", " + pl(talk.comments, "reply").replace("replys", "replies"));
+      row(f, "Never answered", fmt(iss.filter(i => !i.comments).length));
+      const labels = {}; iss.forEach(i => i.labels.forEach(x => labels[x.name] = (labels[x.name] || 0) + 1));
+      const top = Object.entries(labels).sort((a, b) => b[1] - a[1]).slice(0, 5);
+      if (top.length) row(f, "By label", top.map(x => x[0] + " " + x[1]).join(" · "));
+      [...iss].sort((a, b) => t(b.created_at) - t(a.created_at)).slice(0, 15).forEach(i => {
+        const d = document.createElement("div"), a = document.createElement("a"), sp = document.createElement("span"), bb = document.createElement("b");
+        a.href = i.html_url; a.target = "_blank"; a.rel = "noopener"; a.textContent = "#" + i.number + " " + i.title; sp.append(a);
+        bb.textContent = i.state === "open" ? "open · " + ago(i.created_at) : "closed in " + days((t(i.closed_at) - t(i.created_at)) / day);
+        d.append(sp, bb); l.append(d); });
+      if (data.issues.length >= 100) row(l, "Only the newest 100 are counted here", "");
+    } }
 
   // Records
   const rec = $("records"); rec.textContent = "";
