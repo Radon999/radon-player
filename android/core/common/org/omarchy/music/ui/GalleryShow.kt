@@ -1,0 +1,49 @@
+package org.omarchy.music.ui
+
+import org.omarchy.music.Music
+
+/** For the checks that picture every preset and every scene for the website (the PC's from its command line, the
+ *  phone's in a test build): one put on the whole app, Now playing in front, and what it is said back. */
+object GalleryShow {
+    /** "preset preset-31", "scene 12" (the ready-made scene at that place, 0 on, a colour's ten after another's) or
+     *  "vis blocks" (that visualizer alone along Now playing's bottom, at full strength). What was put on:
+     *  "preset⇥key⇥name" (no name: no such preset), "scene⇥n⇥name⇥colour⇥colour's number⇥RRGGBB" ("end" past the
+     *  last), "" for a visualizer; null when [rest] is none of these. */
+    fun show(ui: Ui, rest: String): String? {
+        val low = rest.lowercase()
+        if (low.startsWith("preset ")) {
+            val key = rest.drop(7).trim()
+            MyPresets.apply(key)
+            tidalNoticeOff = true
+            ui.sheet = null   // (Settings, if it is open, would be in the way)
+            goTo(ui, "player"); ui.pane = "art"
+            return "preset\t" + key + "\t" + (MyPresets.of(key)?.name ?: "")
+        }
+        if (low.startsWith("vis ")) {
+            org.omarchy.music.Prefs.setText(Vis.NOW, rest.drop(4).trim())
+            org.omarchy.music.Prefs.set(Vis.NOW_DUAL, false)
+            org.omarchy.music.Prefs.setNum(Vis.NOW_STRENGTH, 1f)
+            MyPresets.applied++
+            ui.sheet = null
+            goTo(ui, "player"); ui.pane = "art"
+            return ""
+        }
+        if (low.startsWith("scene ")) {
+            val R = org.omarchy.music.SceneBookRules
+            val all = org.omarchy.music.CoverSceneRules.GROUPS.flatMapIndexed { i, g -> g.map { it to i } }
+            val n = rest.drop(6).trim().toIntOrNull()
+            val hit = n?.let { all.getOrNull(it) } ?: return "end"
+            tidalNoticeOff = true
+            ui.sheet = null; SceneBook.gallery = null
+            if (!CoverScene.on() || Music.look != Looks.NOW_PLAYING) MyPresets.apply(CoverScene.PRESET)
+            Music.coverRgb = R.COLOURS[hit.second].second   // (the colour it is for, whatever the cover playing gave)
+            CoverScene.show(hit.first)
+            goTo(ui, "player"); ui.pane = "art"
+            return "scene\t$n\t${hit.first.name}\t${R.COLOURS[hit.second].first}\t${hit.second}\t" + "%06X".format(R.COLOURS[hit.second].second)
+        }
+        return null
+    }
+
+    /** The scenes' colours, one a line: "number⇥name⇥RRGGBB" (a song with a cover of each is played for its scenes). */
+    fun colours(): String = org.omarchy.music.SceneBookRules.COLOURS.mapIndexed { i, c -> "$i\t${c.first}\t" + "%06X".format(c.second) }.joinToString("\n")
+}

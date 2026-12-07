@@ -7,12 +7,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.combinedClickable
 
 /** Which one this is: the phone's app (Android) or the PC's. The screens are the same; a few lines differ. */
-val onPhone: Boolean get() = org.omarchy.music.platformName == "android" || phoneLook
-
-/** The PC's app laid out as the phone's (only for the website's pictures of the phone: started with RADON_PHONE_LOOK=1). */
-var phoneLook: Boolean = false
-/** A phone's dots per dp (1080 wide = 411 dp), for those pictures. */
-const val PHONE_LOOK_DENSITY = 2.625f
+val onPhone: Boolean get() = org.omarchy.music.platformName == "android"
 
 /** What the screens call this device: "phone" or "PC". */
 val DEVICE: String get() = if (onPhone) "phone" else "PC"
