@@ -3,7 +3,21 @@ PHONE GALLERY: the app is installed
 PHONE GALLERY: the screen is Physical size: 1080x2400, Physical density: 420
 PHONE GALLERY: the app says: paused 0.00 0.00		1 songs
 PHONE GALLERY: the scenes' colours: 17
-PHONE GALLERY: could not play gallery.flac: notfound	3 songs
-PHONE GALLERY: at preset 41: preset	preset-41	Blue jeans	paused 0.00 0.00
-PHONE GALLERY: before the pictures, the app said (playing or paused, highest level, average level): [paused 0.00 0.00] [paused 0.00 0.00] [paused 0.00 0.00] [paused 0.00 0.00] [paused 0.00 0.00] [paused 0.00 0.00]
-PHONE GALLERY: the visualizers are NOT up (0 of 6 looks), so no pictures were taken (diag-start.jpg and diag-blocks.jpg show the screen)
+PHONE GALLERY: at preset 41: preset	preset-41	Blue jeans	playing 1.00 0.80
+PHONE GALLERY: before the pictures, the app said (playing or paused, highest level, average level): [playing 1.00 0.77] [playing 0.99 0.77] [playing 0.98 0.77] [playing 1.00 0.76] [playing 1.00 0.76] [playing 1.00 0.82]
+PHONE GALLERY: could not play A grey cover: notfound	3 songs
+PHONE GALLERY: could not play A misty cover: notfound	3 songs
+PHONE GALLERY: could not play A very dark cover: notfound	3 songs
+PHONE GALLERY: could not play A very pale cover: notfound	3 songs
+PHONE GALLERY: could not play A red cover: notfound	3 songs
+PHONE GALLERY: could not play A orange cover: notfound	3 songs
+PHONE GALLERY: could not play A yellow cover: notfound	3 songs
+PHONE GALLERY: could not play A lime cover: notfound	3 songs
+PHONE GALLERY: could not play A green cover: notfound	3 songs
+PHONE GALLERY: could not play A sea green cover: notfound	3 songs
+PHONE GALLERY: could not play A sky blue cover: notfound	3 songs
+PHONE GALLERY: could not play A blue cover: notfound	3 songs
+PHONE GALLERY: could not play A violet cover: notfound	3 songs
+PHONE GALLERY: could not play A purple cover: notfound	3 songs
+PHONE GALLERY: could not play A pink cover: notfound	3 songs
+PHONE GALLERY: 92 presets and 170 scenes pictured on the phone (gallery/m/); 126 of them taken with the levels low
