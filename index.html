@@ -70,6 +70,9 @@
   .get { margin-block: 20px 48px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 28px 22px; display: flex; flex-direction: column; gap: 14px; align-items: flex-start; }
   .small { font-size: .9rem; color: var(--muted); }
   /* a box with screenshots takes the full row: words on the left, the phone's screens beside them */
+  .pv-label { margin:16px 0 8px; font-weight:700; color:var(--fg); border-top:1px solid var(--line); padding-top:12px }
+  .pv { display:grid; grid-template-columns:repeat(auto-fill,minmax(84px,1fr)); gap:8px }
+  .pv img { display:block; width:100%; height:auto; border-radius:10px; border:1px solid var(--line) }
   .card.has-shot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 22px; align-items: flex-start; }
   .card.has-shot .txt { flex: 1 1 320px; min-width: 0; }
   .card.has-shot .shots { display: flex; flex-wrap: wrap; gap: 12px; }
@@ -204,6 +207,15 @@
           <li><b>Song credits:</b> who wrote, produced, played on, mixed and mastered a song, and your other songs each person worked on.</li>
           <li><b>Streaming or on this device:</b> every song says where it plays from, and every song, album, artist, playlist, genre and mood shows how often you've played it.</li>
         </ul>
+        <p class="pv-label">Preview photos</p>
+        <div class="pv">
+          <a href="shots/playing-1.jpg" target="_blank" rel="noopener"><img src="shots/playing-1-t.jpg" width="300" height="650" loading="lazy" alt="Now playing with falling blocks and a block visualizer in violet, for a dark cover"></a>
+          <a href="shots/playing-2.jpg" target="_blank" rel="noopener"><img src="shots/playing-2-t.jpg" width="300" height="650" loading="lazy" alt="Now playing in soft green with butterflies and light rays"></a>
+          <a href="shots/playing-3.jpg" target="_blank" rel="noopener"><img src="shots/playing-3-t.jpg" width="300" height="650" loading="lazy" alt="Now playing in dark red-brown with a ringed planet, a comet and a dotted visualizer"></a>
+          <a href="shots/playing-4.jpg" target="_blank" rel="noopener"><img src="shots/playing-4-t.jpg" width="300" height="650" loading="lazy" alt="Now playing in blue with kites flying over the cover"></a>
+          <a href="shots/playing-5.jpg" target="_blank" rel="noopener"><img src="shots/playing-5-t.jpg" width="300" height="650" loading="lazy" alt="Now playing in dark teal with a moon, stars and layered wave lines"></a>
+          <a href="shots/playing-6.jpg" target="_blank" rel="noopener"><img src="shots/playing-6-t.jpg" width="300" height="650" loading="lazy" alt="Now playing in sky blue with dandelion seeds drifting and ribbons"></a>
+        </div>
       </article>
 
       <article class="card">
