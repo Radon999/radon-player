@@ -380,6 +380,8 @@ jobs:
           git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
           if git fetch -q origin rebuild-ci; then git checkout -q -b rebuild-ci FETCH_HEAD; else git checkout -q --orphan rebuild-ci; fi
           cp "$RUNNER_TEMP/result-linux.txt" result-linux.txt
+          # (what the compiler finds untidy in the phone's and the PC's code, for the clean-up: a line each, once)
+          grep "^w: " "$RUNNER_TEMP/build.log" 2>/dev/null | sed "s#file://$GITHUB_WORKSPACE/##" | sort -u > warnings-linux.txt || true
           cp "$RUNNER_TEMP/linux-start.txt" linux-start.txt 2>/dev/null || true
           cp "$RUNNER_TEMP/linux-start.jpg" linux-start.jpg 2>/dev/null || true
           cp "$RUNNER_TEMP/linux-screens.jpg" linux-screens.jpg 2>/dev/null || true
