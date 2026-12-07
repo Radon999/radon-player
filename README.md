@@ -18,9 +18,9 @@ Get the latest version from the [releases page](https://github.com/Radon999/rado
 | **Windows** | `Radon-Player-x.y.z.msi` | Run it. It brings its own player (mpv) and ffmpeg. |
 | **Linux** | `radon-player_x.y.z_amd64.deb` | `sudo apt install ./radon-player_x.y.z_amd64.deb` (mpv and ffmpeg come with it). |
 
-**See it first:** the [website](https://radon999.github.io/radon-player/) has pictures of every part of the app and of all its scenes.
-
 After that, updates come from inside the app (Settings › Update). **Works best with** a Tidal subscription plus your own song files.
+
+**See it before you install:** the [website](https://radon999.github.io/radon-player/) has pictures of every part of the app and of all its scenes.
 
 **Free and open source, and it always will be.** There's no company behind it and nothing to pay for.
 
