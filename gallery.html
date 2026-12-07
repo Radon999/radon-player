@@ -21,6 +21,7 @@
   h3 small { color:var(--muted); font-family:var(--body); font-weight:400; font-size:.85rem }
   p { margin:0 } a { color:var(--accent) }
   .top { padding-block:36px 8px; display:flex; flex-direction:column; gap:14px }
+  .three { display:flex; gap:16px; align-items:flex-start; flex-wrap:wrap; margin-top:12px } .three > div { flex:1 1 260px; min-width:0 } .three p { margin:0 0 10px } .three img { width:170px; height:auto; border-radius:12px; display:block }
   .note { max-width:70ch; border-left:3px solid var(--accent); background:var(--surface); border-radius:0 10px 10px 0; padding:10px 14px }
   .back { font-size:.9rem; text-decoration:none }
   .lead, .sub { color:var(--muted); max-width:70ch } .sub { margin-top:8px }
@@ -63,6 +64,9 @@
   <h1>Presets and scenes</h1>
   <p class="lead">Every ready-made preset and every scene from the cover, pictured in the app itself: the same Now playing screen, <span id="where">on the computer</span>. Tap a picture to see it bigger.</p>
   <p class="note"><b>These are still pictures.</b> Each one catches the visualizer at one moment of a song; in the app the visualizers and many of the effects move to the music. The song playing is "Little Bit" by Futuristik (feat. Sethh), an NCS (NoCopyrightSounds) release. The outline around the album cover in many of the pictures is not in the app: it comes from the test build used to take these previews.</p>
+  <div class="note three"><div><p><b>The app takes in three colours.</b> From every cover it reads one main colour and up to two sub-colours. These previews only show the main colours and what each would look like. If your album has sub-colours, the app finds those too: it gives you a scene from the cover's main colour, but mixes all three colours together to make the actual theme and look of the scene.</p>
+  <p>Here is a preview of what that can look like. In this picture the main colour is pink, with the sub-colours very pale and sky blue: all three merge into one unique look, with the scene that comes from pink.</p></div>
+  <a href="gallery/three-colours.jpg" target="_blank" rel="noopener"><img src="gallery/three-colours.jpg" width="1440" height="3120" loading="lazy" alt="Now playing on the phone: a pink scene blended with very pale and sky blue"></a></div>
 </header>
 <nav aria-label="Jump to"><div class="wrap">
   <span class="seg" role="group" aria-label="Which app"><button data-mode="pc" aria-pressed="true">PC</button><button data-mode="mobile" aria-pressed="false">Mobile</button></span>
