@@ -70,6 +70,12 @@
   .get { margin-block: 20px 48px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 28px 22px; display: flex; flex-direction: column; gap: 14px; align-items: flex-start; }
   .small { font-size: .9rem; color: var(--muted); }
   /* a box with screenshots takes the full row: words on the left, the phone's screens beside them */
+  #big { position:fixed; inset:0; background:rgba(5,8,12,.94); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; z-index:20; padding:16px; cursor:zoom-out }
+  #big img { max-width:100%; max-height:calc(100% - 50px); border-radius:10px }
+  #big .nav { position:absolute; top:50%; transform:translateY(-50%); width:52px; height:72px; border:0; border-radius:12px; background:rgba(255,255,255,.14); color:#fff; font-size:44px; line-height:1; cursor:pointer }
+  #big .nav:hover { background:rgba(255,255,255,.28) }
+  #big .prev { left:max(10px, env(safe-area-inset-left, 0px)) } #big .next { right:max(10px, env(safe-area-inset-right, 0px)) }
+  #big p { color:#e8edf3; margin:0 }
   .pv-label { margin:16px 0 8px; font-weight:700; color:var(--fg); border-top:1px solid var(--line); padding-top:12px }
   .pv { display:grid; grid-template-columns:repeat(auto-fill,minmax(84px,1fr)); gap:8px }
   .pv-video { display:block } .pv-video video { display:block; width:100%; max-width:260px; height:auto; border-radius:12px; border:1px solid var(--line) }
@@ -580,5 +586,30 @@
 </div>
 
 
+<div id="big" hidden role="dialog" aria-label="Picture, bigger"><button class="nav prev" aria-label="The picture before">&#8249;</button><img alt=""><p></p><button class="nav next" aria-label="The next picture">&#8250;</button></div>
+<script>
+  // a preview photo opens here; the arrows, the arrow keys and a swipe go through the photos of its own area only
+  const big = document.getElementById('big'), bi = big.querySelector('img'), bp = big.querySelector('p');
+  let set = [], at = 0, name = '';
+  function show(i) { at = (i + set.length) % set.length; const a = set[at];
+    bi.src = a.href; bi.alt = a.firstChild.alt; bp.textContent = name + '  ·  ' + (at + 1) + ' of ' + set.length;
+    big.querySelectorAll('.nav').forEach(b => b.hidden = set.length < 2); big.hidden = false; }
+  document.addEventListener('click', e => {
+    const n = e.target.closest('#big .nav');
+    if (n) { show(at + (n.classList.contains('next') ? 1 : -1)); return; }
+    const a = e.target.closest('.pv a');
+    if (a) { e.preventDefault(); const card = a.closest('.card'); set = [...card.querySelectorAll('.pv a')];
+      name = card.querySelector('h3').textContent; show(set.indexOf(a)); }
+    else if (!big.hidden) big.hidden = true;
+  });
+  document.addEventListener('keydown', e => { if (big.hidden) return;
+    if (e.key === 'Escape') big.hidden = true;
+    else if (e.key === 'ArrowRight') { e.preventDefault(); show(at + 1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); show(at - 1); } });
+  let x0 = null;
+  big.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
+  big.addEventListener('touchend', e => { if (x0 === null) return; const d = e.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(d) > 50) { show(at + (d < 0 ? 1 : -1)); e.preventDefault(); } });
+</script>
 </body>
 </html>
