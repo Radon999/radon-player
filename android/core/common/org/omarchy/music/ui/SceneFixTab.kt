@@ -17,7 +17,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,8 +41,9 @@ fun SceneFixDialog(ui: Ui, t: Track) {
     val close = { ui.sceneFixFor = null }
     val art = remember(t.id) { artModel(t) }
     val read by produceState<Int?>(null, t.id) { value = runCatching { Tint.rgbOf(art) }.getOrNull() }
-    val version = SceneFix.version
-    val now = remember(t.id, version) { SceneFix.slotOf(t) }
+    val saved = remember(t.id, SceneFix.version) { SceneFix.of(t) }
+    var primary by remember(t.id) { mutableStateOf(saved?.primary) }
+    var subs by remember(t.id) { mutableStateOf(saved?.subs.orEmpty()) }
     androidx.compose.material3.AlertDialog(onDismissRequest = close, containerColor = C.light,
         title = { Text("Scene colour correction", style = T.head) },
         text = {
@@ -50,25 +53,36 @@ fun SceneFixDialog(ui: Ui, t: Track) {
                     Column(Modifier.padding(start = 10.dp)) {
                         Text(t.title, style = T.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text("The app reads its cover as: " + (SceneFixRules.takenAs(read) ?: "nothing (no cover found)"), style = T.sub)
-                        if (now != null) Text("You corrected it to: " + SceneFixRules.name(now), style = T.sub.copy(color = C.accent))
+                        if (saved != null) Text("You corrected it to: " + saved.said, style = T.sub.copy(color = C.accent))
                     }
                 }
-                Text("Pick the colour the cover really is. Scenes from the cover and the Now playing look use it for this song" +
-                    (if (t.album.isNotBlank()) " and the rest of its album (they share the cover)" else "") + ", on every device with Sync.",
+                Text("Tap the colour the cover really is: its main colour. A cover of several colours? Tick up to two more with + (sub-colours): " +
+                    "the scene's backdrop then runs from the main colour through them, top to bottom. Scenes from the cover and the Now playing look " +
+                    "use them for this song" + (if (t.album.isNotBlank()) " and the rest of its album (they share the cover)" else "") + ".",
                     style = T.sub, modifier = Modifier.padding(top = 10.dp, bottom = 6.dp))
                 for (i in 0 until SceneFixRules.COUNT) {
-                    val on = now == i
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (on) C.selection else Color.Transparent)
-                        .clickable { SceneFix.set(t, i); close() }.padding(horizontal = 8.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                    val main = primary == i; val sub = i in subs
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (main) C.selection else Color.Transparent)
+                        .clickable { primary = i; subs = subs - i }.padding(start = 8.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(20.dp).clip(CircleShape).background(Color(0xFF000000L or SceneFixRules.rgb(i).toLong())).border(1.dp, C.line, CircleShape))
-                        Text(SceneFixRules.name(i), style = T.body, modifier = Modifier.weight(1f).padding(start = 12.dp))
-                        if (on) Text("✓", style = T.body.copy(color = C.accent))
+                        Text(SceneFixRules.name(i) + (if (main) "  ·  main colour" else ""), style = T.body, modifier = Modifier.weight(1f).padding(start = 12.dp))
+                        // (a sub-colour: ticked on and off; never the main colour, and no more than two)
+                        if (!main && primary != null) Text(if (sub) "✓ sub-colour" else "+",
+                            style = T.body.copy(color = if (sub) C.accent else if (subs.size >= SceneFixRules.MAX_SUBS) C.muted.copy(alpha = 0.35f) else C.muted),
+                            modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { subs = SceneFixRules.toggled(subs, i, primary) }.padding(horizontal = 14.dp, vertical = 7.dp))
+                        else Box(Modifier.padding(vertical = 7.dp)) { Text(" ", style = T.body) }
                     }
                 }
             }
         },
-        confirmButton = { androidx.compose.material3.TextButton(close) { Text("Close", color = C.accent) } },
-        dismissButton = { if (now != null) androidx.compose.material3.TextButton({ SceneFix.set(t, null); close() }) { Text("As the app reads it", color = C.muted) } })
+        confirmButton = { androidx.compose.material3.TextButton({ primary?.let { SceneFix.set(t, SceneFixRules.fix(it, subs)) }; close() }, enabled = primary != null) {
+            Text("Save", color = if (primary != null) C.accent else C.muted) } },
+        dismissButton = {
+            Row {
+                if (saved != null) androidx.compose.material3.TextButton({ SceneFix.set(t, null); close() }) { Text("As the app reads it", color = C.muted) }
+                androidx.compose.material3.TextButton(close) { Text("Cancel", color = C.muted) }
+            }
+        })
 }
 
 /** Utilities › Queued colour corrections: the songs you put aside to correct their scene colour (Queue a colour

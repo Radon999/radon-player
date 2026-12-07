@@ -12,8 +12,8 @@ object SceneFix {
     /** Changes with every correction: what follows the cover's colour looks again. */
     var version by mutableStateOf(0)
         private set
-    private var cached: Pair<String, Map<String, Int>>? = null
-    private fun all(): Map<String, Int> {
+    private var cached: Pair<String, Map<String, SceneFixRules.Fix>>? = null
+    private fun all(): Map<String, SceneFixRules.Fix> {
         val text = Prefs.text(R.PREF)
         cached?.let { if (it.first == text) return it.second }
         return R.parse(text).also { cached = text to it }
@@ -23,12 +23,14 @@ object SceneFix {
         val album = runCatching { Covers.albumKey(t) }.getOrNull()
         return R.key(album?.first.orEmpty(), if (t.album.isBlank()) "" else album?.second ?: albumBase(t.album), t.title, t.artist)
     }
-    /** The colour's number this song was corrected to (null: none, the cover is read). */
-    fun slotOf(t: Track): Int? { val m = all(); return if (m.isEmpty()) null else m[keyOf(t)] }
+    /** What this song was corrected to (null: nothing, the cover is read). */
+    fun of(t: Track): SceneFixRules.Fix? { val m = all(); return if (m.isEmpty()) null else m[keyOf(t)] }
     /** The colour to take for this song's cover (0xRRGGBB), when it was corrected. */
-    fun rgbOf(t: Track): Int? = slotOf(t)?.let { R.rgb(it) }
+    fun rgbOf(t: Track): Int? = of(t)?.let { R.rgb(it.primary) }
+    /** The colours of its backdrop, top to bottom, when it was corrected with sub-colours. */
+    fun bandsOf(t: Track): List<Int>? = of(t)?.bands
 
-    fun set(t: Track, slot: Int?) {
+    fun set(t: Track, slot: SceneFixRules.Fix?) {
         Prefs.setText(R.PREF, R.set(Prefs.text(R.PREF), keyOf(t), slot))
         version++
         SceneFixQueue.done(t)   // (it was waiting in Queued colour corrections: done with)
@@ -57,7 +59,7 @@ object SceneFixQueue {
 
     /** A song on the list as the screen shows it: the song (your copy of it when you have one, else as it was queued),
      *  whether it is yours, and the colour it is corrected to already (null: none). */
-    class Shown(val item: LyricsQueueRules.Item, val track: Track, val yours: Boolean, val corrected: Int?)
+    class Shown(val item: LyricsQueueRules.Item, val track: Track, val yours: Boolean, val corrected: SceneFixRules.Fix?)
     var shown by mutableStateOf<List<Shown>?>(null)
         private set
     private var shownFor: Any? = null
@@ -72,7 +74,7 @@ object SceneFixQueue {
                 items().map { i ->
                     val mine = index[i.key]
                     val t = mine ?: Track(i.id.ifEmpty { "cq-" + i.key.first + "|" + i.key.second }, i.source.ifEmpty { "lastfm" }, i.title, i.artist, album = i.album)
-                    Shown(i, t, mine != null, SceneFix.slotOf(t))
+                    Shown(i, t, mine != null, SceneFix.of(t))
                 }
             }) { list, _ ->
                 building = false

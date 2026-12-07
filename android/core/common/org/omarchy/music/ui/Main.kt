@@ -132,10 +132,11 @@ fun App() {
         Music.bg({ org.omarchy.music.Follows.refresh() }) { _, _ -> }
     }
     // The playing song's cover colour, for "Album cover's colour" (a visualizer in it under any look)
-    LaunchedEffect(cur?.id, Music.savedVersion) {
-        CoverColour.rgb = if (cur == null) null else runCatching { Tint.rgbOf(if (Remote.active) Remote.artModel(cur) else artModel(cur)) }.getOrNull()
+    LaunchedEffect(cur?.id, Music.savedVersion, org.omarchy.music.SceneFix.version) {
+        CoverColour.rgb = if (cur == null) null else org.omarchy.music.SceneFix.rgbOf(cur) ?: runCatching { Tint.rgbOf(if (Remote.active) Remote.artModel(cur) else artModel(cur)) }.getOrNull()
         // ... and its colours top to bottom, for the preset Follows the cover (its backdrop is the cover blurred right out)
-        CoverColour.bands = if (cur == null) null else runCatching { Tint.bandsOf(if (Remote.active) Remote.artModel(cur) else artModel(cur)) }.getOrNull()
+        // (the colours you gave it, when you corrected it with sub-colours: Scene colour correction)
+        CoverColour.bands = if (cur == null) null else org.omarchy.music.SceneFix.bandsOf(cur) ?: runCatching { Tint.bandsOf(if (Remote.active) Remote.artModel(cur) else artModel(cur)) }.getOrNull()
         if (CoverScene.on()) Music.applyLook()
     }
     // A link shared from another app: search it on the service it's from.
