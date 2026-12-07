@@ -30,8 +30,8 @@ def fold(text):
         if not body or not any(b.strip() for b in body):     # only a title: nothing to open, so it stays a bullet
             out.append("- **" + m.group(1) + "**"); continue
         if out and out[-1].strip() and out[-1] != "</details>": out.append("")
-        out += ["<details>", "<summary>" + summary(m.group(1)) + "</summary>", ""] + body + ["", "</details>"]
-    return "\n".join(out)
+        out += ["<details>", "<summary>" + summary(m.group(1)) + "</summary>", ""] + body + ["", "</details>", ""]
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(out)).strip("\n") + "\n"
 
 if __name__ == "__main__":
     p = sys.argv[1]; s = open(p, encoding="utf-8").read()
