@@ -41,6 +41,19 @@
   #big .nav:hover { background:rgba(255,255,255,.28) }
   #big .prev { left:max(10px, env(safe-area-inset-left, 0px)) } #big .next { right:max(10px, env(safe-area-inset-right, 0px)) }
   #big p { color:var(--fg); font-family:var(--display) }
+  body.mobile .grid { grid-template-columns:repeat(auto-fill, minmax(min(46%, 170px), 1fr)) }
+  body.mobile figure img { aspect-ratio:9/20 }
+  .seg { flex:none; display:inline-flex; background:var(--chip); border-radius:999px; padding:3px; margin-right:6px }
+  .seg button { border:0; background:none; color:var(--fg); font:inherit; font-size:.85rem; font-weight:600; padding:4px 14px; border-radius:999px; cursor:pointer }
+  .seg button[aria-pressed="true"] { background:var(--fg); color:var(--bg) }
+  #pick { position:fixed; inset:0; z-index:30; background:var(--bg); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:22px; padding:24px 16px; overflow:auto; text-align:center }
+  #pick h2 { margin:0 }
+  #pick .two { display:flex; gap:18px; flex-wrap:wrap; justify-content:center; align-items:stretch }
+  #pick button { width:min(42vw, 300px); min-width:140px; background:var(--surface); border:1px solid var(--line); border-radius:16px; color:var(--fg); font:inherit; cursor:pointer; padding:16px; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:12px }
+  #pick button:hover, #pick button:focus-visible { border-color:var(--accent) }
+  #pick button img { border-radius:8px; max-width:100%; height:auto; max-height:46vh; width:auto }
+  #pick button b { font-family:var(--display); font-size:1.3rem }
+  #pick button span { color:var(--muted); font-size:.85rem }
   [hidden] { display:none !important }
 </style>
 </head>
@@ -48,10 +61,11 @@
 <header class="wrap top">
   <a class="back" href="./">← Radon Player</a>
   <h1>Presets and scenes</h1>
-  <p class="lead">Every ready-made preset and every scene from the cover, pictured in the app itself: the same Now playing screen, on the computer. Tap a picture to see it bigger.</p>
+  <p class="lead">Every ready-made preset and every scene from the cover, pictured in the app itself: the same Now playing screen, <span id="where">on the computer</span>. Tap a picture to see it bigger.</p>
   <p class="note"><b>These are still pictures.</b> Each one catches the visualizer at one moment of a song; in the app the visualizers and many of the effects move to the music. The song playing is "Little Bit" by Futuristik (feat. Sethh), an NCS (NoCopyrightSounds) release.</p>
 </header>
 <nav aria-label="Jump to"><div class="wrap">
+  <span class="seg" role="group" aria-label="Which app"><button data-mode="pc" aria-pressed="true">PC</button><button data-mode="mobile" aria-pressed="false">Mobile</button></span>
   <a class="main" href="#presets">Presets · 92</a><a class="main" href="#scenes">Scenes · 170</a>
   <a href="#c-black-and-white"><i style="background:#1A1A1A"></i>Black and white</a>
   <a href="#c-grey"><i style="background:#808080"></i>Grey</a>
@@ -393,13 +407,36 @@
   </div>
 </main>
 <footer class="wrap"><a href="./">← Back to Radon Player</a> · <a href="https://github.com/Radon999/radon-player/releases/latest">Download from GitHub</a></footer>
+<div id="pick" role="dialog" aria-label="PC or mobile">
+  <h2>See it on…</h2>
+  <div class="two">
+    <button data-mode="pc"><img src="gallery/p-1.jpg?v=2" alt="" width="960" height="600"><b>PC</b><span>Windows and Linux</span></button>
+    <button data-mode="mobile"><img src="gallery/m/t-p-1.jpg" alt="" width="360" height="800"><b>Mobile</b><span>Android</span></button>
+  </div>
+  <p class="sub">You can switch at any time at the top of the page.</p>
+</div>
 <div id="big" hidden role="dialog" aria-label="Picture, bigger"><button class="nav prev" aria-label="The picture before">&#8249;</button><img alt=""><p></p><button class="nav next" aria-label="The next picture">&#8250;</button></div>
 <script>
   const big = document.getElementById('big'), bi = big.querySelector('img'), bp = big.querySelector('p');
   const all = [...document.querySelectorAll('figure a')]; let at = 0;
+  // PC or Mobile: the same presets and scenes, pictured in either app
+  all.forEach(a => { a.dataset.f = a.getAttribute('href').replace('gallery/', ''); });
+  const pick = document.getElementById('pick');
+  function setMode(m) {
+    const mob = m === 'mobile'; document.body.classList.toggle('mobile', mob);
+    all.forEach(a => { const f = a.dataset.f, i = a.firstChild;
+      a.href = 'gallery/' + (mob ? 'm/' : '') + f; i.src = 'gallery/' + (mob ? 'm/t-' : '') + f;
+      i.width = mob ? 360 : 960; i.height = mob ? 800 : 600; });
+    document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m));
+    document.getElementById('where').textContent = mob ? 'on the phone' : 'on the computer';
+    pick.hidden = true;
+  }
   function show(i) { at = (i + all.length) % all.length; const a = all[at];
     bi.src = a.href; bi.alt = a.firstChild.alt; bp.textContent = a.parentNode.querySelector('figcaption').textContent + '  ·  ' + (at + 1) + ' of ' + all.length; big.hidden = false; }
   document.addEventListener('click', e => {
+    const m = e.target.closest('[data-mode]');
+    if (m) { setMode(m.dataset.mode); return; }
+    if (!pick.hidden) return;
     const n = e.target.closest('#big .nav');
     if (n) { show(at + (n.classList.contains('next') ? 1 : -1)); return; }
     const a = e.target.closest('figure a');
