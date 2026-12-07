@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
 """A release's notes, each change folded into a drop-down (GitHub shows <details> in release notes).
 A top-level bullet "- **Title (where):** the text" becomes a closed drop-down named by its title; the lines under it
-(indented) go inside with it. Anything else (a heading, a plain paragraph, a bullet with no bold title) stays as it is.
+(indented) go inside with it. Anything else (a heading, a plain paragraph, a bullet with no bold title, how to install) stays as it is.
 Run twice, it changes nothing the second time.   usage: notes-dropdowns.py notes.md   (rewrites the file)"""
 import re, sys
 
+# How to install is never folded away: a bullet named for a platform, or one under "Install or update" / "Good to know"
+PLATFORM = re.compile(r"^(android|windows|linux|the phone|the pc|phone|pc|mac|macos)\s*:?\s*$", re.I)
+INSTALL = re.compile(r"install|good to know", re.I)
+NEWS = re.compile(r"new|changed|fix", re.I)
 LEAD = re.compile(r"^[-*] \*\*(.+?)\*\*(.*)$")
 
 def summary(title):
@@ -17,10 +21,14 @@ def summary(title):
 
 def fold(text):
     if "<details>" in text: return text
-    lines, out, i = text.split("\n"), [], 0
+    lines, out, i, section = text.split("\n"), [], 0, ""
     while i < len(lines):
         m = LEAD.match(lines[i])
-        if not m: out.append(lines[i]); i += 1; continue
+        if not m:
+            if lines[i].strip() and not lines[i].startswith((" ", "\t", "- ", "* ")): section = lines[i]
+            out.append(lines[i]); i += 1; continue
+        if INSTALL.search(section) or (PLATFORM.match(m.group(1).strip()) and not NEWS.search(section)):
+            out.append(lines[i]); i += 1; continue
         body = [m.group(2).lstrip(" :").strip()]
         i += 1
         while i < len(lines) and (lines[i].startswith("  ") or lines[i].startswith("\t")):
