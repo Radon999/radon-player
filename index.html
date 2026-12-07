@@ -72,6 +72,8 @@
   /* a box with screenshots takes the full row: words on the left, the phone's screens beside them */
   .pv-label { margin:16px 0 8px; font-weight:700; color:var(--fg); border-top:1px solid var(--line); padding-top:12px }
   .pv { display:grid; grid-template-columns:repeat(auto-fill,minmax(84px,1fr)); gap:8px }
+  .pv-video { display:block } .pv-video video { display:block; width:100%; max-width:260px; height:auto; border-radius:12px; border:1px solid var(--line) }
+  .pv-note { margin:8px 0 0; color:var(--muted); font-size:.9em }
   .pv img { display:block; width:100%; height:auto; border-radius:10px; border:1px solid var(--line) }
   .card.has-shot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 22px; align-items: flex-start; }
   .card.has-shot .txt { flex: 1 1 320px; min-width: 0; }
@@ -368,6 +370,11 @@
           <li><b>As vivid as the app:</b> cards and clips take Now playing's own colours and your Vibrancy.</li>
           <li><b>Lyrics files (.lrc)</b> written beside your songs, if you use them elsewhere.</li>
         </ul>
+        <p class="pv-label">Preview</p>
+        <div class="pv pv-video">
+          <video src="shots/clip-1.mp4" poster="shots/clip-1.jpg" width="540" height="676" controls muted loop playsinline preload="none" aria-label="A song clip made in the app: the cover, the song's name and plays, and a seek bar filling, with the scene moving behind"></video>
+        </div>
+        <p class="pv-note">A song clip made in the app, as it is saved. The real clip has the song's sound; it is silent here because the song isn't ours to publish.</p>
       </article>
 
       <article class="card">
