@@ -24,15 +24,12 @@ After that, updates come from inside the app (Settings › Update). **Works best
 
 **Free and open source, and it always will be.** There's no company behind it and nothing to pay for.
 
-## Contents
+## What it does
 
-[Playing music](#playing-music) · [Your library](#your-library) · [Streaming & downloads](#streaming--downloads) · [Moods](#moods) · [The DJ](#the-dj) · [Stats & Wrapped](#stats--wrapped) · [Lyrics](#lyrics) · [Sound](#sound) · [Personalization](#personalization) · [Visualizer](#visualizer) · [Tags & tidying](#tags--tidying) · [Phone + computer together](#phone--computer-together) · [Phone only](#phone-only) · [Computer only](#computer-only-windows-and-linux) · [Help](#help)
+Tap a heading to open it. The same text is the app's own **Features** page (☰ menu). What each version changed is in [CHANGELOG.md](CHANGELOG.md).
 
-The same text is the app's own **Features** page (☰ menu). What each version changed is in [CHANGELOG.md](CHANGELOG.md).
-
----
-
-## Playing music
+<details>
+<summary><b>Playing music</b></summary>
 
 - **Now playing:** the big cover, with ☆ to favorite and ⋯ for options. Swipe the cover for the next or previous song, swipe up for the queue (scrolled down it, **↑ Top** goes back to its top and **↓ Back** then returns to where you were; the widgets have them too), tap for lyrics, double-tap to pause.
 - **↑ Top and ↓ Back on every list:** scrolled down any list, ↑ Top goes to its top and ↓ Back then returns to where you were (the queue, your music, search, New releases…), on the phone, the PC and the PC's widgets.
@@ -54,7 +51,10 @@ The same text is the app's own **Features** page (☰ menu). What each version c
 - **Undo** at its top takes back a clear, a shuffle, a move, a removal or an addition, up to ten steps, without stopping the song.
 - **Add twice, or not:** Play next and Add to queue put a song in again if it's already waiting; **Move, don't duplicate** (Settings › Playback) moves it instead.
 
-## Your library
+</details>
+
+<details>
+<summary><b>Your library</b></summary>
 
 Everything is in the ☰ menu, and **Menu entries** (Settings) takes out what you never use. Each page is a list, a grid or a compact grid, with its own search and sort, remembered.
 
@@ -80,7 +80,10 @@ Everything is in the ☰ menu, and **Menu entries** (Settings) takes out what yo
 - **Covers looked after:** found for songs without one (Deezer, your service, Last.fm, iTunes, Genius), or taken from the folder's picture.
 - **Moved files are followed,** so playlists still find them, even a file named with its track number ("11 Ruby") or with no artist. **A song that can't be played is taken away:** a file gone from this device is linked to your copy of it, else it streams, and one that's on neither is taken out of your playlists, the queue and favorites (listed in Settings › Problems). **Nothing is deleted without asking.**
 
-## Streaming & downloads
+</details>
+
+<details>
+<summary><b>Streaming &amp; downloads</b></summary>
 
 - **Tidal:** streams and downloads in FLAC; its favorites, playlists and radios work as a library. **Tidal first:** a song only falls back to YouTube's audio when Tidal doesn't answer, and Tidal is tried again next time.
 - **Spotify, Apple Music, Deezer, YouTube Music:** sign in to bring your library and playlists over (**Import all into my playlists**); their songs play from Tidal, or YouTube when Tidal doesn't have one.
@@ -94,7 +97,10 @@ Everything is in the ☰ menu, and **Menu entries** (Settings) takes out what yo
 - **New releases** from the artists you have, for the last week, month or year (streaming services only). **New releases by themselves** (Settings › Playback) checks once a day while the app is open and shows a count on the bell; no notification.
 - **Other device's songs** (Settings › Remote & sync): after a Sync, the songs your other device has and this one hasn't, as a checklist to copy or leave out. Each comes as its own file copied from your other device over the Sync connection (no USB), never downloaded from a streaming service; each row says it's on your phone (or PC), not Streaming. A song you already have here (a file or a download, however it's named over there) isn't listed. Both apps must be open and able to reach each other, as for Sync now.
 
-## Moods
+</details>
+
+<details>
+<summary><b>Moods</b></summary>
 
 Every song gets up to four moods from twelve: Happy, Energetic, Party, Hype, Chill, Calm, Dreamy, Focus, Romantic, Sad, Dark and Intense. The best fit is its main mood.
 
@@ -107,7 +113,10 @@ Every song gets up to four moods from twelve: Happy, Energetic, Party, Hype, Chi
 - **Your controls:** **Prevent auto mood scans** freezes every mood; Settings › Reset mood and lyrics scans starts over (moods only, the sound scan, your own picks, or everything).
 - **Used in** smart playlists, the DJ, Most played and Wrapped, and they go across with Sync and backups.
 
-## The DJ
+</details>
+
+<details>
+<summary><b>The DJ</b></summary>
 
 Short sets from your own listening, with a voice like a radio host's.
 
@@ -119,7 +128,10 @@ Short sets from your own listening, with a voice like a radio host's.
 - **Instant:** the first set is ready before you tap DJ, and each next set is lined up as soon as a set starts, so skipping past a set's end goes straight on to the next. **Switch it up** (✦) jumps to another kind; on headphones, pause then Next does the same.
 - **Ask for something:** an artist, a genre, a decade, a mood or "workout".
 
-## Stats & Wrapped
+</details>
+
+<details>
+<summary><b>Stats &amp; Wrapped</b></summary>
 
 - **Your plays, from everywhere:** Last.fm and the histories you import (Spotify, Apple Music, Deezer, YouTube Music, Tidal), added together and never twice; a song is one song across all of them. Without Last.fm, the app's own plays count.
 - **Bring your history:** Settings › Last.fm & your stats takes each service's data file (it says where to get it). Importing again adds only new plays; **Reset plays** undoes a wrong import. Spotify's history also brings your skips.
@@ -134,7 +146,10 @@ Short sets from your own listening, with a voice like a radio host's.
 - **Wrapped,** for a week, month, year or all time: top 15 songs, artists, albums, singles, EPs, genres and moods, minutes, streaks, discoveries, obsessions and repeats, your listener type and a summary card. Every slide saves or shares as a picture, in a style you pick or make. Long-press a wrong cover to pick another.
 - **Collages** of your top covers, and **Export / Import** of the app's own play history (Settings › Accounts).
 
-## Lyrics
+</details>
+
+<details>
+<summary><b>Lyrics</b></summary>
 
 - **Queued lyrics edits** (Utilities): a song whose lyrics are wrong and no time to fix them? Select it anywhere (My music, a playlist, the queue) and pick **Queue a lyrics edit**. Later, go through them all: each shows what it has now, **Listen**, and **Edit lyrics** to change, type or paste them; **Save** writes them into the song's file (kept in the app for a streamed song) and takes it off the list. The list syncs between your devices. With words that have no times, press Listen and tap a line to hear about where it's sung (a close guess). Untick **Tap a line to go to it in the song** above the editor to keep listening while you edit.
 - **Queued song cuts** (Utilities): songs with silence to cut off and no time to do it? Or a hidden track to separate? Select them anywhere and pick **Queue a cut/separate**, which asks which. Later, go through them all (**All**, only the **Cuts**, or only the **Separates**): each has Listen and **Cut…** or **Separate…** (as in a song's options), and comes off the list once it is done. Only files of yours; the list goes across with Sync.
@@ -149,7 +164,10 @@ Short sets from your own listening, with a voice like a radio host's.
 - **Lyrics scanner:** finds lyrics for every song on this device and writes them into the files; type the ones it can't find, or mark them instrumental. Streamed songs aren't in it (there's no file to write to): their lyrics are found as they play and kept in the app, offline too. **Lyrics but no timing** is at the top of its screen. **Lyrics files (.lrc)** goes through every song each time and replaces the .lrc files with the lyrics in the songs' files, so edits reach them.
 - **Auto-sync:** after the scan, the songs with words but no timing are listed apart from the ones with no lyrics. **Start auto-syncing missing synced lyrics** looks each one up once more, and the ones nobody has timed (your unreleased songs) it listens to on the device, hears when each line is sung, and times them itself. **Listen for their lyrics** does the songs with no lyrics at all: it writes down the words it hears, timed (English songs; a first go to correct with Edit). The lyrics go into the song's file, so Sync takes them to your other device. Songs done stay done and are listed; each start only does the ones left. The Lyrics tab marks them **Timed by Radon** or **Heard by Radon**, with **Time again** / **Listen again** and **Remove**. Phone and PC, each its own songs; the listening model is a one-time download of about 100 MB.
 
-## Sound
+</details>
+
+<details>
+<summary><b>Sound</b></summary>
 
 - **Equalizer for each output:** speaker, wired headphones, each Bluetooth device, a USB DAC, the car, switched by itself. 3 to 31 bands, presets and your own, and **Auto EQ** headphone correction by name.
 - **Is this a car?** (the phone, Settings › Playback): say whether the Bluetooth output playing is a car, where its name misleads the app.
@@ -161,7 +179,10 @@ Short sets from your own listening, with a voice like a radio host's.
 - **Sound quality** (each its own switch): clip guard, smoothing of harsh loud masters, dither, high-quality resampling and detail (on at first), and loudness compensation (off at first). On the phone, **Android's own FLAC decoder** for phones whose maker's decoder drops sound now and then.
 - **Bluetooth rules,** all optional: **Ignore Bluetooth devices** (so the car doesn't take the music), **Newest Bluetooth device wins**, **Car always wins** (phone). An ignored device coming or going can cause a moment's stutter, but the music always carries on by itself, even when the car or the earbuds send a pause of their own just then. For no stutter at all, Settings shows how to switch the car's Media audio off in Android's Bluetooth settings (Calls stay on). Switching Ignore Bluetooth devices off gives the car the music, and the phone pauses and plays once a few seconds after the car is connected, so the car's sound starts (if it doesn't, pause and play yourself).
 
-## Personalization
+</details>
+
+<details>
+<summary><b>Personalization</b></summary>
 
 Settings › Personalization (or the palette on Now playing). Every menu shows each choice as live screens to swipe through (an effect with the others you have on, as they would look together), and each device keeps its own.
 
@@ -177,7 +198,10 @@ Settings › Personalization (or the palette on Now playing). Every menu shows e
 - **Make your own:** a look, a layout, a visualizer (shape, mirror, spin, glow, colours, or **Dual**), a lyrics card, a clip and a Wrapped style, each shown live, with **Start from** (any ready-made one or one of yours), **Copy** (your look, layout or visualizer as it is now) and **Randomize** to begin with. Save the whole setup as a preset, or with **Save edits to…** over one of yours (the one put on last first).
 - **Share codes:** **Copy code** on any choice gives one line of text to paste under Share on someone else's app (or your other device). What you make goes into backups and to your other device at each Sync.
 
-## Visualizer
+</details>
+
+<details>
+<summary><b>Visualizer</b></summary>
 
 - **90 styles** and over eighty colours and blends: along the bottom (bars, blocks, waves, flames, 8-bit…), round the cover (rings, starfield, galaxy, mandala…), and thirty that are things (organ pipes, piano keys, a lotus, a kite).
 - **On Now playing:** slim bars, any style, **Dual** (one round the cover and one along the bottom), full screen behind everything, or none. With **Dual** on, **In the middle** and **Along the bottom** each have their own picker. **Around the cover** (a switch, then a picker of 30: glow, bars, waves, ripples, flames, orbits, sparkles and more) goes round the cover from its edge outward, never over it, in the cover's shape and size from the layout (square, rounded, a circle like a record); while it's on, no middle visualizer is drawn, the bottom one still is. Make your own from them too (Make your own, with **Around the cover** on: only the ones made to go round the cover are offered); yours go in its menu, and Dual's **In the middle** offers them all. It only hears the app's own sound; nothing is recorded.
@@ -185,7 +209,10 @@ Settings › Personalization (or the palette on Now playing). Every menu shows e
 - **Visualizer tab, Same as Now playing:** the tab shows Now playing's visualizer (Dual's bottom one too) full screen, and follows it as you change it there.
 - **Smoothest screen** (phone, Settings › Playback): asks a 90, 120 or 144 Hz screen for its highest rate. Off at first.
 
-## Tags & tidying
+</details>
+
+<details>
+<summary><b>Tags &amp; tidying</b></summary>
 
 - **Tagger:** a song's tags (**Find tags online** shows every change first), cover, info, lyrics, mood, and which tab a release goes in. Change the artist or album and the file moves to match. On the phone, any of your files once you allow All files access.
 - **Scanner tools** (Settings › Scanner): **Fix albums and artists**, **Live in song names**, **Soundtrack notes in names**, **Fix genre names**, **Duplicates** (a song in more than one file; a track number or signs in front of a name, "11 Ruby", "11. Ruby", "(11) Ruby", and a file with no artist don't hide one, though those are never marked Remove until you say so), **Songs without covers**, **Covers from folders** and **Save covers into folders**, **Identify by sound** and **Empty folders**. Each shows what it would change first, and has **Never show** for what's right as it is. **Folders to leave alone** keeps chosen folders out of every scan. On the phone they work on your own files with All files access.
@@ -197,7 +224,10 @@ Settings › Personalization (or the palette on Now playing). Every menu shows e
 - **Edit plays…** (one song's options): put a song's play count right by hand, for plays the app couldn't count (heard in another app, or a song separated before its plays could come along). All time only; please keep it true.
 - **Cut/Separate… (one song's options):** take silence, or anything unwanted, off the start or the end of a song's file for good (an unreleased song with a minute of nothing at its end). Set where it should start and end with two sliders, or tap **Find the silence** and the app listens for it; **Hear the new start** and **Hear the new end** play it before anything is done. The part that stays isn't converted or touched (a FLAC stays bit for bit the same), the tags and cover stay, and timed lyrics move with a start that's cut. It asks once more before it changes the file, and it can't be undone. Every kind of song file, the same on the phone and the PC: FLAC, MP3, M4A (AAC and ALAC), AAC, Ogg, Opus, WAV, AIFF and DSF. Only WMA is cut on the PC alone (and an M4A with chapters in it). Only for one song at a time, and only a file the app may change (a download, or your own files; on the phone those need All files access). Tick **Separate** to make part of the song its own song instead (a hidden track, or two songs in one file): two sliders for where the first ends and the second starts, the new song a new file with the same tags and the name you give it, starting at no plays, while the first keeps its plays. Permanent, and it asks first. The app remembers what you separated: the whole song, as streaming services still list it, stays a song you have (not offered in discovery playlists), whatever you rename the parts to. A tick box gives the new song the plays the song had, for a hidden track you always heard with it. Most played never lists a song of yours a second time as a stream. Tap the time beside a slider (here, in a lyrics card's sound and in a song's clip) to type it exactly.
 
-## Phone + computer together
+</details>
+
+<details>
+<summary><b>Phone + computer together</b></summary>
 
 - **Sync now** (Settings › Remote & sync), on either device: plays, skips, favorites, EQs, downloads, tag edits, covers you picked, synced playlists, and every choice you made in the scans and stats screens (Never show included) come together, nothing counted twice, with **Undo last sync**. Where both devices changed the same thing, the newer change wins (or the device you tapped Sync now on, when nothing says which is newer).
 - **Playlists that sync:** a switch for each playlist (smart playlists and Listen later too), marked ⇄ SYNCED, CHANGES WAITING or THIS DEVICE ONLY. New playlists sync by themselves unless you switch that off. **Auto playlist sync** does it whenever both apps are open.
@@ -209,7 +239,10 @@ Settings › Personalization (or the palette on Now playing). Every menu shows e
 - **Phone remote:** play, queue, skip and set the volume on the computer from the phone (switch it on on the computer and enter its code). The computer shows its addresses to type on the phone if it isn't found by itself: the home network's and, away from home, Tailscale's.
 - **Continue where you left off** on the other device, and **back up and restore** everything in one file (**Back up by itself** daily or weekly, if you like).
 
-## Phone only
+</details>
+
+<details>
+<summary><b>Phone only</b></summary>
 
 - **Show on Discord** (Settings › Remote & sync, off at first): the song you're playing on your Discord profile with no computer, through the Discord app on the phone. Install or update Discord, sign in, turn on sharing your activity (Discord › Activity Privacy), then turn the switch on; the steps are under it. Radon Player never asks for your Discord sign-in.
 - **Android Auto** with covers, Favorite and Shuffle, and the car's own EQ.
@@ -219,7 +252,10 @@ Settings › Personalization (or the palette on Now playing). Every menu shows e
 - **Auto mono** for the earbuds you choose: the app's own mono, so Android's Mono audio setting (Accessibility) isn't changed and still shows off, but the music plays in mono.
 - **Keep playing** (Settings › Playback, on at first): no other app pauses the music, not even one that takes the sound and plays nothing (a car connecting nearby). One that takes it for a moment (voice typing, the assistant, a spoken direction) turns the music down instead, and a call pauses it until the call is over. Off: Android's way.
 
-## Computer only (Windows and Linux)
+</details>
+
+<details>
+<summary><b>Computer only (Windows and Linux)</b></summary>
 
 - **Close application**, at the bottom of the ☰ menu on the phone and the PC: closes the app completely (out of the background on Android, out of the tray on the PC; the music stops). It asks first.
 - **Mini player** that stays on top, with your look, effects, visualizer and queue, and the **system tray**.
@@ -244,7 +280,10 @@ Settings › Personalization (or the palette on Now playing). Every menu shows e
 - **Shortcuts:** **Make desktop shortcuts…** makes one-click shortcuts with plain names and their own icons (a playlist's cover) to play a playlist, start the DJ, open Most played, Lyrics, Wrapped or New releases, and play/pause or skip: in the Start menu or app menu, on the Windows desktop, and on the Shortcuts widget. The pin beside one puts it on Omarchy's taskbar or GNOME's dash; on Windows, pin one by hand from the shortcuts folder.
 - **Linux:** a .deb that brings mpv and ffmpeg. On desktops with no tray (Hyprland, Sway…) closing hides the window while music plays. If the window flickers or stays black, start it once with RADON_RENDER=software.
 
-## Help
+</details>
+
+<details>
+<summary><b>Help</b></summary>
 
 - **Favorite settings:** star (☆) the settings you use most and they sit together at the top of Settings.
 - **Battery saver** (Settings › General): the lyrics, mood and listening scans wait until the device is plugged in; on the phone it also follows Android's own battery saver. On the PC it holds the scans back on a laptop's battery.
@@ -260,6 +299,8 @@ Settings › Personalization (or the palette on Now playing). Every menu shows e
 - **Problems** (Settings) lists anything that went wrong lately, and **Details for support** copies what someone helping you would ask for (no sign-ins or song names), with Clear for when it's fixed.
 - **Clear unimportant cache and data** (Settings › General): shows the leftovers it found and their sizes, and clears them once you say so: pieces of downloads cut short, covers copied out of songs played before, an installed update, short-lived files (the DJ's last line, a sync's or an import's copy, pictures you shared), cut-short downloads of the DJ's voice or the listening model, copies of songs left by a tag change cut short, and the sign-in pages' web cache. Only files untouched for an hour. Settings, playlists, favorites, stats, equalizers and presets, lyrics and the lyrics scan, moods, sign-ins, backups, the DJ's voice, the listening model and the caches that make the app fast all stay.
 - **Changelog and Features** are in the ☰ menu.
+
+</details>
 
 ---
 
