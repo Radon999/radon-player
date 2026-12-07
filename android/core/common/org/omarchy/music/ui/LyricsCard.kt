@@ -233,9 +233,8 @@ fun LyricsCardDialog(ui: Ui, t: Track, got: Lyrics.Got) {
         text = {
             // The whole box scrolls, so the lines keep their full height under the card and the sliders on a small screen
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                // (with Moving effects ticked the card moves here as it will in the video)
-                MovingCardPreview(bmp, sound && movingOn && !busy, bmp, null, 1.0, Modifier.size(208.dp, (208f * bmp.height / bmp.width).dp).align(Alignment.CenterHorizontally)) { l ->
-                    lyricsCard(lines.toList(), t, LyricsCards.of(styleKey), styleKey == LyricsCards.NOW, l) }
+                // (a still picture, Moving effects ticked or not: the card moving here made the box slow)
+                Image(bmp, "The card", Modifier.size(208.dp, (208f * bmp.height / bmp.width).dp).align(Alignment.CenterHorizontally))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(sound, { soundOn = it; org.omarchy.music.Prefs.set(ClipRules.CARD_SOUND, it) }, colors = box)
                     Text(when {

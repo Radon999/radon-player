@@ -2,6 +2,10 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 5.3.22 · December 2026
+
+- **The card in the box stays a picture (the phone and the PC):** with **Moving effects** ticked, the lyrics card's and the song clip's box showed the card moving, which made the box slow. The card there is a still picture again; the video you save or share still moves, as before.
+
 ## 5.3.21 · December 2026
 
 - **Vibrancy (the phone and the PC):** Settings › Personalization starts with a new slider, **Vibrancy**, from 0% (the colours as they are, as before) to 100% (as strong as they go). It strengthens the app's own colours: the look's background and accent, the scenes, the visualizers and the effects' own colours, on lyrics cards and clips too. Album covers and pictures stay as they are, and so do white, grey and black.

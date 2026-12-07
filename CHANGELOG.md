@@ -4,6 +4,10 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 5.3.22: The card in a card's box stays a picture (Android, Windows and Linux)
+
+- **The card in the box stays a picture (the phone and the PC):** with **Moving effects** ticked, the lyrics card's and the song clip's box showed the card moving, which made the box slow. The card there is a still picture again; the video you save or share still moves, as before.
+
 ## 5.3.21: A Vibrancy slider, lyrics cards as vivid as the app, a Moving effects tick box, and a widget's X that closes them all (Android, Windows and Linux)
 
 - **Vibrancy (the phone and the PC):** Settings › Personalization starts with a new slider, **Vibrancy**, from 0% (the colours as they are, as before) to 100% (as strong as they go). It strengthens the app's own colours: the look's background and accent, the scenes, the visualizers and the effects' own colours, on lyrics cards and clips too. Album covers and pictures stay as they are, and so do white, grey and black.
