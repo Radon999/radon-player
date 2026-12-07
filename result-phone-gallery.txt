@@ -1,0 +1,9 @@
+PHONE GALLERY: the song is Little Bit (Futuristik, an NCS release), from 221 s in for 40 s, played over
+PHONE GALLERY: the app could not be installed
+PHONE GALLERY: the screen is Physical size: 1080x2400, Physical density: 420
+PHONE GALLERY: the app says: 
+PHONE GALLERY: the scenes' colours: 1
+PHONE GALLERY: could not play gallery.flac: no answer
+PHONE GALLERY: at preset 41: 
+PHONE GALLERY: before the pictures, the app said (playing or paused, highest level, average level): [] [] [] [] [] []
+PHONE GALLERY: the visualizers are NOT up (0 of 6 looks), so no pictures were taken (diag-start.jpg and diag-blocks.jpg show the screen)
