@@ -20,13 +20,13 @@ done
 if [ -s "$T/ncs.flac" ]; then
   at=$(ffmpeg -loglevel error -i "$T/ncs.flac" -ac 1 -ar 8000 -f s16le - 2>/dev/null | python3 "$(dirname "$0")/loudest.py")
   ffmpeg -loglevel error -y -ss "${at:-45}" -t 40 -i "$T/ncs.flac" -c:a flac "$T/ncs-part.flac" 2>/dev/null \
-    && ffmpeg -loglevel error -y -stream_loop 3 -i "$T/ncs-part.flac" -c:a flac -metadata title="Little Bit (feat. Sethh)" -metadata artist="Futuristik" "$long" 2>/dev/null \
+    && ffmpeg -loglevel error -y -stream_loop 3 -i "$T/ncs-part.flac" -c:a flac -metadata title="Little Bit (feat. Sethh)" -metadata artist="Futuristik" -metadata album="Radon gallery" "$long" 2>/dev/null \
     && { title="Little Bit (feat. Sethh)"; artist="Futuristik"; say "the song is Little Bit (Futuristik, an NCS release), from ${at:-45} s in for 40 s, played over"; }
 fi
 if [ ! -s "$long" ]; then
   say "the song could not be fetched, so a loud test sound plays"
   ffmpeg -loglevel error -y -f lavfi -i "anoisesrc=c=pink:d=160:a=0.9:r=44100" -f lavfi -i "aevalsrc=0.3*sin(2*PI*82*t)+0.25*sin(2*PI*220*t)+0.2*sin(2*PI*660*t)+0.2*sin(2*PI*1760*t)+0.15*sin(2*PI*5000*t):d=160:s=44100" \
-    -filter_complex "[0]tremolo=f=3:d=0.5[n];[n][1]amix=inputs=2:normalize=0,alimiter=limit=0.95" -metadata title="Radon demo" -metadata artist="Radon Player" "$long" 2>/dev/null
+    -filter_complex "[0]tremolo=f=3:d=0.5[n];[n][1]amix=inputs=2:normalize=0,alimiter=limit=0.95" -metadata title="Radon demo" -metadata artist="Radon Player" -metadata album="Radon gallery" "$long" 2>/dev/null
 fi
 
 # ---- the app, with everything it asks leave for given, and a tidy status bar
@@ -37,6 +37,7 @@ adb shell cmd deviceidle whitelist +$PKG >/dev/null 2>&1
 adb shell settings put system screen_off_timeout 1800000 >/dev/null 2>&1
 adb shell svc power stayon true >/dev/null 2>&1
 adb shell media volume --stream 3 --set 12 >/dev/null 2>&1
+adb shell cmd overlay enable com.android.internal.systemui.navbar.gestural >/dev/null 2>&1   # (swipes, as most phones have it: no three buttons along the bottom)
 adb shell settings put global sysui_demo_allowed 1
 demo() { adb shell am broadcast -a com.android.systemui.demo "$@" >/dev/null 2>&1; }
 demo -e command enter; demo -e command clock -e hhmm 0941; demo -e command notifications -e visible false
@@ -75,7 +76,7 @@ printf '%s\n' "$cols" | while IFS=$'\t' read -r n name rgb; do [ -n "$rgb" ] && 
 adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null 2>&1
 sleep 8
 
-play gallery.flac; sleep 4
+play "Radon gallery"; sleep 4
 say "at preset 41: $(ask 'preset preset-41')"
 ask 'vis blocks' >/dev/null; sleep 4
 seen=""; good=0
@@ -88,8 +89,8 @@ if [ "$good" -lt 3 ]; then say "the visualizers are NOT up ($good of 6 looks), s
 low=0; np=0; i=0
 lowq() { [ "$(printf '%s' "$1" | awk -F'\t' '{print $NF}' | awk '{print ($3 >= 0.12) ? 1 : 0}')" = 1 ] || low=$((low + 1)); }
 for k in $(seq 1 140) cover glass; do
-  if [ "$k" = cover ]; then play colour-1FB8A8.flac; sleep 4; fi
-  if [ $((i % 15)) = 0 ] && [ "$k" != cover ] && [ "$k" != glass ]; then play gallery.flac; sleep 2; fi
+  if [ "$k" = cover ]; then play "A teal cover"; sleep 4; fi
+  if [ $((i % 15)) = 0 ] && [ "$k" != cover ] && [ "$k" != glass ]; then play "Radon gallery"; sleep 2; fi
   r=$(ask "preset preset-$k"); name=$(printf '%s' "$r" | cut -f3)
   [ -z "$name" ] && continue
   i=$((i + 1)); lowq "$r"
@@ -100,7 +101,7 @@ while [ $n -lt 400 ]; do
   r=$(ask "scene $n")
   if [ -z "$r" ] || [ "$r" = end ]; then break; fi
   s2=$(printf '%s' "$r" | cut -f5); rgb=$(printf '%s' "$r" | cut -f6)
-  if [ "$s2" != "$slot" ]; then slot="$s2"; play "colour-$rgb.flac"; sleep 4; r=$(ask "scene $n"); fi
+  if [ "$s2" != "$slot" ]; then slot="$s2"; play "A $(printf '%s' "$r" | cut -f4 | tr '[:upper:]' '[:lower:]') cover"; sleep 4; r=$(ask "scene $n"); fi
   lowq "$r"
   if snap "s-$n"; then printf 'scene\ts-%s.jpg\t%s\t%s\t%s\n' "$n" "$(printf '%s' "$r" | cut -f3)" "$(printf '%s' "$r" | cut -f4)" "$s2" >> "$g/list.tsv"; ns=$((ns + 1)); fi
   n=$((n + 1))

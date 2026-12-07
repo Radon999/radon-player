@@ -34,9 +34,9 @@ object GalleryHook {
         when {
             low == "colours" -> say(c, org.omarchy.music.ui.GalleryShow.colours())
             low == "status" -> say(c, levels() + "\t" + (Music.current()?.title ?: "") + "\t" + Music.local.files.size + " songs")
-            // "play colour-D8201C.flac": that song of the phone's, by the end of its file's name
+            // "play A red cover": that song of the phone's, by its album's name
             low.startsWith("play ") -> {
-                val t = Music.local.files.firstOrNull { it.file?.endsWith(ask.drop(5).trim()) == true }
+                val t = Music.local.files.firstOrNull { it.album.equals(ask.drop(5).trim(), ignoreCase = true) }
                 if (t == null) { Music.rescan(); say(c, "notfound\t" + Music.local.files.size + " songs") }
                 else { Music.playList(listOf(t)); say(c, "playing\t" + t.title) }
             }
