@@ -193,12 +193,12 @@ private fun DrawScope.drawAroundStyle(style: String, spin: Float, amp: Float, s:
         "ar-flames" -> for (i in 0 until 70) { val t = i / 70f; rim.at(t - 0.007f, p); rim.at(t + 0.007f, q); val lv = levelAt(s, t)
             val tip = FloatArray(4).also { rim.at(t, it) }; val l = (4f + lv * reach) * (0.75f + 0.35f * sin(ph * 9f + i * 1.7f))
             val bend = sin(ph * 4f + i) * l * 0.25f
-            drawPath(Path().apply { moveTo(p[0], p[1]); quadraticBezierTo(tip[0] + tip[2] * l * 0.6f - tip[3] * bend, tip[1] + tip[3] * l * 0.6f + tip[2] * bend, tip[0] + tip[2] * l, tip[1] + tip[3] * l)
-                quadraticBezierTo(tip[0] + tip[2] * l * 0.4f, tip[1] + tip[3] * l * 0.4f, q[0], q[1]); close() }, col(t, lv, 0.85f)) }
+            drawPath(Path().apply { moveTo(p[0], p[1]); quadraticTo(tip[0] + tip[2] * l * 0.6f - tip[3] * bend, tip[1] + tip[3] * l * 0.6f + tip[2] * bend, tip[0] + tip[2] * l, tip[1] + tip[3] * l)
+                quadraticTo(tip[0] + tip[2] * l * 0.4f, tip[1] + tip[3] * l * 0.4f, q[0], q[1]); close() }, col(t, lv, 0.85f)) }
         "ar-petals" -> for (i in 0 until 24) { val t = i / 24f; rim.at(t, p); val lv = levelAt(s, t); val l = side * 0.04f + lv * reach * 0.9f; val w = side * 0.05f
             val bx = p[0] + p[2] * (l / 2 + 3f); val by = p[1] + p[3] * (l / 2 + 3f)
-            drawPath(Path().apply { moveTo(p[0], p[1]); quadraticBezierTo(bx - p[3] * w, by + p[2] * w, p[0] + p[2] * l, p[1] + p[3] * l)
-                quadraticBezierTo(bx + p[3] * w, by - p[2] * w, p[0], p[1]); close() }, col(t, lv, 0.8f)) }
+            drawPath(Path().apply { moveTo(p[0], p[1]); quadraticTo(bx - p[3] * w, by + p[2] * w, p[0] + p[2] * l, p[1] + p[3] * l)
+                quadraticTo(bx + p[3] * w, by - p[2] * w, p[0], p[1]); close() }, col(t, lv, 0.8f)) }
         "ar-rays" -> for (i in 0 until 48) { val t = i / 48f + ph * 0.004f; rim.at(t, p); val lv = levelAt(s, t); val l = reach * (0.3f + lv * 0.7f)
             drawLine(Brush.linearGradient(listOf(col(t, lv), col(t, lv, 0f)), Offset(p[0], p[1]), Offset(p[0] + p[2] * l, p[1] + p[3] * l)),
                 Offset(p[0], p[1]), Offset(p[0] + p[2] * l, p[1] + p[3] * l), side * 0.008f) }

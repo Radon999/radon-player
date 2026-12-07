@@ -85,8 +85,8 @@ internal fun DrawScope.drawVis2(style: String, s: VisState, pal: VisPalette, fg:
                 drawPath(up, col.copy(alpha = 0.35f + 0.4f * v)) } }
         "inkstrokes" -> { val k = min(n, 16); val pw = w / k
             for (i in 0 until k) { val v = part(i, k); val bh = max(6f * u, v * base * 0.92f); val x = (i + 0.5f) * pw; val lean = (if (i % 2 == 0) 1f else -1f) * pw * 0.2f
-                val p = Path(); p.moveTo(x - pw * 0.34f, base); p.quadraticBezierTo(x - pw * 0.3f + lean, base - bh * 0.5f, x + lean, base - bh)
-                p.quadraticBezierTo(x + pw * 0.26f + lean, base - bh * 0.45f, x + pw * 0.3f, base); p.close()
+                val p = Path(); p.moveTo(x - pw * 0.34f, base); p.quadraticTo(x - pw * 0.3f + lean, base - bh * 0.5f, x + lean, base - bh)
+                p.quadraticTo(x + pw * 0.26f + lean, base - bh * 0.45f, x + pw * 0.3f, base); p.close()
                 drawPath(p, pal.at(i / (k - 1f), v).copy(alpha = 0.3f + 0.6f * v))
                 // the dry tail of the stroke, flicked on past its tip
                 drawLine(pal.at(i / (k - 1f), v).copy(alpha = 0.25f * v), Offset(x + lean, base - bh), Offset(x + lean * 1.8f, base - bh - 12f * u * v), 1.4f * u, cap = StrokeCap.Round) } }
@@ -100,7 +100,7 @@ internal fun DrawScope.drawVis2(style: String, s: VisState, pal: VisPalette, fg:
             drawLine(fg.copy(alpha = 0.3f), Offset(0f, base), Offset(w, base), 1.2f * u, pathEffect = dash) }
         "drapefolds" -> { val k = min(n, 24); val path = Path(); path.moveTo(0f, 0f)
             for (i in 0..k) { val v = part(min(i, k - 1), k); val x = i * w / k; val y = base * (0.12f + 0.8f * v)
-                if (i == 0) path.lineTo(x, y) else { val px = (i - 1) * w / k; path.quadraticBezierTo((px + x) / 2f, y + base * 0.05f, x, y) } }
+                if (i == 0) path.lineTo(x, y) else { val px = (i - 1) * w / k; path.quadraticTo((px + x) / 2f, y + base * 0.05f, x, y) } }
             path.lineTo(w, 0f); path.close()
             drawPath(path, Brush.verticalGradient(listOf(pal.main.copy(alpha = 0.75f), pal.main.copy(alpha = 0.25f)), 0f, base))
             for (i in 0 until k) { val x = (i + 0.5f) * w / k; val y = base * (0.12f + 0.8f * part(i, k))
@@ -145,7 +145,7 @@ internal fun DrawScope.drawVis2(style: String, s: VisState, pal: VisPalette, fg:
             for (ring in 0 until 3) { val r0 = half * (0.14f + ring * 0.26f); val r1 = half * (0.38f + ring * 0.26f)
                 for (j in 0 until panes) { val v = lv[((j + ring * 5) * n / panes / 2 + ring * n / 3) % n]; val a0 = j * tau / panes + ring * 0.26f; val a1 = a0 + tau / panes
                     val p = Path(); p.moveTo(c.x + cos(a0) * r0, c.y + sin(a0) * r0); p.lineTo(c.x + cos(a0) * r1, c.y + sin(a0) * r1)
-                    val am = (a0 + a1) / 2f; p.quadraticBezierTo(c.x + cos(am) * r1 * 1.08f, c.y + sin(am) * r1 * 1.08f, c.x + cos(a1) * r1, c.y + sin(a1) * r1)
+                    val am = (a0 + a1) / 2f; p.quadraticTo(c.x + cos(am) * r1 * 1.08f, c.y + sin(am) * r1 * 1.08f, c.x + cos(a1) * r1, c.y + sin(a1) * r1)
                     p.lineTo(c.x + cos(a1) * r0, c.y + sin(a1) * r0); p.close()
                     drawPath(p, pal.at(j / (panes - 1f), v).copy(alpha = 0.12f + 0.8f * v)); drawPath(p, Color.Black.copy(alpha = 0.6f), style = Stroke(1.6f * u)) } }
             drawCircle(pal.at(0f, s.bass).copy(alpha = 0.4f + 0.6f * s.bass), half * 0.13f, c) }
@@ -173,7 +173,7 @@ internal fun DrawScope.drawVis2(style: String, s: VisState, pal: VisPalette, fg:
                 val a = j * tau / petals + layer * tau / (petals * 2) + sin(s.phase * 0.3f) * 0.05f
                 val len = half * (0.34f + layer * 0.24f) * (0.6f + 0.5f * v); val wd = len * 0.36f
                 val tip = c + dir(a) * len; val l = c + dir(a + 0.9f) * wd; val r = c + dir(a - 0.9f) * wd
-                val p = Path(); p.moveTo(c.x, c.y); p.quadraticBezierTo(l.x, l.y, tip.x, tip.y); p.quadraticBezierTo(r.x, r.y, c.x, c.y); p.close()
+                val p = Path(); p.moveTo(c.x, c.y); p.quadraticTo(l.x, l.y, tip.x, tip.y); p.quadraticTo(r.x, r.y, c.x, c.y); p.close()
                 drawPath(p, pal.at(layer / 2f, v).copy(alpha = 0.16f + 0.5f * v)); drawPath(p, pal.at(layer / 2f, v).copy(alpha = 0.5f + 0.4f * v), style = Stroke(1.2f * u)) } }
         "anemone" -> for (j in 0 until 30) { val bb = (j * n / 30) % n; val v = lv[bb]; val a0 = j * tau / 30f; val len = half * (0.25f + 0.7f * v); val p = Path()
             for (q in 0..14) { val f = q / 14f; val a = a0 + sin(f * 5f + s.phase * 2f + j) * 0.16f * f

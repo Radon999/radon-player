@@ -1304,7 +1304,7 @@ fun DrawScope.drawVis(style: String, s: VisState, pal: VisPalette, fg: Color, ba
                 val b = (i * n / blades).coerceIn(0, n - 1); val v = lv[b]; val x = i * w / blades + (i % 3) * 2f
                 val hgt = (0.1f + v * 0.8f) * base * (0.7f + 0.3f * ((i * 37) % 10) / 10f)
                 val sway = sin(s.phase * 2f + i * 0.5f) * 10f * u * (0.3f + v)
-                val p = Path().apply { moveTo(x - 2f * u, base); quadraticBezierTo(x + sway * 0.5f, base - hgt * 0.6f, x + sway, base - hgt); quadraticBezierTo(x + sway * 0.5f + 1f, base - hgt * 0.6f, x + 2f * u, base); close() }
+                val p = Path().apply { moveTo(x - 2f * u, base); quadraticTo(x + sway * 0.5f, base - hgt * 0.6f, x + sway, base - hgt); quadraticTo(x + sway * 0.5f + 1f, base - hgt * 0.6f, x + 2f * u, base); close() }
                 drawPath(p, pal.at(t(b), v).copy(alpha = 0.5f + 0.5f * v))
             }
         }
@@ -1393,7 +1393,7 @@ fun DrawScope.drawVis(style: String, s: VisState, pal: VisPalette, fg: Color, ba
                     val a = j * 2f * PI.toFloat() / petals + s.phase * 0.1f * (if (ringI % 2 == 0) 1 else -1)
                     val dir = Offset(cos(a), sin(a)); val side = Offset(-dir.y, dir.x)
                     val p = Path().apply { val b0 = c + dir * (r - len); moveTo(b0.x, b0.y); val m = c + dir * r; val t0 = c + dir * (r + len)
-                        quadraticBezierTo(m.x + side.x * len * 0.5f, m.y + side.y * len * 0.5f, t0.x, t0.y); quadraticBezierTo(m.x - side.x * len * 0.5f, m.y - side.y * len * 0.5f, b0.x, b0.y); close() }
+                        quadraticTo(m.x + side.x * len * 0.5f, m.y + side.y * len * 0.5f, t0.x, t0.y); quadraticTo(m.x - side.x * len * 0.5f, m.y - side.y * len * 0.5f, b0.x, b0.y); close() }
                     drawPath(p, pal.at(ringI / 2f, v).copy(alpha = 0.3f + 0.6f * v))
                 }
             }

@@ -327,7 +327,7 @@ internal fun DrawScope.drawFx(k: String, t: Float, s: List<FloatArray>, lookAcce
                 val y = ((p[1] + t * (0.04f + p[2] * 0.05f)) % 1.1f - 0.05f) * H
                 val x = p[0] * W + sin(t * 0.9f + p[3] * 6f) * 30 * d; val c = Offset(x, y)
                 rotate(t * 70f * (p[2] - 0.5f) + p[3] * 360f, c) {
-                    val path = Path(); path.moveTo(x, y - 7 * d); path.quadraticBezierTo(x + 6 * d, y, x, y + 7 * d); path.quadraticBezierTo(x - 6 * d, y, x, y - 7 * d)
+                    val path = Path(); path.moveTo(x, y - 7 * d); path.quadraticTo(x + 6 * d, y, x, y + 7 * d); path.quadraticTo(x - 6 * d, y, x, y - 7 * d)
                     drawPath(path, cs[i % cs.size].copy(alpha = 0.55f)) } } }
         "embers" -> for (i in 0 until 46) { val p = s[i + 50]
             val f = ((p[1] + t * (0.05f + p[2] * 0.06f)) % 1f)
