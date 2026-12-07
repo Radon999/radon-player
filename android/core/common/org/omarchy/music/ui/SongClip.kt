@@ -212,8 +212,8 @@ fun SongClipDialog(ui: Ui, t: Track) {
                 run {
                     if (file == null) Text("This song plays as a stream: its sound is taken from the stream when you save or share, so that needs the internet and takes a little longer",
                         style = T.sub.copy(color = C.accent), modifier = Modifier.padding(top = 6.dp))
-                    Text("A short video of this card with the song playing, its bar filling as it goes. ${ClipRules.clock(start)} to ${ClipRules.clock(end)}: " +
-                        "${(end - start).toInt()} seconds (up to ${ClipRules.MAX.toInt()})", style = T.sub, modifier = Modifier.padding(vertical = 6.dp))
+                    Text("A video of this card with the song playing, its bar filling as it goes. ${ClipRules.clock(start)} to ${ClipRules.clock(end)}: " +
+                        "${ClipRules.clock(end - start)} long (as long as you like, the whole song even; a long one takes longer to make)", style = T.sub, modifier = Modifier.padding(vertical = 6.dp))
                     MovingEffectsBox(moving) { moving = it; org.omarchy.music.Prefs.set(ClipRules.CARD_MOVING, it) }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text("Starts", style = T.body, modifier = Modifier.width(56.dp))

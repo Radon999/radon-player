@@ -11,7 +11,8 @@ object ClipRules {
      *  ticked to the end of the last, however far apart they are (the whole song, if that is what's ticked). It was cut
      *  off at a minute and a half, so a card of a verse and a later chorus stopped before its last lines were sung. */
     const val MIN = 3.0
-    const val MAX = 60.0
+    /** (a song clip was held to a minute until 5.3.23: it is as long as you set it, the whole song if you like) */
+    const val MAX = 3600.0
     const val MAX_LYRICS = 3600.0
     /** The video: 720 wide (the cards are drawn 1080 wide and brought down), 12 pictures a second (a bar filling). */
     const val WIDTH = 720

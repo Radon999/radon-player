@@ -4,6 +4,10 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 5.3.23: A song clip as long as you like (Android, Windows and Linux)
+
+- **A song clip as long as you like (the phone and the PC):** a song's **Clip with sound** stopped at one minute. It now runs from wherever you set its start to wherever you set its end, the whole song if you want, as a lyrics card's clip already could. A long clip takes longer to make.
+
 ## 5.3.22: Scene colour correction, a song clip as vivid as the app, and the card in a card's box stays a picture (Android, Windows and Linux)
 
 - **Scene colour correction (the phone and the PC):** when the app takes a cover for the wrong colour (a pinkish-white cover read as Red), select the song and pick **Scene colour correction…**: it shows what the app reads the cover as and the seventeen colours: tap the one it really is (its main colour), and for a cover of several colours tick up to two more with **+** (sub-colours), so the scene's backdrop runs from the main colour through them, top to bottom, as it does through a cover's own colours. Scenes from the cover and the Now playing look then use your colour for that song and the rest of its album (they share the cover); **As the app reads it** takes the correction away. One song at a time. No time now? **Queue a colour correction** (one song or many) puts them in a new Utilities tab, **Queued colour corrections**, which works like the other queued tabs: Listen, Correct…, Take off the list; a song comes off once it is corrected. Corrections and the list go across with Sync.

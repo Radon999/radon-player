@@ -9,7 +9,7 @@ import org.junit.Test
 class ClipRulesTest {
     @Test fun aClipStaysInsideTheSongAndBetweenTheShortestAndLongest() {
         assertEquals(30.0 to 45.0, ClipRules.bounds(30.0, 45.0, 240.0))
-        assertEquals("no longer than a minute", 30.0 to 90.0, ClipRules.bounds(30.0, 200.0, 240.0))
+        assertEquals("as long as it is set (it was held to a minute)", 30.0 to 200.0, ClipRules.bounds(30.0, 200.0, 240.0))
         assertEquals("no shorter than three seconds", 30.0 to 33.0, ClipRules.bounds(30.0, 31.0, 240.0))
         assertEquals("not past the song's end", 237.0 to 240.0, ClipRules.bounds(239.0, 300.0, 240.0))
         assertEquals("a song whose length isn't known", 10.0 to 25.0, ClipRules.bounds(10.0, 25.0, 0.0))
@@ -54,5 +54,10 @@ class ClipRulesTest {
         assertTrue("-map 0:v:0 -map 1:a:0" in s)
         assertEquals("out.mp4", a.last())
         assertTrue("no still picture's tuning: the pictures move", "stillimage" !in s)
+    }
+    @Test fun aSongClipIsAsLongAsYouSetItTheWholeSongEven() {
+        assertEquals(10.0 to 200.0, ClipRules.bounds(10.0, 200.0, 240.0))
+        assertEquals("the whole song", 0.0 to 240.0, ClipRules.bounds(0.0, 900.0, 240.0))
+        assertEquals("never shorter than three seconds", 10.0 to 13.0, ClipRules.bounds(10.0, 11.0, 240.0))
     }
 }
