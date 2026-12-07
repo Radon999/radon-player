@@ -53,15 +53,6 @@ object PlaylistSend {
     private fun asSent(tracks: List<Track>): List<Track> = tracks.map { t ->
         if (t.source != "file" && !t.isFile) t.slim() else Track("", "file", t.title, t.artist, t.album, t.duration) }
 
-    /** Songs you picked (an album, a few songs) sent to the other device as a playlist there: named after the album
-     *  when they are all from one, else "Sent from …". As Send a playlist: a copy, once; what it can't play is named. */
-    fun sendSongs(tracks: List<Track>) {
-        val songs = tracks.distinctBy { it.id }
-        if (songs.isEmpty()) return
-        val album = songs.map { it.album.trim() }.distinct().singleOrNull()?.takeIf { it.isNotEmpty() }
-        send(Parcel(album ?: ("Sent from " + (if (pc) "the PC" else "the phone")), "list", "", asSent(songs)))
-    }
-
     private fun note(text: String, missing: List<String>) {
         Prefs.setText(LAST, text); Prefs.setText(MISSING, PlaylistSendRules.missingList(missing))
         version++

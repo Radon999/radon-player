@@ -10,8 +10,6 @@ object CoverSceneRules {
     data class Scene(val name: String, val fx: List<String>, val vis: String, val bottom: String, val stars: Boolean = false)
 
     private fun five(vararg s: Scene): List<Scene> = s.toList().also { require(it.size == 5) }
-    /** How many scenes each colour has to pick from. */
-    const val PER_COLOUR = 10
 
     /** No colour to speak of and dark: black-and-white covers. The first of each five is the one there always was. */
     val NOIR = five(

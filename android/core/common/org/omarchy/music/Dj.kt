@@ -961,7 +961,6 @@ object Dj {
         val out = LinkedHashMap<String, String>()   // key to what the DJ says
         val rows = runCatching { Music.songStats.rows() }.getOrDefault(emptyList())
         val heard = rows.associate { songKey(it.first) to (it.second to it.third) }
-        val allRank = taste.all.withIndex().associate { songKey(it.value) to it.index }
         val artistRank = FactRules.artistRanks(shownArtists(f.artistAll))
         // A milestone coming up (a song's 100th play…) is always told
         for (s in next.take(4)) {

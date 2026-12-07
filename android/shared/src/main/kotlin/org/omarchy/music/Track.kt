@@ -50,6 +50,7 @@ data class ArtistInfo(val name: String, val thumb: String, val top: List<Track>,
 /** One of several artists a service has under the same name: its id there, and what tells it from the others. */
 data class ArtistChoice(val id: String, val name: String, val thumb: String = "", val hint: String = "")
 
+@OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
 val JSON = Json { ignoreUnknownKeys = true; encodeDefaults = false; explicitNulls = false; isLenient = true }
 
 class NoLosslessMatch(msg: String) : RuntimeException(msg)
