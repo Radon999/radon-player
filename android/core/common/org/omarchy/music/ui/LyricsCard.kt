@@ -41,6 +41,27 @@ import org.omarchy.music.Track
 
 /** A lyrics card, as the desktop draws it: the lines you tick, big, on the cover's colour, with the cover,
  *  title and artist; 1080×1350 (1080×1920 for more than 15 lines), to share or save. */
+/** A card in its cover's colours (lyrics cards, picture cards, song clips): the cover's average colour made rich, not
+ *  washed out (the top bright enough to be a colour, the bottom deep, for white words to read on), its own bright
+ *  colour for an accent, and all three as strong as Personalization › Vibrancy says. No cover: a quiet blue. */
+internal class CoverCardColours(val top: Int, val bottom: Int, val accent: androidx.compose.ui.graphics.Color)
+internal fun coverCardColours(art: ImageBitmap?): CoverCardColours {
+    val hsv = FloatArray(3)
+    if (art != null) {
+        val (px, _, _) = pixelsOf(art)
+        var r = 0L; var g = 0L; var b = 0L
+        for (p in px) { r += Rgb.red(p); g += Rgb.green(p); b += Rgb.blue(p) }
+        val n = px.size.coerceAtLeast(1)
+        Rgb.toHsv(Rgb.rgb((r / n).toInt(), (g / n).toInt(), (b / n).toInt()), hsv)
+    } else { hsv[0] = 240f; hsv[1] = 0.25f }
+    fun shade(): androidx.compose.ui.graphics.Color = Vibrancy.of(androidx.compose.ui.graphics.Color(Rgb.fromHsv(hsv)))
+    hsv[1] = (hsv[1] * 1.25f).coerceIn(0.35f, 0.8f).let { if (hsv[1] < 0.08f) hsv[1] else it }   // (a grey cover stays grey)
+    hsv[2] = 0.58f; val top = shade().toArgb()
+    hsv[2] = 0.24f; val bottom = shade().toArgb()
+    hsv[1] = (hsv[1] + 0.15f).coerceIn(0.25f, 0.9f); hsv[2] = 0.92f
+    return CoverCardColours(top, bottom, shade())
+}
+
 /** A card is as wide as a phone's screen in pixels (1080): a look's effects are drawn on it at a phone's density, so its
  *  flowers, snow and lights are the size they are in the app (they were drawn as for a screen 1080 units wide: tiny). */
 const val CARD_FX_DENSITY = 2.75f
@@ -53,29 +74,15 @@ fun lyricsCard(lines: List<String>, t: Track, style: MyCard? = LyricsCards.of(Ly
     val art = artPath?.let { runCatching { decodeImage(java.io.File(it).readBytes()) }.getOrNull() }
         ?: t.file?.let { f -> runCatching { org.omarchy.music.FileTags.cover(Music.ctx, f)?.let { decodeImage(it) } }.getOrNull() }   // your own file's cover
     if (style != null) return styledCard(pt, w, h, pad, lines, t, art, style, layer)
-    // The cover's colour: its average, made darker for white words to read on.
-    val hsv = FloatArray(3)
-    if (art != null) {
-        val (px, _, _) = pixelsOf(art)
-        var r = 0L; var g = 0L; var b = 0L
-        for (p in px) { r += Rgb.red(p); g += Rgb.green(p); b += Rgb.blue(p) }
-        val n = px.size.coerceAtLeast(1)
-        Rgb.toHsv(Rgb.rgb((r / n).toInt(), (g / n).toInt(), (b / n).toInt()), hsv)
-    } else { hsv[0] = 240f; hsv[1] = 0.25f }
-    // (rich, not washed out: the colour kept strong and the top bright enough to be a colour, the bottom deep)
-    hsv[1] = (hsv[1] * 1.25f).coerceIn(0.35f, 0.8f).let { if (hsv[1] < 0.08f) hsv[1] else it }
-    hsv[2] = 0.58f
-    // (as strong as Personalization › Vibrancy says, like the screen's own colours)
-    val coverTop = Vibrancy.of(androidx.compose.ui.graphics.Color(Rgb.fromHsv(hsv))).toArgb()
-    hsv[2] = 0.24f
-    val coverBottom = Vibrancy.of(androidx.compose.ui.graphics.Color(Rgb.fromHsv(hsv))).toArgb()
+    // The cover's colours: its average colour, rich and deep enough for white words to read on
+    val cover = coverCardColours(art)
+    val coverTop = cover.top; val coverBottom = cover.bottom
     // The look in use on this device: its background (and fade), its text, accent and muted colours. The Now playing
     // look takes the cover's colours, as it does on every screen.
     // The Now playing style: the card in the cover's colours, as with the Now playing look, whatever the look in use
     val coverLook = Music.look == Looks.NOW_PLAYING || nowPlaying
     // The cover's own bright colour (as the Now playing look makes its accent) when the look in use isn't the Now playing one
-    val coverAccent = if (Music.look == Looks.NOW_PLAYING) LOOK_ACCENT else hsv.copyOf().let { c ->
-        c[1] = (c[1] + 0.15f).coerceIn(0.25f, 0.9f); c[2] = 0.92f; Vibrancy.of(androidx.compose.ui.graphics.Color(Rgb.fromHsv(c))) }
+    val coverAccent = if (Music.look == Looks.NOW_PLAYING) LOOK_ACCENT else cover.accent
     // The Now playing look's Lyrics screen is in the cover's colours, its words white: the card is too
     val plain = false
     val grad = C.gradient

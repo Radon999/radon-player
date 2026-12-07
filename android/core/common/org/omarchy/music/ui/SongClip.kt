@@ -84,21 +84,8 @@ object SongClips {
                 col(c.title), col(c.words), col(c.top), c.fx, c.stars, c.roundCover)
         }
         if (Music.look == Looks.NOW_PLAYING || styleKey == LyricsCards.NOW) {
-            val hsv = FloatArray(3)
-            if (art != null) {
-                val (px, _, _) = pixelsOf(art)
-                var r = 0L; var g = 0L; var b = 0L
-                for (p in px) { r += Rgb.red(p); g += Rgb.green(p); b += Rgb.blue(p) }
-                val n = px.size.coerceAtLeast(1)
-                Rgb.toHsv(Rgb.rgb((r / n).toInt(), (g / n).toInt(), (b / n).toInt()), hsv)
-            } else { hsv[0] = 240f; hsv[1] = 0.25f }
-            // (as the lyrics card: rich, not washed out, as strong as Personalization › Vibrancy says, and with the Now
-            // playing look on, the screen's very background, so the clip is as vivid as what you see in the app)
-            hsv[1] = (hsv[1] * 1.25f).coerceIn(0.35f, 0.8f).let { if (hsv[1] < 0.08f) hsv[1] else it }
-            hsv[2] = 0.58f; val top = Vibrancy.of(Color(Rgb.fromHsv(hsv))).toArgb()
-            hsv[2] = 0.24f; val bottom = Vibrancy.of(Color(Rgb.fromHsv(hsv))).toArgb()
-            hsv[1] = (hsv[1] + 0.15f).coerceIn(0.25f, 0.9f); hsv[2] = 0.92f
-            val accent = Vibrancy.of(Color(Rgb.fromHsv(hsv)))
+            // (the lyrics card's own colours, and with the Now playing look on, the screen's very background: as vivid as the app)
+            val c = coverCardColours(art); val top = c.top; val bottom = c.bottom; val accent = c.accent
             return Ink(top, bottom, Rgb.argb(255, 255, 255, 255), Rgb.argb(190, 255, 255, 255), Rgb.argb(140, 255, 255, 255), accent, Color.White,
                 Color(bottom), C.fx, C.stars, false, C.gradient?.takeIf { it.size > 1 && Music.look == Looks.NOW_PLAYING })
         }
