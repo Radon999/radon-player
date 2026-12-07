@@ -111,6 +111,7 @@ fun Sheets(ui: Ui) {
     ui.folderFor?.let { item -> FolderPicker(ui, item) }
     ui.editTagsFor?.let { tracks -> TagsDialog(ui, tracks) }
     ui.cutFor?.let { t -> CutDialog(ui, t) }
+    ui.sceneFixFor?.let { t -> SceneFixDialog(ui, t) }
     CutQueueAsk()
     ui.playsFor?.let { t -> PlayEditDialog(ui, t) }
     if (ui.menuEdit) MenuOptionsDialog(ui)

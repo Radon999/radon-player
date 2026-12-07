@@ -302,7 +302,7 @@ private val seeThrough = System.getProperty("os.name").lowercase().let { "win" i
 fun DesktopWidgetWindows(icon: Painter) {
     if (!DesktopWidgets.anyOpen || DesktopWidgets.hidden) return
     val t = Music.current()
-    LaunchedEffect(t?.id) { DesktopWidgets.coverRgb = t?.let { runCatching { Tint.rgbOf(artModel(it, 200)) }.getOrNull() } }
+    LaunchedEffect(t?.id, org.omarchy.music.SceneFix.version) { DesktopWidgets.coverRgb = t?.let { org.omarchy.music.SceneFix.rgbOf(it) ?: runCatching { Tint.rgbOf(artModel(it, 200)) }.getOrNull() } }
     val look = DesktopWidgets.copied
     val bg = (look?.bg?.copy(alpha = 0xD9 / 255f) ?: backdropOf(DesktopWidgets.coverRgb)).let { if (seeThrough) it else it.copy(alpha = 1f) }
     DesktopWidgetRules.KINDS.forEachIndexed { i, (kind, name) ->

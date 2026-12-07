@@ -181,6 +181,7 @@ object UiLayouts {
         Slot("versionqueue", "Queued clean/explicit changes", Ico.REFRESH, { it.tab == "music" && it.musicView == "versionqueue" }) { goTo(it, "music", "versionqueue") },
         Slot("lyricsqueue", "Queued lyrics edits", Ico.LYRICS, { it.tab == "music" && it.musicView == "lyricsqueue" }) { goTo(it, "music", "lyricsqueue") },
         Slot("cutqueue", "Queued song cuts", Ico.CUT, { it.tab == "music" && it.musicView == "cutqueue" }) { goTo(it, "music", "cutqueue") },
+        Slot("colourqueue", "Queued colour corrections", Ico.PALETTE, { it.tab == "music" && it.musicView == "colourqueue" }) { goTo(it, "music", "colourqueue") },
         Slot("lyrics", "Lyrics", Ico.LYRICS, { it.tab == "lyrics" }) { goTo(it, "lyrics") },
         Slot("eq", "Equalizer", Ico.EQ, { false }) { it.drawer = false; it.sheet = "eq" },
         Slot("settings", "Settings", Ico.SETTINGS, { false }) { it.drawer = false; it.openSettings() },

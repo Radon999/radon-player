@@ -825,10 +825,13 @@ private fun allSongOptions(ui: Ui, one: Track?, picked: List<Track>, place: RowP
         add(Triple(Ico.REFRESH, "Queue a clean/explicit change (swap it for the other version)") { org.omarchy.music.VersionQueue.add(picked) })
         add(Triple(Ico.LYRICS, "Queue a lyrics edit (fix its lyrics later)") { org.omarchy.music.LyricsQueue.add(picked) })
         add(Triple(Ico.CUT, "Queue a cut/separate (cut its ends, or separate a hidden track, later)") { org.omarchy.music.CutQueue.asking = picked })
+        add(Triple(Ico.PALETTE, "Queue a colour correction (correct its scene colour later)") { org.omarchy.music.SceneFixQueue.add(picked) })
         // Cut…: one song alone (never several at once), and one whose file the app can change
         if (picked.size == 1 && org.omarchy.music.SongCutter.fileOf(picked[0]) != null) add(Triple(Ico.CUT, "Cut/Separate… (take silence off its ends, or make a hidden track its own song)") { ui.cutAsSeparate = false; ui.cutFor = picked[0] })
         // Correct the length: one song of yours whose length shows wrong (cut or separated before the app kept track)
         if (picked.size == 1 && (picked[0].isFile || picked[0].file != null || Music.lib.has(picked[0].id))) add(Triple(Ico.CLOCK, "Correct the length (reads it from the file)") { org.omarchy.music.SongCutter.fixLength(picked[0]) })
+        // Scene colour correction…: one song alone, the colour its cover is taken for put right
+        if (picked.size == 1) add(Triple(Ico.PALETTE, "Scene colour correction… (the colour its cover is taken for, for its scenes)") { ui.sceneFixFor = picked[0] })
         // Edit plays…: one song alone, its play count put right by hand
         if (picked.size == 1) add(Triple(Ico.CHART, "Edit plays… (count plays the app couldn't: heard elsewhere, or a song separated earlier)") { ui.playsFor = picked[0] })
         // Listen later: what's picked (songs, or the songs of the albums and EPs picked) put aside for another time

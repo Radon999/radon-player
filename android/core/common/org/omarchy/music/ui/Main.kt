@@ -115,9 +115,10 @@ fun App() {
     // The Now playing look: every screen in the colours of what's playing's cover.
     val cur = if (Remote.active) Remote.status.track else Music.current()
     val tint: Pair<Color, Color>? = null
-    LaunchedEffect(cur?.id, Music.savedVersion, Music.look, Music.npFallback) {
+    LaunchedEffect(cur?.id, Music.savedVersion, Music.look, Music.npFallback, org.omarchy.music.SceneFix.version) {
         if (Music.look != "nowplaying") return@LaunchedEffect
-        val rgb = if (cur == null) null else Tint.rgbOf(if (Remote.active) Remote.artModel(cur) else artModel(cur))
+        // (the colour you corrected its cover to, when you did: Scene colour correction)
+        val rgb = if (cur == null) null else org.omarchy.music.SceneFix.rgbOf(cur) ?: Tint.rgbOf(if (Remote.active) Remote.artModel(cur) else artModel(cur))
         val old = Music.coverRgb
         val same = rgb != null && old != null && kotlin.math.abs(Rgb.red(rgb) - Rgb.red(old)) +
             kotlin.math.abs(Rgb.green(rgb) - Rgb.green(old)) +
@@ -404,7 +405,8 @@ private fun sections(): List<Triple<String, String, List<Entry>>> = listOf(
         Entry("Equalizer", Ico.EQ, "eq"), *(if (hasMiniPlayer) arrayOf(Entry("Mini player", Ico.VIS, "mini")) else emptyArray()), Entry("Duplicates", Ico.COPY, "music", "dupes"), Entry("Queued mood edits", Ico.MOOD, "music", "moodqueue"),
         Entry("Queued clean/explicit changes", Ico.REFRESH, "music", "versionqueue"),
         Entry("Queued lyrics edits", Ico.LYRICS, "music", "lyricsqueue"),
-        Entry("Queued song cuts", Ico.CUT, "music", "cutqueue"))),
+        Entry("Queued song cuts", Ico.CUT, "music", "cutqueue"),
+        Entry("Queued colour corrections", Ico.PALETTE, "music", "colourqueue"))),
 )
 
 /** The ☰ menu's entries you chose to hide (Settings › Personalization › Menu entries): a screen you never use needn't
