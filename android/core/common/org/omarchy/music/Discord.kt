@@ -26,7 +26,7 @@ object Discord {
     private const val APP_ID_KEY = "discord_app_id"
     private const val ICON = "https://raw.githubusercontent.com/Radon999/radon-player/radon-player/docs/icon.png"
     /** The website: where a click on the app's little icon in the activity goes (5.3.20). */
-    private const val SITE = "https://radon999.github.io/radon-player/"
+    private const val SITE = ShareLink.URL
     private const val DOWNLOAD = "https://github.com/Radon999/radon-player/releases/latest"
     private var onNow by mutableStateOf(false)
     val on: Boolean get() = onNow

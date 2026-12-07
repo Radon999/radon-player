@@ -343,6 +343,7 @@ fun sharePicture(img: ImageBitmap, name: String, pkg: String? = null): Boolean =
     file.outputStream().use { plainBitmap(img).compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
     val uri = androidx.core.content.FileProvider.getUriForFile(ctx, ctx.packageName + ".files", file)
     val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("image/png").putExtra(android.content.Intent.EXTRA_STREAM, uri)
+        .putExtra(android.content.Intent.EXTRA_TEXT, org.omarchy.music.ShareLink.WORDS)   // the website, to tap (where the app takes words)
         .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
     send.clipData = android.content.ClipData.newRawUri(name, uri)
     ctx.startActivity((if (pkg != null) send.setPackage(pkg) else android.content.Intent.createChooser(send, "Share"))
@@ -462,6 +463,7 @@ fun shareClip(f: java.io.File, name: String, pkg: String? = null): Boolean = run
     val ctx = Music.ctx
     val uri = androidx.core.content.FileProvider.getUriForFile(ctx, ctx.packageName + ".files", f)
     val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("video/mp4").putExtra(android.content.Intent.EXTRA_STREAM, uri)
+        .putExtra(android.content.Intent.EXTRA_TEXT, org.omarchy.music.ShareLink.WORDS)   // the website, to tap (where the app takes words)
         .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
     send.clipData = android.content.ClipData.newRawUri(name, uri)
     ctx.startActivity((if (pkg != null) send.setPackage(pkg) else android.content.Intent.createChooser(send, "Share"))

@@ -140,7 +140,7 @@ fun lyricsCard(lines: List<String>, t: Track, style: MyCard? = LyricsCards.of(Ly
     val bh = pt.blockHeight(body, size, false, inner, spacing = 14f)
     val y = cardTop + 110f + maxOf(0f, (room - bh) / 2f)
     pt.block(body, size, false, words, cardLeft + 48f, y, inner, spacing = 14f)
-    pt.text("Radon Player", 30f, true, if (plain) ink(coverAccent, 200) else if (coverLook) white(140) else ink(C.accent, 200), pad, h - 72f, w - 2 * pad)
+    pt.text(org.omarchy.music.ShareLink.BRAND, 30f, true, if (plain) ink(coverAccent, 200) else if (coverLook) white(140) else ink(C.accent, 200), pad, h - 72f, w - 2 * pad)
     return pt.img
 }
 
@@ -180,7 +180,7 @@ private fun styledCard(pt: Painter, w: Int, h: Int, pad: Float, lines: List<Stri
     val bh = pt.blockHeight(body, size, c.heavy, inner, spacing = 14f)
     val y = cardTop + 110f + maxOf(0f, (room - bh) / 2f)
     pt.block(body, size, c.heavy, ink(c.words, 255), cardLeft + 48f, y, inner, spacing = 14f)
-    pt.text("Radon Player", 30f, true, ink(c.brand, 200), pad, h - 72f, w - 2 * pad)
+    pt.text(org.omarchy.music.ShareLink.BRAND, 30f, true, ink(c.brand, 200), pad, h - 72f, w - 2 * pad)
     return pt.img
 }
 

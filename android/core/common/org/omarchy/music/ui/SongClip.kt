@@ -124,7 +124,7 @@ object SongClips {
         }
         pt.text(ClipRules.clock(startSecs), 30f, false, k.soft, BAR_X.toFloat(), BAR_Y + 62f, 400f)
         pt.text(ClipRules.clock(endSecs), 30f, false, k.soft, BAR_X + BAR_W - 400f, BAR_Y + 62f, 400f, right = true)
-        pt.text("Radon Player", 30f, true, k.brand, 96f, H - 60f, W - 192f)
+        pt.text(org.omarchy.music.ShareLink.BRAND, 30f, true, k.brand, 96f, H - 60f, W - 192f)
         return pt.img to bar
     }
 }

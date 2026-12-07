@@ -185,7 +185,7 @@ object Card {
             text("TOTAL", 24f, false, 170, 60f, h - 120f, 300f)
             text(lead, 44f, true, 255, 60f, h - 90f, 600f)
         }
-        text("Radon Player", 26f, true, 128, w - 460f, h - 60f, 400f, right = true)
+        text(org.omarchy.music.ShareLink.BRAND, 26f, true, 128, w - 860f, h - 60f, 800f, right = true)
         return pt.img
     }
 }

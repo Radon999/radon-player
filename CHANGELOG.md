@@ -4,9 +4,10 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
-## 5.3.23: A song clip as long as you like (Android, Windows and Linux)
+## 5.3.23: A song clip as long as you like, and the website goes with what you share (Android, Windows and Linux)
 
 - **A song clip as long as you like (the phone and the PC):** a song's **Clip with sound** stopped at one minute. It now runs from wherever you set its start to wherever you set its end, the whole song if you want, as a lyrics card's clip already could. A long clip takes longer to make.
+- **The website goes with what you share (the phone and the PC):** a lyrics card, a picture card, a song clip and a collage now say **Radon Player · radon999.github.io/radon-player** at the foot, where only the name was. On the phone, the link is also sent along as words ("Made with Radon Player: https://radon999.github.io/radon-player/"), which is the part someone can tap: writing inside a picture or a video can never be tapped, in any app. Messages, WhatsApp and the like show the words under the picture; Instagram and Facebook take only the picture, so there the address is read off the card. On the PC, Copy puts the picture itself on the clipboard, so the address is on the card only.
 
 ## 5.3.22: Scene colour correction, a song clip as vivid as the app, and the card in a card's box stays a picture (Android, Windows and Linux)
 
