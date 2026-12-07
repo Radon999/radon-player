@@ -235,12 +235,17 @@ jobs:
                   modes=$(tr -c 'a-z' ' ' < "$GITHUB_WORKSPACE/ci/GALLERY"); [ -n "$(printf '%s' "$modes" | tr -d ' ')" ] || modes=pc
                   for mode in $modes; do
                     if [ "$mode" = phone ]; then
+                      DISPLAY=:99 timeout 20 "$exe" quit >/dev/null 2>&1 || true; sleep 5
                       kill "$pid" 2>/dev/null || true; sleep 4
+                      echo "LINUX GALLERY (phone): still running of the first start: $(pgrep -fc "$(basename "$exe")" 2>/dev/null)"
                       Xvfb :98 -screen 0 1080x2400x24 >/dev/null 2>&1 &
                       sleep 3
                       DISPLAY=:98 RADON_PHONE_LOOK=1 "$exe" > "$RUNNER_TEMP/app-phone.log" 2>&1 &
                       pid=$!
                       sleep 40
+                      if kill -0 "$pid" 2>/dev/null; then echo "LINUX GALLERY (phone): the app in the phone's layout is running"; else wait "$pid"; echo "LINUX GALLERY (phone): the app in the phone's layout stopped (exit code $?)"; fi
+                      echo "LINUX GALLERY (phone): it wrote: $(tail -c 1500 "$RUNNER_TEMP/app-phone.log" 2>/dev/null | tr '\n' '|')"
+                      echo "LINUX GALLERY (phone): it says: $(DISPLAY=:98 timeout 20 "$exe" status 2>&1 | head -1)"
                       D=:98; sub=/m; WW=1080; WH=2400; SHOT=1080x2400; THUMB=360x800
                       DISPLAY=$D timeout 20 "$exe" "$demo" >/dev/null 2>&1 || true; sleep 3
                     elif [ "$mode" = pc ]; then D=:99; sub=""; WW=1280; WH=800; SHOT=960x600; THUMB=""
