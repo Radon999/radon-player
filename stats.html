@@ -45,6 +45,7 @@ a { color:var(--accent) }
 .weeks .v { color:var(--fg); margin-bottom:3px }
 .weeks .dt { margin-top:4px; white-space:nowrap }
 .flat { color:var(--muted) !important } .down { color:#ff9c9c !important }
+.ih { font-size:14px; margin:14px 0 6px; color:var(--muted); font-weight:600 }
 .list { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:4px 14px }
 .list div { padding:9px 0; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; gap:14px }
 .list div:last-child { border-bottom:0 } .list b { font-variant-numeric:tabular-nums; text-align:right; flex:0 1 auto; max-width:60% } .list span { color:var(--muted); flex:1 1 40%; min-width:0 }
@@ -108,7 +109,12 @@ a { color:var(--accent) }
     <div class="card"><div class="n" id="ifix">–</div><div class="l">days a typical one takes to be closed</div><div class="d" id="ifixd"></div></div>
   </div>
   <div class="list" id="ifacts"></div>
-  <div class="list" id="ilist" style="margin-top:10px"></div>
+  <h3 class="ih">Written in and not fixed yet</h3>
+  <div class="list" id="iopenl"></div>
+  <h3 class="ih">Fixed</h3>
+  <div class="list" id="idone"></div>
+  <h3 class="ih" id="inoth">Closed without a fix</h3>
+  <div class="list" id="ino"></div>
 
   <h2>Records</h2>
   <div class="list" id="records"></div>
@@ -283,7 +289,8 @@ function extras(rel, repo, tot, mid) {
     $("i30").textContent = fmt(new30); $("i30d").textContent = fmt(shut30) + " closed in that time";
     $("ifix").textContent = took.length ? (took[took.length >> 1] < 1 ? "<1" : fmt(Math.round(took[took.length >> 1]))) : "–";
     $("ifixd").textContent = took.length > 1 ? "quickest " + days(took[0]) + " · slowest " + days(took[took.length - 1]) : "";
-    const f = $("ifacts"), l = $("ilist"); f.textContent = ""; l.textContent = ""; f.hidden = l.hidden = !iss.length;
+    const f = $("ifacts"), iopenl = $("iopenl"), idone = $("idone"), ino = $("ino"); [f, iopenl, idone, ino].forEach(x => x.textContent = ""); f.hidden = !iss.length;
+    if (!iss.length) { $("inoth").hidden = ino.hidden = true; [iopenl, idone].forEach(x => { const d = document.createElement("div"), sp = document.createElement("span"); sp.textContent = "None yet."; d.append(sp); x.append(d); }); }
     if (iss.length) {
       const by = [...iss].sort((a, b) => t(a.created_at) - t(b.created_at)), first = t(by[0].created_at), last = by[by.length - 1];
       const months = Math.max(1, (now - first) / (30.44 * day));
@@ -304,12 +311,20 @@ function extras(rel, repo, tot, mid) {
       const labels = {}; iss.forEach(i => i.labels.forEach(x => labels[x.name] = (labels[x.name] || 0) + 1));
       const top = Object.entries(labels).sort((a, b) => b[1] - a[1]).slice(0, 5);
       if (top.length) row(f, "By label", top.map(x => x[0] + " " + x[1]).join(" · "));
-      [...iss].sort((a, b) => t(b.created_at) - t(a.created_at)).slice(0, 15).forEach(i => {
-        const d = document.createElement("div"), a = document.createElement("a"), sp = document.createElement("span"), bb = document.createElement("b");
-        a.href = i.html_url; a.target = "_blank"; a.rel = "noopener"; a.textContent = "#" + i.number + " " + i.title; sp.append(a);
-        bb.textContent = i.state === "open" ? "open · " + ago(i.created_at) : "closed in " + days((t(i.closed_at) - t(i.created_at)) / day);
-        d.append(sp, bb); l.append(d); });
-      if (data.issues.length >= 100) row(l, "Only the newest 100 are counted here", "");
+      const line = (box, i, say) => { const d = document.createElement("div"), a = document.createElement("a"), sp = document.createElement("span"), bb = document.createElement("b");
+        a.href = i.html_url; a.target = "_blank"; a.rel = "noopener"; a.textContent = "#" + i.number + " " + i.title; sp.append(a); bb.textContent = say; d.append(sp, bb); box.append(d); };
+      const none = (box, say) => { const d = document.createElement("div"), sp = document.createElement("span"); sp.textContent = say; d.append(sp); box.append(d); };
+      const unfixed = c => c.state_reason === "not_planned" || c.state_reason === "duplicate";
+      const done = closed.filter(c => !unfixed(c)), no = closed.filter(unfixed), newest = (a, b) => t(b.closed_at) - t(a.closed_at);
+      [...open].sort((a, b) => t(a.created_at) - t(b.created_at)).forEach(i => line(iopenl, i, "waiting " + days((now - t(i.created_at)) / day)));
+      if (!open.length) none(iopenl, "Nothing is waiting: every issue has been dealt with.");
+      done.sort(newest).slice(0, 30).forEach(i => line(idone, i, "fixed " + ago(i.closed_at) + " · took " + days((t(i.closed_at) - t(i.created_at)) / day)));
+      if (!done.length) none(idone, "None yet.");
+      if (done.length > 30) none(idone, "And " + fmt(done.length - 30) + " older ones.");
+      no.sort(newest).slice(0, 30).forEach(i => line(ino, i, (i.state_reason === "duplicate" ? "same as another one" : "won't be done") + " · " + ago(i.closed_at)));
+      $("inoth").hidden = ino.hidden = !no.length;
+      row(f, "Fixed · not fixed yet · closed without a fix", fmt(done.length) + " · " + fmt(open.length) + " · " + fmt(no.length));
+      if (data.issues.length >= 100) none(ino.hidden ? idone : ino, "Only the newest 100 are counted here.");
     } }
 
   // Records
