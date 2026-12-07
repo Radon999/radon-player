@@ -229,112 +229,95 @@ jobs:
                 # scene put on the whole app in turn, Now playing in front with a made-up sound playing, and pictured
                 # (gallery/p-N.jpg, gallery/s-N.jpg, and list.tsv saying what each is)
                 if [ -f "$GITHUB_WORKSPACE/ci/GALLERY" ] && [ -f "$demo" ]; then
-                  # ci/GALLERY says which: "pc" (the PC's pictures, gallery/), "phone" (the phone's layout at a phone's size, 1080 x 2400,
-                  # gallery/m/, with small ones t-…), or both; empty means the PC's. For the phone's the app is started again on a
-                  # screen of that size with RADON_PHONE_LOOK=1: the same screens, laid out as on the phone.
-                  modes=$(tr -c 'a-z' ' ' < "$GITHUB_WORKSPACE/ci/GALLERY"); [ -n "$(printf '%s' "$modes" | tr -d ' ')" ] || modes=pc
-                  for mode in $modes; do
-                    if [ "$mode" = phone ]; then
-                      kill "$pid" 2>/dev/null || true; sleep 4
-                      Xvfb :98 -screen 0 1080x2400x24 >/dev/null 2>&1 &
-                      sleep 3
-                      DISPLAY=:98 RADON_PHONE_LOOK=1 "$exe" > "$RUNNER_TEMP/app-phone.log" 2>&1 &
-                      pid=$!
-                      sleep 40
-                      D=:98; sub=/m; WW=1080; WH=2400; SHOT=1080x2400; THUMB=360x800
-                      DISPLAY=$D timeout 20 "$exe" "$demo" >/dev/null 2>&1 || true; sleep 3
-                    elif [ "$mode" = pc ]; then D=:99; sub=""; WW=1280; WH=800; SHOT=960x600; THUMB=""
-                    else continue; fi
-                    g="$RUNNER_TEMP/gallery$sub"; mkdir -p "$g"; : > "$g/list.tsv"
-                    long="$RUNNER_TEMP/Radon gallery.flac"
-                    # The song the pictures are taken to: "Little Bit" by Futuristik (feat. Sethh), a NoCopyrightSounds release the
-                    # owner chose (free to use with its credit, which the gallery page gives). It is fetched here for these
-                    # pictures only and kept nowhere. Its liveliest 40 seconds (the loudest stretch, found by measuring) are
-                    # what plays, over and over, so every picture catches the visualizers well up.
-                    title="Radon demo"; artist="Radon Player"; rm -f "$long"
-                    python3 -m pip install -q yt-dlp >/dev/null 2>&1 || true
-                    for src in "https://soundcloud.com/nocopyrightsounds/futuristik-little-bit-feat-sethh-ncs-release" "ytsearch1:Futuristik - Little Bit (feat. Sethh) [NCS Release]"; do
-                      [ -s "$RUNNER_TEMP/ncs.flac" ] && break
-                      timeout 180 python3 -m yt_dlp -q --no-playlist -x --audio-format flac -o "$RUNNER_TEMP/ncs.%(ext)s" "$src" >/dev/null 2>&1 || true
-                    done
-                    if [ -s "$RUNNER_TEMP/ncs.flac" ]; then
-                      at=$(ffmpeg -loglevel error -i "$RUNNER_TEMP/ncs.flac" -ac 1 -ar 8000 -f s16le - 2>/dev/null | python3 -c '
+                  g="$RUNNER_TEMP/gallery"; mkdir -p "$g"; : > "$g/list.tsv"
+                  long="$RUNNER_TEMP/Radon gallery.flac"
+                  # The song the pictures are taken to: "Little Bit" by Futuristik (feat. Sethh), a NoCopyrightSounds release the
+                  # owner chose (free to use with its credit, which the gallery page gives). It is fetched here for these
+                  # pictures only and kept nowhere. Its liveliest 40 seconds (the loudest stretch, found by measuring) are
+                  # what plays, over and over, so every picture catches the visualizers well up.
+                  title="Radon demo"; artist="Radon Player"; rm -f "$long"
+                  python3 -m pip install -q yt-dlp >/dev/null 2>&1 || true
+                  for src in "https://soundcloud.com/nocopyrightsounds/futuristik-little-bit-feat-sethh-ncs-release" "ytsearch1:Futuristik - Little Bit (feat. Sethh) [NCS Release]"; do
+                    [ -s "$RUNNER_TEMP/ncs.flac" ] && break
+                    timeout 180 python3 -m yt_dlp -q --no-playlist -x --audio-format flac -o "$RUNNER_TEMP/ncs.%(ext)s" "$src" >/dev/null 2>&1 || true
+                  done
+                  if [ -s "$RUNNER_TEMP/ncs.flac" ]; then
+                    at=$(ffmpeg -loglevel error -i "$RUNNER_TEMP/ncs.flac" -ac 1 -ar 8000 -f s16le - 2>/dev/null | python3 -c '
           import sys, array
           b = sys.stdin.buffer.read(); a = array.array("h"); a.frombytes(b[:len(b) // 2 * 2])
           sec = [sum(x * x for x in a[i:i + 8000]) / 8000.0 for i in range(0, len(a) - 7999, 8000)]
           w = 40
           best = max(range(max(1, len(sec) - w)), key=lambda i: sum(sec[i:i + w])) if len(sec) > w else 0
           print(best)')
-                      ffmpeg -loglevel error -y -ss "${at:-45}" -t 40 -i "$RUNNER_TEMP/ncs.flac" -c:a flac "$RUNNER_TEMP/ncs-part.flac" 2>/dev/null \
-                        && ffmpeg -loglevel error -y -stream_loop 3 -i "$RUNNER_TEMP/ncs-part.flac" -c:a flac -metadata title="Little Bit (feat. Sethh)" -metadata artist="Futuristik" "$long" 2>/dev/null \
-                        && { title="Little Bit (feat. Sethh)"; artist="Futuristik"; echo "LINUX GALLERY: the song is Little Bit (Futuristik, an NCS release), from ${at:-45} s in for 40 s, played over"; }
-                    fi
-                    if [ ! -s "$long" ]; then
-                      echo "LINUX GALLERY: the song could not be fetched, so the loud test sound plays"
-                      ffmpeg -loglevel error -y -f lavfi -i "anoisesrc=c=pink:d=160:a=0.9:r=44100" -f lavfi -i "aevalsrc=0.3*sin(2*PI*82*t)+0.25*sin(2*PI*220*t)+0.2*sin(2*PI*660*t)+0.2*sin(2*PI*1760*t)+0.15*sin(2*PI*5000*t):d=160:s=44100" \
-                        -filter_complex "[0]tremolo=f=3:d=0.5[n];[n][1]amix=inputs=2:normalize=0,alimiter=limit=0.95" -metadata title="Radon demo" -metadata artist="Radon Player" "$long" 2>/dev/null || cp "$demo" "$long"
-                    fi
-                    win=$(DISPLAY=$D xdotool search --onlyvisible --name "Radon Player" 2>/dev/null | head -1)
-                    if [ -n "$win" ]; then DISPLAY=$D xdotool windowmove "$win" 0 0 windowsize "$win" $WW $WH 2>/dev/null || true; fi
-                    DISPLAY=$D xdotool mousemove $((WW - 1)) 0 2>/dev/null || true
-                    shot() { DISPLAY=$D import -window root "$RUNNER_TEMP/g.png" 2>/dev/null && convert "$RUNNER_TEMP/g.png" -resize $SHOT -quality 82 "$g/$1.jpg" 2>/dev/null && { [ -z "$THUMB" ] || convert "$RUNNER_TEMP/g.png" -resize $THUMB -quality 78 "$g/t-$1.jpg" 2>/dev/null; }; }
-                    covered() { # a song with a cover of one plain colour ($1: RRGGBB), played
-                      f="$RUNNER_TEMP/Radon colour $1.flac"
-                      # (the cover made as a picture first: with the colour as a second input and one frame asked for, the sound was cut to nothing, and nothing played)
-                      [ -f "$f" ] || { ffmpeg -loglevel error -y -f lavfi -i "color=c=0x$1:s=600x600" -frames:v 1 "$RUNNER_TEMP/cover-$1.jpg" 2>/dev/null; ffmpeg -loglevel error -y -i "$long" -i "$RUNNER_TEMP/cover-$1.jpg" -map 0:a -map 1:v -c:a copy -c:v copy -disposition:v attached_pic \
-                        -metadata title="$title" -metadata artist="$artist" -metadata album="A ${2:-plain} cover" "$f" 2>/dev/null; }
-                      DISPLAY=$D timeout 20 "$exe" "$f" >/dev/null 2>&1 || true
-                    }
-                    # Before any picture: are the visualizers up? (Now playing with Blocks along its bottom, the song playing; the
-                    # app is asked its levels, 0 to 1, a few times.) If they are flat, no pictures are taken: flat ones are no use.
-                    lev() { DISPLAY=$D timeout 20 "$exe" levels 2>/dev/null | head -1; }
-                    up() { [ "$(printf '%s' "$1" | awk '{print ($3 >= 0.12) ? 1 : 0}')" = 1 ]; }
-                    ready() { for t in 1 2 3 4 5 6; do l=$(lev); if up "$l"; then return 0; fi; sleep 0.4; done; return 1; }
-                    DISPLAY=$D timeout 20 "$exe" "$long" >/dev/null 2>&1 || true; sleep 3
-                    DISPLAY=$D timeout 20 "$exe" show preset "preset-41" >/dev/null 2>&1 || true; sleep 1
-                    DISPLAY=$D timeout 20 "$exe" show vis blocks >/dev/null 2>&1 || true; sleep 4
-                    seen=""; good=0
-                    for t in 1 2 3 4 5 6; do l=$(lev); seen="$seen [$l]"; if up "$l"; then good=$((good + 1)); fi; sleep 0.7; done
-                    echo "LINUX GALLERY ($mode): before the pictures, the app said (playing or paused, highest level, average level):$seen"
-                    gallery_ok=yes
-                    if [ "$good" -lt 3 ]; then gallery_ok=no; echo "LINUX GALLERY ($mode): the visualizers are NOT up ($good of 6 looks), so no pictures were taken"; fi
-                    DISPLAY=$D timeout 20 "$exe" show vis slim >/dev/null 2>&1 || true
-                    np=0; i=0; low=0
-                    if [ "$gallery_ok" = yes ]; then
-                    for k in $(seq 1 140) cover glass; do
-                      if [ "$k" = cover ]; then covered 1FB8A8 teal; sleep 4; fi
-                      if [ $((i % 20)) = 0 ] && [ "$k" != cover ] && [ "$k" != glass ]; then DISPLAY=$D timeout 20 "$exe" "$long" >/dev/null 2>&1 || true; sleep 2; fi
-                      rm -f /tmp/radon-shown.txt
-                      DISPLAY=$D timeout 20 "$exe" show preset "preset-$k" >/dev/null 2>&1 || true
-                      sleep 1
-                      name=$(cut -f3 /tmp/radon-shown.txt 2>/dev/null)
-                      if [ -z "$name" ]; then continue; fi
-                      i=$((i + 1)); sleep 2.5
-                      if [ "$k" = 1 ] || [ "$k" = 45 ]; then echo "LINUX GALLERY: at preset $k the app says: $(DISPLAY=$D timeout 20 "$exe" status 2>/dev/null | head -1)"; fi
-                      ready || low=$((low + 1))
-                      if shot "p-$k"; then printf 'preset\tp-%s.jpg\t%s\t\t\n' "$k" "$name" >> "$g/list.tsv"; np=$((np + 1)); fi
-                    done
-                    ns=0; slot=-1; n=0
-                    while [ $n -lt 400 ]; do
-                      rm -f /tmp/radon-shown.txt
-                      DISPLAY=$D timeout 20 "$exe" show scene "$n" >/dev/null 2>&1 || true
-                      sleep 1
-                      line=$(cat /tmp/radon-shown.txt 2>/dev/null)
-                      if [ -z "$line" ] || [ "$line" = end ]; then break; fi
-                      s2=$(printf '%s' "$line" | cut -f5); rgb=$(printf '%s' "$line" | cut -f6)
-                      if [ "$s2" != "$slot" ]; then
-                        slot="$s2"; covered "$rgb" "$(printf '%s' "$line" | cut -f4 | tr '[:upper:]' '[:lower:]')"; sleep 4
-                        DISPLAY=$D timeout 20 "$exe" show scene "$n" >/dev/null 2>&1 || true
-                      fi
-                      sleep 2.5
-                      ready || low=$((low + 1))
-                      if shot "s-$n"; then printf 'scene\ts-%s.jpg\t%s\t%s\t%s\n' "$n" "$(printf '%s' "$line" | cut -f3)" "$(printf '%s' "$line" | cut -f4)" "$s2" >> "$g/list.tsv"; ns=$((ns + 1)); fi
-                      n=$((n + 1))
-                    done
-                    echo "LINUX GALLERY ($mode): $np presets and $ns scenes pictured for the website (gallery/); $low of them taken with the levels low (a look with no visualizer, or a quiet moment)"
-                    fi
-                    DISPLAY=$D timeout 20 "$exe" show preset "preset-1" >/dev/null 2>&1 || true
+                    ffmpeg -loglevel error -y -ss "${at:-45}" -t 40 -i "$RUNNER_TEMP/ncs.flac" -c:a flac "$RUNNER_TEMP/ncs-part.flac" 2>/dev/null \
+                      && ffmpeg -loglevel error -y -stream_loop 3 -i "$RUNNER_TEMP/ncs-part.flac" -c:a flac -metadata title="Little Bit (feat. Sethh)" -metadata artist="Futuristik" "$long" 2>/dev/null \
+                      && { title="Little Bit (feat. Sethh)"; artist="Futuristik"; echo "LINUX GALLERY: the song is Little Bit (Futuristik, an NCS release), from ${at:-45} s in for 40 s, played over"; }
+                  fi
+                  if [ ! -s "$long" ]; then
+                    echo "LINUX GALLERY: the song could not be fetched, so the loud test sound plays"
+                    ffmpeg -loglevel error -y -f lavfi -i "anoisesrc=c=pink:d=160:a=0.9:r=44100" -f lavfi -i "aevalsrc=0.3*sin(2*PI*82*t)+0.25*sin(2*PI*220*t)+0.2*sin(2*PI*660*t)+0.2*sin(2*PI*1760*t)+0.15*sin(2*PI*5000*t):d=160:s=44100" \
+                      -filter_complex "[0]tremolo=f=3:d=0.5[n];[n][1]amix=inputs=2:normalize=0,alimiter=limit=0.95" -metadata title="Radon demo" -metadata artist="Radon Player" "$long" 2>/dev/null || cp "$demo" "$long"
+                  fi
+                  win=$(DISPLAY=:99 xdotool search --onlyvisible --name "Radon Player" 2>/dev/null | head -1)
+                  if [ -n "$win" ]; then DISPLAY=:99 xdotool windowmove "$win" 0 0 windowsize "$win" 1280 800 2>/dev/null || true; fi
+                  DISPLAY=:99 xdotool mousemove 1279 0 2>/dev/null || true
+                  shot() { DISPLAY=:99 import -window root "$RUNNER_TEMP/g.png" 2>/dev/null && convert "$RUNNER_TEMP/g.png" -resize 960x600 -quality 80 "$g/$1.jpg" 2>/dev/null; }
+                  covered() { # a song with a cover of one plain colour ($1: RRGGBB), played
+                    f="$RUNNER_TEMP/Radon colour $1.flac"
+                    # (the cover made as a picture first: with the colour as a second input and one frame asked for, the sound was cut to nothing, and nothing played)
+                    [ -f "$f" ] || { ffmpeg -loglevel error -y -f lavfi -i "color=c=0x$1:s=600x600" -frames:v 1 "$RUNNER_TEMP/cover-$1.jpg" 2>/dev/null; ffmpeg -loglevel error -y -i "$long" -i "$RUNNER_TEMP/cover-$1.jpg" -map 0:a -map 1:v -c:a copy -c:v copy -disposition:v attached_pic \
+                      -metadata title="$title" -metadata artist="$artist" -metadata album="A ${2:-plain} cover" "$f" 2>/dev/null; }
+                    DISPLAY=:99 timeout 20 "$exe" "$f" >/dev/null 2>&1 || true
+                  }
+                  # Before any picture: are the visualizers up? (Now playing with Blocks along its bottom, the song playing; the
+                  # app is asked its levels, 0 to 1, a few times.) If they are flat, no pictures are taken: flat ones are no use.
+                  lev() { DISPLAY=:99 timeout 20 "$exe" levels 2>/dev/null | head -1; }
+                  up() { [ "$(printf '%s' "$1" | awk '{print ($3 >= 0.12) ? 1 : 0}')" = 1 ]; }
+                  ready() { for t in 1 2 3 4 5 6; do l=$(lev); if up "$l"; then return 0; fi; sleep 0.4; done; return 1; }
+                  DISPLAY=:99 timeout 20 "$exe" "$long" >/dev/null 2>&1 || true; sleep 3
+                  DISPLAY=:99 timeout 20 "$exe" show preset "preset-41" >/dev/null 2>&1 || true; sleep 1
+                  DISPLAY=:99 timeout 20 "$exe" show vis blocks >/dev/null 2>&1 || true; sleep 4
+                  seen=""; good=0
+                  for t in 1 2 3 4 5 6; do l=$(lev); seen="$seen [$l]"; if up "$l"; then good=$((good + 1)); fi; sleep 0.7; done
+                  echo "LINUX GALLERY: before the pictures, the app said (playing or paused, highest level, average level):$seen"
+                  gallery_ok=yes
+                  if [ "$good" -lt 3 ]; then gallery_ok=no; echo "LINUX GALLERY: the visualizers are NOT up ($good of 6 looks), so no pictures were taken"; fi
+                  DISPLAY=:99 timeout 20 "$exe" show vis slim >/dev/null 2>&1 || true
+                  np=0; i=0; low=0
+                  if [ "$gallery_ok" = yes ]; then
+                  for k in $(seq 1 140) cover glass; do
+                    if [ "$k" = cover ]; then covered 1FB8A8 teal; sleep 4; fi
+                    if [ $((i % 20)) = 0 ] && [ "$k" != cover ] && [ "$k" != glass ]; then DISPLAY=:99 timeout 20 "$exe" "$long" >/dev/null 2>&1 || true; sleep 2; fi
+                    rm -f /tmp/radon-shown.txt
+                    DISPLAY=:99 timeout 20 "$exe" show preset "preset-$k" >/dev/null 2>&1 || true
+                    sleep 1
+                    name=$(cut -f3 /tmp/radon-shown.txt 2>/dev/null)
+                    if [ -z "$name" ]; then continue; fi
+                    i=$((i + 1)); sleep 2.5
+                    if [ "$k" = 1 ] || [ "$k" = 45 ]; then echo "LINUX GALLERY: at preset $k the app says: $(DISPLAY=:99 timeout 20 "$exe" status 2>/dev/null | head -1)"; fi
+                    ready || low=$((low + 1))
+                    if shot "p-$k"; then printf 'preset\tp-%s.jpg\t%s\t\t\n' "$k" "$name" >> "$g/list.tsv"; np=$((np + 1)); fi
                   done
+                  ns=0; slot=-1; n=0
+                  while [ $n -lt 400 ]; do
+                    rm -f /tmp/radon-shown.txt
+                    DISPLAY=:99 timeout 20 "$exe" show scene "$n" >/dev/null 2>&1 || true
+                    sleep 1
+                    line=$(cat /tmp/radon-shown.txt 2>/dev/null)
+                    if [ -z "$line" ] || [ "$line" = end ]; then break; fi
+                    s2=$(printf '%s' "$line" | cut -f5); rgb=$(printf '%s' "$line" | cut -f6)
+                    if [ "$s2" != "$slot" ]; then
+                      slot="$s2"; covered "$rgb" "$(printf '%s' "$line" | cut -f4 | tr '[:upper:]' '[:lower:]')"; sleep 4
+                      DISPLAY=:99 timeout 20 "$exe" show scene "$n" >/dev/null 2>&1 || true
+                    fi
+                    sleep 2.5
+                    ready || low=$((low + 1))
+                    if shot "s-$n"; then printf 'scene\ts-%s.jpg\t%s\t%s\t%s\n' "$n" "$(printf '%s' "$line" | cut -f3)" "$(printf '%s' "$line" | cut -f4)" "$s2" >> "$g/list.tsv"; ns=$((ns + 1)); fi
+                    n=$((n + 1))
+                  done
+                  echo "LINUX GALLERY: $np presets and $ns scenes pictured for the website (gallery/); $low of them taken with the levels low (a look with no visualizer, or a quiet moment)"
+                  fi
+                  DISPLAY=:99 timeout 20 "$exe" show preset "preset-1" >/dev/null 2>&1 || true
                 fi
                 # A sign-in page (Tidal's), asked for the way its button asks: what the desktop's opener was handed
                 DISPLAY=:99 timeout 20 "$exe" --tidal-login >/dev/null 2>&1 || true
@@ -406,7 +389,7 @@ jobs:
           rm -f linux-scenes*.jpg; cp "$RUNNER_TEMP"/linux-scenes-*.jpg . 2>/dev/null || true
           cp "$RUNNER_TEMP/linux-vis.mp4" linux-vis.mp4 2>/dev/null || true
           cp "$RUNNER_TEMP/linux-nowsize.jpg" linux-nowsize.jpg 2>/dev/null || true
-          if [ -d "$RUNNER_TEMP/gallery" ]; then mkdir -p gallery; cp -r "$RUNNER_TEMP/gallery/." gallery/; fi
+          if [ -d "$RUNNER_TEMP/gallery" ]; then rm -rf gallery; cp -r "$RUNNER_TEMP/gallery" gallery; fi
           # The app's own compiled code (three small jars, made from this branch's source and nothing else: no keys, no
           # installer), so a test build already on the PC can be brought up to date without a download that needs signing in
           rm -rf jars && mkdir jars

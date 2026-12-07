@@ -62,7 +62,6 @@ fun main(args: Array<String>) {
         org.omarchy.music.Instance.handOffRunning(args.ifEmpty { arrayOf("show") })
         return
     }
-    if (System.getenv("RADON_PHONE_LOOK") == "1") org.omarchy.music.ui.phoneLook = true   // (the website's pictures of the phone)
     org.omarchy.music.SoftwareDrawing.applyAtStart()   // Linux: drawn without the graphics card, if that's switched on
     app(args)
 }
@@ -179,9 +178,7 @@ private fun app(args: Array<String>) = application {
                 M.setFolders(Library.folders().map { it.path })
         }
         org.omarchy.music.ui.LayoutWindow("main", mainWindow)
-        if (org.omarchy.music.ui.phoneLook) androidx.compose.runtime.CompositionLocalProvider(
-            androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(org.omarchy.music.ui.PHONE_LOOK_DENSITY, 1f)) { OmarchyTheme { App() } }
-        else org.omarchy.music.ui.UiSized { OmarchyTheme { App() } }
+        org.omarchy.music.ui.UiSized { OmarchyTheme { App() } }
     }
     val miniWindow = rememberWindowState(size = DpSize(380.dp, 600.dp), position = WindowPosition(Alignment.BottomEnd))
     if (PcWindows.mini) Window(onCloseRequest = { PcWindows.mini = false }, title = "Radon Player", icon = AppIcon, alwaysOnTop = true,
