@@ -70,7 +70,9 @@ object SongClips {
     }
 
     private class Ink(val top: Int, val bottom: Int, val title: Int, val soft: Int, val brand: Int, val accent: Color, val fg: Color, val bg: Color,
-                      val fx: Set<String>, val stars: Boolean, val round: Boolean)
+                      val fx: Set<String>, val stars: Boolean, val round: Boolean,
+                      /** the app's own screen background (the look's fade), drawn corner to corner as the screen has it, when the card takes it */
+                      val screen: List<Color>? = null)
 
     private fun argb(c: Color, alpha: Int) = Rgb.argb(alpha, (c.red * 255).toInt(), (c.green * 255).toInt(), (c.blue * 255).toInt())
 
@@ -90,17 +92,19 @@ object SongClips {
                 val n = px.size.coerceAtLeast(1)
                 Rgb.toHsv(Rgb.rgb((r / n).toInt(), (g / n).toInt(), (b / n).toInt()), hsv)
             } else { hsv[0] = 240f; hsv[1] = 0.25f }
-            hsv[1] = hsv[1].coerceIn(0.2f, 0.7f).let { if (hsv[1] < 0.08f) hsv[1] else it }
-            hsv[2] = 0.42f; val top = Rgb.fromHsv(hsv)
-            hsv[2] = 0.22f; val bottom = Rgb.fromHsv(hsv)
+            // (as the lyrics card: rich, not washed out, as strong as Personalization › Vibrancy says, and with the Now
+            // playing look on, the screen's very background, so the clip is as vivid as what you see in the app)
+            hsv[1] = (hsv[1] * 1.25f).coerceIn(0.35f, 0.8f).let { if (hsv[1] < 0.08f) hsv[1] else it }
+            hsv[2] = 0.58f; val top = Vibrancy.of(Color(Rgb.fromHsv(hsv))).toArgb()
+            hsv[2] = 0.24f; val bottom = Vibrancy.of(Color(Rgb.fromHsv(hsv))).toArgb()
             hsv[1] = (hsv[1] + 0.15f).coerceIn(0.25f, 0.9f); hsv[2] = 0.92f
-            val accent = Color(Rgb.fromHsv(hsv))
+            val accent = Vibrancy.of(Color(Rgb.fromHsv(hsv)))
             return Ink(top, bottom, Rgb.argb(255, 255, 255, 255), Rgb.argb(190, 255, 255, 255), Rgb.argb(140, 255, 255, 255), accent, Color.White,
-                Color(bottom), C.fx, C.stars, false)
+                Color(bottom), C.fx, C.stars, false, C.gradient?.takeIf { it.size > 1 && Music.look == Looks.NOW_PLAYING })
         }
         val grad = C.gradient
         return Ink((grad?.firstOrNull() ?: C.bg).toArgb(), (grad?.lastOrNull() ?: C.bg).toArgb(), argb(C.accent, 255), argb(C.muted, 230), argb(C.accent, 200),
-            C.accent, C.fg, C.bg, C.fx, C.stars, false)
+            C.accent, C.fg, C.bg, C.fx, C.stars, false, grad?.takeIf { it.size > 1 })
     }
 
     /** The song clip's card and its seek bar. fill: how much of the bar is drawn filled, 0 to 1 (0 for the video, which
@@ -109,7 +113,10 @@ object SongClips {
         val pt = Painter(W, H)
         val art = art(t)
         val k = ink(styleKey, art)
-        if (layer?.front != true) pt.gradient(0f, 0f, W.toFloat(), H.toFloat(), k.top, k.bottom)
+        if (layer?.front != true) {
+            if (k.screen != null) pt.draw { drawRect(C.bg); drawRect(androidx.compose.ui.graphics.Brush.linearGradient(k.screen)) }
+            else pt.gradient(0f, 0f, W.toFloat(), H.toFloat(), k.top, k.bottom)
+        }
         val seeds = java.util.Random(11).let { r -> List(200) { floatArrayOf(r.nextFloat(), r.nextFloat(), r.nextFloat(), r.nextFloat()) } }
         val fx = LookFx.keys(k.fx); val tints = LookFx.colors(k.fx)
         layer?.set(k.fx, k.accent, k.fg, k.bg)

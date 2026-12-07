@@ -254,6 +254,7 @@ val CHANGELOG: String = listOf(
     "",
     "## 5.3.22 · December 2026",
     "",
+    "- **A song clip as vivid as the app (the phone and the PC):** the clip made from a song's Options (**Clip with sound**) was still grey beside Now playing, though the lyrics card had been put right. It now takes the screen's own background and the same rich colours as the lyrics card, and follows the Vibrancy slider.",
     "- **The card in the box stays a picture (the phone and the PC):** with **Moving effects** ticked, the lyrics card's and the song clip's box showed the card moving, which made the box slow. The card there is a still picture again; the video you save or share still moves, as before.",
     "",
     "## 5.3.21 · December 2026",
