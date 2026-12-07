@@ -42,7 +42,6 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(SystemBarStyle.dark(android.graphics.Color.TRANSPARENT), SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
         ScreenRate.attach(window)   // Settings › Smoothest screen: the screen's highest refresh rate, if you chose it
         // (Notifications, with everything else that needs leave, are asked for by the screens as they start: StartupPermissions.)
-        GalleryHook.attach(this)   // (a test build only: the website's pictures of the phone)
         shared(intent)
         if (savedInstanceState == null) HomeWidgets.asked(this, intent)   // a home screen widget's place, or its music to start
         androidx.core.content.ContextCompat.registerReceiver(this, miniButtons, android.content.IntentFilter(MINI),
