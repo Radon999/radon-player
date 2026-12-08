@@ -2,6 +2,10 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 5.3.25 · December 2026
+
+- **A PC widget moves by its top (Windows and Linux):** a widget's window moved wherever you dragged it, so dragging a song's **≡** in the Now playing widget moved the window, not the song (the same for the volume and for your queues). Now only the strip along a widget's top moves it, where a window's title bar is, beside its full screen, ⚙ and ✕ buttons; below that a drag belongs to what's under it. The phone's widgets are moved the way Android moves any widget, so nothing changes there.
+
 ## 5.3.24 · December 2026
 
 - **Your queues in the Now playing widget (the phone and the PC):** the widget showed only the queue playing. On the PC, **Your queues** now sits above the songs up next (when you have more than one), as in Now playing's queue: open it and click a queue to go back to it where you left it; ↑ ↓ and ≡ put them in order, and rename, delete and Remove all others ask in the app's window. On the phone, **⇄ Queues** at the widget's foot lists them all, the one playing first: tap one to go back to it, ▲ ▼ to put them in order.

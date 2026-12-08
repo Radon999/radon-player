@@ -4,6 +4,10 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 5.3.25: A PC widget moves by its top, so a song in it can be dragged (Windows and Linux)
+
+- **A PC widget moves by its top (Windows and Linux):** a widget's window moved wherever you dragged it, so dragging a song's **≡** in the Now playing widget moved the window, not the song (the same for the volume and for your queues). Now only the strip along a widget's top moves it, where a window's title bar is, beside its full screen, ⚙ and ✕ buttons; below that a drag belongs to what's under it. The phone's widgets are moved the way Android moves any widget, so nothing changes there.
+
 ## 5.3.24: Your queues, and songs put in order, in the Now playing widget (Android, Windows and Linux)
 
 - **Your queues in the Now playing widget (the phone and the PC):** the widget showed only the queue playing. On the PC, **Your queues** now sits above the songs up next (when you have more than one), as in Now playing's queue: open it and click a queue to go back to it where you left it; ↑ ↓ and ≡ put them in order, and rename, delete and Remove all others ask in the app's window. On the phone, **⇄ Queues** at the widget's foot lists them all, the one playing first: tap one to go back to it, ▲ ▼ to put them in order.

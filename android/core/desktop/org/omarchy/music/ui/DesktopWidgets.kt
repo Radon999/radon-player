@@ -411,7 +411,7 @@ private fun WidgetWindow(kind: String, name: String, i: Int, icon: Painter, bg: 
             }
         }
         UiSized { OmarchyTheme {
-            WidgetCard(kind, bg, rounded = seeThrough, drag = { content -> WindowDraggableArea(Modifier.fillMaxSize()) { content() } }, grip = grip)
+            WidgetCard(kind, bg, rounded = seeThrough, bar = { WindowDraggableArea(it) { Box(Modifier.fillMaxSize()) } }, grip = grip)
         } }
     }
 }
@@ -434,15 +434,19 @@ private val wSub: TextStyle @Composable get() = T.sub.copy(color = W.copy(alpha 
 private val wSection: TextStyle @Composable get() = T.section.copy(color = W.copy(alpha = 0.75f))
 
 /** One widget as it's drawn: its body on the backdrop (rounded, or filling the window), ⚙ (its options) and ✕ at the
- *  top right, the sizing corner at the bottom right. drag: what makes the body move the window (nothing in a picture). */
+ *  top right, the sizing corner at the bottom right. bar: the strip along the top that moves the window (nothing in a picture). */
 @Composable
-fun WidgetCard(kind: String, bg: Color, rounded: Boolean = true, drag: @Composable (@Composable () -> Unit) -> Unit = { it() }, grip: Modifier = Modifier) {
+fun WidgetCard(kind: String, bg: Color, rounded: Boolean = true, bar: @Composable (Modifier) -> Unit = {}, grip: Modifier = Modifier) {
     var options by remember { mutableStateOf(false) }
     // In the app's look: its gradient over the background, when it has one (as see-through as the background)
     val grad = DesktopWidgets.copied?.gradient?.map { it.copy(alpha = bg.alpha) }
     Box(Modifier.fillMaxSize().then(if (rounded) Modifier.clip(RoundedCornerShape(16.dp)) else Modifier)
         .then(if (grad != null) Modifier.background(androidx.compose.ui.graphics.Brush.linearGradient(grad)) else Modifier.background(bg))) {
-        drag {
+        // The strip along the top is what moves the window (a title bar's place): it lies under what's shown, so the
+        // cover and a name to click still take their clicks there. Below it a drag is the widget's own: a song's ≡, the
+        // volume, a list scrolled
+        bar(Modifier.align(Alignment.TopStart).fillMaxWidth().height(40.dp))
+        run {
             Column(Modifier.fillMaxSize().padding(12.dp)) {
                 if (options) WidgetOptions(kind) { options = false } else when (kind) {
                     "queue" -> NowAndQueue()
