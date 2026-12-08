@@ -4,6 +4,10 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 5.3.26: An ignored Bluetooth device never plays the music (Android)
+
+- **An ignored Bluetooth device never plays the music (the phone):** with Ignore Bluetooth devices on and your car picked, the car still played the music whenever no headphones were connected: there was nowhere else to keep it, so it was left on the car. Now the music (and the DJ) plays from the phone's own speaker then, as it would with the car not there, and goes to your headphones as soon as they connect. The car still connects, for calls and the rest: an app can't stop a Bluetooth device connecting. Music still doesn't start by itself as the car connects. The tip about turning off Media audio now names the ignored device that's connected, not the first in your list. Not on the PC, which already puts the music back on the output it was on.
+
 ## 5.3.25: A PC widget moves by its top, so a song in it can be dragged (Windows and Linux)
 
 - **A PC widget moves by its top (Windows and Linux):** a widget's window moved wherever you dragged it, so dragging a song's **≡** in the Now playing widget moved the window, not the song (the same for the volume and for your queues). Now only the strip along a widget's top moves it, where a window's title bar is, beside its full screen, ⚙ and ✕ buttons; below that a drag belongs to what's under it. The phone's widgets are moved the way Android moves any widget, so nothing changes there.

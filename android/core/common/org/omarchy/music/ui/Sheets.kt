@@ -2183,7 +2183,7 @@ private fun IgnoreBtLines(ui: Ui) {
     // Android still connects an ignored device for music and moves the sound to it and back: a stutter each time. Said
     // plainly, with the one way never to have it: switching the device's Media audio off yourself.
     if (onPhone) {
-        val device = picked.firstOrNull() ?: "the device"
+        val device = ign.here.split(", ").firstOrNull { it in picked } ?: picked.firstOrNull() ?: "the device"
         Text("Each time an ignored device connects or drops (driving or walking in and out of its range, over and over), " +
             "Android moves the sound to it and back, so the music can stutter for a moment. It always carries on by itself " +
             "straight away. Switching this off gives the car the music: the app pauses and plays once a few seconds after the " +
@@ -2197,8 +2197,8 @@ private fun IgnoreBtLines(ui: Ui) {
         Spacer(Modifier.height(8.dp))
     }
     Text(if (onPhone) "Phones decide how Bluetooth works, so this may not work on every phone. Many play to only one Bluetooth " +
-        "device at a time: once the car takes over, your headphones drop out and there's nowhere else to keep the music, so it's " +
-        "left as it is. It never moves the music to the phone's own speaker. With Android Auto (wired or wireless) and the car " +
+        "device at a time: once the car takes over, your headphones can drop out. An ignored device never has the music: with " +
+        "no headphones connected, it plays from the phone's own speaker, as it would with the device not there. With Android Auto (wired or wireless) and the car " +
         "(or Android Auto) picked here, the map, calls and the rest stay on the car's screen while the music and the DJ play on " +
         "your headphones"
         else "The PC decides its default output; the app looks every few seconds, so the device may have the sound for a moment " +

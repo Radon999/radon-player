@@ -10,8 +10,9 @@ import org.omarchy.music.BtIgnoreRules.AUTO
 /** Ignore Bluetooth devices, the phone's side: when an ignored device (the car) is connected, the app's players are asked
  *  to play on the output the music was on before (ExoPlayer's preferred audio device), and let go again when it leaves
  *  or ignoring is turned off. Android decides in the end: many phones only keep one Bluetooth audio device playing at a
- *  time, and when the car takes over, the headphones drop out of the outputs, so there's nowhere to keep the music and
- *  it's left as it is. Never onto the phone's own speaker.
+ *  time, and when the car takes over, the headphones drop out of the outputs. With no headphones to keep it on, the
+ *  music plays from the phone's own speaker, as it would with the car not there (5.3.26: it was left on the car, and
+ *  an ignored car played the music).
  *  Android Auto (wired or wireless) isn't a Bluetooth output: it takes apps' sound for the car itself. When it's on and
  *  the car is ignored (its Bluetooth name, connected for calls or music, or "Android Auto" picked in the list), the
  *  music is kept on your headphones and the app's players ask not to be captured (ALLOW_CAPTURE_BY_NONE), which keeps
@@ -121,7 +122,7 @@ object BtRoute {
         if (hidden && android.os.Build.VERSION.SDK_INT >= 29) runCatching { b.setAllowedCapturePolicy(android.media.AudioAttributes.ALLOW_CAPTURE_BY_NONE) }
         return b
     }
-    fun voiceDevice(): AudioDeviceInfo? = if (hidden) device else null
+    fun voiceDevice(): AudioDeviceInfo? = device?.takeIf { hidden || it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
 
     /** Android's "headphones unplugged" is about a device that isn't the one the music is held on (the car leaving while
      *  the music plays on your earbuds): Android sends it for whatever it plays media on itself, and the music paused
@@ -157,6 +158,7 @@ object BtRoute {
             in BT -> (n ?: "Bluetooth").let { Outputs.Out("bt:$it", it, "bluetooth") }
             AudioDeviceInfo.TYPE_USB_HEADSET, AudioDeviceInfo.TYPE_USB_DEVICE -> (n ?: "USB").let { Outputs.Out("usb:$it", "$it (USB)", "usb") }
             AudioDeviceInfo.TYPE_WIRED_HEADSET -> Outputs.Out("headset", "Headset (jack, with mic)", "wired")
+            AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> Outputs.Out("speaker", "the phone's speaker", "speaker")
             else -> Outputs.Out("wired", "Headphones (jack)", "wired")
         }
     }
@@ -279,7 +281,11 @@ object BtRoute {
         // Held on the output it's on before an ignored device even comes (not only once it's here): Android then has
         // nothing to move when the car connects, so there's no split second of the sound going to it and back
         val ahead = if (target == null && ignoring && ignored.isNotEmpty() && bt.none { it in ignored }) natural else null
-        val d = (target ?: ahead)?.let { t -> outs.firstOrNull { key(it) == t } }
+        val kept = (target ?: ahead)?.let { t -> outs.firstOrNull { key(it) == t } }
+        // Nothing of yours to keep it on (no headphones, or the phone let them go as the car connected): other headphones
+        // that are here, else the phone's own speaker, where it would play with the ignored device not there. Only while
+        // the ignored device is here: otherwise Android has it, with whatever else it plays through (hearing aids, a dock).
+        val d = kept ?: if (ignoring && bt.any { it in ignored }) (outs.firstOrNull { key(it) !in ignored } ?: speaker(am)) else null
         use(d)
         hide(carAhead && d != null)
         val here = if (IgnoreBt.on) bt.filter { it in ignored }.joinToString(", ") else ""
@@ -291,14 +297,21 @@ object BtRoute {
     }
 
     /** Android Auto is on and the car is ignored: the music on your headphones (Bluetooth ones not ignored, else wired)
-     *  and kept from Android Auto. With none connected, it's left to Android Auto. */
+     *  and kept from Android Auto. With none connected, the phone's own speaker. */
     private fun keepFromAuto(outs: List<AudioDeviceInfo>, ignored: Set<String>, here: List<String>) {
-        val d = outs.firstOrNull { it.type in BT && key(it) !in ignored } ?: outs.firstOrNull { it.type in WIRED }
+        val am = Music.ctx.getSystemService(AudioManager::class.java)
+        val d = outs.firstOrNull { it.type in BT && key(it) !in ignored } ?: outs.firstOrNull { it.type in WIRED } ?: am?.let { speaker(it) }
         use(d)
         hide(d != null)
         val car = (here.filter { it in ignored } + listOf(AUTO)).first()
         IgnoreBt.report(car, routed?.label ?: "", if (d == null) "your headphones aren't connected" else "")
     }
+
+    /** The phone's own speaker, to play on while a device you ignore is the only other place (not while bit-perfect has
+     *  a USB DAC, which Android doesn't list). */
+    private fun speaker(am: AudioManager): AudioDeviceInfo? =
+        if (runCatching { Music.usbDirect }.getOrDefault(false)) null
+        else runCatching { am.getDevices(AudioManager.GET_DEVICES_OUTPUTS).firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER } }.getOrNull()
 
     private fun hide(on: Boolean) {
         if (on == hidden) return
