@@ -1,5 +1,0 @@
-v5.3.24
-Your queues, and songs put in order, in the Now playing widget
-- **Your queues in the Now playing widget (the phone and the PC):** the widget showed only the queue playing. On the PC, **Your queues** now sits above the songs up next (when you have more than one), as in Now playing's queue: open it and click a queue to go back to it where you left it; ↑ ↓ and ≡ put them in order, and rename, delete and Remove all others ask in the app's window. On the phone, **⇄ Queues** at the widget's foot lists them all, the one playing first: tap one to go back to it, ▲ ▼ to put them in order.
-- **Songs put in order in the widget's queue (the phone and the PC):** on the PC every song up next has **≡** to drag it up or down, the same drag as Now playing's queue (the others slide out of its way, the list scrolls under it near its top or foot, and it never goes above the song playing). A phone's home screen widget can't be dragged (Android doesn't let one be), so there each song has **▲** and **▼** to move it a place at a time, by the same rule.
-
