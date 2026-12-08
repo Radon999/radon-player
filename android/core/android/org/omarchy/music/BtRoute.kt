@@ -186,7 +186,7 @@ object BtRoute {
         val auto = Outputs.carProjecting
         IgnoreBt.saw(bt + calls + (if (auto) listOf(AUTO) else emptyList()))
         val ignored = IgnoreBt.ignored().toSet()
-        val isCar = { n: String -> IgnoreBt.isCar(n) }   // (whole words, and what you marked: "audi" was found in Audio-Technica here too)
+        val isCar = { n: String -> IgnoreBt.likelyCar(n) }   // (whole words, and what you marked: "audi" was found in Audio-Technica here too)
         // Android Auto on with the car ignored: its Bluetooth still connected or not (wireless Android Auto outlives it by
         // most of a minute, and the music went to it then: silent in the earbuds until it ended, the owner's long cut)
         val carIgnored = BtIgnoreRules.autoIgnored(auto, IgnoreBt.on, ignored, bt + calls, isCar)
@@ -238,16 +238,15 @@ object BtRoute {
         // Android Auto is the car: it starts a few seconds after the car's own Bluetooth connects. That car (a Bluetooth
         // output that came within a minute of it) stands for both, so Android Auto starting never counts as a newer
         // device (it used to hand the music back to the earbud); the car keeps it, on its Bluetooth.
-        val carBt = if (auto) arrived[AUTO]?.let { a -> bt.filter { kotlin.math.abs((arrived[it] ?: 0L) - a) < 60_000 }
+        val carBt = if (auto) arrived[AUTO]?.let { a -> bt.filter { isCar(it) && kotlin.math.abs((arrived[it] ?: 0L) - a) < 60_000 }
             .maxByOrNull { arrived[it] ?: 0L } } else null
         val compete = if (carBt != null) bt else present
-        if (carBt != null) IgnoreBt.learnCar(carBt)
         // Car always wins: the car (its Bluetooth, else Android Auto) has the music whenever it's here, headphones or not
         if (IgnoreBt.carFirst) {
             val known = IgnoreBt.carNames().toSet()
             val ign = if (IgnoreBt.on) ignored else emptySet()
             val car = outs.firstOrNull { it.type in BT && key(it) !in ign &&
-                (key(it) == carBt || key(it) in known || IgnoreBt.isCar(key(it) ?: "")) }
+                key(it) in known }   // the ones you said are your car
             if (car != null || (auto && !carIgnored)) {
                 use(car)          // the car's Bluetooth; with only Android Auto, where Android puts it (the car)
                 hide(false)

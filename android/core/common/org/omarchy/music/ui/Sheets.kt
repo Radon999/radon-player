@@ -2223,8 +2223,8 @@ private fun IgnoreBtLines(ui: Ui) {
         style = T.sub, modifier = Modifier.padding(bottom = 8.dp))
 }
 
-/** Is this a car? (the phone, while a Bluetooth output plays): you say whether it is, where its name misleads the app
- *  (earbuds named like a car, a car named like nothing). A car has the car's EQ and counts for Car always wins. */
+/** Is this a car? (the phone, while a Bluetooth output plays): off for every device until you turn it on, and
+ *  remembered for each. A car has the car's EQ and counts for Car always wins. */
 @Composable
 private fun CarMarkLine() {
     val out = Music.outputNow
@@ -2247,7 +2247,7 @@ private fun CarFirstLine() {
         !on -> "Whenever your car is connected (its Bluetooth or Android Auto), it has the music and its EQ, even with " +
             "headphones connected too"
         cars.isNotEmpty() -> "On: ${cars.joinToString(", ")} has the music whenever it's connected"
-        else -> "On: the car has the music whenever it's connected (connect it with Android Auto once so the app knows it)"
+        else -> "On: Android Auto has the music whenever it's connected. For a car's own Bluetooth, turn on Is this a car? below while it plays"
     }, on) {
         Switch(on, { ign.setCarFirst(it) }, colors = swColors())
     }

@@ -7,6 +7,12 @@ import org.junit.Test
 
 /** A filter stays a filter: its frequency under half the sample rate, its width a real width. */
 class EqRulesTest {
+    @Test fun carsByNameAreKeptAsMarkedOnceAndNothingElseIs() {
+        assertEquals(listOf("My truck", "TOYOTA Tacoma"),
+            EqRules.carsKept(listOf("WF-1000XM6", "TOYOTA Tacoma", "Ford SYNC"), listOf("My truck"), listOf("Ford SYNC")))
+        assertEquals(emptyList<String>(), EqRules.carsKept(listOf("WF-1000XM6", "soundcore Motion X600"), emptyList(), emptyList()))
+    }
+
     @Test fun aBandOverHalfTheSampleRateIsKeptUnderIt() {
         assertEquals(1000.0, EqRules.safeHz(1000.0, 44100.0), 0.0)
         assertEquals(16000.0, EqRules.safeHz(16000.0, 44100.0), 0.0)

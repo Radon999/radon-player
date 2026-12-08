@@ -42,22 +42,29 @@ object IgnoreBt {
      *  still comes first (an ignored car never gets it). */
     val carFirst: Boolean get() = Prefs.on(Prefs.CAR_FIRST)
     fun setCarFirst(v: Boolean) { Prefs.set(Prefs.CAR_FIRST, v); apply() }
-    /** The car's Bluetooth names: learnt when Android Auto starts with it, and any name that's plainly a car's. */
-    fun carNames(): List<String> = BtIgnoreRules.parse(Prefs.text(Prefs.CAR_NAMES))
-    /** Whether a Bluetooth output is a car: what you said of it (Settings › Is this a car?), else one learnt beside
-     *  Android Auto, else its name. */
-    fun isCar(name: String): Boolean =
-        EqRules.isCar(name, BtIgnoreRules.parse(Prefs.text(Prefs.CAR_YES)) + carNames(), BtIgnoreRules.parse(Prefs.text(Prefs.CAR_NO)))
+    /** The Bluetooth devices you said are your car (Settings › Is this a car?). */
+    fun carNames(): List<String> { kept(); return BtIgnoreRules.parse(Prefs.text(Prefs.CAR_YES)) }
+    /** Whether a Bluetooth output is a car: only what you said of it (Settings › Is this a car?). Off for every device
+     *  until you turn it on: its name is no longer guessed from, and nothing is learnt beside Android Auto (the owner's
+     *  earbuds, connected within a minute of it, became a car: 5.3.27). The car's EQ and Car always wins go by this. */
+    fun isCar(name: String): Boolean = name in carNames()
+    /** Likely a car (what you said of it, else its name): only for what does no harm on headphones, the pause and play
+     *  as it connects and keeping the music from Android Auto when it's a device you ignore. */
+    fun likelyCar(name: String): Boolean = EqRules.isCar(name, carNames(), BtIgnoreRules.parse(Prefs.text(Prefs.CAR_NO)))
+    /** Once, for those who had the app before: the devices that were cars by their name stay cars, as ones you marked. */
+    private fun kept() {
+        if (Prefs.on("car_marks_kept")) return
+        Prefs.set("car_marks_kept", true)
+        val yes = BtIgnoreRules.parse(Prefs.text(Prefs.CAR_YES))
+        val now = EqRules.carsKept(seen() + ignored(), yes, BtIgnoreRules.parse(Prefs.text(Prefs.CAR_NO)))
+        if (now != yes) Prefs.setText(Prefs.CAR_YES, BtIgnoreRules.join(now.takeLast(20)))
+    }
     /** You said it: this output is a car, or is not. */
     fun markCar(name: String, car: Boolean) {
-        val yes = BtIgnoreRules.parse(Prefs.text(Prefs.CAR_YES)) - name; val no = BtIgnoreRules.parse(Prefs.text(Prefs.CAR_NO)) - name
+        val yes = carNames() - name; val no = BtIgnoreRules.parse(Prefs.text(Prefs.CAR_NO)) - name
         Prefs.setText(Prefs.CAR_YES, BtIgnoreRules.join((if (car) yes + name else yes).takeLast(20)))
         Prefs.setText(Prefs.CAR_NO, BtIgnoreRules.join((if (car) no else no + name).takeLast(20)))
         runCatching { Music.outputChanged() }
-    }
-    fun learnCar(name: String) {
-        val l = carNames()
-        if (name !in l) Prefs.setText(Prefs.CAR_NAMES, BtIgnoreRules.join((l + name).takeLast(5)))
     }
     fun setNewest(v: Boolean) { Prefs.set(Prefs.NEWEST_BT, v); newestWhy = ""; apply() }
     /** Which device has the music now because it's the newest ("" when the switch isn't deciding anything). */

@@ -53,7 +53,7 @@ class MusicService : MediaLibraryService() {
             android.media.AudioDeviceInfo.TYPE_USB_HEADSET, android.media.AudioDeviceInfo.TYPE_USB_DEVICE, android.media.AudioDeviceInfo.TYPE_HEARING_AID)
         val ignored = IgnoreBt.ignored().toSet()
         am.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS).any { d ->
-            (d.type in bt || d.type in other) && BtIgnoreRules.mayPlayOn(d.productName?.toString()?.trim(), d.type in bt, true, ignored) { IgnoreBt.isCar(it) }
+            (d.type in bt || d.type in other) && BtIgnoreRules.mayPlayOn(d.productName?.toString()?.trim(), d.type in bt, true, ignored) { IgnoreBt.likelyCar(it) }
         }
     }.getOrDefault(false)
 

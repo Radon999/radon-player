@@ -9,7 +9,15 @@ object EqRules {
      *  "Audi MMI"), never inside another word ("Audio-Technica", "Nokia", "Oscar's Buds"). */
     fun carName(name: String): Boolean = CAR.containsMatchIn(name)
 
-    /** Whether a Bluetooth output is a car: what you said of it first (marked a car, or not a car), else its name. */
+    /** "Is this a car?" is off for every Bluetooth device until you turn it on (5.3.27: it was guessed from the name,
+     *  and learnt beside Android Auto, which made the owner's earbuds a car). For those who had the app before: the
+     *  devices [seen] whose name made them a car until now, and that you hadn't said weren't, are kept as cars you
+     *  marked, so nothing changes for them. Added to [markedCar]. */
+    fun carsKept(seen: Collection<String>, markedCar: Collection<String>, markedNot: Collection<String>): List<String> =
+        (markedCar + seen.filter { it !in markedNot && carName(it) }).distinct()
+
+    /** Whether a Bluetooth output is likely a car, for what does no harm on headphones (a pause and play as it
+     *  connects, keeping the music from Android Auto when you ignore it): what you said of it first (marked a car, or not a car), else its name. */
     fun isCar(name: String, markedCar: Collection<String>, markedNot: Collection<String>): Boolean =
         name !in markedNot && (name in markedCar || carName(name))
     private val CAR = Regex("(?i)(?<![\\p{L}])(car|carkit|car ?play|auto|android ?auto|sync|uconnect|vw|toyota|ford|honda|bmw|audi|mazda|kia|hyundai|chevy|chevrolet|colorado|silverado|gmc|mylink|nissan|tesla|subaru|jeep|dodge|mercedes|lexus)(?![\\p{L}])")
