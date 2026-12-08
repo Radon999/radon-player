@@ -1,0 +1,4 @@
+v5.3.25
+A PC widget moves by its top, so a song in it can be dragged
+- **A PC widget moves by its top (Windows and Linux):** a widget's window moved wherever you dragged it, so dragging a song's **≡** in the Now playing widget moved the window, not the song (the same for the volume and for your queues). Now only the strip along a widget's top moves it, where a window's title bar is, beside its full screen, ⚙ and ✕ buttons; below that a drag belongs to what's under it. The phone's widgets are moved the way Android moves any widget, so nothing changes there.
+
