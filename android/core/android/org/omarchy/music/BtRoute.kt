@@ -11,8 +11,8 @@ import org.omarchy.music.BtIgnoreRules.AUTO
  *  to play on the output the music was on before (ExoPlayer's preferred audio device), and let go again when it leaves
  *  or ignoring is turned off. Android decides in the end: many phones only keep one Bluetooth audio device playing at a
  *  time, and when the car takes over, the headphones drop out of the outputs. With no headphones to keep it on, the
- *  music plays from the phone's own speaker, as it would with the car not there (5.3.26: it was left on the car, and
- *  an ignored car played the music).
+ *  music plays from the phone's own speaker, as it would with the car not there, and headphones still connected behind
+ *  the car are given the music back (BtActive; 5.3.26: it was left on the car, and an ignored car played the music).
  *  Android Auto (wired or wireless) isn't a Bluetooth output: it takes apps' sound for the car itself. When it's on and
  *  the car is ignored (its Bluetooth name, connected for calls or music, or "Android Auto" picked in the list), the
  *  music is kept on your headphones and the app's players ask not to be captured (ALLOW_CAPTURE_BY_NONE), which keeps
@@ -282,17 +282,36 @@ object BtRoute {
         // nothing to move when the car connects, so there's no split second of the sound going to it and back
         val ahead = if (target == null && ignoring && ignored.isNotEmpty() && bt.none { it in ignored }) natural else null
         val kept = (target ?: ahead)?.let { t -> outs.firstOrNull { key(it) == t } }
-        // Nothing of yours to keep it on (no headphones, or the phone let them go as the car connected): other headphones
-        // that are here, else the phone's own speaker, where it would play with the ignored device not there. Only while
-        // the ignored device is here: otherwise Android has it, with whatever else it plays through (hearing aids, a dock).
-        val d = kept ?: if (ignoring && bt.any { it in ignored }) (outs.firstOrNull { key(it) !in ignored } ?: speaker(am)) else null
+        // Nothing among the outputs to keep it on while an ignored device has it. Other headphones that are there; else
+        // your headphones may still be connected with the car pushed in front of them (most phones play to one Bluetooth
+        // device at a time): Android is asked to play on them (BtActive), and this looks again when it has. With none
+        // connected at all, the phone's own speaker, where it would play with the ignored device not there. Where the
+        // app can't tell which (before Android 14, or Nearby devices not allowed) it's left as it is, and said.
+        var why = ""
+        var d = kept
+        if (ignoring) BtActive.known   // (its routes start coming before a car does)
+        if (d == null && ignoring && bt.any { it in ignored }) {
+            d = outs.firstOrNull { key(it) !in ignored }
+            if (d == null) {
+                val asked = BtActive.handBack(previous, ignored)
+                val others = if (asked == null) BtActive.otherNames(ignored) else emptyList()
+                when {
+                    asked != null -> why = "Android is being asked to play on $asked"
+                    others.isNotEmpty() -> why = "the phone keeps giving it the music, not ${others.first()}"
+                    BtActive.known -> d = speaker(am)
+                    BtActive.can -> {}   // its routes are still coming: it looks again when they have
+                    BtActive.there -> why = "allow Nearby devices below, and the app can give your headphones the music back"
+                    else -> why = "your headphones aren't connected (or the phone let them go when it connected)"
+                }
+            }
+        }
         use(d)
         hide(carAhead && d != null)
         val here = if (IgnoreBt.on) bt.filter { it in ignored }.joinToString(", ") else ""
         IgnoreBt.report(here, routed?.label ?: "", when {
             here.isEmpty() || d != null -> ""
             auto -> "Android Auto is connected, and its sound can't be moved"
-            else -> "your headphones aren't connected (or the phone let them go when it connected)"
+            else -> why
         })
     }
 

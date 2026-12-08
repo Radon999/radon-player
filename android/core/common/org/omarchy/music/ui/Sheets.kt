@@ -2195,10 +2195,27 @@ private fun IgnoreBtLines(ui: Ui) {
             style = T.sub.copy(color = if (ign.here.isNotEmpty()) C.accent else C.muted), modifier = Modifier.padding(bottom = 6.dp))
         Pill("Open Bluetooth settings", quiet = true) { openSystemSettings("bluetooth") }
         Spacer(Modifier.height(8.dp))
+        // Headphones still connected behind the car: the app can have Android play on them again, with Nearby devices allowed
+        var asked by remember { mutableStateOf(0) }
+        val activity = currentActivity()
+        val ask = rememberPermission { ok ->
+            asked++
+            if (ok) ign.apply() else if (!shouldExplain(activity, Perm.NEARBY)) openSystemSettings("app")
+        }
+        val askBoth = rememberPermission { ok -> if (ok && !hasPermission(Perm.NEARBY_SCAN)) ask.launch(Perm.NEARBY_SCAN) else { asked++; if (ok) ign.apply() else if (!shouldExplain(activity, Perm.NEARBY)) openSystemSettings("app") } }
+        if (on && asked >= 0 && nearbyToAllow()) {
+            Text("With your headphones connected, a car can still be put in front of them by the phone and play the music. " +
+                "Allow Nearby devices and the app asks Android to play on your headphones again each time (it sees which " +
+                "Bluetooth devices are connected, nothing else, and doesn't look for new ones).",
+                style = T.sub.copy(color = C.accent), modifier = Modifier.padding(bottom = 6.dp))
+            Pill("Allow Nearby devices") { if (hasPermission(Perm.NEARBY)) ask.launch(Perm.NEARBY_SCAN) else askBoth.launch(Perm.NEARBY) }
+            Spacer(Modifier.height(8.dp))
+        }
     }
     Text(if (onPhone) "Phones decide how Bluetooth works, so this may not work on every phone. Many play to only one Bluetooth " +
-        "device at a time: once the car takes over, your headphones can drop out. An ignored device never has the music: with " +
-        "no headphones connected, it plays from the phone's own speaker, as it would with the device not there. With Android Auto (wired or wireless) and the car " +
+        "device at a time and put the car in front of your headphones: the app then asks Android to play on your headphones " +
+        "again (Android 14 on, with Nearby devices allowed), which can take a few seconds. With no headphones connected, the " +
+        "music plays from the phone's own speaker, as it would with the ignored device not there. With Android Auto (wired or wireless) and the car " +
         "(or Android Auto) picked here, the map, calls and the rest stay on the car's screen while the music and the DJ play on " +
         "your headphones"
         else "The PC decides its default output; the app looks every few seconds, so the device may have the sound for a moment " +

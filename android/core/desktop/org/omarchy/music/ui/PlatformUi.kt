@@ -186,7 +186,10 @@ private fun kotlinx.coroutines.CoroutineScope.launchMain(run: () -> Unit) {
 object Perm {
     const val MIC = "mic"
     const val NOTIFY = "notify"
+    const val NEARBY = "nearby"
+    const val NEARBY_SCAN = "nearby_scan"
 }
+fun nearbyToAllow() = false
 fun hasPermission(p: String) = true
 /** The phone asks for what it needs as it starts; the PC needs no one's leave for any of it. */
 @Composable

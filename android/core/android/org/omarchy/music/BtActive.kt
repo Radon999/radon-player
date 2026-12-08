@@ -1,0 +1,90 @@
+package org.omarchy.music
+
+import android.media.MediaRoute2Info
+import android.media.MediaRouter2
+import android.media.RouteDiscoveryPreference
+import android.os.Build
+
+/** Handing the music back to your headphones (Ignore Bluetooth devices, the phone). Most phones play to one Bluetooth
+ *  device at a time: when the car connects, Android makes it the one that plays, and the earbuds, still connected, are
+ *  no longer among the outputs an app can ask for (the owner's truck played with the earbuds in, 5.3.25). Android's own
+ *  output switcher can give them the music back, and so can an app through the same door (MediaRouter2's system
+ *  routes), on Android 14 on and with Nearby devices allowed (BLUETOOTH_CONNECT and BLUETOOTH_SCAN: with them the app
+ *  sees every connected Bluetooth device, and may move the music between them). Main thread. */
+object BtActive {
+    const val CONNECT = "android.permission.BLUETOOTH_CONNECT"
+    const val SCAN = "android.permission.BLUETOOTH_SCAN"
+    private const val EVERY_MS = 4_000L      // between two asks
+    private const val MOST = 3               // asks a minute: a car that takes it back each time is left with it
+    private const val TYPE_A2DP = 8          // MediaRoute2Info.TYPE_BLUETOOTH_A2DP
+    private const val TYPE_HEARING_AID = 23
+    private const val TYPE_BLE = 26          // MediaRoute2Info.TYPE_BLE_HEADSET
+
+    private var router: MediaRouter2? = null
+    private val asks = ArrayList<Long>()
+    private val h by lazy { android.os.Handler(android.os.Looper.getMainLooper()) }
+
+    private fun has(p: String) = androidx.core.content.ContextCompat.checkSelfPermission(Music.ctx, p) ==
+        android.content.pm.PackageManager.PERMISSION_GRANTED
+
+    /** Android 14 on: the phone has this door at all. */
+    val there: Boolean get() = Build.VERSION.SDK_INT >= 34
+    /** It can be done: Android 14 on, and Nearby devices allowed. */
+    val can: Boolean get() = there && has(CONNECT) && has(SCAN)
+
+    private fun start(): MediaRouter2? {
+        if (Build.VERSION.SDK_INT < 34 || !can) return null
+        router?.let { return it }
+        return runCatching {
+            val r = MediaRouter2.getInstance(Music.ctx)
+            if (Build.VERSION.SDK_INT >= 34) r.registerRouteCallback(Music.ctx.mainExecutor, object : MediaRouter2.RouteCallback() {
+                // A device came or went as Android's routes have it (the earbuds seen at last): look again
+                override fun onRoutesUpdated(routes: List<MediaRoute2Info>) { h.removeCallbacks(again); h.postDelayed(again, 300) }
+            }, RouteDiscoveryPreference.Builder(listOf(MediaRoute2Info.FEATURE_LIVE_AUDIO), false).build())
+            router = r
+            r
+        }.getOrNull()
+    }
+    private val again = Runnable { runCatching { BtRoute.check() } }
+
+    /** The connected Bluetooth devices that aren't ignored, as Android's routes name them (the earbuds the car pushed
+     *  aside among them). Empty when there are none, or it can't be told. */
+    private fun others(ignored: Set<String>): List<MediaRoute2Info> {
+        val r = start() ?: return emptyList()
+        if (Build.VERSION.SDK_INT < 34) return emptyList()
+        return runCatching { r.routes.filter { it.isSystemRoute && it.type in setOf(TYPE_A2DP, TYPE_BLE, TYPE_HEARING_AID) &&
+            it.name.toString().trim() !in ignored } }.getOrDefault(emptyList())
+    }
+
+    /** Android's routes are known (they come a moment after the first look): only then is "no headphones" true. Looking
+     *  starts them coming, so BtRoute asks this each time it looks. */
+    val known: Boolean get() {
+        val r = start() ?: return false
+        return Build.VERSION.SDK_INT >= 34 && runCatching { r.routes.any { it.isSystemRoute } }.getOrDefault(false)
+    }
+
+    fun otherNames(ignored: Set<String>): List<String> = others(ignored).map { it.name.toString().trim() }
+
+    /** Ask Android to play on your headphones ([prefer]: the ones the music was on, when they're there) and not on the
+     *  ignored device that has it. The name asked for; null when there are none, it can't be done, or it has been asked
+     *  enough (see [gaveUp]). The outputs change when Android has done it, and BtRoute looks again. */
+    fun handBack(prefer: String?, ignored: Set<String>): String? {
+        val r = start() ?: return null
+        if (Build.VERSION.SDK_INT < 34) return null
+        val list = others(ignored)
+        val to = list.firstOrNull { it.name.toString().trim() == prefer } ?: list.firstOrNull() ?: return null
+        val name = to.name.toString().trim()
+        val now = android.os.SystemClock.elapsedRealtime()
+        asks.removeAll { now - it > 60_000 }
+        if (asks.isNotEmpty() && now - asks.last() < EVERY_MS) return name   // asked a moment ago: Android is at it
+        if (asks.size >= MOST) return null
+        asks += now
+        SoundLog.note("asked Android to play on $name, not on the device you ignore")
+        runCatching { r.transferTo(to) }.onFailure { SoundLog.note("Android refused: ${it.javaClass.simpleName}") }
+        h.postDelayed(again, EVERY_MS + 200)   // still on the ignored device then: asked again, or given up
+        return name
+    }
+
+    /** Asked [MOST] times within the minute and the ignored device still has it. */
+    val gaveUp: Boolean get() = asks.size >= MOST && android.os.SystemClock.elapsedRealtime() - asks.last() < 60_000
+}

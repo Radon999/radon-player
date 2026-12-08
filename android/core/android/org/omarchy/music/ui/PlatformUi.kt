@@ -66,7 +66,11 @@ fun rememberSaveFile(mime: String, onResult: (String?) -> Unit): FileSave {
 object Perm {
     const val MIC = Manifest.permission.RECORD_AUDIO
     const val NOTIFY = "android.permission.POST_NOTIFICATIONS"
+    const val NEARBY = org.omarchy.music.BtActive.CONNECT        // Nearby devices: both, one after the other (one question)
+    const val NEARBY_SCAN = org.omarchy.music.BtActive.SCAN
 }
+/** Ignore Bluetooth devices could give your headphones the music back, with Nearby devices allowed (Android 14 on). */
+fun nearbyToAllow() = org.omarchy.music.BtActive.there && !org.omarchy.music.BtActive.can
 fun hasPermission(p: String) = ContextCompat.checkSelfPermission(Music.ctx, p) == PackageManager.PERMISSION_GRANTED
 class PermissionAsk(val launch: (String) -> Unit)
 @Composable
