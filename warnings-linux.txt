@@ -1,6 +1,6 @@
 w: Class androidx.media3.common.util.UnstableApi is not an opt-in requirement marker
 w: Kotlin Multiplatform <-> Android Gradle Plugin compatibility issue:
-w: android/app/src/main/java/org/omarchy/music/PlayerWidget.kt:113:15 '@Deprecated(...) fun setRemoteAdapter(p0: Int, p1: Intent!): Unit' is deprecated. Deprecated in Java.
+w: android/app/src/main/java/org/omarchy/music/PlayerWidget.kt:145:15 '@Deprecated(...) fun setRemoteAdapter(p0: Int, p1: Intent!): Unit' is deprecated. Deprecated in Java.
 w: android/core/android/org/omarchy/music/ui/MusicAccess.kt:47:17 '@property:Deprecated(...) val LocalLifecycleOwner: ProvidableCompositionLocal<LifecycleOwner>' is deprecated. Moved to lifecycle-runtime-compose library in androidx.lifecycle.compose package.
 w: android/core/common/org/omarchy/music/DjVoices.kt:28:28 '@Deprecated(...) constructor(p0: String!): URL' is deprecated. Deprecated in Java.
 w: android/core/common/org/omarchy/music/Lyrics.kt:241:39 Java type mismatch: inferred type is 'kotlin.Boolean?', but 'kotlin.Boolean' was expected.
