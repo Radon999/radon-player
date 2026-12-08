@@ -1,0 +1,4 @@
+v5.3.27
+Is this a car? is off until you turn it on
+- **Is this a car? is off until you turn it on (the phone):** the switch came on by itself for some devices: for any whose name looked like a car's, and for whatever Bluetooth device connected within a minute of Android Auto starting, which made earbuds a car (they then had the car's EQ and counted for Car always wins). It's now off for every Bluetooth device until you turn it on, and remembered for each one; the app never turns it on for you. If you had the app before, the devices whose name made them a car (your truck) stay on, so nothing changes for them, and what you had turned off stays off. A car's name is still used for two things that do no harm on headphones: the pause and play that starts a car's sound as it connects, and keeping the music from Android Auto when the car is a device you ignore. The PC has no such switch.
+
