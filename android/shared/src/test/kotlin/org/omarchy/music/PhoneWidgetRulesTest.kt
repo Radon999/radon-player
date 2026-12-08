@@ -86,4 +86,21 @@ class PhoneWidgetRulesTest {
         assertEquals("still to come", "Out Dec 5", R.released("2026-12-05", today))
         assertEquals("a date it can't read, as it is", "2026", R.released("2026", today))
     }
+
+    @Test fun aSongInTheWidgetsQueueMovesOnePlaceAndStaysAfterTheOnePlaying() {
+        // the queue: 0 1 [2 playing] 3 4 5
+        assertEquals("down a place", 4, R.moveTo(3, 1, 2, 6))
+        assertEquals("up a place", 4, R.moveTo(5, -1, 2, 6))
+        assertNull("the first one up next can't go above the song playing", R.moveTo(3, -1, 2, 6))
+        assertNull("the last can't go past the end", R.moveTo(5, 1, 2, 6))
+        assertNull("the song playing doesn't move", R.moveTo(2, 1, 2, 6))
+        assertNull("nor the ones already played", R.moveTo(1, 1, 2, 6))
+        assertNull("a row that's no longer in the queue", R.moveTo(9, -1, 2, 6))
+        assertNull("no step, no move", R.moveTo(4, 0, 2, 6))
+        assertEquals("nothing playing yet (-1): the first song can go down", 1, R.moveTo(0, 1, -1, 3))
+    }
+
+    @Test fun aQueueAskedForIsWrittenAsALink() {
+        assertEquals("queue" to "ab12cd", R.split(R.queue("ab12cd")))
+    }
 }

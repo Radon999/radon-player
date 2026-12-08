@@ -40,6 +40,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
@@ -610,11 +613,15 @@ private fun SongMenu(menu: Pair<Track?, List<Track>>?, place: RowPlace, picks: W
 }
 
 /** A widget's list of songs: a click plays from there (or picks, with ctrl or shift held, or while some are picked), a
- *  right-click gives the song's options, and its artist and album are links. A bar says how many are picked. */
+ *  right-click gives the song's options, and its artist and album are links. A bar says how many are picked.
+ *  move: the songs can be put in order (the queue's): each has ≡ to drag it up or down, as in Now playing's queue (the
+ *  same drag: the others slide out of its way, and the list scrolls under it near its top or foot); it's told the
+ *  row's place and the place it was dropped at. header: what comes above the songs in the same list (your queues). */
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 private fun ColumnScope.SongList(songs: List<Track>, kind: String, lead: (Int) -> String = { "" }, end: (Int) -> String = { "" }, queueAt: ((Int) -> Int)? = null,
-                                 art: @Composable (Track) -> Any? = { songArt(it) }, play: (Int) -> Unit) {
+                                 art: @Composable (Track) -> Any? = { songArt(it) }, move: ((Int, Int) -> Unit)? = null,
+                                 header: (androidx.compose.foundation.lazy.LazyListScope.() -> Unit)? = null, play: (Int) -> Unit) {
     val picks = remember(kind) { WPicks() }
     var menu by remember { mutableStateOf<Pair<Track?, List<Track>>?>(null) }
     var menuAt by remember { mutableStateOf(-1) }
@@ -627,11 +634,21 @@ private fun ColumnScope.SongList(songs: List<Track>, kind: String, lead: (Int) -
         WPill("Clear") { picks.at.clear() }
     }
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    // (a song dragged by its ≡ near the top or the foot: the list scrolls under it)
+    val dragScroll = rememberDragScroll(listState)
     Box(Modifier.weight(1f)) {
-    LazyColumn(Modifier.fillMaxSize(), state = listState) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalDragScroll provides dragScroll) {
+    LazyColumn(Modifier.fillMaxSize().dragScrollArea(dragScroll), state = listState) {
+        header?.invoke(this)
         items(songs.size, key = { i -> "$i:${songs[i].id}" }) { i ->
             val s = songs[i]
-            Box {
+            var dy by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+            var rowPx by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+            Box(Modifier.onSizeChanged { rowPx = it.height.toFloat() }.zIndex(if (dy != 0f) 1f else 0f)
+                .graphicsLayer(translationY = dy + if (move != null) dragSlide("songs", i) else 0f)
+                .background(if (dy != 0f) Color.Black.copy(alpha = 0.2f) else Color.Transparent, RoundedCornerShape(8.dp))) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) {
                 WRow(art(s), s.title, s.artist, lead = lead(i), parts = songParts(s), picked = i in picks.at, end = end(i),
                     onRight = {
                         menuAt = i
@@ -643,10 +660,21 @@ private fun ColumnScope.SongList(songs: List<Track>, kind: String, lead: (Int) -
                         play(i)
                     }
                 }
+                }
+                // ≡: the song dragged to its place, as in Now playing's queue
+                if (move != null) Box(Modifier.size(32.dp).then(dragHandle(i, start = { dy = 0f }, add = { dy += it },
+                    end = {
+                        val steps = if (rowPx > 0f) Math.round(dy / rowPx) else 0
+                        dy = 0f
+                        if (steps != 0) move(i, (i + steps).coerceIn(0, songs.size - 1))
+                    }, cancel = { dy = 0f }, group = "songs", index = i, rowPx = rowPx)),
+                    contentAlignment = Alignment.Center) { Icon(Ico.GRIP, W.copy(alpha = 0.4f), 16.dp) }
+                }
                 if (menuAt == i && menu != null)
                     SongMenu(menu, RowPlace(songs, i, kind, queueIndex = queueAt?.invoke(i) ?: -1), picks, { menu = null; menuAt = -1 }, queueAt)
             }
         }
+    }
     }
     WToTop(listState)
     }
@@ -754,7 +782,8 @@ private fun listLook(p: Playlist): Pair<Any?, String> = remember(p.id, p.updated
 
 // ---- the widgets ----
 
-/** (1) Now playing and the queue: a song in it plays from there. */
+/** (1) Now playing and the queue: a song in it plays from there, and its ≡ drags it to another place; above the songs,
+ *  your queues (when you have more than one), to go back to one where you left it. As Now playing's queue. */
 @Composable
 private fun ColumnScope.NowAndQueue() {
     NowPlayingTop()
@@ -762,7 +791,68 @@ private fun ColumnScope.NowAndQueue() {
     WHeader("Up next")
     if (upNext.isEmpty()) Text("Nothing queued after this song", style = wSub)
     val songs = remember(upNext) { upNext.map { it.value } }
-    SongList(songs, "queue", queueAt = { upNext[it].index }) { Music.playIndex(upNext[it].index) }
+    SongList(songs, "queue", queueAt = { upNext[it].index },
+        move = { from, to -> val a = upNext.getOrNull(from)?.index; val b = upNext.getOrNull(to)?.index; if (a != null && b != null) Music.moveInQueue(a, b) },
+        header = { yourQueues() }) { Music.playIndex(upNext[it].index) }
+}
+
+/** The widget's Your queues open (its dropdown), or folded to its line: the widget's own, kept. */
+private const val W_QUEUES_OPEN = "widget_queues_open"
+
+/** Your queues, above the songs up next, as Now playing's queue has them: a line that opens them (kept), the one playing
+ *  first, then the others: a click goes back to one where you left it; ↑ ↓ and ≡ put them in order; rename, delete and
+ *  Remove all others ask in the app's window, as the app does. */
+private fun androidx.compose.foundation.lazy.LazyListScope.yourQueues() {
+    if (Music.queues.isEmpty()) return
+    val open = Prefs.on(W_QUEUES_OPEN)
+    item("yh") {
+        Row(Modifier.fillMaxWidth().padding(bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).clickable { Prefs.set(W_QUEUES_OPEN, !open) }.padding(vertical = 4.dp, horizontal = 2.dp)) {
+                Text("Your queues · ${Music.queues.size + 1}  " + if (open) "▾" else "▸", style = T.body.copy(color = W, fontSize = 13.sp, fontWeight = FontWeight.Bold), maxLines = 1)
+                Text(if (open) "Click one to switch" else "Click to see them and switch", style = wSub.copy(fontSize = 12.sp), maxLines = 1)
+            }
+            if (open) WPill("Remove all others") {
+                inApp { ui -> ui.confirm = "Delete all your other queues? Only the one playing stays." to { Music.removeOtherQueues() } }
+            }
+        }
+    }
+    if (!open) return
+    item("ycur") {
+        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp, horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Ico.PLAY, W, 16.dp)
+            Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                Text(Music.queueName.ifEmpty { "Queue" }, style = T.body.copy(color = W, fontSize = 13.sp, fontWeight = FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("Playing now · ${Music.index + 1} of ${Music.queue.size}", style = wSub.copy(fontSize = 12.sp), maxLines = 1)
+            }
+        }
+    }
+    items(Music.queues.size, key = { "s" + Music.queues[it].id }) { qi ->
+        val s = Music.queues[qi]
+        var dy by remember(s.id) { androidx.compose.runtime.mutableFloatStateOf(0f) }
+        var rowPx by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+        Row(Modifier.fillMaxWidth().onSizeChanged { rowPx = it.height.toFloat() }.zIndex(if (dy != 0f) 1f else 0f)
+            .graphicsLayer(translationY = dy + dragSlide("queues", qi))
+            .background(if (dy != 0f) Color.Black.copy(alpha = 0.2f) else Color.Transparent, RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(8.dp)).clickable { Music.switchQueue(s.id) }.padding(vertical = 4.dp, horizontal = 2.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Icon(Ico.QUEUE, W.copy(alpha = 0.8f), 16.dp)
+            Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                Text(s.name, style = T.body.copy(color = W, fontSize = 13.sp, fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("${s.index + 1} of ${s.tracks.size} · ${s.tracks.getOrNull(s.index)?.title ?: ""}", style = wSub.copy(fontSize = 12.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            IconButton(Ico.UP, W.copy(alpha = 0.8f), 14.dp, 4.dp, desc = "Move up") { Music.moveQueue(s.id, -1) }
+            IconButton(Ico.DOWN, W.copy(alpha = 0.8f), 14.dp, 4.dp, desc = "Move down") { Music.moveQueue(s.id, 1) }
+            IconButton(Ico.EDIT, W.copy(alpha = 0.8f), 14.dp, 4.dp, desc = "Rename") {
+                inApp { ui -> ui.askName = Triple("Rename the queue", s.name) { nm -> Music.renameQueue(s.id, nm) } }
+            }
+            IconButton(Ico.TRASH, W.copy(alpha = 0.8f), 14.dp, 4.dp, desc = "Delete") { inApp { ui -> ui.confirm = "Delete this queue?" to { Music.deleteQueue(s.id) } } }
+            // ≡: the queue dragged to its place (the arrows move it one)
+            Box(Modifier.size(28.dp).then(dragHandle(s.id, start = { dy = 0f }, add = { dy += it },
+                end = { val steps = if (rowPx > 0f) Math.round(dy / rowPx) else 0; dy = 0f; if (steps != 0) Music.dragQueue(s.id, steps) }, cancel = { dy = 0f },
+                group = "queues", index = qi, rowPx = rowPx)),
+                contentAlignment = Alignment.Center) { Icon(Ico.GRIP, W.copy(alpha = 0.4f), 16.dp) }
+        }
+    }
 }
 
 /** (2) Now playing and your playlists: a playlist plays from the top; its ⤨ shuffled. */

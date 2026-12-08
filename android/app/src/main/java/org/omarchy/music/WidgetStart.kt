@@ -125,6 +125,7 @@ object WidgetStart {
         val (title, text) = when {
             what == "dj" -> "The DJ couldn't start" to "Tap to open Radon Player and see why"
             kind in QUEUE_KINDS -> "Couldn't start the music" to "Tap to open Radon Player and see why"
+            kind == "queue" -> "That queue isn't there any more" to "Tap to open Radon Player"
             kind == "release" -> (if (release == null) "That release isn't in New releases any more" else ReleaseLookup.whyNot(release)) to
                 "Tap to open it in Radon Player"
             list == null -> "That playlist was deleted" to "Tap the widget and pick another"
@@ -167,6 +168,12 @@ object WidgetStart {
             }
         }
         val (kind, rest) = PhoneWidgetRules.split(what)
+        // One of your other queues, from the first widget's Queues list: back to it where you left it
+        if (kind == "queue") {
+            if (Music.queues.none { it.id == rest }) return false
+            Music.switchQueue(rest)
+            return true
+        }
         // The first widget's buttons with nothing loaded (PlayerWidget): the queue as it was kept, played from here
         if (kind in QUEUE_KINDS) {
             if (Music.current() == null) return false
@@ -204,6 +211,7 @@ object WidgetStart {
         if (what == "dj") return "the DJ"
         if (PhoneWidgetRules.split(what).first in QUEUE_KINDS) return "the music"
         val (kind, rest) = PhoneWidgetRules.split(what)
+        if (kind == "queue") return Music.queues.firstOrNull { it.id == rest }?.let { "“${it.name}”" } ?: "the queue"
         if (kind == "release") return ReleasesWidget.find(rest)?.let { "“${it.title}”" } ?: "the release"
         return PhoneWidgetRules.playlistOf(what)?.first?.let { Music.lists.get(it) }?.let { "“${it.name}”" } ?: "the music"
     }

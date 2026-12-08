@@ -56,6 +56,8 @@
             android:gravity="center" android:textSize="13sp" android:textStyle="bold" android:textColor="#FFFFFFFF" android:text="♪  Song" />
         <TextView android:id="@+id/w_tab_queue" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
             android:gravity="center" android:textSize="13sp" android:textStyle="bold" android:textColor="#FFFFFFFF" android:text="≡  Queue" />
+        <TextView android:id="@+id/w_tab_queues" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+            android:gravity="center" android:textSize="13sp" android:textStyle="bold" android:textColor="#FFFFFFFF" android:text="⇄  Queues" android:visibility="gone" />
         <TextView android:id="@+id/w_tab_open" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
             android:gravity="center" android:textSize="13sp" android:textStyle="bold" android:textColor="#FFFFFFFF" android:text="⤢  Open" />
     </LinearLayout>

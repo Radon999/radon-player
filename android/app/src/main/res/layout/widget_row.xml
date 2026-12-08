@@ -1,9 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/wr_row"
-    android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
-    android:paddingTop="5dp" android:paddingBottom="5dp" android:paddingStart="4dp" android:paddingEnd="4dp">
-    <TextView android:id="@+id/wr_title" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:textSize="14sp" android:maxLines="1" android:ellipsize="end" />
-    <TextView android:id="@+id/wr_artist" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:textSize="12sp" android:maxLines="1" android:ellipsize="end" android:alpha="0.7" />
+<!-- A row of the first widget's list: a song up next (a tap plays from it; ▲ and ▼ move it a place, since a home
+     screen widget can't be dragged), or one of your queues (a tap goes back to it; ▲ and ▼ put them in order). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"
+    android:gravity="center_vertical">
+    <LinearLayout android:id="@+id/wr_row" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+        android:orientation="vertical" android:paddingTop="5dp" android:paddingBottom="5dp" android:paddingStart="4dp" android:paddingEnd="4dp">
+        <TextView android:id="@+id/wr_title" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textSize="14sp" android:maxLines="1" android:ellipsize="end" />
+        <TextView android:id="@+id/wr_artist" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textSize="12sp" android:maxLines="1" android:ellipsize="end" android:alpha="0.7" />
+    </LinearLayout>
+    <ImageButton android:id="@+id/wr_up" android:layout_width="34dp" android:layout_height="38dp"
+        android:background="@android:color/transparent" android:src="@drawable/w_up" android:padding="9dp"
+        android:scaleType="fitCenter" android:alpha="0.75" android:contentDescription="Move up" />
+    <ImageButton android:id="@+id/wr_down" android:layout_width="34dp" android:layout_height="38dp"
+        android:background="@android:color/transparent" android:src="@drawable/w_down" android:padding="9dp"
+        android:scaleType="fitCenter" android:alpha="0.75" android:contentDescription="Move down" />
 </LinearLayout>

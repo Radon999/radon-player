@@ -66,6 +66,19 @@ object PhoneWidgetRules {
         else -> "switch"
     }
 
+    // ---- the first widget's queue ----
+
+    /** Where the queue's song at `at` goes when its ▲ (step -1) or ▼ (+1) is tapped, or null when it can't go there.
+     *  A home screen widget can't be dragged, so a song moves a place at a time; the rest is Now playing's queue's own
+     *  rule for a dragged song: only the songs after the one playing move, and they stay after it and inside the queue. */
+    fun moveTo(at: Int, step: Int, playing: Int, size: Int): Int? {
+        val to = at + step
+        return if (step == 0 || at <= playing || at >= size || to <= playing || to >= size) null else to
+    }
+
+    /** One of your other queues, asked for by the widget's Queues list with the music not loaded ("queue:<its id>"). */
+    fun queue(id: String) = "queue:$id"
+
     // ---- the New releases widget ----
 
     /** The newest n releases of all the app found (its own daily look's and the screen's Refresh…), each once (key: the

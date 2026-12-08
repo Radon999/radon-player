@@ -10,7 +10,9 @@ import android.widget.RemoteViews
 import android.widget.RemoteViewsService
 
 /** The home screen widget: like Now playing. The song and its cover, shuffle, previous, play, next and repeat, then
- *  the queue (or the cover, big), and Song / Queue / Open at the bottom. Its background is the cover's main colour,
+ *  the queue (or the cover, big, or your queues), and Song / Queue / Queues / Open at the bottom. A song up next has
+ *  ▲ and ▼ to move it a place (Now playing's queue is dragged; a home screen widget can't be), and Queues (there
+ *  when you have more than one) lists them all: a tap goes back to one where you left it. Its background is the cover's main colour,
  *  a little see-through (widgets can't blur). Kept up to date by the music's service (see HomeWidgets.follow). While the
  *  phone is the PC's remote it shows the PC's song and queue, as Now playing does. */
 class PlayerWidget : AppWidgetProvider() {
@@ -39,12 +41,32 @@ class PlayerWidget : AppWidgetProvider() {
             REPEAT -> Music.cycleRepeat()
             SONG -> Prefs.setText(MODE, "song")
             QUEUE -> Prefs.setText(MODE, "queue")
-            PLAY_AT -> queueAt(intent)?.let { at -> if (idle) WidgetStart.request(ctx, "at:$at") else Music.playIndex(at) }
+            QUEUES -> Prefs.setText(MODE, "queues")
+            PLAY_AT -> rowTapped(ctx, intent, idle)
             // The volume row: the media volume a step down or up (as the volume keys do, without their panel)
             VOL_DOWN, VOL_UP -> (ctx.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager).adjustStreamVolume(
                 android.media.AudioManager.STREAM_MUSIC, if (act == VOL_UP) android.media.AudioManager.ADJUST_RAISE else android.media.AudioManager.ADJUST_LOWER, 0)
         }
         HomeWidgets.updateAll(ctx)   // (this one, and the others that have these buttons)
+    }
+
+    /** A tap in the list. One of your queues: back to it, where you left it (its ▲ or ▼: a place up or down among
+     *  them). A song up next: played from there, or with its ▲ or ▼ moved a place, never above the song playing. */
+    private fun rowTapped(ctx: Context, intent: Intent, idle: Boolean) {
+        val move = intent.getIntExtra("move", 0)
+        val queue = intent.getStringExtra("queue")
+        if (queue != null) {
+            if (Remote.active || Music.queues.none { it.id == queue }) return
+            if (move != 0) { Music.moveQueue(queue, move); return }
+            Prefs.setText(MODE, "queue")   // back to its songs
+            if (idle) WidgetStart.request(ctx, PhoneWidgetRules.queue(queue)) else Music.switchQueue(queue)
+            return
+        }
+        val at = queueAt(intent) ?: return
+        if (move != 0) {
+            if (Remote.active) return   // (the PC's queue isn't put in order from here: as Now playing's)
+            PhoneWidgetRules.moveTo(at, move, Music.index, Music.queue.size)?.let { Music.moveInQueue(at, it) }
+        } else if (idle) WidgetStart.request(ctx, "at:$at") else Music.playIndex(at)
     }
 
     /** The queue's place of the song tapped: the row's place, if that song is still there (the queue unchanged since the
@@ -62,9 +84,15 @@ class PlayerWidget : AppWidgetProvider() {
         const val PREV = PREFIX + "prev"; const val NEXT = PREFIX + "next"; const val PLAY = PREFIX + "play"
         const val SHUFFLE = PREFIX + "shuffle"; const val REPEAT = PREFIX + "repeat"
         const val SONG = PREFIX + "song"; const val QUEUE = PREFIX + "queue"; const val PLAY_AT = PREFIX + "at"
+        const val QUEUES = PREFIX + "queues"
         const val VOL_DOWN = PREFIX + "voldown"; const val VOL_UP = PREFIX + "volup"
         const val TOP = PREFIX + "top"
         private const val MODE = "widget_mode"
+
+        /** What the list shows: the songs up next ("queue"), your queues ("queues": only while there are others to go
+         *  to, and never the PC's from its remote), or nothing (the cover, big: "song"). */
+        internal fun mode(): String = Prefs.text(MODE, "queue").let { if (it == "queues" && !hasQueues()) "queue" else it }
+        internal fun hasQueues() = !Remote.active && Music.queues.isNotEmpty()
 
         internal fun pi(ctx: Context, action: String, code: Int) = PendingIntent.getBroadcast(ctx, code,
             Intent(ctx, PlayerWidget::class.java).setAction(action), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
@@ -78,13 +106,13 @@ class PlayerWidget : AppWidgetProvider() {
             val paused = if (Remote.active) Remote.status.paused else Music.paused
             val repeat = if (Remote.active) Remote.status.repeat else Music.repeat
             val fg = HomeWidgets.ink()   // white, or the look's writing (Widgets in the app's look)
-            val mode = Prefs.text(MODE, "queue")
+            val mode = mode()
             val v = RemoteViews(ctx.packageName, R.layout.widget_player)
             HomeWidgets.paint(ctx, v)   // the rounded background, in the cover's colour (HomeWidgets)
             HomeWidgets.volume(ctx, v)   // the volume row (as every widget with play/pause has)
             v.setTextViewText(R.id.w_title, t?.title ?: "Nothing playing")
             v.setTextViewText(R.id.w_artist, t?.let { listOf(it.artist, it.album).filter { s -> s.isNotEmpty() }.joinToString(" — ") } ?: "Radon Player")
-            for (id in listOf(R.id.w_title, R.id.w_artist, R.id.w_empty, R.id.w_tab_song, R.id.w_tab_queue, R.id.w_tab_open)) v.setTextColor(id, fg)
+            for (id in listOf(R.id.w_title, R.id.w_artist, R.id.w_empty, R.id.w_tab_song, R.id.w_tab_queue, R.id.w_tab_queues, R.id.w_tab_open)) v.setTextColor(id, fg)
             val bmp = HomeWidgets.coverOf(ctx, t)
             if (bmp != null) { v.setImageViewBitmap(R.id.w_cover, bmp); v.setImageViewBitmap(R.id.w_big, bmp) }
             else { v.setImageViewResource(R.id.w_cover, R.drawable.ic_launcher); v.setImageViewResource(R.id.w_big, R.drawable.ic_launcher) }
@@ -101,13 +129,17 @@ class PlayerWidget : AppWidgetProvider() {
             v.setOnClickPendingIntent(R.id.w_tab_song, pi(ctx, SONG, 6))
             v.setOnClickPendingIntent(R.id.w_tab_queue, pi(ctx, QUEUE, 7))
             v.setOnClickPendingIntent(R.id.w_top, pi(ctx, TOP, 9))
+            v.setOnClickPendingIntent(R.id.w_tab_queues, pi(ctx, QUEUES, 10))
+            v.setViewVisibility(R.id.w_tab_queues, if (hasQueues()) android.view.View.VISIBLE else android.view.View.GONE)
+            v.setFloat(R.id.w_tab_queues, "setAlpha", if (mode == "queues") 1f else 0.55f)
             v.setOnClickPendingIntent(R.id.w_tab_open, open)
             v.setOnClickPendingIntent(R.id.w_cover, open)
             v.setFloat(R.id.w_tab_song, "setAlpha", if (mode == "song") 1f else 0.55f)
             v.setFloat(R.id.w_tab_queue, "setAlpha", if (mode == "queue") 1f else 0.55f)
             val queue = mode == "queue"
-            v.setViewVisibility(R.id.w_big, if (queue) android.view.View.GONE else android.view.View.VISIBLE)
-            v.setViewVisibility(R.id.w_queue, if (queue) android.view.View.VISIBLE else android.view.View.GONE)
+            val list = queue || mode == "queues"   // the list: the songs up next, or your queues
+            v.setViewVisibility(R.id.w_big, if (list) android.view.View.GONE else android.view.View.VISIBLE)
+            v.setViewVisibility(R.id.w_queue, if (list) android.view.View.VISIBLE else android.view.View.GONE)
             v.setViewVisibility(R.id.w_top, if (queue && Music.shownQueue().size > Music.shownIndex() + 2) android.view.View.VISIBLE else android.view.View.GONE)
             v.setViewVisibility(R.id.w_empty, if (queue && Music.shownQueue().size <= Music.shownIndex() + 1) android.view.View.VISIBLE else android.view.View.GONE)
             v.setRemoteAdapter(R.id.w_queue, Intent(ctx, PlayerWidgetRows::class.java))
@@ -121,25 +153,51 @@ class PlayerWidget : AppWidgetProvider() {
     }
 }
 
-/** The widget's queue: the songs coming up. */
+/** The widget's list: the songs coming up, each with ▲ and ▼ to move it a place; or your queues (the one playing
+ *  first, then the others in your order, as Now playing lists them), each of the others with ▲ and ▼ too. */
 class PlayerWidgetRows : RemoteViewsService() {
+    /** A row: what it says, what a tap on it sends (null: nothing, the queue playing), and whether ▲ and ▼ can move it. */
+    private class Line(val title: String, val sub: String, val tap: Intent?, val up: Boolean, val down: Boolean)
+
     override fun onGetViewFactory(intent: Intent): RemoteViewsFactory = object : RemoteViewsFactory {
-        private var rows = emptyList<Pair<Int, Track>>()
+        private var rows = emptyList<Line>()
         override fun onCreate() {}
         override fun onDataSetChanged() {
             Music.init(applicationContext)
-            rows = Music.shownQueue().withIndex().drop(Music.shownIndex() + 1).map { it.index to it.value }
+            rows = if (PlayerWidget.mode() == "queues") queues() else songs()
+        }
+        private fun songs(): List<Line> {
+            val q = Music.shownQueue(); val playing = Music.shownIndex()
+            return q.withIndex().drop(playing + 1).map { (i, t) ->
+                val can = { step: Int -> !Remote.active && PhoneWidgetRules.moveTo(i, step, playing, q.size) != null }
+                Line(t.title, t.artist, Intent().putExtra("at", i).putExtra("id", t.id), can(-1), can(1))
+            }
+        }
+        private fun queues(): List<Line> {
+            val others = Music.queues
+            return listOf(Line("▶  " + Music.queueName.ifEmpty { "Queue" }, "Playing now · ${Music.index + 1} of ${Music.queue.size}", null, false, false)) +
+                others.mapIndexed { k, s ->
+                    val cur = s.tracks.getOrNull(s.index)?.title ?: ""
+                    Line(s.name, "${s.index + 1} of ${s.tracks.size} · $cur", Intent().putExtra("queue", s.id), k > 0, k < others.size - 1)
+                }
         }
         override fun onDestroy() {}
         override fun getCount() = rows.size
         override fun getViewAt(position: Int): RemoteViews {
-            val (i, t) = rows.getOrNull(position) ?: return RemoteViews(packageName, R.layout.widget_row)
+            val r = rows.getOrNull(position) ?: return RemoteViews(packageName, R.layout.widget_row)
             return RemoteViews(packageName, R.layout.widget_row).apply {
-                setTextViewText(R.id.wr_title, t.title)
-                setTextViewText(R.id.wr_artist, t.artist)
-                setTextColor(R.id.wr_title, HomeWidgets.ink())
-                setTextColor(R.id.wr_artist, HomeWidgets.ink())
-                setOnClickFillInIntent(R.id.wr_row, Intent().putExtra("at", i).putExtra("id", t.id))
+                val ink = HomeWidgets.ink()
+                setTextViewText(R.id.wr_title, r.title)
+                setTextViewText(R.id.wr_artist, r.sub)
+                setTextColor(R.id.wr_title, ink)
+                setTextColor(R.id.wr_artist, ink)
+                if (r.tap != null) setOnClickFillInIntent(R.id.wr_row, r.tap)
+                // ▲ and ▼: there only where the row can go that way (hidden but keeping their room, so the names line up)
+                for ((id, step, can) in listOf(Triple(R.id.wr_up, -1, r.up), Triple(R.id.wr_down, 1, r.down))) {
+                    setViewVisibility(id, if (can) android.view.View.VISIBLE else android.view.View.INVISIBLE)
+                    setInt(id, "setColorFilter", ink)
+                    if (can && r.tap != null) setOnClickFillInIntent(id, Intent(r.tap).putExtra("move", step))
+                }
             }
         }
         override fun getLoadingView(): RemoteViews? = null

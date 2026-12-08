@@ -2,6 +2,11 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 5.3.24 · December 2026
+
+- **Your queues in the Now playing widget (the phone and the PC):** the widget showed only the queue playing. On the PC, **Your queues** now sits above the songs up next (when you have more than one), as in Now playing's queue: open it and click a queue to go back to it where you left it; ↑ ↓ and ≡ put them in order, and rename, delete and Remove all others ask in the app's window. On the phone, **⇄ Queues** at the widget's foot lists them all, the one playing first: tap one to go back to it, ▲ ▼ to put them in order.
+- **Songs put in order in the widget's queue (the phone and the PC):** on the PC every song up next has **≡** to drag it up or down, the same drag as Now playing's queue (the others slide out of its way, the list scrolls under it near its top or foot, and it never goes above the song playing). A phone's home screen widget can't be dragged (Android doesn't let one be), so there each song has **▲** and **▼** to move it a place at a time, by the same rule.
+
 ## 5.3.23 · December 2026
 
 - **A song clip as long as you like (the phone and the PC):** a song's **Clip with sound** stopped at one minute. It now runs from wherever you set its start to wherever you set its end, the whole song if you want, as a lyrics card's clip already could. A long clip takes longer to make.
