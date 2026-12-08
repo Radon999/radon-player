@@ -1,16 +1,16 @@
-commit a736d7156e4f36933c71547892ffe7127ad6d6b3 · run 48121071731 · Tue Dec  8 18:19:27 UTC 2026
+commit bf959baa34e42066742e11be649c27440ebfe72c · run 48129070316 · Tue Dec  8 18:40:21 UTC 2026
 PC TESTS ON WINDOWS: 51 suites, tests 202, failed 0
-THE DJ'S VOICE ON WINDOWS: POCKET VOICE: first line 2.0 s of speech in 1.4 s (with loading the voice); then 4.8 s of speech in 1.0 s (5.0x real time)
+THE DJ'S VOICE ON WINDOWS: POCKET VOICE: first line 1.9 s of speech in 1.8 s (with loading the voice); then 4.8 s of speech in 1.6 s (2.9x real time)
 WINDOWS INSTALLER: Radon Player-5.3.26.msi, 99M
 --- errors
 --- the end of the log
+w: file:///D:/a/radon-player/radon-player/android/core/common/org/omarchy/music/ui/SongClip.kt:61:32 '@Deprecated(...) constructor(p0: String!): URL' is deprecated. Deprecated in Java.
 w: file:///D:/a/radon-player/radon-player/android/core/desktop/org/omarchy/music/Updater.kt:132:22 '@Deprecated(...) constructor(p0: String!): URL' is deprecated. Deprecated in Java.
 
 > Task :desktop:compileJava NO-SOURCE
 > Task :desktop:classes
 > Task :desktop:jar
 > Task :desktop:compileTestKotlin
-
 > Task :desktop:packageMsi
 The distribution is written to D:\a\radon-player\radon-player\android\desktop\build\compose\binaries\main\msi\Radon Player-5.3.26.msi
 
@@ -27,5 +27,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 6m 9s
+BUILD SUCCESSFUL in 5m 56s
 21 actionable tasks: 21 executed
