@@ -2,8 +2,9 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
-## 5.3.33: Duplicates names the album plainly (Android, Windows and Linux)
+## 5.3.33: Select all to merge in Duplicates, and the album named plainly (Android, Windows and Linux)
 
+- **Select all to merge (the phone and the PC):** most of what Duplicates finds is right, and picking each one by hand took a tap a row. Each group you open now has **Select all to merge**: it picks every row in that group at once. Nothing is merged yet: go down the list, tap **Not the same** (or the picked button again) on the few that are wrong, then tap **Merge N picked** as before. Where a row offers more than one of your songs, the first one (the surest match) is the one picked; tap another to change it. **Deselect all** unpicks the group. Duplicates still never picks or merges anything by itself.
 - **No more double brackets in Duplicates (the phone and the PC):** a merge button named your song's album inside brackets, so an album with brackets of its own read oddly: "Merge into Zero — Imagine Dragons (Origins (Deluxe Edition))". It now reads "Merge into Zero — Imagine Dragons · on Origins (Deluxe Edition)". Only the wording changed: the plays went to the right song and album before too.
 
 ## 5.3.32: Change the playlist of a Playlist shortcut widget (Android, Windows and Linux)

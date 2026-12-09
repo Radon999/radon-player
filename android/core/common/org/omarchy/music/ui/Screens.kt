@@ -2544,6 +2544,17 @@ fun androidx.compose.foundation.lazy.LazyListScope.strayPlaysView(ui: Ui) {
         val open = S.open[why] == true
         item(key = "stray-fold-$why") { ArtistFold(why, "%,d".format(list.size), open) { S.open[why] = !open } }
         if (!open) continue
+        // Select all to merge: every row of this group picked at once (its first, surest song), nothing merged yet:
+        // Merge is still yours to tap, after unpicking (or Not the same) the few that are wrong
+        item(key = "stray-all-$why") {
+            val allIn = list.all { S.picks[S.key(it.stray)] != null }
+            Row(Modifier.padding(horizontal = 12.dp, vertical = 2.dp)) {
+                Chip(if (allIn) "Deselect all" else "Select all to merge (%,d)".format(list.size), allIn) {
+                    if (allIn) list.forEach { S.picks.remove(S.key(it.stray)) }
+                    else list.forEach { r -> val k = S.key(r.stray); if (S.picks[k] == null) S.picks[k] = r.found.first().first.id }
+                }
+            }
+        }
         items(list.size, key = { "stray-" + S.key(list[it].stray) }) { i ->
         val r = list[i]; val c = r.stray.counts.first(); val k = S.key(r.stray)
         Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
