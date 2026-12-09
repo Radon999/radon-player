@@ -580,6 +580,8 @@ fun MusicTab(ui: Ui) {
                                 Row(Modifier.padding(horizontal = 10.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     if (!Music.topKind.startsWith("time") && Music.topKind != "moods") Chip("Collage…", false) { ui.collageFor = Music.topKind }
                                     if (Music.topKind != "moods") Chip("Share card…", false) { ui.cardFor = Music.topKind }
+                                    // (the search of Plays not in your music: plays that may be a song of yours under another name)
+                                    Chip("Duplicates", false) { org.omarchy.music.StrayPlays.dupesOn = true; org.omarchy.music.StrayPlays.look(); goTo(ui, "music", "strays") }
                                 }
                                 Milestones()
                                 OnThisDay()
@@ -2396,6 +2398,9 @@ fun androidx.compose.foundation.lazy.LazyListScope.allPlaysView(ui: Ui) {
             (if (org.omarchy.music.LastFm.connected) "" else " and the plays here") + ": the songs on this $DEVICE and the ones that aren't, " +
             "even ones you never played in this app. It is Most played and Plays not in your music in one list; each song is here once.",
             style = T.sub, modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp))
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
+            Chip("Duplicates", false) { org.omarchy.music.StrayPlays.dupesOn = true; org.omarchy.music.StrayPlays.look(); goTo(ui, "music", "strays") }
+        }
     }
     if (rows.isEmpty()) { item { Empty("No plays counted yet", "Connect Last.fm or import a history (Settings › Last.fm & your stats), and every play shows up here.") }; return }
     item { Section("%,d SONGS · %,d PLAYS · MOST PLAYED FIRST".format(rows.size, rows.sumOf { it.plays })) }
