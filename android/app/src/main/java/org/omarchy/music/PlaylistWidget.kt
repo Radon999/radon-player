@@ -38,8 +38,7 @@ import org.omarchy.music.ui.PlaylistRow
 import org.omarchy.music.ui.T
 import org.omarchy.music.ui.artModel
 
-/** The Playlist shortcut: one playlist of yours, picked as the widget is added (PlaylistWidgetSetup; long-press the
- *  widget to pick another), with its cover and name. A tap plays it without opening the app (see WidgetStart): In order,
+/** The Playlist shortcut: one playlist of yours, picked as the widget is added (PlaylistWidgetSetup; its Change button picks another), with its cover and name. A tap plays it without opening the app (see WidgetStart): In order,
  *  or Shuffled (as the playlist's own Shuffle does), as the switch under it says. Each widget keeps its own playlist and
  *  order. */
 class PlaylistWidget : AppWidgetProvider() {
@@ -129,6 +128,9 @@ class PlaylistWidget : AppWidgetProvider() {
             v.setOnClickPendingIntent(R.id.wpl_main, if (pl != null) tap(ctx, PLAY, id) else setup(ctx, id))
             v.setOnClickPendingIntent(R.id.wpl_order, tap(ctx, ORDER, id))
             v.setOnClickPendingIntent(R.id.wpl_shuffle, tap(ctx, SHUFFLE, id))
+            // Change: another playlist for this widget (it had to be taken off and added again)
+            HomeWidgets.choice(v, R.id.wpl_change, false)
+            v.setOnClickPendingIntent(R.id.wpl_change, setup(ctx, id))
             return v
         }
     }

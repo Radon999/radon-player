@@ -911,7 +911,9 @@ private fun ColumnScope.PlaylistWidget() {
     val lists = yourPlaylists()
     val p = lists.firstOrNull { it.id == place.choice }
     WHeader("Playlist shortcut")
-    if (p == null) { PlaylistChoice(lists); return }
+    // Change: the choice again, in the widget itself (it was only in its ⚙)
+    var choosing by remember { androidx.compose.runtime.mutableStateOf(false) }
+    if (p == null || choosing) { PlaylistChoice(lists) { choosing = false }; return }
     val songs = remember(p.id, p.updated, Music.musicVersion, org.omarchy.music.SmartLists.version) { playlistSongs(p) }
     val (art, _) = listLook(p)
     fun play() { if (songs.isEmpty()) Music.toast("“${p.name}” has no songs") else Music.playList(songs, place.shuffled) }
@@ -926,6 +928,7 @@ private fun ColumnScope.PlaylistWidget() {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         WChip("In order", !place.shuffled) { DesktopWidgets.save("playlist", place.copy(shuffled = false)) }
         WChip("Shuffled", place.shuffled) { DesktopWidgets.save("playlist", place.copy(shuffled = true)) }
+        WChip("Change", false) { choosing = true }
         Spacer(Modifier.weight(1f))
         Box(Modifier.clip(RoundedCornerShape(50)).background(W.copy(alpha = 0.92f)).clickable { play() }.padding(8.dp)) {
             Icon(if (place.shuffled) Ico.SHUFFLE else Ico.PLAY, INK, 22.dp)

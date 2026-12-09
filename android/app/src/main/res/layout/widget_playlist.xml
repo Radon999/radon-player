@@ -28,6 +28,11 @@
             android:minHeight="32dp" android:gravity="center" android:padding="3dp" android:layout_marginStart="2dp"
             android:textSize="11sp" android:textStyle="bold" android:textColor="#FFFFFFFF" android:maxLines="1"
             android:background="@drawable/w_chip_off" android:text="Shuffled" />
+        <!-- Change: the picker again, for another playlist in this same widget -->
+        <TextView android:id="@+id/wpl_change" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:minHeight="32dp" android:gravity="center" android:padding="3dp" android:layout_marginStart="4dp"
+            android:textSize="11sp" android:textStyle="bold" android:textColor="#FFFFFFFF" android:maxLines="1"
+            android:background="@drawable/w_chip_off" android:text="Change" />
     </LinearLayout>
     </LinearLayout>
 </FrameLayout>

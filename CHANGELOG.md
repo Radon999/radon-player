@@ -4,6 +4,10 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 5.3.32: Change the playlist of a Playlist shortcut widget (Android, Windows and Linux)
+
+- **A Change button on the Playlist shortcut widget (the phone and the PC):** the widget plays one playlist, and getting another meant taking it off and adding a new one. It now has **Change** beside In order and Shuffled: tap it, pick a playlist, and the same widget plays that one from then on. On the phone the picker opens as it did when you added the widget; on the PC the list of your playlists shows in the widget itself.
+
 ## 5.3.31: A song dragged into your queue stays there (Android, Windows and Linux)
 
 - **Drag a song from the list up into your queue (the phone and the PC):** in Now playing's queue, the songs you added yourself are on top (**Queue**) and the rest of what is playing follows (**Continue Playing**). A song dragged by its ≡ from the lower list up among the ones you added jumped back to where it was. It now stays where you drop it and is one of your queued songs; one dragged down out of your queue goes back to the list. The PC's Now playing widget does the same.
