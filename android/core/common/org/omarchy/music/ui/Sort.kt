@@ -51,8 +51,27 @@ object FavShown {
         val m = of(tab)
         if (m == org.omarchy.music.FavShownRules.ALL) return list
         Music.musicVersion; Music.savedVersion   // a star given or taken, a song downloaded: looked at again
-        return org.omarchy.music.FavShownRules.only(list, m, { starred(it) },
-            here = { runCatching { onThisDevice(Music.localOf(it)) }.getOrDefault(true) }, played = { ShownPlays.of(it) > 0 || it.plays > 0 })
+        org.omarchy.music.LyricsScan.version; org.omarchy.music.FlacDepths.version
+        val now = System.currentTimeMillis() / 1000.0
+        return org.omarchy.music.FavShownRules.only(list, m) { f, t -> runCatching { fact(f, t, now) }.getOrDefault(false) }
+    }
+
+    /** Whether a fact (see FavShownRules) is true of a song: of your own copy of it, where you have one. */
+    private fun fact(fact: String, t: org.omarchy.music.Track, now: Double): Boolean {
+        if (fact == "fav") return starred(t)
+        if (fact == "played") return ShownPlays.of(t) > 0 || t.plays > 0
+        val own = Music.localOf(t)
+        return when (fact) {
+            "here" -> onThisDevice(own)
+            // (what the lyrics scanner and the Lyrics tab have found and kept: in the file, or in the app)
+            "lyrics" -> org.omarchy.music.LyricsScan.stateOf(own) in setOf(org.omarchy.music.LyricsScan.FILE, org.omarchy.music.LyricsScan.APP)
+            // (by the format its row shows: FLAC, WAV, AIFF, ALAC)
+            "lossless" -> ((Music.lib.items[own.id]?.let { formatBadge(it.format, it.quality) } ?: org.omarchy.music.FlacDepths.badge(own.file)) ?: "")
+                .substringBefore(' ').lowercase() in setOf("flac", "wav", "aiff", "aif", "alac")
+            "mood" -> org.omarchy.music.Moods.of(own) != null
+            "recent" -> org.omarchy.music.FavShownRules.recent(maxOf(own.added, t.added), now)
+            else -> true
+        }
     }
 }
 
@@ -61,7 +80,7 @@ object FavShown {
 fun favShown(tab: String, list: List<org.omarchy.music.Track>): List<org.omarchy.music.Track> {
     val m = FavShown.of(tab)
     if (m == org.omarchy.music.FavShownRules.ALL) return list
-    return remember(list, m, Music.musicVersion, Music.savedVersion, ShownPlays.stamp) { FavShown.only(tab, list) }
+    return remember(list, m, Music.musicVersion, Music.savedVersion, ShownPlays.stamp, org.omarchy.music.LyricsScan.version, org.omarchy.music.Moods.version) { FavShown.only(tab, list) }
 }
 
 /** "Show: All ▾" beside Sort: a tap asks which to show, all songs, favorites only or non-favorites only. Lit while
