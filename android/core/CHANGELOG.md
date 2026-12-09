@@ -2,6 +2,10 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 5.3.36: Lyrics cards and song clips fill the whole phone screen (Android, Windows and Linux)
+
+- **Lyrics cards and song clips are full-screen (the phone and the PC):** the cards were 1080 × 1350, so a story showed them with black bars above and below. They are now 1080 × 1920, a phone's whole screen, as a picture and as a video with the song's sound (the video is 720 × 1280). The song clip's cover is larger, with the song's name and the seek bar under it; the lyrics card has more room, so the same lines come out larger. The small previews in the boxes and in Personalization are the new shape too. Collages and the top-15 Share card keep their own shapes (a square grid, a wide table).
+
 ## 5.3.35: The lyrics card can find, hear and time a song's lyrics (Android, Windows and Linux)
 
 - **Lyrics card: Sync automatically (the phone and the PC):** when a song's lyrics have no times, the card now says so and offers **Sync automatically**: the app listens to the song and times the words it already has, as the Lyrics scanner's auto-sync does. The card opens again with the timed lines, so the sound can follow the lines you tick.

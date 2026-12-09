@@ -38,7 +38,7 @@ import org.omarchy.music.Music
 import org.omarchy.music.Track
 
 /** A lyrics card, as the desktop draws it: the lines you tick, big, on the cover's colour, with the cover,
- *  title and artist; 1080×1350 (1080×1920 for more than 15 lines), to share or save. */
+ *  title and artist; 1080×1920 (a phone's whole screen), to share or save. */
 /** A card in its cover's colours (lyrics cards, picture cards, song clips): the cover's average colour made rich, not
  *  washed out (the top bright enough to be a colour, the bottom deep, for white words to read on), its own bright
  *  colour for an accent, and all three as strong as Personalization › Vibrancy says. No cover: a quiet blue. */
@@ -66,7 +66,7 @@ const val CARD_FX_DENSITY = 2.75f
 
 fun lyricsCard(lines: List<String>, t: Track, style: MyCard? = LyricsCards.of(LyricsCards.picked()),
                nowPlaying: Boolean = LyricsCards.picked() == LyricsCards.NOW, layer: CardLayer? = null): ImageBitmap {
-    val w = 1080; val h = if (lines.size > 15) 1920 else 1350; val pad = 96f   // more than 15 lines: a tall (story-sized) card, so they stay readable
+    val w = 1080; val h = 1920; val pad = 96f   // a phone's whole screen (9:16), as a story is: it was 1080×1350, shown with black bars above and below
     val pt = Painter(w, h)
     val artPath = Music.lib.items[t.id]?.art?.takeIf { it.isNotEmpty() }
     val art = artPath?.let { runCatching { decodeImage(java.io.File(it).readBytes()) }.getOrNull() }
@@ -285,7 +285,7 @@ fun LyricsCardDialog(ui: Ui, t: Track, got: Lyrics.Got) {
             // The whole box scrolls, so the lines keep their full height under the card and the sliders on a small screen
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 // (a still picture, Moving effects ticked or not: the card moving here made the box slow)
-                Image(bmp, "The card", Modifier.size(208.dp, (208f * bmp.height / bmp.width).dp).align(Alignment.CenterHorizontally))
+                Image(bmp, "The card", Modifier.size((260f * bmp.width / bmp.height).dp, 260.dp).align(Alignment.CenterHorizontally))
                 // The lines first, right under the card: four or five of them show as the box opens (they were under the
                 // sound's switches and sliders, where one line showed and the rest took a scroll down and back to reach)
                 LyricsHelp(t, got, timed.isNotEmpty(), looking, onNo = { ui.lyricsCard = null }) { g -> if (ui.lyricsCard?.first?.id == t.id) ui.lyricsCard = t to g }
@@ -355,7 +355,7 @@ fun LyricsCardDialog(ui: Ui, t: Track, got: Lyrics.Got) {
                     Text("Style", style = T.sub, modifier = Modifier.padding(end = 8.dp))
                     ChoicePill(Favs.sorted(Favs.CARDS, LyricsCards.menu()), styleKey, group = { MenuGroups.card(it) }, describe = { LyricsCards.describe(it) },
                         preview = { k -> val b = remember(k, t.id, mine) { lyricsCard(lines.toList().take(3), t, LyricsCards.of(k), k == LyricsCards.NOW) }
-                            Image(b, null, Modifier.size(144.dp, 180.dp)) },
+                            Image(b, null, Modifier.size(102.dp, 181.dp)) },
                         kind = Favs.CARDS, menu = { k, l -> Favs.menu(Favs.CARDS, k, l) }) {
                         styleKey = it; LyricsCards.pick(it)
                     }
@@ -395,7 +395,7 @@ fun SongCardDialog(ui: Ui, t: Track) {
         title = { Text("Picture card", style = T.head) },
         text = {
             Column {
-                Image(bmp, "The card", Modifier.size(208.dp, (208f * bmp.height / bmp.width).dp).align(Alignment.CenterHorizontally))
+                Image(bmp, "The card", Modifier.size((260f * bmp.width / bmp.height).dp, 260.dp).align(Alignment.CenterHorizontally))
                 Text("A line of your own on it (leave it empty for “Listening to”):", style = T.sub, modifier = Modifier.padding(vertical = 6.dp))
                 Field(line, "Listening to") { line = it.take(80) }
             }
@@ -406,7 +406,7 @@ fun SongCardDialog(ui: Ui, t: Track) {
                     Text("Style", style = T.sub, modifier = Modifier.padding(end = 8.dp))
                     ChoicePill(Favs.sorted(Favs.CARDS, LyricsCards.menu()), styleKey, group = { MenuGroups.card(it) }, describe = { LyricsCards.describe(it) },
                         preview = { k -> val b = remember(k, t.id, mine) { lyricsCard(lines, t, LyricsCards.of(k), k == LyricsCards.NOW) }
-                            Image(b, null, Modifier.size(144.dp, 180.dp)) },
+                            Image(b, null, Modifier.size(102.dp, 181.dp)) },
                         kind = Favs.CARDS, menu = { k, l -> Favs.menu(Favs.CARDS, k, l) }) { styleKey = it; LyricsCards.pick(it) }
                 }
                 Row {

@@ -46,5 +46,5 @@ internal fun PresetCard(card: String) {
         lyricsCard(listOf("Your words go here", "on the card you share", "in this preset's style"), song,
             LyricsCards.of(card), card == LyricsCards.NOW)
     }
-    Image(bmp, "Lyrics card", Modifier.size(240.dp, 300.dp).clip(RoundedCornerShape(12.dp)))
+    Image(bmp, "Lyrics card", Modifier.size(169.dp, 300.dp).clip(RoundedCornerShape(12.dp)))
 }

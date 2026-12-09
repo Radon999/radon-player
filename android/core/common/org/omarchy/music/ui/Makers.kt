@@ -1744,7 +1744,7 @@ fun CardMaker(ui: Ui, editing: String?) {
     }) {
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-                androidx.compose.foundation.Image(card, "The card", Modifier.size(if (onPhone) 240.dp else 300.dp, if (onPhone) 300.dp else 375.dp))
+                androidx.compose.foundation.Image(card, "The card", Modifier.size(if (onPhone) 169.dp else 211.dp, if (onPhone) 300.dp else 375.dp))
             }
             Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).navigationBarsPadding().padding(bottom = 24.dp)) {
                 Text("Your own style for lyrics cards (Lyrics › Card). The card above shows it as you go.", style = T.sub)

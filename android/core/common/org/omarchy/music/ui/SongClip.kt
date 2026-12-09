@@ -39,9 +39,9 @@ import org.omarchy.music.Track
  *  with sound), and what both it and the Lyrics card use to make and send the video. The card comes in every lyrics
  *  card style: Your look, Now playing, the 60 ready-made ones and the ones you make. */
 object SongClips {
-    /** The card: 1080 × 1350, and where its seek bar is on it. */
-    const val W = 1080; const val H = 1350
-    private const val BAR_X = 110; private const val BAR_Y = 1150; private const val BAR_W = 860; private const val BAR_H = 14
+    /** The card: 1080 × 1920 (a phone's whole screen, as a story is; it was 1080 × 1350), and where its seek bar is on it. */
+    const val W = 1080; const val H = 1920
+    private const val BAR_X = 110; private const val BAR_Y = 1490; private const val BAR_W = 860; private const val BAR_H = 14
 
     /** The style in use: the one picked for clips (Settings › Personalization), else the lyrics card's. */
     fun style(): String = Prefs.text(ClipRules.STYLE).takeIf { it == LyricsCards.LOOK || it == LyricsCards.NOW || (it.isNotEmpty() && LyricsCards.of(it) != null) } ?: LyricsCards.picked()
@@ -114,10 +114,10 @@ object SongClips {
             if (layer == null) for (key in LookFx.ALL.map { it.key }.filter { it in fx }) drawFx(key, 3f, seeds, k.accent, k.fg, k.bg, tints[key])
         }
         if (layer?.front == false) return pt.img to bar
-        val side = 780f; val left = (W - side) / 2
-        pt.picture(art, left, 110f, side, if (k.round) side / 2 else 30f, empty = argb(k.fg, 40))
-        val th = pt.block(t.title, 54f, true, k.title, 110f, 936f, 860f, maxLines = 2)
-        pt.block(cardArtist(t), 38f, false, k.soft, 110f, 946f + th, 860f, maxLines = 1)
+        val side = 860f; val left = (W - side) / 2
+        pt.picture(art, left, 290f, side, if (k.round) side / 2 else 30f, empty = argb(k.fg, 40))
+        val th = pt.block(t.title, 54f, true, k.title, 110f, 1216f, 860f, maxLines = 2)
+        pt.block(cardArtist(t), 38f, false, k.soft, 110f, 1226f + th, 860f, maxLines = 1)
         pt.draw {
             drawRect(k.fg.copy(alpha = 0.22f), Offset(BAR_X.toFloat(), BAR_Y.toFloat()), Size(BAR_W.toFloat(), BAR_H.toFloat()))
             if (fill > 0f) drawRect(k.accent, Offset(BAR_X.toFloat(), BAR_Y.toFloat()), Size(BAR_W * fill.coerceIn(0f, 1f), BAR_H.toFloat()))
@@ -208,7 +208,7 @@ fun SongClipDialog(ui: Ui, t: Track) {
         text = {
             Column {
                 // (a still picture, Moving effects ticked or not: the card moving here made the box slow)
-                Image(shown, "The clip's card", Modifier.size(192.dp, 240.dp).align(Alignment.CenterHorizontally))
+                Image(shown, "The clip's card", Modifier.size(146.dp, 260.dp).align(Alignment.CenterHorizontally))
                 run {
                     if (file == null) Text("This song plays as a stream: its sound is taken from the stream when you save or share, so that needs the internet and takes a little longer",
                         style = T.sub.copy(color = C.accent), modifier = Modifier.padding(top = 6.dp))
@@ -241,7 +241,7 @@ fun SongClipDialog(ui: Ui, t: Track) {
                     Text("Style", style = T.sub, modifier = Modifier.padding(end = 8.dp))
                     ChoicePill(Favs.sorted(Favs.CARDS, LyricsCards.menu()), styleKey, group = { MenuGroups.card(it) }, describe = { LyricsCards.describe(it) },
                         preview = { k -> val b = remember(k, t.id, mine) { SongClips.card(t, k, start, end, 0.4f).first }
-                            Image(b, null, Modifier.size(144.dp, 180.dp)) },
+                            Image(b, null, Modifier.size(102.dp, 181.dp)) },
                         kind = Favs.CARDS, menu = { k, l -> Favs.menu(Favs.CARDS, k, l) }) { styleKey = it; Prefs.setText(ClipRules.STYLE, it) }
                 }
                 if (!busy) {
