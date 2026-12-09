@@ -171,7 +171,7 @@ private fun LazyListScope.smartOpen(ui: Ui, open: Playlist) {
     when {
         songs == null -> item { Section("FINDING ITS SONGS…") }
         sorted.isEmpty() -> item { Empty("No songs fit yet", "None of your songs fits its rules now. Edit them, or wait: it fills itself as your music changes.") }
-        else -> { item { PlaylistSortChips(open.id) }; tracks(sorted, ui, "smart") }
+        else -> { item { PlaylistSortChips(open.id) }; tracks(sorted, ui, "smart", fav = playlistFavKey(open.id)) }
     }
 }
 

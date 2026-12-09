@@ -170,7 +170,8 @@ class PlayerWidgetRows : RemoteViewsService() {
             val q = Music.shownQueue(); val playing = Music.shownIndex()
             return q.withIndex().drop(playing + 1).map { (i, t) ->
                 val can = { step: Int -> !Remote.active && PhoneWidgetRules.moveTo(i, step, playing, q.size) != null }
-                Line(t.title, t.artist, Intent().putExtra("at", i).putExtra("id", t.id), can(-1), can(1))
+                val star = !Remote.active && runCatching { org.omarchy.music.ui.FavShown.starred(t) }.getOrDefault(false)   // a favorite of yours
+                Line(t.title, if (star) "★  ${t.artist}" else t.artist, Intent().putExtra("at", i).putExtra("id", t.id), can(-1), can(1))
             }
         }
         private fun queues(): List<Line> {

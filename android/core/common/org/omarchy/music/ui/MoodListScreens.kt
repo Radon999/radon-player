@@ -127,5 +127,5 @@ private fun LazyListScope.moodListOpen(ui: Ui, mood: String) {
     if (sorted.isEmpty()) item {
         Empty(if (MoodLists.busy) "Making it…" else "No songs in it yet",
             "Songs get their moods in the Moods tab (Scan moods). Once some are ${Moods.adjective(mood)}, tap Refresh.")
-    } else { item { PlaylistSortChips("mood:$mood") }; tracks(sorted, ui, "mood") }
+    } else { item { PlaylistSortChips("mood:$mood") }; tracks(sorted, ui, "mood", fav = playlistFavKey("mood:$mood")) }
 }

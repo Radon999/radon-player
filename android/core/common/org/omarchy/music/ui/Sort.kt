@@ -37,6 +37,57 @@ fun SortMenu(tab: String, options: List<String>, default: String = options.first
     }
 }
 
+/** Show: all songs, favorites only or non-favorites only, beside Sort on every list of songs. What's picked is kept for
+ *  each list (tab) while the app is open, and starts at All songs: a list never opens with songs missing. */
+object FavShown {
+    private val modes = androidx.compose.runtime.mutableStateMapOf<String, String>()
+    fun of(tab: String): String = modes[tab] ?: org.omarchy.music.FavShownRules.ALL
+    fun set(tab: String, mode: String) { if (mode == org.omarchy.music.FavShownRules.ALL) modes.remove(tab) else modes[tab] = mode }
+    /** A favorite of yours: starred (a SoundCloud song: liked there, as its star does). */
+    fun starred(t: org.omarchy.music.Track): Boolean =
+        if (t.source == org.omarchy.music.SoundCloud.KEY) t.id in Music.liked else Music.favorites.has(t)
+    /** list as tab shows it now (the very list while it shows all songs). */
+    fun only(tab: String, list: List<org.omarchy.music.Track>): List<org.omarchy.music.Track> {
+        val m = of(tab)
+        if (m == org.omarchy.music.FavShownRules.ALL) return list
+        Music.musicVersion   // a star given or taken: looked at again
+        return org.omarchy.music.FavShownRules.only(list, m) { starred(it) }
+    }
+}
+
+/** list as tab shows it (see [FavShown]), worked out again only when the list, the pick or your favorites change. */
+@Composable
+fun favShown(tab: String, list: List<org.omarchy.music.Track>): List<org.omarchy.music.Track> {
+    val m = FavShown.of(tab)
+    if (m == org.omarchy.music.FavShownRules.ALL) return list
+    return remember(list, m, Music.musicVersion) { FavShown.only(tab, list) }
+}
+
+/** "Show: All ▾" beside Sort: a tap asks which to show, all songs, favorites only or non-favorites only. Lit while
+ *  the list is narrowed. */
+@Composable
+fun FavMenu(tab: String) {
+    var open by remember { mutableStateOf(false) }
+    val now = FavShown.of(tab)
+    val F = org.omarchy.music.FavShownRules
+    Box {
+        Chip(F.chip(now), now != F.ALL) { open = true }
+        DropdownMenu(open, { open = false }, containerColor = C.light) {
+            F.MODES.forEach { k ->
+                DropdownMenuItem({ Text((if (k == now) "✓  " else "     ") + F.name(k), style = T.body) }, { open = false; FavShown.set(tab, k) })
+            }
+        }
+    }
+}
+
+/** A small star: the song is a favorite of yours. On every row, tile and queue line a song has. */
+@Composable
+fun FavStar(t: org.omarchy.music.Track, size: androidx.compose.ui.unit.Dp, modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier,
+            color: androidx.compose.ui.graphics.Color = C.accent) {
+    Music.musicVersion
+    if (FavShown.starred(t)) Icon(Ico.STAR, color, size, modifier)
+}
+
 /** items sorted by work, given what the sort needs; sorts by your plays are worked out away from the screen
  *  (the list stays as it was until they're ready). */
 @Composable

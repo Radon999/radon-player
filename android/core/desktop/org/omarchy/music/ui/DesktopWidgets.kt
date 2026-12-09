@@ -518,7 +518,7 @@ private fun WHeader(text: String, open: (() -> Unit)? = null) {
  *  onRight: a right-click (the song's options); picked: lit, as picked songs are in the app. */
 @Composable
 private fun WRow(art: Any?, title: String, sub: String, lead: String = "", parts: List<Pair<String, (() -> Unit)?>>? = null,
-                 picked: Boolean = false, onRight: (() -> Unit)? = null, end: String = "", onClick: () -> Unit) {
+                 picked: Boolean = false, onRight: (() -> Unit)? = null, end: String = "", fav: Boolean = false, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(if (picked) W.copy(alpha = 0.2f) else Color.Transparent)
         .then(if (onRight != null) Modifier.rightClick(onRight) else Modifier)
         .clickable(onClick = onClick).padding(vertical = 4.dp, horizontal = 2.dp),
@@ -537,6 +537,7 @@ private fun WRow(art: Any?, title: String, sub: String, lead: String = "", parts
                 }
             } else if (sub.isNotEmpty()) Text(sub, style = wSub.copy(fontSize = 12.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+        if (fav) Icon(Ico.STAR, W.copy(alpha = 0.85f), 12.dp, Modifier.padding(start = 6.dp))   // a favorite of yours, as in the app's lists
         // On its right (Most played: its plays, as the phone's widget has them)
         if (end.isNotEmpty()) Text(end, style = wSub.copy(fontSize = 12.sp), maxLines = 1, modifier = Modifier.padding(start = 8.dp, end = 4.dp))
     }
@@ -653,7 +654,7 @@ private fun ColumnScope.SongList(songs: List<Track>, kind: String, lead: (Int) -
                 .background(if (dy != 0f) Color.Black.copy(alpha = 0.2f) else Color.Transparent, RoundedCornerShape(8.dp))) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) {
-                WRow(art(s), s.title, s.artist, lead = lead(i), parts = songParts(s), picked = i in picks.at, end = end(i),
+                WRow(art(s), s.title, s.artist, lead = lead(i), parts = songParts(s), picked = i in picks.at, end = end(i), fav = Music.musicVersion.let { FavShown.starred(s) },
                     onRight = {
                         menuAt = i
                         menu = if (i in picks.at && picks.at.size > 1) null to picks.at.sorted().mapNotNull { songs.getOrNull(it) } else s to listOf(s)

@@ -357,6 +357,8 @@ fun TrackRow(t: Track, place: RowPlace, ui: Ui, extra: String = "", onPlay: () -
                 }.joinToString(" · ")
                 ArtistLinks(own.artist, ui, own.source, suffix = if (bits.isNotEmpty()) "  · $bits" else "")
             }
+            // A favorite: its star, by the length and the format, on every list
+            if (!remoteQueue) FavStar(own, 14.dp, Modifier.padding(end = 6.dp))
             if (C.apple && own.duration > 0) Text(fmtTime(own.duration), style = T.time, modifier = Modifier.padding(end = 6.dp))
             // The file's format on every song of yours ("FLAC 24", "MP3"), and ⤓ on the ones downloaded from a service
             org.omarchy.music.FlacDepths.version
@@ -484,8 +486,12 @@ fun PlaylistRow(p: Album, art: Any? = null, onLongClick: (() -> Unit)? = null, c
 }
 
 fun LazyListScope.tracks(list: List<Track>, ui: Ui, kind: String = "", playlistId: String? = null, radio: Boolean = false,
-                         section: String = kind, extra: (Track) -> String = { "" }) {
-    val shown = if (ui.filter.isNullOrBlank() || !laidOut(ui)) list else ranked(ui, list.filter { trackFits(ui, it) }, by = { it.artist }, of = { it.album }) { it.title }
+                         section: String = kind, fav: String? = null, extra: (Track) -> String = { "" }) {
+    // fav: the list's key for Show: All / Favorites only / Non-favorites only (the menu beside its Sort)
+    val src = if (fav != null) FavShown.only(fav, list) else list
+    if (fav != null && src.isEmpty() && list.isNotEmpty()) org.omarchy.music.FavShownRules.none(FavShown.of(fav)).takeIf { it.isNotEmpty() }?.let { none ->
+        item { Text(none, style = T.sub, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) } }
+    val shown = if (ui.filter.isNullOrBlank() || !laidOut(ui)) src else ranked(ui, src.filter { trackFits(ui, it) }, by = { it.artist }, of = { it.album }) { it.title }
     // Keys unique on the page even when two lists of it hold the same song (an artist's songs of yours and their top songs)
     laidOutItems(shown, ui, key = { "$section:${shown[it].id}#$it" }, names = { shown[it].title },
         otherNames = listOf({ shown[it].artist }, { shown[it].album }), row = { i ->

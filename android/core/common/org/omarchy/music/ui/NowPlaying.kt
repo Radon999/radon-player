@@ -945,6 +945,7 @@ private fun QueueSong(t: Track, j: Int, ui: Ui, remote: Boolean) {
                 val kind = if (!remote && djQueueOn()) djKindOf(t) else ""
                 Text(if (kind.isNotEmpty()) "${t.artist}  ·  $kind" else t.artist, style = T.sub.copy(shadow = LIFT, color = SOFT), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
+            if (!remote) FavStar(t, 14.dp, Modifier.padding(end = 6.dp), WHITE.copy(alpha = 0.85f))
             if (streams) Text(STREAMING, style = T.time.copy(shadow = LIFT, color = SOFT, fontSize = 10.sp))
             if (!remote) Box(Modifier.size(44.dp).then(dragHandle(j, start = { dy = 0f }, add = { dy += it },
                 end = {

@@ -181,6 +181,10 @@ fun TrackTile(t: Track, place: RowPlace, ui: Ui, extra: String, modifier: Modifi
                     Icon(if (Music.paused) Ico.PAUSE else Ico.PLAY, C.accent, if (compact) 20.dp else 26.dp)
                 }
                 if (!onThisDevice(own)) StreamCorner(compact)
+                // A favorite: its star in the cover's bottom right corner
+                if (FavShown.starred(own)) Box(Modifier.align(Alignment.BottomEnd).padding(if (compact) 3.dp else 5.dp).clip(CircleShape)
+                    .background(Color.Black.copy(alpha = 0.6f)).padding(if (compact) 3.dp else 4.dp)) {
+                    Icon(Ico.STAR, C.accent, if (compact) 11.dp else 14.dp) }
                 if (ui.selecting) Checkbox(checked, { ui.toggle(t, place) }, Modifier.align(Alignment.TopStart),
                     colors = CheckboxDefaults.colors(checkedColor = C.accent, checkmarkColor = C.darker, uncheckedColor = Color.White))
             }) {

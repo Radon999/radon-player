@@ -668,7 +668,7 @@ fun SongsPage(ui: Ui, page: Ui.Page.Songs) {
     // Most played › Moods: each song carries its plays in the period (most played first, as it came), shown on its
     // row; sorting by plays goes by those, not by all-time plays.
     val periodPlays = page.kind == "mood-plays"
-    val list = page.tracks
+    val list = favShown(tab, page.tracks)
     val songs = rememberSorted(list, sort) { d ->
         org.omarchy.music.sortTracks(list, sort, if (periodPlays) org.omarchy.music.SortData(plays = { it.plays }, last = d.last) else d)
     }
@@ -676,8 +676,9 @@ fun SongsPage(ui: Ui, page: Ui.Page.Songs) {
         item {
             ListActions(songs, onDj = { ui.djFrom(Dj.From("songs", name = page.title, songs = list)) },
                 pin = if (page.id.isNotEmpty() && page.kind in setOf("genre", "folder")) Pin(page.kind, page.id, page.title) else null)
-            Row(Modifier.padding(horizontal = 10.dp, vertical = 2.dp)) {
+            Row(Modifier.padding(horizontal = 10.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 SortMenu(tab, sorts, names = if (periodPlays) mapOf("order" to "Most played") else emptyMap())
+                FavMenu(tab)
             }
         }
         if (periodPlays) tracks(songs, ui, page.kind) { t -> "%,d play%s".format(t.plays, if (t.plays != 1) "s" else "") }
@@ -989,14 +990,14 @@ fun FlacTab(ui: Ui, bits: Int) {
     val formats = remember(all) { all.associate { it.first.id to it.second } }
     val sorts = org.omarchy.music.songSorts(true, extra = listOf("rate", "rate-low"))
     val sort = sortNow("flac$bits", sorts)
-    val plain = remember(all) { all.map { it.first } }
+    val plain = favShown("flac$bits", remember(all) { all.map { it.first } })
     val songs = rememberSorted(plain, sort) { d -> org.omarchy.music.sortTracks(plain, sort, d) { t -> formats[t.id]?.rate ?: 0 } }
     PlaceColumn(Modifier.fillMaxSize()) {
         item {
             ListActions(songs, onDj = { ui.djFrom(Dj.From("songs", name = "$bits-bit FLACs", songs = songs)) })
             Section("${all.size} $bits-BIT FLAC${if (all.size != 1) "S" else ""}" +
                 (reading?.let { " · READING ${it.first} OF ${it.second}" } ?: ""))
-            Row(Modifier.padding(horizontal = 10.dp, vertical = 2.dp)) { SortMenu("flac$bits", sorts) }
+            Row(Modifier.padding(horizontal = 10.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { SortMenu("flac$bits", sorts); FavMenu("flac$bits") }
         }
         tracks(songs, ui, "flac$bits") { t -> formats[t.id]?.let { org.omarchy.music.FlacDepths.label(it) } ?: "" }
     }
@@ -1022,13 +1023,13 @@ fun FileTypeTab(ui: Ui, key: String) {
     val formats = remember(all) { all.associate { it.first.id to it.second } }
     val sorts = org.omarchy.music.songSorts(true, extra = listOf("rate", "rate-low"))
     val sort = sortNow(key, sorts)
-    val plain = remember(all) { all.map { it.first } }
+    val plain = favShown(key, remember(all) { all.map { it.first } })
     val songs = rememberSorted(plain, sort) { d -> org.omarchy.music.sortTracks(plain, sort, d) { t -> formats[t.id]?.rate ?: 0 } }
     PlaceColumn(Modifier.fillMaxSize()) {
         item {
             ListActions(songs, onDj = { ui.djFrom(Dj.From("songs", name = name, songs = songs)) })
             Section("${all.size} ${name.uppercase()}" + (reading?.let { " · READING ${it.first} OF ${it.second}" } ?: ""))
-            Row(Modifier.padding(horizontal = 10.dp, vertical = 2.dp)) { SortMenu(key, sorts) }
+            Row(Modifier.padding(horizontal = 10.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { SortMenu(key, sorts); FavMenu(key) }
         }
         tracks(songs, ui, key) { t -> formats[t.id]?.let { org.omarchy.music.FlacDepths.mark(it) } ?: "" }
     }
@@ -1078,7 +1079,7 @@ fun DownloadsTab(ui: Ui) {
         }
         return
     }
-    val got = remember(all) { all.map { it.track() } }
+    val got = favShown("downloads", remember(all) { all.map { it.track() } })
     val quality = remember(all) { all.associate { it.track().id to it.quality } }
     val sorts = org.omarchy.music.songSorts(true)
     val sort = sortNow("downloads", sorts)
@@ -1089,6 +1090,8 @@ fun DownloadsTab(ui: Ui) {
             Section("${songs.size} DOWNLOADED SONG${if (songs.size != 1) "S" else ""}")
             Row(Modifier.padding(horizontal = 10.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                 SortMenu("downloads", sorts, names = mapOf("order" to "Newest download first"))
+                Spacer(Modifier.width(6.dp))
+                FavMenu("downloads")
                 Spacer(Modifier.width(8.dp))
                 Pill("↻  Refresh", quiet = true) { Music.refreshDownloads() }
             }
