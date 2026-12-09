@@ -633,7 +633,9 @@ fun MusicTab(ui: Ui) {
                                     if (!kind.startsWith("time") && kind != "moods") Chip("Collage…", false) { org.omarchy.music.MostPlayed.viewing = ui.musicView; ui.collageFor = kind }
                                     if (kind != "moods") Chip("Share card…", false) { org.omarchy.music.MostPlayed.viewing = ui.musicView; ui.cardFor = kind }
                                     // (the search of Plays not in your music: plays that may be a song of yours under another name)
-                                    Chip("Duplicates", false) { org.omarchy.music.StrayPlays.dupesOn = true; org.omarchy.music.StrayPlays.look(); goTo(ui, "music", "strays") }
+                                    Chip("Duplicates", false) { org.omarchy.music.StrayPlays.notesOn = false; org.omarchy.music.StrayPlays.dupesOn = true; org.omarchy.music.StrayPlays.look(); goTo(ui, "music", "strays") }
+                                    // (every merge the app remembers, to take any away again)
+                                    Chip("Remembered merges", false) { org.omarchy.music.StrayPlays.openNotes(); goTo(ui, "music", "strays") }
                                 }
                                 if (ui.musicView == "top") { Milestones(); OnThisDay() }
                             }
@@ -2508,9 +2510,51 @@ private fun MilestoneRow(ui: Ui, m: org.omarchy.music.Stats.Milestone) {
 /** Plays not in your music: the counted songs that are none of yours (not a file, a download or in a playlist), and
  *  Duplicates: the ones that may be a song of yours under another name, to merge or to leave. */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+/** Remembered merges: every merge the app keeps (one name's plays counted as another song's, or put on another
+ *  album), each with the plays it carries. All are left as they are until ticked; the ticked ones are taken away and
+ *  their plays counted where they were before. */
+private fun androidx.compose.foundation.lazy.LazyListScope.mergeNotesView() {
+    val S = org.omarchy.music.StrayPlays
+    val N = org.omarchy.music.MergeNotes
+    val notes = S.notes()
+    val ticked = notes.count { S.noteTicks[it.key] == true }
+    item {
+        Text("Every merge the app remembers: plays under one name counted as another song's (from Duplicates, This is a song of mine…, or a song you renamed), " +
+            "or put on another album. Each one is left as it is unless you tick it. Removing a merge takes nothing away from your plays: " +
+            "the plays under the merged name are counted on their own again, as they were before, on this $DEVICE and (after a sync) on your other one. " +
+            "It shows up in Duplicates again afterwards, to merge differently or to mark Not the same.",
+            style = T.sub, modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp))
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Chip("‹  Back", false) { S.notesOn = false }
+            if (notes.isNotEmpty()) {
+                val allIn = ticked == notes.size
+                Chip(if (allIn) "Deselect all" else "Select all", allIn) { if (allIn) S.noteTicks.clear() else notes.forEach { S.noteTicks[it.key] = true } }
+            }
+            if (ticked > 0) Pill("Remove $ticked and return their plays") { S.removeNotes() }
+        }
+    }
+    if (notes.isEmpty()) { item { Empty("No merges remembered", "Nothing is merged: every play is counted under the name it came with.") }; return }
+    item { Section("%,d REMEMBERED · TICK THE ONES TO REMOVE, THE REST STAY AS THEY ARE".format(notes.size)) }
+    val names = S.noteNames
+    items(notes.size, key = { "note-" + notes[it].key }) { i ->
+        val n = notes[i]; val on = S.noteTicks[n.key] == true
+        val known = names?.get(n.key)
+        Row(Modifier.fillMaxWidth().clickable { S.noteTicks[n.key] = !on }.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            androidx.compose.material3.Checkbox(on, { S.noteTicks[n.key] = it })
+            Column(Modifier.weight(1f).padding(start = 6.dp)) {
+                Text(known?.first ?: N.fromName(n), style = T.body, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text("merges into " + N.toName(n) + (when { known != null -> " · %,d play%s".format(known.second, if (known.second != 1) "s" else ""); names != null -> " · no plays under this name now"; else -> "" }),
+                    style = T.sub, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                Text(if (on) "Remove: its plays go back" else "Leave the same", style = T.sub.copy(color = if (on) C.red else C.muted))
+            }
+        }
+    }
+}
+
 fun androidx.compose.foundation.lazy.LazyListScope.strayPlaysView(ui: Ui) {
     val S = org.omarchy.music.StrayPlays
     Music.musicVersion; Music.savedVersion; org.omarchy.music.StatHides.version; org.omarchy.music.ScanIgnore.version
+    if (S.notesOn) { mergeNotesView(); return }
     val rows = runCatching { org.omarchy.music.MostPlayed.strays() }.getOrDefault(emptyList())
         .filter { s -> s.counts.none { org.omarchy.music.StatHides.play(it.title, it.artist, it.album) } }
     item {
@@ -2525,6 +2569,7 @@ fun androidx.compose.foundation.lazy.LazyListScope.strayPlaysView(ui: Ui) {
             if (S.dupesOn && S.picks.isNotEmpty()) Pill("Merge ${S.picks.size} picked") { S.merge() }
             S.lastMerged.let { n -> if (S.dupesOn && n > 0 && S.picks.isEmpty()) Pill("Undo last merge ($n)", quiet = true) { S.undo() } }
             if (S.dupesOn && org.omarchy.music.ScanIgnore.count(S.SCAN) > 0) Pill("Show all again", quiet = true) { org.omarchy.music.ScanIgnore.clear(S.SCAN) }
+            if (S.dupesOn) Pill("Remembered merges", quiet = true) { S.openNotes() }
         }
     }
     if (org.omarchy.music.Stats.songs.isEmpty()) { item { Empty("No plays counted yet", "Connect Last.fm or import a history (Settings › Last.fm & your stats), and the plays of songs you haven't got show up here.") }; return }

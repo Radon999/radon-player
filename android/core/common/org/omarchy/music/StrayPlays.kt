@@ -96,5 +96,36 @@ object StrayPlays {
         if (dupesOn) look()
     }
 
+    // ---- Remembered merges: every merge the app keeps, to take any away again ----
+
+    var notesOn by mutableStateOf(false)
+    /** The merges ticked to take away (their [MergeNotes.Note.key]). */
+    val noteTicks = androidx.compose.runtime.mutableStateMapOf<String, Boolean>()
+    /** Each note's key -> the name its plays really have, and how many there are (null until looked up). */
+    var noteNames by mutableStateOf<Map<String, Pair<String, Int>>?>(null)
+        private set
+
+    fun notes(): List<MergeNotes.Note> = MergeNotes.list(Music.songPicks, Music.albumPicks)
+
+    fun openNotes() {
+        notesOn = true; noteTicks.clear()
+        val keys = notes().mapTo(HashSet()) { it.key }
+        Music.bg({ Stats.namesUnder(keys) }) { r, err -> noteNames = r ?: emptyMap(); if (err != null) logWarn("merge notes", err) }
+    }
+
+    /** Take the ticked merges away: their notes are gone (on your other device too, at the next sync), and the plays
+     *  are added up again without them, so each name's plays are counted where they were before the merge. */
+    fun removeNotes() {
+        val picked = notes().filter { noteTicks[it.key] == true }
+        noteTicks.clear()
+        if (picked.isEmpty()) return
+        val (songs, albums) = MergeNotes.remove(Music.songPicks, Music.albumPicks, picked)
+        Music.songPicks = songs; Music.albumPicks = albums
+        Prefs.setText(LAST, ""); lastVersion++   // (the last merge's undo could put one of them back)
+        Music.saveState(); Stats.refresh(force = true)
+        Music.toast("Removed ${picked.size} merge${if (picked.size != 1) "s" else ""}: adding your plays up again…")
+        if (dupesOn) look()
+    }
+
     fun notTheSame(s: MostPlayed.Stray) { picks.remove(key(s)); ScanIgnore.add(SCAN, key(s)) }
 }

@@ -4,11 +4,12 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
-## 5.3.34: The lyrics card shows its lines as it opens, and backups carry more (Android, Windows and Linux)
+## 5.3.34: Remembered merges, fuller backups, and the lyrics card shows its lines (Android, Windows and Linux)
 
 - **Lyrics card: the lines to tick are right under the card (the phone and the PC):** the box opened with the sound's switches and sliders between the card and the lines, so only one line showed and the rest took a scroll to the bottom and back up to reach. The lines are now straight under the card, four or five showing as the box opens, in a list of their own to scroll; the sound's switches and its Starts and Ends sliders come after them.
 - **Backups carry more (the phone and the PC):** a check of what a backup holds found things it missed, now in it and put back by Restore: what you **hid from the stats**, the rest of the **Apple Music import** (each play's time, for Repeats, and how plays ended, for Skips), **lyrics you typed in or timed** that are kept in the app, the **artists' pictures and covers you picked**, the songs you told the damage check and Other device's songs to **leave out**, where Smart shuffle's rounds are, and tag changes still waiting for your other device. It already held playlists, favorites, plays and skips counted here, the imported histories, every merge from Duplicates, moods, the listening diary and your settings. Backups made before this update still restore.
 - **Back up… tells you what it keeps first (the phone and the PC):** tapping Back up… now opens a list of what the backup holds and what it leaves out (your songs, sign-ins, this device's own folders and output), with Back up and Cancel under it.
+- **Remembered merges: see every merge and take any away (the phone and the PC):** next to **Duplicates** over the play lists (and inside Duplicates) there is now **Remembered merges**: a list of every merge the app keeps, each as "this name merges into that song", with how many plays it carries. Every one is left the same unless you tick it; **Remove … and return their plays** takes the ticked ones away, and the plays under the merged name are counted on their own again, as before the merge. Nothing is deleted, the change goes to your other device at the next sync, and the song shows up in Duplicates again to merge differently or mark Not the same.
 
 ## 5.3.33: Select all to merge in Duplicates, and the album named plainly (Android, Windows and Linux)
 

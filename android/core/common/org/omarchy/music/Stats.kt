@@ -167,6 +167,29 @@ object Stats {
         return out
     }
 
+    /** (blocking) For Remembered merges: under each of these notes' keys (a song's [songPickKey], a song on an album's
+     *  [albumPlayKey], or a song's every-album key), the name its plays really have (the one most of them carry) and how
+     *  many plays there are, read from every source as it is before any merge. */
+    fun namesUnder(keys: Set<String>): Map<String, Pair<String, Int>> {
+        if (keys.isEmpty()) return emptyMap()
+        val fm = LastFm.connected
+        val plays = (if (fm) Wrapped.allScrobbles(ctx).map { SpotifyHistory.Play(it.t, it.artist, it.title, it.album) } else emptyList()) +
+            SpotifyHistory.plays + AppleHistory.timed() + OtherPlays.all
+        val counted = HashMap<Triple<String, String, String>, Int>()
+        for (p in plays) counted.merge(Triple(p.title, p.artist, p.album), 1, Int::plus)
+        for (r in AppleHistory.rows) if (r.t <= 0) counted.merge(Triple(r.title, r.artist, r.album), r.count, Int::plus)
+        if (!fm) for (e in Music.plays.items.values) counted.merge(Triple(e.track.title, e.track.artist, e.track.album), e.plays, Int::plus)
+        val names = HashMap<String, HashMap<String, Int>>()
+        for ((k, n) in counted) {
+            val (title, artist, album) = k
+            if (title.isBlank()) continue
+            val song = songPickKey(title, artist)
+            for (key in listOf(song, song + "|*", albumPlayKey(title, artist, album))) if (key in keys)
+                names.getOrPut(key) { HashMap() }.merge(if (key == song || key.endsWith("|*")) "$title — $artist" else "$title — $artist (on $album)", n, Int::plus)
+        }
+        return names.mapValues { (_, m) -> m.maxByOrNull { it.value }!!.key to m.values.sum() }
+    }
+
     private class Counts(val title: String, val artist: String, var album: String, var thumb: String) {
         var lastfm = 0; var spotify = 0; var here = 0; var apple = 0; var deezer = 0
         val plays get() = lastfm + spotify + here + apple + deezer
