@@ -121,7 +121,7 @@ fun FavMenu(tab: String) {
     Box {
         Chip(F.chip(now) + (if (now.startsWith("decade:") && years != null) "  (reading ${years.first} of ${years.second})" else ""), now != F.ALL) { decades = false; open = true }
         DropdownMenu(open, { open = false }, containerColor = C.light) {
-            fun line(k: String) = DropdownMenuItem({ Text((if (k == now) "✓  " else "     ") + F.name(k), style = T.body) }, { open = false; FavShown.set(tab, k) })
+            @Composable fun line(k: String) = DropdownMenuItem({ Text((if (k == now) "✓  " else "     ") + F.name(k), style = T.body) }, { open = false; FavShown.set(tab, k) })
             if (!decades) {
                 F.MODES.forEach { line(it) }
                 DropdownMenuItem({ Text((if (now.startsWith("decade:")) "✓  " else "     ") + "By decade  ›", style = T.body) }, { decades = true })
