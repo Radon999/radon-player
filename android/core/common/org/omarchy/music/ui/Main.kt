@@ -248,6 +248,7 @@ fun App() {
                         "albums" -> AlbumsTab(ui)
                         "eps" -> AlbumsTab(ui, kind = "eps")
                         "singles" -> AlbumsTab(ui, kind = "singles")
+                        "soundtracks" -> AlbumsTab(ui, kind = "soundtracks")
                         "genres" -> GenresTab(ui)
                         "moods" -> MoodsTab(ui)
                         "folders" -> FoldersTab(ui)
@@ -369,6 +370,7 @@ private fun sections(): List<Triple<String, String, List<Entry>>> = listOf(
         add(Entry("Albums", Ico.DISC, "albums"))
         add(Entry("EPs", Ico.DISC, "eps"))
         add(Entry("Singles", Ico.DISC, "singles"))
+        add(Entry("Soundtracks", Ico.DISC, "soundtracks"))   // games', films' and shows': by their name, and the ones you marked
         add(Entry("Artists", Ico.PERSON, "artists"))
         add(Entry("Playlists", Ico.PLAYLIST, "music", "playlists"))
         add(Entry("Smart playlists", Ico.SPARKLE, "music", "smartlists"))
@@ -614,6 +616,7 @@ private fun titleOf(ui: Ui, page: Ui.Page?): String = when (page) {
         "albums" -> "Albums"
         "eps" -> "EPs"
         "singles" -> "Singles"
+        "soundtracks" -> "Soundtracks"
         "genres" -> "Genres"
         "moods" -> "Moods"
         "folders" -> "Folders"

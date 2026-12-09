@@ -151,6 +151,7 @@ object UiLayouts {
         Slot("pinned", "Pinned", Ico.PIN, { it.tab == "music" && it.musicView == "pinned" }) { goTo(it, "music", "pinned") },
         Slot("eps", "EPs", Ico.DISC, { it.tab == "eps" }) { goTo(it, "eps") },
         Slot("singles", "Singles", Ico.DISC, { it.tab == "singles" }) { goTo(it, "singles") },
+        Slot("soundtracks", "Soundtracks", Ico.DISC, { it.tab == "soundtracks" }) { goTo(it, "soundtracks") },
         Slot("smartlists", "Smart playlists", Ico.SPARKLE, { it.tab == "music" && it.musicView == "smartlists" }) { goTo(it, "music", "smartlists") },
         // (Mood lists had a button here until 4.0.17: the Moods tab already opens each mood's songs. A bar that held it leaves it out.)
         Slot("folders", "Folders", Ico.FOLDER, { it.tab == "folders" }) { goTo(it, "folders") },

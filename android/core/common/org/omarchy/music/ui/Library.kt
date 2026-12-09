@@ -55,6 +55,10 @@ private const val LOW_COUNT = 4
 fun AlbumsTab(ui: Ui, kind: String = "albums") {
     // EPs and Singles: by the album tag ("Title - EP", "Title - Single"); songs with no album are singles; the rest are albums
     val eps = kind == "eps"; val singles = kind == "singles"
+    // Soundtracks: a game's, a film's or a show's, whatever kind of release: the ones named so ("soundtrack", "OST") and
+    // the ones you marked (hold an album › Mark as a soundtrack). They stay in Albums, EPs or Singles as well.
+    val ost = kind == "soundtracks"
+    val noun = if (eps) "EPs" else if (singles) "singles" else if (ost) "soundtracks" else "albums"
     // Each one's plays: its songs' plays added up, as the Artists tab counts them (Last.fm and your imports; the plays here
     // only without Last.fm), worked out off the screen's thread
     val playCounts by androidx.compose.runtime.produceState(emptyMap<Pair<String, String>, Int>(), Music.musicVersion, org.omarchy.music.Stats.songs) {
@@ -81,11 +85,14 @@ fun AlbumsTab(ui: Ui, kind: String = "albums") {
             // (by the album tag: "… - EP" an EP, "… - Single" a single, else an album however few of its songs you have)
             val k = Music.releaseKind(al.title, songs, al.id.startsWith("single:"))
             when (kind) {
+                "soundtracks" -> !al.id.startsWith("single:") && org.omarchy.music.Soundtracks.has(al, songs)
                 "eps" -> k == "ep"
                 "singles" -> k == "single"
                 else -> k == "album"
             }
         }.sortedBy { org.omarchy.music.norm(it.first.title) } }
+    if (all.isEmpty() && ost) { Empty("No soundtracks yet", "Albums with “soundtrack” or “OST” in their name show up here. " +
+        "For one named otherwise: ${LONG_PRESS} it in Albums and pick Mark as a soundtrack."); return }
     if (all.isEmpty()) { Empty(if (eps) "No EPs yet" else if (singles) "No singles yet" else "No albums yet",
         if (eps) "Your EPs (\"- EP\" at the end of their album name) show up here." else if (singles) "Your singles (\"- Single\" at the end of their album name, or no album) show up here." else "Your songs, by album, show up here."); return }
     // Albums: the ones you have five songs or more of, or the ones you have only a few (one to four) of; while you search
@@ -112,8 +119,12 @@ fun AlbumsTab(ui: Ui, kind: String = "albums") {
     val picked = ui.albumsPicked
     fun menu(al: Album, songs: List<Track>) {
         if (picking) { picked[al.id] = songs; ui.optionsFor(picked.values.flatten()); return }   // picking: Options for them
-        ui.choices = al.title to listOf(pinChoice(pin(al)), "Options…" to { ui.optionsFor(songs) },
-            "Select" to { ui.startPick(kind, al.id, songs) })
+        val isOst = org.omarchy.music.Soundtracks.has(al, songs)
+        ui.choices = al.title to listOfNotNull(pinChoice(pin(al)), "Options…" to { ui.optionsFor(songs) },
+            "Select" to { ui.startPick(kind, al.id, songs) },
+            // Soundtracks: in or out of that tab, whatever its name says (not a song with no album)
+            if (al.id.startsWith("single:")) null else (if (isOst) "Not a soundtrack" else "Mark as a soundtrack") to {
+                org.omarchy.music.Soundtracks.mark(listOf(al to songs), !isOst) })
     }
     fun tap(al: Album, songs: List<Track>) {
         if (picking) { if (al.id in picked) picked.remove(al.id) else picked[al.id] = songs }
@@ -121,10 +132,14 @@ fun AlbumsTab(ui: Ui, kind: String = "albums") {
     }
     PlaceColumn(Modifier.fillMaxSize()) {
         item {
-            if (picking) PickBar(ui, if (eps) "EPs" else if (singles) "singles" else "albums")   // Select: tap albums, then Options for all their songs
+            if (picking) PickBar(ui, noun, extra = listOf((if (ost) "Not soundtracks" else "Mark as soundtracks") to {
+                val them = all.filter { it.first.id in picked && !it.first.id.startsWith("single:") }
+                if (them.isNotEmpty()) org.omarchy.music.Soundtracks.mark(them, !ost)
+                ui.pickingAlbums = false; picked.clear()
+            }))   // Select: tap albums, then Options for all their songs
             else {
                 Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 10.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Chip("Collage of your top ${if (eps) "EPs" else if (singles) "singles" else "albums"}…", false) { ui.collageFor = "$kind-all" }
+                    if (!ost) Chip("Collage of your top $noun…", false) { ui.collageFor = "$kind-all" }
                     Chip("Select", false) { ui.startPick(kind) }
                     SortMenu(kind, sorts)
                 }
@@ -133,7 +148,7 @@ fun AlbumsTab(ui: Ui, kind: String = "albums") {
                     Chip("Low song count albums (${all.count { it.second.size <= LOW_COUNT }})", ui.albumsLow) { ui.albumsLow = true }
                 }
             }
-            Section("${albums.size} ${if (eps) "EP" else if (singles) "SINGLE" else if (split && !bigAlbums) "LOW SONG COUNT ALBUM" else "ALBUM"}${if (albums.size != 1) "S" else ""}")
+            Section("${albums.size} ${if (ost) "SOUNDTRACK" else if (eps) "EP" else if (singles) "SINGLE" else if (split && !bigAlbums) "LOW SONG COUNT ALBUM" else "ALBUM"}${if (albums.size != 1) "S" else ""}")
         }
         laidOutItems(albums, ui, key = { "al-" + albums[it].first.id }, names = { albums[it].first.title },
             otherNames = listOf({ albums[it].second.firstOrNull()?.artist.orEmpty() }), row = { i ->

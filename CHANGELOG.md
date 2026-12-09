@@ -4,10 +4,11 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
-## 5.3.28: A star on every favorite, and Show: Favorites only or Non-favorites only (Android, Windows and Linux)
+## 5.3.28: A star on every favorite, Show: Favorites only or Non-favorites only, and a Soundtracks tab (Android, Windows and Linux)
 
 - **A star on every favorite (the phone and the PC):** a song that's one of your favorites now shows a small **★** wherever songs are listed: on its row beside its length and format, in the corner of its cover in a grid, in Now playing's queue, and in the widgets' lists of songs on the PC (on the phone, in the Now playing widget's queue, where a home screen widget has no room for an icon: a ★ before the artist). It comes and goes as you star a song.
 - **Show: All, Favorites only or Non-favorites only (the phone and the PC):** beside **Sort** on every list of songs that has one (My music, Recently played, Listen later, a playlist, a smart playlist, a mood list, a service's playlist, an artist's songs and Every song, a genre's or a folder's songs, Downloads, the FLAC lists) there's a new button, **Show: All ▾**. Tap it and pick **Favorites only** or **Non-favorites only**: the list, in a list or a grid, shows only those, Play and Shuffle play only those, and the button stays lit and says which. It's kept for each list while the app is open and is back to All songs the next time you start it, so a list never opens with songs missing. Favorites and Not favorited have no such button: they are that already.
+- **Soundtracks, a new tab in the Music menu (the phone and the PC):** ☰ › Music › **Soundtracks** holds your game, film and show soundtracks: every album, EP or single of yours with **soundtrack** or **OST** in its name. For one named otherwise, hold it in Albums (right-click on the PC) and pick **Mark as a soundtrack**, or tap Select, tick several and pick **Mark as soundtracks**. An album only named like one comes out with **Not a soundtrack**. It has the same list or grid, Sort, Select and pins as Albums, and can go on your bar as a button. Soundtracks stay in Albums, EPs or Singles as well. Your marks are kept on the device you make them on.
 
 ## 5.3.27: Is this a car? is off until you turn it on (Android)
 
