@@ -2396,11 +2396,13 @@ fun androidx.compose.foundation.lazy.LazyListScope.strayPlaysView(ui: Ui) {
         Text("Every play your stats know of (Last.fm and each history you imported) that is counted for no song of yours: " +
             "not a file or download on this $DEVICE, and not in a playlist. A song of yours is never here, and its plays are never " +
             "counted twice. Duplicates looks for the ones that may be a song of yours under another name or on another album, " +
-            "so you can merge them and get its true count.",
+            "so you can merge them and get its true count. Nothing is ever merged by itself: Duplicates only shows what it found, " +
+            "nothing is picked for you, and only the ones you pick are merged. No play is deleted by a merge, and the last one can be undone.",
             style = T.sub, modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp))
         Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Chip("Duplicates", S.dupesOn) { S.dupesOn = !S.dupesOn; if (S.dupesOn) S.look() }
             if (S.dupesOn && S.picks.isNotEmpty()) Pill("Merge ${S.picks.size} picked") { S.merge() }
+            S.lastMerged.let { n -> if (S.dupesOn && n > 0 && S.picks.isEmpty()) Pill("Undo last merge ($n)", quiet = true) { S.undo() } }
             if (S.dupesOn && org.omarchy.music.ScanIgnore.count(S.SCAN) > 0) Pill("Show all again", quiet = true) { org.omarchy.music.ScanIgnore.clear(S.SCAN) }
         }
     }

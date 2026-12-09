@@ -61,9 +61,33 @@ object StrayPlays {
         }
         picks.clear()
         if (n == 0) return
+        // What each note was before (\u0001: there was none), so the merge can be undone exactly
+        val was = songs.keys.map { "s\t$it\t" + (Music.songPicks[it] ?: "\u0001") } + albums.keys.map { "a\t$it\t" + (Music.albumPicks[it] ?: "\u0001") }
+        Prefs.setText(LAST, "$n\n" + was.joinToString("\n")); lastVersion++
         if (albums.isNotEmpty()) Music.albumPicks = Music.albumPicks + albums
         if (songs.isNotEmpty()) Music.addSongPicks(songs) else { Music.saveState(); Stats.refresh(force = true) }
         Music.toast("Merged $n song${if (n != 1) "s" else ""}: adding your plays up again…")
+    }
+
+    private const val LAST = "stray_merge_last"
+    private var lastVersion by mutableStateOf(0)
+    /** How many songs the last merge was of (0: none to undo). */
+    val lastMerged: Int get() { lastVersion; return Prefs.text(LAST).substringBefore('\n').toIntOrNull() ?: 0 }
+
+    /** Undo the last merge: every note it wrote is put back as it was, and the plays are added up again. */
+    fun undo() {
+        val lines = Prefs.text(LAST).split('\n').drop(1).map { it.split('\t') }.filter { it.size == 3 }
+        if (lines.isEmpty()) return
+        var songs = Music.songPicks; var albums = Music.albumPicks
+        for ((kind, k, v) in lines) {
+            if (kind == "s") songs = if (v == "\u0001") songs - k else songs + (k to v)
+            else albums = if (v == "\u0001") albums - k else albums + (k to v)
+        }
+        Music.songPicks = songs; Music.albumPicks = albums
+        Prefs.setText(LAST, ""); lastVersion++
+        Music.saveState(); Stats.refresh(force = true)
+        Music.toast("Merge undone: adding your plays up again…")
+        if (dupesOn) look()
     }
 
     fun notTheSame(s: MostPlayed.Stray) { picks.remove(key(s)); ScanIgnore.add(SCAN, key(s)) }
