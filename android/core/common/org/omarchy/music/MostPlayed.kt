@@ -116,6 +116,9 @@ object MostPlayed {
         return out
     }
 
+    /** All plays: every counted song, yours ([shown]) and not ([strays]), most played first. Nothing left out. */
+    fun everything(): List<Track> = (shown("all") + strays().map { it.track }).sortedByDescending { it.plays }
+
     /** The plays given to songs you separated (Cut/Separate…, "give the new song this song's plays"): counted for
      *  all time, as songs of their own. */
     private fun carried(): List<Stats.Song> = runCatching { SeparatedRules.parse(Prefs.text(SeparatedRules.PREF)) }.getOrDefault(emptyList())

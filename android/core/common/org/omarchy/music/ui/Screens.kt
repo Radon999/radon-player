@@ -428,6 +428,7 @@ fun MusicTab(ui: Ui) {
                 "repeats" -> repeatsView(ui)
                 "neglected" -> neglectedView(ui)
                 "strays" -> strayPlaysView(ui)
+                "allplays" -> allPlaysView(ui)
                 "milestones" -> milestonesView(ui)
                 "taste" -> tasteView(ui)
                 "moodqueue" -> moodQueueView(ui)
@@ -2382,6 +2383,23 @@ private fun MilestoneRow(ui: Ui, m: org.omarchy.music.Stats.Milestone) {
             Text((if (song) (m.artist.ifEmpty { "Song" }) else "Artist") + " · " + day, style = T.sub, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
+}
+
+/** All plays: every counted song, on this device or not, played in this app or never: Most played's songs and Plays
+ *  not in your music's, in one list. */
+fun androidx.compose.foundation.lazy.LazyListScope.allPlaysView(ui: Ui) {
+    Music.musicVersion; Music.savedVersion; org.omarchy.music.StatHides.version
+    val rows = runCatching { org.omarchy.music.MostPlayed.everything() }.getOrDefault(emptyList())
+        .filter { !org.omarchy.music.StatHides.play(it.title, it.artist, it.album) }
+    item {
+        Text("Every song your stats have a play of, from Last.fm and each history you imported (Spotify, Apple Music, Deezer and the others)" +
+            (if (org.omarchy.music.LastFm.connected) "" else " and the plays here") + ": the songs on this $DEVICE and the ones that aren't, " +
+            "even ones you never played in this app. It is Most played and Plays not in your music in one list; each song is here once.",
+            style = T.sub, modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp))
+    }
+    if (rows.isEmpty()) { item { Empty("No plays counted yet", "Connect Last.fm or import a history (Settings › Last.fm & your stats), and every play shows up here.") }; return }
+    item { Section("%,d SONGS · %,d PLAYS · MOST PLAYED FIRST".format(rows.size, rows.sumOf { it.plays })) }
+    tracks(rows, ui, "top") { t -> "${t.plays} play${if (t.plays != 1) "s" else ""}" }
 }
 
 /** Plays not in your music: the counted songs that are none of yours (not a file, a download or in a playlist), and
