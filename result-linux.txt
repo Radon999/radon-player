@@ -1,4 +1,4 @@
-commit cedfc846e389e5745e18c10f78b081bde5dc1531 · run 48261442723 · Wed Dec  9 08:52:30 UTC 2026
+commit 64ef8bfd83c91faf72212435efd87f993050b819 · run 48264888754 · Wed Dec  9 09:14:56 UTC 2026
 SHARED TESTS: 199 suites, 960 tests, 0 failed
 APP TESTS: 19 suites, 54 tests, 0 failed
 PC TESTS (the app's logic, started without a window): no results (it didn't get that far)
@@ -29,7 +29,7 @@ LINUX LINKS: Tidal's sign-in was asked for, and the desktop's opener was handed:
 Execution failed for task ':desktop:test'.
 > Process 'Gradle Test Executor 2' finished with non-zero exit value 134
 --
-BUILD FAILED in 5m 24s
+BUILD FAILED in 6m 13s
 60 actionable tasks: 60 executed
 --- the end of the log
 # See problematic frame for where to report the bug.
@@ -60,5 +60,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 5m 24s
+BUILD FAILED in 6m 13s
 60 actionable tasks: 60 executed
