@@ -2394,8 +2394,8 @@ fun androidx.compose.foundation.lazy.LazyListScope.strayPlaysView(ui: Ui) {
         .filter { s -> s.counts.none { org.omarchy.music.StatHides.play(it.title, it.artist, it.album) } }
     item {
         Text("Every play your stats know of (Last.fm and each history you imported) that is counted for no song of yours: " +
-            "not a file or download on this $DEVICE, and not in a playlist. A song of yours is never here, and its plays are never " +
-            "counted twice. Duplicates looks for the ones that may be a song of yours under another name or on another album, " +
+            "not a file or download on this $DEVICE, and not in a playlist. Most played lists your songs and this lists the rest: " +
+            "no song is in both, and no play is counted twice. Duplicates looks for the ones that may be a song of yours under another name or on another album, " +
             "so you can merge them and get its true count. Nothing is ever merged by itself: Duplicates only shows what it found, " +
             "nothing is picked for you, and only the ones you pick are merged. No play is deleted by a merge, and the last one can be undone.",
             style = T.sub, modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp))

@@ -118,7 +118,7 @@ object TasteService {
         fun songs(c: Map<Pair<String, String>, Int>, n: Int) = c.entries.sortedByDescending { it.value }.take(n)
             .map { (k, v) -> val p = names.getValue(k); Music.fmSong(p.title, p.artist, "", mine).copy(plays = v) }
         // Every song: all you've played, most played first, then every song of yours you haven't played yet
-        var all = runCatching { Music.mostPlayed() }.getOrDefault(emptyList())
+        var all = runCatching { MostPlayed.songs() }.getOrDefault(emptyList())
         if (all.isEmpty()) all = Music.plays.items.values.sortedByDescending { it.plays }.map { it.track.copy(plays = it.plays) }
         val inAll = all.mapTo(HashSet()) { songKey(it) }
         all = all + runCatching { Music.mySongs() }.getOrDefault(emptyList()).filter { inAll.add(songKey(it)) }

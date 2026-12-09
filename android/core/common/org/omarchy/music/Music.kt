@@ -345,7 +345,7 @@ object Music {
     // Most played's lists (the songs, artists and albums of a period) are MostPlayed's own: these hand on.
     fun topArtists(period: String = "all"): List<MostPlayed.TopArtist> = MostPlayed.artists(period)
     fun topAlbums(period: String = "all"): List<MostPlayed.TopAlbum> = MostPlayed.albums(period)
-    fun mostPlayed(period: String = "all"): List<Track> = MostPlayed.songs(period)
+    fun mostPlayed(period: String = "all"): List<Track> = MostPlayed.shown(period)
     val mostPlayedFromStats get() = MostPlayed.fromStats
 
     // Your copy of a song (which of your files a song named anywhere is) is YourCopies' own: these hand on.

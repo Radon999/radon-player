@@ -3,9 +3,8 @@ package org.omarchy.music
 /** Most played's lists: the songs, artists and albums you played most over a period. Every play is added up by
  *  [Stats] (Last.fm's, your Spotify and Apple history's and, without Last.fm, the plays here); this turns the
  *  counts into your own songs where you have them ([YourCopies]) and adds them up by artist and by album. Until
- *  the counts are in, the plays here stand in. Every song you played is there, whether or not you have it on this
- *  device (the "only songs on this device" choice was taken out in 5.3.1: your whole history, always). The period you
- *  chose is [Music]'s, which hands on to here. */
+ *  the counts are in, the plays here stand in. The list shows your songs ([shown]); the songs you played and never
+ *  saved are in Plays not in your music ([strays]). The period you chose is [Music]'s, which hands on to here. */
 object MostPlayed {
     data class TopArtist(val name: String, val plays: Int, val thumb: String)
     data class TopAlbum(val key: String, val title: String, val artist: String, val plays: Int, val tracks: List<Track>)
@@ -38,6 +37,25 @@ object MostPlayed {
         val songs = songsOf(if (period == "all") counts + carried() else counts, Music.songIndex())
         made = counts to songs
         return songs
+    }
+
+    @Volatile private var shownMade: Pair<List<Any?>, List<Track>>? = null
+    private fun yours(t: Track) = t.isFile || t.file != null || runCatching { Music.lib.has(t.id) }.getOrDefault(false)
+    /** The streamed songs saved in your playlists, by song (your files in them are told by the file). */
+    private fun listedStreams(): Set<Pair<String, String>> = runCatching { Music.lists.all().flatMap { it.tracks } }.getOrDefault(emptyList())
+        .filter { !yours(it) }.mapTo(HashSet()) { Stats.statsKey(it.title, it.artist) }
+
+    /** What the Most played list shows (the owner's rule, 5.3.28): your songs only, the files and downloads on this
+     *  device and the songs saved in your playlists. A song you played and never saved is in Plays not in your music
+     *  ([strays]) instead: every counted song is in one of the two lists, never both. ([songs] is still every one,
+     *  for what your taste is worked out from.) */
+    fun shown(period: String = "all"): List<Track> {
+        val all = songs(period)
+        if (Stats.songs.isEmpty()) return all   // (no counts yet: the plays here stand in)
+        val mark = listOf(all, Music.musicVersion, Music.savedVersion)
+        shownMade?.let { m -> if (m.first[0] === all && m.first.drop(1) == mark.drop(1)) return m.second }
+        val listed = listedStreams()
+        return all.filter { yours(it) || Stats.statsKey(it.title, it.artist) in listed }.also { shownMade = mark to it }
     }
 
     /** The counted songs as songs to play, most played first: your own copy where you have one (mine: [YourCopies.songIndex]),
@@ -85,10 +103,7 @@ object MostPlayed {
         strayMade?.let { m -> if (m.first[0] === counts && m.first.drop(1) == mark.drop(1)) return m.second }
         val mine = Music.songIndex()
         val wholes = runCatching { SeparatedRules.wholes(SeparatedRules.parse(Prefs.text(SeparatedRules.PREF))) }.getOrDefault(emptyMap())
-        fun yours(t: Track) = t.isFile || t.file != null || runCatching { Music.lib.has(t.id) }.getOrDefault(false)
-        // (a playlist's streamed songs: saved, so not here. A playlist's song that is your file is told by the file.)
-        val listed = runCatching { Music.lists.all().flatMap { it.tracks } }.getOrDefault(emptyList()).filter { !yours(it) }
-            .mapTo(HashSet()) { Stats.statsKey(it.title, it.artist) }
+        val listed = listedStreams()   // (a playlist's streamed songs: saved, so not here)
         val at = LinkedHashMap<String, Pair<Track, MutableList<Stats.Song>>>()
         for (c in counts) {
             if (c.plays <= 0) continue
