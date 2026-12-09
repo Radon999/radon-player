@@ -404,7 +404,21 @@ fun MusicTab(ui: Ui) {
     Column(Modifier.fillMaxSize()) {
         // Which of these is shown is picked from the library's list (Main.kt's categories).
         val state = rememberLazyListState()
+        // Most played, Plays not in your music and All plays: the covers of the songs that aren't yours and have none,
+        // looked up online (Deezer, your service, Last.fm, iTunes, then Genius) from where the list is scrolled to, a
+        // few hundred at a time, and kept. Scrolling on looks up the next ones.
+        if (ui.musicView in setOf("top", "strays", "allplays")) {
+            val sort = sortNow("music-" + ui.musicView, org.omarchy.music.MostPlayed.SORTS, "plays")
+            val at = remember { androidx.compose.runtime.derivedStateOf { state.firstVisibleItemIndex / 40 } }.value
+            LaunchedEffect(ui.musicView, Music.topPeriod, Music.topKind, sort, at, org.omarchy.music.Stats.songs) {
+                if (Music.topKind != "songs" && ui.musicView != "strays") return@LaunchedEffect
+                kotlinx.coroutines.delay(700)   // (not for rows only scrolled past)
+                TopArt.lookUp { org.omarchy.music.MostPlayed.sorted(org.omarchy.music.MostPlayed.songsFor(ui.musicView, Music.topPeriod), sort)
+                    .drop((at * 40 - 12).coerceAtLeast(0)).take(400) }
+            }
+        }
         LazyColumn(Modifier.fillMaxSize(), state = state) {
+            TopArt.tick   // (a cover found online: the rows are drawn again with it)
             Music.musicVersion   // read here too: the list is built apart from the screen, and must follow a scan
             org.omarchy.music.StatHides.version   // …and something hidden from the stats lists, or shown again
             Music.savedVersion
@@ -460,7 +474,7 @@ fun MusicTab(ui: Ui) {
                             }.map { it.first }
                         }
                         // (less what you hid: a song, its album or its artist)
-                        else -> org.omarchy.music.MostPlayed.sorted(org.omarchy.music.MostPlayed.songsFor(ui.musicView, Music.topPeriod), topSort)
+                        else -> TopArt.withCovers(org.omarchy.music.MostPlayed.sorted(org.omarchy.music.MostPlayed.songsFor(ui.musicView, Music.topPeriod), topSort))
                             .filter { !org.omarchy.music.StatHides.play(it.title, it.artist, it.album) }
                     }
                     // The lists that hold both your own songs and streaming ones: everything, only your music, or only
@@ -2676,6 +2690,15 @@ object TopArt {
      *  there is one: the row is then drawn again with it. */
     fun withCover(t: Track): Track = if (yours(t) || t.thumb.isNotEmpty()) t
         else org.omarchy.music.SongCovers.shown(t.title, t.artist).let { if (it.isEmpty()) t else t.copy(thumb = it) }
+
+    /** [withCover] for a whole list, kept until the list changes or another cover is found (a list of thousands is
+     *  drawn again many times; each row asked afresh made it slow). */
+    fun withCovers(list: List<Track>): List<Track> {
+        val t = tick
+        coversMade?.let { if (it.first === list && it.second == t) return it.third }
+        return list.map { withCover(it) }.also { coversMade = Triple(list, t, it) }
+    }
+    @Volatile private var coversMade: Triple<List<Track>, Int, List<Track>>? = null
 
     /** The covers of songs that aren't yours and have no picture, looked up online one by one (each shows as it's
      *  found and is remembered, so never looked up again). Run from a list's LaunchedEffect: leaving the list stops it. */
