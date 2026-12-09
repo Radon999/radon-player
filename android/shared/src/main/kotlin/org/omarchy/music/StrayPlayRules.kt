@@ -1,12 +1,11 @@
 package org.omarchy.music
 
 /** Plays not in your music › Duplicates: which of your songs a counted song you haven't got may be (one you renamed,
- *  the same song on another album, the same name under another artist), for you to say whether they are one. A
+ *  the same song on another album), always by the same artist, for you to say whether they are one. A
  *  version (live, remix, acoustic…) is never offered for the song itself, nor the song for its version. */
 object StrayPlayRules {
     const val APART = "The same song, counted apart (another album or edition)"
     const val WRITTEN = "The same name, written another way"
-    const val ARTIST = "The same name, under another artist"
     const val SIMILAR = "A similar name, by the same artist"
 
     /** One of your songs it may be ([at]: its place in the list given to [Index]) and why. */
@@ -27,8 +26,9 @@ object StrayPlayRules {
         val out = LinkedHashMap<Int, String>()
         val theirs = ix.byArtist[k.second].orEmpty()
         for (i in theirs) if (ix.keys[i] == k && ix.versions[i] == v) out.putIfAbsent(i, APART)
-        if (l.length >= 2) for (i in ix.byLoose[l].orEmpty()) if (ix.versions[i] == v)
-            out.putIfAbsent(i, if (ix.keys[i].second == k.second) WRITTEN else if (l.length >= 4) ARTIST else continue)
+        // (only the same artist's: the same name under another artist is nearly always another song, rightly counted
+        // for its own artist, and filled the list. The owner's rule, 5.3.29.)
+        if (l.length >= 2) for (i in ix.byLoose[l].orEmpty()) if (ix.versions[i] == v && ix.keys[i].second == k.second) out.putIfAbsent(i, WRITTEN)
         for (i in theirs) if (ix.versions[i] == v && similar(l, ix.loose[i])) out.putIfAbsent(i, SIMILAR)
         return out.entries.take(max).map { Found(it.key, it.value) }
     }

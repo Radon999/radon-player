@@ -2,6 +2,10 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 5.3.29 · December 2026
+
+- **Duplicates no longer offers the same name under another artist (the phone and the PC):** in Plays not in your music › Duplicates, a play was offered for a song of yours when only the name matched and the artist was someone else. That was nearly always a different song, rightly counted for its own artist, and it filled the list. Now only the same artist's songs are offered: the same song on another album or edition, the same name written another way, or a similar name (a song you renamed). For a song a history has under a different artist, hold it in the list and pick **This is a song of mine…**.
+
 ## 5.3.28 · December 2026
 
 - **A star on every favorite (the phone and the PC):** a song that's one of your favorites now shows a small **★** wherever songs are listed: on its row beside its length and format, in the corner of its cover in a grid, in Now playing's queue, and in the widgets' lists of songs on the PC (on the phone, in the Now playing widget's queue, where a home screen widget has no room for an icon: a ★ before the artist). It comes and goes as you star a song.

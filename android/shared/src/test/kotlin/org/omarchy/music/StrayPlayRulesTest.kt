@@ -18,12 +18,12 @@ class StrayPlayRulesTest {
         assertEquals(listOf("You Can Get It"), found("You Can Get It - From a Film", "K.Flay").map { it.first })
     }
 
-    @Test fun aRenamedSongAndAnotherArtist() {
+    @Test fun aRenamedSongButNeverAnotherArtists() {
         assertEquals(listOf("You Can Get It" to R.SIMILAR), found("You Can Get It Now", "K.Flay"))
         assertEquals(listOf("Blood in the Cut" to R.SIMILAR), found("Blood in the Cutt", "K.Flay"))
-        assertEquals(listOf("Blood in the Cut" to R.ARTIST), found("Blood In The Cut", "Some Uploader"))
-        // (a short name under someone else is too little to go by)
-        assertEquals(emptyList<Any>(), found("Ruby", "Kaiser Chiefs").filter { it.second != R.ARTIST })
+        // the same name under another artist is another song: never offered
+        assertEquals(emptyList<Any>(), found("Blood In The Cut", "Some Uploader"))
+        assertEquals(emptyList<Any>(), found("Ruby", "Kaiser Chiefs"))
     }
 
     @Test fun aVersionIsNeverTheSongItself() {
