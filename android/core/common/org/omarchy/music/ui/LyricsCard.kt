@@ -184,18 +184,18 @@ private fun styledCard(pt: Painter, w: Int, h: Int, pad: Float, lines: List<Stri
     return pt.img
 }
 
-/** In the lyrics card and the Lyrics tab, for a song with no lyrics or with words that aren't timed: Find lyrics (the sites asked once
- *  more), Listen for the lyrics (the app hears the song and writes its words down, offered when none are found) and
- *  Sync automatically (timed lyrics looked up, else the words timed by listening), as the Lyrics scanner does for every
+/** In the lyrics card and the Lyrics tab, for a song with no lyrics or with words that aren't timed: Scan for lyrics (the sites asked once
+ *  more), then, only when they have none, Listen for the lyrics (the app hears the song and writes its words down), and
+ *  Sync automatically (the words it has timed by listening), as the Lyrics scanner does for every
  *  song. The card opens again with what was made. */
 @Composable
-fun LyricsHelp(t: Track, got: Lyrics.Got, isTimed: Boolean, looking: Boolean, searched: Boolean = false, onNo: (() -> Unit)? = null, onMade: (Lyrics.Got) -> Unit = {}) {
+fun LyricsHelp(t: Track, got: Lyrics.Got, isTimed: Boolean, looking: Boolean, onNo: (() -> Unit)? = null, onMade: (Lyrics.Got) -> Unit = {}) {
     val AS = org.omarchy.music.LyricsAutoSync
     val hasWords = got.plain != null || got.synced != null
     if (hasWords && (isTimed || looking)) return
     val hasFile = remember(t.id) { org.omarchy.music.LyricsScan.pathOf(t) != null }
     var finding by remember(t.id) { mutableStateOf(false) }
-    var notFound by remember(t.id) { mutableStateOf(searched) }   // (searched: the Lyrics tab, which has looked already)
+    var notFound by remember(t.id) { mutableStateOf(false) }
     var said by remember(t.id) { mutableStateOf("") }
     val working = AS.oneSong == t.id
     // What the song has now, read again, and the card opened on it
@@ -206,18 +206,18 @@ fun LyricsHelp(t: Track, got: Lyrics.Got, isTimed: Boolean, looking: Boolean, se
     Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
         when {
             working -> Text(AS.doing.ifEmpty { "Working…" }, style = T.sub.copy(color = C.accent))
-            finding -> Text("Looking for this song's lyrics…", style = T.sub.copy(color = C.accent))
+            finding -> Text("Looking online for this song's lyrics…", style = T.sub.copy(color = C.accent))
             !hasWords && notFound -> {
-                Text((if (searched) "" else "No lyrics found for this song. ") + (if (hasFile) "The app can listen to this song and write down the words it hears (English; you can correct them in Edit after). Listen to it?"
-                    else "This song is streamed, so there is no file for the app to listen to."), style = T.sub)
+                // Listening is the last resort: offered only once the search has found nothing (it can mishear words)
+                Text("No lyrics found online for this song. " + (if (hasFile) "As a last resort the app can listen to it and write down the words it hears (English; it can get some wrong, and you can correct them in Edit after). Listen to it?"
+                    else "It is streamed, so there is no file for the app to listen to."), style = T.sub)
                 if (hasFile) Row { TextButton({ listen(AS.WORDS) }) { Text("Listen for the lyrics", color = C.accent) }
                     if (onNo != null) TextButton(onNo) { Text("No", color = C.muted) } }
             }
             !hasWords -> {
                 Text("This song has no lyrics yet.", style = T.sub)
                 Row {
-                    TextButton({ finding = true; org.omarchy.music.LyricsScan.searchAgain(t) { ok -> finding = false; if (ok) { AS.oneVersion++; reload() } else notFound = true } }) { Text("Find lyrics", color = C.accent) }
-                    if (hasFile) TextButton({ listen(AS.WORDS) }) { Text("Listen for the lyrics", color = C.accent) }
+                    TextButton({ finding = true; org.omarchy.music.LyricsScan.searchAgain(t) { ok -> finding = false; if (ok) { AS.oneVersion++; reload() } else notFound = true } }) { Text("Scan for lyrics", color = C.accent) }
                 }
             }
             else -> {

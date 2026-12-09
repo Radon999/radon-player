@@ -81,7 +81,7 @@ fun LyricsTab(ui: Ui) {
             Column(Modifier.fillMaxWidth()) {
                 Empty("No lyrics found", "Genius, Tidal and LRCLIB don't have this song. Search by another artist or title:")
                 // (the app can listen to the song and write its words down; the tab reads them again once made)
-                Box(Modifier.padding(horizontal = 16.dp)) { LyricsHelp(t, Lyrics.Got(), false, false, searched = true) }
+                Box(Modifier.padding(horizontal = 16.dp)) { LyricsHelp(t, Lyrics.Got(), false, false) }
                 Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = Arrangement.Center) {
                     Pill("Lyrics card…", quiet = true) { ui.lyricsCard = t to Lyrics.Got() }
                 }

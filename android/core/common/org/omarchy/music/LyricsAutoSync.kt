@@ -143,7 +143,7 @@ object LyricsAutoSync {
 
     /** (blocking) One song with words: looked up once more, else listened to and timed. What happened ([TIMED],
      *  [FOUND], [FAILED], or "" when Stop came in the middle of it: left waiting). */
-    private fun timeOne(t: Track, shown: Lyrics.Got? = null, beforeListening: () -> Unit = {}): String {
+    private fun timeOne(t: Track, shown: Lyrics.Got? = null, lookUp: Boolean = true, beforeListening: () -> Unit = {}): String {
         val have = LyricsScan.here(t) ?: shown   // (shown: the lyrics its card shows, when none are kept here yet)
         val words = have?.let { LyricsTags.words(it) } ?: return FAILED.also { set(t, it, "no words to time") }
         // Words you typed or changed stay yours: somebody else's timed lyrics are taken only when they say the same,
@@ -151,7 +151,8 @@ object LyricsAutoSync {
         fun bare(x: String) = x.lowercase().filter { it.isLetterOrDigit() }
         val yours = have?.plain_from == "you" || have?.synced_from == "you"
         // Timed lyrics somebody has (a released song): exact, and quick
-        val online = runCatching { Lyrics.timed(Music.ctx, t) }.getOrNull()?.takeIf { Lyrics.parseLrc(it).isNotEmpty() }
+        // (lookUp false: Sync automatically on one song, which times the words it has by listening and nothing else)
+        val online = if (!lookUp) null else runCatching { Lyrics.timed(Music.ctx, t) }.getOrNull()?.takeIf { Lyrics.parseLrc(it).isNotEmpty() }
         if (online != null && (!yours || bare(Lyrics.parseLrc(online).joinToString("") { it.second }) == bare(words))) {
             return if (LyricsScan.placeTimed(t, words, online, "LRCLIB or Musixmatch")) FOUND.also { set(t, it) }
                 else FAILED.also { set(t, it, "couldn't be saved") }
@@ -169,13 +170,13 @@ object LyricsAutoSync {
     var oneSong by mutableStateOf("")
         private set
 
-    /** One song, asked for from its lyrics card: [TIMING] its words timed (looked up once more, else by listening),
+    /** One song, asked for from its lyrics card: [TIMING] its words timed by listening (nothing looked up: the words it has are the ones timed),
      *  [WORDS] its words written down by listening. The listening model is fetched first if it isn't here yet (only
      *  once listening is needed). done: whether it worked, and why not. */
     fun one(t: Track, job: String, shown: Lyrics.Got? = null, done: (Boolean, String) -> Unit) {
         if (running) { Music.toast("Auto-sync is running: try again when it has finished"); done(false, "auto-sync is running"); return }
         running = true; stopAsked = false; kind = job; oneSong = t.id
-        doing = if (job == WORDS) "Listening to the song…" else "Looking for timed lyrics…"
+        doing = "Listening to the song…"
         Thread({
             var result = ""; var problem = ""
             fun model() {
@@ -186,7 +187,7 @@ object LyricsAutoSync {
                 Music.scope.launch { doing = "Listening to the song… a minute or so" }
             }
             try {
-                result = if (job == WORDS) { model(); hearOne(t) } else timeOne(t, shown) { model() }
+                result = if (job == WORDS) { model(); hearOne(t) } else timeOne(t, shown, lookUp = false) { model() }
             } catch (e: Throwable) {
                 problem = e.message ?: e.toString()
                 if (!stopAsked) Crashes.caught(e, "Lyrics card: listening stopped: $problem")
