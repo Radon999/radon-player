@@ -1,9 +1,9 @@
-commit 561216dec56922e9d9cffdf08aa36ce8601751b8 · run 48427544137 · Wed Dec  9 23:16:41 UTC 2026
-PHONE INSTALL-OVER: made, Radon Player Next 5.3.36, the test key: it installs over the app on the phone
-package: name='org.omarchy.music.next' versionCode='50336' versionName='5.3.36' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
+commit bad57ed39d5710b068989d02efe284657d1f9075 · run 48429641946 · Wed Dec  9 23:28:57 UTC 2026
+PHONE INSTALL-OVER: made, Radon Player Next 5.2.2, the test key: it installs over the app on the phone
+package: name='org.omarchy.music.next' versionCode='50202' versionName='5.2.2' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
 /home/runner/work/_temp/badging.txt:application-label:'Radon Player Next'
 /home/runner/work/_temp/certs.txt:V2 Signer: certificate SHA-256 digest: ecb1d00a5af31235763dd087351edecf9237999628ad09002c481e1e152a76f9
-DOWNLOAD: https://github.com/Radon999/radon-player/actions/runs/48427544137/artifacts/16347555279
+DOWNLOAD: https://github.com/Radon999/radon-player/actions/runs/48429641946/artifacts/16345948210
 --- errors
 --- the end of the log
 > Task :app:lintVitalReportRelease
@@ -16,5 +16,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 4m 59s
+BUILD SUCCESSFUL in 5m 47s
 96 actionable tasks: 96 executed
