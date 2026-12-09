@@ -20,6 +20,8 @@ object StrayPlays {
         private set
     /** What is picked to merge: a stray's [key] -> the id of your song. */
     val picks = androidx.compose.runtime.mutableStateMapOf<String, String>()
+    /** Duplicates' drop-downs (one for each reason a duplicate was found): the ones open. */
+    val open = androidx.compose.runtime.mutableStateMapOf<String, Boolean>()
 
     fun key(s: MostPlayed.Stray) = s.counts.first().let { songPickKey(it.title, it.artist) + "|" + PlaysApart.albumKey(it.album) }
     fun hidden(s: MostPlayed.Stray) = ScanIgnore.has(SCAN, key(s))

@@ -2440,9 +2440,17 @@ fun androidx.compose.foundation.lazy.LazyListScope.strayPlaysView(ui: Ui) {
     val shown = found.filter { S.key(it.stray) in here && !S.hidden(it.stray) }
     if (shown.isEmpty()) { item { Empty("No duplicates found", "None of these plays looks like a song of yours under another name. " +
         "For one the search can't tell (a song you renamed entirely), $LONG_PRESS it in the list and pick This is a song of mine….") }; return }
-    item { Section("%,d MAY BE A SONG OF YOURS · PICK THE SONG TO MERGE INTO, THEN MERGE".format(shown.size)) }
-    items(shown.size, key = { "stray-" + S.key(shown[it].stray) }) { i ->
-        val r = shown[i]; val c = r.stray.counts.first(); val k = S.key(r.stray)
+    item { Section("%,d MAY BE A SONG OF YOURS · OPEN A GROUP, PICK THE SONG TO MERGE INTO, THEN MERGE".format(shown.size)) }
+    // One drop-down for each kind of duplicate (why it was found), closed until tapped, with how many it holds
+    val DR = org.omarchy.music.StrayPlayRules
+    for (why in listOf(DR.APART, DR.WRITTEN, DR.SIMILAR)) {
+        val list = shown.filter { it.found.first().second == why }
+        if (list.isEmpty()) continue
+        val open = S.open[why] == true
+        item(key = "stray-fold-$why") { ArtistFold(why, "%,d".format(list.size), open) { S.open[why] = !open } }
+        if (!open) continue
+        items(list.size, key = { "stray-" + S.key(list[it].stray) }) { i ->
+        val r = list[i]; val c = r.stray.counts.first(); val k = S.key(r.stray)
         Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
             Text("${c.title} — ${c.artist}", style = T.title)
             val from = listOfNotNull("Last.fm %,d".format(r.stray.counts.sumOf { it.lastfm }).takeIf { r.stray.counts.any { it.lastfm > 0 } },
@@ -2461,6 +2469,7 @@ fun androidx.compose.foundation.lazy.LazyListScope.strayPlaysView(ui: Ui) {
                 Chip("Not the same", false) { S.notTheSame(r.stray) }
             }
             Text(r.found.first().second + ". These plays are not in your song's count now: each play is in your history once and counted for one song only.", style = T.sub)
+        }
         }
     }
 }
