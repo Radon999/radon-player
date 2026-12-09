@@ -209,6 +209,13 @@ private fun GroupRow(ico: Ico, name: String, sub: String, count: Int, onLongClic
     }
 }
 
+/** The albums these songs are on (whole, as the Albums tab has them; not songs with no album): a folder's albums. */
+private fun albumsIn(songs: List<Track>): List<Pair<Album, List<Track>>> {
+    val keys = songs.filter { it.album.isNotEmpty() }.map { org.omarchy.music.Covers.albumKey(it) }.toSet()
+    if (keys.isEmpty()) return emptyList()
+    return Music.albums().filter { (_, s) -> s.first().album.isNotEmpty() && org.omarchy.music.Covers.albumKey(s.first()) in keys }
+}
+
 /** Genres or Folders: a group of your songs each, as rows or covers. */
 private fun androidx.compose.foundation.lazy.LazyListScope.groups(ui: Ui, kind: String, list: List<Pair<String, List<Track>>>,
                                                                   name: (String) -> String, sortTab: String = kind + "s", pinnable: Boolean = true,
@@ -222,9 +229,19 @@ private fun androidx.compose.foundation.lazy.LazyListScope.groups(ui: Ui, kind: 
     }
     fun menu(id: String, songs: List<Track>) {
         if (picking) { picked[id] = songs; ui.optionsFor(picked.values.flatten()); return }
-        ui.choices = name(id) to listOfNotNull(if (pinnable) pinChoice(Pin(kind, id, name(id))) else null, "Options…" to { ui.optionsFor(songs) }, "Select" to { ui.startPick(kind, id, songs) })
+        ui.choices = name(id) to listOfNotNull(if (pinnable) pinChoice(Pin(kind, id, name(id))) else null, "Options…" to { ui.optionsFor(songs) }, "Select" to { ui.startPick(kind, id, songs) },
+            // A folder that is one soundtrack (many artists, many albums): every album in it into Soundtracks, or out
+            if (kind != "folder") null else albumsIn(songs).takeIf { it.isNotEmpty() }?.let { them ->
+                val isOst = them.all { org.omarchy.music.Soundtracks.has(it.first, it.second) }
+                (if (isOst) "Not a soundtrack" else "Mark as a soundtrack") to { org.omarchy.music.Soundtracks.mark(them, !isOst) } })
     }
-    item { if (picking) PickBar(ui, if (kind == "genre") "genres" else "folders") else Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 10.dp, vertical = 2.dp),
+    fun markPicked(on: Boolean) {
+        val them = albumsIn(picked.values.flatten())
+        if (them.isNotEmpty()) org.omarchy.music.Soundtracks.mark(them, on)
+        ui.pickingAlbums = false; picked.clear()
+    }
+    item { if (picking) PickBar(ui, if (kind == "genre") "genres" else "folders", extra = if (kind != "folder") emptyList() else
+        listOf("Mark as soundtracks" to { markPicked(true) }, "Not soundtracks" to { markPicked(false) })) else Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 10.dp, vertical = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp)) { head(); Chip("Select", false) { ui.startPick(kind) }; SortMenu(sortTab, GROUPS_SORTS) } }
     laidOutItems(list, ui, key = { "$kind-" + list[it].first }, names = { name(list[it].first) }, row = { i ->
         val (id, songs) = list[i]
