@@ -1,5 +1,0 @@
-v5.3.32
-5.3.32: Change the playlist of a Playlist shortcut widget (Android, Windows and Linux)
-
-- **A Change button on the Playlist shortcut widget (the phone and the PC):** the widget plays one playlist, and getting another meant taking it off and adding a new one. It now has **Change** beside In order and Shuffled: tap it, pick a playlist, and the same widget plays that one from then on. On the phone the picker opens as it did when you added the widget; on the PC the list of your playlists shows in the widget itself.
-
