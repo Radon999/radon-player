@@ -1537,7 +1537,7 @@ private fun ArtistPage(ui: Ui, page: Ui.Page.Artist) {
     /** Tick a release (or untick it). Its songs are asked for, so Options has them: yours at once, a service's fetched. */
     fun pickAlbum(a: ArtistAlbum) {
         val id = a.al.id
-        if (!picking) ui.startPick("artist-albums")
+        if (!ui.pickingIn("artist-albums")) ui.startPick("artist-albums")   // (asked now: Select all ticks many in one go)
         else if (id in pickedAlbums) { pickedAlbums.remove(id); return }
         pickedAlbums[id] = a.own?.second.orEmpty()
         if (a.own != null) return
@@ -1730,9 +1730,11 @@ private fun ArtistPage(ui: Ui, page: Ui.Page.Artist) {
             item { ArtistFold(if (onlyMine) "Your albums and singles" else "Albums and singles", "%,d".format(albums.size), isOpen("albums") || picking) { toggle("albums") } }
             if (isOpen("albums") || picking) {
             if (picking) item { Section(if (pickedAlbums.isEmpty()) "PICK RELEASES: A TAP TICKS ONE" else "${pickedAlbums.size} PICKED") }
-            else item { Row(Modifier.padding(horizontal = 12.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Chip("Select", false) { ui.startPick("artist-albums") }; SortMenu("artist-albums", ARTIST_ALBUM_SORTS) } }
             val shown = ranked(ui, albumsSorted.filter { fits(ui, it.al.title, it.al.sub) }, by = { it.al.sub }) { it.al.title }
+            if (!picking) item { Row(Modifier.padding(horizontal = 12.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Chip("Select", false) { ui.startPick("artist-albums") }; SortMenu("artist-albums", ARTIST_ALBUM_SORTS)
+                // Select all: every release listed here ticked (this drop-down's only)
+                if (shown.isNotEmpty()) Chip("Select all", false) { ui.startPick("artist-albums"); shown.forEach { pickAlbum(it) } } } }
             // Hold a release: picking starts with it ticked (its own menu is then the bar's); picking, a tap ticks
             laidOutItems(shown, ui, key = { "aa-" + shown[it].al.id + "#" + it }, names = { shown[it].al.title }, row = { j ->
                 val a = shown[j]
@@ -1761,6 +1763,7 @@ private fun ArtistPage(ui: Ui, page: Ui.Page.Artist) {
                     onLongClick = { ui.choices = al.title to listOf("Hide from ${page.name}'s page" to { org.omarchy.music.ArtistShown.albums(page.name, listOf(al.title), hide = true) }) }) {
                     ui.pages += Ui.Page.AlbumPage(al, src, Music.yourCopies(songs)) }
             }
+            if (featSongs.isNotEmpty()) item { Row(Modifier.padding(horizontal = 12.dp, vertical = 2.dp)) { SelectAll(ui, featSongs) } }
             tracks(featSongs, ui, "artist", section = "artist-feat") { t -> t.album }
         } }
         // Every song they have, always (no button to ask for it): the songs of all their releases, and of the
@@ -1841,7 +1844,10 @@ private fun ArtistPage(ui: Ui, page: Ui.Page.Artist) {
             top.isNotEmpty() -> {
                 item { ArtistFold(if (onlyMine) "Your copies of their top songs"
                     else "Top songs" + (if (i.topSource != i.source) " · ${SOURCES[i.topSource]}" else ""), "%,d".format(top.size), isOpen("top")) { toggle("top") } }
-                if (isOpen("top")) tracks(top, ui, "artist", radio = true, section = "artist-top")
+                if (isOpen("top")) {
+                    item { Row(Modifier.padding(horizontal = 12.dp, vertical = 2.dp)) { SelectAll(ui, top) } }
+                    tracks(top, ui, "artist", radio = true, section = "artist-top")
+                }
             }
         }
         // What's left out of the page: hidden by you, or not on Genius's list. Nothing is gone; any of it can be put back.
@@ -1891,7 +1897,9 @@ private fun ArtistPage(ui: Ui, page: Ui.Page.Artist) {
                     Tile(a.ownCover() ?: a.al.thumb.ifEmpty { null }, a.al.title, a.al.sub, mod, compact, ico = Ico.DISC, lit = picking && a.al.id in pickedAlbums,
                         onLongClick = { if (picking) albumMenu(a) else pickAlbum(a) }) { if (picking) pickAlbum(a) else openAlbum(a) }
                 }
-                tracks((leftSongs + leftFeats).distinctBy { it.id }, ui, "artist-left", section = "artist-left") { t -> t.album }
+                val leftList = (leftSongs + leftFeats).distinctBy { it.id }
+                if (leftList.isNotEmpty()) item { Row(Modifier.padding(horizontal = 12.dp, vertical = 2.dp)) { SelectAll(ui, leftList) } }
+                tracks(leftList, ui, "artist-left", section = "artist-left") { t -> t.album }
             }
         }
     }
@@ -2079,6 +2087,7 @@ private fun AlbumPage(ui: Ui, page: Ui.Page.AlbumPage) {
         if (t == null) item { Section("LOADING…") } else {
             item { ListActions(t, onDj = { ui.djFrom(Dj.From("songs", name = shown.title, songs = t)) },
                 pin = if (page.source.isEmpty()) null else org.omarchy.music.Pin("album", shown.id, shown.title, shown.sub, shown.thumb, page.source)) }
+            if (t.isNotEmpty()) item { Row(Modifier.padding(horizontal = 10.dp, vertical = 2.dp)) { SelectAll(ui, t) } }
             tracks(t, ui, "album")
             if (missing.isNotEmpty()) {
                 item { Section("MISSING FROM THIS ${if (kind == "ep") "EP" else "ALBUM"} · ${missing.size}" + if (streams.isNotEmpty()) " · TAP ONE TO STREAM IT" else "") }
