@@ -104,7 +104,7 @@ Short sets from your own listening, with a voice like a radio host's.
 
 - **Your plays, from everywhere:** Last.fm and the histories you import (Spotify, Apple Music, Deezer, YouTube Music, Tidal), added together and never twice; a song is one song across all of them. Without Last.fm, the app's own plays count.
 - **Bring your history:** Settings › Last.fm & your stats takes each service's data file (it says where to get it). Importing again adds only new plays; **Reset plays** undoes a wrong import. Spotify's history also brings your skips.
-- **Most played:** top songs, albums, artists and moods for any period, by plays or time, with charts of when you listen. Plus Milestones, Skips, On this day and **On repeat**.
+- **Most played:** top songs, albums, artists and moods for any period, by plays or time, with charts of when you listen. **Sort** it by plays, title or artist. Plus Milestones, Skips, On this day and **On repeat**.
 - **Repeats:** each time a song starts over on Repeat one counts, with its longest run, for all time, a year, 30 or 7 days, every song repeated in that time listed, and a collage. Older repeats are worked out from your history (Apple Music only from its Play Activity file, the one with exact times).
 - **Unplayed and neglected:** songs you've never played, or not in 3 months to 2 years, to play or shuffle.
 - **Milestones** (Statistics): every milestone you've reached, each song and artist getting to 100, 250, 500, 1,000… plays, with the day it happened. Songs, artists or both; newest first (by year) or biggest first. Tap a song of yours to play it, an artist to open their page.

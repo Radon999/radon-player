@@ -98,9 +98,9 @@ object MostPlayed {
     /** Plays not in your music: every counted song that isn't a file or download of yours, nor in a playlist of
      *  yours, most played first. With them the rows Most played leaves out as doubles of a song of yours (the same
      *  name on another album): their plays are in no row of yours. Kept until the counts or your music change. */
-    fun strays(): List<Stray> {
-        val counts = Stats.songs
-        if (counts.isEmpty()) return emptyList()
+    fun strays(period: String = "all"): List<Stray> {
+        if (Stats.songs.isEmpty()) return emptyList()
+        val counts = if (period == "all") Stats.songs else Stats.periods[period] ?: emptyList()
         val mark = listOf(counts, Music.musicVersion, Music.savedVersion)
         strayMade?.let { m -> if (m.first[0] === counts && m.first.drop(1) == mark.drop(1)) return m.second }
         val mine = Music.songIndex()
@@ -120,7 +120,33 @@ object MostPlayed {
     }
 
     /** All plays: every counted song, yours ([shown]) and not ([strays]), most played first. Nothing left out. */
-    fun everything(): List<Track> = (shown("all") + strays().map { it.track }).sortedByDescending { it.plays }
+    fun everything(period: String = "all"): List<Track> = (shown(period) + strays(period).map { it.track }).sortedByDescending { it.plays }
+
+    /** The three lists of counted songs, by the tab that shows them: "top" (Most played: your songs), "strays" (Plays
+     *  not in your music: the songs you haven't got) and "allplays" (All plays: every one). */
+    fun songsFor(view: String, period: String): List<Track> = when (view) {
+        "strays" -> strays(period).let { s -> othersMade?.takeIf { it.first === s }?.second ?: s.filter { it.mine == null }.map { it.track }.also { othersMade = s to it } }
+        "allplays" -> (shown(period) to strays(period)).let { (a, b) -> allMade?.takeIf { it.first === a && it.second === b }?.third
+            ?: everything(period).also { allMade = Triple(a, b, it) } }
+        else -> shown(period)
+    }
+    /** The list last opened (its Collage… and Share card… are made from it). */
+    @Volatile private var othersMade: Pair<List<Stray>, List<Track>>? = null
+    @Volatile private var allMade: Triple<List<Track>, List<Stray>, List<Track>>? = null
+    @Volatile var viewing = "top"
+    fun viewed(period: String): List<Track> = songsFor(viewing, period)
+
+    /** A list in the order its Sort says: by plays (as it comes), or by title or artist. Kept for the list last sorted,
+     *  so a long one isn't sorted again each time the screen is drawn. */
+    val SORTS = listOf("plays", "plays-least", "title", "title-desc", "artist", "artist-desc")
+    @Volatile private var sortedMade: Triple<List<Track>, String, List<Track>>? = null
+    fun sorted(list: List<Track>, sort: String): List<Track> {
+        if (sort == "plays") return list
+        sortedMade?.let { if (it.first === list && it.second == sort) return it.third }
+        val out = if (sort == "plays-least") list.asReversed().toList() else sortTracks(list, sort)
+        sortedMade = Triple(list, sort, out)
+        return out
+    }
 
     /** The plays given to songs you separated (Cut/Separate…, "give the new song this song's plays"): counted for
      *  all time, as songs of their own. */
