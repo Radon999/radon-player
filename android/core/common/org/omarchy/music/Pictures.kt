@@ -298,6 +298,55 @@ object Pictures {
         synchronized(this) { covers[coverKey(artist, album)] = url; covers.remove(oldKey(artist, album)); untrusted = null }
         save()
     }
+
+    // ---- the pictures you picked, for a backup (the ones the app looked up aren't in it: it finds those again) ----
+
+    @Serializable
+    private data class Picked(val artists: Map<String, String> = emptyMap(), val covers: Map<String, String> = emptyMap())
+    private val PICTURE_KINDS = setOf("jpg", "jpeg", "png", "webp")
+
+    /** The artists' pictures and the covers you picked yourself: a text (whose -> a web address, or "file:" and a name)
+     *  and the files those names stand for. */
+    fun picked(): Pair<String, Map<String, File>> {
+        val files = LinkedHashMap<String, File>()
+        fun one(v: String): String? {
+            if (v.startsWith("http")) return v
+            val f = File(v.removePrefix("file://"))
+            if (!f.isFile || f.length() > (8L shl 20)) return null
+            val name = "p${files.size}." + (f.extension.lowercase().takeIf { it in PICTURE_KINDS } ?: "jpg")
+            files[name] = f
+            return "file:$name"
+        }
+        val (a, c) = synchronized(this) { artists.filterValues { it.chosen && it.image.isNotEmpty() }.mapValues { it.value.image } to covers.toMap() }
+        val out = Picked(a.mapNotNull { (k, v) -> one(v)?.let { k to it } }.toMap(), c.mapNotNull { (k, v) -> one(v)?.let { k to it } }.toMap())
+        return JSON.encodeToString(Picked.serializer(), out) to files
+    }
+
+    /** (blocking) A backup's picked pictures put back: its files copied into the app, each picture given to its artist
+     *  or album again. One you picked here since, for the same artist or album, is replaced by the backup's. How many. */
+    fun takePicked(c: Ctx, text: String, files: Map<String, ByteArray>): Int {
+        val got = runCatching { JSON.decodeFromString(Picked.serializer(), text) }.getOrNull() ?: return 0
+        val dir = File(appCtx(c).filesDir, "artists").apply { mkdirs() }
+        val put = HashMap<String, String>()
+        fun one(v: String): String? {
+            if (v.startsWith("http")) return v
+            val name = v.removePrefix("file:")
+            put[name]?.let { return it }
+            val bytes = files[name] ?: return null
+            val ext = name.substringAfterLast('.', "jpg").takeIf { it in PICTURE_KINDS } ?: "jpg"
+            return runCatching { File(dir, "${randomHex(8)}.$ext").apply { writeBytes(bytes) }.path }.getOrNull()?.also { put[name] = it }
+        }
+        var n = 0
+        val a = got.artists.mapNotNull { (k, v) -> one(v)?.let { k to it } }
+        val cv = got.covers.mapNotNull { (k, v) -> one(v)?.let { k to it } }
+        synchronized(this) {
+            for ((k, url) in a) { artists[k] = (artists[k] ?: Artist(t = now())).copy(image = url, imageFrom = "you", chosen = true, saved = ""); n++ }
+            for ((k, url) in cv) { covers[k] = url; n++ }
+            untrusted = null
+        }
+        if (n > 0) save()
+        return n
+    }
 }
 
 /** Covers for songs that aren't yours (Most played, an artist's page: ones only Last.fm or your history knows, demos):

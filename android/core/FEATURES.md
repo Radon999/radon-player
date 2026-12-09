@@ -191,7 +191,7 @@ Settings › Personalization (or the palette on Now playing). Every menu shows e
 - **Sync album covers:** a switch above Sync now. Off, a sync skips the album covers and is done much sooner; turn it on for the sync where you changed covers (the switch where you tap Sync now counts).
 - **Tags match** and **Moods match:** pick a main device, and the other device's copies of your songs are made the same (title, artist, album, genre, year, lyrics, moods, cover). Only what's certain is changed; nothing is guessed.
 - **Phone remote:** play, queue, skip and set the volume on the computer from the phone (switch it on on the computer and enter its code). The computer shows its addresses to type on the phone if it isn't found by itself: the home network's and, away from home, Tailscale's.
-- **Continue where you left off** on the other device, and **back up and restore** everything in one file (**Back up by itself** daily or weekly, if you like).
+- **Continue where you left off** on the other device, and **back up and restore** everything in one file (**Back up by itself** daily or weekly, if you like). A backup holds everything the app would lose if it were uninstalled: playlists (with their folders and pictures), favorites, your plays and skips counted here, the imported histories, every merge and fix from Duplicates, what you hid from the stats, moods, the listening diary, lyrics you typed in, pictures you picked, your looks, presets and settings. It leaves out the songs themselves and your sign-ins.
 
 ## Phone only
 

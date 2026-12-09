@@ -13,9 +13,14 @@ object Backup {
     private val FILES = listOf("state.json", "playlists.json", "playlist-folders.json", "favorites.json", "plays.json", "skips.json", "taste.json",
         "song-speeds.json", "song-volume.json", "song-volume-outputs.json", "song-eq.json", "spotify-history.json", "apple-history.json", "deezer-history.json", "youtube-history.json", "tidal-history.json", "new-releases.json",
         // (left out until 5.3: after a reinstall and a restore, Wrapped's listening diary, your mood lists and the Repeats were empty)
-        "listen-log.jsonl", "mood-lists.json", "repeats.json")
+        "listen-log.jsonl", "mood-lists.json", "repeats.json",
+        // (5.3.34) what you hid from the stats, the rest of the Apple import (each play's time, how plays ended), the songs
+        // you told the damage check and Other device's songs to leave out, and where Smart shuffle's rounds are
+        "stat-hides.json", "apple-plays-exact.json", "apple-skips.json", "damaged-left-out.json", "other-library-left-out.json", "rested-shuffle.json")
     /** The pictures you gave your playlists: each file of this folder, under its name. */
     private const val COVERS = "playlist-covers"
+    private const val LYRICS = "lyrics-kept"       // lyrics kept in the app: the ones you typed in or timed for a song with no file to hold them
+    private const val PICKED = "my-pictures"       // the artists' pictures and covers you picked (Pictures.picked): .json, and its files under it
     /** Kept to the kind of device they were made on: the volumes and EQs you gave songs fit the headphones you use with
      *  it, so a phone's go only to a phone and a PC's only to a PC. */
     private val OWN_DEVICE = setOf("song-volume.json", "song-volume-outputs.json", "song-eq.json")
@@ -75,6 +80,13 @@ object Backup {
                 File(ctx.filesDir, COVERS).listFiles()?.filter { it.isFile }?.forEach { f ->
                     runCatching { z.putNextEntry(ZipEntry("$COVERS/${f.name}")); f.inputStream().use { it.copyTo(z) }; z.closeEntry() }
                 }
+                File(ctx.filesDir, LYRICS).listFiles()?.filter { it.isFile && it.name.endsWith(".json") }?.forEach { f ->
+                    runCatching { z.putNextEntry(ZipEntry("$LYRICS/${f.name}")); f.inputStream().use { it.copyTo(z) }; z.closeEntry() }
+                }
+                runCatching { Pictures.picked() }.getOrNull()?.let { (text, files) ->
+                    z.putNextEntry(ZipEntry("$PICKED.json")); z.write(text.toByteArray()); z.closeEntry()
+                    files.forEach { (name, f) -> runCatching { z.putNextEntry(ZipEntry("$PICKED/$name")); f.inputStream().use { it.copyTo(z) }; z.closeEntry() } }
+                }
                 z.putNextEntry(ZipEntry("switches.json")); z.write(BackupMerge.switchesToSave(Prefs.all()).toByteArray()); z.closeEntry()
                 // Moods: by song (title, artist, length), not by file, so they come back on any device without a scan
                 runCatching { Moods.backup() }.getOrNull()?.let { z.putNextEntry(ZipEntry(MOODS)); z.write(it.toByteArray()); z.closeEntry() }
@@ -93,6 +105,8 @@ object Backup {
                     if (e.name == "radon-backup.json" || e.name in FILES || e.name == "switches.xml" || e.name == "switches.json" || e.name == MOODS) got[e.name] = z.readBytes()
                     // a playlist's picture: a plain file name, nothing that leads out of its folder
                     else if (e.name.startsWith("$COVERS/") && BackupMerge.plainName(e.name.removePrefix("$COVERS/"))) got[e.name] = z.readBytes()
+                    else if (e.name == "$PICKED.json") got[e.name] = z.readBytes()
+                    else if (listOf(LYRICS, PICKED).any { d -> e.name.startsWith("$d/") && BackupMerge.plainName(e.name.removePrefix("$d/")) }) got[e.name] = z.readBytes()
                 }
             }
         }
@@ -124,6 +138,14 @@ object Backup {
         else if (!cross) got["switches.xml"]?.let { prefsFile(ctx, PREFS).apply { parentFile?.mkdirs() }.writeBytes(it) }   // an older backup
         got.filterKeys { it.startsWith("$COVERS/") }.forEach { (name, bytes) ->
             runCatching { File(ctx.filesDir, COVERS).apply { mkdirs() }.let { File(it, name.removePrefix("$COVERS/")).writeBytes(bytes) } }
+        }
+        // Lyrics kept in the app: the backup's put beside the ones here (one for the same song replaces it)
+        got.filterKeys { it.startsWith("$LYRICS/") && it.endsWith(".json") }.forEach { (name, bytes) ->
+            runCatching { File(ctx.filesDir, LYRICS).apply { mkdirs() }.let { File(it, name.removePrefix("$LYRICS/")).writeBytes(bytes) } }
+        }
+        got["$PICKED.json"]?.let { text ->
+            runCatching { Pictures.takePicked(ctx, text.decodeToString(), got.filterKeys { it.startsWith("$PICKED/") }.mapKeys { it.key.removePrefix("$PICKED/") }) }
+                .onSuccess { if (it > 0) done += "$PICKED.json" }
         }
         // The next sync is as a first one. What this device and the other last agreed on is from after this backup: gone by
         // that, everything both gained since looked deleted here, and was taken off the other device as well.
