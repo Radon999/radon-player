@@ -367,7 +367,7 @@ fun MusicTab(ui: Ui) {
     var ask by remember { mutableStateOf("") }
     if (choosing) FolderBrowser { choosing = false }
     LaunchedEffect(Unit) { if (granted) Music.rescanSoon() }
-    LaunchedEffect(ui.musicView, Music.accountsVersion, SpotifyHistory.count, org.omarchy.music.OtherPlays.count, org.omarchy.music.YouTubeHistory.count, org.omarchy.music.TidalHistory.count) { if (ui.musicView in setOf("top", "strays", "allplays")) Stats.refresh() }
+    LaunchedEffect(ui.musicView, Music.accountsVersion, SpotifyHistory.count, org.omarchy.music.OtherPlays.count, org.omarchy.music.YouTubeHistory.count, org.omarchy.music.TidalHistory.count) { if (ui.musicView in setOf("top", "strays", "allplays")) { org.omarchy.music.MostPlayed.enter(ui.musicView); Stats.refresh() } }
     // Smart playlists: their songs worked out again (in the background) as your music, moods and formats change.
     LaunchedEffect(ui.musicView, Music.musicVersion, org.omarchy.music.Moods.version, org.omarchy.music.FlacDepths.version) {
         if (ui.musicView == "smartlists") org.omarchy.music.SmartLists.refresh() }
@@ -597,7 +597,8 @@ fun MusicTab(ui: Ui) {
                                 val kind = if (topKinds) Music.topKind else "songs"
                                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 2.dp),
                                     horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    if (kind == "songs") SortMenu("music-" + ui.musicView, org.omarchy.music.MostPlayed.SORTS, "plays")
+                                    if (kind in setOf("songs", "albums", "artists")) SortMenu("music-" + ui.musicView, org.omarchy.music.MostPlayed.SORTS, "plays",
+                                        names = if (kind == "artists") mapOf("title" to "Name (A–Z)", "title-desc" to "Name (Z–A)", "artist" to "Name (A–Z)", "artist-desc" to "Name (Z–A)") else emptyMap())
                                     if (!kind.startsWith("time") && kind != "moods") Chip("Collage…", false) { org.omarchy.music.MostPlayed.viewing = ui.musicView; ui.collageFor = kind }
                                     if (kind != "moods") Chip("Share card…", false) { org.omarchy.music.MostPlayed.viewing = ui.musicView; ui.cardFor = kind }
                                     // (the search of Plays not in your music: plays that may be a song of yours under another name)
@@ -608,8 +609,8 @@ fun MusicTab(ui: Ui) {
                         }
                         if (topKinds && Music.topKind.startsWith("time")) timeItems(ui, Music.topKind.removePrefix("time_"))   // listening time
                         else if (topKinds && Music.topKind == "moods") moodPlaysItems(ui)   // plays by your songs' moods
-                        else if (topKinds && Music.topKind == "albums") topAlbumsItems(ui)   // the songs above, added up by album
-                        else if (topKinds && Music.topKind == "artists") topArtistsItems(ui)   // every play of theirs
+                        else if (topKinds && Music.topKind == "albums") topAlbumsItems(ui, topSort)   // the songs above, added up by album
+                        else if (topKinds && Music.topKind == "artists") topArtistsItems(ui, topSort)   // every play of theirs
                         else if (ui.musicView == "all" && songSort in setOf("artist", "album") && layoutNow(ui) == "list" && ui.filter.isNullOrBlank()) grouped(tracks, ui, songSort == "artist")
                         else tracks(tracks, ui, if (topLike) "top" else ui.musicView) { t ->
                             when (ui.musicView) {
@@ -2828,10 +2829,14 @@ fun androidx.compose.foundation.lazy.LazyListScope.moodPlaysItems(ui: Ui) {
 }
 
 /** Most played albums: Most played's songs added up by album; an album opens its songs. */
-fun androidx.compose.foundation.lazy.LazyListScope.topAlbumsItems(ui: Ui) {
-    val albums = runCatching { Music.topAlbums(Music.topPeriod) }.getOrDefault(emptyList()).filter { fits(ui, it.title, it.artist) && !org.omarchy.music.StatHides.album(it.title, it.artist) }.let { l -> ranked(ui, l, by = { it.artist }) { it.title } }
+fun androidx.compose.foundation.lazy.LazyListScope.topAlbumsItems(ui: Ui, sort: String = "plays") {
+    val albums = runCatching { Music.topAlbums(Music.topPeriod) }.getOrDefault(emptyList()).let { l -> when (sort) {   // the list's Sort
+        "plays-least" -> l.asReversed()
+        "title" -> l.sortedBy { norm(it.title) }; "title-desc" -> l.sortedByDescending { norm(it.title) }
+        "artist" -> l.sortedWith(compareBy({ norm(it.artist) }, { norm(it.title) })); "artist-desc" -> l.sortedWith(compareByDescending<org.omarchy.music.MostPlayed.TopAlbum> { norm(it.artist) }.thenBy { norm(it.title) })
+        else -> l } }.filter { fits(ui, it.title, it.artist) && !org.omarchy.music.StatHides.album(it.title, it.artist) }.let { l -> ranked(ui, l, by = { it.artist }) { it.title } }
     item {
-        Section(if (albums.isEmpty()) "NO ALBUMS PLAYED IN THIS TIME" else "${albums.size} ALBUMS · MOST PLAYED FIRST")
+        Section(if (albums.isEmpty()) "NO ALBUMS PLAYED IN THIS TIME" else "${albums.size} ALBUMS" + if (sort == "plays") " · MOST PLAYED FIRST" else "")
         LaunchedEffect(albums.size, Music.topPeriod) { TopArt.lookUp { albums.map { TopArt.album(it.title, it.artist, it.tracks) } } }
     }
     fun open(al: org.omarchy.music.MostPlayed.TopAlbum) {
@@ -2851,10 +2856,13 @@ fun androidx.compose.foundation.lazy.LazyListScope.topAlbumsItems(ui: Ui) {
 
 
 /** Most played artists: every play of theirs over the period; an artist opens their page. */
-fun androidx.compose.foundation.lazy.LazyListScope.topArtistsItems(ui: Ui) {
-    val artists = runCatching { Music.topArtists(Music.topPeriod) }.getOrDefault(emptyList()).filter { fits(ui, it.name) && !org.omarchy.music.StatHides.artist(it.name) }.let { l -> ranked(ui, l) { it.name } }
+fun androidx.compose.foundation.lazy.LazyListScope.topArtistsItems(ui: Ui, sort: String = "plays") {
+    val artists = runCatching { Music.topArtists(Music.topPeriod) }.getOrDefault(emptyList()).let { l -> when (sort) {   // the list's Sort
+        "plays-least" -> l.asReversed()
+        "title", "artist" -> l.sortedBy { norm(it.name) }; "title-desc", "artist-desc" -> l.sortedByDescending { norm(it.name) }
+        else -> l } }.filter { fits(ui, it.name) && !org.omarchy.music.StatHides.artist(it.name) }.let { l -> ranked(ui, l) { it.name } }
     item {
-        Section(if (artists.isEmpty()) "NO ARTISTS PLAYED IN THIS TIME" else "${artists.size} ARTISTS · MOST PLAYED FIRST")
+        Section(if (artists.isEmpty()) "NO ARTISTS PLAYED IN THIS TIME" else "${artists.size} ARTISTS" + if (sort == "plays") " · MOST PLAYED FIRST" else "")
         LaunchedEffect(artists.size, Music.topPeriod) { Music.lookUpArtists(artists.take(400).map { it.name }) }
     }
     fun plays(n: Int) = "%,d play%s".format(n, if (n != 1) "s" else "")

@@ -130,6 +130,20 @@ object MostPlayed {
             ?: everything(period).also { allMade = Triple(a, b, it) } }
         else -> shown(period)
     }
+    /** Most played, Plays not in your music and All plays each keep their own tab (Songs, Albums…) and period: what
+     *  is picked in one doesn't change the others. Called as one of them opens; Most played's is the one kept between
+     *  runs of the app. */
+    private val chosen = HashMap<String, Pair<String, String>>()
+    @Volatile private var tab = "top"
+    fun enter(view: String) {
+        if (view == tab) return
+        chosen[tab] = Music.topKind to Music.topPeriod
+        tab = view
+        val (k, p) = chosen[view] ?: ("songs" to "all")
+        if (Music.topKind != k) Music.chooseTopKind(k)
+        if (Music.topPeriod != p) Music.chooseTopPeriod(p)
+    }
+
     /** The list last opened (its Collage… and Share card… are made from it). */
     @Volatile private var othersMade: Pair<List<Stray>, List<Track>>? = null
     @Volatile private var allMade: Triple<List<Track>, List<Stray>, List<Track>>? = null
