@@ -113,6 +113,7 @@ fun Sheets(ui: Ui) {
     ui.cutFor?.let { t -> CutDialog(ui, t) }
     ui.sceneFixFor?.let { t -> SceneFixDialog(ui, t) }
     CutQueueAsk()
+    SavedShareDialog()
     ui.playsFor?.let { t -> PlayEditDialog(ui, t) }
     if (ui.menuEdit) MenuOptionsDialog(ui)
     SceneBook.editing?.let { m -> androidx.compose.runtime.key(m.id) { SceneEditDialog(m) } }

@@ -410,7 +410,9 @@ private fun sections(): List<Triple<String, String, List<Entry>>> = listOf(
         Entry("Queued clean/explicit changes", Ico.REFRESH, "music", "versionqueue"),
         Entry("Queued lyrics edits", Ico.LYRICS, "music", "lyricsqueue"),
         Entry("Queued song cuts", Ico.CUT, "music", "cutqueue"),
-        Entry("Queued colour corrections", Ico.PALETTE, "music", "colourqueue"))),
+        Entry("Queued colour corrections", Ico.PALETTE, "music", "colourqueue"),
+        // every lyrics card, card and clip saved with Save, to see and share again
+        Entry("Lyrics, Cards, and Clips", Ico.SHARE, "music", "savedshares"))),
 )
 
 /** The ☰ menu's entries you chose to hide (Settings › Personalization › Menu entries): a screen you never use needn't

@@ -543,3 +543,56 @@ fun shareClip(f: File, name: String, pkg: String? = null): Boolean {
     if (copied) Music.toast("Copied: paste it into a message" + if (saved) " (and saved to Downloads › Radon Player)" else "")
     return copied || saved
 }
+
+/** (blocking) Lyrics, Cards, and Clips: what is in Downloads › Radon Player, newest first. */
+fun savedShares(): List<SavedShare> = runCatching {
+    val R = org.omarchy.music.SavedShareRules
+    picturesDir.listFiles().orEmpty().filter { it.isFile && it.length() > 0 && (R.isPicture(it.name) || R.isVideo(it.name)) }
+        .map { SavedShare(it.name, it.absolutePath, R.isVideo(it.name), it.lastModified()) }.sortedByDescending { it.at }
+}.getOrDefault(emptyList())
+
+/** (blocking) A saved card or clip as a small picture, about px tall (a clip: one of its frames, taken by ffmpeg), or null. */
+fun savedSharePicture(s: SavedShare, px: Int): ImageBitmap? = runCatching {
+    val f = File(s.ref)
+    val bytes = if (!s.video) f.readBytes() else {
+        val dir = File(System.getProperty("java.io.tmpdir"), "radon-saved-frames").apply { mkdirs() }
+        val png = File(dir, (f.name + f.lastModified()).hashCode().toString() + ".png")
+        if (!png.isFile || png.length() == 0L) {
+            val p = ProcessBuilder(org.omarchy.music.Bins.ffmpeg, "-y", "-v", "error", "-ss", "0.5", "-i", f.path, "-frames:v", "1", png.path)
+                .redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start()
+            if (!p.waitFor(20, java.util.concurrent.TimeUnit.SECONDS)) p.destroyForcibly()
+        }
+        png.readBytes()
+    }
+    val img = org.jetbrains.skia.Image.makeFromEncoded(bytes)
+    if (img.height <= px * 1.5) return@runCatching img.toComposeImageBitmap()
+    val h = px.coerceAtLeast(1); val w = (img.width.toLong() * h / img.height).toInt().coerceAtLeast(1)
+    val surface = org.jetbrains.skia.Surface.makeRasterN32Premul(w, h)
+    surface.canvas.drawImageRect(img, org.jetbrains.skia.Rect.makeWH(img.width.toFloat(), img.height.toFloat()),
+        org.jetbrains.skia.Rect.makeWH(w.toFloat(), h.toFloat()), org.jetbrains.skia.SamplingMode.MITCHELL, null, true)
+    surface.makeImageSnapshot().toComposeImageBitmap()
+}.getOrNull()
+
+/** A saved card or clip copied, to paste into a message (a picture as a picture, a clip as its file). */
+fun shareSaved(s: SavedShare): Boolean = runCatching {
+    val f = File(s.ref)
+    val picture = if (s.video) null else javax.imageio.ImageIO.read(f)
+    val flavor = if (picture != null) java.awt.datatransfer.DataFlavor.imageFlavor else java.awt.datatransfer.DataFlavor.javaFileListFlavor
+    val sel = object : java.awt.datatransfer.Transferable {
+        override fun getTransferDataFlavors() = arrayOf(flavor)
+        override fun isDataFlavorSupported(fl: java.awt.datatransfer.DataFlavor) = fl == flavor
+        override fun getTransferData(fl: java.awt.datatransfer.DataFlavor): Any = picture ?: listOf(f)
+    }
+    java.awt.Toolkit.getDefaultToolkit().systemClipboard.setContents(sel, null)
+    Music.toast("Copied: paste it into a message")
+    true
+}.getOrDefault(false)
+
+/** A saved card or clip opened in the PC's own viewer. */
+fun openSaved(s: SavedShare): Boolean = org.omarchy.music.Opening.path(File(s.ref))
+
+const val SAVED_SHOW_IN_FOLDER = true
+/** Its folder, with it picked. */
+fun showSaved(s: SavedShare) = shareFiles(listOf(s.ref), "")
+/** Where they are kept, in words. */
+const val SAVED_PLACE = "Downloads › Radon Player"

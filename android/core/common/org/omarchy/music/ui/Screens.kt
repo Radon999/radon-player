@@ -454,6 +454,7 @@ fun MusicTab(ui: Ui) {
                 "lyricsqueue" -> lyricsQueueView(ui)
                 "cutqueue" -> cutQueueView(ui)
                 "colourqueue" -> sceneFixQueueView(ui)
+                "savedshares" -> savedSharesView(ui)
                 else -> {
                     // Your own copy of each song (its file's cover and tags), not the streamed copy the count was made with
                     val skipRows = if (ui.musicView == "skips") Music.songStats.rows(Music.skipsSince())

@@ -474,3 +474,62 @@ fun shareClip(f: java.io.File, name: String, pkg: String? = null): Boolean = run
         .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
     true
 }.getOrDefault(false)
+
+/** (blocking) Lyrics, Cards, and Clips: what is in Pictures › Radon Player and Movies › Radon Player, newest first.
+ *  Android shows the app what it saved itself; with All files access (Settings) also what an earlier install saved. */
+fun savedShares(): List<SavedShare> {
+    val cr = Music.ctx.contentResolver
+    val out = ArrayList<SavedShare>()
+    fun look(base: android.net.Uri, dir: String, video: Boolean) = runCatching {
+        val m = android.provider.MediaStore.MediaColumns
+        val where = if (android.os.Build.VERSION.SDK_INT >= 29) m.RELATIVE_PATH + " LIKE ?" else "_data LIKE ?"
+        val arg = if (android.os.Build.VERSION.SDK_INT >= 29) "$dir/Radon Player/%" else "%/$dir/Radon Player/%"
+        cr.query(base, arrayOf(m._ID, m.DISPLAY_NAME, m.DATE_ADDED), where, arrayOf(arg), null)?.use { c ->
+            while (c.moveToNext()) {
+                val name = c.getString(1) ?: continue
+                out.add(SavedShare(name, android.content.ContentUris.withAppendedId(base, c.getLong(0)).toString(), video, c.getLong(2) * 1000L))
+            }
+        }
+    }
+    look(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, android.os.Environment.DIRECTORY_PICTURES, false)
+    look(android.provider.MediaStore.Video.Media.EXTERNAL_CONTENT_URI, android.os.Environment.DIRECTORY_MOVIES, true)
+    return out.sortedByDescending { it.at }
+}
+
+/** (blocking) A saved card or clip as a small picture, about px tall (a clip: one of its frames), or null. */
+fun savedSharePicture(s: SavedShare, px: Int): ImageBitmap? = runCatching {
+    val cr = Music.ctx.contentResolver
+    val uri = android.net.Uri.parse(s.ref)
+    if (android.os.Build.VERSION.SDK_INT >= 29) return@runCatching cr.loadThumbnail(uri, android.util.Size(px * 9 / 16, px), null).asImageBitmap()
+    if (s.video) {
+        val r = android.media.MediaMetadataRetriever()
+        try { r.setDataSource(Music.ctx, uri); r.getFrameAtTime(500_000L)?.asImageBitmap() } finally { r.release() }
+    } else {
+        val o = android.graphics.BitmapFactory.Options().apply { inSampleSize = (1920 / px.coerceAtLeast(1)).coerceAtLeast(1) }
+        cr.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, o) }?.asImageBitmap()
+    }
+}.getOrNull()
+
+/** A saved card or clip to another app (Android's share sheet). */
+fun shareSaved(s: SavedShare): Boolean = runCatching {
+    val uri = android.net.Uri.parse(s.ref)
+    val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType(if (s.video) "video/mp4" else "image/png")
+        .putExtra(android.content.Intent.EXTRA_STREAM, uri).addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    send.clipData = android.content.ClipData.newRawUri(s.name, uri)
+    Music.ctx.startActivity(android.content.Intent.createChooser(send, "Share").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+    true
+}.getOrDefault(false)
+
+/** A saved card or clip opened in the phone's own viewer (Gallery, Photos). */
+fun openSaved(s: SavedShare): Boolean = runCatching {
+    Music.ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW)
+        .setDataAndType(android.net.Uri.parse(s.ref), if (s.video) "video/mp4" else "image/png")
+        .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+    true
+}.getOrDefault(false)
+
+/** (the phone has no folder window to show it in: Open shows it in the Gallery) */
+const val SAVED_SHOW_IN_FOLDER = false
+fun showSaved(s: SavedShare) {}
+/** Where they are kept, in words. */
+const val SAVED_PLACE = "your Gallery (Pictures › Radon Player and Movies › Radon Player)"
