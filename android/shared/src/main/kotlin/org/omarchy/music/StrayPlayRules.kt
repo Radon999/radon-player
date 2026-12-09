@@ -60,7 +60,13 @@ object StrayPlayRules {
     fun merge(title: String, artist: String, album: String, mineTitle: String, mineArtist: String, mineAlbum: String): Pair<Pair<String, String>?, List<Pair<String, String>>> {
         val song = if (songPickKey(title, artist) == songPickKey(mineTitle, mineArtist)) null else songPickKey(title, artist) to "$mineTitle\u0000$mineArtist"
         val onto = ArrayList<Pair<String, String>>()
-        if (album.isNotBlank() && mineAlbum.isNotBlank() && PlaysApart.albumKey(album) != PlaysApart.albumKey(mineAlbum)) onto += albumPlayKey(title, artist, album) to mineAlbum
+        if (album.isNotBlank() && mineAlbum.isNotBlank() && PlaysApart.albumKey(album) != PlaysApart.albumKey(mineAlbum)) {
+            onto += albumPlayKey(title, artist, album) to mineAlbum
+            // The row merged is every play on that album, whichever edition or spelling each play has it under
+            // ("Posthumous", "Posthumous (Deluxe)"): the note by the album's own key carries them all. (Only the first
+            // spelling's plays went over before, and the rest stayed in the list.)
+            albumGroupKey(title, artist, album).let { if (it != albumPlayKey(title, artist, album)) onto += it to mineAlbum }
+        }
         // Another name for your song (not only another album of the same name): every play under that name is your
         // song's from now on, whichever album a history puts it on, so the duplicate can't come back with a new play
         if (song != null && mineAlbum.isNotBlank()) onto += everyAlbumKey(title, artist) to mineAlbum
@@ -81,6 +87,9 @@ object StrayPlayRules {
         }
         return false
     }
+
+    /** The note for a song's plays on an album, by the album as plays are grouped ([PlaysApart.albumKey]: its editions one). */
+    fun albumGroupKey(title: String, artist: String, album: String) = songPickKey(title, artist) + "|" + PlaysApart.albumKey(album)
 
     /** The note that puts a name's plays on one album whatever album they came with (see [merge]). */
     fun everyAlbumKey(title: String, artist: String) = songPickKey(title, artist) + "|*"

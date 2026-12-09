@@ -4,6 +4,13 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 5.3.37: Duplicates that stayed in the list after a merge (Android, Windows and Linux)
+
+- **A merge made while the last one was still being added up did nothing (the phone and the PC):** after a large merge the app adds your plays up again, which takes a while; a second merge tapped in that time was written down but its recount was dropped, so the songs stayed in the list. The recount now runs as soon as the one before it has finished.
+- **A merge carries every edition of the album (the phone and the PC):** a row in Duplicates is every play of the song on an album, whichever way each play names it ("Posthumous", "Posthumous (Deluxe)"), but the merge only moved the plays under the first spelling, and the rest stayed in the list. It now moves them all.
+- **No more targets a merge can't reach (the phone and the PC):** Duplicates offered a playlist's song whose file isn't on this device (your other device's, or one moved since) even when you have another copy of the song here on another album. Plays merged into it had no row to land on and came straight back, shown with the same name and album as the song and "0 now". Those are no longer offered; your copy here is. A playlist's song that is only on your other device counts as yours, as a playlist's streamed song does, so its plays are in Most played.
+- **Merge says when there is nothing to merge:** a row with the same name and the same album as your song (nothing to write down) is no longer counted as merged.
+
 ## 5.3.36: Lyrics cards and song clips fill the whole phone screen (Android, Windows and Linux)
 
 - **Lyrics cards and song clips are full-screen (the phone and the PC):** the cards were 1080 × 1350, so a story showed them with black bars above and below. They are now 1080 × 1920, a phone's whole screen, as a picture and as a video with the song's sound (the video is 720 × 1280). The song clip's cover is larger, with the song's name and the seek bar under it; the lyrics card has more room, so the same lines come out larger. The small previews in the boxes and in Personalization are the new shape too. Collages and the top-15 Share card keep their own shapes (a square grid, a wide table).

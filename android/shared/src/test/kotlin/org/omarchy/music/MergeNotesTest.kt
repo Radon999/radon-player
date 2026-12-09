@@ -39,4 +39,13 @@ class MergeNotesTest {
     @Test fun `nothing picked changes nothing`() {
         assertEquals(songs to albums, MergeNotes.remove(songs, albums, emptyList()))
     }
+
+    @Test fun `a merge's two notes for one album are one row, and go together`() {
+        val (_, onto) = StrayPlayRules.merge("I Bet My Life", "Imagine Dragons", "Smoke + Mirrors (Deluxe)", "I Bet My Life", "Imagine Dragons", "Reflections")
+        assertEquals(2, onto.size)
+        val a = onto.toMap()
+        val l = MergeNotes.list(emptyMap(), a)
+        assertEquals(1, l.size)
+        assertEquals(emptyMap<String, String>(), MergeNotes.remove(emptyMap(), a, l).second)
+    }
 }

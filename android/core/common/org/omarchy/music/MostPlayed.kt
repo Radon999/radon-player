@@ -43,7 +43,26 @@ object MostPlayed {
     private fun yours(t: Track) = t.isFile || t.file != null || runCatching { Music.lib.has(t.id) }.getOrDefault(false)
     /** The streamed songs saved in your playlists, by song (your files in them are told by the file). */
     private fun listedStreams(): Set<Pair<String, String>> = runCatching { Music.lists.all().flatMap { it.tracks } }.getOrDefault(emptyList())
-        .filter { !yours(it) }.mapTo(HashSet()) { Stats.statsKey(it.title, it.artist) }
+        .filter { !yours(it) || elsewhere(it) }.mapTo(HashSet()) { Stats.statsKey(it.title, it.artist) }
+
+    /** A playlist's song whose file isn't on this device (your other device's, or one since moved), with no copy of the
+     *  song here either: saved in a playlist all the same, so yours as a playlist's streamed song is. */
+    private fun elsewhere(t: Track): Boolean = notHere(t) && YourCopies.localCopies[Stats.statsKey(t.title, t.artist)].isNullOrEmpty()
+    /** A playlist's song that names a file which is none of this device's songs. */
+    fun notHere(t: Track): Boolean {
+        if (t.file == null && !t.isFile) return false
+        val (ids, files) = hereNow()
+        return t.id !in ids && (t.file == null || t.file !in files)
+    }
+    @Volatile private var hereMade: Triple<Int, Set<String>, Set<String>>? = null
+    private fun hereNow(): Pair<Set<String>, Set<String>> {
+        val v = Music.musicVersion
+        hereMade?.takeIf { it.first == v }?.let { return it.second to it.third }
+        val songs = runCatching { Music.mySongs() }.getOrDefault(emptyList())
+        val made = Triple(v, songs.mapTo(HashSet()) { it.id }, songs.mapNotNullTo(HashSet()) { it.file })
+        hereMade = made
+        return made.second to made.third
+    }
 
     /** What the Most played list shows (the owner's rule, 5.3.28): your songs only, the files and downloads on this
      *  device and the songs saved in your playlists. A song you played and never saved is in Plays not in your music

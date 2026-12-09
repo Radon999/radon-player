@@ -34,7 +34,10 @@ object StrayPlays {
             val strays = MostPlayed.strays()
             // your songs: your files and downloads, and the songs in your playlists
             val seen = HashSet<String>()
-            val mine = (Music.mySongs() + runCatching { Music.lists.all().flatMap { it.tracks } }.getOrDefault(emptyList())).filter { seen.add(it.id) }
+            // (not a playlist's song whose file isn't on this device while another copy of the song is: plays merged
+            // into it had no row to land on, your copy being on another album, so they stayed in the list for good)
+            val mine = (Music.mySongs() + runCatching { Music.lists.all().flatMap { it.tracks } }.getOrDefault(emptyList())
+                .filter { !MostPlayed.notHere(it) || YourCopies.localCopies[Stats.statsKey(it.title, it.artist)].isNullOrEmpty() }).filter { seen.add(it.id) }
             val ix = StrayPlayRules.Index(mine.map { it.title to it.artist })
             val plays = MostPlayed.songs("all").associate { it.id to it.plays }
             strays.mapNotNull { s ->
@@ -50,10 +53,12 @@ object StrayPlays {
     fun merge() {
         val rows = dupes.orEmpty()
         val songs = HashMap<String, String>(); val albums = HashMap<String, String>()
-        var n = 0
+        var n = 0; var nothing = 0
         for (r in rows) {
             val id = picks[key(r.stray)] ?: continue
             val m = r.found.firstOrNull { it.first.id == id }?.first ?: continue
+            // Nothing to write down: the same name on the same album already (it isn't counted as merged)
+            if (r.stray.counts.all { c -> StrayPlayRules.merge(c.title, c.artist, c.album, m.title, m.artist, m.album).let { it.first == null && it.second.isEmpty() } }) { nothing++; continue }
             n++
             // An old note counting your song's own name as the name merged now (the song once had it): taken away, or
             // the two notes only swap the plays and the duplicate stays for good
@@ -66,7 +71,7 @@ object StrayPlays {
             }
         }
         picks.clear()
-        if (n == 0) return
+        if (n == 0) { if (nothing > 0) Music.toast("Nothing to merge: ${if (nothing == 1) "it has" else "they have"} the same name and album as your song already"); return }
         // What each note was before (\u0001: there was none), so the merge can be undone exactly
         val was = songs.keys.map { "s\t$it\t" + (Music.songPicks[it] ?: "\u0001") } + albums.keys.map { "a\t$it\t" + (Music.albumPicks[it] ?: "\u0001") }
         Prefs.setText(LAST, "$n\n" + was.joinToString("\n")); lastVersion++

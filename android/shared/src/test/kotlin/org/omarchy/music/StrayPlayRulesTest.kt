@@ -58,4 +58,16 @@ class StrayPlayRulesTest {
         val mid = songPickKey("Zero (Film)", "Imagine Dragons")
         assertTrue(StrayPlayRules.circles(mapOf(mine to "Zero (Film)\u0000Imagine Dragons", mid to "$long\u0000Imagine Dragons"), mine, setOf(stray)))
     }
+
+    @Test fun aMergeCarriesEveryEditionOfTheAlbumThePlaysAreOn() {
+        // the row is every play on Posthumous, some under "Posthumous (Deluxe Edition)": both are noted
+        val (song, onto) = R.merge("All Life Long", "Juice WRLD", "Posthumous (Deluxe Edition)", "All Life Long", "Juice WRLD", "Legends Never Die")
+        assertNull(song)
+        assertEquals(setOf(albumPlayKey("All Life Long", "Juice WRLD", "Posthumous (Deluxe Edition)"), R.albumGroupKey("All Life Long", "Juice WRLD", "Posthumous")), onto.map { it.first }.toSet())
+        assertTrue(onto.all { it.second == "Legends Never Die" })
+        // one spelling only: one note, as before
+        assertEquals(1, R.merge("Anxious", "Hippo Campus", "Demos I", "Anxious", "Hippo Campus", "Bambi").second.size)
+        // the same name on the same album: nothing to write
+        assertTrue(R.merge("Take My Heart Away", "Imagine Dragons", "Mercury - Sessions", "Take My Heart Away", "Imagine Dragons", "Mercury - Sessions").let { it.first == null && it.second.isEmpty() })
+    }
 }

@@ -1,5 +1,6 @@
 package org.omarchy.music
 
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -74,6 +75,7 @@ object Stats {
     /** How old the counts are, in seconds (never made: very). */
     val ageS: Double get() = now() - built
     private var sig = ""
+    @Volatile private var again = false   // a recount was asked for while one ran
     private lateinit var ctx: Ctx
     private val file get() = File(ctx.filesDir, "stats.json")
 
@@ -100,10 +102,15 @@ object Stats {
 
     /** Add them up again, off the main thread, if they're stale. */
     fun refresh(force: Boolean = false) {
-        if (!::ctx.isInitialized || busy || !(force || sig != inputs() || now() - built > FOR)) return
+        if (!::ctx.isInitialized) return
+        // Asked for while one is running (a merge made during the recount of the merge before it): run once that one
+        // is done. It was dropped, so the second merge changed nothing on the screen until something else recounted.
+        if (busy) { if (force) again = true; return }
+        if (!(force || sig != inputs() || now() - built > FOR)) return
         busy = true
         Music.bg({ build() }) { s, err ->
             busy = false
+            if (again) { again = false; Music.scope.launch { refresh(force = true) } }
             if (s != null) {
                 songs = s.songs; artists = s.artists; periods = s.periods; built = s.built; sig = s.sig; time = s.time; milestones = s.milestones
                 PlaysApart.split = apartOf(s.apart); lastAt = lastOf(s.lastAt)
@@ -402,6 +409,8 @@ object Stats {
         if (album.isBlank()) return album
         val picks = runCatching { Music.albumPicks }.getOrDefault(emptyMap())
         return picks[albumPlayKey(title, artist, album)]?.ifEmpty { null }
+            // (the album as the plays are grouped: every edition and spelling of it, StrayPlayRules.albumGroupKey)
+            ?: picks[StrayPlayRules.albumGroupKey(title, artist, album)]?.ifEmpty { null }
             // (another name for a song of yours, merged in Plays not in your music: every play under it, whatever its album)
             ?: picks[StrayPlayRules.everyAlbumKey(title, artist)]?.ifEmpty { null } ?: album
     }

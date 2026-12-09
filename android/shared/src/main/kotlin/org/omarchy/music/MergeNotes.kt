@@ -36,6 +36,8 @@ object MergeNotes {
             val song = parts.dropLast(1).joinToString("|")
             // (the album note a song's merge wrote beside its own: part of that merge, not listed twice)
             if (!songs[song].isNullOrEmpty()) continue
+            // (the same merge's note for one spelling of the album, beside its note for the album itself: one row)
+            if (groupOf(k).let { it != k && albums[it] == v }) continue
             out += Note(k, true, parts.dropLast(2).joinToString("|"), parts[parts.size - 2], parts.last(), "", "", v)
         }
         return out.sortedWith(compareBy({ it.title.ifEmpty { it.from }.lowercase() }, { it.from }, { it.fromAlbum }))
@@ -47,7 +49,15 @@ object MergeNotes {
         val songKeys = picked.filter { !it.isAlbum }.mapTo(HashSet()) { it.key }
         val albumKeys = picked.filter { it.isAlbum }.mapTo(HashSet()) { it.key }
         return songs.filterKeys { it !in songKeys } to
-            albums.filterKeys { k -> k !in albumKeys && songKeys.none { s -> k.startsWith("$s|") } }
+            albums.filterKeys { k -> k !in albumKeys && songKeys.none { s -> k.startsWith("$s|") } && groupOf(k).let { it == k || it !in albumKeys } }
+    }
+
+    /** An album note's key with its album as plays are grouped (its editions one): the note a merge writes beside the
+     *  one for the album's very spelling. */
+    private fun groupOf(k: String): String {
+        if (k.endsWith(EVERY)) return k
+        val album = k.substringAfterLast('|')
+        return k.substringBeforeLast('|') + "|" + PlaysApart.albumKey(album).ifEmpty { album }
     }
 
     /** A note in words: "zero from ralph breaks the internet — imagine dragons". */
