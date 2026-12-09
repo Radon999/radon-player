@@ -74,4 +74,5 @@ are how it was done before 4.0 (the `android-work` patches); the rules in them a
 ## Learned rules
 - Make 100% the default size setting for newly installed app users.
 - Do not sync font size between phone and PC; keep font size settings local to each device.
+- Anything that syncs between devices, is a count, or can otherwise be saved goes into backups too: when adding data that syncs or that an uninstall would lose, add it to `Backup.kt` (and its restore) in the same change. Left out on purpose: the songs, sign-ins, the device's own folders, output and size.
 <!-- end claude-reflect -->

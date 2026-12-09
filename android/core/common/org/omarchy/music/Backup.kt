@@ -10,13 +10,19 @@ import java.util.zip.ZipOutputStream
  *  then this device's folders, audio output and own switches stay as they are, and songs that were files on the
  *  other device play from the same song of yours here (else the service's). */
 object Backup {
-    private val FILES = listOf("state.json", "playlists.json", "playlist-folders.json", "favorites.json", "plays.json", "skips.json", "taste.json",
+    private val FILES: List<String> = listOf("state.json", "playlists.json", "playlist-folders.json", "favorites.json", "plays.json", "skips.json", "taste.json",
         "song-speeds.json", "song-volume.json", "song-volume-outputs.json", "song-eq.json", "spotify-history.json", "apple-history.json", "deezer-history.json", "youtube-history.json", "tidal-history.json", "new-releases.json",
         // (left out until 5.3: after a reinstall and a restore, Wrapped's listening diary, your mood lists and the Repeats were empty)
         "listen-log.jsonl", "mood-lists.json", "repeats.json",
         // (5.3.34) what you hid from the stats, the rest of the Apple import (each play's time, how plays ended), the songs
         // you told the damage check and Other device's songs to leave out, and where Smart shuffle's rounds are
-        "stat-hides.json", "apple-plays-exact.json", "apple-skips.json", "damaged-left-out.json", "other-library-left-out.json", "rested-shuffle.json")
+        "stat-hides.json", "apple-plays-exact.json", "apple-skips.json", "damaged-left-out.json", "other-library-left-out.json", "rested-shuffle.json",
+        // tag changes still waiting for your other device (TagSync), and the ones taken from it already
+        "tag-changes.json", "tag-changes-applied.json")
+    /** Everything that goes across in a Sync is in a backup too (the owner's rule): checked by BackupHoldsTest. */
+    internal val HELD: List<String> get() = FILES + "switches.json" + MOODS
+    // The device's own half of a sync: put back only onto the kind of device it was made on
+    private val SAME_DEVICE = setOf("tag-changes.json", "tag-changes-applied.json")
     /** The pictures you gave your playlists: each file of this folder, under its name. */
     private const val COVERS = "playlist-covers"
     private const val LYRICS = "lyrics-kept"       // lyrics kept in the app: the ones you typed in or timed for a song with no file to hold them
@@ -119,6 +125,7 @@ object Backup {
         val done = ArrayList<String>()
         for (name in FILES) {
             if (name in OWN_DEVICE && !songsHere) continue   // songs' volumes and EQs are the phone's or the PC's own
+            if (name in SAME_DEVICE && cross) continue
             var data = got[name]?.decodeToString() ?: continue
             val f = File(ctx.filesDir, name)
             if (cross && name == "state.json") data = BackupMerge.mergeState(data, readText(f))
