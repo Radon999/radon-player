@@ -80,7 +80,8 @@ fun LyricsTab(ui: Ui) {
         state == "none" -> {
             Column(Modifier.fillMaxWidth()) {
                 Empty("No lyrics found", "Genius, Tidal and LRCLIB don't have this song. Search by another artist or title:")
-                // (the card can look once more, or listen to the song and write its words down)
+                // (the app can listen to the song and write its words down; the tab reads them again once made)
+                Box(Modifier.padding(horizontal = 16.dp)) { LyricsHelp(t, Lyrics.Got(), false, false, searched = true) }
                 Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = Arrangement.Center) {
                     Pill("Lyrics card…", quiet = true) { ui.lyricsCard = t to Lyrics.Got() }
                 }
@@ -156,6 +157,8 @@ fun LyricsTab(ui: Ui) {
                 Chip("Synced", mode == "synced") { Music.setLyricsMode("synced") }
             }
         }
+        // Words with no times: Sync automatically (looked up once more, else timed by listening), as in the lyrics card
+        if (!synced && local) Box(Modifier.padding(horizontal = 12.dp)) { LyricsHelp(t, g, false, false) }
         // Lyrics the app made itself (auto-sync): done again by listening, or taken away
         if (auto && mode == "synced" && local) Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)) {
