@@ -2433,7 +2433,14 @@ fun androidx.compose.foundation.lazy.LazyListScope.strayPlaysView(ui: Ui) {
     if (!S.dupesOn) {
         if (rows.isEmpty()) { item { Empty("Nothing here", "Every play your stats know of is counted for a song of yours.") }; return }
         item { Section("%,d SONGS · %,d PLAYS · MOST PLAYED FIRST".format(rows.size, rows.sumOf { it.track.plays })) }
-        tracks(rows.map { it.track }, ui, "top") { t -> "${t.plays} play${if (t.plays != 1) "s" else ""}" }
+        // Each row says the album its plays were counted on. A row can be a song you have (the row then shows your
+        // file's length and format): its plays here were counted on another album than your copy's, so they are
+        // not in your song's count. The line says so, or the row reads as your song with these plays.
+        tracks(rows.map { it.track }, ui, "top") { t ->
+            val own = runCatching { Music.localOf(t) }.getOrDefault(t)
+            "${t.plays} play${if (t.plays != 1) "s" else ""}" + (if (t.album.isNotBlank()) " · counted on ${t.album}" else "") +
+                (if (own !== t && own.id != t.id) " · not in your copy's count" + (if (own.album.isNotBlank()) " (yours is on ${own.album})" else "") else "")
+        }
         return
     }
     val found = S.dupes
@@ -2457,12 +2464,13 @@ fun androidx.compose.foundation.lazy.LazyListScope.strayPlaysView(ui: Ui) {
                 from.joinToString(", ").takeIf { it.isNotEmpty() }).joinToString(" · "), style = T.sub)
             androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 r.found.forEach { (m, _, plays) ->
-                    Chip("Merge into ${m.title} — ${m.artist}" + (if (m.album.isNotBlank()) " (${m.album})" else "") + " · %,d play${if (plays != 1) "s" else ""}".format(plays),
+                    Chip("Merge into ${m.title} — ${m.artist}" + (if (m.album.isNotBlank()) " (${m.album})" else "") +
+                        " · %,d now + these %,d = %,d".format(plays, r.stray.track.plays, plays + r.stray.track.plays),
                         S.picks[k] == m.id) { if (S.picks[k] == m.id) S.picks.remove(k) else S.picks[k] = m.id }
                 }
                 Chip("Not the same", false) { S.notTheSame(r.stray) }
             }
-            Text(r.found.first().second, style = T.sub)
+            Text(r.found.first().second + ". These plays are not in your song's count now: each play is in your history once and counted for one song only.", style = T.sub)
         }
     }
 }
