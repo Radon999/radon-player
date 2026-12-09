@@ -378,7 +378,9 @@ object Stats {
     private fun onto(title: String, artist: String, album: String): String {
         if (album.isBlank()) return album
         val picks = runCatching { Music.albumPicks }.getOrDefault(emptyMap())
-        return picks[albumPlayKey(title, artist, album)]?.ifEmpty { null } ?: album
+        return picks[albumPlayKey(title, artist, album)]?.ifEmpty { null }
+            // (another name for a song of yours, merged in Plays not in your music: every play under it, whatever its album)
+            ?: picks[StrayPlayRules.everyAlbumKey(title, artist)]?.ifEmpty { null } ?: album
     }
 
     /** Whose plays a credit's are (Music.artistResolver; in the JVM tests, one made from no songs). */

@@ -56,7 +56,7 @@ object StrayPlays {
             for (c in r.stray.counts) {
                 val (song, onto) = StrayPlayRules.merge(c.title, c.artist, c.album, m.title, m.artist, m.album)
                 song?.let { songs[it.first] = it.second }
-                onto?.let { albums[it.first] = it.second }
+                onto.forEach { albums[it.first] = it.second }
             }
         }
         picks.clear()

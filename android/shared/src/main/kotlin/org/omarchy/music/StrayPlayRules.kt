@@ -57,10 +57,16 @@ object StrayPlayRules {
     /** What a merge writes down for one counted song (title, artist, album) that is your song (mine…): the song it
      *  counts as (null: the same name and artist already) and the album its plays go on (null: the same album, or
      *  either has none). A song's plays are its album's too (PlaysApart), so both are needed for the plays to carry. */
-    fun merge(title: String, artist: String, album: String, mineTitle: String, mineArtist: String, mineAlbum: String): Pair<Pair<String, String>?, Pair<String, String>?> {
+    fun merge(title: String, artist: String, album: String, mineTitle: String, mineArtist: String, mineAlbum: String): Pair<Pair<String, String>?, List<Pair<String, String>>> {
         val song = if (songPickKey(title, artist) == songPickKey(mineTitle, mineArtist)) null else songPickKey(title, artist) to "$mineTitle\u0000$mineArtist"
-        val onto = if (album.isBlank() || mineAlbum.isBlank() || PlaysApart.albumKey(album) == PlaysApart.albumKey(mineAlbum)) null
-            else albumPlayKey(title, artist, album) to mineAlbum
+        val onto = ArrayList<Pair<String, String>>()
+        if (album.isNotBlank() && mineAlbum.isNotBlank() && PlaysApart.albumKey(album) != PlaysApart.albumKey(mineAlbum)) onto += albumPlayKey(title, artist, album) to mineAlbum
+        // Another name for your song (not only another album of the same name): every play under that name is your
+        // song's from now on, whichever album a history puts it on, so the duplicate can't come back with a new play
+        if (song != null && mineAlbum.isNotBlank()) onto += everyAlbumKey(title, artist) to mineAlbum
         return song to onto
     }
+
+    /** The note that puts a name's plays on one album whatever album they came with (see [merge]). */
+    fun everyAlbumKey(title: String, artist: String) = songPickKey(title, artist) + "|*"
 }

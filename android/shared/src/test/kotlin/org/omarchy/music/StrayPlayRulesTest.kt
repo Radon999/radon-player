@@ -35,10 +35,12 @@ class StrayPlayRulesTest {
     @Test fun aMergeWritesTheSongAndTheAlbum() {
         val (song, onto) = R.merge("You Can Get It Now", "K.Flay", "Old Album", "You Can Get It", "K.Flay", "Solutions")
         assertEquals(songPickKey("You Can Get It Now", "K.Flay") to "You Can Get It\u0000K.Flay", song)
-        assertEquals(albumPlayKey("You Can Get It Now", "K.Flay", "Old Album") to "Solutions", onto)
-        // the same name: only the album; the same album (an edition of it): only the song; no album: nothing to put it on
-        R.merge("You Can Get It", "KFlay", "Old Album", "You Can Get It", "K.Flay", "Solutions").let { assertNull(it.first); assertEquals("Solutions", it.second?.second) }
-        assertNull(R.merge("Other", "K.Flay", "Solutions (Deluxe)", "You Can Get It", "K.Flay", "Solutions").second)
-        assertNull(R.merge("Other", "K.Flay", "", "You Can Get It", "K.Flay", "Solutions").second)
+        // (the album it was counted on, and every album a later play of that name comes with)
+        assertEquals(listOf(albumPlayKey("You Can Get It Now", "K.Flay", "Old Album") to "Solutions", R.everyAlbumKey("You Can Get It Now", "K.Flay") to "Solutions"), onto)
+        // the same name on another album: only that album (the song's other albums stay apart)
+        R.merge("You Can Get It", "KFlay", "Old Album", "You Can Get It", "K.Flay", "Solutions").let { assertNull(it.first); assertEquals(listOf(albumPlayKey("You Can Get It", "KFlay", "Old Album") to "Solutions"), it.second) }
+        // another name on the same album, or with no album: the name, and its later plays whatever their album
+        assertEquals(listOf(R.everyAlbumKey("Other", "K.Flay") to "Solutions"), R.merge("Other", "K.Flay", "Solutions (Deluxe)", "You Can Get It", "K.Flay", "Solutions").second)
+        assertEquals(listOf(R.everyAlbumKey("Other", "K.Flay") to "Solutions"), R.merge("Other", "K.Flay", "", "You Can Get It", "K.Flay", "Solutions").second)
     }
 }
