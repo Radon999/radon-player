@@ -1,0 +1,7 @@
+v5.3.35
+5.3.35: The lyrics card can find, hear and time a song's lyrics (Android, Windows and Linux)
+
+- **Lyrics card: Sync automatically (the phone and the PC):** when a song's lyrics have no times, the card now says so and offers **Sync automatically**: the app listens to the song and times the words it already has, as the Lyrics scanner's auto-sync does. The card opens again with the timed lines, so the sound can follow the lines you tick.
+- **Lyrics card: Scan for lyrics, with listening as the last resort (the phone and the PC):** the card now opens for a song with no lyrics too (**Lyrics card…** under "No lyrics found"). **Scan for lyrics** searches online as the app normally does; only if nothing is found does the card ask whether the app should **listen to the song** and write down the words it hears (English; it can get some wrong, so correct them in Edit after). Listening needs the song's file, so a streamed song can only be searched for, and the first listen fetches the listening model (about 100 MB, once).
+- **The same in the Lyrics tab (the phone and the PC):** without opening a card, the Lyrics tab of Now playing now shows **Sync automatically** over lyrics that have no times, and **Scan for lyrics** under "No lyrics found", so the options are there for anyone just reading along.
+
