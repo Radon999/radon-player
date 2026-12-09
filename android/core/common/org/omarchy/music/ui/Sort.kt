@@ -37,7 +37,7 @@ fun SortMenu(tab: String, options: List<String>, default: String = options.first
     }
 }
 
-/** Show: all songs, favorites only or non-favorites only, beside Sort on every list of songs. What's picked is kept for
+/** Show: all songs, or only one kind (favorites or not, on this device or streamed, played or never), beside Sort on every list of songs. What's picked is kept for
  *  each list (tab) while the app is open, and starts at All songs: a list never opens with songs missing. */
 object FavShown {
     private val modes = androidx.compose.runtime.mutableStateMapOf<String, String>()
@@ -50,8 +50,9 @@ object FavShown {
     fun only(tab: String, list: List<org.omarchy.music.Track>): List<org.omarchy.music.Track> {
         val m = of(tab)
         if (m == org.omarchy.music.FavShownRules.ALL) return list
-        Music.musicVersion   // a star given or taken: looked at again
-        return org.omarchy.music.FavShownRules.only(list, m) { starred(it) }
+        Music.musicVersion; Music.savedVersion   // a star given or taken, a song downloaded: looked at again
+        return org.omarchy.music.FavShownRules.only(list, m, { starred(it) },
+            here = { runCatching { onThisDevice(Music.localOf(it)) }.getOrDefault(true) }, played = { ShownPlays.of(it) > 0 || it.plays > 0 })
     }
 }
 
@@ -60,7 +61,7 @@ object FavShown {
 fun favShown(tab: String, list: List<org.omarchy.music.Track>): List<org.omarchy.music.Track> {
     val m = FavShown.of(tab)
     if (m == org.omarchy.music.FavShownRules.ALL) return list
-    return remember(list, m, Music.musicVersion) { FavShown.only(tab, list) }
+    return remember(list, m, Music.musicVersion, Music.savedVersion, ShownPlays.stamp) { FavShown.only(tab, list) }
 }
 
 /** "Show: All ▾" beside Sort: a tap asks which to show, all songs, favorites only or non-favorites only. Lit while

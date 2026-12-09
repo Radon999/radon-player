@@ -387,6 +387,8 @@ object ShownPlays {
     private var forVersion = -1
     private var forStats: Any? = null
     private var busy = false
+    /** Changes when the counts do (for what is worked out from them and kept). */
+    val stamp: Any get() = map
     /** The song's plays, or 0 (none, or not worked out yet). */
     fun of(t: Track): Int {
         val v = Music.musicVersion; val s = org.omarchy.music.Stats.songs

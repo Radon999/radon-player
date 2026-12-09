@@ -1,7 +1,8 @@
 package org.omarchy.music
 
 /** Your soundtracks (the Music menu's Soundtracks tab): the albums whose name says so, and the ones you marked
- *  (hold an album › Mark as a soundtrack, or Select several). Kept on this device. See [SoundtrackRules]. */
+ *  (hold an album › Mark as a soundtrack, or Select several). They go across with Sync (ordinary settings: the
+ *  device that changed them last has them whole). See [SoundtrackRules]. */
 object Soundtracks {
     private const val YES = "soundtracks_marked"       // albums you marked (keys, one per line)
     private const val NO = "soundtracks_not"           // albums named like one that you said aren't
