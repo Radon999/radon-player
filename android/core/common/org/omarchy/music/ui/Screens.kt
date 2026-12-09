@@ -2507,9 +2507,6 @@ private fun MilestoneRow(ui: Ui, m: org.omarchy.music.Stats.Milestone) {
     }
 }
 
-/** Plays not in your music: the counted songs that are none of yours (not a file, a download or in a playlist), and
- *  Duplicates: the ones that may be a song of yours under another name, to merge or to leave. */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 /** Remembered merges: every merge the app keeps (one name's plays counted as another song's, or put on another
  *  album), each with the plays it carries. All are left as they are until ticked; the ticked ones are taken away and
  *  their plays counted where they were before. */
@@ -2551,6 +2548,9 @@ private fun androidx.compose.foundation.lazy.LazyListScope.mergeNotesView() {
     }
 }
 
+/** Plays not in your music: the counted songs that are none of yours (not a file, a download or in a playlist), and
+ *  Duplicates: the ones that may be a song of yours under another name, to merge or to leave. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 fun androidx.compose.foundation.lazy.LazyListScope.strayPlaysView(ui: Ui) {
     val S = org.omarchy.music.StrayPlays
     Music.musicVersion; Music.savedVersion; org.omarchy.music.StatHides.version; org.omarchy.music.ScanIgnore.version
