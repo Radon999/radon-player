@@ -133,6 +133,13 @@ fun FavMenu(tab: String) {
     }
 }
 
+/** Under a list's Sort and Show buttons, when Show leaves no song: says so (the buttons stay, so it can be put back). */
+fun androidx.compose.foundation.lazy.LazyListScope.favNone(tab: String, shown: List<*>) {
+    val m = FavShown.of(tab)
+    if (shown.isNotEmpty() || m == org.omarchy.music.FavShownRules.ALL) return
+    item(key = "fav-none-$tab") { Empty(org.omarchy.music.FavShownRules.none(m), "Show is set to “${org.omarchy.music.FavShownRules.name(m)}”. Tap Show and pick All to see every song again.") }
+}
+
 /** A small star: the song is a favorite of yours. On every row, tile and queue line a song has. */
 @Composable
 fun FavStar(t: org.omarchy.music.Track, size: androidx.compose.ui.unit.Dp, modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier,

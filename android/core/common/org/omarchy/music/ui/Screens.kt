@@ -481,6 +481,18 @@ fun MusicTab(ui: Ui) {
                     // streaming, as the list's dropdown says (ListFrom)
                     val fromKey = ui.musicView.takeIf { it in setOf("recent", "favorites", "later", "top", "skips") }?.let { "music-$it" }
                     val tracks = if (fromKey != null) ListFrom.filter(fromKey, tracksAll) else tracksAll
+                    // Show left no song (Missing tags, when every song is tagged): the Sort and Show buttons stay, with why the
+                    // list is empty. It was shown as "No music yet", with no button left to put the list back.
+                    if (songView && songFav && songBase.isNotEmpty() && tracksAll.isEmpty()) {
+                        item {
+                            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 2.dp),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                SortMenu(songTab, songOpts, songSort)
+                                FavMenu(songTab)
+                            }
+                        }
+                        favNone(songTab, tracksAll)
+                    } else
                     if (tracksAll.isEmpty() && !(ui.musicView == "skips" && Music.skipPeriod != "all") && !(topLike && (Music.topPeriod != "all" || ui.musicView != "top"))) item {   // (a period with none: its chips stay)
                         val (t, b) = when (ui.musicView) {
                             "all" -> "No music yet" to "Songs you download, and the music in your folders\n(${Music.folders.joinToString()}), show up here."

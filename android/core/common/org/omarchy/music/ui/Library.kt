@@ -696,6 +696,7 @@ fun SongsPage(ui: Ui, page: Ui.Page.Songs) {
                 FavMenu(tab)
             }
         }
+        favNone(tab, songs)
         if (periodPlays) tracks(songs, ui, page.kind) { t -> "%,d play%s".format(t.plays, if (t.plays != 1) "s" else "") }
         else tracks(songs, ui, page.kind)
     }
@@ -1014,6 +1015,7 @@ fun FlacTab(ui: Ui, bits: Int) {
                 (reading?.let { " · READING ${it.first} OF ${it.second}" } ?: ""))
             Row(Modifier.padding(horizontal = 10.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { SortMenu("flac$bits", sorts); FavMenu("flac$bits") }
         }
+        favNone("flac$bits", songs)
         tracks(songs, ui, "flac$bits") { t -> formats[t.id]?.let { org.omarchy.music.FlacDepths.label(it) } ?: "" }
     }
 }
@@ -1046,6 +1048,7 @@ fun FileTypeTab(ui: Ui, key: String) {
             Section("${all.size} ${name.uppercase()}" + (reading?.let { " · READING ${it.first} OF ${it.second}" } ?: ""))
             Row(Modifier.padding(horizontal = 10.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { SortMenu(key, sorts); FavMenu(key) }
         }
+        favNone(key, songs)
         tracks(songs, ui, key) { t -> formats[t.id]?.let { org.omarchy.music.FlacDepths.mark(it) } ?: "" }
     }
 }
