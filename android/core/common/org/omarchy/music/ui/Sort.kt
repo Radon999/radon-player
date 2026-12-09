@@ -37,6 +37,21 @@ fun SortMenu(tab: String, options: List<String>, default: String = options.first
     }
 }
 
+/** "Select all" beside Sort and Show on a list of songs: picks every song listed (what Show left, not the ones it
+ *  hides), as holding one and picking the rest would. All picked already: it reads "Deselect all" and unpicks them. */
+@Composable
+fun SelectAll(ui: Ui, songs: List<org.omarchy.music.Track>) {
+    if (songs.isEmpty()) return
+    val all = ui.selecting && ui.selected.size >= songs.size && songs.all { it.id in ui.selected }
+    Chip(if (all) "Deselect all" else "Select all", all) {
+        if (all) songs.forEach { ui.selected.remove(it.id) }
+        else {
+            if (!ui.selecting) ui.startSelecting(songs, null, null)
+            ui.selected.putAll(songs.associateBy { it.id })
+        }
+    }
+}
+
 /** Show: all songs, or only one kind (favorites or not, on this device or streamed, played or never), beside Sort on every list of songs. What's picked is kept for
  *  each list (tab) while the app is open, and starts at All songs: a list never opens with songs missing. */
 object FavShown {

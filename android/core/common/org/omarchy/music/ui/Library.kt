@@ -711,6 +711,7 @@ fun SongsPage(ui: Ui, page: Ui.Page.Songs) {
             Row(Modifier.padding(horizontal = 10.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 SortMenu(tab, sorts, names = if (periodPlays) mapOf("order" to "Most played") else emptyMap())
                 FavMenu(tab)
+                SelectAll(ui, songs)
             }
         }
         favNone(tab, songs)
@@ -1030,7 +1031,7 @@ fun FlacTab(ui: Ui, bits: Int) {
             ListActions(songs, onDj = { ui.djFrom(Dj.From("songs", name = "$bits-bit FLACs", songs = songs)) })
             Section("${all.size} $bits-BIT FLAC${if (all.size != 1) "S" else ""}" +
                 (reading?.let { " · READING ${it.first} OF ${it.second}" } ?: ""))
-            Row(Modifier.padding(horizontal = 10.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { SortMenu("flac$bits", sorts); FavMenu("flac$bits") }
+            Row(Modifier.padding(horizontal = 10.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { SortMenu("flac$bits", sorts); FavMenu("flac$bits"); SelectAll(ui, songs) }
         }
         favNone("flac$bits", songs)
         tracks(songs, ui, "flac$bits") { t -> formats[t.id]?.let { org.omarchy.music.FlacDepths.label(it) } ?: "" }
@@ -1063,7 +1064,7 @@ fun FileTypeTab(ui: Ui, key: String) {
         item {
             ListActions(songs, onDj = { ui.djFrom(Dj.From("songs", name = name, songs = songs)) })
             Section("${all.size} ${name.uppercase()}" + (reading?.let { " · READING ${it.first} OF ${it.second}" } ?: ""))
-            Row(Modifier.padding(horizontal = 10.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { SortMenu(key, sorts); FavMenu(key) }
+            Row(Modifier.padding(horizontal = 10.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { SortMenu(key, sorts); FavMenu(key); SelectAll(ui, songs) }
         }
         favNone(key, songs)
         tracks(songs, ui, key) { t -> formats[t.id]?.let { org.omarchy.music.FlacDepths.mark(it) } ?: "" }
@@ -1127,6 +1128,8 @@ fun DownloadsTab(ui: Ui) {
                 SortMenu("downloads", sorts, names = mapOf("order" to "Newest download first"))
                 Spacer(Modifier.width(6.dp))
                 FavMenu("downloads")
+                Spacer(Modifier.width(6.dp))
+                SelectAll(ui, songs)
                 Spacer(Modifier.width(8.dp))
                 Pill("↻  Refresh", quiet = true) { Music.refreshDownloads() }
             }
