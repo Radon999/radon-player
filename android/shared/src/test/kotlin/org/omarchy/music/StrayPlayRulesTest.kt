@@ -43,4 +43,19 @@ class StrayPlayRulesTest {
         assertEquals(listOf(R.everyAlbumKey("Other", "K.Flay") to "Solutions"), R.merge("Other", "K.Flay", "Solutions (Deluxe)", "You Can Get It", "K.Flay", "Solutions").second)
         assertEquals(listOf(R.everyAlbumKey("Other", "K.Flay") to "Solutions"), R.merge("Other", "K.Flay", "", "You Can Get It", "K.Flay", "Solutions").second)
     }
+
+    @Test fun `a note counting your song's own name as the other name is a circle`() {
+        val long = "Zero - From the Original Motion Picture \"Ralph Breaks The Internet\""
+        val mine = songPickKey("Zero", "Imagine Dragons"); val stray = songPickKey(long, "Imagine Dragons")
+        // the song was once named the long way: "Zero" was noted as it
+        val old = mapOf(mine to "$long\u0000Imagine Dragons")
+        assertTrue(StrayPlayRules.circles(old, mine, setOf(stray)))
+        assertFalse(StrayPlayRules.circles(emptyMap(), mine, setOf(stray)))
+        assertFalse(StrayPlayRules.circles(mapOf(mine to ""), mine, setOf(stray)))
+        // a note about another song is no circle
+        assertFalse(StrayPlayRules.circles(mapOf(mine to "Other\u0000Imagine Dragons"), mine, setOf(stray)))
+        // through one more name
+        val mid = songPickKey("Zero (Film)", "Imagine Dragons")
+        assertTrue(StrayPlayRules.circles(mapOf(mine to "Zero (Film)\u0000Imagine Dragons", mid to "$long\u0000Imagine Dragons"), mine, setOf(stray)))
+    }
 }

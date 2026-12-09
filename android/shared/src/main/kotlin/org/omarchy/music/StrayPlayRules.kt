@@ -67,6 +67,21 @@ object StrayPlayRules {
         return song to onto
     }
 
+    /** Whether the notes already count your song's own name (mine: its [songPickKey]) as one of the names now being
+     *  merged into it (strays). That happens when a song of yours once had the other name and was named back outside
+     *  Edit tags: the old note says "this name is that one", the merge says the opposite, and the two together only
+     *  swapped the plays, so the duplicate never left. The merge then takes the old note away. */
+    fun circles(picks: Map<String, String>, mine: String, strays: Set<String>): Boolean {
+        var k = mine
+        repeat(6) {
+            val v = picks[k]?.takeIf { it.isNotEmpty() } ?: return false
+            k = v.split("\u0000").let { songPickKey(it[0], it.getOrElse(1) { "" }) }
+            if (k in strays) return true
+            if (k == mine) return false
+        }
+        return false
+    }
+
     /** The note that puts a name's plays on one album whatever album they came with (see [merge]). */
     fun everyAlbumKey(title: String, artist: String) = songPickKey(title, artist) + "|*"
 }

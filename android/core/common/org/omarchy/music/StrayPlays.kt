@@ -55,6 +55,10 @@ object StrayPlays {
             val id = picks[key(r.stray)] ?: continue
             val m = r.found.firstOrNull { it.first.id == id }?.first ?: continue
             n++
+            // An old note counting your song's own name as the name merged now (the song once had it): taken away, or
+            // the two notes only swap the plays and the duplicate stays for good
+            val own = songPickKey(m.title, m.artist)
+            if (StrayPlayRules.circles(Music.songPicks, own, r.stray.counts.mapTo(HashSet()) { songPickKey(it.title, it.artist) })) songs[own] = ""
             for (c in r.stray.counts) {
                 val (song, onto) = StrayPlayRules.merge(c.title, c.artist, c.album, m.title, m.artist, m.album)
                 song?.let { songs[it.first] = it.second }
