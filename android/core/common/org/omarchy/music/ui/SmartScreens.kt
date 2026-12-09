@@ -158,7 +158,7 @@ private fun LazyListScope.smartOpen(ui: Ui, open: Playlist) {
     val songs = SmartLists.songs(open)
     val sorted = Music.sortedPlaylist(songs.orEmpty(), open.id)
     item {
-        ListActions(sorted, onDj = { ui.djFrom(Dj.From("songs", name = open.name, songs = sorted)) }, extra = listOfNotNull(
+        ListActions(FavShown.only(playlistFavKey(open.id), sorted), onDj = { ui.djFrom(Dj.From("songs", name = open.name, songs = sorted)) }, extra = listOfNotNull(
             "Edit" to { SmartEdit.start(open) },
             "Rename" to { ui.askName = Triple("Rename smart playlist", open.name) { n -> Music.renamePlaylist(open.id, n) } },
             if (!sm.live) "Refresh" to { SmartLists.takeAgain(open) } else null,

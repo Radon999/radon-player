@@ -489,7 +489,7 @@ fun LazyListScope.tracks(list: List<Track>, ui: Ui, kind: String = "", playlistI
                          section: String = kind, fav: String? = null, extra: (Track) -> String = { "" }) {
     // fav: the list's key for Show: All / Favorites only / Non-favorites only (the menu beside its Sort)
     val src = if (fav != null) FavShown.only(fav, list) else list
-    if (fav != null && src.isEmpty() && list.isNotEmpty()) org.omarchy.music.FavShownRules.none(FavShown.of(fav)).takeIf { it.isNotEmpty() }?.let { none ->
+    if (fav != null && src.isEmpty()) org.omarchy.music.FavShownRules.none(FavShown.of(fav)).takeIf { it.isNotEmpty() }?.let { none ->
         item { Text(none, style = T.sub, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) } }
     val shown = if (ui.filter.isNullOrBlank() || !laidOut(ui)) src else ranked(ui, src.filter { trackFits(ui, it) }, by = { it.artist }, of = { it.album }) { it.title }
     // Keys unique on the page even when two lists of it hold the same song (an artist's songs of yours and their top songs)

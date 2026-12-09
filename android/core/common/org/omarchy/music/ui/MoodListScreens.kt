@@ -117,7 +117,7 @@ private fun LazyListScope.moodListOpen(ui: Ui, mood: String) {
     val songs = MoodLists.songs(mood)
     val sorted = Music.sortedPlaylist(songs, "mood:$mood")
     item {
-        ListActions(sorted, onDj = { ui.djFrom(Dj.From("songs", name = "$mood mood list", songs = sorted)) }, extra = listOfNotNull(
+        ListActions(FavShown.only(playlistFavKey("mood:$mood"), sorted), onDj = { ui.djFrom(Dj.From("songs", name = "$mood mood list", songs = sorted)) }, extra = listOfNotNull(
             (if (MoodLists.busy) "Refreshing…" else "Refresh") to { MoodLists.refresh(listOf(mood)) },
             if (sorted.isNotEmpty()) "Export" to { ui.exportFor = mood to sorted } else null,
         ), pin = moodPin(mood))

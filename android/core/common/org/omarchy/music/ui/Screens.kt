@@ -275,7 +275,7 @@ fun LibraryTab(ui: Ui) {
                 val tracks = open.second?.let { Music.sortedPlaylist(it, open.first.id) }
                 if (tracks == null) item { Section("LOADING…") }
                 else {
-                    item { ListActions(tracks, extra = if (key == org.omarchy.music.SoundCloud.KEY) emptyList()
+                    item { ListActions(FavShown.only(playlistFavKey(open.first.id), tracks), extra = if (key == org.omarchy.music.SoundCloud.KEY) emptyList()
                         else listOf("Import to my playlists" to { Music.importServicePlaylist(key, open.first) }),
                         onDj = { ui.djFrom(Dj.From("songs", name = open.first.title, songs = tracks)) },
                 pin = org.omarchy.music.Pin("service", open.first.id, open.first.title, open.first.sub, open.first.thumb, key)) }
@@ -1053,7 +1053,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.minePlaylist(ui: Ui, 
     // (its own songs and streaming ones: everything, only your music or only streaming, as its dropdown says)
     val sorted = Music.sortedPlaylist(ListFrom.filter("playlist", open.tracks), open.id)
     item {
-        ListActions(sorted, onDj = { ui.djFrom(Dj.From("playlist", id = open.id)) }, extra = listOfNotNull(
+        ListActions(FavShown.only(playlistFavKey(open.id), sorted), onDj = { ui.djFrom(Dj.From("playlist", id = open.id)) }, extra = listOfNotNull(
             // Its own order (the Order sort), put the way you want: drag the songs
             ("Rearrange songs" to { Music.pickPlaylistSort("order", open.id); ui.rearrange = RearrangeWhat.Songs(open.id) }).takeIf { open.tracks.size > 1 },
             // Songs in it more than once (the same song twice, or two copies of it): Keep or Remove each
