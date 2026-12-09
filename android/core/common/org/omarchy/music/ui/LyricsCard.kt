@@ -240,6 +240,27 @@ fun LyricsCardDialog(ui: Ui, t: Track, got: Lyrics.Got) {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 // (a still picture, Moving effects ticked or not: the card moving here made the box slow)
                 Image(bmp, "The card", Modifier.size(208.dp, (208f * bmp.height / bmp.width).dp).align(Alignment.CenterHorizontally))
+                // The lines first, right under the card: four or five of them show as the box opens (they were under the
+                // sound's switches and sliders, where one line showed and the rest took a scroll down and back to reach)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Tick the lines for the card, one at a time (up to 25)", style = T.sub, modifier = Modifier.weight(1f).padding(vertical = 6.dp))
+                    // With a gap between the first and the last line ticked: one tap ticks the whole run (a verse)
+                    val gap = org.omarchy.music.LineRangeRules.between(ticks)
+                    if (gap > 0) TextButton({ ticks = org.omarchy.music.LineRangeRules.fill(ticks, 25) }) { Text("Select all between", color = C.accent) }
+                    if (picked.isNotEmpty()) TextButton({ ticks = org.omarchy.music.LineRangeRules.State() }) { Text("Clear", color = C.muted) }
+                }
+                LazyColumn(Modifier.heightIn(max = 232.dp)) {
+                    items(words.size) { i ->
+                        val wd = words[i]
+                        val on = i in picked
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Box {
+                                Checkbox(on, { ticks = org.omarchy.music.LineRangeRules.tap(ticks, i, 25) }, enabled = on || picked.size < 25, colors = box)
+                            }
+                            Text(wd, style = T.body)
+                        }
+                    }
+                }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(sound, { soundOn = it; org.omarchy.music.Prefs.set(ClipRules.CARD_SOUND, it) }, colors = box)
                     Text(when {
@@ -276,25 +297,6 @@ fun LyricsCardDialog(ui: Ui, t: Track, got: Lyrics.Got) {
                         if (playingIt) TextButton({ val at = Music.position; manual = ClipRules.bounds(at, at + (end - start), song, ClipRules.MAX_LYRICS); if (Music.paused) Music.togglePause() }) { Text("Start where it's playing", color = C.accent) }
                         if (playingIt) TextButton({ Music.seek(start); if (Music.paused) Music.togglePause() }) { Text("Hear it", color = C.accent) }
                         if (timedOn && manual != null) TextButton({ manual = null }) { Text("Back to the lines", color = C.accent) }
-                    }
-                }
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Tick the lines for the card, one at a time (up to 25)", style = T.sub, modifier = Modifier.weight(1f).padding(vertical = 6.dp))
-                    // With a gap between the first and the last line ticked: one tap ticks the whole run (a verse)
-                    val gap = org.omarchy.music.LineRangeRules.between(ticks)
-                    if (gap > 0) TextButton({ ticks = org.omarchy.music.LineRangeRules.fill(ticks, 25) }) { Text("Select all between", color = C.accent) }
-                    if (picked.isNotEmpty()) TextButton({ ticks = org.omarchy.music.LineRangeRules.State() }) { Text("Clear", color = C.muted) }
-                }
-                LazyColumn(Modifier.heightIn(max = 240.dp)) {
-                    items(words.size) { i ->
-                        val wd = words[i]
-                        val on = i in picked
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Box {
-                                Checkbox(on, { ticks = org.omarchy.music.LineRangeRules.tap(ticks, i, 25) }, enabled = on || picked.size < 25, colors = box)
-                            }
-                            Text(wd, style = T.body)
-                        }
                     }
                 }
             }

@@ -2,6 +2,10 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 5.3.34: The lyrics card shows its lines as it opens (Android, Windows and Linux)
+
+- **Lyrics card: the lines to tick are right under the card (the phone and the PC):** the box opened with the sound's switches and sliders between the card and the lines, so only one line showed and the rest took a scroll to the bottom and back up to reach. The lines are now straight under the card, four or five showing as the box opens, in a list of their own to scroll; the sound's switches and its Starts and Ends sliders come after them.
+
 ## 5.3.33: Select all to merge in Duplicates, and the album named plainly (Android, Windows and Linux)
 
 - **Select all to merge (the phone and the PC):** most of what Duplicates finds is right, and picking each one by hand took a tap a row. Each group you open now has **Select all to merge**: it picks every row in that group at once. Nothing is merged yet: go down the list, tap **Not the same** (or the picked button again) on the few that are wrong, then tap **Merge N picked** as before. Where a row offers more than one of your songs, the first one (the surest match) is the one picked; tap another to change it. **Deselect all** unpicks the group. Duplicates still never picks or merges anything by itself.
