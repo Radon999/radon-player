@@ -1121,6 +1121,7 @@ fun DownloadsTab(ui: Ui) {
                 if (Music.flacing == null) Pill("Upgrade") { Music.flacDownloads() }
             }
         }
+        favNone("downloads", songs)
         tracks(songs, ui, "downloads") { t -> quality[t.id].orEmpty() }
     }
 }

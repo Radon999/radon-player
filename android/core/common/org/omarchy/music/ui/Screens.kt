@@ -1789,7 +1789,7 @@ private fun ArtistPage(ui: Ui, page: Ui.Page.Artist) {
                 tracks(list, ui, "artist", section = "artist-every", fav = "artist-every") { t -> if (everyByPlays) listOf(playsText(playsOf(t)), t.album).filter { it.isNotEmpty() }.joinToString(" · ") else t.album }
             }
         } }
-        if (mine.isNotEmpty()) {
+        if (all.isNotEmpty()) {   // (the songs before Show: its buttons stay when Show leaves none)
             item { ArtistFold(if (onlyStream) "Streaming songs you've played" else "Your songs", "%,d".format(mine.size), isOpen("mine")) { toggle("mine") } }
             if (isOpen("mine")) {
             // As songs, or as your releases of theirs: with a big discography, tapping the album beats scrolling to it
@@ -1824,13 +1824,13 @@ private fun ArtistPage(ui: Ui, page: Ui.Page.Artist) {
                     Tile(a.ownCover() ?: a.al.thumb.ifEmpty { null }, a.al.title, a.al.sub, mod, compact, ico = Ico.DISC,
                         onLongClick = { albumMenu(a) }) { openAlbum(a) }
                 }
-            } else tracks(mine, ui, "artist") { t -> playsText(playsOf(t)) }
+            } else { favNone("artist-songs", mine); tracks(mine, ui, "artist") { t -> playsText(playsOf(t)) } }
         } }
-        if (onlyMine && mine.isEmpty() && albums.isEmpty()) item { Empty("None of their music is yours yet",
+        if (onlyMine && all.isEmpty() && albums.isEmpty()) item { Empty("None of their music is yours yet",
             "You have no downloads or files of ${page.name}'s. Pick “Everything” at the top to see their songs on the streaming services.") }
         when {
             i == null && failed == null -> if (!onlyMine) item { Section("LOADING…") }
-            i == null -> if (!onlyMine && mine.isEmpty() && albums.isEmpty()) item { Empty("Couldn't find them", failed ?: "") }
+            i == null -> if (!onlyMine && all.isEmpty() && albums.isEmpty()) item { Empty("Couldn't find them", failed ?: "") }
             top.isNotEmpty() -> {
                 item { ArtistFold(if (onlyMine) "Your copies of their top songs"
                     else "Top songs" + (if (i.topSource != i.source) " · ${SOURCES[i.topSource]}" else ""), "%,d".format(top.size), isOpen("top")) { toggle("top") } }
