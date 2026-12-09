@@ -51,25 +51,50 @@ object FavShown {
         val m = of(tab)
         if (m == org.omarchy.music.FavShownRules.ALL) return list
         Music.musicVersion; Music.savedVersion   // a star given or taken, a song downloaded: looked at again
-        org.omarchy.music.LyricsScan.version; org.omarchy.music.FlacDepths.version
+        org.omarchy.music.LyricsScan.version; org.omarchy.music.FlacDepths.version; org.omarchy.music.SongYears.version
         val now = System.currentTimeMillis() / 1000.0
-        return org.omarchy.music.FavShownRules.only(list, m) { f, t -> runCatching { fact(f, t, now) }.getOrDefault(false) }
+        // The songs in your playlists (not the smart ones, which fill themselves), worked out once a look
+        val listed by lazy { Music.lists.all().filter { it.smart == null }.flatMapTo(HashSet()) { p -> p.tracks.map { org.omarchy.music.songKey(it) } } }
+        return org.omarchy.music.FavShownRules.only(list, m) { f, t -> runCatching { fact(f, t, now) { org.omarchy.music.songKey(it) in listed } }.getOrDefault(false) }
+    }
+
+    // When you last played each song (Not played in the last year): worked out away from the screen, the first time
+    // it's asked for and again when your music changes; until it's ready nothing is shown as not played.
+    private var lastHeard by androidx.compose.runtime.mutableStateOf<Map<Pair<String, String>, Long>?>(null)
+    private var lastFor = -1
+    private var lastBusy = false
+    /** Changes when what's worked out in the background does (for what is kept from it). */
+    val stamp: Any? get() = lastHeard
+    private fun lastOf(t: org.omarchy.music.Track): Long? {
+        val v = Music.musicVersion
+        if ((lastHeard == null || lastFor != v) && !lastBusy) {
+            lastBusy = true; lastFor = v
+            Music.bg({ org.omarchy.music.TasteService.lastHeard() }) { m, _ -> lastBusy = false; lastHeard = m ?: emptyMap() }
+        }
+        val m = lastHeard ?: return null
+        return m[org.omarchy.music.Stats.statsKey(t.title, t.artist)] ?: 0L
     }
 
     /** Whether a fact (see FavShownRules) is true of a song: of your own copy of it, where you have one. */
-    private fun fact(fact: String, t: org.omarchy.music.Track, now: Double): Boolean {
+    private fun fact(fact: String, t: org.omarchy.music.Track, now: Double, listed: (org.omarchy.music.Track) -> Boolean): Boolean {
+        val F = org.omarchy.music.FavShownRules
         if (fact == "fav") return starred(t)
         if (fact == "played") return ShownPlays.of(t) > 0 || t.plays > 0
+        if (fact == "stale") return lastOf(t)?.let { F.stale(it, now.toLong()) } ?: false
+        if (fact == "skipped") return Music.songStats.get(t).let { (skips, full) -> F.oftenSkipped(skips, full) }
         val own = Music.localOf(t)
+        if (fact.startsWith("decade:")) return F.inDecade(org.omarchy.music.SongYears.of(own), fact.removePrefix("decade:").toIntOrNull() ?: 0)
         return when (fact) {
             "here" -> onThisDevice(own)
+            "listed" -> listed(t) || listed(own)
+            "untagged" -> F.untagged(own.title, own.artist, own.album)
             // (what the lyrics scanner and the Lyrics tab have found and kept: in the file, or in the app)
             "lyrics" -> org.omarchy.music.LyricsScan.stateOf(own) in setOf(org.omarchy.music.LyricsScan.FILE, org.omarchy.music.LyricsScan.APP)
             // (by the format its row shows: FLAC, WAV, AIFF, ALAC)
             "lossless" -> ((Music.lib.items[own.id]?.let { formatBadge(it.format, it.quality) } ?: org.omarchy.music.FlacDepths.badge(own.file)) ?: "")
                 .substringBefore(' ').lowercase() in setOf("flac", "wav", "aiff", "aif", "alac")
             "mood" -> org.omarchy.music.Moods.of(own) != null
-            "recent" -> org.omarchy.music.FavShownRules.recent(maxOf(own.added, t.added), now)
+            "recent" -> F.recent(maxOf(own.added, t.added), now)
             else -> true
         }
     }
@@ -80,7 +105,8 @@ object FavShown {
 fun favShown(tab: String, list: List<org.omarchy.music.Track>): List<org.omarchy.music.Track> {
     val m = FavShown.of(tab)
     if (m == org.omarchy.music.FavShownRules.ALL) return list
-    return remember(list, m, Music.musicVersion, Music.savedVersion, ShownPlays.stamp, org.omarchy.music.LyricsScan.version, org.omarchy.music.Moods.version) { FavShown.only(tab, list) }
+    return remember(list, m, Music.musicVersion, Music.savedVersion, ShownPlays.stamp, org.omarchy.music.LyricsScan.version, org.omarchy.music.Moods.version,
+        FavShown.stamp, org.omarchy.music.SongYears.version) { FavShown.only(tab, list) }
 }
 
 /** "Show: All ▾" beside Sort: a tap asks which to show, all songs, favorites only or non-favorites only. Lit while
@@ -90,11 +116,18 @@ fun FavMenu(tab: String) {
     var open by remember { mutableStateOf(false) }
     val now = FavShown.of(tab)
     val F = org.omarchy.music.FavShownRules
+    var decades by remember { mutableStateOf(false) }   // the menu's second page: By decade ›
+    val years = org.omarchy.music.SongYears.reading      // reading your files' years, the first time a decade is picked
     Box {
-        Chip(F.chip(now), now != F.ALL) { open = true }
+        Chip(F.chip(now) + (if (now.startsWith("decade:") && years != null) "  (reading ${years.first} of ${years.second})" else ""), now != F.ALL) { decades = false; open = true }
         DropdownMenu(open, { open = false }, containerColor = C.light) {
-            F.MODES.forEach { k ->
-                DropdownMenuItem({ Text((if (k == now) "✓  " else "     ") + F.name(k), style = T.body) }, { open = false; FavShown.set(tab, k) })
+            fun line(k: String) = DropdownMenuItem({ Text((if (k == now) "✓  " else "     ") + F.name(k), style = T.body) }, { open = false; FavShown.set(tab, k) })
+            if (!decades) {
+                F.MODES.forEach { line(it) }
+                DropdownMenuItem({ Text((if (now.startsWith("decade:")) "✓  " else "     ") + "By decade  ›", style = T.body) }, { decades = true })
+            } else {
+                DropdownMenuItem({ Text("‹  Back", style = T.body.copy(color = C.muted)) }, { decades = false })
+                F.DECADES.forEach { line(F.decade(it)) }
             }
         }
     }

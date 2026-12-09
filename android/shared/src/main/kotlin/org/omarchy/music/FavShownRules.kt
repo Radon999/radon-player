@@ -2,7 +2,8 @@ package org.omarchy.music
 
 /** Show (the menu beside Sort on every list of songs): every song, or only one kind of them. Each kind is a fact
  *  about a song and whether it's wanted true or false: a favorite or not, on this device or streamed, played or
- *  never, with lyrics or without, lossless or not, with a mood or without, added lately. */
+ *  never, with lyrics or without, lossless or not, with a mood or without, added lately, not played in a year, often
+ *  skipped, in no playlist, missing tags, or of one decade ("decade:1990": the fact is the key itself). */
 object FavShownRules {
     const val ALL = "all"
     const val FAV = "fav"
@@ -18,11 +19,15 @@ object FavShownRules {
     const val MOOD = "mood"
     const val NO_MOOD = "nomood"
     const val RECENT = "recent"
+    const val STALE = "stale"
+    const val SKIPPED = "skipped"
+    const val NO_PLAYLIST = "noplaylist"
+    const val UNTAGGED = "untagged"
     /** "Added in the last 30 days". */
     const val RECENT_DAYS = 30
 
     /** One choice: its key, the menu's words, the fact it goes by with the answer wanted, and what an empty list says. */
-    class Kind(val key: String, val name: String, val fact: String, val want: Boolean, val none: String)
+    class Kind(val key: String, val name: String, val fact: String, val want: Boolean, val none: String, val group: String = "")
 
     val KINDS = listOf(
         Kind(FAV, "Favorites only", "fav", true, "No favorites here"),
@@ -38,9 +43,32 @@ object FavShownRules {
         Kind(MOOD, "With a mood only", "mood", true, "No song here has a mood yet"),
         Kind(NO_MOOD, "No mood yet only", "mood", false, "Every song here has a mood"),
         Kind(RECENT, "Added in the last $RECENT_DAYS days", "recent", true, "Nothing here was added in the last $RECENT_DAYS days"),
+        Kind(STALE, "Not played in the last year", "stale", true, "You've played every song here in the last year"),
+        Kind(SKIPPED, "Often skipped", "skipped", true, "No song here that you often skip"),
+        Kind(NO_PLAYLIST, "Not in any playlist", "listed", false, "Every song here is in a playlist of yours"),
+        Kind(UNTAGGED, "Missing tags", "untagged", true, "No song here is missing its title, artist or album"),
     )
+    /** The decades the menu offers (By decade ›), the newest first. */
+    val DECADES = (2020 downTo 1950 step 10).toList()
+    /** A decade's key: "decade:1990". */
+    fun decade(start: Int) = "decade:$start"
+    private fun decadeOf(mode: String): Int? = mode.removePrefix("decade:").takeIf { it != mode }?.toIntOrNull()
+    /** Whether a song of [year] (0: not known) is of the decade starting at [start] (1950: that decade and all before). */
+    fun inDecade(year: Int, start: Int): Boolean = year > 0 && (year / 10 * 10 == start || (start == DECADES.last() && year < start))
+    /** The year in a file's date tag ("1997", "1997-05-12", "12/05/1997"); 0 when it has none. */
+    fun yearOf(date: String?): Int = Regex("(?<!\\d)(1[5-9]\\d\\d|20\\d\\d)(?!\\d)").find(date.orEmpty())?.value?.toIntOrNull() ?: 0
+    /** Often skipped: skipped at least [SKIPS] times, and more often than heard to the end. */
+    const val SKIPS = 3
+    fun oftenSkipped(skips: Int, full: Int): Boolean = skips >= SKIPS && skips > full
+    /** Missing tags: no title, no artist or no album (as the app shows a song with none: "Unknown", "Unknown artist"). */
+    fun untagged(title: String, artist: String, album: String): Boolean =
+        title.isBlank() || title == "Unknown" || artist.isBlank() || artist == "Unknown artist" || album.isBlank()
+    /** Not played in the last year: never, or last more than 365 days before [now] (seconds). */
+    fun stale(last: Long, now: Long): Boolean = last <= 0 || now - last > 365L * 86_400
     val MODES = listOf(ALL) + KINDS.map { it.key }
-    private fun kind(mode: String) = KINDS.firstOrNull { it.key == mode }
+    private fun kind(mode: String): Kind? = KINDS.firstOrNull { it.key == mode } ?: decadeOf(mode)?.takeIf { it in DECADES }?.let { d ->
+        val name = if (d == DECADES.last()) "${d}s and before" else "${d}s"
+        Kind(mode, "$name only", mode, true, "No song here is from the $name (a song with no year in its file isn't counted)") }
 
     /** The menu's words for each. */
     fun name(mode: String): String = kind(mode)?.name ?: "All songs"

@@ -37,6 +37,25 @@ class FavShownRulesTest {
         assertEquals(listOf("D"), R.only(songs, R.RECENT, fact))
     }
 
+    @Test fun aDecadeIsItsOwnFactAndTheOldestTakesAllBefore() {
+        val years = mapOf("a" to 1994, "B" to 2003, "c" to 0, "D" to 1931)
+        val f = { fact: String, s: String -> R.inDecade(years[s]!!, fact.removePrefix("decade:").toInt()) }
+        assertEquals(listOf("a"), R.only(songs, R.decade(1990), f))
+        assertEquals(listOf("D"), R.only(songs, R.decade(1950), f))
+        assertEquals("Show: 1990s only ▾", R.chip(R.decade(1990)))
+        assertSame(songs, R.only(songs, "decade:1234", f))
+        assertEquals(1997, R.yearOf("1997-05-12")); assertEquals(2004, R.yearOf("12/05/2004")); assertEquals(0, R.yearOf("")); assertEquals(0, R.yearOf("19971"))
+    }
+
+    @Test fun skippedOftenMissingTagsAndNotPlayedInAYear() {
+        assertTrue(R.oftenSkipped(3, 2)); assertFalse(R.oftenSkipped(2, 0)); assertFalse(R.oftenSkipped(5, 5))
+        assertTrue(R.untagged("Song", "Unknown artist", "Album")); assertTrue(R.untagged("Song", "Band", "")); assertFalse(R.untagged("Song", "Band", "Album"))
+        val now = 1_800_000_000L
+        assertTrue(R.stale(0, now)); assertTrue(R.stale(now - 400L * 86_400, now)); assertFalse(R.stale(now - 30L * 86_400, now))
+        // Not in any playlist: the songs the "listed" fact is false of
+        assertEquals(listOf("a", "B", "c"), R.only(songs, R.NO_PLAYLIST, fact))
+    }
+
     @Test fun addedInTheLastThirtyDays() {
         val now = 1_800_000_000.0
         assertTrue(R.recent(now - 29 * 86_400.0, now))
