@@ -49,13 +49,7 @@ object MostPlayed {
         val wholes = runCatching { SeparatedRules.wholes(SeparatedRules.parse(Prefs.text(SeparatedRules.PREF))) }.getOrDefault(emptyMap())
         fun thePart(k: Pair<String, String>, t: Track) = wholes[k]?.let { it == Stats.statsKey(t.title, t.artist).first } == true
         for (c in counts) {
-            var t = YourCopies.fmSong(c.title, c.artist, c.thumb, mine, c.album)
-            if (thePart(Stats.statsKey(c.title, c.artist), t)) t = standIn(c)
-            // A song is its album's too: plays on an album your copy isn't on are another song's (one you haven't got),
-            // never added to your copy from another album
-            // (plays on the song's own single are the song's: your copy's, whichever album it's on)
-            if (c.album.isNotBlank() && t.album.isNotBlank() && !sameAlbum(t.album, c.album) &&
-                !PlaysApart.ownSingle(c.title, c.album) && !PlaysApart.ownSingle(t.title, t.album)) t = standIn(c)
+            val t = rowFor(c, mine, wholes)
             at[t.id] = at[t.id]?.let { it.copy(plays = it.plays + c.plays) } ?: t.copy(plays = c.plays)
         }
         // Never a song twice: your copy is in the list, so the same song as a stream isn't (MostPlayedRules)
@@ -63,6 +57,48 @@ object MostPlayed {
         val rows = MostPlayedRules.oneEach(at.values.toList(), ::yours, { Stats.statsKey(it.title, it.artist) }, { it.id },
             { r -> Stats.statsKey(r.title, r.artist).let { k -> mine[k]?.takeIf { yours(it) && !thePart(k, it) }?.id } })
         return rows.filter { it.plays > 0 }.sortedByDescending { it.plays }   // (plays taken off by hand, down to none: not played)
+    }
+
+    /** The song a count is shown as: your copy of it, or (a song you haven't got, or on an album your copy isn't on) itself. */
+    private fun rowFor(c: Stats.Song, mine: Map<Pair<String, String>, Track>, wholes: Map<Pair<String, String>, String>): Track {
+        var t = YourCopies.fmSong(c.title, c.artist, c.thumb, mine, c.album)
+        if (wholes[Stats.statsKey(c.title, c.artist)]?.let { it == Stats.statsKey(t.title, t.artist).first } == true) t = standIn(c)
+        // A song is its album's too: plays on an album your copy isn't on are another song's (one you haven't got),
+        // never added to your copy from another album
+        // (plays on the song's own single are the song's: your copy's, whichever album it's on)
+        if (c.album.isNotBlank() && t.album.isNotBlank() && !sameAlbum(t.album, c.album) &&
+            !PlaysApart.ownSingle(c.title, c.album) && !PlaysApart.ownSingle(t.title, t.album)) t = standIn(c)
+        return t
+    }
+
+    /** A counted song that is none of yours ([track]: it as a song to play, with its plays) and the counts it is made of. */
+    class Stray(val track: Track, val counts: List<Stats.Song>)
+    @Volatile private var strayMade: Pair<List<Any?>, List<Stray>>? = null
+
+    /** Plays not in your music: every counted song that isn't a file or download of yours, nor in a playlist of
+     *  yours, most played first. With them the rows Most played leaves out as doubles of a song of yours (the same
+     *  name on another album): their plays are in no row of yours. Kept until the counts or your music change. */
+    fun strays(): List<Stray> {
+        val counts = Stats.songs
+        if (counts.isEmpty()) return emptyList()
+        val mark = listOf(counts, Music.musicVersion, Music.savedVersion)
+        strayMade?.let { m -> if (m.first[0] === counts && m.first.drop(1) == mark.drop(1)) return m.second }
+        val mine = Music.songIndex()
+        val wholes = runCatching { SeparatedRules.wholes(SeparatedRules.parse(Prefs.text(SeparatedRules.PREF))) }.getOrDefault(emptyMap())
+        fun yours(t: Track) = t.isFile || t.file != null || runCatching { Music.lib.has(t.id) }.getOrDefault(false)
+        // (a playlist's streamed songs: saved, so not here. A playlist's song that is your file is told by the file.)
+        val listed = runCatching { Music.lists.all().flatMap { it.tracks } }.getOrDefault(emptyList()).filter { !yours(it) }
+            .mapTo(HashSet()) { Stats.statsKey(it.title, it.artist) }
+        val at = LinkedHashMap<String, Pair<Track, MutableList<Stats.Song>>>()
+        for (c in counts) {
+            if (c.plays <= 0) continue
+            val t = rowFor(c, mine, wholes)
+            if (yours(t) || Stats.statsKey(c.title, c.artist) in listed) continue
+            at.getOrPut(t.id) { t to ArrayList() }.second += c
+        }
+        val out = at.values.map { (t, cs) -> Stray(t.copy(plays = cs.sumOf { it.plays }), cs) }.sortedByDescending { it.track.plays }
+        strayMade = mark to out
+        return out
     }
 
     /** The plays given to songs you separated (Cut/Separate…, "give the new song this song's plays"): counted for

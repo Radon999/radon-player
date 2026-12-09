@@ -427,6 +427,7 @@ fun MusicTab(ui: Ui) {
                 "repeat" -> repeatView(ui)
                 "repeats" -> repeatsView(ui)
                 "neglected" -> neglectedView(ui)
+                "strays" -> strayPlaysView(ui)
                 "milestones" -> milestonesView(ui)
                 "taste" -> tasteView(ui)
                 "moodqueue" -> moodQueueView(ui)
@@ -2379,6 +2380,64 @@ private fun MilestoneRow(ui: Ui, m: org.omarchy.music.Stats.Milestone) {
         Column(Modifier.weight(1f)) {
             Text("%,d plays · %s".format(m.plays, if (song) m.name else m.name), style = T.body, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text((if (song) (m.artist.ifEmpty { "Song" }) else "Artist") + " · " + day, style = T.sub, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** Plays not in your music: the counted songs that are none of yours (not a file, a download or in a playlist), and
+ *  Duplicates: the ones that may be a song of yours under another name, to merge or to leave. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+fun androidx.compose.foundation.lazy.LazyListScope.strayPlaysView(ui: Ui) {
+    val S = org.omarchy.music.StrayPlays
+    Music.musicVersion; Music.savedVersion; org.omarchy.music.StatHides.version; org.omarchy.music.ScanIgnore.version
+    val rows = runCatching { org.omarchy.music.MostPlayed.strays() }.getOrDefault(emptyList())
+        .filter { s -> s.counts.none { org.omarchy.music.StatHides.play(it.title, it.artist, it.album) } }
+    item {
+        Text("Every play your stats know of (Last.fm and each history you imported) that is counted for no song of yours: " +
+            "not a file or download on this $DEVICE, and not in a playlist. A song of yours is never here, and its plays are never " +
+            "counted twice. Duplicates looks for the ones that may be a song of yours under another name or on another album, " +
+            "so you can merge them and get its true count.",
+            style = T.sub, modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp))
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Chip("Duplicates", S.dupesOn) { S.dupesOn = !S.dupesOn; if (S.dupesOn) S.look() }
+            if (S.dupesOn && S.picks.isNotEmpty()) Pill("Merge ${S.picks.size} picked") { S.merge() }
+            if (S.dupesOn && org.omarchy.music.ScanIgnore.count(S.SCAN) > 0) Pill("Show all again", quiet = true) { org.omarchy.music.ScanIgnore.clear(S.SCAN) }
+        }
+    }
+    if (org.omarchy.music.Stats.songs.isEmpty()) { item { Empty("No plays counted yet", "Connect Last.fm or import a history (Settings › Last.fm & your stats), and the plays of songs you haven't got show up here.") }; return }
+    if (!S.dupesOn) {
+        if (rows.isEmpty()) { item { Empty("Nothing here", "Every play your stats know of is counted for a song of yours.") }; return }
+        item { Section("%,d SONGS · %,d PLAYS · MOST PLAYED FIRST".format(rows.size, rows.sumOf { it.track.plays })) }
+        tracks(rows.map { it.track }, ui, "top") { t -> "${t.plays} play${if (t.plays != 1) "s" else ""}" }
+        return
+    }
+    val found = S.dupes
+    if (found == null || S.looking) { item { Section("LOOKING THROUGH YOUR PLAYS…") }; return }
+    // (what is still here: a song merged since has left the list, one marked Not the same isn't asked again)
+    val here = rows.mapTo(HashSet()) { S.key(it) }
+    val shown = found.filter { S.key(it.stray) in here && !S.hidden(it.stray) }
+    if (shown.isEmpty()) { item { Empty("No duplicates found", "None of these plays looks like a song of yours under another name. " +
+        "For one the search can't tell (a song you renamed entirely), $LONG_PRESS it in the list and pick This is a song of mine….") }; return }
+    item { Section("%,d MAY BE A SONG OF YOURS · PICK THE SONG TO MERGE INTO, THEN MERGE".format(shown.size)) }
+    items(shown.size, key = { "stray-" + S.key(shown[it].stray) }) { i ->
+        val r = shown[i]; val c = r.stray.counts.first(); val k = S.key(r.stray)
+        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
+            Text("${c.title} — ${c.artist}", style = T.title)
+            val from = listOfNotNull("Last.fm %,d".format(r.stray.counts.sumOf { it.lastfm }).takeIf { r.stray.counts.any { it.lastfm > 0 } },
+                "Spotify %,d".format(r.stray.counts.sumOf { it.spotify }).takeIf { r.stray.counts.any { it.spotify > 0 } },
+                "Apple Music %,d".format(r.stray.counts.sumOf { it.apple }).takeIf { r.stray.counts.any { it.apple > 0 } },
+                "other imports %,d".format(r.stray.counts.sumOf { it.deezer }).takeIf { r.stray.counts.any { it.deezer > 0 } },
+                "here %,d".format(r.stray.counts.sumOf { it.here }).takeIf { r.stray.counts.any { it.here > 0 } })
+            Text(listOfNotNull(c.album.takeIf { it.isNotBlank() }, "%,d play${if (r.stray.track.plays != 1) "s" else ""}".format(r.stray.track.plays),
+                from.joinToString(", ").takeIf { it.isNotEmpty() }).joinToString(" · "), style = T.sub)
+            androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                r.found.forEach { (m, _, plays) ->
+                    Chip("Merge into ${m.title} — ${m.artist}" + (if (m.album.isNotBlank()) " (${m.album})" else "") + " · %,d play${if (plays != 1) "s" else ""}".format(plays),
+                        S.picks[k] == m.id) { if (S.picks[k] == m.id) S.picks.remove(k) else S.picks[k] = m.id }
+                }
+                Chip("Not the same", false) { S.notTheSame(r.stray) }
+            }
+            Text(r.found.first().second, style = T.sub)
         }
     }
 }

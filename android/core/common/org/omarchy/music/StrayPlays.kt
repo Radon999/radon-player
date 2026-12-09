@@ -1,0 +1,70 @@
+package org.omarchy.music
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+
+/** Statistics › Plays not in your music: the counted songs that are none of yours ([MostPlayed.strays]), and its
+ *  Duplicates: the ones that may be a song of yours under another name or on another album ([StrayPlayRules]), to
+ *  merge (their plays count for your song from then on) or to say they aren't the same (never asked again). */
+object StrayPlays {
+    const val SCAN = "strayplays"   // Not the same: kept as the scans' Never show is
+
+    /** A counted song and the songs of yours it may be (each with why, and its plays now). */
+    class Row(val stray: MostPlayed.Stray, val found: List<Triple<Track, String, Int>>)
+
+    var dupesOn by mutableStateOf(false)
+    var dupes by mutableStateOf<List<Row>?>(null)
+        private set
+    var looking by mutableStateOf(false)
+        private set
+    /** What is picked to merge: a stray's [key] -> the id of your song. */
+    val picks = androidx.compose.runtime.mutableStateMapOf<String, String>()
+
+    fun key(s: MostPlayed.Stray) = s.counts.first().let { songPickKey(it.title, it.artist) + "|" + PlaysApart.albumKey(it.album) }
+    fun hidden(s: MostPlayed.Stray) = ScanIgnore.has(SCAN, key(s))
+
+    /** Look through them all (away from the screen). */
+    fun look() {
+        if (looking) return
+        looking = true
+        Music.bg({
+            val strays = MostPlayed.strays()
+            // your songs: your files and downloads, and the songs in your playlists
+            val seen = HashSet<String>()
+            val mine = (Music.mySongs() + runCatching { Music.lists.all().flatMap { it.tracks } }.getOrDefault(emptyList())).filter { seen.add(it.id) }
+            val ix = StrayPlayRules.Index(mine.map { it.title to it.artist })
+            val plays = MostPlayed.songs("all").associate { it.id to it.plays }
+            strays.mapNotNull { s ->
+                val c = s.counts.first()
+                val found = StrayPlayRules.find(ix, c.title, c.artist).map { f -> Triple(mine[f.at], f.why, plays[mine[f.at].id] ?: 0) }
+                    .filter { it.first.id != s.track.id }
+                if (found.isEmpty()) null else Row(s, found)
+            }
+        }) { r, err -> looking = false; dupes = r ?: emptyList(); if (err != null) logWarn("strays", err) }
+    }
+
+    /** Merge what is picked: each counted song is your song from now on (its name, and the album its plays go on). */
+    fun merge() {
+        val rows = dupes.orEmpty()
+        val songs = HashMap<String, String>(); val albums = HashMap<String, String>()
+        var n = 0
+        for (r in rows) {
+            val id = picks[key(r.stray)] ?: continue
+            val m = r.found.firstOrNull { it.first.id == id }?.first ?: continue
+            n++
+            for (c in r.stray.counts) {
+                val (song, onto) = StrayPlayRules.merge(c.title, c.artist, c.album, m.title, m.artist, m.album)
+                song?.let { songs[it.first] = it.second }
+                onto?.let { albums[it.first] = it.second }
+            }
+        }
+        picks.clear()
+        if (n == 0) return
+        if (albums.isNotEmpty()) Music.albumPicks = Music.albumPicks + albums
+        if (songs.isNotEmpty()) Music.addSongPicks(songs) else { Music.saveState(); Stats.refresh(force = true) }
+        Music.toast("Merged $n song${if (n != 1) "s" else ""}: adding your plays up again…")
+    }
+
+    fun notTheSame(s: MostPlayed.Stray) { picks.remove(key(s)); ScanIgnore.add(SCAN, key(s)) }
+}

@@ -175,6 +175,7 @@ object UiLayouts {
         Slot("repeat", "On repeat", Ico.REPEAT, { it.tab == "music" && it.musicView == "repeat" }) { goTo(it, "music", "repeat") },
         Slot("repeats", "Repeats", Ico.REPEAT_ONE, { it.tab == "music" && it.musicView == "repeats" }) { goTo(it, "music", "repeats") },
         Slot("neglected", "Unplayed and neglected", Ico.CLOCK, { it.tab == "music" && it.musicView == "neglected" }) { goTo(it, "music", "neglected") },
+        Slot("strays", "Plays not in your music", Ico.COPY, { it.tab == "music" && it.musicView == "strays" }) { goTo(it, "music", "strays") },
         Slot("milestones", "Milestones", Ico.SPARKLE, { it.tab == "music" && it.musicView == "milestones" }) { goTo(it, "music", "milestones") },
         Slot("taste", "Taste", Ico.HEART, { it.tab == "music" && it.musicView == "taste" }) { goTo(it, "music", "taste") },
         Slot("dupes", "Duplicates", Ico.COPY, { it.tab == "music" && it.musicView == "dupes" }) { goTo(it, "music", "dupes") },
