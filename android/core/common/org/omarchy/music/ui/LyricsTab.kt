@@ -60,7 +60,7 @@ fun LyricsTab(ui: Ui) {
     // lyrics are what's kept: yours, the file's. (Any of those sent this song, and every song after it until the tab was
     // left, to the web: your edit looked lost, and songs with lyrics in their files showed none offline.)
     var fromWeb by remember { mutableStateOf(false) }
-    LaunchedEffect(t?.id, refresh) {
+    LaunchedEffect(t?.id, refresh, org.omarchy.music.LyricsAutoSync.oneVersion) {
         got = null
         if (t == null) return@LaunchedEffect
         state = "loading"
@@ -80,6 +80,10 @@ fun LyricsTab(ui: Ui) {
         state == "none" -> {
             Column(Modifier.fillMaxWidth()) {
                 Empty("No lyrics found", "Genius, Tidal and LRCLIB don't have this song. Search by another artist or title:")
+                // (the card can look once more, or listen to the song and write its words down)
+                Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = Arrangement.Center) {
+                    Pill("Lyrics card…", quiet = true) { ui.lyricsCard = t to Lyrics.Got() }
+                }
                 LyricsSearch(t, searched)
             }
             return

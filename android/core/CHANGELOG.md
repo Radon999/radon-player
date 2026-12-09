@@ -2,6 +2,11 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 5.3.35: The lyrics card can find, hear and time a song's lyrics (Android, Windows and Linux)
+
+- **Lyrics card: Sync automatically (the phone and the PC):** when a song's lyrics have no times, the card now says so and offers **Sync automatically**: timed lyrics are looked up once more, and if nobody has them the app listens to the song and times its words itself, as the Lyrics scanner's auto-sync does for every song. The card opens again with the timed lines, so the sound can follow the lines you tick.
+- **Lyrics card: Find lyrics, and Listen for the lyrics (the phone and the PC):** the card now opens for a song with no lyrics too (**Lyrics card…** under "No lyrics found"). **Find lyrics** asks the lyrics sites once more; if they have none, the card asks whether the app should **listen to the song** and write down the words it hears (English; correct them in Edit after). Listening needs the song's file, so a streamed song can only be looked up, and the first listen fetches the listening model (about 100 MB, once).
+
 ## 5.3.34: Remembered merges, fuller backups, and the lyrics card shows its lines (Android, Windows and Linux)
 
 - **Lyrics card: the lines to tick are right under the card (the phone and the PC):** the box opened with the sound's switches and sliders between the card and the lines, so only one line showed and the rest took a scroll to the bottom and back up to reach. The lines are now straight under the card, four or five showing as the box opens, in a list of their own to scroll; the sound's switches and its Starts and Ends sliders come after them.

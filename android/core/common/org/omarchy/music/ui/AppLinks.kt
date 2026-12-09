@@ -61,8 +61,8 @@ object AppLinks {
                 val t = Music.shownTrack() ?: run { Music.toast("Nothing is playing to make a lyrics card of"); return }
                 Music.bg({ Lyrics.get(Music.ctx, t) }) { g, _ ->
                     if (Music.shownTrack()?.id != t.id) return@bg
-                    if (g == null || (g.plain == null && g.synced == null)) Music.toast("“${t.title}” has no lyrics to make a card of")
-                    else ui.lyricsCard = t to g
+                    // (no lyrics: the card opens all the same, to find them or listen for them)
+                    ui.lyricsCard = t to (g?.takeIf { it.plain != null || it.synced != null } ?: Lyrics.Got())
                 }
             }
             "list" -> { goTo(ui, "music", "playlists"); openPin(ui, Pin("mine", rest, Music.lists.get(rest)?.name ?: "That playlist")) }

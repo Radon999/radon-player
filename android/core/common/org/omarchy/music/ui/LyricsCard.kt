@@ -184,6 +184,52 @@ private fun styledCard(pt: Painter, w: Int, h: Int, pad: Float, lines: List<Stri
     return pt.img
 }
 
+/** In the lyrics card, for a song with no lyrics or with words that aren't timed: Find lyrics (the sites asked once
+ *  more), Listen for the lyrics (the app hears the song and writes its words down, offered when none are found) and
+ *  Sync automatically (timed lyrics looked up, else the words timed by listening), as the Lyrics scanner does for every
+ *  song. The card opens again with what was made. */
+@Composable
+private fun LyricsCardHelp(ui: Ui, t: Track, got: Lyrics.Got, isTimed: Boolean, looking: Boolean) {
+    val AS = org.omarchy.music.LyricsAutoSync
+    val hasWords = got.plain != null || got.synced != null
+    if (hasWords && (isTimed || looking)) return
+    val hasFile = remember(t.id) { org.omarchy.music.LyricsScan.pathOf(t) != null }
+    var finding by remember(t.id) { mutableStateOf(false) }
+    var notFound by remember(t.id) { mutableStateOf(false) }
+    var said by remember(t.id) { mutableStateOf("") }
+    val working = AS.oneSong == t.id
+    // What the song has now, read again, and the card opened on it
+    fun reload() = Music.bg({ org.omarchy.music.LyricsScan.here(t) ?: Lyrics.get(Music.ctx, t) }) { g, _ ->
+        if (g != null && (g.plain != null || g.synced != null) && ui.lyricsCard?.first?.id == t.id) ui.lyricsCard = t to g
+    }
+    fun listen(job: String) { said = ""; AS.one(t, job, got.takeIf { hasWords }) { ok, why -> if (ok) reload() else said = "Couldn't: $why" } }
+    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+        when {
+            working -> Text(AS.doing.ifEmpty { "Working…" }, style = T.sub.copy(color = C.accent))
+            finding -> Text("Looking for this song's lyrics…", style = T.sub.copy(color = C.accent))
+            !hasWords && notFound -> {
+                Text(if (hasFile) "No lyrics found for this song. The app can listen to it and write down the words it hears (English; you can correct them in Edit after). Listen to it?"
+                    else "No lyrics found for this song. It is streamed, so there is no file for the app to listen to.", style = T.sub)
+                if (hasFile) Row { TextButton({ listen(AS.WORDS) }) { Text("Listen for the lyrics", color = C.accent) }
+                    TextButton({ ui.lyricsCard = null }) { Text("No", color = C.muted) } }
+            }
+            !hasWords -> {
+                Text("This song has no lyrics yet.", style = T.sub)
+                Row {
+                    TextButton({ finding = true; org.omarchy.music.LyricsScan.searchAgain(t) { ok -> finding = false; if (ok) { AS.oneVersion++; reload() } else notFound = true } }) { Text("Find lyrics", color = C.accent) }
+                    if (hasFile) TextButton({ listen(AS.WORDS) }) { Text("Listen for the lyrics", color = C.accent) }
+                }
+            }
+            else -> {
+                Text("These lyrics aren't timed to the song" + (if (hasFile) "." else ", and it is streamed: there is no file for the app to listen to."), style = T.sub)
+                if (hasFile) TextButton({ listen(AS.TIMING) }) { Text("Sync automatically", color = C.accent) }
+            }
+        }
+        if (said.isNotEmpty() && !working) Text(said, style = T.sub.copy(color = C.red))
+        if (!AS.modelReady && hasFile && !working && (hasWords || notFound)) Text("Listening fetches its model the first time (${org.omarchy.music.LyricHearing.SIZE}).", style = T.sub.copy(color = C.muted))
+    }
+}
+
 /** Lyrics card…: tick up to 25 lines, see the card, then share or save it. */
 @Composable
 fun LyricsCardDialog(ui: Ui, t: Track, got: Lyrics.Got) {
@@ -242,7 +288,8 @@ fun LyricsCardDialog(ui: Ui, t: Track, got: Lyrics.Got) {
                 Image(bmp, "The card", Modifier.size(208.dp, (208f * bmp.height / bmp.width).dp).align(Alignment.CenterHorizontally))
                 // The lines first, right under the card: four or five of them show as the box opens (they were under the
                 // sound's switches and sliders, where one line showed and the rest took a scroll down and back to reach)
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                LyricsCardHelp(ui, t, got, timed.isNotEmpty(), looking)
+                if (words.isNotEmpty()) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text("Tick the lines for the card, one at a time (up to 25)", style = T.sub, modifier = Modifier.weight(1f).padding(vertical = 6.dp))
                     // With a gap between the first and the last line ticked: one tap ticks the whole run (a verse)
                     val gap = org.omarchy.music.LineRangeRules.between(ticks)
