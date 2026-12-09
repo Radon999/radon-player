@@ -918,6 +918,7 @@ private fun QueueSong(t: Track, j: Int, ui: Ui, remote: Boolean) {
     var menu by remember { mutableStateOf(false) }
     var dy by remember { mutableFloatStateOf(0f) }
     val rowPx = with(LocalDensity.current) { 60.dp.toPx() }
+    val headPx = with(LocalDensity.current) { 56.dp.toPx() }   // a heading between the two lists (QHead), about
     Box(Modifier.zIndex(if (dy != 0f) 1f else 0f).graphicsLayer(translationY = dy + dragSlide("songs", j)).background(if (dy != 0f) Color.Black.copy(alpha = 0.2f) else Color.Transparent, R.card)) {
         // This row of the queue, not the song: the same song waiting twice is two rows, each picked by itself
         val here = RowPlace(emptyList(), j, kind = "queue", queueIndex = j)
@@ -949,7 +950,13 @@ private fun QueueSong(t: Track, j: Int, ui: Ui, remote: Boolean) {
             if (streams) Text(STREAMING, style = T.time.copy(shadow = LIFT, color = SOFT, fontSize = 10.sp))
             if (!remote) Box(Modifier.size(44.dp).then(dragHandle(j, start = { dy = 0f }, add = { dy += it },
                 end = {
-                    val steps = (dy / rowPx).roundToInt()
+                    // Dragged across the "Continue Playing" heading (from the list up into your queue, or out of it): the
+                    // heading's own height isn't a row, so it comes off the distance
+                    val q = Music.queue; val first = Music.index + 1
+                    val mine = (first until q.size).count { q[it].queued }   // the songs you queued are first
+                    val rows = if (!t.queued && dy < 0) j - (first + mine) else if (t.queued && dy > 0) first + mine - 1 - j else -1
+                    val far = if (rows >= 0 && kotlin.math.abs(dy) > rows * rowPx + headPx / 2) dy - headPx * kotlin.math.sign(dy) else dy
+                    val steps = (far / rowPx).roundToInt()
                     dy = 0f
                     if (steps != 0) Music.moveInQueue(j, (j + steps).coerceIn(Music.index + 1, Music.queue.size - 1))
                 }, cancel = { dy = 0f }, group = "songs", index = j, rowPx = rowPx)),

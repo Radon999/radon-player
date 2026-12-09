@@ -262,10 +262,7 @@ object PlaybackCore {
         if (Remote.active) { if (i != j) Remote.cmd("move", "from" to i, "to" to j); return }   // the PC's queue, by its own places
         if (i == j || i !in queue.indices || j !in queue.indices || i <= index || j <= index) return
         keepForUndo("move")
-        val q = queue.toMutableList()
-        val t = q.removeAt(i)
-        q.add(j, t)
-        queue = q
+        queue = QueueRules.moved(queue, index, i, j)   // (dragged among the songs you queued: one of them; out of them: the list's)
         afterQueueChange()
     }
 

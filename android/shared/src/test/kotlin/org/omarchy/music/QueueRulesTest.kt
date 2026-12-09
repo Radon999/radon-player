@@ -56,4 +56,27 @@ class QueueRulesTest {
         assertEquals(listOf("a", "n", "c"), QueueRules.swap(listOf(a, b, c), now, "b").map { it.id })
         assertEquals(listOf("a", "b", "c"), QueueRules.swap(listOf(a, b, c), now, "zzz").map { it.id })   // (no such queue: nothing changes)
     }
+
+    @Test fun `a song dragged among the ones you queued becomes one of them, and one dragged out is the list's again`() {
+        // playing: p; queued by hand: a, b; the list: x, y, z
+        val q = listOf(song(0), song(1).copy(queued = true), song(2).copy(queued = true), song(3), song(4), song(5))
+        fun show(l: List<Track>) = l.joinToString(" ") { it.id + if (it.queued) "*" else "" }
+        // y (4) dragged up between a and b: one of yours
+        assertEquals("s0 s1* s4* s2* s3 s5", show(QueueRules.moved(q, 0, 4, 2)))
+        // z (5) dragged to the very front: yours
+        assertEquals("s0 s5* s1* s2* s3 s4", show(QueueRules.moved(q, 0, 5, 1)))
+        // a (1) dragged down past x: the list's again
+        assertEquals("s0 s2* s3 s1 s4 s5", show(QueueRules.moved(q, 0, 1, 3)))
+        // a dragged to the end of your queue: still yours
+        assertEquals("s0 s2* s1* s3 s4 s5", show(QueueRules.moved(q, 0, 1, 2)))
+        // z dragged to the top of the list (right behind your queue): still the list's
+        assertEquals("s0 s1* s2* s5 s3 s4", show(QueueRules.moved(q, 0, 5, 3)))
+        // within the list: nothing but the order changes
+        assertEquals("s0 s1* s2* s4 s3 s5", show(QueueRules.moved(q, 0, 3, 4)))
+        // the song playing, or one already played, isn't moved
+        assertEquals(show(q), show(QueueRules.moved(q, 2, 1, 4)))
+        // nothing queued: a song dragged to the front stays the list's
+        val plain = listOf(song(0), song(1), song(2), song(3))
+        assertEquals("s0 s3 s1 s2", show(QueueRules.moved(plain, 0, 3, 1)))
+    }
 }

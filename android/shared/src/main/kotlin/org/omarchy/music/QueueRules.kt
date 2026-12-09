@@ -60,4 +60,20 @@ object QueueRules {
         if (!next) while (pos < coming.size && coming[pos].queued) pos++
         return queue.take(index + 1) + coming.take(pos) + add + coming.drop(pos)
     }
+
+    /** The queue with the song at i dragged to j (both after the one playing; else the queue as it is). The queue
+     *  shows the songs you queued first ("Queue") and then the rest of the list ("Continue Playing"), told apart by
+     *  [Track.queued]: so a song dragged up among the ones you queued becomes one of them, and one dragged down out
+     *  of them is the list's again. (It kept its mark: a song dragged from the list into your queue moved in the
+     *  queue itself and was shown back where it had been.) Where it lands between the two, it stays what it was. */
+    fun moved(queue: List<Track>, index: Int, i: Int, j: Int): List<Track> {
+        if (i == j || i !in queue.indices || j !in queue.indices || i <= index || j <= index) return queue
+        val q = queue.toMutableList()
+        val t = q.removeAt(i)
+        val after = q.getOrNull(j)?.queued == true                       // the song it lands in front of
+        val before = if (j - 1 > index) q[j - 1].queued else true        // the one it lands behind (the song playing: your queue starts there)
+        val mine = after || (t.queued && before)
+        q.add(j, if (t.queued == mine) t else t.copy(queued = mine))
+        return q
+    }
 }
