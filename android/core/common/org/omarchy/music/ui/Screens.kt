@@ -2557,7 +2557,7 @@ fun androidx.compose.foundation.lazy.LazyListScope.strayPlaysView(ui: Ui) {
                 from.joinToString(", ").takeIf { it.isNotEmpty() }).joinToString(" · "), style = T.sub)
             androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 r.found.forEach { (m, _, plays) ->
-                    Chip("Merge into ${m.title} — ${m.artist}" + (if (m.album.isNotBlank()) " (${m.album})" else "") +
+                    Chip("Merge into ${m.title} — ${m.artist}" + (if (m.album.isNotBlank()) " · on ${m.album}" else "") +   // (the album had its own brackets round it: "(Origins (Deluxe Edition))")
                         " · %,d now + these %,d = %,d".format(plays, r.stray.track.plays, plays + r.stray.track.plays),
                         S.picks[k] == m.id) { if (S.picks[k] == m.id) S.picks.remove(k) else S.picks[k] = m.id }
                 }
