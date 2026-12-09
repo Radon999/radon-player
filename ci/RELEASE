@@ -1,0 +1,5 @@
+v5.3.30
+5.3.30: Duplicates that would not leave after a merge (Android, Windows and Linux)
+
+- **Merges that never took (the phone and the PC):** some duplicates under **The same name, written another way** stayed in the list however often they were merged, and the song's count did not change. These were songs of yours that once had the other name ("Zero - From the Original Motion Picture…" before it became "Zero", "R.I.P." before "RIP"): the app still held an old note saying your song's name counts as the old one, the merge wrote the opposite, and the two together only swapped the plays between the two names. A merge now takes that old note away, so every play under either name is your song's. Merge them once more and they leave the list. No play was lost at any point, and **Undo last merge** still puts everything back as it was.
+
