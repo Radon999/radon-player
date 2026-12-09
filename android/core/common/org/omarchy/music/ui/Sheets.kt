@@ -1580,11 +1580,31 @@ private fun OtherServicesLine() {
     }
 }
 
+/** What a backup holds, as Back up… tells it before making one (Backup.kt's list, in plain words). */
+private val BACKUP_KEEPS = listOf(
+    "Playlists, their folders and pictures, and your favorites",
+    "Plays and skips counted here, repeats and the listening diary",
+    "Imported histories: Spotify, Apple Music, Deezer, YouTube, Tidal",
+    "Every merge and \"Not the same\" from Duplicates, artist merges, separated songs, and what you hid from the stats",
+    "Moods and mood lists, pins, saved queues, artists you follow",
+    "Lyrics you typed in or timed, and the pictures and covers you picked",
+    "Settings, looks, layouts, visualizers, equalizer and presets",
+    "Each song's speed; each song's volume and Custom EQ (put back only on the same kind of device)",
+)
+private val BACKUP_LEAVES = listOf(
+    "Your songs themselves: copy your music folder separately",
+    "Sign-ins (Last.fm, Spotify, Tidal, Apple Music): sign in again after restoring",
+    "This ${DEVICE}'s own folders, sound output and text size",
+    "Plays not yet sent to Last.fm (they stay in the app's own count)",
+    "What the app finds again by itself: covers, artists' pictures, lyrics found online, credits",
+)
+
 /** Back up… / Restore…: the app's own files (playlists, favorites, plays, settings, imports) in a zip of your choosing. */
 @Composable
 private fun BackupLines(activity: Any?) {
     val ctx = Music.ctx
     var asking by remember { mutableStateOf<String?>(null) }
+    var telling by remember { mutableStateOf(false) }
     val save = rememberSaveFile("application/zip") { uri ->
         if (uri != null) Music.bg({ org.omarchy.music.Backup.make(ctx, uri) }) { n, err ->
             Music.toast(if (err != null) "Couldn't back up: ${err.message?.take(100)}" else "Backed up ($n files)")
@@ -1597,8 +1617,19 @@ private fun BackupLines(activity: Any?) {
         "you gave songs stay its own, and your songs there are matched to the same songs here). Restoring keeps what's already here alongside the backup, just in case", false) {}
     Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
         Pill("Restore…", quiet = true) { open.launch(arrayOf("application/zip", "application/octet-stream")) }
-        Pill("Back up…") { save.launch("Radon Player backup ${java.time.LocalDate.now()}.zip") }
+        Pill("Back up…") { telling = true }
     }
+    // What a backup holds and what it leaves out, told before it is made
+    if (telling) AlertDialog(onDismissRequest = { telling = false }, containerColor = C.light,
+        title = { Text("What this backup keeps", style = T.title) },
+        text = { Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Kept", style = T.body, color = C.accent)
+            BACKUP_KEEPS.forEach { Text("•  $it", style = T.sub) }
+            Text("Not kept", style = T.body, color = C.accent, modifier = Modifier.padding(top = 6.dp))
+            BACKUP_LEAVES.forEach { Text("•  $it", style = T.sub) }
+        } },
+        confirmButton = { TextButton({ telling = false; save.launch("Radon Player backup ${java.time.LocalDate.now()}.zip") }) { Text("Back up", color = C.accent) } },
+        dismissButton = { TextButton({ telling = false }) { Text("Cancel", color = C.muted) } })
     // Back up by itself: every day or week, into the app's own folder, the newest five kept
     val B = org.omarchy.music.Backup
     var every by remember { mutableStateOf(B.autoEvery()) }
