@@ -1,0 +1,5 @@
+v5.3.36
+5.3.36: Lyrics cards and song clips fill the whole phone screen (Android, Windows and Linux)
+
+- **Lyrics cards and song clips are full-screen (the phone and the PC):** the cards were 1080 × 1350, so a story showed them with black bars above and below. They are now 1080 × 1920, a phone's whole screen, as a picture and as a video with the song's sound (the video is 720 × 1280). The song clip's cover is larger, with the song's name and the seek bar under it; the lyrics card has more room, so the same lines come out larger. The small previews in the boxes and in Personalization are the new shape too. Collages and the top-15 Share card keep their own shapes (a square grid, a wide table).
+
