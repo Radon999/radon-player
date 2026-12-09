@@ -2396,7 +2396,7 @@ fun androidx.compose.foundation.lazy.LazyListScope.allPlaysView(ui: Ui) {
     item {
         Text("Every song your stats have a play of, from Last.fm and each history you imported (Spotify, Apple Music, Deezer and the others)" +
             (if (org.omarchy.music.LastFm.connected) "" else " and the plays here") + ": the songs on this $DEVICE and the ones that aren't, " +
-            "even ones you never played in this app. It is Most played and Plays not in your music in one list; each song is here once.",
+            "even ones you never played in this app. It is Most played and Plays not in your music in one list. A song you have whose plays were also counted on another album has a second row for those, which says so.",
             style = T.sub, modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp))
         Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
             Chip("Duplicates", false) { org.omarchy.music.StrayPlays.dupesOn = true; org.omarchy.music.StrayPlays.look(); goTo(ui, "music", "strays") }
@@ -2404,7 +2404,10 @@ fun androidx.compose.foundation.lazy.LazyListScope.allPlaysView(ui: Ui) {
     }
     if (rows.isEmpty()) { item { Empty("No plays counted yet", "Connect Last.fm or import a history (Settings › Last.fm & your stats), and every play shows up here.") }; return }
     item { Section("%,d SONGS · %,d PLAYS · MOST PLAYED FIRST".format(rows.size, rows.sumOf { it.plays })) }
-    tracks(rows, ui, "top") { t -> "${t.plays} play${if (t.plays != 1) "s" else ""}" }
+    // (a song you have can be here twice: your copy with its count, and its plays counted on another album, said so)
+    val apart = runCatching { org.omarchy.music.MostPlayed.strays() }.getOrDefault(emptyList()).filter { it.mine != null }.associate { it.track.id to it.track.album }
+    tracks(rows, ui, "top") { t -> "${t.plays} play${if (t.plays != 1) "s" else ""}" +
+        (apart[t.id]?.let { " · counted on ${it.ifBlank { "another album" }}, apart from your copy" } ?: "") }
 }
 
 /** Plays not in your music: the counted songs that are none of yours (not a file, a download or in a playlist), and
@@ -2417,8 +2420,8 @@ fun androidx.compose.foundation.lazy.LazyListScope.strayPlaysView(ui: Ui) {
         .filter { s -> s.counts.none { org.omarchy.music.StatHides.play(it.title, it.artist, it.album) } }
     item {
         Text("Every play your stats know of (Last.fm and each history you imported) that is counted for no song of yours: " +
-            "not a file or download on this $DEVICE, and not in a playlist. Most played lists your songs with the plays counted for them, and this lists every other play: " +
-            "no play is in both, and none is counted twice. Duplicates looks for the ones that may be a song of yours under another name or on another album, " +
+            "not a file or download on this $DEVICE, and not in a playlist. Most played lists your songs and this lists the songs you haven't got: " +
+            "no song is in both, and no play is counted twice. Duplicates looks for the ones that may be a song of yours under another name or on another album, " +
             "so you can merge them and get its true count. Nothing is ever merged by itself: Duplicates only shows what it found, " +
             "nothing is picked for you, and only the ones you pick are merged. No play is deleted by a merge, and the last one can be undone.",
             style = T.sub, modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp))
@@ -2436,18 +2439,14 @@ fun androidx.compose.foundation.lazy.LazyListScope.strayPlaysView(ui: Ui) {
         // than your copy's: it is in Most played too, with its own count, and these plays are not in that count (the
         // row shows your file's length and format, so its line says so). And the songs you haven't got at all.
         val mineToo = rows.filter { it.mine != null }; val others = rows.filter { it.mine == null }
-        val byId = mineToo.associate { it.track.id to it.mine!! }
         fun plays(t: Track) = "${t.plays} play${if (t.plays != 1) "s" else ""}" + (if (t.album.isNotBlank()) " · counted on ${t.album}" else "")
-        if (mineToo.isNotEmpty()) {
-            item {
-                Section("%,d SONGS YOU HAVE · %,d PLAYS COUNTED ON ANOTHER ALBUM".format(mineToo.size, mineToo.sumOf { it.track.plays }))
-                Text("You have these songs, so they are in Most played too, with their own count. The plays here were counted on another album " +
-                    "than your copy's, so they are not in that count. If it's the same song to you, Duplicates can merge them into it.",
-                    style = T.sub, modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp))
-            }
-            tracks(mineToo.map { it.track }, ui, "top", section = "strays-mine") { t ->
-                plays(t) + " · not in your copy's count" + (byId[t.id]?.album?.takeIf { it.isNotBlank() }?.let { " (yours is on $it)" } ?: "") }
+        // (the owner's rule: a song that is in Most played is never listed here. A song you have whose plays were counted
+        // on another album is only in Duplicates, where it can be merged into your song; here, one line says so.)
+        if (mineToo.isNotEmpty()) item {
+            Text("%,d more plays of %,d songs you have were counted on another album than your copy's. Those songs are in Most played, so they aren't listed here: tap Duplicates to see them and merge the ones that are the same song."
+                .format(mineToo.sumOf { it.track.plays }, mineToo.size), style = T.sub, modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
         }
+        if (others.isEmpty()) item { Empty("Nothing here", "Every other play your stats know of is of a song you have.") }
         if (others.isNotEmpty()) {
             item { Section("%,d SONGS YOU HAVEN'T GOT · %,d PLAYS · MOST PLAYED FIRST".format(others.size, others.sumOf { it.track.plays })) }
             tracks(others.map { it.track }, ui, "top", section = "strays-others") { t -> plays(t) }
