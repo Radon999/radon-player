@@ -1,5 +1,0 @@
-v5.3.31
-5.3.31: A song dragged into your queue stays there (Android, Windows and Linux)
-
-- **Drag a song from the list up into your queue (the phone and the PC):** in Now playing's queue, the songs you added yourself are on top (**Queue**) and the rest of what is playing follows (**Continue Playing**). A song dragged by its ≡ from the lower list up among the ones you added jumped back to where it was. It now stays where you drop it and is one of your queued songs; one dragged down out of your queue goes back to the list. The PC's Now playing widget does the same.
-
