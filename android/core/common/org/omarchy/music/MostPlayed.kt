@@ -90,7 +90,9 @@ object MostPlayed {
     }
 
     /** A counted song that is none of yours ([track]: it as a song to play, with its plays) and the counts it is made of. */
-    class Stray(val track: Track, val counts: List<Stats.Song>)
+    class Stray(val track: Track, val counts: List<Stats.Song>,
+                /** Your own copy of the song, when you have it and these plays were counted apart from it (another album). */
+                val mine: Track? = null)
     @Volatile private var strayMade: Pair<List<Any?>, List<Stray>>? = null
 
     /** Plays not in your music: every counted song that isn't a file or download of yours, nor in a playlist of
@@ -111,7 +113,8 @@ object MostPlayed {
             if (yours(t) || Stats.statsKey(c.title, c.artist) in listed) continue
             at.getOrPut(t.id) { t to ArrayList() }.second += c
         }
-        val out = at.values.map { (t, cs) -> Stray(t.copy(plays = cs.sumOf { it.plays }), cs) }.sortedByDescending { it.track.plays }
+        val out = at.values.map { (t, cs) -> Stray(t.copy(plays = cs.sumOf { it.plays }), cs,
+            runCatching { YourCopies.localOf(t) }.getOrNull()?.takeIf { it !== t && it.id != t.id }) }.sortedByDescending { it.track.plays }
         strayMade = mark to out
         return out
     }

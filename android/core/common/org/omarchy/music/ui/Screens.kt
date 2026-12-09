@@ -2417,8 +2417,8 @@ fun androidx.compose.foundation.lazy.LazyListScope.strayPlaysView(ui: Ui) {
         .filter { s -> s.counts.none { org.omarchy.music.StatHides.play(it.title, it.artist, it.album) } }
     item {
         Text("Every play your stats know of (Last.fm and each history you imported) that is counted for no song of yours: " +
-            "not a file or download on this $DEVICE, and not in a playlist. Most played lists your songs and this lists the rest: " +
-            "no song is in both, and no play is counted twice. Duplicates looks for the ones that may be a song of yours under another name or on another album, " +
+            "not a file or download on this $DEVICE, and not in a playlist. Most played lists your songs with the plays counted for them, and this lists every other play: " +
+            "no play is in both, and none is counted twice. Duplicates looks for the ones that may be a song of yours under another name or on another album, " +
             "so you can merge them and get its true count. Nothing is ever merged by itself: Duplicates only shows what it found, " +
             "nothing is picked for you, and only the ones you pick are merged. No play is deleted by a merge, and the last one can be undone.",
             style = T.sub, modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp))
@@ -2432,14 +2432,25 @@ fun androidx.compose.foundation.lazy.LazyListScope.strayPlaysView(ui: Ui) {
     if (org.omarchy.music.Stats.songs.isEmpty()) { item { Empty("No plays counted yet", "Connect Last.fm or import a history (Settings › Last.fm & your stats), and the plays of songs you haven't got show up here.") }; return }
     if (!S.dupesOn) {
         if (rows.isEmpty()) { item { Empty("Nothing here", "Every play your stats know of is counted for a song of yours.") }; return }
-        item { Section("%,d SONGS · %,d PLAYS · MOST PLAYED FIRST".format(rows.size, rows.sumOf { it.track.plays })) }
-        // Each row says the album its plays were counted on. A row can be a song you have (the row then shows your
-        // file's length and format): its plays here were counted on another album than your copy's, so they are
-        // not in your song's count. The line says so, or the row reads as your song with these plays.
-        tracks(rows.map { it.track }, ui, "top") { t ->
-            val own = runCatching { Music.localOf(t) }.getOrDefault(t)
-            "${t.plays} play${if (t.plays != 1) "s" else ""}" + (if (t.album.isNotBlank()) " · counted on ${t.album}" else "") +
-                (if (own !== t && own.id != t.id) " · not in your copy's count" + (if (own.album.isNotBlank()) " (yours is on ${own.album})" else "") else "")
+        // Two kinds, kept apart so neither reads as the other. A song you have, with plays counted on another album
+        // than your copy's: it is in Most played too, with its own count, and these plays are not in that count (the
+        // row shows your file's length and format, so its line says so). And the songs you haven't got at all.
+        val mineToo = rows.filter { it.mine != null }; val others = rows.filter { it.mine == null }
+        val byId = mineToo.associate { it.track.id to it.mine!! }
+        fun plays(t: Track) = "${t.plays} play${if (t.plays != 1) "s" else ""}" + (if (t.album.isNotBlank()) " · counted on ${t.album}" else "")
+        if (mineToo.isNotEmpty()) {
+            item {
+                Section("%,d SONGS YOU HAVE · %,d PLAYS COUNTED ON ANOTHER ALBUM".format(mineToo.size, mineToo.sumOf { it.track.plays }))
+                Text("You have these songs, so they are in Most played too, with their own count. The plays here were counted on another album " +
+                    "than your copy's, so they are not in that count. If it's the same song to you, Duplicates can merge them into it.",
+                    style = T.sub, modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp))
+            }
+            tracks(mineToo.map { it.track }, ui, "top", section = "strays-mine") { t ->
+                plays(t) + " · not in your copy's count" + (byId[t.id]?.album?.takeIf { it.isNotBlank() }?.let { " (yours is on $it)" } ?: "") }
+        }
+        if (others.isNotEmpty()) {
+            item { Section("%,d SONGS YOU HAVEN'T GOT · %,d PLAYS · MOST PLAYED FIRST".format(others.size, others.sumOf { it.track.plays })) }
+            tracks(others.map { it.track }, ui, "top", section = "strays-others") { t -> plays(t) }
         }
         return
     }
