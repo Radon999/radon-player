@@ -4,6 +4,10 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 6.0.5: Plays not in your music says first why a song you have is listed (Android, Windows and Linux)
+
+- **Why a song of yours is in Plays not in your music, said where you can read it (the phone and the PC):** the list also holds the plays of songs you do have that were counted on another album than your copy's (so This is a song of mine… can give them to your copy). The row said so at the end of its line, where a phone cut it off to "yo…", and the row looked like a mistake (the owner's "Miracles (Someone Special)": 18 plays counted on Kaleidoscope EP, with the copy on another album). It now comes straight after the plays: "not on your copy's album (…)", then the album the plays were counted on.
+
 ## 6.0.4: This is a song of mine… merges the way Duplicates does, and says why when a song still won't take its plays (Android, Windows and Linux)
 
 - **This is a song of mine… reaches every name the plays have (the phone and the PC):** for a row of Plays not in your music it wrote one note, from the name the row shows. When the plays are in your histories under another spelling or edition as well, or your song once had the other name (an old note pointing the other way), that one note changed nothing: it said it was done, the row stayed and your song kept its count (the owner's "ALWAYS", still there after 6.0.2). It now merges exactly as Duplicates there does: a note under every name and album the row's plays have in your histories, and an old note the other way taken off.

@@ -658,9 +658,12 @@ fun MusicTab(ui: Ui) {
                         else tracks(tracks, ui, if (topLike) "top" else ui.musicView) { t ->
                             when (ui.musicView) {
                                 "top" -> "${t.plays} play${if (t.plays != 1) "s" else ""}"
-                                "strays" -> "${t.plays} play${if (t.plays != 1) "s" else ""}" + (if (t.album.isNotBlank()) " · counted on ${t.album}" else "") +
-                                    // (a song you have, its plays on another album than your copy's: said, so it's plain why it is here)
-                                    (if (t.id.startsWith("lfm-") && Music.localOf(t).let { it !== t && it.id != t.id }) " · you have this song on ${Music.localOf(t).album.ifBlank { "another album" }}" else "")
+                                // (a song you have, its plays on another album than your copy's: said first, where a narrow
+                                // phone doesn't cut it off, so it's plain why a song of yours is here. 6.0.5: it came last and
+                                // was cut to "yo…", and the row looked like a mistake.)
+                                "strays" -> "${t.plays} play${if (t.plays != 1) "s" else ""}" +
+                                    (if (t.id.startsWith("lfm-") && Music.localOf(t).let { it !== t && it.id != t.id }) " · not on your copy's album (${Music.localOf(t).album.ifBlank { "none" }})" else "") +
+                                    (if (t.album.isNotBlank()) " · counted on ${t.album}" else "")
                                 // (a song you have can be here twice: your copy with its count, and its plays counted on another album)
                                 "allplays" -> "${t.plays} play${if (t.plays != 1) "s" else ""}" + (if (t.id.startsWith("lfm-") && Music.localOf(t).let { it !== t && it.id != t.id })
                                     " · counted on ${t.album.ifBlank { "another album" }}, apart from your copy" else "")
