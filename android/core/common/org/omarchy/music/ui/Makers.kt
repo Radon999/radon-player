@@ -696,6 +696,182 @@ fun LayoutMaker(ui: Ui, editing: String?) {
     androidx.compose.runtime.LaunchedEffect(Unit) { tryIt() }
 }
 
+// ───────────────────────────── Your own theme ─────────────────────────────
+
+/** Themes you made (5.3.40): kept one a line ([org.omarchy.music.ThemeSpecRules]), so backups, Sync (MadeSync) and share
+ *  codes carry them; drawn as an [AppStyle] like the ready-made ones (Themes.mine). */
+object MyThemes {
+    const val PREF = "ui_themes_mine"
+    const val DRAFT = "mytheme-draft"
+    private var cacheText: String? = null
+    private var cache: Map<String, AppStyle> = emptyMap()
+
+    fun specs(): List<org.omarchy.music.ThemeSpec> = org.omarchy.music.Prefs.text(PREF).lines().mapNotNull { org.omarchy.music.ThemeSpecRules.decode(it) }
+    fun spec(key: String): org.omarchy.music.ThemeSpec? = specs().firstOrNull { it.key == key }
+
+    /** Every theme of yours, ready to draw with (worked out again only when the kept lines change). */
+    fun styles(): Map<String, AppStyle> {
+        val text = org.omarchy.music.Prefs.text(PREF)
+        if (text != cacheText) { cache = specs().associate { it.key to style(it) }; cacheText = text }
+        return cache
+    }
+
+    private fun family(f: String) = when (f) {
+        "serif" -> androidx.compose.ui.text.font.FontFamily.Serif; "mono" -> androidx.compose.ui.text.font.FontFamily.Monospace
+        "cursive" -> androidx.compose.ui.text.font.FontFamily.Cursive; else -> androidx.compose.ui.text.font.FontFamily.SansSerif }
+    private fun fontKey(f: androidx.compose.ui.text.font.FontFamily) = when (f) {
+        androidx.compose.ui.text.font.FontFamily.Serif -> "serif"; androidx.compose.ui.text.font.FontFamily.Monospace -> "mono"
+        androidx.compose.ui.text.font.FontFamily.Cursive -> "cursive"; else -> "sans" }
+    private val CARD_KEYS = mapOf("none" to CardStyle.NONE, "soft" to CardStyle.SOFT, "glass" to CardStyle.GLASS, "outline" to CardStyle.OUTLINE, "raised" to CardStyle.RAISED)
+
+    /** What a theme of yours is like, in a few words (its line in the Theme menu). */
+    fun describe(s: org.omarchy.music.ThemeSpec): String {
+        val R = org.omarchy.music.ThemeSpecRules
+        val type = R.FONTS.first { it.first == s.font }.second.lowercase() + " type" +
+            (if (s.titleFont != s.font) ", " + R.FONTS.first { it.first == s.titleFont }.second.lowercase() + " titles" else "") +
+            (if (s.titleItalic) " in italics" else "")
+        val corners = when { s.card <= 2f -> "square corners"; s.card >= 24f -> "big round corners"; else -> "soft corners" }
+        val cards = if (s.cards == "none") "no cards" else R.CARDS.first { it.first == s.cards }.second.lowercase() + " cards"
+        val room = when { s.space >= 1.3f -> ", lots of room"; s.space <= 0.8f -> ", packed close"; else -> "" }
+        return "Yours: $type, $corners, $cards$room"
+    }
+
+    fun style(s: org.omarchy.music.ThemeSpec): AppStyle = AppStyle(s.name.ifBlank { "My theme" }, describe(s),
+        small = s.small.dp, card = s.card.dp, big = s.big.dp, pill = if (s.pill < 0f) null else s.pill.dp,
+        font = family(s.font), titleFont = family(s.titleFont), weightShift = s.weight, textScale = s.text, titleScale = s.title,
+        space = s.space, art = s.art, icon = s.icon, cards = CARD_KEYS[s.cards] ?: CardStyle.NONE, border = s.border, line = s.line,
+        lineWidth = s.lineWidth.dp, dashed = s.dashed, quiet = s.quiet, titleItalic = s.titleItalic, tracking = s.tracking, titleTracking = s.titleTracking)
+
+    /** Any theme as one of yours to start from: yours as it is, a ready-made one with all its choices. */
+    fun specOf(key: String, newKey: String, name: String): org.omarchy.music.ThemeSpec {
+        spec(key)?.let { return it.copy(key = newKey, name = name) }
+        val a = Themes.of(key) ?: Themes.ALL.getValue(Themes.STANDARD)
+        return org.omarchy.music.ThemeSpecRules.tidy(org.omarchy.music.ThemeSpec(newKey, name,
+            small = a.small.value, card = a.card.value, big = a.big.value, pill = a.pill?.value ?: -1f,
+            font = fontKey(a.font), titleFont = fontKey(a.titleFont), titleItalic = a.titleItalic, weight = a.weightShift,
+            text = a.textScale, title = a.titleScale, tracking = a.tracking, titleTracking = a.titleTracking,
+            space = a.space, art = a.art, icon = a.icon, cards = CARD_KEYS.entries.first { it.value == a.cards }.key,
+            border = a.border, line = a.line, lineWidth = a.lineWidth.value, dashed = a.dashed, quiet = a.quiet))
+    }
+
+    /** Keeps one of yours (a new one gets its own key). */
+    fun save(s: org.omarchy.music.ThemeSpec): org.omarchy.music.ThemeSpec {
+        val keyed = if (s.key.startsWith(Themes.MINE_PREFIX) && s.key != "${Themes.MINE_PREFIX}new") s
+            else s.copy(key = Themes.MINE_PREFIX + System.currentTimeMillis().toString(36))
+        val rest = specs().filter { it.key != keyed.key }
+        org.omarchy.music.Prefs.setText(PREF, (rest + keyed).joinToString("\n") { org.omarchy.music.ThemeSpecRules.encode(it) })
+        return keyed
+    }
+    fun delete(key: String) {
+        MadeSync.forget(key)
+        org.omarchy.music.Prefs.setText(PREF, specs().filter { it.key != key }.joinToString("\n") { org.omarchy.music.ThemeSpecRules.encode(it) })
+        if (org.omarchy.music.Prefs.text(Themes.PREF) == key) org.omarchy.music.Prefs.setText(Themes.PREF, Themes.STANDARD)
+    }
+}
+
+/** Make (or change) a theme: every choice a theme has, its corners, type, spacing, cards and lines, tried on the whole
+ *  app as you go (and in the preview at the top). Save keeps it in the Theme menu; going back puts back the theme you had. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ThemeMaker(ui: Ui, editing: String?) {
+    val R = org.omarchy.music.ThemeSpecRules
+    val mine = editing?.let { MyThemes.spec(it) }
+    val before = remember { org.omarchy.music.Prefs.text(Themes.PREF, Themes.STANDARD) }
+    val fromKey = editing ?: before
+    val fromName = Themes.of(fromKey)?.name ?: "Standard"
+    var s by remember { mutableStateOf(MyThemes.specOf(fromKey, MyThemes.DRAFT, mine?.name ?: "")) }
+    // Tried out live, a moment after each change: the draft is the theme in use while you work on it
+    androidx.compose.runtime.LaunchedEffect(s) {
+        kotlinx.coroutines.delay(120)
+        MyThemes.save(s.copy(key = MyThemes.DRAFT, name = s.name.ifBlank { "My theme" }))
+        org.omarchy.music.Prefs.setText(Themes.PREF, MyThemes.DRAFT)
+    }
+    val close = {
+        MyThemes.delete(MyThemes.DRAFT)
+        org.omarchy.music.Prefs.setText(Themes.PREF, before.takeIf { Themes.known(it) && it != MyThemes.DRAFT } ?: Themes.STANDARD)
+        ui.sheet = null
+    }
+    FullScreen(if (mine != null) "Change your theme" else "Make your own theme", close, actions = {
+        Pill("Save") {
+            val saved = MyThemes.save(s.copy(key = editing ?: "${Themes.MINE_PREFIX}new", name = s.name.ifBlank { "My theme" }))
+            MyThemes.delete(MyThemes.DRAFT)
+            org.omarchy.music.Prefs.setText(Themes.PREF, saved.key)
+            Music.toast("Saved “${saved.name}”: it's in the Theme menu, under Yours")
+            ui.sheet = null
+        }
+    }) {
+        Column(Modifier.fillMaxSize()) {
+        // What it looks like, always in sight (the whole app is in it too)
+        Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) { ThemePages(MyThemes.DRAFT) }
+        Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).navigationBarsPadding().padding(bottom = 24.dp)) {
+            Text("Started from $fromName. A theme is how the app is drawn, whatever its colours: corners, type, spacing, cards and lines. " +
+                "Each choice shows on the whole app straight away; going back without saving puts your theme back.", style = T.sub)
+            Spacer(Modifier.height(10.dp))
+            Row(Modifier.padding(bottom = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                ChoicePill(Favs.sorted(Favs.THEMES, Themes.menu().filter { it.first != MyThemes.DRAFT && it.first != editing }.map { it.first to "Start from: " + it.second }), "",
+                    group = { MenuGroups.theme(it) }, preview = { ThemePages(it) }, later = onPhone, favKind = Favs.THEMES) { k ->
+                    s = MyThemes.specOf(k, s.key, s.name)
+                }
+                Pill("Copy my theme", quiet = true) { s = MyThemes.specOf(before.takeIf { it != MyThemes.DRAFT } ?: Themes.STANDARD, s.key, s.name) }
+                Pill("Randomize") { s = R.random(s.key, s.name, kotlin.random.Random) }
+                Pill("Standard", quiet = true) { s = MyThemes.specOf(Themes.STANDARD, s.key, s.name) }
+            }
+            NameField(s.name) { s = s.copy(name = it) }
+            fun pct(v: Float) = "${(v * 100f).toInt()}%"
+            fun dp(v: Float) = "${v.toInt()} dp"
+            fun two(v: Float) = (kotlin.math.round(v * 100f) / 100f).toString()
+            fun rng(k: String) = R.RANGES.getValue(k).let { it.first..it.second }
+
+            Heading("Corners", "How round things are: 0 is square")
+            SliderLine("Small things", s.small, rng("small"), dp(s.small)) { s = s.copy(small = it) }
+            SliderLine("Cards", s.card, rng("card"), dp(s.card)) { s = s.copy(card = it) }
+            SliderLine("Sheets", s.big, 0f..50f, dp(s.big)) { s = s.copy(big = it) }
+            Toggle("Fully round buttons", "Chips and buttons with round ends; off: their own corner", s.pill < 0f) { s = s.copy(pill = if (it) -1f else 8f) }
+            if (s.pill >= 0f) SliderLine("Buttons", s.pill, 0f..30f, dp(s.pill)) { s = s.copy(pill = it) }
+
+            Heading("Type", "The letters: their font, weight, size and spacing")
+            Text("Font", style = T.body.copy(fontSize = 15.sp), modifier = Modifier.padding(top = 4.dp, bottom = 4.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                R.FONTS.forEach { (k, n) -> Chip(n, s.font == k) { s = s.copy(font = k) } }
+            }
+            Text("Titles' font", style = T.body.copy(fontSize = 15.sp), modifier = Modifier.padding(top = 10.dp, bottom = 4.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                R.FONTS.forEach { (k, n) -> Chip(n, s.titleFont == k) { s = s.copy(titleFont = k) } }
+            }
+            Toggle("Titles in italics", "Screen names, song titles and headings slanted", s.titleItalic) { s = s.copy(titleItalic = it) }
+            SliderLine("Weight", s.weight.toFloat(), -300f..300f, when { s.weight > 0 -> "+${s.weight}"; s.weight < 0 -> "${s.weight}"; else -> "As is" }) {
+                s = s.copy(weight = (kotlin.math.round(it / 100f) * 100f).toInt()) }
+            SliderLine("Text size", s.text, rng("text"), pct(s.text)) { s = s.copy(text = it) }
+            SliderLine("Title size", s.title, rng("title"), pct(s.title)) { s = s.copy(title = it) }
+            SliderLine("Letter spacing", s.tracking, rng("tracking"), if (s.tracking == 0f) "None" else two(s.tracking)) { s = s.copy(tracking = if (kotlin.math.abs(it) < 0.004f) 0f else it) }
+            SliderLine("Titles' spacing", s.titleTracking, rng("titleTracking"), if (s.titleTracking == 0f) "None" else two(s.titleTracking)) {
+                s = s.copy(titleTracking = if (kotlin.math.abs(it) < 0.004f) 0f else it) }
+
+            Heading("Spacing and sizes", "Room around things, and how big covers and buttons are")
+            SliderLine("Room", s.space, rng("space"), pct(s.space)) { s = s.copy(space = it) }
+            SliderLine("Covers", s.art, rng("art"), pct(s.art)) { s = s.copy(art = it) }
+            SliderLine("Icon buttons", s.icon, rng("icon"), pct(s.icon)) { s = s.copy(icon = it) }
+
+            Heading("Cards and lines", "What each row and tile sits on, and the lines between them")
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                R.CARDS.forEach { (k, n) -> Chip(n, s.cards == k) { s = s.copy(cards = k) } }
+            }
+            SliderLine("Frames", s.border, rng("border"), if (s.border < 0.05f) "None" else pct(s.border)) { s = s.copy(border = if (it < 0.05f) 0f else it) }
+            SliderLine("Lines", s.line, rng("line"), if (s.line < 0.05f) "None" else pct(s.line)) { s = s.copy(line = if (it < 0.05f) 0f else it) }
+            SliderLine("Line thickness", s.lineWidth, rng("lineWidth"), two(s.lineWidth) + " dp") { s = s.copy(lineWidth = it) }
+            Toggle("Dotted lines", "The lines between rows dashed", s.dashed) { s = s.copy(dashed = it) }
+            SliderLine("Quiet text", s.quiet, rng("quiet"), pct(s.quiet)) { s = s.copy(quiet = it) }
+            Text("Quiet text: artists, times and notes under the names; lower is fainter.", style = T.sub)
+
+            if (mine != null) Box(Modifier.padding(top = 16.dp)) {
+                Pill("Delete this theme", quiet = true) { ui.confirm = "Delete “${mine.name}”?" to { MyThemes.delete(mine.key); close() } }
+            }
+        }
+        }
+    }
+}
+
 // ───────────────────────────── Your own visualizer ─────────────────────────────
 
 /** Make a visualizer style (from a built-in one, drawn your way) or a colour blend, with a live preview of the music. */
@@ -1030,10 +1206,11 @@ fun VisMaker(ui: Ui, editing: String?) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MakerLines(ui: Ui) {
-    Heading("Make your own", "Looks, layouts and visualizers of your own, kept with your settings (backups and Sync carry them)")
+    Heading("Make your own", "Looks, themes, layouts and visualizers of your own, kept with your settings (backups and Sync carry them)")
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Pill("New look") { ui.makerEdit = null; ui.sheet = "lookmaker" }
         Pill("New layout") { ui.makerEdit = null; ui.sheet = "layoutmaker" }
+        Pill("New theme") { ui.makerEdit = null; ui.sheet = "thememaker" }
         Pill("New visualizer") { ui.makerEdit = null; ui.sheet = "vismaker" }
         Pill("New Wrapped") { ui.makerEdit = null; ui.sheet = "wrapmaker" }
         Pill("New lyrics card") { ui.makerEdit = null; ui.sheet = "cardmaker" }
@@ -1388,7 +1565,7 @@ object MyPresets {
             Around.isAround(k) -> "around the cover (${Around.name(k)})"
             else -> (Vis.MIDDLE_STYLES + Vis.BOTTOM_STYLES).firstOrNull { it.first == k }?.second ?: k
         }
-        return listOfNotNull("$look look", "${Themes.ALL[p.theme]?.name ?: p.theme} theme", "$lay layout", fx,
+        return listOfNotNull("$look look", "${Themes.of(p.theme)?.name ?: p.theme} theme", "$lay layout", fx,
             "Now playing's visualizer: ${vis(p.npVis)}", if (p.dual) "a second one at the bottom: ${vis(p.npBottom)}" else null,
             if (p.visColor.isBlank()) "the visualizer's own colour" else "your visualizer colour",
             "your Wrapped and lyrics card styles").joinToString(" · ")
@@ -1401,7 +1578,7 @@ object MyPresets {
         val n = LookFx.keys(p.fx.split(';').map { it.trim() }.filter { it.isNotEmpty() }.toSet()).size
         val fx = if (p.own) "the look's own effects" else if (n == 0) "no effects" else "$n effects"
         val look = Looks.ALL.firstOrNull { it.first == p.look }?.second ?: p.look
-        return "$look look, ${Themes.ALL[p.theme]?.name ?: p.theme} theme, $lay layout, $fx"
+        return "$look look, ${Themes.of(p.theme)?.name ?: p.theme} theme, $lay layout, $fx"
     }
 }
 
@@ -1479,6 +1656,7 @@ object Favs {
         val mine = when (kind) {
             LOOKS -> key.startsWith("mylook-") && key != "mylook-draft"
             LAYOUTS -> key.startsWith("mine-") && key != "mine-draft"
+            THEMES -> key.startsWith(Themes.MINE_PREFIX) && key != MyThemes.DRAFT
             VIS -> key.startsWith("myvis-")
             WRAPPED -> key.startsWith("mywrap-")
             VIS_COLOURS -> key.startsWith("mycol-")
@@ -1492,12 +1670,12 @@ object Favs {
         val edit = "Edit" to {
             if (kind == PRESETS) { MyPresets.apply(key); MyPresets.editing = key; Music.toast("Change anything on the tab, then Save changes") }
             else Ui.current?.let { ui -> ui.makerEdit = key; if (kind == CARDS) ui.lyricsCard = null
-                ui.sheet = when (kind) { LOOKS -> "lookmaker"; LAYOUTS -> "layoutmaker"; WRAPPED -> "wrapmaker"; CARDS -> "cardmaker"; else -> "vismaker" } }
+                ui.sheet = when (kind) { LOOKS -> "lookmaker"; LAYOUTS -> "layoutmaker"; THEMES -> "thememaker"; WRAPPED -> "wrapmaker"; CARDS -> "cardmaker"; else -> "vismaker" } }
             Unit
         }
         return listOf(edit, fav) + share + hide + listOf("Delete" to {
             val gone = {
-                when (kind) { LOOKS -> MyLooks.delete(key); LAYOUTS -> UiLayouts.delete(key); VIS -> MyVis.deleteStyle(key); WRAPPED -> MyWraps.delete(key)
+                when (kind) { LOOKS -> MyLooks.delete(key); LAYOUTS -> UiLayouts.delete(key); THEMES -> MyThemes.delete(key); VIS -> MyVis.deleteStyle(key); WRAPPED -> MyWraps.delete(key)
                     VIS_COLOURS -> MyVis.deleteColor(key); PRESETS -> MyPresets.delete(key); CARDS -> LyricsCards.delete(key) }
                 if (isFav(kind, key)) Prefs.setText(kind, (of(kind) - key).joinToString(";"))
                 Music.toast("Deleted “$name”")
@@ -1517,7 +1695,7 @@ object Favs {
  *  restore adds the other side's to yours, one by one (each by its key), instead of one device's list replacing the
  *  other's. One you delete is remembered as gone, so a sync doesn't bring it back. */
 object MadeSync {
-    val KEYS: List<String> get() = listOf(MyLooks.PREF, MyVis.STYLES, MyVis.COLORS, UiLayouts.MINE, MyWraps.PREF, MyPresets.PREF, LyricsCards.PREF,
+    val KEYS: List<String> get() = listOf(MyLooks.PREF, MyVis.STYLES, MyVis.COLORS, UiLayouts.MINE, MyThemes.PREF, MyWraps.PREF, MyPresets.PREF, LyricsCards.PREF,
         SavedColours.LOOK, SavedColours.BLEND)
     /** The keys of the ones you deleted, one a line (synced and backed up with the rest). */
     const val GONE = "made_gone"

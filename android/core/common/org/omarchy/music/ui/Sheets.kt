@@ -68,6 +68,7 @@ fun Sheets(ui: Ui) {
         "eq" -> EqSheet(ui)
         "lookmaker" -> LookMaker(ui, ui.makerEdit)
         "layoutmaker" -> LayoutMaker(ui, ui.makerEdit)
+        "thememaker" -> ThemeMaker(ui, ui.makerEdit)
         "vismaker" -> VisMaker(ui, ui.makerEdit)
         "wrapmaker" -> WrapMaker(ui, ui.makerEdit)
         "cardmaker" -> CardMaker(ui, ui.makerEdit)
@@ -1842,8 +1843,8 @@ private fun PersonalizationBody(ui: Ui) {
             // The app's style, apart from its colours: kept with the other settings (so backups and Sync carry it too).
             val theme = org.omarchy.music.Prefs.text(Themes.PREF, Themes.STANDARD).takeIf { Themes.known(it) } ?: Themes.STANDARD
             Line("Theme", "How the app is drawn, whatever its colours: its corners, type, spacing, cards and lines",
-                false, note = Themes.ALL[theme]?.desc.orEmpty()) {
-                ChoicePill(Favs.sorted(Favs.THEMES, Themes.MENU), theme, group = { MenuGroups.theme(it) }, describe = { Themes.ALL[it]?.desc.orEmpty() }, preview = { ThemePages(it) },
+                false, note = Themes.of(theme)?.desc.orEmpty()) {
+                ChoicePill(Favs.sorted(Favs.THEMES, Themes.menu()), theme, group = { MenuGroups.theme(it) }, describe = { Themes.of(it)?.desc.orEmpty() }, preview = { ThemePages(it) },
                     kind = Favs.THEMES, menu = { k, l -> Favs.menu(Favs.THEMES, k, l) }) {
                     org.omarchy.music.Prefs.setText(Themes.PREF, it) }
             }

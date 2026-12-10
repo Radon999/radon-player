@@ -49,4 +49,18 @@ class ShareCodeRulesTest {
         assertEquals("Added “Dusk” to yours (each is in its menu, under Yours); put on 2 ready-made choices", ShareCodeRules.added(listOf("Dusk"), 2, false))
         assertEquals("Put on its effects", ShareCodeRules.added(emptyList(), 0, true))
     }
+
+    @Test fun aThemeYouMadeTravelsWithAPresetThatUsesIt() {
+        // 5.3.40: themes of yours are a store of their own; a preset naming one takes it along
+        val theme = ThemeSpecRules.encode(ThemeSpec("mytheme-k1", "Cosy", font = "serif"))
+        val preset = Made("preset", "mypreset-p1|Evening|dusk|mytheme-k1|classic|0|||")
+        val found = mapOf("mytheme-k1" to Made("theme", theme))
+        val out = ShareCodeRules.withUsed(listOf(preset), { found[it] })
+        assertEquals(listOf("mypreset-p1", "mytheme-k1"), out.map { ShareCodeRules.keyOf(it.line) })
+        val back = ShareCodeRules.decode(ShareCodeRules.encode(Parts(out)))!!
+        assertEquals("theme", back.made[1].store)
+        val re = ShareCodeRules.rekeyed(back.made, { st -> ShareCodeRules.STORES.getValue(st) + "new" }, { emptySet() })
+        assertTrue(re[0].line.contains("|mytheme-new|"))
+        assertEquals("Cosy", ThemeSpecRules.decode(re[1].line)!!.name)
+    }
 }

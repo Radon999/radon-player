@@ -125,7 +125,7 @@ fun LookPreview(key: String, wide: Boolean = !onPhone, fx: Set<String>? = null, 
 /** A theme, in the look in use: two rows with their covers, a line between, a chip and a title in its type. */
 @Composable
 fun ThemePreview(key: String, width: Dp = if (onPhone) 220.dp else 340.dp, height: Dp = if (onPhone) 250.dp else 220.dp) {
-    val s = Themes.ALL[key] ?: return
+    val s = Themes.of(key) ?: return
     val cardBack = when (s.cards) {
         CardStyle.NONE -> Color.Transparent; CardStyle.SOFT -> C.fg.copy(alpha = 0.06f); CardStyle.GLASS -> Color.White.copy(alpha = 0.08f)
         CardStyle.OUTLINE -> Color.Transparent; CardStyle.RAISED -> C.light

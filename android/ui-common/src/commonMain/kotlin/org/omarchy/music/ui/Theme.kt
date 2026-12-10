@@ -22,6 +22,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -575,8 +576,12 @@ object T {
     private fun style(size: Float, weight: Int = 400, color: Color = Color.Unspecified, title: Boolean = false,
                       spacing: TextUnit = TextUnit.Unspecified): TextStyle {
         val th = Themes.current
+        val track = if (title) th.titleTracking else th.tracking
         return TextStyle(fontFamily = if (title) th.titleFont else th.font, fontWeight = th.weight(weight),
-            fontSize = (size * if (title) th.titleScale else th.textScale).sp, letterSpacing = spacing, color = color)
+            fontStyle = if (title && th.titleItalic) androidx.compose.ui.text.font.FontStyle.Italic else null,
+            fontSize = (size * if (title) th.titleScale else th.textScale).sp,
+            letterSpacing = if (spacing != TextUnit.Unspecified) spacing else if (track != 0f) track.em else spacing,
+            color = color)
     }
     /** Quiet text: the look's muted colour, fainter still in a theme that wants it (Minimal). */
     private val quiet: Color get() = Themes.current.quiet.let { q -> if (q >= 1f) C.muted else C.muted.copy(alpha = C.muted.alpha * q) }
@@ -615,12 +620,14 @@ enum class CardStyle { NONE, SOFT, GLASS, OUTLINE, RAISED }
  *  between rows (0: none); quiet fades the quiet text. */
 class AppStyle(
     val name: String, val desc: String,
-    small: Dp = 6.dp, card: Dp = 14.dp, big: Dp = 22.dp, pill: Dp? = null,
+    val small: Dp = 6.dp, val card: Dp = 14.dp, val big: Dp = 22.dp, val pill: Dp? = null,
     val font: FontFamily = FontFamily.SansSerif, val titleFont: FontFamily = font,
     val weightShift: Int = 0, val textScale: Float = 1f, val titleScale: Float = 1f,
     val space: Float = 1f, val art: Float = 1f, val icon: Float = 1f,
     val cards: CardStyle = CardStyle.NONE, val border: Float = 1f, val line: Float = 1f, val lineWidth: Dp = 0.5.dp,
     val dashed: Boolean = false, val quiet: Float = 1f,
+    // 5.3.40, for themes you make: titles in italics, and letter spacing (ems) for the text and for titles
+    val titleItalic: Boolean = false, val tracking: Float = 0f, val titleTracking: Float = 0f,
 ) {
     val smallShape = RoundedCornerShape(small)
     val cardShape = RoundedCornerShape(card)
@@ -636,6 +643,9 @@ object Themes {
     const val PREF = "ui_theme"
     const val STANDARD = "standard"
     var source: () -> String = { STANDARD }
+    /** Themes you made (5.3.40), by key: the app tells this where they are (MyThemes). */
+    var mine: () -> Map<String, AppStyle> = { emptyMap() }
+    const val MINE_PREFIX = "mytheme-"
 
     val ALL: Map<String, AppStyle> = linkedMapOf(
         STANDARD to AppStyle("Standard", "The app as it comes: soft corners, clean sans-serif type, even spacing"),
@@ -733,9 +743,13 @@ object Themes {
     )
     /** The Theme menu: key to name. */
     val MENU: List<Pair<String, String>> = ALL.map { (k, v) -> k to v.name }
-    fun known(key: String) = key in ALL
+    fun known(key: String) = key in ALL || (key.startsWith(MINE_PREFIX) && key in mine())
+    /** A theme by its key, ready-made or yours (null: none). */
+    fun of(key: String): AppStyle? = ALL[key] ?: if (key.startsWith(MINE_PREFIX)) mine()[key] else null
+    /** The Theme menu with yours after the ready-made ones. */
+    fun menu(): List<Pair<String, String>> = MENU + mine().filterKeys { !it.endsWith("-draft") }.map { (k, v) -> k to "${v.name} (yours)" }
     /** The theme in use (Standard for one that's not known). */
-    val current: AppStyle get() = ALL[source()] ?: ALL.getValue(STANDARD)
+    val current: AppStyle get() = of(source()) ?: ALL.getValue(STANDARD)
 
     /** A gap (padding around a row or tile) in the theme's spacing. */
     fun gap(d: Dp): Dp = d * current.space

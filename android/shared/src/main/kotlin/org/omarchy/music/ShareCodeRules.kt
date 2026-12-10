@@ -13,7 +13,7 @@ object ShareCodeRules {
     const val CODE = "RadonShare:"
 
     /** The stores of things made, and what their keys begin with. */
-    val STORES = linkedMapOf("look" to "mylook-", "layout" to "mine-", "vis" to "myvis-", "viscolor" to "mycol-",
+    val STORES = linkedMapOf("look" to "mylook-", "layout" to "mine-", "theme" to "mytheme-", "vis" to "myvis-", "viscolor" to "mycol-",
         "wrapped" to "mywrap-", "card" to "mycard-", "preset" to "mypreset-")
 
     /** What a code holds. made: (store, the kept line, key first); main: whether it is what was shared (true) or came

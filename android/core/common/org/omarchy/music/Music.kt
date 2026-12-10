@@ -208,6 +208,7 @@ object Music {
         bg({ SoundCloud(ctx) }) { src, err -> sourceReady(SoundCloud.KEY, src, err) }   // its own service: streams only
         // The theme (Settings › Personalization › Theme) is read from the settings, as Compose state, so a change redraws
         org.omarchy.music.ui.Themes.source = { Prefs.text(org.omarchy.music.ui.Themes.PREF, org.omarchy.music.ui.Themes.STANDARD) }
+        org.omarchy.music.ui.Themes.mine = { org.omarchy.music.ui.MyThemes.styles() }   // themes you made (5.3.40)
         loadDownloadQuality()
         artistSort = Prefs.text("artist_sort", "album").takeIf { it in setOf("album", "most", "least", "title", "added") } ?: "album"
         MusicTools.init()

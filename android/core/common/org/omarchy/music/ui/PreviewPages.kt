@@ -84,7 +84,7 @@ fun PreviewPager(key: Any, names: List<String>, w: Dp, h: Dp, page: @Composable 
 fun MusicPagePreview(look: String, theme: String = org.omarchy.music.Prefs.text(Themes.PREF, Themes.STANDARD), layout: UiLayout = UiLayouts.current,
                      fx: Set<String>? = null, w: Dp = 240.dp, h: Dp = 300.dp, albums: Boolean = false) {
     val c = remember(look) { Looks.colors(look) }
-    val s = Themes.ALL[theme] ?: Themes.ALL.getValue(Themes.STANDARD)
+    val s = Themes.of(theme) ?: Themes.ALL.getValue(Themes.STANDARD)
     val back = c.grad?.takeIf { it.size > 1 }?.let { Brush.linearGradient(it) } ?: Brush.linearGradient(listOf(c.bg, c.bg))
     val shape = RoundedCornerShape(12.dp)
     val effects = fx ?: c.fx

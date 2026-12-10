@@ -24,6 +24,7 @@ object MenuGroups {
     }
 
     fun theme(k: String): String {
+        if (yours(k)) return YOURS
         val s = Themes.ALL[k] ?: return "Lines, corners and weight"
         val sans = androidx.compose.ui.text.font.FontFamily.SansSerif
         return when {

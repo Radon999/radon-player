@@ -11,7 +11,7 @@ import org.omarchy.music.ShareCodeRules.Parts
  *  code does. */
 object ShareCodes {
     /** Where each store of things made is kept. */
-    private val PREFS: Map<String, String> get() = mapOf("look" to MyLooks.PREF, "layout" to UiLayouts.MINE, "vis" to MyVis.STYLES, "viscolor" to MyVis.COLORS,
+    private val PREFS: Map<String, String> get() = mapOf("look" to MyLooks.PREF, "layout" to UiLayouts.MINE, "theme" to MyThemes.PREF, "vis" to MyVis.STYLES, "viscolor" to MyVis.COLORS,
         "wrapped" to MyWraps.PREF, "card" to LyricsCards.PREF, "preset" to MyPresets.PREF)
 
     /** Something you made, by its key: its store and the line it is kept in. */
