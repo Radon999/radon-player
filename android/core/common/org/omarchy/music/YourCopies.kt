@@ -179,6 +179,8 @@ object YourCopies {
      *  have no one to count for. */
     fun link(t: Track, mine: Track): Boolean {
         if (noArtistNamed(mine.artist)) return false
+        // A row of Plays not in your music: merged as its Duplicates merges (every name its plays have, 6.0.4)
+        if (StrayPlays.mergeOne(t, mine)) return true
         // The album too (6.0.2): a song's plays are its album's (PlaysApart), so plays counted on a single stayed apart
         // from your copy on the album, and for a song of the very same name nothing was carried at all
         val (song, onto) = StrayPlayRules.merge(t.title, t.artist, t.album, mine.title, mine.artist, mine.album)

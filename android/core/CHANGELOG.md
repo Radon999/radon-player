@@ -2,6 +2,11 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 6.0.4: This is a song of mine… merges the way Duplicates does, and says why when a song still won't take its plays (Android, Windows and Linux)
+
+- **This is a song of mine… reaches every name the plays have (the phone and the PC):** for a row of Plays not in your music it wrote one note, from the name the row shows. When the plays are in your histories under another spelling or edition as well, or your song once had the other name (an old note pointing the other way), that one note changed nothing: it said it was done, the row stayed and your song kept its count (the owner's "ALWAYS", still there after 6.0.2). It now merges exactly as Duplicates there does: a note under every name and album the row's plays have in your histories, and an old note the other way taken off.
+- **It says why, when a song still isn't merged (the phone and the PC):** once the plays are added up again, the app checks whether the row left the list. If it is still there it says why in plain words, and the details (every name the plays have, and what each is counted as) are kept in Settings › Problems to copy, instead of nothing being said at all.
+
 ## 6.0.3: Look through what a list hides and show just one of them again (Android, Windows and Linux)
 
 - **See what's hidden, and show one again (the phone and the PC):** the lists that let you put things away (**Not the same** under Plays not in your music › Duplicates, **Never show** in Similar artists, Joint artists and Duplicates in Most played, and Never show in the Scanner's tools) could only bring everything back at once: with two hundred hidden, getting one back meant showing all two hundred and hiding them again. Beside that button there is now **Hidden (N)…** (or **See them…**): it lists every hidden one by name, with a search once the list is long, and **Show again** on each puts just that one back. Showing them all again is still there.

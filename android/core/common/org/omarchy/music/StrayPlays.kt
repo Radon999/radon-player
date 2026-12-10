@@ -3,6 +3,7 @@ package org.omarchy.music
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 
 /** Statistics › Plays not in your music: the counted songs that are none of yours ([MostPlayed.strays]), and its
  *  Duplicates: the ones that may be a song of yours under another name or on another album ([StrayPlayRules]), to
@@ -124,7 +125,50 @@ object StrayPlays {
         Music.bg({ runCatching { Stats.rawGroups() }.getOrDefault(emptyMap()) }) { groups, _ -> write(chosen, groups ?: emptyMap()) }
     }
 
-    private fun write(chosen: List<Pair<Row, Track>>, groups: Map<String, Map<Triple<String, String, String>, Int>>) {
+    /** This is a song of mine…, for a row of Plays not in your music (t: the row, mine: your song): merged as
+     *  Duplicates merges, under every name and album its plays have in your histories and with an old note the other
+     *  way taken off. (6.0.4: it wrote one note from the row's shown name only, so a row whose plays came under
+     *  another spelling, or whose song once had the other name, said it was done and stayed: the owner's "ALWAYS".)
+     *  False: t is no such row. */
+    fun mergeOne(t: Track, mine: Track): Boolean {
+        val s = runCatching { MostPlayed.strays() }.getOrNull()?.firstOrNull { it.track.id == t.id } ?: return false
+        Music.toast("Merging…")
+        Music.bg({ runCatching { Stats.rawGroups() }.getOrDefault(emptyMap()) }) { groups, _ ->
+            val before = Stats.songs
+            if (write(listOf(Row(s, listOf(Triple(mine, "", 0))) to mine), groups ?: emptyMap())) after(s, mine, before)
+            else Crashes.note("This is a song of mine: nothing to write down for " + told(s, mine, groups ?: emptyMap()))
+        }
+        return true
+    }
+
+    /** A row and your song, with every name the row's plays have and what the notes make of each: for Settings › Problems. */
+    private fun told(s: MostPlayed.Stray, mine: Track, groups: Map<String, Map<Triple<String, String, String>, Int>>): String =
+        "“${s.track.title}” by “${s.track.artist}” on “${s.track.album}” (${s.track.plays} plays) into your “${mine.title}” by “${mine.artist}” on “${mine.album}”. Counted as: " +
+            s.counts.joinToString("; ") { "${it.title} / ${it.artist} / ${it.album} (${it.plays})" } + ". In your histories: " +
+            rawOf(s, groups).entries.joinToString("; ") { (raw, n) -> val (t, a, on) = Stats.countsAs(raw.first, raw.second, raw.third)
+                "${raw.first} / ${raw.second} / ${raw.third} ($n) -> $t / $a / $on" }.ifEmpty { "nothing found" }
+
+    /** Once the plays are added up again after [mergeOne]: is the row still there? Then say why (as Duplicates does for
+     *  its own), and keep the details in Settings › Problems to copy, instead of saying nothing. */
+    private fun after(s: MostPlayed.Stray, mine: Track, before: Any?) {
+        Music.scope.launch {
+            var n = 0
+            while (n++ < 240 && (Stats.counting || Stats.songs === before)) kotlinx.coroutines.delay(1000)
+            if (Stats.counting || Stats.songs === before) return@launch
+            Music.bg({
+                MostPlayed.strays().firstOrNull { it.track.id == s.track.id }?.let { still ->
+                    val groups = runCatching { Stats.rawGroups() }.getOrDefault(emptyMap())
+                    val own = songPickKey(mine.title, mine.artist)
+                    Crashes.note("This is a song of mine: still listed after the merge: " + told(still, mine, groups))
+                    StrayPlayRules.whyStuck(rawOf(still, groups).map { (raw, c) ->
+                        val (t, a, on) = Stats.countsAs(raw.first, raw.second, raw.third)
+                        StrayPlayRules.Raw(raw.first, raw.second, raw.third, c, songPickKey(t, a) == own, on) }, mine.album)
+                }
+            }) { why, err -> if (why != null) Music.toast("“${s.track.title}”: $why The details are in Settings › Problems.") else if (err != null) logWarn("merge one", err) }
+        }
+    }
+
+    private fun write(chosen: List<Pair<Row, Track>>, groups: Map<String, Map<Triple<String, String, String>, Int>>): Boolean {
         val songs = HashMap<String, String>(); val albums = HashMap<String, String>()
         val done = HashMap<String, String>()
         var n = 0; var nothing = 0
@@ -144,7 +188,8 @@ object StrayPlays {
                 onto.forEach { albums[it.first] = it.second }
             }
         }
-        if (n == 0) { if (nothing > 0) Music.toast("Nothing to merge: ${if (nothing == 1) "it has" else "they have"} the same name and album as your song already"); return }
+        if (n == 0) { if (nothing > 0) Music.toast("Nothing to merge: ${if (nothing == 1) "it has" else "they have"} the same name and album as your song already" +
+            (if (chosen.size == 1) ". Its plays are in your histories under exactly your song's name and album, so there is nothing to move; the details are in Settings › Problems" else "")); return false }
         // What each note was before (\u0001: there was none), so the merge can be undone exactly
         val was = songs.keys.map { "s\t$it\t" + (Music.songPicks[it] ?: "\u0001") } + albums.keys.map { "a\t$it\t" + (Music.albumPicks[it] ?: "\u0001") }
         Prefs.setText(LAST, "$n\n" + was.joinToString("\n")); lastVersion++
@@ -152,6 +197,7 @@ object StrayPlays {
         if (albums.isNotEmpty()) Music.albumPicks = Music.albumPicks + albums
         if (songs.isNotEmpty()) Music.addSongPicks(songs) else { Music.saveState(); Stats.refresh(force = true) }
         Music.toast("Merged $n song${if (n != 1) "s" else ""}: adding your plays up again…")
+        return true
     }
 
     private const val LAST = "stray_merge_last"
