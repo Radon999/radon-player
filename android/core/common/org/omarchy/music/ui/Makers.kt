@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.combinedClickable
@@ -624,7 +625,7 @@ fun LayoutMaker(ui: Ui, editing: String?) {
                             .graphicsLayer { translationX = if (dragging) dragOff else 0f; val z = if (dragging) 1.08f else 1f; scaleX = z; scaleY = z }
                             .clip(R.pill).background(C.accent.copy(alpha = if (dragging) 0.34f else 0.14f))
                             .pointerInput(k) {
-                                androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress(
+                                detectDragGesturesAfterLongPress(
                                     onDragStart = { dragKey = k; dragOff = 0f },
                                     onDragEnd = { dragKey = null; dragOff = 0f; tryIt() },
                                     onDragCancel = { dragKey = null; dragOff = 0f; tryIt() },
