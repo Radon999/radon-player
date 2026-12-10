@@ -196,7 +196,7 @@ internal fun DrawScope.drawFx(k: String, t: Float, s: List<FloatArray>, lookAcce
     val light = lerp(accent, Color.White, 0.5f)
     if (drawFx2(k, t, s, accent, fg, bg, tint)) return   // one of the thirty added in 4.0.14
     if (drawFx3(k, t, s, accent, fg, tint)) return   // one that moves to the music (4.5.3)
-    if (drawFx4(k, t, s, accent, fg, bg, tint)) return   // one of the thirty-seven made for the scenes (5.3.15)
+    if (drawFx4(k, t, s, accent, fg, bg, tint, together)) return   // one of the thirty-seven made for the scenes (5.3.15)
     if (drawFx5(k, t, s, accent, tint, together)) return   // the two trees and Wind (5.3.39)
     val windy = "wind" in together
     when (k) {
