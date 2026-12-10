@@ -70,4 +70,18 @@ class StrayPlayRulesTest {
         // the same name on the same album: nothing to write
         assertTrue(R.merge("Take My Heart Away", "Imagine Dragons", "Mercury - Sessions", "Take My Heart Away", "Imagine Dragons", "Mercury - Sessions").let { it.first == null && it.second.isEmpty() })
     }
+
+    @Test fun aRowStillThereAfterAMergeSaysWhy() {
+        val R = StrayPlayRules
+        assertTrue(R.whyStuck(emptyList(), "Bambi").contains("couldn't find these plays"))
+        // a play under a name the note didn't cover: named, and merged again
+        val missed = R.whyStuck(listOf(StrayPlayRules.Raw("Anxious - Demo", "Hippo Campus", "Demos I", 7, true, "Demos I")), "Bambi")
+        assertTrue(missed, missed.contains("“Anxious - Demo — Hippo Campus” on “Demos I” (7)") && missed.contains("Merge it once more"))
+        // plays that came with no album
+        assertTrue(R.whyStuck(listOf(StrayPlayRules.Raw("Anxious", "Hippo Campus", "", 7, true, "")), "Bambi").contains("no album name"))
+        // sent to the right album and still apart
+        assertTrue(R.whyStuck(listOf(StrayPlayRules.Raw("Anxious", "Hippo Campus", "Demos I", 7, true, "Bambi (Deluxe)")), "Bambi").contains("isn't taking them"))
+        // another name not yet counted as yours
+        assertTrue(R.whyStuck(listOf(StrayPlayRules.Raw("Grandpops Uke", "X", "Warm", 3, false, "Warm")), "Warm").contains("Merge it once more"))
+    }
 }

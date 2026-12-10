@@ -45,36 +45,110 @@ object StrayPlays {
                 val found = StrayPlayRules.find(ix, c.title, c.artist).map { f -> Triple(mine[f.at], f.why, plays[mine[f.at].id] ?: 0) }
                     .filter { it.first.id != s.track.id }
                 if (found.isEmpty()) null else Row(s, found)
-            }
-        }) { r, err -> looking = false; dupes = r ?: emptyList(); if (err != null) logWarn("strays", err) }
+            }.also { rows -> whys = stuckIn(rows) }
+        }) { r, err -> looking = false; lookedAt = Stats.songs; dupes = r ?: emptyList(); stuck.clear(); whys?.let { stuck.putAll(it) }; if (err != null) logWarn("strays", err) }
     }
 
-    /** Merge what is picked: each counted song is your song from now on (its name, and the album its plays go on). */
+    // ---- Merged, and still in the list: why, and a way to put them all away ----
+
+    private const val TRIED = "stray_merge_tried"
+    /** The rows merged ([key] -> the id of the song merged into), until they leave the list. */
+    private fun tried(): Map<String, String> = Prefs.text(TRIED).split('\n').mapNotNull { l -> l.split('\t').takeIf { it.size == 2 }?.let { it[0] to it[1] } }.toMap()
+    private fun setTried(m: Map<String, String>) = Prefs.setText(TRIED, m.entries.joinToString("\n") { it.key + "\t" + it.value })
+    /** The counts as they were when the last merge was made (its recount not in yet while they are the same). */
+    @Volatile private var mergedAt: Any? = null
+    @Volatile private var lookedAt: Any? = null
+    @Volatile private var whys: Map<String, String>? = null
+    /** The rows merged that the recount left in the list: [key] -> why, in plain words. */
+    val stuck = androidx.compose.runtime.mutableStateMapOf<String, String>()
+
+    /** Whether the list should be looked through again: a merge's recount is in since the last look. */
+    fun stale(): Boolean = dupesOn && !looking && !Stats.counting && lookedAt != null && lookedAt !== Stats.songs
+
+    /** A row's plays as your histories have them ([Stats.rawGroups]): the count's own album's, and for the song's
+     *  main album the plays that came with no album (they are added to it). */
+    private fun rawOf(s: MostPlayed.Stray, groups: Map<String, Map<Triple<String, String, String>, Int>>): Map<Triple<String, String, String>, Int> {
+        val out = HashMap<Triple<String, String, String>, Int>()
+        for (c in s.counts) {
+            val v = if (PlaysApart.ownSingle(c.title, c.album)) "" else PlaysApart.albumKey(c.album)
+            groups[Stats.groupKey(c.title, c.artist, v)]?.let { out.putAll(it) }
+            if (v.isNotEmpty() && PlaysApart.split[Stats.statsKey(c.title, c.artist)]?.firstOrNull()?.firstOrNull() == v)
+                groups[Stats.groupKey(c.title, c.artist, "")]?.let { out.putAll(it) }
+        }
+        return out
+    }
+
+    /** (blocking) Of the rows found, the ones merged already and still there, each with why. A merged row that has
+     *  left the list is forgotten. Nothing is said while the merge's recount isn't in yet. */
+    private fun stuckIn(rows: List<Row>): Map<String, String> {
+        val was = tried()
+        if (was.isEmpty()) return emptyMap()
+        if (Stats.counting || (mergedAt != null && mergedAt === Stats.songs)) return emptyMap()
+        val here = rows.associateBy { key(it.stray) }
+        val still = was.filterKeys { it in here }
+        if (still.size != was.size) setTried(still)
+        if (still.isEmpty()) return emptyMap()
+        val groups = runCatching { Stats.rawGroups() }.getOrDefault(emptyMap())
+        return still.mapValues { (k, id) ->
+            val r = here.getValue(k)
+            val m = r.found.firstOrNull { it.first.id == id }?.first ?: r.found.first().first
+            val mine = songPickKey(m.title, m.artist)
+            StrayPlayRules.whyStuck(rawOf(r.stray, groups).map { (raw, n) ->
+                val (t, a, on) = Stats.countsAs(raw.first, raw.second, raw.third)
+                StrayPlayRules.Raw(raw.first, raw.second, raw.third, n, songPickKey(t, a) == mine, on)
+            }, m.album)
+        }
+    }
+
+    /** Put every row that won't merge away (as Not the same does; Show all again brings them back). */
+    fun hideStuck() {
+        val keys = stuck.keys.toList()
+        if (keys.isEmpty()) return
+        keys.forEach { picks.remove(it); ScanIgnore.add(SCAN, it) }
+        setTried(tried() - keys.toSet()); stuck.clear()
+        Music.toast("Hidden ${keys.size}: Show all again brings them back")
+    }
+
+    /** Merge what is picked: each counted song is your song from now on (its name, and the album its plays go on).
+     *  The notes are written under every name and album the row's plays have in your histories ([Stats.rawGroups]),
+     *  not only the one the row shows: a play that came under another name (one merged or renamed before) was missed,
+     *  and its row stayed in the list for good. */
     fun merge() {
-        val rows = dupes.orEmpty()
+        val chosen = dupes.orEmpty().mapNotNull { r ->
+            val id = picks[key(r.stray)] ?: return@mapNotNull null
+            r.found.firstOrNull { it.first.id == id }?.first?.let { r to it }
+        }
+        picks.clear()
+        if (chosen.isEmpty()) return
+        Music.toast("Merging…")
+        Music.bg({ runCatching { Stats.rawGroups() }.getOrDefault(emptyMap()) }) { groups, _ -> write(chosen, groups ?: emptyMap()) }
+    }
+
+    private fun write(chosen: List<Pair<Row, Track>>, groups: Map<String, Map<Triple<String, String, String>, Int>>) {
         val songs = HashMap<String, String>(); val albums = HashMap<String, String>()
+        val done = HashMap<String, String>()
         var n = 0; var nothing = 0
-        for (r in rows) {
-            val id = picks[key(r.stray)] ?: continue
-            val m = r.found.firstOrNull { it.first.id == id }?.first ?: continue
+        for ((r, m) in chosen) {
+            // every name the row's plays have: the one shown, and each as the histories have it
+            val names = (r.stray.counts.map { Triple(it.title, it.artist, it.album) } + rawOf(r.stray, groups).keys).distinct()
             // Nothing to write down: the same name on the same album already (it isn't counted as merged)
-            if (r.stray.counts.all { c -> StrayPlayRules.merge(c.title, c.artist, c.album, m.title, m.artist, m.album).let { it.first == null && it.second.isEmpty() } }) { nothing++; continue }
-            n++
+            if (names.all { c -> StrayPlayRules.merge(c.first, c.second, c.third, m.title, m.artist, m.album).let { it.first == null && it.second.isEmpty() } }) { nothing++; continue }
+            n++; done[key(r.stray)] = m.id
             // An old note counting your song's own name as the name merged now (the song once had it): taken away, or
             // the two notes only swap the plays and the duplicate stays for good
             val own = songPickKey(m.title, m.artist)
-            if (StrayPlayRules.circles(Music.songPicks, own, r.stray.counts.mapTo(HashSet()) { songPickKey(it.title, it.artist) })) songs[own] = ""
-            for (c in r.stray.counts) {
-                val (song, onto) = StrayPlayRules.merge(c.title, c.artist, c.album, m.title, m.artist, m.album)
+            if (StrayPlayRules.circles(Music.songPicks, own, names.mapTo(HashSet()) { songPickKey(it.first, it.second) })) songs[own] = ""
+            for (c in names) {
+                val (song, onto) = StrayPlayRules.merge(c.first, c.second, c.third, m.title, m.artist, m.album)
                 song?.let { songs[it.first] = it.second }
                 onto.forEach { albums[it.first] = it.second }
             }
         }
-        picks.clear()
         if (n == 0) { if (nothing > 0) Music.toast("Nothing to merge: ${if (nothing == 1) "it has" else "they have"} the same name and album as your song already"); return }
         // What each note was before (\u0001: there was none), so the merge can be undone exactly
         val was = songs.keys.map { "s\t$it\t" + (Music.songPicks[it] ?: "\u0001") } + albums.keys.map { "a\t$it\t" + (Music.albumPicks[it] ?: "\u0001") }
         Prefs.setText(LAST, "$n\n" + was.joinToString("\n")); lastVersion++
+        setTried(tried() + done); mergedAt = Stats.songs; done.keys.forEach { stuck.remove(it) }
         if (albums.isNotEmpty()) Music.albumPicks = Music.albumPicks + albums
         if (songs.isNotEmpty()) Music.addSongPicks(songs) else { Music.saveState(); Stats.refresh(force = true) }
         Music.toast("Merged $n song${if (n != 1) "s" else ""}: adding your plays up again…")
@@ -96,6 +170,7 @@ object StrayPlays {
         }
         Music.songPicks = songs; Music.albumPicks = albums
         Prefs.setText(LAST, ""); lastVersion++
+        setTried(emptyMap()); stuck.clear()
         Music.saveState(); Stats.refresh(force = true)
         Music.toast("Merge undone: adding your plays up again…")
         if (dupesOn) look()
@@ -132,5 +207,5 @@ object StrayPlays {
         if (dupesOn) look()
     }
 
-    fun notTheSame(s: MostPlayed.Stray) { picks.remove(key(s)); ScanIgnore.add(SCAN, key(s)) }
+    fun notTheSame(s: MostPlayed.Stray) { picks.remove(key(s)); stuck.remove(key(s)); ScanIgnore.add(SCAN, key(s)) }
 }

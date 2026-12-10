@@ -197,6 +197,43 @@ object Stats {
         return names.mapValues { (_, m) -> m.maxByOrNull { it.value }!!.key to m.values.sum() }
     }
 
+    /** Whether the plays are being added up now (a merge's recount). */
+    val counting: Boolean get() = busy
+
+    /** The key of one count for [rawGroups]: its song (as counted) and its album as plays are grouped ("" for none). */
+    fun groupKey(title: String, artist: String, albumKey: String) = statsKey(title, artist).let { "${it.first}|${it.second}|$albumKey" }
+
+    /** (blocking) Every play as your histories have it (its own name, artist and album, and how many), under the count
+     *  it is added to now ([groupKey]), after your merges, your copies' names and your artist merges. A count shows
+     *  the name it ends up with; a merge has to be written under the names the plays came with, and Duplicates says
+     *  from these why a merged row is still there. */
+    fun rawGroups(): Map<String, Map<Triple<String, String, String>, Int>> {
+        val fm = LastFm.connected
+        val plays = (if (fm) Wrapped.allScrobbles(ctx).map { SpotifyHistory.Play(it.t, it.artist, it.title, it.album) } else emptyList()) +
+            SpotifyHistory.plays + AppleHistory.timed() + OtherPlays.all
+        val counted = HashMap<Triple<String, String, String>, Int>()
+        for (p in plays) counted.merge(Triple(p.title, p.artist, p.album), 1, Int::plus)
+        for (r in AppleHistory.rows) if (r.t <= 0) counted.merge(Triple(r.title, r.artist, r.album), r.count, Int::plus)
+        if (!fm) for (e in Music.plays.items.values) counted.merge(Triple(e.track.title, e.track.artist, e.track.album), e.plays, Int::plus)
+        val asYours = runCatching { YourCopies.renamer() }.getOrNull()
+        val picks = runCatching { Music.artistPicks }.getOrDefault(emptyMap())
+        fun moved(a: String) = if (picks.isEmpty()) a else picks[pairKey(a)]?.ifEmpty { null } ?: a
+        val out = HashMap<String, HashMap<Triple<String, String, String>, Int>>()
+        for ((k, n) in counted) {
+            val (title, artist, album) = k
+            if (title.isBlank() || artist.isBlank() || n <= 0) continue
+            val (t, a) = sameSong(title, artist).let { asYours?.invoke(it.first, it.second) ?: it }
+            val on = onto(title, artist, album)
+            val v = if (PlaysApart.ownSingle(title, on)) "" else PlaysApart.albumKey(on)
+            out.getOrPut(groupKey(t, moved(a), v)) { HashMap() }.merge(k, n, Int::plus)
+        }
+        return out
+    }
+
+    /** The song and the album a play counts for now, after your merges (for [rawGroups]' readers). */
+    fun countsAs(title: String, artist: String, album: String): Triple<String, String, String> =
+        sameSong(title, artist).let { Triple(it.first, it.second, onto(title, artist, album)) }
+
     private class Counts(val title: String, val artist: String, var album: String, var thumb: String) {
         var lastfm = 0; var spotify = 0; var here = 0; var apple = 0; var deezer = 0
         val plays get() = lastfm + spotify + here + apple + deezer

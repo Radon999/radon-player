@@ -2572,6 +2572,8 @@ fun androidx.compose.foundation.lazy.LazyListScope.strayPlaysView(ui: Ui) {
             if (S.dupesOn && org.omarchy.music.ScanIgnore.count(S.SCAN) > 0) Pill("Show all again", quiet = true) { org.omarchy.music.ScanIgnore.clear(S.SCAN) }
             if (S.dupesOn) Pill("Remembered merges", quiet = true) { S.openNotes() }
         }
+        // A merge's recount is in: look again, so what merged leaves and what didn't says why
+        androidx.compose.runtime.LaunchedEffect(Music.musicVersion, org.omarchy.music.Stats.counting) { if (S.stale()) S.look() }
     }
     if (org.omarchy.music.Stats.songs.isEmpty()) { item { Empty("No plays counted yet", "Connect Last.fm or import a history (Settings › Last.fm & your stats), and the plays of songs you haven't got show up here.") }; return }
     val found = S.dupes
@@ -2582,6 +2584,14 @@ fun androidx.compose.foundation.lazy.LazyListScope.strayPlaysView(ui: Ui) {
     if (shown.isEmpty()) { item { Empty("No duplicates found", "None of these plays looks like a song of yours under another name. " +
         "For one the search can't tell (a song you renamed entirely), $LONG_PRESS it in the list and pick This is a song of mine….") }; return }
     item { Section("%,d MAY BE A SONG OF YOURS · OPEN A GROUP, PICK THE SONG TO MERGE INTO, THEN MERGE".format(shown.size)) }
+    // Merged, and still here: each says why under its name, and they can all be put away at once
+    val wont = shown.count { S.stuck[S.key(it.stray)] != null }
+    if (wont > 0) item(key = "stray-stuck") {
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
+            Text("%,d of these %s merged before and %s still here. Each says why under its name (open its group).".format(wont, if (wont == 1) "was" else "were", if (wont == 1) "is" else "are"), style = T.sub.copy(color = C.accent))
+            Row(Modifier.padding(top = 6.dp)) { Pill("Hide the %,d that won't merge".format(wont), quiet = true) { S.hideStuck() } }
+        }
+    }
     // One drop-down for each kind of duplicate (why it was found), closed until tapped, with how many it holds
     val DR = org.omarchy.music.StrayPlayRules
     for (why in listOf(DR.APART, DR.WRITTEN, DR.SIMILAR)) {
@@ -2620,6 +2630,7 @@ fun androidx.compose.foundation.lazy.LazyListScope.strayPlaysView(ui: Ui) {
                 }
                 Chip("Not the same", false) { S.notTheSame(r.stray) }
             }
+            S.stuck[k]?.let { Text(it, style = T.sub.copy(color = C.accent), modifier = Modifier.padding(bottom = 2.dp)) }
             Text(r.found.first().second + ". These plays are not in your song's count now: each play is in your history once and counted for one song only.", style = T.sub)
         }
         }

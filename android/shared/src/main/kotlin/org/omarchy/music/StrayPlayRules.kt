@@ -88,6 +88,28 @@ object StrayPlayRules {
         return false
     }
 
+    /** One of the names the plays of a row have in your histories ([plays] of them), with what the merges make of it
+     *  now: whether it counts as your song's name ([named]) and the album its plays are put on ([toAlbum]). */
+    class Raw(val title: String, val artist: String, val album: String, val plays: Int, val named: Boolean, val toAlbum: String)
+
+    /** Why a row merged into your song (on mineAlbum) is still in Duplicates after the plays were added up again, in
+     *  plain words. */
+    fun whyStuck(raw: List<Raw>, mineAlbum: String): String {
+        val head = "Merged before, and still here. "
+        if (raw.isEmpty()) return head + "The app couldn't find these plays in your histories under any name it can follow, so the merge had nothing to move. It can't be merged; Hide puts it away."
+        val target = PlaysApart.albumKey(mineAlbum)
+        val noAlbum = raw.filter { it.album.isBlank() }
+        val missed = raw.filter { it.album.isNotBlank() && (!it.named || (target.isNotEmpty() && PlaysApart.albumKey(it.toAlbum) != target)) }
+        fun say(r: Raw) = "“${r.title} — ${r.artist}”" + (if (r.album.isNotBlank()) " on “${r.album}”" else "") + " (%,d)".format(r.plays)
+        if (missed.isNotEmpty()) return head + "Your histories have these plays as " + missed.sortedByDescending { it.plays }.take(3).joinToString(", ") { say(it) } +
+            (if (missed.size > 3) " and %,d more names".format(missed.size - 3) else "") +
+            ", which the merge didn't reach. Merge it once more: it is now written down under each of those names too. If it is still here after that, it can't be merged."
+        if (noAlbum.size == raw.size) return head + "These plays came with no album name (" + noAlbum.sortedByDescending { it.plays }.take(2).joinToString(", ") { say(it) } +
+            "), and the app keeps them on the album the song is played most on. A merge has no album to move them from, so it can't be merged; Hide puts it away."
+        return head + "The merge is written down and these plays are sent to “$mineAlbum”, but the song there isn't taking them" +
+            " (your file is matched to another album or name than the one shown). It can't be merged for now; Hide puts it away."
+    }
+
     /** The note for a song's plays on an album, by the album as plays are grouped ([PlaysApart.albumKey]: its editions one). */
     fun albumGroupKey(title: String, artist: String, album: String) = songPickKey(title, artist) + "|" + PlaysApart.albumKey(album)
 
