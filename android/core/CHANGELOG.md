@@ -13,6 +13,7 @@ What's new in each update of Radon Player, the newest at the top, from 4.0 on. E
 - **Lightning strikes all the way down (the phone and the PC):** the Lightning effect's fork stopped about two thirds of the way down the screen. It now reaches the bottom edge, as Bass lightning does.
 - **Selected, in the Effects menus (the phone and the PC):** wherever several effects are picked at once (Settings › Personalization's Effects, and the Effects menu when you make a scene, a preset or a look of your own), the menu has one more drop-down at the top, **✓ Selected**, with every effect that is on now. Tap one there to take it off.
 - **Several scenes in or out of the rotation at once (the phone and the PC):** in Scenes from the cover's Preview, **Select several** now has **Take out of the rotation** and **Put back in the rotation** beside Favourite and Unfavourite, for all the scenes you ticked. A scene of your own, or a ready-made one you edited, is left as it is (the message says how many).
+- **A scene of your own without a visualizer (the phone and the PC):** when you make or edit a scene (Scenes from the cover › Custom, or Edit in Preview), **Round the cover** and **Along the bottom** each have **None** at the top of their list. Pick it for a scene that looks better without that visualizer: only the other one is drawn, or neither if both are None. The ready-made scenes are as they were.
 
 ## 5.3.37: Lyrics, Cards, and Clips, and Duplicates that stayed in the list after a merge (Android, Windows and Linux)
 

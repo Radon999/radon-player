@@ -96,7 +96,7 @@ object SceneBookRules {
     /** Why a scene can't be saved as it is ("": it can). */
     fun problem(m: Mine): String = when {
         m.name.isBlank() -> "Give the scene a name"
-        m.vis.isBlank() || m.bottom.isBlank() -> "Pick its two visualizers"
+        m.vis.isBlank() || m.bottom.isBlank() -> "Pick its two visualizers (or None for one)"
         else -> ""
     }
 

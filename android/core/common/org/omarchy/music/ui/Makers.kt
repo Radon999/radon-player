@@ -1212,7 +1212,9 @@ object MyPresets {
         if (list.any { it.name == name }) return false
         val n = now(name, "mypreset-" + System.currentTimeMillis().toString(36))
         val fx = ((if (s.stars) listOf("stars") else emptyList()) + s.fx).joinToString(";")
-        val p = Preset(n.key, n.name, Looks.NOW_PLAYING, n.theme, n.layout, false, fx, n.npFallback, s.vis, true, s.bottom, n.wrapped, n.card, "cover")
+        // (a scene of your own with None in a place: the preset has only the other visualizer, or none)
+        val t = org.omarchy.music.PresetVisRules.join(s.middle, s.below, "")
+        val p = Preset(n.key, n.name, Looks.NOW_PLAYING, n.theme, n.layout, false, fx, n.npFallback, t.now, t.dual, if (t.dual) t.bottom else "", n.wrapped, n.card, "cover")
         Prefs.setText(PREF, (list + p).joinToString("\n") { encode(it) })
         applied++
         return true

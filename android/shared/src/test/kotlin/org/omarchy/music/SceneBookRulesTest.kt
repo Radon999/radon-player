@@ -119,7 +119,7 @@ class SceneBookRulesTest {
     @Test fun aSceneCanStartFromScratch() {
         val m = SceneBookRules.scratch(3, emptyList())
         assertEquals(3, m.slot); assertEquals(emptyList<String>(), m.fx); assertEquals(false, m.stars)
-        assertEquals("its visualizers are still to pick", "Pick its two visualizers", SceneBookRules.problem(m.copy(name = "Mine")))
+        assertEquals("its visualizers are still to pick", "Pick its two visualizers (or None for one)", SceneBookRules.problem(m.copy(name = "Mine")))
         assertEquals("", SceneBookRules.problem(m.copy(name = "Mine", vis = "radar", bottom = "bars")))
     }
 
@@ -130,5 +130,17 @@ class SceneBookRulesTest {
         assertEquals(setOf("Noir", "Mist", "Gossamer"), out); assertEquals(2, n)
         val (back, m) = SceneBookRules.outMany(out, listOf("d:Mist", "d:Noir", "d:Glacier"), mineList, false)
         assertEquals(setOf("Gossamer"), back); assertEquals(2, m)
+    }
+
+    @Test fun aSceneOfYourOwnMayHaveNoVisualizerInAPlace() {
+        val noBottom = mine("s9", "Quiet").copy(bottom = CoverSceneRules.NONE)
+        assertEquals("None is a choice made: the scene can be saved", "", SceneBookRules.problem(noBottom))
+        assertEquals("vortex", noBottom.scene.middle); assertNull(noBottom.scene.below)
+        // only the one round the cover is drawn, and your own bottom style stays set for later
+        assertEquals(PresetVisRules.Trio("vortex", false, "slim"), PresetVisRules.join(noBottom.scene.middle, noBottom.scene.below, "slim"))
+        val neither = noBottom.copy(vis = CoverSceneRules.NONE).scene
+        assertEquals(PresetVisRules.Trio("off", false, "slim"), PresetVisRules.join(neither.middle, neither.below, "slim"))
+        // it is written and read back as it is
+        assertEquals(CoverSceneRules.NONE, SceneBookRules.parse(SceneBookRules.write(listOf(noBottom))).single().bottom)
     }
 }

@@ -7,7 +7,15 @@ package org.omarchy.music
  *  (black-and-white, grey, misty), very dark covers and very pale ones. Each of those seventeen has five scenes
  *  (5.3.11; one each before), and one of the five is picked by chance each time a cover of that colour comes along. */
 object CoverSceneRules {
-    data class Scene(val name: String, val fx: List<String>, val vis: String, val bottom: String, val stars: Boolean = false)
+    data class Scene(val name: String, val fx: List<String>, val vis: String, val bottom: String, val stars: Boolean = false) {
+        /** The visualizer round the cover, or null: a scene of your own made with None there. */
+        val middle: String? get() = vis.takeIf { it.isNotBlank() && it != NONE }
+        /** The visualizer along the bottom, or null: a scene of your own made with None there. */
+        val below: String? get() = bottom.takeIf { it.isNotBlank() && it != NONE }
+    }
+    /** A scene of your own with no visualizer in a place (round the cover, or along the bottom): what is kept for it.
+     *  (Blank is a scene not finished: no choice made yet.) */
+    const val NONE = "none"
 
     private fun five(vararg s: Scene): List<Scene> = s.toList().also { require(it.size == 5) }
 

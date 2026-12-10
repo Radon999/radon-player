@@ -139,9 +139,9 @@ internal fun ScenePreview(s: CoverSceneRules.Scene, slot: Int, w: Dp = PW, h: Dp
     Box(Modifier.size(w, h).clip(shape).background(Brush.verticalGradient(listOf(top, bottom))).border(1.dp, C.line, shape)) {
         if (s.stars) Stars()
         if (s.fx.isNotEmpty()) LookEffects(s.fx.toSet(), accent = bright, fg = Color.White, bg = bottom)
-        if (s.vis.isNotBlank()) NowVisSample(s.vis, bright, Modifier.fillMaxSize(), colorKey = "!auto")
+        s.middle?.let { NowVisSample(it, bright, Modifier.fillMaxSize(), colorKey = "!auto") }
         Box(Modifier.align(Alignment.Center).size(w * 0.34f).clip(RoundedCornerShape(8.dp)).background(Color(0xFF000000L or rgb.toLong())))
-        if (s.bottom.isNotBlank()) NowVisSample(s.bottom, bright, Modifier.fillMaxSize(), colorKey = "!auto", bottomOnly = true)
+        s.below?.let { NowVisSample(it, bright, Modifier.fillMaxSize(), colorKey = "!auto", bottomOnly = true) }
     }
 }
 
@@ -161,6 +161,8 @@ internal fun ScenePreviewOf(key: String) {
  *  in a box of its own for a new scene (Custom). Saved: kept, and put on at once to see. */
 /** (a scene from scratch: no visualizer picked yet) */
 private val NONE_YET = listOf("" to "Pick one")
+/** (no visualizer there at all: a scene that is better without one, the owner's wish, 5.3.38) */
+private val NO_VIS = listOf(org.omarchy.music.CoverSceneRules.NONE to "None")
 
 // (each menu's picture is this scene with that choice in it, in the cover's colour: not the app's look, the owner's wish, 5.3.16)
 @Composable
@@ -187,11 +189,11 @@ internal fun SceneEditBody(start: SceneBookRules.Mine, close: () -> Unit) {
     }
     Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("Round the cover", style = T.body, modifier = Modifier.weight(1f))
-        ChoicePill((if (m.vis.isBlank()) NONE_YET else emptyList()) + Favs.sorted(Favs.VIS, centred), m.vis, group = { MenuGroups.vis(it) }, preview = { k -> ScenePreview(m.copy(vis = k).scene, m.slot) }, favKind = Favs.VIS) { if (it.isNotBlank()) m = m.copy(vis = it) }
+        ChoicePill((if (m.vis.isBlank()) NONE_YET else emptyList()) + NO_VIS + Favs.sorted(Favs.VIS, centred), m.vis, group = { MenuGroups.vis(it) }, preview = { k -> ScenePreview(m.copy(vis = k).scene, m.slot) }, favKind = Favs.VIS) { if (it.isNotBlank()) m = m.copy(vis = it) }
     }
     Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("Along the bottom", style = T.body, modifier = Modifier.weight(1f))
-        ChoicePill((if (m.bottom.isBlank()) NONE_YET else emptyList()) + Favs.sorted(Favs.VIS, bottoms), m.bottom, group = { MenuGroups.vis(it) }, preview = { k -> ScenePreview(m.copy(bottom = k).scene, m.slot) }, favKind = Favs.VIS) { if (it.isNotBlank()) m = m.copy(bottom = it) }
+        ChoicePill((if (m.bottom.isBlank()) NONE_YET else emptyList()) + NO_VIS + Favs.sorted(Favs.VIS, bottoms), m.bottom, group = { MenuGroups.vis(it) }, preview = { k -> ScenePreview(m.copy(bottom = k).scene, m.slot) }, favKind = Favs.VIS) { if (it.isNotBlank()) m = m.copy(bottom = it) }
     }
     Box(Modifier.fillMaxWidth().padding(top = 10.dp), contentAlignment = Alignment.Center) { ScenePreview(m.scene, m.slot) }
     Text(SceneBookRules.rotationText(m.slot, SceneBookRules.saved(SceneBook.mine(), m), SceneBook.out()) + " with this one.", style = T.sub, modifier = Modifier.padding(top = 6.dp))
