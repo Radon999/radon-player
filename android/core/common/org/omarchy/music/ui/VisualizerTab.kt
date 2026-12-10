@@ -1559,6 +1559,18 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
         val hiddenNow = if (kind != null) { Hidden.version; Hidden.of(kind) } else emptySet()
         val allOptions = options
         @Suppress("NAME_SHADOWING") val options = org.omarchy.music.PresetEditRules.shown(allOptions, hiddenNow, inUse)
+        // A long menu: a search box at its top (5.3.40), live as you type: the choices with every word typed in their name,
+        // description or section, as a plain list (the sections come back when the box is emptied)
+        var query by remember(open) { mutableStateOf("") }
+        val searchable = options.size >= org.omarchy.music.MenuSearchRules.FROM
+        val searching = searchable && query.isNotBlank()
+        val list = if (!searching) options else org.omarchy.music.MenuSearchRules.found(query, options, { it.second },
+            { o -> listOfNotNull(describe?.invoke(o.first), group?.invoke(o.first), subgroup?.invoke(o.first)).joinToString(" ") })
+        val search: @Composable () -> Unit = { if (searchable) Row(Modifier.padding(horizontal = 12.dp, vertical = 2.dp).widthIn(min = 220.dp, max = 420.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Box(Modifier.weight(1f)) { Field(query, "Search this menu") { query = it } }
+            if (query.isNotEmpty()) Pill("✕", quiet = true) { query = "" }
+        } }
         val stays = (onPhone && preview != null) || twice
         // On the phone every menu with pictures is looked at first: a tap shows a choice's picture, a tap on it again puts it on
         // (the owner's rule, 5.3.14: you can look at the others and keep the one you have). On the PC pointing at one shows it.
@@ -1722,7 +1734,8 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
                     }
                 }
             }
-            if (!onPhone) bar()
+            if (!onPhone) { search(); bar() }
+            if (searching && list.isEmpty()) Text("Nothing in this menu matches “${query.trim()}”", style = T.sub, modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp))
             val perCol = if (onPhone) options.size else ((screenHeightDp() - 72) / 48).coerceAtLeast(6)
             // A long menu in sections that fold open and shut, so it is a short list of sections first: your favourites,
             // then each kind. The section the one in use is in starts open; the rest are a tap away. (A short menu, or
@@ -1730,7 +1743,7 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
             val sections = if (group == null) null else remember(options) {
                 LinkedHashMap<String, MutableList<Pair<String, String>>>().also { m ->
                     options.forEach { o -> m.getOrPut(if (starGroup && o.second.startsWith("★ ")) "★ Favourites" else group(o.first)) { ArrayList() }.add(o) } } }
-            if (sections != null && (sections.size > 1 || subgroup != null) && options.size > 12) {   // (folds inside it: folded even when all are of one kind)
+            if (!searching && sections != null && (sections.size > 1 || subgroup != null) && options.size > 12) {   // (folds inside it: folded even when all are of one kind)
                 var openSection by remember(open) { mutableStateOf(sections.entries.firstOrNull { e -> e.value.any { it.first == current || chosen?.contains(it.first) == true } }?.key
                     ?: sections.keys.first()) }
                 // (with folds inside the folds: the one the choice in use is under starts open)
@@ -1762,10 +1775,10 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
                 } }
             }
             // Each one keyed by what it is, so after a favourite moves to the top its taps and holds still go to it
-            else if (options.size <= perCol) options.forEach { (k, label) -> androidx.compose.runtime.key(k) { item(k, label) } }
+            else if (list.size <= perCol) list.forEach { (k, label) -> androidx.compose.runtime.key(k) { item(k, label) } }
             else {
-                val cols = (options.size + perCol - 1) / perCol
-                val chunks = options.chunked((options.size + cols - 1) / cols)
+                val cols = (list.size + perCol - 1) / perCol
+                val chunks = list.chunked((list.size + cols - 1) / cols)
                 Row(Modifier.onGloballyPositioned { menuRow = it }) {
                     chunks.reversed().forEachIndexed { i, chunk ->
                         if (i > 0) Box(Modifier.padding(vertical = 6.dp).width(1.dp).height((chunks.first().size * 48).dp).background(C.line))
@@ -1802,6 +1815,7 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
         if (onPhone) {
             if (open) androidx.compose.ui.window.Dialog(onDismissRequest = dismiss) {
                 Column(Modifier.fillMaxWidth().heightIn(max = (screenHeightDp() * 0.82f).dp).clip(R.big).background(C.light).padding(vertical = 8.dp)) {
+                    search()
                     bar()
                     Column(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(androidx.compose.foundation.rememberScrollState()), content = body)
                 }
