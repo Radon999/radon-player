@@ -4,8 +4,9 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
-## 5.3.40: See what you tick in Select several (Android, Windows and Linux)
+## 5.3.40: The trees redrawn, and see what you tick in Select several (Android, Windows and Linux)
 
+- **Autumn tree and Blossom tree redrawn (the phone and the PC):** the tree now stands in the middle of the screen, much bigger: a thick trunk rising from the bottom with its roots spread, branches reaching up, and the crown filling only the top of the screen, past its sides, lit from behind by a soft glow. The leaves (petals) fall from the crown all the way down and lie scattered at the foot. With Wind on, the crown and branches lean in each gust and the falling leaves are carried off.
 - **Select several shows the picture (the phone):** in a menu with pictures (scenes, presets, visualizers, effects and the rest), ticking one in Select several now shows its picture right under it, so you can see what you are picking. Unticking it hides the picture again. It is only to look at: nothing is put on. On the PC, pointing at one already showed its picture while selecting, so that is unchanged.
 
 ## 5.3.39: Ocean, Autumn tree, Blossom tree and Wind, and shared cards name the scene or preset (Android, Windows and Linux)

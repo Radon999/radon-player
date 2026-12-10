@@ -32,6 +32,9 @@ internal fun wrap(v: Float, m: Float) = ((v % m) + m) % m
 internal fun DrawScope.windPush(on: Boolean, t: Float, age: Float, weight: Float): Float =
     if (!on) 0f else WindRules.carried(t, age) * size.width * 0.42f * weight
 
+/** The trees' own fixed randomness (more than the effects' shared 200): where each cluster, leaf and falling one is. */
+private val TREE: List<FloatArray> by lazy { java.util.Random(23).let { r -> List(740) { floatArrayOf(r.nextFloat(), r.nextFloat(), r.nextFloat(), r.nextFloat()) } } }
+
 private val AUTUMN = listOf(Color(0xFFE0782A), Color(0xFFC9402A), Color(0xFFE8B23A), Color(0xFFA8461F), Color(0xFFD9932E))
 private val BLOSSOM = listOf(Color(0xFFF7A8CF), Color(0xFFE86FA8), Color(0xFFFFD3E6), Color(0xFFD94F92), Color(0xFFFBC2DC))
 
@@ -46,42 +49,78 @@ internal fun DrawScope.drawFx5(k: String, t: Float, s: List<FloatArray>, accent:
             val pink = k == "blossomtree"
             val cols = tint?.let { listOf(it, lerp(it, Color.White, 0.3f), lerp(it, Color.Black, 0.25f), lerp(it, Color.White, 0.55f), lerp(it, Color.Black, 0.1f)) }
                 ?: if (pink) BLOSSOM else AUTUMN
-            // The tree: in the lower left, as big as the screen's narrow side allows; it leans a little in a gust
-            val r = minOf(W, H) * 0.34f
-            val bx = W * 0.24f; val trunkH = r * 1.05f
-            val sway = g * r * 0.07f + sin(t * 0.4f) * r * 0.006f
-            val cx = bx + sway; val cy = H - trunkH - r * 0.3f
-            val bark = Color(0xFF3E2A1E)
-            // trunk and the main branches, thick at the foot
-            val trunk = Path(); trunk.moveTo(bx - r * 0.09f, H); trunk.quadraticTo(bx - r * 0.05f, H - trunkH * 0.5f, cx - r * 0.03f, cy + r * 0.25f)
-            trunk.lineTo(cx + r * 0.03f, cy + r * 0.25f); trunk.quadraticTo(bx + r * 0.05f, H - trunkH * 0.5f, bx + r * 0.09f, H); trunk.close()
-            drawPath(trunk, bark.copy(alpha = 0.9f))
-            for (b in 0 until 5) { val a = -PI.toFloat() / 2f + (b - 2) * 0.42f
-                val from = Offset(cx + (bx - cx) * 0.3f, cy + r * 0.32f)
-                val to = Offset(cx + cos(a) * r * 0.72f, cy + r * 0.1f + sin(a) * r * 0.55f)
-                drawLine(bark.copy(alpha = 0.85f), from, to, (6f - kotlin.math.abs(b - 2)) * u, cap = StrokeCap.Round) }
-            // the crown: many soft clusters of leaves (or blossom) in a wide dome, darker underneath
-            for (i in 0 until 90) { val p = s[(i * 2) % 200]; val q = s[(i * 2 + 1) % 200]
+            // The tree (5.3.40, redrawn after the owner's photo): a big trunk standing in the middle of the bottom, its
+            // branches spreading up and out, and the crown filling only the top of the screen, past its edges, lit
+            // from behind. The leaves (petals) fall from the crown all the way down, and lie on the ground at the foot.
+            val m = minOf(W, H)
+            val bark = if (pink) Color(0xFF5A3A48) else Color(0xFF5A3C28)
+            // in a gust the crown and the branches lean, the higher the more; the trunk stands
+            val lean = g * m * 0.05f + sin(t * 0.4f) * m * 0.004f
+            val forkY = H * 0.52f; val foot = W * 0.5f
+            fun bend(x: Float, y: Float) = x + lean * ((forkY + H * 0.1f - y) / (forkY + H * 0.1f)).coerceIn(0f, 1f)
+            // the sun behind it, a soft warm glow in the middle of the crown
+            val glowAt = Offset(foot, H * 0.4f); val glowR = m * 0.75f
+            drawCircle(Brush.radialGradient(listOf(Color(0xFFFFF1C8).copy(alpha = 0.5f), Color(0xFFFFE2A0).copy(alpha = 0.18f), Color.Transparent), glowAt, glowR), glowR, glowAt)
+            // the trunk: wide at the foot with a flare of roots, narrowing to where it forks
+            val tw0 = m * 0.1f; val tw1 = m * 0.048f
+            val trunk = Path(); trunk.moveTo(foot - tw0 * 1.6f, H)
+            trunk.quadraticTo(foot - tw0 * 0.7f, H - m * 0.04f, foot - tw0 * 0.62f, H - m * 0.12f)
+            trunk.quadraticTo(foot - tw1 * 1.2f, (H + forkY) / 2f, bend(foot - tw1, forkY), forkY)
+            trunk.lineTo(bend(foot + tw1, forkY), forkY)
+            trunk.quadraticTo(foot + tw1 * 1.1f, (H + forkY) / 2f, foot + tw0 * 0.6f, H - m * 0.12f)
+            trunk.quadraticTo(foot + tw0 * 0.75f, H - m * 0.04f, foot + tw0 * 1.7f, H); trunk.close()
+            drawPath(trunk, bark)
+            // the branches: grown the same way every time, four from the fork, each splitting again up into the crown
+            val rnd = java.util.Random(31)
+            val kx = (W / H * 1.6f).coerceIn(0.8f, 2.5f)   // wider on a wide screen, so the crown spans it
+            fun grow(x: Float, y: Float, a: Float, len: Float, w: Float, depth: Int) {
+                val x1 = x + cos(a) * len * kx; val y1 = y + sin(a) * len
+                drawLine(bark, Offset(bend(x, y), y), Offset(bend(x1, y1), y1), w, cap = StrokeCap.Round)
+                if (depth >= 4 || y1 < 0f) return
+                val n = if (depth == 0) 4 else if (rnd.nextFloat() < 0.4f) 3 else 2
+                for (i in 0 until n) { val spread = (i - (n - 1) / 2f) * (if (depth == 0) 0.5f else 0.5f)
+                    // (kept pointing upward, so no branch pokes out sideways under the crown)
+                    val na = (a + spread + (rnd.nextFloat() - 0.5f) * 0.3f).coerceIn(-PI.toFloat() + 0.45f, -0.45f)
+                    grow(x1, y1, na, len * (0.6f + rnd.nextFloat() * 0.15f), w * 0.62f, depth + 1) }
+            }
+            for (i in 0 until 4) grow(foot + (i - 1.5f) * tw1 * 0.5f, forkY + m * 0.01f, -PI.toFloat() / 2f + (i - 1.5f) * 0.5f, H * 0.17f, tw1 * 1.3f, 1)
+            // the crown: soft clusters across the top, out past both sides and the top edge, lighter where the sun
+            // comes through the middle and darker along its underside
+            val crx = W * 0.74f; val cry = H * 0.32f; val ccy = H * 0.04f
+            for (i in 0 until 260) { val p = TREE[i]
                 val ang = p[0] * tau; val rad = kotlin.math.sqrt(p[1])
-                val x = cx + cos(ang) * rad * r * 1.05f + sin(t * 0.8f + p[3] * 6f) * (1.2f + g * 5f) * u
-                val y = cy + sin(ang) * rad * r * 0.62f
-                val under = ((y - cy) / (r * 0.62f)).coerceIn(-1f, 1f)
-                val c = lerp(cols[i % cols.size], Color.Black, (0.12f + under * 0.14f).coerceIn(0f, 0.3f))
-                drawCircle(c.copy(alpha = 0.55f + q[2] * 0.25f), r * (0.11f + q[0] * 0.09f), Offset(x, y)) }
-            // what falls: each leaf (petal) leaves the crown, drifts down and away, and turns as it goes;
+                val y = ccy + sin(ang) * rad * cry; if (y < -m * 0.12f) continue
+                val x = bend(foot + cos(ang) * rad * crx, y) + sin(t * 0.8f + p[3] * 6f) * (1.2f + g * 6f) * u
+                val under = ((y - ccy) / cry).coerceIn(-1f, 1f)
+                val sun = (1f - kotlin.math.hypot((x - glowAt.x) / crx, (y - glowAt.y) / cry)).coerceIn(0f, 1f)
+                val c = lerp(lerp(cols[i % cols.size], Color.Black, (0.1f + under * 0.2f).coerceIn(0f, 0.32f)), Color(0xFFFFF1C8), sun * 0.28f)
+                drawCircle(c.copy(alpha = 0.55f + p[2] * 0.3f), m * (0.035f + p[3] * 0.04f), Offset(x, y)) }
+            // single leaves over the clusters, for its texture, and a ragged edge along its underside
+            for (i in 0 until 380) { val p = TREE[260 + i]
+                val ang = p[0] * tau; val rad = kotlin.math.sqrt(p[1]) * 1.04f
+                val y = ccy + sin(ang) * rad * cry; if (y < -m * 0.03f) continue
+                val x = bend(foot + cos(ang) * rad * crx, y) + sin(t * 1.1f + p[2] * 6f) * (1f + g * 7f) * u
+                val c = lerp(cols[(i + 2) % cols.size], Color.White, p[3] * 0.2f)
+                drawOval(c.copy(alpha = 0.7f), Offset(x - m * 0.012f, y - m * 0.008f), Size(m * 0.024f, m * 0.016f)) }
+            // fallen ones lying on the ground round the foot
+            for (i in 0 until 60) { val p = TREE[640 + i]
+                val x = p[0] * W; val y = H - p[1] * m * 0.06f
+                drawOval(cols[i % cols.size].copy(alpha = 0.55f + p[2] * 0.3f), Offset(x - m * 0.011f, y - m * 0.006f), Size(m * 0.022f, m * 0.012f)) }
+            // what falls: each leaf (petal) leaves the crown's underside, drifts down to the ground and turns as it goes;
             // a gust carries it off (Wind on)
-            for (i in 0 until 34) { val p = s[(i * 5 + 3) % 200]
-                val cyc = 9f + p[2] * 8f; val ph = ((t / cyc + p[3]) % 1f + 1f) % 1f; val age = ph * cyc
-                val ang = p[0] * tau; val sx = cx + cos(ang) * kotlin.math.sqrt(p[1]) * r; val sy = cy + sin(ang) * kotlin.math.sqrt(p[1]) * r * 0.5f
-                val y = sy + ph * (H - sy + 30f * u)
-                val x = sx + ph * W * (0.18f + p[1] * 0.22f) + sin(age * (1.1f + p[2]) + p[3] * 6f) * 16f * u + windPush(windy, t, age, 0.7f + p[2] * 0.6f)
-                if (x > W + 20f * u) continue
-                val fade = (ph / 0.06f).coerceIn(0f, 1f) * ((1f - ph) / 0.12f).coerceIn(0f, 1f)
-                val c = Offset(x, y); val col = cols[i % cols.size].copy(alpha = 0.75f * fade)
+            val leaf = (m * 0.02f).coerceAtLeast(7f * u)
+            for (i in 0 until 40) { val p = TREE[700 + i]
+                val cyc = 10f + p[2] * 9f; val ph = ((t / cyc + p[3]) % 1f + 1f) % 1f; val age = ph * cyc
+                val sx = W * (0.04f + p[0] * 0.92f); val sy = H * (0.16f + p[1] * 0.2f)
+                val y = sy + ph * (H - sy)
+                val x = bend(sx, sy) + ph * W * (p[1] - 0.3f) * 0.3f + sin(age * (1.1f + p[2]) + p[3] * 6f) * 18f * u + windPush(windy, t, age, 0.7f + p[2] * 0.6f)
+                if (x > W + 20f * u || x < -20f * u) continue
+                val fade = (ph / 0.05f).coerceIn(0f, 1f) * ((1f - ph) / 0.08f).coerceIn(0f, 1f)
+                val c = Offset(x, y); val col = cols[i % cols.size].copy(alpha = 0.85f * fade)
                 rotate(age * (60f + p[0] * 90f) * (if (i % 2 == 0) 1f else -1f) + g * 120f, c) {
-                    if (pink) drawOval(col, Offset(x - 5f * u, y - 3.2f * u), Size(10f * u, 6.4f * u))
-                    else { val leaf = Path(); leaf.moveTo(x, y - 7f * u); leaf.quadraticTo(x + 6f * u, y, x, y + 7f * u); leaf.quadraticTo(x - 6f * u, y, x, y - 7f * u)
-                        drawPath(leaf, col); drawLine(lerp(col, Color.Black, 0.3f), Offset(x, y - 6f * u), Offset(x, y + 6f * u), 0.7f * u) }
+                    if (pink) drawOval(col, Offset(x - leaf * 0.7f, y - leaf * 0.45f), Size(leaf * 1.4f, leaf * 0.9f))
+                    else { val lf = Path(); lf.moveTo(x, y - leaf); lf.quadraticTo(x + leaf * 0.85f, y, x, y + leaf); lf.quadraticTo(x - leaf * 0.85f, y, x, y - leaf)
+                        drawPath(lf, col); drawLine(lerp(col, Color.Black, 0.3f), Offset(x, y - leaf * 0.85f), Offset(x, y + leaf * 0.85f), 0.7f * u) }
                 } }
         }
         // Under the sea (5.3.39): the water darkening with depth, the bright rippling surface at the top, rays of
