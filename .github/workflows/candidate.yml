@@ -53,7 +53,7 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon :app:assembleRelease > "$RUNNER_TEMP/build.log" 2>&1 || true
+          ./gradlew --no-daemon :app:assembleRelease --stacktrace > "$RUNNER_TEMP/build.log" 2>&1 || true
           A=app/build/outputs/apk/release/app-release.apk
           if [ -f "$A" ]; then mkdir -p "$RUNNER_TEMP/out" && cp "$A" "$RUNNER_TEMP/out/RadonPlayer-Next-$V-install-over.apk"; fi
       - name: Is it the owner's app? (name, package, version, key)
@@ -94,6 +94,8 @@ jobs:
             echo "DOWNLOAD: ${{ steps.keep.outputs.artifact-url }}"
             echo "--- errors"
             grep -E "^e: |error:|What went wrong|FAILED" -A6 "$RUNNER_TEMP/build.log" | grep -v "^w: " | head -60
+            echo "--- packaging (D8) errors, if any"
+            grep -E "D8|R8|Caused by|defined multiple|ERROR" "$RUNNER_TEMP/build.log" | cut -c1-400 | sort -u | head -30
             echo "--- the end of the log"
             tail -12 "$RUNNER_TEMP/build.log"
           } > "$RUNNER_TEMP/result-candidate-phone.txt" || true
