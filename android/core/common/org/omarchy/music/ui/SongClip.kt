@@ -111,7 +111,7 @@ object SongClips {
         if (layer?.front != true) pt.drawAt(CARD_FX_DENSITY) {
             if (k.stars) for (i in 0 until 70) { val p = seeds[i]
                 drawCircle(k.fg.copy(alpha = 0.25f + p[3] * 0.5f), (1f + p[2] * 2.2f), Offset(p[0] * size.width, p[1] * size.height)) }
-            if (layer == null) for (key in LookFx.ALL.map { it.key }.filter { it in fx }) drawFx(key, 3f, seeds, k.accent, k.fg, k.bg, tints[key])
+            if (layer == null) for (key in LookFx.ALL.map { it.key }.filter { it in fx }) drawFx(key, 3f, seeds, k.accent, k.fg, k.bg, tints[key], fx)
         }
         if (layer?.front == false) return pt.img to bar
         val side = 860f; val left = (W - side) / 2
@@ -307,7 +307,7 @@ fun movingCard(bar: ClipRules.Bar?, secs: Double, draw: (CardLayer) -> ImageBitm
         scope.draw(androidx.compose.ui.unit.Density(CARD_FX_DENSITY), androidx.compose.ui.unit.LayoutDirection.Ltr, canvas, Size(bg.width.toFloat(), bg.height.toFloat())) {
             drawRect(back.bg)   // (the picture before is under this one: nothing of it may show through)
             drawImage(bg)
-            for (k in keys) drawFx(k, t, seeds, back.accent, back.fg, back.bg, tints[k])
+            for (k in keys) drawFx(k, t, seeds, back.accent, back.fg, back.bg, tints[k], on)
             drawImage(fg)
             if (bar != null && accentBar != null) drawRect(accentBar, Offset(bar.x.toFloat(), bar.y.toFloat()),
                 Size(ClipRules.filled((i + 1).toDouble() / fps, secs, bar.w).toFloat(), bar.h.toFloat()))

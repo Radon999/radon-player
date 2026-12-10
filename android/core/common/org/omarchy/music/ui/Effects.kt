@@ -96,7 +96,7 @@ object LookFx {
         Fx("glitch", "Glitch", "Now and then bands of the screen glitch sideways", true),
         Fx("warp", "Warp speed", "Stars streaking out from the middle", true),
         Fx("sunbeams", "Sunbeams", "Warm beams of light from a top corner", true),
-    ) + MORE_FX + BEAT_FX + SCENE_FX   // (5.3.15: thirty-seven for the scenes, Effects4.kt)   // 4.0.14: thirty more (Effects2.kt); 4.5.3: thirty that move to the music (Effects3.kt)
+    ) + MORE_FX + BEAT_FX + SCENE_FX + SEASON_FX   // (5.3.15: thirty-seven for the scenes, Effects4.kt)   // 4.0.14: thirty more (Effects2.kt); 4.5.3: thirty that move to the music (Effects3.kt)
     fun moves(fx: Set<String>) = keys(fx).let { k -> ALL.any { it.moves && it.key in k } }
     fun hears(fx: Set<String>) = keys(fx).any { it.startsWith("beat-") }
 
@@ -173,6 +173,7 @@ fun LookEffects(fx: Set<String> = C.fx, modifier: Modifier = Modifier.fillMaxSiz
     } else null
     val seeds = remember { java.util.Random(11).let { r -> List(200) { floatArrayOf(r.nextFloat(), r.nextFloat(), r.nextFloat(), r.nextFloat()) } } }
     val keys = remember(fx) { LookFx.keys(fx).let { on -> LookFx.ALL.map { it.key }.filter { it in on } } }
+    val together = remember(keys) { keys.toSet() }
     val tints = remember(fx) { LookFx.colors(fx) }
     // One that moves to the music: the visualizer's listening, shared with any visualizer on screen
     val hears = LookFx.hears(fx)
@@ -180,11 +181,12 @@ fun LookEffects(fx: Set<String> = C.fx, modifier: Modifier = Modifier.fillMaxSiz
     Canvas(modifier) {
         val t = time?.value ?: 0f
         if (hears) FxSound.take(spectrum)
-        for (k in keys) drawFx(k, t, seeds, accent, fg, bg, tints[k])
+        for (k in keys) drawFx(k, t, seeds, accent, fg, bg, tints[k], together)
     }
 }
 
-internal fun DrawScope.drawFx(k: String, t: Float, s: List<FloatArray>, lookAccent: Color, fg: Color, bg: Color, tint: Color? = null) {
+internal fun DrawScope.drawFx(k: String, t: Float, s: List<FloatArray>, lookAccent: Color, fg: Color, bg: Color, tint: Color? = null,
+                               together: Set<String> = emptySet()) {   // every effect on with it (Wind blows the falling ones: drawFx5)
     val W = size.width; val H = size.height; val d = density
     // Its own colour (Effects › its colour) in place of its usual main colour
     // (an effect's own colour as strong as Personalization › Vibrancy says; the look's colours already are)
@@ -195,6 +197,8 @@ internal fun DrawScope.drawFx(k: String, t: Float, s: List<FloatArray>, lookAcce
     if (drawFx2(k, t, s, accent, fg, bg, tint)) return   // one of the thirty added in 4.0.14
     if (drawFx3(k, t, s, accent, fg, tint)) return   // one that moves to the music (4.5.3)
     if (drawFx4(k, t, s, accent, fg, bg, tint)) return   // one of the thirty-seven made for the scenes (5.3.15)
+    if (drawFx5(k, t, s, accent, tint, together)) return   // the two trees and Wind (5.3.39)
+    val windy = "wind" in together
     when (k) {
         "twinkle" -> for (i in 0 until 90) { val p = s[i]
             val a = 0.15f + 0.75f * (0.5f + 0.5f * sin(t * (0.6f + p[2] * 1.4f) + p[3] * 6.28f))
@@ -318,14 +322,17 @@ internal fun DrawScope.drawFx(k: String, t: Float, s: List<FloatArray>, lookAcce
         "frame" -> { drawRect(accent.copy(alpha = 0.25f), style = Stroke(6 * d)); drawRect(light.copy(alpha = 0.8f), style = Stroke(1.5f * d)) }
         // ---- 3.2.3 ----
         "petals" -> for (i in 0 until 34) { val p = s[i + 10]
-            val y = ((p[1] + t * (0.03f + p[2] * 0.04f)) % 1.1f - 0.05f) * H
-            val x = p[0] * W + sin(t * 0.7f + p[3] * 6f) * 22 * d; val c = Offset(x, y)
+            val sp = 0.03f + p[2] * 0.04f; val f = (p[1] + t * sp) % 1.1f
+            val y = (f - 0.05f) * H
+            // (Wind on: a gust carries it off sideways, by the wind since it came in at the top; round again at the edge)
+            val x = wrap(p[0] * W + sin(t * 0.7f + p[3] * 6f) * 22 * d + windPush(windy, t, f / sp, 0.7f + p[2] * 0.6f), W + 20 * d); val c = Offset(x, y)
             rotate(t * 40f * (p[2] - 0.5f) + p[3] * 360f, c) {
                 drawOval(m(Color(0xFFFFB7D5)).copy(alpha = 0.5f), Offset(x - 5 * d, y - 3 * d), Size(10 * d, 6 * d)) } }
         "leaves" -> { val cs = if (tint != null) listOf(tint, lerp(tint, Color.Black, 0.3f)) else listOf(Color(0xFFE0782A), Color(0xFFC9402A), Color(0xFFE8B23A))
             for (i in 0 until 26) { val p = s[i + 30]
-                val y = ((p[1] + t * (0.04f + p[2] * 0.05f)) % 1.1f - 0.05f) * H
-                val x = p[0] * W + sin(t * 0.9f + p[3] * 6f) * 30 * d; val c = Offset(x, y)
+                val sp = 0.04f + p[2] * 0.05f; val f = (p[1] + t * sp) % 1.1f
+                val y = (f - 0.05f) * H
+                val x = wrap(p[0] * W + sin(t * 0.9f + p[3] * 6f) * 30 * d + windPush(windy, t, f / sp, 0.6f + p[2] * 0.6f), W + 20 * d); val c = Offset(x, y)
                 rotate(t * 70f * (p[2] - 0.5f) + p[3] * 360f, c) {
                     val path = Path(); path.moveTo(x, y - 7 * d); path.quadraticTo(x + 6 * d, y, x, y + 7 * d); path.quadraticTo(x - 6 * d, y, x, y - 7 * d)
                     drawPath(path, cs[i % cs.size].copy(alpha = 0.55f)) } } }
