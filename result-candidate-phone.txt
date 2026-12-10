@@ -1,76 +1,16 @@
-commit 8d773ecaef763a8d92a9a25f747df4b6c5b233ce · run 48494346237 · Thu Dec 10 07:25:54 UTC 2026
-PHONE INSTALL-OVER: not made (or not the owner's app in every way: not handed out)
-DOWNLOAD: 
+commit afeac20fb78dbcc721117ee57743759e6f0ff6eb · run 48495923773 · Thu Dec 10 07:35:31 UTC 2026
+PHONE INSTALL-OVER: made, Radon Player Next 6.0.0, the test key: it installs over the app on the phone
+package: name='org.omarchy.music.next' versionCode='60000' versionName='6.0.0' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
+/home/runner/work/_temp/badging.txt:application-label:'Radon Player Next'
+/home/runner/work/_temp/certs.txt:V2 Signer: certificate SHA-256 digest: ecb1d00a5af31235763dd087351edecf9237999628ad09002c481e1e152a76f9
+DOWNLOAD: https://github.com/Radon999/radon-player/actions/runs/48495923773/artifacts/16376458917
 --- errors
-e: The daemon has terminated unexpectedly on startup attempt #1 with error code: 0. The daemon process output:
-    1. Kotlin compile daemon is ready
-
-> Task :app:generateReleaseBuildConfig
-> Task :ui-common:preBuild UP-TO-DATE
-> Task :ui-common:preReleaseBuild UP-TO-DATE
-> Task :app:generateReleaseResValues
---
-> Task :app:dexBuilderRelease FAILED
-> Task :app:lintVitalAnalyzeRelease
-
-FAILURE: Build failed with an exception.
-
-* What went wrong:
-Execution failed for task ':app:dexBuilderRelease'.
-> There was a failure while executing work items
-   > A failure occurred while executing com.android.build.gradle.internal.dexing.DexWorkAction
-      > Failed to process: /home/runner/work/radon-player/radon-player/android/app/build/tmp/kotlin-classes/release, /home/runner/work/radon-player/radon-player/android/app/build/kotlinToolingMetadata, /home/runner/work/radon-player/radon-player/android/app/build/intermediates/javac/release/compileReleaseJavaWithJavac/classes
-
-* Try:
---
-BUILD FAILED in 6m 34s
-86 actionable tasks: 86 executed
 --- packaging (D8) errors, if any
-		at com.android.builder.dexing.D8DexArchiveBuilder.convert(D8DexArchiveBuilder.java:125)
-		at com.android.tools.r8.D8.b(R8_8.6.17_ad35be29c7108873fdb35df1527459cc24cc04d949c37dc9efbc6304e042931d:1)
-		at com.android.tools.r8.D8.d(R8_8.6.17_ad35be29c7108873fdb35df1527459cc24cc04d949c37dc9efbc6304e042931d:165)
-		at com.android.tools.r8.D8.d(R8_8.6.17_ad35be29c7108873fdb35df1527459cc24cc04d949c37dc9efbc6304e042931d:60)
-		at com.android.tools.r8.D8.run(R8_8.6.17_ad35be29c7108873fdb35df1527459cc24cc04d949c37dc9efbc6304e042931d:11)
-		at com.android.tools.r8.graph.D2.c(R8_8.6.17_ad35be29c7108873fdb35df1527459cc24cc04d949c37dc9efbc6304e042931d:3)
-		at com.android.tools.r8.graph.D2.h(R8_8.6.17_ad35be29c7108873fdb35df1527459cc24cc04d949c37dc9efbc6304e042931d:2)
-		at com.android.tools.r8.graph.H4.g(R8_8.6.17_ad35be29c7108873fdb35df1527459cc24cc04d949c37dc9efbc6304e042931d:3)
-		at com.android.tools.r8.graph.I4.b(R8_8.6.17_ad35be29c7108873fdb35df1527459cc24cc04d949c37dc9efbc6304e042931d:3)
-		at com.android.tools.r8.graph.I4.b(R8_8.6.17_ad35be29c7108873fdb35df1527459cc24cc04d949c37dc9efbc6304e042931d:5)
-		at com.android.tools.r8.graph.J4.a(R8_8.6.17_ad35be29c7108873fdb35df1527459cc24cc04d949c37dc9efbc6304e042931d:1)
-		at com.android.tools.r8.graph.J4.a(R8_8.6.17_ad35be29c7108873fdb35df1527459cc24cc04d949c37dc9efbc6304e042931d:3)
-		at com.android.tools.r8.graph.p4.a1(R8_8.6.17_ad35be29c7108873fdb35df1527459cc24cc04d949c37dc9efbc6304e042931d:19)
-		at com.android.tools.r8.graph.p4.l0(R8_8.6.17_ad35be29c7108873fdb35df1527459cc24cc04d949c37dc9efbc6304e042931d:3)
-		at com.android.tools.r8.internal.CZ.a(R8_8.6.17_ad35be29c7108873fdb35df1527459cc24cc04d949c37dc9efbc6304e042931d:15)
-		at com.android.tools.r8.internal.CZ.a(R8_8.6.17_ad35be29c7108873fdb35df1527459cc24cc04d949c37dc9efbc6304e042931d:198)
-		at com.android.tools.r8.internal.CZ.a(R8_8.6.17_ad35be29c7108873fdb35df1527459cc24cc04d949c37dc9efbc6304e042931d:224)
-		at com.android.tools.r8.internal.CZ.a(R8_8.6.17_ad35be29c7108873fdb35df1527459cc24cc04d949c37dc9efbc6304e042931d:235)
-		at com.android.tools.r8.internal.CZ.a(R8_8.6.17_ad35be29c7108873fdb35df1527459cc24cc04d949c37dc9efbc6304e042931d:237)
-		at com.android.tools.r8.internal.Gi0.a(R8_8.6.17_ad35be29c7108873fdb35df1527459cc24cc04d949c37dc9efbc6304e042931d:10)
-		at com.android.tools.r8.internal.Gi0.a(R8_8.6.17_ad35be29c7108873fdb35df1527459cc24cc04d949c37dc9efbc6304e042931d:15)
-		at com.android.tools.r8.internal.Gi0.a(R8_8.6.17_ad35be29c7108873fdb35df1527459cc24cc04d949c37dc9efbc6304e042931d:17)
-		at com.android.tools.r8.internal.Gi0.a(R8_8.6.17_ad35be29c7108873fdb35df1527459cc24cc04d949c37dc9efbc6304e042931d:19)
-		at com.android.tools.r8.internal.Gi0.a(R8_8.6.17_ad35be29c7108873fdb35df1527459cc24cc04d949c37dc9efbc6304e042931d:22)
-		at com.android.tools.r8.internal.Gi0.a(R8_8.6.17_ad35be29c7108873fdb35df1527459cc24cc04d949c37dc9efbc6304e042931d:23)
-		at com.android.tools.r8.internal.Gi0.a(R8_8.6.17_ad35be29c7108873fdb35df1527459cc24cc04d949c37dc9efbc6304e042931d:25)
-		at com.android.tools.r8.internal.Gi0.a(R8_8.6.17_ad35be29c7108873fdb35df1527459cc24cc04d949c37dc9efbc6304e042931d:33)
-		at com.android.tools.r8.internal.Gi0.a(R8_8.6.17_ad35be29c7108873fdb35df1527459cc24cc04d949c37dc9efbc6304e042931d:34)
-		at com.android.tools.r8.internal.Hi0.awaitFutures(R8_8.6.17_ad35be29c7108873fdb35df1527459cc24cc04d949c37dc9efbc6304e042931d:4)
-		at com.android.tools.r8.internal.Hi0.submit(R8_8.6.17_ad35be29c7108873fdb35df1527459cc24cc04d949c37dc9efbc6304e042931d:1)
-		at com.android.tools.r8.internal.Mq.a(R8_8.6.17_ad35be29c7108873fdb35df1527459cc24cc04d949c37dc9efbc6304e042931d:2)
-		at com.android.tools.r8.internal.Mq.a(R8_8.6.17_ad35be29c7108873fdb35df1527459cc24cc04d949c37dc9efbc6304e042931d:3)
-		at com.android.tools.r8.internal.O30.a(R8_8.6.17_ad35be29c7108873fdb35df1527459cc24cc04d949c37dc9efbc6304e042931d:7)
-		at com.android.tools.r8.internal.Zb.a(R8_8.6.17_ad35be29c7108873fdb35df1527459cc24cc04d949c37dc9efbc6304e042931d:31)
-		at com.android.tools.r8.internal.jT.a(R8_8.6.17_ad35be29c7108873fdb35df1527459cc24cc04d949c37dc9efbc6304e042931d:2)
-		at com.android.tools.r8.internal.jT.a(R8_8.6.17_ad35be29c7108873fdb35df1527459cc24cc04d949c37dc9efbc6304e042931d:4)
-		at com.android.tools.r8.internal.ti0.a(R8_8.6.17_ad35be29c7108873fdb35df1527459cc24cc04d949c37dc9efbc6304e042931d:1)
-		at com.android.tools.r8.internal.ti0.a(R8_8.6.17_ad35be29c7108873fdb35df1527459cc24cc04d949c37dc9efbc6304e042931d:13)
-		at com.android.tools.r8.internal.ti0.a(R8_8.6.17_ad35be29c7108873fdb35df1527459cc24cc04d949c37dc9efbc6304e042931d:14)
-		at com.android.tools.r8.internal.ti0.a(R8_8.6.17_ad35be29c7108873fdb35df1527459cc24cc04d949c37dc9efbc6304e042931d:2)
 downloads refused (too many requests): 0
 --- the end of the log
-		... 53 more
-	Caused by: [CIRCULAR REFERENCE: com.android.tools.r8.internal.Oe: Method name '<anonymous>' in class '$$$$$NON_LOCAL_RETURN$$$$$' cannot be represented in dex format.]
-
+> Task :app:lintVitalReportRelease
+> Task :app:lintVitalRelease
+> Task :app:assembleRelease
 
 Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
 
@@ -78,5 +18,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 6m 34s
-86 actionable tasks: 86 executed
+BUILD SUCCESSFUL in 4m 56s
+96 actionable tasks: 96 executed
