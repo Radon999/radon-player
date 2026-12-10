@@ -603,14 +603,20 @@ fun MusicTab(ui: Ui) {
                                 val apart = runCatching { org.omarchy.music.MostPlayed.strays(Music.topPeriod) }.getOrDefault(emptyList()).filter { it.mine != null }
                                 Text("Every play your stats know of (Last.fm and each history you imported) of a song you haven't got: not a file or download on this $DEVICE, " +
                                     "and not in a playlist. Most played lists your songs and this lists the rest: no song is in both, and no play is counted twice." +
-                                    (if (apart.isNotEmpty()) " Also listed, and marked: %,d plays of %,d songs you do have, counted on another album than your copy's (a single's plays, with your copy on the album). " +
-                                        "To give one of those its plays, $LONG_PRESS it and pick This is a song of mine…, or use Duplicates."
+                                    (if (apart.isNotEmpty()) " Also listed, and marked: %,d plays of %,d songs you do have, counted on another album than your copy's (a single's plays, with your copy on the album)."
                                         .format(apart.sumOf { it.track.plays }, apart.size) else ""),
                                     style = T.sub, modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp))
                             }
                             if (ui.musicView == "allplays") Text("Every song your stats have a play of, from Last.fm and each history you imported: the songs on this $DEVICE and the ones that aren't, " +
                                 "even ones you never played in this app. It is Most played and Plays not in your music in one list. A song you have whose plays were also counted on another album has a second row for those, which says so.",
                                 style = T.sub, modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp))
+                            // How plays are merged, said on every stats list (the owner's, 6.0.2: the option's name alone doesn't say it)
+                            if (topLike) Text(when (ui.musicView) {
+                                "top" -> "Plays missing from a song of yours? They may be counted under another name or album. Open Plays not in your music (or All plays), " +
+                                    "$LONG_PRESS that song and pick This is a song of mine…, then pick your song: its plays are merged into yours, and it leaves that list."
+                                else -> "To merge plays into a song of yours: $LONG_PRESS a song here (one you haven't got, or one counted on another album), pick This is a song of mine…, " +
+                                    "then pick your song. Its plays are added to your song's count from then on, and it leaves Plays not in your music. Remembered merges undoes one; Duplicates does many at once."
+                            }, style = T.sub.copy(color = C.accent), modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp))
                             if (topLike && (org.omarchy.music.LastFm.connected || Music.mostPlayedFromStats)) {
                                 val st = org.omarchy.music.Stats
                                 if (topKinds) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 2.dp),

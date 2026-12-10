@@ -104,8 +104,8 @@ fun MySongDialog(ui: Ui, t: org.omarchy.music.Track) {
         title = { Text("Which song of yours is this?", style = T.head) },
         text = {
             Column {
-                Text("“${t.title}” by ${t.artist} will be shown and played as the song you pick, and its plays will count for " +
-                    "that song's artist in Most played, Artists and Wrapped. " +
+                Text("“${t.title}” by ${t.artist} will be shown and played as the song you pick, and its plays are merged into that song's: " +
+                    "they add to its count and count for its artist in Most played, Artists and Wrapped. " +
                     (if (likely.isNotEmpty()) "Listed first: your songs of the same name, and the ones that run just as long." else "Type its name to find it."), style = T.sub)
                 androidx.compose.material3.OutlinedTextField(typed, { typed = it }, singleLine = true, placeholder = { Text("Type a song of yours") },
                     trailingIcon = { MicButton { said -> typed = said } },
