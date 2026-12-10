@@ -1,6 +1,6 @@
-commit 2dcdd6c14aa99160d08de35c931ee3d165ec4444 · run 48492826180 · Thu Dec 10 07:11:53 UTC 2026
+commit 8d773ecaef763a8d92a9a25f747df4b6c5b233ce · run 48494346237 · Thu Dec 10 07:22:19 UTC 2026
 LINUX INSTALL-OVER: made, radon-player_6.0.0_amd64.deb, 93M, needs: libasound2t64, libbrotli1, libbz2-1.0, libc6, libexpat1, libfontconfig1, libfreetype6, libgl1, libglvnd0, libglx0, libpng16-16t64, libx11-6, libxau6, libxcb1, libxdmcp6, libxext6, libxi6, libxrender1, libxtst6, xdg-utils, zlib1g, mpv, ffmpeg
-DOWNLOAD: https://github.com/Radon999/radon-player/actions/runs/48492826180/artifacts/16375252396
+DOWNLOAD: https://github.com/Radon999/radon-player/actions/runs/48494346237/artifacts/16376252826
 --- errors
 --- the end of the log
 > Task :desktop:jar
@@ -13,5 +13,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 4m 36s
+BUILD SUCCESSFUL in 4m 22s
 15 actionable tasks: 15 executed
