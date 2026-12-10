@@ -63,7 +63,7 @@ object SceneBook {
     fun save(m: SceneBookRules.Mine) { Prefs.setText(MINE, R.write(R.saved(mine(), m))); version++ }
     fun delete(id: String) {
         val (list, favs) = R.deleted(mine(), favs(), id)
-        Prefs.setText(MINE, R.write(list)); Prefs.setText(FAV, R.writeLines(favs)); version++
+        Prefs.setText(MINE, R.write(list)); Prefs.setText(FAV, R.writeLines(favs)); Prefs.setText(OUT, R.writeLines(R.outWithout(out(), id))); version++
     }
     /** Several scenes made favourites (or taken off) at once: Preview's Select several. */
     fun favMany(keys: List<String>, on: Boolean) {
@@ -73,12 +73,12 @@ object SceneBook {
         val n = kotlin.math.abs(now.size - had)
         Music.toast(if (on) "$n made favourite${if (n != 1) "s" else ""}: under Favourites too now" else "$n taken off your favourites")
     }
-    /** Several ready-made scenes taken out of the rotation (or put back) at once: Preview's Select several. */
+    /** Several scenes (ready-made, or your own) taken out of the rotation (or put back) at once: Preview's Select several. */
     fun outMany(keys: List<String>, takeOut: Boolean) {
         val (now, n) = R.outMany(out(), keys, mine(), takeOut)
         if (n > 0) { Prefs.setText(OUT, R.writeLines(now)); version++ }
         val left = keys.map { R.real(it) }.distinct().size - n
-        val rest = if (left > 0) " ($left left as ${if (left == 1) "it was" else "they were"}: ${if (takeOut) "out already, or a scene of your own" else "in already, or a scene of your own"})" else ""
+        val rest = if (left > 0) " ($left left as ${if (left == 1) "it was" else "they were"}: ${if (takeOut) "out already" else "in already"}, or a ready-made one your edited copy stands for)" else ""
         Music.toast((if (takeOut) "$n taken out of the rotation: ${if (n == 1) "it stays" else "they stay"} in this list, to put back" else "$n put back in the rotation") + rest)
     }
     private fun toggle(pref: String, key: String) {

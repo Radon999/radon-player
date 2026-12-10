@@ -44,11 +44,12 @@ object SceneBookRules {
     /** Whether a ready-made scene comes up: not when you took it out ([out]: their names), nor while you have an edited copy of it. */
     fun inRotation(name: String, mine: List<Mine>, out: Set<String>) = name !in out && mine.none { it.base == name }
 
-    /** What may come up for a colour: its ready-made scenes still in the rotation, and yours for it. With every one
-     *  taken out and none of yours, the ready-made ones all the same: a cover is never left without a scene. */
+    /** What may come up for a colour: its ready-made scenes still in the rotation, and yours for it that you haven't
+     *  taken out. With every one taken out, the ready-made ones all the same: a cover is never left without a scene. */
     fun rotation(slot: Int, mine: List<Mine>, out: Set<String>): List<CoverSceneRules.Scene> {
         val all = defaultsOf(slot)
-        val list = all.filter { inRotation(it.name, mine, out) } + mine.filter { it.slot == slot }.map { it.scene }
+        // (a scene of your own can be taken out too, kept for another day: its key is in [out] then; 5.3.38)
+        val list = all.filter { inRotation(it.name, mine, out) } + mine.filter { it.slot == slot && it.key !in out }.map { it.scene }
         return list.ifEmpty { all }
     }
 
@@ -105,6 +106,8 @@ object SceneBookRules {
 
     /** A scene of yours deleted: (the list, your favourites) without it. An edited copy gone: its ready-made scene is
      *  back in the rotation by itself (unless you took that out yourself: [out] isn't touched). */
+    /** (a deleted scene's key is taken from [favs]; from the ones out of the rotation too: [outWithout]) */
+    fun outWithout(out: Set<String>, id: String): Set<String> = out.filterTo(LinkedHashSet()) { it != "c:$id" }
     fun deleted(mine: List<Mine>, favs: Set<String>, id: String): Pair<List<Mine>, Set<String>> =
         mine.filter { it.id != id } to favs.filterTo(LinkedHashSet()) { it != "c:$id" }
 
@@ -121,7 +124,7 @@ object SceneBookRules {
      *  ones), each under its colour. The ready-made ones are always all there; one out of the rotation says so. */
     fun rows(mine: List<Mine>, out: Set<String>, favs: Set<String>): List<Row> {
         val rows = ArrayList<Row>()
-        fun mineLabel(m: Mine) = m.name + (if (m.edited) " (edited)" else "")
+        fun mineLabel(m: Mine) = m.name + (if (m.edited) " (edited)" else "") + (if (m.key in out) "  (off: not in the rotation)" else "")
         for (m in mine.filter { !it.edited }.sortedBy { it.slot }) rows += Row(m.key, mineLabel(m), CUSTOM, colour(m.slot))
         CoverSceneRules.GROUPS.forEachIndexed { slot, g -> for (d in g) rows += Row(defaultKey(d.name),
             d.name + when { mine.any { it.base == d.name } -> "  (off: your edited one is used)"; d.name in out -> "  (off: not in the rotation)"; else -> "" }, DEFAULT, colour(slot)) }
@@ -148,17 +151,19 @@ object SceneBookRules {
     fun actions(key: String, mine: List<Mine>, out: Set<String>, favs: Set<String>): List<String> {
         val k = real(key)
         val fav = if (k in favs) "Unfavourite" else "★ Favourite"
-        if (!k.startsWith("d:")) return listOf("Edit", fav, "Delete")
+        if (!k.startsWith("d:")) return listOf("Edit", if (k in out) "Put back in the rotation" else "Take out of the rotation", fav, "Delete")
         val name = k.removePrefix("d:")
         return listOf(when { mine.any { it.base == name } -> "Edit"; name in out -> "Put back in the rotation"; else -> "Take out of the rotation" },
             if (mine.any { it.base == name }) fav else "Edit", fav).distinct()
     }
 
-    /** Preview's Select several: the scenes out of the rotation after the ticked ones (keys) are taken out (or put
-     *  back), and how many changed. Only a ready-made scene with no edited copy of yours can be: a scene of your own
-     *  is always in (delete it instead), and an edited one's ready-made scene is out while your copy stands for it. */
+    /** Preview's Select several: what is out of the rotation after the ticked ones (keys) are taken out (or put
+     *  back), and how many changed. A ready-made scene goes by its name, a scene of your own by its key ("c:s3"). An
+     *  edited one's ready-made scene is left as it is: it is out while your copy stands for it (the copy can be ticked). */
     fun outMany(out: Set<String>, keys: List<String>, mine: List<Mine>, takeOut: Boolean): Pair<Set<String>, Int> {
-        val names = keys.map { real(it) }.filter { it.startsWith("d:") }.map { it.removePrefix("d:") }.distinct().filter { n -> mine.none { it.base == n } }
+        val real = keys.map { real(it) }.distinct()
+        val names = real.filter { it.startsWith("d:") }.map { it.removePrefix("d:") }.filter { n -> mine.none { it.base == n } } +
+            real.filter { k -> mine.any { it.key == k } }
         val now = LinkedHashSet(out)
         var n = 0
         for (name in names) if (if (takeOut) now.add(name) else now.remove(name)) n++

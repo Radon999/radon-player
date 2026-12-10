@@ -112,7 +112,7 @@ class SceneBookRulesTest {
         assertEquals(listOf("Take out of the rotation", "Edit", "★ Favourite"), R.actions("d:Ruby", m, emptySet(), emptySet()))
         assertEquals(listOf("Put back in the rotation", "Edit", "Unfavourite"), R.actions("fav:d:Volcano", m, setOf("Volcano"), setOf("d:Volcano")))
         assertEquals("one you edited: Edit opens your copy", listOf("Edit", "★ Favourite"), R.actions("d:Embers", m, emptySet(), emptySet()))
-        assertEquals(listOf("Edit", "★ Favourite", "Delete"), R.actions("c:s1", m, emptySet(), emptySet()))
+        assertEquals(listOf("Edit", "Take out of the rotation", "★ Favourite", "Delete"), R.actions("c:s1", m, emptySet(), emptySet()))
         assertEquals("Red covers have 11 scenes to pick from", R.rotationText(5, m, emptySet()))
     }
 
@@ -125,11 +125,25 @@ class SceneBookRulesTest {
 
     @Test fun severalScenesGoOutOfTheRotationAndComeBackAtOnce() {
         val mineList = listOf(mine("s1", "Bonfire"), mine("s2", "Embers", base = "Embers"))
-        // two ready-made ones go out; a scene of your own and an edited one's ready-made scene are left as they are
-        val (out, n) = SceneBookRules.outMany(setOf("Noir"), listOf("d:Mist", "fav:d:Gossamer", "c:s1", "d:Embers", "d:Noir"), mineList, true)
-        assertEquals(setOf("Noir", "Mist", "Gossamer"), out); assertEquals(2, n)
-        val (back, m) = SceneBookRules.outMany(out, listOf("d:Mist", "d:Noir", "d:Glacier"), mineList, false)
-        assertEquals(setOf("Gossamer"), back); assertEquals(2, m)
+        // two ready-made ones and a scene of your own go out; an edited one's ready-made scene is left as it is
+        val (out, n) = SceneBookRules.outMany(setOf("Noir"), listOf("d:Mist", "fav:d:Gossamer", "c:s1", "d:Embers", "d:Noir", "c:gone"), mineList, true)
+        assertEquals(setOf("Noir", "Mist", "Gossamer", "c:s1"), out); assertEquals(3, n)
+        val (back, m) = SceneBookRules.outMany(out, listOf("d:Mist", "d:Noir", "d:Glacier", "c:s1"), mineList, false)
+        assertEquals(setOf("Gossamer"), back); assertEquals(3, m)
+    }
+
+    @Test fun aSceneOfYourOwnCanBeTakenOutOfTheRotationAndKept() {
+        val bonfire = mine("s1", "Bonfire")
+        val inNow = SceneBookRules.rotation(RED, listOf(bonfire), emptySet())
+        assertTrue(bonfire.scene in inNow)
+        val outNow = SceneBookRules.rotation(RED, listOf(bonfire), setOf("c:s1"))
+        assertTrue("out: it doesn't come up", bonfire.scene !in outNow); assertEquals(inNow.size - 1, outNow.size)
+        // it stays in the list, saying so, with Put back in its menu
+        assertTrue(SceneBookRules.rows(listOf(bonfire), setOf("c:s1"), emptySet()).first { it.key == "c:s1" }.label.contains("not in the rotation"))
+        assertEquals(listOf("Edit", "Put back in the rotation", "★ Favourite", "Delete"), SceneBookRules.actions("c:s1", listOf(bonfire), setOf("c:s1"), emptySet()))
+        assertEquals(listOf("Edit", "Take out of the rotation", "★ Favourite", "Delete"), SceneBookRules.actions("c:s1", listOf(bonfire), emptySet(), emptySet()))
+        // deleted: its note goes with it
+        assertEquals(setOf("Noir"), SceneBookRules.outWithout(setOf("Noir", "c:s1"), "s1"))
     }
 
     @Test fun aSceneOfYourOwnMayHaveNoVisualizerInAPlace() {
