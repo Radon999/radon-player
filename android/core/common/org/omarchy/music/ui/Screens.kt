@@ -2221,30 +2221,13 @@ fun androidx.compose.foundation.lazy.LazyListScope.newReleasesView(ui: Ui) {
                 ui.choices = "New releases: what the artists with songs on your $DEVICE put out in…" to listOf(
                     "The last week" to { nr.scan("week") }, "The last month" to { nr.scan("month") }, "The last year" to { nr.scan("year") })
             } else Pill("Stop", quiet = true) { nr.stop = true }
-            if (nr.scanned > 0 && nr.found.isNotEmpty())
+            if (nr.scanned > 0 && (nr.found.isNotEmpty() || nr.told.isNotEmpty()))
                 Pill(if (nr.selecting) "Done" else "Select", quiet = true) { nr.selecting = !nr.selecting; if (!nr.selecting) nr.picked.clear() }
             // Your favorite artists only (a shorter list, with its own bell), or every artist you follow
             Pill(if (nr.favView()) "★ Favorites" else "All artists", quiet = !nr.favView()) { nr.setFavView(!nr.favView()) }
         }
-        if (nr.selecting) {   // picks kept across Albums, Singles, EPs and Artists
-            Row(Modifier.padding(horizontal = 12.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Pill(if (nr.picked.isEmpty()) "Discovery playlist" else "Discovery playlist (${nr.picked.size})") {
-                    if (nr.picked.isEmpty()) Music.toast("Pick some releases or artists first (on any tab)")
-                    else { ui.releasePick = nr.pickedReleases(); nr.picked.clear(); nr.selecting = false }
-                }
-                if (nr.picked.isNotEmpty()) Pill("Listen later", quiet = true) {
-                    org.omarchy.music.ListenLater.addReleases(nr.pickedReleases()); nr.picked.clear(); nr.selecting = false }
-                if (nr.picked.isNotEmpty()) Pill("Add to favorite artists", quiet = true) {
-                    nr.setFavorite(nr.picked.values.map { it.second }.filter { it.isNotBlank() }.distinct(), true); nr.picked.clear(); nr.selecting = false }
-                if (nr.picked.isNotEmpty()) Pill("Hide these artists", quiet = true) {
-                    val names = nr.picked.values.map { it.second }.filter { it.isNotBlank() }.distinct()
-                    ui.confirm = "Hide ${names.size} artist${if (names.size != 1) "s" else ""} from New releases? They're unfollowed (Utilities › Followed artists)." to {
-                        org.omarchy.music.Follows.unfollow(names); nr.picked.clear(); nr.selecting = false }
-                }
-                if (nr.picked.isNotEmpty()) Pill("Clear", quiet = true) { nr.picked.clear() }
-            }
-            Section(if (nr.picked.isEmpty()) "PICK RELEASES OR ARTISTS, ON ANY TAB" else "${nr.picked.size} PICKED (ON ANY TAB)")
-        }
+        // Selecting: picks kept across Albums, Singles, EPs and Artists; what to do with them is on the bar at the bottom (ReleaseDock)
+        if (nr.selecting) Section(if (nr.picked.isEmpty()) "PICK RELEASES OR ARTISTS, ON ANY TAB: A TAP TICKS ONE, ANOTHER UNTICKS IT" else "${nr.picked.size} PICKED (ON ANY TAB)")
         nr.status?.let { Section(it.uppercase()) }
     }
     if (nr.scanned <= 0 && !nr.bell) {
@@ -2255,7 +2238,7 @@ fun androidx.compose.foundation.lazy.LazyListScope.newReleasesView(ui: Ui) {
     if (!nr.bell) item {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 2.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf("album" to "Albums", "single" to "Singles", "ep" to "EPs", "artists" to "Artists").forEach { (k, l) -> Chip(l, nr.kind == k) { nr.kind = k } }
+            listOf("all" to "All", "album" to "Albums", "single" to "Singles", "ep" to "EPs", "artists" to "Artists").forEach { (k, l) -> Chip(l, nr.kind == k) { nr.kind = k } }
             // Only the ones you can play (on Tidal or YouTube Music), or the Deezer-only ones too
             Chip("Hide Deezer-only", nr.hideDeezer()) { nr.setHideDeezer(!nr.hideDeezer()) }
         }
@@ -2313,7 +2296,7 @@ fun androidx.compose.foundation.lazy.LazyListScope.newReleasesView(ui: Ui) {
         return
     }
     if (nr.kind == "artists") {
-        val by = nr.found.filter { fits(ui, it.artist, it.title) && nr.shown(it) && nr.inView(it) }.groupBy { it.artist }.toList().let { l -> ranked(ui, l) { it.first } }
+        val by = nr.listed().filter { fits(ui, it.artist, it.title) && nr.shown(it) && nr.inView(it) }.sortedByDescending { it.date }.groupBy { it.artist }.toList().let { l -> ranked(ui, l) { it.first } }
         item { Section("${by.size} ARTISTS WITH NEW MUSIC · $whenText") }
         items(by.size, key = { "nra-${by[it].first}" }) { i ->
             val (artist, rs) = by[i]
@@ -2327,16 +2310,17 @@ fun androidx.compose.foundation.lazy.LazyListScope.newReleasesView(ui: Ui) {
         }
         return
     }
-    val rows = ranked(ui, nr.found.filter { it.type == nr.kind && fits(ui, it.artist, it.title) && nr.shown(it) && nr.inView(it) }, by = { it.artist }) { it.title }
+    val rows = ranked(ui, nr.listed().filter { (nr.kind == "all" || it.type == nr.kind) && fits(ui, it.artist, it.title) && nr.shown(it) && nr.inView(it) }, by = { it.artist }) { it.title }
     // Favorites with none yet: how to add one
     if (nr.favView() && nr.favorites().isEmpty()) item { Empty("No favorite artists yet", "Right-click (or hold) a release and pick " +
         "Add to favorite artists: Favorites then shows only theirs, with a bell of its own. Your whole list stays as it is.") }
-    val name = mapOf("album" to "ALBUMS", "single" to "SINGLES", "ep" to "EPS")[nr.kind] ?: ""
+    val name = mapOf("all" to "RELEASES", "album" to "ALBUMS", "single" to "SINGLES", "ep" to "EPS")[nr.kind] ?: ""
+    val kindName = mapOf("album" to "Album", "single" to "Single", "ep" to "EP")
     item { Section("${rows.size} ${if (rows.size == 1) name.dropLast(1) else name} · $whenText · NEWEST FIRST") }
     if (rows.isEmpty()) item { Empty("None in this time", "Refresh… a longer time, or look at the other tabs.") }
     laidOutItems(rows, ui, key = { "nr-${rows[it].link}-${rows[it].title}-$it" }, names = { rows[it].title }, otherNames = listOf({ rows[it].artist }), row = { i ->
         val r = rows[i]
-        PlaylistRow(Album(r.link, r.title, "${r.artist} · ${r.date}" + releaseWhere(r), r.cover), onLongClick = { menu(r.title, listOf(r), nr.key(r), r to r.artist) },
+        PlaylistRow(Album(r.link, r.title, r.artist + (if (nr.kind == "all") " · ${kindName[r.type] ?: "Album"}" else "") + " · ${r.date}" + releaseWhere(r), r.cover), onLongClick = { menu(r.title, listOf(r), nr.key(r), r to r.artist) },
             checked = if (nr.selecting) nr.key(r) in nr.picked else null) { find(r) }
     }) { i, mod, compact ->
         val r = rows[i]

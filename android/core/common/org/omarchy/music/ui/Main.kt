@@ -274,6 +274,7 @@ fun App() {
                         ui.selecting -> SelectBar(ui)
                         // (an artist's page picks its releases on the page itself; every other list picks with no page open)
                         ui.pickingAlbums && (page == null) != (ui.pickWhere == "artist-albums") -> PickDock(ui)
+                        org.omarchy.music.NewReleases.selecting && page == null && ui.tab == "music" && ui.musicView == "newreleases" -> ReleaseDock(ui)
                         lay.mini != MiniKind.TOP && lay.mini != MiniKind.NONE -> MiniPlayer(ui, lay.mini)
                     }
                 }

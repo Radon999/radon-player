@@ -191,6 +191,33 @@ fun PickDock(ui: Ui) {
     }
 }
 
+/** The bar at the bottom while you pick in New releases: how many, what to do with them, Clear, Cancel (which stops selecting). */
+@Composable
+fun ReleaseDock(ui: Ui) {
+    val nr = org.omarchy.music.NewReleases
+    fun done() { nr.picked.clear(); nr.selecting = false }
+    val n = nr.picked.size
+    Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp).shadow(10.dp, R.big).clip(R.big).background(C.light)) {
+        Text(if (n == 0) "Tap releases or artists to pick them (on any tab)" else "$n picked (on any tab)",
+            style = T.sub, modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp))
+        Row(Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 6.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+            if (n > 0) {
+                val names = nr.picked.values.map { it.second }.filter { it.isNotBlank() }.distinct()
+                Chip("Discovery playlist", false) { ui.releasePick = nr.pickedReleases(); done() }
+                Chip("Listen later", false) { org.omarchy.music.ListenLater.addReleases(nr.pickedReleases()); done() }
+                Chip("Add to favorite artists", false) { nr.setFavorite(names, true); done() }
+                Chip("Hide these artists", false) {
+                    ui.confirm = "Hide ${names.size} artist${if (names.size != 1) "s" else ""} from New releases? They're unfollowed (Utilities › Followed artists)." to {
+                        org.omarchy.music.Follows.unfollow(names); done() }
+                }
+                BarButton(Ico.SELECT, "Clear") { nr.picked.clear() }
+            }
+            BarButton(Ico.CLOSE, "Cancel") { done() }
+        }
+    }
+}
+
 /** A row in Genres and Folders: an icon, a name, how many songs. */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable

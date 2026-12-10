@@ -106,10 +106,20 @@ object NewReleases {
     fun artistKey(name: String) = "a:" + norm(name)
     fun toggle(key: String, what: Pair<Release?, String>) { if (picked.remove(key) == null) picked[key] = what }
 
+    /** What the tabs list: what Refresh… found, and what the bell has found since that falls in the same time, each once
+     *  (the widgets list both too, so the two agree). */
+    fun listed(): List<Release> {
+        val since = LocalDate.now().minusDays(RANGES[range] ?: 30L)
+        val out = LinkedHashMap<String, Release>()
+        for (r in found) out.putIfAbsent(key(r), r)
+        for (r in told) if (runCatching { !LocalDate.parse(r.date.take(10)).isBefore(since) }.getOrDefault(false)) out.putIfAbsent(key(r), r)
+        return out.values.sortedByDescending { it.date }
+    }
+
     /** The releases picked (an artist picked: all of theirs found), each once. */
     fun pickedReleases(): List<Release> {
         val out = LinkedHashMap<String, Release>()
-        for ((r, artist) in picked.values) (if (r != null) listOf(r) else found.filter { it.artist == artist }).forEach { out.putIfAbsent(key(it), it) }
+        for ((r, artist) in picked.values) (if (r != null) listOf(r) else listed().filter { it.artist == artist }).forEach { out.putIfAbsent(key(it), it) }
         return out.values.toList()
     }
 
