@@ -65,5 +65,18 @@ class CoverReadRulesTest {
         assertEquals(slot("Teal"), read(0x000000 to 55, 0x1FB8A8 to 45).main)
     }
 
+    @Test fun backdropMainColourFirstAndMost() {
+        assertEquals(listOf(1, 1, 1, 2, 3), R.bands(1, listOf(2, 3), true))   // the main colour: the top half and more
+        assertEquals(listOf(1, 1, 2), R.bands(1, listOf(2), true))
+        assertEquals(listOf(1, 1), R.bands(1, listOf(2, 3), false))           // sub-colours off: the main colour alone
+        assertEquals(listOf(1, 1), R.bands(1, emptyList(), true))
+    }
+
+    @Test fun subColoursComeWithTheirOwnColour() {
+        val r = read(0x2E4FD0 to 60, 0xE8842A to 30, 0x2E9E3C to 10)
+        assertEquals(r.subs.size, r.subRgb.size)
+        assertEquals(r.subs, r.subRgb.map { CoverSceneRules.slot(it) })
+    }
+
     @Test fun nothingToRead() = assertNull(R.read(IntArray(0), 0, 0))
 }

@@ -133,11 +133,16 @@ fun App() {
         Music.bg({ org.omarchy.music.Follows.refresh() }) { _, _ -> }
     }
     // The playing song's cover colour, for "Album cover's colour" (a visualizer in it under any look)
-    LaunchedEffect(cur?.id, Music.savedVersion, org.omarchy.music.SceneFix.version) {
-        CoverColour.rgb = if (cur == null) null else org.omarchy.music.SceneFix.rgbOf(cur) ?: runCatching { Tint.rgbOf(if (Remote.active) Remote.artModel(cur) else artModel(cur)) }.getOrNull()
-        // ... and its colours top to bottom, for the preset Follows the cover (its backdrop is the cover blurred right out)
-        // (the colours you gave it, when you corrected it with sub-colours: Scene colour correction)
-        CoverColour.bands = if (cur == null) null else org.omarchy.music.SceneFix.bandsOf(cur) ?: runCatching { Tint.bandsOf(if (Remote.active) Remote.artModel(cur) else artModel(cur)) }.getOrNull()
+    LaunchedEffect(cur?.id, Music.savedVersion, org.omarchy.music.SceneFix.version, CoverScene.subsVersion) {
+        // (the cover's main colour and sub-colours, read off it once: CoverReadRules)
+        val read = if (cur == null) null else runCatching { Tint.readingOf(if (Remote.active) Remote.artModel(cur) else artModel(cur)) }.getOrNull()
+        val fix = cur?.let { org.omarchy.music.SceneFix.of(it) }
+        CoverColour.rgb = if (cur == null) null else fix?.let { org.omarchy.music.SceneFixRules.rgb(it.primary) } ?: read?.rgb?.let { it or (0xFF shl 24) }
+        // ... and the scene's backdrop, top to bottom: the main colour first and most, then the sub-colours (the ones you gave
+        // it in Scene colour correction, when you did), or the main colour alone with Sub-colours off
+        val useSubs = CoverScene.subsOn()
+        CoverColour.bands = if (fix != null) org.omarchy.music.CoverReadRules.bands(org.omarchy.music.SceneFixRules.rgb(fix.primary), fix.subs.map { org.omarchy.music.SceneFixRules.rgb(it) }, useSubs)
+            else read?.let { org.omarchy.music.CoverReadRules.bands(it.rgb, it.subRgb, useSubs) }
         if (CoverScene.on()) Music.applyLook()
     }
     // A link shared from another app: search it on the service it's from.

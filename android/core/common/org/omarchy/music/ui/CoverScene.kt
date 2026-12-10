@@ -34,6 +34,16 @@ object CoverScene {
 
     fun on(): Boolean = Prefs.on(ON)
 
+    /** Sub-colours (beside Scenes from the cover; on unless turned off): the scene's backdrop runs from the cover's main
+     *  colour through its sub-colours. Off: the main colour alone. The sub-colours are still read and kept (and the ones
+     *  you gave a song in Scene colour correction too), so turning it back on brings them back. */
+    const val SUBS = "np_cover_subs"
+    fun subsOn(): Boolean = Prefs.on(SUBS, true)
+    /** Changes with the switch: the backdrop is worked out again. */
+    var subsVersion by mutableStateOf(0)
+        private set
+    fun setSubs(on: Boolean) { Prefs.set(SUBS, on); subsVersion++ }
+
     /** Glass cover (its own preset, which is what turns this on; any other preset turns it off): with the Now playing look, the
      *  cover of the song playing is drawn blurred behind the whole app, and everything sits over it see-through. */
     const val GLASS = "np_cover_glass"

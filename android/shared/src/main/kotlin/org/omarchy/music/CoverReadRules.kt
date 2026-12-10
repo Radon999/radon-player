@@ -15,7 +15,13 @@ object CoverReadRules {
     /** What a cover was read as: its main colour and sub-colours (places in the seventeen), how much of the cover each
      *  fills (0..1, main first), and a colour for the main one taken from the cover itself (0xRRGGBB) that the scenes
      *  read as that same colour. */
-    data class Reading(val main: Int, val subs: List<Int>, val shares: List<Float>, val rgb: Int)
+    data class Reading(val main: Int, val subs: List<Int>, val shares: List<Float>, val rgb: Int, val subRgb: List<Int> = emptyList())
+
+    /** A scene's backdrop, top to bottom (0xRRGGBB): the main colour comes first and fills the top half, as it matters most,
+     *  then the sub-colours; with sub-colours off (Personalization, beside Scenes from the cover), or none, the main colour
+     *  alone. The sub-colours are still read and kept either way. */
+    fun bands(main: Int, subs: List<Int>, useSubs: Boolean): List<Int> =
+        if (!useSubs || subs.isEmpty()) listOf(main, main) else listOf(main) + List(subs.size) { main } + subs
 
     /** Which of the seventeen colours one pixel (0xRRGGBB) is. */
     fun slotOf(p: Int): Int {
@@ -67,7 +73,8 @@ object CoverReadRules {
         ranked.getOrNull(1)?.takeIf { wt[it] / total >= SUB1 }?.let { subs += it }
         if (subs.size == 1) ranked.getOrNull(2)?.takeIf { wt[it] / total >= SUB2 && wt[it] < wt[subs[0]] }?.let { subs += it }
         val avg = sum[main].let { a -> rgbOf((a[0] / wt[main]).toInt(), (a[1] / wt[main]).toInt(), (a[2] / wt[main]).toInt()) }
-        return Reading(main, subs, (listOf(main) + subs).map { wt[it] / total }, colourFor(main, avg))
+        fun avgOf(i: Int) = sum[i].let { a -> rgbOf((a[0] / wt[i]).toInt(), (a[1] / wt[i]).toInt(), (a[2] / wt[i]).toInt()) }
+        return Reading(main, subs, (listOf(main) + subs).map { wt[it] / total }, colourFor(main, avg), subs.map { colourFor(it, avgOf(it)) })
     }
 
     /** A colour for slot made from the cover's own (avg): as it is when the scenes read it as slot, else nudged until

@@ -1891,6 +1891,15 @@ private fun EffectsLines() {
         scenes, note = if (!scenes) "" else if (Music.look != Looks.NOW_PLAYING) "Waiting for the Now playing look: put it on under Look" else if (sc == null) "Play a song with a cover to see one" else "Now: ${sc.name}") {
         Switch(scenes, { CoverScene.set(it); MyPresets.applied++ }, colors = swColors())
     }
+    // Sub-colours: the scene's backdrop through the cover's sub-colours, or its main colour alone
+    val subs = CoverScene.subsOn()
+    Line("Sub-colours in scenes", "With Scenes from the cover: the cover's main colour (the one there is most of) picks the scene, and the backdrop " +
+        "behind everything runs from it, at the top and most of the way down, into the cover's sub-colours (the next colours there are most of). " +
+        "Off: the backdrop is the main colour alone, so the main colour decides the whole scene. The sub-colours are still read and kept, the ones " +
+        "you gave a song in Scene colour correction too, and come back when this is on again",
+        subs, note = if (!subs) "Main colour only" else "") {
+        Switch(subs, { CoverScene.setSubs(it) }, colors = swColors())
+    }
     // Preview: every scene to look at, and what may come up (⋯ on one: out of the rotation, edit, favourite). Custom: one of your own
     if (!LocalFavOnly.current || "Scenes from the cover" in SettingFavs.of()) {
         val rows = SceneBook.rows()
