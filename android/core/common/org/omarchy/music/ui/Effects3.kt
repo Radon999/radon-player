@@ -113,7 +113,7 @@ internal fun DrawScope.drawFx3(k: String, t: Float, s: List<FloatArray>, accent:
     val c = tint ?: accent
     val light = lerp(c, Color.White, 0.45f)
     val tau = 2f * PI.toFloat()
-    val mid = Offset(W / 2f, H / 2f)
+    val mid = fxCentre()   // the cover's middle on Now playing (5.3.40), else the screen's
     val half = min(W, H) / 2f
     fun shade(i: Int) = if (tint != null) lerp(tint, if (i % 2 == 0) Color.White else Color.Black, (i % 3) * 0.15f)
         else Color.hsv(((i * 47f + t * 8f) % 360f + 360f) % 360f, 0.65f, 1f)

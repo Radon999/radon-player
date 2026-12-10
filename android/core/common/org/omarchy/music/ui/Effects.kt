@@ -10,6 +10,11 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -163,6 +168,16 @@ object LookFx {
     }
 }
 
+/** Where the effects that spread out from the middle (Rings, Burst, Spiral, Warp speed, Beat rings, the Disco ball…)
+ *  have their middle while they are drawn: the big cover's middle on Now playing (5.3.40: wherever the cover is and
+ *  whatever its size), else null and the screen's middle. Set by LookEffects around its drawing. */
+internal var fxMid: Offset? = null
+/** The middle the spreading effects come out of (the cover's on Now playing, else the screen's). */
+internal fun DrawScope.fxCentre(): Offset = fxMid ?: Offset(size.width / 2f, size.height / 2f)
+/** From that middle to the farthest corner: how far a spreading effect has to reach to fill the screen. */
+internal fun DrawScope.fxReach(): Float = fxCentre().let { c -> maxOf(kotlin.math.hypot(c.x, c.y), kotlin.math.hypot(size.width - c.x, c.y),
+    kotlin.math.hypot(c.x, size.height - c.y), kotlin.math.hypot(size.width - c.x, size.height - c.y)) }
+
 /** The look's effects over the background (C.fx in the colours of the look in use). */
 @Composable
 fun LookEffects(fx: Set<String> = C.fx, modifier: Modifier = Modifier.fillMaxSize(),
@@ -180,10 +195,14 @@ fun LookEffects(fx: Set<String> = C.fx, modifier: Modifier = Modifier.fillMaxSiz
     // One that moves to the music: the visualizer's listening, shared with any visualizer on screen
     val hears = LookFx.hears(fx)
     val spectrum = if (hears) rememberSpectrum(true) else null
-    Canvas(modifier) {
+    // Where this canvas is on the screen, so the cover's middle (in the window) can be found on it
+    var at by remember { mutableStateOf(Offset.Zero) }
+    Canvas(modifier.onGloballyPositioned { at = it.positionInWindow() }) {
         val t = time?.value ?: 0f
         if (hears) FxSound.take(spectrum)
-        for (k in keys) drawFx(k, t, seeds, accent, fg, bg, tints[k], together)
+        // The cover's middle, when Now playing shows it on this canvas (read here, so a cover that moves redraws them)
+        fxMid = coverCentre?.let { Offset(it.x - at.x, it.y - at.y) }?.takeIf { it.x in 0f..size.width && it.y in 0f..size.height }
+        try { for (k in keys) drawFx(k, t, seeds, accent, fg, bg, tints[k], together) } finally { fxMid = null }
     }
 }
 
@@ -320,7 +339,7 @@ internal fun DrawScope.drawFx(k: String, t: Float, s: List<FloatArray>, lookAcce
                 if (abs(a.x - b.x) + abs(a.y - b.y) < minOf(W, H) * 0.22f) drawLine(light.copy(alpha = 0.18f), a, b, 0.8f * d) }
             pts.forEach { drawCircle(m(Color.White).copy(alpha = 0.7f), 1.6f * d, it) } }
         "rings" -> for (i in 0 until 4) { val f = ((t * 0.08f + i / 4f) % 1f)
-            drawCircle(accent.copy(alpha = 0.18f * (1 - f)), f * maxOf(W, H) * 0.7f, Offset(W / 2, H / 2), style = Stroke(1.5f * d)) }
+            drawCircle(accent.copy(alpha = 0.18f * (1 - f)), f * fxReach(), fxCentre(), style = Stroke(1.5f * d)) }
         "frame" -> { drawRect(accent.copy(alpha = 0.25f), style = Stroke(6 * d)); drawRect(light.copy(alpha = 0.8f), style = Stroke(1.5f * d)) }
         // ---- 3.2.3 ----
         "petals" -> for (i in 0 until 34) { val p = s[i + 10]
@@ -420,10 +439,10 @@ internal fun DrawScope.drawFx(k: String, t: Float, s: List<FloatArray>, lookAcce
         "topo" -> for (b in 0 until 12) { val path = Path(); val base = H * (b + 0.5f) / 12f; path.moveTo(0f, base)
             var x = 0f; while (x <= W) { path.lineTo(x, base + sin(x / W * 5f + b * 0.6f) * H * 0.03f + cos(x / W * 11f + b) * H * 0.01f); x += 6 * d }
             drawPath(path, m(fg).copy(alpha = 0.06f), style = Stroke(1 * d)) }
-        "burst" -> rotate(t * 3f, Offset(W / 2, H / 2)) { val n = 24; val r = maxOf(W, H)
+        "burst" -> { val o = fxCentre(); rotate(t * 3f, o) { val n = 24; val r = fxReach() * 1.05f
             for (i in 0 until n step 2) { val a0 = i * 2 * PI.toFloat() / n; val a1 = (i + 1) * 2 * PI.toFloat() / n
-                val path = Path(); path.moveTo(W / 2, H / 2); path.lineTo(W / 2 + cos(a0) * r, H / 2 + sin(a0) * r); path.lineTo(W / 2 + cos(a1) * r, H / 2 + sin(a1) * r); path.close()
-                drawPath(path, accent.copy(alpha = 0.04f)) } }
+                val path = Path(); path.moveTo(o.x, o.y); path.lineTo(o.x + cos(a0) * r, o.y + sin(a0) * r); path.lineTo(o.x + cos(a1) * r, o.y + sin(a1) * r); path.close()
+                drawPath(path, accent.copy(alpha = 0.04f)) } } }
         "prism" -> { val cs = listOf(Color(0xFFFF4B4B), Color(0xFFFF9F3B), Color(0xFFFFE14D), Color(0xFF4DFF7A), Color(0xFF3FA9FF), Color(0xFF8C5BFF))
             cs.forEachIndexed { i, c -> drawLine((if (tint != null) lerp(c, tint, 0.5f) else c).copy(alpha = 0.10f), Offset(0f, H * 0.35f + i * 7 * d), Offset(W, H * 0.55f + i * 14 * d), 7 * d) } }
         "sparkle" -> for (i in 0 until 26) { val p = s[i + 80]
@@ -443,17 +462,17 @@ internal fun DrawScope.drawFx(k: String, t: Float, s: List<FloatArray>, lookAcce
         "orbs" -> for (i in 0 until 7) { val p = s[i + 190]
             val c = Offset((p[0] + 0.12f * sin(t * 0.07f + p[3] * 9)) * W, (p[1] + 0.12f * cos(t * 0.06f + p[2] * 9)) * H); val r = (50 + p[2] * 90) * d
             drawCircle(Brush.radialGradient(listOf((if (i % 2 == 0) accent else light).copy(alpha = 0.18f), Color.Transparent), c, r), r, c) }
-        "spiral" -> rotate(t * 2f, Offset(W / 2, H / 2)) { for (arm in 0 until 2) for (j in 0 until 90) { val f = j / 90f
+        "spiral" -> { val o = fxCentre(); rotate(t * 2f, o) { for (arm in 0 until 2) for (j in 0 until 90) { val f = j / 90f
             val a = arm * PI.toFloat() + f * 9f; val r = f * minOf(W, H) * 0.45f
-            drawCircle(light.copy(alpha = 0.22f * (1 - f)), (1f + (1 - f) * 2f) * d, Offset(W / 2 + cos(a) * r, H / 2 + sin(a) * r * 0.6f)) } }
+            drawCircle(light.copy(alpha = 0.22f * (1 - f)), (1f + (1 - f) * 2f) * d, Offset(o.x + cos(a) * r, o.y + sin(a) * r * 0.6f)) } } }
         "crt" -> { drawRect(Brush.radialGradient(listOf(accent.copy(alpha = 0.05f), Color.Transparent, m(Color.Black).copy(alpha = 0.5f)), Offset(W / 2, H / 2), maxOf(W, H) * 0.75f))
             drawRoundRect(m(Color.Black).copy(alpha = 0.6f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(40 * d), style = Stroke(14 * d)) }
         "glitch" -> { val slot = (t * 3f).toInt(); val r = java.util.Random(slot.toLong())
             if (r.nextFloat() < 0.35f) repeat(3) { val y = r.nextFloat() * H; val h = (4 + r.nextFloat() * 18) * d
                 drawRect((if (it % 2 == 0) Color(0xFFFF2A6D) else Color(0xFF14E4FF)).copy(alpha = 0.18f), Offset((r.nextFloat() - 0.5f) * 30 * d, y), Size(W, h)) } }
         "warp" -> for (i in 0 until 60) { val p = s[i + 40]
-            val f = ((p[1] + t * (0.15f + p[2] * 0.2f)) % 1f); val a = p[0] * 2 * PI.toFloat(); val reach = sqrt(W * W + H * H) / 2
-            val r0 = f * f * reach; val r1 = r0 + (6 + f * 40) * d; val c = Offset(W / 2, H / 2)
+            val f = ((p[1] + t * (0.15f + p[2] * 0.2f)) % 1f); val a = p[0] * 2 * PI.toFloat(); val reach = fxReach()
+            val r0 = f * f * reach; val r1 = r0 + (6 + f * 40) * d; val c = fxCentre()
             drawLine(m(Color.White).copy(alpha = 0.6f * f), Offset(c.x + cos(a) * r0, c.y + sin(a) * r0), Offset(c.x + cos(a) * r1, c.y + sin(a) * r1), (0.6f + f * 1.6f) * d) }
         "sunbeams" -> { val o = Offset(W * 0.95f, -H * 0.05f)
             for (i in 0 until 6) { val a = (100f + i * 9f + sin(t * 0.2f + i) * 2f) * PI.toFloat() / 180f; val r = maxOf(W, H) * 1.4f

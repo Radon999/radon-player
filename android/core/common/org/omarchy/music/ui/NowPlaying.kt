@@ -377,6 +377,9 @@ private var npSize by mutableStateOf(androidx.compose.ui.unit.IntSize.Zero)
 
 /** The cover's middle on the screen (Now playing), for a full screen visualizer to come out of; null when it isn't showing. */
 private var coverCenter by mutableStateOf<androidx.compose.ui.geometry.Offset?>(null)
+/** The big cover's middle in the window while Now playing shows it (null when it doesn't): the effects that spread out
+ *  from the middle come out of it (5.3.40), wherever the cover is and whatever its size. */
+internal val coverCentre: androidx.compose.ui.geometry.Offset? get() = coverCenter
 
 /** On the lock screen: the time, where it plays from, and ⌄ to the phone's lock screen. */
 @Composable
@@ -502,6 +505,8 @@ private fun BigCover(ui: Ui, art: Any?, playing: Boolean, modifier: Modifier, ov
         "square" -> RoundedCornerShape(0.dp); "soft" -> RoundedCornerShape(32.dp); "circle" -> RoundedCornerShape(50); else -> RoundedCornerShape(14.dp) }
     val sizeK = (lay.x("artSize").toIntOrNull() ?: 100) / 100f
     val swipe = lay.x("swipe") != "off"
+    // Gone from the screen: no cover to centre on (else the effects would keep the place it last had)
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { coverCenter = null } }
     Box(modifier.fillMaxWidth()) {
         BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = if (bleed) 0.dp else 24.dp, vertical = if (bleed) 0.dp else 14.dp),
             contentAlignment = if (bleed) Alignment.TopCenter else Alignment.Center) {
