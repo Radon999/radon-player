@@ -208,6 +208,7 @@ private fun AccountsSheet(ui: Ui) {
                     }
                 }
             }
+            SubGroup("Size", ui) {
             // Size of everything: text and all the rest bigger or smaller together
             val sizeKept = org.omarchy.music.UiSizeRules.percent(org.omarchy.music.Prefs.text(org.omarchy.music.UiSizeRules.PREF)).toString()
             Line("Size of everything", "Makes the app's text and everything else bigger or smaller together, for a screen where it all comes out too small " +
@@ -227,6 +228,8 @@ private fun AccountsSheet(ui: Ui) {
                 else Text("Off", style = T.sub.copy(color = C.muted))
             }
             NowPartSizes()
+            }
+            SubGroup("Support and clean-up", ui) {
             // Everything someone helping would ask for, in one go: the version, the device, how the app is set up and Problems
             val problems = org.omarchy.music.Crashes.last
             Line("Details for support", "One block of text to paste into a message when something is wrong: the version, this $DEVICE, how many " +
@@ -269,11 +272,14 @@ private fun AccountsSheet(ui: Ui) {
                 }
             }
             SlowFramesLine()
+            }
+            SubGroup("This $DEVICE", ui) {
             if (onPhone) NotificationsLine(activity)
             BatterySaverLine()
             if (org.omarchy.music.Startup.supported) StartupLine()
             // The PC: its desktop widgets and Make desktop shortcuts… (PlatformSheets; nothing on the phone)
             PcWidgetLines(ui) { name, state, ok, actions -> Line(name, state, ok, actions = actions) }
+            }
             }
             Group("Personalization", ui) {
             PersonalizationLines(ui)
@@ -285,6 +291,7 @@ private fun AccountsSheet(ui: Ui) {
             BackupLines(activity)
             }
             Group("Remote & sync", ui) {
+            SubGroup("Play on your other device", ui) {
             OtherDeviceSongsLine(ui)
             CopyFromOtherLine()
             if (org.omarchy.music.RemoteHost.supported) PhoneRemoteLines()
@@ -301,14 +308,19 @@ private fun AccountsSheet(ui: Ui) {
                 Text("Paired with ${Remote.host}", style = T.sub, modifier = Modifier.weight(1f))
                 Pill("Forget", quiet = true) { Remote.forget() }
             }
+            }
+            SubGroup("Sync", ui) {
             SyncLines(ui)
             AutoPlaylistSyncLine()
             SyncedPlaylistsLines()
             SendPlaylistLines()
             SyncIgnoreLines()
+            }
+            SubGroup("Discord, concerts and setlists", ui) {
             if (org.omarchy.music.Discord.supported) DiscordLine()
             ConcertLines()
             SetlistLines()
+            }
             }
             Group("Accounts", ui) {
             Text("Radon Player works best with a Tidal subscription and your own song files. Tidal is the only way to stream " +
@@ -357,6 +369,7 @@ private fun AccountsSheet(ui: Ui) {
             }
             Group("Your music", ui) {
             // ---- your music ----
+            SubGroup("Folders and queues", ui) {
             val n = Music.local.files.size
             // Your downloads are files in those folders too, but the app keeps them as downloads, apart from the files
             // it finds: so the folders hold more songs than "found" used to say (the folder chooser counts them all).
@@ -373,6 +386,12 @@ private fun AccountsSheet(ui: Ui) {
                     Pill("Remove", quiet = true) { ui.confirm = "Stop reading “$f”? Its songs leave My music; the files stay where they are." to { Music.removeFolder(f) } }
                 }
             }
+            Line("Queues", "On: each folder, album, artist and playlist you play from gets its own queue, kept where " +
+                "you left it, so you can go back to any of them later, rename them or reorder them. Off: there's one queue, and " +
+                "playing something new replaces it",
+                Music.multiQueue) { Switch(Music.multiQueue, { Music.setMultiQueue(it) }, colors = swColors()) }
+            }
+            SubGroup("Lyrics", ui) {
             Line("Lyrics", "Lyrics show on Now playing in place of the cover when you tap the lyrics button. Genius shows " +
                 "the words as written, with Genius's notes on the marked lines. Synced shows lines timed to the music that light up as " +
                 "they're sung; tap a line to jump to that point", false) {
@@ -392,10 +411,8 @@ private fun AccountsSheet(ui: Ui) {
                 }
                 Switch(Music.lyricsToFiles, { Music.setLyricsToFiles(it) }, colors = swColors())
             }
-            Line("Queues", "On: each folder, album, artist and playlist you play from gets its own queue, kept where " +
-                "you left it, so you can go back to any of them later, rename them or reorder them. Off: there's one queue, and " +
-                "playing something new replaces it",
-                Music.multiQueue) { Switch(Music.multiQueue, { Music.setMultiQueue(it) }, colors = swColors()) }
+            }
+            SubGroup("Streaming and downloads", ui) {
             StreamQualityLine()
             DownloadQualityLine()
             VersionLine()
@@ -441,6 +458,7 @@ private fun AccountsSheet(ui: Ui) {
                 Music.upgrading != null) {
                 if (Music.upgrading != null) Pill("Stop", quiet = true) { Music.upgradeStop = true }
                 else Pill("Upgrade…") { ui.upgradeFor = emptyList() }
+            }
             }
             }
             Group("Scanner", ui) {
@@ -509,6 +527,7 @@ private fun AccountsSheet(ui: Ui) {
                 style = T.sub, modifier = Modifier.padding(bottom = 8.dp))
             LastFmLine(ui)
             TimeChoiceLine()
+            SubGroup("Import your history", ui) {
             SpotifyHistoryLine(ui)
             AppleHistoryLine()
             DeezerHistoryLine()
@@ -537,6 +556,7 @@ private fun AccountsSheet(ui: Ui) {
                         }
                     }
                 }
+            }
             }
             }
             }
@@ -1695,6 +1715,7 @@ private fun PlaybackLines(ui: Ui) {
     val ctx = Music.ctx
     val P = org.omarchy.music.Prefs
     Music.resumed
+    if (onPhone) SubGroup("Lock screen and notification", ui) {
     val lock = P.on(P.LOCK_SCREEN)
     val allowed = org.omarchy.music.LockScreen.allowed(ctx)
     if (onPhone) Line("Lock screen player", when {
@@ -1733,27 +1754,61 @@ private fun PlaybackLines(ui: Ui) {
         Music.downloadNowNote().let { if (it.isEmpty()) "Now: Download is showing" else "Now: Shuffle is showing, because $it" }, shuffleBtn) {
         Switch(shuffleBtn, { P.set(P.NOTIF_SHUFFLE, it); Music.musicVersion++ }, colors = swColors())
     }
-    Line("Continue where you left off", "Stop on the PC and open the phone, or the other way round, and the app offers to carry on " +
-        "with the same song at the same spot. It needs the phone paired with the PC (Play on) and both on the same home network", P.on(P.CONTINUE)) {
-        Switch(P.on(P.CONTINUE), { P.set(P.CONTINUE, it) }, colors = swColors())
     }
+    SubGroup("Bluetooth and outputs", ui) {
     if (onPhone) AutoMonoLines()
     IgnoreBtLines(ui)
     NewestBtLine()
     if (onPhone) CarFirstLine()
     if (onPhone) CarMarkLine()
-    // Wake-up timer: at a time you set, a playlist starts playing (while the app is running)
-    val W = org.omarchy.music.WakeUp; val PR = org.omarchy.music.Prefs
-    var wakeOn by remember { mutableStateOf(PR.on(W.ON)) }
-    var wakeTime by remember { mutableStateOf(PR.text(W.TIME)) }
-    var wakeWhat by remember { mutableStateOf(PR.text(W.WHAT)) }
-    val wakeAt = org.omarchy.music.WakeUpRules.minutes(wakeTime)
+    }
+    SubGroup("Queue and shuffle", ui) {
+    // How Shuffle picks: three ways (until 4.0.17 a Smart shuffle switch: on is Smart, off is Random)
+    var shuffleWay by remember { mutableStateOf(org.omarchy.music.Neglected.mode()) }
+    Line("Shuffle", "How Shuffle picks, everywhere it is used. Random: pure chance, every song as likely as the next. Smart: favors songs you love (ones you " +
+        "play a lot) that you haven't heard in a while, so they come up more often. Unheard and neglected: only songs you haven't heard in a long time or at all, " +
+        "the never played first, then the ones heard longest ago, loosely shuffled. A song you have heard is left out of every shuffle, of any list, until all the " +
+        "others of that list have been heard too, then it goes round again, so a shuffled list can be shorter than the list it came from. It remembers across " +
+        "queues and restarts, and goes by your stats (Last.fm, your imports) and the plays here; a song you skip isn't counted as heard",
+        shuffleWay != org.omarchy.music.RestedRules.RANDOM) {
+        ChoicePill(org.omarchy.music.RestedRules.MODES, shuffleWay) { shuffleWay = it; org.omarchy.music.Neglected.setMode(it) }
+    }
+    Line("Move, don't duplicate", "What Play next and Add to queue do with a song that's already waiting in the queue. " +
+        "Off: it is put in again, so it plays where you put it and again where it was. On: it is moved to where you put " +
+        "it, so it's in the queue once", P.on(P.QUEUE_MOVE)) {
+        Switch(P.on(P.QUEUE_MOVE), { P.set(P.QUEUE_MOVE, it) }, colors = swColors())
+    }
+    // Swipe a song (the phone): what a swipe to each side of a song's row does
+    if (onPhone) {
+        val right = SwipeActions.right(); val left = SwipeActions.left()
+        Line("Swipe a song", "Drag a song's row to the right or the left and let go, and it does what you choose here: add it to the queue, play it next, " +
+            "put it on Listen later, favorite it, or add it to a playlist. Both start on Nothing. A short drag does nothing, and scrolling isn't affected",
+            right.isNotEmpty() || left.isNotEmpty()) {}
+        listOf("Swipe right" to SwipeActions.RIGHT, "Swipe left" to SwipeActions.LEFT).forEach { (name, side) ->
+            Row(Modifier.fillMaxWidth().padding(start = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(name, style = T.body, modifier = Modifier.weight(1f))
+                ChoicePill(SwipeActions.CHOICES, if (side == SwipeActions.RIGHT) right else left) { SwipeActions.set(side, it) }
+            }
+        }
+    }
     var streamAhead by remember { mutableStateOf(org.omarchy.music.Prefs.on(org.omarchy.music.PlaybackCore.STREAM_AHEAD, true)) }
     Line("Fetch the next song ahead", "For songs you stream: while a song plays, the one after it in the queue is fetched whole, so it starts at once " +
         "with no wait and can't stall halfway. Nothing is kept: only the last few are in the app's cache. It uses the same data as playing the song " +
         "would, plus a song's worth when you skip one that was fetched; switch it off on a small data plan. Songs you have as files never need it", streamAhead) {
         Switch(streamAhead, { streamAhead = it; org.omarchy.music.Prefs.set(org.omarchy.music.PlaybackCore.STREAM_AHEAD, it) }, colors = swColors())
     }
+    Line("Continue where you left off", "Stop on the PC and open the phone, or the other way round, and the app offers to carry on " +
+        "with the same song at the same spot. It needs the phone paired with the PC (Play on) and both on the same home network", P.on(P.CONTINUE)) {
+        Switch(P.on(P.CONTINUE), { P.set(P.CONTINUE, it) }, colors = swColors())
+    }
+    }
+    SubGroup("Timers and automatic", ui) {
+    // Wake-up timer: at a time you set, a playlist starts playing (while the app is running)
+    val W = org.omarchy.music.WakeUp; val PR = org.omarchy.music.Prefs
+    var wakeOn by remember { mutableStateOf(PR.on(W.ON)) }
+    var wakeTime by remember { mutableStateOf(PR.text(W.TIME)) }
+    var wakeWhat by remember { mutableStateOf(PR.text(W.WHAT)) }
+    val wakeAt = org.omarchy.music.WakeUpRules.minutes(wakeTime)
     Line("Wake-up timer", "At the time you set, the app starts playing the playlist you choose (or a hundred of your songs, shuffled). It is a timer inside " +
         "the app, not the $DEVICE's alarm clock: it goes off only while Radon Player is running" + (if (onPhone) ", so leave the app open (on its stand, charging); " +
         "if the phone has closed the app overnight it won't go off. Don't rely on it for something you can't be late for" else ""), wakeOn,
@@ -1772,33 +1827,6 @@ private fun PlaybackLines(ui: Ui) {
         "background with a big library", relAuto) {
         Switch(relAuto, { relAuto = it; PR.set(org.omarchy.music.NewReleases.AUTO, it) }, colors = swColors())
     }
-    // Swipe a song (the phone): what a swipe to each side of a song's row does
-    if (onPhone) {
-        val right = SwipeActions.right(); val left = SwipeActions.left()
-        Line("Swipe a song", "Drag a song's row to the right or the left and let go, and it does what you choose here: add it to the queue, play it next, " +
-            "put it on Listen later, favorite it, or add it to a playlist. Both start on Nothing. A short drag does nothing, and scrolling isn't affected",
-            right.isNotEmpty() || left.isNotEmpty()) {}
-        listOf("Swipe right" to SwipeActions.RIGHT, "Swipe left" to SwipeActions.LEFT).forEach { (name, side) ->
-            Row(Modifier.fillMaxWidth().padding(start = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(name, style = T.body, modifier = Modifier.weight(1f))
-                ChoicePill(SwipeActions.CHOICES, if (side == SwipeActions.RIGHT) right else left) { SwipeActions.set(side, it) }
-            }
-        }
-    }
-    // How Shuffle picks: three ways (until 4.0.17 a Smart shuffle switch: on is Smart, off is Random)
-    var shuffleWay by remember { mutableStateOf(org.omarchy.music.Neglected.mode()) }
-    Line("Shuffle", "How Shuffle picks, everywhere it is used. Random: pure chance, every song as likely as the next. Smart: favors songs you love (ones you " +
-        "play a lot) that you haven't heard in a while, so they come up more often. Unheard and neglected: only songs you haven't heard in a long time or at all, " +
-        "the never played first, then the ones heard longest ago, loosely shuffled. A song you have heard is left out of every shuffle, of any list, until all the " +
-        "others of that list have been heard too, then it goes round again, so a shuffled list can be shorter than the list it came from. It remembers across " +
-        "queues and restarts, and goes by your stats (Last.fm, your imports) and the plays here; a song you skip isn't counted as heard",
-        shuffleWay != org.omarchy.music.RestedRules.RANDOM) {
-        ChoicePill(org.omarchy.music.RestedRules.MODES, shuffleWay) { shuffleWay = it; org.omarchy.music.Neglected.setMode(it) }
-    }
-    Line("Move, don't duplicate", "What Play next and Add to queue do with a song that's already waiting in the queue. " +
-        "Off: it is put in again, so it plays where you put it and again where it was. On: it is moved to where you put " +
-        "it, so it's in the queue once", P.on(P.QUEUE_MOVE)) {
-        Switch(P.on(P.QUEUE_MOVE), { P.set(P.QUEUE_MOVE, it) }, colors = swColors())
     }
 }
 
@@ -1813,6 +1841,7 @@ fun PersonalizationLines(ui: Ui) {
 
 @Composable
 private fun PersonalizationBody(ui: Ui) {
+            SubGroup("Presets, look, theme and layout", ui) {
             // Vibrancy: the app's own colours stronger, from as they are to as strong as they go
             run {
                 val pct = org.omarchy.music.VibrancyRules.percent(Vibrancy.amount)
@@ -1858,17 +1887,19 @@ private fun PersonalizationBody(ui: Ui) {
                     preview = { k -> of(k)?.let { LayoutPages(it) } }, thumb = { k -> of(k)?.let { LayoutThumb(it) } },
                     later = true, kind = Favs.LAYOUTS, menu = { k, l -> Favs.menu(Favs.LAYOUTS, k, l) }) { UiLayouts.choose(it) }
             }
-            EffectsLines()
+            }
+            SubGroup("Scenes and effects", ui) { EffectsLines() }
             ColoursLines(ui)
-            NowPlayingLookLines()
-            WidgetLines()
-            MenuEntriesLines()
-            MakerLines(ui)
+            SubGroup("Now playing's visualizer", ui) { NowPlayingLookLines() }
+            SubGroup("Wrapped, lyrics cards and clips", ui) { CardStyleLines() }
+            SubGroup("Widgets", ui) { WidgetLines() }
+            SubGroup("Menus", ui) { SongMenuLine(); MenuEntriesLines() }
+            SubGroup("Creation tools and sharing", ui) { MakerLines(ui) }
 }
 
-/** Settings › Personalization › Effects: the looks' own effects, or any of them with any look or theme. */
+/** Settings › Personalization › Menus: the song options menu made shorter. */
 @Composable
-private fun EffectsLines() {
+private fun SongMenuLine() {
     // Song options menu: the options you never use left out of it
     run {
         val left = org.omarchy.music.MenuOptionsRules.parse(org.omarchy.music.Prefs.text(org.omarchy.music.MenuOptionsRules.PREF))
@@ -1879,6 +1910,11 @@ private fun EffectsLines() {
             Pill("Choose…") { Ui.current?.menuEdit = true }
         }
     }
+}
+
+/** Settings › Personalization › Effects: the looks' own effects, or any of them with any look or theme. */
+@Composable
+private fun EffectsLines() {
     // Scenes from the cover: with the Now playing look, each song's cover picks the effects and the two visualizers too
     val scenes = CoverScene.on()
     val sc = CoverScene.now
@@ -2122,6 +2158,11 @@ private fun NowPlayingLookLines() {
             if (pct != 50) Pill("50%", quiet = true) { org.omarchy.music.Prefs.setNum(Vis.NOW_STRENGTH, 0.5f) }
         }
     }
+}
+
+/** Settings › Personalization › Wrapped, lyrics cards and clips: their styles, and what cards carry. */
+@Composable
+private fun CardStyleLines() {
     // Wrapped's look and the lyrics card's style, here too (they stay in Wrapped and the Lyrics card), so a preset keeps them
     Line("Wrapped style", "How Wrapped's slides look (the same as Style in Wrapped): the ready-made ones, Your look, and yours", false) {
         ChoicePill(Favs.sorted(Favs.WRAPPED, WS.STYLES), Music.wrappedStyle, group = { MenuGroups.wrapped(it) }, kind = Favs.WRAPPED, menu = { k, l -> Favs.menu(Favs.WRAPPED, k, l) },
@@ -2366,6 +2407,8 @@ private fun SoundQuality(ui: Ui) {
         "balance and tilt back to off. Your saved presets and other outputs' EQs are kept", false) {
         Pill("Reset…", quiet = true) { ui.confirm = org.omarchy.music.SoundReset.ASK to { org.omarchy.music.SoundReset.now() } }
     }
+    val P = org.omarchy.music.Prefs
+    SubGroup("Bit-perfect and your DAC", ui) {
     Line("Bit-perfect", Music.dacNote.ifEmpty {
         if (onPhone) "Sends each song to your USB DAC (an external sound card) exactly as it is, at its own " +
             "sample rate, for the purest sound. Nothing changes it: no EQ, no song volume, no speed. On phones whose Android " +
@@ -2377,7 +2420,6 @@ private fun SoundQuality(ui: Ui) {
         Music.bitPerfect) {
         Switch(Music.bitPerfect, { Music.chooseBitPerfect(it) }, colors = swColors())
     }
-    val P = org.omarchy.music.Prefs
     Line("Bit-perfect by itself", "Turns bit-perfect on when the sound goes to a USB DAC and off when it goes anywhere else (Bluetooth headphones, the " +
         (if (onPhone) "phone's" else "PC's") + " speakers), so it's never left on by accident. Off: you switch bit-perfect yourself, above" +
         (if (onPhone) "" else ". (On the PC a DAC is any USB sound device; bit-perfect to the built-in sound card is switched by hand)"), P.on(P.BP_AUTO)) {
@@ -2387,6 +2429,8 @@ private fun SoundQuality(ui: Ui) {
         }, colors = swColors())
     }
     DacEqRow()
+    }
+    SubGroup("Clean sound", ui) {
     Line("Clip guard", "When a song's volume or the EQ would push the loudest moments (peaks) past the " +
         "maximum level, a limiter gently holds them down instead of letting them crackle. It only ever touches a peak that would " +
         "clip", P.on(P.CLIP_GUARD)) {
@@ -2419,6 +2463,8 @@ private fun SoundQuality(ui: Ui) {
         "From the next song. If songs sound wrong with it on, turn it off again", P.on(P.PLAIN_FLAC)) {
         Switch(P.on(P.PLAIN_FLAC), { Music.setOpt(P.PLAIN_FLAC, it) }, colors = swColors())
     }
+    }
+    SubGroup("Fuller sound", ui) {
     Line("Loudness compensation", "At low volume our ears lose bass and treble first, so music sounds thin. This lifts them " +
         "back by as much as the volume is turned down, and does nothing at full volume", P.on(P.LOUDNESS)) {
         Switch(P.on(P.LOUDNESS), { Music.setOpt(P.LOUDNESS, it) }, colors = swColors())
@@ -2426,6 +2472,7 @@ private fun SoundQuality(ui: Ui) {
     Line("Detail", "Brings forward background sounds, bass lines and small details: the stereo gets a touch wider, " +
         "presence and air (the upper mids and highs) lift a little, and the level drops to match so nothing clips", P.on(P.DETAIL)) {
         Switch(P.on(P.DETAIL), { Music.setOpt(P.DETAIL, it) }, colors = swColors())
+    }
     }
 }
 

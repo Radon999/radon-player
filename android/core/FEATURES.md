@@ -242,6 +242,7 @@ Settings › Personalization (or the palette on Now playing). Every menu shows e
 
 ## Help
 
+- **Settings in drop-downs:** each section of Settings (General, Personalization, Playback…) opens to smaller drop-downs of its own (Personalization: Presets, look, theme and layout · Scenes and effects · Colours · Now playing's visualizer · Wrapped, lyrics cards and clips · Widgets · Menus · Creation tools and sharing), all shut to begin with, so you open only what you need.
 - **Favorite settings:** star (☆) the settings you use most and they sit together at the top of Settings.
 - **Battery saver** (Settings › General): the lyrics, mood and listening scans wait until the device is plugged in; on the phone it also follows Android's own battery saver. On the PC it holds the scans back on a laptop's battery.
 - **Record slow frames** (Settings › General): when something stutters, turn it on, do what feels laggy, turn it off and Copy what it noted. It stops by itself after ten minutes.
