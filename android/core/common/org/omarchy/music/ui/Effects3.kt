@@ -108,7 +108,7 @@ internal object FxSound {
 /** Draws k if it is one of [BEAT_FX] (true), else nothing (false). */
 internal fun DrawScope.drawFx3(k: String, t: Float, s: List<FloatArray>, accent: Color, fg: Color, tint: Color?): Boolean {
     if (!k.startsWith("beat-")) return false
-    val W = size.width; val H = size.height; val u = density
+    val W = size.width; val H = size.height; val u = fxUnit()
     val a = FxSound
     val c = tint ?: accent
     val light = lerp(c, Color.White, 0.45f)

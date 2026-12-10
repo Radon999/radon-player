@@ -65,7 +65,7 @@ private fun a01(x: Float) = x.coerceIn(0f, 1f)
 
 /** Draws k if it is one of [SCENE_FX] (true), else nothing (false). accent: the look's, or the effect's own colour. */
 internal fun DrawScope.drawFx4(k: String, t: Float, s: List<FloatArray>, accent: Color, fg: Color, bg: Color, tint: Color?, together: Set<String> = emptySet()): Boolean {
-    val W = size.width; val H = size.height; val u = density
+    val W = size.width; val H = size.height; val u = fxUnit()
     val tau = 2f * PI.toFloat()
     val light = lerp(accent, Color.White, 0.55f)
     val dark = lerp(bg, Color.Black, 0.55f)
@@ -126,10 +126,13 @@ internal fun DrawScope.drawFx4(k: String, t: Float, s: List<FloatArray>, accent:
                     for (lf in 0 until 3) rotate(dir * (22f + lf * 26f), o) {
                         drawOval(light.copy(alpha = 0.34f), Offset(if (dir > 0f) o.x else o.x - 26f * u, o.y - 3f * u), Size(26f * u, 6f * u)) } }
                 y += H * (0.1f + p[3] * 0.05f); n++ } }
+        // (a wide window, the PC: the branches reach in as far as they do on a phone held upright and come down as
+        // steeply, not stretched flat across the whole width, 5.3.40)
         "branches" -> for (side in 0 until 2) { val dir = if (side == 0) 1f else -1f; val x0 = if (side == 0) 0f else W
+            val bw = if (W > H) minOf(W, H * 0.9f) else W; val bh = if (W > H) H * 1.6f else H
             for (b in 0 until 3) { val p = s[b + side * 3 + 76]; val path = Path(); var x = x0; var y = H * (0.02f + b * 0.07f); path.moveTo(x, y)
                 for (j in 1..7) { val q = s[(b * 7 + j + side * 31 + 90) % s.size]
-                    x += dir * W * (0.045f + q[0] * 0.03f); y += H * (0.012f + (q[1] - 0.35f) * 0.04f); path.lineTo(x, y)
+                    x += dir * bw * (0.045f + q[0] * 0.03f); y += bh * (0.012f + (q[1] - 0.35f) * 0.04f); path.lineTo(x, y)
                     val bl = Offset(x + (q[2] - 0.5f) * 14f * u, y + (q[3] - 0.5f) * 14f * u); val r = (3.2f + q[2] * 3f) * u
                     for (pt in 0 until 5) { val a = pt * tau / 5f + q[0] * 3f
                         drawCircle(light.copy(alpha = 0.5f), r, Offset(bl.x + cos(a) * r, bl.y + sin(a) * r)) }

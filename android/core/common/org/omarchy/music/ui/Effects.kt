@@ -206,9 +206,13 @@ fun LookEffects(fx: Set<String> = C.fx, modifier: Modifier = Modifier.fillMaxSiz
     }
 }
 
+/** The effects' unit: a point of the screen, bigger in a big window ([org.omarchy.music.FxScaleRules]), so blossoms,
+ *  branches and petals are as much of a PC window as they are of a phone's screen. */
+internal fun DrawScope.fxUnit(): Float = density * org.omarchy.music.FxScaleRules.scale(size.width / density, size.height / density)
+
 internal fun DrawScope.drawFx(k: String, t: Float, s: List<FloatArray>, lookAccent: Color, fg: Color, bg: Color, tint: Color? = null,
                                together: Set<String> = emptySet()) {   // every effect on with it (Wind blows the falling ones: drawFx5)
-    val W = size.width; val H = size.height; val d = density
+    val W = size.width; val H = size.height; val d = fxUnit()
     // Its own colour (Effects › its colour) in place of its usual main colour
     // (an effect's own colour as strong as Personalization › Vibrancy says; the look's colours already are)
     val tint = tint?.let { Vibrancy.of(it) }

@@ -57,7 +57,7 @@ private fun many(i: Int, tint: Color?, vararg cs: Long): Color =
 
 /** Draws k if it is one of [MORE_FX] (true), else nothing (false). accent: the look's, or the effect's own colour. */
 internal fun DrawScope.drawFx2(k: String, t: Float, s: List<FloatArray>, accent: Color, fg: Color, bg: Color, tint: Color?): Boolean {
-    val W = size.width; val H = size.height; val u = density
+    val W = size.width; val H = size.height; val u = fxUnit()
     fun m(def: Color) = tint ?: def
     val tau = 2f * PI.toFloat()
     when (k) {

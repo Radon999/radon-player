@@ -40,7 +40,7 @@ private val BLOSSOM = listOf(Color(0xFFF7A8CF), Color(0xFFE86FA8), Color(0xFFFFD
 
 /** Draws k if it is one of [SEASON_FX] (true), else nothing (false). together: every effect on with it (Wind blows the others). */
 internal fun DrawScope.drawFx5(k: String, t: Float, s: List<FloatArray>, accent: Color, tint: Color?, together: Set<String>): Boolean {
-    val W = size.width; val H = size.height; val u = density
+    val W = size.width; val H = size.height; val u = fxUnit()
     val tau = 2f * PI.toFloat()
     val windy = "wind" in together
     val g = if (windy) WindRules.gust(t) else 0f
