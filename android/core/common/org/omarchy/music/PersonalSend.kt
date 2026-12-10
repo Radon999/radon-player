@@ -32,6 +32,14 @@ object PersonalSend {
         for ((k, v) in R.taken(group, got, Prefs.text(R.GONE))) if (Prefs.text(k) != v) Prefs.setText(k, v)
     }
 
+    /** The cover colours you corrected (never replaced, put together): this device's, to send. */
+    private fun mineMerged(group: String): JsonObject = JsonObject(R.mergedKeys(group).associateWith { JsonPrimitive(Prefs.text(it)) })
+    private fun strs(o: JsonObject?): Map<String, String> = o.orEmpty().mapNotNull { (k, v) -> (v as? JsonPrimitive)?.takeIf { it.isString }?.let { k to it.content } }.toMap()
+    /** (the screen's thread) Both devices' put together, kept here. */
+    private fun keepMerged(group: String, both: Map<String, String>) {
+        for (k in R.mergedKeys(group)) both[k]?.let { if (Prefs.text(k) != it) Prefs.setText(k, it) }
+    }
+
     /** Tapped, on either device: group from main ("phone" or "pc") to the other. */
     fun start(group: String, main: String) {
         if (!R.known(group)) return
@@ -45,11 +53,12 @@ object PersonalSend {
         if (busy != null && platformName == "android") return
         busy = "Transferring ${R.name(group)}…"
         val host = Remote.host; val headers = Remote.headers()
-        val body = buildJsonObject { put("group", group); put("main", main); if (main == "phone") put("values", mine(group)) }
+        val body = buildJsonObject { put("group", group); put("main", main); if (main == "phone") put("values", mine(group)); put("merge", mineMerged(group)) }
         Music.bg({ httpJson("http://$host/personal", headers, jsonBody(body)) as JsonObject }) { r, err ->
             busy = null
             if (r == null) { Music.toast("Couldn't transfer: " + (if (err is HttpError && err.code == 404) "the PC's app is older: update it first" else "the PC didn't answer (is it on, on the same network?)")); return@bg }
             if (main == "pc") take(group, r["values"] as? JsonObject)
+            keepMerged(group, strs(r["merge"] as? JsonObject))   // (the corrections of both, as the PC put them together)
             if (!fromPc || main == "pc") Music.toast(R.said(group, main == "phone", "the PC"))
         }
     }
@@ -70,7 +79,13 @@ object PersonalSend {
         val asked = ask.isNotEmpty()
         cancel()
         if (main == "phone") take(group, body["values"] as? JsonObject)
+        // The cover colours corrected on either: put together (the main one's where both corrected a song), kept here
+        // and given back for the phone to keep too
+        val phones = strs(body["merge"] as? JsonObject)
+        val both = R.mergedKeys(group).filter { it in phones }.associateWith { k ->
+            if (main == "pc") R.merged(k, Prefs.text(k), phones[k].orEmpty()) else R.merged(k, phones[k].orEmpty(), Prefs.text(k)) }
+        keepMerged(group, both)
         if (asked || main == "phone") Music.toast(R.said(group, main == "pc", "the phone"))
-        return buildJsonObject { put("ok", true); if (main == "pc") put("values", mine(group)) }
+        return buildJsonObject { put("ok", true); if (main == "pc") put("values", mine(group)); put("merge", JsonObject(both.mapValues { JsonPrimitive(it.value) })) }
     }
 }

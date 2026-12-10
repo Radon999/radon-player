@@ -23,7 +23,7 @@ class PersonalSendRulesTest {
 
     @Test fun `the main device gives every key, empty for the unset ones`() {
         val g = R.given(R.SCENES) { if (it == "fav_effects") "rain;snow" else "" }
-        assertEquals(R.keys(R.SCENES).toSet(), g.keys); assertEquals("rain;snow", g["fav_effects"]); assertEquals("", g["cover_scenes_mine"])
+        assertEquals(R.keys(R.SCENES).toSet() - R.MERGED, g.keys); assertEquals("rain;snow", g["fav_effects"]); assertEquals("", g["cover_scenes_mine"])
     }
 
     @Test fun `only the group's keys are taken`() {
@@ -42,5 +42,27 @@ class PersonalSendRulesTest {
         assertEquals(R.SCENES to "pc", R.asked(R.ask(R.SCENES, "pc")))
         assertEquals(R.PRESETS to "phone", R.asked("presets|phone"))
         assertNull(R.asked("")); assertNull(R.asked(null)); assertNull(R.asked("presets|tablet")); assertNull(R.asked("all|pc"))
+    }
+
+    @Test fun `colour corrections of both devices are kept, the main one's where both corrected a song`() {
+        val pc = "album a\t3\nalbum b\t5,2"; val phone = "album b\t7\nalbum c\t1"
+        val m = SceneFixRules.parse(R.merged(SceneFixRules.PREF, pc, phone))
+        assertEquals(setOf("album a", "album b", "album c"), m.keys)
+        assertEquals("5,2", m["album b"]!!.text); assertEquals("3", m["album a"]!!.text); assertEquals("1", m["album c"]!!.text)
+        // the other way round: the phone's of the song both corrected
+        assertEquals("7", SceneFixRules.parse(R.merged(SceneFixRules.PREF, phone, pc))["album b"]!!.text)
+        // one side with none loses nothing of the other's
+        assertEquals(2, SceneFixRules.parse(R.merged(SceneFixRules.PREF, "", pc)).size)
+    }
+
+    @Test fun `corrections are never copied over, only put together`() {
+        assertFalse(SceneFixRules.PREF in R.given(R.SCENES) { "x" })
+        assertNull(R.taken(R.SCENES, mapOf(SceneFixRules.PREF to "album a\t3"), "")[SceneFixRules.PREF])
+        assertEquals(listOf(SceneFixRules.PREF, SceneFixRules.QUEUE), R.mergedKeys(R.SCENES)); assertTrue(R.mergedKeys(R.PRESETS).isEmpty())
+    }
+
+    @Test fun `the songs put aside to correct are both lists, each song once`() {
+        val q = LyricsQueueRules.parse(R.merged(SceneFixRules.QUEUE, "One\tA\nTwo\tB", "Two\tB\nThree\tC"))
+        assertEquals(listOf("One", "Two", "Three"), q.map { it.title })
     }
 }

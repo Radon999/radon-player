@@ -2,7 +2,8 @@ package org.omarchy.music
 
 /** Transfer (Settings › Personalization, in Scenes and effects and in Presets, look, theme and layout): one group of what
  *  you made and marked in Personalization copied whole from the device you pick (the main one) to the other, with no
- *  sync of anything else. It replaces the other device's: its own of that group go, the main one's take their place.
+ *  sync of anything else. It replaces the other device's: its own of that group go, the main one's take their place
+ *  (but for the cover colours you corrected, which are put together: [MERGED]).
  *  What each device is wearing now (the look, theme, layout and effects in use) is not part of it. Pure. */
 object PersonalSendRules {
     const val SCENES = "scenes"
@@ -28,18 +29,30 @@ object PersonalSendRules {
             "ui_themes_mine", "fav_themes", HIDDEN + "fav_themes",
             "ui_layouts_mine", "fav_layouts", HIDDEN + "fav_layouts"))
 
+    /** The cover colours you corrected (and the songs put aside to correct) are never replaced: the two devices' are
+     *  put together, so none made on either is lost, and both end up with all of them ([merged]). */
+    val MERGED = setOf(SceneFixRules.PREF, SceneFixRules.QUEUE)
+
+    /** The two devices' of a [MERGED] key put together: every correction of both; a song corrected on both keeps the
+     *  main device's. (The songs put aside: both lists, each song once.) */
+    fun merged(key: String, main: String, other: String): String =
+        if (key == SceneFixRules.PREF) SceneFixRules.write(SceneFixRules.parse(other) + SceneFixRules.parse(main))
+        else LyricsQueueRules.write(LyricsQueueRules.parse(main) + LyricsQueueRules.parse(other))
+    /** The [MERGED] keys of a group (none for presets). */
+    fun mergedKeys(group: String): List<String> = keys(group).filter { it in MERGED }
+
     fun known(group: String) = group in GROUPS
     fun keys(group: String): List<String> = GROUPS[group].orEmpty()
     fun name(group: String) = if (group == SCENES) "scenes and effects" else "presets, looks, themes and layouts"
 
     /** The main device's side of a group: every key of it, empty for the ones it hasn't set (so they empty there too). */
-    fun given(group: String, text: (String) -> String): Map<String, String> = keys(group).associateWith { text(it) }
+    fun given(group: String, text: (String) -> String): Map<String, String> = keys(group).filter { it !in MERGED }.associateWith { text(it) }
 
     /** What to write on the device that takes a group: only the group's own keys (anything else sent is left out), and
      *  [GONE] without the ones that came (deleted here once, they are the main one's now and must stay at the next sync). */
     fun taken(group: String, got: Map<String, String>, goneNow: String): Map<String, String> {
         val out = LinkedHashMap<String, String>()
-        for (k in keys(group)) got[k]?.let { out[k] = it }
+        for (k in keys(group)) if (k !in MERGED) got[k]?.let { out[k] = it }
         val came = out.filterKeys { it in MADE }.values.flatMap { it.lines() }.map { it.substringBefore('|').trim() }.filter { it.isNotEmpty() }.toSet()
         val gone = goneNow.lines().map { it.trim() }.filter { it.isNotEmpty() }
         val left = gone.filter { it !in came }

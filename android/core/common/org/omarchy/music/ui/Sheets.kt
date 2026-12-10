@@ -2017,7 +2017,8 @@ private fun TransferLine(ui: Ui, group: String) {
             "and your favourite and hidden effects"
         else "Your own presets, looks, themes and layouts, the ready-made presets as you edited them, your saved look colours, and each menu's favourites and hidden choices") +
             ": copied from the phone or the PC to the other, without syncing anything else. The one you pick is the main one: the other's are replaced by its " +
-            "(what only the other had of these is gone). What each device is wearing now (its look, theme, layout and effects) stays as it is.",
+            "(what only the other had of these is gone)" + (if (scenes) ", except the cover colours you corrected: those of both devices are put together, so none is lost " +
+            "(a song corrected on both keeps the main one's)" else "") + ". What each device is wearing now (its look, theme, layout and effects) stays as it is.",
         true, note = send.busy ?: "") {
         if (send.busy != null && !onPhone) Pill("Cancel", quiet = true) { send.cancel() }
         else Pill("Transfer…") {
