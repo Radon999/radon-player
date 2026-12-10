@@ -32,7 +32,7 @@ class PersonalizationTest {
         assertTrue("the thirty new looks are in the Look menu", looks.containsAll(MenuGroups.NEW))
         assertEquals(30, MenuGroups.NEW.size)
         assertEquals(45, Themes.ALL.size); assertEquals(45, UiLayouts.BUILT_IN.size)
-        assertEquals("160: thirty more that move to the music, thirty-six for the scenes (Curtains of light taken out), the two trees and Wind", 160, LookFx.ALL.size); assertEquals(30, LookFx.ALL.count { it.music }); assertEquals("thirty Music scenes", 30, looks.count { it.startsWith("scene-") }); assertEquals(60, LyricsCards.PRESETS.size); assertEquals("ninety, and Follows the cover and Glass cover", 92, MyPresets.BUILT.size)
+        assertEquals("161: thirty more that move to the music, thirty-six for the scenes (Curtains of light taken out), the two trees, Wind and Ocean", 161, LookFx.ALL.size); assertEquals(30, LookFx.ALL.count { it.music }); assertEquals("thirty Music scenes", 30, looks.count { it.startsWith("scene-") }); assertEquals(60, LyricsCards.PRESETS.size); assertEquals("ninety, and Follows the cover and Glass cover", 92, MyPresets.BUILT.size)
         // The thirty for the Music scenes: everything they name is there
         for (p in MyPresets.BUILT.filter { it.look.startsWith("scene-") }) {
             assertTrue("look ${p.look}", p.look in looks); assertTrue("theme ${p.theme}", Themes.known(p.theme))
@@ -94,7 +94,7 @@ class PersonalizationTest {
         for (s in CoverSceneRules.ALL) {
             for (e in s.fx) assertTrue("${s.name}: its effect $e", e in fx)
             assertTrue("${s.name}: ${s.vis} goes round the cover", s.vis in middle)
-            assertTrue("${s.name}: ${s.bottom} stands along the bottom", s.bottom in all && s.bottom !in middle)
+            assertTrue("${s.name}: ${s.bottom} stands along the bottom (or none: 5.3.39)", s.bottom == CoverSceneRules.NONE || (s.bottom in all && s.bottom !in middle))
         }
     }
 }

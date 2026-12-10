@@ -11,6 +11,11 @@ class FxLayerRulesTest {
         assertEquals(listOf("stars", "moon", "lightning", "beat-bolt", "mountains", "pines"), o)
     }
 
+    @Test fun theOceanIsBehindEverything() {
+        val o = FxLayerRules.order(listOf("jellyfish", "coral", "stars", "ocean", "bubbles"), { it in sky })
+        assertEquals(listOf("ocean", "stars", "jellyfish", "coral", "bubbles"), o)
+    }
+
     @Test fun nothingLostOrAdded() {
         val keys = listOf("rain", "lightning", "wheat", "autumntree")
         assertEquals(keys.toSet(), FxLayerRules.order(keys, { it in sky }).toSet())

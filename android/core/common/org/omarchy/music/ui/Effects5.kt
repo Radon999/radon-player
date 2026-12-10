@@ -21,6 +21,7 @@ import kotlin.math.sin
 internal val SEASON_FX: List<LookFx.Fx> = listOf(
     LookFx.Fx("autumntree", "Autumn tree", "A tree in autumn colours, its leaves slowly falling and drifting away", true),
     LookFx.Fx("blossomtree", "Blossom tree", "A tree in pink blossom, its petals slowly falling and drifting away", true),
+    LookFx.Fx("ocean", "Ocean", "Under the sea: deep water with rays of sunlight coming down from the surface", true),
     LookFx.Fx("wind", "Wind", "Still air, then now and then a gust sweeps across; with falling leaves or petals, it blows them away", true),
 )
 
@@ -82,6 +83,37 @@ internal fun DrawScope.drawFx5(k: String, t: Float, s: List<FloatArray>, accent:
                     else { val leaf = Path(); leaf.moveTo(x, y - 7f * u); leaf.quadraticTo(x + 6f * u, y, x, y + 7f * u); leaf.quadraticTo(x - 6f * u, y, x, y - 7f * u)
                         drawPath(leaf, col); drawLine(lerp(col, Color.Black, 0.3f), Offset(x, y - 6f * u), Offset(x, y + 6f * u), 0.7f * u) }
                 } }
+        }
+        // Under the sea (5.3.39): the water darkening with depth, the bright rippling surface at the top, rays of
+        // sunlight slanting down from it (slowly swaying, brightening and dimming) and specks drifting in the water.
+        // It is a backdrop: drawn before every other effect (FxLayerRules), so jellyfish, koi and coral swim in it.
+        "ocean" -> {
+            val sea = tint ?: Color(0xFF0B5C7A)
+            drawRect(Brush.verticalGradient(listOf(lerp(sea, Color(0xFF8FE3F0), 0.35f), sea, lerp(sea, Color(0xFF01070D), 0.8f)), 0f, H))
+            // the surface, seen from below: a bright wavy band
+            val surf = Path(); surf.moveTo(0f, 0f); var x = 0f
+            while (x <= W + 8f * u) { surf.lineTo(x, H * 0.03f + sin(x / W * 9f + t * 0.8f) * 4f * u + sin(x / W * 23f - t * 1.3f) * 2f * u); x += 8f * u }
+            surf.lineTo(W + 8f * u, 0f); surf.close()
+            drawPath(surf, Color.White.copy(alpha = 0.16f))
+            // rippling light just under the surface
+            for (j in 0 until 5) { val y0 = H * (0.05f + j * 0.035f); val path = Path(); var xx = 0f
+                path.moveTo(0f, y0)
+                while (xx <= W) { path.lineTo(xx, y0 + sin(xx / W * (14f + j * 3f) + t * (0.9f + j * 0.2f) + j) * 3f * u); xx += 10f * u }
+                drawPath(path, Color.White.copy(alpha = 0.07f - j * 0.01f), style = Stroke(1.4f * u)) }
+            // the god rays: all leaning the same way, as sunlight does, each its own width and strength
+            for (i in 0 until 9) { val p = s[i + 170]
+                val len = H * (0.75f + p[1] * 0.35f)
+                val slant = 0.22f + (p[0] - 0.5f) * 0.1f + sin(t * (0.05f + p[2] * 0.04f) + p[3] * tau) * 0.04f
+                val top = W * (-0.05f + p[0] * 1.0f) + sin(t * 0.07f + p[2] * tau) * W * 0.03f
+                val w0 = W * (0.025f + p[3] * 0.05f); val w1 = w0 * 2.6f
+                val shine = sin(t * (0.2f + p[2] * 0.25f) + p[3] * tau); val a = 0.06f + 0.07f * shine * shine
+                val beam = Path(); beam.moveTo(top - w0 / 2f, 0f); beam.lineTo(top + w0 / 2f, 0f)
+                beam.lineTo(top + slant * len + w1 / 2f, len); beam.lineTo(top + slant * len - w1 / 2f, len); beam.close()
+                drawPath(beam, Brush.verticalGradient(listOf(Color.White.copy(alpha = a), Color.White.copy(alpha = a * 0.4f), Color.Transparent), 0f, len)) }
+            // specks in the water, sinking slowly and swaying
+            for (i in 0 until 40) { val p = s[i + 120]
+                val y = wrap(p[1] * H + t * (4f + p[2] * 6f) * u, H); val xx = p[0] * W + sin(t * 0.3f + p[3] * tau) * 10f * u
+                drawCircle(Color.White.copy(alpha = 0.12f + p[3] * 0.18f), (0.8f + p[2] * 1.4f) * u, Offset(xx, y)) }
         }
         "wind" -> {
             if (g < 0.01f) return true   // still air: nothing to see until the next gust

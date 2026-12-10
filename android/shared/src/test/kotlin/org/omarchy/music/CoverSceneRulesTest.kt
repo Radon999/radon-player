@@ -45,7 +45,10 @@ class CoverSceneRulesTest {
         assertTrue(n > 4000)
         assertEquals("seventeen colours", 17, CoverSceneRules.GROUPS.size)
         assertEquals("eighty-five scenes, each with a name of its own", 170, CoverSceneRules.ALL.map { it.name }.toSet().size)
-        assertEquals("and no two of them the same thing under two names", 170, CoverSceneRules.ALL.map { Triple(it.fx, it.vis, it.bottom) }.toSet().size)
+        // and no two of them the same thing under two names, but for Abyss (dark covers) and Jellyfish bloom (sea green):
+        // since 5.3.39 both are the Ocean with jellyfish, by the owner's call, each in its own colour
+        assertEquals("and no two of them the same thing under two names", 169, CoverSceneRules.ALL.map { Triple(it.fx, it.vis, it.bottom) }.toSet().size)
+        assertEquals(listOf("Abyss", "Jellyfish bloom"), CoverSceneRules.ALL.groupBy { Triple(it.fx, it.vis, it.bottom) }.values.filter { it.size > 1 }.flatten().map { it.name })
         // every one of the twelve colours is reached
         assertEquals(12, (0 until 360 step 5).map { h -> CoverSceneRules.scenes(hslRgb(h.toFloat()))!![0].name }.toSet().size)
     }

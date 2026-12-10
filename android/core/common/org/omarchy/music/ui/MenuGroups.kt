@@ -40,7 +40,7 @@ object MenuGroups {
     private val NATURE = setOf("rain", "snow", "fireflies", "bubbles", "waves", "mountains", "petals", "leaves", "embers", "clouds", "fog",
         "sea", "dunes", "pines", "coral", "pebbles", "feathers", "spores", "swirls", "steam", "icicles",
         "jellyfish", "koi", "bamboo", "branches", "vines", "wetglass", "wheat", "icebergs", "palms", "birds", "butterflies", "dandelion", "frost", "snowflakes",
-        "lilypads", "cacti", "dust", "autumntree", "blossomtree")
+        "lilypads", "cacti", "ocean", "autumntree", "blossomtree")
     private val PATTERNS = setOf("grid", "halftone", "stripes", "hexagons", "graph", "polka", "checker", "plaid", "circuit", "topo", "weave", "chips",
         "mosaic", "facets", "veins", "rivets", "draft", "shapes", "fans", "web", "crystals", "cracks")
     private val THINGS = setOf("skyline", "confetti", "hearts", "notes", "drops", "blots", "drapes", "slices", "bunting", "cranes", "scribbles",

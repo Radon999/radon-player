@@ -118,7 +118,7 @@ object SceneBook {
         val (s, _) = R.sceneOf(key, mine()) ?: return ""
         val fx = (if (s.stars) listOf("Stars") else emptyList()) + s.fx.map { fxNames[it] ?: it }
         return "Effects: " + fx.joinToString(", ").ifEmpty { "none" } + ". Round the cover: " + (visNames[s.vis] ?: s.vis) +
-            ". Along the bottom: " + (visNames[s.bottom] ?: s.bottom) + "."
+            ". Along the bottom: " + (if (s.bottom == org.omarchy.music.CoverSceneRules.NONE) "none" else visNames[s.bottom] ?: s.bottom) + "."
     }
 
     /** The colours, for a menu: its place in the list as the key. */
