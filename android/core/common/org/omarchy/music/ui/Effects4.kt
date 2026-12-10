@@ -240,8 +240,11 @@ internal fun DrawScope.drawFx4(k: String, t: Float, s: List<FloatArray>, accent:
                 drawOval(c.copy(alpha = 0.48f), Offset(x - r * flap, y), Size(r * flap, r)); drawOval(c.copy(alpha = 0.48f), Offset(x, y), Size(r * flap, r))
                 drawLine(Color.Black.copy(alpha = 0.6f), Offset(x, y - r), Offset(x, y + r * 0.8f), 1.2f * u, cap = StrokeCap.Round) } }
         "dandelion" -> for (i in 0 until 28) { val p = s[i + 60]; val cyc = 40f + p[2] * 50f; val ph = ((t + p[3] * cyc) % cyc) / cyc
-            val x = ((p[0] + ph * 0.7f) % 1f) * W * 1.1f - W * 0.05f; val y = ((p[1] * 1.2f - ph * 0.6f + 1f) % 1f) * H + sin(t * 0.7f + p[0] * tau) * 8f * u
-            val r = (4f + p[2] * 4f) * u; val o = Offset(x, y); val lean = sin(t * 0.8f + p[1] * tau) * 0.25f
+            // With Wind on (5.3.39) each gust carries the seeds off sideways (light, so they go further than leaves) and lifts them a little.
+            val windy = "wind" in together; val gust = if (windy) org.omarchy.music.WindRules.gust(t) else 0f
+            val x = wrap(((p[0] + ph * 0.7f) % 1f) * W * 1.1f + windPush(windy, t, ph * cyc, 1.5f + p[2] * 0.6f), W * 1.1f) - W * 0.05f
+            val y = ((p[1] * 1.2f - ph * 0.6f + 1f) % 1f) * H + sin(t * 0.7f + p[0] * tau) * 8f * u - gust * (10f + p[1] * 14f) * u
+            val r = (4f + p[2] * 4f) * u; val o = Offset(x, y); val lean = sin(t * 0.8f + p[1] * tau) * 0.25f + gust * 0.7f
             drawLine(fg.copy(alpha = 0.3f), o, Offset(x - sin(lean) * r * 2.2f, y + cos(lean) * r * 2.2f), 0.7f * u)
             for (j in 0 until 9) { val a = -PI.toFloat() + j * PI.toFloat() / 8f + lean
                 drawLine(Color.White.copy(alpha = 0.42f), o, Offset(x + cos(a) * r, y + sin(a) * r), 0.6f * u) } }
