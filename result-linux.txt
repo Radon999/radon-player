@@ -1,5 +1,5 @@
-commit e48bf0a7730387fc13fe07c7b53f7c6e53d9ae8a · run 48445686809 · Thu Dec 10 01:23:41 UTC 2026
-SHARED TESTS: 201 suites, 975 tests, 0 failed
+commit 11d1404060ee0561946e8c2eea39a51b0b3aa8fd · run 48449163522 · Thu Dec 10 01:43:58 UTC 2026
+SHARED TESTS: 202 suites, 981 tests, 0 failed
 APP TESTS: 19 suites, 54 tests, 0 failed
 PC TESTS (the app's logic, started without a window): no results (it didn't get that far)
 THE DJ'S VOICE (Pocket TTS, made for real): 
@@ -29,7 +29,7 @@ FAILURE: Build failed with an exception.
 Execution failed for task ':desktop:test'.
 > Process 'Gradle Test Executor 3' finished with non-zero exit value 134
 --
-BUILD FAILED in 6m 28s
+BUILD FAILED in 4m 31s
 60 actionable tasks: 60 executed
 --- the end of the log
 # If you would like to submit a bug report, please visit:
@@ -60,5 +60,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 6m 28s
+BUILD FAILED in 4m 31s
 60 actionable tasks: 60 executed
