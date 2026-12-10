@@ -99,25 +99,16 @@ object Rgb {
 }
 
 object Tint {
-    /** The colour a cover mostly is: its most common hue, vivid pixels counting more than grey ones. */
-    fun artColor(img: ImageBitmap): Int {
+    /** The colour a cover mostly is: its colours ranked by how much of it each fills ([org.omarchy.music.CoverReadRules]),
+     *  the main one's. */
+    fun artColor(img: ImageBitmap): Int = reading(img)?.rgb?.let { it or (0xFF shl 24) } ?: Rgb.rgb(24, 24, 24)
+    /** A cover's main colour and sub-colours, as you see them. */
+    fun reading(img: ImageBitmap): org.omarchy.music.CoverReadRules.Reading? {
         val (px, w, h) = pixelsOf(img)
-        val buckets = HashMap<Int, DoubleArray>()
-        val hsv = FloatArray(3)
-        for (y in 0 until 32) for (x in 0 until 32) {
-            val p = px[(y * h / 32).coerceAtMost(h - 1) * w + (x * w / 32).coerceAtMost(w - 1)]
-            val r = Rgb.red(p); val g = Rgb.green(p); val b = Rgb.blue(p)
-            Rgb.toHsv(p, hsv)
-            val hh = hsv[0] / 360f; val s = hsv[1]; val v = hsv[2]
-            if (v < 0.1) continue   // black borders and shadows say nothing about the cover
-            val wt = 0.2 + s * v
-            val key = (((hh * 12).toInt() % 12) * 100) + (min(2, (s * 3).toInt()) * 10) + min(2, (v * 3).toInt())
-            val acc = buckets.getOrPut(key) { DoubleArray(4) }
-            acc[0] += r * wt; acc[1] += g * wt; acc[2] += b * wt; acc[3] += wt
-        }
-        val best = buckets.values.maxByOrNull { it[3] } ?: return Rgb.rgb(24, 24, 24)
-        return Rgb.rgb((best[0] / best[3]).roundToInt(), (best[1] / best[3]).roundToInt(), (best[2] / best[3]).roundToInt())
+        return org.omarchy.music.CoverReadRules.read(px, w, h)
     }
+    /** A cover's main colour and sub-colours (null: no picture). */
+    suspend fun readingOf(model: Any?): org.omarchy.music.CoverReadRules.Reading? = loadImage(model, 64)?.let { reading(it) }
 
     /** The window and the player bar in the cover's colour, dark enough for the text. */
     fun shades(rgb: Int): Pair<Color, Color> {

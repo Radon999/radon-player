@@ -40,7 +40,7 @@ import org.omarchy.music.Track
 fun SceneFixDialog(ui: Ui, t: Track) {
     val close = { ui.sceneFixFor = null }
     val art = remember(t.id) { artModel(t) }
-    val read by produceState<Int?>(null, t.id) { value = runCatching { Tint.rgbOf(art) }.getOrNull() }
+    val read by produceState<org.omarchy.music.CoverReadRules.Reading?>(null, t.id) { value = runCatching { Tint.readingOf(art) }.getOrNull() }
     val saved = remember(t.id, SceneFix.version) { SceneFix.of(t) }
     var primary by remember(t.id) { mutableStateOf(saved?.primary) }
     var subs by remember(t.id) { mutableStateOf(saved?.subs.orEmpty()) }
@@ -52,7 +52,7 @@ fun SceneFixDialog(ui: Ui, t: Track) {
                     ArtImage(art, 56.dp)
                     Column(Modifier.padding(start = 10.dp)) {
                         Text(t.title, style = T.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("The app reads its cover as: " + (SceneFixRules.takenAs(read) ?: "nothing (no cover found)"), style = T.sub)
+                        Text("The app reads its cover as: " + (read?.let { SceneFixRules.Fix(it.main, it.subs).said } ?: "nothing (no cover found)"), style = T.sub)
                         if (saved != null) Text("You corrected it to: " + saved.said, style = T.sub.copy(color = C.accent))
                     }
                 }
