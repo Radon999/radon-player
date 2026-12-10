@@ -320,6 +320,7 @@ object Sync {
             if ((s["sent"].long ?: 0L) > 0) PlaylistSend.fetch()   // playlists the PC sent this phone (Send a playlist)
             if ((s["filesSent"].long ?: 0L) > 0) SongCopy.takeOffered()   // song files the PC is sending this phone (Send to the phone)
             if ((s["copyWanted"].long ?: 0L) > 0) SongCopy.sendWanted()   // song files the PC asked for (Other device's songs)
+            PersonalSend.fromPc(s["personal"].str)   // a Personalization transfer tapped on the PC
             val pcAt = s["playlistsAt"].long ?: 0L
             if (s["wanted"].bool == true) { justPaired = false; now(fromPc = true, pcCovers = s["covers"].bool) }
             else if (s["preview"].bool == true) previewNow(forPc = true)   // the PC's Preview: this phone's data, to look at

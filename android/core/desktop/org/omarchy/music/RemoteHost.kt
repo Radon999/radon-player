@@ -149,7 +149,8 @@ object RemoteHost {
                     put("autoPlaylists", Prefs.on(SyncPlaylists.AUTO_SYNC)); put("playlistsAt", Sync.playlistsAt())
                     put("sent", PlaylistSend.waiting())   // (and playlists sent from here that wait for the phone)
                     put("filesSent", SongCopy.offeredCount())   // (and song files sent from here that wait for the phone: Send to the phone)
-                    put("copyWanted", SongCopy.wantedCount()) })   // (and song files asked of the phone: Other device's songs)
+                    put("copyWanted", SongCopy.wantedCount())
+                    put("personal", PersonalSend.wanted()) })   // (and a Personalization transfer tapped here: Settings › Personalization)   // (and song files asked of the phone: Other device's songs)
                 "/playlist/outbox" -> answer(ex, 200, PlaylistSend.handOver())
                 // Other device's songs: one of this PC's song files for the phone (only those), how much of a file the
                 // phone is sending has come, and the files asked of the phone
@@ -182,6 +183,9 @@ object RemoteHost {
         if (!phone(ex)) return answer(ex, 401, err("pair this phone first"))
         // Send a playlist: one from the phone put with this PC's; and what the phone did with one sent from here
         if (path == "/playlist/send") return runCatching { PlaylistSend.received(body) }.fold(
+            { answer(ex, 200, it) }, { answer(ex, 400, err(it.message ?: "error")) })
+        // Transfer (Settings › Personalization): one group of it from the phone put in place here, or this PC's given
+        if (path == "/personal") return runCatching { onUi { PersonalSend.served(body) } }.fold(
             { answer(ex, 200, it) }, { answer(ex, 400, err(it.message ?: "error")) })
         if (path == "/playlist/taken") { PlaylistSend.told(body); return answer(ex, 200, buildJsonObject { put("ok", true) }) }
         if (path == "/song-file/offered/taken") {

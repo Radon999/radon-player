@@ -1933,6 +1933,7 @@ fun PersonalizationLines(ui: Ui) {
 @Composable
 private fun PersonalizationBody(ui: Ui) {
             SubGroup("Presets, look, theme and layout", ui) {
+            TransferLine(ui, org.omarchy.music.PersonalSendRules.PRESETS)
             // Vibrancy: the app's own colours stronger, from as they are to as strong as they go
             run {
                 val pct = org.omarchy.music.VibrancyRules.percent(Vibrancy.amount)
@@ -1979,7 +1980,7 @@ private fun PersonalizationBody(ui: Ui) {
                     later = true, kind = Favs.LAYOUTS, menu = { k, l -> Favs.menu(Favs.LAYOUTS, k, l) }) { UiLayouts.choose(it) }
             }
             }
-            SubGroup("Scenes and effects", ui) { EffectsLines() }
+            SubGroup("Scenes and effects", ui) { TransferLine(ui, org.omarchy.music.PersonalSendRules.SCENES); EffectsLines() }
             ColoursLines(ui)
             SubGroup("Now playing's visualizer", ui) { NowPlayingLookLines() }
             SubGroup("Wrapped, lyrics cards and clips", ui) { CardStyleLines() }
@@ -2004,6 +2005,31 @@ private fun SongMenuLine() {
 }
 
 /** Settings › Personalization › Effects: the looks' own effects, or any of them with any look or theme. */
+/** Transfer: this group of Personalization copied whole from the phone or the PC to the other, with nothing else synced
+ *  (PersonalSend). You pick which one is the main one: the other's are replaced by its. */
+@Composable
+private fun TransferLine(ui: Ui, group: String) {
+    val R = org.omarchy.music.PersonalSendRules
+    val send = org.omarchy.music.PersonalSend
+    val scenes = group == R.SCENES
+    Line(if (scenes) "Transfer scenes and effects" else "Transfer presets, looks, themes and layouts",
+        (if (scenes) "Your own scenes and the ready-made ones you edited, the ones out of the rotation, your favourite scenes, the cover colours you corrected, " +
+            "and your favourite and hidden effects"
+        else "Your own presets, looks, themes and layouts, the ready-made presets as you edited them, your saved look colours, and each menu's favourites and hidden choices") +
+            ": copied from the phone or the PC to the other, without syncing anything else. The one you pick is the main one: the other's are replaced by its " +
+            "(what only the other had of these is gone). What each device is wearing now (its look, theme, layout and effects) stays as it is.",
+        true, note = send.busy ?: "") {
+        if (send.busy != null && !onPhone) Pill("Cancel", quiet = true) { send.cancel() }
+        else Pill("Transfer…") {
+            fun go(main: String) {
+                val from = if (main == "phone") "the phone" else "the PC"; val to = if (main == "phone") "the PC" else "the phone"
+                ui.confirm = "Copy the ${R.name(group)} from $from to $to? The ones on $to are replaced by $from's; nothing else is synced." to { send.start(group, main) }
+            }
+            ui.choices = "Which one is the main one (the one to copy from)?" to listOf("The phone" to { go("phone") }, "The PC" to { go("pc") })
+        }
+    }
+}
+
 @Composable
 private fun EffectsLines() {
     // Scenes from the cover: with the Now playing look, each song's cover picks the effects and the two visualizers too
