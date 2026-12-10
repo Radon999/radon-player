@@ -2571,11 +2571,21 @@ fun androidx.compose.foundation.lazy.LazyListScope.strayPlaysView(ui: Ui) {
             "so you can merge them and get its true count. Nothing is ever merged by itself: Duplicates only shows what it found, " +
             "nothing is picked for you, and only the ones you pick are merged. No play is deleted by a merge, and the last one can be undone.",
             style = T.sub, modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp))
-        Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Chip("‹  Back to the list", false) { S.dupesOn = false }
             if (S.dupesOn && S.picks.isNotEmpty()) Pill("Merge ${S.picks.size} picked") { S.merge() }
             S.lastMerged.let { n -> if (S.dupesOn && n > 0 && S.picks.isEmpty()) Pill("Undo last merge ($n)", quiet = true) { S.undo() } }
-            if (S.dupesOn && org.omarchy.music.ScanIgnore.count(S.SCAN) > 0) Pill("Show all again", quiet = true) { org.omarchy.music.ScanIgnore.clear(S.SCAN) }
+            // The ones put away (Not the same): looked through, one shown again without the rest; or all of them
+            if (S.dupesOn && org.omarchy.music.ScanIgnore.count(S.SCAN) > 0) {
+                var see by remember { mutableStateOf(false) }
+                Pill("Hidden (%,d)…".format(org.omarchy.music.ScanIgnore.count(S.SCAN)), quiet = true) { see = true }
+                Pill("Show all again", quiet = true) { org.omarchy.music.ScanIgnore.clear(S.SCAN); S.look() }
+                if (see) {
+                    val names = remember { runCatching { org.omarchy.music.MostPlayed.strays() }.getOrDefault(emptyList()).associate { st ->
+                        S.key(st) to st.counts.first().let { c -> "${c.title} · ${c.artist}" + (if (c.album.isNotBlank()) " · counted on ${c.album}" else "") + " · %,d plays".format(st.track.plays) } } }
+                    ScanHiddenDialog(S.SCAN, { names[it] }, { S.look() }) { see = false }
+                }
+            }
             if (S.dupesOn) Pill("Remembered merges", quiet = true) { S.openNotes() }
         }
         // A merge's recount is in: look again, so what merged leaves and what didn't says why

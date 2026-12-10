@@ -70,11 +70,13 @@ private fun HiddenLine(ui: Ui, scan: String) {
     if (n == 0) return
     Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("$n hidden from this scan", style = T.sub, modifier = Modifier.weight(1f))
-        Pill("Show them again", quiet = true) {
-            org.omarchy.music.ScanIgnore.clear(scan)
-            val t = ui.tool; ui.tool = null
-            Music.scope.launch { kotlinx.coroutines.delay(60); ui.tool = t }
-        }
+        fun again() { val t = ui.tool; ui.tool = null; Music.scope.launch { kotlinx.coroutines.delay(60); ui.tool = t } }
+        var see by remember { mutableStateOf(false) }
+        Pill("See them…", quiet = true) { see = true }
+        Pill("Show them all again", quiet = true) { org.omarchy.music.ScanIgnore.clear(scan); again() }
+        // (the scan is run again only when the list is shut, so it isn't rebuilt under the list at each one shown)
+        var any by remember { mutableStateOf(false) }
+        if (see) ScanHiddenDialog(scan, { null }, { any = true }) { see = false; if (any) { any = false; again() } }
     }
 }
 

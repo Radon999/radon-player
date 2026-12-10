@@ -27,6 +27,8 @@ object ScanIgnore {
         version++
     }
     fun count(scan: String): Int = synchronized(this) { of(scan).size }
+    /** What is hidden in a scan (its keys), to look through and show one again without the rest (6.0.3). */
+    fun keys(scan: String): List<String> = synchronized(this) { of(scan).toList() }
 
     fun add(scan: String, key: String) {
         synchronized(this) { of(scan) += key; Prefs.setText("ignore_$scan", of(scan).joinToString("\n")) }

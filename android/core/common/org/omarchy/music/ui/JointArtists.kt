@@ -254,8 +254,15 @@ fun StatHidesScreen(ui: Ui) {
             Text(if (rows.isEmpty()) "Nothing is hidden. In a stats list, $LONG_PRESS a song, an album or an artist and pick Hide from stats."
                 else "${org.omarchy.music.StatHideRules.count(rows.size)}. They aren't shown in the stats lists, but their plays still count. Show again puts one back.",
                 style = T.sub, modifier = Modifier.padding(bottom = 6.dp))
+            // A search, once the list is long: one of two hundred is found by typing it (6.0.3)
+            var typed by remember { mutableStateOf("") }
+            if (rows.size >= 9) androidx.compose.material3.OutlinedTextField(typed, { typed = it }, singleLine = true, placeholder = { Text("Search the hidden ones") },
+                modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp).typing())
+            val q = org.omarchy.music.norm(typed)
+            val found = if (q.isEmpty()) rows else rows.filter { q in org.omarchy.music.norm(it.second) }
+            if (found.isEmpty() && rows.isNotEmpty()) Text("Nothing hidden matches “$typed”.", style = T.sub)
             LazyColumn(Modifier.weight(1f)) {
-                items(rows, key = { it.first }) { (key, name) ->
+                items(found, key = { it.first }) { (key, name) ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(name, style = T.body, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -355,6 +362,41 @@ private fun StatsHiddenLine(scan: String, shown: () -> Unit) {
     if (n == 0) return
     Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("%,d hidden from this list (Never show)".format(n), style = T.sub, modifier = Modifier.weight(1f))
-        Pill("Show them again", quiet = true) { org.omarchy.music.ScanIgnore.clear(scan); shown() }
+        var see by remember { mutableStateOf(false) }
+        Pill("See them…", quiet = true) { see = true }
+        Pill("Show them all again", quiet = true) { org.omarchy.music.ScanIgnore.clear(scan); shown() }
+        if (see) ScanHiddenDialog(scan, { null }, shown) { see = false }
     }
+}
+
+/** What a list hides (Never show, Not the same): every one of them to look through, with a search, and Show again on
+ *  each, so one comes back without the other two hundred (6.0.3; it was all of them or none). name: a hidden key in
+ *  words (null: the key itself, tidied); changed: the list is looked through again. */
+@Composable
+internal fun ScanHiddenDialog(scan: String, name: (String) -> String?, changed: () -> Unit, close: () -> Unit) {
+    org.omarchy.music.ScanIgnore.version
+    val keys = org.omarchy.music.ScanIgnore.keys(scan)
+    var typed by remember { mutableStateOf("") }
+    val rows = remember(keys) { keys.map { k -> k to (name(k) ?: k.replace("|", " · ").replace("\u0000", " · ")) }.sortedBy { org.omarchy.music.norm(it.second) } }
+    val q = org.omarchy.music.norm(typed)
+    val shown = if (q.isEmpty()) rows else rows.filter { q in org.omarchy.music.norm(it.second) }
+    androidx.compose.material3.AlertDialog(onDismissRequest = close, containerColor = C.light,
+        title = { Text("%,d hidden from this list".format(rows.size), style = T.head) },
+        text = {
+            Column {
+                Text("Show again puts one back in the list; the others stay hidden.", style = T.sub)
+                if (rows.size >= 9) androidx.compose.material3.OutlinedTextField(typed, { typed = it }, singleLine = true, placeholder = { Text("Search the hidden ones") },
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).typing())
+                if (shown.isEmpty()) Text(if (rows.isEmpty()) "Nothing is hidden now." else "Nothing hidden matches “$typed”.", style = T.sub, modifier = Modifier.padding(top = 6.dp))
+                LazyColumn(Modifier.padding(top = 2.dp).fillMaxWidth().heightIn(max = 340.dp)) {
+                    items(shown, key = { it.first }) { (k, n) ->
+                        Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(n, style = T.body, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(end = 8.dp))
+                            Pill("Show again", quiet = true) { org.omarchy.music.ScanIgnore.remove(scan, k); changed() }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { androidx.compose.material3.TextButton(close) { Text("Done", color = C.accent) } })
 }

@@ -2,6 +2,11 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 6.0.3: Look through what a list hides and show just one of them again (Android, Windows and Linux)
+
+- **See what's hidden, and show one again (the phone and the PC):** the lists that let you put things away (**Not the same** under Plays not in your music › Duplicates, **Never show** in Similar artists, Joint artists and Duplicates in Most played, and Never show in the Scanner's tools) could only bring everything back at once: with two hundred hidden, getting one back meant showing all two hundred and hiding them again. Beside that button there is now **Hidden (N)…** (or **See them…**): it lists every hidden one by name, with a search once the list is long, and **Show again** on each puts just that one back. Showing them all again is still there.
+- **A search in Hidden from stats (the phone and the PC):** Settings › Scanner › Last.fm & your stats › Hidden from stats (the songs, albums and artists you hid with Hide from stats) already had Show again on each row; it now has a search too, so one of many is found by typing its name.
+
 ## 6.0.2: Plays on another album can be given to your song, an answer for each possible duplicate when downloading, and Hide Genius-only on an artist's page (Android, Windows and Linux)
 
 - **This is a song of mine… now carries plays across albums (the phone and the PC):** a song's plays are counted with its album, so plays on a single stay apart from your copy on the album. Picking This is a song of mine… for such a row said it was done, and then nothing changed: the row stayed in Plays not in your music and your song kept its one play (the owner's "ALWAYS", 45 plays counted on CHILD OF GOD). It only wrote down the song's name, never the album, so the plays had nowhere to go. It now writes down the album as well, as Duplicates' merge does, so the plays land on the song you picked. Your songs of the same name are listed first in its picker.
