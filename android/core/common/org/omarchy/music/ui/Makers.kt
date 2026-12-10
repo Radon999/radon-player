@@ -617,8 +617,9 @@ fun LayoutMaker(ui: Ui, editing: String?) {
                 val gapPx = with(androidx.compose.ui.platform.LocalDensity.current) { 6.dp.toPx() }
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically) {
-                    slots.toList().forEach { k -> androidx.compose.runtime.key(k) {
-                        val s = UiLayouts.SLOTS.firstOrNull { it.key == k } ?: return@key
+                    slots.toList().forEach { k ->
+                        val s = UiLayouts.SLOTS.firstOrNull { it.key == k } ?: return@forEach
+                        androidx.compose.runtime.key(k) {
                         val dragging = dragKey == k
                         Row(Modifier.onGloballyPositioned { widths[k] = it.size.width.toFloat() }
                             .zIndex(if (dragging) 1f else 0f)

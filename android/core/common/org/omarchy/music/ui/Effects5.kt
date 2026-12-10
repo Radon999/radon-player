@@ -90,8 +90,8 @@ internal fun DrawScope.drawFx5(k: String, t: Float, s: List<FloatArray>, accent:
             fun grow(x: Float, y: Float, a: Float, len: Float, w: Float, depth: Int) {
                 val x1 = x + cos(a) * len * kx; val y1 = y + sin(a) * len
                 segs.add(x); segs.add(y); segs.add(x1); segs.add(y1); segs.add(w)
-                if (depth >= 4 || y1 < 0f) return
-                val n = if (depth == 0) 4 else if (rnd.nextFloat() < 0.4f) 3 else 2
+                // (no "return" here: this is inside run { }, and the phone's packaging can't take one there)
+                val n = if (depth >= 4 || y1 < 0f) 0 else if (depth == 0) 4 else if (rnd.nextFloat() < 0.4f) 3 else 2
                 for (i in 0 until n) { val spread = (i - (n - 1) / 2f) * 0.5f
                     // (kept pointing upward, so no branch pokes out sideways under the crown)
                     val na = (a + spread + (rnd.nextFloat() - 0.5f) * 0.3f).coerceIn(-PI.toFloat() + 0.45f, -0.45f)
