@@ -1,8 +1,9 @@
-commit cfe7a304d6ee03089e6ee67502117005065ab3e5 · run 48473457967 · Thu Dec 10 04:53:43 UTC 2026
+commit 3c56d31699f4e2f33e4b14bdc85d700f8ff558aa · run 48475321462 · Thu Dec 10 05:01:55 UTC 2026
 PC TESTS ON WINDOWS: 0 suites, tests 0, failed 0
 THE DJ'S VOICE ON WINDOWS: not made (skipped or failed)
 WINDOWS INSTALLER: not built
 --- errors
+> Task :desktop:compileKotlin FAILED
 e: file:///D:/a/radon-player/radon-player/android/core/common/org/omarchy/music/ui/Makers.kt:627:70 Unresolved reference 'detectDragGesturesAfterLongPress'.
 e: file:///D:/a/radon-player/radon-player/android/core/common/org/omarchy/music/ui/Makers.kt:631:48 Cannot infer type for this parameter. Please specify it explicitly.
 e: file:///D:/a/radon-player/radon-player/android/core/common/org/omarchy/music/ui/Makers.kt:631:56 Cannot infer type for this parameter. Please specify it explicitly.
@@ -16,8 +17,6 @@ e: file:///D:/a/radon-player/radon-player/android/core/common/org/omarchy/music/
 @IntrinsicConstEvaluation() fun plus(other: Short): Float
 e: file:///D:/a/radon-player/radon-player/android/core/common/org/omarchy/music/ui/Makers.kt:631:92 Unresolved reference 'x'.
 
-> Task :desktop:compileKotlin FAILED
-
 FAILURE: Build failed with an exception.
 
 * What went wrong:
@@ -28,12 +27,12 @@ Execution failed for task ':desktop:compileKotlin'.
 * Try:
 > Run with --stacktrace option to get the stack trace.
 --
-BUILD FAILED in 3m 42s
+BUILD FAILED in 2m 42s
 17 actionable tasks: 17 executed
 --- the end of the log
+@IntrinsicConstEvaluation() fun plus(other: Long): Float
+@IntrinsicConstEvaluation() fun plus(other: Short): Float
 e: file:///D:/a/radon-player/radon-player/android/core/common/org/omarchy/music/ui/Makers.kt:631:92 Unresolved reference 'x'.
-
-> Task :desktop:compileKotlin FAILED
 
 FAILURE: Build failed with an exception.
 
@@ -54,5 +53,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 3m 42s
+BUILD FAILED in 2m 42s
 17 actionable tasks: 17 executed
