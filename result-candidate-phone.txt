@@ -1,14 +1,26 @@
-commit 281dbc8fb9ee3eb6248d856f2db3f00a42bff3b8 · run 48470194950 · Thu Dec 10 04:20:55 UTC 2026
-PHONE INSTALL-OVER: made, Radon Player Next 5.2.2, the test key: it installs over the app on the phone
-package: name='org.omarchy.music.next' versionCode='50202' versionName='5.2.2' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
-/home/runner/work/_temp/badging.txt:application-label:'Radon Player Next'
-/home/runner/work/_temp/certs.txt:V2 Signer: certificate SHA-256 digest: ecb1d00a5af31235763dd087351edecf9237999628ad09002c481e1e152a76f9
-DOWNLOAD: https://github.com/Radon999/radon-player/actions/runs/48470194950/artifacts/16366306938
+commit b7d8670b058c94fc9e3f0a9490ec4b29f2f41c17 · run 48489943202 · Thu Dec 10 06:54:36 UTC 2026
+PHONE INSTALL-OVER: not made (or not the owner's app in every way: not handed out)
+DOWNLOAD: 
 --- errors
+> Task :app:dexBuilderRelease FAILED
+> Task :app:lintVitalAnalyzeRelease
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:dexBuilderRelease'.
+> There was a failure while executing work items
+   > A failure occurred while executing com.android.build.gradle.internal.dexing.DexWorkAction
+      > Failed to process: /home/runner/work/radon-player/radon-player/android/app/build/tmp/kotlin-classes/release, /home/runner/work/radon-player/radon-player/android/app/build/kotlinToolingMetadata, /home/runner/work/radon-player/radon-player/android/app/build/intermediates/javac/release/compileReleaseJavaWithJavac/classes
+
+* Try:
+--
+BUILD FAILED in 6m 58s
+86 actionable tasks: 86 executed
 --- the end of the log
-> Task :app:lintVitalReportRelease
-> Task :app:lintVitalRelease
-> Task :app:assembleRelease
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights.
+> Get more help at https://help.gradle.org.
 
 Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
 
@@ -16,5 +28,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 6m 21s
-96 actionable tasks: 96 executed
+BUILD FAILED in 6m 58s
+86 actionable tasks: 86 executed
