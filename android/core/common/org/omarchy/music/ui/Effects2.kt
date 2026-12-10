@@ -249,7 +249,8 @@ internal fun DrawScope.drawFx2(k: String, t: Float, s: List<FloatArray>, accent:
                 drawLine(Color.Black.copy(alpha = 0.26f), Offset(vx, y), Offset(vx, y + ph), 2f * u)
                 var x = 16f * u; while (x < W) { val o = Offset(x, y + 9f * u)
                     drawCircle(Color.Black.copy(alpha = 0.3f), 3.6f * u, Offset(o.x + 0.8f * u, o.y + 0.8f * u)); drawCircle(c.copy(alpha = 0.4f), 3f * u, o); drawCircle(Color.White.copy(alpha = 0.3f), 1f * u, Offset(o.x - 1f * u, o.y - 1f * u)); x += 38f * u } } }
-        "eddy" -> { val o = Offset(W * 0.38f, H * 0.6f); val c = m(Color(0xFFFF8FB8)); val r = maxOf(W, H) * 0.75f
+        "eddy" -> { val o = fxMid ?: Offset(W * 0.38f, H * 0.6f);   // round the cover on Now playing
+             val c = m(Color(0xFFFF8FB8)); val r = maxOf(W, H) * 0.75f
             for (arm in 0 until 4) { val path = Path()
                 for (j in 0..70) { val f = j / 70f; val a = t * 0.08f + arm * tau / 4f + f * 6.5f; val rr = f * r
                     val x = o.x + cos(a) * rr; val y = o.y + sin(a) * rr * 0.8f; if (j == 0) path.moveTo(x, y) else path.lineTo(x, y) }
