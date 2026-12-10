@@ -1195,6 +1195,21 @@ object MyPresets {
     }
     /** A preset's name in the menu: yours marked (yours). */
     fun label(p: Preset) = if (p.mine) "${p.name} (yours)" else p.name
+    /** The preset that matches everything picked now, if one does (the Presets menu shows it as the one in use). */
+    fun current(presets: List<Preset> = all()): Preset? {
+        val here = now("")
+        return presets.firstOrNull { p -> p.look == here.look && p.theme == here.theme && p.layout == here.layout &&
+            p.own == here.own && (p.own || p.fx == here.fx) && p.npVis == here.npVis && p.dual == here.dual &&
+            (!p.dual || p.npBottom == here.npBottom) && (p.wrapped.isEmpty() || p.wrapped == here.wrapped) &&
+            (p.card.isEmpty() || p.card == here.card) && (p.visColor.isEmpty() || p.visColor == here.visColor) }
+    }
+    /** What a shared card or clip that shows the app's look says under the website ([org.omarchy.music.ShareLabelRules]):
+     *  the scene from the cover that is on, else the preset in use; null with neither. */
+    fun shareLabel(): String? = runCatching {
+        val scene = CoverScene.now
+        val p = if (scene == null) current() else null
+        org.omarchy.music.ShareLabelRules.label(scene?.name, scene != null && SceneBook.mine().any { it.scene == scene }, p?.name, p?.mine == true)
+    }.getOrNull()
     fun of(key: String) = all().firstOrNull { it.key == key }
 
     /** What's picked on the tab now, as a preset (not saved). */

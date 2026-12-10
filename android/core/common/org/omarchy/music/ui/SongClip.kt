@@ -124,7 +124,10 @@ object SongClips {
         }
         pt.text(ClipRules.clock(startSecs), 30f, false, k.soft, BAR_X.toFloat(), BAR_Y + 62f, 400f)
         pt.text(ClipRules.clock(endSecs), 30f, false, k.soft, BAR_X + BAR_W - 400f, BAR_Y + 62f, 400f, right = true)
-        pt.text(org.omarchy.music.ShareLink.BRAND, 30f, true, k.brand, 96f, H - 60f, W - 192f)
+        // Under the website: the scene or preset this look is, when the card shows the app's own look (not a card style's)
+        val made = if (LyricsCards.of(styleKey) == null) MyPresets.shareLabel() else null
+        pt.text(org.omarchy.music.ShareLink.BRAND, 30f, true, k.brand, 96f, H - (if (made != null) 78f else 60f), W - 192f)
+        if (made != null) pt.text(made, 24f, false, k.brand, 96f, H - 40f, W - 192f)
         return pt.img to bar
     }
 }

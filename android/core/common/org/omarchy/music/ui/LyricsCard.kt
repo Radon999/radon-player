@@ -140,7 +140,11 @@ fun lyricsCard(lines: List<String>, t: Track, style: MyCard? = LyricsCards.of(Ly
     val bh = pt.blockHeight(body, size, false, inner, spacing = 14f)
     val y = cardTop + 110f + maxOf(0f, (room - bh) / 2f)
     pt.block(body, size, false, words, cardLeft + 48f, y, inner, spacing = 14f)
-    pt.text(org.omarchy.music.ShareLink.BRAND, 30f, true, if (plain) ink(coverAccent, 200) else if (coverLook) white(140) else ink(C.accent, 200), pad, h - 72f, w - 2 * pad)
+    // Under the website: the scene or preset this look is (the app's own look is what this card shows)
+    val brandInk = if (plain) ink(coverAccent, 200) else if (coverLook) white(140) else ink(C.accent, 200)
+    val made = MyPresets.shareLabel()
+    pt.text(org.omarchy.music.ShareLink.BRAND, 30f, true, brandInk, pad, h - (if (made != null) 88f else 72f), w - 2 * pad)
+    if (made != null) pt.text(made, 24f, false, brandInk, pad, h - 48f, w - 2 * pad)
     return pt.img
 }
 

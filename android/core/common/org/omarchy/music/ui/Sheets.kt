@@ -3819,11 +3819,7 @@ fun PresetLines(ui: Ui) {
         note = if (presets.isEmpty()) "None yet: set the tab up the way you like it, then Save" else "") {
         if (presets.isNotEmpty()) {
             // The one that matches what's picked now, if one does
-            val here = MyPresets.now("")
-            val current = presets.firstOrNull { p -> p.look == here.look && p.theme == here.theme && p.layout == here.layout &&
-                p.own == here.own && (p.own || p.fx == here.fx) && p.npVis == here.npVis && p.dual == here.dual &&
-                (!p.dual || p.npBottom == here.npBottom) && (p.wrapped.isEmpty() || p.wrapped == here.wrapped) &&
-                (p.card.isEmpty() || p.card == here.card) && (p.visColor.isEmpty() || p.visColor == here.visColor) }?.key.orEmpty()
+            val current = MyPresets.current(presets)?.key.orEmpty()
             val opts = Favs.sorted(Favs.PRESETS, presets.map { it.key to MyPresets.label(it) })
             ChoicePill(if (current.isEmpty()) listOf("" to "Pick one") + opts else opts, current, group = { MenuGroups.preset(it) },
                 describe = { MyPresets.describe(it) }, twice = true, preview = { k -> if (k.isNotEmpty()) PresetPreview(k) },

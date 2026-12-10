@@ -2,6 +2,10 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 5.3.39: Shared cards and clips name the scene or preset they show (Android, Windows and Linux)
+
+- **The scene or preset, under the website (the phone and the PC):** a lyrics card, a song card or a clip that shows the app's own look now says what that look is on a small line under **Radon Player · radon999.github.io/radon-player**: **Scene - Default - Embers** when a scene from the cover is on, **Preset - Default - Northern lights** when a preset is in use, with **Custom** in place of Default for a scene or preset you made yourself. A card in one of the lyrics card styles doesn't show the app's look, so it has no such line; nor does a look that matches no preset.
+
 ## 5.3.38: Change order in the menu, Duplicates says why a merge didn't take, and three looks taken out (Android, Windows and Linux)
 
 - **Change order (the ☰ menu; the phone and the PC):** a new button at the foot of the menu, with Settings, Changelog and Features. Pick a drop-down (At the top, Music, Categories, Statistics and favorites, Utilities…) and drag its entries by the ≡ into the order you want, or tap ▲ ▼; **Done** keeps it and **Back to the app's order** undoes it. An entry never leaves its drop-down: only the order inside each one changes. The order goes to your other device with Sync and into backups, like your other choices.
