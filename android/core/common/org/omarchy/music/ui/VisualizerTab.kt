@@ -1729,6 +1729,15 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
                 // (with folds inside the folds: the one the choice in use is under starts open)
                 var openSub by remember(open) { mutableStateOf(if (subgroup == null) "" else sections.entries.firstNotNullOfOrNull { e ->
                     e.value.firstOrNull { it.first == current }?.let { e.key + "/" + subgroup?.invoke(it.first).orEmpty() } }.orEmpty()) }
+                // Several at once (effects): the ones that are on, gathered in a section of their own at the top, so they
+                // can be seen (and taken off) without opening every section to look for them
+                val selected = if (chosen == null) emptyList() else options.filter { it.first in chosen }
+                val selName = "✓ Selected"
+                if (selected.isNotEmpty()) androidx.compose.runtime.key("section:$selName") {
+                    DropdownMenuItem(text = { Text((if (openSection == selName) "▾  " else "▸  ") + selName + "   " + selected.size,
+                        style = T.body.copy(color = C.accent, fontWeight = FontWeight.SemiBold)) }, onClick = { openSection = if (openSection == selName) "" else selName })
+                    if (openSection == selName) selected.forEach { (k, label) -> androidx.compose.runtime.key("sel:$k") { item(k, label) } }
+                }
                 sections.forEach { (name, items) -> androidx.compose.runtime.key("section:$name") {
                     DropdownMenuItem(text = { Text((if (openSection == name) "▾  " else "▸  ") + name + "   " + items.size,
                         style = T.body.copy(color = C.accent, fontWeight = FontWeight.SemiBold)) }, onClick = { openSection = if (openSection == name) "" else name })
