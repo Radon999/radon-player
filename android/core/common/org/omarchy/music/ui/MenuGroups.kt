@@ -45,6 +45,8 @@ object MenuGroups {
         "mosaic", "facets", "veins", "rivets", "draft", "shapes", "fans", "web", "crystals", "cracks")
     private val THINGS = setOf("skyline", "confetti", "hearts", "notes", "drops", "blots", "drapes", "slices", "bunting", "cranes", "scribbles",
         "lanterns", "pixels", "kites", "balloons", "candles", "arches", "pyramids", "gears", "filmstrip", "footlights", "marquee", "ribbons", "zen")
+    /** Sky and space: drawn first, behind lightning (FxLayerRules). */
+    fun sky(k: String) = k in SKY
     fun effect(k: String): String = when {
         k.startsWith("beat-") -> "Moves to the music"
         else -> effectKind(k)

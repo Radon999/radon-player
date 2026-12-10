@@ -103,7 +103,7 @@ fun lyricsCard(lines: List<String>, t: Track, style: MyCard? = LyricsCards.of(Ly
         if (layer?.front != true) pt.drawAt(CARD_FX_DENSITY) {
             if (C.stars) for (i in 0 until 70) { val p = seeds[i]
                 drawCircle(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.25f + p[3] * 0.5f), (1f + p[2] * 2.2f) * 1.6f, androidx.compose.ui.geometry.Offset(p[0] * size.width, p[1] * size.height)) }
-            if (layer == null) for (k in LookFx.ALL.map { it.key }.filter { it in fx }) drawFx(k, 3f, seeds, acc, fg, bgc, tints[k], fx)
+            if (layer == null) for (k in LookFx.ORDER.filter { it in fx }) drawFx(k, 3f, seeds, acc, fg, bgc, tints[k], fx)
         }
     }
     if (layer?.front == false) return pt.img
@@ -159,7 +159,7 @@ private fun styledCard(pt: Painter, w: Int, h: Int, pad: Float, lines: List<Stri
     if (layer?.front != true) pt.drawAt(CARD_FX_DENSITY) {
         if (c.stars) for (i in 0 until 70) { val p = seeds[i]
             drawCircle(col(c.words).copy(alpha = 0.25f + p[3] * 0.5f), (1f + p[2] * 2.2f), androidx.compose.ui.geometry.Offset(p[0] * size.width, p[1] * size.height)) }
-        if (layer == null) for (k in LookFx.ALL.map { it.key }.filter { it in fx }) drawFx(k, 3f, seeds, col(c.title), col(c.words), col(c.top), tints[k], fx)
+        if (layer == null) for (k in LookFx.ORDER.filter { it in fx }) drawFx(k, 3f, seeds, col(c.title), col(c.words), col(c.top), tints[k], fx)
     }
     if (layer?.front == false) return pt.img
     var left = pad

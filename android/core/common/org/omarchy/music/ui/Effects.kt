@@ -97,6 +97,8 @@ object LookFx {
         Fx("warp", "Warp speed", "Stars streaking out from the middle", true),
         Fx("sunbeams", "Sunbeams", "Warm beams of light from a top corner", true),
     ) + MORE_FX + BEAT_FX + SCENE_FX + SEASON_FX   // (5.3.15: thirty-seven for the scenes, Effects4.kt)   // 4.0.14: thirty more (Effects2.kt); 4.5.3: thirty that move to the music (Effects3.kt)
+    /** Every effect key in the order they are drawn, back to front: the sky, then lightning, then the rest (5.3.39). */
+    val ORDER: List<String> by lazy { org.omarchy.music.FxLayerRules.order(ALL.map { it.key }, MenuGroups::sky) }
     fun moves(fx: Set<String>) = keys(fx).let { k -> ALL.any { it.moves && it.key in k } }
     fun hears(fx: Set<String>) = keys(fx).any { it.startsWith("beat-") }
 
@@ -172,7 +174,7 @@ fun LookEffects(fx: Set<String> = C.fx, modifier: Modifier = Modifier.fillMaxSiz
         tr.animateFloat(0f, 600f, infiniteRepeatable(tween(600_000, easing = LinearEasing), RepeatMode.Restart), label = "t")
     } else null
     val seeds = remember { java.util.Random(11).let { r -> List(200) { floatArrayOf(r.nextFloat(), r.nextFloat(), r.nextFloat(), r.nextFloat()) } } }
-    val keys = remember(fx) { LookFx.keys(fx).let { on -> LookFx.ALL.map { it.key }.filter { it in on } } }
+    val keys = remember(fx) { LookFx.keys(fx).let { on -> LookFx.ORDER.filter { it in on } } }
     val together = remember(keys) { keys.toSet() }
     val tints = remember(fx) { LookFx.colors(fx) }
     // One that moves to the music: the visualizer's listening, shared with any visualizer on screen

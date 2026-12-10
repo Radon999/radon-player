@@ -111,7 +111,7 @@ object SongClips {
         if (layer?.front != true) pt.drawAt(CARD_FX_DENSITY) {
             if (k.stars) for (i in 0 until 70) { val p = seeds[i]
                 drawCircle(k.fg.copy(alpha = 0.25f + p[3] * 0.5f), (1f + p[2] * 2.2f), Offset(p[0] * size.width, p[1] * size.height)) }
-            if (layer == null) for (key in LookFx.ALL.map { it.key }.filter { it in fx }) drawFx(key, 3f, seeds, k.accent, k.fg, k.bg, tints[key], fx)
+            if (layer == null) for (key in LookFx.ORDER.filter { it in fx }) drawFx(key, 3f, seeds, k.accent, k.fg, k.bg, tints[key], fx)
         }
         if (layer?.front == false) return pt.img to bar
         val side = 860f; val left = (W - side) / 2
@@ -297,7 +297,7 @@ fun movingCard(bar: ClipRules.Bar?, secs: Double, draw: (CardLayer) -> ImageBitm
     val canvas = androidx.compose.ui.graphics.Canvas(out)
     val scope = androidx.compose.ui.graphics.drawscope.CanvasDrawScope()
     val seeds = java.util.Random(11).let { r -> List(200) { floatArrayOf(r.nextFloat(), r.nextFloat(), r.nextFloat(), r.nextFloat()) } }
-    val on = LookFx.keys(back.fx); val keys = LookFx.ALL.map { it.key }.filter { it in on }; val tints = LookFx.colors(back.fx)
+    val on = LookFx.keys(back.fx); val keys = LookFx.ORDER.filter { it in on }; val tints = LookFx.colors(back.fx)
     val accentBar = bar?.let { Color(0xFF000000L or (it.rgb.toLong() and 0xFFFFFF)) }
     val s = w.toFloat() / bg.width
     return ClipFrames(w, h, fps) { i ->
