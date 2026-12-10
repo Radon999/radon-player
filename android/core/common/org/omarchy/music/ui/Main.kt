@@ -58,6 +58,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalFocusManager
@@ -312,6 +313,7 @@ fun App() {
             ChoicesDialog(ui)
             ui.reviewFor?.let { ReviewDialog(ui, it) }
             ui.rearrange?.let { RearrangeScreen(ui, it) }
+            if (ui.menuOrder) MenuOrderScreen(ui)
             ui.releasePick?.let { ReleasePicker(ui, it) }
             if (ui.castPick) CastPicker(ui)
             ui.tagPreview?.let { (ids, full) -> TagPreviewDialog(ui, ids, full) }
@@ -361,10 +363,12 @@ private class Entry(val label: String, val ico: Ico, val tab: String, val view: 
 
 /** The menu: a few on their own at the top, then three sections that fold open, then Settings and the
  *  Equalizer (the same as the desktop's; it has a mini player there too). */
-private fun topEntries(): List<Entry> = listOf(Entry("Pinned", Ico.PIN, "music", "pinned"), Entry("Now playing", Ico.PLAY, "player"),
+private fun topEntries(): List<Entry> = menuOrdered(topEntriesBuilt())
+private fun topEntriesBuilt(): List<Entry> = listOf(Entry("Pinned", Ico.PIN, "music", "pinned"), Entry("Now playing", Ico.PLAY, "player"),
     Entry("Search", Ico.SEARCH, "search"))   // (Up next & queues went in 5.2.10: Now playing's queue has all of it)
 
-private fun sections(): List<Triple<String, String, List<Entry>>> = listOf(
+private fun sections(): List<Triple<String, String, List<Entry>>> = sectionsBuilt().map { Triple(it.first, it.second, menuOrdered(it.third)) }
+private fun sectionsBuilt(): List<Triple<String, String, List<Entry>>> = listOf(
     Triple("music", "Music", buildList {
         add(Entry("My music", Ico.NOTE, "music", "all"))
         add(Entry("Albums", Ico.DISC, "albums"))
@@ -427,6 +431,73 @@ object MenuHidden {
     }
 }
 private fun entryKey(e: Entry) = e.tab + "|" + (e.view ?: "")
+
+/** The ☰ menu's Change order: your own order of the entries inside each drop-down ([org.omarchy.music.MenuOrderRules]).
+ *  Kept as a switch, as the hidden entries are. */
+object MenuOrder {
+    private var version by androidx.compose.runtime.mutableStateOf(0)
+    fun saved(): List<String> = version.let { org.omarchy.music.MenuOrderRules.parse(org.omarchy.music.Prefs.text(org.omarchy.music.MenuOrderRules.PREF)) }
+    fun set(keys: List<String>) { org.omarchy.music.Prefs.setText(org.omarchy.music.MenuOrderRules.PREF, org.omarchy.music.MenuOrderRules.write(keys)); version++ }
+}
+private fun menuOrdered(list: List<Entry>) = org.omarchy.music.MenuOrderRules.sorted(list, MenuOrder.saved()) { entryKey(it) }
+
+/** Change order (the ☰ menu's foot): each drop-down's entries, to drag into your own order (the ≡, or ▲ ▼). An entry
+ *  stays in its drop-down: only the order inside each one changes. Done keeps it; ‹ leaves it as it was. */
+@Composable
+fun MenuOrderScreen(ui: Ui) {
+    val groups = remember { listOf(Triple("top", "At the top", topEntries())) + sections().filter { it.third.size > 1 } }
+    val lists = remember { groups.associate { g -> g.first to androidx.compose.runtime.mutableStateListOf<Entry>().apply { addAll(g.third) } } }
+    var at by remember { mutableStateOf(groups.firstOrNull { it.first != "top" }?.first ?: "top") }
+    val items = lists.getValue(at)
+    val close = { ui.menuOrder = false }
+    fun move(from: Int, to: Int) {
+        if (items.isEmpty() || from !in items.indices) return
+        val t = to.coerceIn(0, items.size - 1)
+        if (from == t) return
+        val x = items.removeAt(from); items.add(t, x)
+    }
+    FullScreen("Change order", close, actions = { Pill("Done") { MenuOrder.set(groups.flatMap { g -> lists.getValue(g.first).map { entryKey(it) } }); close() } }) {
+        Text("Pick a drop-down, then drag the ≡ of a row up or down, or tap ▲ ▼ to move it one place. An entry stays in its own drop-down. Done keeps the new order.",
+            style = T.sub, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            groups.forEach { g -> Chip(g.second, at == g.first) { at = g.first } }
+            Chip("Back to the app's order", false) { groups.forEach { g -> lists.getValue(g.first).let { l -> l.clear(); l.addAll(
+                (if (g.first == "top") topEntriesBuilt() else sectionsBuilt().firstOrNull { it.first == g.first }?.third.orEmpty())) } } }
+        }
+        val hidden = MenuHidden.all()
+        val rowH = 52.dp
+        val rowPx = with(androidx.compose.ui.platform.LocalDensity.current) { rowH.toPx() }
+        val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+        val ds = rememberDragScroll(listState)
+        androidx.compose.runtime.CompositionLocalProvider(LocalDragScroll provides ds) {
+        LazyColumn(Modifier.fillMaxWidth().padding(horizontal = 8.dp).dragScrollArea(ds), state = listState) {
+            items(items.size, key = { at + "/" + entryKey(items[it]) }) { i ->
+                val item = items[i]; val k = entryKey(item)
+                var dy by remember(at, k) { mutableFloatStateOf(0f) }
+                Row(Modifier.fillMaxWidth().height(rowH).zIndex(if (dy != 0f) 1f else 0f).graphicsLayer(translationY = dy + dragSlide("menuorder", i))
+                    .background(if (dy != 0f) C.light else Color.Transparent, R.card).padding(horizontal = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Icon(item.ico, C.accent, 22.dp)
+                    Text(item.label + if (k in hidden && item.tab != "player") "  (hidden)" else "", style = T.title.copy(fontSize = 15.sp),
+                        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 10.dp))
+                    if (i > 0) IconButton(Ico.UP, C.muted, 18.dp, 6.dp, desc = "Move up") { move(i, i - 1) }
+                    else Box(Modifier.size(30.dp))
+                    if (i < items.size - 1) IconButton(Ico.DOWN, C.muted, 18.dp, 6.dp, desc = "Move down") { move(i, i + 1) }
+                    else Box(Modifier.size(30.dp))
+                    Box(Modifier.size(44.dp).then(dragHandle(at + "/" + k, start = { dy = 0f }, add = { dy += it },
+                        end = {
+                            val steps = kotlin.math.round(dy / rowPx).toInt()
+                            dy = 0f
+                            val from = items.indexOfFirst { entryKey(it) == k }
+                            if (steps != 0 && from >= 0) move(from, (from + steps).coerceIn(0, items.size - 1))
+                        }, cancel = { dy = 0f }, group = "menuorder", index = i, rowPx = rowPx)),
+                        contentAlignment = Alignment.Center) { Icon(Ico.GRIP, C.muted, 20.dp) }
+                }
+            }
+        }
+        }
+    }
+}
 private fun shownInMenu(e: Entry) = e.tab == "player" || entryKey(e) !in MenuHidden.all()
 
 /** Every entry of the ☰ menu, for Settings' list of them: (its section's name, its key, its name, whether it can be hidden). */
@@ -476,6 +547,8 @@ private fun DrawerSheet(ui: Ui, right: Boolean = false) {
             DrawerItem("Settings", Ico.SETTINGS, false, quiet = true) { ui.drawer = false; ui.openSettings() }
             DrawerItem("Changelog", Ico.CLOCK, false, quiet = true) { ui.drawer = false; ui.changelog = true }
             DrawerItem("Features", Ico.LYRICS, false, quiet = true) { ui.drawer = false; ui.guide = true }
+            // Change order: each drop-down's entries dragged into your own order (none leaves its drop-down)
+            DrawerItem("Change order", Ico.GRIP, false, quiet = true) { ui.drawer = false; ui.menuOrder = true }
             // Close the app for good (5.3.20, asked for on GitHub): no music in the background, nothing left in the tray
             DrawerItem("Close application", Ico.CLOSE, false, quiet = true) {
                 ui.drawer = false
