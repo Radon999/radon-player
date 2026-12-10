@@ -1,5 +1,5 @@
-commit cfe7a304d6ee03089e6ee67502117005065ab3e5 · run 48473457967 · Thu Dec 10 04:48:19 UTC 2026
-SHARED TESTS: 206 suites, 995 tests, 0 failed
+commit 3c56d31699f4e2f33e4b14bdc85d700f8ff558aa · run 48475321462 · Thu Dec 10 04:57:50 UTC 2026
+SHARED TESTS: 207 suites, 1002 tests, 0 failed
 APP TESTS: no results (it didn't get that far)
 PC TESTS (the app's logic, started without a window): no results (it didn't get that far)
 THE DJ'S VOICE (Pocket TTS, made for real): 
@@ -7,11 +7,6 @@ PC COMPILES: yes
 LINUX PACKAGE: not built
 LINUX START: no package to start
 --- errors
-e: The daemon has terminated unexpectedly on startup attempt #1 with error code: 0. The daemon process output:
-    1. Kotlin compile daemon is ready
-
---
-> Task :desktop:compileKotlin FAILED
 e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/ui/Makers.kt:627:70 Unresolved reference 'detectDragGesturesAfterLongPress'.
 e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/ui/Makers.kt:631:48 Cannot infer type for this parameter. Please specify it explicitly.
 e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/ui/Makers.kt:631:56 Cannot infer type for this parameter. Please specify it explicitly.
@@ -23,6 +18,8 @@ e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/om
 e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/ui/Makers.kt:631:92 Unresolved reference 'x'.
 
 > Task :app:compileDebugKotlin FAILED
+
+> Task :desktop:compileKotlin FAILED
 e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/ui/Makers.kt:627:70 Unresolved reference 'detectDragGesturesAfterLongPress'.
 e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/ui/Makers.kt:631:48 Cannot infer type for this parameter. Please specify it explicitly.
 e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/ui/Makers.kt:631:56 Cannot infer type for this parameter. Please specify it explicitly.
@@ -36,14 +33,14 @@ e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/om
 FAILURE: Build completed with 2 failures.
 --
 * What went wrong:
-Execution failed for task ':desktop:compileKotlin'.
-> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
---
-* What went wrong:
 Execution failed for task ':app:compileDebugKotlin'.
 > A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
 --
-BUILD FAILED in 2m 28s
+* What went wrong:
+Execution failed for task ':desktop:compileKotlin'.
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
+--
+BUILD FAILED in 3m 18s
 49 actionable tasks: 49 executed
 --- the end of the log
 
@@ -57,7 +54,7 @@ BUILD FAILED in 2m 28s
 2: Task failed with an exception.
 -----------
 * What went wrong:
-Execution failed for task ':app:compileDebugKotlin'.
+Execution failed for task ':desktop:compileKotlin'.
 > A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
    > Compilation error. See log for more details
 
@@ -74,5 +71,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 2m 28s
+BUILD FAILED in 3m 18s
 49 actionable tasks: 49 executed
