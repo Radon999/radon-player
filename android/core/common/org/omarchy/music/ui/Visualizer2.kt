@@ -20,7 +20,7 @@ import kotlin.math.sin
  *  around the middle. Things rather than meters: organ pipes, an abacus, piano keys, a rose window, a lotus. */
 internal val MORE_VIS_BOTTOM: List<Pair<String, String>> = listOf(
     "glasstiles" to "Glass tiles", "pipes" to "Organ pipes", "draftbars" to "Blueprint bars", "abacus" to "Abacus", "ziggurat" to "Ziggurat",
-    "coralbars" to "Coral", "stalactites" to "Stalactites", "inkstrokes" to "Brush strokes", "stitches" to "Stitches", "drapefolds" to "Curtain folds",
+    "coralbars" to "Coral", "inkstrokes" to "Brush strokes", "stitches" to "Stitches",
     "shards" to "Shards", "pennants" to "Pennants", "pianokeys" to "Piano keys", "lanternrow" to "Lantern row", "toadstools" to "Toadstools")
 internal val MORE_VIS_CENTRED: List<Pair<String, String>> = listOf(
     "rosewindow" to "Rose window", "compass" to "Compass", "decofan" to "Deco fan", "target" to "Target", "lotus" to "Lotus",
@@ -77,12 +77,6 @@ internal fun DrawScope.drawVis2(style: String, s: VisState, pal: VisPalette, fg:
                     val e = Offset(o.x + sd * pw * 0.42f, o.y - bh * 0.2f)
                     drawLine(col, o, e, 2f * u, cap = StrokeCap.Round); drawCircle(col, 2.4f * u, e) }
                 drawCircle(col, 3.4f * u, Offset(x + lean, base - bh)) } }
-        "stalactites" -> { val k = min(n, 28); val pw = w / k
-            for (i in 0 until k) { val v = part(i, k); val col = pal.at(i / (k - 1f), v); val x = i * pw
-                val down = Path(); down.moveTo(x, 0f); down.lineTo(x + pw, 0f); down.lineTo(x + pw / 2, v * base * 0.7f + 3f * u); down.close()
-                drawPath(down, Brush.verticalGradient(listOf(col.copy(alpha = 0.85f), col.copy(alpha = 0.15f)), 0f, v * base * 0.7f + 3f * u))
-                val up = Path(); up.moveTo(x + pw * 0.15f, base); up.lineTo(x + pw * 0.85f, base); up.lineTo(x + pw / 2, base - v * base * 0.3f - 2f * u); up.close()
-                drawPath(up, col.copy(alpha = 0.35f + 0.4f * v)) } }
         "inkstrokes" -> { val k = min(n, 16); val pw = w / k
             for (i in 0 until k) { val v = part(i, k); val bh = max(6f * u, v * base * 0.92f); val x = (i + 0.5f) * pw; val lean = (if (i % 2 == 0) 1f else -1f) * pw * 0.2f
                 val p = Path(); p.moveTo(x - pw * 0.34f, base); p.quadraticTo(x - pw * 0.3f + lean, base - bh * 0.5f, x + lean, base - bh)
@@ -98,14 +92,6 @@ internal fun DrawScope.drawVis2(style: String, s: VisState, pal: VisPalette, fg:
                 drawLine(col.copy(alpha = 0.35f), Offset(x, y), Offset(x, base), 1.2f * u, pathEffect = dash)
                 drawLine(col, Offset(x - r, y - r), Offset(x + r, y + r), 1.8f * u); drawLine(col, Offset(x + r, y - r), Offset(x - r, y + r), 1.8f * u) }
             drawLine(fg.copy(alpha = 0.3f), Offset(0f, base), Offset(w, base), 1.2f * u, pathEffect = dash) }
-        "drapefolds" -> { val k = min(n, 24); val path = Path(); path.moveTo(0f, 0f)
-            for (i in 0..k) { val v = part(min(i, k - 1), k); val x = i * w / k; val y = base * (0.12f + 0.8f * v)
-                if (i == 0) path.lineTo(x, y) else { val px = (i - 1) * w / k; path.quadraticTo((px + x) / 2f, y + base * 0.05f, x, y) } }
-            path.lineTo(w, 0f); path.close()
-            drawPath(path, Brush.verticalGradient(listOf(pal.main.copy(alpha = 0.75f), pal.main.copy(alpha = 0.25f)), 0f, base))
-            for (i in 0 until k) { val x = (i + 0.5f) * w / k; val y = base * (0.12f + 0.8f * part(i, k))
-                drawLine(Color.Black.copy(alpha = 0.25f), Offset(x, 0f), Offset(x, y), 2f * u); drawLine(Color.White.copy(alpha = 0.12f), Offset(x + 3f * u, 0f), Offset(x + 3f * u, y * 0.9f), 1f * u) }
-            drawPath(path, pal.brush(0.9f), style = Stroke(2f * u)) }
         "shards" -> { val k = min(n, 22); val pw = w / k
             for (i in 0 until k) { val v = part(i, k); val col = pal.at(i / (k - 1f), v); val x = i * pw; val bh = max(4f * u, v * base * 0.95f)
                 val a = Path(); a.moveTo(x - pw * 0.2f, base); a.lineTo(x + pw * 0.8f, base); a.lineTo(x + pw * 0.15f, base - bh); a.close()

@@ -4,13 +4,14 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
-## 5.3.38: Change order in the menu, Duplicates says why a merge didn't take, and Curtains of light taken out (Android, Windows and Linux)
+## 5.3.38: Change order in the menu, Duplicates says why a merge didn't take, and three looks taken out (Android, Windows and Linux)
 
 - **Change order (the ☰ menu; the phone and the PC):** a new button at the foot of the menu, with Settings, Changelog and Features. Pick a drop-down (At the top, Music, Categories, Statistics and favorites, Utilities…) and drag its entries by the ≡ into the order you want, or tap ▲ ▼; **Done** keeps it and **Back to the app's order** undoes it. An entry never leaves its drop-down: only the order inside each one changes. The order goes to your other device with Sync and into backups, like your other choices.
 - **A merge reaches the plays under every name they have (the phone and the PC):** a row in Duplicates shows the name its plays end up with, but a play can be in your history under another one (a name merged or renamed before, another credit). The merge was written under the name shown only, so such a row stayed in the list however often it was merged. It is now written under each name and album the row's plays really have.
 - **A row that is still there after a merge says why:** once your plays are added up again the list is looked through again by itself, and a row you merged that is still there says why in plain words under its name (the names its plays have in your history, plays that came with no album, or a song of yours that isn't taking them).
 - **Hide the ones that won't merge:** one button above the list puts every such row away at once; **Show all again** brings them back.
 - **The Curtains of light effect is gone (the phone and the PC):** it is no longer in the list of effects, and the seven Scenes from the cover that used it (Gossamer, Emerald city, Jellyfish bloom, Sunken city, The deep, Amethyst, Twilight temple) keep their other effects without it. If you had put it on yourself, it simply stops being drawn; everything else you picked stays.
+- **The Stalactites and Curtain folds visualizers are gone (the phone and the PC):** they are no longer in the list of visualizers. A visualizer along the bottom can't simply be left out of a scene or a preset, so each that used one has another that suits it in its place, and is otherwise as it was: the scenes Crystal cave (Shards), Sea cave (Tides), Glacier (Glass tiles) and Plum wine (Organ pipes), and the presets Jade garden (Coral), Honey jar (Toadstools), Opening night (Lantern row), Ice cave (Shards), Wine cellar and Velvet crypt (Organ pipes). If you had picked one of the two yourself, the plain bars are drawn until you pick another.
 
 ## 5.3.37: Lyrics, Cards, and Clips, and Duplicates that stayed in the list after a merge (Android, Windows and Linux)
 

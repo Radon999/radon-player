@@ -43,7 +43,7 @@ class PersonalizationTest {
         }
         assertEquals(30, MyPresets.BUILT.count { it.look.startsWith("scene-") })
         assertEquals(30, WRAPS_BUILT.size)
-        assertEquals("ninety visualizers", 90, VIS_STYLES.count { !it.first.startsWith("myvis-") })
+        assertEquals("eighty-eight visualizers (Stalactites and Curtain folds taken out)", 88, VIS_STYLES.count { !it.first.startsWith("myvis-") })
         for (k in MenuGroups.NEW) assertTrue("a colour blend for $k", VIS_COLORS.any { it.first == k })
         // names don't repeat within a menu either (two things called the same can't be told apart)
         for ((what, names) in listOf("looks" to Looks.ALL.map { it.second }, "themes" to Themes.MENU.map { it.second }, "layouts" to UiLayouts.BUILT_IN.map { it.name },

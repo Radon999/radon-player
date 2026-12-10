@@ -135,7 +135,7 @@ object CoverSceneRules {
                 Scene("Koi pond", listOf("koi", "lilypads", "bokeh"), "ripples", "tides"),
                 Scene("Emerald city", listOf("skyline", "twinkle"), "lightrays", "skyline"),
                 Scene("Greenwood", listOf("pines", "birds", "sunbeams"), "ring", "hills"),
-                Scene("Crystal cave", listOf("crystals", "dust", "glitter"), "polygons", "stalactites")),
+                Scene("Crystal cave", listOf("crystals", "dust", "glitter"), "polygons", "shards")),
         five(Scene("Jungle pool", listOf("leaves", "waves"), "iris", "tides"),                 // sea green
             Scene("Jade", listOf("veins", "shimmer"), "gem", "glasstiles"),
             Scene("Seaglass", listOf("orbs", "sheen"), "polygons", "mirror"),
@@ -144,13 +144,13 @@ object CoverSceneRules {
             // 5.3.15: five more, with the effects made for them (Effects4.kt)
             five(Scene("Jellyfish bloom", listOf("jellyfish", "bubbles"), "anemone", "tides"),
                 Scene("Mangrove", listOf("vines", "lilypads", "fog"), "ripples", "wave"),
-                Scene("Sea cave", listOf("crystals", "sea", "dust"), "ring", "stalactites"),
+                Scene("Sea cave", listOf("crystals", "sea", "dust"), "ring", "tides"),
                 Scene("Aurora bay", listOf("aurora", "icebergs", "twinkle"), "lightrays", "aurora", stars = true),
                 Scene("Tropic", listOf("palms", "waves", "birds"), "sunburst", "tides")),
         five(Scene("Reef", listOf("coral", "bubbles"), "anemone", "tides"),                    // teal
             Scene("Whirlpool", listOf("eddy", "bubbles"), "whirlpool", "bubbles"),
             Scene("Patina", listOf("patina", "rivets"), "clockwork", "pipes"),
-            Scene("Glacier", listOf("icicles", "fog"), "crystal", "stalactites"),
+            Scene("Glacier", listOf("icicles", "fog"), "crystal", "glasstiles"),
             Scene("Deep water", listOf("sea", "beat-bubbles"), "ripples", "echoes")) +
             // 5.3.15: five more, with the effects made for them (Effects4.kt)
             five(Scene("Glow tide", listOf("horizon", "glitter", "twinkle"), "ripples", "tides"),
@@ -195,7 +195,7 @@ object CoverSceneRules {
             Scene("Synthwave", listOf("grid", "sun", "scanlines"), "lissajous", "skyline"),
             Scene("Disco", listOf("beat-disco", "beat-spots"), "kaleido", "led"),
             Scene("Opal", listOf("shimmer", "prism"), "gem", "glow"),
-            Scene("Plum wine", listOf("drapes", "bokeh"), "vinyl", "drapefolds")) +
+            Scene("Plum wine", listOf("drapes", "bokeh"), "vinyl", "pipes")) +
             // 5.3.15: five more, with the effects made for them (Effects4.kt)
             five(Scene("Wisteria", listOf("vines", "petals", "bokeh"), "flower", "grass"),
                 Scene("Masquerade", listOf("marquee", "glitter", "ribbons"), "iris", "curtain"),
