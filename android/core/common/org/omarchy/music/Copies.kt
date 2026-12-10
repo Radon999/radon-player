@@ -163,6 +163,19 @@ object Copies {
         download(new.filter { r != "skip" || it.id !in have }, checked = true)
     }
 
+    /** The same, each possible duplicate with its own answer (6.0.2; [DupeChoiceRules]: keep both, replace yours, or
+     *  leave it out), by the id of the song asked for. */
+    fun answerDupesEach(choices: Map<String, String>) {
+        val (new, dupes) = dupePrompt ?: return
+        dupePrompt = null
+        val have = dupes.map { it.first.id }.toSet()
+        val replace = DupeChoiceRules.toReplace(have, choices).toSet()
+        dupes.forEach { (t, c) -> if (t.id in replace) replaceLater(t.id, c) }
+        val get = DupeChoiceRules.toDownload(new.map { it.id }, have, choices).toSet()
+        val list = new.filter { it.id in get }
+        if (list.isEmpty()) toast("Nothing downloaded: your copies are the ones you have") else download(list, checked = true)
+    }
+
     // ---- Duplicates ----
     fun findDupes() {
         if (dupesBusy) return

@@ -3614,36 +3614,48 @@ private fun UpgradeKeptDialog(kept: List<Pair<org.omarchy.music.Track, String>>)
         dismissButton = { TextButton(close) { Text("Keep mine", color = C.muted) } })
 }
 
-/** Before downloading songs you may have: which ones, and what you have of them. */
+/** Before downloading songs you may have: which ones, what you have of them, and for each one its own answer (6.0.2):
+ *  keep both, replace yours, or leave it out. The chips at the top answer for all of them at once. */
 @Composable
 private fun DupeDownloadDialog(new: List<org.omarchy.music.Track>, dupes: List<Pair<org.omarchy.music.Track, List<org.omarchy.music.Track>>>) {
+    val R = org.omarchy.music.DupeChoiceRules
     val n = dupes.size
+    val choices = remember(dupes) { androidx.compose.runtime.mutableStateMapOf<String, String>() }
+    val ids = remember(dupes) { dupes.map { it.first.id }.toSet() }
+    val asked = remember(new) { new.map { it.id } }
     AlertDialog(onDismissRequest = { Music.answerDupes("cancel") }, containerColor = C.light,
         title = { Text(if (n == 1) "You may have this song already" else "You may have $n of these songs already", style = T.title) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                dupes.take(6).forEach { (t, copies) ->
-                    Text("“${t.title}” — ${t.artist}", style = T.body, modifier = Modifier.padding(top = 6.dp))
-                    Text("you have:", style = T.sub)
-                    copies.take(3).forEach { c ->
-                        Text("• ${c.title} — ${c.artist}" + (if (c.album.isNotEmpty()) " (${c.album})" else "") +
-                            "\n   " + listOf(Music.copyInfo(c), org.omarchy.music.fmtTime(c.duration), Music.whereIs(c)).filter { it.isNotEmpty() }.joinToString(" · "),
-                            style = T.sub)
+            Column {
+                Text("These look like the same song (the name, artist or album match closely). Pick for each: Keep both downloads it and keeps yours; " +
+                    "Replace mine downloads it and puts your old copy in $TRASH; Leave out doesn't download it." +
+                    (if (new.size > n) " The ${new.size - n} you haven't got ${if (new.size - n == 1) "is" else "are"} downloaded either way." else ""),
+                    style = T.sub)
+                if (n > 1) Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Text("All:", style = T.sub)
+                    R.ALL.forEach { (k, l) -> Chip(l, ids.all { R.of(choices, it) == k }) { ids.forEach { choices[it] = k } } }
+                }
+                androidx.compose.foundation.lazy.LazyColumn(Modifier.padding(top = 4.dp).fillMaxWidth().heightIn(max = 340.dp)) {
+                    items(dupes.size, key = { dupes[it].first.id }) { i ->
+                        val (t, copies) = dupes[i]
+                        Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                            Text("“${t.title}” — ${t.artist}" + (if (t.album.isNotEmpty()) " (${t.album})" else ""), style = T.body)
+                            copies.take(3).forEach { c ->
+                                Text("you have: ${c.title} — ${c.artist}" + (if (c.album.isNotEmpty()) " (${c.album})" else "") +
+                                    "\n   " + listOf(Music.copyInfo(c), org.omarchy.music.fmtTime(c.duration), Music.whereIs(c)).filter { it.isNotEmpty() }.joinToString(" · "),
+                                    style = T.sub)
+                            }
+                            Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 3.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                R.ALL.forEach { (k, l) -> Chip(l, R.of(choices, t.id) == k) { choices[t.id] = k } }
+                            }
+                        }
                     }
                 }
-                if (n > 6) Text("…and ${n - 6} more", style = T.sub)
-                Text("These look like the same song (the name, artist or album match closely). Download anyway?", style = T.body,
-                    modifier = Modifier.padding(top = 8.dp))
             }
         },
-        confirmButton = {
-            Column(horizontalAlignment = Alignment.End) {
-                TextButton({ Music.answerDupes("replace") }) { Text("Download and replace", color = C.accent) }
-                TextButton({ Music.answerDupes("keep") }) { Text("Download, keep both", color = C.fg) }
-                if (new.size > n) TextButton({ Music.answerDupes("skip") }) { Text("Only the new ones", color = C.fg) }
-                TextButton({ Music.answerDupes("cancel") }) { Text("Cancel", color = C.muted) }
-            }
-        })
+        confirmButton = { TextButton({ Music.answerDupesEach(choices.toMap()) }) { Text(R.said(asked, ids, choices), color = C.accent) } },
+        dismissButton = { TextButton({ Music.answerDupes("cancel") }) { Text("Cancel", color = C.muted) } })
 }
 
 /** Your files Android is asked to put in its trash (Upgrade, Replace, Duplicates): it asks you, then they go. */

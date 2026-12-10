@@ -567,6 +567,7 @@ object Music {
     fun trashed(job: TrashJob, ok: Boolean) = Copies.trashed(job, ok)
     fun retarget(oldIds: List<String>, new: Track) = Copies.retarget(oldIds, new)
     fun answerDupes(r: String) = Copies.answerDupes(r)
+    fun answerDupesEach(choices: Map<String, String>) = Copies.answerDupesEach(choices)
     fun findDupes() = Copies.findDupes()
     fun copyRank(t: Track): Double = Copies.copyRank(t)
     fun copyInfo(t: Track): String = Copies.copyInfo(t)
