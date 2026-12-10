@@ -36,11 +36,11 @@ object MenuGroups {
 
     fun layout(k: String): String = if (yours(k)) YOURS else UiLayouts.all().firstOrNull { it.key == k }?.nav?.label ?: "☰ menu only"
 
-    private val SKY = setOf("stars", "twinkle", "shooting", "aurora", "nebula", "constellation", "comets", "meteors", "moon", "planet", "spiral", "warp", "eclipse", "milkyway", "horizon")
-    private val NATURE = setOf("rain", "snow", "fireflies", "bubbles", "waves", "mountains", "petals", "leaves", "embers", "lightning", "clouds", "fog",
+    private val SKY = setOf("lightning", "wind", "stars", "twinkle", "shooting", "aurora", "nebula", "constellation", "comets", "meteors", "moon", "planet", "spiral", "warp", "eclipse", "milkyway", "horizon")
+    private val NATURE = setOf("rain", "snow", "fireflies", "bubbles", "waves", "mountains", "petals", "leaves", "embers", "clouds", "fog",
         "sea", "dunes", "pines", "coral", "pebbles", "feathers", "spores", "swirls", "steam", "icicles",
         "jellyfish", "koi", "bamboo", "branches", "vines", "wetglass", "wheat", "icebergs", "palms", "birds", "butterflies", "dandelion", "frost", "snowflakes",
-        "lilypads", "cacti", "dust", "autumntree", "blossomtree", "wind")
+        "lilypads", "cacti", "dust", "autumntree", "blossomtree")
     private val PATTERNS = setOf("grid", "halftone", "stripes", "hexagons", "graph", "polka", "checker", "plaid", "circuit", "topo", "weave", "chips",
         "mosaic", "facets", "veins", "rivets", "draft", "shapes", "fans", "web", "crystals", "cracks")
     private val THINGS = setOf("skyline", "confetti", "hearts", "notes", "drops", "blots", "drapes", "slices", "bunting", "cranes", "scribbles",
