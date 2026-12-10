@@ -154,6 +154,17 @@ object SceneBookRules {
             if (mine.any { it.base == name }) fav else "Edit", fav).distinct()
     }
 
+    /** Preview's Select several: the scenes out of the rotation after the ticked ones (keys) are taken out (or put
+     *  back), and how many changed. Only a ready-made scene with no edited copy of yours can be: a scene of your own
+     *  is always in (delete it instead), and an edited one's ready-made scene is out while your copy stands for it. */
+    fun outMany(out: Set<String>, keys: List<String>, mine: List<Mine>, takeOut: Boolean): Pair<Set<String>, Int> {
+        val names = keys.map { real(it) }.filter { it.startsWith("d:") }.map { it.removePrefix("d:") }.distinct().filter { n -> mine.none { it.base == n } }
+        val now = LinkedHashSet(out)
+        var n = 0
+        for (name in names) if (if (takeOut) now.add(name) else now.remove(name)) n++
+        return now to n
+    }
+
     /** What is said of a colour's rotation, under the editor: how many scenes may come up for it. */
     fun rotationText(slot: Int, mine: List<Mine>, out: Set<String>): String {
         val n = rotation(slot, mine, out).size

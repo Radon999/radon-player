@@ -122,4 +122,13 @@ class SceneBookRulesTest {
         assertEquals("its visualizers are still to pick", "Pick its two visualizers", SceneBookRules.problem(m.copy(name = "Mine")))
         assertEquals("", SceneBookRules.problem(m.copy(name = "Mine", vis = "radar", bottom = "bars")))
     }
+
+    @Test fun severalScenesGoOutOfTheRotationAndComeBackAtOnce() {
+        val mineList = listOf(mine("s1", "Bonfire"), mine("s2", "Embers", base = "Embers"))
+        // two ready-made ones go out; a scene of your own and an edited one's ready-made scene are left as they are
+        val (out, n) = SceneBookRules.outMany(setOf("Noir"), listOf("d:Mist", "fav:d:Gossamer", "c:s1", "d:Embers", "d:Noir"), mineList, true)
+        assertEquals(setOf("Noir", "Mist", "Gossamer"), out); assertEquals(2, n)
+        val (back, m) = SceneBookRules.outMany(out, listOf("d:Mist", "d:Noir", "d:Glacier"), mineList, false)
+        assertEquals(setOf("Gossamer"), back); assertEquals(2, m)
+    }
 }
