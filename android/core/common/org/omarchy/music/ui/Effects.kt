@@ -338,7 +338,9 @@ internal fun DrawScope.drawFx(k: String, t: Float, s: List<FloatArray>, lookAcce
                 drawRect(m(Color.White).copy(alpha = 0.10f))
                 val r = java.util.Random((t / cycle).toLong())
                 var x = W * (0.2f + r.nextFloat() * 0.6f); var y = 0f; val path = Path(); path.moveTo(x, y)
-                while (y < H * 0.7f) { x += (r.nextFloat() - 0.5f) * 40 * d; y += 18 * d + r.nextFloat() * 22 * d; path.lineTo(x, y) }
+                // All the way down: it ends past the bottom edge (it stopped at seven tenths, short of the foot of the
+                // screen), and never wanders off a side. As Bass lightning does.
+                while (y < H) { x = (x + (r.nextFloat() - 0.5f) * 40 * d).coerceIn(0.05f * W, 0.95f * W); y += 18 * d + r.nextFloat() * 22 * d; path.lineTo(x, y) }
                 drawPath(path, light.copy(alpha = 0.35f), style = Stroke(6 * d)); drawPath(path, m(Color.White).copy(alpha = 0.9f), style = Stroke(1.6f * d))
             } }
         "comets" -> for (i in 0 until 2) { val p = s[i + 4]
