@@ -1,6 +1,6 @@
 package org.omarchy.music
 
-/** A cover's colours as you see them (5.3.40): every pixel is put in one of the seventeen colours
+/** A cover's colours as you see them (6.0): every pixel is put in one of the seventeen colours
  *  ([SceneBookRules.COLOURS]) and the colours are ranked by how much of the cover they fill. The main colour is the one
  *  there is most of, the first sub-colour the next, the second a colour there is a little of (less than the other two).
  *  A dark red is Red when the cover shows red brighter somewhere too (the old reading averaged a cover and called a

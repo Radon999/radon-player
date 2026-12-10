@@ -378,7 +378,7 @@ private var npSize by mutableStateOf(androidx.compose.ui.unit.IntSize.Zero)
 /** The cover's middle on the screen (Now playing), for a full screen visualizer to come out of; null when it isn't showing. */
 private var coverCenter by mutableStateOf<androidx.compose.ui.geometry.Offset?>(null)
 /** The big cover's middle in the window while Now playing shows it (null when it doesn't): the effects that spread out
- *  from the middle come out of it (5.3.40), wherever the cover is and whatever its size. */
+ *  from the middle come out of it (6.0), wherever the cover is and whatever its size. */
 internal val coverCentre: androidx.compose.ui.geometry.Offset? get() = coverCenter
 
 /** On the lock screen: the time, where it plays from, and ⌄ to the phone's lock screen. */

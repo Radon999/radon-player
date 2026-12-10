@@ -1,6 +1,6 @@
 package org.omarchy.music
 
-/** A theme you made (5.3.40: Personalization › Make your own › New theme): every choice a theme has, kept as one line
+/** A theme you made (6.0: Personalization › Make your own › New theme): every choice a theme has, kept as one line
  *  (key|name|setting=value;…), so backups, Sync and share codes carry it like a layout of yours. The app turns it into
  *  the theme it draws with (MyThemes); here only what it holds, its line, its limits and Randomize.
  *

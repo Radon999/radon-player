@@ -64,7 +64,11 @@ internal val SCENE_FX: List<LookFx.Fx> = listOf(
 private fun a01(x: Float) = x.coerceIn(0f, 1f)
 
 /** Draws k if it is one of [SCENE_FX] (true), else nothing (false). accent: the look's, or the effect's own colour. */
+/** The effects drawn here: any other is passed by at once, before anything is worked out for it (6.0). */
+private val FX4_KEYS: Set<String> = SCENE_FX.map { it.key }.toHashSet()
+
 internal fun DrawScope.drawFx4(k: String, t: Float, s: List<FloatArray>, accent: Color, fg: Color, bg: Color, tint: Color?, together: Set<String> = emptySet()): Boolean {
+    if (k !in FX4_KEYS) return false
     val W = size.width; val H = size.height; val u = fxUnit()
     val tau = 2f * PI.toFloat()
     val light = lerp(accent, Color.White, 0.55f)
@@ -127,7 +131,7 @@ internal fun DrawScope.drawFx4(k: String, t: Float, s: List<FloatArray>, accent:
                         drawOval(light.copy(alpha = 0.34f), Offset(if (dir > 0f) o.x else o.x - 26f * u, o.y - 3f * u), Size(26f * u, 6f * u)) } }
                 y += H * (0.1f + p[3] * 0.05f); n++ } }
         // (a wide window, the PC: the branches reach in as far as they do on a phone held upright and come down as
-        // steeply, not stretched flat across the whole width, 5.3.40)
+        // steeply, not stretched flat across the whole width, 6.0)
         "branches" -> for (side in 0 until 2) { val dir = if (side == 0) 1f else -1f; val x0 = if (side == 0) 0f else W
             val bw = if (W > H) minOf(W, H * 0.9f) else W; val bh = if (W > H) H * 1.6f else H
             for (b in 0 until 3) { val p = s[b + side * 3 + 76]; val path = Path(); var x = x0; var y = H * (0.02f + b * 0.07f); path.moveTo(x, y)

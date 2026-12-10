@@ -1,6 +1,6 @@
 package org.omarchy.music
 
-/** Dragging one of a row of buttons sideways to reorder them (5.3.40: the layout maker's bar, in place of ‹ ›).
+/** Dragging one of a row of buttons sideways to reorder them (6.0: the layout maker's bar, in place of ‹ ›).
  *  A dragged button changes places with its neighbour once it has gone past half of that neighbour (and the gap). */
 object DragOrderRules {
     /** Where a button dragged [offset] pixels from its place ends up: its new index, and how far it now is from that

@@ -56,7 +56,11 @@ private fun many(i: Int, tint: Color?, vararg cs: Long): Color =
     tint?.let { lerp(it, if (i % 2 == 0) Color.White else Color.Black, (i % 3) * 0.16f) } ?: Color(cs[((i % cs.size) + cs.size) % cs.size])
 
 /** Draws k if it is one of [MORE_FX] (true), else nothing (false). accent: the look's, or the effect's own colour. */
+/** The effects drawn here: any other is passed by at once, before anything is worked out for it (6.0). */
+private val FX2_KEYS: Set<String> = MORE_FX.map { it.key }.toHashSet()
+
 internal fun DrawScope.drawFx2(k: String, t: Float, s: List<FloatArray>, accent: Color, fg: Color, bg: Color, tint: Color?): Boolean {
+    if (k !in FX2_KEYS) return false
     val W = size.width; val H = size.height; val u = fxUnit()
     fun m(def: Color) = tint ?: def
     val tau = 2f * PI.toFloat()

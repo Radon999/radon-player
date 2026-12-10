@@ -609,7 +609,7 @@ fun LayoutMaker(ui: Ui, editing: String?) {
             }
             if (l.nav != NavKind.DRAWER) {
                 Heading("The bar's buttons", "Hold one and drag it to move it; tap one below to add it or take it off. ☰ is always kept")
-                // (5.3.40, the owner's wish: dragged into place, in place of ‹ › arrows. Hold, then slide: a plain swipe
+                // (6.0, the owner's wish: dragged into place, in place of ‹ › arrows. Hold, then slide: a plain swipe
                 // still scrolls the row. The mouse on the PC the same: press, hold a moment, drag.)
                 var dragKey by remember { mutableStateOf<String?>(null) }
                 var dragOff by remember { mutableStateOf(0f) }
@@ -699,7 +699,7 @@ fun LayoutMaker(ui: Ui, editing: String?) {
 
 // ───────────────────────────── Your own theme ─────────────────────────────
 
-/** Themes you made (5.3.40): kept one a line ([org.omarchy.music.ThemeSpecRules]), so backups, Sync (MadeSync) and share
+/** Themes you made (6.0): kept one a line ([org.omarchy.music.ThemeSpecRules]), so backups, Sync (MadeSync) and share
  *  codes carry them; drawn as an [AppStyle] like the ready-made ones (Themes.mine). */
 object MyThemes {
     const val PREF = "ui_themes_mine"

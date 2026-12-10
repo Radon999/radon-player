@@ -27,8 +27,6 @@ object SceneFix {
     fun of(t: Track): SceneFixRules.Fix? { val m = all(); return if (m.isEmpty()) null else m[keyOf(t)] }
     /** The colour to take for this song's cover (0xRRGGBB), when it was corrected. */
     fun rgbOf(t: Track): Int? = of(t)?.let { R.rgb(it.primary) }
-    /** The colours of its backdrop, top to bottom, when it was corrected with sub-colours. */
-    fun bandsOf(t: Track): List<Int>? = of(t)?.bands
 
     fun set(t: Track, slot: SceneFixRules.Fix?) {
         Prefs.setText(R.PREF, R.set(Prefs.text(R.PREF), keyOf(t), slot))

@@ -1552,14 +1552,14 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
         var selecting by remember(open) { mutableStateOf(false) }
         val pickedMany = remember(open) { androidx.compose.runtime.mutableStateListOf<String>() }
         // The phone, Select several: the one just ticked shows its picture under it, so you can see what you are ticking
-        // (5.3.40, the owner's wish). Only to look at: nothing is put on, and closing the menu puts nothing on.
+        // (6.0, the owner's wish). Only to look at: nothing is put on, and closing the menu puts nothing on.
         var peek by remember(open) { mutableStateOf<String?>(null) }
         var showHidden by remember(open) { mutableStateOf(false) }
         val inUse = (chosen ?: emptySet()) + current
         val hiddenNow = if (kind != null) { Hidden.version; Hidden.of(kind) } else emptySet()
         val allOptions = options
         @Suppress("NAME_SHADOWING") val options = org.omarchy.music.PresetEditRules.shown(allOptions, hiddenNow, inUse)
-        // A long menu: a search box at its top (5.3.40), live as you type: the choices with every word typed in their name,
+        // A long menu: a search box at its top (6.0), live as you type: the choices with every word typed in their name,
         // description or section, as a plain list (the sections come back when the box is emptied)
         var query by remember(open) { mutableStateOf("") }
         val searchable = options.size >= org.omarchy.music.MenuSearchRules.FROM

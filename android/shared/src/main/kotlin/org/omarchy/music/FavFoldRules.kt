@@ -1,6 +1,6 @@
 package org.omarchy.music
 
-/** Drop-downs of your own in Favorite settings (5.3.40): you name one and pick which of your starred settings go in it;
+/** Drop-downs of your own in Favorite settings (6.0): you name one and pick which of your starred settings go in it;
  *  the ones in none stay loose at the top. A setting is in one drop-down at most. Kept as a setting, a drop-down a line
  *  ("name<TAB>setting<TAB>setting…"), in the order you made them, so backups and Sync carry them. Pure. */
 object FavFoldRules {

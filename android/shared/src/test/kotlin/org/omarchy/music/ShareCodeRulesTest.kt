@@ -51,7 +51,7 @@ class ShareCodeRulesTest {
     }
 
     @Test fun aThemeYouMadeTravelsWithAPresetThatUsesIt() {
-        // 5.3.40: themes of yours are a store of their own; a preset naming one takes it along
+        // 6.0: themes of yours are a store of their own; a preset naming one takes it along
         val theme = ThemeSpecRules.encode(ThemeSpec("mytheme-k1", "Cosy", font = "serif"))
         val preset = Made("preset", "mypreset-p1|Evening|dusk|mytheme-k1|classic|0|||")
         val found = mapOf("mytheme-k1" to Made("theme", theme))

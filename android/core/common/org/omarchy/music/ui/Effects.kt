@@ -169,7 +169,7 @@ object LookFx {
 }
 
 /** Where the effects that spread out from the middle (Rings, Burst, Spiral, Warp speed, Beat rings, the Disco ball…)
- *  have their middle while they are drawn: the big cover's middle on Now playing (5.3.40: wherever the cover is and
+ *  have their middle while they are drawn: the big cover's middle on Now playing (6.0: wherever the cover is and
  *  whatever its size), else null and the screen's middle. Set by LookEffects around its drawing. */
 internal var fxMid: Offset? = null
 /** The middle the spreading effects come out of (the cover's on Now playing, else the screen's). */

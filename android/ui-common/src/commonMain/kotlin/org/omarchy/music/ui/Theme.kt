@@ -626,7 +626,7 @@ class AppStyle(
     val space: Float = 1f, val art: Float = 1f, val icon: Float = 1f,
     val cards: CardStyle = CardStyle.NONE, val border: Float = 1f, val line: Float = 1f, val lineWidth: Dp = 0.5.dp,
     val dashed: Boolean = false, val quiet: Float = 1f,
-    // 5.3.40, for themes you make: titles in italics, and letter spacing (ems) for the text and for titles
+    // 6.0, for themes you make: titles in italics, and letter spacing (ems) for the text and for titles
     val titleItalic: Boolean = false, val tracking: Float = 0f, val titleTracking: Float = 0f,
 ) {
     val smallShape = RoundedCornerShape(small)
@@ -643,7 +643,7 @@ object Themes {
     const val PREF = "ui_theme"
     const val STANDARD = "standard"
     var source: () -> String = { STANDARD }
-    /** Themes you made (5.3.40), by key: the app tells this where they are (MyThemes). */
+    /** Themes you made (6.0), by key: the app tells this where they are (MyThemes). */
     var mine: () -> Map<String, AppStyle> = { emptyMap() }
     const val MINE_PREFIX = "mytheme-"
 
