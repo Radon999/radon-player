@@ -88,7 +88,11 @@ fun JointArtistsScreen(ui: Ui) {
 fun MySongDialog(ui: Ui, t: org.omarchy.music.Track) {
     var typed by remember(t) { mutableStateOf("") }
     val mine = remember { runCatching { Music.mySongs() }.getOrDefault(emptyList()) }
-    val likely = remember(t) { runCatching { org.omarchy.music.YourCopies.sameLengthAs(t) }.getOrDefault(emptyList()) }
+    // Listed first: your songs of the same name (plays counted on another album than your copy's), then the ones that run as long
+    val likely = remember(t) {
+        val k = org.omarchy.music.Stats.statsKey(t.title, t.artist)
+        (mine.filter { org.omarchy.music.Stats.statsKey(it.title, it.artist) == k } +
+            runCatching { org.omarchy.music.YourCopies.sameLengthAs(t) }.getOrDefault(emptyList())).distinctBy { it.id } }
     val q = org.omarchy.music.norm(typed)
     val shown = remember(q) {
         if (q.isEmpty()) likely.take(40)
@@ -102,7 +106,7 @@ fun MySongDialog(ui: Ui, t: org.omarchy.music.Track) {
             Column {
                 Text("“${t.title}” by ${t.artist} will be shown and played as the song you pick, and its plays will count for " +
                     "that song's artist in Most played, Artists and Wrapped. " +
-                    (if (likely.isNotEmpty()) "Listed first: your songs that run just as long." else "Type its name to find it."), style = T.sub)
+                    (if (likely.isNotEmpty()) "Listed first: your songs of the same name, and the ones that run just as long." else "Type its name to find it."), style = T.sub)
                 androidx.compose.material3.OutlinedTextField(typed, { typed = it }, singleLine = true, placeholder = { Text("Type a song of yours") },
                     trailingIcon = { MicButton { said -> typed = said } },
                     modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).typing())

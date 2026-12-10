@@ -2,8 +2,10 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
-## 6.0.2: Hide the releases only Genius lists on an artist's page (Android, Windows and Linux)
+## 6.0.2: Plays on another album can be given to your song, and Hide Genius-only on an artist's page (Android, Windows and Linux)
 
+- **This is a song of mine… now carries plays across albums (the phone and the PC):** a song's plays are counted with its album, so plays on a single stay apart from your copy on the album. Picking This is a song of mine… for such a row said it was done, and then nothing changed: the row stayed in Plays not in your music and your song kept its one play (the owner's "ALWAYS", 45 plays counted on CHILD OF GOD). It only wrote down the song's name, never the album, so the plays had nowhere to go. It now writes down the album as well, as Duplicates' merge does, so the plays land on the song you picked. Your songs of the same name are listed first in its picker.
+- **A song's plays no longer leave the list when you get the song (the phone and the PC):** Plays not in your music left out the plays of a song you have that were counted on another album than your copy's (they were only under Duplicates). So downloading a song from its album made the plays on its single vanish from the list, with nothing to select (the owner's "Enemy": about a hundred plays on the single, gone when the album's copy was downloaded). Those rows are in the list again, each marked "you have this song on …", so you can pick This is a song of mine… on them. No play was ever lost: they were hidden, not removed.
 - **Hide Genius-only, on an artist's page (the phone and the PC):** an artist's Albums and singles also lists the releases only Genius knows of (marked "on Genius"), mixed in with what Tidal or YouTube Music has. A new button beside Select and the sort, **Hide Genius-only**, leaves those out, so you can look through just the service's albums (and yours). It says how many it hides, a tap brings them back, and the choice is kept for every artist's page. It only shows on a page that has such releases.
 
 ## 6.0.1: Transfer your presets and scenes to the other device without a sync (Android, Windows and Linux)

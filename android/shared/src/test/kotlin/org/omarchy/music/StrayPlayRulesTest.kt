@@ -84,4 +84,17 @@ class StrayPlayRulesTest {
         // another name not yet counted as yours
         assertTrue(R.whyStuck(listOf(StrayPlayRules.Raw("Grandpops Uke", "X", "Warm", 3, false, "Warm")), "Warm").contains("Merge it once more"))
     }
+
+    /** The owner's Enemy: about a hundred plays on the single, then the song downloaded from the album. The same name,
+     *  so no song note; the album note is what carries the single's plays onto the copy (This is a song of mine…, 6.0.2). */
+    @Test fun `a single's plays go onto your copy on the album`() {
+        val (song, onto) = StrayPlayRules.merge("Enemy", "Imagine Dragons, JID", "Enemy (from the series Arcane League of Legends)",
+            "Enemy", "Imagine Dragons, JID", "Mercury - Acts 1 & 2")
+        org.junit.Assert.assertNull(song)
+        org.junit.Assert.assertTrue(onto.isNotEmpty())
+        org.junit.Assert.assertTrue(onto.all { it.second == "Mercury - Acts 1 & 2" })
+        // on the very album your copy is on: nothing to write
+        val same = StrayPlayRules.merge("Enemy", "Imagine Dragons", "Mercury – Acts 1 & 2 (Deluxe)", "Enemy", "Imagine Dragons", "Mercury - Acts 1 & 2")
+        org.junit.Assert.assertNull(same.first)
+    }
 }

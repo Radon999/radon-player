@@ -603,7 +603,8 @@ fun MusicTab(ui: Ui) {
                                 val apart = runCatching { org.omarchy.music.MostPlayed.strays(Music.topPeriod) }.getOrDefault(emptyList()).filter { it.mine != null }
                                 Text("Every play your stats know of (Last.fm and each history you imported) of a song you haven't got: not a file or download on this $DEVICE, " +
                                     "and not in a playlist. Most played lists your songs and this lists the rest: no song is in both, and no play is counted twice." +
-                                    (if (apart.isNotEmpty()) " %,d more plays of %,d songs you have were counted on another album than your copy's: those songs are in Most played, so they aren't listed here. Duplicates shows them, to merge the ones that are the same song."
+                                    (if (apart.isNotEmpty()) " Also listed, and marked: %,d plays of %,d songs you do have, counted on another album than your copy's (a single's plays, with your copy on the album). " +
+                                        "To give one of those its plays, $LONG_PRESS it and pick This is a song of mine…, or use Duplicates."
                                         .format(apart.sumOf { it.track.plays }, apart.size) else ""),
                                     style = T.sub, modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp))
                             }
@@ -651,7 +652,9 @@ fun MusicTab(ui: Ui) {
                         else tracks(tracks, ui, if (topLike) "top" else ui.musicView) { t ->
                             when (ui.musicView) {
                                 "top" -> "${t.plays} play${if (t.plays != 1) "s" else ""}"
-                                "strays" -> "${t.plays} play${if (t.plays != 1) "s" else ""}" + (if (t.album.isNotBlank()) " · counted on ${t.album}" else "")
+                                "strays" -> "${t.plays} play${if (t.plays != 1) "s" else ""}" + (if (t.album.isNotBlank()) " · counted on ${t.album}" else "") +
+                                    // (a song you have, its plays on another album than your copy's: said, so it's plain why it is here)
+                                    (if (t.id.startsWith("lfm-") && Music.localOf(t).let { it !== t && it.id != t.id }) " · you have this song on ${Music.localOf(t).album.ifBlank { "another album" }}" else "")
                                 // (a song you have can be here twice: your copy with its count, and its plays counted on another album)
                                 "allplays" -> "${t.plays} play${if (t.plays != 1) "s" else ""}" + (if (t.id.startsWith("lfm-") && Music.localOf(t).let { it !== t && it.id != t.id })
                                     " · counted on ${t.album.ifBlank { "another album" }}, apart from your copy" else "")

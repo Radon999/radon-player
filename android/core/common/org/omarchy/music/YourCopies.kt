@@ -179,7 +179,13 @@ object YourCopies {
      *  have no one to count for. */
     fun link(t: Track, mine: Track): Boolean {
         if (noArtistNamed(mine.artist)) return false
-        Music.addSongPicks(mapOf(songPickKey(t.title, t.artist) to "${mine.title}\u0000${mine.artist}"))
+        // The album too (6.0.2): a song's plays are its album's (PlaysApart), so plays counted on a single stayed apart
+        // from your copy on the album, and for a song of the very same name nothing was carried at all
+        val (song, onto) = StrayPlayRules.merge(t.title, t.artist, t.album, mine.title, mine.artist, mine.album)
+        if (onto.isNotEmpty()) Music.albumPicks = Music.albumPicks + onto
+        if (song != null) Music.addSongPicks(mapOf(song))
+        else if (onto.isNotEmpty()) { Music.saveState(); Stats.refresh(force = true) }
+        else Music.addSongPicks(mapOf(songPickKey(t.title, t.artist) to "${mine.title}\u0000${mine.artist}"))
         Music.musicVersion++
         return true
     }

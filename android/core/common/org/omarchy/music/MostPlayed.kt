@@ -144,7 +144,9 @@ object MostPlayed {
     /** The three lists of counted songs, by the tab that shows them: "top" (Most played: your songs), "strays" (Plays
      *  not in your music: the songs you haven't got) and "allplays" (All plays: every one). */
     fun songsFor(view: String, period: String): List<Track> = when (view) {
-        "strays" -> strays(period).let { s -> othersMade?.takeIf { it.first === s }?.second ?: s.filter { it.mine == null }.map { it.track }.also { othersMade = s to it } }
+        // (6.0.2: with the plays of a song you have that were counted on another album than your copy's; they were left
+        // out, so a song's plays went from the list the moment you got the song, with nowhere to pick them)
+        "strays" -> strays(period).let { s -> othersMade?.takeIf { it.first === s }?.second ?: s.map { it.track }.also { othersMade = s to it } }
         "allplays" -> (shown(period) to strays(period)).let { (a, b) -> allMade?.takeIf { it.first === a && it.second === b }?.third
             ?: everything(period).also { allMade = Triple(a, b, it) } }
         else -> shown(period)
