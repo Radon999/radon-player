@@ -78,5 +78,16 @@ class CoverReadRulesTest {
         assertEquals(r.subs, r.subRgb.map { CoverSceneRules.slot(it) })
     }
 
+    @Test fun aWhiteCoverIsMistyHoweverItWasDecoded() {
+        // a white cover with a small blue bubble (what's the use): a phone and a PC decode its white a hair differently
+        // (pure white, or a touch warm or cool), which the old reading took for Misty on one and Very pale on the other
+        for (white in listOf(0xFFFFFF, 0xFFFEFC, 0xFCFEFF, 0xFFFDFE, 0xF8F8F8)) {
+            val r = read(white to 90, 0x1E78F0 to 10)
+            assertEquals("Misty", SceneBookRules.COLOURS[r.main].first)
+            assertEquals(slot("Misty"), CoverSceneRules.slot(r.rgb))
+            assertEquals(listOf(slot("Blue")), r.subs.map { if (it == slot("Sky blue")) slot("Blue") else it })
+        }
+    }
+
     @Test fun nothingToRead() = assertNull(R.read(IntArray(0), 0, 0))
 }
