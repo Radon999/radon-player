@@ -51,6 +51,8 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -605,21 +607,41 @@ fun LayoutMaker(ui: Ui, editing: String?) {
                 NavKind.values().forEach { k -> Chip(k.label, l.nav == k) { l = l.copy(nav = k); tryIt() } }
             }
             if (l.nav != NavKind.DRAWER) {
-                Heading("The bar's buttons", "Tap one to add it or take it off; ‹ › move it. ☰ is always kept")
+                Heading("The bar's buttons", "Hold one and drag it to move it; tap one below to add it or take it off. ☰ is always kept")
+                // (5.3.40, the owner's wish: dragged into place, in place of ‹ › arrows. Hold, then slide: a plain swipe
+                // still scrolls the row. The mouse on the PC the same: press, hold a moment, drag.)
+                var dragKey by remember { mutableStateOf<String?>(null) }
+                var dragOff by remember { mutableStateOf(0f) }
+                val widths = remember { androidx.compose.runtime.mutableStateMapOf<String, Float>() }
+                val gapPx = with(androidx.compose.ui.platform.LocalDensity.current) { 6.dp.toPx() }
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically) {
-                    slots.toList().forEachIndexed { i, k ->
-                        val s = UiLayouts.SLOTS.firstOrNull { it.key == k } ?: return@forEachIndexed
-                        Row(Modifier.clip(R.pill).background(C.accent.copy(alpha = 0.14f)).padding(horizontal = 4.dp),
+                    slots.toList().forEach { k -> androidx.compose.runtime.key(k) {
+                        val s = UiLayouts.SLOTS.firstOrNull { it.key == k } ?: return@key
+                        val dragging = dragKey == k
+                        Row(Modifier.onGloballyPositioned { widths[k] = it.size.width.toFloat() }
+                            .zIndex(if (dragging) 1f else 0f)
+                            .graphicsLayer { translationX = if (dragging) dragOff else 0f; val z = if (dragging) 1.08f else 1f; scaleX = z; scaleY = z }
+                            .clip(R.pill).background(C.accent.copy(alpha = if (dragging) 0.34f else 0.14f))
+                            .pointerInput(k) {
+                                androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress(
+                                    onDragStart = { dragKey = k; dragOff = 0f },
+                                    onDragEnd = { dragKey = null; dragOff = 0f; tryIt() },
+                                    onDragCancel = { dragKey = null; dragOff = 0f; tryIt() },
+                                    onDrag = { change, d -> change.consume(); dragOff += d.x
+                                        val at = slots.indexOf(k)
+                                        if (at >= 0) {
+                                            val (to, off) = org.omarchy.music.DragOrderRules.step(at, dragOff, slots.map { widths[it] ?: 0f }, gapPx)
+                                            if (to != at) { slots.removeAt(at); slots.add(to, k) }
+                                            dragOff = off
+                                        } })
+                            }
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically) {
-                            if (i > 0) Text("‹", style = T.title.copy(color = C.accent), modifier = Modifier.clip(R.pill)
-                                .clickable { slots.removeAt(i); slots.add(i - 1, k); tryIt() }.padding(horizontal = 6.dp, vertical = 6.dp))
                             Icon(s.ico, C.accent, 18.dp)
-                            Text(s.label, style = T.tab.copy(color = C.fg), modifier = Modifier.padding(horizontal = 6.dp))
-                            if (i < slots.size - 1) Text("›", style = T.title.copy(color = C.accent), modifier = Modifier.clip(R.pill)
-                                .clickable { slots.removeAt(i); slots.add(i + 1, k); tryIt() }.padding(horizontal = 6.dp, vertical = 6.dp))
+                            Text(s.label, style = T.tab.copy(color = C.fg), modifier = Modifier.padding(start = 6.dp))
                         }
-                    }
+                    } }
                 }
                 Spacer(Modifier.height(8.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

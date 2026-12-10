@@ -2,10 +2,11 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
-## 5.3.40: The trees redrawn, and see what you tick in Select several (Android, Windows and Linux)
+## 5.3.40: The trees redrawn, drag the bar's buttons, and see what you tick in Select several (Android, Windows and Linux)
 
 - **Autumn tree and Blossom tree redrawn (the phone and the PC):** the tree now stands in the middle of the screen, much bigger: a thick trunk rising from the bottom with its roots spread, branches reaching up, and the crown filling only the top of the screen, past its sides, lit from behind by a soft glow. The leaves (petals) fall from the crown all the way down and lie scattered at the foot. With Wind on, the crown and branches lean in each gust and the falling leaves are carried off.
 - **Select several shows the picture (the phone):** in a menu with pictures (scenes, presets, visualizers, effects and the rest), ticking one in Select several now shows its picture right under it, so you can see what you are picking. Unticking it hides the picture again. It is only to look at: nothing is put on. On the PC, pointing at one already showed its picture while selecting, so that is unchanged.
+- **Drag the bar's buttons (the phone and the PC):** in Make your own layout, the bar's buttons are put in order by dragging now, not with ‹ › arrows: hold one (or press and hold it with the mouse) and slide it left or right; the others make way, and the layout is tried as soon as you let go. A plain swipe still scrolls the row.
 
 ## 5.3.39: Ocean, Autumn tree, Blossom tree and Wind, and shared cards name the scene or preset (Android, Windows and Linux)
 
