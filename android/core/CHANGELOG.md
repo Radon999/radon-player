@@ -2,6 +2,10 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 5.3.40: See what you tick in Select several (Android, Windows and Linux)
+
+- **Select several shows the picture (the phone):** in a menu with pictures (scenes, presets, visualizers, effects and the rest), ticking one in Select several now shows its picture right under it, so you can see what you are picking. Unticking it hides the picture again. It is only to look at: nothing is put on. On the PC, pointing at one already showed its picture while selecting, so that is unchanged.
+
 ## 5.3.39: Ocean, Autumn tree, Blossom tree and Wind, and shared cards name the scene or preset (Android, Windows and Linux)
 
 - **The scene or preset, under the website (the phone and the PC):** a lyrics card, a song card or a clip that shows the app's own look now says what that look is on a small line under **Radon Player · radon999.github.io/radon-player**: **Scene - Default - Embers** when a scene from the cover is on, **Preset - Default - Northern lights** when a preset is in use, with **Custom** in place of Default for a scene or preset you made yourself. A card in one of the lyrics card styles doesn't show the app's look, so it has no such line; nor does a look that matches no preset.

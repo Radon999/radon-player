@@ -1551,6 +1551,9 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
         // of it (never the one in use), listed at its end to bring back
         var selecting by remember(open) { mutableStateOf(false) }
         val pickedMany = remember(open) { androidx.compose.runtime.mutableStateListOf<String>() }
+        // The phone, Select several: the one just ticked shows its picture under it, so you can see what you are ticking
+        // (5.3.40, the owner's wish). Only to look at: nothing is put on, and closing the menu puts nothing on.
+        var peek by remember(open) { mutableStateOf<String?>(null) }
         var showHidden by remember(open) { mutableStateOf(false) }
         val inUse = (chosen ?: emptySet()) + current
         val hiddenNow = if (kind != null) { Hidden.version; Hidden.of(kind) } else emptySet()
@@ -1637,7 +1640,7 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
                             (r.size.width - r.localPositionOf(c, androidx.compose.ui.geometry.Offset.Zero).x.toInt() - c.size.width) } }) {
                     val tap = {
                         // Select several: a tap ticks it, nothing is put on
-                        if (selecting) { if (k in pickedMany) pickedMany.remove(k) else pickedMany.add(k); skip = null }
+                        if (selecting) { if (k in pickedMany) { pickedMany.remove(k); if (peek == k) peek = null } else { pickedMany.add(k); peek = k }; skip = null }
                         else if (skip == k) skip = null   // that was a right-click or a long press
                         // Several at once (Effects) on the phone: the first tap only shows its picture, a tap on it again
                         // puts it on or off
@@ -1652,7 +1655,7 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
                         // The phone: a tap picks it, holding a finger on it opens its Edit / Favourite / Delete right under it
                         Row(Modifier.fillMaxWidth().combinedClickable(onClick = tap, onLongClick = {
                             // Holding one starts Select several with it ticked (5.3.18), as holding a song does; ⋯ is its own menu
-                            if (kind != null || favKind != null || several != null) { if (!selecting) { selecting = true; pickedMany.clear() }; if (k !in pickedMany) pickedMany.add(k); ctx = null }
+                            if (kind != null || favKind != null || several != null) { if (!selecting) { selecting = true; pickedMany.clear() }; if (k !in pickedMany) pickedMany.add(k); peek = k; ctx = null }
                             else ctx = if (ctx == k) null else k })
                             .padding(start = 12.dp, top = 12.dp, bottom = 12.dp, end = if (menu == null) 12.dp else 0.dp), verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -1695,7 +1698,10 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
                     if (editor != null && editKey == k) Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 10.dp).widthIn(max = 340.dp)) {
                         editor(k) { editKey = null }
                     }
-                    if (onPhone && stays && tapped == k) Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 10.dp).widthIn(max = 320.dp)) {
+                    if (onPhone && selecting && preview != null && peek == k && k in pickedMany) Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 10.dp).widthIn(max = 320.dp)) {
+                        preview.invoke(k)
+                    }
+                    if (onPhone && stays && !selecting && tapped == k) Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 10.dp).widthIn(max = 320.dp)) {
                         preview?.invoke(k)
                         if (two && k != current) Text("Tap it again to put it on", style = T.sub.copy(color = C.accent),
                             modifier = Modifier.padding(top = 6.dp))
