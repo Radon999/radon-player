@@ -410,8 +410,10 @@ fun CastPicker(ui: Ui) {
 /** A right-click: the menu, as a long press is on the phone. */
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 fun androidx.compose.ui.Modifier.rightClick(run: () -> Unit): androidx.compose.ui.Modifier =
-    this.onPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press) { e ->
-        if (e.buttons.isSecondaryPressed) run()
+    // (seen before what it is on, and taken: a right-click on a row that also takes clicks only opens its menu, where
+    // it could also play the row's song, 6.0)
+    this.onPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, androidx.compose.ui.input.pointer.PointerEventPass.Initial) { e ->
+        if (e.buttons.isSecondaryPressed) { e.changes.forEach { it.consume() }; run() }
     }
 
 /** Picking a folder anywhere on the PC (a folder of music to add): its path, or null. */

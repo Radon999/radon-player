@@ -1200,9 +1200,16 @@ private fun ColumnScope.ReleasesWidget() {
                     extra = if (picks.at.size > 1) {
                         // Several picked: their artists hidden together, as the app's Hide these artists
                         val names = picks.at.mapNotNull { list.getOrNull(it)?.artist }.filter { it.isNotBlank() }.distinct()
-                        listOf("Add ${names.size} artists to favorite artists" to { nr.setFavorite(names, true); picks.at.clear() },
+                        val rs = picks.at.sorted().mapNotNull { list.getOrNull(it) }
+                        listOf("Add these ${rs.size} releases to Listen later" to { org.omarchy.music.ListenLater.addReleases(rs) { DesktopWidgets.say(it) }; picks.at.clear() },
+                            "Discovery playlists of these ${rs.size}…" to { inApp { ui -> ui.releasePick = rs }; picks.at.clear() },
+                            "Add ${names.size} artists to favorite artists" to { nr.setFavorite(names, true); picks.at.clear() },
                             "Hide these ${names.size} artists (unfollow)" to { org.omarchy.music.Follows.unfollow(names); picks.at.clear() })
                     } else listOfNotNull(
+                        // To hear later, or to go through: the whole release on Listen later, or a discovery playlist of it
+                        // (made in the app's window, its songs picked first, as New releases' own)
+                        "Add the release to Listen later" to { org.omarchy.music.ListenLater.addReleases(listOf(r)) { DesktopWidgets.say(it) } },
+                        "Discovery playlist…" to { inApp { ui -> ui.releasePick = listOf(r) } },
                         if (nr.isFavorite(r.artist)) "Remove ${r.artist} from favorite artists" to { nr.setFavorite(listOf(r.artist), false) }
                         else "Add ${r.artist} to favorite artists" to { nr.setFavorite(listOf(r.artist), true) },
                         if (nr.canSayNotMine(r)) "Not my ${r.artist} (someone else of that name)" to { nr.notMine(r) } else null,

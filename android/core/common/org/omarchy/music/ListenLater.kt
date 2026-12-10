@@ -27,6 +27,19 @@ object ListenLater {
 
     fun has(t: Track): Boolean = playlist()?.tracks?.any { it.id == t.id } == true
 
+    /** New releases put on it (6.0: New releases' menu and Select, and the widgets): each release's songs are found on
+     *  your services first, as playing it does; say: a widget's own line for how it goes (null: the app's notes). */
+    fun addReleases(rs: List<NewReleases.Release>, say: ((String) -> Unit)? = null) {
+        if (rs.isEmpty()) return
+        val tell = say ?: { Music.toast(it) }
+        tell("Finding the songs of " + if (rs.size == 1) "“${rs[0].title}”…" else "${rs.size} releases…")
+        Music.bg({ rs.flatMap { r -> runCatching { Music.releaseTracks(r) }.getOrNull().orEmpty() } }) { songs, _ ->
+            if (songs.isNullOrEmpty()) tell(if (rs.size == 1) ReleaseLookup.whyNot(rs[0]) else "None of them could be found on your services")
+            // (in the app, add's own note says how many went on; a widget gets a line of its own)
+            else { add(songs); say?.invoke(if (rs.size == 1) "“${rs[0].title}” is on Listen later" else "${rs.size} releases are on Listen later") }
+        }
+    }
+
     /** Put songs on it (the ones on it already are left where they are), and say how many went on. */
     fun add(tracks: List<Track>) {
         if (tracks.any { it.source == SoundCloud.KEY }) Music.toast("SoundCloud songs can't go on Listen later: like them on SoundCloud instead")

@@ -28,7 +28,15 @@ class ReleasesWidget : AppWidgetProvider() {
     override fun onReceive(ctx: Context, intent: Intent) {
         super.onReceive(ctx, intent)
         when (intent.action) {
-            PLAY -> WidgetStart.request(ctx, "release:" + (intent.getStringExtra("key") ?: return))
+            // A row: played; or its own two buttons (6.0): onto Listen later, or a discovery playlist of it (in the app)
+            PLAY -> { val key = intent.getStringExtra("key") ?: return
+                when (intent.getStringExtra("do")) {
+                    "later" -> later(ctx.applicationContext, key, goAsync())
+                    "disc" -> runCatching { ctx.startActivity(Intent(ctx, MainActivity::class.java).setAction("org.omarchy.music.OPEN_PLACE")
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra(HomeWidgets.OPEN, "releasedisc:$key")) }
+                        .onFailure { android.widget.Toast.makeText(ctx, "Open Radon Player › New releases to make a discovery playlist", android.widget.Toast.LENGTH_LONG).show() }
+                    else -> WidgetStart.request(ctx, "release:$key")
+                } }
             NEW_DAY -> { Music.init(ctx); update(ctx, rows = true) }
             // A tap on its name: the next period (this week, this month, this year, everything found)
             CYCLE -> { Music.init(ctx); val k = PERIODS.keys.toList(); Prefs.setText(PERIOD_KEY, k[(k.indexOf(period()) + 1) % k.size]); update(ctx, rows = true) }
@@ -38,6 +46,25 @@ class ReleasesWidget : AppWidgetProvider() {
     }
 
     companion object {
+        /** A row's clock: the release's songs found on your services (they come up as the app starts: a few seconds are
+         *  given when it was closed) and put on Listen later, without opening the app; a note says how it went. */
+        private fun later(ctx: Context, key: String, pending: android.content.BroadcastReceiver.PendingResult?) {
+            Music.init(ctx)
+            fun note(text: String) = android.widget.Toast.makeText(ctx, text, android.widget.Toast.LENGTH_LONG).show()
+            val r = find(key)
+            if (r == null) { note("That release isn't in New releases any more"); pending?.finish(); return }
+            note("Finding “${r.title}”…")
+            Music.scope.launch {
+                try {
+                    val songs = kotlinx.coroutines.withTimeoutOrNull(9_000L) {
+                        while (Music.sources["tidal"] == null && Music.sources["ytm"] == null) kotlinx.coroutines.delay(200)
+                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { Music.releaseTracks(r) }.getOrDefault(emptyList()) }
+                    }.orEmpty()
+                    if (songs.isEmpty()) note(ReleaseLookup.whyNot(r)) else { ListenLater.add(songs); note("“${r.title}” is on Listen later") }
+                } finally { pending?.finish() }
+            }
+        }
+
         private const val PLAY = "org.omarchy.music.releaseswidget.play"
         private const val NEW_DAY = "org.omarchy.music.releaseswidget.newday"
         private const val SHOWN = Int.MAX_VALUE   // every one in the period (it had stopped at 15)
@@ -186,6 +213,9 @@ class ReleasesWidgetRows : RemoteViewsService() {
                 val bmp = r.cover.takeIf { it.isNotEmpty() }?.let { ReleasesWidget.cover(it) }
                 if (bmp != null) setImageViewBitmap(R.id.wrr_cover, bmp) else setImageViewResource(R.id.wrr_cover, R.drawable.w_dj)
                 setOnClickFillInIntent(R.id.wrr_row, Intent().putExtra("key", NewReleases.key(r)))
+                setOnClickFillInIntent(R.id.wrr_later, Intent().putExtra("key", NewReleases.key(r)).putExtra("do", "later"))
+                setOnClickFillInIntent(R.id.wrr_disc, Intent().putExtra("key", NewReleases.key(r)).putExtra("do", "disc"))
+                HomeWidgets.ink().let { ink -> if (ink != android.graphics.Color.WHITE) { setInt(R.id.wrr_later, "setColorFilter", ink); setInt(R.id.wrr_disc, "setColorFilter", ink) } }
             }
         }
         override fun getLoadingView(): RemoteViews? = null

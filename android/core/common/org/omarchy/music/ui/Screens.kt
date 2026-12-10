@@ -2232,6 +2232,8 @@ fun androidx.compose.foundation.lazy.LazyListScope.newReleasesView(ui: Ui) {
                     if (nr.picked.isEmpty()) Music.toast("Pick some releases or artists first (on any tab)")
                     else { ui.releasePick = nr.pickedReleases(); nr.picked.clear(); nr.selecting = false }
                 }
+                if (nr.picked.isNotEmpty()) Pill("Listen later", quiet = true) {
+                    org.omarchy.music.ListenLater.addReleases(nr.pickedReleases()); nr.picked.clear(); nr.selecting = false }
                 if (nr.picked.isNotEmpty()) Pill("Add to favorite artists", quiet = true) {
                     nr.setFavorite(nr.picked.values.map { it.second }.filter { it.isNotBlank() }.distinct(), true); nr.picked.clear(); nr.selecting = false }
                 if (nr.picked.isNotEmpty()) Pill("Hide these artists", quiet = true) {
@@ -2279,6 +2281,8 @@ fun androidx.compose.foundation.lazy.LazyListScope.newReleasesView(ui: Ui) {
     // Long-press: a discovery playlist of it (its songs picked first), or Select to pick several.
     fun menu(title: String, rs: List<org.omarchy.music.NewReleases.Release>, key: String, pick: Pair<org.omarchy.music.NewReleases.Release?, String>) {
         ui.choices = title to listOfNotNull("Discovery playlist…" to { ui.releasePick = rs },
+            // To hear later: its songs (every release of the artist's, on Artists) on your Listen later playlist
+            (if (rs.size == 1) "Add to Listen later" else "Add these ${rs.size} releases to Listen later") to { org.omarchy.music.ListenLater.addReleases(rs) },
             if (!nr.selecting) "Select" to { nr.selecting = true; nr.toggle(key, pick) } else null,
             // Not an artist of yours (a name a scan once got wrong, someone you're done with): unfollowed, their releases gone
             // Someone else of the same name: that artist hidden for good, yours of the name still followed

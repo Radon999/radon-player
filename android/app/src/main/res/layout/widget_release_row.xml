@@ -12,4 +12,9 @@
         <TextView android:id="@+id/wrr_sub" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:textSize="12sp" android:textColor="#FFFFFFFF" android:maxLines="1" android:ellipsize="end" android:alpha="0.7" />
     </LinearLayout>
+    <!-- Its own two buttons: onto Listen later, and a discovery playlist of it (made in the app) -->
+    <ImageView android:id="@+id/wrr_later" android:layout_width="36dp" android:layout_height="40dp" android:padding="8dp"
+        android:src="@drawable/w_later" android:contentDescription="Add to Listen later" />
+    <ImageView android:id="@+id/wrr_disc" android:layout_width="36dp" android:layout_height="40dp" android:padding="8dp"
+        android:src="@drawable/w_sparkle" android:contentDescription="Discovery playlist" />
 </LinearLayout>

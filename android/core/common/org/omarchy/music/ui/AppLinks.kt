@@ -29,6 +29,13 @@ object AppLinks {
             "pinned" -> goTo(ui, "music", "pinned")
             "playlists" -> goTo(ui, "music", "playlists")
             "newreleases" -> goTo(ui, "music", "newreleases")
+            // (the phone's New releases widget, a row's ✦: a discovery playlist of that release, its songs picked first)
+            "releasedisc" -> {
+                goTo(ui, "music", "newreleases")
+                val nr = org.omarchy.music.NewReleases
+                val r = (nr.told + nr.found).firstOrNull { nr.key(it) == rest }
+                if (r == null) Music.toast("That release isn't in New releases any more") else ui.releasePick = listOf(r)
+            }
             "release" -> {
                 goTo(ui, "music", "newreleases")
                 val nr = org.omarchy.music.NewReleases
