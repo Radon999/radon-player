@@ -45,7 +45,6 @@ internal val SCENE_FX: List<LookFx.Fx> = listOf(
     LookFx.Fx("birds", "Birds", "A flock of birds crossing high up", true),
     LookFx.Fx("butterflies", "Butterflies", "Butterflies wandering about", true),
     LookFx.Fx("dandelion", "Dandelion seeds", "Dandelion seeds carried off on the wind", true),
-    LookFx.Fx("veil", "Curtains of light", "Soft curtains of light hanging down, swaying", true),
     LookFx.Fx("gears", "Gears", "Big gears turning slowly in the corners", true),
     LookFx.Fx("filmstrip", "Film strip", "Film running down both edges, sprocket holes and all", true),
     LookFx.Fx("footlights", "Footlights", "A row of stage lights along the bottom, shining up", true),
@@ -243,9 +242,6 @@ internal fun DrawScope.drawFx4(k: String, t: Float, s: List<FloatArray>, accent:
             drawLine(fg.copy(alpha = 0.3f), o, Offset(x - sin(lean) * r * 2.2f, y + cos(lean) * r * 2.2f), 0.7f * u)
             for (j in 0 until 9) { val a = -PI.toFloat() + j * PI.toFloat() / 8f + lean
                 drawLine(Color.White.copy(alpha = 0.42f), o, Offset(x + cos(a) * r, y + sin(a) * r), 0.6f * u) } }
-        "veil" -> for (i in 0 until 8) { val p = s[i + 96]; val w0 = W * (0.07f + p[2] * 0.1f); val x = (i + 0.5f) * W / 8f + sin(t * (0.12f + p[3] * 0.1f) + p[0] * tau) * W * 0.06f
-            val a = a01(0.07f + 0.09f * (0.5f + 0.5f * sin(t * 0.3f + p[1] * tau)))
-            drawRect(Brush.horizontalGradient(listOf(Color.Transparent, (if (i % 2 == 0) accent else light).copy(alpha = a), Color.Transparent), x - w0, x + w0), Offset(x - w0, 0f), Size(w0 * 2f, H * (0.6f + p[1] * 0.4f))) }
         "gears" -> for (i in 0 until 4) { val p = s[i + 144]
             val o = when (i) { 0 -> Offset(W * 0.02f, H * 0.04f); 1 -> Offset(W * 0.98f, H * 0.9f); 2 -> Offset(W * 0.96f, H * 0.1f); else -> Offset(W * 0.06f, H * 0.95f) }
             val r = small * (0.13f + p[0] * 0.1f); val teeth = 14 + i * 3; val a0 = t * (0.12f + p[1] * 0.08f) * (if (i % 2 == 0) 1f else -1f); val c = lerp(accent, fg, 0.3f)

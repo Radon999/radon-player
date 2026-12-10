@@ -4,6 +4,10 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 5.3.38: Curtains of light taken out (Android, Windows and Linux)
+
+- **The Curtains of light effect is gone (the phone and the PC):** it is no longer in the list of effects, and the seven Scenes from the cover that used it (Gossamer, Emerald city, Jellyfish bloom, Sunken city, The deep, Amethyst, Twilight temple) keep their other effects without it. If you had put it on yourself, it simply stops being drawn; everything else you picked stays.
+
 ## 5.3.37: Lyrics, Cards, and Clips, and Duplicates that stayed in the list after a merge (Android, Windows and Linux)
 
 - **Lyrics, Cards, and Clips (Utilities; the phone and the PC):** a new tab with every lyrics card, song card, collage, Wrapped picture and clip you saved with **Save**, newest first, as small pictures (a clip shows one of its frames, with a ▶). **All**, **Lyrics**, **Cards** and **Clips** sort them. Tap one to see it bigger, then **Share…** to send it anywhere again (on the PC: **Copy**, to paste into a message, and **Show in folder**), or **Open** to see it, or play a clip, in your own viewer. They are the files in your Gallery (Pictures › Radon Player and Movies › Radon Player) or, on the PC, Downloads › Radon Player, so the collection grows with each one you save and the app never removes any. A card you only shared and didn't save isn't kept, so it isn't in the tab.
