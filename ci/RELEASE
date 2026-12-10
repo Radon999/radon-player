@@ -1,0 +1,5 @@
+v6.0.5
+6.0.5: Plays not in your music says first why a song you have is listed (Android, Windows and Linux)
+
+- **Why a song of yours is in Plays not in your music, said where you can read it (the phone and the PC):** the list also holds the plays of songs you do have that were counted on another album than your copy's (so This is a song of mine… can give them to your copy). The row said so at the end of its line, where a phone cut it off to "yo…", and the row looked like a mistake (the owner's "Miracles (Someone Special)": 18 plays counted on Kaleidoscope EP, with the copy on another album). It now comes straight after the plays: "not on your copy's album (…)", then the album the plays were counted on.
+
