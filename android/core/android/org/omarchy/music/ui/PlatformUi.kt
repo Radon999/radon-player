@@ -481,10 +481,9 @@ fun savedShares(): List<SavedShare> {
     val cr = Music.ctx.contentResolver
     val out = ArrayList<SavedShare>()
     fun look(base: android.net.Uri, dir: String, video: Boolean) = runCatching {
-        val m = android.provider.MediaStore.MediaColumns
-        val where = if (android.os.Build.VERSION.SDK_INT >= 29) m.RELATIVE_PATH + " LIKE ?" else "_data LIKE ?"
+        val where = if (android.os.Build.VERSION.SDK_INT >= 29) "relative_path LIKE ?" else "_data LIKE ?"
         val arg = if (android.os.Build.VERSION.SDK_INT >= 29) "$dir/Radon Player/%" else "%/$dir/Radon Player/%"
-        cr.query(base, arrayOf(m._ID, m.DISPLAY_NAME, m.DATE_ADDED), where, arrayOf(arg), null)?.use { c ->
+        cr.query(base, arrayOf("_id", "_display_name", "date_added"), where, arrayOf(arg), null)?.use { c ->
             while (c.moveToNext()) {
                 val name = c.getString(1) ?: continue
                 out.add(SavedShare(name, android.content.ContentUris.withAppendedId(base, c.getLong(0)).toString(), video, c.getLong(2) * 1000L))
