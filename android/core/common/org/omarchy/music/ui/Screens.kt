@@ -61,6 +61,8 @@ import org.omarchy.music.localMatches
 import org.omarchy.music.rankSongs
 import org.omarchy.music.norm
 
+/** Prefs: an artist's page leaves out the releases only Genius lists (Hide Genius-only, by Select on the page). */
+private const val HIDE_GENIUS = "artist_hide_genius"
 private fun searchName(key: String) = if (key == "local") "your music" else if (key == "genius") "Genius" else SOURCES[key] ?: ""
 
 /** Search: the songs of each artist and album you picked whole (hold or right-click its row), by the row's key. */
@@ -1470,7 +1472,11 @@ private fun ArtistPage(ui: Ui, page: Ui.Page.Artist) {
         !a.streamed || a.own != null || (sorted?.notTheirs?.contains(a.al.id) != true && a.al.id !in folded))
     val all = allRaw.filter { songShown(it) }
     val top = topRaw.filter { songShown(it) }
-    val albums = albumsRaw.filter { albumShown(it) }
+    // Hide Genius-only (6.0.2, a button by Select): the releases only Genius lists are left out, for looking through
+    // just what the service (and you) have. One choice for every artist's page, kept.
+    val hideGenius = org.omarchy.music.Prefs.on(HIDE_GENIUS)
+    val geniusOnly = albumsRaw.count { it.genius && albumShown(it) }
+    val albums = albumsRaw.filter { albumShown(it) && !(hideGenius && it.genius) }
     val everyShown = every?.filter { songShown(it) }
     // Features: only what you hid yourself is left out (Genius's list of their own songs has no say on these)
     fun featShown(t: Track) = marks[org.omarchy.music.ArtistShownRules.songKey(t.title)] != org.omarchy.music.ArtistShownRules.HIDE
@@ -1749,13 +1755,16 @@ private fun ArtistPage(ui: Ui, page: Ui.Page.Artist) {
             }
         }
         // Their albums and singles first, every one of them; then every song; then your songs and their top songs.
-        if (albums.isNotEmpty()) {
+        if (albums.isNotEmpty() || (hideGenius && geniusOnly > 0)) {
             item { ArtistFold(if (onlyMine) "Your albums and singles" else "Albums and singles", "%,d".format(albums.size), isOpen("albums") || picking) { toggle("albums") } }
             if (isOpen("albums") || picking) {
             if (picking) item { Section(if (pickedAlbums.isEmpty()) "PICK RELEASES: A TAP TICKS ONE" else "${pickedAlbums.size} PICKED") }
             val shown = ranked(ui, albumsSorted.filter { fits(ui, it.al.title, it.al.sub) }, by = { it.al.sub }) { it.al.title }
-            if (!picking) item { Row(Modifier.padding(horizontal = 12.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (!picking) item { Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Chip("Select", false) { ui.startPick("artist-albums") }; SortMenu("artist-albums", ARTIST_ALBUM_SORTS)
+                // Only what the service and you have: the releases only Genius lists hidden (shown when there are some)
+                if (geniusOnly > 0) Chip(if (hideGenius) "Genius-only hidden ($geniusOnly)" else "Hide Genius-only ($geniusOnly)", hideGenius) {
+                    org.omarchy.music.Prefs.set(HIDE_GENIUS, !hideGenius) }
                 // Select all: every release listed here ticked (this drop-down's only)
                 if (shown.isNotEmpty()) Chip("Select all", false) { ui.startPick("artist-albums"); shown.forEach { pickAlbum(it) } } } }
             // Hold a release: picking starts with it ticked (its own menu is then the bar's); picking, a tap ticks
