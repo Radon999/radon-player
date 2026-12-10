@@ -4,6 +4,11 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 6.0.6: 6.0.5 again, with its files (Android, Windows and Linux)
+
+- **6.0.5 came out with nothing to download:** GitHub answered with an error while its release page was being made, and the page that was published had no files on it. This is the same app with its installers. The release is also made so that this can't happen again: a second try puts the files onto the page that is there, instead of making another.
+- **Why a song of yours is in Plays not in your music, said where you can read it (the phone and the PC):** the list also holds the plays of songs you do have that were counted on another album than your copy's (so This is a song of mine… can give them to your copy). The row said so at the end of its line, where a phone cut it off to "yo…", and the row looked like a mistake. It now comes straight after the plays: "not on your copy's album (…)", then the album the plays were counted on.
+
 ## 6.0.5: Plays not in your music says first why a song you have is listed (Android, Windows and Linux)
 
 - **Why a song of yours is in Plays not in your music, said where you can read it (the phone and the PC):** the list also holds the plays of songs you do have that were counted on another album than your copy's (so This is a song of mine… can give them to your copy). The row said so at the end of its line, where a phone cut it off to "yo…", and the row looked like a mistake (the owner's "Miracles (Someone Special)": 18 plays counted on Kaleidoscope EP, with the copy on another album). It now comes straight after the plays: "not on your copy's album (…)", then the album the plays were counted on.
