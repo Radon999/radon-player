@@ -572,9 +572,14 @@ object SettingFavs {
     var version by mutableStateOf(0)
         private set
     fun of(): Set<String> = org.omarchy.music.SettingFavRules.read(org.omarchy.music.Prefs.text(PREF))
+    /** The drop-downs you made in Favorite settings ([org.omarchy.music.FavFoldRules]). */
+    fun folds(): List<org.omarchy.music.FavFoldRules.Fold> = org.omarchy.music.FavFoldRules.parse(org.omarchy.music.Prefs.text(org.omarchy.music.FavFoldRules.PREF))
+    fun saveFolds(f: List<org.omarchy.music.FavFoldRules.Fold>) { org.omarchy.music.Prefs.setText(org.omarchy.music.FavFoldRules.PREF, org.omarchy.music.FavFoldRules.write(f)); version++ }
     fun toggle(name: String) {
         val now = of(); val on = name !in now
         org.omarchy.music.Prefs.setText(PREF, org.omarchy.music.SettingFavRules.write(org.omarchy.music.SettingFavRules.toggled(now, name)))
+        // (unstarred: out of the drop-down of yours it was in, too)
+        if (!on) org.omarchy.music.FavFoldRules.let { F -> val f = folds(); val g = F.without(f, name); if (g != f) org.omarchy.music.Prefs.setText(F.PREF, F.write(g)) }
         version++
         Music.toast(if (on) "“$name” is in Favorite settings, at the top of Settings (and stays here too)" else "“$name” taken out of Favorite settings")
     }
@@ -582,6 +587,80 @@ object SettingFavs {
 
 /** Inside Favorite settings: every section is gone through, and only the starred lines are drawn. */
 private val LocalFavOnly = androidx.compose.runtime.staticCompositionLocalOf { false }
+/** Inside Favorite settings: of the starred lines, only these are drawn (null: all of them). */
+private val LocalFavFilter = androidx.compose.runtime.staticCompositionLocalOf<Set<String>?> { null }
+
+/** The starred lines named in only, one under the other: every section gone through, the others left out. */
+@Composable
+private fun FavLines(everything: @Composable () -> Unit, only: Set<String>) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalFavOnly provides true, LocalFavFilter provides only) {
+        androidx.compose.ui.layout.Layout(content = everything) { measurables, constraints ->
+            val lines = measurables.filter { it.layoutId == "favline" }.map { it.measure(constraints.copy(minHeight = 0)) }
+            layout(constraints.maxWidth, lines.sumOf { it.height }) { var y = 0; lines.forEach { it.placeRelative(0, y); y += it.height } }
+        }
+    }
+}
+
+/** A drop-down of yours in Favorite settings: its name, and open, its settings and what you can do with it. */
+@Composable
+private fun FavFold(ui: Ui, fold: org.omarchy.music.FavFoldRules.Fold, favs: Set<String>, everything: @Composable () -> Unit) {
+    val F = org.omarchy.music.FavFoldRules
+    val key = "favfold:" + fold.name
+    val open = key in ui.settingsOpen
+    val shown = F.shown(fold, favs)
+    var choosing by remember(fold.name) { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp).clip(R.card).background(C.accent.copy(alpha = 0.08f))
+        .clickable { if (open) ui.settingsOpen -= key else ui.settingsOpen += key }
+        .padding(horizontal = 12.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(fold.name, style = T.body.copy(fontSize = 15.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium), modifier = Modifier.weight(1f))
+        Text("${shown.size}  " + if (open) "▾" else "▸", style = T.sub)
+    }
+    if (open) Column(Modifier.fillMaxWidth().padding(start = 6.dp, bottom = 4.dp)) {
+        if (shown.isEmpty()) Text("Nothing in it yet: tap Choose… and tick the starred settings that go here", style = T.sub, modifier = Modifier.padding(vertical = 8.dp))
+        else FavLines(everything, shown)
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 2.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Pill("Choose…") { choosing = true }
+            Pill("Rename", quiet = true) {
+                ui.askName = Triple("Rename the drop-down", fold.name) { n ->
+                    val folds = SettingFavs.folds()
+                    val name = F.nameFor(folds, n, fold.name)
+                    if (name == null) Music.toast(if (n.isBlank()) "Give it a name" else "A drop-down of yours has that name already")
+                    else { if (open) { ui.settingsOpen -= key; ui.settingsOpen += "favfold:$name" }; SettingFavs.saveFolds(F.renamed(folds, fold.name, name)) }
+                }
+            }
+            Pill("▲", quiet = true) { SettingFavs.saveFolds(F.moved(SettingFavs.folds(), fold.name, -1)) }
+            Pill("▼", quiet = true) { SettingFavs.saveFolds(F.moved(SettingFavs.folds(), fold.name, 1)) }
+            Pill("Delete", quiet = true) {
+                ui.confirm = "Delete the drop-down “${fold.name}”? Its settings stay starred: they go back to the top of Favorite settings." to {
+                    ui.settingsOpen -= key; SettingFavs.saveFolds(F.removed(SettingFavs.folds(), fold.name)) }
+            }
+        }
+    }
+    if (choosing) androidx.compose.material3.AlertDialog(onDismissRequest = { choosing = false }, containerColor = C.light,
+        title = { Text("In “${fold.name}”", style = T.head) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text("Tick the starred settings that go in this drop-down. A setting is in one drop-down at a time: ticking one that is in " +
+                    "another moves it here. To have more to pick from, star (☆) more settings in their own sections.", style = T.sub, modifier = Modifier.padding(bottom = 6.dp))
+                SettingFavs.version
+                val folds = SettingFavs.folds()
+                val mine = folds.firstOrNull { it.name == fold.name }?.items.orEmpty()
+                favs.forEach { s ->
+                    val on = s in mine
+                    val other = if (on) null else F.foldOf(folds, s)
+                    Row(Modifier.fillMaxWidth().clip(R.card).clickable { SettingFavs.saveFolds(F.toggled(SettingFavs.folds(), fold.name, s)) }
+                        .padding(horizontal = 6.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(if (on) "☑" else "☐", style = T.body.copy(fontSize = 18.sp, color = if (on) C.accent else C.muted), modifier = Modifier.padding(end = 10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(s, style = T.body)
+                            if (other != null) Text("In “$other” now", style = T.sub)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { Pill("Done") { choosing = false } })
+}
 
 /** Settings › Favorite settings, the first section: the settings you starred (the ☆ beside a setting's name), together
  *  in one place. Each stays in its own section too. Every section is gone through with only the starred lines drawn,
@@ -594,13 +673,25 @@ private fun FavoriteSettings(ui: Ui, everything: @Composable () -> Unit) {
         if (favs.isEmpty()) Text("Nothing here yet. Tap the ☆ beside the name of any setting you use all the time (Auto mono, say): it shows here, at the " +
             "top of Settings, and stays in its own section too", style = T.sub, modifier = Modifier.padding(vertical = 10.dp))
         else {
-            androidx.compose.runtime.CompositionLocalProvider(LocalFavOnly provides true) {
-                androidx.compose.ui.layout.Layout(content = everything) { measurables, constraints ->
-                    val lines = measurables.filter { it.layoutId == "favline" }.map { it.measure(constraints.copy(minHeight = 0)) }
-                    layout(constraints.maxWidth, lines.sumOf { it.height }) { var y = 0; lines.forEach { it.placeRelative(0, y); y += it.height } }
+            // The ones in no drop-down of yours first, then your drop-downs
+            val F = org.omarchy.music.FavFoldRules
+            val folds = SettingFavs.folds()
+            val loose = F.loose(folds, favs)
+            if (loose.isNotEmpty()) FavLines(everything, loose)
+            folds.forEach { f -> androidx.compose.runtime.key(f.name) { FavFold(ui, f, favs, everything) } }
+            Row(Modifier.padding(top = 8.dp)) {
+                Pill("New drop-down…") {
+                    ui.askName = Triple("Name the drop-down", "") { n ->
+                        val now = SettingFavs.folds()
+                        val name = F.nameFor(now, n)
+                        if (name == null) Music.toast(if (n.isBlank()) "Give it a name" else "A drop-down of yours has that name already")
+                        else { SettingFavs.saveFolds(F.added(now, name)); ui.settingsOpen += "favfold:$name"
+                            Music.toast("“$name” made: tap Choose… in it to pick its settings") }
+                    }
                 }
             }
-            Text("Tap a ★ to take that setting out of here. To add one, tap the ☆ beside its name in its own section",
+            Text("Tap a ★ to take that setting out of here. To add one, tap the ☆ beside its name in its own section. " +
+                "New drop-down… makes a drop-down of your own here: name it, then Choose… which of your starred settings go in it",
                 style = T.sub, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
         }
     }
@@ -2540,7 +2631,7 @@ private fun Line(name: String, state: String, ok: Boolean, note: String = "", ac
     SettingFavs.version
     val fav = name in SettingFavs.of()
     val favOnly = LocalFavOnly.current
-    if (favOnly && !fav) return
+    if (favOnly && (!fav || LocalFavFilter.current?.let { name !in it } == true)) return
     Row((if (favOnly) Modifier.layoutId("favline") else Modifier).fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
