@@ -1876,7 +1876,7 @@ private fun PlaybackLines(ui: Ui) {
         Line("Transition pairs", "Two songs that run into each other so well that they belong together: pick a song, then the song that must follow it (songs of yours, or ones you stream). " +
             "Whenever the first plays, the second is put next in the queue, shuffled or not. Each pair has its own choice, asked as you add it: " +
             "No crossfade (the two run straight on, for songs that transition into each other) or keep crossfade (for two songs you just want to hear together " +
-            "every time; recommended if they don't transition well). " +
+            "every time; recommended if they don't transition well). A streamed song only crossfades with Fetch the next song ahead on (below). " +
             org.omarchy.music.TransitionPairRules.count(n), n > 0) { Pill(if (n > 0) "Edit…" else "Add…", quiet = n > 0) { ui.transitionPairs = true } }
     }
     Line("Smart transitions", "Skips the crossfade (Equalizer › Song crossfade) between songs from the same album, so albums that flow from one " +
@@ -2516,7 +2516,9 @@ fun TransitionSwitches() {
         }
     }
     row("Song crossfade", "Each song fades out as the next fades in, with no gap, over the length you set (1 to 12 " +
-        "seconds)" + if (Music.bitPerfect) ". It can't while bit-perfect is on" else "", P.CROSSFADE)
+        "seconds)" + (if (Music.bitPerfect) ". It can't while bit-perfect is on" else "") +
+        ". Songs you stream fade too, when Fetch the next song ahead is on (Settings › Playback): a streamed song fades out once it was fetched whole while " +
+        "the song before it played, so the first streamed song you start doesn't, and the ones after it do", P.CROSSFADE)
     if (P.on(P.CROSSFADE)) {
         val secs = P.num(P.CROSSFADE_SECS, 6f)
         Row(verticalAlignment = Alignment.CenterVertically) {

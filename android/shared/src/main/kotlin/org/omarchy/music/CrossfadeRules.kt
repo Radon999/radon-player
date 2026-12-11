@@ -10,6 +10,13 @@ object CrossfadeRules {
     fun unavailable(on: Boolean, bitPerfect: Boolean, repeatOne: Boolean, remote: Boolean, casting: Boolean, streaming: Boolean, ducked: Boolean): Boolean =
         !on || bitPerfect || repeatOne || remote || casting || streaming || ducked
 
+    /** Whether the song playing comes straight off the network (the stream's own address, or one in pieces): its
+     *  ending can't be opened a second time to fade out. A streamed song that was fetched whole while the one before
+     *  it played (Fetch the next song ahead) plays from that fetched file, and fades like a file of yours (6.1.1:
+     *  no streamed song was ever crossfaded). */
+    fun streamedDirect(streaming: Boolean, uri: String?): Boolean =
+        streaming && (uri == null || uri.startsWith("http") || uri.startsWith("data:") || uri.contains(".m3u8") || uri.contains("base64,"))
+
     /** Where in a song of this length the fade begins, fading over this many seconds; null for a song too short to
      *  fade (under three times the fade). */
     fun fadeAt(length: Double, seconds: Double): Double? = if (length < seconds * 3) null else length - seconds

@@ -4,9 +4,10 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
-## 6.1.1: Transition pairs for music you stream (Android, Windows and Linux)
+## 6.1.1: Transition pairs and crossfade for music you stream (Android, Windows and Linux)
 
-- **Transition pairs work with streamed songs (the phone and the PC):** a pair could only be made of songs you have as files or downloads, and the second song was only queued where a copy of it was found. Now the search in Add a pair… also looks through the songs in your playlists and the queue, and, a moment after you stop typing, the streaming service your search bar uses (marked "streaming"). A streamed second song is kept with the pair, so it is put next in the queue on either device with nothing downloaded. Streams can't be crossfaded at all (the app can't open one twice), so a pair's crossfade choice only matters for songs you have as files.
+- **Transition pairs work with streamed songs (the phone and the PC):** a pair could only be made of songs you have as files or downloads, and the second song was only queued where a copy of it was found. Now the search in Add a pair… also looks through the songs in your playlists and the queue, and, a moment after you stop typing, the streaming service your search bar uses (marked "streaming"), so any song can be found. A streamed second song is kept with the pair, so it is put next in the queue on either device with nothing downloaded.
+- **Crossfade for songs you stream (the phone and the PC):** no streamed song was ever crossfaded, and nothing said so: the fade needs the song's ending open a second time, which a stream straight off the network can't give. But with **Fetch the next song ahead** on (Settings › Playback, on unless you turned it off) a streamed song is fetched whole while the one before it plays, and it then plays from that fetched copy: such a song now fades out like a file of yours. So the first streamed song you start doesn't crossfade into the second, and the ones after it do. Song crossfade, Transition pairs and the pair's crossfade question each say so.
 
 ## 6.1.0: Transition pairs: a song that is always followed by another (Android, Windows and Linux)
 

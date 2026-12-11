@@ -8,6 +8,16 @@ import org.junit.Test
 
 /** When a song fades into the next, and when it doesn't. */
 class CrossfadeRulesTest {
+    @Test fun `a streamed song fades once it was fetched whole, never straight off the network`() {
+        assertTrue(CrossfadeRules.streamedDirect(true, "https://sp-ad-fa.audio.tidal.com/x.flac?token=1"))
+        assertTrue(CrossfadeRules.streamedDirect(true, null))
+        assertTrue(CrossfadeRules.streamedDirect(true, "data:application/dash+xml;base64,AAAA"))
+        assertTrue(CrossfadeRules.streamedDirect(true, "https://x/y.m3u8"))
+        assertFalse("fetched ahead: a file in the app's cache", CrossfadeRules.streamedDirect(true, "/data/user/0/app/cache/ahead/123.flac"))
+        assertFalse(CrossfadeRules.streamedDirect(true, "C:\\Users\\me\\AppData\\ahead\\123.audio"))
+        assertFalse("a file of yours", CrossfadeRules.streamedDirect(false, "https://whatever"))
+    }
+
     private fun unavailable(on: Boolean = true, bitPerfect: Boolean = false, repeatOne: Boolean = false, remote: Boolean = false,
                             casting: Boolean = false, streaming: Boolean = false, ducked: Boolean = false) =
         CrossfadeRules.unavailable(on, bitPerfect, repeatOne, remote, casting, streaming, ducked)
