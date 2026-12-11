@@ -4,5 +4,159 @@ import org.omarchy.music.SettingInfo.Info
 
 internal object SettingInfoPart5 {
     val all: Map<String, Info> = mapOf(
+        "Dual volume" to Info("""Decides what happens when two volume changes meet: the Boost (the slider just above, which makes everything on this output louder) and a song's own volume (Volume… in a song's menu, from 12 dB quieter to 12 dB louder, for the odd song that is too quiet or too loud).
+
+On (the way it starts): a song with its own volume plays at that volume with the Boost on top, just as every other song has the Boost. The two add up.
+
+Off: a song with its own volume plays at just that volume, without the Boost. Every other song keeps the Boost. Use this when you have set a song's volume by ear to be exactly right, and don't want the Boost pushing it further, perhaps past the red line where the limiter starts to squash the peaks.
+
+It only matters while the Boost is above zero and a song has a volume of its own for the output that is playing; otherwise nothing changes. The change is heard at once, in the middle of a song too. When it is off and the song playing has its own volume, the row says the Boost is being left out."""),
+
+        "Other device's songs" to Info("""Helps you keep the same music on your phone and your PC. At each Sync the two tell each other every song they have. Only the list crosses: no file moves until you ask. From that list this device works out which songs the other one has that it hasn't, and shows how many, as of the last Sync, with the first few named under the row.
+
+Review… opens the whole list. Tick the songs you want and copy them here, or leave out the ones you don't want: those aren't offered again (the list has a way to bring them back). Nothing ever comes by itself.
+
+A song is copied as the very file on the other device, never downloaded from a streaming service: see Copy the file from your other device, just below.
+
+A song counts as one you have when its title and lead artist match, however each file is named or tagged; a live version or a remix is a different song from the plain one. A song you have here as a file or a download is never offered, even when the other device has it from a streaming service.
+
+Before the first Sync that carries the lists there is nothing to show: tap Sync now once (Settings › Remote & sync). The count is only as fresh as the last Sync, so sync again after adding music on the other device. Both devices need a version of the app that has this."""),
+
+        "Copy the file from your other device" to Info("""This row has no switch: it tells you how Other device's songs (just above) brings a song across, and shows the progress while songs are being copied, with a Stop button.
+
+A song always comes as the very file your other device has, copied across the connection Sync uses. It is never downloaded from Tidal or YouTube, so you get exactly the same file, in the same quality. Each file is checked when it arrives (its size and a checksum) before it is kept, and a copy that was cut off carries on from where it stopped. The file is saved in your download folder, filed by artist and album as downloads are.
+
+Copying works like Sync: both apps must be open and able to reach each other (the same Wi-Fi, or Tailscale). If the other device can't be reached, you are told and nothing is copied.
+
+If a song says the other device didn't say where its file is, tap Sync now and try again: the place of each file is told at a Sync.
+
+Stop ends what is going across. Nothing half-copied is kept.""",
+            phone = """On the phone, copying starts at once: the phone fetches the files from the PC. The phone must be paired with the PC first.""",
+            pc = """The PC can't call the phone, so it asks instead: your phone sends the songs the next time it checks in. That is within about 20 seconds while Radon Player is on the phone's screen, and up to about 2 minutes when it is open but not on the screen. Stop also takes back what was asked."""),
+
+        "Playlists that sync" to Info("""Chooses which playlists are kept the same on your phone and your PC. Tap Choose… for the list, each with a switch; Switch them all on does every one at once. A playlist that is switched off stays only on the device it is on. The row says how many sync now.
+
+Flipping a switch sends nothing. The playlists cross, both ways, when you tap Sync now, or by themselves if you turn on Auto playlist sync (both in Settings › Remote & sync). Until the first Sync after a playlist is switched on, nothing of it has crossed at all.
+
+A synced playlist's songs come together: what you add or take out on one device is added or taken out on the other. Deleting a synced playlist on one device deletes it on the other at the next Sync. Switch one off and each device keeps its copy as a normal playlist of its own.
+
+Two synced playlists of the same name, one made on each device, become one with the songs of both, each song once. The same goes for the two Listen laters and for the two discovery playlists for an artist: a song heard to the end on either device counts as heard. A discovery playlist and its discovered one are switched together, as the pair they are.
+
+A smart playlist's rules go across and each device fills it from its own music, so its songs can differ. Two smart playlists of the same name stay two.
+
+New playlists start switched on unless you turn off Settings › Your files › New playlists sync. Both devices need a version of the app that has this."""),
+
+        "Auto playlist sync" to Info("""Off (the way it starts): your synced playlists cross only when you tap Sync now.
+
+On: your synced playlists (the ones marked ⇄, chosen in Playlists that sync) and your favorites sync by themselves, so you needn't remember Sync now. It happens the moment the phone's app finds the PC's, with both open and on the same network, and again whenever you add or take out a song on either device while both are open. That is within about 20 seconds while Radon Player is on the phone's screen, and up to about 2 minutes when the phone's app is open but not on the screen.
+
+Only the synced playlists and your favorites go this way. Plays, settings and everything else still wait for Sync now.
+
+It can't happen while one of the apps is closed or the two aren't on the same network; they catch up when they next meet. Pairing the two devices doesn't sync anything by itself either: only a change made after pairing does.
+
+The switch counts on either device: turned on on the phone or on the PC, it works for both. The row says when the playlists and favorites last synced by themselves since the app was opened. Both devices need a version of the app that has this."""),
+
+        "Send a playlist to your other device" to Info("""Copies one playlist to your other device, once. It is not a sync: afterwards the two playlists go their own ways, and changing one doesn't change the other. To keep a playlist the same on both, use Playlists that sync instead.
+
+Tap Choose… and then Send beside a playlist. Listen later and your discovery playlists are in the list; smart playlists are not (their rules cross with Playlists that sync).
+
+The other device adds the songs it can play: the ones that stream, and its own copy of each of your files. A song that is only a file on this device, with no copy on the other, is left out and named, so you know what is missing: the row shows how the last one went, and Show the … left out lists every song. No files are copied by this; for that see Other device's songs.
+
+Nothing on the other device is taken out or replaced. A playlist of a name the other device already has gets only the songs it hasn't. Listen later goes onto the other device's Listen later, and a discovery playlist into its discovery playlist for that artist.
+
+The two devices must be paired first; until they are, the row says so and there is nothing to choose.""",
+            phone = """From the phone, the playlist is on the PC at once, as long as Radon Player is open on the PC and both are on the same network.""",
+            pc = """From the PC it can take a little while, up to about 20 seconds, and only while Radon Player is open on the phone, on the same network. The PC can't call the phone, so it waits for the phone to ask. You are told here when it has arrived."""),
+
+        "Presets by time of day" to Info("""Puts on a Personalization preset of your choosing by itself for each part of the day: a bright one for the morning and a dark one for the night, say. Off to start with.
+
+Switch it on and four rows appear, each with a menu of your presets:
+• Morning, 6:00 to 11:00
+• Day, 11:00 to 17:00
+• Evening, 17:00 to 22:00
+• Night, 22:00 to 6:00
+
+A part's preset is put on when that part of the day begins, and when the app is opened during it, once for each part each day. Picking a preset for the part of the day it is now puts it on straight away. A part left on No change keeps whatever is on.
+
+If you change things by hand, they stay until the next part of the day begins. Nothing is changed while you are editing a preset. The app has to be open for a change to happen; a preset due while it was closed is put on when you open it.
+
+The whole preset is put on, apart from the visualizers you have told presets to leave alone (the two Presets leave my … visualizer switches below).
+
+This and Personalization Preset Shuffle can't both be on, as they would undo each other: turning one on turns the other off."""),
+
+        "Personalization Preset Shuffle" to Info("""Puts on a different Personalization preset every few minutes, so the app keeps changing its look while you listen. Off to start with.
+
+It only goes through your favourite presets (★). To favourite one, go to Personalization presets below, hold a preset or tap its ⋯, then Favourite. With no favourites it does nothing, and with only one there is nothing to shuffle between: the row tells you which is the case, or how many it is shuffling and how often.
+
+Turning it on puts a favourite on straight away. After that the next one comes every 5, 10, 15 or 30 minutes (Change every, which appears below while this is on; 15 to start with). The pick is random, but never the same preset twice in a row. The time is counted from the last change even if you close the app in between, and nothing changes while the app is closed or while you are editing a preset.
+
+Leave out of the shuffle (also below while this is on) lets you keep some things as you set them, your layout for one, while the shuffle changes the rest.
+
+This and Presets by time of day can't both be on, as they would undo each other: turning one on turns the other off."""),
+
+        "Change every" to Info("""How often Personalization Preset Shuffle puts on the next favourite preset: every 5, 10, 15 or 30 minutes. It starts at 15.
+
+The time is counted from the last change, so picking a shorter time can bring the next preset at once, and the wait carries on across closing and opening the app. This row is only shown while Personalization Preset Shuffle is on."""),
+
+        "Leave out of the shuffle" to Info("""A preset holds several kinds of choice. Here you can stop Personalization Preset Shuffle from changing some of them, so they stay as you set them while the shuffle changes the others. Shuffle the visualizers and effects but keep your own layout, for example.
+
+Tap a kind to leave it out (it gets a ✕); tap it again to let the shuffle change it. The kinds are: Look, Theme, Layout, Effects, Now playing visual (the look Now playing has while nothing is playing), Visualizer (both of Now playing's), Visualizer colour, Wrapped style and Lyrics card. To start with nothing is left out. With every kind left out the shuffle changes nothing.
+
+This only goes for the shuffle. Picking a preset yourself still puts on all of it, and so does Presets by time of day.
+
+This row is only shown while Personalization Preset Shuffle is on. The line under its name lists what is being left as you set it."""),
+
+        "Presets leave my middle visualizer" to Info("""Off (the way it starts): putting on a preset also puts on the preset's visualizers.
+
+On: a preset no longer changes the visualizer in the middle of Now playing, the one round the cover. It stays as you set it, or stays off if you have none. Everything else in the preset still changes.
+
+This goes for every way a preset is put on: one you pick, Personalization Preset Shuffle, Presets by time of day, and the scenes of Follows the cover.
+
+With only this switch on, you get a preset's bottom visualizer, and no middle one but your own. With Presets leave my bottom visualizer (the next switch) on as well, presets change no visualizer at all: they bring just the look, theme, effects and the rest, and the row says so."""),
+
+        "Presets leave my bottom visualizer" to Info("""Off (the way it starts): putting on a preset also puts on the preset's visualizers.
+
+On: a preset no longer changes the visualizer along the bottom of Now playing. It stays as you set it, or stays off if you have none. Everything else in the preset still changes.
+
+This goes for every way a preset is put on: one you pick, Personalization Preset Shuffle, Presets by time of day, and the scenes of Follows the cover.
+
+With only this switch on, you get a preset's middle visualizer over your own bottom one. With Presets leave my middle visualizer (the switch above) on as well, presets change no visualizer at all: they bring just the look, theme, effects and the rest."""),
+
+        "Personalization presets" to Info("""A preset is everything on the Personalization tab at once, saved under a name: the look, theme, layout, effects and their colours, Now playing's visualizer and Dual (a second one at the bottom), the visualizer's colour, Wrapped's style and the lyrics card's style. Pick one to put all of it back in one go. There are ready-made ones, and you can save your own. The line under the buttons says what a preset saved right now would hold.
+
+In the menu, tap a preset to see its pictures (Now playing, Wrapped and its lyrics card: swipe through them), and tap it again to put it on. If what is on now matches a preset, the menu shows its name; otherwise it says Pick one.
+
+Save as a preset keeps what is on now under a name you give. Save edits to… saves what is on now over one of your own presets, keeping its name; the one put on last is offered first.
+
+Hold a preset or tap its ⋯ to edit, favourite or delete it. While you edit one, change anything on the tab, then Save changes, Save as new, or Cancel. Favourites (★) come first in the menu and are the ones Personalization Preset Shuffle goes through.
+
+A ready-made preset can be edited too: its effects and Now playing's visualizers. The presets that follow the cover take theirs from each song's cover and leave your layout alone.""",
+            pc = """On the PC, right-clicking a preset opens the same menu as holding it."""),
+
+        "Menu entries" to Info("""Takes the screens you never use out of the ☰ menu, so it is shorter. Tap Choose… for every entry of the menu, grouped as the menu is, each with a switch: off, it isn't in the menu. To start with all are shown, and the row says how many are hidden.
+
+A hidden entry isn't gone. The screen still works, it can still be a button on your layout's bar, and switching it back on here returns it to the menu.
+
+Now playing always stays: its switch can't be turned off.
+
+To change the order of the entries instead, use Change order at the foot of the ☰ menu."""),
+
+        "Concert dates" to Info("""Puts a Concerts section on every artist's page: their coming shows from Ticketmaster's listings, the soonest first, each with a link to tickets. Without a key there is no Concerts section at all.
+
+Ticketmaster asks for a key, which is free. Tap Get a key…, make an account at developer.ticketmaster.com, copy the Consumer Key of the app it makes for you, and paste it into the box here yourself. The key is sent nowhere but to Ticketmaster, with each question.
+
+Add your city to see only shows there; leave it empty for all of them.
+
+Only shows Ticketmaster sells are listed, so a show sold elsewhere won't appear, and only shows the artist is billed in: tribute acts and festivals that merely mention them are left out. An artist's answer is kept for six hours, so a newly announced show can take that long to appear.
+
+If Ticketmaster doesn't accept the key, or says it has been used too much for now, the artist's page says so."""),
+
+        "Setlists" to Info("""Fills the Setlists section of every artist's page: the songs they played at their recent shows, from setlist.fm, and what they have been playing lately on their current tour. Open one to play it or to make it a playlist.
+
+Each song is taken from your own music first (your file or your download); a song you haven't got is found on Tidal, or on YouTube Music if you aren't signed in to Tidal. A song nothing matches is left out.
+
+setlist.fm asks for a key, which is free. Tap Get a key…, make an account at setlist.fm, open its API page, ask for a key for personal use, and paste it into the box here yourself. The key is sent nowhere but to setlist.fm, with each question. Without a key, the Setlists section of an artist's page only says how to get one.
+
+An artist's answer is kept for twelve hours, so a show from last night can take a while to appear. Some shows have only a date on setlist.fm, with no songs listed yet."""),
     )
 }

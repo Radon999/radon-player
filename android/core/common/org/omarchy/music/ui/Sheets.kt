@@ -3006,9 +3006,7 @@ private fun BoostFader(eq: org.omarchy.music.EqSettings) {
     // Dual volume: the Boost and a song's own volume (Volume…) together, or the song's own alone
     var dual by remember { mutableStateOf(Music.dualVolume()) }
     val ownNow = Music.current()?.let { Music.gainNow(it) != 0.0 } == true
-    Line("Dual volume", if (dual) "On: a song with its own volume (Volume… in its menu) plays at that volume with the Boost on " +
-        "top, as every other song has the Boost" else "Off: a song with its own volume (Volume… in its menu) plays at just that " +
-        "volume, without the Boost; every other song keeps the Boost" + if (ownNow && b > 0) ". The song playing has its own volume, so the Boost is left out now" else "",
+    Line("Dual volume", if (!dual && ownNow && b > 0) "The song playing has its own volume, so the Boost is left out now" else "",
         dual) {
         Switch(dual, { dual = it; Music.setDualVolume(it) }, colors = swColors())
     }
@@ -3858,10 +3856,9 @@ private fun OtherDeviceSongsLine(ui: Ui) {
     }
     val count = lacking?.size
     Line("Other device's songs", when {
-        dev.isEmpty() -> "Keeps your phone's and your PC's music the same. At each Sync the two tell each other every song they have (the list only: files cross only when you ask); " +
-            "the ones the other has that this $DEVICE hasn't are listed for you to tick and copy across (the file itself, never from streaming), or leave out. Sync once to start (both need this version)"
+        dev.isEmpty() -> "Sync once to start"
         count == null -> "Counting what $dev has that this $DEVICE hasn't…"
-        else -> org.omarchy.music.LibraryMatchRules.heading(count, dev) + ", as of the last Sync. Review them to tick the ones to copy here; nothing comes by itself"
+        else -> org.omarchy.music.LibraryMatchRules.heading(count, dev) + ", as of the last Sync"
     }, ok = dev.isNotEmpty() && count == 0) {
         if (dev.isNotEmpty()) Pill(if ((count ?: 0) > 0) "Review %,d…".format(count) else "Review…", quiet = (count ?: 0) == 0) {
             ui.sheet = null
@@ -3883,9 +3880,7 @@ private fun CopyFromOtherLine() {
     val copy = org.omarchy.music.SongCopy
     // (in Favorite settings only when starred)
     if (LocalFavOnly.current && "Copy the file from your other device" !in SettingFavs.of()) return
-    Line("Copy the file from your other device", "Other device's songs come as the very file on ${copy.other}, copied across: never " +
-        "downloaded from Tidal or YouTube. " + org.omarchy.music.SongTransferRules.NEEDS +
-        if (org.omarchy.music.RemoteHost.supported) ". Your phone sends the songs you ask for the next time it checks in" else "", ok = true) {}
+    Line("Copy the file from your other device", "", ok = true) {}
     if (copy.busy) Row(Modifier.fillMaxWidth().padding(start = 8.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(copy.note, style = T.sub.copy(color = C.accent), modifier = Modifier.weight(1f, fill = false))
@@ -3904,12 +3899,7 @@ private fun SyncedPlaylistsLines() {
     val plain = remember(v) { Music.lists.all().filter { it.discovery == null && it.id != later?.id }.sortedBy { it.name.lowercase() } }
     val pairs = remember(v) { Music.discoveryLists() }
     val n = plain.count { it.synced == true } + (if (later?.synced == true) 1 else 0) + pairs.count { it.second?.synced == true || it.third?.synced == true }
-    Line("Playlists that sync", "Switch on the playlists to keep the same on your phone and PC; the rest stay on the $DEVICE they are on. " +
-        "Nothing is sent when you flip a switch: tap Sync now (above) and they go across, both ways (or turn on Auto playlist sync, above). " +
-        "A synced playlist's songs come together: what you add or take out on one is on the other. Two synced playlists of the same name " +
-        "(one made on each) become one with the songs of both; so do the two Listen laters, and the two discovery playlists for an artist " +
-        "(a song heard to the end on either is heard). A smart playlist's rules go across, and each " +
-        "$DEVICE fills it from its own music. New playlists start switched on (Your files › New playlists sync). Both devices need this version",
+    Line("Playlists that sync", "",
         ok = n > 0, note = org.omarchy.music.SyncPlaylists.said(n)) {
         Pill(if (open) "Hide" else "Choose…", quiet = open) { open = !open }
     }
@@ -3938,10 +3928,7 @@ private fun AutoPlaylistSyncLine() {
     val s = org.omarchy.music.Sync
     val on = org.omarchy.music.Prefs.on(org.omarchy.music.SyncPlaylists.AUTO_SYNC)
     val v = Music.musicVersion
-    Line("Auto playlist sync", "On: your synced playlists (⇄) and your favorites sync by themselves, so you needn't remember Sync now. It happens the moment the phone's app " +
-        "finds the PC's (both open, on the same network), and again within about 20 seconds whenever you add or take out a song on either while both " +
-        "are open. Only the synced playlists and your favorites go: plays, settings and the rest still wait for Sync now. It can't happen while one of the apps is " +
-        "closed or the two aren't on the same network; they catch up when they next meet. The switch counts on either device. Both need this version",
+    Line("Auto playlist sync", "",
         on, note = if (s.autoAt > 0) "Playlists and favorites last synced by themselves ${s.ago(s.autoAt)}" else "") {
         Switch(on, { org.omarchy.music.Prefs.set(org.omarchy.music.SyncPlaylists.AUTO_SYNC, it); Music.musicVersion++; if (it) s.soon() }, colors = swColors())
     }
@@ -3955,13 +3942,8 @@ private fun SendPlaylistLines() {
     val v = Music.musicVersion
     var open by remember { mutableStateOf(false) }
     var showMissing by remember { mutableStateOf(false) }
-    Line("Send a playlist to the $other", "Copies one playlist to the $other, once: not a sync, so the two go their own ways afterwards. " +
-        "The $other adds the songs it can play (the ones that stream, and its own copy of each of your files). A song that is only a file on this $DEVICE, " +
-        "with no copy on the $other, is left out and named, so you know what is missing. Listen later goes onto the $other's Listen later, a discovery " +
-        "playlist into its discovery playlist for that artist, and a playlist of a name the $other has gets only the songs it hasn't: nothing there is taken out. " +
-        "How long it takes: from the phone to the PC it is there at once. From the PC to the phone it can take a little while, up to about 20 seconds, " +
-        "and only while Radon Player is open on the phone, on the same network (the PC can't call the phone, so it waits for the phone to ask)" +
-        (if (ps.canSend) "" else ". Pair the two first"), false, note = ps.last) {
+    Line("Send a playlist to the $other", if (ps.canSend) "" else "Pair the two first", false, note = ps.last,
+        infoKey = "Send a playlist to your other device") {
         if (ps.canSend) Pill(if (open) "Hide" else "Choose…", quiet = open) { open = !open }
     }
     val missing = ps.lastMissing
@@ -4002,9 +3984,7 @@ private fun PresetShuffleLines() {
     // Presets by time of day: one for the morning, the day, the evening and the night
     var byTime by remember(MyPresets.applied) { mutableStateOf(MyPresets.todOn()) }   // (turned off by Preset Shuffle: shown so)
     val applied = MyPresets.applied
-    Line("Presets by time of day", "On: a Personalization preset of your choosing is put on by itself when each part of the day begins (and when the " +
-        "app opens in it): a bright one for the morning, a dark one for the night. A part you leave on “No change” keeps whatever is on. If you change " +
-        "things by hand, they stay until the next part of the day begins", byTime) {
+    Line("Presets by time of day", "", byTime) {
         Switch(byTime, { byTime = it; MyPresets.setTod(it) }, colors = swColors())
     }
     if (byTime) org.omarchy.music.TimeOfDayRules.PARTS.forEach { (part, _, _) ->
@@ -4018,14 +3998,13 @@ private fun PresetShuffleLines() {
     var on by remember(MyPresets.applied) { mutableStateOf(MyPresets.shuffleOn()) }
     var every by remember { mutableStateOf(MyPresets.shuffleMinutes()) }
     val favs = MyPresets.shufflePool().size
-    Line("Personalization Preset Shuffle", "On: puts on a different Personalization preset every few minutes. It only " +
-        "shuffles your favourite presets (★: in Personalization presets below, hold one or tap its \u22EF, then Favourite)", on,
+    Line("Personalization Preset Shuffle", "", on,
         note = when { !on -> ""; favs == 0 -> "No favourite presets yet: favourite some below and it starts going through them"
             favs == 1 -> "Only one favourite preset: favourite more below to shuffle between them"
             else -> "Shuffling your $favs favourite presets every $every minutes" }) {
         Switch(on, { on = it; MyPresets.setShuffle(it) }, colors = swColors())
     }
-    if (on) Line("Change every", "How often Personalization Preset Shuffle puts on the next favourite preset", false) {
+    if (on) Line("Change every", "", false) {
         ChoicePill(MyPresets.SHUFFLE_TIMES.map { it.toString() to "$it minutes" }, every.toString()) {
             every = it.toInt(); MyPresets.setShuffleMinutes(every) }
     }
@@ -4033,8 +4012,7 @@ private fun PresetShuffleLines() {
     // so it stays as you set it while the rest changes (shuffle the visualizers, keep your look)
     if (on) {
         var skip by remember { mutableStateOf(MyPresets.shuffleSkip()) }
-        Line("Leave out of the shuffle", "Tap a kind to leave it out: it stays as you set it while the shuffle changes the others. " +
-            "Tap it again to let the shuffle change it. Picking a preset yourself still puts on all of it",
+        Line("Leave out of the shuffle", "",
             skip.isNotEmpty(), note = org.omarchy.music.PresetShuffleRules.note(skip)) {}
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 2.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -4048,14 +4026,11 @@ private fun PresetShuffleLines() {
     val VR = org.omarchy.music.PresetVisRules
     var keepM by remember { mutableStateOf(org.omarchy.music.Prefs.on(VR.KEEP_MIDDLE)) }
     var keepB by remember { mutableStateOf(org.omarchy.music.Prefs.on(VR.KEEP_BOTTOM)) }
-    Line("Presets leave my middle visualizer", "On: a preset no longer changes the visualizer in the middle of Now playing (round the cover): " +
-        "it stays as you set it, or stays off if you have none. This goes for presets you pick, the shuffle, presets by time of day and Follows the cover. " +
-        "With the next switch on as well, presets bring only their looks", keepM,
+    Line("Presets leave my middle visualizer", "", keepM,
         note = if (keepM && keepB) "Presets change no visualizer: just the look, theme, effects and the rest" else "") {
         Switch(keepM, { keepM = it; org.omarchy.music.Prefs.set(VR.KEEP_MIDDLE, it); MyPresets.applied++ }, colors = swColors())
     }
-    Line("Presets leave my bottom visualizer", "On: a preset no longer changes the visualizer along the bottom of Now playing. With only this one " +
-        "on, you get a preset's middle visualizer over your own bottom one; with only the one above on, a preset's bottom one and no middle one but yours", keepB) {
+    Line("Presets leave my bottom visualizer", "", keepB) {
         Switch(keepB, { keepB = it; org.omarchy.music.Prefs.set(VR.KEEP_BOTTOM, it); MyPresets.applied++ }, colors = swColors())
     }
 }
@@ -4066,10 +4041,7 @@ private fun PresetShuffleLines() {
 fun PresetLines(ui: Ui) {
     val presets = MyPresets.all()
     val editing = MyPresets.editing?.let { MyPresets.of(it) }
-    Line("Personalization presets", "Everything on this tab at once (look, theme, layout, effects and their colours, Now " +
-        "playing's visualizer and Dual, Wrapped's style and the lyrics card's style) saved under a name: pick one to put all of it back. Tap one to see " +
-        "its pictures (Now playing, Wrapped and its lyrics card: swipe through them), tap it again to put it on. Hold one or tap its \u22EF " +
-        "(right-click on the PC) to edit, favourite or delete it", false,
+    Line("Personalization presets", "", false,
         note = if (presets.isEmpty()) "None yet: set the tab up the way you like it, then Save" else "") {
         if (presets.isNotEmpty()) {
             // The one that matches what's picked now, if one does
@@ -4176,8 +4148,7 @@ private fun MenuEntriesLines() {
     var open by remember { mutableStateOf(false) }
     val hidden = MenuHidden.all()
     val all = remember(Music.source, Music.browseLocal) { menuEntryList() }
-    Line("Menu entries", "Take the screens you never use out of the ☰ menu, so it is shorter. A hidden one isn't gone: it can still be a button on your " +
-        "layout's bar, and switching it back on here returns it. Now playing always stays", hidden.isNotEmpty(),
+    Line("Menu entries", "", hidden.isNotEmpty(),
         note = if (hidden.isEmpty()) "All %,d shown".format(all.size) else "%,d hidden".format(all.count { it[1] in hidden })) {
         Pill(if (open) "Hide" else "Choose…", quiet = open) { open = !open }
     }
@@ -4199,10 +4170,8 @@ private fun ConcertLines() {
     var key by remember { mutableStateOf(K.key()) }
     var city by remember { mutableStateOf(K.city()) }
     val links = androidx.compose.ui.platform.LocalUriHandler.current
-    Line("Concert dates", "Puts a Concerts section on every artist's page: their coming shows from Ticketmaster's listings, each with a link to tickets. " +
-        "Ticketmaster asks for a key, which is free: make an account at developer.ticketmaster.com, copy the Consumer Key of the app it makes for you, " +
-        "and paste it here yourself. Add your city to see only shows there; leave it empty for all of them. Only shows Ticketmaster sells are listed",
-        key.isNotBlank(), note = if (key.isBlank()) "No key yet: artist pages have no Concerts section" else "On: open an artist's page and its Concerts section") {
+    Line("Concert dates", "",
+        key.isNotBlank(), note = if (key.isBlank()) "No key yet" else "Key entered: artist pages have a Concerts section") {
         Pill("Get a key…", quiet = true) { runCatching { links.openUri("https://developer.ticketmaster.com/products-and-docs/apis/getting-started/") } }
     }
     Row(Modifier.fillMaxWidth().padding(start = 8.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -4217,10 +4186,8 @@ private fun SetlistLines() {
     val P = org.omarchy.music.Prefs; val K = org.omarchy.music.Setlists
     var key by remember { mutableStateOf(K.key()) }
     val links = androidx.compose.ui.platform.LocalUriHandler.current
-    Line("Setlists", "Fills the Setlists section of every artist's page: the songs they played at their recent shows, from setlist.fm, and " +
-        "what they've been playing on this tour. Open one to play it or make it a playlist, with your own files first. setlist.fm asks for a key, " +
-        "which is free: make an account at setlist.fm, open its API page (Get a key), ask for a key for personal use, and paste it here yourself",
-        key.isNotBlank(), note = if (key.isBlank()) "No key yet: the Setlists section says how to get one" else "On: open an artist's page and its Setlists section") {
+    Line("Setlists", "",
+        key.isNotBlank(), note = if (key.isBlank()) "No key yet" else "Key entered: artist pages have a Setlists section") {
         Pill("Get a key…", quiet = true) { runCatching { links.openUri("https://www.setlist.fm/settings/api") } }
     }
     Row(Modifier.fillMaxWidth().padding(start = 8.dp, bottom = 6.dp)) {
