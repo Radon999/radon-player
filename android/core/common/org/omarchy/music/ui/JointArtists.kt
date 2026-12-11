@@ -462,10 +462,49 @@ fun TransitionPairsScreen(ui: Ui) {
     }
 }
 
+/** Settings › Playback › Songs excluded from Auto mono: the list, each song with Remove, and a song added by search
+ *  (your songs, your playlists, the queue and the streaming service) or straight from what is playing. */
+@Composable
+fun AutoMonoSkipScreen(ui: Ui) {
+    val K = org.omarchy.music.AutoMonoSkip
+    val close = { ui.autoMonoSkip = false }
+    val songs = K.all()
+    var adding by remember { mutableStateOf(false) }
+    val now = Music.current()
+    FullScreen("Songs excluded from Auto mono", close) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 14.dp).navigationBarsPadding()) {
+            Text("These songs play in stereo even while Auto mono has mono on; every other song is still mixed. For the rare song " +
+                "that loses something in mono. " + (if (onPhone) "" else "Auto mono is the phone's, so this list acts there; it can be edited here. ") +
+                (if (songs.isEmpty()) "No songs yet." else org.omarchy.music.AutoMonoSkipRules.count(songs.size) + "."),
+                style = T.sub, modifier = Modifier.padding(bottom = 6.dp))
+            LazyColumn(Modifier.weight(1f)) {
+                items(songs, key = { it.key }) { s ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f).padding(end = 8.dp)) {
+                            Text(s.title, style = T.body, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(s.artist, style = T.sub, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        Pill("Remove", quiet = true) { K.remove(s) }
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                if (now != null && !K.has(now)) Pill("Add the song playing", quiet = true) { K.add(now); Music.toast("“${now.title}” plays in stereo with Auto mono from now on") }
+                Pill("Add a song…", quiet = true) { adding = true }
+                Pill("Done") { close() }
+            }
+        }
+    }
+    if (adding) PairSongDialog(null, title = "A song to exclude", hint = "Type the name of the song that should play in stereo while Auto mono is on.") { picked ->
+        adding = false
+        if (picked != null) { K.add(picked); Music.toast("“${picked.title}” plays in stereo with Auto mono from now on") }
+    }
+}
+
 /** One song of a pair, found as you type: among your songs, the songs in your playlists and the queue, and (a moment
  *  after you stop typing) the streaming service the search bar uses. first: the song picked already (this is for the one after it). */
 @Composable
-private fun PairSongDialog(first: org.omarchy.music.Track?, picked: (org.omarchy.music.Track?) -> Unit) {
+private fun PairSongDialog(first: org.omarchy.music.Track?, title: String? = null, hint: String? = null, picked: (org.omarchy.music.Track?) -> Unit) {
     var typed by remember(first) { mutableStateOf("") }
     val mine = remember {
         val seen = HashSet<String>()
@@ -497,10 +536,10 @@ private fun PairSongDialog(first: org.omarchy.music.Track?, picked: (org.omarchy
         }
     }
     androidx.compose.material3.AlertDialog(onDismissRequest = { picked(null) }, containerColor = C.light,
-        title = { Text(if (first == null) "The first song" else "The song that follows it", style = T.head) },
+        title = { Text(title ?: if (first == null) "The first song" else "The song that follows it", style = T.head) },
         text = {
             Column {
-                Text(if (first == null) "Type the name of the song that leads into another." else "“${first.title}” by ${first.artist} will always be followed by the song you pick now.", style = T.sub)
+                Text(hint ?: if (first == null) "Type the name of the song that leads into another." else "“${first.title}” by ${first.artist} will always be followed by the song you pick now.", style = T.sub)
                 androidx.compose.material3.OutlinedTextField(typed, { typed = it }, singleLine = true, placeholder = { Text("Type a song's name") },
                     trailingIcon = { MicButton { said -> typed = said } },
                     modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).typing())

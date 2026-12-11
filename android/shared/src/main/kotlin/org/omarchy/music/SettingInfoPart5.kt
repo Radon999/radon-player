@@ -167,5 +167,19 @@ Tap a colour once to see it on that visualizer, and again to pick it. A colour p
 
 While Scenes from the cover is on, the visualizers take the cover's colour instead. The colours set here come back when it is off.
 """),
+        "Songs excluded from Auto mono" to Info("""
+A list of songs that play in stereo even while Auto mono has mono on. Every other song is still mixed to mono automatically; when a song on this list starts, mono turns off by itself for that song, even with your Auto mono earbuds connected, and it turns back on for the next song.
+
+This is for songs like Pre-Occupied by Jon Bellion. Some songs have very quiet audio in the background because they are meant to be heard in stereo, outside of mono. When the two sides are mixed, that part can be all but silenced. It is very rare for a song to sound worse in mono with only one earbud in, but in these cases it does. Excluding the song lets you hear it how it is intended to be heard.
+
+Add… (or Edit…) opens the list. Add a song… finds a song as you type, among your songs, your playlists, the queue and the streaming service the search bar uses. Add the song playing puts in whatever is playing now. Remove takes a song off the list.
+
+A song is known by its name and lead artist, so every copy of it counts: your file, the stream, or the same song on another album.
+
+This only changes Auto mono. If you turn Mono on by hand (the Mono switch above, or the headphones button on Now playing), every song is mixed, the ones on this list included.
+
+All songs you put in this list are synced between your devices and are backed up if you back up your data.
+""",
+            pc = """Auto mono is the phone's (it goes by the Bluetooth earbuds connected to the phone), so the list acts on the phone. You can still see and edit it here, and Sync carries it across."""),
     )
 }

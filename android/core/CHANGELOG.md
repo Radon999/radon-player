@@ -2,6 +2,10 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 6.2.1: Songs excluded from Auto mono (Android, Windows and Linux)
+
+- **Songs excluded from Auto mono (the phone and the PC):** a new setting under Auto mono and Mono in Settings › Playback › Bluetooth and outputs. A few songs are made to be heard in stereo and lose something when the two sides are mixed (a quiet part of "Pre-Occupied" by Jon Bellion all but disappears in mono). Put such a song on this list and it plays in stereo even while Auto mono has mono on: mono turns off as the song starts and back on for the next one. Add a song by searching (your songs, playlists, the queue, the streaming service) or with **Add the song playing**. Mono turned on by hand still mixes every song. The list goes across with Sync and is in backups. Auto mono is the phone's, so the list acts on the phone; the PC shows and edits it.
+
 ## 6.2.0: An ⓘ beside every setting, and Explicit or Clean in the search bar (Android, Windows and Linux)
 
 - **An ⓘ beside every setting (the phone and the PC):** every row of Settings has a small circled **i** next to its ☆. Tap it and a window opens with what the setting does, in full: what it changes, when you would want it, what it costs, how the phone and the PC differ, and where related settings are. Under **Right now** it shows what the setting is doing at the moment. Every setting was gone through against what the app really does and its explanation written again, about 150 of them.

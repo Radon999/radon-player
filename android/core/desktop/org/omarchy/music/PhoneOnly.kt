@@ -6,6 +6,7 @@ package org.omarchy.music
 /** Auto mono goes by the phone's Bluetooth earbuds: never on the PC (Mono itself works). */
 object AutoMono {
     val active = false
+    val skipping = false
     fun connected(): List<String> = emptyList()
     fun check() { Music.eqProcessor.mono = Prefs.on(Prefs.MONO); runCatching { SoundSwitches.monoChanged() } }
 }

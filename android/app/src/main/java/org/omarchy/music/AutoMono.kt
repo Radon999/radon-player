@@ -21,6 +21,9 @@ object AutoMono {
     /** Auto mono has mono on right now (the earbuds are connected). */
     var active by mutableStateOf(false)
         private set
+    /** Auto mono would have mono on, but the song playing is one excluded from it (Songs excluded from Auto mono). */
+    var skipping by mutableStateOf(false)
+        private set
 
     private val BLUETOOTH = setOf(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_BLUETOOTH_SCO, 26 /* BLE headset */,
         27 /* BLE speaker */, 30 /* BLE broadcast */)
@@ -52,7 +55,11 @@ object AutoMono {
     fun check() {
         val want = Prefs.text(Prefs.AUTO_MONO_DEVICE)
         // (by where the music plays, not only what is connected: the car and the earbuds can both be connected)
-        active = MonoRules.autoOn(Prefs.on(Prefs.AUTO_MONO), want, connected(), playingOn())
+        val auto = MonoRules.autoOn(Prefs.on(Prefs.AUTO_MONO), want, connected(), playingOn())
+        // (a song excluded from Auto mono plays in stereo; looked at again as each song starts)
+        val skip = auto && runCatching { AutoMonoSkip.has(Music.current()) }.getOrDefault(false)
+        skipping = skip
+        active = AutoMonoSkipRules.monoFor(auto, skip)
         Music.eqProcessor.mono = Prefs.on(Prefs.MONO) || active
         runCatching { SoundSwitches.monoChanged() }   // (with bit-perfect on: set aside while mono is on, so mono is heard)
     }

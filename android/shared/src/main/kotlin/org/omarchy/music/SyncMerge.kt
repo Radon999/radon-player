@@ -29,7 +29,7 @@ object SyncRules {
     /** Switches that are lists, a line each, merged line by line ([Rule.Lines]): the artists you follow, the ones offered
      *  for following already, your favorite artists for New releases, and "Not my artist"s. */
     val LINE_SWITCHES = setOf("followed_artists", "follow_seen", "new_releases_favorites", "new_releases_not_mine", "lyrics_queue", "cut_queue", "scene_colour_queue", "separate_queue", "separated_songs", "play_edits",
-        "ignore_strayplays", TransitionPairRules.PREF)   // Plays not in your music › Duplicates: Not the same, each device's kept
+        "ignore_strayplays", TransitionPairRules.PREF, AutoMonoSkipRules.PREF)   // Plays not in your music › Duplicates: Not the same, each device's kept
     const val MOODS = "moods-backup.json"  // songs' moods, by song (Moods.backup): given to the same songs on the other device
 
     /** Never synced (kept for reference, and checked by the tests): your songs and where they are, sign-ins, the other

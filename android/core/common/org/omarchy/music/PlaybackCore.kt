@@ -557,6 +557,7 @@ object PlaybackCore {
         step("load “${c.title.take(30)}” play=$autoplay")
         // Settings › Playback › Transition pairs: this song is always followed by its other half, shuffled or not
         if (!Remote.active && repeat != "one") runCatching { TransitionPairs.queued(queue, index) }.getOrNull()?.let { queue = it; Music.saveState() }
+        runCatching { AutoMono.check() }   // Songs excluded from Auto mono: this song may be one, or the last one was
         Music.heldTagsSoon()   // the song that was playing: its tag changes, once its file is free
         // …and any other change that waited for it to finish (SafeWrite, lyrics), a moment after its file is let go
         Music.scope.launch { delay(2500); Music.bg({ SafeWrite.writeWaiting(Music.ctx); LyricsScan.writeHeld() }) }

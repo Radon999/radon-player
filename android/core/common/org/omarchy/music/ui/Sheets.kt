@@ -133,6 +133,7 @@ fun Sheets(ui: Ui) {
     if (ui.duplicates) DuplicatesScreen(ui)
     if (ui.statHides) StatHidesScreen(ui)
     if (ui.transitionPairs) TransitionPairsScreen(ui)
+    if (ui.autoMonoSkip) AutoMonoSkipScreen(ui)
     ui.collageFor?.let { kind -> CollageSheet(ui, kind) }
     ui.cardFor?.let { kind -> CardSheet(ui, kind) }
     DeleteDialog(ui)
@@ -1626,6 +1627,7 @@ private fun PlaybackLines(ui: Ui) {
     SubGroup("Bluetooth and outputs", ui) {
     if (onPhone) AutoMonoLines()
     MonoLine()
+    AutoMonoSkipLine(ui)
     IgnoreBtLines(ui)
     NewestBtLine()
     if (onPhone) CarFirstLine()
@@ -2062,6 +2064,16 @@ private fun MonoLine() {
     }
 }
 
+/** Songs excluded from Auto mono: the few songs that lose something in mono play in stereo, every other song still
+ *  mixed. The list goes across with Sync and is in backups; Auto mono itself is the phone's, so that is where it acts. */
+@Composable
+private fun AutoMonoSkipLine(ui: Ui) {
+    val n = org.omarchy.music.AutoMonoSkip.all().size
+    Line("Songs excluded from Auto mono", org.omarchy.music.AutoMonoSkipRules.count(n), n > 0) {
+        Pill(if (n > 0) "Edit…" else "Add…", quiet = true) { ui.autoMonoSkip = true }
+    }
+}
+
 /** Auto mono (the phone's: it goes by the Bluetooth earbuds connected to it). */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -2072,6 +2084,7 @@ private fun AutoMonoLines() {
     Line("Auto mono", when {
         !auto -> ""
         picked.isEmpty() -> "Connect your Bluetooth earbuds, then pick them below"
+        org.omarchy.music.AutoMono.skipping -> "Mono is off for this song: it is excluded from Auto mono"
         org.omarchy.music.AutoMono.active -> "The music is playing on $picked, so mono is on"
         else -> "Mono is off until the music plays on $picked"
     }, auto) {
