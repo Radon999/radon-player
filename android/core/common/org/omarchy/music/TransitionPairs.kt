@@ -20,13 +20,17 @@ object TransitionPairs {
     fun add(first: Track, second: Track, fade: Boolean): Boolean {
         if (!canPair(first, second)) return false
         // A stream (not a file or download of yours): kept with its id, so it can be queued where no copy of it is found
-        val own = second.isFile || second.file != null || runCatching { Music.lib.has(second.id) }.getOrDefault(false)
-        val p = if (own) TransitionPairRules.Pair(song(first), song(second), fade)
-            else TransitionPairRules.Pair(song(first), song(second), fade, second.id, second.source, second.thumb, second.duration)
+        fun own(t: Track) = t.isFile || t.file != null || runCatching { Music.lib.has(t.id) }.getOrDefault(false)
+        val o1 = own(first); val o2 = own(second)
+        val p = TransitionPairRules.Pair(song(first), song(second), fade,
+            if (o2) "" else second.id, if (o2) "" else second.source, if (o2) "" else second.thumb, if (o2) 0.0 else second.duration,
+            false,
+            if (o1) "" else first.id, if (o1) "" else first.source, if (o1) "" else first.thumb, if (o1) 0.0 else first.duration)
         Prefs.setText(R.PREF, R.write(R.added(all(), p)))
         return true
     }
     fun setFade(p: TransitionPairRules.Pair, fade: Boolean) = Prefs.setText(R.PREF, R.write(R.faded(all(), p, fade)))
+    fun setBoth(p: TransitionPairRules.Pair, both: Boolean) = Prefs.setText(R.PREF, R.write(R.bothWays(all(), p, both)))
     fun remove(p: TransitionPairRules.Pair) = Prefs.setText(R.PREF, R.write(R.removed(all(), p)))
 
     /** Whether b follows a as a pair you chose No crossfade for. */
@@ -45,15 +49,18 @@ object TransitionPairs {
         val pairs = all()
         if (pairs.isEmpty()) return null
         val c = queue.getOrNull(index) ?: return null
-        val p = R.pairOf(pairs, c.title, c.artist, c.album) ?: return null
-        val s = p.second
+        val (p, back) = R.next(pairs, c.title, c.artist, c.album, queue.getOrNull(index - 1)?.let { song(it) }) ?: return null
+        // back (Vice versa): the pair's second is playing, so its first goes next
+        val s = if (back) p.first else p.second
         val same = { t: Track -> songPickKey(t.title, t.artist) == s.key }
         if (queue.getOrNull(index + 1)?.let(same) == true) return null
         // (the one waiting further on is the one moved up, as it is in the queue; else your copy of it)
         // …else the one in a playlist of yours, else the stream the pair was made with (for music you stream)
+        val id = if (back) p.firstId else p.id
         val second = queue.drop(index + 1).firstOrNull(same) ?: mine(s)
             ?: runCatching { Music.lists.all().firstNotNullOfOrNull { l -> l.tracks.firstOrNull(same) } }.getOrNull()
-            ?: p.id.takeIf { it.isNotBlank() }?.let { Track(it, p.source.ifBlank { "ytm" }, s.title, s.artist, s.album, p.seconds, p.thumb) }
+            ?: id.takeIf { it.isNotBlank() }?.let {
+                Track(it, (if (back) p.firstSource else p.source).ifBlank { "ytm" }, s.title, s.artist, s.album, if (back) p.firstSeconds else p.seconds, if (back) p.firstThumb else p.thumb) }
             ?: return null
         return R.placed(queue, index, second.copy(queued = true), same)
     }

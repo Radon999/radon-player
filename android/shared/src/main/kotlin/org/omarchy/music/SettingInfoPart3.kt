@@ -199,6 +199,8 @@ Each pair has its own choice, asked as you add it:
 • No crossfade: the two run straight on. For songs that really flow into each other.
 • Keep crossfade: they fade like any other two songs. For two songs you simply want to hear together every time, and the better choice if they don't flow well.
 
+Each pair also has Vice versa, off to begin with. On, the pair works from either song: when the second one comes up first, the first is put next as well. After both have played the queue carries on, so the two never go round and round. Played that way round the songs will not flow into each other well, because they were made to run in the other order, so they are crossfaded like any other two songs. It is for two songs you just want to hear together, whichever comes up first, not for a good transition.
+
 For songs you stream, crossfade needs Fetch the next song ahead on (below). The row shows how many pairs you have; Add… or Edit… opens the list.
 
 Smart transitions (next) does the same for whole albums without any pairs.

@@ -80,4 +80,22 @@ class TransitionPairRulesTest {
     @Test fun `how many, in words`() {
         assertEquals("No pairs yet", R.count(0)); assertEquals("1 pair", R.count(1)); assertEquals("3 pairs", R.count(3))
     }
+
+    @Test fun `vice versa makes a pair work from either song, without going round and round`() {
+        val one = listOf(TP(a, b))
+        assertEquals(one[0] to false, R.next(one, a.title, a.artist, a.album, null))
+        assertNull("a pair as it was: the second leads nowhere", R.next(one, b.title, b.artist, b.album, null))
+        val both = R.bothWays(one, one[0], true)
+        assertTrue(both.single().both)
+        assertEquals(both[0] to false, R.next(both, a.title, a.artist, a.album, c))
+        assertEquals("the second plays first: the first goes next", both[0] to true, R.next(both, b.title, b.artist, b.album, c))
+        assertNull("first then second: on with the queue", R.next(both, b.title, b.artist, b.album, a))
+        assertNull("second then first: on with the queue", R.next(both, a.title, a.artist, a.album, b))
+        val chain = listOf(TP(a, b, both = true), TP(b, c))
+        assertEquals("a pair's own order comes first", chain[1] to false, R.next(chain, b.title, b.artist, b.album, null))
+        assertFalse("the other way round is crossfaded like any songs", R.unfaded(both, b, a))
+        val kept = listOf(TP(a, b, both = true, firstId = "77", firstSource = "tidal", firstSeconds = 180.0), TP(b, c, id = "9", source = "ytm", both = true), TP(c, a))
+        assertEquals(kept, R.parse(R.write(kept)))
+        assertEquals(listOf(false), R.parse(R.write(one)).map { it.both })
+    }
 }

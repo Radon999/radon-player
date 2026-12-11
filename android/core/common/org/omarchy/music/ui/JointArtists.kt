@@ -416,17 +416,26 @@ fun TransitionPairsScreen(ui: Ui) {
                 "Crossfade: they fade like any other songs (when Song crossfade is on), for two songs you just want to hear together every time; " +
                 "leave crossfade on if they don't transition well. (Songs of one album aren't crossfaded anyway with Smart transitions on.) " +
                 "A song leads into one song only; pairs can follow on (A into B, B into C). " +
+                "Vice versa: the pair works from either song, so when the second plays the first is put next too (then the queue carries on; the two don't go round and round). " +
+                "Played that way round the songs won't transition well, since they were made to run the other way, so they are crossfaded like any other songs; " +
+                "it is for two songs you just want to hear together, whichever comes up first. " +
                 (if (pairs.isEmpty()) "No pairs yet." else org.omarchy.music.TransitionPairRules.count(pairs.size) + "."),
                 style = T.sub, modifier = Modifier.padding(bottom = 6.dp))
             LazyColumn(Modifier.weight(1f)) {
                 items(pairs, key = { it.first.key + "|" + it.first.album + ">" + it.second.key }) { p ->
-                    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f).padding(end = 8.dp)) {
-                            Text("${p.first.title}  →  ${p.second.title}", style = T.body, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            Text(if (p.first.artist == p.second.artist) p.first.artist else "${p.first.artist}  →  ${p.second.artist}", style = T.sub, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    val arrow = if (p.both) "⇄" else "→"
+                    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f).padding(end = 8.dp)) {
+                                Text("${p.first.title}  $arrow  ${p.second.title}", style = T.body, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Text(if (p.first.artist == p.second.artist) p.first.artist else "${p.first.artist}  $arrow  ${p.second.artist}", style = T.sub, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                            Pill("Remove", quiet = true) { P.remove(p) }
                         }
-                        Chip(if (p.fade) "Crossfade" else "No crossfade", !p.fade) { P.setFade(p, !p.fade) }
-                        Pill("Remove", quiet = true) { P.remove(p) }
+                        Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Chip(if (p.fade) "Crossfade" else "No crossfade", !p.fade) { P.setFade(p, !p.fade) }
+                            Chip(if (p.both) "Vice versa: on" else "Vice versa: off", p.both) { P.setBoth(p, !p.both) }
+                        }
                     }
                 }
             }
@@ -464,7 +473,7 @@ internal fun PairAdder(start: org.omarchy.music.Track?, done: () -> Unit) {
             title = { Text("Crossfade between these two?", style = T.head) },
             text = { Text("“${f.title}” → “${s2.title}”.\n\nNo crossfade: the second starts as the first ends, nothing faded. For songs that transition into each other.\n\n" +
                 "Keep crossfade: they fade into each other like any other songs (when Song crossfade is on). For two songs you just want to hear together every time; " +
-                "recommended if they don't transition well. For songs you stream, crossfade needs Fetch the next song ahead on (Settings › Playback).\n\nYou can change it later in Settings › Playback › Transition pairs.", style = T.sub) },
+                "recommended if they don't transition well. For songs you stream, crossfade needs Fetch the next song ahead on (Settings › Playback).\n\nYou can change it later in Settings › Playback › Transition pairs, where Vice versa makes the pair work from either song.", style = T.sub) },
             confirmButton = { androidx.compose.material3.TextButton({ made(false) }) { Text("No crossfade", color = C.accent) } },
             dismissButton = { androidx.compose.material3.TextButton({ made(true) }) { Text("Keep crossfade", color = C.accent) } })
     }
