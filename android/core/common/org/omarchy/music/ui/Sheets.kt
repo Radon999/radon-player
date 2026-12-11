@@ -174,9 +174,9 @@ private fun AccountsSheet(ui: Ui) {
             Group("General", ui) {
             val v = Updater.latest
             if (v != null) Line("Update", when (Updater.state) {
-                "" -> "A newer version, Radon Player $v, is out (you have ${Updater.version}). Tap Update to get it"
+                "" -> "Radon Player $v is out (you have ${Updater.version})"
                 "working" -> "Downloading Radon Player $v…"
-                "confirm" -> "Radon Player $v is downloaded. Tap Install to put it in place of this version"
+                "confirm" -> "Radon Player $v is downloaded: tap Install"
                 else -> Updater.state
             }, false) {
                 when (Updater.state) {
@@ -185,14 +185,11 @@ private fun AccountsSheet(ui: Ui) {
                     else -> Pill("Update") { Updater.install() }
                 }
             } else Line("Version", if (Updater.checking) "${Updater.version} · checking for a newer version…"
-                else Updater.checkError.ifEmpty { "You have ${Updater.version}, the latest version. Tap Check to look again for a newer one" }.let { if (it.startsWith("couldn't")) "${Updater.version} · $it" else it }, false) {
+                else Updater.checkError.ifEmpty { "${Updater.version} · the latest version" }.let { if (it.startsWith("couldn't")) "${Updater.version} · $it" else it }, false) {
                 if (!Updater.checking) Pill("Check", quiet = true) { Updater.check(quiet = false) }
             }
             // Follow artists by themselves: the artists of your songs and Radon Player playlists followed (New releases)
-            Line("Follow artists by themselves", "On: the artists of the songs on this $DEVICE and of the playlists you keep in Radon Player " +
-                "(not a streaming service's own) are followed as they come, so their new releases show. Off: no one new is followed " +
-                "by themselves, and no one is unfollowed; turned on again, those added meanwhile are followed at once. Anyone you " +
-                "unfollow stays unfollowed. See them all in Utilities › Followed artists", org.omarchy.music.Follows.autoOn()) {
+            Line("Follow artists by themselves", "", org.omarchy.music.Follows.autoOn()) {
                 Switch(org.omarchy.music.Follows.autoOn(), { org.omarchy.music.Follows.setAuto(it) }, colors = swColors())
             }
             // All at once, whatever the switch: every artist of your songs on this device and your Radon Player playlists
@@ -215,19 +212,15 @@ private fun AccountsSheet(ui: Ui) {
             SubGroup("Size", ui) {
             // Size of everything: text and all the rest bigger or smaller together
             val sizeKept = org.omarchy.music.UiSizeRules.percent(org.omarchy.music.Prefs.text(org.omarchy.music.UiSizeRules.PREF)).toString()
-            Line("Size of everything", "Makes the app's text and everything else bigger or smaller together, for a screen where it all comes out too small " +
-                "or too big. 100% is the usual size" + (if (onPhone) ". The screen is drawn again when you change it" else ""), sizeKept != "100") {
+            Line("Size of everything", "", sizeKept != "100") {
                 ChoicePill(org.omarchy.music.UiSizeRules.OPTIONS, sizeKept) { org.omarchy.music.Prefs.setText(org.omarchy.music.UiSizeRules.PREF, it); uiSizeChanged() }
             }
             // Size of Now playing: that screen alone (its cover, words and buttons) smaller or bigger; this $DEVICE's own
             val npKept = org.omarchy.music.NowSizeRules.percent(org.omarchy.music.Prefs.text(org.omarchy.music.NowSizeRules.PREF)).toString()
             // Off once the album cover's or the visualizer's slider (below) is moved: they size those parts themselves
             val npOn = org.omarchy.music.NowSizeRules.overallOn((npVisSize() * 100).roundToInt(), (npCoverSize() * 100).roundToInt())
-            Line("Size of Now playing", if (npOn) "Makes the Now playing screen smaller or bigger as a whole: the cover, the song's name, the " +
-                "buttons and the visualizer together, for a big screen where the cover takes more room than it needs. The rest of the app stays as Size " +
-                "of everything has it. 100% is the usual size"
-                else "Off: the album cover's or the visualizer's size is set below instead. Put both sliders back to 100% to use it again " +
-                    "(it's kept at $npKept%)", npOn && npKept != "100") {
+            Line("Size of Now playing", if (npOn) ""
+                else "Off: the album cover's or the visualizer's size is set below instead (kept at $npKept%)", npOn && npKept != "100") {
                 if (npOn) ChoicePill(org.omarchy.music.NowSizeRules.OPTIONS, npKept) { org.omarchy.music.Prefs.setText(org.omarchy.music.NowSizeRules.PREF, it) }
                 else Text("Off", style = T.sub.copy(color = C.muted))
             }
@@ -236,9 +229,7 @@ private fun AccountsSheet(ui: Ui) {
             SubGroup("Support and clean-up", ui) {
             // Everything someone helping would ask for, in one go: the version, the device, how the app is set up and Problems
             val problems = org.omarchy.music.Crashes.last
-            Line("Details for support", "One block of text to paste into a message when something is wrong: the version, this $DEVICE, how many " +
-                "songs and playlists, the look and layout, sync, free space, and what Problems says. No sign-ins, folders or song names are in it. " +
-                org.omarchy.music.SupportRules.holds(problems), false) {
+            Line("Details for support", org.omarchy.music.SupportRules.holds(problems), false) {
                 Pill("Copy", quiet = true) { copyText("Radon Player details", Music.supportReport()); Music.toast("Copied: paste it into your message") }
                 // The problems noted so far taken out of it (they are Settings › Problems'), once they are fixed
                 if (problems.isNotBlank()) Pill("Clear", quiet = true) {
@@ -246,10 +237,7 @@ private fun AccountsSheet(ui: Ui) {
                 }
             }
             // Leftovers only (SpaceCleanup): found first and shown with their sizes, cleared once you say so
-            Line("Clear unimportant cache and data", "Frees the space taken by leftovers the app doesn't need: pieces of downloads " +
-                "cut short, covers copied out of songs played before, an installed update, short-lived files. Your settings, " +
-                "playlists, favorites, stats, equalizers and presets, lyrics, moods, sign-ins, backups, the DJ's voice and the " +
-                "caches that make it fast (covers, artist photos, lyrics found online) all stay", false) {
+            Line("Clear unimportant cache and data", "", false) {
                 Pill("Look…", quiet = true) {
                     Music.bg({ org.omarchy.music.SpaceCleanup.look(Music.ctx) }) { kinds, _ ->
                         val k = kinds.orEmpty()
@@ -300,10 +288,9 @@ private fun AccountsSheet(ui: Ui) {
             CopyFromOtherLine()
             if (org.omarchy.music.RemoteHost.supported) PhoneRemoteLines()
             // ---- play on ----
-            else Line("Play on", if (Remote.active) "Music plays on the desktop (${Remote.name}), and this phone is its remote" +
+            else Line("Play on", if (Remote.active) "Playing on the desktop (${Remote.name})" +
                 if (!Remote.reachable) " · it can't be reached right now: check the PC and the app are on, on the same network" else ""
-                else "Music plays here, on this $DEVICE. Once you've paired with the desktop app (below), switch this on to play " +
-                    "on the PC instead, with this $DEVICE as its remote", Remote.active) {
+                else if (Remote.paired) "Playing here, on this $DEVICE" else "Not paired with the desktop app yet (below)", Remote.active) {
                 if (Remote.paired) Switch(Remote.on, { Remote.setOn(it) }, colors = swColors())
             }
             if (org.omarchy.music.RemoteHost.supported) Unit
@@ -349,23 +336,17 @@ private fun AccountsSheet(ui: Ui) {
             // ---- services ----
             for (key in listOf("ytm", "apple", "deezer")) {
                 val src = Music.sources[key]
-                if (src?.signedIn == true) Line(SOURCES[key]!!, "Signed in: your library and playlists from here are in the app, and their songs play from Tidal in " +
-                    "FLAC where it has them (from YouTube where it hasn't, or without Tidal). With Tidal connected, Sync downloads every song in your favorites and playlists" +
-                    if (key == "deezer") ". Deezer's own audio is locked to Deezer's apps, so the songs come from Tidal or YouTube" else "", true) {
+                if (src?.signedIn == true) Line(SOURCES[key]!!, "Signed in", true, infoKey = "Sign in to a streaming service") {
                     SyncSwitch(key); Spacer(Modifier.width(6.dp)); Pill("Sign out", quiet = true) { Services.signOut(key) }
-                } else Line(SOURCES[key]!!, "Sign in to bring over your library, favorites and playlists from this service " +
-                    "(for your data only: its songs play from Tidal in FLAC where it has them, so connect Tidal too)", false) {
+                } else Line(SOURCES[key]!!, "Not signed in", false, infoKey = "Sign in to a streaming service") {
                     Pill("Sign in") { ui.sheet = "$key-login" }
                 }
             }
             if (Music.tidal.connected) {
-                Line("Tidal", "Connected. Songs play in FLAC (lossless), hi-res where Tidal has it, and fall back to " +
-                    "lossy only where Tidal has no FLAC. Turn on Sync to download every song in your Tidal favorites and playlists", true) {
+                Line("Tidal", "Connected", true) {
                     SyncSwitch("tidal"); Spacer(Modifier.width(6.dp)); Pill("Disconnect", quiet = true) { Music.tidalDisconnect() }
                 }
-            } else Line("Tidal", "Connect your Tidal account (it needs a paid Tidal subscription) and songs from every " +
-                "service play in FLAC, hi-res where Tidal has it. Tidal's own favorites, playlists, search and radio show up too, and " +
-                "downloads and Upgrade come from it", false) {
+            } else Line("Tidal", "Not connected", false) {
                 Pill("Connect") { ui.sheet = "tidal-login" }
             }
             SpotifyLine(ui)
@@ -379,9 +360,8 @@ private fun AccountsSheet(ui: Ui) {
             // it finds: so the folders hold more songs than "found" used to say (the folder chooser counts them all).
             // Said as it is: every song in My music, and how that divides.
             val dl = Music.savedVersion.let { Music.lib.items.size }
-            Line("Folders", state = if (Music.local.scanning) "Reading your music folders for songs…" else "%,d song%s in My music: %,d file%s found in the folders below and %,d download%s. ".format(
-                    n + dl, if (n + dl != 1) "s" else "", n, if (n != 1) "s" else "", dl, if (dl != 1) "s" else "") +
-                "Add the folders where your music files are kept and the app reads them in; Remove only stops reading a folder, it deletes nothing", ok = n > 0) {
+            Line("Folders", state = if (Music.local.scanning) "Reading your music folders for songs…" else "%,d song%s in My music: %,d file%s found in the folders below and %,d download%s".format(
+                    n + dl, if (n + dl != 1) "s" else "", n, if (n != 1) "s" else "", dl, if (dl != 1) "s" else ""), ok = n > 0) {
                 FolderPicker()
             }
             Music.folders.forEach { f ->
@@ -390,25 +370,17 @@ private fun AccountsSheet(ui: Ui) {
                     Pill("Remove", quiet = true) { ui.confirm = "Stop reading “$f”? Its songs leave My music; the files stay where they are." to { Music.removeFolder(f) } }
                 }
             }
-            Line("Queues", "On: each folder, album, artist and playlist you play from gets its own queue, kept where " +
-                "you left it, so you can go back to any of them later, rename them or reorder them. Off: there's one queue, and " +
-                "playing something new replaces it",
+            Line("Queues", "",
                 Music.multiQueue) { Switch(Music.multiQueue, { Music.setMultiQueue(it) }, colors = swColors()) }
             }
             SubGroup("Lyrics", ui) {
-            Line("Lyrics", "Lyrics show on Now playing in place of the cover when you tap the lyrics button. Genius shows " +
-                "the words as written, with Genius's notes on the marked lines. Synced shows lines timed to the music that light up as " +
-                "they're sung; tap a line to jump to that point", false) {
+            Line("Lyrics", "", false) {
                 Chip("Genius", Music.lyricsMode == "genius") { Music.setLyricsMode("genius") }
                 Spacer(Modifier.width(4.dp))
                 Chip("Synced", Music.lyricsMode == "synced") { Music.setLyricsMode("synced") }
             }
-            Line("Lyrics into files", if (!Music.lyricsToFiles) "Off: the lyrics the app finds are kept in the app only (they still work offline), and your " +
-                "files are left as they are. Switch on to write them into the files too"
-                else if (Music.canWriteOwnFiles()) "Once a song has finished playing, the lyrics found for it are written into its " +
-                "file's tags (FLAC and MP3), so they go with the song to other players and devices"
-                else "For now, lyrics go only into the songs the app downloaded. To write them into your own " +
-                "music files too, the app needs All files access: tap Allow", Music.lyricsToFiles) {
+            Line("Lyrics into files", if (!Music.lyricsToFiles || Music.canWriteOwnFiles()) ""
+                else "For now, only into the songs the app downloaded. For your own music files too, the app needs All files access: tap Allow", Music.lyricsToFiles) {
                 if (Music.lyricsToFiles && !Music.canWriteOwnFiles()) {
                     Pill("Allow", quiet = true) { openSystemSettings("allfiles") }
                     Spacer(Modifier.width(6.dp))
@@ -422,9 +394,7 @@ private fun AccountsSheet(ui: Ui) {
             VersionLine()
             OtherServicesLine()
             val space = remember(Music.downloadDir, Music.savedVersion) { runCatching { Music.downloadSpace() }.getOrDefault(-1L to 0L) }
-            Line("Downloads", "Songs you download are saved to ${Music.downloadFolder()} with full tags, sorted " +
-                "into Artist / Albums, EPs or Singles / Album folders. Change picks one of your music folders or a new folder in Music/" +
-                if (onPhone) "" else ", or any other folder on this PC", true,
+            Line("Downloads", "Saved to ${Music.downloadFolder()}", true,
                 note = if (space.first < 0) "" else if (org.omarchy.music.SupportRules.lowSpace(space.first, space.second)) "Nearly full: only ${org.omarchy.music.SupportRules.size(space.first)} free. New downloads may fail"
                     else "${org.omarchy.music.SupportRules.size(space.first)} free of ${org.omarchy.music.SupportRules.size(space.second)}") {
                 Box {
@@ -447,18 +417,14 @@ private fun AccountsSheet(ui: Ui) {
                     }
                 }
             }
-            Line("Copies", "What happens when you download a song you already have. Ask shows you the copies you have " +
-                "and lets you choose each time; Keep both downloads it and keeps yours too; Replace downloads it and puts your old copy " +
-                "away (your own files go to $TRASH)", false) {}
+            Line("Copies", "", false) {}
             Row(Modifier.padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 listOf("ask" to "Ask", "keep" to "Keep both", "replace" to "Replace").forEach { (k, l) ->
                     Chip(l, Music.dupeAction == k) { Music.chooseDupeAction(k) }
                 }
             }
             if (Music.local.files.isNotEmpty() || Music.upgrading != null) Line("Upgrade", Music.upgrading
-                ?: "Looks your songs up on Tidal and swaps them for its FLAC where Tidal's is " +
-                "better: MP3s and other lossy files are replaced, and 16-bit ones only when Tidal has them in 24-bit hi-res. Playlists " +
-                "and the queue keep working, and the old files go to $TRASH so you can get them back",
+                ?: "",
                 Music.upgrading != null) {
                 if (Music.upgrading != null) Pill("Stop", quiet = true) { Music.upgradeStop = true }
                 else Pill("Upgrade…") { ui.upgradeFor = emptyList() }
@@ -473,29 +439,21 @@ private fun AccountsSheet(ui: Ui) {
                 SubGroup("Lyrics & moods", ui) {
                     LyricsMoodsLines(ui)
                     // Song credits: your songs' looked up in the background, for a name's other songs in a song's Credits
-                    Line("Song credits", "Looks up who wrote, produced and played on each of your songs (from Tidal, Genius or " +
-                        "MusicBrainz) in the background, a song every few seconds" + (if (onPhone) ", only while the phone is charging" else "") +
-                        ". Then a name in a song's Options › Credits lists your other songs they worked on. Stop keeps what's found, and it carries on from there",
+                    Line("Song credits", "",
                         org.omarchy.music.Credits.progress != null, note = creditsScanSaid()) { CreditsScanButton() }
                 }
                 SubGroup("Last.fm & your stats", ui) {
             run {
                 val undecided = remember(Music.artistPicks, org.omarchy.music.Stats.songs) { jointCreditsNow().count { it.third == null } }
-                Line("Similar artists", "Finds artists that look like the same one written two ways (cavetown offline and " +
-                    "Cavetown), which splits their plays in your stats. You choose to merge them, their songs' plays and all, or keep them apart", false) { Pill("Scan…", quiet = true) { ui.similarArtists = true } }
-                Line("Duplicates in Most played", "Finds songs counted twice in your stats under different names (\"N.P.D\" and " +
-                    "\"NPD\"), and versions of one song (acoustic, live, remix). You pick which to merge into one, their plays added " +
-                    "together, and which to leave alone", false) { Pill("Scan…", quiet = true) { ui.duplicates = true } }
+                Line("Similar artists", "", false) { Pill("Scan…", quiet = true) { ui.similarArtists = true } }
+                Line("Duplicates in Most played", "", false) { Pill("Scan…", quiet = true) { ui.duplicates = true } }
                 run {
                     org.omarchy.music.StatHides.version
                     val n = org.omarchy.music.StatHides.all().size
-                    Line("Hidden from stats", "Songs, albums and artists you hid from the stats lists (Most played and its times, Repeats, Skips, " +
-                        "Unplayed and neglected): $LONG_PRESS one there and pick Hide from stats. They are only not shown: their plays still count. " +
-                        org.omarchy.music.StatHideRules.count(n), n == 0) { Pill("Show…", quiet = true) { ui.statHides = true } }
+                    Line("Hidden from stats", org.omarchy.music.StatHideRules.count(n), n == 0) { Pill("Show…", quiet = true) { ui.statHides = true } }
                 }
-                Line("Joint artists", "A duet's plays go to its main artist (Quinn XCII & Jeremy Zucker counts for Quinn XCII), " +
-                    "so your top artists aren't split up. " +
-                    if (undecided > 0) "$undecided pairs aren't clear: pick whose plays each one's are" else "Choose… lets you change whose plays a pair's are",
+                Line("Joint artists",
+                    if (undecided > 0) "$undecided pairs aren't clear: pick whose plays each one's are" else "",
                     undecided == 0) { Pill("Choose…", quiet = undecided == 0) { ui.jointArtists = true } }
                 WholeArtistsLine()
             }
@@ -504,9 +462,7 @@ private fun AccountsSheet(ui: Ui) {
             run {   // Never show, undone for every scan at once
                 org.omarchy.music.ScanIgnore.version
                 val hid = org.omarchy.music.ScanIgnore.total()
-                Line("Reset Never show", if (hid == 0) "Nothing is hidden from the scans. What you mark Never show in a scan is kept " +
-                    "here, so that scan leaves it alone for good" else "$hid thing${if (hid != 1) "s are" else " is"} hidden from the scans (Never show). " +
-                    "Reset brings them all back, in every scan", false) {
+                Line("Reset Never show", if (hid == 0) "Nothing is hidden from the scans" else "$hid thing${if (hid != 1) "s are" else " is"} hidden from the scans", false) {
                     if (hid > 0) Pill("Reset", quiet = true) {
                         ui.confirm = "Show everything you marked Never show in the scans again?" to { org.omarchy.music.ScanIgnore.clearAll(); Music.toast("Every scan shows everything again") }
                     }
@@ -549,9 +505,7 @@ private fun AccountsSheet(ui: Ui) {
                     "data request, from Tidal's privacy page or support). Tidal emails it to you; Import the zip here, or the streaming " +
                     "history file in it (CSV or JSON)",
                 arrayOf("application/zip", "text/csv", "text/comma-separated-values", "application/json", "text/plain", "application/octet-stream"))
-            Line("Reset plays", "Clears every play you imported (from Spotify, Apple Music, Deezer, YouTube Music and Tidal), for " +
-                "when an import doubled your plays because you used Last.fm with that app too. Your Last.fm scrobbles stay (they're " +
-                "kept on Last.fm), and you can import again afterwards", false) {
+            Line("Reset plays", "", false) {
                 Pill("Reset plays", quiet = true) {
                     ui.confirm = ("Reset your plays? Every play imported from Spotify, Apple Music, Deezer, YouTube Music and Tidal is " +
                         "cleared from Most played, Artists and Wrapped. Your Last.fm scrobbles stay. You can import again afterwards.") to {
@@ -727,16 +681,13 @@ private fun PairDesktop() {
 private fun SpotifyLine(ui: Ui) {
     val sp = Music.sources["spotify"] as? org.omarchy.music.Spotify
     if (sp?.signedIn == true) {
-        Line("Spotify", if (sp.user.isNotEmpty()) "Connected as ${sp.user}: your liked songs, playlists and artists' albums are in the app, " +
-            "playing from Tidal in FLAC" else "Connected: your liked songs, playlists and artists' albums are in the app, playing from Tidal in FLAC", true) {
+        Line("Spotify", if (sp.user.isNotEmpty()) "Connected as ${sp.user}" else "Connected", true) {
             SyncSwitch("spotify"); Spacer(Modifier.width(6.dp)); Pill("Disconnect", quiet = true) { Services.spotifyDisconnect() }
         }
         return
     }
     var cid by remember { mutableStateOf(sp?.clientId ?: "") }
-    Line("Spotify", "To connect, Spotify needs a free developer app of your own (the account that makes it needs " +
-        "Premium). Tap Make an app, give it any name, tick Web API and add the redirect URI below, then paste its Client ID here " +
-        "and tap Connect. You get your liked songs, playlists, search and artists' albums, playing from Tidal in FLAC. Redirect URI:", false) {}
+    Line("Spotify", "Not connected: it needs a free Spotify developer app of your own (the steps are behind ⓘ). Redirect URI:", false) {}
     Text(org.omarchy.music.Spotify.REDIRECT, style = T.sub.copy(color = C.fg), modifier = Modifier.padding(bottom = 4.dp))
     Field(cid, "Client ID") { cid = it }
     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
@@ -758,8 +709,7 @@ private fun SoundCloudLine(ui: Ui) {
         style = T.sub, modifier = Modifier.padding(top = 10.dp, bottom = 4.dp))
     when {
         sc == null -> Line("SoundCloud", "Starting…", false) {}
-        sc.signedIn -> Line("SoundCloud", "Connected" + (if (sc.user.isNotEmpty()) " as ${sc.user}" else "") + ": search, your likes " +
-            "and playlists and artists are under SoundCloud (☰ › the service chips), streaming from SoundCloud", true) {
+        sc.signedIn -> Line("SoundCloud", "Connected" + (if (sc.user.isNotEmpty()) " as ${sc.user}" else ""), true) {
             Pill("Disconnect", quiet = true) { org.omarchy.music.SoundCloud.signOut() }
         }
         else -> {
