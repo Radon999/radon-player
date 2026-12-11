@@ -66,7 +66,7 @@ Everything is in the ☰ menu, and **Menu entries** (Settings) takes out what yo
 
 ## Streaming & downloads
 
-- **One song, once, in a streaming search:** a service's listings of the same song that differ in nothing are shown once; the ones that differ say how (Explicit or Clean, Hi-res, Lossless or AAC, the album each is on). Your own songs are always all listed.
+- **One song, once, in a streaming search:** a service's listings of the same song that differ in nothing are shown once; the ones that differ say how (Explicit or Clean, the album each is on). Quality never makes two: you get the quality chosen in Settings. Your own songs are always all listed.
 - **Tidal:** streams and downloads in FLAC; its favorites, playlists and radios work as a library. **Tidal first:** a song only falls back to YouTube's audio when Tidal doesn't answer, and Tidal is tried again next time.
 - **Spotify, Apple Music, Deezer, YouTube Music:** sign in to bring your library and playlists over (**Import all into my playlists**); their songs play from Tidal, or YouTube when Tidal doesn't have one.
 - **SoundCloud** with your own sign-in: search, likes, playlists, artists and radio. Streaming only.

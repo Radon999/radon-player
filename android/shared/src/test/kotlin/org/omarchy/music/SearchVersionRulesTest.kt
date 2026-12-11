@@ -20,11 +20,17 @@ class SearchVersionRulesTest {
         assertEquals(mapOf("a" to "Explicit", "b" to "Clean"), notes)
     }
 
-    @Test fun `the single and the album each say where they are, with the quality when that differs too`() {
+    @Test fun `the single and the album each say where they are, never their quality`() {
         val facts = mapOf("a" to Fact(true, "Hi-res"), "b" to Fact(true, "Lossless"))
         val (songs, notes) = SearchVersionRules.tidy(listOf(t("a", album = "Loom"), t("b", album = "Night Visions"), t("x", title = "Another song"))) { facts[it.id] }
         assertEquals(listOf("a", "b", "x"), songs.map { it.id })
-        assertEquals("Hi-res · on Loom", notes["a"]); assertEquals(null, notes["x"])
+        assertEquals("on Loom", notes["a"]); assertEquals("on Night Visions", notes["b"]); assertEquals(null, notes["x"])
+    }
+
+    @Test fun `listings that differ only in quality are one song, the best of them`() {
+        val facts = mapOf("a" to Fact(true, "AAC"), "b" to Fact(true, "Hi-res"), "c" to Fact(true, "Lossless"))
+        val (songs, notes) = SearchVersionRules.tidy(listOf(t("a"), t("b"), t("c"))) { facts[it.id] }
+        assertEquals(listOf("b"), songs.map { it.id }); assertEquals(emptyMap<String, String>(), notes)
     }
 
     @Test fun `another recording (a different length) and another version are other songs`() {
