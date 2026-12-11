@@ -1893,8 +1893,7 @@ private fun VisColourLine(title: String, key: String, made: String) {
     var set by remember(key) { mutableStateOf(Vis.colorSet(key)) }
     val accent = C.accent
     val comes = "As it comes (" + (VIS_COLORS.firstOrNull { it.first == made }?.second ?: "every visualizer's colour") + ")"
-    Line(title, "Its own colour, without making it again or changing it. As it comes is the colour it was made with" +
-        (if (made.isEmpty()) ", here every visualizer's" else ""), false) {
+    Line(title, "", false, infoKey = "A visualizer's own colour") {
         // Each colour shown first on this visualizer (tap once to see it, again to pick it); As it comes in its own colour
         val style = key.substringBefore('#')
         ChoicePill(listOf("" to comes) + Favs.sorted(Favs.VIS_COLOURS, VIS_COLORS), set, swatch = { k -> if (k.isEmpty()) null else visSwatch(k, accent) },

@@ -31,5 +31,5 @@ class SettingInfoTest {
         assertTrue("no explanation written for: $missing", missing.size <= ALLOWED_MISSING)
     }
     // (set to 0 once every setting's explanation is written)
-    private val ALLOWED_MISSING = 1000
+    private val ALLOWED_MISSING = 0
 }

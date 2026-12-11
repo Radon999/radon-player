@@ -158,5 +158,14 @@ Each song is taken from your own music first (your file or your download); a son
 setlist.fm asks for a key, which is free. Tap Get a key…, make an account at setlist.fm, open its API page, ask for a key for personal use, and paste it into the box here yourself. The key is sent nowhere but to setlist.fm, with each question. Without a key, the Setlists section of an artist's page only says how to get one.
 
 An artist's answer is kept for twelve hours, so a show from last night can take a while to appear. Some shows have only a date on setlist.fm, with no songs listed yet."""),
+        "A visualizer's own colour" to Info("""
+One row for each visualizer you are using right now: the one on Now playing (its middle and bottom ones separately when there are two), the one on the Visualizer tab, and the one Around the cover. Each can have a colour of its own here, without making the visualizer again or changing it.
+
+As it comes means the colour that visualizer was made with. A ready-made visualizer has no colour of its own, so for those As it comes is whatever is picked under Every visualizer above.
+
+Tap a colour once to see it on that visualizer, and again to pick it. A colour picked here goes over the one the visualizer was made with, which stays its default, so As it comes always puts it back.
+
+While Scenes from the cover is on, the visualizers take the cover's colour instead. The colours set here come back when it is off.
+"""),
     )
 }
