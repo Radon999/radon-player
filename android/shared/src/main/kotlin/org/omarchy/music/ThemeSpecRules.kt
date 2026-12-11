@@ -21,7 +21,9 @@ data class ThemeSpec(
 
 object ThemeSpecRules {
     const val PREFIX = "mytheme-"
-    val FONTS = listOf("sans" to "Sans-serif", "serif" to "Serif", "mono" to "Monospace", "cursive" to "Handwritten")
+    /** The fonts a theme can use: the device's own four, then the ones the app brings (6.2.1), the same on the phone
+     *  and the PC, so a theme looks alike on both and in a share code. */
+    val FONTS = listOf("sans" to "Sans-serif", "serif" to "Serif", "mono" to "Monospace", "cursive" to "Handwritten") + BundledFonts.ALL.map { it.key to it.name }
     val CARDS = listOf("none" to "None", "soft" to "Soft", "glass" to "Glass", "outline" to "Outline", "raised" to "Raised")
 
     /** Each number's range: (lowest, highest). */

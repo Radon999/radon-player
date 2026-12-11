@@ -39,6 +39,7 @@ val writeBuildInfo by tasks.registering {
     }
 }
 sourceSets["main"].resources.srcDir(buildInfo)
+sourceSets["main"].resources.srcDir("../core/fonts-assets")   // the fonts for themes you make (BundledFonts)
 tasks.named("processResources") { dependsOn(writeBuildInfo) }
 
 // sherpa-onnx (Apache-2.0): runs the DJ's natural voice (Pocket TTS) inside the PC app, as its Android library does on

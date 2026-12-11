@@ -75,6 +75,8 @@ android {
     }
     // The shared core (common to the phone and the PC) and the phone's side of it
     sourceSets["main"].java.srcDirs("../core/common", "../core/android")
+    // The fonts for themes you make (BundledFonts): the same files the PC takes as resources
+    sourceSets["main"].assets.srcDirs("../core/fonts-assets")
     // Bit-perfect straight to a USB DAC: the streaming to the DAC's endpoint (src/main/cpp/usbaudio.c)
     externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt") } }
     ndkVersion = "27.2.12479018"

@@ -598,3 +598,9 @@ const val SAVED_SHOW_IN_FOLDER = true
 fun showSaved(s: SavedShare) = shareFiles(listOf(s.ref), "")
 /** Where they are kept, in words. */
 const val SAVED_PLACE = "Downloads › Radon Player"
+
+/** A font the app brings (BundledFonts), from its files in the app's resources: (path, whether it is the bold). */
+fun broughtFont(files: List<Pair<String, Boolean>>): androidx.compose.ui.text.font.FontFamily =
+    androidx.compose.ui.text.font.FontFamily(files.map { (path, bold) ->
+        val data = Music::class.java.getResourceAsStream("/$path")!!.use { it.readBytes() }
+        androidx.compose.ui.text.platform.Font(path, data, if (bold) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Normal) })

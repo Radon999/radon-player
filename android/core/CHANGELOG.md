@@ -2,11 +2,12 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
-## 6.2.1: Songs excluded from Auto mono, a transition pair from a song's menu, and a deleted song says Streaming (Android, Windows and Linux)
+## 6.2.1: Twenty fonts for your themes, songs excluded from Auto mono, and a transition pair from a song's menu (Android, Windows and Linux)
 
 - **Songs excluded from Auto mono (the phone and the PC):** a new setting under Auto mono and Mono in Settings › Playback › Bluetooth and outputs. A few songs are made to be heard in stereo and lose something when the two sides are mixed (a quiet part of "Pre-Occupied" by Jon Bellion all but disappears in mono). Put such a song on this list and it plays in stereo even while Auto mono has mono on: mono turns off as the song starts and back on for the next one. Add a song by searching (your songs, playlists, the queue, the streaming service) or with **Add the song playing**. Mono turned on by hand still mixes every song. The list goes across with Sync and is in backups. Auto mono is the phone's, so the list acts on the phone; the PC shows and edits it.
 - **A song you deleted says Streaming (the phone and the PC):** a search result of a song you had as a file went on showing that file's mark ("FLAC 24") after the file was deleted, until your music was next read, though it would in fact stream. A row now checks that your copy is really still on the device, and shows **Streaming** when it isn't.
 - **Create a transition pair from a song's menu (the phone and the PC):** select one song anywhere (or open its ⋯ options) and pick **Create a transition pair**: that song is the first of the pair, and you pick the song that always follows it, then whether the two crossfade. It is offered for one song only, never for several selected at once. Settings › Playback › Transition pairs is still there, with the list.
+- **Twenty fonts for themes you make (the phone and the PC):** the theme maker's Type had four fonts (sans-serif, serif, monospace, handwritten). It has sixteen more now, for the text and for titles separately: Poppins, Lato, Montserrat, Fira Sans, Quicksand, Comfortaa, Oswald, Bebas Neue, Playfair Display, Merriweather, Crimson Text, Cinzel, Space Mono, Orbitron, Pacifico and Caveat. The app brings them itself, so a theme looks the same on the phone and the PC, and in a share code. Letters a font doesn't have (other alphabets) are drawn in the device's own font.
 
 
 ## 6.2.0: An ⓘ beside every setting, and Explicit or Clean in the search bar (Android, Windows and Linux)

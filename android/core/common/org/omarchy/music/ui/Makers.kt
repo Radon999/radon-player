@@ -718,12 +718,18 @@ object MyThemes {
         return cache
     }
 
-    private fun family(f: String) = when (f) {
+    // The fonts the app brings (BundledFonts), each made once from its files; one that can't be read is the plain sans
+    private val brought = java.util.concurrent.ConcurrentHashMap<String, androidx.compose.ui.text.font.FontFamily>()
+    private fun family(f: String): androidx.compose.ui.text.font.FontFamily = when (f) {
         "serif" -> androidx.compose.ui.text.font.FontFamily.Serif; "mono" -> androidx.compose.ui.text.font.FontFamily.Monospace
-        "cursive" -> androidx.compose.ui.text.font.FontFamily.Cursive; else -> androidx.compose.ui.text.font.FontFamily.SansSerif }
+        "cursive" -> androidx.compose.ui.text.font.FontFamily.Cursive
+        else -> org.omarchy.music.BundledFonts.of(f)?.let { b ->
+            brought.getOrPut(f) { runCatching { broughtFont(org.omarchy.music.BundledFonts.files(b)) }.getOrNull() ?: androidx.compose.ui.text.font.FontFamily.SansSerif }
+        } ?: androidx.compose.ui.text.font.FontFamily.SansSerif }
     private fun fontKey(f: androidx.compose.ui.text.font.FontFamily) = when (f) {
         androidx.compose.ui.text.font.FontFamily.Serif -> "serif"; androidx.compose.ui.text.font.FontFamily.Monospace -> "mono"
-        androidx.compose.ui.text.font.FontFamily.Cursive -> "cursive"; else -> "sans" }
+        androidx.compose.ui.text.font.FontFamily.Cursive -> "cursive"
+        else -> brought.entries.firstOrNull { it.value === f && it.value !== androidx.compose.ui.text.font.FontFamily.SansSerif }?.key ?: "sans" }
     private val CARD_KEYS = mapOf("none" to CardStyle.NONE, "soft" to CardStyle.SOFT, "glass" to CardStyle.GLASS, "outline" to CardStyle.OUTLINE, "raised" to CardStyle.RAISED)
 
     /** What a theme of yours is like, in a few words (its line in the Theme menu). */
