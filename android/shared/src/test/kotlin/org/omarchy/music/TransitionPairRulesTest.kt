@@ -62,6 +62,15 @@ class TransitionPairRulesTest {
         assertFalse("a list from before the choice: not crossfaded", R.parse(R.write(listOf(TP(a, b)))).single().fade)
     }
 
+    @Test fun `the pairs and each one's crossfade choice sync and are in backups`() {
+        assertTrue(SyncRules.prefSyncs(R.PREF))
+        assertTrue("merged a pair a line, so both devices' pairs are kept", R.PREF in SyncRules.LINE_SWITCHES)
+        val text = R.write(listOf(TP(a, b), TP(b, c, fade = true)))
+        val saved = BackupMerge.switchesToSave(mapOf(R.PREF to text))
+        for (other in listOf(false, true)) assertEquals(text, BackupMerge.switchesToRestore(saved, other)[R.PREF])   // the same device, and the other one
+        assertEquals(listOf(false, true), R.parse(BackupMerge.switchesToRestore(saved, true)[R.PREF] as String).map { it.fade })
+    }
+
     @Test fun `how many, in words`() {
         assertEquals("No pairs yet", R.count(0)); assertEquals("1 pair", R.count(1)); assertEquals("3 pairs", R.count(3))
     }
