@@ -330,7 +330,7 @@ private fun AccountsSheet(ui: Ui) {
                         "playlists and data to Tidal with the free apps already available for that, then bring them from Tidal into this " +
                         "app: no Spotify key needed.\n\n" +
                         "Tidal is the only way to get FLAC quality downloads and streams. Without it YouTube is used: Opus at about " +
-                        "160 kbps (roughly what a 192 to 256 kbps MP3 sounds like), which is below a 320 kbps MP3 and well below FLAC.",
+                        "160 kbps, which is well below FLAC.",
                         style = T.body.copy(color = C.accent), modifier = Modifier.weight(1f).padding(end = 8.dp))
                     Box(Modifier.clip(R.pill).clickable { guide = true }.padding(8.dp)
                         .semantics { contentDescription = "About Accounts: coming from another service" }) {
