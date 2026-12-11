@@ -169,10 +169,7 @@ fun screenHeightDp(): Int = with(LocalDensity.current) { LocalWindowInfo.current
  *  Make desktop shortcuts…. line: Settings' own row (its name, what it is, lit or not, its buttons). */
 @Composable
 fun PcWidgetLines(ui: Ui, line: @Composable (String, String, Boolean, @Composable () -> Unit) -> Unit) {
-    line("Widgets", "Small windows of their own on your desktop, like the phone's widgets, in the colour of the cover playing (or the app's look: Settings › Personalization › Widgets). " +
-        "Drag one by its body to move it and by its bottom corner to size it; its ⚙ keeps it above your other windows or not. " +
-        "They come back where you left them when the app starts. Shortcuts shows the shortcuts you made as buttons. Also in the " +
-        "tray icon's menu", DesktopWidgets.anyOpen) {}
+    line("Widgets", "", DesktopWidgets.anyOpen) {}
     org.omarchy.music.DesktopWidgetRules.KINDS.forEach { (kind, name) ->
         Row(Modifier.fillMaxWidth().padding(start = 8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             Text(name, style = T.body, modifier = Modifier.weight(1f))
@@ -195,9 +192,7 @@ fun PcWidgetLines(ui: Ui, line: @Composable (String, String, Boolean, @Composabl
     // The layout: where every open widget is (and the app's window), kept to come back to
     val layout = DesktopWidgets.layout()
     line("Widget layout", (layout?.let { org.omarchy.music.DesktopWidgetRules.savedLabel(it.saved, System.currentTimeMillis(),
-            java.time.ZoneId.systemDefault(), it.widgets.size) } ?: "Not saved yet") +
-        ". Save widget layout keeps every open widget exactly where it is, at its size, on its workspace, with what it shows " +
-        "(and the app's window); Put widgets back puts them all back", layout != null) {
+            java.time.ZoneId.systemDefault(), it.widgets.size) } ?: "Not saved yet"), layout != null) {
         Pill("Save widget layout", quiet = true) { Music.bg({ DesktopWidgets.saveLayout() }) { m, err -> Music.toast(m ?: "Couldn't: ${err?.message?.take(80)}") } }
         if (layout != null) { androidx.compose.foundation.layout.Spacer(Modifier.padding(start = 6.dp)); Pill("Put widgets back", quiet = true) { DesktopWidgets.putBackLayout() } }
     }
@@ -209,9 +204,7 @@ fun PcWidgetLines(ui: Ui, line: @Composable (String, String, Boolean, @Composabl
     }
     if (!org.omarchy.music.Shortcuts.supported) return
     var making by remember { mutableStateOf(false) }
-    line("Desktop shortcuts", "One-click shortcuts, each with its own picture, in the ${org.omarchy.music.Shortcuts.menuName}" +
-        (if (org.omarchy.music.Shortcuts.desktopWorks) ", on your desktop" else "") + " and on the Shortcuts widget: play a " +
-        "playlist (in order or shuffled), start or stop the DJ, open Most played, Lyrics, New releases or Wrapped, play or pause, skip", false) {
+    line("Desktop shortcuts", "", false) {
         Pill("Make desktop shortcuts…", quiet = true) { making = true }
     }
     if (making) ShortcutsDialog { making = false }
