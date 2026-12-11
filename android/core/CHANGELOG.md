@@ -2,6 +2,11 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 6.1.0: Transition pairs: a song that is always followed by another (Android, Windows and Linux)
+
+- **Transition pairs (the phone and the PC):** for two songs that run into each other so well that they belong together. In Settings › Playback › Queue and shuffle, **Transition pairs** › Add a pair…: type to find the first song among yours, pick it, then find and pick the song that must follow it. From then on, whenever the first plays, the second is put next in the queue, shuffled or not (if it was waiting further on it is moved up, so it plays once), and the two are never crossfaded. A song leads into one song only; pairs can follow on (A into B, B into C). Remove takes a pair away. Your pairs sync between your devices and are in backups.
+- **Smart transitions is in Playback now (the phone and the PC):** the switch that keeps songs of one album from crossfading (so albums that flow stay seamless) was in the Equalizer, under Song crossfade, where it was hard to find. It is now in Settings › Playback › Queue and shuffle, right under Transition pairs; the Equalizer says where it went.
+
 ## 6.0.6: 6.0.5 again, with its files (Android, Windows and Linux)
 
 - **6.0.5 came out with nothing to download:** GitHub answered with an error while its release page was being made, and the page that was published had no files on it. This is the same app with its installers. The release is also made so that this can't happen again: a second try puts the files onto the page that is there, instead of making another.

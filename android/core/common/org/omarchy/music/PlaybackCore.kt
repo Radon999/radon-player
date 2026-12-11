@@ -290,6 +290,7 @@ object PlaybackCore {
         queue = QueueRules.reshuffled(queue, index) { shuffleSongs(it) }
         index = 0
         shuffled = true
+        runCatching { TransitionPairs.queued(queue, index) }.getOrNull()?.let { queue = it }   // the song playing keeps its other half next
         afterQueueChange()
     }
 
@@ -554,6 +555,8 @@ object PlaybackCore {
     fun loadCurrent(autoplay: Boolean = true) {
         val c = current() ?: return
         step("load “${c.title.take(30)}” play=$autoplay")
+        // Settings › Playback › Transition pairs: this song is always followed by its other half, shuffled or not
+        if (!Remote.active && repeat != "one") runCatching { TransitionPairs.queued(queue, index) }.getOrNull()?.let { queue = it; Music.saveState() }
         Music.heldTagsSoon()   // the song that was playing: its tag changes, once its file is free
         // …and any other change that waited for it to finish (SafeWrite, lyrics), a moment after its file is let go
         Music.scope.launch { delay(2500); Music.bg({ SafeWrite.writeWaiting(Music.ctx); LyricsScan.writeHeld() }) }
@@ -937,7 +940,7 @@ object PlaybackCore {
         val nxt = queue.getOrNull(index + 1) ?: return
         // A new DJ set next (the DJ talks between them), or the DJ says a word before the next song: no fade
         val djTalks = djSide.talksBefore(t, nxt)
-        if (CrossfadeRules.keptApart(Music.sameAlbum(t, nxt), Prefs.on(Prefs.SMART_TRANSITIONS), djTalks)) return
+        if (CrossfadeRules.keptApart(Music.sameAlbum(t, nxt), Prefs.on(Prefs.SMART_TRANSITIONS), djTalks, TransitionPairs.paired(t, nxt))) return
         // Get the ending ready early: a player of its own, this song, paused near where the fade starts.
         if (CrossfadeRules.getReady(position, fadeAt, tail != null)) {
             val uri = p.currentUri ?: return

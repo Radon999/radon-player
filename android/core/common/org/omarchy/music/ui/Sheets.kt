@@ -129,6 +129,7 @@ fun Sheets(ui: Ui) {
     if (ui.similarArtists) SimilarArtistsScreen(ui)
     if (ui.duplicates) DuplicatesScreen(ui)
     if (ui.statHides) StatHidesScreen(ui)
+    if (ui.transitionPairs) TransitionPairsScreen(ui)
     ui.collageFor?.let { kind -> CollageSheet(ui, kind) }
     ui.cardFor?.let { kind -> CardSheet(ui, kind) }
     DeleteDialog(ui)
@@ -1869,6 +1870,18 @@ private fun PlaybackLines(ui: Ui) {
         "it, so it's in the queue once", P.on(P.QUEUE_MOVE)) {
         Switch(P.on(P.QUEUE_MOVE), { P.set(P.QUEUE_MOVE, it) }, colors = swColors())
     }
+    // Transition pairs: a song that is always followed by another
+    run {
+        val n = org.omarchy.music.TransitionPairs.all().size
+        Line("Transition pairs", "Two songs that run into each other so well that they belong together: pick a song, then the song that must follow it. " +
+            "Whenever the first plays, the second is put next in the queue, shuffled or not, and the two are never crossfaded. " +
+            org.omarchy.music.TransitionPairRules.count(n), n > 0) { Pill(if (n > 0) "Edit…" else "Add…", quiet = n > 0) { ui.transitionPairs = true } }
+    }
+    Line("Smart transitions", "Skips the crossfade (Equalizer › Song crossfade) between songs from the same album, so albums that flow from one " +
+        "track into the next (live albums, mixes) stay seamless, while other songs still crossfade. It goes well with Transition pairs: " +
+        "those are for two songs that flow but aren't side by side on one album", P.on(P.SMART_TRANSITIONS)) {
+        Switch(P.on(P.SMART_TRANSITIONS), { Music.setOpt(P.SMART_TRANSITIONS, it) }, colors = swColors())
+    }
     // Swipe a song (the phone): what a swipe to each side of a song's row does
     if (onPhone) {
         val right = SwipeActions.right(); val left = SwipeActions.left()
@@ -2512,9 +2525,8 @@ fun TransitionSwitches() {
             Text("${secs.roundToInt()} s", style = T.time, modifier = Modifier.width(44.dp))
         }
     }
-    row("Smart transitions", "Skips the crossfade between songs from the same album, so albums that flow from one " +
-        "track into the next (live albums, mixes) stay seamless, while other songs still crossfade",
-        P.SMART_TRANSITIONS)
+    // (Smart transitions: in Settings › Playback › Queue and shuffle since 6.1, beside Transition pairs)
+    if (P.on(P.CROSSFADE)) Text("Songs of one album can be kept from crossfading (Smart transitions), and so are your Transition pairs: both are in Settings › Playback › Queue and shuffle.", style = T.sub)
 }
 
 /** Bit-perfect to a USB DAC, and ReplayGain. */

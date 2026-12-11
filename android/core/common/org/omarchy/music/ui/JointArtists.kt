@@ -400,3 +400,81 @@ internal fun ScanHiddenDialog(scan: String, name: (String) -> String?, changed: 
         },
         confirmButton = { androidx.compose.material3.TextButton(close) { Text("Done", color = C.accent) } })
 }
+
+/** Settings › Playback › Transition pairs…: your pairs, each with Remove, and Add a pair: a song found by typing, then
+ *  the song that must follow it, found the same way. */
+@Composable
+fun TransitionPairsScreen(ui: Ui) {
+    val P = org.omarchy.music.TransitionPairs
+    val close = { ui.transitionPairs = false }
+    val pairs = P.all()
+    var adding by remember { mutableStateOf(false) }
+    var first by remember { mutableStateOf<org.omarchy.music.Track?>(null) }
+    FullScreen("Transition pairs", close) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 14.dp).navigationBarsPadding()) {
+            Text("Whenever the first song of a pair plays, the second is put next in the queue, shuffled or not, and the two aren't crossfaded. " +
+                "A song leads into one song only; pairs can follow on (A into B, B into C). " +
+                (if (pairs.isEmpty()) "No pairs yet." else org.omarchy.music.TransitionPairRules.count(pairs.size) + "."),
+                style = T.sub, modifier = Modifier.padding(bottom = 6.dp))
+            LazyColumn(Modifier.weight(1f)) {
+                items(pairs, key = { it.first.key + "|" + it.first.album + ">" + it.second.key }) { p ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f).padding(end = 8.dp)) {
+                            Text("${p.first.title}  →  ${p.second.title}", style = T.body, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(if (p.first.artist == p.second.artist) p.first.artist else "${p.first.artist}  →  ${p.second.artist}", style = T.sub, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        Pill("Remove", quiet = true) { P.remove(p) }
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                Pill("Add a pair…", quiet = true) { first = null; adding = true }
+                Pill("Done") { close() }
+            }
+        }
+    }
+    if (adding) PairSongDialog(first) { picked ->
+        val f = first
+        if (picked == null) { adding = false; first = null }
+        else if (f == null) first = picked
+        else {
+            if (P.add(f, picked)) Music.toast("“${f.title}” is now always followed by “${picked.title}”") else Music.toast("That's the same song: pick the one that follows it")
+            adding = false; first = null
+        }
+    }
+}
+
+/** One song of a pair, found as you type among your songs. first: the song picked already (this is for the one after it). */
+@Composable
+private fun PairSongDialog(first: org.omarchy.music.Track?, picked: (org.omarchy.music.Track?) -> Unit) {
+    var typed by remember(first) { mutableStateOf("") }
+    val mine = remember { runCatching { Music.mySongs() }.getOrDefault(emptyList()) }
+    val q = org.omarchy.music.norm(typed)
+    val shown = remember(q, first) {
+        if (q.isEmpty()) emptyList()
+        else mine.filter { it.id != first?.id && q in org.omarchy.music.norm("${it.title} ${it.artist}") }
+            .sortedBy { !org.omarchy.music.norm(it.title).startsWith(q) }.take(40)
+    }
+    androidx.compose.material3.AlertDialog(onDismissRequest = { picked(null) }, containerColor = C.light,
+        title = { Text(if (first == null) "The first song" else "The song that follows it", style = T.head) },
+        text = {
+            Column {
+                Text(if (first == null) "Type the name of the song that leads into another." else "“${first.title}” by ${first.artist} will always be followed by the song you pick now.", style = T.sub)
+                androidx.compose.material3.OutlinedTextField(typed, { typed = it }, singleLine = true, placeholder = { Text("Type a song of yours") },
+                    trailingIcon = { MicButton { said -> typed = said } },
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).typing())
+                if (q.isNotEmpty() && shown.isEmpty()) Text("None of your songs matches “$typed”.", style = T.sub)
+                LazyColumn(Modifier.padding(top = 2.dp).fillMaxWidth().heightIn(max = 300.dp)) {
+                    items(shown, key = { it.id }) { s ->
+                        Column(Modifier.fillMaxWidth().clickable { picked(s) }.padding(vertical = 7.dp, horizontal = 4.dp)) {
+                            Text(s.title, style = T.body, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text("${s.artist} · ${org.omarchy.music.ClipRules.clock(s.duration)}" + if (s.album.isNotBlank()) " · ${s.album}" else "",
+                                style = T.sub, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { androidx.compose.material3.TextButton({ picked(null) }) { Text("Cancel", color = C.muted) } })
+}

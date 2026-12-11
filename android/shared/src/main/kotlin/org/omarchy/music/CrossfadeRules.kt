@@ -16,7 +16,8 @@ object CrossfadeRules {
 
     /** These two songs aren't faded into each other: they follow each other on one album (Smart transitions: they
      *  flow as the record has them), or the DJ talks between them (a new set, or a word before the next song). */
-    fun keptApart(sameAlbum: Boolean, smartTransitions: Boolean, djTalksBetween: Boolean): Boolean = (smartTransitions && sameAlbum) || djTalksBetween
+    fun keptApart(sameAlbum: Boolean, smartTransitions: Boolean, djTalksBetween: Boolean, pair: Boolean = false): Boolean =
+        (smartTransitions && sameAlbum) || djTalksBetween || pair   // (a transition pair runs on as the songs do, never faded)
 
     /** Time to get the ending ready in its second player: in the five seconds before the fade, if it isn't yet. */
     fun getReady(position: Double, fadeAt: Double, ready: Boolean): Boolean = !ready && position >= fadeAt - 5 && position < fadeAt
