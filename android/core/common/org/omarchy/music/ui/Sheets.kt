@@ -134,6 +134,7 @@ fun Sheets(ui: Ui) {
     if (ui.statHides) StatHidesScreen(ui)
     if (ui.transitionPairs) TransitionPairsScreen(ui)
     if (ui.autoMonoSkip) AutoMonoSkipScreen(ui)
+    ui.pairFirst?.let { f -> PairAdder(f) { ui.pairFirst = null } }
     ui.collageFor?.let { kind -> CollageSheet(ui, kind) }
     ui.cardFor?.let { kind -> CardSheet(ui, kind) }
     DeleteDialog(ui)

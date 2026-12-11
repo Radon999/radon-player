@@ -409,8 +409,6 @@ fun TransitionPairsScreen(ui: Ui) {
     val close = { ui.transitionPairs = false }
     val pairs = P.all()
     var adding by remember { mutableStateOf(false) }
-    var first by remember { mutableStateOf<org.omarchy.music.Track?>(null) }
-    var second by remember { mutableStateOf<org.omarchy.music.Track?>(null) }
     FullScreen("Transition pairs", close) {
         Column(Modifier.fillMaxSize().padding(horizontal = 14.dp).navigationBarsPadding()) {
             Text("Whenever the first song of a pair plays, the second is put next in the queue, shuffled or not. " +
@@ -433,32 +431,42 @@ fun TransitionPairsScreen(ui: Ui) {
                 }
             }
             Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
-                Pill("Add a pair…", quiet = true) { first = null; adding = true }
+                Pill("Add a pair…", quiet = true) { adding = true }
                 Pill("Done") { close() }
             }
         }
     }
-    if (adding) PairSongDialog(first) { picked ->
+    if (adding) PairAdder(null) { adding = false }
+}
+
+/** Making a transition pair: the first song (asked for unless given: a song's own menu, Create a transition pair, gives
+ *  it), then the one that follows it, then the pair's crossfade choice. done: finished or given up. */
+@Composable
+internal fun PairAdder(start: org.omarchy.music.Track?, done: () -> Unit) {
+    val P = org.omarchy.music.TransitionPairs
+    var first by remember(start) { mutableStateOf(start) }
+    var second by remember(start) { mutableStateOf<org.omarchy.music.Track?>(null) }
+    if (second == null) PairSongDialog(first) { picked ->
         val f = first
-        if (picked == null) { adding = false; first = null }
+        if (picked == null) done()
         else if (f == null) first = picked
         else if (!P.canPair(f, picked)) Music.toast("That's the same song: pick the one that follows it")
-        else { second = picked; adding = false }
+        else second = picked
     }
     // The pair's crossfade: asked once both are picked
     val f = first; val s2 = second
     if (f != null && s2 != null) {
-        val done = { fade: Boolean ->
+        val made = { fade: Boolean ->
             if (P.add(f, s2, fade)) Music.toast("“${f.title}” is now always followed by “${s2.title}”" + if (fade) "" else ", with no crossfade")
-            first = null; second = null
+            done()
         }
-        androidx.compose.material3.AlertDialog(onDismissRequest = { first = null; second = null }, containerColor = C.light,
+        androidx.compose.material3.AlertDialog(onDismissRequest = done, containerColor = C.light,
             title = { Text("Crossfade between these two?", style = T.head) },
             text = { Text("“${f.title}” → “${s2.title}”.\n\nNo crossfade: the second starts as the first ends, nothing faded. For songs that transition into each other.\n\n" +
                 "Keep crossfade: they fade into each other like any other songs (when Song crossfade is on). For two songs you just want to hear together every time; " +
-                "recommended if they don't transition well. For songs you stream, crossfade needs Fetch the next song ahead on (Settings › Playback).\n\nYou can change it later in the list.", style = T.sub) },
-            confirmButton = { androidx.compose.material3.TextButton({ done(false) }) { Text("No crossfade", color = C.accent) } },
-            dismissButton = { androidx.compose.material3.TextButton({ done(true) }) { Text("Keep crossfade", color = C.accent) } })
+                "recommended if they don't transition well. For songs you stream, crossfade needs Fetch the next song ahead on (Settings › Playback).\n\nYou can change it later in Settings › Playback › Transition pairs.", style = T.sub) },
+            confirmButton = { androidx.compose.material3.TextButton({ made(false) }) { Text("No crossfade", color = C.accent) } },
+            dismissButton = { androidx.compose.material3.TextButton({ made(true) }) { Text("Keep crossfade", color = C.accent) } })
     }
 }
 

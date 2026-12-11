@@ -191,6 +191,8 @@ Songs that have already played, and the one playing now, are never moved or remo
         "Transition pairs" to Info("""
 Two songs that belong together, such as an intro that runs straight into the next track. Pick a song, then the song that must follow it. Whenever the first one plays, the second is put next in the queue, shuffled or not.
 
+You can also make a pair without coming here: select one song anywhere (or open its options) and pick Create a transition pair. That song is the first of the pair, and you pick the one that follows it. It is offered for one song at a time, not for several selected together.
+
 Both can be songs of yours or songs you stream. A song can lead into only one other: making a new pair for the same first song replaces the old one.
 
 Each pair has its own choice, asked as you add it:

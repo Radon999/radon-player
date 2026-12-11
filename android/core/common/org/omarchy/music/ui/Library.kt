@@ -882,6 +882,8 @@ private fun allSongOptions(ui: Ui, one: Track?, picked: List<Track>, place: RowP
         add(Triple(Ico.NEXT, "Play after the current song") { Music.enqueue(picked, "next") })
         add(Triple(Ico.QUEUE, "Add to the queue") { Music.enqueue(picked) })
         add(Triple(Ico.PLAYLIST, "Add to a playlist…") { ui.pickPlaylistFor = picked })
+        // One song alone (never several): it becomes the first of a pair, and the song that always follows it is picked next
+        if (picked.size == 1) add(Triple(Ico.NEXT, "Create a transition pair (pick the song that always follows it)") { ui.pairFirst = picked[0] })
         add(Triple(Ico.MOOD, "Queue a mood edit (look at its moods later)") { org.omarchy.music.MoodQueue.add(picked) })
         add(Triple(Ico.REFRESH, "Queue a clean/explicit change (swap it for the other version)") { org.omarchy.music.VersionQueue.add(picked) })
         add(Triple(Ico.LYRICS, "Queue a lyrics edit (fix its lyrics later)") { org.omarchy.music.LyricsQueue.add(picked) })
