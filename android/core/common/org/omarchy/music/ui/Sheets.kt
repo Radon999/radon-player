@@ -324,7 +324,7 @@ private fun AccountsSheet(ui: Ui) {
                         "or download in FLAC (lossless) here, and with it everything plays and downloads in the best quality in one place. " +
                         "With the other services, streaming and downloading are lower quality.\n\n" +
                         "Without a Tidal subscription the app is still very useful and convenient as an offline player for your own files. " +
-                        "But I can't recommend it for streaming or downloading unless you have Tidal. Moving over is very easy, and a free " +
+                        "But it isn't recommended for streaming or downloading unless you have Tidal. Moving over is very easy, and a free " +
                         "Tidal trial is a good way to test the app out.\n\n" +
                         "Spotify makes signing in a little tricky (it asks for an API key). If that gets in your way, move your Spotify " +
                         "playlists and data to Tidal with the free apps already available for that, then bring them from Tidal into this " +
