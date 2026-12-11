@@ -71,6 +71,12 @@ class TransitionPairRulesTest {
         assertEquals(listOf(false, true), R.parse(BackupMerge.switchesToRestore(saved, true)[R.PREF] as String).map { it.fade })
     }
 
+    @Test fun `a streamed second song is kept with what is needed to queue it`() {
+        val pairs = listOf(TP(a, b, id = "12345", source = "tidal", thumb = "https://x/y.jpg", seconds = 201.5), TP(b, c, fade = true, id = "abc", source = "ytm"), TP(c, a))
+        assertEquals(pairs, R.parse(R.write(pairs)))
+        assertEquals("a song of your own: the line as it was before streams", 6, R.write(listOf(TP(c, a))).split('\t').size)
+    }
+
     @Test fun `how many, in words`() {
         assertEquals("No pairs yet", R.count(0)); assertEquals("1 pair", R.count(1)); assertEquals("3 pairs", R.count(3))
     }

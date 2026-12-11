@@ -462,31 +462,56 @@ fun TransitionPairsScreen(ui: Ui) {
     }
 }
 
-/** One song of a pair, found as you type among your songs. first: the song picked already (this is for the one after it). */
+/** One song of a pair, found as you type: among your songs, the songs in your playlists and the queue, and (a moment
+ *  after you stop typing) the streaming service the search bar uses. first: the song picked already (this is for the one after it). */
 @Composable
 private fun PairSongDialog(first: org.omarchy.music.Track?, picked: (org.omarchy.music.Track?) -> Unit) {
     var typed by remember(first) { mutableStateOf("") }
-    val mine = remember { runCatching { Music.mySongs() }.getOrDefault(emptyList()) }
+    val mine = remember {
+        val seen = HashSet<String>()
+        (runCatching { Music.mySongs() }.getOrDefault(emptyList()) + runCatching { Music.lists.all().flatMap { it.tracks } }.getOrDefault(emptyList()) + Music.queue)
+            .filter { seen.add(org.omarchy.music.songPickKey(it.title, it.artist) + "|" + org.omarchy.music.PlaysApart.albumKey(it.album)) }
+    }
     val q = org.omarchy.music.norm(typed)
-    val shown = remember(q, first) {
+    // The streaming service too, once you stop typing for a moment: for music you stream and haven't saved anywhere
+    var streams by remember(first) { mutableStateOf<List<org.omarchy.music.Track>>(emptyList()) }
+    var searching by remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(typed) {
+        streams = emptyList(); searching = false
+        val text = typed.trim()
+        if (text.length < 2) return@LaunchedEffect
+        kotlinx.coroutines.delay(450)
+        val src = Music.sources[Music.searchIn] ?: Music.sources[Music.source] ?: return@LaunchedEffect
+        searching = true
+        streams = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { src.search(text) }.getOrDefault(emptyList()) }.take(20)
+        searching = false
+    }
+    val shown = remember(q, first, streams) {
         if (q.isEmpty()) emptyList()
-        else mine.filter { it.id != first?.id && q in org.omarchy.music.norm("${it.title} ${it.artist}") }
-            .sortedBy { !org.omarchy.music.norm(it.title).startsWith(q) }.take(40)
+        else {
+            val own = mine.filter { it.id != first?.id && q in org.omarchy.music.norm("${it.title} ${it.artist}") }
+                .sortedBy { !org.omarchy.music.norm(it.title).startsWith(q) }.take(40)
+            val have = own.mapTo(HashSet()) { org.omarchy.music.songPickKey(it.title, it.artist) }
+            val ids = own.mapTo(HashSet()) { it.id }
+            own + streams.filter { it.id != first?.id && it.id !in ids && org.omarchy.music.songPickKey(it.title, it.artist) !in have }.distinctBy { it.id }
+        }
     }
     androidx.compose.material3.AlertDialog(onDismissRequest = { picked(null) }, containerColor = C.light,
         title = { Text(if (first == null) "The first song" else "The song that follows it", style = T.head) },
         text = {
             Column {
                 Text(if (first == null) "Type the name of the song that leads into another." else "“${first.title}” by ${first.artist} will always be followed by the song you pick now.", style = T.sub)
-                androidx.compose.material3.OutlinedTextField(typed, { typed = it }, singleLine = true, placeholder = { Text("Type a song of yours") },
+                androidx.compose.material3.OutlinedTextField(typed, { typed = it }, singleLine = true, placeholder = { Text("Type a song's name") },
                     trailingIcon = { MicButton { said -> typed = said } },
                     modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).typing())
-                if (q.isNotEmpty() && shown.isEmpty()) Text("None of your songs matches “$typed”.", style = T.sub)
+                if (searching) Text("Searching the streaming service too…", style = T.sub)
+                else if (q.isNotEmpty() && shown.isEmpty()) Text("Nothing matches “$typed”.", style = T.sub)
                 LazyColumn(Modifier.padding(top = 2.dp).fillMaxWidth().heightIn(max = 300.dp)) {
                     items(shown, key = { it.id }) { s ->
                         Column(Modifier.fillMaxWidth().clickable { picked(s) }.padding(vertical = 7.dp, horizontal = 4.dp)) {
                             Text(s.title, style = T.body, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text("${s.artist} · ${org.omarchy.music.ClipRules.clock(s.duration)}" + if (s.album.isNotBlank()) " · ${s.album}" else "",
+                            Text("${s.artist} · ${org.omarchy.music.ClipRules.clock(s.duration)}" + (if (s.album.isNotBlank()) " · ${s.album}" else "") +
+                                (if (s.isFile || s.file != null || Music.lib.has(s.id)) "" else " · streaming"),
                                 style = T.sub, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }

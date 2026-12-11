@@ -19,7 +19,11 @@ object TransitionPairs {
     fun canPair(first: Track, second: Track) = R.canPair(song(first), song(second))
     fun add(first: Track, second: Track, fade: Boolean): Boolean {
         if (!canPair(first, second)) return false
-        Prefs.setText(R.PREF, R.write(R.added(all(), TransitionPairRules.Pair(song(first), song(second), fade))))
+        // A stream (not a file or download of yours): kept with its id, so it can be queued where no copy of it is found
+        val own = second.isFile || second.file != null || runCatching { Music.lib.has(second.id) }.getOrDefault(false)
+        val p = if (own) TransitionPairRules.Pair(song(first), song(second), fade)
+            else TransitionPairRules.Pair(song(first), song(second), fade, second.id, second.source, second.thumb, second.duration)
+        Prefs.setText(R.PREF, R.write(R.added(all(), p)))
         return true
     }
     fun setFade(p: TransitionPairRules.Pair, fade: Boolean) = Prefs.setText(R.PREF, R.write(R.faded(all(), p, fade)))
@@ -41,11 +45,16 @@ object TransitionPairs {
         val pairs = all()
         if (pairs.isEmpty()) return null
         val c = queue.getOrNull(index) ?: return null
-        val s = R.after(pairs, c.title, c.artist, c.album) ?: return null
+        val p = R.pairOf(pairs, c.title, c.artist, c.album) ?: return null
+        val s = p.second
         val same = { t: Track -> songPickKey(t.title, t.artist) == s.key }
         if (queue.getOrNull(index + 1)?.let(same) == true) return null
         // (the one waiting further on is the one moved up, as it is in the queue; else your copy of it)
-        val second = queue.drop(index + 1).firstOrNull(same) ?: mine(s) ?: return null
+        // …else the one in a playlist of yours, else the stream the pair was made with (for music you stream)
+        val second = queue.drop(index + 1).firstOrNull(same) ?: mine(s)
+            ?: runCatching { Music.lists.all().firstNotNullOfOrNull { l -> l.tracks.firstOrNull(same) } }.getOrNull()
+            ?: p.id.takeIf { it.isNotBlank() }?.let { Track(it, p.source.ifBlank { "ytm" }, s.title, s.artist, s.album, p.seconds, p.thumb) }
+            ?: return null
         return R.placed(queue, index, second.copy(queued = true), same)
     }
 }

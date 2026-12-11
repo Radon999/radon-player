@@ -11,16 +11,22 @@ object TransitionPairRules {
         val key: String get() = songPickKey(title, artist)
     }
     /** fade: the two are crossfaded like any other songs (you only want them together); else they run on, never faded. */
-    data class Pair(val first: Song, val second: Song, val fade: Boolean = false)
+    /** id, source, thumb, seconds: the second song as a stream (a song you haven't got as a file), so it can be put in
+     *  the queue where no copy of it is found; empty for a song of your own, which each device finds among its files. */
+    data class Pair(val first: Song, val second: Song, val fade: Boolean = false,
+                    val id: String = "", val source: String = "", val thumb: String = "", val seconds: Double = 0.0)
 
     private fun tidy(s: String) = s.replace('\t', ' ').replace('\n', ' ').replace('\r', ' ').trim()
 
     fun parse(text: String): List<Pair> = text.split('\n').mapNotNull { l ->
         val f = l.split('\t')
-        if (f.size < 6 || f[0].isBlank() || f[3].isBlank()) null else Pair(Song(f[0], f[1], f[2]), Song(f[3], f[4], f[5]), f.getOrNull(6) == "1")
+        if (f.size < 6 || f[0].isBlank() || f[3].isBlank()) null else Pair(Song(f[0], f[1], f[2]), Song(f[3], f[4], f[5]), f.getOrNull(6) == "1",
+            f.getOrNull(7).orEmpty(), f.getOrNull(8).orEmpty(), f.getOrNull(9).orEmpty(), f.getOrNull(10)?.toDoubleOrNull() ?: 0.0)
     }
     fun write(pairs: List<Pair>): String = pairs.joinToString("\n") { p ->
-        listOf(p.first.title, p.first.artist, p.first.album, p.second.title, p.second.artist, p.second.album).joinToString("\t") { tidy(it) } + if (p.fade) "\t1" else "" }
+        (listOf(p.first.title, p.first.artist, p.first.album, p.second.title, p.second.artist, p.second.album, if (p.fade) "1" else "") +
+            (if (p.id.isBlank()) emptyList() else listOf(p.id, p.source, p.thumb, if (p.seconds > 0) p.seconds.toString() else "")))
+            .map { tidy(it) }.dropLastWhile { it.isEmpty() }.joinToString("\t") }
 
     /** Whether two songs can be a pair: not one song twice. */
     fun canPair(first: Song, second: Song): Boolean = first.key != second.key

@@ -1873,7 +1873,7 @@ private fun PlaybackLines(ui: Ui) {
     // Transition pairs: a song that is always followed by another
     run {
         val n = org.omarchy.music.TransitionPairs.all().size
-        Line("Transition pairs", "Two songs that run into each other so well that they belong together: pick a song, then the song that must follow it. " +
+        Line("Transition pairs", "Two songs that run into each other so well that they belong together: pick a song, then the song that must follow it (songs of yours, or ones you stream). " +
             "Whenever the first plays, the second is put next in the queue, shuffled or not. Each pair has its own choice, asked as you add it: " +
             "No crossfade (the two run straight on, for songs that transition into each other) or keep crossfade (for two songs you just want to hear together " +
             "every time; recommended if they don't transition well). " +
