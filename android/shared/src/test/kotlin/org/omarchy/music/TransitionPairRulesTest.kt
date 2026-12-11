@@ -53,6 +53,15 @@ class TransitionPairRulesTest {
         assertEquals(listOf("A"), R.placed(listOf("A"), 3, "B", same))
     }
 
+    @Test fun `a pair says whether it is crossfaded, and none is unless you say so`() {
+        val pairs = listOf(TP(a, b), TP(b, c, fade = true))
+        assertEquals(pairs, R.parse(R.write(pairs)))
+        assertTrue(R.unfaded(pairs, a, b)); assertFalse(R.unfaded(pairs, b, c)); assertFalse(R.unfaded(pairs, a, c))
+        assertTrue(R.paired(pairs, b, c))
+        assertEquals(listOf(TP(a, b, fade = true), TP(b, c, fade = true)), R.faded(pairs, pairs[0], true))
+        assertFalse("a list from before the choice: not crossfaded", R.parse(R.write(listOf(TP(a, b)))).single().fade)
+    }
+
     @Test fun `how many, in words`() {
         assertEquals("No pairs yet", R.count(0)); assertEquals("1 pair", R.count(1)); assertEquals("3 pairs", R.count(3))
     }

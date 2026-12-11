@@ -16,15 +16,17 @@ object TransitionPairs {
     fun song(t: Track) = TransitionPairRules.Song(t.title, t.artist, t.album)
 
     /** False: the two are one song. */
-    fun add(first: Track, second: Track): Boolean {
-        if (!R.canPair(song(first), song(second))) return false
-        Prefs.setText(R.PREF, R.write(R.added(all(), TransitionPairRules.Pair(song(first), song(second)))))
+    fun canPair(first: Track, second: Track) = R.canPair(song(first), song(second))
+    fun add(first: Track, second: Track, fade: Boolean): Boolean {
+        if (!canPair(first, second)) return false
+        Prefs.setText(R.PREF, R.write(R.added(all(), TransitionPairRules.Pair(song(first), song(second), fade))))
         return true
     }
+    fun setFade(p: TransitionPairRules.Pair, fade: Boolean) = Prefs.setText(R.PREF, R.write(R.faded(all(), p, fade)))
     fun remove(p: TransitionPairRules.Pair) = Prefs.setText(R.PREF, R.write(R.removed(all(), p)))
 
-    /** Whether b follows a as a pair: they aren't crossfaded. */
-    fun paired(a: Track, b: Track): Boolean = all().let { it.isNotEmpty() && R.paired(it, song(a), song(b)) }
+    /** Whether b follows a as a pair you chose No crossfade for. */
+    fun unfaded(a: Track, b: Track): Boolean = all().let { it.isNotEmpty() && R.unfaded(it, song(a), song(b)) }
 
     /** Your copy of a pair's song on this device: the one on the album the pair was made with, else any. */
     private fun mine(s: TransitionPairRules.Song): Track? {

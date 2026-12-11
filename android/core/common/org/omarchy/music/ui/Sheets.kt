@@ -1874,7 +1874,9 @@ private fun PlaybackLines(ui: Ui) {
     run {
         val n = org.omarchy.music.TransitionPairs.all().size
         Line("Transition pairs", "Two songs that run into each other so well that they belong together: pick a song, then the song that must follow it. " +
-            "Whenever the first plays, the second is put next in the queue, shuffled or not, and the two are never crossfaded. " +
+            "Whenever the first plays, the second is put next in the queue, shuffled or not. Each pair has its own choice, asked as you add it: " +
+            "No crossfade (the two run straight on, for songs that transition into each other) or keep crossfade (for two songs you just want to hear together " +
+            "every time; recommended if they don't transition well). " +
             org.omarchy.music.TransitionPairRules.count(n), n > 0) { Pill(if (n > 0) "Edit…" else "Add…", quiet = n > 0) { ui.transitionPairs = true } }
     }
     Line("Smart transitions", "Skips the crossfade (Equalizer › Song crossfade) between songs from the same album, so albums that flow from one " +
@@ -2526,7 +2528,7 @@ fun TransitionSwitches() {
         }
     }
     // (Smart transitions: in Settings › Playback › Queue and shuffle since 6.1, beside Transition pairs)
-    if (P.on(P.CROSSFADE)) Text("Songs of one album can be kept from crossfading (Smart transitions), and so are your Transition pairs: both are in Settings › Playback › Queue and shuffle.", style = T.sub)
+    if (P.on(P.CROSSFADE)) Text("Songs of one album can be kept from crossfading (Smart transitions), and so can your Transition pairs (each pair's own choice): both are in Settings › Playback › Queue and shuffle.", style = T.sub)
 }
 
 /** Bit-perfect to a USB DAC, and ReplayGain. */

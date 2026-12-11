@@ -940,7 +940,7 @@ object PlaybackCore {
         val nxt = queue.getOrNull(index + 1) ?: return
         // A new DJ set next (the DJ talks between them), or the DJ says a word before the next song: no fade
         val djTalks = djSide.talksBefore(t, nxt)
-        if (CrossfadeRules.keptApart(Music.sameAlbum(t, nxt), Prefs.on(Prefs.SMART_TRANSITIONS), djTalks, TransitionPairs.paired(t, nxt))) return
+        if (CrossfadeRules.keptApart(Music.sameAlbum(t, nxt), Prefs.on(Prefs.SMART_TRANSITIONS), djTalks, TransitionPairs.unfaded(t, nxt))) return
         // Get the ending ready early: a player of its own, this song, paused near where the fade starts.
         if (CrossfadeRules.getReady(position, fadeAt, tail != null)) {
             val uri = p.currentUri ?: return
