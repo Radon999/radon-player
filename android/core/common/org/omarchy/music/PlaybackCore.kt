@@ -300,7 +300,7 @@ object PlaybackCore {
         queue = QueueRules.reshuffled(queue, index) { shuffleSongs(it) }
         index = 0
         shuffled = true
-        runCatching { TransitionPairs.queued(queue, index) }.getOrNull()?.let { queue = it }   // the song playing keeps its other half next
+        runCatching { TransitionPairs.withPartners(queue) }.getOrNull()?.let { queue = it }   // every pair's second song straight after its first
         afterQueueChange()
     }
 
@@ -472,7 +472,7 @@ object PlaybackCore {
             // round again (Repeat all is the DJ's next set) or your next queue
             QueueRules.After.DJ_SET -> djSide.queueRanOut()
             QueueRules.After.ROUND_AGAIN -> {
-                if (shuffled) { queue = shuffleSongs(queue, after = current()); afterQueueChange() }   // round again in a new order
+                if (shuffled) { queue = shuffleSongs(queue, after = current()).let { s -> runCatching { TransitionPairs.withPartners(s) }.getOrDefault(s) }; afterQueueChange() }   // round again in a new order
                 index = 0; loadCurrent()
             }
             QueueRules.After.NEXT_QUEUE -> switchQueue(other!!.id)   // this queue is done: your next one goes on

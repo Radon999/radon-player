@@ -58,7 +58,8 @@ object TransitionPairs {
 
     /** Songs being added to the queue, each pair's other half put straight after its song (6.2.1), so the queue shows
      *  what will really play: the same song [queued] would put there as the first one starts. A song already among
-     *  them isn't put in twice, so pairs that follow on (A into B, B into C) come along once each. */
+     *  them isn't put in twice, so pairs that follow on (A into B, B into C) come along once each.
+     *  Also a shuffled queue put right: wherever a pair's first song lands, its second is straight after it. */
     fun withPartners(tracks: List<Track>): List<Track> {
         val pairs = all()
         if (pairs.isEmpty() || tracks.isEmpty()) return tracks
@@ -73,7 +74,7 @@ object TransitionPairs {
             if (k in keys(out)) continue                                                         // already had its turn
             val o = other(p, back, rest) ?: continue
             rest.removeAll { songPickKey(it.title, it.artist) == k }
-            rest.add(0, o.copy(queued = true))
+            rest.add(0, if (o.queued == t.queued) o else o.copy(queued = t.queued))   // one of yours in the queue, or the list's, as its song is
         }
         return out + rest
     }
