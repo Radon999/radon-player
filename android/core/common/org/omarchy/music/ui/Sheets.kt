@@ -316,7 +316,27 @@ private fun AccountsSheet(ui: Ui) {
             }
             }
             Group("Accounts", ui) {
-            Line("Coming from another service", "", false) {}
+            // The section's own ⓘ (not a setting, so no ☆): the guide to bringing everything over from another service
+            if (!LocalFavOnly.current) {
+                var guide by remember { mutableStateOf(false) }
+                Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Radon Player works best with a Tidal subscription and your own song files. Tidal is the only way to stream " +
+                        "or download in FLAC (lossless) here, and with it everything plays and downloads in the best quality in one place. " +
+                        "With the other services, streaming and downloading are lower quality.",
+                        style = T.body.copy(color = C.accent), modifier = Modifier.weight(1f).padding(end = 8.dp))
+                    Box(Modifier.clip(R.pill).clickable { guide = true }.padding(8.dp)
+                        .semantics { contentDescription = "About Accounts: coming from another service" }) {
+                        Box(Modifier.size(22.dp).border(1.4.dp, C.accent, androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
+                            Text("i", style = T.sub.copy(fontSize = 14.sp, color = C.accent, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
+                        }
+                    }
+                }
+                if (guide) AlertDialog(onDismissRequest = { guide = false }, containerColor = C.light,
+                    title = { Text("Accounts", style = T.head) },
+                    text = { Column(Modifier.verticalScroll(rememberScrollState())) {
+                        Text(org.omarchy.music.SettingInfo.of("Coming from another service", onPhone), style = T.body) } },
+                    confirmButton = { TextButton({ guide = false }) { Text("Close", color = C.accent) } })
+            }
             ImportNote("playlists")   // how the last playlist import went
             // ---- services ----
             for (key in listOf("ytm", "apple", "deezer")) {
