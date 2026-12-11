@@ -109,7 +109,7 @@ fun SearchTab(ui: Ui) {
                 if (res.best.isNotEmpty() && (res.songs.size > res.best.size || res.artists.isNotEmpty() || res.albums.isNotEmpty())) {
                     item { Section("BEST MATCH") }
                     tracks(res.best, ui, "search", section = "search-best") { t ->
-                        when (Music.tabOf(t)) { "album" -> "In Albums"; "ep" -> "In EPs"; "single" -> "In Singles"; else -> "" }
+                        when (Music.tabOf(t)) { "album" -> "In Albums"; "ep" -> "In EPs"; "single" -> "In Singles"; else -> org.omarchy.music.SearchVersions.note(t) }
                     }
                 }
                 if (res.artists.isNotEmpty()) {
@@ -166,7 +166,7 @@ fun SearchTab(ui: Ui) {
                         // Your own songs: which tab of My music they're in
                         when (Music.tabOf(t)) { "album" -> "In Albums"; "ep" -> "In EPs"; "single" -> "In Singles"
                             // Genius has no music: a song found there that isn't yours says where it would play from
-                            else -> if (ui.foundIn == "genius" && !(t.isFile || t.file != null || Music.lib.has(t.id))) org.omarchy.music.GeniusRules.NOTE else "" }
+                            else -> if (ui.foundIn == "genius" && !(t.isFile || t.file != null || Music.lib.has(t.id))) org.omarchy.music.GeniusRules.NOTE else org.omarchy.music.SearchVersions.note(t) }
                     }
                 }
             }
@@ -223,7 +223,9 @@ fun runSearch(ui: Ui, quiet: Boolean = false) {
     val cacheKey = "$key|${q.lowercase()}"
     SearchCache.get(cacheKey)?.let { ui.searching = false; ui.found = it; return }
     ui.searching = true
-    Music.bg({ if (link != null) Found(src.search(q)) else src.find(q).let { org.omarchy.music.ReleaseRules.search(it) }.let { it.copy(songs = rankSongs(it.songs, q)) }.let { it.copy(best = org.omarchy.music.SearchRank.best(it.songs, q)) } }) { res, err ->
+    Music.bg({ if (link != null) Found(src.search(q)) else src.find(q).let { org.omarchy.music.ReleaseRules.search(it) }
+            // (a service lists one song several times: the ones that differ in nothing are shown once, the rest say how they differ)
+            .let { it.copy(songs = org.omarchy.music.SearchVersions.tidy(it.songs)) }.let { it.copy(songs = rankSongs(it.songs, q)) }.let { it.copy(best = org.omarchy.music.SearchRank.best(it.songs, q)) } }) { res, err ->
         if (res != null && err == null) SearchCache.put(cacheKey, res)
         if (seq != ui.searchSeq) return@bg   // a newer search is on its way
         ui.searching = false

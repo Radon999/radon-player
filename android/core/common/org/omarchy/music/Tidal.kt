@@ -481,6 +481,8 @@ class Tidal(ctx: Ctx) : Source {
 
         fun trackFromTidal(c: JsonElement): Track {
             val id = c["id"].long ?: 0
+            // (explicit or clean, and its quality: what tells two listings of one song apart in a search)
+            SearchVersions.know("td$id", c["explicit"].bool, c["audioQuality"].str)
             return Track(id = "td$id", source = "tidal", tidal = id, isrc = c["isrc"].str, title = tidalTitle(c),
                 artist = c["artists"].list.mapNotNull { it["name"].str }.joinToString(", ").ifEmpty { "Unknown artist" },
                 album = c.path("album", "title").str ?: "", duration = c["duration"].dbl ?: 0.0,

@@ -2,10 +2,11 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
-## 6.1.1: Transition pairs and crossfade for music you stream (Android, Windows and Linux)
+## 6.1.1: Transition pairs and crossfade for music you stream, and a streaming search without look-alikes (Android, Windows and Linux)
 
 - **Transition pairs work with streamed songs (the phone and the PC):** a pair could only be made of songs you have as files or downloads, and the second song was only queued where a copy of it was found. Now the search in Add a pair… also looks through the songs in your playlists and the queue, and, a moment after you stop typing, the streaming service your search bar uses (marked "streaming"), so any song can be found. A streamed second song is kept with the pair, so it is put next in the queue on either device with nothing downloaded.
 - **Crossfade for songs you stream (the phone and the PC):** no streamed song was ever crossfaded, and nothing said so: the fade needs the song's ending open a second time, which a stream straight off the network can't give. Now a streamed song fades like a file of yours, as long as **Fetch the next song ahead** is on (Settings › Playback, on unless you turned it off): that setting fetches each streamed song whole, and the fade is made from the fetched copy. The first streamed song you start is fetched while it plays (its data used twice, once), so it fades into the second too, unless it ends before the fetch is done. With Fetch the next song ahead off, streamed songs don't crossfade. Song crossfade, Fetch the next song ahead, Transition pairs and the pair's crossfade question each say so.
+- **A streaming search shows one song once, or says how its listings differ (the phone and the PC):** a service often lists the same song several times (a new song came up three times on Tidal, looking identical). Listings that differ in nothing you could tell (the same album, explicit or clean alike, the same quality) are now shown once. The ones that do differ each say how, on their own line: **Explicit** or **Clean**, **Hi-res**, **Lossless** or **AAC**, and the album each is on when the albums differ. Only for a streaming service's search: a search of your own songs still lists every copy you have. Explicit and quality are known for Tidal; the other services are told apart by album.
 
 ## 6.1.0: Transition pairs: a song that is always followed by another (Android, Windows and Linux)
 
