@@ -3,7 +3,7 @@ package org.omarchy.music
 import androidx.compose.runtime.mutableStateMapOf
 
 /** 2.0's switches (crossfade, crossfeed, the lock screen player…), each kept on its own; all off until you
- *  turn them on (but the sound ones in ON_AT_FIRST). Read in Compose, a change shows straight away. */
+ *  turn them on (but the ones in ON_AT_FIRST: the sound ones, and Smart transitions). Read in Compose, a change shows straight away. */
 object Prefs {
     private var store: PrefsStore? = null
     private val values = mutableStateMapOf<String, Any>()
@@ -19,7 +19,7 @@ object Prefs {
     /** Switches on from the start (until you turn them off), so a new install sounds its best without a look at
      *  Settings: Clip guard, Smooth distortion on loud songs, Dither, HQ resampling, Detail. (Loudness compensation
      *  starts off.) */
-    private val ON_AT_FIRST get() = setOf(CLIP_GUARD, SMOOTH_PEAKS, DITHER, HQ_RESAMPLE, DETAIL, BP_AUTO)
+    private val ON_AT_FIRST get() = setOf(CLIP_GUARD, SMOOTH_PEAKS, DITHER, HQ_RESAMPLE, DETAIL, BP_AUTO, SMART_TRANSITIONS)   // (Smart transitions: 6.2.1)
 
     fun on(key: String, default: Boolean = false): Boolean = values[key] as? Boolean ?: (default || key in ON_AT_FIRST)
     fun set(key: String, on: Boolean) { values[key] = on; store?.put(key, on) }
