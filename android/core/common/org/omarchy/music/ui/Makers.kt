@@ -856,6 +856,9 @@ fun ThemeMaker(ui: Ui, editing: String?) {
             SliderLine("Letter spacing", s.tracking, rng("tracking"), if (s.tracking == 0f) "None" else two(s.tracking)) { s = s.copy(tracking = if (kotlin.math.abs(it) < 0.004f) 0f else it) }
             SliderLine("Titles' spacing", s.titleTracking, rng("titleTracking"), if (s.titleTracking == 0f) "None" else two(s.titleTracking)) {
                 s = s.copy(titleTracking = if (kotlin.math.abs(it) < 0.004f) 0f else it) }
+            SliderLine("Small text strength", s.quiet, rng("quiet"), if (kotlin.math.abs(s.quiet - 1f) < 0.03f) "As is" else pct(s.quiet)) {
+                s = s.copy(quiet = if (kotlin.math.abs(it - 1f) < 0.03f) 1f else it) }
+            Text("The small text under the names: artists, plays, times and notes. Higher is bolder and brighter, lower is fainter. Song titles stay as they are.", style = T.sub)
 
             Heading("Spacing and sizes", "Room around things, and how big covers and buttons are")
             SliderLine("Room", s.space, rng("space"), pct(s.space)) { s = s.copy(space = it) }
@@ -870,8 +873,6 @@ fun ThemeMaker(ui: Ui, editing: String?) {
             SliderLine("Lines", s.line, rng("line"), if (s.line < 0.05f) "None" else pct(s.line)) { s = s.copy(line = if (it < 0.05f) 0f else it) }
             SliderLine("Line thickness", s.lineWidth, rng("lineWidth"), two(s.lineWidth) + " dp") { s = s.copy(lineWidth = it) }
             Toggle("Dotted lines", "The lines between rows dashed", s.dashed) { s = s.copy(dashed = it) }
-            SliderLine("Quiet text", s.quiet, rng("quiet"), pct(s.quiet)) { s = s.copy(quiet = it) }
-            Text("Quiet text: artists, times and notes under the names; lower is fainter.", style = T.sub)
 
             if (mine != null) Box(Modifier.padding(top = 16.dp)) {
                 Pill("Delete this theme", quiet = true) { ui.confirm = "Delete “${mine.name}”?" to { MyThemes.delete(mine.key); close() } }

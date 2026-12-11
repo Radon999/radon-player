@@ -46,4 +46,11 @@ class ThemeSpecRulesTest {
             assertEquals(s, R.decode(R.encode(s)))
         }
     }
+
+    @Test fun smallTextCanBeStrongerAsWellAsFainter() {
+        val s = R.decode(R.encode(ThemeSpec("mytheme-q", "Strong", quiet = 1.6f)))!!
+        assertEquals(1.6f, s.quiet)
+        assertEquals(2f, R.decode("mytheme-q|Too much|quiet=9")!!.quiet)
+        assertEquals(1f, R.decode("mytheme-q|Older|small=4")!!.quiet)   // a theme made before says nothing: as it was
+    }
 }

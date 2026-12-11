@@ -145,8 +145,8 @@ fun ThemePreview(key: String, width: Dp = if (onPhone) 220.dp else 340.dp, heigh
                 Column(Modifier.padding(start = 5.dp)) {
                     Text(listOf("Song title", "Another song", "A third one", "And one more")[i], style = TextStyle(fontSize = 12.sp * s.textScale, fontFamily = s.font,
                         fontWeight = s.weight(500), color = C.fg))
-                    Text("Artist", style = TextStyle(fontSize = 10.sp * s.textScale, fontFamily = s.font, fontWeight = s.weight(400),
-                        color = C.muted.copy(alpha = s.quiet)))
+                    Text("Artist", style = TextStyle(fontSize = 10.sp * s.textScale, fontFamily = s.font, fontWeight = s.weight(400 + s.quietWeight),
+                        color = s.quietColor(C.muted, C.fg)))
                 }
             }
             if (i < 3 && s.line > 0f) Canvas(Modifier.fillMaxWidth().height(1.dp)) {

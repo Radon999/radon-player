@@ -583,16 +583,18 @@ object T {
             letterSpacing = if (spacing != TextUnit.Unspecified) spacing else if (track != 0f) track.em else spacing,
             color = color)
     }
-    /** Quiet text: the look's muted colour, fainter still in a theme that wants it (Minimal). */
-    private val quiet: Color get() = Themes.current.quiet.let { q -> if (q >= 1f) C.muted else C.muted.copy(alpha = C.muted.alpha * q) }
+    /** Quiet text (artists, times, notes under the names): the look's muted colour, fainter in a theme that wants it
+     *  (Minimal), or stronger (6.2.1, a theme of yours): nearer the text's own colour, and bolder. */
+    private val quiet: Color get() = Themes.current.quietColor(C.muted, C.fg)
+    private fun quietStyle(size: Float) = style(size, 400 + Themes.current.quietWeight, quiet)
 
     val title get() = style(15f, 600, C.fg, title = true)
-    val sub get() = style(13f, color = quiet)
+    val sub get() = quietStyle(13f)
     val body get() = style(14f, color = C.fg)
     val section get() = style(11f, 700, C.muted, spacing = 1.2.sp)
     val brand get() = style(22f, 800, C.fg, title = true)
     val tab get() = style(13f, 500)
-    val time get() = style(12f, color = quiet)
+    val time get() = quietStyle(12f)
     /** The player's song title. */
     val big get() = style(22f, 700, C.fg, title = true)
     /** A screen's name in its header. */
@@ -617,7 +619,7 @@ enum class CardStyle { NONE, SOFT, GLASS, OUTLINE, RAISED }
 /** A theme: the app's style (corners, type, spacing, cards and lines), not its colours, so it goes with any look.
  *  The numbers scale the standard ones: space the gaps around rows and tiles, art the covers, icon the icon buttons;
  *  weight is added to every font weight; border scales the frames of chips and pills (0: none), line the lines
- *  between rows (0: none); quiet fades the quiet text. */
+ *  between rows (0: none); quiet fades the quiet text (below 1) or makes it stronger (above 1, to 2). */
 class AppStyle(
     val name: String, val desc: String,
     val small: Dp = 6.dp, val card: Dp = 14.dp, val big: Dp = 22.dp, val pill: Dp? = null,
@@ -635,6 +637,14 @@ class AppStyle(
     val pillShape = if (pill == null) RoundedCornerShape(50) else RoundedCornerShape(pill)
     /** A font weight moved by the theme (kept between light and black, so text never gets too thin to read). */
     fun weight(base: Int): FontWeight = FontWeight((base + weightShift).coerceIn(300, 900))
+    /** Quiet text's colour: below 1 the muted colour fainter, above 1 (up to 2) on its way to the text's own colour. */
+    fun quietColor(muted: Color, fg: Color): Color = when {
+        quiet < 1f -> muted.copy(alpha = muted.alpha * quiet)
+        quiet > 1f -> androidx.compose.ui.graphics.lerp(muted, fg, (quiet - 1f).coerceIn(0f, 1f))
+        else -> muted
+    }
+    /** What quiet text's weight gains above 1: nothing at 1, bold (+300) at 2. */
+    val quietWeight: Int get() = if (quiet > 1f) ((quiet - 1f).coerceIn(0f, 1f) * 300f).toInt() else 0
 }
 
 /** The themes (Settings › Personalization › Theme). The app tells source where the chosen one is kept (its settings,

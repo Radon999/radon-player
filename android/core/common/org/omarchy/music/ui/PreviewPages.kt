@@ -149,7 +149,7 @@ fun MusicPagePreview(look: String, theme: String = org.omarchy.music.Prefs.text(
                             Box(Modifier.fillMaxWidth().height(44.dp * s.art.coerceIn(0.7f, 1.3f)).clip(s.cardShape)
                                 .background(Brush.linearGradient(listOf(c.accent.copy(alpha = 0.9f - (r * 3 + i) * 0.1f), c.card))))
                             Text(listOf("An album", "Another", "Live", "Deluxe", "Singles", "Early")[r * 3 + i], style = text(9f, 600, c.fg), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text("Artist", style = text(7.5f, 400, c.muted.copy(alpha = s.quiet)), maxLines = 1)
+                            Text("Artist", style = text(7.5f, 400 + s.quietWeight, s.quietColor(c.muted, c.fg)), maxLines = 1)
                         } }
                     } }
                 }
@@ -161,9 +161,9 @@ fun MusicPagePreview(look: String, theme: String = org.omarchy.music.Prefs.text(
                             Box(Modifier.size(22.dp * s.art.coerceIn(0.6f, 1.4f)).clip(s.smallShape).background(Brush.linearGradient(listOf(c.accent.copy(alpha = 0.95f - i * 0.12f), c.card))))
                             Column(Modifier.padding(start = 6.dp).weight(1f)) {
                                 Text(name, style = text(10.5f, 500, if (i == 1) c.accent else c.fg), maxLines = 1)
-                                Text(who, style = text(8.5f, 400, c.muted.copy(alpha = s.quiet)), maxLines = 1)
+                                Text(who, style = text(8.5f, 400 + s.quietWeight, s.quietColor(c.muted, c.fg)), maxLines = 1)
                             }
-                            Text(listOf("3:21", "4:02", "2:48", "3:37", "5:10")[i], style = text(8f, 400, c.muted.copy(alpha = s.quiet)))
+                            Text(listOf("3:21", "4:02", "2:48", "3:37", "5:10")[i], style = text(8f, 400 + s.quietWeight, s.quietColor(c.muted, c.fg)))
                         }
                         if (i < songs.size - 1 && s.line > 0f && s.cards == CardStyle.NONE) Canvas(Modifier.fillMaxWidth().height(1.dp)) {
                             drawLine(line.copy(alpha = (0.14f * s.line).coerceIn(0f, 1f)), Offset(0f, 0f), Offset(size.width, 0f), s.lineWidth.toPx(),

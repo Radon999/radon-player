@@ -7,7 +7,8 @@ package org.omarchy.music
  *  Corners in dp (pill below 0: fully round ends). Fonts: sans, serif, mono, cursive. weight is added to every font
  *  weight. text, title, space, art and icon scale the standard sizes. cards: none, soft, glass, outline, raised.
  *  border scales the frames of chips and pills (0: none), line the lines between rows (0: none), lineWidth is their
- *  thickness in dp. quiet: how strong the quiet text is. tracking and titleTracking: letter spacing (in ems). */
+ *  thickness in dp. quiet: how strong the quiet text (artists, times, notes) is: below 1 fainter,
+ *  above 1 (6.2.1, up to 2) nearer the text's colour and bolder. tracking and titleTracking: letter spacing (in ems). */
 data class ThemeSpec(
     val key: String, val name: String,
     val small: Float = 6f, val card: Float = 14f, val big: Float = 22f, val pill: Float = -1f,
@@ -32,7 +33,7 @@ object ThemeSpecRules {
         "weight" to (-300f to 300f), "text" to (0.8f to 1.3f), "title" to (0.8f to 1.5f),
         "tracking" to (-0.05f to 0.2f), "titleTracking" to (-0.05f to 0.3f),
         "space" to (0.6f to 1.8f), "art" to (0.5f to 1.4f), "icon" to (0.8f to 1.6f),
-        "border" to (0f to 3f), "line" to (0f to 2.5f), "lineWidth" to (0.5f to 3f), "quiet" to (0.5f to 1f))
+        "border" to (0f to 3f), "line" to (0f to 2.5f), "lineWidth" to (0.5f to 3f), "quiet" to (0.5f to 2f))
 
     /** Kept in its range, to three decimals (so a line read back is exactly what was kept). */
     private fun clamp(k: String, v: Float): Float = r3(RANGES[k]?.let { (lo, hi) -> v.coerceIn(lo, hi) } ?: v)
