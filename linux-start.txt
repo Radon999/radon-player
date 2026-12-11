@@ -59,4 +59,4 @@ radon-player: song covers: genius: org.omarchy.music.HttpError: HTTP 403 from ht
 	at java.desktop/java.awt.EventDispatchThread.run(Unknown Source)
 
 
---- the files it made: 55
+--- the files it made: 52
