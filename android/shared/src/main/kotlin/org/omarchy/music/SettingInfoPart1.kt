@@ -144,6 +144,51 @@ With that done, search already works. Tap Sign in to see your own likes and play
 
 Disconnect signs you out on this device. "Starting…" means the app is still getting SoundCloud ready, just after opening."""),
 
+        "Widgets" to Info("""Small windows of the app's own on your desktop, like the widgets on a phone's home screen. This is on the PC only. Each switch under this row opens or closes one widget:
+• Now playing + queue, and Now playing + playlists
+• DJ
+• Playlist shortcut (one playlist, a click away, in order or shuffled)
+• Pinned, Most played, Wrapped, Lyrics, New releases
+• Visualizer
+• Shortcuts (the shortcuts you made with Desktop shortcuts, as buttons)
+
+Drag a widget by its body to move it, and by its bottom corner to size it. Its ⚙ has its own options, including whether it stays above your other windows. Its ✕ closes it. Widgets remember whether they were open, where, and how big, and come back that way when the app starts. They can also be opened and closed from the tray icon's menu.
+
+They are drawn in the colour of the cover that is playing, or in the app's look if you choose that in Settings › Personalization › Widgets.
+
+A widget's X closes every widget (the switch under the list): on, the ✕ on any widget takes all of them off your desktop at once. They are not switched off: they come back when the app starts again, or straight away with Show widgets again, which then appears here. Off, the ✕ closes only the widget it is on.
+
+Which widgets are open and where is kept on this PC only and is not synced to your phone."""),
+
+        "Widget layout" to Info("""Keeps a whole arrangement of widgets so that you can get back to it. This is on the PC only.
+
+Save widget layout records every widget that is open now: exactly where it is, its size, which workspace it is on and what it is set to show. The places of the app's main window and the mini player are recorded too, if they are open. The row then says when it was saved and how many widgets it holds.
+
+Put widgets back (shown once a layout is saved) restores it: the saved widgets are opened and put back exactly, and any other widget is closed.
+
+Moving or resizing a widget afterwards does not change the saved layout. Press Save widget layout again to keep the new arrangement; it replaces the old one, and only one layout is kept.
+
+Open this layout when the app starts (a switch that appears once a layout is saved, and is turned on by the first save): on, the app opens with the saved layout each time, rather than with the widgets as you last left them.
+
+The layout is kept on this PC only and is not synced."""),
+
+        "Desktop shortcuts" to Info("""Makes one-click shortcuts for things you do often, each with its own picture. This is on the PC only (Windows and Linux).
+
+Make desktop shortcuts… opens a list to tick from:
+• play or pause, next song, previous song
+• start the DJ, stop the DJ, the DJ with new songs too, the DJ with only your songs
+• open Most played, Pinned, Lyrics or New releases
+• open Wrapped for this week, this month or all time
+• each of your playlists, played in order or shuffled
+
+Then choose where they go: in your Start menu (the app menu on Linux), on the desktop where your system shows files there, and on the Shortcuts widget, which puts them on screen as buttons.
+
+A shortcut starts Radon Player with that command, or, when the app is already running, tells it to do it straight away.
+
+On Windows, a shortcut is put on the taskbar by hand: Open the shortcuts folder, then right-click a shortcut and pick Pin to taskbar. On Linux desktops where the app can do it, a pin beside each shortcut puts it on the taskbar or takes it off.
+
+Take away the ones made here removes every shortcut this made (and only those) and empties the Shortcuts widget. The shortcuts are kept on this PC only."""),
+
         "Folders" to Info("""The folders where your music files are kept. The app reads every song in them (and in the folders inside them) into My music, with its tags and cover. The row counts the songs: the files found in your folders, and the songs the app downloaded, which are counted apart even though they are files too.
 
 Choose opens a browser to tick the folders you want. Refresh reads the folders again now, for files you added, moved or retagged with another program. The app also reads them again by itself when it opens, when you change the list, and when downloads finish. While it is reading, the row says so.
@@ -151,7 +196,7 @@ Choose opens a browser to tick the folders you want. Refresh reads the folders a
 Each folder is listed underneath with Remove. Remove only stops the app reading that folder: its songs leave My music, and the files stay exactly where they are. Nothing is ever deleted from here.
 
 Which folders are read is this device's own business: it is not synced and not in backups. Where new downloads are saved is set separately, in Downloads further down.""",
-            phone = """On the phone, the app needs Android's permission to read your music. Changing your own files (tags, lyrics, covers) needs All files access as well.""",
+            phone = """On the phone, the app needs Android's permission to read your music, which it asks for in Choose. Choose lists the folders on the phone that hold music; there is no Add a folder… button. Writing lyrics into your own files needs All files access as well (see Lyrics into files).""",
             pc = """Add a folder… opens your system's own folder chooser, for a folder anywhere on this PC or on another drive."""),
 
         "Queues" to Info("""On (as it is at first): each folder, album, artist and playlist you play from gets a queue of its own, kept where you left it. Start an album, switch to a playlist, and the album's queue is still there at the song you had reached. You can go back to any of them, rename them, reorder them or delete them: the Q button on Now playing lists them, and Now playing's queue shows them under Your queues. When one queue runs out, the app can carry on with another that still has songs to play.
@@ -164,9 +209,11 @@ The choice is carried to your other device by Sync."""),
 
         "Lyrics" to Info("""Chooses which kind of lyrics Now playing shows when you tap the lyrics button (they take the cover's place).
 
-Genius (as it is at first): the words as written out on Genius, with Genius's notes on the lines it has marked. Tap a marked line to read what it means or refers to.
+Genius (as it is at first): the words as written out, with their section names (Verse, Chorus). Where Genius has notes on a song, the lines they are about are marked: tap a marked line to read the note.
 
-Synced: lines timed to the music, each lighting up as it is sung. Tap a line to jump to that point in the song. Not every song has timed lyrics.
+Synced: lines timed to the music, each lighting up as it is sung. Tap a line to jump to that point in the song.
+
+A song that has only one of the two kinds shows that kind, whatever is chosen here. When a song has both, the same two buttons are at the top of the lyrics themselves. Lyrics are looked for on Genius, Tidal and LRCLIB, after any that are in the song's file or that you wrote yourself.
 
 Lyrics found once are kept in the app, so they also show offline. The choice is carried to your other device by Sync. Finding lyrics for your whole library in one go is in Settings › Scanner › Lyrics & moods, and writing them into your song files is Lyrics into files, just below."""),
 
@@ -181,7 +228,7 @@ The choice is carried to your other device by Sync. The Tagger can write lyrics 
 
         "Downloads" to Info("""Where the songs you download are saved, and how much room is left there.
 
-Downloads are saved with full tags and their cover, sorted into folders by artist, then Albums, EPs or Singles, then the release. Unless you change it, they go to Music/Artists/.
+Downloads are saved with full tags and their cover, sorted into folders: a folder for the artist, with each album in a folder of its own inside it, and EPs and singles in the artist's EPs and Singles folders. Each file is named with its track number and title. Unless you change it, they go to Music/Artists/.
 
 Change offers each of your music folders (from Folders, above) and A new folder in Music/, which you name. Only new downloads go to the new place: songs already downloaded stay where they are.
 
@@ -204,11 +251,11 @@ A song the app has already downloaded is never downloaded a second time, whateve
 
         "Upgrade" to Info("""Looks your own song files up on Tidal and swaps them for Tidal's FLAC where Tidal's is better.
 
-What counts as better: MP3s and other lossy files are replaced by lossless FLAC, and 16-bit lossless files only when Tidal has the song in 24-bit hi-res. Files that are already as good are left alone, and you are told which were kept in case you want to replace them anyway.
+What counts as better: MP3, AAC and other lossy files are replaced by lossless FLAC. Lossless files in 16-bit (FLAC, WAV and the like) are replaced only when Tidal has the song in 24-bit hi-res. 24-bit files are left alone. At the end you are told how many were kept as good already and asked whether to replace those anyway; the window that starts it also has a switch to replace every song Tidal has.
 
-Upgrade… opens a window to start it for all your songs. Nothing is lost: playlists and the queue keep working with the new files, and the old files go to the trash (Android's trash on the phone, the Recycle Bin on the PC), so you can get them back. Songs Tidal does not have are listed at the end and left as they are.
+Upgrade… opens that window, for all your songs. Playlists and the queue keep working with the new files, and a song that is playing carries on in its new file. The old files go to the trash (Android's trash on the phone, the Recycle Bin on the PC), so you can get them back. The new files are saved like downloads, sorted by artist and album, in the music folder the old file was in (or your download folder, if it was in none of them). Songs Tidal does not have are left as they are; the message at the end says how many.
 
-It needs Tidal connected (Settings › Accounts), an internet connection, and room for the new files: FLAC is several times bigger than MP3. A large library takes a long time. While it runs the row shows how far it has got, and Stop ends it after the song in hand; what was upgraded so far stays.
+It only works on files of your own, not on songs the app downloaded. It needs Tidal connected (Settings › Accounts), an internet connection, and room for the new files: FLAC is several times bigger than MP3. A large library takes a long time, and you can keep listening meanwhile. While it runs the row shows how far it has got. Stop ends it once the songs in hand are done; what was upgraded so far stays.
 
 The row is only shown when you have files of your own. To upgrade only some songs, select them in your library and pick Upgrade to FLAC… from the menu."""),
 
