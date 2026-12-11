@@ -1849,6 +1849,7 @@ private fun PlaybackLines(ui: Ui) {
     }
     SubGroup("Bluetooth and outputs", ui) {
     if (onPhone) AutoMonoLines()
+    MonoLine()
     IgnoreBtLines(ui)
     NewestBtLine()
     if (onPhone) CarFirstLine()
@@ -2332,6 +2333,21 @@ private fun CardStyleLines() {
     Line("Plays on cards", "On: lyrics cards, picture cards and song clips say how often you have played the song, beside the artist " +
         "(“Saint Motel · 132 plays”). Off: only the artist", cardPlays) {
         Switch(cardPlays, { cardPlays = it; P.set(CR.CARD_PLAYS, it) }, colors = swColors())
+    }
+}
+
+/** Mono by hand, as a switch (Now playing's headphones button is the same one): for turning it on or off without Auto mono. */
+@Composable
+private fun MonoLine() {
+    val P = org.omarchy.music.Prefs
+    val auto = onPhone && org.omarchy.music.AutoMono.active
+    val on = P.on(P.MONO)
+    Line("Mono", (if (auto) "Auto mono has mono on now, whatever this switch says. "
+        else if (on) "On: both sides of the music play in each ear. " else "Off: the music plays in stereo. ") +
+        "Mixes the left and right sides into both ears, for when you have one earbud in, or a song puts something on one side only. " +
+        "It is the same switch as the headphones button on Now playing" + (if (onPhone) ", and works by hand without Auto mono" else "") +
+        ". While it is on, bit-perfect is set aside", on || auto) {
+        Switch(on, { Music.setOpt(P.MONO, it) }, colors = swColors())
     }
 }
 
