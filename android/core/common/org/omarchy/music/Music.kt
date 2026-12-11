@@ -502,7 +502,7 @@ object Music {
     fun removeFromFolder(id: String, item: FolderItem) = YourPlaylists.removeFromFolder(id, item)
 
     fun playList(tracks: List<Track>, shuffled: Boolean = false) {
-        val t = if (shuffled) shuffleSongs(tracks).let { s -> runCatching { TransitionPairs.withPartners(s) }.getOrDefault(s) } else tracks   // pairs stay together in a shuffle
+        val t = if (shuffled) shuffleSongs(tracks) else tracks
         if (t.isNotEmpty()) { playFrom(t, 0, radio = false); this.shuffled = shuffled }
     }
 

@@ -56,29 +56,6 @@ object TransitionPairs {
                 Track(it, (if (back) p.firstSource else p.source).ifBlank { "ytm" }, s.title, s.artist, s.album, if (back) p.firstSeconds else p.seconds, if (back) p.firstThumb else p.thumb) }
     }
 
-    /** Songs being added to the queue, each pair's other half put straight after its song (6.2.1), so the queue shows
-     *  what will really play: the same song [queued] would put there as the first one starts. A song already among
-     *  them isn't put in twice, so pairs that follow on (A into B, B into C) come along once each.
-     *  Also a shuffled queue put right: wherever a pair's first song lands, its second is straight after it. */
-    fun withPartners(tracks: List<Track>): List<Track> {
-        val pairs = all()
-        if (pairs.isEmpty() || tracks.isEmpty()) return tracks
-        val keys = { l: List<Track> -> l.map { songPickKey(it.title, it.artist) } }
-        val out = ArrayList<Track>(tracks.size + 2)
-        val rest = ArrayList(tracks)
-        while (rest.isNotEmpty() && out.size < tracks.size + 50) {
-            val t = rest.removeAt(0); out += t
-            val (p, back) = R.next(pairs, t.title, t.artist, t.album, out.getOrNull(out.size - 2)?.let { song(it) }) ?: continue
-            val k = (if (back) p.first else p.second).key
-            if (rest.firstOrNull()?.let { songPickKey(it.title, it.artist) } == k) continue   // already next
-            if (k in keys(out)) continue                                                         // already had its turn
-            val o = other(p, back, rest) ?: continue
-            rest.removeAll { songPickKey(it.title, it.artist) == k }
-            rest.add(0, if (o.queued == t.queued) o else o.copy(queued = t.queued))   // one of yours in the queue, or the list's, as its song is
-        }
-        return out + rest
-    }
-
     /** The queue with the song that follows the one at index put next, when that one is the first of a pair and you
      *  have the second here; null: nothing to do. */
     fun queued(queue: List<Track>, index: Int): List<Track>? {
