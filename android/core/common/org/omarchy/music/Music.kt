@@ -145,7 +145,12 @@ object Music {
 
     /** Bit-perfect is in force: on the PC whenever it's on; on the phone only while a USB DAC is the output (on the
      *  speaker, Bluetooth or in the car the EQ and the rest go on working). */
-    fun bitPerfectNow() = bitPerfect && (platformName != "android" || outputNow.kind == "usb" || usbDirect)
+    fun bitPerfectNow() = bitPerfect && !monoWanted() && (platformName != "android" || outputNow.kind == "usb" || usbDirect)
+
+    /** Mono is asked for (Now playing's Mono, or Auto mono with its earbuds connected). Mono comes before bit-perfect:
+     *  bit-perfect passes every sample untouched, so the two sides were never mixed, and with Auto mono nothing said so
+     *  (6.1.1: the Mono button was red and the music stereo). While mono is on, bit-perfect is set aside. */
+    fun monoWanted(): Boolean = Prefs.on(Prefs.MONO) || runCatching { AutoMono.active }.getOrDefault(false)
 
     /** The phone streams straight to the USB DAC itself (UsbDirect), around Android: Android may no longer list the DAC as
      *  the output then, but bit-perfect is still in force. */

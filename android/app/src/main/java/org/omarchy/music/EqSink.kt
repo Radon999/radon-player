@@ -60,7 +60,10 @@ class EqSink(sink: AudioSink, private val eq: EqProcessor, private val core: Aud
         raw16 = inputFormat.sampleMimeType == androidx.media3.common.MimeTypes.AUDIO_RAW && inEncoding == C.ENCODING_PCM_16BIT
         val straight = asItIs()
         SoundLog.note("the output set up for a song (samples $inEncoding, $inRate Hz${if (straight) ", as it is" else ""})")
-        if (straight) eq.bypass = true   // every sample as it came (set again from the output once the stream runs)
+        // Every sample as it came, or not: said both ways here. (It was only ever set, never taken back: a song set up
+        // while a DAC was wanted left the EQ, the song's volume and mono switched off for whatever played after it on
+        // another output, until the output was seen to change.)
+        eq.bypass = straight
         // Bit-perfect is on, yet a hi-res song is about to be brought down to 16 bits: said in Settings › Problems
         // (only with a DAC plugged in: without one, bit-perfect left on has nothing to send to, and that is no fault)
         if (Music.bitPerfect && !straight && inputFormat.sampleMimeType == androidx.media3.common.MimeTypes.AUDIO_RAW && hiRes(inEncoding) &&

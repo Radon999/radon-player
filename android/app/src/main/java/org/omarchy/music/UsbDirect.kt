@@ -138,7 +138,7 @@ object UsbDirect {
     /** Whether songs should go straight to the DAC: bit-perfect is on, a DAC is plugged in, and Android has no bit-perfect
      *  mode of its own for it. Asks for permission to use the DAC the first time. */
     fun wanted(): Boolean {
-        if (!UsbNative.loaded || !Music.bitPerfect) return false
+        if (!UsbNative.loaded || !Music.bitPerfect || Music.monoWanted()) return false   // (mono: mixed in the app, so not straight to the DAC)
         if (dac != null) return true
         if (failures >= 2 || tugStopped) return false
         val d = device() ?: return false

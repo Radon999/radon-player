@@ -43,5 +43,6 @@ object AutoMono {
         val want = Prefs.text(Prefs.AUTO_MONO_DEVICE)
         active = Prefs.on(Prefs.AUTO_MONO) && want.isNotEmpty() && connected().any { it == want }
         Music.eqProcessor.mono = Prefs.on(Prefs.MONO) || active
+        runCatching { SoundSwitches.monoChanged() }   // (with bit-perfect on: set aside while mono is on, so mono is heard)
     }
 }

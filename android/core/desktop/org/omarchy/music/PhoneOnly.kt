@@ -7,7 +7,7 @@ package org.omarchy.music
 object AutoMono {
     val active = false
     fun connected(): List<String> = emptyList()
-    fun check() { Music.eqProcessor.mono = Prefs.on(Prefs.MONO) }
+    fun check() { Music.eqProcessor.mono = Prefs.on(Prefs.MONO); runCatching { SoundSwitches.monoChanged() } }
 }
 
 /** Loudness compensation follows the app's own volume on the PC (mpv's, a cube law, as the Python app has it). */

@@ -2345,7 +2345,7 @@ private fun AutoMonoLines() {
     // The app's own mono (its sound processing), not Android's Mono audio: said, as Android's switch stays off and that
     // looked like it hadn't worked
     val own = ". This is the app's own mono: Android's Mono audio setting (in Accessibility) isn't changed and still " +
-        "shows off, but the music does play in mono"
+        "shows off, but the music does play in mono. Mono comes before bit-perfect: while mono is on, bit-perfect is set aside (it would pass the two sides on unmixed)"
     Line("Auto mono", when {
         !auto -> "Turns mono on by itself (both sides of the music in each ear, for when you only have one " +
             "earbud in) while the Bluetooth earbuds you pick are connected, and off again when they disconnect. Now playing's Mono " +

@@ -25,7 +25,18 @@ object SoundSwitches {
         if (key == Prefs.CROSSFEED) eqProcessor.crossfeed = on
         if (key == Prefs.AUTO_MONO) AutoMono.check()
         if (key == Prefs.CLIP_GUARD || key == Prefs.DITHER || key == Prefs.LOUDNESS || key == Prefs.DETAIL || key == Prefs.SMOOTH_PEAKS) apply()
-        if (key == Prefs.MONO) { eqProcessor.mono = on || AutoMono.active; if (on && Music.bitPerfect) Music.toast("Mono isn't heard in bit-perfect: turn bit-perfect off for it") }
+        if (key == Prefs.MONO) { eqProcessor.mono = on || AutoMono.active; monoChanged() }
+    }
+
+    /** Mono went on or off (the button, or Auto mono's earbuds came or went): with bit-perfect on, it is set aside while
+     *  mono is on and back in force after, and the song playing is loaded again where it is so that is heard at once. */
+    fun monoChanged() {
+        if (!Music.bitPerfect) return
+        val was = eqProcessor.bypass
+        eqProcessor.bypass = Music.bitPerfectNow()
+        if (was == eqProcessor.bypass) return
+        Music.toast(if (Music.monoWanted()) "Mono is on, so bit-perfect is set aside until mono is off" else "Mono is off: bit-perfect again")
+        runCatching { replayForBitPerfect() }
     }
 
     /** The song playing, loaded again where it is: bit-perfect turned on (or the DAC allowed) takes effect at once. */
