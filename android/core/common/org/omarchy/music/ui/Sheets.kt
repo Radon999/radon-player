@@ -1026,8 +1026,8 @@ private fun LyricsMoodsLines(ui: Ui) {
     val moods = org.omarchy.music.Moods
     LaunchedEffect(ls.version) { ls.recount() }
     val c = ls.counts
-    Line("Lyrics", c?.let { "Lyrics in files: %,d · kept in the app: %,d · still to find: %,d".format(it.inFiles, it.inApp, it.toFind) } ?: "",
-        ls.progress != null || org.omarchy.music.LyricsAutoSync.progress != null, infoKey = "Lyrics scanner") {
+    Line("Lyrics scanner", c?.let { "Lyrics in files: %,d · kept in the app: %,d · still to find: %,d".format(it.inFiles, it.inApp, it.toFind) } ?: "",
+        ls.progress != null || org.omarchy.music.LyricsAutoSync.progress != null) {
         Pill(if (ls.progress != null) "Finding…" else if (org.omarchy.music.LyricsAutoSync.progress != null) "Timing…" else "Show…", quiet = true) { ui.tool = "lyrics" }
     }
     Line("Lyrics files (.lrc)", if (onPhone) "On the phone it needs All files access (Settings › Tagger)" else "", false) {
@@ -3216,8 +3216,8 @@ private fun UpgradeDialog(ui: Ui, tracks: List<org.omarchy.music.Track>) {
                     "• MP3, AAC and other lossy files: replaced with FLAC\n" +
                     "• 16-bit FLAC/WAV: replaced only when Tidal has it in 24-bit\n" +
                     "• 24-bit files, and songs Tidal doesn't have: left as they are (you're asked about the ones kept as good already, at the end)\n\n" +
-                    "The old files go to $TRASH" + (if (onPhone) " (it asks you first)" else "") + ", so you can get them back. The new ones go to " +
-                    Music.downloadFolder() + ". It takes a while: you can keep listening, and Stop it in Settings.",
+                    "The old files go to $TRASH" + (if (onPhone) " (it asks you first)" else "") + ", so you can get them back. The new ones go into the music folder " +
+                    "the old file was in (" + Music.downloadFolder() + " if it was in none), always as FLAC whatever Download quality is set to. It takes a while: you can keep listening, and Stop it in Settings.",
                     style = T.body)
                 Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("Replace every song Tidal has, even ones yours is as good as or better than", style = T.sub, modifier = Modifier.weight(1f))

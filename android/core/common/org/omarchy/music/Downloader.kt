@@ -198,13 +198,13 @@ class Downloader(private val ctx: Ctx, private val lib: Library, val tidal: Tida
 
     /** Save t (blocking) in the download quality picked (Settings): from Tidal, or from YouTube when Tidal hasn't got
      *  it or isn't connected (youtubeToo: Keep, which saves what you play, leaves those). Returns its address. */
-    fun download(t: Track, root: String? = null, youtubeToo: Boolean = true, final: JsonElement? = null): String {
+    fun download(t: Track, root: String? = null, youtubeToo: Boolean = true, final: JsonElement? = null, flac: Boolean = false): String {
         lib.items[t.id]?.let { return it.file }
         if (t.source == SoundCloud.KEY) throw NoLosslessMatch("SoundCloud songs can't be downloaded: they only stream")
         synchronized(active) { if (!active.add(t.id)) error("already downloading") }
         try {
             if (tidal.connected) {
-                try { return fromTidal(t, root, final = final) } catch (e: NoLosslessMatch) { if (!youtubeToo) throw e }
+                try { return fromTidal(t, root, final = final, flac = flac) } catch (e: NoLosslessMatch) { if (!youtubeToo) throw e }
             } else if (!youtubeToo) error("connect Tidal in Settings first")
             return fromYouTube(t, root) ?: throw NoLosslessMatch(if (tidal.connected) "not on Tidal or YouTube Music" else "not on YouTube Music")
         } finally {
@@ -299,8 +299,10 @@ class Downloader(private val ctx: Ctx, private val lib: Library, val tidal: Tida
     }
 
     /** final: the Tidal song to save, already chosen (and shown): saved as it is, nothing looked up again. */
-    private fun fromTidal(t: Track, root: String?, exact: JsonElement? = null, final: JsonElement? = null): String {
-        val q = quality
+    private fun fromTidal(t: Track, root: String?, exact: JsonElement? = null, final: JsonElement? = null, flac: Boolean = false): String {
+        // flac (Upgrade): always FLAC, whatever Download quality says. Set to 320 kbps, an Upgrade saved another lossy
+        // file in the old one's place and called it FLAC.
+        val q = if (flac && quality == "mp3") "flac24" else quality
         val aac = q == "mp3" && !CAN_MP3   // the phone: Tidal's own 320 kbps (AAC) in place of MP3
         val match = final ?: tidalPick(t, aac, exact)
         return saveFromTidal(t, root, q, aac, match)
@@ -466,7 +468,7 @@ class Downloader(private val ctx: Ctx, private val lib: Library, val tidal: Tida
                         val new = Tidal.trackFromTidal(pick)
                         if (lib.isFlac(new.id) && lib.file(new.id) == t.file) synchronized(out) { out.kept += t to "it's Tidal's FLAC already" }
                         else {
-                            if (!lib.isFlac(new.id)) download(new, rootOf(t), final = pick)
+                            if (!lib.isFlac(new.id)) download(new, rootOf(t), youtubeToo = false, final = pick, flac = true)
                             synchronized(out) { out.done += t to new.id }
                         }
                     }
@@ -481,7 +483,8 @@ class Downloader(private val ctx: Ctx, private val lib: Library, val tidal: Tida
                             if (lib.isFlac(new.id) && lib.file(new.id) == t.file)   // that download itself: nothing to swap
                                 synchronized(out) { out.kept += t to "it's Tidal's FLAC already" }
                             else {
-                                if (!lib.isFlac(new.id)) download(new, rootOf(t))   // beside your songs, in the folder it came from
+                                // (FLAC from Tidal or nothing: never YouTube's lossy audio in a file's place, never 320 kbps)
+                                if (!lib.isFlac(new.id)) download(new, rootOf(t), youtubeToo = false, flac = true)   // beside your songs, in the folder it came from
                                 synchronized(out) { out.done += t to new.id }
                             }
                         }

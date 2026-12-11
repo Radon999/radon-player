@@ -257,7 +257,9 @@ Upgrade… opens that window, for all your songs. Playlists and the queue keep w
 
 It only works on files of your own, not on songs the app downloaded. It needs Tidal connected (Settings › Accounts), an internet connection, and room for the new files: FLAC is several times bigger than MP3. A large library takes a long time, and you can keep listening meanwhile. While it runs the row shows how far it has got. Stop ends it once the songs in hand are done; what was upgraded so far stays.
 
-The row is only shown when you have files of your own. To upgrade only some songs, select them in your library and pick Upgrade to FLAC… from the menu."""),
+The row is only shown when you have files of your own. To upgrade only some songs, select them in your library and pick Upgrade to FLAC… from the menu.
+
+An upgrade is always saved as FLAC from Tidal, whatever Download quality is set to, and never from YouTube: a song Tidal has no lossless copy of is left as it is and counted as not found."""),
 
         "Song credits" to Info("""Looks up who wrote, produced, played on, mixed and mastered each of your songs, in the background, one song every few seconds so that it does not get in the way.
 

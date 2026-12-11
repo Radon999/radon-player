@@ -244,14 +244,13 @@ On the PC only Bluetooth devices that have been the PC's sound output before can
 Puts the sound back to plain in one go. It asks first. It changes:
 
 • The equalizer of the output that is playing now: switched off and flat, with Bass, Treble and Boost at 0 and no headphone correction.
-• Crossfeed, Mono, Detail and Loudness compensation: off.
+• Crossfeed, Mono and Loudness compensation: off.
+• Detail: on, as it is in a new install.
 • Balance and Tilt: back to the middle.
 
 It keeps your saved Sound presets, the headphone corrections you added, and the equalizer of every other output (each output, such as your headphones, the car or the speakers, has its own).
 
 It leaves alone bit-perfect, Clip guard, Smooth distortion on loud songs, Dither, High-quality resampling and crossfade.
-
-Note that Detail is on in a new install, and this turns it off: turn it on again under Fuller sound if you want it.
 """),
         "Bit-perfect" to Info("""
 Sends each song to your DAC (an external sound card) exactly as it is in the file, at the song's own sample rate, for the purest sound. Nothing changes the music on the way: no equalizer, no song volume or ReplayGain, no speed change, no crossfade.
