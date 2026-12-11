@@ -2,6 +2,8 @@ package org.omarchy.music.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.heightIn
@@ -2693,23 +2695,48 @@ private fun SubGroup(title: String, ui: Ui, content: @Composable () -> Unit) {
 
 /** A row of Settings: its name and what it is (or what it's doing) on the left, its switch or buttons on the right. */
 @Composable
-private fun Line(name: String, state: String, ok: Boolean, note: String = "", actions: @Composable () -> Unit) {
+private fun Line(name: String, state: String, ok: Boolean, note: String = "", infoKey: String = name, actions: @Composable () -> Unit) {
     // The ☆ beside its name puts it in Favorite settings (the first section); there, only the starred ones are drawn
     SettingFavs.version
     val fav = name in SettingFavs.of()
     val favOnly = LocalFavOnly.current
     if (favOnly && (!fav || LocalFavFilter.current?.let { name !in it } == true)) return
+    // The ⓘ beside the ☆ opens what the setting does, in full (SettingInfo): the row itself only says what it is doing
+    // now. A setting with nothing written there yet shows its row's own text.
+    var asked by remember(name) { mutableStateOf(false) }
     Row((if (favOnly) Modifier.layoutId("favline") else Modifier).fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(name, style = T.body.copy(fontSize = 16.sp), modifier = Modifier.weight(1f, fill = false))
                 Text(if (fav) "★" else "☆", style = T.body.copy(fontSize = 16.sp, color = if (fav) C.accent else C.muted.copy(alpha = 0.6f)),
                     modifier = Modifier.padding(start = 4.dp).clip(R.pill).clickable { SettingFavs.toggle(name) }.padding(horizontal = 8.dp, vertical = 2.dp))
+                Box(Modifier.padding(start = 6.dp).clip(R.pill).clickable { asked = true }.padding(horizontal = 6.dp, vertical = 2.dp)
+                    .semantics { contentDescription = "About $name" }) {
+                    Box(Modifier.size(18.dp).border(1.2.dp, C.muted.copy(alpha = 0.8f), androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
+                        Text("i", style = T.sub.copy(fontSize = 12.sp, color = C.muted, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
+                    }
+                }
             }
             if (note.isNotEmpty()) Text(note, style = T.sub.copy(color = C.fg), modifier = Modifier.padding(top = 2.dp))
             if (state.isNotEmpty()) Text(state, style = T.sub.copy(color = if (ok) C.accent else C.muted), modifier = Modifier.padding(top = 2.dp))
         }
         Row(verticalAlignment = Alignment.CenterVertically) { actions() }
+    }
+    if (asked) {
+        val about = org.omarchy.music.SettingInfo.of(infoKey, onPhone)
+        AlertDialog(onDismissRequest = { asked = false }, containerColor = C.light,
+            title = { Text(name, style = T.head) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    if (about.isNotEmpty()) Text(about, style = T.body)
+                    val now = listOf(note, state).filter { it.isNotEmpty() }.joinToString("\n")
+                    if (now.isNotEmpty()) {
+                        if (about.isNotEmpty()) Text("Right now", style = T.sub.copy(color = C.muted), modifier = Modifier.padding(top = 14.dp))
+                        Text(now, style = if (about.isEmpty()) T.body else T.sub.copy(color = if (ok) C.accent else C.fg), modifier = Modifier.padding(top = 2.dp))
+                    }
+                }
+            },
+            confirmButton = { TextButton({ asked = false }) { Text("Close", color = C.accent) } })
     }
 }
 
