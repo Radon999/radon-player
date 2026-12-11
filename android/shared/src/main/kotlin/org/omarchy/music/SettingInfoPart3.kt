@@ -191,7 +191,7 @@ Songs that have already played, and the one playing now, are never moved or remo
         "Transition pairs" to Info("""
 Two songs you always want played one after the other. Pick a song, then the song that must follow it. Whenever the first one plays, the second is put next in the queue, shuffled or not. The second appears in the queue as the first starts playing, not before.
 
-Songs from one album don't need a pair to transition well. With Smart transitions on (the setting next to this one), crossfade is skipped by itself between two songs of the same album. So if you play an album's intro and its second song happens to come up next, the two run straight on as the record has them.
+Songs from one album don't need a pair to transition well, but you do need to turn on Smart transitions (the setting next to this one; it is off until you turn it on). With it on, crossfade is skipped by itself between two songs of the same album. So if you play an album's intro and its second song happens to come up next, the two run straight on as the record has them. With Smart transitions off they are crossfaded like any other songs, which spoils the join.
 
 What a pair adds is the order. Without one, hearing the intro does not bring the second song up next: you get it by chance, or by playing the album in order. Make the two a pair and the second always follows the intro. You can pair album songs like that whenever you want.
 
