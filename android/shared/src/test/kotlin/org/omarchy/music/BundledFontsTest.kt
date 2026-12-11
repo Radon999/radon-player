@@ -20,8 +20,15 @@ class BundledFontsTest {
         }
         assertTrue(File(dir, "fonts/LICENSES.txt").readText().contains("SIL Open Font License"))
         // (and no file left over that no font names)
+        assertEquals(19, BundledFonts.ALL.size)
         val named = BundledFonts.ALL.flatMap { f -> BundledFonts.files(f).map { it.first.substringAfter('/') } }.toSet() + "LICENSES.txt"
         assertEquals(emptyList<String>(), File(dir, "fonts").list()!!.filter { it !in named })
+    }
+
+    /** Themes made before name "serif", "mono" and "cursive": those keys are still fonts, now ones the app brings. */
+    @Test fun olderThemesFontsAreStillFonts() {
+        for (k in listOf("sans", "serif", "mono", "cursive")) assertTrue(k, ThemeSpecRules.FONTS.any { it.first == k })
+        assertEquals("fonts/lora-regular.ttf", BundledFonts.files(BundledFonts.of("serif")!!).first().first)
     }
 
     @Test fun aThemeKeepsABroughtFontThroughItsCode() {
