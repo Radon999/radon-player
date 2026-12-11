@@ -1453,12 +1453,7 @@ private fun SyncIgnoreLines() {
     val ig = org.omarchy.music.SyncIgnore
     var typed by remember { mutableStateOf("") }
     val pick = rememberFolderPick { path -> if (path != null) ig.add(path) }
-    Line("Folders sync leaves alone", "Put your unreleased music (and any songs only you have the right tags for) in a folder " +
-        "listed here, so a sync never changes their tags or album art. Without it, a sync can take an unreleased song for " +
-        "another song of the same name and give it that song's tags and cover. Add the folder's full path, or just its name " +
-        "(such as Unreleased) to leave alone every folder of that name. This list is kept on this $DEVICE only: add the " +
-        "folder on your other device too. A folder named Unreleased is always left alone on both, listed or not. Their " +
-        "moods still sync", ig.all.isNotEmpty()) {
+    Line("Folders sync leaves alone", "", ig.all.isNotEmpty()) {
         if (pick != null) Pill("Choose\u2026", quiet = true) { pick() }
     }
     Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1482,12 +1477,7 @@ private fun TagMatchLine(other: String) {
     val on = P.on(m.ON)
     val mainName = if (m.main == "pc") "the PC" else "the phone"
     val receiver = if (m.main == "pc") "the phone" else "the PC"
-    Line("Tags match", "Makes the songs on both devices the same as the main device's: at each sync $receiver's copies are made to " +
-        "say exactly what $mainName's say (title, artist, album, album artist, genre, year, track, the lyrics and their mood, and the cover), " +
-        "and their moods follow $mainName's too. What differs is replaced and what $mainName's haven't got is taken off (never a title or an artist). " +
-        "Tag edits and covers you pick by hand on either device still go to both. A song is matched by its ISRC, its title and artist, " +
-        "or its file's name, when the lengths agree. Covers aren't changed while Prevent album cover changes is on. On the phone, songs are " +
-        "changed with All files access (Settings › Tagger). The first sync after turning it on can take a while: one Sync carries on by itself, a few hundred covers at a time, until all have gone across", on,
+    Line("Tags match", "", on,
         note = when {
             !on -> ""
             m.isMain -> "Main device: this $DEVICE. It sends, the $other takes"
@@ -1517,11 +1507,7 @@ private fun MoodMatchLine(other: String) {
     val on = P.on(m.ON)
     val mainName = if (m.main == "pc") "the PC" else "the phone"
     val receiver = if (m.main == "pc") "the phone" else "the PC"
-    Line("Moods match", "Like Tags match, but only for the moods: at each sync $receiver's copies of your songs get the moods " +
-        "$mainName's have, written into their files, with nothing scanned again. It has its own main device, so the tags can " +
-        "follow one device and the moods the other. Moods you picked yourself for a song stay. Off: a sync leaves each device's " +
-        "moods as they are. A song is matched by its title and artist, its length and its album. On the phone, moods go into " +
-        "the files the app may change (all of yours with All files access)", on,
+    Line("Moods match", "", on,
         note = if (org.omarchy.music.TagMatch.on) "Tags match is on: the moods follow its main device, the ${if (m.main == "pc") "PC" else "phone"}"
             else org.omarchy.music.MoodMatchRules.note(on, m.main, m.here, DEVICE, other, org.omarchy.music.Moods.prevented)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1546,8 +1532,7 @@ private fun MoodMatchLine(other: String) {
 @Composable
 private fun TimeChoiceLine() {
     val names = linkedMapOf("hours" to "Hours", "minutes" to "Minutes")
-    Line("Time choice", "How Most played shows listening time (Songs time, Albums time and Artists time): in hours (and " +
-        "minutes), or all in minutes", false) {
+    Line("Time choice", "", false) {
         Box {
             var open by remember { mutableStateOf(false) }
             Pill("${names[TimeChoice.unit] ?: "Hours"} ▾", quiet = true) { open = true }
@@ -1567,11 +1552,7 @@ private fun TimeChoiceLine() {
 @Composable
 private fun StreamQualityLine() {
     val names = linkedMapOf("aac" to "320 kbps", "flac16" to "FLAC 16-bit", "flac24" to "FLAC 24-bit")
-    Line("Stream quality", "What songs play in when they aren't on this $DEVICE, whichever service they're from (Spotify's, " +
-        "Apple Music's, Deezer's and YouTube Music's songs all play from Tidal): FLAC 24-bit is hi-res where Tidal has it (else " +
-        "16-bit), FLAC 16-bit is CD quality, 320 kbps is Tidal's AAC (as good as MP3 320, and uses the least data). It needs " +
-        "Tidal: without it, and for songs Tidal hasn't got, songs stream from YouTube at its best (Opus 160 kbps, or AAC 256 kbps where YouTube offers it), " +
-        "whatever is picked here" + (if (!Music.tidal.connected) ". Tidal isn't connected now, so songs stream from YouTube" else ""), true) {
+    Line("Stream quality", if (!Music.tidal.connected) "Tidal isn't connected: songs stream from YouTube" else "", true) {
         Box {
             var open by remember { mutableStateOf(false) }
             Pill("${names[Music.streamQuality] ?: "FLAC 24-bit"} ▾", quiet = true) { open = true }
@@ -1591,12 +1572,7 @@ private fun StreamQualityLine() {
 @Composable
 private fun DownloadQualityLine() {
     val names = linkedMapOf("mp3" to (if (org.omarchy.music.CAN_MP3) "MP3 320 kbps" else "320 kbps (AAC)"), "flac16" to "FLAC 16-bit", "flac24" to "FLAC 24-bit")
-    Line("Download quality", "Every song you download from now on comes in this quality, from Tidal: FLAC 24-bit is hi-res " +
-        "where Tidal has it (else 16-bit), FLAC 16-bit is CD quality, " + (if (org.omarchy.music.CAN_MP3) "MP3 320 kbps is made from Tidal's FLAC. "
-        else "and 320 kbps is Tidal's own (AAC, as good as MP3 320 and as small; the phone has no MP3 maker, the PC makes MP3s). ") +
-        "Without a Tidal subscription, downloads come from YouTube instead, at YouTube's best (Opus 160 kbps, or AAC 256 kbps where YouTube offers it; YouTube has " +
-        "no FLAC), whatever is picked here. Songs Tidal hasn't got come from YouTube too" +
-        (if (!Music.tidal.connected) ". Tidal isn't connected now, so downloads come from YouTube" else ""), true) {
+    Line("Download quality", if (!Music.tidal.connected) "Tidal isn't connected: downloads come from YouTube" else "", true) {
         Box {
             var open by remember { mutableStateOf(false) }
             Pill("${names[Music.downloadQuality] ?: "FLAC 24-bit"} ▾", quiet = true) { open = true }
@@ -1615,10 +1591,7 @@ private fun DownloadQualityLine() {
 @Composable
 private fun VersionLine() {
     var v by remember { mutableStateOf(org.omarchy.music.Prefs.text(org.omarchy.music.Prefs.DL_VERSION, "explicit").ifEmpty { "explicit" }) }
-    Line("Clean or explicit", "Explicit: every song you download comes as its explicit version where Tidal has a clean " +
-        "one too. Clean: the clean version where there's one (songs with only one version come as they are). A song you " +
-        "already have in the wrong version: select it, pick Queue a clean/explicit change, and swap it in Utilities › Queued " +
-        "clean/explicit changes", true) {
+    Line("Clean or explicit", "", true) {
         Box {
             var open by remember { mutableStateOf(false) }
             Pill("${if (v == "clean") "Clean" else "Explicit"} ▾", quiet = true) { open = true }
@@ -1636,12 +1609,7 @@ private fun VersionLine() {
  *  them as files, which then play here as your own songs (Folders). */
 @Composable
 private fun OtherServicesLine() {
-    Line("Downloading from Spotify, Apple Music and others", "Their songs can't be downloaded here (only Tidal's and YouTube's " +
-        "can). If downloads don't work for you, DumpMedia is an app for your computer that saves songs from Spotify, Apple " +
-        "Music, Amazon Music and others as files, FLAC included. You need your subscription to that service (you most likely " +
-        "have it already). DumpMedia itself is paid: monthly, or once for a lifetime licence, a small price for the convenience. " +
-        "Put the files it makes in one of your music folders (Folders, above) and they play here as your own songs. A file " +
-        "can't sound better than what the service streams", false) {}
+    Line("Downloading from Spotify, Apple Music and others", "", false) {}
     Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = Arrangement.End) {
         Pill("Open DumpMedia's website", quiet = true) { Services.open("https://www.dumpmedia.com/") }
     }
@@ -1678,10 +1646,7 @@ private fun BackupLines(activity: Any?) {
         }
     }
     val open = rememberOpenFile { uri -> asking = uri }
-    Line("Back up and restore", "Saves your playlists, favorites, plays, queues, settings, equalizer and imported histories " +
-        "in one file, for moving to a new ${DEVICE} or after reinstalling. Your songs and sign-ins aren't included. A backup of " +
-        "the phone's restores on the PC and the other way (this ${DEVICE}'s folders, sound output and the volumes and Custom EQs " +
-        "you gave songs stay its own, and your songs there are matched to the same songs here). Restoring keeps what's already here alongside the backup, just in case", false) {}
+    Line("Back up and restore", "", false) {}
     Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
         Pill("Restore…", quiet = true) { open.launch(arrayOf("application/zip", "application/octet-stream")) }
         Pill("Back up…") { telling = true }
@@ -1704,9 +1669,7 @@ private fun BackupLines(activity: Any?) {
     val copy = rememberSaveFile("application/zip") { uri ->
         if (uri != null) Music.bg({ B.saveNewest(ctx, uri) }) { _, err -> Music.toast(if (err != null) "Couldn't save it: ${err.message?.take(100)}" else "Saved a copy of the newest backup") }
     }
-    Line("Back up by itself", "Every day or every week the app saves a backup by itself (the same as Back up… makes) and keeps the newest five, so there is " +
-        "always a recent one to go back to. They are kept in the app's own folder" + (if (onPhone) ", which goes when the app is uninstalled: use Save a copy to put the newest somewhere safe" else "") +
-        ". It is made while the app is open", every != "off",
+    Line("Back up by itself", "", every != "off",
         note = if (newest != null) "Newest: ${newest.name.removePrefix("Radon Player backup ").removeSuffix(".zip")}" else if (every != "off") "The first one is made within a minute" else "") {
         if (newest != null) Pill("Save a copy…", quiet = true) { copy.launch(newest.name) }
         ChoicePill(org.omarchy.music.BackupScheduleRules.CHOICES, every) { every = it; B.setAuto(it) }
@@ -1739,10 +1702,7 @@ private fun NotificationsLine(activity: Any?) {
         Music.resumed++
         if (!ok) openSystemSettings("notifications")
     }
-    Line("Notifications", if (on) "On: the player sits in your notifications and on the lock screen, with its " +
-        "controls and shuffle and repeat buttons, so you can control music without opening the app"
-        else "Off: the player isn't in your notifications or on the lock screen. Switch on and " +
-        "Android asks you to allow them (only Android's own settings can turn them off again)", on) {
+    Line("Notifications", if (on) "" else "The player isn't in your notifications or on the lock screen", on) {
         Switch(on, { want ->
             if (want && org.omarchy.music.sdkAtLeast(33) && activity != null &&
                 (shouldExplain(activity, Perm.NOTIFY) || !org.omarchy.music.Prefs.on("notif_asked"))) {
@@ -1765,10 +1725,7 @@ private fun PlaybackLines(ui: Ui) {
     val allowed = org.omarchy.music.LockScreen.allowed(ctx)
     if (onPhone) Line("Lock screen player", when {
         lock && !allowed -> "Before this can work, Android needs you to allow the app full-screen notifications: tap Allow"
-        lock -> "On: when the screen turns on while music plays, the full Now playing appears over the lock " +
-            "screen, with the queue and lyrics. Tap ⌄ to go on to the normal lock screen"
-        else -> "Shows the full Now playing, with the queue and lyrics, over the lock screen whenever the " +
-            "screen turns on while music plays, so you can see and control it without unlocking"
+        else -> ""
     }, lock && allowed) {
         if (lock && !allowed) { Pill("Allow", quiet = true) { org.omarchy.music.LockScreen.askAllowed(ctx) }; Spacer(Modifier.width(6.dp)) }
         Switch(lock, { P.set(P.LOCK_SCREEN, it); if (it && !allowed) org.omarchy.music.LockScreen.askAllowed(ctx) }, colors = swColors())
@@ -1776,27 +1733,18 @@ private fun PlaybackLines(ui: Ui) {
     // Keep playing: no other app taking the sound pauses the music (Android's way paused it, even for an app that then
     // played nothing, a car connecting nearby, say); a call is the only pause
     val keepOn = P.on(P.KEEP_PLAYING, true)
-    if (onPhone) Line("Keep playing", if (keepOn) "On: no other app pauses the music. One that takes the sound for a moment " +
-        "(voice typing, the assistant, a spoken direction) turns it down instead, and a call pauses it until the call is over. " +
-        "Another app you start playing plays alongside it: pause the music yourself"
-        else "Off: Android's way, as before: the music pauses whenever another app takes the sound, even an app that then plays nothing", keepOn) {
+    if (onPhone) Line("Keep playing", "", keepOn) {
         Switch(keepOn, { P.set(P.KEEP_PLAYING, it) }, colors = swColors())
     }
     // Smoothest screen: only on a phone whose screen can show more than 60 pictures a second
     val hz = org.omarchy.music.ScreenRate.maxHz()
     val smooth = P.on(org.omarchy.music.ScreenRate.PREF)
-    if (onPhone && hz > 60) Line("Smoothest screen ($hz Hz)", if (smooth) "On: the app asks the screen for its highest rate, $hz pictures a second, " +
-        "so scrolling, the covers and the visualizer move more smoothly. It uses a little more battery, and Android can still hold it at 60 " +
-        "(battery saver, or the phone's own motion setting on Standard)"
-        else "Off: Android picks the rate, as always. Switch on to ask for $hz pictures a second while the app is on screen", smooth) {
+    if (onPhone && hz > 60) Line("Smoothest screen ($hz Hz)", "", smooth, infoKey = "Smoothest screen") {
         Switch(smooth, { P.set(org.omarchy.music.ScreenRate.PREF, it); org.omarchy.music.ScreenRate.apply(); Music.resumed++ }, colors = swColors())
     }
     val shuffleBtn = P.on(P.NOTIF_SHUFFLE, true)
-    if (onPhone) Line("Shuffle button in the notification", if (shuffleBtn) "On: Shuffle is beside Repeat in the notification and on the lock " +
-        "screen. Switch off to have a Download button there instead (Android has room for only two of the app's own buttons)"
-        else "Off: while a streamed song you don't have is playing, a Download button is there instead of Shuffle, in the " +
-        "notification and on the lock screen: it keeps the song without opening the app. For any other song Shuffle stays. " +
-        Music.downloadNowNote().let { if (it.isEmpty()) "Now: Download is showing" else "Now: Shuffle is showing, because $it" }, shuffleBtn) {
+    if (onPhone) Line("Shuffle button in the notification", if (shuffleBtn) ""
+        else Music.downloadNowNote().let { if (it.isEmpty()) "Now: Download is showing" else "Now: Shuffle is showing, because $it" }, shuffleBtn) {
         Switch(shuffleBtn, { P.set(P.NOTIF_SHUFFLE, it); Music.musicVersion++ }, colors = swColors())
     }
     }
@@ -1811,38 +1759,25 @@ private fun PlaybackLines(ui: Ui) {
     SubGroup("Queue and shuffle", ui) {
     // How Shuffle picks: three ways (until 4.0.17 a Smart shuffle switch: on is Smart, off is Random)
     var shuffleWay by remember { mutableStateOf(org.omarchy.music.Neglected.mode()) }
-    Line("Shuffle", "How Shuffle picks, everywhere it is used. Random: pure chance, every song as likely as the next. Smart: favors songs you love (ones you " +
-        "play a lot) that you haven't heard in a while, so they come up more often. Unheard and neglected: only songs you haven't heard in a long time or at all, " +
-        "the never played first, then the ones heard longest ago, loosely shuffled. A song you have heard is left out of every shuffle, of any list, until all the " +
-        "others of that list have been heard too, then it goes round again, so a shuffled list can be shorter than the list it came from. It remembers across " +
-        "queues and restarts, and goes by your stats (Last.fm, your imports) and the plays here; a song you skip isn't counted as heard",
+    Line("Shuffle", "",
         shuffleWay != org.omarchy.music.RestedRules.RANDOM) {
         ChoicePill(org.omarchy.music.RestedRules.MODES, shuffleWay) { shuffleWay = it; org.omarchy.music.Neglected.setMode(it) }
     }
-    Line("Move, don't duplicate", "What Play next and Add to queue do with a song that's already waiting in the queue. " +
-        "Off: it is put in again, so it plays where you put it and again where it was. On: it is moved to where you put " +
-        "it, so it's in the queue once", P.on(P.QUEUE_MOVE)) {
+    Line("Move, don't duplicate", "", P.on(P.QUEUE_MOVE)) {
         Switch(P.on(P.QUEUE_MOVE), { P.set(P.QUEUE_MOVE, it) }, colors = swColors())
     }
     // Transition pairs: a song that is always followed by another
     run {
         val n = org.omarchy.music.TransitionPairs.all().size
-        Line("Transition pairs", "Two songs that run into each other so well that they belong together: pick a song, then the song that must follow it (songs of yours, or ones you stream). " +
-            "Whenever the first plays, the second is put next in the queue, shuffled or not. Each pair has its own choice, asked as you add it: " +
-            "No crossfade (the two run straight on, for songs that transition into each other) or keep crossfade (for two songs you just want to hear together " +
-            "every time; recommended if they don't transition well). For songs you stream, crossfade needs Fetch the next song ahead on (below). " +
-            org.omarchy.music.TransitionPairRules.count(n), n > 0) { Pill(if (n > 0) "Edit…" else "Add…", quiet = n > 0) { ui.transitionPairs = true } }
+        Line("Transition pairs", org.omarchy.music.TransitionPairRules.count(n), n > 0) { Pill(if (n > 0) "Edit…" else "Add…", quiet = n > 0) { ui.transitionPairs = true } }
     }
-    Line("Smart transitions", "Skips the crossfade (Equalizer › Song crossfade) between songs from the same album, so albums that flow from one " +
-        "track into the next (live albums, mixes) stay seamless, while other songs still crossfade. It goes well with Transition pairs: " +
-        "those are for two songs that flow but aren't side by side on one album", P.on(P.SMART_TRANSITIONS)) {
+    Line("Smart transitions", "", P.on(P.SMART_TRANSITIONS)) {
         Switch(P.on(P.SMART_TRANSITIONS), { Music.setOpt(P.SMART_TRANSITIONS, it) }, colors = swColors())
     }
     // Swipe a song (the phone): what a swipe to each side of a song's row does
     if (onPhone) {
         val right = SwipeActions.right(); val left = SwipeActions.left()
-        Line("Swipe a song", "Drag a song's row to the right or the left and let go, and it does what you choose here: add it to the queue, play it next, " +
-            "put it on Listen later, favorite it, or add it to a playlist. Both start on Nothing. A short drag does nothing, and scrolling isn't affected",
+        Line("Swipe a song", "",
             right.isNotEmpty() || left.isNotEmpty()) {}
         listOf("Swipe right" to SwipeActions.RIGHT, "Swipe left" to SwipeActions.LEFT).forEach { (name, side) ->
             Row(Modifier.fillMaxWidth().padding(start = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -1852,14 +1787,10 @@ private fun PlaybackLines(ui: Ui) {
         }
     }
     var streamAhead by remember { mutableStateOf(org.omarchy.music.Prefs.on(org.omarchy.music.PlaybackCore.STREAM_AHEAD, true)) }
-    Line("Fetch the next song ahead", "For songs you stream: while a song plays, the one after it in the queue is fetched whole, so it starts at once " +
-        "with no wait and can't stall halfway. Nothing is kept: only the last few are in the app's cache. It uses the same data as playing the song " +
-        "would, plus a song's worth when you skip one that was fetched; switch it off on a small data plan. Songs you have as files never need it. " +
-        "It must be on for Song crossfade to work with songs you stream", streamAhead) {
+    Line("Fetch the next song ahead", "", streamAhead) {
         Switch(streamAhead, { streamAhead = it; org.omarchy.music.Prefs.set(org.omarchy.music.PlaybackCore.STREAM_AHEAD, it) }, colors = swColors())
     }
-    Line("Continue where you left off", "Stop on the PC and open the phone, or the other way round, and the app offers to carry on " +
-        "with the same song at the same spot. It needs the phone paired with the PC (Play on) and both on the same home network", P.on(P.CONTINUE)) {
+    Line("Continue where you left off", "", P.on(P.CONTINUE)) {
         Switch(P.on(P.CONTINUE), { P.set(P.CONTINUE, it) }, colors = swColors())
     }
     }
@@ -1870,9 +1801,7 @@ private fun PlaybackLines(ui: Ui) {
     var wakeTime by remember { mutableStateOf(PR.text(W.TIME)) }
     var wakeWhat by remember { mutableStateOf(PR.text(W.WHAT)) }
     val wakeAt = org.omarchy.music.WakeUpRules.minutes(wakeTime)
-    Line("Wake-up timer", "At the time you set, the app starts playing the playlist you choose (or a hundred of your songs, shuffled). It is a timer inside " +
-        "the app, not the $DEVICE's alarm clock: it goes off only while Radon Player is running" + (if (onPhone) ", so leave the app open (on its stand, charging); " +
-        "if the phone has closed the app overnight it won't go off. Don't rely on it for something you can't be late for" else ""), wakeOn,
+    Line("Wake-up timer", "", wakeOn,
         note = if (!wakeOn) "" else if (wakeAt == null) "Type a time like 7:30" else "Every day at ${org.omarchy.music.WakeUpRules.shown(wakeAt)}") {
         Switch(wakeOn, { wakeOn = it; PR.set(W.ON, it) }, colors = swColors())
     }
@@ -1882,10 +1811,7 @@ private fun PlaybackLines(ui: Ui) {
     }
     // New releases looked for by the app itself, once a day
     var relAuto by remember { mutableStateOf(PR.on(org.omarchy.music.NewReleases.AUTO)) }
-    Line("New releases by themselves", "On: once a day while the app is open it looks at what your artists put out in the last week (the artists of the songs you have as " +
-        "files or downloads, and of the songs in your Radon Player playlists; a playlist that is only on a streaming service doesn't count). What is new goes under the " +
-        "bell on the New releases screen, which shows how many there are; no notification is sent. Each release is listed once. The look takes a few minutes in the " +
-        "background with a big library", relAuto) {
+    Line("New releases by themselves", "", relAuto) {
         Switch(relAuto, { relAuto = it; PR.set(org.omarchy.music.NewReleases.AUTO, it) }, colors = swColors())
     }
     }
@@ -1907,9 +1833,7 @@ private fun PersonalizationBody(ui: Ui) {
             // Vibrancy: the app's own colours stronger, from as they are to as strong as they go
             run {
                 val pct = org.omarchy.music.VibrancyRules.percent(Vibrancy.amount)
-                Line("Vibrancy", "How strong the app's colours are: the look's background and accent, the scenes, the visualizers and the " +
-                    "effects' own colours, on lyrics cards and clips too. 0% is the colours as they are made; 100% is as strong as they go. " +
-                    "Album covers and pictures stay as they are, and so do white, grey and black", pct != 0) {}
+                Line("Vibrancy", "", pct != 0) {}
                 Row(Modifier.fillMaxWidth().padding(start = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Slider(pct.toFloat(), { Vibrancy.set(Math.round(it / 5f) * 5f / 100f) }, valueRange = 0f..100f, steps = 19,
                         colors = SliderDefaults.colors(thumbColor = C.accent, activeTrackColor = C.accent, inactiveTrackColor = C.fg.copy(alpha = 0.1f)),
@@ -1924,8 +1848,7 @@ private fun PersonalizationBody(ui: Ui) {
                 "each goes with any other. The Now playing look takes the colours of the song's cover; every other look keeps its " +
                 "own, and Now playing's song name, buttons, seek bar and lyrics are in the look's colour.", style = T.sub, modifier = Modifier.padding(top = 8.dp))
             PresetLines(ui)
-            Line("Look", "How the app is coloured: Light, Dark, Now playing (every screen matches the cover of the song " +
-                "that's playing, the way the Now playing screen is), or one of the others, from Midnight to Bubblegum",
+            Line("Look", "",
                 false, note = Looks.describe(Music.look)) {
                 // Right-click (or hold) one: ★ Favourite (to the top), or Delete one you made
                 ChoicePill(Favs.sorted(Favs.LOOKS, Looks.ALL), Music.look, group = { MenuGroups.look(it) }, swatch = { k -> Looks.swatch(k).let { it.first to SolidColor(it.second) } },
@@ -1933,7 +1856,7 @@ private fun PersonalizationBody(ui: Ui) {
             }
             // The app's style, apart from its colours: kept with the other settings (so backups and Sync carry it too).
             val theme = org.omarchy.music.Prefs.text(Themes.PREF, Themes.STANDARD).takeIf { Themes.known(it) } ?: Themes.STANDARD
-            Line("Theme", "How the app is drawn, whatever its colours: its corners, type, spacing, cards and lines",
+            Line("Theme", "",
                 false, note = Themes.of(theme)?.desc.orEmpty()) {
                 ChoicePill(Favs.sorted(Favs.THEMES, Themes.menu()), theme, group = { MenuGroups.theme(it) }, describe = { Themes.of(it)?.desc.orEmpty() }, preview = { ThemePages(it) },
                     kind = Favs.THEMES, menu = { k, l -> Favs.menu(Favs.THEMES, k, l) }) {
@@ -1941,9 +1864,7 @@ private fun PersonalizationBody(ui: Ui) {
             }
             // Where things are on the screen, apart from colours and drawing: any layout goes with any look and theme
             val lay = UiLayouts.current
-            Line("Layout", "Where things are on the screen: how you get around (the ☰ menu, a bar along the bottom, a rail " +
-                "down the side or tabs along the top), the mini player and how Now playing is arranged. Every layout has every " +
-                "feature: what isn't on its bar is in the ☰ menu", false, note = lay.explain()) {
+            Line("Layout", "", false, note = lay.explain()) {
                 fun of(k: String) = UiLayouts.all().firstOrNull { it.key == k }
                 ChoicePill(Favs.sorted(Favs.LAYOUTS, UiLayouts.MENU), lay.key, group = { MenuGroups.layout(it) }, describe = { of(it)?.explain().orEmpty() },
                     preview = { k -> of(k)?.let { LayoutPages(it) } }, thumb = { k -> of(k)?.let { LayoutThumb(it) } },
@@ -1965,9 +1886,7 @@ private fun SongMenuLine() {
     // Song options menu: the options you never use left out of it
     run {
         val left = org.omarchy.music.MenuOptionsRules.parse(org.omarchy.music.Prefs.text(org.omarchy.music.MenuOptionsRules.PREF))
-        Line("Song options menu", "The menu that opens for a song (⋯, a long press, a right-click) or for the songs you selected has a lot in it. " +
-            "Untick the options you never use and it gets shorter, and move the ones you use most to the top with the arrows; nothing is taken away, a tick puts one back, and the menu says at its foot when " +
-            "some are hidden. Play, Select… and the options of the place you are in (Remove from this playlist…) are always there",
+        Line("Song options menu", "",
             left.isNotEmpty(), note = org.omarchy.music.MenuOptionsRules.note(left, org.omarchy.music.MenuOptionsRules.order(org.omarchy.music.Prefs.text(org.omarchy.music.MenuOptionsRules.ORDER)))) {
             Pill("Choose…") { Ui.current?.menuEdit = true }
         }
@@ -1983,12 +1902,7 @@ private fun TransferLine(ui: Ui, group: String) {
     val send = org.omarchy.music.PersonalSend
     val scenes = group == R.SCENES
     Line(if (scenes) "Transfer scenes and effects" else "Transfer presets, looks, themes and layouts",
-        (if (scenes) "Your own scenes and the ready-made ones you edited, the ones out of the rotation, your favourite scenes, the cover colours you corrected, " +
-            "and your favourite and hidden effects"
-        else "Your own presets, looks, themes and layouts, the ready-made presets as you edited them, your saved look colours, and each menu's favourites and hidden choices") +
-            ": copied from the phone or the PC to the other, without syncing anything else. The one you pick is the main one: the other's are replaced by its " +
-            "(what only the other had of these is gone)" + (if (scenes) ", except the cover colours you corrected: those of both devices are put together, so none is lost " +
-            "(a song corrected on both keeps the main one's)" else "") + ". What each device is wearing now (its look, theme, layout and effects) stays as it is.",
+        "",
         true, note = send.busy ?: "") {
         if (send.busy != null && !onPhone) Pill("Cancel", quiet = true) { send.cancel() }
         else Pill("Transfer…") {
@@ -2006,21 +1920,13 @@ private fun EffectsLines() {
     // Scenes from the cover: with the Now playing look, each song's cover picks the effects and the two visualizers too
     val scenes = CoverScene.on()
     val sc = CoverScene.now
-    Line("Scenes from the cover", "With the Now playing look: each song's cover picks a whole scene to go with its colours, the effects behind " +
-        "everything and Now playing's two visualizers, all in the cover's colour, so the app changes with every song. There are 85 scenes, five for " +
-        "each colour, and one of the five is picked by chance each time: red may be Embers, Volcano, Theatre, Fire dance or Red planet, blue Rain, " +
-        "Thunderstorm, City night, Denim or Arcade, and so on round twelve colours, with five each as well for covers that are black-and-white, grey, " +
-        "misty, very dark or very pale. The effects and visualizers you picked yourself are kept " +
-        "and come back when this is off. The preset Follows the cover turns it on with the Now playing look",
+    Line("Scenes from the cover", "",
         scenes, note = if (!scenes) "" else if (Music.look != Looks.NOW_PLAYING) "Waiting for the Now playing look: put it on under Look" else if (sc == null) "Play a song with a cover to see one" else "Now: ${sc.name}") {
         Switch(scenes, { CoverScene.set(it); MyPresets.applied++ }, colors = swColors())
     }
     // Sub-colours: the scene's backdrop through the cover's sub-colours, or its main colour alone
     val subs = CoverScene.subsOn()
-    Line("Sub-colours in scenes", "With Scenes from the cover: the cover's main colour (the one there is most of) picks the scene, and the backdrop " +
-        "behind everything runs from it, at the top and most of the way down, into the cover's sub-colours (the next colours there are most of). " +
-        "Off: the backdrop is the main colour alone, so the main colour decides the whole scene. The sub-colours are still read and kept, the ones " +
-        "you gave a song in Scene colour correction too, and come back when this is on again",
+    Line("Sub-colours in scenes", "",
         subs, note = if (!subs) "Main colour only" else "") {
         Switch(subs, { CoverScene.setSubs(it) }, colors = swColors())
     }
@@ -2048,12 +1954,10 @@ private fun EffectsLines() {
     }
     var own by remember { mutableStateOf(LookFx.ownOn()) }
     var picked by remember { mutableStateOf(LookFx.picked()) }
-    Line("Look's own effects", "On: each look keeps its own effects (the galaxy looks' stars, a look of yours with its " +
-        "effects). Off: no look's own effects; the ones you pick below go with any look or theme instead", own) {
+    Line("Look's own effects", "", own) {
         Switch(own, { own = it; LookFx.setOwn(it) }, colors = swColors())
     }
-    if (!own) Line("Effects", "Drawn over the background, behind everything else, with the ready-made looks, any theme " +
-        "and layout (a look you made keeps its own effects). Pick as many as you like; point at one (on the PC) to see it", false) {
+    if (!own) Line("Effects", if (picked.isEmpty()) "None picked" else "${picked.size} picked", false) {
         ChoicePill(Favs.sorted(Favs.EFFECTS, LookFx.MENU), "", group = { MenuGroups.effect(it) }, describe = { LookFx.describe(it) }, preview = { FxPages(it, with = picked) }, chosen = LookFx.keys(picked),
             kind = Favs.EFFECTS, menu = { k, l -> Favs.menu(Favs.EFFECTS, k, l) }) {
             LookFx.toggle(it); picked = LookFx.picked(); fxTick++
@@ -2075,8 +1979,7 @@ private fun ColoursLines(ui: Ui) = SubGroup("Colours", ui) {
         "come back when it's off", style = T.sub.copy(color = C.accent), modifier = Modifier.padding(vertical = 6.dp))
     var all by remember { mutableStateOf(org.omarchy.music.Prefs.text(Vis.COLOR)) }
     val accent = C.accent
-    Line("Every visualizer", "The colour every visualizer is drawn in, unless it was made with one of its own or you set one for it below " +
-        "(the Visualizer tab's colour)", false) {
+    Line("Every visualizer", "", false) {
         // Each colour shown first on the visualizer in use (tap once to see it, again to pick it), as the other menus
         val shown = Vis.nowStyle().takeIf { it != "slim" && it != "off" } ?: Vis.style()
         ChoicePill(Favs.sorted(Favs.VIS_COLOURS, VIS_COLORS), all.ifEmpty { Vis.color() }, group = { MenuGroups.visColour(it) }, swatch = { visSwatch(it, accent) },
