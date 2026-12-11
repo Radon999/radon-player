@@ -1,40 +1,53 @@
-commit b8046f9ec6566c0e48a83ece8b7a0bfd21f1b1b7 · run 48834175958 · Fri Dec 11 17:30:31 UTC 2026
-PC TESTS ON WINDOWS: 0 suites, tests 0, failed 0
-THE DJ'S VOICE ON WINDOWS: not made (skipped or failed)
-WINDOWS INSTALLER: not built
+commit 5be0689529e8d6888fa2038d6d56b1ae21a7441c · run 48836475731 · Fri Dec 11 18:08:24 UTC 2026
+PC TESTS ON WINDOWS: 52 suites, tests 204, failed 1
+THE DJ'S VOICE ON WINDOWS: POCKET VOICE: first line 2.3 s of speech in 2.2 s (with loading the voice); then 5.1 s of speech in 1.7 s (3.1x real time)
+WINDOWS INSTALLER: Radon Player-6.1.1.msi, 100M
 --- errors
-* What went wrong:
-A problem occurred configuring root project 'OmarchyMusic'.
-> Could not resolve all artifacts for configuration ':classpath'.
-   > Could not resolve org.jetbrains.kotlin:kotlin-reflect:1.9.22.
-     Required by:
-         project :
-      > Could not resolve org.jetbrains.kotlin:kotlin-reflect:1.9.22.
+org.omarchy.music.PlaybackBehaviourTest > leavingASongPartWayIsASkipButNotInItsLastSeconds FAILED
+    java.lang.AssertionError: waited 8 s for: the first counted as skipped (loaded: [file-skips-1, file-skips-2], index 1, at 8038 ms)
+        at org.omarchy.music.PlaybackBehaviourTest.until(PlaybackBehaviourTest.kt:76)
+        at org.omarchy.music.PlaybackBehaviourTest.until$default(PlaybackBehaviourTest.kt:73)
+        at org.omarchy.music.PlaybackBehaviourTest.leavingASongPartWayIsASkipButNotInItsLastSeconds(PlaybackBehaviourTest.kt:259)
+
+D:\a\sherpa-onnx\sherpa-onnx\sherpa-onnx\jni\offline-tts.cc:operator ():550 config:
 --
-BUILD FAILED in 42s
---- the end of the log
-     Required by:
-         project : > com.android.application:com.android.application.gradle.plugin:8.6.0 > com.android.tools.build:gradle:8.6.0 > com.android.tools.build:builder:8.6.0
-      > Could not resolve com.squareup:javawriter:2.5.0.
-         > Could not get resource 'https://repo.maven.apache.org/maven2/com/squareup/javawriter/2.5.0/javawriter-2.5.0.pom'.
-            > Could not GET 'https://repo.maven.apache.org/maven2/com/squareup/javawriter/2.5.0/javawriter-2.5.0.pom'. Received status code 403 from server: Forbidden
-      > Could not resolve com.squareup:javawriter:2.5.0.
-         > Could not get resource 'https://plugins.gradle.org/m2/com/squareup/javawriter/2.5.0/javawriter-2.5.0.pom'.
-            > Could not GET 'https://repo.maven.apache.org/maven2/com/squareup/javawriter/2.5.0/javawriter-2.5.0.pom'. Received status code 403 from server: Forbidden
-   > Could not resolve com.google.code.findbugs:jsr305:3.0.2.
-     Required by:
-         project : > com.android.application:com.android.application.gradle.plugin:8.6.0 > com.android.tools.build:gradle:8.6.0 > com.android.tools.build:builder:8.6.0 > com.android.tools.build:apkzlib:8.6.0
-      > Could not resolve com.google.code.findbugs:jsr305:3.0.2.
-         > Could not get resource 'https://repo.maven.apache.org/maven2/com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.pom'.
-            > Could not GET 'https://repo.maven.apache.org/maven2/com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.pom'. Received status code 403 from server: Forbidden
-      > Could not resolve com.google.code.findbugs:jsr305:3.0.2.
-         > Could not get resource 'https://plugins.gradle.org/m2/com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.pom'.
-            > Could not GET 'https://repo.maven.apache.org/maven2/com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.pom'. Received status code 403 from server: Forbidden
+> Task :desktop:test FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':desktop:test'.
+> There were failing tests. See the report at: file:///D:/a/radon-player/radon-player/android/desktop/build/reports/tests/test/index.html
 
 * Try:
-> Run with --stacktrace option to get the stack trace.
-> Run with --info or --debug option to get more log output.
 > Run with --scan to get full insights.
-> Get more help at https://help.gradle.org.
 
-BUILD FAILED in 42s
+--
+BUILD FAILED in 6m 30s
+21 actionable tasks: 21 executed
+--- the end of the log
+OfflineTtsConfig(model=OfflineTtsModelConfig(vits=OfflineTtsVitsModelConfig(model="", lexicon="", tokens="", noise_scale=0.667, noise_scale_w=0.8, length_scale=1), matcha=OfflineTtsMatchaModelConfig(acoustic_model="", vocoder="", lexicon="", tokens="", data_dir="", noise_scale=1, length_scale=1), kokoro=OfflineTtsKokoroModelConfig(model="", voices="", tokens="", lexicon="", data_dir="", length_scale=1, lang=""), zipvoice=OfflineTtsZipvoiceModelConfig(tokens="", encoder="", decoder="", vocoder="", data_dir="", lexicon="", feat_scale=0.1, t_shift=0.5, target_rms=0.1, guidance_scale=1), kitten=OfflineTtsKittenModelConfig(model="", voices="", tokens="", lexicon="", data_dir="", length_scale=1), pocket=OfflineTtsPocketModelConfig(lm_flow="D:\a\_temp\sherpa-onnx-pocket-tts-int8-2026-01-26\lm_flow.int8.onnx", lm_main="D:\a\_temp\sherpa-onnx-pocket-tts-int8-2026-01-26\lm_main.int8.onnx", encoder="D:\a\_temp\sherpa-onnx-pocket-tts-int8-2026-01-26\encoder.onnx", decoder="D:\a\_temp\sherpa-onnx-pocket-tts-int8-2026-01-26\decoder.int8.onnx", text_conditioner="D:\a\_temp\sherpa-onnx-pocket-tts-int8-2026-01-26\text_conditioner.onnx", vocab_json="D:\a\_temp\sherpa-onnx-pocket-tts-int8-2026-01-26\vocab.json", token_scores_json="D:\a\_temp\sherpa-onnx-pocket-tts-int8-2026-01-26\token_scores.json", voice_embedding_cache_capacity=50), supertonic=OfflineTtsSupertonicModelConfig(duration_predictor="", text_encoder="", vector_estimator="", vocoder="", tts_json="", unicode_indexer="", voice_style=""), num_threads=2, debug=False, provider="cpu"), rule_fsts="", rule_fars="", max_num_sentences=1, silence_scale=0.2)
+
+> Task :desktop:test
+
+204 tests completed, 1 failed
+
+> Task :desktop:test FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':desktop:test'.
+> There were failing tests. See the report at: file:///D:/a/radon-player/radon-player/android/desktop/build/reports/tests/test/index.html
+
+* Try:
+> Run with --scan to get full insights.
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD FAILED in 6m 30s
+21 actionable tasks: 21 executed
