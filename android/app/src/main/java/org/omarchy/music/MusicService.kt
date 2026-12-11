@@ -278,11 +278,21 @@ class MusicService : MediaLibraryService() {
             // nothing going out, and no watch saw it, because they all look at the music as it passes and none was
             // passing). Four seconds with nothing taken by the output, the song not at its end: started again in place.
             var stuckFor: String? = null
+            var monoNotedFor: String? = null
             var stuckHeals = 0
             val fedWatch = object : Runnable {
                 override fun run() {
                     if (!exo.isPlaying) return   // it only ever acts on music playing: looked at again once it plays (below)
                     h.postDelayed(this, 2000)
+                    // Mono on, music playing, and the two sides not being mixed: said in Settings › Problems, once a song
+                    runCatching {
+                        val eq = Music.eqProcessor
+                        val t = Music.current()
+                        if (t != null && t.id != monoNotedFor && eq.monoState(Music.monoWanted()) == MonoRules.State.NOT_MIXING) {
+                            monoNotedFor = t.id
+                            Crashes.note("Mono is on but the two sides aren't being mixed while “${t.title}” plays: " + Music.monoWhyNot())
+                        }
+                    }
                     runCatching {
                         val eq = Music.eqProcessor
                         val t = Music.current() ?: return@runCatching

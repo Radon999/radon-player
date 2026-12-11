@@ -32,6 +32,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -2342,7 +2343,12 @@ private fun MonoLine() {
     val P = org.omarchy.music.Prefs
     val auto = onPhone && org.omarchy.music.AutoMono.active
     val on = P.on(P.MONO)
-    Line("Mono", (if (auto) "Auto mono has mono on now, whatever this switch says. "
+    // The phone measures whether the two sides are really being mixed, and says so here (looked at each second)
+    val state by produceState(org.omarchy.music.MonoRules.State.OFF, on, auto) {
+        while (true) { value = Music.eqProcessor.monoState(on || auto); kotlinx.coroutines.delay(1000) }
+    }
+    val checked = if (onPhone) org.omarchy.music.MonoRules.said(state, Music.monoWhyNot()) else ""
+    Line("Mono", checked + (if (auto) "Auto mono has mono on now, whatever this switch says. "
         else if (on) "On: both sides of the music play in each ear. " else "Off: the music plays in stereo. ") +
         "Mixes the left and right sides into both ears, for when you have one earbud in, or a song puts something on one side only. " +
         "It is the same switch as the headphones button on Now playing" + (if (onPhone) ", and works by hand without Auto mono" else "") +

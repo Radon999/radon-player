@@ -151,6 +151,9 @@ class EqProcessor {
     @Volatile var bypass = false
     @Volatile var crossfeed = false
     @Volatile var mono = false
+    /** (The phone measures whether the two sides are really mixed; the PC's mono is a filter in mpv's chain.) */
+    val channelCount get() = 2
+    fun monoState(wanted: Boolean) = if (wanted) MonoRules.State.WAITING else MonoRules.State.OFF
     @Volatile var limiter = false
     @Volatile var dither = false
     @Volatile var smooth = false   // Smooth distortion on loud songs: 3 dB of room and the limiter (see MpvEngine.graph)

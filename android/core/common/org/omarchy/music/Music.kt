@@ -152,6 +152,9 @@ object Music {
      *  (6.1.1: the Mono button was red and the music stereo). While mono is on, bit-perfect is set aside. */
     fun monoWanted(): Boolean = Prefs.on(Prefs.MONO) || runCatching { AutoMono.active }.getOrDefault(false)
 
+    /** Why mono isn't being mixed right now (Settings › Playback › Mono, Settings › Problems). */
+    fun monoWhyNot(): String = MonoRules.why(eqProcessor.bypass, eqProcessor.channelCount, usbDirect, cast != null)
+
     /** The phone streams straight to the USB DAC itself (UsbDirect), around Android: Android may no longer list the DAC as
      *  the output then, but bit-perfect is still in force. */
     @Volatile var usbDirect = false

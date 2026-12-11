@@ -123,7 +123,7 @@ class EqSink(sink: AudioSink, private val eq: EqProcessor, private val core: Aud
             runCatching { super.handleDiscontinuity() }
             feed(buffer, presentationTimeUs, encodedAccessUnitCount)
         }
-        if (done || buffer.remaining() != before) eq.sinkFedAt = System.currentTimeMillis()
+        if (done || buffer.remaining() != before) eq.fed()
         lastPts = presentationTimeUs; lastDone = done; lastLeft = buffer.remaining()
         return done
     }

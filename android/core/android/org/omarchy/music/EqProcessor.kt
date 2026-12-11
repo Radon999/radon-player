@@ -107,6 +107,19 @@ class EqProcessor : BaseAudioProcessor() {
     @Volatile var crossfeed = false
     /** Mono (Now playing's Mono button, or Auto mono): left and right mixed into both ears, for one earbud in. */
     @Volatile var mono = false
+    /** When the two sides were last really mixed (monoPass ran over a piece of music), and since when music has been
+     *  coming without a gap: what Settings › Playback › Mono goes by, so "mono is on" is measured, not assumed. */
+    @Volatile var monoAt = 0L
+    @Volatile var fedSince = 0L
+    val channelCount get() = channels
+    /** Music reached the sound output just now. */
+    fun fed() { val now = System.currentTimeMillis(); if (now - sinkFedAt > 2000) fedSince = now; sinkFedAt = now }
+    fun monoState(wanted: Boolean): MonoRules.State {
+        val now = System.currentTimeMillis()
+        val playing = now - sinkFedAt < 2500
+        if (wanted && playing && channels == 1 && !bypass) return MonoRules.State.MIXING   // (one channel: the same in each ear as it is)
+        return MonoRules.state(wanted, playing, now - monoAt, now - fedSince)
+    }
     /** Clip guard (Settings › Sound): a peak limiter instead of hard clipping when a song's volume, ReplayGain or the
      *  EQ would go over full scale. Only ever acts on a peak that would clip. */
     @Volatile var limiter = false
@@ -225,7 +238,7 @@ class EqProcessor : BaseAudioProcessor() {
     }
 
     /** Nothing to do: every sample would pass exactly as it came. */
-    fun idle() = bypass || (stages.isEmpty() && songGain == 1.0 && rgGain == 1.0 && !crossfeed && !mono && !detail && balance == 0.0 && boostGain == 1.0 &&
+    fun idle() = (bypass && !mono) || (!bypass && stages.isEmpty() && songGain == 1.0 && rgGain == 1.0 && !crossfeed && !mono && !detail && balance == 0.0 && boostGain == 1.0 &&
         focusNow == 1.0 && focusTarget == 1.0)
 
     /** The float path (EqSink, for hi-res): set up for rate and channels outside the player's processor chain. */
@@ -260,6 +273,13 @@ class EqProcessor : BaseAudioProcessor() {
             }
             watchEnd(peak, peak, n / size / maxOf(1, channels))
             out.put(input)
+            return
+        }
+        // Mono is never left out: with every sample passing as it came (bit-perfect), the two sides are still mixed when
+        // mono is on, and nothing else is done to the music.
+        if (bypass) {
+            out.put(input)
+            if (channels == 2) monoPass(out, n, float)
             return
         }
         // (towards Keep playing's level, a step a buffer: from full to turned down in about a fifth of a second)
@@ -333,6 +353,7 @@ class EqProcessor : BaseAudioProcessor() {
     private fun monoPass(out: ByteBuffer, n: Int, float: Boolean) {
         val size = if (float) 4 else 2
         var i = out.position() - n
+        monoAt = System.currentTimeMillis()
         while (i + 2 * size <= out.position()) {
             if (float) { val m = (out.getFloat(i) + out.getFloat(i + size)) / 2f; out.putFloat(i, m); out.putFloat(i + size, m) }
             else { val m = ((out.getShort(i) + out.getShort(i + size)) / 2).toShort(); out.putShort(i, m); out.putShort(i + size, m) }
