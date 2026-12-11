@@ -715,8 +715,7 @@ private fun SoundCloudLine(ui: Ui) {
             var cid by remember { mutableStateOf(sc.clientId) }
             var secret by remember { mutableStateOf("") }
             Line("SoundCloud", if (sc.ready) "Your SoundCloud app is set up: search works. Sign in to see your likes and playlists" else
-                "SoundCloud needs a free app of your own: tap Make an app, sign in to SoundCloud, register an app with the " +
-                "redirect URI below, then paste its Client ID and Client secret here and tap Connect. Redirect URI:", sc.ready) {}
+                "Not set up: it needs a SoundCloud app of your own, made with this redirect URI:", sc.ready, infoKey = "SoundCloud: setting it up") {}
             Text(org.omarchy.music.SoundCloud.REDIRECT, style = T.sub.copy(color = C.fg), modifier = Modifier.padding(bottom = 4.dp))
             Field(cid, "Client ID") { cid = it }
             Field(secret, if (sc.ready) "Client secret (kept: type it only to change it)" else "Client secret", password = true) { secret = it }
@@ -735,16 +734,13 @@ private fun SoundCloudLine(ui: Ui) {
 @Composable
 private fun LastFmLine(ui: Ui) {
     if (LastFm.connected) {
-        Line("Last.fm", "Connected as ${LastFm.user}: every song you play is scrobbled (logged) to your Last.fm, even " +
-            "offline ones, which send later. All your scrobbles from all time are the base of your stats and Wrapped", true) { Pill("Disconnect", quiet = true) { LastFm.disconnect() } }
+        Line("Last.fm", "Connected as ${LastFm.user}", true) { Pill("Disconnect", quiet = true) { LastFm.disconnect() } }
         ActionRow("✦  Your ${org.omarchy.music.Wrapped.year()} Wrapped  ›") { ui.sheet = "wrapped" }
         return
     }
     var key by remember { mutableStateOf(LastFm.key) }
     var secret by remember { mutableStateOf(LastFm.secret) }
-    Line("Last.fm", "Connect Last.fm and every song you play is scrobbled (logged) to your account, and all your " +
-        "scrobbles from all time become the base of your stats and Wrapped. Last.fm needs a free API account of yours: tap Make an " +
-        "API account, then paste its key and shared secret below and tap Connect. Without it, the plays counted in the app are used.", false) {}
+    Line("Last.fm", "Not connected: paste your API account's key and shared secret below, then tap Connect", false) {}
     Field(key, "API key") { key = it }
     Field(secret, "Shared secret") { secret = it }
     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
@@ -769,15 +765,7 @@ private fun SpotifyHistoryLine(ui: Ui) {
                 .let { org.omarchy.music.ImportNotes.ok("spotify", it); Music.toast("Import worked: $it") }
         }
     }
-    val state = h.busy ?: if (h.count > 0) "${"%,d".format(h.count)} Spotify plays added alongside your Last.fm scrobbles in your stats " +
-        "and Wrapped. Importing the zip again only adds plays you didn't have yet, and (the extended history) which songs you skipped and which you heard out, for the Skips tab and Wrapped"
-        else "Bring back years of Spotify listening: its plays are added alongside your Last.fm scrobbles in " +
-            "your stats and Wrapped. The zip is the data download Spotify gives you: tap Get the zip, ask " +
-            "for your data on Spotify's privacy page (the extended streaming history goes furthest back), then Import zip when it " +
-            "comes. A play counts from 30 seconds, as Spotify counts streams; podcasts and videos are left out" +
-            if (sp?.signedIn == true) ". As Spotify is connected, your latest plays also come in each time the app starts " +
-                "(Spotify only keeps the last 50), and Sync fetches them now"
-            else ". Connect Spotify under Accounts and your latest plays come in on their own too"
+    val state = h.busy ?: if (h.count > 0) "${"%,d".format(h.count)} Spotify plays imported" else "Nothing imported yet"
     // Repeats: every import is looked through for them too
     Text("Repeats come with an import too: after any import here, and when Last.fm is connected, the app looks through the plays by itself for a song played " +
         "again the moment it ended, and the Repeats tab, the DJ and Wrapped use what it finds. It works with Spotify, Deezer, YouTube Music, Tidal and Last.fm. " +
@@ -819,12 +807,7 @@ private fun AppleHistoryLine() {
             if (err == null) org.omarchy.music.Stats.refresh(force = true)
         }
     }
-    val state = h.busy ?: if (h.count > 0) "${"%,d".format(h.count)} Apple Music plays added alongside your Last.fm scrobbles in " +
-        "Most played, Artists and Wrapped. Importing again only adds plays you didn't have yet"
-        else "Bring your Apple Music listening into Most played, Artists and Wrapped, added alongside your " +
-            "Last.fm scrobbles (importing it again never adds a play twice). Tap Get the zip and ask Apple's privacy page for your data (Get a copy " +
-            "of your data › Apple Media Services), then Import the zip when it comes. Or import a library exported from the Music " +
-            "app on a computer (File › Library › Export Library…)"
+    val state = h.busy ?: if (h.count > 0) "${"%,d".format(h.count)} Apple Music plays imported" else "Nothing imported yet"
     Line("Apple Music history", state, h.count > 0) {}
     Text("Repeats from Apple Music: only the plays in the zip's Play Activity file can show them, because that file says exactly when each play began. " +
         "The rest of what Apple gives (a song's plays counted per day, and a library exported from the Music app, which has only all-time counts) has no " +
@@ -859,9 +842,9 @@ private fun ImportLine(h: org.omarchy.music.PlaysImport, getAt: String, howTo: S
             if (err == null) org.omarchy.music.Stats.refresh(force = true)
         }
     }
-    val state = h.busy ?: if (h.count > 0) "${"%,d".format(h.count)} ${h.label} plays added alongside your Last.fm scrobbles in Most " +
-        "played, Artists and Wrapped. Importing again only adds plays you didn't have yet" else howTo
-    Line("${h.label} history", state, h.count > 0) {}
+    // (howTo, the steps to get the file, is in the setting's ⓘ now: SettingInfo)
+    val state = h.busy ?: if (h.count > 0) "${"%,d".format(h.count)} ${h.label} plays imported" else "Nothing imported yet"
+    Line("${h.label} history", state, h.count > 0, infoKey = h.label + " history") {}
     ImportNote(h.label)
     Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
         Pill("Get the file", quiet = true) { Services.open(getAt) }
@@ -887,11 +870,7 @@ private fun DeezerHistoryLine() {
             if (err == null) org.omarchy.music.Stats.refresh(force = true)
         }
     }
-    val state = h.busy ?: if (h.count > 0) "${"%,d".format(h.count)} Deezer plays added alongside your Last.fm scrobbles in Most " +
-        "played, Artists and Wrapped. Importing again only adds plays you didn't have yet"
-        else "Bring your Deezer listening into Most played, Artists and Wrapped, added alongside your " +
-            "Last.fm scrobbles (importing it again never adds a play twice). Tap Get the file and download your data from Deezer's privacy settings " +
-            "(My account › Privacy settings › My personal data), then Import the .xlsx spreadsheet with your listening history"
+    val state = h.busy ?: if (h.count > 0) "${"%,d".format(h.count)} Deezer plays imported" else "Nothing imported yet"
     Line("Deezer history", state, h.count > 0) {}
     ImportNote("deezer")
     Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
@@ -924,11 +903,7 @@ private fun OwnHistoryLine() {
                 org.omarchy.music.Stats.refresh(force = true); Music.musicVersion++ }
         }
     }
-    Line("This app's own play history", "What Radon Player counted itself: the plays it keeps as a fallback for when Last.fm isn't " +
-        "connected (and Recently played), the songs you skipped or heard to the end, and its listening diary (where your music came from, " +
-        "your devices, your playlists). Export writes them to one file; Import brings such a file in on another $DEVICE or another install " +
-        "of the app, adding what this one hasn't got. Importing the same file twice adds nothing. Your Spotify, Apple Music and other " +
-        "imported histories aren't in it: import those again where you want them", true) {}
+    Line("This app's own play history", "", true) {}
     ImportNote("own")
     Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
         Pill("Export…", quiet = true) { save.launch("Radon Player play history ${java.time.LocalDate.now()}.json") }
@@ -950,15 +925,11 @@ private fun ImportNote(kind: String) {
 private fun ProtectLines() {
     val P = org.omarchy.music.Prefs
     var moods by remember { mutableStateOf(P.on(org.omarchy.music.Moods.PREVENT)) }
-    Line("Prevent auto mood scans", "On: the moods stop being edited. Every mood already in your files stays exactly as " +
-        "it is and still shows, but no song is scanned (a new song you add waits) and nothing more is written into any " +
-        "file's moods, nor taken from your other device. Turn it off to scan again", moods) {
+    Line("Prevent auto mood scans", "", moods) {
         Switch(moods, { moods = it; P.set(org.omarchy.music.Moods.PREVENT, it); org.omarchy.music.Moods.version++ }, colors = swColors())
     }
     var covers by remember { mutableStateOf(P.on(org.omarchy.music.CoverGuard.PREVENT)) }
-    Line("Prevent album cover changes", "On: no sync, scan or auto tagger changes the cover inside a song's file, and none " +
-        "is put in or taken off. Only a cover you pick yourself (the Tagger's Cover) changes it. A scan that could change " +
-        "covers says so while this is on", covers) {
+    Line("Prevent album cover changes", "", covers) {
         Switch(covers, { covers = it; P.set(org.omarchy.music.CoverGuard.PREVENT, it) }, colors = swColors())
     }
 }
@@ -969,12 +940,7 @@ private fun ToolLines(ui: Ui) {
     // Storage and damaged files: what takes the space, and the files that are empty, cut short or not music at all
     val fc = org.omarchy.music.FileCheck
     val res = fc.result
-    Line("Storage and damaged files", "Looks at every song file once (its size and its first few bytes; nothing is played, changed or deleted) and says " +
-        "what takes the space, by kind of file, artist and album, with the biggest songs. It also finds files that are damaged in a way that shows " +
-        "without playing them: empty, not a music file, or far too small for the song's length (cut short in copying or downloading). A file that is " +
-        "whole but has a fault somewhere inside is found by Full check: that reads every file from start to end and checks the sound itself (a FLAC's and an " +
-        "Ogg's checksums, an MP3's frames one after another, a WAV's and an M4A's parts), so it takes a long time (it reads your whole library; you can " +
-        "stop it). Damaged files can be downloaded again from here", false, note = fc.busy ?: res?.said ?: "") {
+    Line("Storage and damaged files", "", false, note = fc.busy ?: res?.said ?: "") {
         if (fc.busy == null) Pill(if (res == null) "Check…" else "Check again", quiet = true) { fc.run() }
         if (fc.busy == null) Pill("Full check…", quiet = true) { fc.run(full = true) }
         if (fc.busy != null) Pill("Stop", quiet = true) { fc.stop() }
@@ -1015,60 +981,39 @@ private fun ToolLines(ui: Ui) {
     }
     // New playlists sync: on from the start (most people want every playlist on both devices)
     val auto = org.omarchy.music.Prefs.on(org.omarchy.music.SyncPlaylists.AUTO, true)
-    Line("New playlists sync", "On: every playlist you make from now on is set to sync with your phone or PC (⇄ SYNCED) at each Sync now, never by itself: normal and smart playlists " +
-        "(a smart playlist's rules go across with it), discovery playlists and Listen later. Off: a new playlist stays on this $DEVICE until you " +
-        "switch it on. Either way each playlist has its own switch in Remote & sync › Playlists that sync, and every list of playlists " +
-        "marks which sync and which are this device's only. Playlists you have already aren't changed by this switch", auto) {
+    Line("New playlists sync", "", auto) {
         Switch(auto, { org.omarchy.music.Prefs.set(org.omarchy.music.SyncPlaylists.AUTO, it); Music.musicVersion++ }, colors = swColors())
     }
     // The file scans are on both: on the phone your own files are changed with All files access (Settings › Tagger),
     // through the same safe writes as everywhere (a copy, checked, one at a time). Files are only moved on the PC, and
     // Empty folders is the PC's (a phone has no Recycle Bin: a folder's leftovers would be gone for good).
-    val ownNote = if (onPhone && !Music.canWriteOwnFiles()) ". Your own files need All files access (Settings › Tagger); without it, only the songs the app downloaded" else ""
-    Line("Fix albums and artists", "Finds albums split up by featured artists (“Quinn XCII & Jeremy Zucker”), albums sitting " +
-        "beside their own deluxe, extended or anniversary edition, and singles of songs that are on an album you have. They're " +
-        "fixed in the files' tags so they group properly (song titles are never changed)" + (if (org.omarchy.music.FileTags.canMove) ", and the files can then be moved to the right folders if you like" else "") +
-        ". You check each change before it's made" + ownNote, false) {
+    val ownNote = if (onPhone && !Music.canWriteOwnFiles()) "Your own files need All files access (Settings › Tagger); without it, only the songs the app downloaded are changed" else ""
+    Line("Fix albums and artists", ownNote, false) {
         Pill("Scan…", quiet = true) { ui.tool = "fixup" }
     }
     val n = org.omarchy.music.MusicTools.skip.size
-    Line("Folders to leave alone", "Folders that no scan here ever touches or even looks in (Fix albums and artists, Soundtrack notes in names, " +
-        "Empty folders, Live in song names): their songs are never retagged or moved, and no songs are moved into them. " +
-        "Handy for unreleased songs, sessions and anything you've arranged by hand. " +
-        if (n > 0) "$n folder${if (n != 1) "s" else ""} left alone now" else "None chosen yet", false) {
+    Line("Folders to leave alone", if (n > 0) "$n folder${if (n != 1) "s" else ""} left alone now" else "None chosen yet", false) {
         Pill("Choose…", quiet = true) { ui.tool = "skip" }
     }
-    if (org.omarchy.music.FileTags.canListFolders) Line("Empty folders", (if (onPhone) "On the phone there's no Recycle Bin: a folder you pick is deleted for good, with what's left in it. " else "") +
-        "Finds folders in your music folders that have no songs left " +
-        "in them, only pictures or lyrics files, often left behind after songs are moved. You see each one, its size and what's " +
-        "in it, and pick which to delete", false) {
+    if (org.omarchy.music.FileTags.canListFolders) Line("Empty folders", if (onPhone) "On the phone there's no Recycle Bin: a folder you pick is deleted for good, with what's left in it" else "", false) {
         Pill("Clean up…", quiet = true) { ui.tool = "empty" }
     }
-    Line("Live in song names", "Finds songs named as live recordings (“Song (Live)”, “Song - Live at…”) that you'd rather " +
-        "have under their plain name. It takes the live part off the name and keeps the rest, and you check each one first" + ownNote, false) {
+    Line("Live in song names", ownNote, false) {
         Pill("Scan…", quiet = true) { ui.tool = "live" }
     }
-    Line("Soundtrack notes in names", "Finds songs whose names carry a note like “(From the Original Motion Picture …)”, " +
-        "“[From “Barbie”]” or “- From the Netflix Series …” and takes it off, keeping the rest. You choose each one" + ownNote, false) {
+    Line("Soundtrack notes in names", ownNote, false) {
         Pill("Scan…", quiet = true) { ui.tool = "movie" }
     }
-    Line("Fix genre names", "Finds genres spelt more than one way (“Hip-Hop/Rap” and “Hip-Hop-Rap”, “R&B” and “R and B”) " +
-        "and puts their songs under one name, written into the files' tags. You pick the name for each, or type your own" +
-        ownNote, false) {
+    Line("Fix genre names", ownNote, false) {
         Pill("Scan…", quiet = true) { ui.tool = "genres" }
     }
-    Line("Songs without covers", "Finds the albums whose songs show no cover anywhere, so you can pick one for each " +
-        "(searched for you, or a picture of your own)", false) {
+    Line("Songs without covers", "", false) {
         Pill("Scan…", quiet = true) { ui.tool = "nocover" }
     }
-    Line("Save covers into folders", "Saves one picture of each album, EP and single in its folder, beside its songs " +
-        "(cover.jpg; a folder holding several releases gets one for each), from a song's own cover, so a cover lost from the " +
-        "files can always be put back. A release with a picture there already is left as it is" +
-        (if (onPhone) ". On the phone it needs All files access" else ""), false) {
+    Line("Save covers into folders", if (onPhone) "On the phone it needs All files access (Settings › Tagger)" else "", false) {
         Pill("Scan…", quiet = true) { ui.tool = "savecovers" }
     }
-    Line("Covers from folders", "Puts the cover picture in each song's folder (its album's, EP's or single's) into every song " +
-        "there that has no cover in its file, so they all have it again. Songs with a cover already are left as they are", false) {
+    Line("Covers from folders", "", false) {
         Pill("Scan…", quiet = true) { ui.tool = "applycovers" }
     }
 }
@@ -1081,33 +1026,18 @@ private fun LyricsMoodsLines(ui: Ui) {
     val moods = org.omarchy.music.Moods
     LaunchedEffect(ls.version) { ls.recount() }
     val c = ls.counts
-    Line("Lyrics", "Finds every song's lyrics and writes them into its file (timed lines when there are some), so any player " +
-        "shows them" + (if (onPhone) ". On the phone that's the songs the app downloaded; the others keep theirs in the app" else "") +
-        ". Songs with lyrics in their file already are skipped; the ones with none found are listed after, to leave alone, " +
-        "type in or search for, and apart from them the ones with words but no timing, which auto-sync can time by listening" +
-        (c?.let { ". Lyrics in files: %,d · kept in the app: %,d · still to find: %,d".format(it.inFiles, it.inApp, it.toFind) } ?: ""),
-        ls.progress != null || org.omarchy.music.LyricsAutoSync.progress != null) {
+    Line("Lyrics", c?.let { "Lyrics in files: %,d · kept in the app: %,d · still to find: %,d".format(it.inFiles, it.inApp, it.toFind) } ?: "",
+        ls.progress != null || org.omarchy.music.LyricsAutoSync.progress != null, infoKey = "Lyrics scanner") {
         Pill(if (ls.progress != null) "Finding…" else if (org.omarchy.music.LyricsAutoSync.progress != null) "Timing…" else "Show…", quiet = true) { ui.tool = "lyrics" }
     }
-    Line("Lyrics files (.lrc)", "Saves a .lrc file beside each song that has lyrics in its file, with the same name " +
-        "(timed lines when the song has them, else the words), so any player, and the folder wherever it's copied, has " +
-        "them. Each scan goes through every song and replaces the .lrc files there with the lyrics in the songs' files, so " +
-        "lyrics you've edited reach them" + (if (onPhone) ". On the phone it needs All files access" else ""), false) {
+    Line("Lyrics files (.lrc)", if (onPhone) "On the phone it needs All files access (Settings › Tagger)" else "", false) {
         Pill("Scan…", quiet = true) { ui.tool = "lrc" }
     }
-    Line("Moods from lyrics", "Scan moods (the Moods tab) reads each song's words as well as hearing its sound: on this " +
-        "$DEVICE, reading whole lines and sayings (\"wash my blues away\" is relief, not sadness), or by Claude with an Anthropic " +
-        "key saved. Both always count for every mood: the words weigh more for Sad, Romantic and Dark, the sound more for " +
-        "Energetic, Party, Chill and Focus. Only once a song's sound and words are both done are its moods written into its file",
-        moods.reading != null) {
+    Line("Moods from lyrics", moods.reading?.let { (d, n) -> "Scanning: %,d of %,d".format(d, n) } ?: "", moods.reading != null) {
         if (moods.reading != null) Pill("Stop", quiet = true) { moods.stop() } else Pill("Scan moods", quiet = true) { moods.scan() }
     }
     // Starting again: the moods worked out afresh from what was heard (quick), or everything forgotten to scan again
-    Line("Reset mood and lyrics scans", "Moods look wrong after a sync, or songs only have one mood? Reset moods works every " +
-        "song's moods out again from what the scan already heard and read (nothing heard again), dropping moods a sync, a " +
-        "backup or another app brought; the next Scan moods writes them into your files without hearing anything again. Reset sound scan has every song heard again (the lyrics readings kept). Clear my moods forgets the ones you picked. Remove all moods takes every mood out of every file and forgets all the scans found (the sound, the lyrics readings) so Scan moods " +
-        "starts again from the very beginning, your picked moods included. Every reset only ever " +
-        "changes the MOOD tags: artist, album, title and all other tags stay as they are. Each asks before it does anything", false) {}
+    Line("Reset mood and lyrics scans", "", false) {}
     // The buttons under it, not beside it (beside, they squeezed the words into a thin column)
     moods.removing?.let { (d, n) -> Text("Removing moods from your files… %,d of %,d".format(d, n), style = T.sub.copy(color = C.accent)) }
     run {
@@ -1146,12 +1076,8 @@ private fun LyricsMoodsLines(ui: Ui) {
     }
     var on by remember { mutableStateOf(org.omarchy.music.Moods.aiSwitch()) }
     var key by remember { mutableStateOf(org.omarchy.music.Prefs.text(org.omarchy.music.Moods.AI_KEY)) }
-    Line("AI reading of lyrics (optional)", "With your own Anthropic API key, the words are read by Claude (claude-haiku-4-5) " +
-        "instead of on this $DEVICE (on by itself once a key is saved): it scores every mood and reads what the singer means " +
-        "(irony, a sad story told cheerfully, sayings), using the title and artist too. A song the AI has read is never read again. Each song's title, " +
-        "artist and words are sent to Anthropic, and it costs a " +
-        "little on your Anthropic account for each song (well under a cent). The key stays on this $DEVICE: it isn't in backups " +
-        "or sync, and goes nowhere but Anthropic", on && key.isNotBlank()) {
+    Line("AI reading of lyrics (optional)", if (on && key.isNotBlank()) "Lyrics are read by Claude, with your key" else if (on) "No key saved yet: lyrics are read on this $DEVICE" else "",
+        on && key.isNotBlank()) {
         Switch(on, { on = it; org.omarchy.music.Prefs.set(org.omarchy.music.Moods.AI_ON, it) }, colors = swColors())
     }
     if (on) {
@@ -1209,10 +1135,7 @@ private fun LyricsMoodsLines(ui: Ui) {
 private fun StartupLine() {
     var on by remember { mutableStateOf(org.omarchy.music.Startup.isOn()) }
     val sys = org.omarchy.music.Startup.system   // "Windows" or "Linux"
-    Line("Start with $sys", if (on) "On: Radon Player starts quietly in the system tray each time you sign in to " +
-        "$sys, so the media keys and the phone remote work straight away. Click its tray icon to open the window"
-        else "Starts Radon Player in the system tray (by the clock) as soon as you sign in to $sys, " +
-        "without opening its window, ready for your keyboard's media keys and the phone remote", on) {
+    Line("Start with $sys", "", on, infoKey = "Start with Windows or Linux") {
         Switch(on, { want -> if (org.omarchy.music.Startup.set(want)) on = org.omarchy.music.Startup.isOn()
             else Music.toast("Couldn't: only the installed app can start with $sys") }, colors = swColors())
     }
@@ -1225,9 +1148,7 @@ private fun WholeArtistsLine() {
     var yours by remember { mutableStateOf(org.omarchy.music.Prefs.text(W.PREF)) }
     var edit by remember { mutableStateOf<String?>(null) }
     val n = W.parse(yours).size
-    Line("Names that stay whole", "An artist written “A, B” is taken for two artists. That's wrong for a name with a comma or “&” of its own: " +
-        "${W.BUILT_IN.take(3).joinToString("; ")} and a few more are known already" +
-        (if (n > 0) ", and you added $n" else ". Add any the app splits wrongly"), true) {
+    Line("Names that stay whole", "${W.BUILT_IN.size} known already" + (if (n > 0) " · $n added by you" else " · none added by you"), true) {
         Pill("Edit…", quiet = true) { edit = yours }
     }
     edit?.let { text ->
@@ -1254,8 +1175,7 @@ private fun SlowFramesLine() {
     val log = FrameWatch.log
     Line("Record slow frames", if (FrameWatch.on) "Recording: ${R.line(log)}. Do what feels laggy, then turn this off and Copy"
         else if (log.frames > 0) "Recorded: ${R.line(log)}"
-        else "When something stutters: turn this on, do what feels laggy, turn it off and Copy. It notes every frame that took too long and the screen it was on. " +
-            "It stops by itself after ten minutes (it costs a little battery while it runs)", FrameWatch.on) {
+        else "", FrameWatch.on) {
         if (!FrameWatch.on && log.frames > 0) {
             Pill("Copy", quiet = true) { copyText("Radon Player slow frames", R.report(log, org.omarchy.music.appVersion, DEVICE)); Music.toast("Copied the slow frames") }
             Pill("Clear", quiet = true) { FrameWatch.clear() }
@@ -1269,10 +1189,7 @@ private fun SlowFramesLine() {
 private fun BatterySaverLine() {
     var on by remember { mutableStateOf(org.omarchy.music.Prefs.on(org.omarchy.music.BatterySaverRules.PREF)) }
     val sys = remember { runCatching { org.omarchy.music.Power.systemSaver() }.getOrDefault(false) }
-    Line("Battery saver", (if (onPhone) "The lyrics, mood and listening scans wait until the phone is plugged in. " +
-            "It also comes on by itself while the phone's own battery saver is on" + (if (sys) " (as now)" else "")
-        else "The lyrics, mood and listening scans wait until a laptop is plugged in (a desktop PC always is)"),
-        on || sys) {
+    Line("Battery saver", if (sys) "On now, by itself: the phone's own battery saver is on" else "", on || sys) {
         Switch(on, { on = it; org.omarchy.music.Prefs.set(org.omarchy.music.BatterySaverRules.PREF, it) }, colors = swColors())
     }
 }
@@ -1282,16 +1199,12 @@ private fun BatterySaverLine() {
 private fun DiscordLine() {
     val d = org.omarchy.music.Discord
     Line(if (onPhone) "Show on Discord" else "Discord", when {
-        !d.on && onPhone -> "Shows the song you're playing on your Discord profile, as Spotify does, with how many times you've played it, " +
-            "wherever you are: no computer needed. It works through the Discord app on this phone and sends nothing anywhere else. " +
-            "Set it up with the steps below, then turn this on"
-        !d.on -> "Shows the song you're playing on your Discord profile, as Spotify does, with how many times you've played it, " +
-            "and clears it when you pause. It works through the Discord app (or Vesktop) on this PC and sends nothing anywhere else"
-        d.status == "on" -> "Showing what you play on your Discord profile; it clears while you're paused"
+        !d.on -> ""
+        d.status == "on" -> "Showing what you play on your Discord profile"
         onPhone && d.status.isEmpty() -> "On: it shows once a song is playing"
         d.status.isEmpty() || d.status == "Discord isn't open" -> "On, but Discord isn't open: open the Discord app (or Vesktop) on this PC and it shows up"
         else -> "On · ${d.status}"
-    }, d.on && d.status == "on") {
+    }, d.on && d.status == "on", infoKey = "Discord") {
         Switch(d.on, { d.setOn(it) }, colors = swColors())
     }
     if (onPhone) DiscordPhoneSteps()
@@ -1345,11 +1258,7 @@ private fun DiscordPhoneSteps() {
 @Composable
 private fun PhoneRemoteLines() {
     val h = org.omarchy.music.RemoteHost
-    Line("Phone remote", if (h.running) "On: in the phone app, go to Settings › Play on, pick this PC and enter the code " +
-        "${h.code}. The phone can then play, queue and skip music here, set the volume, run the DJ and show what's playing. " +
-        "Songs stored on the phone stream to this PC over your home network"
-        else "Lets the Radon Player phone app control music on this PC from across the room: play, queue, " +
-        "skip, the volume and the DJ. Switch on to get a pairing code; the phone finds this PC on your home network by itself", h.running) {
+    Line("Phone remote", if (h.running) "On: the pairing code is ${h.code}" else "", h.running) {
         Switch(h.running, { h.setOn(it) }, colors = swColors())
     }
     if (h.running) {
@@ -1386,22 +1295,10 @@ private fun SyncLines(ui: Ui) {
         "within 20 seconds" else last
     // Sync album covers: off, a sync skips the covers (quick once they already match); on for the sync you need them in
     var covers by remember { mutableStateOf(org.omarchy.music.TagMatch.covers) }
-    Line("Sync album covers", if (covers) "On: a sync compares every album cover with the $other's and sends the ones that differ " +
-            "(Tags & covers match, when that is on). It can take a while, even when they already match. Turn it off once they do"
-        else "Off: a sync leaves album covers alone, so it's done much sooner. Turn it on for one sync when you've changed covers. " +
-            "The switch of the device where you tap Sync now is the one that counts", covers) {
+    Line("Sync album covers", "", covers) {
         Switch(covers, { covers = it; org.omarchy.music.Prefs.set(org.omarchy.music.CoverSyncRules.PREF_OFF, !it) }, colors = swColors())
     }
-    Line("Sync with $other", "Syncs only when you tap Sync now (here or on the $other): never by itself. " +
-        "The app's own stats go across so both show the same: plays, skips, songs heard out and " +
-        "the listening diary (time listened, playlists, outputs, searches), each counted once however often you sync. Imports " +
-        "and Last.fm aren't sent: import them on each device. Songs downloaded on one are downloaded on the other (each once), " +
-        "and tag changes you make on one are made to the same songs on the other. " +
-        "Synced playlists (⇄, chosen in Playlists that sync below) are kept exactly the same on both; other playlists stay on their device. It also swaps playlist folders, favorites, pins, moods, " +
-        "Sound presets, headphone corrections and each Bluetooth, USB or car output's EQ, the lists of things you said never to " +
-        "show again, sorts and tabs, the DJ's and your other settings with the $other's, both ways, keeping the newest change " +
-        "of each. Your music folders, download folder, queue and the settings only this $DEVICE has stay as they are",
-        false, note = note) {
+    Line("Sync with $other", "", false, note = note, infoKey = "Sync with phone or PC") {
         when {
             s.busy != null -> Unit
             pc && s.waiting -> Pill("Cancel", quiet = true) { s.cancelAsk() }
@@ -1434,14 +1331,12 @@ private fun SyncLines(ui: Ui) {
         }
         if (showChanges) Column(Modifier.padding(start = 8.dp, bottom = 8.dp)) { changes.forEach { Text("•  $it", style = T.sub.copy(color = C.fg)) } }
     }
-    Line("Songs' own volumes and EQs", "Syncs the volumes and Custom EQs you gave songs too. They're made for the headphones " +
-        "you use with each device, so they stay on the device they were made on unless this is on, on both", s.songsOn) {
+    Line("Songs' own volumes and EQs", "", s.songsOn) {
         Switch(s.songsOn, { s.setSongsOn(it) }, colors = swColors())
     }
     TagMatchLine(other)
     MoodMatchLine(other)
-    if (s.undoAt > 0) Line("Undo last sync", "Puts this $DEVICE's data back as it was just before the sync ${s.ago(s.undoAt)} " +
-        "(changes made here since go too). The $other keeps its own: undo there too if you want", false) {
+    if (s.undoAt > 0) Line("Undo last sync", "The last sync was ${s.ago(s.undoAt)}", false) {
         Pill("Undo", quiet = true) { ui.confirm = "Put this $DEVICE's playlists, favorites and settings back as they were before the last sync?" to { s.undo() } }
     }
 }
