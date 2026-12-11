@@ -322,7 +322,13 @@ private fun AccountsSheet(ui: Ui) {
                 Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("Radon Player works best with a Tidal subscription and your own song files. Tidal is the only way to stream " +
                         "or download in FLAC (lossless) here, and with it everything plays and downloads in the best quality in one place. " +
-                        "With the other services, streaming and downloading are lower quality.",
+                        "With the other services, streaming and downloading are lower quality.\n\n" +
+                        "Without a Tidal subscription the app is still very useful and convenient as an offline player for your own files. " +
+                        "But I can't recommend it for streaming or downloading unless you have Tidal. Moving over is very easy, and a free " +
+                        "Tidal trial is a good way to test the app out.\n\n" +
+                        "Spotify makes signing in a little tricky (it asks for an API key). If that gets in your way, move your Spotify " +
+                        "playlists and data to Tidal with the free apps already available for that, then bring them from Tidal into this " +
+                        "app: no Spotify key needed.",
                         style = T.body.copy(color = C.accent), modifier = Modifier.weight(1f).padding(end = 8.dp))
                     Box(Modifier.clip(R.pill).clickable { guide = true }.padding(8.dp)
                         .semantics { contentDescription = "About Accounts: coming from another service" }) {

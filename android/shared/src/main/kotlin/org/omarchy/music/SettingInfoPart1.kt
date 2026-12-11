@@ -104,6 +104,10 @@ Thinking of switching to Tidal? You can bring everything with you first, safely,
 • Listening history: import your plays from Spotify, Apple Music, Deezer, YouTube Music or Tidal (under Last.fm & your stats) so Most played, Artists and Wrapped keep counting from where you were.
 • Songs from Spotify, Apple Music, Deezer or YouTube Music as files: DumpMedia, a paid app for your computer (see Downloading from Spotify, Apple Music and others, in Your music), saves them as files you can put in your music folders to play here as your own songs. A file can't sound better than what the service streams.
 
+No Tidal subscription? The app is still very useful and convenient as an offline player for your own files, but it isn't recommended for streaming or downloading without Tidal. A free Tidal trial is a good way to test it out.
+
+Spotify makes signing in a little tricky, because it asks for an API key. If that gets in your way, move your Spotify playlists and data to Tidal with the free apps already available for that, then bring them from Tidal into this app. That way you never need the Spotify key.
+
 Stream and download quality are in Your music."""),
 
         "Sign in to a streaming service" to Info("""Signing in to YouTube Music, Apple Music or Deezer brings your data from that service into Radon Player: your library, favourites and playlists show under the service in the ☰ menu, and you can search it, play from it and import its playlists as your own.
