@@ -316,24 +316,7 @@ private fun AccountsSheet(ui: Ui) {
             }
             }
             Group("Accounts", ui) {
-            Text("Radon Player works best with a Tidal subscription and your own song files. Tidal is the only way to stream " +
-                "or download in FLAC (lossless) here, and with it everything plays and downloads in the best quality in one place.",
-                style = T.body.copy(color = C.accent), modifier = Modifier.padding(top = 6.dp, bottom = 4.dp))
-            Text("Signing in to Spotify, Apple Music, Deezer or YouTube Music is purely for bringing your data over: your " +
-                "library, playlists, favorites and listening info. It doesn't bring their sound, which they lock to their own " +
-                "apps: their songs play from Tidal when it's connected, and without Tidal from YouTube at lower quality (about " +
-                "128 to 160 kbps, never FLAC), even if you pay for them.\n\n" +
-                "Thinking of switching to Tidal? You can bring everything with you first, safely, without losing anything:\n" +
-                "• Playlists: sign in to your old service below, open its library, and pick Import all into my playlists (or " +
-                "$LONG_PRESS one playlist and pick Import to my playlists). They become your own playlists here and stay after " +
-                "your old subscription ends; with Tidal they play in FLAC, and you can download a whole playlist in one go.\n" +
-                "• Listening history: import your plays from Spotify, Apple Music, Deezer, YouTube Music or Tidal (under Last.fm & " +
-                "your stats) so Most played, Artists and Wrapped keep counting from where you were.\n" +
-                "• Songs from Spotify, Apple Music, Deezer or YouTube Music as files: DumpMedia, a paid app for your computer " +
-                "(see Downloading from Spotify, Apple Music and others, in Your music), saves them as files you can put in your " +
-                "music folders to play here as your own songs. A file can't sound better than what the service streams.\n" +
-                "Stream and download quality are in Your music.",
-                style = T.sub, modifier = Modifier.padding(bottom = 8.dp))
+            Line("Coming from another service", "", false) {}
             ImportNote("playlists")   // how the last playlist import went
             // ---- services ----
             for (key in listOf("ytm", "apple", "deezer")) {
@@ -433,8 +416,6 @@ private fun AccountsSheet(ui: Ui) {
             }
             }
             Group("Scanner", ui) {
-                Text("Scans that find and fix problems in your music. Run one when something looks wrong; nothing changes until you say so.",
-                    style = T.sub, modifier = Modifier.padding(vertical = 8.dp))
                 ProtectLines()
                 SubGroup("Your files", ui) { ToolLines(ui) }
                 SubGroup("Lyrics & moods", ui) {
@@ -701,13 +682,6 @@ private fun SpotifyLine(ui: Ui) {
 @Composable
 private fun SoundCloudLine(ui: Ui) {
     val sc = Music.sources[org.omarchy.music.SoundCloud.KEY] as? org.omarchy.music.SoundCloud
-    Text("Mixing services: songs from Tidal, Spotify, Apple Music, Deezer and YouTube Music can all go together with your own " +
-        "offline music in the same playlists and queues, since they all play through Tidal (or YouTube) and your files.\n\n" +
-        "SoundCloud is different: it's a service of its own in the app. Its songs stream straight from SoundCloud (AAC, about " +
-        "160 kbps, close to YouTube's quality), but SoundCloud's rules for apps like this one mean they can't be downloaded or " +
-        "kept offline, and can't be mixed with other services or your own music: they play in a SoundCloud queue of their " +
-        "own, and can't go in your playlists or favorites (like them on SoundCloud instead).",
-        style = T.sub, modifier = Modifier.padding(top = 10.dp, bottom = 4.dp))
     when {
         sc == null -> Line("SoundCloud", "Starting…", false) {}
         sc.signedIn -> Line("SoundCloud", "Connected" + (if (sc.user.isNotEmpty()) " as ${sc.user}" else ""), true) {
@@ -769,10 +743,6 @@ private fun SpotifyHistoryLine(ui: Ui) {
     }
     val state = h.busy ?: if (h.count > 0) "${"%,d".format(h.count)} Spotify plays imported" else "Nothing imported yet"
     // Repeats: every import is looked through for them too
-    Text("Repeats come with an import too: after any import here, and when Last.fm is connected, the app looks through the plays by itself for a song played " +
-        "again the moment it ended, and the Repeats tab, the DJ and Wrapped use what it finds. It works with Spotify, Deezer, YouTube Music, Tidal and Last.fm. " +
-        "Apple Music only in part: see its note below. No service says a song was on Repeat one, so these are a good guess",
-        style = T.sub, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 6.dp))
     Line("Spotify history", state, h.count > 0) {}
     ImportNote("spotify")
     Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
@@ -811,13 +781,9 @@ private fun AppleHistoryLine() {
     }
     val state = h.busy ?: if (h.count > 0) "${"%,d".format(h.count)} Apple Music plays imported" else "Nothing imported yet"
     Line("Apple Music history", state, h.count > 0) {}
-    Text("Repeats from Apple Music: only the plays in the zip's Play Activity file can show them, because that file says exactly when each play began. " +
-        "The rest of what Apple gives (a song's plays counted per day, and a library exported from the Music app, which has only all-time counts) has no " +
-        "exact times, so the app can't tell one play followed straight after another: no repeats can be found from those. " +
-        (if (h.exactCount > 0) "${"%,d".format(h.exactCount)} plays with their own time are kept from your Play Activity file for Repeats"
-         else if (h.count > 0) "None are kept from a Play Activity file yet: import the zip again and they are read for Repeats (your plays are not counted twice)"
-         else ""),
-        style = T.sub, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 6.dp))
+    (if (h.exactCount > 0) "${"%,d".format(h.exactCount)} plays with their own time are kept from your Play Activity file for Repeats"
+     else if (h.count > 0) "None are kept from a Play Activity file yet: import the zip again and they are read for Repeats (your plays are not counted twice)"
+     else "").let { if (it.isNotEmpty()) Text(it, style = T.sub, modifier = Modifier.padding(bottom = 6.dp)) }
     ImportNote("apple")
     Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
         Pill("Get the zip", quiet = true) { Services.open("https://privacy.apple.com/") }
@@ -1722,9 +1688,6 @@ private fun PersonalizationBody(ui: Ui) {
             }
             PresetShuffleLines()
             // Every theme and look of the app's screens in one place (the Visualizer's own looks stay on the Visualizer).
-            Text("Look picks the colours, Theme how things are drawn (corners, type, spacing) and Layout where they are: any of " +
-                "each goes with any other. The Now playing look takes the colours of the song's cover; every other look keeps its " +
-                "own, and Now playing's song name, buttons, seek bar and lyrics are in the look's colour.", style = T.sub, modifier = Modifier.padding(top = 8.dp))
             PresetLines(ui)
             Line("Look", "",
                 false, note = Looks.describe(Music.look)) {
@@ -1826,9 +1789,6 @@ private fun EffectsLines() {
                 k.toIntOrNull()?.let { SceneBook.choosing = it }   // (then: which of that colour's scenes to start from)
             }
         }
-        Text("Preview lists every scene, each section folded by colour (open Default scenes, then Red, to see red covers' scenes): tap one to see it (on the phone ⋯ beside it, on the PC a right-click, takes it out of the rotation, " +
-            "edits it or makes it a favourite). Custom makes a scene of your own for a colour you pick: it lists that colour's scenes, yours too, to pick the one yours starts from. The ready-made scenes always stay in the list: " +
-            "editing one makes a copy of yours that comes up in its place.", style = T.sub, modifier = Modifier.padding(bottom = 6.dp))
     }
     var own by remember { mutableStateOf(LookFx.ownOn()) }
     var picked by remember { mutableStateOf(LookFx.picked()) }
@@ -2136,15 +2096,8 @@ private fun IgnoreBtLines(ui: Ui) {
     // plainly, with the one way never to have it: switching the device's Media audio off yourself.
     if (onPhone) {
         val device = ign.here.split(", ").firstOrNull { it in picked } ?: picked.firstOrNull() ?: "the device"
-        Text("Each time an ignored device connects or drops (driving or walking in and out of its range, over and over), " +
-            "Android moves the sound to it and back, so the music can stutter for a moment. It always carries on by itself " +
-            "straight away. Switching this off gives the car the music: the app pauses and plays once a few seconds after the " +
-            "car is connected, so the car's sound starts. If the car still plays nothing, pause and play, and the sound comes back.",
-            style = T.sub, modifier = Modifier.padding(bottom = 8.dp))
-        Text("No stutter at all? In Android's Bluetooth settings tap ⚙ beside $device and turn off Media audio (on Samsung: " +
-            "Audio), leaving Calls on. It then never plays music, headphones or not." +
-            if (ign.here.isNotEmpty()) " ${ign.here} is connected for music right now." else "",
-            style = T.sub.copy(color = if (ign.here.isNotEmpty()) C.accent else C.muted), modifier = Modifier.padding(bottom = 6.dp))
+        if (ign.here.isNotEmpty()) Text("${ign.here} is connected for music right now. To stop it getting the music at all, turn off its Media audio in Bluetooth settings (ⓘ has the steps).",
+            style = T.sub.copy(color = C.accent), modifier = Modifier.padding(bottom = 6.dp))
         Pill("Open Bluetooth settings", quiet = true) { openSystemSettings("bluetooth") }
         Spacer(Modifier.height(8.dp))
         // Headphones still connected behind the car: the app can have Android play on them again, with Nearby devices allowed
@@ -2164,15 +2117,6 @@ private fun IgnoreBtLines(ui: Ui) {
             Spacer(Modifier.height(8.dp))
         }
     }
-    Text(if (onPhone) "Phones decide how Bluetooth works, so this may not work on every phone. Many play to only one Bluetooth " +
-        "device at a time and put the car in front of your headphones: the app then asks Android to play on your headphones " +
-        "again (Android 14 on, with Nearby devices allowed), which can take a few seconds. With no headphones connected, the " +
-        "music plays from the phone's own speaker, as it would with the ignored device not there. With Android Auto (wired or wireless) and the car " +
-        "(or Android Auto) picked here, the map, calls and the rest stay on the car's screen while the music and the DJ play on " +
-        "your headphones"
-        else "The PC decides its default output; the app looks every few seconds, so the device may have the sound for a moment " +
-        "first. The music goes back to the output it was on, as long as that's still there",
-        style = T.sub, modifier = Modifier.padding(bottom = 8.dp))
 }
 
 /** Is this a car? (the phone, while a Bluetooth output plays): off for every device until you turn it on, and
@@ -2217,13 +2161,6 @@ private fun NewestBtLine() {
     }, on) {
         Switch(on, { ign.setNewest(it) }, colors = swColors())
     }
-    Text(if (onPhone) "Apps can't disconnect a Bluetooth device, so the other one stays connected (for calls), but the music " +
-        "and the DJ only play on the newest. If two connected while the app was closed, it can't tell which came last until " +
-        "one reconnects. Samsung's Dual audio (Bluetooth › Advanced) plays to both at once: keep it off for this. Ignore " +
-        "Bluetooth devices comes first: an ignored device never gets the music, even when it's the newest"
-        else "Windows can't be told to disconnect a device, so the other one stays connected, but the music plays on the " +
-        "newest. Ignore Bluetooth devices comes first: an ignored device never gets the music, even when it's the newest",
-        style = T.sub, modifier = Modifier.padding(bottom = 8.dp))
 }
 
 /** The Equalizer's crossfeed, crossfade (and its length) and smart transitions: each off until you turn it on. */
@@ -2383,7 +2320,7 @@ private fun Line(name: String, state: String, ok: Boolean, note: String = "", in
     // The ⓘ beside the ☆ opens what the setting does, in full (SettingInfo): the row itself only says what it is doing
     // now. A setting with nothing written there yet shows its row's own text.
     var asked by remember(name) { mutableStateOf(false) }
-    Row((if (favOnly) Modifier.layoutId("favline") else Modifier).fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row((if (favOnly) Modifier.layoutId("favline") else Modifier).fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(name, style = T.body.copy(fontSize = 16.sp), modifier = Modifier.weight(1f, fill = false))
@@ -2399,7 +2336,10 @@ private fun Line(name: String, state: String, ok: Boolean, note: String = "", in
             if (note.isNotEmpty()) Text(note, style = T.sub.copy(color = C.fg), modifier = Modifier.padding(top = 2.dp))
             if (state.isNotEmpty()) Text(state, style = T.sub.copy(color = if (ok) C.accent else C.muted), modifier = Modifier.padding(top = 2.dp))
         }
-        Row(verticalAlignment = Alignment.CenterVertically) { actions() }
+        // (switches without the 48 dp of room Material gives each: rows sit close together now their text is behind ⓘ)
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalMinimumInteractiveComponentSize provides 36.dp) {
+            Row(verticalAlignment = Alignment.CenterVertically) { actions() }
+        }
     }
     if (asked) {
         val about = org.omarchy.music.SettingInfo.of(infoKey, onPhone)

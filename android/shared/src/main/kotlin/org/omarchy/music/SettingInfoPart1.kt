@@ -95,6 +95,17 @@ Both devices must be on the same network (the same Wi-Fi, usually) with Radon Pl
 
 While the phone is the PC's remote, lyrics are not written into files from the phone (Settings › Your music › Lyrics into files)."""),
 
+        "Coming from another service" to Info("""Radon Player works best with a Tidal subscription and your own song files. Tidal is the only way to stream or download in FLAC (lossless) here, and with it everything plays and downloads in the best quality in one place.
+
+Signing in to Spotify, Apple Music, Deezer or YouTube Music is purely for bringing your data over: your library, playlists, favorites and listening info. It doesn't bring their sound, which they lock to their own apps. Their songs play from Tidal when it's connected, and without Tidal from YouTube at lower quality (about 128 to 160 kbps, never FLAC), even if you pay for them.
+
+Thinking of switching to Tidal? You can bring everything with you first, safely, without losing anything:
+• Playlists: sign in to your old service in this section, open its library, and pick Import all into my playlists (or open one playlist's options and pick Import to my playlists). They become your own playlists here and stay after your old subscription ends; with Tidal they play in FLAC, and you can download a whole playlist in one go.
+• Listening history: import your plays from Spotify, Apple Music, Deezer, YouTube Music or Tidal (under Last.fm & your stats) so Most played, Artists and Wrapped keep counting from where you were.
+• Songs from Spotify, Apple Music, Deezer or YouTube Music as files: DumpMedia, a paid app for your computer (see Downloading from Spotify, Apple Music and others, in Your music), saves them as files you can put in your music folders to play here as your own songs. A file can't sound better than what the service streams.
+
+Stream and download quality are in Your music."""),
+
         "Sign in to a streaming service" to Info("""Signing in to YouTube Music, Apple Music or Deezer brings your data from that service into Radon Player: your library, favourites and playlists show under the service in the ☰ menu, and you can search it, play from it and import its playlists as your own.
 
 It brings the lists, not the sound. These services keep their audio locked to their own apps, so their songs play from Tidal in FLAC (lossless) where Tidal has them and Tidal is connected, and otherwise from YouTube at lower quality (about 128 to 160 kbps). That is true even if you pay for the service. For the best sound, connect Tidal as well, just below.
@@ -142,7 +153,9 @@ It needs a free SoundCloud app of your own. To set it up:
 
 With that done, search already works. Tap Sign in to see your own likes and playlists as well. The Client secret is kept; you only type it again to change it.
 
-Disconnect signs you out on this device. "Starting…" means the app is still getting SoundCloud ready, just after opening."""),
+Disconnect signs you out on this device. "Starting…" means the app is still getting SoundCloud ready, just after opening.
+
+Every other service mixes freely: songs from Tidal, Spotify, Apple Music, Deezer and YouTube Music can all go together with your own files in the same playlists and queues, since they all play through Tidal (or YouTube) and your files. SoundCloud is the one that can't."""),
 
         "Widgets" to Info("""Small windows of the app's own on your desktop, like the widgets on a phone's home screen. This is on the PC only. Each switch under this row opens or closes one widget:
 • Now playing + queue, and Now playing + playlists
@@ -158,7 +171,9 @@ They are drawn in the colour of the cover that is playing, or in the app's look 
 
 A widget's X closes every widget (the switch under the list): on, the ✕ on any widget takes all of them off your desktop at once. They are not switched off: they come back when the app starts again, or straight away with Show widgets again, which then appears here. Off, the ✕ closes only the widget it is on.
 
-Which widgets are open and where is kept on this PC only and is not synced to your phone."""),
+Which widgets are open and where is kept on this PC only and is not synced to your phone.
+
+A widget's X closes every widget: with this switch on, the X on any widget takes every widget off your desktop at once. They aren't switched off: they come back when the app starts again, or right away with Show widgets again. Off, the X closes only the widget it is on."""),
 
         "Widget layout" to Info("""Keeps a whole arrangement of widgets so that you can get back to it. This is on the PC only.
 

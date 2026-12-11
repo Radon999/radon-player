@@ -199,7 +199,7 @@ Phones decide how Bluetooth works, so this may not work on every phone. Many pla
 
 Each time an ignored device connects or drops, Android moves the sound to it and back, so the music can stutter for a moment and then carries on by itself. To never have that, open Android's Bluetooth settings, tap the cog beside the device and turn off Media audio (Audio on a Samsung), leaving Calls on. The device then never plays music at all.
 
-If you switch this off, the car gets the music: the app pauses and plays once a few seconds after the car connects so the car's sound starts.
+If you switch this off, the car gets the music: the app pauses and plays once a few seconds after the car connects so the car's sound starts. If the car still plays nothing, pause and play, and the sound comes back.
 """, pc = """
 On the PC the system decides its default output and the app looks every few seconds, so the ignored device may have the sound for a moment first. The music then goes back to the output it was on, as long as that output is still there.
 """),

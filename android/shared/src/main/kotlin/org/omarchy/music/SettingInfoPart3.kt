@@ -311,6 +311,8 @@ The Now playing look takes its colours from the cover of the song that is playin
 In the menu, tap a look once to see it, with pictures of the app in it, and again to pick it. Hold one (on the PC, right-click) to make it a favourite, which puts it at the top, or to delete one you made. The line under the name describes the look in use.
 
 Look only picks the colours. Theme decides how things are drawn and Layout where they are, and any of each goes with any other. A preset sets all three at once.
+
+Look, Theme and Layout are three separate choices: Look picks the colours, Theme how things are drawn (corners, type, spacing) and Layout where they are. Any of each goes with any other. The Now playing look takes the colours of the song's cover; every other look keeps its own, and Now playing's song name, buttons, seek bar and lyrics are in the look's colour.
 """),
         "Theme" to Info("""
 How the app is drawn, whatever its colours: how round the corners are, the type, the spacing, and how cards and lines look.
@@ -353,6 +355,8 @@ Nothing of yours is overwritten. The effects and visualizers you picked yourself
 It only works with the Now playing look (Look, above); the row says when it is waiting for that, and names the scene on now. The preset Follows the cover turns on both at once.
 
 Under the switch, Preview lists every scene: tap one to see it. From its menu a scene can be taken out of the rotation, edited or made a favourite. Custom makes a scene of your own for a colour you pick. Off to begin with.
+
+Under this row, Preview lists every scene, each section folded by colour (open Default scenes, then Red, to see the scenes for red covers). Tap one to see it. On the phone ⋯ beside a scene, on the PC a right-click, takes it out of the rotation, edits it or makes it a favourite. Custom makes a scene of your own for a colour you pick: it lists that colour's scenes, yours too, so you can pick the one yours starts from. The ready-made scenes always stay in the list: editing one makes a copy of yours that comes up in its place.
 """),
         "Sub-colours in scenes" to Info("""
 Goes with Scenes from the cover. A cover's main colour, the one there is most of, picks the scene. This decides what the backdrop behind everything looks like.

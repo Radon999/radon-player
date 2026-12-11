@@ -182,9 +182,6 @@ fun PcWidgetLines(ui: Ui, line: @Composable (String, String, Boolean, @Composabl
         Text("A widget's X closes every widget", style = T.body, modifier = Modifier.weight(1f))
         androidx.compose.material3.Switch(xAll, { xAll = it; org.omarchy.music.Prefs.set(DesktopWidgets.X_ALL, it) }, colors = swColors())
     }
-    Text("On: the X on any widget takes every widget off your desktop at once. They aren't switched off: they come back when the app " +
-        "starts again, or right away with Show widgets again here. Off: the X closes only the widget it is on.", style = T.sub,
-        modifier = Modifier.padding(start = 8.dp, bottom = 4.dp))
     if (DesktopWidgets.hidden && DesktopWidgets.anyOpen) Row(Modifier.fillMaxWidth().padding(start = 8.dp, bottom = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
         Text("Your widgets are off the desktop for now", style = T.body, modifier = Modifier.weight(1f))
         Pill("Show widgets again") { DesktopWidgets.hidden = false }
@@ -196,8 +193,6 @@ fun PcWidgetLines(ui: Ui, line: @Composable (String, String, Boolean, @Composabl
         Pill("Save widget layout", quiet = true) { Music.bg({ DesktopWidgets.saveLayout() }) { m, err -> Music.toast(m ?: "Couldn't: ${err?.message?.take(80)}") } }
         if (layout != null) { androidx.compose.foundation.layout.Spacer(Modifier.padding(start = 6.dp)); Pill("Put widgets back", quiet = true) { DesktopWidgets.putBackLayout() } }
     }
-    Text("Moving a widget afterwards doesn't change the saved layout until you press Save widget layout again.", style = T.sub,
-        modifier = Modifier.padding(start = 8.dp, bottom = 4.dp))
     if (layout != null) Row(Modifier.fillMaxWidth().padding(start = 8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
         Text("Open this layout when the app starts", style = T.body, modifier = Modifier.weight(1f))
         androidx.compose.material3.Switch(org.omarchy.music.Prefs.on(DesktopWidgets.LAYOUT_ON), { org.omarchy.music.Prefs.set(DesktopWidgets.LAYOUT_ON, it) }, colors = swColors())
