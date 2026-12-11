@@ -2199,11 +2199,9 @@ private fun NowPartSizes() {
         Text("$value%", style = T.time, modifier = Modifier.width(52.dp).padding(start = 8.dp))
         if (value != 100) Pill("100%", quiet = true) { P.setNum(pref, 100f) }
     }
-    Line("Now playing visualizer size", "The visualizers on Now playing alone, smaller or bigger: over the cover, round it and " +
-        "along the bottom (full screen ones still fill the screen). 100% is the usual size", vis != 100) {}
+    Line("Now playing visualizer size", "", vis != 100) {}
     slider(vis, R.VIS_MIN, R.VIS_MAX, R.VIS_PREF)
-    Line("Album cover size", "The album cover on Now playing alone, smaller: 100% fills the room it has (as it always did)",
-        cover != 100) {}
+    Line("Album cover size", "", cover != 100) {}
     slider(cover, R.COVER_MIN, R.COVER_MAX, R.COVER_PREF)
 }
 
@@ -2214,23 +2212,18 @@ private fun WidgetLines() {
     var vis by remember { mutableStateOf(org.omarchy.music.Prefs.text(WidgetLook.VIS)) }
     var colour by remember { mutableStateOf(org.omarchy.music.Prefs.text(WidgetLook.VIS_COLOR)) }
     var look by remember { mutableStateOf(WidgetLook.copyLook()) }
-    val widgets = if (onPhone) "home screen widgets" else "desktop widgets"
-    Line("Widgets in the app's look", "On: every one of your $widgets wears the app's look: the preset's when one is on, " +
-        "else the look you picked (its background, writing and accent; the Now playing look in the cover's colours). Only " +
-        "the look: no effects or moving backgrounds. Off: the colour of the cover playing, as always. Your phone and PC share " +
-        "this", look, note = if (look) WidgetLook.copying() else "") {
+    // (what it does is behind its ⓘ; the row says which look is being copied)
+    Line("Widgets in the app's look", "", look, note = if (look) WidgetLook.copying() else "") {
         Switch(look, { look = it; org.omarchy.music.Prefs.set(WidgetLook.LOOK, it) }, colors = swColors())
     }
     if (onPhone) return   // (the Visualizer widget is the PC's: the phone has none)
-    Line("Visualizer widget", "What the Visualizer widget shows. Same as Now playing (the first choice) follows Now playing's " +
-        "visualizer, and its Dual bottom one, whenever you change it there; Now playing's Off shows the Visualizer tab's. " +
-        "Or pick one for the widget alone", false) {
+    Line("Visualizer widget", "", false) {
         val group: (String) -> String = { k -> if (k == org.omarchy.music.WidgetVisRules.TAB) "Basics" else MenuGroups.vis(k) }
         ChoicePill(WidgetLook.VIS_CHOICES.take(2) + Favs.sorted(Favs.VIS, WidgetLook.VIS_CHOICES.drop(2)), vis, group = group, preview = { k -> if (k.isNotEmpty() && k != org.omarchy.music.WidgetVisRules.TAB) VisPages(k) }, favKind = Favs.VIS) {
             vis = it; org.omarchy.music.Prefs.setText(WidgetLook.VIS, it)
         }
     }
-    Line("Visualizer widget's colour", "Same as the app draws it, or a colour for the widget alone", false) {
+    Line("Visualizer widget's colour", "", false) {
         val accent = C.accent
         ChoicePill(WidgetLook.COLOR_CHOICES.take(1) + Favs.sorted(Favs.VIS_COLOURS, WidgetLook.COLOR_CHOICES.drop(1)), colour, group = { k -> if (k.isEmpty()) "Basics" else MenuGroups.visColour(k) },
             swatch = { k -> if (k.isEmpty()) null else visSwatch(k, accent) },
@@ -2248,29 +2241,22 @@ private fun NowPlayingLookLines() {
     var around by remember { mutableStateOf(Around.style()) }
     // Around the cover: thirty visualizers made to go round the cover, never over it; on, no middle one is drawn
     // (With Dual on, In the middle offers these too, so the switch is only here without it)
-    if (!dual) Line("Around the cover", "On: a visualizer goes round the album cover on Now playing, from its edge outward, never over " +
-        "it, and follows the cover's shape and size from the layout (square, rounded, a circle like a record). It takes the " +
-        "middle's place: the middle visualizers aren't drawn while it's on; the one along the bottom still is", around.isNotEmpty()) {
+    if (!dual) Line("Around the cover", "", around.isNotEmpty()) {
         Switch(around.isNotEmpty(), { on -> val k = if (on) AROUND_STYLES.first().first else ""; Around.set(k); around = k }, colors = swColors())
     }
-    if (!dual && around.isNotEmpty()) Line("Round the cover", "Which one goes round the cover: the thirty, and yours made from them " +
-        "(Make your own, with Around the cover on). Its colour is in Colours", false) {
+    if (!dual && around.isNotEmpty()) Line("Round the cover", "", false) {
         AroundPicker(around) { around = it }
     }
-    if (!dual) Line("Now playing visualizer", "What moves with the music on Now playing: the slim bars, nothing, or any of the " +
-        "Visualizer's styles. Round ones (Circle, Ring, Particles, Pulse, Starfield, Sunburst, Galaxy, Flower, Vinyl, XY scope, Kaleidoscope, Tunnel) play in the middle of the cover, bright, the rest along the bottom. It takes the " +
-        "colour picked in the Visualizer (Look's colour is the cover's here). (Now playing's visualizer button opens the Visualizer tab)", false) {
+    if (!dual) Line("Now playing visualizer", "", false) {
         var now by remember { mutableStateOf(Vis.nowStyle()) }
         ChoicePill(Favs.sorted(Favs.VIS, NP_VIS_STYLES), now, group = { MenuGroups.vis(it) }, preview = { VisPages(it) },
             kind = Favs.VIS, menu = { k, l -> if (k == "slim" || k == "off") emptyList() else Favs.menu(Favs.VIS, k, l) }) { org.omarchy.music.Prefs.setText(Vis.NOW, it); now = it }
     }
-    Line("Dual visualizer", "Two at once on Now playing: one in the middle (over the cover) and another along the bottom, " +
-        "each picked below in place of Now playing visualizer" + (if (around.isNotEmpty()) ". With Around the cover on, only the bottom one is drawn" else ""), dual) {
+    Line("Dual visualizer", if (around.isNotEmpty()) "With Around the cover on, only the bottom one is drawn" else "", dual) {
         Switch(dual, { dual = it; Vis.setNowDual(it) }, colors = swColors())
     }
     // Dual's middle: one over the cover, or one that goes round it and never over it (Around the cover's, yours too)
-    if (dual) Line("In the middle", "Dual's style in the middle of Now playing: over the cover, or (under Around the cover) round " +
-        "it, never over it, in the cover's shape", false) {
+    if (dual) Line("In the middle", "", false) {
         var mid by remember { mutableStateOf(around.ifEmpty { Vis.nowStyle() }) }
         ChoicePill(Favs.sorted(Favs.VIS, Vis.MIDDLE_STYLES + AROUND_ALL), mid, group = { if (Around.isAround(it)) "Around the cover" else MenuGroups.vis(it) },
             preview = { k -> if (Around.isAround(k)) AroundPreview(k) else VisPages(k) },
@@ -2280,14 +2266,14 @@ private fun NowPlayingLookLines() {
             mid = k
         }
     }
-    if (dual) Line("Along the bottom", "Dual's style along the bottom of Now playing", false) {
+    if (dual) Line("Along the bottom", "", false) {
         var bottom by remember { mutableStateOf(Vis.nowBottom()) }
         ChoicePill(Favs.sorted(Favs.VIS, Vis.BOTTOM_STYLES), bottom, group = { MenuGroups.vis(it) }, preview = { NowVisPreview(it) }, favKind = Favs.VIS) { org.omarchy.music.Prefs.setText(Vis.NOW_BOTTOM, it); bottom = it }
     }
     // How strongly it shows (was on Now playing's visualizer button, which opens the Visualizer tab now): 10% … 100%
     run {
         val pct = Math.round(Vis.nowStrength() * 100)
-        Line("Visualizer strength", "How strongly Now playing's visualizer shows, from faint to full. 50% is the usual", pct != 50) {}
+        Line("Visualizer strength", "", pct != 50) {}
         Row(Modifier.fillMaxWidth().padding(start = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Slider(pct.toFloat(), { org.omarchy.music.Prefs.setNum(Vis.NOW_STRENGTH, Math.round(it / 5f) * 5f / 100f) }, valueRange = 10f..100f, steps = 17,
                 colors = SliderDefaults.colors(thumbColor = C.accent, activeTrackColor = C.accent, inactiveTrackColor = C.fg.copy(alpha = 0.1f)),
@@ -2302,12 +2288,11 @@ private fun NowPlayingLookLines() {
 @Composable
 private fun CardStyleLines() {
     // Wrapped's look and the lyrics card's style, here too (they stay in Wrapped and the Lyrics card), so a preset keeps them
-    Line("Wrapped style", "How Wrapped's slides look (the same as Style in Wrapped): the ready-made ones, Your look, and yours", false) {
+    Line("Wrapped style", "", false) {
         ChoicePill(Favs.sorted(Favs.WRAPPED, WS.STYLES), Music.wrappedStyle, group = { MenuGroups.wrapped(it) }, kind = Favs.WRAPPED, menu = { k, l -> Favs.menu(Favs.WRAPPED, k, l) },
             preview = { k -> WrapPages(k) }) { Music.chooseWrappedStyle(it) }
     }
-    Line("Lyrics card style", "How lyrics cards look (the same as Style in the Lyrics card box): Your look, Now playing, 60 " +
-        "ready-made styles and yours", false) {
+    Line("Lyrics card style", "", false) {
         var card by remember { mutableStateOf(LyricsCards.picked()) }
         ChoicePill(Favs.sorted(Favs.CARDS, LyricsCards.menu()), card, group = { MenuGroups.card(it) }, describe = { LyricsCards.describe(it) },
             preview = { k -> PresetCard(k) },
@@ -2315,26 +2300,21 @@ private fun CardStyleLines() {
     }
     // Song clips (a song's Options › Share a clip with sound; the Lyrics card's With the song's sound)
     val CR = org.omarchy.music.ClipRules; val P = org.omarchy.music.Prefs
-    Line("Song clip style", "How a song clip's card looks (Share a clip with sound, in a song's Options: a short video of the cover, the song and a " +
-        "seek bar, with the song playing). Every lyrics card style is here: Your look, Now playing, the 60 ready-made ones and the ones you make " +
-        "under Make your own › New lyrics card", false) {
+    Line("Song clip style", "", false) {
         var clip by remember { mutableStateOf(P.text(CR.STYLE)) }
         ChoicePill(listOf("" to "Same as the lyrics card") + Favs.sorted(Favs.CARDS, LyricsCards.menu()), clip, group = { if (it.isEmpty()) "" else MenuGroups.card(it) },
             describe = { if (it.isEmpty()) "Whatever style the lyrics card has" else LyricsCards.describe(it) }, favKind = Favs.CARDS) { P.setText(CR.STYLE, it); clip = it }
     }
-    Line("Song clip length", "How long a clip is when its box opens. There, Starts and Ends set it to anything from 3 seconds to a minute", false) {
+    Line("Song clip length", "", false) {
         var len by remember { mutableStateOf(SongClips.length()) }
         ChoicePill(CR.LENGTHS.map { it.toString() to "$it seconds" }, len.toString()) { len = it.toInt(); P.setNum(CR.LENGTH, len.toFloat()) }
     }
     var cardSound by remember { mutableStateOf(P.on(CR.CARD_SOUND)) }
-    Line("Lyrics cards with sound", "On: a lyrics card is shared as a short video with the song playing, from the first line you tick to where the " +
-        "last one stops (no seek bar on it). A song nobody has timed lyrics for still gets its sound: you set where it starts and ends. " +
-        "The Lyrics card box has the same switch", cardSound) {
+    Line("Lyrics cards with sound", "", cardSound) {
         Switch(cardSound, { cardSound = it; P.set(CR.CARD_SOUND, it) }, colors = swColors())
     }
     var cardPlays by remember { mutableStateOf(P.on(CR.CARD_PLAYS, true)) }
-    Line("Plays on cards", "On: lyrics cards, picture cards and song clips say how often you have played the song, beside the artist " +
-        "(“Saint Motel · 132 plays”). Off: only the artist", cardPlays) {
+    Line("Plays on cards", "", cardPlays) {
         Switch(cardPlays, { cardPlays = it; P.set(CR.CARD_PLAYS, it) }, colors = swColors())
     }
 }
@@ -2350,11 +2330,7 @@ private fun MonoLine() {
         while (true) { value = Music.eqProcessor.monoState(on || auto); kotlinx.coroutines.delay(1000) }
     }
     val checked = if (onPhone) org.omarchy.music.MonoRules.said(state, Music.monoWhyNot()) else ""
-    Line("Mono", checked + (if (auto) "Auto mono has mono on now, whatever this switch says. "
-        else if (on) "On: both sides of the music play in each ear. " else "Off: the music plays in stereo. ") +
-        "Mixes the left and right sides into both ears, for when you have one earbud in, or a song puts something on one side only. " +
-        "It is the same switch as the headphones button on Now playing" + (if (onPhone) ", and works by hand without Auto mono" else "") +
-        ". While it is on, bit-perfect is set aside", on || auto) {
+    Line("Mono", checked + (if (auto) "Auto mono has mono on now, whatever this switch says" else ""), on || auto) {
         Switch(on, { Music.setOpt(P.MONO, it) }, colors = swColors())
     }
 }
@@ -2366,18 +2342,11 @@ private fun AutoMonoLines() {
     val P = org.omarchy.music.Prefs
     val auto = P.on(P.AUTO_MONO)
     val picked = P.text(P.AUTO_MONO_DEVICE)
-    // The app's own mono (its sound processing), not Android's Mono audio: said, as Android's switch stays off and that
-    // looked like it hadn't worked
-    val own = ". This is the app's own mono: Android's Mono audio setting (in Accessibility) isn't changed and still " +
-        "shows off, but the music does play in mono. Mono comes before bit-perfect: while mono is on, bit-perfect is set aside (it would pass the two sides on unmixed)"
     Line("Auto mono", when {
-        !auto -> "Turns mono on by itself (both sides of the music in each ear, for when you only have one " +
-            "earbud in) while the music plays on the Bluetooth earbuds you pick, and off again when they disconnect or the music moves to another output (the car, say, with both connected). Now playing's Mono " +
-            "button still works by hand$own"
-        picked.isEmpty() -> "Connect your Bluetooth earbuds, then pick them below so mono turns on whenever they're connected$own"
-        org.omarchy.music.AutoMono.active -> "The music is playing on $picked, so mono is on$own"
-        else -> "Mono turns on whenever the music plays on $picked, and off again when it disconnects or the music moves to " +
-            "another output (the car, with both connected)$own"
+        !auto -> ""
+        picked.isEmpty() -> "Connect your Bluetooth earbuds, then pick them below"
+        org.omarchy.music.AutoMono.active -> "The music is playing on $picked, so mono is on"
+        else -> "Mono is off until the music plays on $picked"
     }, auto) {
         Switch(auto, { Music.setOpt(P.AUTO_MONO, it) }, colors = swColors())
     }
@@ -2402,12 +2371,11 @@ private fun IgnoreBtLines(ui: Ui) {
     val picked = ign.ignored()
     val names = (ign.seen() + picked).distinct()
     Line("Ignore Bluetooth devices", when {
-        !on -> "When a Bluetooth device you pick (your car) connects, the music stays where it was (your headphones) instead " +
-            "of going to it. The device still connects for everything else" + if (onPhone) " (calls, Android Auto's maps)" else ""
+        !on -> ""
         picked.isEmpty() -> "Pick the devices to ignore below"
         ign.here.isNotEmpty() && ign.keptOn.isNotEmpty() -> "${ign.here} is connected: the music is kept on ${ign.keptOn}"
         ign.here.isNotEmpty() && ign.why.isNotEmpty() -> "${ign.here} is connected and has the music: ${ign.why}"
-        else -> "On: the music stays where it is when ${picked.joinToString(", ")} connect" + if (picked.size == 1) "s" else ""
+        else -> "Ignoring ${picked.joinToString(", ")}"
     }, on && picked.isNotEmpty()) {
         Switch(on, { ign.setOn(it) }, colors = swColors())
     }
@@ -2474,8 +2442,8 @@ private fun CarMarkLine() {
     if (!out.key.startsWith("bt:")) return
     val name = out.key.removePrefix("bt:")
     var car by remember(name, out.kind) { mutableStateOf(org.omarchy.music.IgnoreBt.isCar(name)) }
-    Line("Is “$name” a car?", if (car) "Yes: it uses the car's EQ and counts as your car. Turn this off if it's headphones or a speaker"
-        else "No: it's treated as headphones or a speaker. Turn this on if it's your car, so it gets the car's EQ", car) {
+    Line("Is “$name” a car?", if (car) "Yes: it uses the car's EQ" else "No: treated as headphones or a speaker", car,
+        infoKey = "Is this a car?") {
         Switch(car, { car = it; org.omarchy.music.IgnoreBt.markCar(name, it) }, colors = swColors())
     }
 }
@@ -2487,10 +2455,9 @@ private fun CarFirstLine() {
     val on = ign.carFirst
     val cars = ign.carNames()
     Line("Car always wins", when {
-        !on -> "Whenever your car is connected (its Bluetooth or Android Auto), it has the music and its EQ, even with " +
-            "headphones connected too"
-        cars.isNotEmpty() -> "On: ${cars.joinToString(", ")} has the music whenever it's connected"
-        else -> "On: Android Auto has the music whenever it's connected. For a car's own Bluetooth, turn on Is this a car? below while it plays"
+        !on -> ""
+        cars.isNotEmpty() -> "${cars.joinToString(", ")} has the music whenever it's connected"
+        else -> "Android Auto only so far: for a car's own Bluetooth, turn on Is this a car? below while it plays"
     }, on) {
         Switch(on, { ign.setCarFirst(it) }, colors = swColors())
     }
@@ -2502,11 +2469,10 @@ private fun NewestBtLine() {
     val ign = org.omarchy.music.IgnoreBt
     val on = ign.newestOn
     Line("Newest Bluetooth device wins", when {
-        !on -> "With two Bluetooth devices connected (an earbud left on the seat and the car), the one that connected last " +
-            "has the music, and its EQ" + if (onPhone) " (Android Auto counts as one)" else ""
+        !on -> ""
         ign.newestNow.isNotEmpty() -> "${ign.newestNow} connected last, so it has the music" +
             if (ign.newestWhy.isNotEmpty()) " (not ${ign.newestWhy})" else ""
-        else -> "On: when two are connected, the last to connect has the music. Ignored devices never do"
+        else -> ""
     }, on) {
         Switch(on, { ign.setNewest(it) }, colors = swColors())
     }
@@ -2563,26 +2529,15 @@ fun TransitionSwitches() {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SoundQuality(ui: Ui) {
-    Line("Reset sound to defaults", "The playing output's equalizer back to flat, and crossfeed, mono, Detail, loudness compensation, " +
-        "balance and tilt back to off. Your saved presets and other outputs' EQs are kept", false) {
+    Line("Reset sound to defaults", "", false) {
         Pill("Reset…", quiet = true) { ui.confirm = org.omarchy.music.SoundReset.ASK to { org.omarchy.music.SoundReset.now() } }
     }
     val P = org.omarchy.music.Prefs
     SubGroup("Bit-perfect and your DAC", ui) {
-    Line("Bit-perfect", Music.dacNote.ifEmpty {
-        if (onPhone) "Sends each song to your USB DAC (an external sound card) exactly as it is, at its own " +
-            "sample rate, for the purest sound. Nothing changes it: no EQ, no song volume, no speed. On phones whose Android " +
-            "mixes all sound first (most Samsungs), the app takes the DAC over and streams to it itself (allow it once when asked): " +
-            "other apps aren't heard through the DAC meanwhile. The DAC is held at its full level and the volume buttons turn the sound down in the app, so it is bit-perfect at full volume"
-        else "Sends each song to your sound card or DAC exactly as it is, at its own sample rate, for the " +
-            "purest sound. It uses exclusive mode, so no other sound on the PC is heard while it plays, and nothing changes the " +
-            "music: no EQ, no song volume, no speed. It turns itself off when you close the window, quit or unplug a sound device, so other apps are heard again" },
-        Music.bitPerfect) {
+    Line("Bit-perfect", Music.dacNote, Music.bitPerfect) {
         Switch(Music.bitPerfect, { Music.chooseBitPerfect(it) }, colors = swColors())
     }
-    Line("Bit-perfect by itself", "Turns bit-perfect on when the sound goes to a USB DAC and off when it goes anywhere else (Bluetooth headphones, the " +
-        (if (onPhone) "phone's" else "PC's") + " speakers), so it's never left on by accident. Off: you switch bit-perfect yourself, above" +
-        (if (onPhone) "" else ". (On the PC a DAC is any USB sound device; bit-perfect to the built-in sound card is switched by hand)"), P.on(P.BP_AUTO)) {
+    Line("Bit-perfect by itself", "", P.on(P.BP_AUTO)) {
         Switch(P.on(P.BP_AUTO), { v ->
             P.set(P.BP_AUTO, v)
             if (v) org.omarchy.music.BitPerfectAutoRules.onSwitchedOn(Music.bitPerfect, Music.outputNow.kind)?.let { Music.chooseBitPerfect(it) }
@@ -2591,46 +2546,29 @@ private fun SoundQuality(ui: Ui) {
     DacEqRow()
     }
     SubGroup("Clean sound", ui) {
-    Line("Clip guard", "When a song's volume or the EQ would push the loudest moments (peaks) past the " +
-        "maximum level, a limiter gently holds them down instead of letting them crackle. It only ever touches a peak that would " +
-        "clip", P.on(P.CLIP_GUARD)) {
+    Line("Clip guard", "", P.on(P.CLIP_GUARD)) {
         Switch(P.on(P.CLIP_GUARD), { Music.setOpt(P.CLIP_GUARD, it) }, colors = swColors())
     }
-    Line("Smooth distortion on loud songs", if (onPhone) "Some songs are mastered so loud that their peaks are cut off, " +
-        "which can sound grainy. This rebuilds those peaks and leaves 3 dB of room so nothing clips. Everything plays a little " +
-        "quieter while it's on (turn the volume up a notch). Off in bit-perfect"
-        else "Some songs are mastered so loud that their peaks are cut off, which can sound grainy, and the EQ or a song's " +
-        "volume makes it worse. This leaves 3 dB of room so nothing clips on top, and a limiter gently holds any peak that's left. " +
-        "Everything plays a little quieter while it's on (turn the volume up a notch). Off in bit-perfect", P.on(P.SMOOTH_PEAKS)) {
+    Line("Smooth distortion on loud songs", "", P.on(P.SMOOTH_PEAKS)) {
         Switch(P.on(P.SMOOTH_PEAKS), { Music.setOpt(P.SMOOTH_PEAKS, it) }, colors = swColors())
     }
-    Line("Dither", "When 16-bit (CD quality) music goes through the EQ, it's rounded off with a whisper of shaped " +
-        "noise, so quiet fades stay smooth instead of grainy. Hi-res music is always dithered as it comes down to 16-bit (only bit-perfect to a USB DAC keeps every bit)", P.on(P.DITHER)) {
+    Line("Dither", "", P.on(P.DITHER)) {
         Switch(P.on(P.DITHER), { Music.setOpt(P.DITHER, it) }, colors = swColors())
     }
-    Line("High-quality resampling", if (onPhone) "When a CD-quality song's sample rate isn't the phone's own (44.1 kHz music on a " +
-        "48 kHz phone), the app converts it with a long, sharp filter instead of Android's quicker one: cleaner highs. Songs already at the " +
-        "phone's rate, and bit-perfect, are left untouched, so it's only used where it helps. From the next song"
-        else "When a song's sample rate doesn't match your sound card's (44.1 kHz " +
-        "music on a 48 kHz card), it's converted with a longer, sharper filter. You get cleaner highs for a little more work from the PC", P.on(P.HQ_RESAMPLE)) {
+    Line("High-quality resampling", "", P.on(P.HQ_RESAMPLE)) {
         Switch(P.on(P.HQ_RESAMPLE), { Music.setOpt(P.HQ_RESAMPLE, it) }, colors = swColors())
     }
     // The phone only: the phone maker's FLAC decoder (Samsung's c2.sec.flac.decoder on the owner's) was seen dropping
     // a block or two of a song now and then (a jump of a fifth to two fifths of a second). Android's own may not.
-    if (onPhone) Line("Android's own FLAC decoder", "Your phone has its maker's FLAC decoder and Android's own. The maker's " +
-        "is used at first; on some phones it drops a fraction of a second of a song now and then (a skip you can hear, " +
-        "noted in Settings › Problems as a fault of the sound output). Turn this on to have FLACs decoded by Android's own. " +
-        "From the next song. If songs sound wrong with it on, turn it off again", P.on(P.PLAIN_FLAC)) {
+    if (onPhone) Line("Android's own FLAC decoder", "", P.on(P.PLAIN_FLAC)) {
         Switch(P.on(P.PLAIN_FLAC), { Music.setOpt(P.PLAIN_FLAC, it) }, colors = swColors())
     }
     }
     SubGroup("Fuller sound", ui) {
-    Line("Loudness compensation", "At low volume our ears lose bass and treble first, so music sounds thin. This lifts them " +
-        "back by as much as the volume is turned down, and does nothing at full volume", P.on(P.LOUDNESS)) {
+    Line("Loudness compensation", "", P.on(P.LOUDNESS)) {
         Switch(P.on(P.LOUDNESS), { Music.setOpt(P.LOUDNESS, it) }, colors = swColors())
     }
-    Line("Detail", "Brings forward background sounds, bass lines and small details: the stereo gets a touch wider, " +
-        "presence and air (the upper mids and highs) lift a little, and the level drops to match so nothing clips", P.on(P.DETAIL)) {
+    Line("Detail", "", P.on(P.DETAIL)) {
         Switch(P.on(P.DETAIL), { Music.setOpt(P.DETAIL, it) }, colors = swColors())
     }
     }
