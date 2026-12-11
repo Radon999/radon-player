@@ -21,14 +21,20 @@ object SearchVersionRules {
     /** The songs with each set of look-alikes cut down to the ones that differ (of each, the best quality kept, the
      *  first of those), and what to say on each of those that are left more than once: its album when the albums
      *  differ, Explicit or Clean when that does. */
-    fun tidy(songs: List<Track>, fact: (Track) -> Fact?): Pair<List<Track>, Map<String, String>> {
+    fun tidy(songs: List<Track>, want: Boolean? = null, fact: (Track) -> Fact?): Pair<List<Track>, Map<String, String>> {
         val groups = ArrayList<MutableList<Track>>()
         for (t in songs) (groups.firstOrNull { same(it[0], t) } ?: ArrayList<Track>().also { groups += it }) += t
         val drop = HashSet<String>(); val notes = HashMap<String, String>()
-        for (g in groups) {
-            if (g.size < 2) continue
+        for (all in groups) {
+            if (all.size < 2) continue
             fun album(t: Track) = PlaysApart.albumKey(t.album)
             fun f(t: Track) = fact(t) ?: Fact()
+            // Explicit or Clean (the button beside the search): a song the service has in both versions is shown in the
+            // one picked only. A song with one version is shown as it is, and so is one the service says nothing of.
+            val g = if (want != null && all.any { f(it).explicit == want } && all.any { f(it).explicit == !want })
+                all.filter { f(it).explicit != !want }.also { kept -> all.filter { it !in kept }.forEach { drop += it.id } }
+            else all
+            if (g.size < 2) continue
             val kept = g.groupBy { album(it) to f(it).explicit }.values.map { same -> same.maxByOrNull { rank(f(it).quality) }!! }
             g.filter { t -> kept.none { it === t } }.forEach { drop += it.id }
             if (kept.size < 2) continue

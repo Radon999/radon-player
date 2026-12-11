@@ -272,7 +272,10 @@ class Downloader(private val ctx: Ctx, private val lib: Library, val tidal: Tida
         return where to name.substringBeforeLast('.') + "." + ext
     }
 
-    /** Clean or explicit (Settings › Your music): true when downloads should be the explicit version. */
+    /** Explicit or Clean (the button beside the search bar): true when downloads should be the explicit version. Every
+     *  download from Tidal goes by it, the ones the app makes by itself included (a service's Sync, Upgrade, playlists):
+     *  see tidalPick. Only a song chosen and shown first (Upgrade's replacements, Queued clean/explicit changes) is
+     *  saved as shown. */
     fun explicitWanted() = Prefs.text(Prefs.DL_VERSION, "explicit") != "clean"
 
     /** (blocking) The very Tidal song that getting t again would save, found the way the download finds it, so it can
@@ -308,7 +311,7 @@ class Downloader(private val ctx: Ctx, private val lib: Library, val tidal: Tida
         val found = exact ?: tidal.resolve(t, lossy = aac) ?: run { if (mark) lib.markMissing(t.id); throw NoLosslessMatch("not on Tidal" + if (aac) "" else " in lossless") }
         // Saved from the artist's own album (deluxe first), else EP, else single; a compilation only if nothing else has it
         var match = runCatching { tidal.bestRelease(found, aac, t.album) }.getOrDefault(found)
-        // Clean or explicit (Settings › Your music): the other version of the song when this one isn't the one wanted
+        // Explicit or Clean (the button beside the search bar): the other version of the song when this one isn't the one wanted
         // and Tidal has it (a song with only one version is saved as it is)
         val want = explicitWanted()
         if (exact == null && match["explicit"].bool == !want) runCatching {

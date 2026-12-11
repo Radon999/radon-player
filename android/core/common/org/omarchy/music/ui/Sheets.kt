@@ -391,7 +391,6 @@ private fun AccountsSheet(ui: Ui) {
             SubGroup("Streaming and downloads", ui) {
             StreamQualityLine()
             DownloadQualityLine()
-            VersionLine()
             OtherServicesLine()
             val space = remember(Music.downloadDir, Music.savedVersion) { runCatching { Music.downloadSpace() }.getOrDefault(-1L to 0L) }
             Line("Downloads", "Saved to ${Music.downloadFolder()}", true,
@@ -1580,25 +1579,6 @@ private fun DownloadQualityLine() {
                 names.forEach { (k, l) ->
                     androidx.compose.material3.DropdownMenuItem({ Text(l, style = T.body.copy(color = if (k == Music.downloadQuality) C.accent else C.fg)) },
                         { open = false; Music.chooseDownloadQuality(k) })
-                }
-            }
-        }
-    }
-}
-
-/** Clean or explicit: which version of a song downloads come as, where Tidal has both (a song with one version comes as
- *  it is). Songs you have already in the wrong version: Utilities › Queued clean/explicit changes. */
-@Composable
-private fun VersionLine() {
-    var v by remember { mutableStateOf(org.omarchy.music.Prefs.text(org.omarchy.music.Prefs.DL_VERSION, "explicit").ifEmpty { "explicit" }) }
-    Line("Clean or explicit", "", true) {
-        Box {
-            var open by remember { mutableStateOf(false) }
-            Pill("${if (v == "clean") "Clean" else "Explicit"} ▾", quiet = true) { open = true }
-            androidx.compose.material3.DropdownMenu(open, { open = false }, containerColor = C.light) {
-                listOf("explicit" to "Explicit", "clean" to "Clean").forEach { (k, l) ->
-                    androidx.compose.material3.DropdownMenuItem({ Text(l, style = T.body.copy(color = if (k == v) C.accent else C.fg)) },
-                        { open = false; v = k; org.omarchy.music.Prefs.setText(org.omarchy.music.Prefs.DL_VERSION, k) })
                 }
             }
         }

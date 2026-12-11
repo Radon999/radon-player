@@ -42,4 +42,22 @@ class SearchVersionRulesTest {
         assertEquals("Hi-res", SearchVersionRules.quality("HI_RES_LOSSLESS")); assertEquals("Lossless", SearchVersionRules.quality("LOSSLESS"))
         assertEquals("AAC", SearchVersionRules.quality("HIGH")); assertEquals("", SearchVersionRules.quality(null))
     }
+
+    @Test fun `with Explicit picked only the explicit version of a song is shown, and Clean the other way round`() {
+        val facts = mapOf("a" to Fact(false, "Lossless"), "b" to Fact(true, "Lossless"), "c" to Fact(true, "Hi-res"))
+        val all = listOf(t("a"), t("b"), t("c"))
+        val (ex, exNotes) = SearchVersionRules.tidy(all, true) { facts[it.id] }
+        assertEquals(listOf("c"), ex.map { it.id }); assertEquals(emptyMap<String, String>(), exNotes)
+        val (clean, _) = SearchVersionRules.tidy(all, false) { facts[it.id] }
+        assertEquals(listOf("a"), clean.map { it.id })
+    }
+
+    @Test fun `a song with only one version is shown whatever is picked`() {
+        val facts = mapOf("a" to Fact(false, "Lossless"), "b" to Fact(false, "Lossless"), "x" to Fact(false, "Lossless"))
+        val (songs, _) = SearchVersionRules.tidy(listOf(t("a"), t("b"), t("x", title = "Another song")), true) { facts[it.id] }
+        assertEquals(listOf("a", "x"), songs.map { it.id })
+        // (and one the service says nothing of stays beside the picked version)
+        val (kept, _) = SearchVersionRules.tidy(listOf(t("a"), t("n", album = "Loom")), true) { if (it.id == "a") Fact(true, "") else null }
+        assertEquals(listOf("a", "n"), kept.map { it.id })
+    }
 }

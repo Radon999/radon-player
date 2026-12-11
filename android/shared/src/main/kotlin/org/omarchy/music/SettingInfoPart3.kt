@@ -91,15 +91,6 @@ On the phone the 320 kbps choice is Tidal's own AAC, which sounds as good as an 
 """, pc = """
 On the PC the 320 kbps choice is a real MP3, made from Tidal's FLAC as the song is saved.
 """),
-        "Clean or explicit" to Info("""
-Which version of a song your downloads are saved as, where Tidal has both a clean and an explicit one.
-
-Explicit (as it starts): the explicit version is saved whenever there is one. Clean: the clean version is saved whenever there is one. A song that exists in only one version is saved as it is, whichever you pick.
-
-It only decides downloads from Tidal, from now on. It doesn't change what you stream, songs that come from YouTube, or songs you already have.
-
-For a song you already have in the wrong version: select it, pick Queue a clean/explicit change from its options, then swap it under Utilities › Queued clean/explicit changes.
-"""),
         "Downloading from Spotify, Apple Music and others" to Info("""
 This is advice, not a switch. Songs can only be downloaded here from Tidal and YouTube. Spotify, Apple Music, Amazon Music and the rest don't let an app like this one save their songs.
 

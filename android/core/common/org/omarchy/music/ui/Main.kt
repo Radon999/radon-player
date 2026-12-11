@@ -1,5 +1,7 @@
 package org.omarchy.music.ui
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -742,6 +744,19 @@ private fun SearchField(ui: Ui) {
         }
         if (ui.query.isNotEmpty()) IconButton(Ico.CLOSE, C.muted, 16.dp, 8.dp) { ui.query = "" }
         MicButton { said -> ui.query = said; focus.clearFocus(); ui.pages.clear(); runSearch(ui) }
+        // Explicit or Clean, while searching Tidal: a song Tidal has in both versions is listed in the one picked only,
+        // and downloads from Tidal are saved in it too (it was Settings › Clean or explicit). A tap switches.
+        if (Music.searchIn == "tidal") {
+            val ex = org.omarchy.music.SearchVersions.explicit
+            Text(if (ex) "Explicit" else "Clean", style = T.tab.copy(color = if (ex) C.muted else C.accent),
+                modifier = Modifier.clip(R.pill).clickable {
+                    org.omarchy.music.SearchVersions.want(!ex)
+                    Music.toast(if (!ex) "Explicit: the search shows explicit versions, and downloads are saved explicit, where Tidal has both"
+                        else "Clean: the search shows clean versions, and downloads are saved clean, where Tidal has both")
+                    if (ui.query.isNotBlank() && ui.tab == "search") { ui.pages.clear(); runSearch(ui) }
+                }.semantics { contentDescription = if (ex) "Explicit versions. Tap for clean" else "Clean versions. Tap for explicit" }
+                    .padding(horizontal = 8.dp, vertical = 12.dp))
+        }
         // Where to search: Tidal, YouTube Music or your own songs.
         Box {
             Text("${if (Music.searchIn == "ytm") "YouTube" else SEARCH_IN[Music.searchIn]}  ▾", style = T.tab.copy(color = C.accent),

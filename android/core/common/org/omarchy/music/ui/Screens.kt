@@ -220,7 +220,7 @@ fun runSearch(ui: Ui, quiet: Boolean = false) {
     if (!src.signedIn && key in setOf("tidal", "spotify", "apple", "deezer")) { ui.searching = false; if (!quiet) Music.toast("Connect ${SOURCES[key]} in Settings first"); return }
     ui.foundIn = key
     // Searched a moment ago (typing on, then back): at once
-    val cacheKey = "$key|${q.lowercase()}"
+    val cacheKey = "$key|${q.lowercase()}|${org.omarchy.music.SearchVersions.explicit}"
     SearchCache.get(cacheKey)?.let { ui.searching = false; ui.found = it; return }
     ui.searching = true
     Music.bg({ if (link != null) Found(src.search(q)) else src.find(q).let { org.omarchy.music.ReleaseRules.search(it) }
