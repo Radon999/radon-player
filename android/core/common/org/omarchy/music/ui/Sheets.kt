@@ -1876,7 +1876,7 @@ private fun PlaybackLines(ui: Ui) {
         Line("Transition pairs", "Two songs that run into each other so well that they belong together: pick a song, then the song that must follow it (songs of yours, or ones you stream). " +
             "Whenever the first plays, the second is put next in the queue, shuffled or not. Each pair has its own choice, asked as you add it: " +
             "No crossfade (the two run straight on, for songs that transition into each other) or keep crossfade (for two songs you just want to hear together " +
-            "every time; recommended if they don't transition well). A streamed song only crossfades with Fetch the next song ahead on (below). " +
+            "every time; recommended if they don't transition well). For songs you stream, crossfade needs Fetch the next song ahead on (below). " +
             org.omarchy.music.TransitionPairRules.count(n), n > 0) { Pill(if (n > 0) "Edit…" else "Add…", quiet = n > 0) { ui.transitionPairs = true } }
     }
     Line("Smart transitions", "Skips the crossfade (Equalizer › Song crossfade) between songs from the same album, so albums that flow from one " +
@@ -1900,7 +1900,8 @@ private fun PlaybackLines(ui: Ui) {
     var streamAhead by remember { mutableStateOf(org.omarchy.music.Prefs.on(org.omarchy.music.PlaybackCore.STREAM_AHEAD, true)) }
     Line("Fetch the next song ahead", "For songs you stream: while a song plays, the one after it in the queue is fetched whole, so it starts at once " +
         "with no wait and can't stall halfway. Nothing is kept: only the last few are in the app's cache. It uses the same data as playing the song " +
-        "would, plus a song's worth when you skip one that was fetched; switch it off on a small data plan. Songs you have as files never need it", streamAhead) {
+        "would, plus a song's worth when you skip one that was fetched; switch it off on a small data plan. Songs you have as files never need it. " +
+        "It must be on for Song crossfade to work with songs you stream", streamAhead) {
         Switch(streamAhead, { streamAhead = it; org.omarchy.music.Prefs.set(org.omarchy.music.PlaybackCore.STREAM_AHEAD, it) }, colors = swColors())
     }
     Line("Continue where you left off", "Stop on the PC and open the phone, or the other way round, and the app offers to carry on " +
@@ -2517,8 +2518,8 @@ fun TransitionSwitches() {
     }
     row("Song crossfade", "Each song fades out as the next fades in, with no gap, over the length you set (1 to 12 " +
         "seconds)" + (if (Music.bitPerfect) ". It can't while bit-perfect is on" else "") +
-        ". Songs you stream fade too, when Fetch the next song ahead is on (Settings › Playback): a streamed song fades out once it was fetched whole while " +
-        "the song before it played, so the first streamed song you start doesn't, and the ones after it do", P.CROSSFADE)
+        ". For songs you stream, Fetch the next song ahead must be on (Settings › Playback): crossfade needs a streamed song fetched whole, and that " +
+        "setting is what fetches it. With it off, streamed songs don't crossfade. The first streamed song you start is fetched while it plays, which uses its data twice", P.CROSSFADE)
     if (P.on(P.CROSSFADE)) {
         val secs = P.num(P.CROSSFADE_SECS, 6f)
         Row(verticalAlignment = Alignment.CenterVertically) {

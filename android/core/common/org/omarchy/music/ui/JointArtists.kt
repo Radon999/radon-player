@@ -456,7 +456,7 @@ fun TransitionPairsScreen(ui: Ui) {
             title = { Text("Crossfade between these two?", style = T.head) },
             text = { Text("“${f.title}” → “${s2.title}”.\n\nNo crossfade: the second starts as the first ends, nothing faded. For songs that transition into each other.\n\n" +
                 "Keep crossfade: they fade into each other like any other songs (when Song crossfade is on). For two songs you just want to hear together every time; " +
-                "recommended if they don't transition well. Songs you stream only crossfade with Fetch the next song ahead on (Settings › Playback).\n\nYou can change it later in the list.", style = T.sub) },
+                "recommended if they don't transition well. For songs you stream, crossfade needs Fetch the next song ahead on (Settings › Playback).\n\nYou can change it later in the list.", style = T.sub) },
             confirmButton = { androidx.compose.material3.TextButton({ done(false) }) { Text("No crossfade", color = C.accent) } },
             dismissButton = { androidx.compose.material3.TextButton({ done(true) }) { Text("Keep crossfade", color = C.accent) } })
     }

@@ -927,9 +927,19 @@ object PlaybackCore {
      *  gets quieter while the next one comes up from quiet, both at once. Not with bit-perfect, Repeat one, streams,
      *  casting, or (Smart transitions) between songs of one album, which flow into each other. When it happens and
      *  when it doesn't are [CrossfadeRules]'; this is the doing of it. */
+    private var fetchAsked: String? = null   // the streamed song a whole copy was asked for, for its crossfade
     private fun maybeCrossfade(p: Engine) {
         val t = current()
-        if (t == null || CrossfadeRules.unavailable(Prefs.on(Prefs.CROSSFADE), Music.bitPerfectNow(), repeat == "one", Remote.active, Music.cast != null, CrossfadeRules.streamedDirect(streaming, p.currentUri), djSide.musicDucked)) {
+        // A song streaming straight off the network (the first one you start: the ones after it were fetched whole
+        // while the one before played, and play from that): its ending is opened from a copy fetched whole meanwhile,
+        // asked for once, here, while it plays. Only with Fetch the next song ahead on (it is that fetching).
+        val direct = t != null && CrossfadeRules.streamedDirect(streaming, p.currentUri)
+        val whole = if (direct) runCatching { Music.dl.fetchedFile(t!!.id) }.getOrNull() else null
+        if (direct && whole == null && t != null && fetchAsked != t.id && Prefs.on(Prefs.CROSSFADE) && Prefs.on(STREAM_AHEAD, true) && !Remote.active && Music.cast == null && repeat != "one") {
+            fetchAsked = t.id
+            Music.bg({ Music.dl.fetchAhead(t) })
+        }
+        if (t == null || CrossfadeRules.unavailable(Prefs.on(Prefs.CROSSFADE), Music.bitPerfectNow(), repeat == "one", Remote.active, Music.cast != null, direct && whole == null, djSide.musicDucked)) {
             if (tail != null && tailFor != fadingId) dropTail()
             return
         }
@@ -943,7 +953,7 @@ object PlaybackCore {
         if (CrossfadeRules.keptApart(Music.sameAlbum(t, nxt), Prefs.on(Prefs.SMART_TRANSITIONS), djTalks, TransitionPairs.unfaded(t, nxt))) return
         // Get the ending ready early: a player of its own, this song, paused near where the fade starts.
         if (CrossfadeRules.getReady(position, fadeAt, tail != null)) {
-            val uri = p.currentUri ?: return
+            val uri = whole ?: p.currentUri ?: return
             runCatching {
                 val x = p.tail(uri, (fadeAt * 1000).toLong()) ?: return
                 tail = x; tailFor = t.id

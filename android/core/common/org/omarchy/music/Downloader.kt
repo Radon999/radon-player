@@ -65,6 +65,9 @@ class Downloader(private val ctx: Ctx, private val lib: Library, val tidal: Tida
         val gone = if (id == null) ahead.keys.toList() else listOf(id)
         gone.forEach { k -> ahead.remove(k)?.let { runCatching { File(it.uri).delete() } } }
     }
+    /** The file a streamed song was fetched whole into ([fetchAhead]), if it was: crossfade opens the song's ending from it. */
+    fun fetchedFile(id: String): String? = fetched(id)?.uri
+
     private fun fetched(id: String): Ready? = synchronized(ahead) { ahead[id] }?.takeIf { File(it.uri).isFile && Music.cast == null }
 
     /** (blocking) The song fetched whole, to play from there when its turn comes. A song you have, one already fetched
