@@ -309,7 +309,9 @@ fun TrackRow(t: Track, place: RowPlace, ui: Ui, extra: String = "", onPlay: () -
     // What the row shows: your own copy of the song (file or download: its cover, tags, format) when you have one, from
     // the first draw. t itself stays the row's song for its menu, picking and removing (a playlist's own entry).
     val remoteQueue = place.kind == "queue" && Remote.active   // the desktop's queue: its songs as they are
-    val own = remember(t, remoteQueue, Music.musicVersion, Music.savedVersion) { if (remoteQueue) t else Music.localOf(t) }
+    // (a copy of yours whose file is no longer on this device isn't one: the song is shown as the stream it would be)
+    val own = remember(t, remoteQueue, Music.musicVersion, Music.savedVersion) {
+        if (remoteQueue) t else Music.localOf(t).let { m -> if (m !== t && m.isFile && org.omarchy.music.FilesHere.gone(m.file)) t else m } }
     val nowId = Music.shownTrack()?.id
     val playing = nowId != null && (nowId == t.id || nowId == own.id) && (place.kind != "queue" || place.queueIndex == Music.shownIndex())
     var menu by remember { mutableStateOf(false) }
