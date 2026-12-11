@@ -189,9 +189,21 @@ jobs:
           echo "mpv: $A"
           gh release download -R shinchiro/mpv-winbuild-cmake -p "$A" -D "$T"
           7z e -y "$T/$A" -o"$D" mpv.exe > /dev/null
-          curl -sSfL --retry 4 -o "$T/ff.zip" https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip
+          # ffmpeg: from gyan.dev, or (its site answered 503 for forty minutes and 6.1.0's installer went out without
+          # ffmpeg) the same build as its maker puts it on GitHub
+          curl -sSfL --retry 2 --max-time 300 -o "$T/ff.zip" https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip || {
+            rm -f "$T/ff.zip"
+            gh release download -R GyanD/codexffmpeg -p '*essentials_build.zip' -D "$T/ff"
+            mv "$T"/ff/*essentials_build.zip "$T/ff.zip"
+          }
           7z e -y "$T/ff.zip" -o"$D" ffmpeg.exe -r > /dev/null
           ls -la "$D"
+      - name: A release brings mpv and ffmpeg, or isn't made
+        if: hashFiles('ci/RELEASE') != ''
+        shell: bash
+        run: |
+          D=android/desktop/resources/windows; ls -la "$D" || true
+          test -s "$D/mpv.exe" && test -s "$D/ffmpeg.exe"
       - name: The Windows media controls helper (radon-media.exe)
         continue-on-error: true
         working-directory: android/desktop/smtc
