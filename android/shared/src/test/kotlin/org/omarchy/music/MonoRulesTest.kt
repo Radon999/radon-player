@@ -29,4 +29,19 @@ class MonoRulesTest {
         assertTrue("being mixed" in MonoRules.said(State.MIXING, "x"))
         assertTrue("NOT WORKING right now: x" in MonoRules.said(State.NOT_MIXING, "x"))
     }
+    @Test fun autoMonoGoesByWhereTheMusicPlays() {
+        val both = listOf("WF-1000XM5", "Chevrolet MyLink")
+        // the earbuds and the car connected, the music on the car: off
+        assertEquals(false, MonoRules.autoOn(true, "WF-1000XM5", both, "Chevrolet MyLink"))
+        assertEquals(false, MonoRules.autoOn(true, "WF-1000XM5", both, "Chevrolet Colorado · Android Auto"))
+        // the sound moves to the earbuds (or is kept on them): on
+        assertEquals(true, MonoRules.autoOn(true, "WF-1000XM5", both, "WF-1000XM5 "))
+        assertEquals(true, MonoRules.autoOn(true, "WF-1000XM5", listOf("WF-1000XM5"), "WF-1000XM5"))
+        // not connected, switched off, or nothing picked: off
+        assertEquals(false, MonoRules.autoOn(true, "WF-1000XM5", listOf("Chevrolet MyLink"), "Chevrolet MyLink"))
+        assertEquals(false, MonoRules.autoOn(false, "WF-1000XM5", both, "WF-1000XM5"))
+        assertEquals(false, MonoRules.autoOn(true, "", both, "WF-1000XM5"))
+        // where the music plays can't be told: connected has to do
+        assertEquals(true, MonoRules.autoOn(true, "WF-1000XM5", both, null))
+    }
 }

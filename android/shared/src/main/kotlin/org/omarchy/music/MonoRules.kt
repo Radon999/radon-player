@@ -18,6 +18,16 @@ object MonoRules {
 
     const val FRESH_MS = 4000L
 
+    /** Auto mono is on only while the music is really playing on the earbuds picked for it, not merely while they are
+     *  connected: in the car with the earbuds also connected, the music may be on the car, and mono stays off until the
+     *  sound moves to the earbuds (or Ignore Bluetooth devices keeps it on them). [playingOn]: the name of the output
+     *  the music goes to now, null when that can't be told (then being connected has to do). */
+    fun autoOn(on: Boolean, picked: String, connected: List<String>, playingOn: String?): Boolean {
+        val want = picked.trim()
+        if (!on || want.isEmpty() || connected.none { it.trim() == want }) return false
+        return playingOn == null || playingOn.trim() == want
+    }
+
     /** Why the two sides aren't being mixed, in plain words. */
     fun why(bypass: Boolean, channels: Int, straightToDac: Boolean, cast: Boolean): String = when {
         cast -> "the music is playing on another device (cast), which mixes its own sound"

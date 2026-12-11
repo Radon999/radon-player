@@ -10,11 +10,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
-/** Auto mono (Settings): mono on its own while your chosen earbuds are connected, off again when they go. Android can't
+/** Auto mono (Settings): mono on its own while the music plays on your chosen earbuds, off again when they go or the music moves to another output (the car). Android can't
  *  tell other apps whether one earbud or both are in (Sony's, among others, keep that to their own app), so it's by the
  *  earbuds being connected; Now playing's Mono button still turns it on or off by hand. */
 object AutoMono {
     private var am: AudioManager? = null
+    private var ctx: Context? = null
+    private val h = Handler(Looper.getMainLooper())
+    private val again = Runnable { check() }
     /** Auto mono has mono on right now (the earbuds are connected). */
     var active by mutableStateOf(false)
         private set
@@ -25,10 +28,11 @@ object AutoMono {
     fun start(ctx: Context) {
         val m = ctx.getSystemService(AudioManager::class.java) ?: return
         am = m
+        this.ctx = ctx.applicationContext
         m.registerAudioDeviceCallback(object : AudioDeviceCallback() {
-            override fun onAudioDevicesAdded(added: Array<out AudioDeviceInfo>) = check()
-            override fun onAudioDevicesRemoved(removed: Array<out AudioDeviceInfo>) = check()
-        }, Handler(Looper.getMainLooper()))
+            override fun onAudioDevicesAdded(added: Array<out AudioDeviceInfo>) = moved()
+            override fun onAudioDevicesRemoved(removed: Array<out AudioDeviceInfo>) = moved()
+        }, h)
         check()
     }
 
@@ -38,10 +42,17 @@ object AutoMono {
             .map { it.productName?.toString().orEmpty() }.filter { it.isNotBlank() }.distinct()
     }.getOrDefault(emptyList())
 
+    /** A device came or went: looked at now, and once more when Android has settled where the music goes. */
+    private fun moved() { check(); h.removeCallbacks(again); h.postDelayed(again, 2000) }
+
+    /** The output the music really goes to now, by name (the car, the earbuds, the speaker…). */
+    private fun playingOn(): String? = runCatching { ctx?.let { Outputs.now(it).label } }.getOrNull()
+
     /** Look again (the switch, the earbuds picked, or a device came or went). */
     fun check() {
         val want = Prefs.text(Prefs.AUTO_MONO_DEVICE)
-        active = Prefs.on(Prefs.AUTO_MONO) && want.isNotEmpty() && connected().any { it == want }
+        // (by where the music plays, not only what is connected: the car and the earbuds can both be connected)
+        active = MonoRules.autoOn(Prefs.on(Prefs.AUTO_MONO), want, connected(), playingOn())
         Music.eqProcessor.mono = Prefs.on(Prefs.MONO) || active
         runCatching { SoundSwitches.monoChanged() }   // (with bit-perfect on: set aside while mono is on, so mono is heard)
     }

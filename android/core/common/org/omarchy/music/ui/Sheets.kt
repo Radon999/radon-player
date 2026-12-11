@@ -2370,11 +2370,12 @@ private fun AutoMonoLines() {
         "shows off, but the music does play in mono. Mono comes before bit-perfect: while mono is on, bit-perfect is set aside (it would pass the two sides on unmixed)"
     Line("Auto mono", when {
         !auto -> "Turns mono on by itself (both sides of the music in each ear, for when you only have one " +
-            "earbud in) while the Bluetooth earbuds you pick are connected, and off again when they disconnect. Now playing's Mono " +
+            "earbud in) while the music plays on the Bluetooth earbuds you pick, and off again when they disconnect or the music moves to another output (the car, say, with both connected). Now playing's Mono " +
             "button still works by hand$own"
         picked.isEmpty() -> "Connect your Bluetooth earbuds, then pick them below so mono turns on whenever they're connected$own"
-        org.omarchy.music.AutoMono.active -> "$picked is connected, so mono is on$own"
-        else -> "Mono turns on whenever $picked connects, and off again when it disconnects$own"
+        org.omarchy.music.AutoMono.active -> "The music is playing on $picked, so mono is on$own"
+        else -> "Mono turns on whenever the music plays on $picked, and off again when it disconnects or the music moves to " +
+            "another output (the car, with both connected)$own"
     }, auto) {
         Switch(auto, { Music.setOpt(P.AUTO_MONO, it) }, colors = swColors())
     }

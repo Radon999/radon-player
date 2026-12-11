@@ -227,6 +227,7 @@ object EqControl {
         BitPerfectAutoRules.onMove(Prefs.on(Prefs.BP_AUTO), Music.bitPerfect, before, o.key, o.kind)?.let { on ->
             Music.chooseBitPerfect(on); Music.toast(BitPerfectAutoRules.said(on, o.label))
         }
+        runCatching { AutoMono.check() }   // Auto mono goes by where the music plays (the earbuds, not the car)
         Music.eqProcessor.bypass = Music.bitPerfectNow()
         Music.current()?.let { Music.eqProcessor.songGain = Music.gainOf(it) }   // a song's volume change for this output, if it has one
         apply()
