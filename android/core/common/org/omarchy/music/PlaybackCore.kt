@@ -223,17 +223,27 @@ object PlaybackCore {
             enqueue(fit, how); return
         }
         if (Remote.active) { Remote.enqueue(tracks, how); return }
-        val ts = Music.localsOf(tracks).map { it.copy(queued = true) }   // your own copies of the songs you have
-        if (ts.isEmpty()) return
+        val asked = Music.localsOf(tracks).map { it.copy(queued = true) }   // your own copies of the songs you have
+        if (asked.isEmpty()) return
+        // Transition pairs: a pair's other song comes along, straight after its song, so the queue shows what will play
+        val ts = runCatching { TransitionPairs.withPartners(asked) }.getOrDefault(asked)
+        val along = ts.size - asked.size
         ListenLog.queued(ts, listName)   // (where you took them from: Wrapped counts them as from there)
         if (current() == null) { playFrom(ts, 0, false); return }
         keepForUndo("add", ts.size)
         // Settings › Playback › Move, don't duplicate: a song already waiting further on is moved up, not put in twice
         queue = QueueRules.enqueued(queue, index, ts, next = how == "next", move = Prefs.on(Prefs.QUEUE_MOVE))
+        if (along > 0) {   // a pair's other song plays once, in its place: not again where it was waiting further on
+            val extra = ts.filter { e -> asked.none { it === e } }
+            val keys = extra.mapTo(HashSet()) { songPickKey(it.title, it.artist) }
+            queue = queue.filterIndexed { i, t -> i <= index || extra.any { it === t } || songPickKey(t.title, t.artist) !in keys }
+        }
         afterQueueChange()
         val many = if (ts.size > 1) "${ts.size} songs" else "“${ts[0].title}”"
-        Music.toast(if (ts.size > 1) "$many ${if (how == "next") "play next" else "added to the queue"}"
-              else "${if (how == "next") "Playing next" else "Added to the queue"}: $many")
+        val pair = when { along <= 0 -> ""; asked.size == 1 && along == 1 -> " (with “${ts[1].title}”, its transition pair)"; else -> " (with their transition pairs)" }
+        val said = if (along > 0 && asked.size == 1) "“${asked[0].title}”" else many
+        Music.toast(if (ts.size > 1 && !(along > 0 && asked.size == 1)) "$said ${if (how == "next") "play next" else "added to the queue"}$pair"
+              else "${if (how == "next") "Playing next" else "Added to the queue"}: $said$pair")
         if (ended) next()
     }
 

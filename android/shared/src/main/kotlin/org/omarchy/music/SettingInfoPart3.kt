@@ -189,7 +189,7 @@ On: the song is moved to where you put it, so it is in the queue only once.
 Songs that have already played, and the one playing now, are never moved or removed either way.
 """),
         "Transition pairs" to Info("""
-Two songs that belong together, such as an intro that runs straight into the next track. Pick a song, then the song that must follow it. Whenever the first one plays, the second is put next in the queue, shuffled or not.
+Two songs that belong together, such as an intro that runs straight into the next track. Pick a song, then the song that must follow it. Whenever the first one plays, the second is put next in the queue, shuffled or not. Add the first one to the queue yourself and the second goes in straight after it at once, so the queue shows what will really play.
 
 You can also make a pair without coming here: select one song anywhere (or open its options) and pick Create a transition pair. That song is the first of the pair, and you pick the one that follows it. It is offered for one song at a time, not for several selected together.
 

@@ -43,6 +43,41 @@ object TransitionPairs {
         return all.firstOrNull { s.album.isNotBlank() && PlaysApart.albumKey(it.album) == a } ?: all.firstOrNull()
     }
 
+    /** The other song of a pair as a song to queue: one of these (the queue's own, or the ones being added) before
+     *  your copy of it, then the one in a playlist of yours, then the stream the pair was made with. back: the pair's
+     *  first song is the one wanted (Vice versa). */
+    private fun other(p: TransitionPairRules.Pair, back: Boolean, among: List<Track>): Track? {
+        val s = if (back) p.first else p.second
+        val same = { t: Track -> songPickKey(t.title, t.artist) == s.key }
+        val id = if (back) p.firstId else p.id
+        return among.firstOrNull(same) ?: mine(s)
+            ?: runCatching { Music.lists.all().firstNotNullOfOrNull { l -> l.tracks.firstOrNull(same) } }.getOrNull()
+            ?: id.takeIf { it.isNotBlank() }?.let {
+                Track(it, (if (back) p.firstSource else p.source).ifBlank { "ytm" }, s.title, s.artist, s.album, if (back) p.firstSeconds else p.seconds, if (back) p.firstThumb else p.thumb) }
+    }
+
+    /** Songs being added to the queue, each pair's other half put straight after its song (6.2.1), so the queue shows
+     *  what will really play: the same song [queued] would put there as the first one starts. A song already among
+     *  them isn't put in twice, so pairs that follow on (A into B, B into C) come along once each. */
+    fun withPartners(tracks: List<Track>): List<Track> {
+        val pairs = all()
+        if (pairs.isEmpty() || tracks.isEmpty()) return tracks
+        val keys = { l: List<Track> -> l.map { songPickKey(it.title, it.artist) } }
+        val out = ArrayList<Track>(tracks.size + 2)
+        val rest = ArrayList(tracks)
+        while (rest.isNotEmpty() && out.size < tracks.size + 50) {
+            val t = rest.removeAt(0); out += t
+            val (p, back) = R.next(pairs, t.title, t.artist, t.album, out.getOrNull(out.size - 2)?.let { song(it) }) ?: continue
+            val k = (if (back) p.first else p.second).key
+            if (rest.firstOrNull()?.let { songPickKey(it.title, it.artist) } == k) continue   // already next
+            if (k in keys(out)) continue                                                         // already had its turn
+            val o = other(p, back, rest) ?: continue
+            rest.removeAll { songPickKey(it.title, it.artist) == k }
+            rest.add(0, o.copy(queued = true))
+        }
+        return out + rest
+    }
+
     /** The queue with the song that follows the one at index put next, when that one is the first of a pair and you
      *  have the second here; null: nothing to do. */
     fun queued(queue: List<Track>, index: Int): List<Track>? {
@@ -56,12 +91,7 @@ object TransitionPairs {
         if (queue.getOrNull(index + 1)?.let(same) == true) return null
         // (the one waiting further on is the one moved up, as it is in the queue; else your copy of it)
         // …else the one in a playlist of yours, else the stream the pair was made with (for music you stream)
-        val id = if (back) p.firstId else p.id
-        val second = queue.drop(index + 1).firstOrNull(same) ?: mine(s)
-            ?: runCatching { Music.lists.all().firstNotNullOfOrNull { l -> l.tracks.firstOrNull(same) } }.getOrNull()
-            ?: id.takeIf { it.isNotBlank() }?.let {
-                Track(it, (if (back) p.firstSource else p.source).ifBlank { "ytm" }, s.title, s.artist, s.album, if (back) p.firstSeconds else p.seconds, if (back) p.firstThumb else p.thumb) }
-            ?: return null
+        val second = other(p, back, queue.drop(index + 1)) ?: return null
         return R.placed(queue, index, second.copy(queued = true), same)
     }
 }
