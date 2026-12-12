@@ -9,6 +9,7 @@ object VibrancyRules {
      *  a soft colour gets clearly richer, a strong one becomes pure. */
     private const val TIMES = 1.6f
     private const val GREY = 0.05f
+    private const val FULL_FROM = 0.25f
 
     /** The percent the slider shows for a kept amount (0..1). */
     fun percent(amount: Float): Int = Math.round(amount.coerceIn(0f, 1f) * 100)
@@ -18,7 +19,11 @@ object VibrancyRules {
         val a = amount.coerceIn(0f, 1f)
         if (a <= 0f || s < GREY) return s
         val more = (s * (1f + TIMES * a)).coerceAtMost(1f)
-        return (more + (1f - more) * 0.5f * a).coerceIn(0f, 1f)
+        val full = (more + (1f - more) * 0.5f * a).coerceIn(0f, 1f)
+        // Eased in from grey (6.2.2): an almost-grey colour gets only a little, so a colour that hovers around grey
+        // (a visualizer on a grey album cover, its shade moving with the music) no longer jumps between grey and vivid
+        val in_ = ((s - GREY) / (FULL_FROM - GREY)).coerceIn(0f, 1f)
+        return s + (full - s) * in_
     }
 
     /** rgb (its alpha kept) at this amount. */

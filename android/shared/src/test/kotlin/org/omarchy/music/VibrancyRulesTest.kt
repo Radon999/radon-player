@@ -25,6 +25,13 @@ class VibrancyRulesTest {
     @Test fun greysBlackAndWhiteStayAsTheyAre() {
         for (c in listOf(0xFF000000.toInt(), 0xFFFFFFFF.toInt(), 0xFF808080.toInt(), 0xFF1A1A1B.toInt())) assertEquals(c, R.boost(c, 1f))
     }
+    @Test fun aColourNearGreyDoesNotJumpToVivid() {
+        // one step either side of where grey ends: next to no difference (it used to go from 5% colour to over 50%)
+        var last = 0f
+        for (i in 0..100) { val s = i / 100f; val now = R.saturation(s, 1f)
+            assertTrue("no jump at $s", now - last < 0.06f); assertTrue(now >= s); last = now }
+        assertTrue(R.saturation(0.07f, 1f) < 0.15f)
+    }
     @Test fun whatShowsThroughStillDoes() {
         assertEquals(0x40, (R.boost(0x409A4A6A, 1f) ushr 24))
     }
