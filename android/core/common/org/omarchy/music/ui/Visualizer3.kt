@@ -23,7 +23,7 @@ internal val VIS3_BOTTOM: List<Pair<String, String>> = listOf(
     "faders" to "Faders", "bookshelf" to "Bookshelf", "pinerow" to "Pine row", "stalagmites" to "Stalagmites", "regatta" to "Regatta",
     "cattails" to "Cattails", "speakerrow" to "Speaker stack", "neontubes" to "Neon tubes", "ridges" to "Mountain range", "handsup" to "Hands up")
 internal val VIS3_CENTRED: List<Pair<String, String>> = listOf(
-    "discoball" to "Mirror ball", "dreamcatcher" to "Dream catcher", "bigwheel" to "Big wheel", "halo" to "Halo", "turbine" to "Turbine",
+    "discoball" to "Mirror ball", "dreamcatcher" to "Dream catcher", "bigwheel" to "Big wheel", "halo" to "Light rings", "turbine" to "Turbine",
     "dahlia" to "Dahlia", "nautilus" to "Shell", "zodiac" to "Zodiac", "speakercone" to "Speaker cone", "ringedplanet" to "Ringed planet")
 
 private val VIS3_KEYS: Set<String> = (VIS3_BOTTOM + VIS3_CENTRED).map { it.first }.toHashSet()

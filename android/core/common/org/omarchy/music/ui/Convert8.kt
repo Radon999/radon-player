@@ -56,7 +56,7 @@ object Convert {
         // its visualizers: one round the cover and one along the bottom, whichever it has
         val centred = Vis.BUILT_CENTRED
         val middle = p.npVis.takeIf { it in centred }
-        val below = (if (p.dual) p.npBottom else p.npVis).takeIf { it.isNotEmpty() && it !in centred && !it.startsWith("ar-") && it != "off" && it != "slim" }
+        val below = (if (p.dual) p.npBottom else p.npVis).takeIf { b -> b !in centred && VIS_BASES.any { it.first == b } }   // (a ready-made one that stands along the bottom: a scene has no place for one you made)
         return Recipe(PRESET, p.name, c.grad?.firstOrNull() ?: c.bg, c.grad?.lastOrNull() ?: c.bg, c.accent, c.fg, c.muted, fx,
             if (p.own) c.stars else picked.any { LookFx.keyOf(it) == "stars" }, middle, below, p.visColor)
     }

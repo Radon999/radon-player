@@ -285,7 +285,7 @@ jobs:
                   DISPLAY=:99 timeout 20 "$exe" show vis slim >/dev/null 2>&1 || true
                   np=0; i=0; low=0
                   if [ "$gallery_ok" = yes ]; then
-                  for k in $(seq 1 140) cover glass; do
+                  for k in $(seq 1 190) cover glass; do
                     if [ "$k" = cover ]; then covered 1FB8A8 teal; sleep 4; fi
                     if [ $((i % 20)) = 0 ] && [ "$k" != cover ] && [ "$k" != glass ]; then DISPLAY=:99 timeout 20 "$exe" "$long" >/dev/null 2>&1 || true; sleep 2; fi
                     rm -f /tmp/radon-shown.txt
@@ -299,7 +299,7 @@ jobs:
                     if shot "p-$k"; then printf 'preset\tp-%s.jpg\t%s\t\t\n' "$k" "$name" >> "$g/list.tsv"; np=$((np + 1)); fi
                   done
                   ns=0; slot=-1; n=0
-                  while [ $n -lt 400 ]; do
+                  while [ $n -lt 460 ]; do
                     rm -f /tmp/radon-shown.txt
                     DISPLAY=:99 timeout 20 "$exe" show scene "$n" >/dev/null 2>&1 || true
                     sleep 1

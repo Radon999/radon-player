@@ -99,4 +99,65 @@ class PersonalizationTest {
             assertTrue("${s.name}: ${s.bottom} stands along the bottom (or none: 5.3.39)", s.bottom == CoverSceneRules.NONE || (s.bottom in all && s.bottom !in middle))
         }
     }
+
+    @Test fun theColourLibraryHasEveryColourAndBlendAndYours() {
+        Harness.ctx
+        val keys = VIS_COLORS.map { it.first }
+        assertEquals(30, org.omarchy.music.ui.PLAIN8.size); assertEquals(30, org.omarchy.music.ui.BLENDS8.size)
+        for (k in org.omarchy.music.ui.PLAIN8.map { it.first } + org.omarchy.music.ui.BLENDS8.map { it.key }) assertTrue("$k is in every colour list", k in keys)
+        // the lists' three drop-downs (and Basics): the plain ones under Colours, every blend under Blends, yours under Custom
+        assertTrue(keys.map { MenuGroups.visColour(it) }.toSet().let { it.containsAll(setOf("Basics", "Colours", "Blends")) && (it - setOf("Basics", "Colours", "Blends", "Custom")).isEmpty() })
+        assertEquals("the ten there were and thirty more", 40, keys.count { MenuGroups.visColour(it) == "Colours" })
+        val lib = org.omarchy.music.ui.ColourLibrary
+        assertEquals(40, lib.colours().size); assertTrue(lib.colours().all { it.colors.size == 1 })
+        val blends = lib.blends(androidx.compose.ui.graphics.Color.Red)
+        assertTrue("over ninety blends: ${blends.size}", blends.size > 90); assertTrue(blends.all { it.colors.size == 4 && it.fold.isNotEmpty() })
+        // a colour of your own: kept, in the lists under Custom, drawn in its colour, and gone when deleted
+        val mine = org.omarchy.music.ui.MyColours.save("Test teal", androidx.compose.ui.graphics.Color(0xFF118877))
+        assertTrue(VIS_COLORS.any { it.first == mine.key }); assertEquals("Custom", MenuGroups.visColour(mine.key))
+        assertEquals(androidx.compose.ui.graphics.Color(0xFF118877), org.omarchy.music.ui.MyColours.plain(mine.key))
+        assertTrue(lib.custom(androidx.compose.ui.graphics.Color.Red).any { it.key == mine.key })
+        org.omarchy.music.ui.MyColours.delete(mine.key)
+        assertTrue(VIS_COLORS.none { it.first == mine.key })
+    }
+
+    @Test fun everyKindCopiesToEveryOtherKind() {
+        Harness.ctx
+        val C8 = org.omarchy.music.ui.Convert
+        val from = listOf(C8.ofPreset("preset-91"), C8.ofPreset("preset-5"), C8.ofCard("card-61"), C8.ofCard("clip-1"), C8.ofWrap("wrap-beachday"),
+            C8.ofScene("d:" + CoverSceneRules.ALL.first().name), C8.ofScene("d:" + EnergySceneRules.ALL.first().name))
+        from.forEachIndexed { i, r -> assertTrue("source $i can be read", r != null) }
+        val fx = LookFx.ALL.map { it.key }.toSet()
+        for (r in from.filterNotNull()) {
+            val card = C8.toCard(r)
+            assertTrue("${r.name}: a lyrics card of yours", LyricsCards.of(card.key) != null && card.key.startsWith("mycard-"))
+            val wrap = C8.toWrap(r)
+            assertTrue("${r.name}: a Wrapped style of yours", WS.STYLES.any { it.first == wrap.key })
+            for (slot in listOf(0, SceneBookRules.energySlot(7))) {
+                val m = C8.toScene(r, slot)
+                assertEquals("", SceneBookRules.problem(m))
+                assertTrue("${r.name}: a scene's effects are plain ones (drawn in the cover's colours): ${m.fx}", m.fx.all { it in fx })
+                assertTrue("${r.name}: round the cover ${m.vis}", m.vis == CoverSceneRules.NONE || m.vis in Vis.BUILT_CENTRED)
+                assertTrue("${r.name}: along the bottom ${m.bottom}", m.bottom == CoverSceneRules.NONE || Vis.isBottomStyle(m.bottom))
+                org.omarchy.music.ui.SceneBook.delete(m.id)
+            }
+            LyricsCards.delete(card.key); org.omarchy.music.ui.MyWraps.delete(wrap.key)
+        }
+        // the clips' own styles are lyrics cards too
+        assertEquals(25, LyricsCards.CLIPS.size); assertTrue(LyricsCards.CLIPS.all { LyricsCards.of(it.key) != null && MenuGroups.card(it.key) == "Sound clips" })
+    }
+
+    @Test fun anEditOfAReadyMadeOneTakesItsPlace() {
+        Harness.ctx
+        val R8 = org.omarchy.music.ui.Replaced
+        assertTrue(R8.canEdit(org.omarchy.music.ui.Favs.LOOKS, "beachdusk")); assertTrue(!R8.canEdit(org.omarchy.music.ui.Favs.VIS_COLOURS, "auto"))
+        assertTrue(!R8.canEdit(org.omarchy.music.ui.Favs.LOOKS, "mylook-1")); assertTrue(R8.canEdit(org.omarchy.music.ui.Favs.CARDS, "card-61"))
+        assertEquals("untouched: itself", "beachdusk", R8.of(org.omarchy.music.ui.Favs.LOOKS, "beachdusk"))
+        R8.from = "beachdusk"; R8.done(org.omarchy.music.ui.Favs.LOOKS, "mylook-test")
+        assertEquals("yours in its place", "mylook-test", R8.of(org.omarchy.music.ui.Favs.LOOKS, "beachdusk"))
+        assertTrue("the ready-made one leaves the menu", "beachdusk" in org.omarchy.music.ui.Hidden.of(org.omarchy.music.ui.Favs.LOOKS))
+        R8.forget("mylook-test")
+        assertEquals("yours deleted: the ready-made one is back", "beachdusk", R8.of(org.omarchy.music.ui.Favs.LOOKS, "beachdusk"))
+        assertTrue("beachdusk" !in org.omarchy.music.ui.Hidden.of(org.omarchy.music.ui.Favs.LOOKS))
+    }
 }

@@ -32,14 +32,17 @@ object GalleryShow {
             val R = org.omarchy.music.SceneBookRules
             val all = org.omarchy.music.CoverSceneRules.GROUPS.flatMapIndexed { i, g -> g.map { it to i } }
             val n = rest.drop(6).trim().toIntOrNull()
-            val hit = n?.let { all.getOrNull(it) } ?: return "end"
+            // (8.0: the fifty energy scenes after the colours' ones, a step's five after another's: their "colour" is the step's name, numbered from 100)
+            val energy = org.omarchy.music.CoverScenes8.ENERGY.flatMapIndexed { i, g -> g.map { it to R.ENERGY_BASE + i } }
+            val hit = n?.let { (all + energy).getOrNull(it) } ?: return "end"
+            val rgb = SceneBook.slotRgb(hit.second)
             tidalNoticeOff = true
             ui.sheet = null; SceneBook.gallery = null
             if (!CoverScene.on() || Music.look != Looks.NOW_PLAYING) MyPresets.apply(CoverScene.PRESET)
-            Music.coverRgb = R.COLOURS[hit.second].second   // (the colour it is for, whatever the cover playing gave)
+            Music.coverRgb = rgb   // (the colour it is for, whatever the cover playing gave)
             CoverScene.show(hit.first)
             goTo(ui, "player"); ui.pane = "art"
-            return "scene\t$n\t${hit.first.name}\t${R.COLOURS[hit.second].first}\t${hit.second}\t" + "%06X".format(R.COLOURS[hit.second].second)
+            return "scene\t$n\t${hit.first.name}\t${R.slotName(hit.second)}\t${hit.second}\t" + "%06X".format(rgb)
         }
         return null
     }
