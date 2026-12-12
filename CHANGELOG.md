@@ -4,6 +4,10 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 7.0.5: Back arrow is one of General's own switches (Android, Windows and Linux)
+
+- **Back arrow, where it belongs (the phone and the PC):** the switch added in 7.0.4 was inside General's Support and clean-up drop-down. It is one of General's own lines now, just above Size.
+
 ## 7.0.4: A back arrow on every screen, if you want one (Android, Windows and Linux)
 
 - **Back arrow (the phone and the PC):** Settings › General has a new switch, **Back arrow**. On, there is a back arrow at the top left of every screen, where Settings has its own: it steps back exactly as Escape does on the PC and Back does on the phone (closes a search, leaves an album, an artist or a playlist, and from a list goes back to Now playing). On Now playing with nothing to go back to, it opens the ☰ menu. Off, as it starts, nothing changes: it is only for those who want a button. Escape and the phone's Back work the same either way.

@@ -1,0 +1,5 @@
+v7.0.5
+7.0.5: Back arrow is one of General's own switches (Android, Windows and Linux)
+
+- **Back arrow, where it belongs (the phone and the PC):** the switch added in 7.0.4 was inside General's Support and clean-up drop-down. It is one of General's own lines now, just above Size.
+
