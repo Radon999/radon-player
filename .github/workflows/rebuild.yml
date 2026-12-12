@@ -324,6 +324,13 @@ jobs:
                     n=$((n + 1))
                   done
                   echo "LINUX GALLERY: $np presets and $ns scenes pictured for the website (gallery/); $low of them taken with the levels low (a look with no visualizer, or a quiet moment)"
+                  # A film for the gallery page: a beach preset of 8.0 (Last light: the beach, Surf along the bottom) for twelve
+                  # seconds, the gallery's song playing (the film has no sound). gallery/film.mp4
+                  DISPLAY=:99 timeout 20 "$exe" "$long" >/dev/null 2>&1 || true; sleep 3
+                  DISPLAY=:99 timeout 20 "$exe" show preset "preset-91" >/dev/null 2>&1 || true; sleep 5
+                  if ffmpeg -loglevel error -y -f x11grab -draw_mouse 0 -framerate 30 -video_size 1280x800 -i :99 -t 12 -vf scale=960:600 -c:v libx264 -preset slow -crf 30 -pix_fmt yuv420p -movflags +faststart "$g/film.mp4" 2>/dev/null; then
+                    echo "LINUX GALLERY: Last light filmed for 12 s (gallery/film.mp4, $(du -k "$g/film.mp4" | cut -f1) KB)"
+                  fi
                   fi
                   DISPLAY=:99 timeout 20 "$exe" show preset "preset-1" >/dev/null 2>&1 || true
                 fi
