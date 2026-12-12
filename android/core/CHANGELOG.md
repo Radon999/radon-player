@@ -2,6 +2,14 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 7.0.3: The same plays and albums on the phone and the PC: cut songs, merged plays, downloads and Unreleased folders (Android, Windows and Linux)
+
+- **A song you cut keeps its plays on your other device too (the phone and the PC):** after Cut/Separate, the whole song's plays stay with the part that stayed. That part was found by an id only the device you cut on has; the other device goes by the name, and missed it when the whole song's name ended with a note after the new song's name ("Nothing Left To Say - Rocks (Medley)"). There the song kept only its newest plays and the rest sat in Plays not in your music. It is found by its name now, so both devices count the same.
+- **Merged plays show on the song everywhere (the phone and the PC):** plays a merge put on an album this device's copy isn't on were the song's in Most played since 7.0.2, but every other list (search, albums, playlists, Duplicates) still showed the song without them: 7 plays in Most played, 0 on the song. They say the same now.
+- **A folder named Unreleased is no longer left out of sync by itself (the phone and the PC):** sync always left alone the songs in any folder named Unreleased, listed or not, so a song there never took the main device's tags and nothing said why. Now only the folders you list under **Folders sync leaves alone** are left alone, on each device. If you want your unreleased songs kept as they are, add that folder on both devices before you sync.
+- **A download's title and album follow the main device (the phone and the PC):** a download whose file already had the main device's album but whose entry in the app still showed the old one stayed that way. Tags match now puts the entry right too.
+- **Left alone for its folder, said (the phone and the PC):** What the last sync changed here also names the songs Tags match left alone because they are in a folder sync leaves alone.
+
 ## 7.0.2: Tags match follows the main device where it was stuck, and merged plays stay merged on both devices (Android, Windows and Linux)
 
 - **Tags match no longer stuck on a song you once changed (the phone and the PC):** a tag change made on the device that isn't the main one held the main device's tags off that song until the main device said it had taken the change. If it never could, that song stayed different for good (an album called one thing on the phone and another on the PC). A change now holds them off only until it has gone across once; after that the main device's tags are the ones.
