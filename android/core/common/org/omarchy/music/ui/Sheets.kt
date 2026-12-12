@@ -357,7 +357,7 @@ private fun AccountsSheet(ui: Ui) {
                     Pill("Remove", quiet = true) { ui.confirm = "Stop reading “$f”? Its songs leave My music; the files stay where they are." to { Music.removeFolder(f) } }
                 }
             }
-            Line("Queues", "",
+            Line("Multiple queues", "",
                 Music.multiQueue) { Switch(Music.multiQueue, { Music.setMultiQueue(it) }, colors = swColors()) }
             }
             SubGroup("Lyrics", ui) {
@@ -503,7 +503,8 @@ object SettingFavs {
     const val PREF = "fav_settings"
     var version by mutableStateOf(0)
         private set
-    fun of(): Set<String> = org.omarchy.music.SettingFavRules.read(org.omarchy.music.Prefs.text(PREF))
+    // ("Queues" is "Multiple queues" since 6.2.3: one starred under its old name stays starred)
+    fun of(): Set<String> = org.omarchy.music.SettingFavRules.read(org.omarchy.music.Prefs.text(PREF)).mapTo(LinkedHashSet()) { if (it == "Queues") "Multiple queues" else it }
     /** The drop-downs you made in Favorite settings ([org.omarchy.music.FavFoldRules]). */
     fun folds(): List<org.omarchy.music.FavFoldRules.Fold> = org.omarchy.music.FavFoldRules.parse(org.omarchy.music.Prefs.text(org.omarchy.music.FavFoldRules.PREF))
     fun saveFolds(f: List<org.omarchy.music.FavFoldRules.Fold>) { org.omarchy.music.Prefs.setText(org.omarchy.music.FavFoldRules.PREF, org.omarchy.music.FavFoldRules.write(f)); version++ }

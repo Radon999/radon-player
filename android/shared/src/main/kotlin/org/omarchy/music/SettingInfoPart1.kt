@@ -230,7 +230,7 @@ Which folders are read is this device's own business: it is not synced and not i
             phone = """On the phone, the app needs Android's permission to read your music, which it asks for in Choose. Choose lists the folders on the phone that hold music; there is no Add a folder… button. Writing lyrics into your own files needs All files access as well (see Lyrics into files).""",
             pc = """Add a folder… opens your system's own folder chooser, for a folder anywhere on this PC or on another drive."""),
 
-        "Queues" to Info("""On (as it is at first): each folder, album, artist and playlist you play from gets a queue of its own, kept where you left it. Start an album, switch to a playlist, and the album's queue is still there at the song you had reached. You can go back to any of them, rename them, reorder them or delete them: the Q button on Now playing lists them, and Now playing's queue shows them under Your queues. When one queue runs out, the app can carry on with another that still has songs to play.
+        "Multiple queues" to Info("""On (as it is at first): each folder, album, artist and playlist you play from gets a queue of its own, kept where you left it. Start an album, switch to a playlist, and the album's queue is still there at the song you had reached. You can go back to any of them, rename them, reorder them or delete them: the Q button on Now playing lists them, and Now playing's queue shows them under Your queues. When one queue runs out, the app can carry on with another that still has songs to play.
 
 Off: there is one queue, and playing something new replaces it. Songs you added yourself with Add to queue are kept and still play next.
 
