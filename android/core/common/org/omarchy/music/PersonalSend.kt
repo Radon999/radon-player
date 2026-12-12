@@ -23,7 +23,6 @@ object PersonalSend {
     @Volatile private var askedAt = 0L
     private fun secs() = System.currentTimeMillis() / 1000
     private val other get() = if (platformName == "android") "the PC" else "the phone"
-    private val me get() = if (platformName == "android") "phone" else "pc"
 
     private fun mine(group: String): JsonObject = JsonObject(R.given(group) { Prefs.text(it) }.mapValues { JsonPrimitive(it.value) })
     /** (the screen's thread) The main device's put in place here. */

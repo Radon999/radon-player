@@ -14,6 +14,7 @@ What's new in each update of Radon Player, the newest at the top, from 4.0 on. E
 - **I have this here (the phone and the PC):** in Other device's songs, tick one or more songs and pick **I have this here (don't list it)** in their options. They leave the list and aren't offered again, for the times the app can't tell two names are one song. They are kept with the ones you left out: **Bring back the ones left out** lists them all again, and they are in your backups.
 - **Queues is now called Multiple queues (the phone and the PC):** the setting in Settings › Your music that gives each album, playlist and folder its own queue has a clearer name. It does what it did; if you had starred it, it is still in Favorite settings.
 - **Whether DumpMedia is worth it, in its ⓘ (the phone and the PC):** the ⓘ of Downloading from Spotify, Apple Music and others (Settings › Your music) now ends by saying plainly that switching to Tidal is significantly cheaper and more convenient than paying for DumpMedia, that a free Tidal trial is the way to try the app, and why the option is mentioned at all.
+- **Code tidied:** every part of the code was checked for leftovers that nothing uses any more; one was found and removed. Nothing you see changes.
 
 ## 6.2.2: Settings without the small print: everything is behind the ⓘ, and a red ! where it matters (Android, Windows and Linux)
 
