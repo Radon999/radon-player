@@ -1,6 +1,14 @@
 package org.omarchy.music.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -107,6 +115,23 @@ object Convert {
     }
 }
 
+/** What is being copied, as a picture: its background, stars and effects in its colours, a cover with its visualizer
+ *  round it and its bottom visualizer (as every other menu shows what it is about to change). */
+@Composable
+internal fun RecipePreview(r: Recipe) {
+    val shape = RoundedCornerShape(12.dp)
+    val w = PW * 0.8f; val h = PH * 0.6f
+    Box(Modifier.size(w, h).clip(shape).background(Brush.verticalGradient(listOf(r.top, r.bottom))).border(1.dp, C.line, shape)) {
+        if (r.stars) Stars()
+        val fx = r.fx.filter { it.isNotBlank() }.toSet()
+        if (fx.isNotEmpty()) LookEffects(fx, accent = r.accent, fg = r.fg, bg = r.bottom)
+        val key = r.visColor.ifEmpty { "auto" }.let { "!$it" }
+        r.middle?.let { NowVisSample(it, r.accent, Modifier.fillMaxSize(), colorKey = key) }
+        Box(Modifier.align(Alignment.Center).size(h * 0.36f).clip(RoundedCornerShape(8.dp)).background(lerp(r.accent, r.bottom, 0.35f)))
+        r.below?.let { NowVisSample(it, r.accent, Modifier.fillMaxSize(), colorKey = key, bottomOnly = true) }
+    }
+}
+
 /** Copy to…: the kinds the one picked can be copied to, each a tap (a scene asks which colour or which energy first). */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -119,6 +144,7 @@ fun ConvertDialog(r: Recipe) {
         title = { Text("Copy “${r.name}” to…", style = T.title, maxLines = 2) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { RecipePreview(r) }
                 Text("The copy is yours to change; this one stays as it is. What a kind has no place for is left out " +
                     "(a lyrics card has no visualizers; a scene takes the cover's colours, not these).", style = T.sub)
                 if (r.kind != Convert.PRESET) Pill("A Personalization preset") {

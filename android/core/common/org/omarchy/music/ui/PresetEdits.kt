@@ -2,9 +2,11 @@ package org.omarchy.music.ui
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.graphics.toArgb
@@ -148,7 +150,7 @@ fun PresetEditDialog(ui: Ui, keys: List<String>) {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text((if (one == null) presets.take(4).joinToString(", ") { it.name } + (if (presets.size > 4) " and ${presets.size - 4} more. " else ". ") else "") +
                     "The look, theme, layout and the rest stay as they came; its effects, Now playing's two visualizers and their colours are yours to change. " +
-                    "Put the preset on again to see it", style = T.sub)
+                    (if (one != null) "The picture at the bottom shows it as you change it." else "Put a preset on again to see it."), style = T.sub)
                 Text("EFFECTS IT CAME WITH: TAP ONE TO TAKE IT OFF", style = T.section)
                 if (came.isEmpty()) Text("None", style = T.sub)
                 else Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -178,6 +180,14 @@ fun PresetEditDialog(ui: Ui, keys: List<String>) {
                 if (one != null) {
                     val has = (came.filter { it !in off } + add.filter { it !in came }).map { k -> tints[k]?.let { "$k@$it" } ?: k }.toSet()
                     FxColors(has) { now -> tints = LookFx.colors(now).mapValues { (_, c) -> "%08x".format(c.toArgb()) } }
+                    // (what it will look like, live, as every other menu shows what it changes: Now playing with these effects,
+                    // visualizers and colours)
+                    Box(Modifier.fillMaxWidth().padding(top = 6.dp), contentAlignment = Alignment.Center) {
+                        LookPreview(one.look, wide = false, fx = if (one.own && off.isEmpty() && add.isEmpty() && tints.isEmpty()) null else has,
+                            visStyle = middle.ifEmpty { one.npVis.ifEmpty { Vis.nowStyle() } },
+                            bottom = bottom.ifEmpty { if (one.dual) one.npBottom else "" }.takeIf { it.isNotEmpty() && it != "off" },
+                            visColor = color.ifEmpty { one.visColor.ifEmpty { Vis.color() } }, pw = 220.dp, ph = 260.dp)
+                    }
                 }
             }
         },

@@ -221,6 +221,16 @@ fun ColourMaker(ui: Ui, editing: String?) {
             Spacer(Modifier.height(10.dp))
             ColorPicker(colour) { colour = it }
             Spacer(Modifier.height(12.dp))
+            // (the colour at work, as the other makers show theirs: a visualizer in it over the look you have on, and a line of text)
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                val shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp)
+                Box(Modifier.size(PW, PH * 0.6f).clip(shape)
+                    .background(C.gradient?.takeIf { it.size > 1 }?.let { Brush.linearGradient(it) } ?: Brush.linearGradient(listOf(C.bg, C.bg))).border(1.dp, C.line, shape)) {
+                    NowVisSample("bars", colour, Modifier.fillMaxSize(), colorKey = "!auto", bottomOnly = true)
+                    Text(name.ifBlank { "Your colour" }, color = colour, style = T.title, maxLines = 1, modifier = Modifier.align(Alignment.TopCenter).padding(top = 14.dp))
+                }
+            }
+            Spacer(Modifier.height(12.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Pill("Random", quiet = true) { colour = randomColor() }
                 if (start != null) Pill("Delete it", quiet = true) { ui.confirm = "Delete “${start.name}”?" to { MyColours.delete(start.key); ui.sheet = null } }
