@@ -185,4 +185,21 @@ class SceneBookRulesTest {
         assertNull(R.copyTo("c:nope", RED, emptyList()))
         assertEquals("Songs of energy 3 have 6 scenes to pick from", R.rotationText(e3, listOf(own), emptySet()))
     }
+
+    @Test fun anEnergySceneCanBeTakenOutOfTheRotationToo() {
+        val e1 = R.energySlot(1)
+        val all = R.rotation(e1, emptyList(), emptySet()).map { it.name }
+        assertEquals(5, all.size); assertTrue("Quiet shore" in all)
+        // taken out: it no longer comes up for a song of that energy, and its menu offers to put it back
+        val left = R.rotation(e1, emptyList(), setOf("Quiet shore")).map { it.name }
+        assertEquals(all - "Quiet shore", left)
+        repeat(40) { assertTrue(R.pickSlot(e1, emptyList(), setOf("Quiet shore"))!!.name != "Quiet shore") }
+        assertTrue("Put back in the rotation" in R.actions("d:Quiet shore", emptyList(), setOf("Quiet shore"), emptySet()))
+        assertTrue("Take out of the rotation" in R.actions("d:Sundown", emptyList(), setOf("Quiet shore"), emptySet()))
+        // every one of a step taken out: the step is never left without a scene
+        assertEquals(5, R.rotation(e1, emptyList(), all.toSet()).size)
+        // what is out of the rotation, the favourites and the colours you made go to the other device (and so into backups)
+        for (k in listOf("cover_scenes_out", "cover_scenes_mine", "my_colours", "fav_vis_colours", "fav_look_colours", "fav_blend_colours", "default_edits"))
+            assertTrue(k, SyncRules.prefSyncs(k))
+    }
 }
