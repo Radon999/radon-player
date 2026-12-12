@@ -1,52 +1,148 @@
-commit b74f798c0b0a6adeb6632618bc065eaeddc0d6f3 · run 48939355219 · Sat Dec 12 06:16:11 UTC 2026
+commit ae056cef6386455c66e7c6ed9b17ae3d3b2a1dd8 · run 48940174568 · Sat Dec 12 06:31:14 UTC 2026
 SHARED TESTS: 219 suites, 1079 tests, 0 failed
 APP TESTS: 19 suites, 54 tests, 0 failed
 PC TESTS (the app's logic, started without a window): no results (it didn't get that far)
 THE DJ'S VOICE (Pocket TTS, made for real): 
 PC COMPILES: yes
-LINUX PACKAGE: radon-player_6.2.3_amd64.deb, 96M
-LINUX PACKAGE NEEDS: libasound2t64, libbrotli1, libbz2-1.0, libc6, libexpat1, libfontconfig1, libfreetype6, libgl1, libglvnd0, libglx0, libpng16-16t64, libx11-6, libxau6, libxcb1, libxdmcp6, libxext6, libxi6, libxrender1, libxtst6, xdg-utils, zlib1g, mpv, ffmpeg
-LINUX MPV: mpv v0.41.0 Copyright © 2000-2025 mpv/MPlayer/mplayer2 projects
-LINUX START: the installed app started and was still running after 45 s
-LINUX PLAY: asked to play a 40 s tone. After 8 s: Playing: Linux test tone · Radon checks (0:07 of 0:40). After 14 s: Playing: Linux test tone · Radon checks (0:14 of 0:40)
-LINUX MEDIA KEYS: the app is on the bus as a media player: (true,) 
-LINUX MEDIA KEYS: it says it is: (<'Playing'>,) 
-LINUX MEDIA KEYS: the song it shows: (<{'mpris:trackid': <objectpath '/org/radonplayer/track/f368e577e'>, 'mpris:length': <int64 40000000>, 'xesam:title': <'Linux test tone'>, 'xesam:artist': <['Radon checks']>}>,) 
-LINUX MEDIA KEYS: after the Pause key: (<'Paused'>,)  · the app: Paused: Linux test tone · Radon checks (0:14 of 0:40)
-LINUX MEDIA KEYS: after the Play/Pause key: (<'Playing'>,)  · the app: Playing: Linux test tone · Radon checks (0:17 of 0:40)
-LINUX MEDIA KEYS: the player's name: (<'Radon Player'>,) 
-LINUX START: a picture of its window was taken (linux-start.jpg)
-LINUX SCREENS: pictures of 12 tabs on one sheet (linux-screens.jpg): music albums singles artists folders unreleased downloads playlists top skips queue settings
-LINUX SCREENS: Settings' 10 sections pictured on one sheet (linux-settings.jpg)
-LINUX SCREENS: the 32 new presets pictured on one sheet (linux-presets.jpg)
-LINUX LINKS: Tidal's sign-in was asked for, and the desktop's opener was handed: https://login.tidal.com/authorize
+LINUX PACKAGE: not built
+LINUX START: no package to start
 --- errors
-> Task :desktop:test FAILED
-
-FAILURE: Build failed with an exception.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/App.kt:34:19 Unresolved reference 'setLevel'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/BtRoute.kt:24:33 Unresolved reference 'deviceList'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/BtRoute.kt:26:61 Unresolved reference 'it'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/BtRoute.kt:26:107 Unresolved reference 'it'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/BtRoute.kt:26:141 Function invocation 'first()' expected.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/BtRoute.kt:31:37 Unresolved reference 'it'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/BtRoute.kt:31:49 Overload resolution ambiguity between candidates:
+fun <T> Array<out T>.filter(predicate: (T) -> Boolean): List<T>
+fun BooleanArray.filter(predicate: (Boolean) -> Boolean): List<Boolean>
 --
-* What went wrong:
-Execution failed for task ':desktop:test'.
-> Process 'Gradle Test Executor 3' finished with non-zero exit value 134
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/BtRoute.kt:31:58 Unresolved reference 'it'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/BtRoute.kt:37:27 Unresolved reference 'keepOn'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/BtRoute.kt:39:47 Overload resolution ambiguity between candidates:
+fun <T> Array<out T>.filter(predicate: (T) -> Boolean): List<T>
+fun BooleanArray.filter(predicate: (Boolean) -> Boolean): List<Boolean>
 --
-BUILD FAILED in 6m 18s
-60 actionable tasks: 60 executed
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/BtRoute.kt:39:56 Unresolved reference 'it'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/BtRoute.kt:39:84 Unresolved reference 'it'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/BtRoute.kt:39:101 Overload resolution ambiguity between candidates:
+fun <T> Array<out T>.joinToString(separator: CharSequence = ..., prefix: CharSequence = ..., postfix: CharSequence = ..., limit: Int = ..., truncated: CharSequence = ..., transform: ((T) -> CharSequence)? = ...): String
+fun BooleanArray.joinToString(separator: CharSequence = ..., prefix: CharSequence = ..., postfix: CharSequence = ..., limit: Int = ..., truncated: CharSequence = ..., transform: ((Boolean) -> CharSequence)? = ...): String
+--
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/BtRoute.kt:48:19 Unresolved reference 'keepOn'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:24:1 Class 'MpvEngine' is not abstract and does not implement abstract member 'isPlaying'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:26:22 Unresolved reference 'COUNT'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:50:28 Unresolved reference 'level'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:51:29 Unresolved reference 'send'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:51:65 Overload resolution ambiguity between candidates:
+@IntrinsicConstEvaluation() fun times(other: Byte): Float
+@IntrinsicConstEvaluation() fun times(other: Double): Double
+--
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:51:69 None of the following candidates is applicable:
+@InlineOnly() fun BigDecimal.times(other: BigDecimal): BigDecimal
+@InlineOnly() fun BigInteger.times(other: BigInteger): BigInteger
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:53:25 Unresolved reference 'all'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:53:32 Unresolved reference 'all'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:60:58 Unresolved reference 'level'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:66:69 Unresolved reference 'MISSING'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:70:18 Unresolved reference 'connect'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:71:72 Unresolved reference 'applySound'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:74:5 Modifier 'private' is not applicable to 'local function'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:105:13 Unresolved reference 'sendRaw'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:106:9 Unresolved reference 'keepDevice'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:106:27 Cannot infer type for this parameter. Please specify it explicitly.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:106:32 Overload resolution ambiguity between candidates:
+@InlineOnly() fun <T> Array<out T>.isNotEmpty(): Boolean
+@InlineOnly() fun BooleanArray.isNotEmpty(): Boolean
+--
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:106:48 Not enough information to infer type argument for 'T'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:106:48 Not enough information to infer type argument for 'R'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:106:52 Cannot infer type for this parameter. Please specify it explicitly.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:106:54 Unresolved reference 'send'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:107:66 Unresolved reference 'event'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:110:5 Modifier 'private' is not applicable to 'local function'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:127:107 Unresolved reference 'applyGraph'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:127:118 Unresolved reference 'graph'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:133:25 Unresolved reference 'showFormat'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:135:104 Unresolved reference 'devicesNow'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:148:45 Unresolved reference 'showFormat'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:153:5 Modifier 'private' is not applicable to 'local variable'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:157:5 Modifier 'private' is not applicable to 'local function'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:162:13 Unresolved reference 'deviceList'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:176:5 Modifier 'private' is not applicable to 'local function'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:191:5 Modifier 'private' is not applicable to 'local function'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:195:5 Modifier 'private' is not applicable to 'local function'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:201:5 Modifier 'override' is not applicable to 'local variable'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:201:18 This variable must either have a type annotation or be initialized.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:201:28 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:202:5 Modifier 'override' is not applicable to 'local variable'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:202:18 This variable must either have a type annotation or be initialized.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:202:29 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:203:5 Modifier 'override' is not applicable to 'local variable'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:203:18 This variable must either have a type annotation or be initialized.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:203:29 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:204:5 Modifier 'override' is not applicable to 'local variable'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:204:18 This variable must either have a type annotation or be initialized.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:204:24 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:204:60 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:204:74 Syntax error: Expecting an element.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:204:80 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:204:95 Syntax error: Expecting an element.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:204:97 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:205:5 Modifier 'override' is not applicable to 'local variable'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:205:18 This variable must either have a type annotation or be initialized.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:205:26 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:206:5 Modifier 'override' is not applicable to 'local variable'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:206:18 This variable must either have a type annotation or be initialized.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:206:29 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:207:5 Modifier 'override' is not applicable to 'local variable'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:208:9 None of the following candidates is applicable:
+fun JsonElement?.get(key: String): JsonElement?
+fun JsonElement?.get(i: Int): JsonElement?
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:208:9 Variable expected.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:209:9 Unresolved reference 'set'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:209:13 Unresolved reference 'v'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:209:24 Unresolved reference 'v'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:209:59 Unresolved reference 'v'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:209:70 None of the following candidates is applicable:
+@InlineOnly() fun BigDecimal.times(other: BigDecimal): BigDecimal
+@InlineOnly() fun BigInteger.times(other: BigInteger): BigInteger
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:210:5 Modifier 'override' is not applicable to 'local variable'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:211:9 None of the following candidates is applicable:
+fun JsonElement?.get(key: String): JsonElement?
+fun JsonElement?.get(i: Int): JsonElement?
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:211:9 Variable expected.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:212:9 Unresolved reference 'set'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:212:13 Unresolved reference 'v'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:212:28 Unresolved reference 'v'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:212:62 Unresolved reference 'v'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:214:5 Modifier 'override' is not applicable to 'local function'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:215:5 Modifier 'override' is not applicable to 'local function'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:216:5 Modifier 'override' is not applicable to 'local function'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:218:5 Modifier 'override' is not applicable to 'local function'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:219:46 Unresolved reference 'MISSING'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:222:26 Unresolved reference 'playable'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:228:5 Modifier 'private' is not applicable to 'local function'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:239:5 Modifier 'override' is not applicable to 'local function'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:244:5 Modifier 'override' is not applicable to 'local variable'.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:244:18 This variable must either have a type annotation or be initialized.
+e: file:///home/runner/work/radon-player/radon-player/android/core/desktop/org/omarchy/music/MpvEngine.kt:244:28 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
 --- the end of the log
-# If you would like to submit a bug report, please visit:
-#   https://github.com/adoptium/adoptium-support/issues
-# The crash happened outside the Java Virtual Machine in native code.
-# See problematic frame for where to report the bug.
-#
+> Task :app:bundleDebugClassesToRuntimeJar
 
-> Task :desktop:test FAILED
+> Task :app:compileDebugUnitTestKotlin
+w: Class androidx.media3.common.util.UnstableApi is not an opt-in requirement marker
+
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes
+> Task :app:testDebugUnitTest
 
 FAILURE: Build failed with an exception.
 
 * What went wrong:
-Execution failed for task ':desktop:test'.
-> Process 'Gradle Test Executor 3' finished with non-zero exit value 134
-  This problem might be caused by incorrect test process configuration.
-  For more on test execution, please refer to https://docs.gradle.org/8.7/userguide/java_testing.html#sec:test_execution in the Gradle documentation.
+Execution failed for task ':desktop:compileKotlin'.
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
+   > Compilation error. See log for more details
 
 * Try:
 > Run with --stacktrace option to get the stack trace.
@@ -60,5 +156,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 6m 18s
-60 actionable tasks: 60 executed
+BUILD FAILED in 6m 28s
+56 actionable tasks: 56 executed
