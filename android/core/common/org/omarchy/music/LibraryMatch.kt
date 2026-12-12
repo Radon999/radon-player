@@ -63,18 +63,31 @@ object LibraryMatch {
         val lacking = LibraryMatchRules.missing(t.songs, mine, left(), { it.title }, { it.artist })
         val index = runCatching { Music.songIndex() }.getOrDefault(emptyMap())
         val found = HashMap<String, Track>()
+        val myIds = mine.mapTo(HashSet()) { it.id }
         val out = lacking.mapNotNull { s ->
             // Your own copy of it, found the way the rest of the app finds one (the title tidied, the artist written
             // another way, the same album): it's on this device, so it isn't offered, even when the other device has it
             // as a download of a streaming song and yours is a file
             val local = runCatching { Music.fmSong(s.title, s.artist, "", index, s.album) }.getOrNull()
-            if (local != null && (local.isFile || Music.lib.has(local.id))) return@mapNotNull null
+            // (really here: one of this device's own songs. A song only in the play history is not: plays sync, so a
+            // song played on the other device, as a file there, is in this device's history too without its file being
+            // here. 6.2.2: such a song, one separated with Cut/Separate on the phone say, was taken for "on this device"
+            // and never offered.)
+            val here = local != null && (Music.lib.has(local.id) || (local.isFile && local.id in myIds))
+            if (here) return@mapNotNull null
             (if (s.id.isNotEmpty() && s.source != "file") s.copy(file = null)
-            else (local ?: s.copy(file = null)).let { f -> if (f.duration <= 0.0) f.copy(duration = s.duration) else f })
+            else (local?.takeIf { !it.isFile } ?: notHere(s)).let { f -> if (f.duration <= 0.0) f.copy(duration = s.duration) else f })
                 .also { found.putIfAbsent(it.id, s) }
         }.filter { !it.isFile && !Music.lib.has(it.id) }.distinctBy { it.id }
         refs = found
         return out
+    }
+
+    /** One of the other device's files that isn't here, as a song to list: never a file of this device (it has no
+     *  file here), with an id of its own by its name and artist. */
+    private fun notHere(s: Track): Track {
+        val sha = java.security.MessageDigest.getInstance("SHA-1").digest("${s.artist.lowercase()}|${s.title.lowercase()}|${s.album.lowercase()}".toByteArray())
+        return Track("lfm-" + sha.joinToString("") { "%02x".format(it) }.take(16), "lastfm", s.title, s.artist, album = s.album, duration = s.duration)
     }
 
     /** Leave these out: they aren't offered again (until Bring back the ones left out). */

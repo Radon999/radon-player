@@ -1,5 +1,6 @@
 package org.omarchy.music.ui
 
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.background
@@ -422,7 +423,7 @@ internal fun NowVisSample(style: String, col: Color, modifier: Modifier, colorKe
         val f = if (round) 1f else (size.width / ((if (onPhone) 400f else 900f) * density)).coerceIn(0.2f, 1f)
         translate(top = size.height - h) {
             clipRect(0f, 0f, size.width, h) {
-                androidx.compose.ui.graphics.drawscope.scale(f, f, pivot = Offset.Zero) {
+                scale(f, f, pivot = Offset.Zero) {
                     when (style) {
                         "off" -> drawSlimIn(s.levels, col.copy(alpha = 0.35f), size.width / f, h / f)
                         "slim" -> drawSlimIn(s.levels, col, size.width / f, h / f)
