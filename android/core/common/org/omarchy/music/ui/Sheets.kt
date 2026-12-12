@@ -292,14 +292,15 @@ private fun AccountsSheet(ui: Ui) {
             // ---- play on ----
             else Line("Play on", if (Remote.active) "Playing on the desktop (${Remote.name})" +
                 if (!Remote.reachable) " · it can't be reached right now: check the PC and the app are on, on the same network" else ""
-                else if (Remote.paired) "Playing here, on this $DEVICE" else "Not paired with the desktop app yet (below)", Remote.active) {
+                else if (Remote.paired) "Playing here, on this $DEVICE" else "Not paired with the desktop app yet (below)", Remote.active,
+                more = if (Remote.paired && !org.omarchy.music.RemoteHost.supported) "Paired with ${Remote.host}" else "") {
                 if (Remote.paired) Switch(Remote.on, { Remote.setOn(it) }, colors = swColors())
             }
             if (org.omarchy.music.RemoteHost.supported) Unit
             else if (!Remote.paired) PairDesktop()
             else Row(Modifier.padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Paired with ${Remote.host}", style = T.sub, modifier = Modifier.weight(1f))
-                Pill("Forget", quiet = true) { Remote.forget() }
+                Spacer(Modifier.weight(1f))
+                Pill("Forget this pairing", quiet = true) { Remote.forget() }
             }
             }
             SubGroup("Sync", ui) {
@@ -316,36 +317,9 @@ private fun AccountsSheet(ui: Ui) {
             }
             }
             Group("Accounts", ui) {
-            // The section's own ⓘ (not a setting, so no ☆): the guide to bringing everything over from another service
-            if (!LocalFavOnly.current) {
-                var guide by remember { mutableStateOf(false) }
-                Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Radon Player works best with a Tidal subscription and your own song files. Tidal is the only way to stream " +
-                        "or download in FLAC (lossless) here, and with it everything plays and downloads in the best quality in one place. " +
-                        "With the other services, streaming and downloading are lower quality.\n\n" +
-                        "Without a Tidal subscription the app is still very useful and convenient as an offline player for your own files. " +
-                        "But it isn't recommended for streaming or downloading unless you have Tidal. Moving over is very easy, and a free " +
-                        "Tidal trial is a good way to test the app out.\n\n" +
-                        "Spotify makes signing in a little tricky (it asks for an API key). If that gets in your way, move your Spotify " +
-                        "playlists and data to Tidal with the free apps already available for that, then bring them from Tidal into this " +
-                        "app: no Spotify key needed.\n\n" +
-                        "Tidal is the only way to get FLAC quality downloads and streams. Without it YouTube is used: Opus at about " +
-                        "160 kbps, which is well below FLAC.",
-                        style = T.body.copy(color = C.accent), modifier = Modifier.weight(1f).padding(end = 8.dp))
-                    Box(Modifier.clip(R.pill).clickable { guide = true }.padding(8.dp)
-                        .semantics { contentDescription = "About Accounts: coming from another service" }) {
-                        Box(Modifier.size(22.dp).border(1.4.dp, C.accent, androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
-                            Text("i", style = T.sub.copy(fontSize = 14.sp, color = C.accent, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
-                        }
-                    }
-                }
-                if (guide) AlertDialog(onDismissRequest = { guide = false }, containerColor = C.light,
-                    title = { Text("Accounts", style = T.head) },
-                    text = { Column(Modifier.verticalScroll(rememberScrollState())) {
-                        Text(org.omarchy.music.SettingInfo.of("Coming from another service", onPhone), style = T.body) } },
-                    confirmButton = { TextButton({ guide = false }) { Text("Close", color = C.accent) } })
-            }
-            ImportNote("playlists")   // how the last playlist import went
+            // What must be read first (a red "!"): Tidal is the way to use the app, and the guide to coming from another service
+            InfoRow("Read first: Tidal and the other services", org.omarchy.music.SettingInfo.of("Coming from another service", onPhone), alert = true)
+            InfoRow("Last playlist import", importSaid("playlists"), seen = importSeen("playlists"))   // how the last playlist import went
             // ---- services ----
             for (key in listOf("ytm", "apple", "deezer")) {
                 val src = Music.sources[key]
@@ -484,17 +458,7 @@ private fun AccountsSheet(ui: Ui) {
             SoundQuality(ui)
             }
             Group("Last.fm & your stats", ui) {
-            Text("Important: don't import an app's data if you used Last.fm with that app", style = T.body.copy(color = C.red,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), modifier = Modifier.padding(top = 6.dp, bottom = 4.dp))
-            Text("For instance, if you used Spotify with Last.fm scrobbling at the same time, only connect Last.fm: importing your " +
-                "Spotify data too would count those plays twice.\n\n" +
-                "Import the data of any app you didn't use Last.fm with, then add Last.fm on top. That won't duplicate anything: " +
-                "Last.fm's scrobbles add on to whatever you import.\n\n" +
-                "If you imported an app's data by mistake (Spotify's, say, when you used Last.fm with it), Reset plays at the bottom " +
-                "of this section clears every imported play, so you can import again the right way alongside Last.fm.\n\n" +
-                "Songs you play in this app are never counted twice: while Last.fm is connected, your stats use only Last.fm's " +
-                "scrobbles. The app keeps its own count of your plays just as a fallback, used only when Last.fm isn't connected.",
-                style = T.sub, modifier = Modifier.padding(bottom = 8.dp))
+            InfoRow("Read first: importing and Last.fm", org.omarchy.music.SettingInfo.of("Before you import", onPhone), alert = true)
             LastFmLine(ui)
             TimeChoiceLine()
             SubGroup("Import your history", ui) {
@@ -584,8 +548,7 @@ private fun FavFold(ui: Ui, fold: org.omarchy.music.FavFoldRules.Fold, favs: Set
         Text("${shown.size}  " + if (open) "▾" else "▸", style = T.sub)
     }
     if (open) Column(Modifier.fillMaxWidth().padding(start = 6.dp, bottom = 4.dp)) {
-        if (shown.isEmpty()) Text("Nothing in it yet: tap Choose… and tick the starred settings that go here", style = T.sub, modifier = Modifier.padding(vertical = 8.dp))
-        else FavLines(everything, shown)
+        if (shown.isNotEmpty()) FavLines(everything, shown)
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 2.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Pill("Choose…") { choosing = true }
             Pill("Rename", quiet = true) {
@@ -638,8 +601,11 @@ private fun FavoriteSettings(ui: Ui, everything: @Composable () -> Unit) {
     SettingFavs.version
     val favs = SettingFavs.of()
     Group("Favorite settings", ui) {
-        if (favs.isEmpty()) Text("Nothing here yet. Tap the ☆ beside the name of any setting you use all the time (Auto mono, say): it shows here, at the " +
-            "top of Settings, and stays in its own section too", style = T.sub, modifier = Modifier.padding(vertical = 10.dp))
+        InfoRow("How favourite settings work", "Tap the ☆ beside the name of any setting you use all the time (Auto mono, say): it shows here, at the " +
+            "top of Settings, and stays in its own section too. Tap a ★ to take that setting out of here.\n\n" +
+            "New drop-down… makes a drop-down of your own here: name it, then Choose… which of your starred settings go in it. " +
+            "A drop-down with nothing in it yet: tap Choose… and tick the starred settings that go there.")
+        if (favs.isEmpty()) Unit
         else {
             // The ones in no drop-down of yours first, then your drop-downs
             val F = org.omarchy.music.FavFoldRules
@@ -658,9 +624,6 @@ private fun FavoriteSettings(ui: Ui, everything: @Composable () -> Unit) {
                     }
                 }
             }
-            Text("Tap a ★ to take that setting out of here. To add one, tap the ☆ beside its name in its own section. " +
-                "New drop-down… makes a drop-down of your own here: name it, then Choose… which of your starred settings go in it",
-                style = T.sub, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
         }
     }
 }
@@ -670,8 +633,6 @@ private fun PairDesktop() {
     var addr by remember { mutableStateOf(Remote.found.firstOrNull()?.second ?: "") }
     var code by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
-    Text("To control the desktop app from here, switch on Phone remote in its Settings, then enter the code it shows.",
-        style = T.sub, modifier = Modifier.padding(bottom = 6.dp))
     Remote.found.forEach { (name, a) ->
         Text("◉ $name  ($a)", style = T.body.copy(color = if (a == addr) C.accent else C.fg),
             modifier = Modifier.fillMaxWidth().clickable { addr = a }.padding(vertical = 6.dp))
@@ -698,7 +659,7 @@ private fun SpotifyLine(ui: Ui) {
     }
     var cid by remember { mutableStateOf(sp?.clientId ?: "") }
     Line("Spotify", "Not connected: it needs a free Spotify developer app of your own (the steps are behind ⓘ). Redirect URI:", false) {}
-    Text(org.omarchy.music.Spotify.REDIRECT, style = T.sub.copy(color = C.fg), modifier = Modifier.padding(bottom = 4.dp))
+    Text("Redirect URI: " + org.omarchy.music.Spotify.REDIRECT, style = T.sub.copy(color = C.fg), modifier = Modifier.padding(bottom = 4.dp))
     Field(cid, "Client ID") { cid = it }
     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
         Pill("Make an app", quiet = true) { Services.open("https://developer.spotify.com/dashboard/create") }
@@ -720,7 +681,7 @@ private fun SoundCloudLine(ui: Ui) {
             var secret by remember { mutableStateOf("") }
             Line("SoundCloud", if (sc.ready) "Your SoundCloud app is set up: search works. Sign in to see your likes and playlists" else
                 "Not set up: it needs a SoundCloud app of your own, made with this redirect URI:", sc.ready, infoKey = "SoundCloud: setting it up") {}
-            Text(org.omarchy.music.SoundCloud.REDIRECT, style = T.sub.copy(color = C.fg), modifier = Modifier.padding(bottom = 4.dp))
+            Text("Redirect URI: " + org.omarchy.music.SoundCloud.REDIRECT, style = T.sub.copy(color = C.fg), modifier = Modifier.padding(bottom = 4.dp))
             Field(cid, "Client ID") { cid = it }
             Field(secret, if (sc.ready) "Client secret (kept: type it only to change it)" else "Client secret", password = true) { secret = it }
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
@@ -771,8 +732,7 @@ private fun SpotifyHistoryLine(ui: Ui) {
     }
     val state = h.busy ?: if (h.count > 0) "${"%,d".format(h.count)} Spotify plays imported" else "Nothing imported yet"
     // Repeats: every import is looked through for them too
-    Line("Spotify history", state, h.count > 0) {}
-    ImportNote("spotify")
+    Line("Spotify history", state, h.count > 0, more = importSaid("spotify"), seen = importSeen("spotify")) {}
     Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
         Pill("Get the zip", quiet = true) { Services.open("https://www.spotify.com/account/privacy/") }
         if (sp?.signedIn == true) Pill("Sync", quiet = true) {
@@ -808,11 +768,10 @@ private fun AppleHistoryLine() {
         }
     }
     val state = h.busy ?: if (h.count > 0) "${"%,d".format(h.count)} Apple Music plays imported" else "Nothing imported yet"
-    Line("Apple Music history", state, h.count > 0) {}
-    (if (h.exactCount > 0) "${"%,d".format(h.exactCount)} plays with their own time are kept from your Play Activity file for Repeats"
-     else if (h.count > 0) "None are kept from a Play Activity file yet: import the zip again and they are read for Repeats (your plays are not counted twice)"
-     else "").let { if (it.isNotEmpty()) Text(it, style = T.sub, modifier = Modifier.padding(bottom = 6.dp)) }
-    ImportNote("apple")
+    val exact = if (h.exactCount > 0) "${"%,d".format(h.exactCount)} plays with their own time are kept from your Play Activity file for Repeats"
+        else if (h.count > 0) "None are kept from a Play Activity file yet: import the zip again and they are read for Repeats (your plays are not counted twice)"
+        else ""
+    Line("Apple Music history", state, h.count > 0, more = listOf(exact, importSaid("apple")).filter { it.isNotEmpty() }.joinToString("\n\n"), seen = importSeen("apple")) {}
     Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
         Pill("Get the zip", quiet = true) { Services.open("https://privacy.apple.com/") }
         if (h.count > 0) Pill("Clear", quiet = true) { asking = true }
@@ -840,8 +799,7 @@ private fun ImportLine(h: org.omarchy.music.PlaysImport, getAt: String, howTo: S
     }
     // (howTo, the steps to get the file, is in the setting's ⓘ now: SettingInfo)
     val state = h.busy ?: if (h.count > 0) "${"%,d".format(h.count)} ${h.label} plays imported" else "Nothing imported yet"
-    Line("${h.label} history", state, h.count > 0, infoKey = h.label + " history") {}
-    ImportNote(h.label)
+    Line("${h.label} history", state, h.count > 0, infoKey = h.label + " history", more = importSaid(h.label), seen = importSeen(h.label)) {}
     Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
         Pill("Get the file", quiet = true) { Services.open(getAt) }
         if (h.count > 0) Pill("Clear", quiet = true) { asking = true }
@@ -867,8 +825,7 @@ private fun DeezerHistoryLine() {
         }
     }
     val state = h.busy ?: if (h.count > 0) "${"%,d".format(h.count)} Deezer plays imported" else "Nothing imported yet"
-    Line("Deezer history", state, h.count > 0) {}
-    ImportNote("deezer")
+    Line("Deezer history", state, h.count > 0, more = importSaid("deezer"), seen = importSeen("deezer")) {}
     Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
         Pill("Get the file", quiet = true) { Services.open("https://www.deezer.com/account/privacy") }
         if (h.count > 0) Pill("Clear", quiet = true) { asking = true }
@@ -899,22 +856,13 @@ private fun OwnHistoryLine() {
                 org.omarchy.music.Stats.refresh(force = true); Music.musicVersion++ }
         }
     }
-    Line("This app's own play history", "", true) {}
-    ImportNote("own")
+    Line("This app's own play history", "", true, more = importSaid("own"), seen = importSeen("own")) {}
     Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
         Pill("Export…", quiet = true) { save.launch("Radon Player play history ${java.time.LocalDate.now()}.json") }
         Pill("Import…") { pick.launch(arrayOf("*/*")) }
     }
 }
 
-/** How the last import of this kind went: it worked and what it added, or it failed and why (kept till the next). */
-@Composable
-private fun ImportNote(kind: String) {
-    val (ok, at, text) = org.omarchy.music.ImportNotes.last(kind) ?: return
-    val ago = org.omarchy.music.Sync.ago(at.toLong())
-    Text((if (ok) "\u2713 Last import worked ($ago): " else "\u2717 Last import failed ($ago): ") + text,
-        style = T.sub.copy(color = if (ok) C.green else C.red), modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp))
-}
 
 /** Settings › Scanner, at the top: Prevent auto mood scans and Prevent album cover changes. */
 @Composable
@@ -1073,25 +1021,10 @@ private fun LyricsMoodsLines(ui: Ui) {
     var on by remember { mutableStateOf(org.omarchy.music.Moods.aiSwitch()) }
     var key by remember { mutableStateOf(org.omarchy.music.Prefs.text(org.omarchy.music.Moods.AI_KEY)) }
     Line("AI reading of lyrics (optional)", if (on && key.isNotBlank()) "Lyrics are read by Claude, with your key" else if (on) "No key saved yet: lyrics are read on this $DEVICE" else "",
-        on && key.isNotBlank()) {
+        on && key.isNotBlank(), alert = true) {
         Switch(on, { on = it; org.omarchy.music.Prefs.set(org.omarchy.music.Moods.AI_ON, it) }, colors = swColors())
     }
     if (on) {
-        // How to get a key, step by step (and where it goes)
-        Text("How to get your key:\n" +
-            "1. Tap Get a key below (or go to platform.claude.com) and sign up or log in. It's separate from a Claude.ai " +
-            "subscription.\n" +
-            "2. Go to Settings › Billing and add credits. The smallest amount ($5) is plenty: reading 3,000 songs costs " +
-            "about $1–3, once.\n" +
-            "3. Go to API keys and tap Create key. Name it \"Radon Player\".\n" +
-            "4. Copy the key straight away (it starts with sk-ant-). It's only shown once.\n" +
-            "Credits must be added first (step 2), or Anthropic refuses every request. \"Test the key\" below checks both.\n" +
-            "5. Paste it in the box below and tap Save.\n" +
-            "6. Tap Scan moods on the Moods tab: it reads each song's words with the AI as it hears its sound. Songs the AI " +
-            "has read aren't read again.\n" +
-            "Keep the key to yourself: anyone with it can spend your credits. To stop, clear the box and tap Save, or delete " +
-            "the key at platform.claude.com.",
-            style = T.sub, modifier = Modifier.padding(vertical = 4.dp))
         var testing by remember { mutableStateOf(false) }
         var tested by remember { mutableStateOf("") }
         Field(key, "Anthropic API key", password = true) { key = it }
@@ -1194,16 +1127,26 @@ private fun BatterySaverLine() {
 @Composable
 private fun DiscordLine() {
     val d = org.omarchy.music.Discord
+    val shownAs = if (!d.on) "" else (when (d.kind) {
+        d.TOP -> "Shown as Always on top: \"Competing in Radon Player\", the song and its plays under it: nothing shows over it on Discord, not a game, not Go Live"
+        d.GAME -> "Shown as Like a game: \"Playing Radon Player\": Discord shows one Playing at a time, the latest, so a game started after it takes its place"
+        else -> "Shown as Listening to: \"Listening to Radon Player\", as Spotify shows: a game you play shows over it"
+    } + if (d.fellBack && d.kind != d.LISTEN) "\n\nYour Discord didn't take this one, so it shows as \"Listening to\" instead. Pick it again to try once more" else "")
     Line(if (onPhone) "Show on Discord" else "Discord", when {
         !d.on -> ""
         d.status == "on" -> "Showing what you play on your Discord profile"
         onPhone && d.status.isEmpty() -> "On: it shows once a song is playing"
         d.status.isEmpty() || d.status == "Discord isn't open" -> "On, but Discord isn't open: open the Discord app (or Vesktop) on this PC and it shows up"
         else -> "On · ${d.status}"
-    }, d.on && d.status == "on", infoKey = "Discord") {
+    }, d.on && d.status == "on", infoKey = "Discord", more = shownAs) {
         Switch(d.on, { d.setOn(it) }, colors = swColors())
     }
-    if (onPhone) DiscordPhoneSteps()
+    if (onPhone && (!d.on || d.status.let { it.isNotEmpty() && it != "on" })) {
+        val links = androidx.compose.ui.platform.LocalUriHandler.current
+        Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), horizontalArrangement = Arrangement.End) {
+            Pill("Get or update Discord", quiet = true) { runCatching { links.openUri("https://play.google.com/store/apps/details?id=com.discord") } }
+        }
+    }
     if (!d.on) return
     // How it shows: Discord puts the kinds in its own order (Competing, Streaming, Playing, then Listening), so only
     // Competing stays above a game or a Go Live
@@ -1213,57 +1156,24 @@ private fun DiscordLine() {
         Chip("Like a game", d.kind == d.GAME) { d.setKind(d.GAME) }
         Chip("Listening to", d.kind == d.LISTEN) { d.setKind(d.LISTEN) }
     }
-    Text(when (d.kind) {
-        d.TOP -> "\"Competing in Radon Player\", the song and its plays under it: nothing shows over it on Discord, not a game, not Go Live"
-        d.GAME -> "\"Playing Radon Player\": Discord shows one Playing at a time, the latest, so a game started after it takes its place"
-        else -> "\"Listening to Radon Player\", as Spotify shows: a game you play shows over it"
-    }, style = T.sub)
-    if (d.fellBack && d.kind != d.LISTEN) Text("Your Discord didn't take this one, so it shows as \"Listening to\" instead. " +
-        "Pick it again to try once more", style = T.sub.copy(color = C.accent))
     DiscordAppId()
 }
 
-/** Under Show on Discord on the phone: what you need and the steps, always there to read (before turning it on, and
- *  when it isn't showing). */
-@Composable
-private fun DiscordPhoneSteps() {
-    val links = androidx.compose.ui.platform.LocalUriHandler.current
-    var open by remember { mutableStateOf(!org.omarchy.music.Discord.on || org.omarchy.music.Discord.status.let { it.isNotEmpty() && it != "on" }) }
-    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("How to set it up", style = T.body, modifier = Modifier.weight(1f))
-        Pill(if (open) "Hide" else "Show", quiet = true) { open = !open }
-    }
-    if (!open) return
-    Column(Modifier.fillMaxWidth().padding(bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Text("You need the Discord app on this phone. Nothing else: no computer, no extra app, and Radon Player never asks for your Discord password.", style = T.sub)
-        Text("1. Install Discord from the Play Store, or update it if you have it (it needs a 2026 version).", style = T.sub)
-        Text("2. Open Discord and sign in.", style = T.sub)
-        Text("3. In Discord: tap your picture (bottom right) › the cog › Activity Privacy, and turn on sharing your activity.", style = T.sub)
-        Text("4. Back here, turn on Show on Discord and play a song. Your profile shows “Listening to Radon Player” with the song within a few seconds.", style = T.sub)
-        Text("If it stops showing with the screen off: in the phone's Settings › Apps, let both Radon Player and Discord use the battery without restriction " +
-            "(Battery › Unrestricted), so Android doesn't put them to sleep.", style = T.sub)
-        Text("This uses a service inside the Discord app that Discord made for other apps but doesn't publish. If a Discord update changes it, " +
-            "this stops showing until Radon Player is updated; nothing else is affected.", style = T.sub)
-        Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.End) {
-            Pill("Get or update Discord", quiet = true) { runCatching { links.openUri("https://play.google.com/store/apps/details?id=com.discord") } }
-        }
-    }
-}
 
 /** The PC's Phone remote: the phone app plays music here, pairs with the code shown, finds the PC by itself. */
 @Composable
 private fun PhoneRemoteLines() {
     val h = org.omarchy.music.RemoteHost
-    Line("Phone remote", if (h.running) "On: the pairing code is ${h.code}" else "", h.running) {
+    Line("Phone remote", if (h.running) "On: the pairing code is ${h.code}" else "", h.running,
+        more = if (!h.running) "" else "If the phone doesn't list this PC, type one of the addresses shown under this setting into Desktop address on the phone. " +
+            "No address there means this PC isn't on a network the phone can reach right now.") {
         Switch(h.running, { h.setOn(it) }, colors = swColors())
     }
     if (h.running) {
         Text(h.code, style = T.title.copy(fontSize = 28.sp, color = C.accent), modifier = Modifier.padding(bottom = 6.dp))
         // The address to type on the phone when it doesn't find this PC by itself (another network, Tailscale)
         val addrs = remember(h.running) { h.addresses() }
-        if (addrs.isEmpty()) Text("This PC isn't on a network the phone can reach right now", style = T.sub, modifier = Modifier.padding(bottom = 6.dp))
-        else {
-            Text("If the phone doesn't list this PC, type its address under Desktop address on the phone:", style = T.sub)
+        if (addrs.isNotEmpty()) {
             for (a in addrs) Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(a.ip, style = T.title.copy(color = C.accent), modifier = Modifier.width(170.dp))
                 Text(org.omarchy.music.PairAddressRules.label(a), style = T.sub)
@@ -1841,8 +1751,11 @@ private var fxTick by mutableStateOf(0)
 @Composable
 private fun ColoursLines(ui: Ui) = SubGroup("Colours", ui) {
     fxTick; MyPresets.applied
-    if (CoverScene.now != null) Text("Scenes from the cover is on: the effects and visualizers take the cover's colour. The colours you set here " +
-        "come back when it's off", style = T.sub.copy(color = C.accent), modifier = Modifier.padding(vertical = 6.dp))
+    InfoRow("How these colours work", listOf(
+        if (CoverScene.now != null) "Scenes from the cover is on: the effects and visualizers take the cover's colour. The colours you set here come back when it's off." else "",
+        "Each visualizer in use has its own colour here, and Every visualizer sets them all at once. A visualizer's colour here goes over the one it was made with; As it comes puts that back.",
+        if (LookFx.ownOn()) "Effects: each look's own effects keep the look's colours. Switch Look's own effects off (in Scenes and effects) to pick effects of your own and colour each one here."
+        else "Effects: the effects you have on each get their own colour here. With none on, pick some under Effects (in Scenes and effects) first.").filter { it.isNotEmpty() }.joinToString("\n\n"))
     var all by remember { mutableStateOf(org.omarchy.music.Prefs.text(Vis.COLOR)) }
     val accent = C.accent
     Line("Every visualizer", "", false) {
@@ -1870,12 +1783,10 @@ private fun ColoursLines(ui: Ui) = SubGroup("Colours", ui) {
     for ((key, r) in rows) androidx.compose.runtime.key(key) { VisColourLine(r.first, key, r.second) }
     // The effects you have on, each its own colour
     val picked = LookFx.picked()
-    if (LookFx.ownOn()) Text("Effects: each look's own effects keep the look's colours. Switch Look's own effects off (above) to pick " +
-        "effects of your own and colour each one here", style = T.sub, modifier = Modifier.padding(vertical = 6.dp))
+    if (LookFx.ownOn()) Unit
     else if (LookFx.keys(picked).any { it != "stars" }) FxColors(picked) { p ->
         org.omarchy.music.Prefs.setText(LookFx.PICK, p.joinToString(";")); fxTick++; org.omarchy.music.Music.applyLook()
     }
-    else Text("Effects: none on. Pick some under Effects (above) and each gets its own colour here", style = T.sub, modifier = Modifier.padding(vertical = 6.dp))
 }
 
 /** One visualizer's colour in Colours: As it comes (the colour it was made with, else every visualizer's), or any colour. */
@@ -2072,7 +1983,7 @@ private fun AutoMonoLines() {
     val picked = P.text(P.AUTO_MONO_DEVICE)
     Line("Auto mono", when {
         !auto -> ""
-        picked.isEmpty() -> "Connect your Bluetooth earbuds, then pick them below"
+        picked.isEmpty() -> "Connect your Bluetooth earbuds, then pick them below (none shows while no Bluetooth earbuds are connected)"
         org.omarchy.music.AutoMono.skipping -> "Mono is off for this song: it is excluded from Auto mono"
         org.omarchy.music.AutoMono.active -> "The music is playing on $picked, so mono is on"
         else -> "Mono is off until the music plays on $picked"
@@ -2085,7 +1996,6 @@ private fun AutoMonoLines() {
             (now + listOf(picked)).filter { it.isNotEmpty() }.distinct().forEach { name ->
                 Chip(name, name == picked) { P.setText(P.AUTO_MONO_DEVICE, name); org.omarchy.music.AutoMono.check() }
             }
-            if (now.isEmpty() && picked.isEmpty()) Text("No Bluetooth earbuds connected right now", style = T.sub)
         }
     }
 }
@@ -2105,7 +2015,12 @@ private fun IgnoreBtLines(ui: Ui) {
         ign.here.isNotEmpty() && ign.keptOn.isNotEmpty() -> "${ign.here} is connected: the music is kept on ${ign.keptOn}"
         ign.here.isNotEmpty() && ign.why.isNotEmpty() -> "${ign.here} is connected and has the music: ${ign.why}"
         else -> "Ignoring ${picked.joinToString(", ")}"
-    }, on && picked.isNotEmpty()) {
+    }, on && picked.isNotEmpty(), more = listOf(
+        if (names.isEmpty()) "No Bluetooth devices seen yet: connect one (your car) once and it shows up under this setting to pick" else "",
+        if (onPhone && ign.here.isNotEmpty()) "${ign.here} is connected for music right now. To stop it getting the music at all, turn off its Media audio in Bluetooth settings (the steps are above)." else "",
+        if (onPhone && on && nearbyToAllow()) "With your headphones connected, a car can still be put in front of them by the phone and play the music. " +
+            "Allow Nearby devices and the app asks Android to play on your headphones again each time (it sees which Bluetooth devices are connected, nothing else, and doesn't look for new ones)." else "")
+        .filter { it.isNotEmpty() }.joinToString("\n\n")) {
         Switch(on, { ign.setOn(it) }, colors = swColors())
     }
     androidx.compose.foundation.layout.FlowRow(Modifier.padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -2118,14 +2033,11 @@ private fun IgnoreBtLines(ui: Ui) {
                     .padding(horizontal = 6.dp, vertical = 4.dp))
             }
         }
-        if (names.isEmpty()) Text("No Bluetooth devices seen yet: connect one (your car) once and it shows up here to pick", style = T.sub)
     }
     // Android still connects an ignored device for music and moves the sound to it and back: a stutter each time. Said
     // plainly, with the one way never to have it: switching the device's Media audio off yourself.
     if (onPhone) {
         val device = ign.here.split(", ").firstOrNull { it in picked } ?: picked.firstOrNull() ?: "the device"
-        if (ign.here.isNotEmpty()) Text("${ign.here} is connected for music right now. To stop it getting the music at all, turn off its Media audio in Bluetooth settings (ⓘ has the steps).",
-            style = T.sub.copy(color = C.accent), modifier = Modifier.padding(bottom = 6.dp))
         Pill("Open Bluetooth settings", quiet = true) { openSystemSettings("bluetooth") }
         Spacer(Modifier.height(8.dp))
         // Headphones still connected behind the car: the app can have Android play on them again, with Nearby devices allowed
@@ -2137,10 +2049,6 @@ private fun IgnoreBtLines(ui: Ui) {
         }
         val askBoth = rememberPermission { ok -> if (ok && !hasPermission(Perm.NEARBY_SCAN)) ask.launch(Perm.NEARBY_SCAN) else { asked++; if (ok) ign.apply() else if (!shouldExplain(activity, Perm.NEARBY)) openSystemSettings("app") } }
         if (on && asked >= 0 && nearbyToAllow()) {
-            Text("With your headphones connected, a car can still be put in front of them by the phone and play the music. " +
-                "Allow Nearby devices and the app asks Android to play on your headphones again each time (it sees which " +
-                "Bluetooth devices are connected, nothing else, and doesn't look for new ones).",
-                style = T.sub.copy(color = C.accent), modifier = Modifier.padding(bottom = 6.dp))
             Pill("Allow Nearby devices") { if (hasPermission(Perm.NEARBY)) ask.launch(Perm.NEARBY_SCAN) else askBoth.launch(Perm.NEARBY) }
             Spacer(Modifier.height(8.dp))
         }
@@ -2228,7 +2136,6 @@ fun TransitionSwitches() {
         }
     }
     // (Smart transitions: in Settings › Playback › Queue and shuffle since 6.1, beside Transition pairs)
-    if (P.on(P.CROSSFADE)) Text("Songs of one album can be kept from crossfading (Smart transitions), and so can your Transition pairs (each pair's own choice): both are in Settings › Playback › Queue and shuffle.", style = T.sub)
 }
 
 /** Bit-perfect to a USB DAC, and ReplayGain. */
@@ -2339,30 +2246,29 @@ private fun SubGroup(title: String, ui: Ui, content: @Composable () -> Unit) {
 
 /** A row of Settings: its name and what it is (or what it's doing) on the left, its switch or buttons on the right. */
 @Composable
-private fun Line(name: String, state: String, ok: Boolean, note: String = "", infoKey: String = name, actions: @Composable () -> Unit) {
+private fun Line(name: String, state: String, ok: Boolean, note: String = "", infoKey: String = name, more: String = "",
+                 alert: Boolean = false, seen: String = "", actions: @Composable () -> Unit) {
     // The ☆ beside its name puts it in Favorite settings (the first section); there, only the starred ones are drawn
     SettingFavs.version
     val fav = name in SettingFavs.of()
     val favOnly = LocalFavOnly.current
     if (favOnly && (!fav || LocalFavFilter.current?.let { name !in it } == true)) return
-    // The ⓘ beside the ☆ opens what the setting does, in full (SettingInfo): the row itself only says what it is doing
-    // now. A setting with nothing written there yet shows its row's own text.
+    // The ⓘ beside the ☆ holds everything there is to read (6.2.2): what the setting does, in full (SettingInfo), and
+    // what it is doing right now (note, state, more). The row itself is its name and its controls, nothing under it.
+    // alert: a red "!" in place of the ⓘ, for what must be read. seen: red until this text has been opened once
+    // (an import's result), and red again when the text is a new one.
     var asked by remember(name) { mutableStateOf(false) }
+    val seenKey = "info_seen_$name"
+    val unseen = seen.isNotEmpty() && org.omarchy.music.Prefs.text(seenKey) != seen.hashCode().toString()
     Row((if (favOnly) Modifier.layoutId("favline") else Modifier).fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f).padding(end = 10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(name, style = T.body.copy(fontSize = 16.sp), modifier = Modifier.weight(1f, fill = false))
-                Text(if (fav) "★" else "☆", style = T.body.copy(fontSize = 16.sp, color = if (fav) C.accent else C.muted.copy(alpha = 0.6f)),
-                    modifier = Modifier.padding(start = 4.dp).clip(R.pill).clickable { SettingFavs.toggle(name) }.padding(horizontal = 8.dp, vertical = 2.dp))
-                Box(Modifier.padding(start = 6.dp).clip(R.pill).clickable { asked = true }.padding(horizontal = 6.dp, vertical = 2.dp)
-                    .semantics { contentDescription = "About $name" }) {
-                    Box(Modifier.size(18.dp).border(1.2.dp, C.muted.copy(alpha = 0.8f), androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
-                        Text("i", style = T.sub.copy(fontSize = 12.sp, color = C.muted, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
-                    }
-                }
+        Row(Modifier.weight(1f).padding(end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(name, style = T.body.copy(fontSize = 16.sp), modifier = Modifier.weight(1f, fill = false))
+            Text(if (fav) "★" else "☆", style = T.body.copy(fontSize = 16.sp, color = if (fav) C.accent else C.muted.copy(alpha = 0.6f)),
+                modifier = Modifier.padding(start = 4.dp).clip(R.pill).clickable { SettingFavs.toggle(name) }.padding(horizontal = 8.dp, vertical = 2.dp))
+            InfoDot(alert || unseen, name) {
+                asked = true
+                if (unseen) org.omarchy.music.Prefs.setText(seenKey, seen.hashCode().toString())
             }
-            if (note.isNotEmpty()) Text(note, style = T.sub.copy(color = C.fg), modifier = Modifier.padding(top = 2.dp))
-            if (state.isNotEmpty()) Text(state, style = T.sub.copy(color = if (ok) C.accent else C.muted), modifier = Modifier.padding(top = 2.dp))
         }
         // (switches without the 48 dp of room Material gives each: rows sit close together now their text is behind ⓘ)
         androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalMinimumInteractiveComponentSize provides 36.dp) {
@@ -2371,21 +2277,66 @@ private fun Line(name: String, state: String, ok: Boolean, note: String = "", in
     }
     if (asked) {
         val about = org.omarchy.music.SettingInfo.of(infoKey, onPhone)
-        AlertDialog(onDismissRequest = { asked = false }, containerColor = C.light,
-            title = { Text(name, style = T.head) },
-            text = {
-                Column(Modifier.verticalScroll(rememberScrollState())) {
-                    if (about.isNotEmpty()) Text(about, style = T.body)
-                    val now = listOf(note, state).filter { it.isNotEmpty() }.joinToString("\n")
-                    if (now.isNotEmpty()) {
-                        if (about.isNotEmpty()) Text("Right now", style = T.sub.copy(color = C.muted), modifier = Modifier.padding(top = 14.dp))
-                        Text(now, style = if (about.isEmpty()) T.body else T.sub.copy(color = if (ok) C.accent else C.fg), modifier = Modifier.padding(top = 2.dp))
-                    }
-                }
-            },
-            confirmButton = { TextButton({ asked = false }) { Text("Close", color = C.accent) } })
+        val now = listOf(note, state, more).filter { it.isNotEmpty() }.joinToString("\n\n")
+        InfoDialog(name, about, now, ok) { asked = false }
     }
 }
+
+/** The ⓘ of a setting (or the red "!" of one that must be read): a small circle to tap. */
+@Composable
+private fun InfoDot(alert: Boolean, name: String, onClick: () -> Unit) {
+    val col = if (alert) C.red else C.muted
+    Box(Modifier.padding(start = 6.dp).clip(R.pill).clickable(onClick = onClick).padding(horizontal = 6.dp, vertical = 2.dp)
+        .semantics { contentDescription = (if (alert) "Important: about " else "About ") + name }) {
+        Box(Modifier.size(if (alert) 20.dp else 18.dp).border(if (alert) 1.6.dp else 1.2.dp, col.copy(alpha = if (alert) 1f else 0.8f), androidx.compose.foundation.shape.CircleShape),
+            contentAlignment = Alignment.Center) {
+            Text(if (alert) "!" else "i", style = T.sub.copy(fontSize = if (alert) 13.sp else 12.sp, color = col, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
+        }
+    }
+}
+
+/** What an ⓘ opens: what the setting does, then what it is doing right now; it scrolls when it is long. */
+@Composable
+private fun InfoDialog(name: String, about: String, now: String, ok: Boolean = false, close: () -> Unit) {
+    AlertDialog(onDismissRequest = close, containerColor = C.light,
+        title = { Text(name, style = T.head) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                if (about.isNotEmpty()) Text(about, style = T.body)
+                if (now.isNotEmpty()) {
+                    if (about.isNotEmpty()) Text("Right now", style = T.sub.copy(color = C.muted), modifier = Modifier.padding(top = 14.dp))
+                    Text(now, style = if (about.isEmpty()) T.body else T.sub.copy(color = if (ok) C.accent else C.fg), modifier = Modifier.padding(top = 2.dp))
+                }
+            }
+        },
+        confirmButton = { TextButton(close) { Text("Close", color = C.accent) } })
+}
+
+/** A line that is only something to read (no setting, so no ☆): its name and an ⓘ that opens the text. In Settings no
+ *  text sits on the page itself. alert and seen: as a setting's. */
+@Composable
+internal fun InfoRow(name: String, text: String, alert: Boolean = false, seen: String = "") {
+    if (LocalFavOnly.current || text.isEmpty()) return
+    var asked by remember(name) { mutableStateOf(false) }
+    val seenKey = "info_seen_$name"
+    val unseen = seen.isNotEmpty() && org.omarchy.music.Prefs.text(seenKey) != seen.hashCode().toString()
+    Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(name, style = T.body.copy(fontSize = 16.sp, color = if (alert || unseen) C.red else C.fg), modifier = Modifier.weight(1f, fill = false))
+        InfoDot(alert || unseen, name) {
+            asked = true
+            if (unseen) org.omarchy.music.Prefs.setText(seenKey, seen.hashCode().toString())
+        }
+    }
+    if (asked) InfoDialog(name, text, "") { asked = false }
+}
+
+/** How the last import of this kind went, in words (empty: none yet), and what tells one result from the next. */
+private fun importSaid(kind: String): String {
+    val (ok, at, text) = org.omarchy.music.ImportNotes.last(kind) ?: return ""
+    val ago = org.omarchy.music.Sync.ago(at.toLong())
+    return (if (ok) "\u2713 Last import worked ($ago): " else "\u2717 Last import failed ($ago): ") + text
+}
+private fun importSeen(kind: String): String = org.omarchy.music.ImportNotes.last(kind)?.let { "${it.first}|${it.second}|${it.third}" }.orEmpty()
 
 /** A screen over everything, with ‹ and a name: Settings, the Equalizer. */
 @Composable
@@ -3546,14 +3497,12 @@ private fun SyncedPlaylistsLines() {
     val plain = remember(v) { Music.lists.all().filter { it.discovery == null && it.id != later?.id }.sortedBy { it.name.lowercase() } }
     val pairs = remember(v) { Music.discoveryLists() }
     val n = plain.count { it.synced == true } + (if (later?.synced == true) 1 else 0) + pairs.count { it.second?.synced == true || it.third?.synced == true }
+    val byItself = org.omarchy.music.Prefs.on(org.omarchy.music.SyncPlaylists.AUTO_SYNC)
     Line("Playlists that sync", "",
-        ok = n > 0, note = org.omarchy.music.SyncPlaylists.said(n)) {
+        ok = n > 0, note = org.omarchy.music.SyncPlaylists.said(n),
+        more = org.omarchy.music.SyncPlaylists.notice(byItself) + (if (byItself) "" else ". Until the first Sync after a playlist is switched on, nothing of it has crossed at all")) {
         Pill(if (open) "Hide" else "Choose…", quiet = open) { open = !open }
     }
-    // Said in full view, switches open or not: "synced" must not be taken for "sent as I go"
-    val byItself = org.omarchy.music.Prefs.on(org.omarchy.music.SyncPlaylists.AUTO_SYNC)
-    Text(org.omarchy.music.SyncPlaylists.notice(byItself) + (if (byItself) "" else ". Until the first Sync after a playlist is switched on, nothing of it has crossed at all"),
-        style = T.sub.copy(color = C.accent), modifier = Modifier.padding(start = 8.dp, bottom = 6.dp))
     if (!open) return
     fun songs(k: Int) = "%,d song%s".format(k, if (k != 1) "s" else "")
     Row(Modifier.padding(start = 8.dp, bottom = 4.dp)) { Pill("Switch them all on", quiet = true) { org.omarchy.music.YourPlaylists.syncAll() } }
@@ -3736,11 +3685,8 @@ fun PresetLines(ui: Ui) {
             }
         }
     }
-    if (editing != null) Text("Editing “${editing.name}”: change anything on this tab, then Save changes", style = T.sub,
-        modifier = Modifier.padding(bottom = 8.dp))
-    // What a preset saved now would hold (and so what putting it on later changes)
-    Text("Saved now, a preset holds: " + runCatching { MyPresets.holds(MyPresets.now("")) }.getOrDefault(""),
-        style = T.sub, modifier = Modifier.padding(bottom = 8.dp))
+    InfoRow("What a preset holds", (if (editing != null) "Editing “${editing.name}”: change anything on this tab, then Save changes.\n\n" else "") +
+        "Saved now, a preset holds: " + runCatching { MyPresets.holds(MyPresets.now("")) }.getOrDefault(""))
 }
 
 /** What's new (WhatsNewRules): once after each update, a card naming what it brought, with the way to the Changelog. */

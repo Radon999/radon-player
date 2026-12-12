@@ -1216,7 +1216,9 @@ fun VisMaker(ui: Ui, editing: String?) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MakerLines(ui: Ui) {
-    Heading("Make your own", "Looks, themes, layouts and visualizers of your own, kept with your settings (backups and Sync carry them)")
+    InfoRow("Make your own", "Looks, themes, layouts and visualizers of your own, kept with your settings (backups and Sync carry them).\n\n" +
+        "What you make is in its own menu (Look, Layout, the visualizer menus, Wrapped's Style, the Lyrics card's Style): hold it or tap its \u22EF " +
+        "(right-click on the PC) to edit, favourite or delete it.")
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Pill("New look") { ui.makerEdit = null; ui.sheet = "lookmaker" }
         Pill("New layout") { ui.makerEdit = null; ui.sheet = "layoutmaker" }
@@ -1227,12 +1229,10 @@ fun MakerLines(ui: Ui) {
     }
     // Share: anything from these menus as a code (ShareCodes), and a code pasted here
     var pasted by remember { mutableStateOf("") }
-    Text("Share", style = T.body.copy(fontSize = 16.sp), modifier = Modifier.padding(top = 12.dp))
-    Text("Anything in these menus can go to someone (or to your other device) as a code, one line of text. To get a code: open a menu " +
-        "(Look, Theme, Layout, Effects, a visualizer menu, Wrapped style, Lyrics card style, Presets), hold a choice or tap its ⋯ (right-click on " +
+    InfoRow("Share", "Anything in these menus can go to someone (or to your other device) as a code, one line of text. To get a code: open a menu " +
+        "(Look, Theme, Layout, Effects, a visualizer menu, Wrapped style, Lyrics card style, Presets), hold a choice or tap its \u22EF (right-click on " +
         "the PC) and tap Copy code. For several at once: Select several, tick them, Copy codes. A preset goes whole, with the look, layout, " +
-        "visualizers and the rest it uses. To use a code someone sent: paste it below and tap Add. A code holds only those choices, nothing about you",
-        style = T.sub)
+        "visualizers and the rest it uses. To use a code someone sent: paste it under Share and tap Add. A code holds only those choices, nothing about you.")
     FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Pill("Copy everything on now", quiet = true) { ShareCodes.copySetup() }
         Pill("Copy my effects", quiet = true) { ShareCodes.copyEffects() }
@@ -1244,8 +1244,6 @@ fun MakerLines(ui: Ui) {
             if (did == null) Music.toast("That isn't a share code: one starts with RadonShare: (copy all of it)") else { pasted = ""; Music.toast(did) }
         }
     }
-    Text("What you make is in its own menu (Look, Layout, the visualizer menus, Wrapped's Style, the Lyrics card's Style): hold it or tap its \u22EF " +
-        "(right-click on the PC) to edit, favourite or delete it", style = T.sub, modifier = Modifier.padding(top = 10.dp))
 }
 
 // ───────────────────────────── Personalization presets ─────────────────────────────

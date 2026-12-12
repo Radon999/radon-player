@@ -251,7 +251,19 @@ The key stays on this device. It is not in backups or in Sync, is never shown or
 
 The switch turns on by itself when you save a key, and you can turn it off to go back to reading on the device. With the switch on, the steps for getting a key are shown underneath. Credits must be added to the Anthropic account first, or every request is refused; Test the key checks both with one tiny request. To stop for good, clear the box and tap Save, or delete the key on Anthropic's site.
 
-After saving a key, tap Scan moods on the Moods tab."""),
+After saving a key, tap Scan moods on the Moods tab.
+
+How to get your key:
+1. Turn the switch on and tap Get a key (or go to platform.claude.com), then sign up or log in. It's separate from a Claude.ai subscription.
+2. Go to Settings › Billing and add credits. The smallest amount ($5) is plenty: reading 3,000 songs costs about $1 to $3, once.
+3. Go to API keys and tap Create key. Name it "Radon Player".
+4. Copy the key straight away (it starts with sk-ant-). It's only shown once.
+5. Paste it in the box under this setting and tap Save.
+6. Tap Scan moods on the Moods tab: it reads each song's words with the AI as it hears its sound. Songs the AI has read aren't read again.
+
+Credits must be added first (step 2), or Anthropic refuses every request. Test the key checks both.
+
+Keep the key to yourself: anyone with it can spend your credits. To stop, clear the box and tap Save, or delete the key at platform.claude.com."""),
 
         "Start with Windows or Linux" to Info("""Starts Radon Player by itself each time you sign in to your computer. It starts quietly in the system tray (the small icons by the clock) without opening its window. Click the tray icon to open it.
 
@@ -295,8 +307,21 @@ Once it is on, Show it as chooses how Discord lists it:
 • Always on top: “Competing in Radon Player”. Nothing shows over it, not a game and not Go Live.
 If your Discord won't take the one you picked, it shows as Listening to and the setting says so; pick it again to retry.
 
-Under it you can enter a Discord application ID of your own, which changes the name Discord shows.""",
-            phone = """On the phone it works anywhere, with no computer needed. You need the Discord app on this phone, up to date and signed in, with activity sharing turned on in Discord (your picture › the cog › Activity Privacy). The steps are under the setting (How to set it up). Your profile shows the song within a few seconds of it starting.
+Under it you can enter a Discord application ID of your own, which changes the name Discord shows.
+
+Change the name: Discord shows the name of the Discord application the app uses, and it can only be set on Discord's site. To have it say "Listening to Radon Player":
+1. Open discord.com/developers/applications and sign in with your Discord account.
+2. Tap New Application, name it Radon Player and create it.
+3. Copy its Application ID (on its General Information page), tap Change the name here, paste it and tap Save.""",
+            phone = """How to set it up on the phone:
+1. Install Discord from the Play Store, or update it if you have it (it needs a 2026 version). Get or update Discord, under this setting, opens its page.
+2. Open Discord and sign in.
+3. In Discord: tap your picture (bottom right) › the cog › Activity Privacy, and turn on sharing your activity.
+4. Back here, turn on Show on Discord and play a song. Your profile shows “Listening to Radon Player” with the song within a few seconds.
+
+This uses a service inside the Discord app that Discord made for other apps but doesn't publish. If a Discord update changes it, this stops showing until Radon Player is updated; nothing else is affected.
+
+On the phone it works anywhere, with no computer needed. You need the Discord app on this phone, up to date and signed in, with activity sharing turned on in Discord (your picture › the cog › Activity Privacy). The steps are under the setting (How to set it up). Your profile shows the song within a few seconds of it starting.
 
 If it stops showing with the screen off, let both Radon Player and Discord use the battery without restriction in the phone's Settings › Apps.
 

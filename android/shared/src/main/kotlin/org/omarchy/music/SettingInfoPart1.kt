@@ -95,7 +95,25 @@ Both devices must be on the same network (the same Wi-Fi, usually) with Radon Pl
 
 While the phone is the PC's remote, lyrics are not written into files from the phone (Settings › Your music › Lyrics into files)."""),
 
-        "Coming from another service" to Info("""Signing in to Spotify, Apple Music, Deezer or YouTube Music is purely for bringing your data over: your library, playlists, favorites and listening info. It doesn't bring their sound, which they lock to their own apps. Their songs play from Tidal when it's connected, and without Tidal from YouTube at lower quality (about 128 to 160 kbps, never FLAC), even if you pay for them.
+        "Before you import" to Info("""Important: don't import an app's data if you used Last.fm with that app.
+
+For instance, if you used Spotify with Last.fm scrobbling at the same time, only connect Last.fm: importing your Spotify data too would count those plays twice.
+
+Import the data of any app you didn't use Last.fm with, then add Last.fm on top. That won't duplicate anything: Last.fm's scrobbles add on to whatever you import.
+
+If you imported an app's data by mistake (Spotify's, say, when you used Last.fm with it), Reset plays at the bottom of this section clears every imported play, so you can import again the right way alongside Last.fm.
+
+Songs you play in this app are never counted twice: while Last.fm is connected, your stats use only Last.fm's scrobbles. The app keeps its own count of your plays just as a fallback, used only when Last.fm isn't connected."""),
+
+        "Coming from another service" to Info("""Radon Player works best with a Tidal subscription and your own song files. Tidal is the only way to stream or download in FLAC (lossless) here, and with it everything plays and downloads in the best quality in one place. With the other services, streaming and downloading are lower quality.
+
+Without a Tidal subscription the app is still very useful and convenient as an offline player for your own files. But it isn't recommended for streaming or downloading unless you have Tidal. Moving over is very easy, and a free Tidal trial is a good way to test the app out.
+
+Spotify makes signing in a little tricky (it asks for an API key). If that gets in your way, move your Spotify playlists and data to Tidal with the free apps already available for that, then bring them from Tidal into this app: no Spotify key needed.
+
+Tidal is the only way to get FLAC quality downloads and streams. Without it YouTube is used: Opus at about 160 kbps, which is well below FLAC.
+
+Signing in to Spotify, Apple Music, Deezer or YouTube Music is purely for bringing your data over: your library, playlists, favorites and listening info. It doesn't bring their sound, which they lock to their own apps. Their songs play from Tidal when it's connected, and without Tidal from YouTube at lower quality (about 128 to 160 kbps, never FLAC), even if you pay for them.
 
 Thinking of switching to Tidal? You can bring everything with you first, safely, without losing anything:
 • Playlists: sign in to your old service in this section, open its library, and pick Import all into my playlists (or open one playlist's options and pick Import to my playlists). They become your own playlists here and stay after your old subscription ends; with Tidal they play in FLAC, and you can download a whole playlist in one go.
