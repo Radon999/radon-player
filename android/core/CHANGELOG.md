@@ -2,6 +2,10 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 7.0.4: A back arrow on every screen, if you want one (Android, Windows and Linux)
+
+- **Back arrow (the phone and the PC):** Settings › General has a new switch, **Back arrow**. On, there is a back arrow at the top left of every screen, where Settings has its own: it steps back exactly as Escape does on the PC and Back does on the phone (closes a search, leaves an album, an artist or a playlist, and from a list goes back to Now playing). On Now playing with nothing to go back to, it opens the ☰ menu. Off, as it starts, nothing changes. Escape and the phone's Back work the same either way.
+
 ## 7.0.3: The same plays and albums on the phone and the PC: cut songs, merged plays, downloads and Unreleased folders (Android, Windows and Linux)
 
 - **A song you cut keeps its plays on your other device too (the phone and the PC):** after Cut/Separate, the whole song's plays stay with the part that stayed. That part was found by an id only the device you cut on has; the other device goes by the name, and missed it when the whole song's name ended with a note after the new song's name ("Nothing Left To Say - Rocks (Medley)"). There the song kept only its newest plays and the rest sat in Plays not in your music. It is found by its name now, so both devices count the same.

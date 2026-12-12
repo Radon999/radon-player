@@ -193,8 +193,9 @@ fun App() {
     val atPlayer = ui.tab == "player" && page == null
     val leaveNow = onPhone && atPlayer && ui.drawer && !ui.selecting && ui.pane == "art"
     val smartEditing = SmartEdit.draft != null && ui.tab == "music" && ui.musicView == "smartlists" && page == null   // Back leaves the editor
-    PlatformBack(enabled = !leaveNow && (ui.drawer || ui.selecting || ui.pickingAlbums || ui.pane != "art" || page != null || ui.openMine != null || smartEditing ||
-        ui.openList != null || ui.openFolder != null || ui.tab != "player" || (onPhone && atPlayer) || (atPlayer && ui.cameFrom != null))) {
+    val canBack = !leaveNow && (ui.drawer || ui.selecting || ui.pickingAlbums || ui.pane != "art" || page != null || ui.openMine != null || smartEditing ||
+        ui.openList != null || ui.openFolder != null || ui.tab != "player" || (onPhone && atPlayer) || (atPlayer && ui.cameFrom != null))
+    val goBack: () -> Unit = {
         when {
             ui.drawer -> ui.drawer = false
             ui.selecting -> ui.stopSelecting()
@@ -213,6 +214,12 @@ fun App() {
             else -> goTo(ui, "player")
         }
     }
+    PlatformBack(enabled = canBack, onBack = goBack)
+    // General › Back arrow: the same step back from an arrow at the top left of every screen (Escape and the phone's
+    // Back work as ever). Where there is nothing to go back to (Now playing on the PC), it opens the ☰ menu.
+    val backNow by androidx.compose.runtime.rememberUpdatedState<() -> Unit> { if (canBack) goBack() else ui.openDrawer() }
+    val backStep = remember { { backNow() } }
+    val backArrow: (() -> Unit)? = if (BackArrow.on) backStep else null
 
     // Everything that needs leave is asked for as the app starts, at every start until it is allowed (the phone: your
     // music, the microphone for the visualizer, notifications, All files access; the PC needs none), and a folder of
@@ -225,7 +232,7 @@ fun App() {
     // (and the screens) left to right as always.
     val ltr = androidx.compose.ui.platform.LocalLayoutDirection.current
     val drawerDir = if (lay.menuRight) androidx.compose.ui.unit.LayoutDirection.Rtl else ltr
-    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides drawerDir) {
+    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides drawerDir, LocalBackArrow provides backArrow) {
     ModalNavigationDrawer(drawerState = drawer, gesturesEnabled = ui.drawer, scrimColor = Color.Black.copy(alpha = 0.35f),
         drawerContent = { androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides ltr) { DrawerSheet(ui, lay.menuRight) } }) {
         androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides ltr) {
@@ -611,6 +618,16 @@ private fun SourceChips(ui: Ui, modifier: Modifier = Modifier) {
 
 // ───────────────────────────── A list's screen ─────────────────────────────
 
+/** General › Back arrow (a switch, off as it starts): an arrow at the top left of every screen that steps back as
+ *  Escape and the phone's Back do. Kept with your settings. */
+object BackArrow {
+    const val PREF = "back_arrow"
+    val on: Boolean get() = org.omarchy.music.Prefs.on(PREF)
+    fun set(v: Boolean) = org.omarchy.music.Prefs.set(PREF, v)
+}
+/** The step back for the arrow; null: Back arrow is off. */
+internal val LocalBackArrow = androidx.compose.runtime.compositionLocalOf<(() -> Unit)?> { null }
+
 /** ☰ (or ‹ inside something), the screen's name, search and the gear. */
 @Composable
 private fun ScreenHeader(ui: Ui, page: Ui.Page?, title: String) {
@@ -625,8 +642,13 @@ private fun ScreenHeader(ui: Ui, page: Ui.Page?, title: String) {
                     ui.openList != null -> ui.openList = null
                     else -> ui.openFolder = null
                 }
-            } else if (lay.headerMenu && !lay.menuRight) IconButton(Ico.MENU) { ui.openDrawer() }
-            else Spacer(Modifier.width(12.dp))
+            } else {
+                // (Back arrow on: the arrow is here on every screen, the ☰ after it)
+                val arrow = LocalBackArrow.current
+                if (arrow != null) IconButton(Ico.BACK, desc = "Back") { arrow() }
+                if (lay.headerMenu && !lay.menuRight) IconButton(Ico.MENU) { ui.openDrawer() }
+                else if (arrow == null) Spacer(Modifier.width(12.dp))
+            }
             Text(title, style = T.head.copy(fontWeight = FontWeight.Medium).let { st ->
                     when (lay.x("titleSize")) { "big" -> st.copy(fontSize = st.fontSize * 1.35f, fontWeight = FontWeight.Bold); "small" -> st.copy(fontSize = st.fontSize * 0.82f); else -> st } },
                 maxLines = 1, overflow = TextOverflow.Ellipsis,

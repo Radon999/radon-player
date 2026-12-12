@@ -267,6 +267,7 @@ private fun AccountsSheet(ui: Ui) {
                     Pill("Clear", quiet = true) { ui.confirm = "Clear the crash reports?" to { org.omarchy.music.Crashes.clear() } }
                 }
             }
+            Line("Back arrow", "", BackArrow.on) { Switch(BackArrow.on, { BackArrow.set(it) }, colors = swColors()) }
             SlowFramesLine()
             }
             SubGroup("This $DEVICE", ui) {

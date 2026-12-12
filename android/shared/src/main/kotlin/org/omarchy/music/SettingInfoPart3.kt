@@ -155,6 +155,15 @@ Off: Android's own way. The music pauses whenever another app takes the sound, e
 
 Turn it off if you would rather the music stopped whenever you start a video or another player.
 """),
+        "Back arrow" to Info("""
+Puts a back arrow at the top left of every screen, where Settings has its own, so you can step back with a tap or a click.
+
+On: the arrow is always there. It does what Escape does on the PC and what Back does on the phone: closes a search, leaves an album, an artist or a playlist, and from a list goes back to Now playing. On Now playing with nothing to go back to, it opens the ☰ menu.
+
+Off (as it starts): no extra arrow. Screens you opened from a list still show their own, as before.
+
+Escape and the phone's Back work the same either way.
+"""),
         "Smoothest screen" to Info("""
 Shown only on a phone whose screen can show more than 60 pictures a second; the number in the name is your screen's highest rate.
 

@@ -217,6 +217,7 @@ Settings › Personalization (or the palette on Now playing). Every menu shows e
 - **Colours** (Personalization › Colours): every colour in one place. Every visualizer at once, or each one in use on its own (Now playing's, its bottom one, the Visualizer tab's), and each effect you have on. A visualizer you made keeps the colour you made it with as its default, and **As it comes** puts that back; no need to make or edit one to change its colour. Scenes from the cover overrides them while it's on.
 - **Make your own:** a look, a theme (corners, twenty fonts for the text and for titles, italics, weight, sizes, letter spacing, how strong the small text under the names is, room, covers, icons, cards, frames and lines), a layout, a visualizer (shape, mirror, spin, glow, colours, or **Dual**), a lyrics card, a clip and a Wrapped style, each shown live, with **Start from** (any ready-made one or one of yours), **Copy** (your look, layout or visualizer as it is now) and **Randomize** to begin with. Save the whole setup as a preset, or with **Save edits to…** over one of yours (the one put on last first).
 - **Share codes:** **Copy code** on any choice gives one line of text to paste under Share on someone else's app (or your other device). What you make goes into backups and to your other device at each Sync.
+- **Back arrow** (Settings › General): a switch that keeps a back arrow at the top left of every screen. It steps back as Escape (the PC) and Back (the phone) do, which still work; off as it starts.
 
 </details>
 

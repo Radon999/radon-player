@@ -413,7 +413,9 @@ private fun LockTop(n: Now, lock: () -> Unit) {
 private fun NowTop(ui: Ui, n: Now, lay: UiLayout = UiLayouts.current) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         // ☰ where the layout puts it: the left, the right (Right-handed, Zen), or on its bar instead
-        if (lay.headerMenu && !lay.menuRight) IconButton(Ico.MENU, WHITE) { ui.openDrawer() } else Spacer(Modifier.width(8.dp))
+        val arrow = LocalBackArrow.current   // (General › Back arrow)
+        if (arrow != null) IconButton(Ico.BACK, WHITE, desc = "Back") { arrow() }
+        if (lay.headerMenu && !lay.menuRight) IconButton(Ico.MENU, WHITE) { ui.openDrawer() } else if (arrow == null) Spacer(Modifier.width(8.dp))
         val t = n.t
         // Q: your queues. (Before, the words "From the album…" stood here and opened them: beside the buttons there
         // was only room for a letter and dots, "F…", which said nothing.) As the phone's remote, the words stay: they
