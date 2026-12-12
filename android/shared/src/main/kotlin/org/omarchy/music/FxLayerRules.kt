@@ -10,10 +10,16 @@ object FxLayerRules {
     /** Every effect that strikes lightning. */
     val BOLTS = setOf("lightning", "beat-bolt")
 
+    /** Views along the bottom (8.0: a beach, a city at night, a lake…): the land everything else stands in front of.
+     *  Drawn after the sky and the lightning, before the rest, so birds, fireflies and rain are in front of them. */
+    val SCENERY = setOf("beach", "sunsetsea", "metropolis", "mesas", "waterfall", "lake", "campfire", "volcano", "meadow", "snowpeaks",
+        "canyon", "harbour", "savanna", "bridge", "lavender", "torii", "pier", "reeds")
+
     fun order(keys: List<String>, sky: (String) -> Boolean): List<String> {
         val places = keys.filter { it in BACKDROPS }
         val back = keys.filter { sky(it) && it !in BOLTS && it !in BACKDROPS }
         val bolts = keys.filter { it in BOLTS }
-        return places + back + bolts + keys.filter { it !in BOLTS && it !in BACKDROPS && !sky(it) }
+        val land = keys.filter { it in SCENERY && !sky(it) }
+        return places + back + bolts + land + keys.filter { it !in BOLTS && it !in BACKDROPS && it !in SCENERY && !sky(it) }
     }
 }

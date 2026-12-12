@@ -46,6 +46,8 @@ object MenuGroups {
         "mosaic", "facets", "veins", "rivets", "draft", "shapes", "fans", "web", "crystals", "cracks")
     private val THINGS = setOf("skyline", "confetti", "hearts", "notes", "drops", "blots", "drapes", "slices", "bunting", "cranes", "scribbles",
         "lanterns", "pixels", "kites", "balloons", "candles", "arches", "pyramids", "gears", "filmstrip", "footlights", "marquee", "ribbons", "zen")
+    /** Whole views along the bottom (8.0): a beach, a city, a waterfall… */
+    private val PLACES: Set<String> by lazy { PLACE_FX.map { it.key }.toSet() }
     /** Sky and space: drawn first, behind lightning (FxLayerRules). */
     fun sky(k: String) = k in SKY
     fun effect(k: String): String = when {
@@ -54,6 +56,7 @@ object MenuGroups {
     }
     private fun effectKind(k: String): String = when (k) {
         in SKY -> "Sky and space"
+        in PLACES -> "Places"
         in NATURE -> "Weather and nature"
         in PATTERNS -> "Patterns and textures"
         in THINGS -> "Things"
