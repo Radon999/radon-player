@@ -220,4 +220,4 @@ internal fun DrawScope.drawVis2(style: String, s: VisState, pal: VisPalette, fg:
     return true
 }
 
-private fun lerpTo(a: Color, b: Color, f: Float): Color = androidx.compose.ui.graphics.lerp(a, b, f.coerceIn(0f, 1f))
+internal fun lerpTo(a: Color, b: Color, f: Float): Color = androidx.compose.ui.graphics.lerp(a, b, f.coerceIn(0f, 1f))

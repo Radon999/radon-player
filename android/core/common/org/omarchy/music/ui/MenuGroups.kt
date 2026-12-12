@@ -68,9 +68,13 @@ object MenuGroups {
 
     private val NEW_BOTTOM = MORE_VIS_BOTTOM.map { it.first }.toSet()
     private val NEW_CENTRED = MORE_VIS_CENTRED.map { it.first }.toSet()
+    private val VIS3_B = VIS3_BOTTOM.map { it.first }.toSet()
+    private val VIS3_C = VIS3_CENTRED.map { it.first }.toSet()
     fun vis(k: String): String = when {
         yours(k) -> YOURS
         k == "slim" || k == "off" || k == "" || k == org.omarchy.music.CoverSceneRules.NONE -> "Basics"
+        k in VIS3_B -> "Along the bottom: places and nights"
+        k in VIS3_C -> "Around the middle: wheels and flowers"
         k in NEW_BOTTOM -> "Along the bottom: things"
         k in NEW_CENTRED -> "Around the middle: things"
         k in Vis.BUILT_CENTRED -> "Around the middle"

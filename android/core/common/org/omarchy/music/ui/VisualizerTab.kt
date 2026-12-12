@@ -92,7 +92,8 @@ private val BUILT_VIS_STYLES: List<Pair<String, String>> = listOf("bars" to "Bar
     "orbits" to "Orbits", "spiral" to "Spiral", "polygons" to "Polygons", "radar" to "Radar", "lightrays" to "Light rays",
     "atom" to "Atom", "mandala" to "Mandala", "ripples" to "Ripples", "nova" to "Supernova", "honeycomb" to "Honeycomb",
     "heart" to "Heart", "sunflower" to "Sunflower", "vortex" to "Vortex", "iris" to "Iris", "clockwork" to "Clockwork") +
-    MORE_VIS_BOTTOM + MORE_VIS_CENTRED   // 4.0.14: thirty more (Visualizer2.kt)
+    MORE_VIS_BOTTOM + MORE_VIS_CENTRED +   // 4.0.14: thirty more (Visualizer2.kt)
+    VIS3_BOTTOM + VIS3_CENTRED   // 8.0: twenty-five more (Visualizer3.kt)
 /** The built-in styles that the style maker can start from. */
 val VIS_BASES: List<Pair<String, String>> get() = BUILT_VIS_STYLES
 /** Every style: the built-in ones, then the ones you made (Make your own visualizer). */
@@ -151,7 +152,7 @@ object Vis {
     /** The styles drawn around the middle of the space (the others stand on its bottom). */
     val BUILT_CENTRED = setOf("circle", "ring", "particles", "pulse", "starfield", "sunburst", "galaxy", "flower", "vinyl",
         "lissajous", "kaleido", "tunnel", "orbits", "spiral", "polygons", "radar", "lightrays", "atom", "mandala", "ripples", "nova",
-        "honeycomb", "heart", "sunflower", "vortex", "iris", "clockwork") + MORE_VIS_CENTRED.map { it.first }
+        "honeycomb", "heart", "sunflower", "vortex", "iris", "clockwork") + MORE_VIS_CENTRED.map { it.first } + VIS3_CENTRED.map { it.first }
     /** ... and the styles you made from one of them. */
     val CENTRED: Set<String> get() = BUILT_CENTRED + MyVis.styles().filter { it.base in BUILT_CENTRED || it.dual }.map { it.key }
     /** Yours with Dual on: one style in the middle (over the cover on Now playing) and one along the bottom. */
@@ -633,6 +634,7 @@ var starReach = 1f
 fun DrawScope.drawVis(style: String, s: VisState, pal: VisPalette, fg: Color, backdrop: Boolean) {
     MyVis.style(style)?.let { drawMyVis(it, s, pal, fg, backdrop); return }
     if (drawVis2(style, s, pal, fg, backdrop)) return   // one of the thirty added in 4.0.14
+    if (drawVis3(style, s, pal, fg, backdrop)) return   // one of the twenty-five added in 8.0
     val lv = s.levels
     val n = lv.size
     val w = size.width
