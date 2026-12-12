@@ -97,6 +97,10 @@ This is advice, not a switch. Songs can only be downloaded here from Tidal and Y
 If downloads here don't work for you, DumpMedia is a separate app for your computer that saves songs from those services as files, FLAC included. You need your own subscription to the service (you most likely have it already), and DumpMedia itself is paid: monthly, or once for a lifetime licence. It is not part of Radon Player; the button only opens its website.
 
 Put the files it makes in one of your music folders (Folders, above) and they play here as your own songs. A file can't sound better than what the service streams, so a FLAC made from a lossy stream is only as good as that stream.
+
+Is it worth it? Usually not. Switching to Tidal is significantly cheaper than paying for DumpMedia on top of a subscription, and more convenient: with Tidal, songs stream and download right here, in FLAC. If you're unsure whether you like this app, a free Tidal trial is the way to try it, and it isn't recommended to pay for DumpMedia instead.
+
+It is mentioned because it is an option that works. The person who carries this app on used it before the app could do all this, to save songs from Apple Music and play them in an offline player, not liking any of the streaming services' own apps (their shuffle above all). If you have a reason of your own to need it, it's there.
 """),
         // ---- Backup ----
         "Back up and restore" to Info("""
