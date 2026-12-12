@@ -103,7 +103,7 @@ object LookFx {
         Fx("glitch", "Glitch", "Now and then bands of the screen glitch sideways", true),
         Fx("warp", "Warp speed", "Stars streaking out from the middle", true),
         Fx("sunbeams", "Sunbeams", "Warm beams of light from a top corner", true),
-    ) + MORE_FX + BEAT_FX + SCENE_FX + SEASON_FX + PLACE_FX   // (5.3.15: thirty-seven for the scenes, Effects4.kt)   // 4.0.14: thirty more (Effects2.kt); 4.5.3: thirty that move to the music (Effects3.kt)
+    ) + MORE_FX + BEAT_FX + SCENE_FX + SEASON_FX + PLACE_FX + NIGHT_FX   // (5.3.15: thirty-seven for the scenes, Effects4.kt)   // 4.0.14: thirty more (Effects2.kt); 4.5.3: thirty that move to the music (Effects3.kt)
     /** Every effect key in the order they are drawn, back to front: the sky, then lightning, then the rest (5.3.39). */
     val ORDER: List<String> by lazy { org.omarchy.music.FxLayerRules.order(ALL.map { it.key }, MenuGroups::sky) }
     /** The ones that look the same in every frame: they don't move, and don't move to the music. */
@@ -276,6 +276,7 @@ internal fun DrawScope.drawFx(k: String, t: Float, s: List<FloatArray>, lookAcce
     if (drawFx4(k, t, s, accent, fg, bg, tint, together)) return   // one of the thirty-seven made for the scenes (5.3.15)
     if (drawFx5(k, t, s, accent, tint, together)) return   // the two trees and Wind (5.3.39)
     if (drawFx6(k, t, s, accent, fg, bg, tint, together)) return   // the places (8.0)
+    if (drawFx7(k, t, s, accent, fg, bg, tint, together)) return   // nights out and sights (8.0)
     val windy = "wind" in together
     when (k) {
         "twinkle" -> for (i in 0 until 90) { val p = s[i]

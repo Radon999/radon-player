@@ -13,7 +13,8 @@ object FxLayerRules {
     /** Views along the bottom (8.0: a beach, a city at night, a lake…): the land everything else stands in front of.
      *  Drawn after the sky and the lightning, before the rest, so birds, fireflies and rain are in front of them. */
     val SCENERY = setOf("beach", "sunsetsea", "metropolis", "mesas", "waterfall", "lake", "campfire", "volcano", "meadow", "snowpeaks",
-        "canyon", "harbour", "savanna", "bridge", "lavender", "torii", "pier", "reeds")
+        "canyon", "harbour", "savanna", "bridge", "lavender", "torii", "pier", "reeds",
+        "ferris", "windmills", "sailboats", "moonpath", "castle", "pagoda", "tulips", "traffic", "dancefloor", "rainbow")
 
     fun order(keys: List<String>, sky: (String) -> Boolean): List<String> {
         val places = keys.filter { it in BACKDROPS }
