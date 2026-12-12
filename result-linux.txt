@@ -1,10 +1,11 @@
-commit 023ebd1acd34ee96210710799682b5b0cf89302c · run 48907207881 · Sat Dec 12 01:00:30 UTC 2026
+commit 76d0c2febbd465bfdd4a0822197b9dc36efb50cd · run 48924329577 · Sat Dec 12 03:31:58 UTC 2026
 SHARED TESTS: 219 suites, 1077 tests, 0 failed
-APP TESTS: 19 suites, 54 tests, 0 failed
+APP TESTS: 19 suites, 54 tests, 1 failed
+  FAILED org.omarchy.music.YouTubeAudioTest.findsAudio
 PC TESTS (the app's logic, started without a window): no results (it didn't get that far)
 THE DJ'S VOICE (Pocket TTS, made for real): 
 PC COMPILES: yes
-LINUX PACKAGE: radon-player_6.2.1_amd64.deb, 96M
+LINUX PACKAGE: radon-player_6.2.2_amd64.deb, 96M
 LINUX PACKAGE NEEDS: libasound2t64, libbrotli1, libbz2-1.0, libc6, libexpat1, libfontconfig1, libfreetype6, libgl1, libglvnd0, libglx0, libpng16-16t64, libx11-6, libxau6, libxcb1, libxdmcp6, libxext6, libxi6, libxrender1, libxtst6, xdg-utils, zlib1g, mpv, ffmpeg
 LINUX MPV: mpv v0.41.0 Copyright © 2000-2025 mpv/MPlayer/mplayer2 projects
 LINUX START: the installed app started and was still running after 45 s
@@ -21,27 +22,38 @@ LINUX SCREENS: Settings' 10 sections pictured on one sheet (linux-settings.jpg)
 LINUX SCREENS: the 32 new presets pictured on one sheet (linux-presets.jpg)
 LINUX LINKS: Tidal's sign-in was asked for, and the desktop's opener was handed: https://login.tidal.com/authorize
 --- errors
+org.omarchy.music.YouTubeAudioTest > findsAudio FAILED
+    org.schabi.newpipe.extractor.exceptions.ParsingException at YouTubeAudioTest.kt:14
+
+--
+> Task :app:testDebugUnitTest FAILED
+> Task :desktop:compileTestJava NO-SOURCE
+> Task :desktop:testClasses
+--
 > Task :desktop:test FAILED
 
-FAILURE: Build failed with an exception.
+FAILURE: Build completed with 2 failures.
+--
+* What went wrong:
+Execution failed for task ':app:testDebugUnitTest'.
+> There were failing tests. See the report at: file:///home/runner/work/radon-player/radon-player/android/app/build/reports/tests/testDebugUnitTest/index.html
 --
 * What went wrong:
 Execution failed for task ':desktop:test'.
 > Process 'Gradle Test Executor 3' finished with non-zero exit value 134
 --
-BUILD FAILED in 4m 50s
+BUILD FAILED in 5m 58s
 60 actionable tasks: 60 executed
 --- the end of the log
-# If you would like to submit a bug report, please visit:
-#   https://github.com/adoptium/adoptium-support/issues
-# The crash happened outside the Java Virtual Machine in native code.
-# See problematic frame for where to report the bug.
-#
+Execution failed for task ':app:testDebugUnitTest'.
+> There were failing tests. See the report at: file:///home/runner/work/radon-player/radon-player/android/app/build/reports/tests/testDebugUnitTest/index.html
 
-> Task :desktop:test FAILED
+* Try:
+> Run with --scan to get full insights.
+==============================================================================
 
-FAILURE: Build failed with an exception.
-
+2: Task failed with an exception.
+-----------
 * What went wrong:
 Execution failed for task ':desktop:test'.
 > Process 'Gradle Test Executor 3' finished with non-zero exit value 134
@@ -53,6 +65,7 @@ Execution failed for task ':desktop:test'.
 > Run with --info or --debug option to get more log output.
 > Run with --scan to get full insights.
 > Get more help at https://help.gradle.org.
+==============================================================================
 
 Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
 
@@ -60,5 +73,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 4m 50s
+BUILD FAILED in 5m 58s
 60 actionable tasks: 60 executed
