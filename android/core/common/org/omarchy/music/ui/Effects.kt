@@ -105,6 +105,8 @@ object LookFx {
     ) + MORE_FX + BEAT_FX + SCENE_FX + SEASON_FX   // (5.3.15: thirty-seven for the scenes, Effects4.kt)   // 4.0.14: thirty more (Effects2.kt); 4.5.3: thirty that move to the music (Effects3.kt)
     /** Every effect key in the order they are drawn, back to front: the sky, then lightning, then the rest (5.3.39). */
     val ORDER: List<String> by lazy { org.omarchy.music.FxLayerRules.order(ALL.map { it.key }, MenuGroups::sky) }
+    /** The ones that look the same in every frame: they don't move, and don't move to the music. */
+    val STILL: Set<String> by lazy { ALL.filter { !it.moves && !it.music && !it.key.startsWith("beat-") }.mapTo(HashSet()) { it.key } }
     fun moves(fx: Set<String>) = keys(fx).let { k -> ALL.any { it.moves && it.key in k } }
     fun hears(fx: Set<String>) = keys(fx).any { it.startsWith("beat-") }
 
@@ -193,6 +195,13 @@ fun LookEffects(fx: Set<String> = C.fx, modifier: Modifier = Modifier.fillMaxSiz
     val keys = remember(fx) { LookFx.keys(fx).let { on -> LookFx.ORDER.filter { it in on } } }
     val together = remember(keys) { keys.toSet() }
     val tints = remember(fx) { LookFx.colors(fx) }
+    // With something moving, the still ones are kept as pictures and not drawn again each frame (FxStillRules); with
+    // nothing moving the canvas is only drawn when something changes anyway
+    val runs = remember(fx, time != null) {
+        if (time == null) null else org.omarchy.music.FxStillRules.runs(keys, { k -> k in LookFx.STILL }).takeIf { r -> r.any { it.kept } }
+    }
+    val pictures = remember(runs) { HashMap<Int, Pair<FxStamp, androidx.compose.ui.graphics.ImageBitmap>>() }
+    val failed = remember(runs) { HashSet<Int>() }
     // One that moves to the music: the visualizer's listening, shared with any visualizer on screen
     val hears = LookFx.hears(fx)
     val spectrum = if (hears) rememberSpectrum(true) else null
@@ -203,9 +212,28 @@ fun LookEffects(fx: Set<String> = C.fx, modifier: Modifier = Modifier.fillMaxSiz
         if (hears) FxSound.take(spectrum)
         // The cover's middle, when Now playing shows it on this canvas (read here, so a cover that moves redraws them)
         fxMid = coverCentre?.let { Offset(it.x - at.x, it.y - at.y) }?.takeIf { it.x in 0f..size.width && it.y in 0f..size.height }
-        try { for (k in keys) drawFx(k, t, seeds, accent, fg, bg, tints[k], together) } finally { fxMid = null }
+        try {
+            if (runs == null) for (k in keys) drawFx(k, t, seeds, accent, fg, bg, tints[k], together)
+            else for ((i, run) in runs.withIndex()) {
+                val w = size.width.toInt(); val h = size.height.toInt()
+                if (!run.kept || i in failed || w <= 0 || h <= 0) { for (k in run.keys) drawFx(k, t, seeds, accent, fg, bg, tints[k], together); continue }
+                // A run of still effects: drawn once into a picture, drawn again only when what it is made of changes
+                // (the size, the colours, Vibrancy), and that picture shown each frame in its place in the order
+                val stamp = FxStamp(w, h, density, accent, fg, bg, Vibrancy.amount)
+                var pic = pictures[i]
+                if (pic == null || pic.first != stamp) {
+                    val made = runCatching { fxPicture(w, h, this) { for (k in run.keys) drawFx(k, 0f, seeds, accent, fg, bg, tints[k], together) } }.getOrNull()
+                    if (made == null) { failed += i; pictures.remove(i); for (k in run.keys) drawFx(k, t, seeds, accent, fg, bg, tints[k], together); continue }
+                    pic = stamp to made; pictures[i] = pic
+                }
+                drawImage(pic.second)
+            }
+        } finally { fxMid = null }
     }
 }
+
+/** What a picture of still effects was made of: another size or colour, and it is drawn again. */
+private data class FxStamp(val w: Int, val h: Int, val density: Float, val accent: Color, val fg: Color, val bg: Color, val vibrancy: Float)
 
 /** The effects' unit: a point of the screen, bigger in a big window ([org.omarchy.music.FxScaleRules]), so blossoms,
  *  branches and petals are as much of a PC window as they are of a phone's screen. */

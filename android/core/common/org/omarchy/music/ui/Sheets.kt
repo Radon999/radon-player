@@ -166,7 +166,9 @@ fun Sheets(ui: Ui) {
 @Composable
 private fun AccountsSheet(ui: Ui) {
     Music.accountsVersion
+    var search by remember { mutableStateOf("") }   // Settings' own search: live, as every other search
     FullScreen("Settings", { ui.sheet = null }) {
+        SettingsSearchField(search) { search = it }
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).navigationBarsPadding().padding(bottom = 24.dp)) {
             LaunchedEffect(Unit) { Updater.checkSoon() }
             val activity = currentActivity()   // the sheet's context wraps the activity's
@@ -270,6 +272,7 @@ private fun AccountsSheet(ui: Ui) {
             SubGroup("This $DEVICE", ui) {
             if (onPhone) NotificationsLine(activity)
             BatterySaverLine()
+            SmoothScreenLine()
             if (org.omarchy.music.Startup.supported) StartupLine()
             // The PC: its desktop widgets and Make desktop shortcuts… (PlatformSheets; nothing on the phone)
             PcWidgetLines(ui) { name, state, ok, actions -> Line(name, state, ok, actions = actions) }
@@ -492,8 +495,9 @@ private fun AccountsSheet(ui: Ui) {
             }
             }
             }
-            FavoriteSettings(ui, everything)
-            everything()
+            // Searching: only the settings found, each with its section under its name; else Settings as always
+            if (search.isNotBlank()) SearchLines(everything, search.trim())
+            else { FavoriteSettings(ui, everything); everything() }
         }
     }
 }
@@ -522,6 +526,50 @@ object SettingFavs {
 private val LocalFavOnly = androidx.compose.runtime.staticCompositionLocalOf { false }
 /** Inside Favorite settings: of the starred lines, only these are drawn (null: all of them). */
 private val LocalFavFilter = androidx.compose.runtime.staticCompositionLocalOf<Set<String>?> { null }
+
+/** Inside Settings' search: what is typed (null: not searching). Every section is gone through as for Favorite
+ *  settings, and only the lines it finds are drawn ([org.omarchy.music.SettingSearchRules]). */
+private val LocalSettingSearch = androidx.compose.runtime.staticCompositionLocalOf<String?> { null }
+/** The section a line is in ("General › Size"), for the search to look in and to show under what it finds. */
+private val LocalSettingWhere = androidx.compose.runtime.compositionLocalOf { "" }
+
+/** Whether a piece of Settings that isn't a plain Line stays out here: in Favorite settings unless starred, in the
+ *  search unless found. */
+@Composable
+private fun leftOutHere(name: String): Boolean {
+    if (!LocalFavOnly.current) return false
+    val q = LocalSettingSearch.current
+    return if (q != null) !org.omarchy.music.SettingSearchRules.matches(q, name, LocalSettingWhere.current) else name !in SettingFavs.of()
+}
+
+/** The search box at the top of Settings: type, and the settings found show at once. */
+@Composable
+private fun SettingsSearchField(text: String, set: (String) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp).clip(R.pill)
+        .background(if (C.isLight) C.light else C.fg.copy(alpha = 0.07f)), verticalAlignment = Alignment.CenterVertically) {
+        Icon(Ico.SEARCH, C.muted, 18.dp, Modifier.padding(start = 16.dp))
+        Box(Modifier.weight(1f).padding(start = 10.dp, top = 12.dp, bottom = 12.dp)) {
+            if (text.isEmpty()) Text("Search Settings", style = T.body.copy(color = C.muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            BasicTextField(text, set, singleLine = true, textStyle = T.body, cursorBrush = SolidColor(C.accent),
+                modifier = Modifier.fillMaxWidth().typing())
+        }
+        if (text.isNotEmpty()) Box(Modifier.clip(R.pill).clickable { set("") }.padding(12.dp)) { Icon(Ico.CLOSE, C.muted, 16.dp) }
+    }
+}
+
+/** What the search finds: every section gone through, only the lines found drawn, one under the other. */
+@Composable
+private fun SearchLines(everything: @Composable () -> Unit, query: String) {
+    var none by remember { mutableStateOf(false) }
+    androidx.compose.runtime.CompositionLocalProvider(LocalFavOnly provides true, LocalSettingSearch provides query) {
+        androidx.compose.ui.layout.Layout(content = everything) { measurables, constraints ->
+            val lines = measurables.filter { it.layoutId == "favline" }.map { it.measure(constraints.copy(minHeight = 0)) }
+            none = lines.isEmpty()
+            layout(constraints.maxWidth, lines.sumOf { it.height }) { var y = 0; lines.forEach { it.placeRelative(0, y); y += it.height } }
+        }
+    }
+    if (none) Text("No setting found for “$query”", style = T.sub.copy(color = C.muted), modifier = Modifier.padding(top = 16.dp, start = 4.dp))
+}
 
 /** The starred lines named in only, one under the other: every section gone through, the others left out. */
 @Composable
@@ -1502,6 +1550,13 @@ private fun PlaybackLines(ui: Ui) {
     val ctx = Music.ctx
     val P = org.omarchy.music.Prefs
     Music.resumed
+    // (straight in Playback, above its drop-downs, since 6.2.4: it is about playing, not the lock screen)
+    // Keep playing: no other app taking the sound pauses the music (Android's way paused it, even for an app that then
+    // played nothing, a car connecting nearby, say); a call is the only pause
+    val keepOn = P.on(P.KEEP_PLAYING, true)
+    if (onPhone) Line("Keep playing", "", keepOn) {
+        Switch(keepOn, { P.set(P.KEEP_PLAYING, it) }, colors = swColors())
+    }
     if (onPhone) SubGroup("Lock screen and notification", ui) {
     val lock = P.on(P.LOCK_SCREEN)
     val allowed = org.omarchy.music.LockScreen.allowed(ctx)
@@ -1511,18 +1566,6 @@ private fun PlaybackLines(ui: Ui) {
     }, lock && allowed) {
         if (lock && !allowed) { Pill("Allow", quiet = true) { org.omarchy.music.LockScreen.askAllowed(ctx) }; Spacer(Modifier.width(6.dp)) }
         Switch(lock, { P.set(P.LOCK_SCREEN, it); if (it && !allowed) org.omarchy.music.LockScreen.askAllowed(ctx) }, colors = swColors())
-    }
-    // Keep playing: no other app taking the sound pauses the music (Android's way paused it, even for an app that then
-    // played nothing, a car connecting nearby, say); a call is the only pause
-    val keepOn = P.on(P.KEEP_PLAYING, true)
-    if (onPhone) Line("Keep playing", "", keepOn) {
-        Switch(keepOn, { P.set(P.KEEP_PLAYING, it) }, colors = swColors())
-    }
-    // Smoothest screen: only on a phone whose screen can show more than 60 pictures a second
-    val hz = org.omarchy.music.ScreenRate.maxHz()
-    val smooth = P.on(org.omarchy.music.ScreenRate.PREF)
-    if (onPhone && hz > 60) Line("Smoothest screen ($hz Hz)", "", smooth, infoKey = "Smoothest screen") {
-        Switch(smooth, { P.set(org.omarchy.music.ScreenRate.PREF, it); org.omarchy.music.ScreenRate.apply(); Music.resumed++ }, colors = swColors())
     }
     val shuffleBtn = P.on(P.NOTIF_SHUFFLE, true)
     if (onPhone) Line("Shuffle button in the notification", if (shuffleBtn) ""
@@ -1711,7 +1754,7 @@ private fun EffectsLines() {
         Switch(subs, { CoverScene.setSubs(it) }, colors = swColors())
     }
     // Preview: every scene to look at, and what may come up (⋯ on one: out of the rotation, edit, favourite). Custom: one of your own
-    if (!LocalFavOnly.current || "Scenes from the cover" in SettingFavs.of()) {
+    if (!leftOutHere("Scenes from the cover")) {
         val rows = SceneBook.rows()
         val section = remember(rows) { rows.associate { it.key to it.section } }
         val colour = remember(rows) { rows.associate { it.key to it.colour } }
@@ -2214,10 +2257,21 @@ private fun SyncSwitch(key: String) {
 internal fun swColors() = SwitchDefaults.colors(checkedThumbColor = C.darker, checkedTrackColor = C.accent,
     uncheckedThumbColor = C.muted, uncheckedTrackColor = C.dark, uncheckedBorderColor = C.line)
 
+/** General › This phone › Smoothest screen: only on a phone whose screen can show more than 60 pictures a second. */
+@Composable
+private fun SmoothScreenLine() {
+    val hz = org.omarchy.music.ScreenRate.maxHz()
+    val smooth = org.omarchy.music.Prefs.on(org.omarchy.music.ScreenRate.PREF)
+    if (onPhone && hz > 60) Line("Smoothest screen ($hz Hz)", "", smooth, infoKey = "Smoothest screen") {
+        Switch(smooth, { org.omarchy.music.Prefs.set(org.omarchy.music.ScreenRate.PREF, it); org.omarchy.music.ScreenRate.apply(); Music.resumed++ }, colors = swColors())
+    }
+}
+
 /** A section of Settings: a row with its name and an arrow that folds it open or shut (all shut when Settings opens). */
 @Composable
 private fun Group(title: String, ui: Ui, content: @Composable () -> Unit) {
-    if (LocalFavOnly.current) { content(); return }   // Favorite settings goes through every section, open or shut, for its starred lines
+    // Favorite settings (and the search) go through every section, open or shut, for their lines
+    if (LocalFavOnly.current) { androidx.compose.runtime.CompositionLocalProvider(LocalSettingWhere provides title) { content() }; return }
     val open = title in ui.settingsOpen
     val bg = if (C.apple && C.isLight) androidx.compose.ui.graphics.Color(0xFFF2F2F7) else C.light
     Row(Modifier.fillMaxWidth().padding(top = 10.dp).clip(R.card).background(bg)
@@ -2233,7 +2287,10 @@ private fun Group(title: String, ui: Ui, content: @Composable () -> Unit) {
 /** A fold inside a Settings group (Scanner › Your files…): opens and closes on its own. */
 @Composable
 private fun SubGroup(title: String, ui: Ui, content: @Composable () -> Unit) {
-    if (LocalFavOnly.current) { content(); return }
+    if (LocalFavOnly.current) {
+        val where = LocalSettingWhere.current.let { if (it.isEmpty()) title else "$it › $title" }
+        androidx.compose.runtime.CompositionLocalProvider(LocalSettingWhere provides where) { content() }; return
+    }
     val key = "sub:$title"
     val open = key in ui.settingsOpen
     Row(Modifier.fillMaxWidth().padding(top = 4.dp).clip(R.card).background(C.accent.copy(alpha = 0.08f))
@@ -2253,7 +2310,13 @@ private fun Line(name: String, state: String, ok: Boolean, note: String = "", in
     SettingFavs.version
     val fav = name in SettingFavs.of()
     val favOnly = LocalFavOnly.current
-    if (favOnly && (!fav || LocalFavFilter.current?.let { name !in it } == true)) return
+    // (searching: only what is found, starred or not, with its section under its name)
+    val query = LocalSettingSearch.current
+    val where = LocalSettingWhere.current
+    if (favOnly && query != null) {
+        val about = remember(infoKey) { org.omarchy.music.SettingInfo.of(infoKey, onPhone) }
+        if (!org.omarchy.music.SettingSearchRules.matches(query, name, where, about)) return
+    } else if (favOnly && (!fav || LocalFavFilter.current?.let { name !in it } == true)) return
     // The ⓘ beside the ☆ holds everything there is to read (6.2.2): what the setting does, in full (SettingInfo), and
     // what it is doing right now (note, state, more). The row itself is its name and its controls, nothing under it.
     // alert: a red "!" in place of the ⓘ, for what must be read. seen: red until this text has been opened once
@@ -2263,7 +2326,10 @@ private fun Line(name: String, state: String, ok: Boolean, note: String = "", in
     val unseen = seen.isNotEmpty() && org.omarchy.music.Prefs.text(seenKey) != seen.hashCode().toString()
     Row((if (favOnly) Modifier.layoutId("favline") else Modifier).fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
         Row(Modifier.weight(1f).padding(end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(name, style = T.body.copy(fontSize = 16.sp), modifier = Modifier.weight(1f, fill = false))
+            Column(Modifier.weight(1f, fill = false)) {
+                Text(name, style = T.body.copy(fontSize = 16.sp))
+                if (query != null && where.isNotEmpty()) Text(where, style = T.sub.copy(color = C.muted, fontSize = 12.sp))
+            }
             Text(if (fav) "★" else "☆", style = T.body.copy(fontSize = 16.sp, color = if (fav) C.accent else C.muted.copy(alpha = 0.6f)),
                 modifier = Modifier.padding(start = 4.dp).clip(R.pill).clickable { SettingFavs.toggle(name) }.padding(horizontal = 8.dp, vertical = 2.dp))
             InfoDot(alert || unseen, name) {
@@ -3478,7 +3544,7 @@ private fun OtherDeviceSongsLine(ui: Ui) {
 private fun CopyFromOtherLine() {
     val copy = org.omarchy.music.SongCopy
     // (in Favorite settings only when starred)
-    if (LocalFavOnly.current && "Copy the file from your other device" !in SettingFavs.of()) return
+    if (leftOutHere("Copy the file from your other device")) return
     Line("Copy the file from your other device", "", ok = true) {}
     if (copy.busy) Row(Modifier.fillMaxWidth().padding(start = 8.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
