@@ -534,6 +534,8 @@ object Music {
             "Look" to look, "Theme" to Prefs.text("ui_theme", "standard"), "Layout" to Prefs.text("ui_layout", "classic"),
             "Paired with the other device" to (if (paired) "yes" else "no"),
             "Last sync" to (if (Sync.lastAt > 0) Sync.ago(Sync.lastAt) + ": " + Sync.lastText else "never"),
+            "Tags match" to (if (!TagMatch.on) "off" else "on, main device: ${TagMatch.main}; left as they were at the last sync: " +
+                (TagMatch.lastLeft.groupingBy { it.second.substringBefore(" (") }.eachCount().entries.joinToString("; ") { "${it.key}: ${it.value}" }.ifEmpty { "none" })),
             "Auto playlist sync" to (if (Prefs.on(SyncPlaylists.AUTO_SYNC)) "on" else "off"),
             "DJ" to (if (dj.on) "on" else "off"), "Autoplay" to (if (autoplay) "on" else "off"),
             "Playing" to (if (current() == null) "nothing" else if (paused) "paused" else "playing"),

@@ -209,6 +209,9 @@ object TagMatch {
     fun outgoing(theirs: String?): String {
         if (!on) return ""
         lastMore = false
+        // What changed since the last read is read first (quick when nothing did): a song changed just before a sync
+        // wasn't in what was sent at all, and the other device's copy stayed as it was
+        runCatching { refresh() }
         val c = cache()
         val list = songs().mapNotNull { (t, f) -> synchronized(lock) { c[f] }?.let { r -> Triple(t, f, r) } }
         if (!isMain) {
@@ -266,8 +269,9 @@ object TagMatch {
         val byKey = HashMap<String, MutableList<Pair<Track, String>>>()
         val byName = HashMap<String, MutableList<Pair<Track, String>>>()
         val byLen = HashMap<Int, MutableList<Pair<Track, String>>>()   // (by whole seconds: for the near-matches below)
+        val fixed = HashMap<String, MutableList<Track>>()   // (the ones that can't be changed here: said, not changed)
         for ((t, f) in songs()) {
-            if (!Tags.writable(f)) continue
+            if (!Tags.writable(f)) { fixed.getOrPut(TagChanges.key(t.title, t.artist)) { ArrayList() } += t; continue }
             if (t.duration > 0) byLen.getOrPut(Math.round(t.duration).toInt()) { ArrayList() } += t to f
             t.isrc?.takeIf { it.isNotBlank() }?.let { byIsrc.getOrPut(it.uppercase()) { ArrayList() } += t to f }
             byKey.getOrPut(TagChanges.key(t.title, t.artist)) { ArrayList() } += t to f
@@ -299,12 +303,34 @@ object TagMatch {
                 .filter { it.second !in claimed && SyncMatchRules.same(theirs, it.first) }
             if (fits.size == 1) { near[e] = fits[0]; wanted.merge(fits[0].second, 1, Int::plus) }
         }
+        fun mineOf(e: Entry) = exact[e] ?: near[e]?.takeIf { wanted[it.second] == 1 }?.let { listOf(it) }
+        // A song here that several of the main device's fit (it has the song on two albums) goes by one of them, always
+        // the same one ([TagMatchRules.pick]): it was changed to one, and at the next sync back to the other
+        val fitting = HashMap<String, MutableList<Entry>>()
+        for (e in got.entries) mineOf(e)?.forEach { (_, f) -> fitting.getOrPut(f) { ArrayList() } += e }
+        val left = ArrayList<Pair<String, String>>()   // the songs left as they are here, and why (What the last sync changed here)
+        fun differs(e: Entry, t: Track) = e.tags["album"].orEmpty().trim() != t.album.trim()
         for (e in got.entries) {
-            val mine = exact[e] ?: near[e]?.takeIf { wanted[it.second] == 1 }?.let { listOf(it) } ?: continue
+            val mine = mineOf(e)
+            if (mine == null) {
+                // (none here it could be: said when a song by that name is here on another album, so you can see why)
+                val name = e.tags["title"].orEmpty()
+                fixed[e.key]?.firstOrNull { differs(e, it) }?.let { left.add(name to "its file can't be changed on this device") }
+                    ?: byKey[e.key]?.firstOrNull { differs(e, it.first) }?.let { (t, _) ->
+                        left.add(name to "the two copies aren't the same length (${e.secs} s there, ${Math.round(t.duration)} s here)") }
+                continue
+            }
             for ((t, f) in mine) {
-                if (f == playing || f in done) continue
-                if (TagChanges.key(t.title, t.artist) in waiting) continue
-                val now = synchronized(lock) { c[f] }?.takeIf { it.stamp == stampOf(f) } ?: readFile(f) ?: continue
+                if (f in done) continue
+                val all = fitting[f].orEmpty()
+                if (all.size > 1 && all[TagMatchRules.pick(all.map { TagMatchRules.Theirs(it.name, it.tags["album"].orEmpty()) }, nameOf(f), t.album)] !== e) continue
+                if (f == playing) { if (differs(e, t)) left.add(t.title to "it was playing (it follows at the next sync)"); continue }
+                if (TagChanges.key(t.title, t.artist) in waiting) {
+                    if (differs(e, t)) left.add(t.title to "you changed it here, and that hasn't reached the main device yet")
+                    continue
+                }
+                val now = synchronized(lock) { c[f] }?.takeIf { it.stamp == stampOf(f) } ?: readFile(f)
+                if (now == null) { if (differs(e, t)) left.add(t.title to "its file couldn't be read"); continue }
                 // Exactly as the main device's copy says: what differs is replaced, what it hasn't got is taken off. Never
                 // a title or an artist taken off, and nothing at all from a copy the main device couldn't read the title of.
                 if (e.tags["title"].isNullOrBlank()) continue
@@ -320,7 +346,10 @@ object TagMatch {
                 }.toMap()
                 var did = false; var artPut = false
                 if (changes.isNotEmpty()) TagSync.quietly {
-                    if (runCatching { Tags.write(Music.ctx, f, changes) }.isSuccess) did = true
+                    runCatching { Tags.write(Music.ctx, f, changes) }.onSuccess { did = true }.onFailure { x ->
+                        left.add(t.title to "its file couldn't be written (${x.message?.take(80) ?: x.javaClass.simpleName})")
+                        logWarn("Tags match: couldn't write $f", x)
+                    }
                 }
                 // The lyrics and their mood, the same way
                 val lyr = e.tags[LYRICS].orEmpty(); val lm = e.tags[LYRICS_MOOD].orEmpty()
@@ -375,9 +404,12 @@ object TagMatch {
                     done += f; changed++
                     touched(f)
                     if (artPut) synchronized(lock) { applied()[f] = e.art }   // (after touched, which lets the record go)
-                    changes["title"]?.let { nt ->   // a download's name in your music follows (your own files: the scan)
+                    // A download's name, album and genre in your music follow (your own files: the scan). (Only a new
+                    // title did it: a download whose album alone changed kept its old album in the app for good.)
+                    if (listOf("title", "artist", "album", "genre").any { it in changes }) {
                         Music.lib.items.values.filter { it.file == f }.forEach { le ->
-                            Music.lib.update(le.id) { it.copy(title = nt, artist = changes["artist"] ?: it.artist,
+                            Music.lib.update(le.id) { it.copy(title = changes["title"]?.takeIf { x -> x.isNotBlank() } ?: it.title,
+                                artist = changes["artist"]?.takeIf { x -> x.isNotBlank() } ?: it.artist,
                                 album = changes["album"] ?: it.album, genre = changes["genre"] ?: it.genre) }
                         }
                     }
@@ -385,6 +417,17 @@ object TagMatch {
             }
         }
         keepApplied()
+        lastLeft = left.distinct()
         return changed
+    }
+
+    /** The songs the last sync left as they are here although the main device's copy is on another album, and why. */
+    @Volatile var lastLeft: List<Pair<String, String>> = emptyList()
+        private set
+
+    /** …as lines for What the last sync changed here. */
+    fun leftLines(most: Int = 40): List<String> = lastLeft.let { l ->
+        l.take(most).map { (song, why) -> "Tags match left “$song” as it is here: $why" } +
+            (if (l.size > most) listOf("…and ${l.size - most} more songs Tags match left as they are here") else emptyList())
     }
 }

@@ -162,7 +162,7 @@ object Sync {
                 runCatching { TagMatch.take(theirs[TagMatch.FILE]) }.getOrDefault(0)   // Tags & covers match: the PC's, when it's the main one
             moreCovers = TagMatch.on && ((TagMatch.isMain && TagMatch.lastMore) || TagMatch.moreIn(theirs[TagMatch.FILE]))
             val sum = SyncMerge.summary(result, here)
-            changesFound = runCatching { SyncChangesRules.lines(here, result) }.getOrDefault(emptyList())
+            changesFound = runCatching { SyncChangesRules.lines(here, result) }.getOrDefault(emptyList()) + TagMatch.leftLines()
             Done(result.mapValues { it.value.toString() }, result.filter { (n, v) -> here[n] != v }.keys,
                 sum.text() + (if (tagged > 0) " · tags changed on $tagged song${if (tagged != 1) "s" else ""}" else ""),
                 theirs[SyncRules.MOODS], sum.changed == 0 && tagged == 0, theirs[DOWNLOADS], tagged, theirs[SONGS_HERE])
@@ -472,7 +472,7 @@ object Sync {
             val base = if (baseFrom.isFile && asked["fresh"].bool != true) runCatching { parse(FileInputStream(baseFrom).use { readZip(it) }.second) }.getOrNull() else null
             val merged = SyncMerge.mergeAll(base, local, remote, preferLocal = asked["prefer"].str == "pc")
             val sum = SyncMerge.summary(merged, local); val summary = sum.text()
-            changesFound = runCatching { SyncChangesRules.lines(local, merged) }.getOrDefault(emptyList())
+            changesFound = runCatching { SyncChangesRules.lines(local, merged) }.getOrDefault(emptyList()) + TagMatch.leftLines()
             val out = merged.mapValues { it.value.toString() }
             if (!only) saveUndo(mine, peerName)
             val before = playlistsAt()

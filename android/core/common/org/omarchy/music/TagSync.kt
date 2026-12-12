@@ -13,6 +13,7 @@ object TagSync {
     private val dir get() = Music.ctx.filesDir
     private val pendingFile get() = File(dir, "tag-changes.json")
     private val appliedFile get() = File(dir, "tag-changes-applied.json")
+    private val sentFile get() = File(dir, "tag-changes-sent.json")
     private val listSer = ListSerializer(TagChange.serializer())
     private val setSer = SetSerializer(String.serializer())
     /** Changes made while taking the other device's: not noted again (they'd go back to it). */
@@ -77,12 +78,18 @@ object TagSync {
     fun quietly(run: () -> Unit) { taking.set(true); try { run() } finally { taking.set(false) } }
 
     /** The songs (title and artist, before and after) changed here and not yet taken by the other device. */
-    fun waitingKeys(): Set<String> = runCatching { synchronized(lock) { pending() } }.getOrDefault(emptyList())
+    fun waitingKeys(): Set<String> = runCatching { synchronized(lock) { TagMatchRules.waiting(pending(), sent()) } }.getOrDefault(emptyList())
         .flatMap { c -> listOf(TagChanges.key(c.title, c.artist), TagChanges.after(c).let { (t, a) -> TagChanges.key(t, a) }) }.toSet()
+
+    /** The changes that have gone to the other device in a sync (it may not have taken them yet). */
+    private fun sent(): Set<String> =
+        readText(sentFile)?.let { runCatching { JSON.decodeFromString(setSer, it) }.getOrNull() } ?: emptySet()
 
     /** (blocking) What goes to the other device. */
     fun outgoing(): String = synchronized(lock) {
         val all = pending()
+        // (noted as gone: from the next sync on they no longer hold the main device's tags off the songs here)
+        runCatching { all.map { it.id }.toSet().let { ids -> if (ids != sent()) writeAtomic(sentFile, JSON.encodeToString(setSer, ids)) } }
         val art = all.map { it.cover }.filter { it.isNotEmpty() }.distinct().mapNotNull { m ->
             runCatching { m to java.util.Base64.getEncoder().encodeToString(coverFile(m).readBytes()) }.getOrNull() }.toMap()
         JSON.encodeToString(TagChangesSent.serializer(), TagChangesSent(all, applied().toList().takeLast(2000), art))
