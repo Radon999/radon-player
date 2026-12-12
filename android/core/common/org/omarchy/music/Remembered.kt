@@ -108,7 +108,7 @@ object Remembered {
 
     /** Written in the background: what it holds is taken now, on the main thread. Not while a backup goes back in.
      *  One change is written at once, as ever. Changes that follow each other closely (skipping through songs fast: each
-     *  one used to write the whole queue again) are written once, a moment after the last (6.2.4). */
+     *  one used to write the whole queue again) are written once, a moment after the last (6.2.5). */
     fun save() {
         if (Music.restoring) return
         val now = System.currentTimeMillis()
