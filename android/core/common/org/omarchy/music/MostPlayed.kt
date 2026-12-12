@@ -114,6 +114,14 @@ object MostPlayed {
         return rows.filter { it.plays > 0 }.sortedByDescending { it.plays }   // (plays taken off by hand, down to none: not played)
     }
 
+    @Volatile private var mergedMade: Triple<Any?, Any?, Set<Triple<String, String, String>>>? = null
+    /** Every (song, album) your merges put plays on, made again when a merge is added or taken away. */
+    private fun mergedAlbums(): Set<Triple<String, String, String>> {
+        val albums = runCatching { Music.albumPicks }.getOrDefault(emptyMap()); val songs = runCatching { YourCopies.picks() }.getOrDefault(emptyMap())
+        mergedMade?.let { if (it.first === albums && it.second === songs) return it.third }
+        return MergedAlbumRules.merged(albums, songs).also { mergedMade = Triple(albums, songs, it) }
+    }
+
     /** The song a count is shown as: your copy of it, or (a song you haven't got, or on an album your copy isn't on) itself. */
     private fun rowFor(c: Stats.Song, mine: Map<Pair<String, String>, Track>, wholes: Map<Pair<String, String>, String>): Track {
         var t = YourCopies.fmSong(c.title, c.artist, c.thumb, mine, c.album)
@@ -121,8 +129,11 @@ object MostPlayed {
         // A song is its album's too: plays on an album your copy isn't on are another song's (one you haven't got),
         // never added to your copy from another album
         // (plays on the song's own single are the song's: your copy's, whichever album it's on)
+        // (…but plays a merge of yours put on that album are your song's, whichever album this device's copy is on:
+        // the merge was made on your other device, for its copy's album. MergedAlbumRules, 7.0.2)
         if (c.album.isNotBlank() && t.album.isNotBlank() && !sameAlbum(t.album, c.album) &&
-            !PlaysApart.ownSingle(c.title, c.album) && !PlaysApart.ownSingle(t.title, t.album)) t = standIn(c)
+            !PlaysApart.ownSingle(c.title, c.album) && !PlaysApart.ownSingle(t.title, t.album) &&
+            !MergedAlbumRules.has(mergedAlbums(), c.title, c.artist, c.album)) t = standIn(c)
         return t
     }
 
