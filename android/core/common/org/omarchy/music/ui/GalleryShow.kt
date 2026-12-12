@@ -48,5 +48,8 @@ object GalleryShow {
     }
 
     /** The scenes' colours, one a line: "number⇥name⇥RRGGBB" (a song with a cover of each is played for its scenes). */
-    fun colours(): String = org.omarchy.music.SceneBookRules.COLOURS.mapIndexed { i, c -> "$i\t${c.first}\t" + "%06X".format(c.second) }.joinToString("\n")
+    fun colours(): String = (org.omarchy.music.SceneBookRules.COLOURS.mapIndexed { i, c -> "$i\t${c.first}\t" + "%06X".format(c.second) } +
+        // (8.0: and the ten energies, numbered from 100, each with the colour its scenes are pictured in)
+        (1..org.omarchy.music.EnergySceneRules.STEPS).map { st -> val slot = org.omarchy.music.SceneBookRules.energySlot(st)
+            "$slot\t${org.omarchy.music.SceneBookRules.slotName(slot)}\t" + "%06X".format(SceneBook.slotRgb(slot)) }).joinToString("\n")
 }

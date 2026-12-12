@@ -28,6 +28,14 @@ if [ ! -s "$long" ]; then
   ffmpeg -loglevel error -y -f lavfi -i "anoisesrc=c=pink:d=160:a=0.9:r=44100" -f lavfi -i "aevalsrc=0.3*sin(2*PI*82*t)+0.25*sin(2*PI*220*t)+0.2*sin(2*PI*660*t)+0.2*sin(2*PI*1760*t)+0.15*sin(2*PI*5000*t):d=160:s=44100" \
     -filter_complex "[0]tremolo=f=3:d=0.5[n];[n][1]amix=inputs=2:normalize=0,alimiter=limit=0.95" -metadata title="Radon demo" -metadata artist="Radon Player" -metadata album="Radon gallery" "$long" 2>/dev/null
 fi
+# (8.0: the presets' song has a cover of its own, a soft fade of two colours: with none, the app's empty cover, a
+# square inside a square, was in every preset's picture)
+ffmpeg -nostdin -loglevel error -y -f lavfi -i "gradients=s=600x600:c0=0x2B3A7A:c1=0xE8608A:x0=0:y0=0:x1=600:y1=600:d=1" -frames:v 1 "$T/cover-main.jpg" 2>/dev/null \
+  || ffmpeg -nostdin -loglevel error -y -f lavfi -i "color=c=0x4A5AA8:s=600x600" -frames:v 1 "$T/cover-main.jpg" 2>/dev/null || true
+if [ -s "$T/cover-main.jpg" ]; then
+  ffmpeg -nostdin -loglevel error -y -i "$long" -i "$T/cover-main.jpg" -map 0:a -map 1:v -c:a copy -c:v copy -disposition:v attached_pic \
+    -metadata title="$title" -metadata artist="$artist" -metadata album="Radon gallery" "$T/long-covered.flac" 2>/dev/null && [ -s "$T/long-covered.flac" ] && mv "$T/long-covered.flac" "$long"
+fi
 
 # ---- the app, with everything it asks leave for given, and a tidy status bar
 inst=$(adb install -g "$APK" 2>&1 | tail -3 | tr '\n' ' ')
@@ -94,7 +102,7 @@ low=0; np=0; i=0
 again() { case "$r" in *paused*) play "$cur" >/dev/null; sleep 3; r=$(ask "$1");; esac; case "$r" in *paused*) return 1;; esac; return 0; }
 skipped=0
 lowq() { [ "$(printf '%s' "$1" | awk -F'\t' '{print $NF}' | awk '{print ($3 >= 0.12) ? 1 : 0}')" = 1 ] || low=$((low + 1)); }
-for k in $(seq 1 140) cover glass; do
+for k in $(seq 1 190) cover glass; do
   if [ "$k" = cover ]; then play "A teal cover"; sleep 4; fi
   if [ $((i % 15)) = 0 ] && [ "$k" != cover ] && [ "$k" != glass ]; then play "Radon gallery"; sleep 2; fi
   r=$(ask "preset preset-$k"); name=$(printf '%s' "$r" | cut -f3)
@@ -104,7 +112,7 @@ for k in $(seq 1 140) cover glass; do
   if snap "p-$k"; then printf 'preset\tp-%s.jpg\t%s\t\t\n' "$k" "$name" >> "$g/list.tsv"; np=$((np + 1)); fi
 done
 ns=0; slot=-1; n=0
-while [ $n -lt 400 ]; do
+while [ $n -lt 460 ]; do
   r=$(ask "scene $n")
   if [ -z "$r" ] || [ "$r" = end ]; then break; fi
   s2=$(printf '%s' "$r" | cut -f5); rgb=$(printf '%s' "$r" | cut -f6)
