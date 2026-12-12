@@ -89,6 +89,13 @@ tasks.withType<Test> {
 compose.desktop {
     application {
         mainClass = "org.omarchy.music.desktop.MainKt"
+        // Memory (6.2.3): Java by itself takes memory from Windows as it goes and rarely hands any back, so the app
+        // showed about 2 GB in Task Manager however little it was using. These make it give back what it isn't using:
+        // a tidy-up once a minute while the app is idle (it costs nothing while music plays: only when nothing else
+        // has tidied), the spare room kept small, and the same text kept once. No ceiling is set, so a big import or
+        // an all-time Wrapped still has all the memory it needs while it runs.
+        jvmArgs += listOf("-Xms48m", "-XX:+UseG1GC", "-XX:G1PeriodicGCInterval=60000", "-XX:MinHeapFreeRatio=10", "-XX:MaxHeapFreeRatio=25",
+            "-XX:+UseStringDeduplication", "-XX:SoftRefLRUPolicyMSPerMB=100")
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Exe, TargetFormat.Deb)
             packageName = "Radon Player"
