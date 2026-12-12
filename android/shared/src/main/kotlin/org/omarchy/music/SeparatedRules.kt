@@ -51,7 +51,13 @@ object SeparatedRules {
     fun stayedGuess(p: Pair2): String? {
         for (sep in listOf(" / ", "/", " - ")) {
             val i = p.was.lastIndexOf(sep); if (i <= 0) continue
-            if (statsKey(p.was.substring(i + sep.length), p.artist).first == statsKey(p.part, p.artist).first) return p.was.substring(0, i).trim().ifEmpty { null }
+            val rest = p.was.substring(i + sep.length); val part = statsKey(p.part, p.artist).first
+            // (the new song's name with a note after it too: "Nothing Left To Say - Rocks (Medley)" without "Rocks (Medley)".
+            // Without this the song that stayed was only found by its id, which is this device's: on your other device
+            // none of the whole song's plays were the song's, and it had 2 plays where this one had 66)
+            val same = statsKey(rest, p.artist).first == part || (part.isNotEmpty() &&
+                statsKey(rest.replace(Regex("\\s*[(\\[][^)\\]]*[)\\]]\\s*$"), "").replace(Regex("(?i)\\s+-\\s+medley\\s*$"), ""), p.artist).first == part)
+            if (same) return p.was.substring(0, i).trim().ifEmpty { null }
         }
         return null
     }

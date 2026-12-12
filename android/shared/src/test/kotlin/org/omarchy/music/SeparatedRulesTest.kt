@@ -49,4 +49,21 @@ class SeparatedRulesTest {
         assertEquals("the part that stayed, as it is likely called", rocks, w[statsKey("Nothing Left To Say", "Imagine Dragons")])
         assertTrue("the new song's own plays are its own", statsKey("Rocks", "Imagine Dragons") !in w)
     }
+
+    /** The owner's "Nothing Left To Say": cut on the phone from "Nothing Left To Say - Rocks (Medley)". The PC hasn't the
+     *  phone's song id, so it goes by the name: the whole song's plays, under every name it was played as, are the song's
+     *  there too (the PC said 2 plays, the phone 66). */
+    @Test fun theOtherDeviceFindsTheSongThatStayedByItsName() {
+        val p = SeparatedRules.Pair2("Imagine Dragons", "Nothing Left To Say - Rocks (Medley)", "Rocks", "fb1a41f17", 0)
+        assertEquals("Nothing Left To Say", SeparatedRules.stayedGuess(p))
+        val own = setOf(statsKey("Nothing Left To Say", "Imagine Dragons"), statsKey("Rocks", "Imagine Dragons"))
+        val picks = SeparatedRules.picks(listOf(p), { null }, { it in own })
+        for (name in listOf("Nothing Left To Say / Rocks", "Nothing Left To Say / Rocks - Medley", "Nothing Left To Say - Rocks (Medley)", "Nothing Left To Say / Rocks (Medley)")) {
+            val k = statsKey(name, "Imagine Dragons")
+            assertEquals(name, "Nothing Left To Say\u0000Imagine Dragons", picks["${k.first}|${k.second}"])
+        }
+        // and with the id found (the phone), the same names
+        val there = SeparatedRules.picks(listOf(p), { "Nothing Left To Say" to "Imagine Dragons" }, { it in own })
+        assertEquals(there.keys, picks.keys)
+    }
 }
