@@ -1,5 +1,5 @@
-commit 5049ace8ff0892ed618f77c374aae9eef420961b · run 48966201562 · Sat Dec 12 11:14:32 UTC 2026
-SHARED TESTS: 223 suites, 1101 tests, 0 failed
+commit 3ec87bad62d7d4f849636fb975286e2ad0b63cf6 · run 48967492842 · Sat Dec 12 11:36:01 UTC 2026
+SHARED TESTS: 223 suites, 1102 tests, 0 failed
 APP TESTS: 19 suites, 54 tests, 0 failed
 PC TESTS (the app's logic, started without a window): no results (it didn't get that far)
 THE DJ'S VOICE (Pocket TTS, made for real): 
@@ -21,6 +21,10 @@ LINUX SCREENS: Settings' 10 sections pictured on one sheet (linux-settings.jpg)
 LINUX SCREENS: the 32 new presets pictured on one sheet (linux-presets.jpg)
 LINUX LINKS: Tidal's sign-in was asked for, and the desktop's opener was handed: https://login.tidal.com/authorize
 --- errors
+e: The daemon has terminated unexpectedly on startup attempt #1 with error code: 0. The daemon process output:
+    1. Kotlin compile daemon is ready
+
+--
 > Task :desktop:test FAILED
 
 FAILURE: Build failed with an exception.
@@ -29,7 +33,7 @@ FAILURE: Build failed with an exception.
 Execution failed for task ':desktop:test'.
 > Process 'Gradle Test Executor 3' finished with non-zero exit value 134
 --
-BUILD FAILED in 6m 15s
+BUILD FAILED in 5m 25s
 60 actionable tasks: 60 executed
 --- the end of the log
 # If you would like to submit a bug report, please visit:
@@ -60,5 +64,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 6m 15s
+BUILD FAILED in 5m 25s
 60 actionable tasks: 60 executed
