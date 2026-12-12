@@ -10,6 +10,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -203,6 +204,8 @@ fun LookEffects(fx: Set<String> = C.fx, modifier: Modifier = Modifier.fillMaxSiz
     val pictures = remember(runs) { HashMap<Int, Pair<FxStamp, androidx.compose.ui.graphics.ImageBitmap>>() }
     val failed = remember(runs) { HashSet<Int>() }
     val settling = remember(runs) { HashMap<Int, Pair<FxStamp, Long>>() }
+    val making = remember(runs) { HashMap<Int, FxStamp>() }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     // One that moves to the music: the visualizer's listening, shared with any visualizer on screen
     val hears = LookFx.hears(fx)
     val spectrum = if (hears) rememberSpectrum(true) else null
@@ -231,9 +234,20 @@ fun LookEffects(fx: Set<String> = C.fx, modifier: Modifier = Modifier.fillMaxSiz
                         if (seen == null || seen.first != stamp) settling[i] = stamp to nowMs
                         for (k in run.keys) drawFx(k, t, seeds, accent, fg, bg, tints[k], together); continue
                     }
-                    val made = runCatching { fxPicture(w, h, this) { for (k in run.keys) drawFx(k, 0f, seeds, accent, fg, bg, tints[k], together) } }.getOrNull()
-                    if (made == null) { failed += i; pictures.remove(i); for (k in run.keys) drawFx(k, t, seeds, accent, fg, bg, tints[k], together); continue }
-                    pic = stamp to made; pictures[i] = pic
+                    // Settled: the picture is made away from the screen's own thread (making it there held everything
+                    // up for a moment at each song's new colours, most of all in a big window), and until it is ready
+                    // they are drawn as they always were
+                    if (making[i] != stamp) {
+                        making[i] = stamp
+                        val its = run.keys; val dens = androidx.compose.ui.unit.Density(density, fontScale)
+                        scope.launch {
+                            val made = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                                runCatching { fxPicture(w, h, dens) { for (k in its) drawFx(k, 0f, seeds, accent, fg, bg, tints[k], together) } }.getOrNull()
+                            }
+                            if (making[i] == stamp) { making.remove(i); if (made == null) failed += i else pictures[i] = stamp to made }
+                        }
+                    }
+                    for (k in run.keys) drawFx(k, t, seeds, accent, fg, bg, tints[k], together); continue
                 }
                 drawImage(pic.second)
             }
