@@ -41,9 +41,27 @@ object MostPlayed {
 
     @Volatile private var shownMade: Pair<List<Any?>, List<Track>>? = null
     private fun yours(t: Track) = t.isFile || t.file != null || runCatching { Music.lib.has(t.id) }.getOrDefault(false)
-    /** The streamed songs saved in your playlists, by song (your files in them are told by the file). */
-    private fun listedStreams(): Set<Pair<String, String>> = runCatching { Music.lists.all().flatMap { it.tracks } }.getOrDefault(emptyList())
-        .filter { !yours(it) || elsewhere(it) }.mapTo(HashSet()) { Stats.statsKey(it.title, it.artist) }
+    /** The songs saved in your playlists that are no file of this device's: the streamed ones, by song ([any]), and
+     *  your other device's files with no copy here, by song and the album each is on ([onAlbum]). */
+    private class Listed(val any: Set<Pair<String, String>>, val onAlbum: Map<Pair<String, String>, List<String>>) {
+        /** Whether plays of this song counted on this album are that saved song's. A stream's always are. Your other
+         *  device's file takes only the plays on its own album (or its own single), as the file does on the device
+         *  it is on (7.0.1: the phone gave it every album's plays, so plays the PC listed in Plays not in your music
+         *  as counted on another album never showed on the phone, where they couldn't be merged). */
+        fun has(title: String, artist: String, album: String): Boolean {
+            val k = Stats.statsKey(title, artist)
+            if (k in any) return true
+            val on = onAlbum[k] ?: return false
+            return album.isBlank() || PlaysApart.ownSingle(title, album) ||
+                on.any { it.isBlank() || sameAlbum(it, album) || PlaysApart.ownSingle(title, it) }
+        }
+    }
+    private fun listedStreams(): Listed {
+        val tracks = runCatching { Music.lists.all().flatMap { it.tracks } }.getOrDefault(emptyList())
+        val any = tracks.filter { !yours(it) }.mapTo(HashSet()) { Stats.statsKey(it.title, it.artist) }
+        val onAlbum = tracks.filter { yours(it) && elsewhere(it) }.groupBy({ Stats.statsKey(it.title, it.artist) }, { it.album })
+        return Listed(any, onAlbum)
+    }
 
     /** A playlist's song whose file isn't on this device (your other device's, or one since moved), with no copy of the
      *  song here either: saved in a playlist all the same, so yours as a playlist's streamed song is. */
@@ -74,7 +92,7 @@ object MostPlayed {
         val mark = listOf(all, Music.musicVersion, Music.savedVersion)
         shownMade?.let { m -> if (m.first[0] === all && m.first.drop(1) == mark.drop(1)) return m.second }
         val listed = listedStreams()
-        return all.filter { yours(it) || Stats.statsKey(it.title, it.artist) in listed }.also { shownMade = mark to it }
+        return all.filter { yours(it) || listed.has(it.title, it.artist, it.album) }.also { shownMade = mark to it }
     }
 
     /** The counted songs as songs to play, most played first: your own copy where you have one (mine: [YourCopies.songIndex]),
@@ -129,7 +147,7 @@ object MostPlayed {
         for (c in counts) {
             if (c.plays <= 0) continue
             val t = rowFor(c, mine, wholes)
-            if (yours(t) || Stats.statsKey(c.title, c.artist) in listed) continue
+            if (yours(t) || listed.has(c.title, c.artist, c.album)) continue
             at.getOrPut(t.id) { t to ArrayList() }.second += c
         }
         val out = at.values.map { (t, cs) -> Stray(t.copy(plays = cs.sumOf { it.plays }), cs,
