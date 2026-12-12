@@ -411,9 +411,15 @@ object PlaybackCore {
         Music.bg({ Signals.leftAt(ls.track, at) })
         val dur = duration.takeIf { it > 0 } ?: ls.track.duration
         if (PlayRules.isSkip(ls.played, dur, position, SongStats.SKIP_LEFT.toDouble())) {
-            Music.bg({ Music.songStats.skipped(ls.track); Signals.skipped(ls.track) }) { _, _ -> Music.musicVersion++ }
+            // (the lists that show skips are told once, a moment after the last skip: skipping through songs fast used to
+            // have every list worked out again at each one)
+            Music.bg({ Music.songStats.skipped(ls.track); Signals.skipped(ls.track) }) { _, _ ->
+                skipTold?.cancel()
+                skipTold = Music.scope.launch { delay(1200); Music.musicVersion++ }
+            }
         }
     }
+    private var skipTold: kotlinx.coroutines.Job? = null
 
     // ---- the queue's radio (∞) ----
     private fun extendRadio(t: Track, keepUntil: Int? = null) {

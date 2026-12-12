@@ -7,6 +7,9 @@ package org.omarchy.music
  *  ever. A picture is as big as the screen, so at most [MAX] are kept: the runs with the most effects in them. */
 object FxStillRules {
     const val MAX = 2
+    /** How long a run's size and colours must have stayed the same before its picture is made: while they change
+     *  (colours fading to the next song's, a window being resized) it is drawn each frame, as before. */
+    const val SETTLE_MS = 350L
 
     /** keys that follow one another and are all still (kept: drawn once, shown as a picture) or not (drawn each frame). */
     data class Run(val keys: List<String>, val kept: Boolean)

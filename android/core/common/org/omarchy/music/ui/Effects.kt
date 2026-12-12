@@ -202,6 +202,7 @@ fun LookEffects(fx: Set<String> = C.fx, modifier: Modifier = Modifier.fillMaxSiz
     }
     val pictures = remember(runs) { HashMap<Int, Pair<FxStamp, androidx.compose.ui.graphics.ImageBitmap>>() }
     val failed = remember(runs) { HashSet<Int>() }
+    val settling = remember(runs) { HashMap<Int, Pair<FxStamp, Long>>() }
     // One that moves to the music: the visualizer's listening, shared with any visualizer on screen
     val hears = LookFx.hears(fx)
     val spectrum = if (hears) rememberSpectrum(true) else null
@@ -222,6 +223,14 @@ fun LookEffects(fx: Set<String> = C.fx, modifier: Modifier = Modifier.fillMaxSiz
                 val stamp = FxStamp(w, h, density, accent, fg, bg, Vibrancy.amount)
                 var pic = pictures[i]
                 if (pic == null || pic.first != stamp) {
+                    // …and only once it has stopped changing (colours fading from one song's to the next, a window
+                    // being dragged bigger): until then they are drawn as they always were
+                    val nowMs = System.nanoTime() / 1_000_000
+                    val seen = settling[i]
+                    if (seen == null || seen.first != stamp || nowMs - seen.second < org.omarchy.music.FxStillRules.SETTLE_MS) {
+                        if (seen == null || seen.first != stamp) settling[i] = stamp to nowMs
+                        for (k in run.keys) drawFx(k, t, seeds, accent, fg, bg, tints[k], together); continue
+                    }
                     val made = runCatching { fxPicture(w, h, this) { for (k in run.keys) drawFx(k, 0f, seeds, accent, fg, bg, tints[k], together) } }.getOrNull()
                     if (made == null) { failed += i; pictures.remove(i); for (k in run.keys) drawFx(k, t, seeds, accent, fg, bg, tints[k], together); continue }
                     pic = stamp to made; pictures[i] = pic

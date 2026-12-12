@@ -118,8 +118,13 @@ fun App() {
     // The Now playing look: every screen in the colours of what's playing's cover.
     val cur = if (Remote.active) Remote.status.track else Music.current()
     val tint: Pair<Color, Color>? = null
+    // Skipping through songs fast (6.2.4): the colours and the scene follow the song you stop on, not each one flown
+    // past; a song that comes a while after the last changes them at once, as ever
+    val songAt = remember { longArrayOf(0L) }
+    val hurried = remember(cur?.id) { val n = System.currentTimeMillis(); val h = n - songAt[0] < 600L; songAt[0] = n; h }
     LaunchedEffect(cur?.id, Music.savedVersion, Music.look, Music.npFallback, org.omarchy.music.SceneFix.version) {
         if (Music.look != "nowplaying") return@LaunchedEffect
+        if (hurried) kotlinx.coroutines.delay(250)
         // (the colour you corrected its cover to, when you did: Scene colour correction)
         val rgb = if (cur == null) null else org.omarchy.music.SceneFix.rgbOf(cur) ?: Tint.rgbOf(if (Remote.active) Remote.artModel(cur) else artModel(cur))
         val old = Music.coverRgb
@@ -136,6 +141,7 @@ fun App() {
     }
     // The playing song's cover colour, for "Album cover's colour" (a visualizer in it under any look)
     LaunchedEffect(cur?.id, Music.savedVersion, org.omarchy.music.SceneFix.version, CoverScene.subsVersion) {
+        if (hurried) kotlinx.coroutines.delay(250)
         // (the cover's main colour and sub-colours, read off it once: CoverReadRules)
         val read = if (cur == null) null else runCatching { Tint.readingOf(if (Remote.active) Remote.artModel(cur) else artModel(cur)) }.getOrNull()
         val fix = cur?.let { org.omarchy.music.SceneFix.of(it) }
