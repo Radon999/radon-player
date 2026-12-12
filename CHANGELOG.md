@@ -4,9 +4,9 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
-## 6.2.5: Still effects drawn once, a search in Settings, and smoother when skipping fast (Android, Windows and Linux)
+## 7.0.0: Still effects drawn once, a search in Settings, and smoother when skipping fast (Android, Windows and Linux)
 
-- **Still effects are drawn once (the phone and the PC):** in a scene that mixes still effects (mountains, a skyline, a grid, a moon…) with moving ones (rain, stars, snow…), the still ones used to be drawn again at every frame. They are now drawn once and kept as a picture, shown in their place in the scene; the moving ones move exactly as before. The picture is made again when the window's size or the colours change, once they have settled. At most two pictures are kept for a scene, to save memory.
+- **Still effects are drawn once (the phone and the PC):** in a scene that mixes still effects (mountains, a skyline, a grid, a moon…) with moving ones (rain, stars, snow…), the still ones used to be drawn again at every frame. They are now drawn once and kept as a picture, shown in their place in the scene; the moving ones move exactly as before. The picture is made again when the window's size or the colours change, once they have settled, and it is made in the background, so the screen never waits for it. At most two pictures are kept for a scene, to save memory.
 - **Search Settings (the phone and the PC):** a search box at the top of Settings finds a setting as you type, by its name, its section or what its ⓘ says. Each one found shows where it lives and can be changed right there. A few settings whose buttons sit on a row of their own (Copies, for one) are still changed in their own section.
 - **Smoother when skipping through songs fast (the phone and the PC):** every skip used to write the whole saved queue again and have every list work itself out again. Skips that follow each other closely now write the queue once, a moment after the last, and the lists are told once.
 - **Smoothest screen is in General (the phone):** Settings › General › This phone, no longer under Lock screen and notification.

@@ -1,6 +1,6 @@
 package org.omarchy.music
 
-/** Still effects kept as a picture (6.2.5). A look's effects are drawn back to front, one after the other. The ones
+/** Still effects kept as a picture (7.0). A look's effects are drawn back to front, one after the other. The ones
  *  that never move (mountains, a skyline, a grid, a moon…) look the same in every frame, so while something else on
  *  screen is moving they are drawn once into a picture and that picture is shown each frame, in their place in the
  *  order: what is in front of them and behind them stays in front and behind. The moving ones are drawn each frame, as

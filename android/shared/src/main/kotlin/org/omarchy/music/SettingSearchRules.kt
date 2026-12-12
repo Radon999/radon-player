@@ -1,6 +1,6 @@
 package org.omarchy.music
 
-/** Settings' own search (6.2.5): what you type is looked for, live, in every setting's name, the section it is in and
+/** Settings' own search (7.0): what you type is looked for, live, in every setting's name, the section it is in and
  *  what its ⓘ says. Every word typed has to be found; capitals and accents don't matter. A word in the name or the
  *  section counts from its first letter; in the explanation only from three letters on, so "a" doesn't find everything. */
 object SettingSearchRules {

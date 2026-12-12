@@ -899,7 +899,7 @@ private fun allSongOptions(ui: Ui, one: Track?, picked: List<Track>, place: RowP
         if (picked.size == 1) add(Triple(Ico.CHART, "Edit plays… (count plays the app couldn't: heard elsewhere, or a song separated earlier)") { ui.playsFor = picked[0] })
         // Listen later: what's picked (songs, or the songs of the albums and EPs picked) put aside for another time
         // Other device's songs: the ones ticked that you have here under another name, or don't want listed: never
-        // listed again (6.2.5: the one choice; "Leave out" did the same and is gone)
+        // listed again (7.0: the one choice; "Leave out" did the same and is gone)
         if (place?.kind == "theirs") add(Triple(Ico.CHECK, "I have this here (don't list it)") { org.omarchy.music.LibraryMatch.haveThese(picked) })
         // A stats list (Most played, Repeats, Skips, Unplayed and neglected): hide what's picked from all of them
         if (place?.kind in setOf("top", "repeats", "skips", "neglected")) add(Triple(Ico.CLOSE, "Hide from stats") {

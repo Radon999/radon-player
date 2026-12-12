@@ -1550,7 +1550,7 @@ private fun PlaybackLines(ui: Ui) {
     val ctx = Music.ctx
     val P = org.omarchy.music.Prefs
     Music.resumed
-    // (straight in Playback, above its drop-downs, since 6.2.5: it is about playing, not the lock screen)
+    // (straight in Playback, above its drop-downs, since 7.0: it is about playing, not the lock screen)
     // Keep playing: no other app taking the sound pauses the music (Android's way paused it, even for an app that then
     // played nothing, a car connecting nearby, say); a call is the only pause
     val keepOn = P.on(P.KEEP_PLAYING, true)
