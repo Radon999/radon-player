@@ -57,7 +57,17 @@ object CoverScene {
     private var forRgb: Int? = null
     private var forAlbum = ""
     private var last: CoverSceneRules.Scene? = null
-    private fun albumNow(): String = (if (Remote.active) Remote.status.track else Music.current())?.let { it.album + "\n" + it.artist }.orEmpty()
+    private fun songNow() = if (Remote.active) Remote.status.track else Music.current()
+    // (energy scenes go by the song, so each song is "another album" to them)
+    private fun albumNow(): String = songNow()?.let { it.album + "\n" + it.artist + if (energyOn()) "\n" + it.title else "" }.orEmpty()
+
+    /** 8.0, the scene type: scenes picked by the cover's colour (as ever), or by how lively the song is (energy scenes).
+     *  Either way they are drawn in the cover's colours. */
+    fun energyOn(): Boolean = Prefs.text(org.omarchy.music.EnergySceneRules.PREF) == org.omarchy.music.EnergySceneRules.ENERGY
+    fun setType(k: String) { Prefs.setText(org.omarchy.music.EnergySceneRules.PREF, k); forRgb = null; forAlbum = ""; SceneBook.bump(); Music.applyLook(); MyPresets.applied++ }
+    /** How lively the song playing is, 1 to 10: from the Mood scan's reading of its sound, else its mood, else the middle. */
+    fun stepNow(): Int = runCatching { songNow()?.let { t -> org.omarchy.music.EnergySceneRules.step(org.omarchy.music.Moods.sound(t), listOfNotNull(org.omarchy.music.Moods.of(t))) } }.getOrNull()
+        ?: org.omarchy.music.EnergySceneRules.UNKNOWN
     /** Another album has come along whose cover is so near the last one's colour that the look didn't change: it
      *  still gets a scene of its own (true: put the look on again). */
     fun anotherAlbum(): Boolean = on() && now != null && albumNow() != forAlbum
@@ -70,7 +80,9 @@ object CoverScene {
         // the same album still: the scene it was given stays (this is called for many things besides a new song)
         // (from the colour's rotation: its ready-made scenes still in it, and the ones you made: SceneBook)
         else if (rgb != forRgb || album != forAlbum || now == null) {
-            now = org.omarchy.music.SceneBookRules.pick(rgb, SceneBook.mine(), SceneBook.out(), last); last = now; forRgb = rgb; forAlbum = album }
+            val B = org.omarchy.music.SceneBookRules
+            now = if (energyOn()) B.pickSlot(B.energySlot(stepNow()), SceneBook.mine(), SceneBook.out(), last) else B.pick(rgb, SceneBook.mine(), SceneBook.out(), last)
+            last = now; forRgb = rgb; forAlbum = album }
         glassNow = glassOn() && Music.look == Looks.NOW_PLAYING
     }
 

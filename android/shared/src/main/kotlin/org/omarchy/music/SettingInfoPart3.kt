@@ -363,7 +363,9 @@ The row says how many options are left out, and whether they are in your own ord
         "Scenes from the cover" to Info("""
 With the Now playing look on, each song's cover picks a whole scene, not just the colours: the effects drawn behind everything and Now playing's two visualizers, all in the cover's colour. The app changes with every album.
 
-There are 85 ready-made scenes: five for each of twelve colours, and five each for covers that are black-and-white, grey, misty, very dark or very pale. A red cover may get Embers, Volcano, Theatre, Fire dance or Red planet; a blue one Rain, Thunderstorm, City night, Denim or Arcade. One of the five is picked by chance, a different one from last time, and it stays for the whole album.
+There are 340 ready-made colour scenes: twenty for each of twelve colours, and twenty each for covers that are black-and-white, grey, misty, very dark or very pale. A red cover may get Embers, Volcano, Fire dance, Lava flow or Shrine gate; a blue one Rain, Thunderstorm, City night, Blue moon or Night harbour. One of the twenty is picked by chance, a different one from last time, and it stays for the whole album.
+
+Change scene type, under this row, switches to energy scenes: there the scene is picked by how lively the song is and not by the cover's colour.
 
 Nothing of yours is overwritten. The effects and visualizers you picked yourself are kept and come back when this is off, when another look is put on, or when nothing is playing.
 
@@ -372,6 +374,21 @@ It only works with the Now playing look (Look, above); the row says when it is w
 Under the switch, Preview lists every scene: tap one to see it. From its menu a scene can be taken out of the rotation, edited or made a favourite. Custom makes a scene of your own for a colour you pick. Off to begin with.
 
 Under this row, Preview lists every scene, each section folded by colour (open Default scenes, then Red, to see the scenes for red covers). Tap one to see it. On the phone ⋯ beside a scene, on the PC a right-click, takes it out of the rotation, edits it or makes it a favourite. Custom makes a scene of your own for a colour you pick: it lists that colour's scenes, yours too, so you can pick the one yours starts from. The ready-made scenes always stay in the list: editing one makes a copy of yours that comes up in its place.
+"""),
+        "Change scene type" to Info("""
+Goes with Scenes from the cover. There are two kinds of scene, and this picks which kind comes up.
+
+Colour scenes (as it starts): the colour of the cover picks the scene. A red cover gets one of the red scenes, a pale one a scene for pale covers. The scene stays for the whole album.
+
+Energy scenes: how lively the song is picks the scene, on ten steps. Energy 1 is the calmest (a quiet shore, the sun going down, still water), 5 is the middle (a coast road, mountain air) and 10 is the liveliest (a disco, a rave, a house party). There are fifty, five for each step, and one of the five is picked by chance for each song.
+
+Either kind is drawn in the cover's own colours: its main colour and sub-colours still colour the backdrop, the effects and the visualizers. Only the choice of scene changes.
+
+How lively a song is comes from the Mood scan (Tools › Scan moods), which listens to how loud, how fast and how busy each song is and how clear its beat. No other scan is needed. A song the scan has not reached yet goes by its mood if it has one (a Party or Hype song counts as lively, a Chill or Calm one as calm), and otherwise sits in the middle, at 5.
+
+Preview and Custom under this row follow the type: with Energy scenes on they list the energy scenes, folded by step, and Custom asks which step from 1 to 10 your scene is for. In an energy scene of your own every colour can be set, the background too; in a colour scene of your own the effects' and visualizers' colours can be set and the background stays the cover's.
+
+A scene can be copied from one kind to the other: its menu (⋯ on the phone, a right-click on the PC) has Copy to a colour or an energy.
 """),
         "Sub-colours in scenes" to Info("""
 Goes with Scenes from the cover. A cover's main colour, the one there is most of, picks the scene. This decides what the backdrop behind everything looks like.

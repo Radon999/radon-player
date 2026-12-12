@@ -13,31 +13,48 @@ object SceneBookRules {
 
     /** A scene of yours. base: the ready-made scene it is an edited copy of ("": one you made from nothing). */
     data class Mine(val id: String, val slot: Int, val name: String, val fx: List<String>, val vis: String, val bottom: String,
-                    val stars: Boolean = false, val base: String = "") {
+                    val stars: Boolean = false, val base: String = "",
+                    /** 8.0: the visualizers' colour ("": the cover's), and an energy scene's own background, top to bottom (none: the cover's). */
+                    val visColor: String = "", val bg: List<Int> = emptyList()) {
         val key get() = "c:$id"
         val edited get() = base.isNotEmpty()
-        val scene get() = CoverSceneRules.Scene(name, fx, vis, bottom, stars)
+        val energy get() = isEnergy(slot)
+        val scene get() = CoverSceneRules.Scene(name, fx, vis, bottom, stars, visColor, if (energy) bg else emptyList())
     }
+
+    // ---- 8.0: energy scenes share all of this; their "colour" is a step of energy, numbered from ENERGY_BASE ----
+    const val ENERGY_BASE = 100
+    fun isEnergy(slot: Int) = slot in ENERGY_BASE until ENERGY_BASE + EnergySceneRules.STEPS
+    /** The slot of an energy step (1 to 10). */
+    fun energySlot(step: Int) = ENERGY_BASE + step.coerceIn(1, EnergySceneRules.STEPS) - 1
+    fun validSlot(slot: Int) = slot in COLOURS.indices || isEnergy(slot)
+    /** "Red", or "Energy 3: Easy". */
+    fun slotName(slot: Int): String = if (isEnergy(slot)) EnergySceneRules.name(slot - ENERGY_BASE + 1) else COLOURS.getOrNull(slot)?.first.orEmpty()
+    /** The slots of one kind in order: the seventeen colours, or the ten steps of energy. */
+    fun slots(energy: Boolean): List<Int> = if (energy) (0 until EnergySceneRules.STEPS).map { ENERGY_BASE + it } else COLOURS.indices.toList()
 
     // ---- kept as text (settings) ----
     private fun clean(s: String) = s.replace('\t', ' ').replace('\n', ' ').replace('\r', ' ').trim()
     fun write(list: List<Mine>): String = list.joinToString("\n") { m ->
-        listOf(clean(m.id), m.slot.toString(), clean(m.name), m.fx.joinToString(",") { clean(it) }, clean(m.vis), clean(m.bottom), if (m.stars) "1" else "0", clean(m.base)).joinToString("\t") }
+        listOf(clean(m.id), m.slot.toString(), clean(m.name), m.fx.joinToString(",") { clean(it) }, clean(m.vis), clean(m.bottom), if (m.stars) "1" else "0", clean(m.base),
+            clean(m.visColor), m.bg.joinToString(",") { "%06X".format(it and 0xFFFFFF) }).joinToString("\t") }
     fun parse(text: String): List<Mine> = text.lines().mapNotNull { l ->
         val f = l.split("\t")
         val slot = f.getOrNull(1)?.toIntOrNull()
-        if (f.size < 6 || f[0].isBlank() || slot == null || slot !in COLOURS.indices || f[2].isBlank() || f[4].isBlank() || f[5].isBlank()) null
-        else Mine(f[0], slot, f[2], f[3].split(",").map { it.trim() }.filter { it.isNotEmpty() }, f[4], f[5], f.getOrNull(6) == "1", f.getOrNull(7).orEmpty())
+        if (f.size < 6 || f[0].isBlank() || slot == null || !validSlot(slot) || f[2].isBlank() || f[4].isBlank() || f[5].isBlank()) null
+        else Mine(f[0], slot, f[2], f[3].split(",").map { it.trim() }.filter { it.isNotEmpty() }, f[4], f[5], f.getOrNull(6) == "1", f.getOrNull(7).orEmpty(),
+            f.getOrNull(8).orEmpty(), f.getOrNull(9).orEmpty().split(",").mapNotNull { it.trim().toIntOrNull(16) })
     }.distinctBy { it.id }
     fun lines(text: String): Set<String> = text.lines().map { it.trim() }.filter { it.isNotEmpty() }.toCollection(LinkedHashSet())
     fun writeLines(set: Set<String>): String = set.joinToString("\n")
 
     // ---- the rotation ----
     fun defaultKey(name: String) = "d:$name"
-    private fun defaultsOf(slot: Int) = CoverSceneRules.GROUPS.getOrNull(slot).orEmpty()
+    private fun defaultsOf(slot: Int) = if (isEnergy(slot)) CoverScenes8.ENERGY[slot - ENERGY_BASE] else CoverSceneRules.GROUPS.getOrNull(slot).orEmpty()
     /** The ready-made scene of that name, and the colour it is for. */
     fun defaultNamed(name: String): Pair<CoverSceneRules.Scene, Int>? {
         CoverSceneRules.GROUPS.forEachIndexed { i, g -> g.firstOrNull { it.name == name }?.let { return it to i } }
+        CoverScenes8.ENERGY.forEachIndexed { i, g -> g.firstOrNull { it.name == name }?.let { return it to ENERGY_BASE + i } }
         return null
     }
 
@@ -57,8 +74,24 @@ object SceneBookRules {
     fun pick(rgb: Int?, mine: List<Mine>, out: Set<String>, last: CoverSceneRules.Scene? = null,
              rnd: kotlin.random.Random = kotlin.random.Random.Default): CoverSceneRules.Scene? {
         val slot = CoverSceneRules.slot(rgb) ?: return null
+        return pickSlot(slot, mine, out, last, rnd)
+    }
+    /** One of a slot's rotation by chance (a colour's, or an energy step's), never [last] when there is another. */
+    fun pickSlot(slot: Int, mine: List<Mine>, out: Set<String>, last: CoverSceneRules.Scene? = null,
+                 rnd: kotlin.random.Random = kotlin.random.Random.Default): CoverSceneRules.Scene? {
         val list = rotation(slot, mine, out)
         return (list.filter { it != last }.ifEmpty { list }).randomOrNull(rnd)
+    }
+
+    /** A scene of yours moved to another slot as a new one (8.0: a colour scene made an energy scene, or the other way;
+     *  to another colour): the same effects and visualizers; a background of its own only stays on an energy scene. */
+    fun moved(m: Mine, slot: Int, mine: List<Mine>): Mine = m.copy(id = newId(mine), slot = slot, base = "", bg = if (isEnergy(slot)) m.bg else emptyList())
+    /** A ready-made or own scene (by its row's key) as a new scene of yours in another slot; null: no such scene. */
+    fun copyTo(key: String, slot: Int, mine: List<Mine>): Mine? {
+        val k = real(key)
+        mine.firstOrNull { it.key == k }?.let { return moved(it, slot, mine) }
+        val s = sceneOf(k, mine)?.first ?: return null
+        return Mine(newId(mine), slot, s.name, s.fx, s.vis, s.bottom, s.stars, "", s.visColor, if (isEnergy(slot)) s.bg else emptyList())
     }
 
     // ---- making, editing, deleting ----
@@ -118,20 +151,22 @@ object SceneBookRules {
      *  colour: the colour of cover it is for: inside each section the scenes fold away under their colour. */
     data class Row(val key: String, val label: String, val section: String, val colour: String)
 
-    private fun colour(slot: Int) = COLOURS[slot].first
+    private fun colour(slot: Int) = slotName(slot)
 
     /** Every scene, in the menu's four sections (in this order: yours, the ready-made ones, favourites, edited ready-made
      *  ones), each under its colour. The ready-made ones are always all there; one out of the rotation says so. */
-    fun rows(mine: List<Mine>, out: Set<String>, favs: Set<String>): List<Row> {
+    fun rows(allMine: List<Mine>, out: Set<String>, favs: Set<String>, energy: Boolean = false): List<Row> {
         val rows = ArrayList<Row>()
+        val mine = allMine.filter { it.energy == energy }
+        val order = slots(energy).map { colour(it) }
         fun mineLabel(m: Mine) = m.name + (if (m.edited) " (edited)" else "") + (if (m.key in out) "  (off: not in the rotation)" else "")
         for (m in mine.filter { !it.edited }.sortedBy { it.slot }) rows += Row(m.key, mineLabel(m), CUSTOM, colour(m.slot))
-        CoverSceneRules.GROUPS.forEachIndexed { slot, g -> for (d in g) rows += Row(defaultKey(d.name),
-            d.name + when { mine.any { it.base == d.name } -> "  (off: your edited one is used)"; d.name in out -> "  (off: not in the rotation)"; else -> "" }, DEFAULT, colour(slot)) }
+        for (slot in slots(energy)) for (d in defaultsOf(slot)) rows += Row(defaultKey(d.name),
+            d.name + when { mine.any { it.base == d.name } -> "  (off: your edited one is used)"; d.name in out -> "  (off: not in the rotation)"; else -> "" }, DEFAULT, colour(slot))
         val edited = mine.filter { it.edited }.sortedBy { it.slot }.map { Row(it.key, mineLabel(it), EDITED, colour(it.slot)) }
         val byKey = (rows + edited).associateBy { it.key }
         // (favourites by colour too, in the colours' order)
-        for (r in favs.mapNotNull { byKey[it] }.sortedBy { r -> COLOURS.indexOfFirst { it.first == r.colour } })
+        for (r in favs.mapNotNull { byKey[it] }.sortedBy { r -> order.indexOf(r.colour) })
             rows += Row("fav:" + r.key, "★ " + r.label.substringBefore("  (off"), FAVS, r.colour)
         rows += edited
         // A favourite wears its star in its own section too, as in every menu with favourites (5.3.16)
@@ -173,6 +208,7 @@ object SceneBookRules {
     /** What is said of a colour's rotation, under the editor: how many scenes may come up for it. */
     fun rotationText(slot: Int, mine: List<Mine>, out: Set<String>): String {
         val n = rotation(slot, mine, out).size
-        return "%s covers have %d scene%s to pick from".format(colour(slot), n, if (n != 1) "s" else "")
+        return if (isEnergy(slot)) "Songs of energy %d have %d scene%s to pick from".format(slot - ENERGY_BASE + 1, n, if (n != 1) "s" else "")
+        else "%s covers have %d scene%s to pick from".format(colour(slot), n, if (n != 1) "s" else "")
     }
 }

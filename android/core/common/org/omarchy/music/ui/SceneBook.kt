@@ -58,7 +58,8 @@ object SceneBook {
     fun out(): Set<String> = R.lines(Prefs.text(OUT))
     fun favs(): Set<String> = R.lines(Prefs.text(FAV))
 
-    fun rows(): List<SceneBookRules.Row> { version; return R.rows(mine(), out(), favs()) }
+    fun rows(): List<SceneBookRules.Row> { version; return R.rows(mine(), out(), favs(), CoverScene.energyOn()) }
+    fun bump() { version++ }
 
     fun save(m: SceneBookRules.Mine) { Prefs.setText(MINE, R.write(R.saved(mine(), m))); version++ }
     fun delete(id: String) {
@@ -102,7 +103,7 @@ object SceneBook {
                 "Edit" -> editing = if (k.startsWith("d:")) R.editOf(k.removePrefix("d:"), mine) else mine.firstOrNull { it.key == k }
             }
             Unit
-        } } + ("Add to Personalization presets" to {
+        } } + ("Copy to a colour or an energy…" to { copying = key }) + ("Add to Personalization presets" to {
             R.sceneOf(key, mine)?.first?.let { sc ->
                 val name = sc.name.ifBlank { "My scene" }
                 Music.toast(if (MyPresets.addScene(name, sc)) "“$name” is in Personalization presets, with yours" else "“$name” is already one of your presets")
@@ -123,25 +124,40 @@ object SceneBook {
 
     /** The colours, for a menu: its place in the list as the key. */
     val colourOptions: List<Pair<String, String>> get() = R.COLOURS.mapIndexed { i, c -> i.toString() to c.first }
-    fun colourSwatch(key: String): Pair<Color, Brush>? = key.toIntOrNull()?.let { R.COLOURS.getOrNull(it) }?.let { Color(0xFF101014) to SolidColor(Color(0xFF000000L or it.second.toLong())) }
+    /** The ten steps of energy, for a menu (8.0): the slot's number as the key. */
+    val energyOptions: List<Pair<String, String>> get() = R.slots(true).map { it.toString() to R.slotName(it) }
+    /** Where a scene can go: the colours, or the steps of energy. */
+    fun slotOptions(energy: Boolean) = if (energy) energyOptions else colourOptions
+    /** A slot's colour to show it by: the colour itself, or the step's (cool for calm, hot for lively). */
+    fun slotRgb(slot: Int): Int = if (R.isEnergy(slot)) org.omarchy.music.EnergySceneRules.swatch(slot - R.ENERGY_BASE + 1) else R.COLOURS.getOrNull(slot)?.second ?: 0x808080
+    fun colourSwatch(key: String): Pair<Color, Brush>? = key.toIntOrNull()?.takeIf { R.validSlot(it) }?.let { Color(0xFF101014) to SolidColor(Color(0xFF000000L or slotRgb(it).toLong())) }
+    /** A scene (by its row) copied to another slot as a new scene of yours: to a colour, or to a step of energy. */
+    fun copyTo(key: String, slot: Int) {
+        val m = R.copyTo(key, slot, mine()) ?: return
+        save(m.copy(name = m.name.ifBlank { "My scene" }))
+        Music.toast("“${m.name}” is now also a scene of yours under ${R.slotName(slot)}" + if (R.isEnergy(slot) != CoverScene.energyOn()) " (change the scene type to see it)" else "")
+    }
+    /** ⋯ › Copy to…: asked where (8.0). */
+    var copying by mutableStateOf<String?>(null)
 }
 
 /** A scene as it would look, moving: a dark backdrop in the colour it is for, its effects, a square where the cover is
  *  with its middle visualizer round it, and its bottom visualizer, all in that colour. */
 @Composable
 internal fun ScenePreview(s: CoverSceneRules.Scene, slot: Int, w: Dp = PW, h: Dp = PH) {
-    val rgb = SceneBookRules.COLOURS.getOrNull(slot)?.second ?: 0x808080
+    val rgb = SceneBook.slotRgb(slot)
     val (hue, sat, light) = CoverSceneRules.hsl(rgb)
     fun col(l: Float, s2: Float = sat) = Color(0xFF000000L or CoverSceneRules.rgb(hue, s2, l).toLong())
-    val top = col(0.22f, sat.coerceAtMost(0.7f)); val bottom = col(0.08f, sat.coerceAtMost(0.7f))
+    val own = s.bg.map { Color(0xFF000000L or it.toLong()) }   // (an energy scene's own background)
+    val top = own.firstOrNull() ?: col(0.22f, sat.coerceAtMost(0.7f)); val bottom = own.lastOrNull() ?: col(0.08f, sat.coerceAtMost(0.7f))
     val bright = col(light.coerceIn(0.58f, 0.8f))   // what it is drawn in: the colour, light enough to show on the dark
     val shape = RoundedCornerShape(12.dp)
-    Box(Modifier.size(w, h).clip(shape).background(Brush.verticalGradient(listOf(top, bottom))).border(1.dp, C.line, shape)) {
+    Box(Modifier.size(w, h).clip(shape).background(Brush.verticalGradient(if (own.size > 2) own else listOf(top, bottom))).border(1.dp, C.line, shape)) {
         if (s.stars) Stars()
         if (s.fx.isNotEmpty()) LookEffects(s.fx.toSet(), accent = bright, fg = Color.White, bg = bottom)
-        s.middle?.let { NowVisSample(it, bright, Modifier.fillMaxSize(), colorKey = "!auto") }
+        s.middle?.let { NowVisSample(it, bright, Modifier.fillMaxSize(), colorKey = s.visColor.ifEmpty { "!auto" }) }
         Box(Modifier.align(Alignment.Center).size(w * 0.34f).clip(RoundedCornerShape(8.dp)).background(Color(0xFF000000L or rgb.toLong())))
-        s.below?.let { NowVisSample(it, bright, Modifier.fillMaxSize(), colorKey = "!auto", bottomOnly = true) }
+        s.below?.let { NowVisSample(it, bright, Modifier.fillMaxSize(), colorKey = s.visColor.ifEmpty { "!auto" }, bottomOnly = true) }
     }
 }
 
@@ -173,12 +189,13 @@ internal fun SceneEditBody(start: SceneBookRules.Mine, close: () -> Unit) {
     val fxOptions = remember { LookFx.MENU }
     Text(if (start.edited) "This is your copy of the ready-made scene. While you keep it, it comes up in place of the ready-made one, which stays in " +
             "Default scenes as it came; delete your copy and the ready-made one is back in the rotation."
+        else if (start.energy) "An energy scene of yours comes up, with the ready-made ones still in the rotation, when a song of its energy plays (1 the calmest, 10 the liveliest)."
         else "A scene of yours comes up, with the ready-made ones still in the rotation, when a cover of its colour comes along.", style = T.sub)
     Field(m.name, "The scene's name") { m = m.copy(name = it) }
     Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("For covers that are", style = T.body, modifier = Modifier.weight(1f))
-        if (start.edited) Text(SceneBookRules.COLOURS[m.slot].first, style = T.body.copy(color = C.accent))
-        else ChoicePill(SceneBook.colourOptions, m.slot.toString(), swatch = { SceneBook.colourSwatch(it) }) { k -> k.toIntOrNull()?.let { m = m.copy(slot = it) } }
+        Text(if (start.energy) "For songs of" else "For covers that are", style = T.body, modifier = Modifier.weight(1f))
+        if (start.edited) Text(SceneBookRules.slotName(m.slot), style = T.body.copy(color = C.accent))
+        else ChoicePill(SceneBook.slotOptions(start.energy), m.slot.toString(), swatch = { SceneBook.colourSwatch(it) }) { k -> k.toIntOrNull()?.let { m = m.copy(slot = it) } }
     }
     Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("Effects", style = T.body, modifier = Modifier.weight(1f))
@@ -205,7 +222,7 @@ internal fun SceneEditBody(start: SceneBookRules.Mine, close: () -> Unit) {
                 val done = m.copy(name = m.name.trim())
                 SceneBook.save(done)
                 runCatching { CoverScene.tryOn(done.scene) }   // (seen at once, when Scenes from the cover is on and a song is playing)
-                Music.toast("Saved: “${done.name}” is in the rotation for ${SceneBookRules.COLOURS[done.slot].first.lowercase()} covers"); close()
+                Music.toast("Saved: “${done.name}” is in the rotation for " + if (done.energy) SceneBookRules.slotName(done.slot).lowercase() else "${SceneBookRules.slotName(done.slot).lowercase()} covers"); close()
             }
         }
         Pill("Cancel", quiet = true) { close() }
@@ -244,11 +261,12 @@ internal fun SceneBaseDialog(slot: Int) {
     val R = SceneBookRules
     val mine = SceneBook.mine()
     val close = { SceneBook.choosing = null }
-    val colour = R.COLOURS.getOrNull(slot)?.first ?: ""
+    val colour = R.slotName(slot)
+    val what = if (R.isEnergy(slot)) "$colour songs" else "$colour covers"
     // The one tapped to look at: its picture opens under it; a second tap on it starts from it (as in Preview).
     var seen by remember(slot) { androidx.compose.runtime.mutableStateOf("") }
     androidx.compose.material3.AlertDialog(onDismissRequest = close, containerColor = C.light,
-        title = { androidx.compose.material3.Text("A scene for $colour covers", style = T.title) },
+        title = { androidx.compose.material3.Text("A scene for $what", style = T.title) },
         text = {
             androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
                 androidx.compose.material3.Text("Start from scratch, or from a scene: tap one to see it, tap it again to start from it. Yours begins as a copy, to name and change; the one you pick stays as it is.", style = T.sub,
@@ -256,7 +274,7 @@ internal fun SceneBaseDialog(slot: Int) {
                 androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.fillMaxWidth()
                     .clickable { SceneBook.editing = R.scratch(slot, mine); close() }.padding(vertical = 8.dp)) {
                     androidx.compose.material3.Text("Start from scratch", style = T.body.copy(color = C.accent))
-                    androidx.compose.material3.Text("Only the $colour background: no effects, and the two visualizers for you to pick.", style = T.sub)
+                    androidx.compose.material3.Text(if (R.isEnergy(slot)) "Only the cover's colours behind: no effects, and the two visualizers for you to pick." else "Only the $colour background: no effects, and the two visualizers for you to pick.", style = T.sub)
                 }
                 R.bases(slot, mine).forEach { (key, name) -> androidx.compose.runtime.key(key) {
                     androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.fillMaxWidth()
@@ -289,11 +307,35 @@ fun SceneGallery(names: List<String>) {
                     row.forEach { (s, slot) ->
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             ScenePreview(s, slot, w = 206.dp, h = 206.dp)
-                            Text(s.name + " · " + SceneBookRules.COLOURS[slot].first, style = T.sub.copy(color = Color.White), maxLines = 1)
+                            Text(s.name + " · " + SceneBookRules.slotName(slot), style = T.sub.copy(color = Color.White), maxLines = 1)
                         }
                     }
                 }
             }
         }
     }
+}
+
+
+/** ⋯ › Copy to a colour or an energy (8.0): a scene made a new scene of yours somewhere else: a colour scene under
+ *  another colour, or as an energy scene under one of the ten steps, and an energy scene the other way round. */
+@Composable
+internal fun SceneCopyDialog(key: String) {
+    val close = { SceneBook.copying = null }
+    val name = SceneBookRules.sceneOf(key, SceneBook.mine())?.first?.name.orEmpty()
+    AlertDialog(onDismissRequest = close, containerColor = C.light,
+        title = { Text("Copy “$name” to…", style = T.title, maxLines = 2) },
+        text = { Column(Modifier.verticalScroll(rememberScrollState())) {
+            Text("It becomes a new scene of yours there, to rename or change; this one stays as it is. A colour scene comes up for covers of that colour; an energy scene for songs that lively (1 the calmest, 10 the liveliest).", style = T.sub)
+            for (energy in listOf(false, true)) {
+                Text(if (energy) "Energy scenes" else "Colour scenes", style = T.body.copy(color = C.accent), modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
+                SceneBookRules.slots(energy).forEach { slot ->
+                    Row(Modifier.fillMaxWidth().clickable { SceneBook.copyTo(key, slot); close() }.padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(16.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF000000L or SceneBook.slotRgb(slot).toLong())))
+                        Text(SceneBookRules.slotName(slot), style = T.body, modifier = Modifier.padding(start = 10.dp))
+                    }
+                }
+            }
+        } },
+        confirmButton = {}, dismissButton = { TextButton(close) { Text("Cancel", color = C.muted) } })
 }

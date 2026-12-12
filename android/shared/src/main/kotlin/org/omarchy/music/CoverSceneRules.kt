@@ -7,7 +7,10 @@ package org.omarchy.music
  *  (black-and-white, grey, misty), very dark covers and very pale ones. Each of those seventeen has five scenes
  *  (5.3.11; one each before), and one of the five is picked by chance each time a cover of that colour comes along. */
 object CoverSceneRules {
-    data class Scene(val name: String, val fx: List<String>, val vis: String, val bottom: String, val stars: Boolean = false) {
+    data class Scene(val name: String, val fx: List<String>, val vis: String, val bottom: String, val stars: Boolean = false,
+                     /** 8.0, scenes of your own: the visualizers' colour ("": the cover's), and an energy scene's own
+                      *  background, top to bottom as 0xRRGGBB (none: the cover's colours, as ever). */
+                     val visColor: String = "", val bg: List<Int> = emptyList()) {
         /** The visualizer round the cover, or null: a scene of your own made with None there. */
         val middle: String? get() = vis.takeIf { it.isNotBlank() && it != NONE }
         /** The visualizer along the bottom, or null: a scene of your own made with None there. */
@@ -31,7 +34,7 @@ object CoverSceneRules {
                 Scene("Film reel", listOf("filmstrip", "grain", "lightleak"), "vinyl", "pianokeys"),
                 Scene("Cathedral", listOf("arches", "dust", "vignette"), "rosewindow", "pipes"),
                 Scene("Cobweb", listOf("web", "fog", "vignette"), "spiral", "needles"),
-                Scene("Marquee", listOf("marquee", "glitter"), "sunburst", "led"))
+                Scene("Marquee", listOf("marquee", "glitter"), "sunburst", "led")) + CoverScenes8.NOIR
     /** No colour and neither dark nor pale: grey. */
     val SILVER = five(
         Scene("Silver", listOf("scanlines", "sheen"), "clockwork", "dotbars"),
@@ -44,7 +47,7 @@ object CoverSceneRules {
                 Scene("Rainy window", listOf("wetglass", "fog"), "ripples", "rain"),
                 Scene("Dust motes", listOf("dust", "lightleak"), "particles", "glow"),
                 Scene("Monuments", listOf("pyramids", "fog", "twinkle"), "polygons", "towers"),
-                Scene("Mercury", listOf("ribbons", "sheen"), "lissajous", "mirror"))
+                Scene("Mercury", listOf("ribbons", "sheen"), "lissajous", "mirror")) + CoverScenes8.SILVER
     /** No colour and pale. */
     val MIST = five(
         Scene("Mist", listOf("fog", "clouds"), "ripples", "curtain"),
@@ -57,7 +60,7 @@ object CoverSceneRules {
                 Scene("Blizzard", listOf("snowflakes", "snow", "fog"), "ring", "hills"),
                 Scene("Polar", listOf("icebergs", "snow"), "lightrays", "tides"),
                 Scene("Dandelion clock", listOf("dandelion", "clouds"), "flower", "grass"),
-                Scene("Gossamer", listOf("dust"), "iris", "curtain"))
+                Scene("Gossamer", listOf("dust"), "iris", "curtain")) + CoverScenes8.MIST
     /** A colour, but very dark. */
     val NIGHT = five(
         Scene("Night", listOf("twinkle", "constellation", "moon"), "starfield", "echoes", stars = true),
@@ -70,7 +73,7 @@ object CoverSceneRules {
                 Scene("Corona", listOf("eclipse", "twinkle", "comets"), "nova", "echoes", stars = true),
                 Scene("Moonlit pond", listOf("moon", "lilypads", "fireflies"), "ripples", "tides"),
                 Scene("Abyss", listOf("ocean", "jellyfish"), "anemone", NONE),
-                Scene("Oasis night", listOf("palms", "moon", "twinkle"), "galaxy", "terrain", stars = true))
+                Scene("Oasis night", listOf("palms", "moon", "twinkle"), "galaxy", "terrain", stars = true)) + CoverScenes8.NIGHT
     /** A colour, but very pale. */
     val DAYLIGHT = five(
         Scene("Daylight", listOf("bokeh", "sunbeams"), "flower", "ribbon"),
@@ -83,10 +86,10 @@ object CoverSceneRules {
                 Scene("Butterfly garden", listOf("butterflies", "sunbeams", "petals"), "flower", "grass"),
                 Scene("Summer field", listOf("wheat", "sunbeams", "birds", "wind"), "sunflower", "ribbon"),
                 Scene("Silk", listOf("ribbons", "glitter"), "iris", "wave"),
-                Scene("Seaside", listOf("palms", "birds", "waves"), "ring", "tides"))
+                Scene("Seaside", listOf("palms", "birds", "waves"), "ring", "tides")) + CoverScenes8.DAYLIGHT
 
     /** By colour, round the wheel from red: each a slice of 30 degrees (red is the slice either side of 0), five scenes each. */
-    val BY_HUE: List<List<Scene>> = listOf(
+    val BY_HUE: List<List<Scene>> = listOf<List<Scene>>(
         five(Scene("Embers", listOf("embers", "lava"), "vortex", "flames"),                    // red
             Scene("Volcano", listOf("mountains", "beat-blobs"), "nova", "ziggurat"),
             Scene("Ruby", listOf("sheen", "vignette"), "kaleido", "led"),
@@ -220,7 +223,7 @@ object CoverSceneRules {
                 Scene("Butterfly ball", listOf("butterflies", "glitter", "bokeh"), "kaleido", "dotbars"),
                 Scene("Pink dawn", listOf("horizon", "clouds", "birds"), "lightrays", "hills"),
                 Scene("Ballet", listOf("ribbons", "glitter", "lightleak"), "spiral", "curtain"),
-                Scene("Carousel", listOf("marquee", "balloons", "glitter"), "sunburst", "led")))
+                Scene("Carousel", listOf("marquee", "balloons", "glitter"), "sunburst", "led"))).mapIndexed { i, own -> own + CoverScenes8.BY_HUE[i] }   // 8.0: ten more each
 
     /** Every colour's five: Noir, Silver, Mist, Night, Daylight, then the twelve round the wheel. */
     val GROUPS: List<List<Scene>> = listOf(NOIR, SILVER, MIST, NIGHT, DAYLIGHT) + BY_HUE

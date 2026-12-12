@@ -172,7 +172,7 @@ object Vis {
     const val SAME_AS_NOW = "vis_same_as_now"
     fun sameAsNow(): Boolean = Prefs.on(SAME_AS_NOW) && nowStyle() != "off"
     fun setSameAsNow(on: Boolean) = Prefs.set(SAME_AS_NOW, on)
-    fun color(): String = if (CoverScene.now != null) "cover" else Prefs.text(COLOR).ifEmpty { Music.visPreset.takeIf { Looks.NEON.containsKey(it) } ?: "auto" }
+    fun color(): String = if (CoverScene.now != null) CoverScene.now?.visColor.orEmpty().ifEmpty { "cover" } else Prefs.text(COLOR).ifEmpty { Music.visPreset.takeIf { Looks.NEON.containsKey(it) } ?: "auto" }
 
     /** Settings › Personalization › Colours: a colour you set for one visualizer ("style=colour;…", a Dual one's bottom
      *  part as "myvis-3#bottom"), over the colour it was made with (which stays its default) and the Visualizer's.

@@ -155,6 +155,8 @@ object LookFx {
             C.stars = sc.stars; C.fx = sc.fx.toSet()
             // the window's background: the cover's own colours running down it, as if the cover were blurred behind everything
             CoverColour.bands?.let { org.omarchy.music.CoverSceneRules.backdrop(it) }?.let { g -> C.gradient = g.map { v -> Color(0xFF000000L or v.toLong()) } }
+            // (8.0: an energy scene of your own may have a background of its own colours in place of the cover's)
+            if (sc.bg.isNotEmpty()) C.gradient = (if (sc.bg.size == 1) sc.bg + sc.bg else sc.bg).map { v -> Color(0xFF000000L or v.toLong()) }
             return
         }
         if (ownOn()) return

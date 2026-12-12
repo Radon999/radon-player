@@ -122,6 +122,7 @@ fun Sheets(ui: Ui) {
     if (ui.menuEdit) MenuOptionsDialog(ui)
     SceneBook.editing?.let { m -> androidx.compose.runtime.key(m.id) { SceneEditDialog(m) } }
     SceneBook.choosing?.let { SceneBaseDialog(it) }
+    SceneBook.copying?.let { SceneCopyDialog(it) }
     SceneBook.gallery?.let { SceneGallery(it) }
     ui.taggerFor?.let { tracks -> TaggerSheet(ui, tracks) }
     ToolScreens(ui)
@@ -1749,6 +1750,11 @@ private fun EffectsLines() {
         scenes, note = if (!scenes) "" else if (Music.look != Looks.NOW_PLAYING) "Waiting for the Now playing look: put it on under Look" else if (sc == null) "Play a song with a cover to see one" else "Now: ${sc.name}") {
         Switch(scenes, { CoverScene.set(it); MyPresets.applied++ }, colors = swColors())
     }
+    // 8.0, the scene type: scenes by the cover's colour, or by how lively the song is (energy scenes)
+    val energy = CoverScene.energyOn()
+    Line("Change scene type", "", false, note = if (energy) "Energy scenes: picked by how lively the song is (now: energy ${CoverScene.stepNow()}), drawn in the cover's colours" else "Colour scenes: picked by the cover's colour") {
+        ChoicePill(org.omarchy.music.EnergySceneRules.TYPES, if (energy) org.omarchy.music.EnergySceneRules.ENERGY else org.omarchy.music.EnergySceneRules.COLOUR) { CoverScene.setType(it) }
+    }
     // Sub-colours: the scene's backdrop through the cover's sub-colours, or its main colour alone
     val subs = CoverScene.subsOn()
     Line("Sub-colours in scenes", "",
@@ -1769,7 +1775,7 @@ private fun EffectsLines() {
                 // (a tap shows its picture; with Scenes from the cover on and a song playing, it is put on the whole app too, until the next album)
                 org.omarchy.music.SceneBookRules.sceneOf(k, SceneBook.mine())?.first?.let { CoverScene.tryOn(it) }
             }
-            ChoicePill(SceneBook.colourOptions, "", title = "Custom", swatch = { SceneBook.colourSwatch(it) }) { k ->
+            ChoicePill(SceneBook.slotOptions(energy), "", title = "Custom", swatch = { SceneBook.colourSwatch(it) }) { k ->
                 k.toIntOrNull()?.let { SceneBook.choosing = it }   // (then: which of that colour's scenes to start from)
             }
         }

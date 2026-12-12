@@ -38,16 +38,16 @@ class CoverSceneRulesTest {
         for (r in 0..255 step 15) for (g in 0..255 step 15) for (b in 0..255 step 15) {
             val rgb = (r shl 16) or (g shl 8) or b
             val five = CoverSceneRules.scenes(rgb)!!
-            assertEquals(10, five.size)
+            assertEquals(20, five.size)
             for (s in five) assertTrue(s.fx.isNotEmpty() && s.vis.isNotEmpty() && s.bottom.isNotEmpty())
             assertTrue(CoverSceneRules.scene(rgb) in five); n++
         }
         assertTrue(n > 4000)
         assertEquals("seventeen colours", 17, CoverSceneRules.GROUPS.size)
-        assertEquals("eighty-five scenes, each with a name of its own", 170, CoverSceneRules.ALL.map { it.name }.toSet().size)
+        assertEquals("eighty-five scenes, each with a name of its own", 340, CoverSceneRules.ALL.map { it.name }.toSet().size)
         // and no two of them the same thing under two names, but for Abyss (dark covers) and Jellyfish bloom (sea green):
         // since 5.3.39 both are the Ocean with jellyfish, by the owner's call, each in its own colour
-        assertEquals("and no two of them the same thing under two names", 169, CoverSceneRules.ALL.map { Triple(it.fx, it.vis, it.bottom) }.toSet().size)
+        assertEquals("and no two of them the same thing under two names", 339, CoverSceneRules.ALL.map { Triple(it.fx, it.vis, it.bottom) }.toSet().size)
         assertEquals(listOf("Abyss", "Jellyfish bloom"), CoverSceneRules.ALL.groupBy { Triple(it.fx, it.vis, it.bottom) }.values.filter { it.size > 1 }.flatten().map { it.name })
         // every one of the twelve colours is reached
         assertEquals(12, (0 until 360 step 5).map { h -> CoverSceneRules.scenes(hslRgb(h.toFloat()))!![0].name }.toSet().size)
@@ -56,20 +56,21 @@ class CoverSceneRulesTest {
     @Test fun oneOfTheFiveByChanceAndNeverTheOneJustOn() {
         val red = 0xD8201C
         val five = CoverSceneRules.scenes(red)!!
-        assertEquals(listOf("Embers", "Volcano", "Ruby", "Fire dance", "Red planet", "Magma", "Opening night", "Blood moon", "Candlelight", "Red silk"), five.map { it.name })
+        assertEquals(listOf("Embers", "Volcano", "Ruby", "Fire dance", "Red planet", "Magma", "Opening night", "Blood moon", "Candlelight", "Red silk",
+            "Lava flow", "Red canyon", "Shrine gate", "Red lanterns", "Poppy field", "Rock show", "Rose garden", "Hearth", "Fire festival", "Cherry cola"), five.map { it.name })
         val rnd = kotlin.random.Random(7)
         val seen = HashSet<String>()
         var last: CoverSceneRules.Scene? = null
-        repeat(300) {
+        repeat(600) {
             val s = CoverSceneRules.scene(red, last, rnd)!!
             assertTrue("a red scene", s in five)
             assertTrue("not the one that was just on", s != last)
             seen += s.name; last = s
         }
-        assertEquals("all ten turn up", 10, seen.size)
+        assertEquals("all twenty turn up", 20, seen.size)
         // the scene before was another colour's: any of the five may come
-        val all = HashSet<String>(); repeat(300) { all += CoverSceneRules.scene(red, CoverSceneRules.NOIR[0], rnd)!!.name }
-        assertEquals(10, all.size)
+        val all = HashSet<String>(); repeat(600) { all += CoverSceneRules.scene(red, CoverSceneRules.NOIR[0], rnd)!!.name }
+        assertEquals(20, all.size)
         assertNull(CoverSceneRules.scene(null, last, rnd))
     }
 
@@ -91,5 +92,25 @@ class CoverSceneRulesTest {
         val c = 0.8f; val x = c * (1 - kotlin.math.abs((h / 60f) % 2 - 1)); val m = 0.1f
         val (r, g, b) = when ((h / 60f).toInt()) { 0 -> Triple(c, x, 0f); 1 -> Triple(x, c, 0f); 2 -> Triple(0f, c, x); 3 -> Triple(0f, x, c); 4 -> Triple(x, 0f, c); else -> Triple(c, 0f, x) }
         return (((r + m) * 255).toInt() shl 16) or (((g + m) * 255).toInt() shl 8) or ((b + m) * 255).toInt()
+    }
+
+    @Test fun energyScenesGoByTheSongNotTheCover() {
+        assertEquals("ten steps of five", listOf(5, 5, 5, 5, 5, 5, 5, 5, 5, 5), CoverScenes8.ENERGY.map { it.size })
+        val every = CoverSceneRules.ALL + EnergySceneRules.ALL
+        assertEquals("every scene of either kind has a name of its own", 390, every.map { it.name }.toSet().size)
+        assertEquals("the calmest", "Quiet shore", EnergySceneRules.scenes(1)[0].name)
+        assertEquals("the liveliest", "Disco inferno", EnergySceneRules.scenes(10)[0].name)
+        // liveliness to a step: the Mood check's calm line is 3, its lively line 8, the ends 1 and 10
+        assertEquals(1, EnergySceneRules.step(0.0)); assertEquals(3, EnergySceneRules.step(0.28)); assertEquals(8, EnergySceneRules.step(0.68)); assertEquals(10, EnergySceneRules.step(1.0))
+        var last = 0
+        for (i in 0..100) { val st = EnergySceneRules.step(i / 100.0); assertTrue(st in 1..10 && st >= last); last = st }
+        // a song not listened to yet: by its moods, else the middle
+        assertEquals(5, EnergySceneRules.step(null)); assertEquals(8, EnergySceneRules.step(null, listOf("Party", "Happy"))); assertEquals(3, EnergySceneRules.step(null, listOf("Chill")))
+        assertEquals(5, EnergySceneRules.step(null, listOf("Chill", "Hype")))
+        val loudFast = SoundFeatures(loud = -7.0, range = 6.0, bpm = 150.0, beat = 0.9, onsets = 6.0)
+        val softSlow = SoundFeatures(loud = -28.0, range = 4.0, bpm = 70.0, beat = 0.1, onsets = 0.5)
+        assertTrue("a loud fast song is near the top: " + EnergySceneRules.step(loudFast), EnergySceneRules.step(loudFast) >= 8)
+        assertTrue("a soft slow one near the bottom: " + EnergySceneRules.step(softSlow), EnergySceneRules.step(softSlow) <= 3)
+        assertEquals("Energy 3: Gentle", EnergySceneRules.name(3))
     }
 }
