@@ -68,7 +68,7 @@ class MpvEngine(private val main: Boolean = true) : Engine {
         }
         proc = p
         Thread({ connect() }, "mpv-$id").apply { isDaemon = true }.start()
-        if (main) Music.scope.launch { while (proc?.isAlive == true) { applySound(); delay(300) } }
+        if (main) Music.scope.launch { while (proc?.isAlive == true) { applySound(); delay(if (runCatching { Music.paused }.getOrDefault(false)) 1500 else 300) }   // (paused: a changed setting is still put on, within a second or so) }
     }
 
     private fun connect() {

@@ -124,7 +124,9 @@ fun watchOutputs(ctx: Ctx, changed: () -> Unit) {
         // Ignore Bluetooth devices looks first, so the EQ that follows sees where the music really plays
         Music.scope.launch(kotlinx.coroutines.Dispatchers.Main) { runCatching { BtRoute.check() } }
         while (true) {
-            Thread.sleep(3000)
+            // (every 3 seconds while music plays; every 12 while it doesn't, 6.2.3: each look starts a Windows or Linux
+            // tool, and with nothing playing there is no sound to follow to a new output in a hurry)
+            Thread.sleep(if (runCatching { Music.paused }.getOrDefault(true)) 12_000 else 3000)
             val k = runCatching { Outputs.refresh().key }.getOrDefault(was)
             if (k != was) { was = k; Music.scope.launch(kotlinx.coroutines.Dispatchers.Main) { runCatching { BtRoute.check() }; changed() } }
         }

@@ -179,8 +179,8 @@ object TagMatch {
                 synchronized(lock) { c[f] = r }
                 if (++n % 200 == 0) keepCache()
             }
-            synchronized(lock) { c.keys.retainAll(live) }
-            keepCache()
+            val gone = synchronized(lock) { c.keys.retainAll(live) }
+            if (n > 0 || gone) keepCache()   // (nothing new and nothing gone: nothing to write)
         } finally { reading = false }
     }
 

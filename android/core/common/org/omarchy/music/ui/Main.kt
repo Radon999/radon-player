@@ -347,7 +347,7 @@ internal fun Stars() {
         List(110) { Triple(r.nextFloat(), r.nextFloat(), r.nextFloat()) }
     }
     val col = Color.White
-    Canvas(Modifier.fillMaxSize()) {
+    Canvas(Modifier.fillMaxSize().graphicsLayer()) {
         for ((x, y, k) in stars) drawCircle(col.copy(alpha = 0.25f + k * 0.6f), radius = (0.6f + k * 1.4f) * density,
             center = Offset(x * size.width, y * size.height))
     }

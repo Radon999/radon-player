@@ -237,7 +237,7 @@ object Discord {
         while (true) {
             // (the phone looks less often while there is nothing to show: nothing to do, and a battery to keep)
             try {
-                Thread.sleep(when { on && !runCatching { Music.paused }.getOrDefault(true) -> 1500; on -> DiscordLink.IDLE_MS; else -> DiscordLink.IDLE_MS * 10 })
+                Thread.sleep(when { on && !runCatching { Music.paused }.getOrDefault(true) -> 1500; on -> maxOf(DiscordLink.IDLE_MS, 5000L); else -> 5 * 60_000L })   // (off: asleep; turning it on wakes this at once)
             } catch (_: InterruptedException) {}   // the switch was turned: now
             if (redo) { redo = false; close() }   // a new application ID: a new handshake
             val (want, key) = runCatching { wanted(plain) }.getOrElse { null to "" }

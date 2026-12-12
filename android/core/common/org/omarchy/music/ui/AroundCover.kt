@@ -1,5 +1,6 @@
 package org.omarchy.music.ui
 
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -263,7 +264,7 @@ fun AroundPreview(style: String, colour: String = "") {
     Box(Modifier.size(PW, PH).clip(RoundedCornerShape(12.dp))
         .background(C.gradient?.takeIf { it.size > 1 }?.let { Brush.linearGradient(it) } ?: Brush.linearGradient(listOf(C.bg, C.bg)))
         .border(1.dp, C.line, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.requiredSize(cover * (1f + 2f * Around.REACH))) {
+        Canvas(Modifier.requiredSize(cover * (1f + 2f * Around.REACH)).graphicsLayer()) {
             if (s.frame < 0) return@Canvas
             val pal = VisPalette.of(style, if (colour.isEmpty()) Vis.color() else "!$colour", VIS_LOOK, s.phase)
             drawAround(style, s, pal, cover.toPx(), corner.toPx(), 0.9f)

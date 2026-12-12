@@ -1,6 +1,8 @@
 @file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 package org.omarchy.music.ui
 
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.flow.first
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.combinedClickable
@@ -297,7 +299,9 @@ class VisPalette(val key: String, private val base: Color, private val shift: Fl
     val single = neon != null || (grad == null && key !in setOf("rainbow", "twilight", "fire", "ice", "pastel", "lookglow", "cover"))
 
     /** (as strong as Personalization › Vibrancy says) */
-    fun at(t: Float, lv: Float): Color = Vibrancy.amount.let { a -> if (a <= 0f) plain(t, lv) else Vibrancy.of(plain(t, lv), a) }
+    fun at(t: Float, lv: Float): Color = vib.let { a -> if (a <= 0f) plain(t, lv) else Vibrancy.of(plain(t, lv), a) }
+    // (read once for the palette, not once for every bar and dot of every frame: a palette is made afresh each frame)
+    private val vib = Vibrancy.amount
     private fun plain(t: Float, lv: Float): Color = when (key) {
         "rainbow" -> { val f = ((t * 0.85f + shift) % 1f + 1f) % 1f; RAINBOW[(f * RAINBOW.size).toInt().coerceIn(0, RAINBOW.size - 1)] }
         "pastel" -> { val f = ((t * 0.85f + shift) % 1f + 1f) % 1f; PASTEL[(f * PASTEL.size).toInt().coerceIn(0, PASTEL.size - 1)] }
@@ -602,10 +606,20 @@ fun rememberVis(on: Boolean, failed: (String) -> Unit = {}): VisState? {
     val s = remember { VisState() }
     LaunchedEffect(target) {
         var last = 0L
-        while (true) withFrameNanos { now ->
-            val dt = if (last == 0L) 1f / 60f else ((now - last) / 1e9f).coerceIn(0.001f, 0.1f)
-            last = now
-            if (s.step(target, if (org.omarchy.music.Remote.active) org.omarchy.music.Remote.status.paused else Music.paused, dt)) s.frame++
+        while (true) {
+            var still = false
+            withFrameNanos { now ->
+                val dt = if (last == 0L) 1f / 60f else ((now - last) / 1e9f).coerceIn(0.001f, 0.1f)
+                last = now
+                val paused = if (org.omarchy.music.Remote.active) org.omarchy.music.Remote.status.paused else Music.paused
+                if (s.step(target, paused, dt)) s.frame++ else still = paused
+            }
+            // Paused and come to rest (6.2.3): no more frames are asked for until the music plays again. It used to ask
+            // for one at every refresh of the screen for as long as it was shown, with nothing to draw.
+            if (still) {
+                androidx.compose.runtime.snapshotFlow { if (org.omarchy.music.Remote.active) org.omarchy.music.Remote.status.paused else Music.paused }.first { !it }
+                last = 0L
+            }
         }
     }
     return s
@@ -1199,7 +1213,9 @@ fun DrawScope.drawVis(style: String, s: VisState, pal: VisPalette, fg: Color, ba
                 drawRect(pal.at(g / (groups - 1f), v).copy(alpha = 0.25f + 0.35f * v), Offset(x, base - bh), Size(bwid, bh))
                 // (in a small picture of it, a preview, the buildings are narrow: the windows shrink with them, so it
                 // still shows lit windows there and not plain bars, 6.2.2)
-                val k = u * (bwid / (12f * u)).coerceIn(0.3f, 1f)
+                // …and on a big window they grow with them (6.2.3): a wide building had hundreds of tiny windows, thousands
+                // of little squares a frame on a PC screen against a few hundred on a phone
+                val k = u * (bwid / (14f * u)).coerceIn(0.3f, 4f)
                 var y = base - bh + 6f * k
                 while (y < base - 6f * k) {
                     var xx = x + 4f * k
@@ -1939,7 +1955,7 @@ fun VisualizerTab() {
         val fg = C.fg
         // To the screen's edges and its foot, as Now playing's is (5.3.16: it stood 16dp in, over the song's name)
         Box(Modifier.weight(1f).fillMaxWidth()) {
-        Canvas(Modifier.fillMaxSize().padding(top = 8.dp)) {
+        Canvas(Modifier.fillMaxSize().padding(top = 8.dp).graphicsLayer()) {
             if (s.frame < 0) return@Canvas   // read, so it's drawn again each frame
             if (Vis.sameAsNow()) {
                 // As Now playing draws it: its style over the whole area, Dual's bottom style along the bottom under it

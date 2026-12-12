@@ -79,7 +79,7 @@ internal object FxSound {
     /** Once a frame, whichever effect asks first: the spectrum (null: not heard) moved on into the one music state. */
     fun take(target: FloatArray?) {
         val ns = System.nanoTime()
-        if (lastNs != 0L && ns - lastNs < 8_000_000L) return   // already taken this frame (another effect, a preview)
+        if (lastNs != 0L && ns - lastNs < 3_000_000L) return   // already taken this frame (another effect, a preview)
         val dt = if (lastNs == 0L) 1f / 60f else ((ns - lastNs) / 1e9f).coerceIn(0.001f, 0.1f)
         lastNs = ns; now += dt
         val n = levels.size

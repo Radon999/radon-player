@@ -20,6 +20,7 @@ object YourFolders {
     /** Read your folders again; then everything that follows from new or changed songs. */
     private var sayNext = false
     private var before: Map<String, String>? = null
+    private var readOnce = false
     private fun words(ts: List<Track>) = ts.mapNotNull { t -> t.file?.let { it to "${t.title}|${t.artist}|${t.album}" } }.toMap()
     /** The chosen folders that aren't there now (a drive unplugged): the PC's; the phone's are always its own storage. */
     private fun notConnected(): List<String> = if (platformName == "android") emptyList() else Music.folders.filter { f ->
@@ -46,8 +47,12 @@ object YourFolders {
             adoptFiles()
             tidyGone()   // songs you moved: your playlists follow them; songs gone for good: out of them
             YourPlaylists.localFirst()   // streaming songs in your playlists that you have: your own files in their place
-            fillDownloadGenres()   // downloads saved without a genre: one looked up and written in
             Music.accountsVersion++
+            // What follows reads only the songs that are new or changed: with nothing new or changed since this start's
+            // first read (6.2.3), there is nothing for it to find, so it isn't gone through again on every look.
+            if (changed != true && readOnce) return@bg
+            readOnce = true
+            fillDownloadGenres()   // downloads saved without a genre: one looked up and written in
             QualityCheck.scan()   // Loudness check: the songs new or changed since
             Music.bg({ FlacDepths.scan() })   // each new song's format, for the mark on its row ("FLAC 24", "MP3")
             runCatching { Moods.auto() }   // Moods: read the songs new or changed since, in the background

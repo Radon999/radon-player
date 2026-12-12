@@ -1044,7 +1044,7 @@ private fun NowVisOver(style: String, s: VisState, col: Color, strength: Float, 
 /** Twice as many slim bars as bands (each between two is their mix), spread out along the bottom (k: brighter or fainter). */
 @Composable
 private fun NowBars(levels: FloatArray, frame: Int, col: Color, modifier: Modifier, k: Float = 1f, heightK: Float = 1f) {
-    Canvas(modifier.fillMaxWidth().fillMaxHeight((0.28f * heightK).coerceAtMost(1f))) {
+    Canvas(modifier.fillMaxWidth().fillMaxHeight((0.28f * heightK).coerceAtMost(1f)).graphicsLayer()) {
         @Suppress("UNUSED_EXPRESSION") frame
         drawSlim(levels, col, k)
     }

@@ -49,7 +49,15 @@ object MusicServices {
         Music.accountsVersion++
         if (key == "tidal") Music.playerReady()
         if (key == "spotify" && src?.signedIn == true) Music.bg({ SpotifyHistory.sync() })   // its last plays, for your Wrapped
-        syncLibrary()
+        syncLibrarySoon()
+    }
+
+    // Each service that comes up at start asked for the FLAC sync, so it ran two or three times over (6.2.3: once,
+    // a little after the last of them is ready).
+    private var syncSoon: kotlinx.coroutines.Job? = null
+    private fun syncLibrarySoon() {
+        syncSoon?.cancel()
+        syncSoon = Music.scope.launch { kotlinx.coroutines.delay(8000); syncLibrary() }
     }
 
     fun tidalLoggedIn(redirect: String) {

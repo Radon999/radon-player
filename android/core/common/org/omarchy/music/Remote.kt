@@ -68,7 +68,7 @@ object Remote {
                 // back on the screen.
                 // (as the remote with the app off the screen: every 5 seconds, for the battery; the
                 // notification still follows the PC's song)
-                if (active) AppVisible.nap(1000, 5000) else AppVisible.nap(3000, if (paired) 30_000 else 60_000)
+                if (active) AppVisible.nap(1000, 5000) else AppVisible.nap(if (paired) 3000 else 15_000, if (paired) 30_000 else 60_000)
             }
         }
         discover(ctx)

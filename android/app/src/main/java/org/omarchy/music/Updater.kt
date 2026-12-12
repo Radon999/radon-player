@@ -45,7 +45,9 @@ object Updater {
         if (::ctx.isInitialized) return
         ctx = c.applicationContext
         // At start: always says how it went (an update, or that this is the newest); then quietly every 12 hours
-        Music.scope.launch { delay(4_000); check(quiet = false); while (true) { delay(12 * 3600_000L); check() } }
+        // (once the app itself is on the screen, 6.2.3: a start for a widget, a headset button or the player in the background
+        // doesn't go to the network for it)
+        Music.scope.launch { org.omarchy.music.AppVisible.awaitShown(); delay(4_000); check(quiet = false); while (true) { delay(12 * 3600_000L); check() } }
     }
 
     private fun parts(v: String) = Regex("\\d+").findAll(v).take(3).map { it.value.toInt() }.toList() + listOf(0, 0, 0)

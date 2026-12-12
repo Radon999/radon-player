@@ -1,5 +1,6 @@
 package org.omarchy.music.ui
 
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -197,7 +198,7 @@ fun LookEffects(fx: Set<String> = C.fx, modifier: Modifier = Modifier.fillMaxSiz
     val spectrum = if (hears) rememberSpectrum(true) else null
     // Where this canvas is on the screen, so the cover's middle (in the window) can be found on it
     var at by remember { mutableStateOf(Offset.Zero) }
-    Canvas(modifier.onGloballyPositioned { at = it.positionInWindow() }) {
+    Canvas(modifier.onGloballyPositioned { at = it.positionInWindow() }.graphicsLayer()) {
         val t = time?.value ?: 0f
         if (hears) FxSound.take(spectrum)
         // The cover's middle, when Now playing shows it on this canvas (read here, so a cover that moves redraws them)
