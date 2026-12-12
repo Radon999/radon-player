@@ -24,7 +24,8 @@ object PlaySorts {
         // (made once and kept until the stats, the plays here or the songs' albums change: every list sorted by plays,
         // and every row's plays, asked for it afresh)
         val mark = listOf(System.identityHashCode(Stats.songs), Music.plays.items.size, Music.plays.items.values.sumOf { it.plays },
-            System.identityHashCode(PlaysApart.split), Prefs.text(SeparatedRules.PREF).hashCode(), Prefs.text(PlayEditRules.PREF).hashCode())
+            System.identityHashCode(PlaysApart.split), Prefs.text(SeparatedRules.PREF).hashCode(), Prefs.text(PlayEditRules.PREF).hashCode(),
+            System.identityHashCode(runCatching { Music.albumPicks }.getOrNull()), System.identityHashCode(runCatching { Music.songPicks }.getOrNull()), Music.musicVersion)
         countsMade?.takeIf { it.first == mark }?.let { return it.second }
         return countsNow().also { countsMade = mark to it }
     }
@@ -38,7 +39,13 @@ object PlaySorts {
             val given = runCatching { SeparatedRules.carried(SeparatedRules.parse(Prefs.text(SeparatedRules.PREF))) }.getOrDefault(emptyMap())
             // …and the plays put right by hand (Edit plays…: PlayEditRules)
             val edits = runCatching { PlayEditRules.parse(Prefs.text(PlayEditRules.PREF)) }.getOrDefault(emptyList())
-            if (given.isEmpty() && edits.isEmpty()) all else HashMap(all).also { m ->
+            // …and the plays a merge put on an album this device's copy isn't on: that copy's (MostPlayed.mergedOnto)
+            val onto = runCatching { MostPlayed.mergedOnto() }.getOrDefault(emptyList())
+            if (given.isEmpty() && edits.isEmpty() && onto.isEmpty()) all else HashMap(all).also { m ->
+                onto.forEach { (t, c) ->
+                    val k = PlaysApart.playKey(t)
+                    if (k != PlaysApart.key(Stats.statsKey(c.title, c.artist), c.title, c.artist, c.album)) m.merge(k, c.plays, Int::plus)
+                }
                 given.forEach { (k, n) -> m.merge(k, n, Int::plus) }
                 edits.forEach { e -> val k = PlaysApart.key(Stats.statsKey(e.title, e.artist), e.title, e.artist, e.album); m[k] = ((m[k] ?: 0) + e.delta).coerceAtLeast(0) }
             }

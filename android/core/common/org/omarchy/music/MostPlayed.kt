@@ -167,6 +167,23 @@ object MostPlayed {
         return out
     }
 
+    /** The plays a merge of yours put on an album this device's copy of the song isn't on: the copy and the count.
+     *  They are that copy's in Most played ([rowFor]); with this every other list's number for the song says the same
+     *  (7.0.2 showed 7 plays in Most played and 0 on the song everywhere else). */
+    fun mergedOnto(): List<Pair<Track, Stats.Song>> {
+        val merged = mergedAlbums()
+        if (merged.isEmpty()) return emptyList()
+        val counts = Stats.songs.filter { it.plays > 0 && it.album.isNotBlank() && MergedAlbumRules.has(merged, it.title, it.artist, it.album) }
+        if (counts.isEmpty()) return emptyList()
+        val mine = Music.songIndex()
+        val wholes = runCatching { SeparatedRules.wholes(SeparatedRules.parse(Prefs.text(SeparatedRules.PREF))) }.getOrDefault(emptyMap())
+        return counts.mapNotNull { c ->
+            val t = rowFor(c, mine, wholes)
+            val yours = t.isFile || t.file != null || runCatching { Music.lib.has(t.id) }.getOrDefault(false)
+            if (yours && t.album.isNotBlank() && !sameAlbum(t.album, c.album)) t to c else null
+        }
+    }
+
     /** The counts a row is made of: every counted song whose row (the song it is shown and played as) is t. For
      *  [StrayPlays.explain]. */
     fun countsOf(t: Track): List<Stats.Song> {
