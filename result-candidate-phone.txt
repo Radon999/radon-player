@@ -1,10 +1,19 @@
-commit 80a7f65444ef64988b9fa819a8b19f5f39944865 · run 48947431219 · Sat Dec 12 07:39:21 UTC 2026
+commit 5559089433e7e99e11976f6f745c509a63a5ebfc · run 48947635140 · Sat Dec 12 07:42:52 UTC 2026
 PHONE INSTALL-OVER: made, Radon Player Next 6.2.4, the test key: it installs over the app on the phone
 package: name='org.omarchy.music.next' versionCode='60204' versionName='6.2.4' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
 /home/runner/work/_temp/badging.txt:application-label:'Radon Player Next'
 /home/runner/work/_temp/certs.txt:V2 Signer: certificate SHA-256 digest: ecb1d00a5af31235763dd087351edecf9237999628ad09002c481e1e152a76f9
-DOWNLOAD: https://github.com/Radon999/radon-player/actions/runs/48947431219/artifacts/16605812133
+DOWNLOAD: https://github.com/Radon999/radon-player/actions/runs/48947635140/artifacts/16606000939
 --- errors
+e: The daemon has terminated unexpectedly on startup attempt #1 with error code: 0. The daemon process output:
+    1. Kotlin compile daemon is ready
+e: The daemon has terminated unexpectedly on startup attempt #2 with error code: 0. The daemon process output:
+    1. Kotlin compile daemon is ready
+Problems may have occurred during auto-selection of GC. The preferred GC is Parallel GC.
+If the problems persist, try adding the JVM option to the Kotlin daemon JVM arguments: -XX:-UseParallelGC.
+GC auto-selection logic is disabled temporary for the next daemon startup.
+
+> Task :app:generateReleaseBuildConfig
 --- packaging (D8) errors, if any
 downloads refused (too many requests): 0
 --- the end of the log
@@ -18,5 +27,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 5m 33s
+BUILD SUCCESSFUL in 6m 40s
 96 actionable tasks: 96 executed
