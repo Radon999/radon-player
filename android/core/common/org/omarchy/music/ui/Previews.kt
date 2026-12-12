@@ -416,12 +416,18 @@ internal fun NowVisSample(style: String, col: Color, modifier: Modifier, colorKe
         if (s.frame < 0) return@Canvas   // read, so it's drawn again each frame
         val round = !bottomOnly && (style in Vis.CENTRED || Vis.full(style))   // full screen ones fill it all too
         val h = if (round) size.height else size.height * 0.34f
+        // One along the bottom is drawn as on a whole screen and made small (6.2.2), not drawn afresh in the little
+        // space: its details (City lights' windows, the gaps between bars) keep their real proportions, so the picture
+        // is what Now playing shows. (Drawn straight into the small space, details sized for a screen didn't fit.)
+        val f = if (round) 1f else (size.width / ((if (onPhone) 400f else 900f) * density)).coerceIn(0.2f, 1f)
         translate(top = size.height - h) {
             clipRect(0f, 0f, size.width, h) {
-                when (style) {
-                    "off" -> drawSlimIn(s.levels, col.copy(alpha = 0.35f), size.width, h)
-                    "slim" -> drawSlimIn(s.levels, col, size.width, h)
-                    else -> drawVisIn(style, s, VisPalette.of(style, colorKey, col, s.phase), size.width, h)
+                androidx.compose.ui.graphics.drawscope.scale(f, f, pivot = Offset.Zero) {
+                    when (style) {
+                        "off" -> drawSlimIn(s.levels, col.copy(alpha = 0.35f), size.width / f, h / f)
+                        "slim" -> drawSlimIn(s.levels, col, size.width / f, h / f)
+                        else -> drawVisIn(style, s, VisPalette.of(style, colorKey, col, s.phase), size.width / f, h / f)
+                    }
                 }
             }
         }

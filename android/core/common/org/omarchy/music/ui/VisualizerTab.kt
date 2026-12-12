@@ -1197,14 +1197,17 @@ fun DrawScope.drawVis(style: String, s: VisState, pal: VisPalette, fg: Color, ba
                 var v = 0f; for (b in g * per until min(n, (g + 1) * per)) v = max(v, lv[b])
                 val bh = max(base * 0.06f, v * base * 0.9f); val x = g * gw + gw * 0.08f; val bwid = gw * 0.84f
                 drawRect(pal.at(g / (groups - 1f), v).copy(alpha = 0.25f + 0.35f * v), Offset(x, base - bh), Size(bwid, bh))
-                var y = base - bh + 6f * u
-                while (y < base - 6f * u) {
-                    var xx = x + 4f * u
-                    while (xx < x + bwid - 6f * u) {
-                        if (((xx * 13 + y * 7).toInt() % 3) < (1 + (v * 2).roundToInt())) drawRect(Color(0xFFFFE08A).copy(alpha = 0.35f + 0.6f * v), Offset(xx, y), Size(3f * u, 3f * u))
-                        xx += 7f * u
+                // (in a small picture of it, a preview, the buildings are narrow: the windows shrink with them, so it
+                // still shows lit windows there and not plain bars, 6.2.2)
+                val k = u * (bwid / (12f * u)).coerceIn(0.3f, 1f)
+                var y = base - bh + 6f * k
+                while (y < base - 6f * k) {
+                    var xx = x + 4f * k
+                    while (xx < x + bwid - 6f * k) {
+                        if (((xx * 13 + y * 7).toInt() % 3) < (1 + (v * 2).roundToInt())) drawRect(Color(0xFFFFE08A).copy(alpha = 0.35f + 0.6f * v), Offset(xx, y), Size(3f * k, 3f * k))
+                        xx += 7f * k
                     }
-                    y += 8f * u
+                    y += 8f * k
                 }
             }
         }
