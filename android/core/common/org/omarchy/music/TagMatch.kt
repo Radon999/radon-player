@@ -407,19 +407,20 @@ object TagMatch {
                         }
                     }
                 }
+                // A download's name, album and genre in your music follow its file's, as the main device has them (your
+                // own files: the scan). Also when the file says so already and only the app's record of it doesn't: a
+                // download whose album alone was changed kept its old album in the app, and nothing put it right after.
+                Music.lib.items.values.filter { it.file == f }.forEach { le ->
+                    fun v(k: String, have: String) = e.tags[k]?.trim()?.takeIf { it.isNotEmpty() } ?: have
+                    // (its artist and genre only when the file's were changed now: the app may write those its own way)
+                    val to = le.copy(title = v("title", le.title), artist = changes["artist"]?.takeIf { it.isNotBlank() } ?: le.artist,
+                        album = v("album", le.album), genre = changes["genre"] ?: le.genre)
+                    if (to != le) { Music.lib.update(le.id) { to }; did = true }
+                }
                 if (did) {
                     done += f; changed++
                     touched(f)
                     if (artPut) synchronized(lock) { applied()[f] = e.art }   // (after touched, which lets the record go)
-                    // A download's name, album and genre in your music follow (your own files: the scan). (Only a new
-                    // title did it: a download whose album alone changed kept its old album in the app for good.)
-                    if (listOf("title", "artist", "album", "genre").any { it in changes }) {
-                        Music.lib.items.values.filter { it.file == f }.forEach { le ->
-                            Music.lib.update(le.id) { it.copy(title = changes["title"]?.takeIf { x -> x.isNotBlank() } ?: it.title,
-                                artist = changes["artist"]?.takeIf { x -> x.isNotBlank() } ?: it.artist,
-                                album = changes["album"] ?: it.album, genre = changes["genre"] ?: it.genre) }
-                        }
-                    }
                 }
             }
         }
