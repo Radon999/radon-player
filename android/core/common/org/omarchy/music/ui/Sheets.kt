@@ -213,6 +213,8 @@ private fun AccountsSheet(ui: Ui) {
                     }
                 }
             }
+            // (General's own line, with its other switches: it was put under Support and clean-up in 7.0.4)
+            Line("Back arrow", "", BackArrow.on) { Switch(BackArrow.on, { BackArrow.set(it) }, colors = swColors()) }
             SubGroup("Size", ui) {
             // Size of everything: text and all the rest bigger or smaller together
             val sizeKept = org.omarchy.music.UiSizeRules.percent(org.omarchy.music.Prefs.text(org.omarchy.music.UiSizeRules.PREF)).toString()
@@ -267,7 +269,6 @@ private fun AccountsSheet(ui: Ui) {
                     Pill("Clear", quiet = true) { ui.confirm = "Clear the crash reports?" to { org.omarchy.music.Crashes.clear() } }
                 }
             }
-            Line("Back arrow", "", BackArrow.on) { Switch(BackArrow.on, { BackArrow.set(it) }, colors = swColors()) }
             SlowFramesLine()
             }
             SubGroup("This $DEVICE", ui) {
