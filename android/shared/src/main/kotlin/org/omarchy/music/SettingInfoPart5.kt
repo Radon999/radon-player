@@ -14,7 +14,7 @@ It only matters while the Boost is above zero and a song has a volume of its own
 
         "Other device's songs" to Info("""Helps you keep the same music on your phone and your PC. At each Sync the two tell each other every song they have. Only the list crosses: no file moves until you ask. From that list this device works out which songs the other one has that it hasn't, and shows how many, as of the last Sync, with the first few named under the row.
 
-Review… opens the whole list. Tick the songs you want and copy them here, or leave out the ones you don't want: those aren't offered again (the list has a way to bring them back). Nothing ever comes by itself.
+Review… opens the whole list. Tick the songs you want and copy them here, or pick “I have this here (don't list it)” for the ones you already have or don't want: those aren't listed again (the list has a way to bring them back). Nothing ever comes by itself.
 
 A song is copied as the very file on the other device, never downloaded from a streaming service: see Copy the file from your other device, just below.
 

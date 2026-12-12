@@ -571,7 +571,7 @@ fun MusicTab(ui: Ui) {
                                 val copy = org.omarchy.music.SongCopy
                                 Text("The songs ${copy.other} has as files that this $DEVICE hasn't. Tick the ones you want and copy them: each one's own " +
                                     "file comes from ${copy.other} into My music, never a download from streaming. " +
-                                    "The ones you leave out aren't offered again. Nothing comes by itself. " + org.omarchy.music.SongTransferRules.NEEDS + ".", style = T.sub,
+                                    "The ones you mark “I have this here” aren't listed again. Nothing comes by itself. " + org.omarchy.music.SongTransferRules.NEEDS + ".", style = T.sub,
                                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 2.dp))
                                 if (copy.busy) Row(Modifier.padding(horizontal = 10.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp),
                                     verticalAlignment = Alignment.CenterVertically) {
