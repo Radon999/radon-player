@@ -1,7 +1,7 @@
 LINUX PACKAGE NEEDS: libasound2t64, libbrotli1, libbz2-1.0, libc6, libexpat1, libfontconfig1, libfreetype6, libgl1, libglvnd0, libglx0, libpng16-16t64, libx11-6, libxau6, libxcb1, libxdmcp6, libxext6, libxi6, libxrender1, libxtst6, xdg-utils, zlib1g, mpv, ffmpeg
 LINUX MPV: mpv v0.41.0 Copyright © 2000-2025 mpv/MPlayer/mplayer2 projects
 LINUX START: the installed app started and was still running after 45 s
-LINUX PLAY: asked to play a 40 s tone. After 8 s: Playing: Linux test tone · Radon checks (0:07 of 0:40). After 14 s: Playing: Linux test tone · Radon checks (0:13 of 0:40)
+LINUX PLAY: asked to play a 40 s tone. After 8 s: Playing: Linux test tone · Radon checks (0:07 of 0:40). After 14 s: Playing: Linux test tone · Radon checks (0:14 of 0:40)
 LINUX MEDIA KEYS: the app is on the bus as a media player: (true,) 
 LINUX MEDIA KEYS: it says it is: (<'Playing'>,) 
 LINUX MEDIA KEYS: the song it shows: (<{'mpris:trackid': <objectpath '/org/radonplayer/track/f368e577e'>, 'mpris:length': <int64 40000000>, 'xesam:title': <'Linux test tone'>, 'xesam:artist': <['Radon checks']>}>,) 
@@ -17,37 +17,38 @@ LINUX FILM: the window 2097159: Window 2097159   Position: 0,0 (screen: 0)   Geo
 LINUX FILM: Now playing with the Blocks visualizer filmed for 12 s (linux-vis.mp4, 88 KB)
 LINUX NOW PLAYING SIZE: Now playing at 100%, 70%, and with the cover at 60% and the visualizer at 150% (linux-nowsize.jpg)
 LINUX GALLERY: the song is Little Bit (Futuristik, an NCS release), from 221 s in for 40 s, played over
-LINUX GALLERY: before the pictures, the app said (playing or paused, highest level, average level): [playing 0.92 0.60] [playing 0.91 0.63] [playing 1.00 0.62] [playing 0.93 0.69] [playing 0.90 0.56] [playing 0.92 0.60]
+LINUX GALLERY: before the pictures, the app said (playing or paused, highest level, average level): [playing 0.92 0.55] [playing 0.91 0.61] [playing 0.92 0.60] [playing 0.91 0.64] [playing 0.91 0.67] [playing 0.91 0.64]
 LINUX GALLERY: at preset 1 the app says: Playing: Little Bit (feat. Sethh) · Futuristik (0:05 of 2:40)
-LINUX GALLERY: at preset 45 the app says: Playing: Little Bit (feat. Sethh) · Futuristik (0:23 of 2:40)
+LINUX GALLERY: at preset 45 the app says: Playing: Little Bit (feat. Sethh) · Futuristik (0:22 of 2:40)
 LINUX GALLERY: 192 presets and 390 scenes pictured for the website (gallery/); 0 of them taken with the levels low (a look with no visualizer, or a quiet moment)
+LINUX GALLERY: Last light filmed for 12 s (gallery/film.mp4, 424 KB)
 LINUX LINKS: Tidal's sign-in was asked for, and the desktop's opener was handed: https://login.tidal.com/authorize
 --- what the app wrote as it started
 INFO: /home/runner/work/_temp/Radon colour D9267A.flac StartByte:2692 BlockType:PADDING DataLength:8192 isLastBlock:true
-Dec 12, 2026 8:35:50 PM org.jaudiotagger.audio.flac.FlacInfoReader read
+Dec 12, 2026 9:41:26 PM org.jaudiotagger.audio.flac.FlacInfoReader read
 INFO: /home/runner/work/_temp/Radon colour D9267A.flac StartByte:4 BlockType:STREAMINFO DataLength:34 isLastBlock:false
-Dec 12, 2026 8:35:50 PM org.jaudiotagger.audio.flac.FlacInfoReader read
+Dec 12, 2026 9:41:26 PM org.jaudiotagger.audio.flac.FlacInfoReader read
 INFO: /home/runner/work/_temp/Radon colour D9267A.flac StartByte:4 BlockType:STREAMINFO DataLength:34 isLastBlock:false
-Dec 12, 2026 8:35:50 PM org.jaudiotagger.audio.flac.FlacInfoReader read
+Dec 12, 2026 9:41:26 PM org.jaudiotagger.audio.flac.FlacInfoReader read
 INFO: /home/runner/work/_temp/Radon colour D9267A.flac StartByte:42 BlockType:PICTURE DataLength:2432 isLastBlock:false
-Dec 12, 2026 8:35:50 PM org.jaudiotagger.audio.flac.FlacInfoReader read
+Dec 12, 2026 9:41:26 PM org.jaudiotagger.audio.flac.FlacInfoReader read
 INFO: /home/runner/work/_temp/Radon colour D9267A.flac StartByte:2478 BlockType:VORBIS_COMMENT DataLength:210 isLastBlock:false
-Dec 12, 2026 8:35:50 PM org.jaudiotagger.audio.flac.FlacInfoReader read
+Dec 12, 2026 9:41:26 PM org.jaudiotagger.audio.flac.FlacInfoReader read
 INFO: /home/runner/work/_temp/Radon colour D9267A.flac StartByte:42 BlockType:PICTURE DataLength:2432 isLastBlock:false
-Dec 12, 2026 8:35:50 PM org.jaudiotagger.audio.flac.FlacInfoReader read
-INFO: /home/runner/work/_temp/Radon colour D9267A.flac StartByte:4 BlockType:STREAMINFO DataLength:34 isLastBlock:false
-Dec 12, 2026 8:35:50 PM org.jaudiotagger.audio.flac.FlacInfoReader read
-INFO: /home/runner/work/_temp/Radon colour D9267A.flac StartByte:42 BlockType:PICTURE DataLength:2432 isLastBlock:false
-Dec 12, 2026 8:35:50 PM org.jaudiotagger.audio.flac.FlacInfoReader read
+Dec 12, 2026 9:41:26 PM org.jaudiotagger.audio.flac.FlacInfoReader read
 INFO: /home/runner/work/_temp/Radon colour D9267A.flac StartByte:2478 BlockType:VORBIS_COMMENT DataLength:210 isLastBlock:false
-Dec 12, 2026 8:35:50 PM org.jaudiotagger.audio.flac.FlacInfoReader read
+Dec 12, 2026 9:41:26 PM org.jaudiotagger.audio.flac.FlacInfoReader read
 INFO: /home/runner/work/_temp/Radon colour D9267A.flac StartByte:2692 BlockType:PADDING DataLength:8192 isLastBlock:true
-Dec 12, 2026 8:35:50 PM org.jaudiotagger.audio.flac.FlacInfoReader read
+Dec 12, 2026 9:41:26 PM org.jaudiotagger.audio.flac.FlacInfoReader read
 INFO: /home/runner/work/_temp/Radon colour D9267A.flac StartByte:2692 BlockType:PADDING DataLength:8192 isLastBlock:true
-Dec 12, 2026 8:35:50 PM org.jaudiotagger.audio.flac.FlacInfoReader read
-INFO: /home/runner/work/_temp/Radon colour D9267A.flac StartByte:2478 BlockType:VORBIS_COMMENT DataLength:210 isLastBlock:false
-Dec 12, 2026 8:35:50 PM org.jaudiotagger.audio.flac.FlacInfoReader read
-INFO: /home/runner/work/_temp/Radon colour D9267A.flac StartByte:2692 BlockType:PADDING DataLength:8192 isLastBlock:true
+Dec 12, 2026 9:41:51 PM org.jaudiotagger.audio.flac.FlacInfoReader read
+INFO: /home/runner/work/_temp/Radon gallery.flac StartByte:4 BlockType:STREAMINFO DataLength:34 isLastBlock:false
+Dec 12, 2026 9:41:51 PM org.jaudiotagger.audio.flac.FlacInfoReader read
+INFO: /home/runner/work/_temp/Radon gallery.flac StartByte:42 BlockType:PICTURE DataLength:10200 isLastBlock:false
+Dec 12, 2026 9:41:51 PM org.jaudiotagger.audio.flac.FlacInfoReader read
+INFO: /home/runner/work/_temp/Radon gallery.flac StartByte:10246 BlockType:VORBIS_COMMENT DataLength:174 isLastBlock:false
+Dec 12, 2026 9:41:51 PM org.jaudiotagger.audio.flac.FlacInfoReader read
+INFO: /home/runner/work/_temp/Radon gallery.flac StartByte:10424 BlockType:PADDING DataLength:8192 isLastBlock:true
 --- its Problems
 	at java.desktop/java.awt.event.InvocationEvent.dispatch(Unknown Source)
 	at java.desktop/java.awt.EventQueue.dispatchEventImpl(Unknown Source)
@@ -64,4 +65,4 @@ INFO: /home/runner/work/_temp/Radon colour D9267A.flac StartByte:2692 BlockType:
 	at java.desktop/java.awt.EventDispatchThread.run(Unknown Source)
 
 
---- the files it made: 106
+--- the files it made: 107
