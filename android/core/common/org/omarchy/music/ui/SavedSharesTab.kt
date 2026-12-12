@@ -52,7 +52,7 @@ internal object SavedShares {
     var asked by mutableStateOf(0)
 
     private val small = object : LinkedHashMap<String, ImageBitmap>(64, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ImageBitmap>?) = size > 120
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ImageBitmap>?) = size > 60
     }
     fun kept(s: SavedShare): ImageBitmap? = synchronized(small) { small[s.ref + s.at] }
     fun keep(s: SavedShare, b: ImageBitmap) = synchronized(small) { small[s.ref + s.at] = b }

@@ -36,9 +36,20 @@ import java.io.File
 data class Sized(val model: Any, val px: Int)
 
 private object Images {
-    private val cache = object : LinkedHashMap<Pair<Any, Int>, ImageBitmap>(64, 0.75f, true) {
-        override fun removeEldestEntry(e: MutableMap.MutableEntry<Pair<Any, Int>, ImageBitmap>?) = size > 300
+    // The pictures kept ready, the least recently shown dropped first. Counted by what they weigh, not only by how
+    // many (6.2.3): 300 big covers could be several hundred MB; now at most MAX_BYTES of them, and never over 300.
+    private val cache = LinkedHashMap<Pair<Any, Int>, ImageBitmap>(64, 0.75f, true)
+    private var held = 0L
+    private const val MAX_BYTES = 128L * 1024 * 1024
+    private fun weight(i: ImageBitmap) = i.width.toLong() * i.height * 4
+    private fun keep(key: Pair<Any, Int>, img: ImageBitmap) {
+        cache.put(key, img)?.let { held -= weight(it) }
+        held += weight(img)
+        val it = cache.entries.iterator()
+        while ((held > MAX_BYTES || cache.size > 300) && cache.size > 1 && it.hasNext()) { val e = it.next(); if (e.key == key) continue; held -= weight(e.value); it.remove() }
     }
+    // (a picture that couldn't be read isn't asked for again and again; forgotten now and then, so one that failed
+    // while offline gets another go without restarting the app)
     private val failed = HashSet<Pair<Any, Int>>()
 
     fun cached(model: Any, px: Int): ImageBitmap? = synchronized(cache) { cache[model to px] }
@@ -51,7 +62,7 @@ private object Images {
         val key = model to px
         synchronized(cache) { cache[key]?.let { return it }; if (key in failed) return null }
         val img = withContext(Dispatchers.IO) { runCatching { picture(model, px) }.getOrNull() }
-        synchronized(cache) { if (img != null) cache[key] = img else failed += key }
+        synchronized(cache) { if (img != null) keep(key, img) else { if (failed.size > 2000) failed.clear(); failed += key } }
         return img
     }
 
@@ -96,15 +107,19 @@ private object Images {
 
     /** Decoded, and made about px across when it's much bigger (Skia reads JPEG, PNG and WebP). */
     private fun decode(b: ByteArray, px: Int): ImageBitmap? {
-        val img = org.jetbrains.skia.Image.makeFromEncoded(b)
-        val side = maxOf(img.width, img.height)
-        if (px <= 0 || side <= px * 1.5) return img.toComposeImageBitmap()
-        val k = px.toFloat() / side
-        val w = (img.width * k).toInt().coerceAtLeast(1); val h = (img.height * k).toInt().coerceAtLeast(1)
-        val surface = org.jetbrains.skia.Surface.makeRasterN32Premul(w, h)
-        surface.canvas.drawImageRect(img, org.jetbrains.skia.Rect.makeWH(img.width.toFloat(), img.height.toFloat()),
-            org.jetbrains.skia.Rect.makeWH(w.toFloat(), h.toFloat()), org.jetbrains.skia.SamplingMode.MITCHELL, null, true)   // smooth, not jagged
-        return surface.makeImageSnapshot().toComposeImageBitmap()
+        // (what was read and the drawing board are handed back at once, 6.2.3: left for Java to notice, a big cover's
+        // full-size pixels stayed in memory long after its small copy was made)
+        org.jetbrains.skia.Image.makeFromEncoded(b).use { img ->
+            val side = maxOf(img.width, img.height)
+            if (px <= 0 || side <= px * 1.2) return img.toComposeImageBitmap()
+            val k = px.toFloat() / side
+            val w = (img.width * k).toInt().coerceAtLeast(1); val h = (img.height * k).toInt().coerceAtLeast(1)
+            org.jetbrains.skia.Surface.makeRasterN32Premul(w, h).use { surface ->
+                surface.canvas.drawImageRect(img, org.jetbrains.skia.Rect.makeWH(img.width.toFloat(), img.height.toFloat()),
+                    org.jetbrains.skia.Rect.makeWH(w.toFloat(), h.toFloat()), org.jetbrains.skia.SamplingMode.MITCHELL, null, true)   // smooth, not jagged
+                return surface.makeImageSnapshot().use { it.toComposeImageBitmap() }
+            }
+        }
     }
 }
 
@@ -566,13 +581,15 @@ fun savedSharePicture(s: SavedShare, px: Int): ImageBitmap? = runCatching {
         }
         png.readBytes()
     }
-    val img = org.jetbrains.skia.Image.makeFromEncoded(bytes)
-    if (img.height <= px * 1.5) return@runCatching img.toComposeImageBitmap()
-    val h = px.coerceAtLeast(1); val w = (img.width.toLong() * h / img.height).toInt().coerceAtLeast(1)
-    val surface = org.jetbrains.skia.Surface.makeRasterN32Premul(w, h)
-    surface.canvas.drawImageRect(img, org.jetbrains.skia.Rect.makeWH(img.width.toFloat(), img.height.toFloat()),
-        org.jetbrains.skia.Rect.makeWH(w.toFloat(), h.toFloat()), org.jetbrains.skia.SamplingMode.MITCHELL, null, true)
-    surface.makeImageSnapshot().toComposeImageBitmap()
+    org.jetbrains.skia.Image.makeFromEncoded(bytes).use { img ->
+        if (img.height <= px * 1.5) return@runCatching img.toComposeImageBitmap()
+        val h = px.coerceAtLeast(1); val w = (img.width.toLong() * h / img.height).toInt().coerceAtLeast(1)
+        org.jetbrains.skia.Surface.makeRasterN32Premul(w, h).use { surface ->
+            surface.canvas.drawImageRect(img, org.jetbrains.skia.Rect.makeWH(img.width.toFloat(), img.height.toFloat()),
+                org.jetbrains.skia.Rect.makeWH(w.toFloat(), h.toFloat()), org.jetbrains.skia.SamplingMode.MITCHELL, null, true)
+            surface.makeImageSnapshot().use { it.toComposeImageBitmap() }
+        }
+    }
 }.getOrNull()
 
 /** A saved card or clip copied, to paste into a message (a picture as a picture, a clip as its file). */

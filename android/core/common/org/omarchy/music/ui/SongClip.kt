@@ -59,7 +59,7 @@ object SongClips {
     fun fetchThumb(t: Track) {
         if (t.id in thumbs || !t.thumb.startsWith("http")) return
         runCatching { java.net.URL(t.thumb).openConnection().apply { connectTimeout = 8000; readTimeout = 8000 }.getInputStream().use { it.readBytes() } }
-            .getOrNull()?.let { decodeImage(it) }?.let { thumbs[t.id] = it }
+            .getOrNull()?.let { decodeImage(it) }?.let { if (thumbs.size >= 4) thumbs.clear(); thumbs[t.id] = it }   // (the last few only: each is a full-size cover)
     }
 
     private fun art(t: Track): ImageBitmap? = ownArt(t) ?: thumbs[t.id]
