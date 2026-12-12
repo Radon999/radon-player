@@ -281,6 +281,12 @@ object TagMatch {
         val waiting = TagSync.waitingKeys()   // songs you changed here that haven't gone across yet: theirs win
         var changed = 0
         val done = HashSet<String>()
+        // (the songs in Folders sync leaves alone: said too, so a song that doesn't follow has its reason)
+        val apart = HashMap<String, MutableList<Track>>()
+        if (SyncIgnore.all.isNotEmpty()) for (t in runCatching { Music.mySongs() }.getOrDefault(emptyList())) {
+            val f = Music.lib.items[t.id]?.file ?: t.file?.takeIf { t.isFile } ?: continue
+            if (SyncIgnore.ignored(f)) apart.getOrPut(TagChanges.key(t.title, t.artist)) { ArrayList() } += t
+        }
         // The same song: both lengths known and within 2 seconds (a song with no length, as a broken file has, never
         // matches), and the same recording code, else the same title and artist, else the same file name
         fun exactOf(e: Entry): List<Pair<Track, String>>? {
@@ -315,7 +321,8 @@ object TagMatch {
             if (mine == null) {
                 // (none here it could be: said when a song by that name is here on another album, so you can see why)
                 val name = e.tags["title"].orEmpty()
-                fixed[e.key]?.firstOrNull { differs(e, it) }?.let { left.add(name to "its file can't be changed on this device") }
+                apart[e.key]?.firstOrNull { differs(e, it) }?.let { left.add(name to "it is in a folder sync leaves alone (Settings › Sync)") }
+                    ?: fixed[e.key]?.firstOrNull { differs(e, it) }?.let { left.add(name to "its file can't be changed on this device") }
                     ?: byKey[e.key]?.firstOrNull { differs(e, it.first) }?.let { (t, _) ->
                         left.add(name to "the two copies aren't the same length (${e.secs} s there, ${Math.round(t.duration)} s here)") }
                 continue

@@ -12,7 +12,7 @@ It is meant for music only you have the right tags for, above all unreleased son
 
 Add a folder with Choose…, or type it in. A full path leaves alone that folder and everything inside it. Just a name (such as Demos) leaves alone every folder of that name, wherever it is. Remove takes a folder off the list again.
 
-A folder named Unreleased is always left alone, on both devices, whether it is listed or not.
+No folder is left alone unless you list it here: a folder named Unreleased syncs like any other until you add it. The list is kept on each device, so add the folder on both.
 
 The list is kept on this device only and is never synced, because each device has its own folders: add the folder on your other device too. The songs' moods are not held back by this list: they still follow Moods match.
 """),
@@ -27,7 +27,7 @@ Things worth knowing:
 • Tag edits and covers you pick by hand on either device still go to both, and an edit that hasn't gone across yet wins over the main device.
 • The song that is playing is skipped until the next sync.
 • Covers are only changed while Sync album covers is on and Prevent album cover changes is off. Moods are not taken while Prevent auto mood scans is on.
-• Songs in Folders sync leaves alone, and in any folder named Unreleased, are left out.
+• Songs in Folders sync leaves alone are left out.
 
 The first sync after turning it on can take a while. Covers go across in parts (about 24 MB at a time), and one Sync carries on by itself, part after part, until every cover has gone across.
 

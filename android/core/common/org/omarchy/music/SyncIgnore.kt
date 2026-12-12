@@ -20,13 +20,13 @@ object SyncIgnore {
     /** Whether the song file at uri is in one of the folders (a full path, or a folder's name anywhere in its path). */
     fun ignored(uri: String): Boolean {
         val list = all
+        if (list.isEmpty()) return false
         // The song's real folder (on the phone a content:// song's, asked of Android: the picker's folderOf gives "" for those)
         val real = runCatching { FileTags.folderOf(Music.ctx, uri) }.getOrNull().orEmpty()
             .ifEmpty { runCatching { Music.ctx.folderOf(uri) }.getOrDefault("") }
         val folder = "/" + norm(real.ifEmpty { uri.substringBeforeLast('/') }) + "/"
-        // A folder named Unreleased (anywhere) is always left alone, listed or not: only you have its songs' right tags
-        if (folder.contains("/unreleased/")) return true
-        if (list.isEmpty()) return false
+        // (only the folders you listed: a folder named Unreleased was always left alone, listed or not, until 7.0.3,
+        // and a song in one never followed the main device, with nothing to say why)
         return list.any { f ->
             val n = norm(f)
             if (n.isEmpty()) false
