@@ -31,7 +31,9 @@ class PersonalizationTest {
         unique("Wrapped styles", WS.STYLES.map { it.first }); unique("lyrics cards", LyricsCards.PRESETS.map { it.key }); unique("presets", MyPresets.BUILT.map { it.key })
         assertTrue("the thirty new looks are in the Look menu", looks.containsAll(MenuGroups.NEW))
         assertEquals(30, MenuGroups.NEW.size)
-        assertEquals(45, Themes.ALL.size); assertEquals(45, UiLayouts.BUILT_IN.size)
+        assertEquals(65, Themes.ALL.size); assertEquals(65, UiLayouts.BUILT_IN.size)
+        assertEquals("the fifty looks of 8.0", 50, Looks.PLACES8.size); assertTrue(looks.containsAll(Looks.PLACES8))
+        for (k in Looks.PLACES8) { assertTrue("$k says what it is", Looks.describe(k).isNotBlank()); for (e in Looks.colors(k).fx) assertTrue("$k's effect $e", LookFx.ALL.any { it.key == e }) }
         assertEquals("197: thirty more that move to the music, thirty-six for the scenes (Curtains of light taken out), the two trees, Wind and Ocean, and 8.0's eighteen places and eighteen nights out and sights", 197, LookFx.ALL.size); assertEquals(30, LookFx.ALL.count { it.music }); assertEquals("thirty Music scenes", 30, looks.count { it.startsWith("scene-") }); assertEquals(60, LyricsCards.PRESETS.size); assertEquals("ninety, and Follows the cover and Glass cover", 92, MyPresets.BUILT.size)
         // The thirty for the Music scenes: everything they name is there
         for (p in MyPresets.BUILT.filter { it.look.startsWith("scene-") }) {
@@ -76,7 +78,7 @@ class PersonalizationTest {
         Harness.ctx
         fun sections(what: String, keys: List<String>, of: (String) -> String, most: Int) {
             val by = keys.groupBy(of)
-            assertTrue("$what in ${by.size} sections: ${by.mapValues { it.value.size }}", by.size in 3..9)
+            assertTrue("$what in ${by.size} sections: ${by.mapValues { it.value.size }}", by.size in 3..10)
             assertTrue("$what: no section longer than $most: ${by.mapValues { it.value.size }}", by.values.all { it.size <= most })
         }
         sections("Looks", Looks.ALL.map { it.first }, MenuGroups::look, 40)

@@ -18,6 +18,7 @@ object MenuGroups {
         k == "apple" || k == "apple-dark" || k == Looks.NOW_PLAYING -> "Basics"
         k.startsWith("neon-") -> "Neon"
         k.startsWith("scene-") -> "Music scenes"
+        k in Looks.PLACES8 -> if (Looks.isLight(k)) "Places and moments: light" else "Places and moments: dark"
         k in NEW -> if (Looks.isLight(k)) "Materials and places: light" else "Materials and places: dark"
         Looks.isLight(k) -> "Light"
         else -> "Dark"
