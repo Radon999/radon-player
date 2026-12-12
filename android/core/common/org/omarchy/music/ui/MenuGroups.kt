@@ -82,17 +82,17 @@ object MenuGroups {
         else -> "Along the bottom"
     }
 
+    /** 8.0: Basics, Colours (the plain ones), Blends (every blend, folded once more by where it came from) and Custom (yours). */
     fun visColour(k: String): String = when {
-        yours(k) -> YOURS
+        yours(k) -> "Custom"
         k == "auto" || k == "cover" || k == "" -> "Basics"
-        k in Looks.NEON -> "Plain colours"
-        k.startsWith("neon-") -> "Neon looks' blends"
-        k in NEW -> "Materials and places"
+        k in Looks.NEON || k.startsWith("c-") -> "Colours"
         else -> "Blends"
     }
 
     fun wrapped(k: String): String = when {
         yours(k) -> YOURS
+        k.startsWith("wrap-") && k.removePrefix("wrap-") in Looks.PLACES8 -> "Places and moments"
         k.startsWith("wrap-") -> "Materials and places"
         k in Looks.NEON -> "Neon"
         else -> "Basics"
@@ -100,7 +100,21 @@ object MenuGroups {
 
     /** Lyrics cards and presets: the first thirty are scenes (Midnight drive, Thunderstorm…), the next thirty are
      *  materials and places (Stained glass, Tea house…). */
-    private fun numbered(k: String, prefix: String): String? = k.removePrefix(prefix).takeIf { it != k }?.toIntOrNull()?.let { if (it <= 30) "Scenes" else "Materials and places" }
-    fun card(k: String): String = if (yours(k)) YOURS else numbered(k, "card-") ?: "Basics"
-    fun preset(k: String): String = if (yours(k)) YOURS else numbered(k, "preset-") ?: "Basics"
+    private fun numbered(k: String, prefix: String, places: Int): String? = k.removePrefix(prefix).takeIf { it != k }?.toIntOrNull()?.let {
+        when { it <= 30 -> "Scenes"; it <= 60 -> "Materials and places"; it <= places -> if (prefix == "preset-") "Music scenes" else "Places and moments"
+            it <= 140 -> "Places and moments"; else -> "Places on the looks you know" } }
+    fun card(k: String): String = if (yours(k)) YOURS else if (k.startsWith("clip-")) "Sound clips" else numbered(k, "card-", 85) ?: "Basics"
+    fun preset(k: String): String = if (yours(k)) YOURS else numbered(k, "preset-", 90) ?: "Basics"
+    /** Inside Blends, a second fold (8.0: every blend is under Blends; the plain colours under Colours). */
+    fun visColourFold(k: String): String = when {
+        k.startsWith("mycol-") -> "Your colours"
+        yours(k) -> "Your blends"
+        k in Looks.NEON -> "Bright"
+        k.startsWith("c-") -> "Soft and deep"
+        k.startsWith("b-") -> "Places and moments"
+        k.startsWith("neon-") || k in Looks.PLACES8 -> "Neon looks"
+        k in NEW -> "Materials and places"
+        k == "auto" || k == "cover" || k == "" -> ""
+        else -> "Classic"
+    }
 }

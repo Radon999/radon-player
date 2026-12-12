@@ -94,7 +94,9 @@ object LyricsCards {
         p(58, "Rust and steel", 0xFF1C1F22, 0xFF2A2E33, 0xFF000000, 0.30f, 0xFFE8EAEC, 0xFFFF7A2F, 0xFF949BA3, "rivets", corners = 8f, heavy = true),
         p(59, "Plum wine", 0xFF2A0A2E, 0xFF48103E, 0xFF000000, 0.30f, 0xFFFCEBFA, 0xFFFF8FB8, 0xFFC29AC6, "eddy", corners = 48f, round = true),
         p(60, "Kite sky", 0xFFDDF1FF, 0xFFC6E6FF, 0xFFFFFFFF, 0.60f, 0xFF16324A, 0xFFE8452C, 0xFF5E7C96, "kites", corners = 38f, heavy = true, round = true),
-    )
+    ) + CARDS8   // 8.0: twenty-five more (Content8.kt)
+    /** 8.0: the styles made for sound clips. Lyrics cards like the rest, in a section of their own in the menus. */
+    val CLIPS: List<MyCard> get() = CLIPS8
 
     private var from = "\u0000"; private var cache: List<MyCard> = emptyList()
     /** The ones you made. */
@@ -109,11 +111,11 @@ object LyricsCards {
         }
         return cache
     }
-    fun all(): List<MyCard> = PRESETS + mine()
+    fun all(): List<MyCard> = PRESETS + CLIPS + mine()
     fun of(key: String): MyCard? = (listOfNotNull(draft) + all()).firstOrNull { it.key == key }
 
     /** The Style menu: Your look, the ready-made ones, then yours. */
-    fun menu(): List<Pair<String, String>> = listOf(LOOK to "Your look", NOW to "Now playing") + PRESETS.map { it.key to it.name } +
+    fun menu(): List<Pair<String, String>> = listOf(LOOK to "Your look", NOW to "Now playing") + PRESETS.map { it.key to it.name } + CLIPS.map { it.key to it.name } +
         mine().map { it.key to "${it.name} (yours)" }
 
     /** The style in use (Your look when the one picked is gone). */

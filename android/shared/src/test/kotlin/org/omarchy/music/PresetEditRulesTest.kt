@@ -43,4 +43,15 @@ class PresetEditRulesTest {
         assertEquals("one hidden earlier and put on since still shows", options, PresetEditRules.shown(options, setOf("a"), setOf("a")))
         assertEquals(setOf("a", "c"), PresetEditRules.hidden(PresetEditRules.hiddenText(setOf("a", "c"))))
     }
+
+    @Test fun aPresetsColoursCanBeEditedToo() {
+        // 8.0: the visualizers' colour and each effect's own colour are part of an edit, kept with it
+        val e = PresetEditRules.Edit("preset-1", fxAdd = setOf("rain"), color = "b-lagoon", tints = mapOf("sun" to "ffff8800", "rain" to "ff00aaff"))
+        val back = PresetEditRules.decode(PresetEditRules.write(mapOf(e.key to e))).getValue("preset-1")
+        assertEquals(e, back)
+        assertEquals("each effect carries its colour; one with none is as it came", "sun@ffff8800;moon;rain@ff00aaff",
+            PresetEditRules.fx("sun;moon", e) { it.substringBefore('@') })
+        assertTrue("a colour alone is an edit", !PresetEditRules.Edit("p", color = "fire").empty)
+        assertEquals("an edit without colours is written as before", 5, PresetEditRules.encode(PresetEditRules.Edit("p", middle = "off")).split("|").size)
+    }
 }

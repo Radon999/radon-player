@@ -172,7 +172,7 @@ val WRAPS_BUILT: List<MyWrap> = listOf(
         gradients = true, glow = 0.45f, heavy = false, corners = 14, roundCovers = true, fx = setOf("eddy"), bar = 12f, tiles = true, coverSize = 0.9f, spacing = 1.05f),
     MyWrap("wrap-kitesky", "Kite sky", 0xFFDDF1FF, 0xFF16324A, 0xFF5E7C96, 0xFFE8452C, listOf(0xFFE8452C, 0xFF2F80ED, 0xFFF2C94C, 0xFF27AE60),
         gradients = false, glow = 0.25f, heavy = true, corners = 10, roundCovers = true, fx = setOf("kites"), bar = 3f, tiles = false, coverSize = 1f, spacing = 1f),
-)
+) + WRAPS8   // 8.0: twenty-five more (Content8.kt)
 
 /** The Wrapped styles you made, kept with the settings (Sync and backups carry them, added to the other device's). */
 object MyWraps {

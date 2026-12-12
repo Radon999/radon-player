@@ -18,16 +18,22 @@ object PresetEditRules {
     const val HIDDEN = "hidden_"
 
     /** middle, bottom: null as the preset has it, "off" for none, else the style. */
+    /** (8.0) color: the visualizers' colour (null as the preset has it). tints: an effect's own colour, its key to
+     *  "AARRGGBB"; an effect with none keeps the look's. */
     data class Edit(val key: String, val fxOff: Set<String> = emptySet(), val fxAdd: Set<String> = emptySet(),
-                    val middle: String? = null, val bottom: String? = null) {
-        val empty: Boolean get() = fxOff.isEmpty() && fxAdd.isEmpty() && middle == null && bottom == null
+                    val middle: String? = null, val bottom: String? = null, val color: String? = null, val tints: Map<String, String> = emptyMap()) {
+        val empty: Boolean get() = fxOff.isEmpty() && fxAdd.isEmpty() && middle == null && bottom == null && color == null && tints.isEmpty()
     }
 
     private fun set(s: String) = s.split(',').map { it.trim() }.filter { it.isNotEmpty() }.toSet()
-    fun encode(e: Edit): String = listOf(e.key, e.fxOff.joinToString(","), e.fxAdd.joinToString(","), e.middle ?: "-", e.bottom ?: "-").joinToString("|")
+    fun encode(e: Edit): String = (listOf(e.key, e.fxOff.joinToString(","), e.fxAdd.joinToString(","), e.middle ?: "-", e.bottom ?: "-") +
+        // (the colours' two fields only when there are any, so an edit without them is written as it always was)
+        (if (e.color == null && e.tints.isEmpty()) emptyList() else listOf(e.color ?: "-", e.tints.entries.joinToString(",") { it.key + "@" + it.value }))).joinToString("|")
+    private fun tints(s: String): Map<String, String> = set(s).mapNotNull { t -> t.split('@').takeIf { it.size == 2 && it[0].isNotEmpty() && it[1].isNotEmpty() }?.let { it[0] to it[1] } }.toMap()
     fun decode(text: String): Map<String, Edit> = text.lines().mapNotNull { l ->
         val f = l.split("|"); if (f.size < 5 || f[0].isBlank()) null
-        else Edit(f[0].trim(), set(f[1]), set(f[2]), f[3].trim().takeIf { it != "-" && it.isNotEmpty() }, f[4].trim().takeIf { it != "-" && it.isNotEmpty() })
+        else Edit(f[0].trim(), set(f[1]), set(f[2]), f[3].trim().takeIf { it != "-" && it.isNotEmpty() }, f[4].trim().takeIf { it != "-" && it.isNotEmpty() },
+            f.getOrNull(5)?.trim()?.takeIf { it != "-" && it.isNotEmpty() }, tints(f.getOrNull(6).orEmpty()))
     }.filter { !it.empty }.associateBy { it.key }
     fun write(edits: Map<String, Edit>): String = edits.values.filter { !it.empty }.joinToString("\n") { encode(it) }
 
@@ -36,7 +42,8 @@ object PresetEditRules {
     fun fx(base: String, e: Edit, keyOf: (String) -> String): String {
         val kept = base.split(';').map { it.trim() }.filter { it.isNotEmpty() && keyOf(it) !in e.fxOff }
         val have = kept.map(keyOf).toSet()
-        return (kept + e.fxAdd.filter { it !in have }).joinToString(";")
+        // (8.0: an effect given a colour of its own in the edit carries it, "key@colour"; one with none is as it came)
+        return (kept + e.fxAdd.filter { it !in have }).joinToString(";") { x -> e.tints[keyOf(x)]?.let { keyOf(x) + "@" + it } ?: x }
     }
 
     /** A preset's two visualizers with the edit. */

@@ -27,6 +27,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.omarchy.music.CoverSceneRules
@@ -103,13 +104,7 @@ object SceneBook {
                 "Edit" -> editing = if (k.startsWith("d:")) R.editOf(k.removePrefix("d:"), mine) else mine.firstOrNull { it.key == k }
             }
             Unit
-        } } + ("Copy to a colour or an energy…" to { copying = key }) + ("Add to Personalization presets" to {
-            R.sceneOf(key, mine)?.first?.let { sc ->
-                val name = sc.name.ifBlank { "My scene" }
-                Music.toast(if (MyPresets.addScene(name, sc)) "“$name” is in Personalization presets, with yours" else "“$name” is already one of your presets")
-            }
-            Unit
-        })
+        } } + ("Copy to a colour or an energy…" to { copying = key }) + ("Copy to another kind…" to { Convert.asking = Convert.ofScene(key); Unit })   // (8.0: a preset, a lyrics card, a Wrapped style, a clip's style)
     }
 
     private val fxNames by lazy { LookFx.MENU.toMap() }
@@ -117,7 +112,7 @@ object SceneBook {
     /** A scene in words: its effects and its two visualizers. */
     fun describe(key: String): String {
         val (s, _) = R.sceneOf(key, mine()) ?: return ""
-        val fx = (if (s.stars) listOf("Stars") else emptyList()) + s.fx.map { fxNames[it] ?: it }
+        val fx = (if (s.stars) listOf("Stars") else emptyList()) + s.fx.map { fxNames[LookFx.keyOf(it)] ?: LookFx.keyOf(it) }
         return "Effects: " + fx.joinToString(", ").ifEmpty { "none" } + ". Round the cover: " + (visNames[s.vis] ?: s.vis) +
             ". Along the bottom: " + (if (s.bottom == org.omarchy.music.CoverSceneRules.NONE) "none" else visNames[s.bottom] ?: s.bottom) + "."
     }
@@ -199,9 +194,10 @@ internal fun SceneEditBody(start: SceneBookRules.Mine, close: () -> Unit) {
     }
     Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("Effects", style = T.body, modifier = Modifier.weight(1f))
-        ChoicePill(Favs.sorted(Favs.EFFECTS, fxOptions), "", group = { MenuGroups.effect(it) }, describe = { LookFx.describe(it) }, preview = { k -> ScenePreview((if (k == "stars") m.copy(stars = true) else if (k in m.fx) m else m.copy(fx = m.fx + k)).scene, m.slot) },
-            chosen = m.fx.toSet() + (if (m.stars) setOf("stars") else emptySet()), favKind = Favs.EFFECTS) { k ->
-            m = if (k == "stars") m.copy(stars = !m.stars) else if (k in m.fx) m.copy(fx = m.fx - k) else m.copy(fx = m.fx + k)
+        ChoicePill(Favs.sorted(Favs.EFFECTS, fxOptions), "", group = { MenuGroups.effect(it) }, describe = { LookFx.describe(it) }, preview = { k -> ScenePreview((if (k == "stars") m.copy(stars = true) else if (LookFx.has(m.fx.toSet(), k)) m else m.copy(fx = m.fx + k)).scene, m.slot) },
+            chosen = m.fx.map { LookFx.keyOf(it) }.toSet() + (if (m.stars) setOf("stars") else emptySet()), favKind = Favs.EFFECTS) { k ->
+            // (8.0: an effect may carry a colour of its own, "key@colour": told apart by its key)
+            m = if (k == "stars") m.copy(stars = !m.stars) else if (LookFx.has(m.fx.toSet(), k)) m.copy(fx = m.fx.filter { LookFx.keyOf(it) != k }) else m.copy(fx = m.fx + k)
         }
     }
     Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -212,6 +208,17 @@ internal fun SceneEditBody(start: SceneBookRules.Mine, close: () -> Unit) {
         Text("Along the bottom", style = T.body, modifier = Modifier.weight(1f))
         ChoicePill((if (m.bottom.isBlank()) NONE_YET else emptyList()) + NO_VIS + Favs.sorted(Favs.VIS, bottoms), m.bottom, group = { MenuGroups.vis(it) }, preview = { k -> ScenePreview(m.copy(bottom = k).scene, m.slot) }, favKind = Favs.VIS) { if (it.isNotBlank()) m = m.copy(bottom = it) }
     }
+    // 8.0, colours: the visualizers' (from the cover, or any colour or blend), each effect's, and, an energy scene's alone, the background's
+    val acc = C.accent
+    Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("Visualizers' colour", style = T.body, modifier = Modifier.weight(1f))
+        ChoicePill(listOf("" to "From the cover") + Favs.sorted(Favs.VIS_COLOURS, VIS_COLORS.filter { it.first != "auto" && it.first != "cover" }), m.visColor,
+            group = { if (it.isEmpty()) "Basics" else MenuGroups.visColour(it) }, subgroup = { MenuGroups.visColourFold(it) },
+            swatch = { k -> if (k.isEmpty()) null else visSwatch(k, acc) }, favKind = Favs.VIS_COLOURS) { m = m.copy(visColor = it) }
+    }
+    FxColors(m.fx.toSet(), from = "cover's") { m = m.copy(fx = it.toList()) }
+    if (start.energy) SceneBackground(m.bg) { m = m.copy(bg = it) }
+    else Text("The background of a colour scene is always the cover's own colours. In an energy scene (Change scene type) it can be changed too.", style = T.sub, modifier = Modifier.padding(top = 6.dp))
     Box(Modifier.fillMaxWidth().padding(top = 10.dp), contentAlignment = Alignment.Center) { ScenePreview(m.scene, m.slot) }
     Text(SceneBookRules.rotationText(m.slot, SceneBookRules.saved(SceneBook.mine(), m), SceneBook.out()) + " with this one.", style = T.sub, modifier = Modifier.padding(top = 6.dp))
     Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
@@ -226,6 +233,27 @@ internal fun SceneEditBody(start: SceneBookRules.Mine, close: () -> Unit) {
             }
         }
         Pill("Cancel", quiet = true) { close() }
+    }
+}
+
+/** An energy scene's background: the cover's colours (none here), or up to three of its own, top to bottom. */
+@Composable
+private fun SceneBackground(bg: List<Int>, set: (List<Int>) -> Unit) {
+    var picking by remember { mutableStateOf(0) }
+    fun col(v: Int) = Color(0xFF000000L or v.toLong())
+    fun rgb(c: Color) = c.toArgb() and 0xFFFFFF
+    Text("Background: the cover's colours, or up to three of its own, top to bottom", style = T.sub, modifier = Modifier.padding(top = 8.dp))
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
+        bg.forEachIndexed { i, v ->
+            ColourSlot("", col(v), picking == i, 34.dp, onBlend = { cs -> set(cs.take(3).map { rgb(it) }); picking = 0 },
+                onColour = { c -> set(bg.toMutableList().also { it[i] = rgb(c) }); picking = i }) { picking = i }
+        }
+        if (bg.size < 3) Pill(if (bg.isEmpty()) "Its own background" else "Add a colour", quiet = true) { set(bg + (bg.lastOrNull() ?: 0x14141E)); picking = bg.size }
+        if (bg.isNotEmpty()) Pill("The cover's", quiet = true) { set(emptyList()); picking = 0 }
+    }
+    if (bg.isNotEmpty()) {
+        val i = picking.coerceIn(0, bg.lastIndex)
+        ColorPicker(col(bg[i])) { c -> set(bg.toMutableList().also { it[i] = rgb(c) }) }
     }
 }
 

@@ -113,9 +113,11 @@ private val BUILT_VIS_COLORS: List<Pair<String, String>> = listOf("auto" to "Loo
     "fire" to "Fire", "ice" to "Ice", "ocean" to "Ocean", "sunset" to "Sunset", "aurora" to "Aurora", "neonpop" to "Neon pop",
     "forest" to "Forest", "magma" to "Magma", "candy" to "Candy", "goldleaf" to "Gold leaf", "synthwave" to "Synthwave",
     "mint" to "Mint", "galaxy" to "Galaxy", "pastel" to "Pastel", "bloodmoon" to "Blood moon", "acid" to "Acid",
-    "silver" to "Silver") + MORE_VIS_COLORS + Looks.NEON.map { (k, v) -> k to v.first } + Looks.NEON_LOOKS.map { it.first to it.second }
+    "silver" to "Silver") + MORE_VIS_COLORS + BLENDS8.map { it.key to it.name } + PLAIN8.map { it.first to it.second } + Looks.NEON.map { (k, v) -> k to v.first } + Looks.NEON_LOOKS.map { it.first to it.second }
 /** Every colour: the built-in ones, then the blends you made. */
-val VIS_COLORS: List<Pair<String, String>> get() = BUILT_VIS_COLORS + numbered(MyVis.colors().map { it.key to it.name }).map { (k, n) -> k to "$n (yours)" }
+val VIS_COLORS: List<Pair<String, String>> get() = BUILT_VIS_COLORS + numbered(MyColours.all().map { it.key to it.name } + MyVis.colors().map { it.key to it.name }).map { (k, n) -> k to "$n (yours)" }
+/** The ready-made ones alone (the colour library sorts them into Colours and Blends). */
+internal val BUILT_VIS_COLOR_KEYS: List<Pair<String, String>> get() = BUILT_VIS_COLORS
 
 /** The neon looks' colours (Neon Tokyo nights…): each look's neon, blended from its second hue (its background's,
  *  made bright) through the neon to a white-hot top on the loud parts. */
@@ -244,6 +246,9 @@ private class VisGrad(val mode: Int, vararg stops: Long) {
     companion object { const val ALONG = 0; const val LOUD = 1; const val STRIPES = 2 }
 }
 
+/** The thirty blends of 8.0 (Content8.kt), as the others are drawn. */
+private val BLEND8_GRADS: Map<String, VisGrad> by lazy { BLENDS8.associate { it.key to VisGrad(it.mode, *it.stops.toLongArray()) } }
+
 /** The blends added in 3.0 (Rainbow, Twilight, Fire, Ice and Pastel are worked out in VisPalette itself). */
 private val VIS_GRADS: Map<String, VisGrad> = mapOf(
     "ocean" to VisGrad(VisGrad.LOUD, 0xFF0B3D91, 0xFF0096C7, 0xFF48CAE4, 0xFFCAF0F8),
@@ -294,8 +299,8 @@ private val VIS_GRADS: Map<String, VisGrad> = mapOf(
 
 /** A colour for a spot in the picture: t is where along the spectrum (0 the bass … 1 the treble), lv how loud. */
 class VisPalette(val key: String, private val base: Color, private val shift: Float) {
-    private val neon = Looks.NEON[key]?.second
-    private val grad = VIS_GRADS[key] ?: NEON_LOOK_GRADS[key] ?: myGrad(key)
+    private val neon = Looks.NEON[key]?.second ?: PLAIN8_BY_KEY[key] ?: MyColours.plain(key)
+    private val grad = VIS_GRADS[key] ?: BLEND8_GRADS[key] ?: NEON_LOOK_GRADS[key] ?: myGrad(key)
     /** One colour all over (the look's own or a plain one), not a blend. */
     val single = neon != null || (grad == null && key !in setOf("rainbow", "twilight", "fire", "ice", "pastel", "lookglow", "cover"))
 
@@ -1550,6 +1555,8 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
                favKind: String? = null,       // a menu of a kind's choices that isn't its Personalization menu (a maker's, a widget's): Select several to favourite or unfavourite, no more (5.3.18)
                starGroup: Boolean = true,     // ★ ones gathered under ★ Favourites (false: each stays in its own section, the scenes' has a Favourites section of its own)
                pick: (String) -> Unit) {
+    // 8.0: every menu of a kind's choices can hide them, not only the kind's own Personalization menu (a maker's, a widget's, a scene's)
+    @Suppress("NAME_SHADOWING") val kind = kind ?: favKind?.takeIf { it in Hidden.KINDS }
     Box {
         var open by remember { mutableStateOf(false) }
         // Right-click (the PC) or a long press (the phone) on one: its little menu (Favourite, Delete…); that press doesn't pick it
@@ -1673,7 +1680,7 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
                             (r.size.width - r.localPositionOf(c, androidx.compose.ui.geometry.Offset.Zero).x.toInt() - c.size.width) } }) {
                     val tap = {
                         // Select several: a tap ticks it, nothing is put on
-                        if (selecting) { if (k in pickedMany) { pickedMany.remove(k); if (peek == k) peek = null } else { pickedMany.add(k); peek = k }; skip = null }
+                        if (selecting) { if (k in pickedMany) { pickedMany.remove(k); if (peek == k) peek = null } else if (onPhone && preview != null && peek != k) peek = k else { pickedMany.add(k); peek = k }; skip = null }
                         else if (skip == k) skip = null   // that was a right-click or a long press
                         // Several at once (Effects) on the phone: the first tap only shows its picture, a tap on it again
                         // puts it on or off
@@ -1731,7 +1738,7 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
                     if (editor != null && editKey == k) Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 10.dp).widthIn(max = 340.dp)) {
                         editor(k) { editKey = null }
                     }
-                    if (onPhone && selecting && preview != null && peek == k && k in pickedMany) Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 10.dp).widthIn(max = 320.dp)) {
+                    if (onPhone && selecting && preview != null && peek == k) Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 10.dp).widthIn(max = 320.dp)) {
                         preview.invoke(k)
                     }
                     if (onPhone && stays && !selecting && tapped == k) Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 10.dp).widthIn(max = 320.dp)) {
@@ -1788,9 +1795,11 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
                         val subs = LinkedHashMap<String, MutableList<Pair<String, String>>>().also { m -> items.forEach { o -> m.getOrPut(subgroup?.invoke(o.first).orEmpty()) { ArrayList() }.add(o) } }
                         subs.forEach { (sub, its) -> androidx.compose.runtime.key("sub:$name:$sub") {
                             val id = "$name/$sub"
-                            DropdownMenuItem(text = { Text("      " + (if (openSub == id) "▾  " else "▸  ") + sub + "   " + its.size, style = T.body.copy(color = C.fg, fontWeight = FontWeight.SemiBold)) },
+                            // (a section with nothing to fold again, Basics: its choices straight under it)
+                            if (sub.isEmpty()) its.forEach { (k, label) -> androidx.compose.runtime.key(k) { item(k, label) } }
+                            else DropdownMenuItem(text = { Text("      " + (if (openSub == id) "▾  " else "▸  ") + sub + "   " + its.size, style = T.body.copy(color = C.fg, fontWeight = FontWeight.SemiBold)) },
                                 onClick = { openSub = if (openSub == id) "" else id })
-                            if (openSub == id) its.forEach { (k, label) -> androidx.compose.runtime.key(k) { item(k, label) } }
+                            if (sub.isNotEmpty() && openSub == id) its.forEach { (k, label) -> androidx.compose.runtime.key(k) { item(k, label) } }
                         } }
                     }
                 } }
@@ -1950,7 +1959,7 @@ fun VisualizerTab() {
             if (styleScroll.canScrollForward) Chip("›", false) { step(420f) }
             Spacer(Modifier.width(4.dp))
             val accent = C.accent
-            ChoicePill(Favs.sorted(Favs.VIS_COLOURS, VIS_COLORS), colorKey, group = { MenuGroups.visColour(it) }, swatch = { visSwatch(it, accent) },
+            ChoicePill(Favs.sorted(Favs.VIS_COLOURS, VIS_COLORS), colorKey, group = { MenuGroups.visColour(it) }, subgroup = { MenuGroups.visColourFold(it) }, swatch = { visSwatch(it, accent) },
                 kind = Favs.VIS_COLOURS, menu = { k, l -> Favs.menu(Favs.VIS_COLOURS, k, l) }) { Prefs.setText(Vis.COLOR, it) }
         }
         val accent = C.accent

@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -38,6 +40,61 @@ object Hidden {
     }
     fun show(kind: String, key: String) { Prefs.setText(PresetEditRules.HIDDEN + kind, PresetEditRules.hiddenText(of(kind) - key)); version++ }
     fun showAll(kind: String) { Prefs.setText(PresetEditRules.HIDDEN + kind, ""); version++ }
+}
+
+/** 8.0: any ready-made choice edited (a look, theme, layout, visualizer, colour, Wrapped style or lyrics card). Edit opens
+ *  its maker with everything the ready-made one has; saved, your edit is a copy of yours that takes its place: the
+ *  ready-made one leaves its menus (it is under Hidden at the list's end), yours has its name, and a preset that names the
+ *  ready-made one puts yours on. Delete yours and the ready-made one is back. Kept as "kind|ready-made key|your key" a line. */
+object Replaced {
+    const val PREF = "default_edits"
+    /** The ready-made one a maker was opened to edit (null: a new one, or one of yours). */
+    var from: String? = null
+    private fun lines() = Prefs.text(PREF).lines().mapNotNull { l -> l.split("|").takeIf { it.size == 3 } }
+    private fun write(l: List<List<String>>) = Prefs.setText(PREF, l.joinToString("\n") { it.joinToString("|") })
+    /** Yours in its place, or the key itself. */
+    fun of(kind: String, key: String): String = if (key.isEmpty()) key else lines().lastOrNull { it[0] == kind && it[1] == key }?.get(2) ?: key
+    /** The kinds whose ready-made choices open in a maker. */
+    val KINDS: Set<String> get() = setOf(Favs.LOOKS, Favs.LAYOUTS, Favs.THEMES, Favs.VIS, Favs.VIS_COLOURS, Favs.WRAPPED, Favs.CARDS)
+    /** Whether Edit makes sense for this ready-made choice (not "Look's colour", "Off" and the like, which are no one thing). */
+    fun canEdit(kind: String, key: String): Boolean = kind in KINDS && key.isNotEmpty() && !key.startsWith("my") && !key.startsWith("mine-") && when (kind) {
+        Favs.LOOKS -> key != Looks.NOW_PLAYING
+        Favs.VIS -> key != "off" && key != "slim"
+        Favs.VIS_COLOURS -> key != "auto" && key != "cover"
+        Favs.WRAPPED -> MyWraps.style(key) != null
+        Favs.CARDS -> LyricsCards.of(key) != null
+        else -> true
+    }
+    /** Edit on a ready-made one: its maker, started from it. */
+    fun edit(kind: String, key: String) {
+        val ui = Ui.current ?: return
+        from = key; ui.makerEdit = null
+        if (kind == Favs.CARDS) ui.lyricsCard = null
+        ui.sheet = when (kind) { Favs.LOOKS -> "lookmaker"; Favs.LAYOUTS -> "layoutmaker"; Favs.THEMES -> "thememaker"; Favs.WRAPPED -> "wrapmaker"; Favs.CARDS -> "cardmaker"
+            Favs.VIS_COLOURS -> if (ColourLibrary.isPlain(key)) "colourmaker" else "vismaker"; else -> "vismaker" }
+    }
+    /** In a maker, once: what it starts from. Forgotten when the maker closes without a save. */
+    @Composable
+    fun Start(use: (String) -> Unit) {
+        val k = remember { from }
+        androidx.compose.runtime.LaunchedEffect(Unit) { if (k != null) use(k) }
+        androidx.compose.runtime.DisposableEffect(Unit) { onDispose { from = null } }
+    }
+    /** A maker's Save: the one just kept takes the ready-made one's place. */
+    fun done(kind: String, mine: String) {
+        val built = from ?: return
+        from = null
+        write(lines().filter { !(it[0] == kind && it[1] == built) } + listOf(listOf(kind, built, mine)))
+        if (kind in Hidden.KINDS) Hidden.hide(kind, listOf(built), emptySet())
+        Music.toast("Your edit takes its place in the lists. Delete yours to have the ready-made one back")
+    }
+    /** One of yours deleted: the ready-made one it stood in for is back. */
+    fun forget(mine: String) {
+        val gone = lines().filter { it[2] == mine }
+        if (gone.isEmpty()) return
+        write(lines().filter { it[2] != mine })
+        gone.forEach { if (it[0] in Hidden.KINDS) Hidden.show(it[0], it[1]) }
+    }
 }
 
 /** The ready-made presets' edits ([PresetEditRules]): their effects and visualizers as you changed them. */
@@ -79,14 +136,18 @@ fun PresetEditDialog(ui: Ui, keys: List<String>) {
     var add by remember(keys) { mutableStateOf(was?.fxAdd ?: emptySet()) }
     var middle by remember(keys) { mutableStateOf(was?.middle ?: "") }
     var bottom by remember(keys) { mutableStateOf(was?.bottom ?: "") }
+    // 8.0, colours: the visualizers' (any colour or blend), and each effect's own (one preset at a time)
+    var color by remember(keys) { mutableStateOf(was?.color ?: "") }
+    var tints by remember(keys) { mutableStateOf(was?.tints ?: emptyMap()) }
+    val acc = C.accent
     val names = LookFx.MENU.toMap()
     val asIs = if (one != null) "As it came" else "Leave each as it is"
     AlertDialog(onDismissRequest = { ui.presetEdit = null }, containerColor = C.light,
         title = { Text(if (one != null) "Edit “${one.name}”" else "Edit ${presets.size} presets", style = T.head) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text((if (one == null) presets.take(4).joinToString(", ") { it.name } + (if (presets.size > 4) " and ${presets.size - 4} more. " else ". ") else "") +
-                    "The look, theme, layout and the rest stay as they came; its effects and Now playing's two visualizers are yours to change. " +
+                    "The look, theme, layout and the rest stay as they came; its effects, Now playing's two visualizers and their colours are yours to change. " +
                     "Put the preset on again to see it", style = T.sub)
                 Text("EFFECTS IT CAME WITH: TAP ONE TO TAKE IT OFF", style = T.section)
                 if (came.isEmpty()) Text("None", style = T.sub)
@@ -108,6 +169,16 @@ fun PresetEditDialog(ui: Ui, keys: List<String>) {
                     ChoicePill(listOf("" to asIs, "off" to "None") + Favs.sorted(Favs.VIS, Vis.BOTTOM_STYLES), bottom, group = { if (it.isEmpty() || it == "off") "Basics" else MenuGroups.vis(it) },
                         preview = { k -> if (k.isNotEmpty() && k != "off") NowVisPreview(k) }, favKind = Favs.VIS) { bottom = it }
                 }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Visualizers' colour", style = T.body, modifier = Modifier.weight(1f))
+                    ChoicePill(listOf("" to asIs) + Favs.sorted(Favs.VIS_COLOURS, VIS_COLORS), color, group = { if (it.isEmpty()) "Basics" else MenuGroups.visColour(it) },
+                        subgroup = { MenuGroups.visColourFold(it) }, swatch = { k -> if (k.isEmpty()) null else visSwatch(k, acc) }, favKind = Favs.VIS_COLOURS) { color = it }
+                }
+                // each effect it will have (the ones it came with less the ones taken off, and the ones added), with its colour
+                if (one != null) {
+                    val has = (came.filter { it !in off } + add.filter { it !in came }).map { k -> tints[k]?.let { "$k@$it" } ?: k }.toSet()
+                    FxColors(has) { now -> tints = LookFx.colors(now).mapValues { (_, c) -> "%08x".format(c.toArgb()) } }
+                }
             }
         },
         confirmButton = {
@@ -120,7 +191,7 @@ fun PresetEditDialog(ui: Ui, keys: List<String>) {
                         // Several at once: added to what each was already changed to (before, each one's earlier changes were wiped)
                         val old = if (one == null) PresetEdits.of(p.key) else null
                         Edit(p.key, (old?.fxOff.orEmpty() + off).filter { it in has }.toSet(), (old?.fxAdd.orEmpty() + add).filter { it !in has }.toSet(),
-                            middle.ifEmpty { old?.middle }, bottom.ifEmpty { old?.bottom }) })
+                            middle.ifEmpty { old?.middle }, bottom.ifEmpty { old?.bottom }, color.ifEmpty { old?.color }, if (one != null) tints else old?.tints.orEmpty()) })
                     ui.presetEdit = null
                     Music.toast(if (one != null) "Saved: put “${one.name}” on to see it" else "Saved for ${presets.size} presets")
                 }) { Text("Save", color = C.accent) }

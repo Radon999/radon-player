@@ -75,6 +75,7 @@ fun Sheets(ui: Ui) {
         "vismaker" -> VisMaker(ui, ui.makerEdit)
         "wrapmaker" -> WrapMaker(ui, ui.makerEdit)
         "cardmaker" -> CardMaker(ui, ui.makerEdit)
+        "colourmaker" -> ColourMaker(ui, ui.makerEdit)
         "tidal-login" -> {
             // Made once for this sign-in: making the address makes the secret half of the sign-in too, and the screen
             // drawn again (coming back from your mail with Tidal's code) made a new one, which Tidal's answer didn't fit
@@ -123,6 +124,7 @@ fun Sheets(ui: Ui) {
     SceneBook.editing?.let { m -> androidx.compose.runtime.key(m.id) { SceneEditDialog(m) } }
     SceneBook.choosing?.let { SceneBaseDialog(it) }
     SceneBook.copying?.let { SceneCopyDialog(it) }
+    Convert.asking?.let { ConvertDialog(it) }
     SceneBook.gallery?.let { SceneGallery(it) }
     ui.taggerFor?.let { tracks -> TaggerSheet(ui, tracks) }
     ToolScreens(ui)
@@ -1813,7 +1815,7 @@ private fun ColoursLines(ui: Ui) = SubGroup("Colours", ui) {
     Line("Every visualizer", "", false) {
         // Each colour shown first on the visualizer in use (tap once to see it, again to pick it), as the other menus
         val shown = Vis.nowStyle().takeIf { it != "slim" && it != "off" } ?: Vis.style()
-        ChoicePill(Favs.sorted(Favs.VIS_COLOURS, VIS_COLORS), all.ifEmpty { Vis.color() }, group = { MenuGroups.visColour(it) }, swatch = { visSwatch(it, accent) },
+        ChoicePill(Favs.sorted(Favs.VIS_COLOURS, VIS_COLORS), all.ifEmpty { Vis.color() }, group = { MenuGroups.visColour(it) }, subgroup = { MenuGroups.visColourFold(it) }, swatch = { visSwatch(it, accent) },
             preview = { VisColourPages(shown, it) },
             kind = Favs.VIS_COLOURS, menu = { k, l -> Favs.menu(Favs.VIS_COLOURS, k, l) }) { org.omarchy.music.Prefs.setText(Vis.COLOR, it); all = it }
     }
@@ -1906,7 +1908,7 @@ private fun WidgetLines() {
     }
     Line("Visualizer widget's colour", "", false) {
         val accent = C.accent
-        ChoicePill(WidgetLook.COLOR_CHOICES.take(1) + Favs.sorted(Favs.VIS_COLOURS, WidgetLook.COLOR_CHOICES.drop(1)), colour, group = { k -> if (k.isEmpty()) "Basics" else MenuGroups.visColour(k) },
+        ChoicePill(WidgetLook.COLOR_CHOICES.take(1) + Favs.sorted(Favs.VIS_COLOURS, WidgetLook.COLOR_CHOICES.drop(1)), colour, group = { k -> if (k.isEmpty()) "Basics" else MenuGroups.visColour(k) }, subgroup = { MenuGroups.visColourFold(it) },
             swatch = { k -> if (k.isEmpty()) null else visSwatch(k, accent) },
             preview = { k -> if (k.isNotEmpty()) VisColourPages(vis.takeIf { it.isNotEmpty() && it != org.omarchy.music.WidgetVisRules.TAB } ?: Vis.nowStyle(), k) }, favKind = Favs.VIS_COLOURS) {
             colour = it; org.omarchy.music.Prefs.setText(WidgetLook.VIS_COLOR, it)

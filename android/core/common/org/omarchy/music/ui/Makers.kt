@@ -177,7 +177,7 @@ fun randomColor(r: kotlin.random.Random = kotlin.random.Random, dark: Boolean = 
  *  colours back, Randomize colours for a random colour on each. fx: the effects (with their colours, see LookFx). */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun FxColors(fx: Set<String>, onChange: (Set<String>) -> Unit) {
+fun FxColors(fx: Set<String>, from: String = "look's", onChange: (Set<String>) -> Unit) {
     val on = LookFx.ALL.filter { LookFx.has(fx, it.key) }
     if (on.isEmpty()) return
     val cols = LookFx.colors(fx)
@@ -193,7 +193,7 @@ fun FxColors(fx: Set<String>, onChange: (Set<String>) -> Unit) {
                     .clickable { editing = if (editing == e.key) null else e.key }.padding(horizontal = 10.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(16.dp).clip(R.pill).background(c).border(1.dp, C.line, R.pill))
-                    Text(e.name + if (cols.containsKey(e.key)) "" else " (look's)", style = T.tab.copy(color = if (editing == e.key) C.accent else C.fg),
+                    Text(e.name + if (cols.containsKey(e.key)) "" else " ($from)", style = T.tab.copy(color = if (editing == e.key) C.accent else C.fg),
                         modifier = Modifier.padding(start = 6.dp))
                 }
             }
@@ -205,14 +205,18 @@ fun FxColors(fx: Set<String>, onChange: (Set<String>) -> Unit) {
                 on.forEach { e -> next = LookFx.withColor(next, e.key, randomColor(r)) }
                 onChange(next)
             }
-            if (cols.isNotEmpty()) Pill("Look's colours", quiet = true) {
+            if (cols.isNotEmpty()) Pill(if (from == "look's") "Look's colours" else "The $from colours", quiet = true) {
                 var next = fx; on.forEach { e -> next = LookFx.withColor(next, e.key, null) }; editing = null; onChange(next)
             }
         }
         editing?.takeIf { k -> on.any { it.key == k } }?.let { k ->
             Spacer(Modifier.height(8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                ColourBrush(cols[k] ?: LookFx.defaultColor(k, accent, fg)) { c -> onChange(LookFx.withColor(fx, k, c)) }
+                Text("A colour from the library, or save this one", style = T.sub, modifier = Modifier.padding(start = 4.dp))
+            }
             ColorPicker(cols[k] ?: LookFx.defaultColor(k, accent, fg)) { c -> onChange(LookFx.withColor(fx, k, c)) }
-            if (cols.containsKey(k)) Box(Modifier.padding(top = 6.dp)) { Pill("Back to the look's colour", quiet = true) { onChange(LookFx.withColor(fx, k, null)) } }
+            if (cols.containsKey(k)) Box(Modifier.padding(top = 6.dp)) { Pill("Back to the $from colour", quiet = true) { onChange(LookFx.withColor(fx, k, null)) } }
         }
     }
 }
@@ -414,6 +418,7 @@ fun LookMaker(ui: Ui, editing: String?) {
             val kept = MyLooks.save(if (editing == null) Looks.CustomLook("new", d.name, d.accent, d.bg, d.card, d.text, d.grad, d.glow, d.stars, d.fx) else d)
             if (editing == null) MyLooks.delete("mylook-draft")
             Music.chooseLook(kept.key)
+            Replaced.done(Favs.LOOKS, kept.key)
             Music.toast("Saved “${kept.name}”: it's in the Look menu")
             ui.sheet = null
         }
@@ -438,6 +443,7 @@ fun LookMaker(ui: Ui, editing: String?) {
                 verticalAlignment = Alignment.CenterVertically) {
             ChoicePill(Favs.sorted(Favs.LOOKS, Looks.FALLBACK.filter { it.first != "mylook-draft" && it.first != editing }.map { it.first to "Start from: " + it.second }), "",
                 describe = { Looks.describe(it) }, preview = { LookPages(it) }, favKind = Favs.LOOKS) { k -> use(Looks.colors(k)) }
+            Replaced.Start { k -> name = Looks.FALLBACK.firstOrNull { it.first == k }?.second ?: name; use(Looks.colors(k)) }
             Pill("Copy my look", quiet = true) { use(mine) }
             Pill("Randomize") {
                 val r = kotlin.random.Random
@@ -483,12 +489,11 @@ fun LookMaker(ui: Ui, editing: String?) {
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("accent" to ("Accent" to accent), "bg" to ("Background" to bg), "card" to ("Cards" to card), "text" to ("Text" to text),
                     "grad" to ("Fade to" to (grad ?: bg))).forEach { (k, v) ->
-                    Column(Modifier.clip(R.card).background(if (picking == k) C.accent.copy(alpha = 0.16f) else Color.Transparent)
-                        .clickable { picking = k; if (k == "grad" && grad == null) { grad = bg; tryIt() } }.padding(8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box(Modifier.size(40.dp).clip(R.pill).background(v.second).border(1.dp, C.line, R.pill))
-                        Text(v.first, style = T.time.copy(color = if (picking == k) C.accent else C.muted), modifier = Modifier.padding(top = 4.dp))
-                    }
+                    // (8.0: the paintbrush above each. A blend on the background or the fade is the background's fade; elsewhere its main colour)
+                    ColourSlot(v.first, v.second, picking == k,
+                        onBlend = if (k == "bg" || k == "grad") ({ cs: List<Color> -> bg = cs.first(); grad = cs.last(); tryIt() }) else null,
+                        onColour = { c -> when (k) { "bg" -> bg = c; "card" -> card = c; "text" -> text = c; "grad" -> grad = c; else -> accent = c }; picking = k; tryIt() }) {
+                        picking = k; if (k == "grad" && grad == null) { grad = bg; tryIt() } }
                 }
             }
             Spacer(Modifier.height(10.dp))
@@ -566,6 +571,7 @@ fun LayoutMaker(ui: Ui, editing: String?) {
             val keep = current().copy(key = if (l.key == "mine-draft" || l.key == "draft") "new" else l.key, name = l.name.ifBlank { "My layout" })
             UiLayouts.delete("mine-draft")
             val saved = UiLayouts.save(keep)
+            Replaced.done(Favs.LAYOUTS, saved.key)
             Music.toast("Saved “${saved.name}”: it's in the Layout menu")
             ui.sheet = null
         }
@@ -591,6 +597,7 @@ fun LayoutMaker(ui: Ui, editing: String?) {
                 preview = { k -> UiLayouts.all().firstOrNull { it.key == k }?.let { LayoutPages(it) } }, later = onPhone, favKind = Favs.LAYOUTS) { k ->
                 UiLayouts.all().firstOrNull { it.key == k }?.let { use(it) }
             }
+            Replaced.Start { k -> UiLayouts.all().firstOrNull { it.key == k }?.let { p -> use(p); l = l.copy(name = p.name) } }
             // (a layout has no colours of its own: this is the layout you had on when you came here)
             Pill("Copy my layout", quiet = true) { UiLayouts.all().firstOrNull { it.key == before }?.let { use(it) } }
             Pill("Randomize") {
@@ -805,6 +812,7 @@ fun ThemeMaker(ui: Ui, editing: String?) {
             val saved = MyThemes.save(s.copy(key = editing ?: "${Themes.MINE_PREFIX}new", name = s.name.ifBlank { "My theme" }))
             MyThemes.delete(MyThemes.DRAFT)
             org.omarchy.music.Prefs.setText(Themes.PREF, saved.key)
+            Replaced.done(Favs.THEMES, saved.key)
             Music.toast("Saved “${saved.name}”: it's in the Theme menu, under Yours")
             ui.sheet = null
         }
@@ -822,6 +830,7 @@ fun ThemeMaker(ui: Ui, editing: String?) {
                     group = { MenuGroups.theme(it) }, preview = { ThemePages(it) }, later = onPhone, favKind = Favs.THEMES) { k ->
                     s = MyThemes.specOf(k, s.key, s.name)
                 }
+                Replaced.Start { k -> s = MyThemes.specOf(k, s.key, Themes.menu().firstOrNull { it.first == k }?.second ?: s.name) }
                 Pill("Copy my theme", quiet = true) { s = MyThemes.specOf(before.takeIf { it != MyThemes.DRAFT } ?: Themes.STANDARD, s.key, s.name) }
                 Pill("Randomize") { s = R.random(s.key, s.name, kotlin.random.Random) }
                 Pill("Standard", quiet = true) { s = MyThemes.specOf(Themes.STANDARD, s.key, s.name) }
@@ -996,6 +1005,7 @@ fun VisMaker(ui: Ui, editing: String?) {
             if (what == "style") {
                 val kept = MyVis.saveStyle(draftStyle.copy(key = editing?.takeIf { it.startsWith("myvis-") } ?: "new", name = n,
                     dual = draftStyle.dual && !around, full = draftStyle.full && !around))
+                Replaced.done(Favs.VIS, kept.key)
                 if (around) {
                     Around.set(kept.key)
                     Music.toast("Saved “${kept.name}”: it's in Around the cover, and on now")
@@ -1006,6 +1016,7 @@ fun VisMaker(ui: Ui, editing: String?) {
             } else {
                 val kept = MyVis.saveColor(draftColor.copy(key = editing?.takeIf { it.startsWith("mycol-") } ?: "new", name = n))
                 Prefs.setText(Vis.COLOR, kept.key)
+                Replaced.done(Favs.VIS_COLOURS, kept.key)
                 Music.toast("Saved “${kept.name}”: it's in the Visualizer's colours")
             }
             ui.sheet = null
@@ -1054,6 +1065,10 @@ fun VisMaker(ui: Ui, editing: String?) {
                     val got = m?.stops?.map { it.col() } ?: VisPalette(k, C.accent, 0f).let { pal -> List(5) { pal.at(it / 4f, 0.3f + 0.6f * it / 4f) } }
                     stops.clear(); stops.addAll(got.take(5)); picking = 0
                     if (m != null) { spread = m.mode; glow = m.glow }
+                }
+                Replaced.Start { k ->
+                    if (VIS_COLORS.any { it.first == k }) { what = "color"; useColour(k); name = VIS_COLORS.firstOrNull { it.first == k }?.second ?: name }
+                    else { if (k.startsWith("ar-")) around = true; useStyle(k); name = (AROUND_STYLES + VIS_BASES).firstOrNull { it.first == k }?.second ?: name }
                 }
                 Row(Modifier.padding(bottom = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically) {
@@ -1183,8 +1198,8 @@ fun VisMaker(ui: Ui, editing: String?) {
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         stops.forEachIndexed { i, c ->
-                            Box(Modifier.size(40.dp).clip(R.pill).background(c)
-                                .border(if (picking == i) 3.dp else 1.dp, if (picking == i) C.accent else C.line, R.pill).clickable { picking = i })
+                            // (8.0: the paintbrush above each. A blend picked here is the whole blend: its colours take these places)
+                            ColourSlot("", c, picking == i, onBlend = { cs -> stops.clear(); stops.addAll(cs.take(5)); picking = 0 }, onColour = { stops[i] = it; picking = i }) { picking = i }
                         }
                         if (stops.size < 5) IconButton(Ico.PLUS, C.accent, 20.dp, desc = "Add a colour") { stops.add(stops.last()); picking = stops.lastIndex }
                         if (stops.size > 2) IconButton(Ico.TRASH, C.muted, 18.dp, desc = "Take this colour off") {
@@ -1218,7 +1233,14 @@ fun VisMaker(ui: Ui, editing: String?) {
 fun MakerLines(ui: Ui) {
     InfoRow("Make your own", "Looks, themes, layouts and visualizers of your own, kept with your settings (backups and Sync carry them).\n\n" +
         "What you make is in its own menu (Look, Layout, the visualizer menus, Wrapped's Style, the Lyrics card's Style): hold it or tap its \u22EF " +
-        "(right-click on the PC) to edit, favourite or delete it.")
+        "(right-click on the PC) to edit, favourite or delete it.\n\n" +
+        "Colours: above every colour in these makers is a small paintbrush. Choose preset opens the colour library (Colours, Blends and Custom); " +
+        "Save preset keeps that colour under Custom, where every colour list has it. New colour makes one from scratch. A blend stays a blend " +
+        "where there is room for several colours (a visualizer, a background's fade, Wrapped's slides); where there is room for one, its main colour is used.\n\n" +
+        "Ready-made ones can be edited too: Edit in a ready-made choice's ⋯ opens it in its maker. Saved, your edit takes its place in the lists " +
+        "(and in the presets that use it); delete yours and the ready-made one is back.\n\n" +
+        "Copy to… (a preset's, lyrics card's, Wrapped style's or scene's ⋯) copies it to another kind: a preset, a scene for a colour or an energy, " +
+        "a lyrics card, a Wrapped style or a sound clip's style.")
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Pill("New look") { ui.makerEdit = null; ui.sheet = "lookmaker" }
         Pill("New layout") { ui.makerEdit = null; ui.sheet = "layoutmaker" }
@@ -1226,6 +1248,7 @@ fun MakerLines(ui: Ui) {
         Pill("New visualizer") { ui.makerEdit = null; ui.sheet = "vismaker" }
         Pill("New Wrapped") { ui.makerEdit = null; ui.sheet = "wrapmaker" }
         Pill("New lyrics card") { ui.makerEdit = null; ui.sheet = "cardmaker" }
+        Pill("New colour") { ui.makerEdit = null; ui.sheet = "colourmaker" }
     }
     // Share: anything from these menus as a code (ShareCodes), and a code pasted here
     var pasted by remember { mutableStateOf("") }
@@ -1267,6 +1290,7 @@ object MyPresets {
                   wrapped: String, card: Int, color: String) =
         Preset("preset-$n", name, look, theme, layout, false, fx.replace(",", ";"), "apple-dark", vis, bottom.isNotEmpty(), bottom,
             wrapped, "card-$card", color)
+    // (8.0: twenty-five of the first ninety were given the newer effects that fit them: the ocean, the trees, wind, the places and nights out)
     val BUILT: List<Preset> = listOf(
         // Follows the cover: the Now playing look, and with it a scene from each song's cover (CoverScene), on the Glass
         // theme (see-through cards over the cover's colours). The layout named here is never put on: yours stays.
@@ -1276,31 +1300,31 @@ object MyPresets {
         // (see-through pills and cards). Your effects, visualizers and layout stay as they are.
         Preset(CoverScene.GLASS_PRESET, "Glass cover", Looks.NOW_PLAYING, "frosted", UiLayouts.CLASSIC, false, "", "apple-dark", "ring", true, "wave",
             "look", LyricsCards.NOW, "cover"),
-        b(1, "Midnight drive", "neon-retrowave", "glass", "classic", "grid,sun,twinkle", "sunburst", "skyline", "pink", 1, "synthwave"),
+        b(1, "Midnight drive", "neon-retrowave", "glass", "classic", "grid,sun,twinkle,traffic", "sunburst", "skyline", "pink", 1, "synthwave"),
         b(2, "Northern lights", "nord", "rounded", "tabbar", "aurora,twinkle,constellation", "ring", "aurora", "green", 2, "aurora"),
-        b(3, "Golden hour", "sunset", "elegant", "classic", "sunbeams,embers", "sunburst", "hills", "gold", 3, "sunset"),
-        b(4, "Cherry blossom", "sakura", "playful", "tabbar", "petals,bokeh", "flower", "grass", "pink", 4, "candy"),
-        b(5, "Deep ocean", "deepsea", "glass", "rail", "sea,bubbles,moon", "ripples", "tides", "blue", 5, "ocean"),
-        b(6, "Misty woods", "forest", "minimal", "zen", "pines,fog", "iris", "grass", "green", 6, "forest"),
-        b(7, "Desert mirage", "terracotta", "flat", "magazine", "dunes,sun", "radar", "hills", "orange", 7, "sunset"),
+        b(3, "Golden hour", "sunset", "elegant", "classic", "sunbeams,embers,meadow", "sunburst", "hills", "gold", 3, "sunset"),
+        b(4, "Cherry blossom", "sakura", "playful", "tabbar", "blossomtree,petals,bokeh", "flower", "grass", "pink", 4, "candy"),
+        b(5, "Deep ocean", "deepsea", "glass", "rail", "ocean,bubbles,moon", "ripples", "tides", "blue", 5, "ocean"),
+        b(6, "Misty woods", "forest", "minimal", "zen", "pines,fog,wind", "iris", "grass", "green", 6, "forest"),
+        b(7, "Desert mirage", "terracotta", "flat", "magazine", "mesas,dunes,sun", "radar", "hills", "orange", 7, "sunset"),
         b(8, "Old TV", "mono", "retro", "classic", "crt,scanlines,grain", "lissajous", "", "mono", 8, "silver"),
         b(9, "Code rain", "matrix", "sharp", "compactrail", "digital,scanlines", "matrix", "", "green", 9, "acid"),
         b(10, "Cotton candy", "bubblegum", "playful", "tabbar", "bubbles,sparkle", "heart", "bounce", "pink", 10, "pastel"),
-        b(11, "Thunderstorm", "slate", "outline", "rail", "rain,lightning,clouds", "pulse", "rain", "blue", 11, "ice"),
-        b(12, "First snow", "arctic", "roomy", "toptabs", "snow", "iris", "needles", "white", 12, "ice"),
+        b(11, "Thunderstorm", "slate", "outline", "rail", "rain,lightning,clouds,raindrops", "pulse", "rain", "blue", 11, "ice"),
+        b(12, "First snow", "arctic", "roomy", "toptabs", "snowpeaks,snow", "iris", "needles", "white", 12, "ice"),
         b(13, "Galaxy quest", "neon-ultraviolet", "glass", "stage", "spiral,nebula,twinkle", "galaxy", "echoes", "purple", 13, "galaxy"),
         b(14, "Lava lamp", "ember", "bold", "classic", "lava,embers", "vortex", "flames", "orange", 14, "magma"),
         b(15, "Notebook", "paper", "lighttype", "magazine", "graph,grain", "steps", "", "paper", 15, "silver"),
         b(16, "Comic book", "lemonade", "bold", "headline", "halftone,burst", "sunburst", "blocks", "classic", 16, "neonpop"),
         b(17, "Vaporwave", "vaporwave", "glass", "dock", "grid,prism", "kaleido", "terrain", "cyan", 17, "synthwave"),
-        b(18, "Firefly meadow", "olive", "rounded", "zen", "fireflies,pines", "particles", "grass", "lime", 18, "forest"),
+        b(18, "Firefly meadow", "olive", "rounded", "zen", "meadow,fireflies,pines", "particles", "grass", "lime", 18, "forest"),
         b(19, "Love letter", "rose", "elegant", "classic", "hearts,bokeh", "heart", "ribbon", "pink", 19, "candy"),
-        b(20, "Concert night", "neon-rave", "bold", "stage", "spotlight,rays,confetti", "nova", "towers", "neon", 20, "neonpop"),
+        b(20, "Concert night", "neon-rave", "bold", "stage", "spotlight,lasershow,crowd,confetti", "nova", "towers", "neon", 20, "neonpop"),
         b(21, "Circuit", "neon-hologram", "sharp", "studio", "circuit,glitch", "atom", "dots", "cyan", 21, "ice"),
-        b(22, "Autumn walk", "coffee", "cards", "classic", "leaves", "sunflower", "hills", "orange", 22, "goldleaf"),
-        b(23, "Moonlight", "midnight", "minimal", "zen", "moon,clouds,twinkle", "ring", "wave", "white", 23, "twilight"),
+        b(22, "Autumn walk", "coffee", "cards", "classic", "autumntree,leaves,wind", "sunflower", "hills", "orange", 22, "goldleaf"),
+        b(23, "Moonlight", "midnight", "minimal", "zen", "moonpath,clouds,twinkle", "ring", "wave", "white", 23, "twilight"),
         b(24, "Hyperspace", "contrast", "flat", "cover", "warp,comets", "tunnel", "needles", "white", 24, "silver"),
-        b(25, "Cabin fire", "crimson", "cards", "thumb", "plaid,embers", "vinyl", "flames", "red", 25, "fire"),
+        b(25, "Cabin fire", "crimson", "cards", "thumb", "plaid,campfire,embers", "vinyl", "flames", "red", 25, "fire"),
         b(26, "Polka pop", "peach", "playful", "tabbar", "polka,confetti", "polygons", "capsules", "pink", 26, "pastel"),
         b(27, "Neon frame", "neon-acid", "outline", "compactrail", "frame,hexagons", "honeycomb", "dotbars", "lime", 27, "acid"),
         b(28, "Contours", "mint", "minimal", "magazine", "topo", "ripples", "curtain", "green", 28, "mint"),
@@ -1315,7 +1339,7 @@ object MyPresets {
         b(35, "Picture palace", "artdeco", "broadsheet", "bigtype", "fans", "decofan", "ziggurat", "wrap-artdeco", 35, "artdeco"),
         b(36, "Design school", "bauhaus", "brutal", "twobuttons", "shapes", "target", "shards", "wrap-bauhaus", 36, "bauhaus"),
         b(37, "Jade garden", "jade", "frosted", "nightstand", "swirls", "lotus", "coralbars", "wrap-jade", 37, "jade"),
-        b(38, "Reef dive", "coralreef", "bubble", "explorer", "coral", "anemone", "coralbars", "wrap-coralreef", 38, "coralreef"),
+        b(38, "Reef dive", "coralreef", "bubble", "explorer", "coral,caustics", "anemone", "coralbars", "wrap-coralreef", 38, "coralreef"),
         b(39, "Honey jar", "amber", "storybook", "playlistbar", "drops", "whirlpool", "toadstools", "wrap-amber", 39, "amber"),
         b(40, "Calligraphy", "inkwash", "hairline", "rightpill", "blots", "enso", "inkstrokes", "wrap-inkwash", 40, "inkwash"),
         b(41, "Blue jeans", "denim", "dotted", "pinnedbar", "weave", "stringart", "stitches", "wrap-denim", 41, "denim"),
@@ -1323,34 +1347,34 @@ object MyPresets {
         b(43, "Ice cave", "glacier", "whisper", "playerontop", "icicles", "crystal", "shards", "wrap-glacier", 43, "glacier"),
         b(44, "Volcano glass", "obsidian", "slab", "sidebyside", "facets", "gem", "shards", "wrap-obsidian", 44, "obsidian"),
         b(45, "Fruit stand", "tropical", "sticker", "albumsfirst", "slices", "pinwheel", "toadstools", "wrap-tropical", 45, "tropical"),
-        b(46, "Fairground", "carnival", "bigbuttons", "djbooth", "bunting", "pinwheel", "pennants", "wrap-carnival", 46, "carnival"),
+        b(46, "Fairground", "carnival", "bigbuttons", "djbooth", "bunting,ferris", "pinwheel", "pennants", "wrap-carnival", 46, "carnival"),
         b(47, "Paper folds", "origami", "notched", "searchfirst", "cranes", "kite", "shards", "wrap-origami", 47, "origami"),
         b(48, "Museum", "marble", "novel", "librarytabs", "veins", "compass", "pipes", "wrap-marble", 48, "marble"),
-        b(49, "Riverbank", "moss", "airy", "nomini", "pebbles", "lotus", "toadstools", "wrap-moss", 49, "moss"),
+        b(49, "Riverbank", "moss", "airy", "nomini", "pebbles,reeds", "lotus", "toadstools", "wrap-moss", 49, "moss"),
         b(50, "Royal garden", "peacock", "capsule", "moodtabs", "feathers", "peacockfan", "lanternrow", "wrap-peacock", 50, "peacock"),
-        b(51, "Harbour light", "lighthouse", "ruled", "topdeck", "beam", "beacon", "stitches", "wrap-lighthouse", 51, "lighthouse"),
-        b(52, "Tea ceremony", "teahouse", "gallery", "rightbar", "steam", "enso", "inkstrokes", "wrap-teahouse", 52, "teahouse"),
+        b(51, "Harbour light", "lighthouse", "ruled", "topdeck", "beam,harbour", "beacon", "stitches", "wrap-lighthouse", 51, "lighthouse"),
+        b(52, "Tea ceremony", "teahouse", "gallery", "rightbar", "steam,pagoda", "enso", "inkstrokes", "wrap-teahouse", 52, "teahouse"),
         b(53, "Colouring book", "crayon", "sticker", "baronly", "scribbles", "kite", "abacus", "wrap-crayon", 53, "crayon"),
-        b(54, "Lantern night", "lanternfest", "frosted", "singalong", "lanterns", "lotus", "lanternrow", "wrap-lanternfest", 54, "lanternfest"),
+        b(54, "Lantern night", "lanternfest", "frosted", "singalong", "lanterns,stringlights", "lotus", "lanternrow", "wrap-lanternfest", 54, "lanternfest"),
         b(55, "Player two", "cartridge", "console", "statsrail", "pixels", "target", "glasstiles", "wrap-cartridge", 55, "cartridge"),
         b(56, "Fairy ring", "glowshroom", "monoround", "collector", "spores", "anemone", "toadstools", "wrap-glowshroom", 56, "glowshroom"),
         b(57, "Moonstone", "opal", "listfirst", "everything", "shimmer", "crystal", "pianokeys", "wrap-opal", 57, "opal"),
         b(58, "Shipyard", "foundry", "dense", "widescreen", "rivets", "stringart", "pipes", "wrap-foundry", 58, "foundry"),
         b(59, "Wine cellar", "plumwine", "zine", "statsdesk", "eddy", "whirlpool", "pipes", "wrap-plumwine", 59, "plumwine"),
-        b(60, "Windy day", "kitesky", "ticket", "filecabinet", "kites", "kite", "pennants", "wrap-kitesky", 60, "kitesky"),
+        b(60, "Windy day", "kitesky", "ticket", "filecabinet", "kites,wind", "kite", "pennants", "wrap-kitesky", 60, "kitesky"),
         // 4.5.4: thirty more, one for each Music scene: its look, effects that move to the music, a visualizer round the
         // cover (Around the cover) with another along the bottom, and its own colours
         b(61, "Smoky jazz", "scene-jazz", "elegant", "nightstand", "beat-spots,beat-orbs,grain", "ar-glow", "curtain", "look", 3, "amber"),
         b(62, "Delta blues", "scene-blues", "novel", "sidebyside", "beat-wave,beat-stars", "ar-wave", "tides", "look", 5, "ocean"),
         b(63, "Mosh pit", "scene-punk", "brutal", "bigtype", "beat-tremor,beat-flash", "ar-spikes", "blocks", "pink", 7, "neonpop"),
         b(64, "Thunder riff", "scene-metal", "sharp", "stage", "beat-bolt,beat-glow", "ar-lightning", "flames", "red", 9, "fire"),
-        b(65, "Island time", "scene-reggae", "rounded", "zen", "beat-orbs,beat-bubbles", "ar-ripples", "wave", "look", 11, "forest"),
+        b(65, "Island time", "scene-reggae", "rounded", "zen", "beat-orbs,beat-bubbles,beach", "ar-ripples", "wave", "look", 11, "forest"),
         b(66, "Block party", "scene-hiphop", "bold", "djbooth", "beat-speakers,beat-confetti", "ar-bars", "towers", "gold", 13, "goldleaf"),
         b(67, "Study session", "scene-lofi", "calm", "songfirst", "beat-stars,rain", "ar-halo", "rain", "look", 15, "twilight"),
-        b(68, "Mirror ball", "scene-disco", "playful", "centrestage", "beat-disco,beat-flash", "ar-sparkle", "dotbars", "purple", 17, "neonpop"),
+        b(68, "Mirror ball", "scene-disco", "playful", "centrestage", "beat-disco,beat-flash,dancefloor", "ar-sparkle", "dotbars", "purple", 17, "neonpop"),
         b(69, "Get down", "scene-funk", "poster", "headline", "beat-neon,beat-confetti", "ar-dots", "bounce", "orange", 19, "sunset"),
         b(70, "Idol stage", "scene-kpop", "bubble", "playerontop", "beat-confetti,beat-spots", "ar-petals", "pianokeys", "look", 21, "pastel"),
-        b(71, "Back porch", "scene-country", "ruled", "bottomclassic", "beat-ripples,fireflies", "ar-beads", "grass", "look", 23, "amber"),
+        b(71, "Back porch", "scene-country", "ruled", "bottomclassic", "beat-ripples,fireflies,stringlights", "ar-beads", "grass", "look", 23, "amber"),
         b(72, "Garage tape", "scene-grunge", "dotted", "compactrail", "beat-glow,grain,scanlines", "ar-shadow", "stitches", "look", 25, "moss"),
         b(73, "Velvet crypt", "scene-goth", "whisper", "nightstand", "beat-heart,fog", "ar-heart", "pipes", "look", 27, "velvet"),
         b(74, "Warehouse", "scene-techno", "minimal", "sounddesk", "beat-flash,beat-lasers", "ar-neon", "needles", "cyan", 29, "ice"),
@@ -1360,17 +1384,17 @@ object MyPresets {
         b(78, "The drop", "scene-dubstep", "cutglass", "stage", "beat-rings,beat-bolt", "ar-burst", "blocks", "purple", 37, "galaxy"),
         b(79, "Drift", "scene-ambient", "airy", "zen", "beat-blobs,beat-fireflies", "ar-echo", "hills", "look", 39, "jade"),
         b(80, "Front row", "scene-classical", "gallery", "magazine", "beat-fireflies,sheen", "ar-fine", "pianokeys", "look", 41, "goldleaf"),
-        b(81, "Grand finale", "scene-opera", "elegant", "stage", "beat-frame,beat-fireworks", "ar-ribbon", "curtain", "gold", 43, "velvet"),
+        b(81, "Grand finale", "scene-opera", "elegant", "stage", "beat-frame,beat-fireworks,crowd", "ar-ribbon", "curtain", "gold", 43, "velvet"),
         b(82, "Late night soul", "scene-soul", "roomy", "nightstand", "beat-fog,beat-orbs", "ar-glow", "lanternrow", "look", 45, "sunset"),
         b(83, "Sunday choir", "scene-gospel", "storybook", "singalong", "beat-burst,rays", "ar-corona", "pennants", "look", 47, "amber"),
-        b(84, "Ipanema", "scene-bossa", "lighttype", "sidebyside", "beat-bloom,petals", "ar-petals", "wave", "look", 49, "tropical"),
+        b(84, "Ipanema", "scene-bossa", "lighttype", "sidebyside", "beat-bloom,petals,sunsetsea", "ar-petals", "wave", "look", 49, "tropical"),
         b(85, "Tablao", "scene-flamenco", "sharp", "headline", "beat-fireworks,beat-glow", "ar-flames", "flames", "red", 51, "magma"),
         b(86, "Lagos nights", "scene-afrobeat", "bold", "playlistbar", "beat-fountain,beat-confetti", "ar-blocks", "bounce", "gold", 53, "sunset"),
         b(87, "Salsa caliente", "scene-salsa", "playful", "djbooth", "beat-comets,beat-flash", "ar-twinwave", "ribbon", "orange", 55, "fire"),
         b(88, "Orbit", "scene-spacerock", "console", "explorer", "beat-radar,warp", "ar-orbits", "dots", "blue", 57, "galaxy"),
         b(89, "High score", "scene-chiptune", "console", "statsrail", "beat-bubbles,pixels", "ar-march", "capsules", "green", 58, "neonpop"),
-        b(90, "Tokyo night drive", "scene-citypop", "frosted", "rightpill", "beat-sparks,skyline", "ar-spectrum", "skyline", "pink", 59, "synthwave"),
-    )
+        b(90, "Tokyo night drive", "scene-citypop", "frosted", "rightpill", "beat-sparks,skyline,traffic", "ar-spectrum", "skyline", "pink", 59, "synthwave"),
+    ) + PRESETS8   // 8.0: a hundred more (Content8.kt)
 
     /** Goes up each time a preset is put on, so the tab's lines show the new choices. */
     var applied by mutableStateOf(0)
@@ -1398,7 +1422,7 @@ object MyPresets {
         if (p.key == CoverScene.PRESET || p.key == CoverScene.GLASS_PRESET) return p
         val t = org.omarchy.music.PresetEditRules.vis(org.omarchy.music.PresetVisRules.Trio(p.npVis, p.dual, p.npBottom), e, Vis::isBottomStyle)
         return Preset(p.key, p.name, p.look, p.theme, p.layout, p.own, org.omarchy.music.PresetEditRules.fx(p.fx, e) { LookFx.keyOf(it) }, p.npFallback,
-            t.now, t.dual, t.bottom, p.wrapped, p.card, p.visColor)
+            t.now, t.dual, t.bottom, p.wrapped, p.card, e.color ?: p.visColor)
     }
     /** A preset's name in the menu: yours marked (yours). */
     fun label(p: Preset) = if (p.mine) "${p.name} (yours)" else p.name
@@ -1429,6 +1453,8 @@ object MyPresets {
     /** A scene from Scenes from the cover kept as a preset of yours, to use outside the scenes: its effects and two
      *  visualizers, on the Now playing look in the cover's colours (as the scene is drawn); the theme, layout, Wrapped and
      *  lyrics card styles are the ones on now. false: one of yours has that name already. */
+    /** One made elsewhere (8.0, Copy to…: from a lyrics card or a Wrapped style), kept with yours. */
+    fun add(p: Preset) { Prefs.setText(PREF, (mine() + p).joinToString("\n") { encode(it) }); applied++ }
     fun addScene(name: String, s: org.omarchy.music.CoverSceneRules.Scene): Boolean {
         val list = mine()
         if (list.any { it.name == name }) return false
@@ -1436,7 +1462,7 @@ object MyPresets {
         val fx = ((if (s.stars) listOf("stars") else emptyList()) + s.fx).joinToString(";")
         // (a scene of your own with None in a place: the preset has only the other visualizer, or none)
         val t = org.omarchy.music.PresetVisRules.join(s.middle, s.below, "")
-        val p = Preset(n.key, n.name, Looks.NOW_PLAYING, n.theme, n.layout, false, fx, n.npFallback, t.now, t.dual, if (t.dual) t.bottom else "", n.wrapped, n.card, "cover")
+        val p = Preset(n.key, n.name, Looks.NOW_PLAYING, n.theme, n.layout, false, fx, n.npFallback, t.now, t.dual, if (t.dual) t.bottom else "", n.wrapped, n.card, s.visColor.ifEmpty { "cover" })
         Prefs.setText(PREF, (list + p).joinToString("\n") { encode(it) })
         applied++
         return true
@@ -1465,7 +1491,11 @@ object MyPresets {
     var lastApplied: String = ""
 
     fun apply(key: String, skip: Set<String> = emptySet()) {
-        val p = of(key) ?: return
+        val p0 = of(key) ?: return
+        // (8.0: a ready-made look, theme, layout, visualizer, colour, Wrapped style or card you edited: yours is put on in its place)
+        val p = Preset(p0.key, p0.name, Replaced.of(Favs.LOOKS, p0.look), Replaced.of(Favs.THEMES, p0.theme), Replaced.of(Favs.LAYOUTS, p0.layout), p0.own, p0.fx,
+            p0.npFallback, Replaced.of(Favs.VIS, p0.npVis), p0.dual, Replaced.of(Favs.VIS, p0.npBottom), Replaced.of(Favs.WRAPPED, p0.wrapped), Replaced.of(Favs.CARDS, p0.card),
+            Replaced.of(Favs.VIS_COLOURS, p0.visColor))
         lastApplied = key
         // Follows the cover: its scenes on (any other preset: off). It changes colours, effects and visualizers with each
         // song, on the Glass theme, and leaves your layout alone.
@@ -1667,24 +1697,33 @@ object Favs {
             THEMES -> key.startsWith(Themes.MINE_PREFIX) && key != MyThemes.DRAFT
             VIS -> key.startsWith("myvis-")
             WRAPPED -> key.startsWith("mywrap-")
-            VIS_COLOURS -> key.startsWith("mycol-")
+            VIS_COLOURS -> key.startsWith("mycol-") || key.startsWith(MyColours.PREFIX)
             PRESETS -> key.startsWith("mypreset-")
             CARDS -> key.startsWith("mycard-")
             else -> false
         }
         val share: List<Pair<String, () -> Unit>> = if (kind !in Hidden.KINDS) emptyList() else listOf("Copy code" to { ShareCodes.copy(kind, listOf(key)) })
-        if (!mine) return editBuilt + listOf(fav) + share + hide
+        // 8.0: any kind copied to any other (a preset, a lyrics card or a Wrapped style to a scene, a card, a Wrapped style, a clip's style…)
+        val copyTo: List<Pair<String, () -> Unit>> = when (kind) {
+            PRESETS -> listOf("Copy to…" to { Convert.asking = Convert.ofPreset(key); Unit })
+            CARDS -> listOf("Copy to…" to { Convert.asking = Convert.ofCard(key); Unit })
+            WRAPPED -> listOf("Copy to…" to { Convert.asking = Convert.ofWrap(key); Unit })
+            else -> emptyList()
+        }
+        // 8.0: Edit on any ready-made one: its maker, started from it; saved, yours takes its place (Replaced)
+        val editCopy: List<Pair<String, () -> Unit>> = if (Replaced.canEdit(kind, key)) listOf("Edit" to { Replaced.edit(kind, key) }) else emptyList()
+        if (!mine) return editBuilt + editCopy + listOf(fav) + copyTo + share + hide
         // Edit: straight to its maker, with every setting it has (and its name) to change
         val edit = "Edit" to {
             if (kind == PRESETS) { MyPresets.apply(key); MyPresets.editing = key; Music.toast("Change anything on the tab, then Save changes") }
             else Ui.current?.let { ui -> ui.makerEdit = key; if (kind == CARDS) ui.lyricsCard = null
-                ui.sheet = when (kind) { LOOKS -> "lookmaker"; LAYOUTS -> "layoutmaker"; THEMES -> "thememaker"; WRAPPED -> "wrapmaker"; CARDS -> "cardmaker"; else -> "vismaker" } }
+                ui.sheet = when (kind) { LOOKS -> "lookmaker"; LAYOUTS -> "layoutmaker"; THEMES -> "thememaker"; WRAPPED -> "wrapmaker"; CARDS -> "cardmaker"; else -> if (key.startsWith(MyColours.PREFIX)) "colourmaker" else "vismaker" } }
             Unit
         }
-        return listOf(edit, fav) + share + hide + listOf("Delete" to {
+        return listOf(edit, fav) + copyTo + share + hide + listOf("Delete" to {
             val gone = {
                 when (kind) { LOOKS -> MyLooks.delete(key); LAYOUTS -> UiLayouts.delete(key); THEMES -> MyThemes.delete(key); VIS -> MyVis.deleteStyle(key); WRAPPED -> MyWraps.delete(key)
-                    VIS_COLOURS -> MyVis.deleteColor(key); PRESETS -> MyPresets.delete(key); CARDS -> LyricsCards.delete(key) }
+                    VIS_COLOURS -> if (key.startsWith(MyColours.PREFIX)) MyColours.delete(key) else MyVis.deleteColor(key); PRESETS -> MyPresets.delete(key); CARDS -> LyricsCards.delete(key) }
                 if (isFav(kind, key)) Prefs.setText(kind, (of(kind) - key).joinToString(";"))
                 Music.toast("Deleted “$name”")
             }
@@ -1704,7 +1743,7 @@ object Favs {
  *  other's. One you delete is remembered as gone, so a sync doesn't bring it back. */
 object MadeSync {
     val KEYS: List<String> get() = listOf(MyLooks.PREF, MyVis.STYLES, MyVis.COLORS, UiLayouts.MINE, MyThemes.PREF, MyWraps.PREF, MyPresets.PREF, LyricsCards.PREF,
-        SavedColours.LOOK, SavedColours.BLEND)
+        SavedColours.LOOK, SavedColours.BLEND, MyColours.PREF)
     /** The keys of the ones you deleted, one a line (synced and backed up with the rest). */
     const val GONE = "made_gone"
 
@@ -1715,6 +1754,7 @@ object MadeSync {
     /** A deletion, remembered so the other device's copy goes too. */
     fun forget(key: String) {
         if (draft(key) || key.isBlank()) return
+        Replaced.forget(key)   // (8.0: your edit of a ready-made one deleted: the ready-made one is back)
         Prefs.setText(GONE, (gone() + key).joinToString("\n"))
     }
 
@@ -1792,6 +1832,7 @@ fun WrapMaker(ui: Ui, editing: String?) {
         Pill("Save") {
             val kept = MyWraps.save(draft(if (start != null) start.key else "new"))
             Music.chooseWrappedStyle(kept.key)
+            Replaced.done(Favs.WRAPPED, kept.key)
             Music.toast("Saved “${kept.name}”: it's in Wrapped's Style menu")
             ui.sheet = null
         }
@@ -1806,10 +1847,7 @@ fun WrapMaker(ui: Ui, editing: String?) {
             Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).navigationBarsPadding().padding(bottom = 24.dp)) {
                 Text("Your own style for Wrapped's slides. The pictures show your Wrapped's slides in it as you go: swipe them left and right.", style = T.sub)
                 Spacer(Modifier.height(10.dp))
-                Row(Modifier.padding(bottom = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    // Start from any of the ready-made styles (or yours), then change what you like
-                    ChoicePill(Favs.sorted(Favs.WRAPPED, WS.STYLES.filter { it.first != editing && it.first != "mywrap-draft" && MyWraps.style(it.first) != null }
-                        .map { it.first to "Start from: " + it.second }), "", preview = { k -> WrapPages(k) }, favKind = Favs.WRAPPED) { k ->
+                val useWrap: (String) -> Unit = { k ->
                         MyWraps.style(k)?.let { m ->
                             bg = m.bg.col(); fg = m.fg.col(); muted = m.muted.col(); accent = m.accent.col()
                             for (i in slides.indices) slides[i] = (m.slides.getOrNull(i) ?: m.slides.lastOrNull() ?: m.accent).col()
@@ -1817,7 +1855,12 @@ fun WrapMaker(ui: Ui, editing: String?) {
                             corners = m.corners.toFloat(); roundCovers = m.roundCovers; coverSize = m.coverSize; bar = m.bar; tiles = m.tiles
                             spacing = m.spacing; stars = m.stars; fx = m.fx
                         }
-                    }
+                }
+                Row(Modifier.padding(bottom = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // Start from any of the ready-made styles (or yours), then change what you like
+                    ChoicePill(Favs.sorted(Favs.WRAPPED, WS.STYLES.filter { it.first != editing && it.first != "mywrap-draft" && MyWraps.style(it.first) != null }
+                        .map { it.first to "Start from: " + it.second }), "", preview = { k -> WrapPages(k) }, favKind = Favs.WRAPPED) { k -> useWrap(k) }
+                    Replaced.Start { k -> useWrap(k); name = MyWraps.style(k)?.name ?: name }
                     // Your look's colours (its background, text, soft text and accent, the slides in shades of its accent),
                     // its glow, stars and effects: a start to add your own effects and changes on top of
                     Pill("Copy my look", quiet = true) {
@@ -1861,11 +1904,8 @@ fun WrapMaker(ui: Ui, editing: String?) {
                 Heading("Colours", "Tap one to change it")
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("bg" to ("Background" to bg), "fg" to ("Text" to fg), "muted" to ("Soft text" to muted), "accent" to ("Accent" to accent)).forEach { (k, v) ->
-                        Column(Modifier.clip(R.card).background(if (picking == k) C.accent.copy(alpha = 0.16f) else Color.Transparent)
-                            .clickable { picking = k }.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Box(Modifier.size(40.dp).clip(R.pill).background(v.second).border(1.dp, C.line, R.pill))
-                            Text(v.first, style = T.time.copy(color = if (picking == k) C.accent else C.muted), modifier = Modifier.padding(top = 4.dp))
-                        }
+                        ColourSlot(v.first, v.second, picking == k,
+                            onColour = { c -> when (k) { "bg" -> bg = c; "fg" -> fg = c; "muted" -> muted = c; else -> accent = c }; picking = k }) { picking = k }
                     }
                 }
                 SavedColoursBar(SavedColours.LOOK, { listOf(accent, bg, muted, fg) }) { cs ->
@@ -1874,8 +1914,8 @@ fun WrapMaker(ui: Ui, editing: String?) {
                 Heading("Each slide's colour", "Wrapped's slides take these in turn (top songs, artists, albums, moods…): the glow and the top corner")
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     slides.forEachIndexed { i, c ->
-                        Box(Modifier.size(36.dp).clip(R.pill).background(c).border(if (picking == "s$i") 3.dp else 1.dp, if (picking == "s$i") C.accent else C.line, R.pill)
-                            .clickable { picking = "s$i" })
+                        // (a blend picked here goes over the slides, one colour after the other)
+                        ColourSlot("", c, picking == "s$i", 36.dp, onBlend = { cs -> for (j in slides.indices) slides[j] = cs[j % cs.size] }, onColour = { slides[i] = it; picking = "s$i" }) { picking = "s$i" }
                     }
                 }
                 Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1963,6 +2003,7 @@ fun CardMaker(ui: Ui, editing: String?) {
         Pill("Save") {
             val kept = LyricsCards.save(draft(if (start != null) start.key else "new"))
             LyricsCards.pick(kept.key)
+            Replaced.done(Favs.CARDS, kept.key)
             Music.toast("Saved “${kept.name}”: it's in the Lyrics card's Style menu")
             ui.sheet = null
         }
@@ -1980,6 +2021,7 @@ fun CardMaker(ui: Ui, editing: String?) {
                     ChoicePill(Favs.sorted(Favs.CARDS, LyricsCards.all().map { it.key to "Start from: " + it.name }), "", describe = { LyricsCards.describe(it) }, preview = { k -> PresetCard(k) }, favKind = Favs.CARDS) { k ->
                         LyricsCards.all().firstOrNull { it.key == k }?.let { use(it) }
                     }
+                    Replaced.Start { k -> LyricsCards.all().firstOrNull { it.key == k }?.let { use(it); name = it.name } }
                     Pill("Copy my look", quiet = true) {
                         top = C.gradient?.firstOrNull() ?: C.bg; bottom = C.gradient?.lastOrNull() ?: C.bg
                         panel = C.light; panelAlpha = if (C.isLight) 0.94f else 0.6f
@@ -2013,11 +2055,11 @@ fun CardMaker(ui: Ui, editing: String?) {
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("top" to ("Top" to top), "bottom" to ("Bottom" to bottom), "panel" to ("Card" to panel), "words" to ("Words" to words),
                         "title" to ("Song name" to title), "soft" to ("Soft text" to soft), "brand" to ("Radon Player" to brand)).forEach { (k, v) ->
-                        Column(Modifier.clip(R.card).background(if (picking == k) C.accent.copy(alpha = 0.16f) else Color.Transparent)
-                            .clickable { picking = k }.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Box(Modifier.size(40.dp).clip(R.pill).background(v.second).border(1.dp, C.line, R.pill))
-                            Text(v.first, style = T.time.copy(color = if (picking == k) C.accent else C.muted), modifier = Modifier.padding(top = 4.dp))
-                        }
+                        // (a blend on Top or Bottom is the card's background, top to bottom; elsewhere its main colour)
+                        ColourSlot(v.first, v.second, picking == k,
+                            onBlend = if (k == "top" || k == "bottom") ({ cs: List<Color> -> top = cs.first(); bottom = cs.last() }) else null,
+                            onColour = { c -> when (k) { "top" -> top = c; "bottom" -> bottom = c; "panel" -> panel = c; "words" -> words = c; "title" -> title = c
+                                "soft" -> soft = c; else -> brand = c }; picking = k }) { picking = k }
                     }
                 }
                 SavedColoursBar(SavedColours.LOOK, { listOf(title, top, soft, words) }) { cs ->
