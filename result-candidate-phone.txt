@@ -1,9 +1,9 @@
-commit 4d237fb38fb161e5c7a2be34f8a344392e32994f · run 48892398485 · Fri Dec 11 22:55:49 UTC 2026
-PHONE INSTALL-OVER: made, Radon Player Next 5.2.2, the test key: it installs over the app on the phone
-package: name='org.omarchy.music.next' versionCode='50202' versionName='5.2.2' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
+commit 91cc3534f77d81b9c3e003f0dcfcb722a40b52a9 · run 48905878912 · Sat Dec 12 00:34:53 UTC 2026
+PHONE INSTALL-OVER: made, Radon Player Next 6.2.1, the test key: it installs over the app on the phone
+package: name='org.omarchy.music.next' versionCode='60201' versionName='6.2.1' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
 /home/runner/work/_temp/badging.txt:application-label:'Radon Player Next'
 /home/runner/work/_temp/certs.txt:V2 Signer: certificate SHA-256 digest: ecb1d00a5af31235763dd087351edecf9237999628ad09002c481e1e152a76f9
-DOWNLOAD: https://github.com/Radon999/radon-player/actions/runs/48892398485/artifacts/16578993451
+DOWNLOAD: https://github.com/Radon999/radon-player/actions/runs/48905878912/artifacts/16587135877
 --- errors
 --- packaging (D8) errors, if any
 downloads refused (too many requests): 0
@@ -18,5 +18,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 5m 21s
+BUILD SUCCESSFUL in 5m 43s
 96 actionable tasks: 96 executed
