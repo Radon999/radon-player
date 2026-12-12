@@ -39,6 +39,7 @@ object GalleryShow {
             tidalNoticeOff = true
             ui.sheet = null; SceneBook.gallery = null
             if (!CoverScene.on() || Music.look != Looks.NOW_PLAYING) MyPresets.apply(CoverScene.PRESET)
+            Around.set("")   // (a preset pictured before may have left Around the cover on, which hides every scene's own middle visualizer)
             Music.coverRgb = rgb   // (the colour it is for, whatever the cover playing gave)
             CoverScene.show(hit.first)
             goTo(ui, "player"); ui.pane = "art"
