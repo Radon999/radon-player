@@ -1,5 +1,0 @@
-v7.0.1
-7.0.1: Plays not in your music is the same on the phone and the PC (Android, Windows and Linux)
-
-- **The same list on both devices (the phone and the PC):** a song one device knows only as your other device's file in a synced playlist was given every play of that song, whatever album the play was counted on. The device that has the file gives it only the plays from its own album and lists the rest in Plays not in your music as counted on another album. So the PC listed plays the phone never showed, and they couldn't be merged on the phone. Both now do the same: such a song takes the plays of its own album (or its own single), and the others are listed, where **This is a song of mine…** merges them. Until you merge them, those songs show fewer plays in Most played on the device without the file, as they already did on the other.
-
