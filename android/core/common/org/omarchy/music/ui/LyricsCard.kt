@@ -136,10 +136,12 @@ fun lyricsCard(lines: List<String>, t: Track, style: MyCard? = LyricsCards.of(Ly
     val inner = cardRight - cardLeft - 96f
     var size = (if (body.length < 120) 64f else if (body.length < 220) 56f else if (body.length < 380) 46f else if (body.length < 520) 40f else 34f).let { if (lines.size > 18) minOf(it, 32f) else if (lines.size > 12) minOf(it, 40f) else if (lines.size > 9) minOf(it, 48f) else it }
     val room = cardBottom - (cardTop + 110f) - 40f
-    while (size > 20f && pt.blockHeight(body, size, false, inner, spacing = 14f) > room) size -= 2f   // up to 25 lines: smaller type so they all fit
-    val bh = pt.blockHeight(body, size, false, inner, spacing = 14f)
+    // As many lines as you tick (6.2.2; it was 25): the type goes on getting smaller, and the room between lines with it,
+    // until they all fit
+    while (size > 6f && pt.blockHeight(body, size, false, inner, spacing = cardGap(size)) > room) size -= if (size > 20f) 2f else 1f
+    val bh = pt.blockHeight(body, size, false, inner, spacing = cardGap(size))
     val y = cardTop + 110f + maxOf(0f, (room - bh) / 2f)
-    pt.block(body, size, false, words, cardLeft + 48f, y, inner, spacing = 14f)
+    pt.block(body, size, false, words, cardLeft + 48f, y, inner, spacing = cardGap(size))
     // Under the website: the scene or preset this look is (the app's own look is what this card shows)
     val brandInk = if (plain) ink(coverAccent, 200) else if (coverLook) white(140) else ink(C.accent, 200)
     val made = MyPresets.shareLabel()
@@ -180,10 +182,12 @@ private fun styledCard(pt: Painter, w: Int, h: Int, pad: Float, lines: List<Stri
     val room = cardBottom - (cardTop + 110f) - 40f
     // Bigger type only as far as the words still fit on the card
     var size = base * c.textScale.coerceIn(0.7f, 1.4f)
-    while (size > 20f && pt.blockHeight(body, size, c.heavy, inner, spacing = 14f) > room) size -= 2f
-    val bh = pt.blockHeight(body, size, c.heavy, inner, spacing = 14f)
+    // As many lines as you tick (6.2.2; it was 25): the type goes on getting smaller, and the room between lines with it,
+    // until they all fit
+    while (size > 6f && pt.blockHeight(body, size, c.heavy, inner, spacing = cardGap(size)) > room) size -= if (size > 20f) 2f else 1f
+    val bh = pt.blockHeight(body, size, c.heavy, inner, spacing = cardGap(size))
     val y = cardTop + 110f + maxOf(0f, (room - bh) / 2f)
-    pt.block(body, size, c.heavy, ink(c.words, 255), cardLeft + 48f, y, inner, spacing = 14f)
+    pt.block(body, size, c.heavy, ink(c.words, 255), cardLeft + 48f, y, inner, spacing = cardGap(size))
     pt.text(org.omarchy.music.ShareLink.BRAND, 30f, true, ink(c.brand, 200), pad, h - 72f, w - 2 * pad)
     return pt.img
 }
@@ -234,7 +238,10 @@ fun LyricsHelp(t: Track, got: Lyrics.Got, isTimed: Boolean, looking: Boolean, on
     }
 }
 
-/** Lyrics card…: tick up to 25 lines, see the card, then share or save it. */
+/** The room between a card's lines: 14 at normal sizes, less once the type is small (many lines). */
+private fun cardGap(size: Float) = if (size >= 20f) 14f else 14f * size / 20f
+
+/** Lyrics card…: tick as many lines as you like, see the card, then share or save it. */
 @Composable
 fun LyricsCardDialog(ui: Ui, t: Track, got: Lyrics.Got) {
     // With the song's sound: the card as a short video with the song playing, from the first line ticked to where the
@@ -294,10 +301,10 @@ fun LyricsCardDialog(ui: Ui, t: Track, got: Lyrics.Got) {
                 // sound's switches and sliders, where one line showed and the rest took a scroll down and back to reach)
                 LyricsHelp(t, got, timed.isNotEmpty(), looking, onNo = { ui.lyricsCard = null }) { g -> if (ui.lyricsCard?.first?.id == t.id) ui.lyricsCard = t to g }
                 if (words.isNotEmpty()) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Tick the lines for the card, one at a time (up to 25)", style = T.sub, modifier = Modifier.weight(1f).padding(vertical = 6.dp))
+                    Text("Tick the lines for the card, one at a time (as many as you like: the more lines, the smaller the words)", style = T.sub, modifier = Modifier.weight(1f).padding(vertical = 6.dp))
                     // With a gap between the first and the last line ticked: one tap ticks the whole run (a verse)
                     val gap = org.omarchy.music.LineRangeRules.between(ticks)
-                    if (gap > 0) TextButton({ ticks = org.omarchy.music.LineRangeRules.fill(ticks, 25) }) { Text("Select all between", color = C.accent) }
+                    if (gap > 0) TextButton({ ticks = org.omarchy.music.LineRangeRules.fill(ticks, Int.MAX_VALUE) }) { Text("Select all between", color = C.accent) }
                     if (picked.isNotEmpty()) TextButton({ ticks = org.omarchy.music.LineRangeRules.State() }) { Text("Clear", color = C.muted) }
                 }
                 LazyColumn(Modifier.heightIn(max = 232.dp)) {
@@ -306,7 +313,7 @@ fun LyricsCardDialog(ui: Ui, t: Track, got: Lyrics.Got) {
                         val on = i in picked
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Box {
-                                Checkbox(on, { ticks = org.omarchy.music.LineRangeRules.tap(ticks, i, 25) }, enabled = on || picked.size < 25, colors = box)
+                                Checkbox(on, { ticks = org.omarchy.music.LineRangeRules.tap(ticks, i, Int.MAX_VALUE) }, colors = box)
                             }
                             Text(wd, style = T.body)
                         }
