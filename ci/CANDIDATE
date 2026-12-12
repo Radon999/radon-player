@@ -1,2 +1,2 @@
 6.2.4
-The install-over build: the real apps with this version, kept with the run, not released (see .github/workflows/candidate.yml). Third go: skipping fast.
+The install-over build: the real apps with this version, kept with the run, not released (see .github/workflows/candidate.yml). Fourth go: the PC installer step.

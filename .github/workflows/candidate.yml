@@ -37,7 +37,7 @@ jobs:
           OMARCHY_MUSIC_PYTHON=python3 android/tools/tidal-keys.sh
       - name: Radon Player Next, this version, with the test key
         run: |
-          V="$(head -1 ci/RELEASE 2>/dev/null | tr -d '[:space:]' | sed 's/^v//')"; [ -n "$V" ] || V="$(head -1 ci/CANDIDATE | tr -d '[:space:]')"; echo "V=$V" >> "$GITHUB_ENV"
+          V="$({ head -1 ci/RELEASE 2>/dev/null || true; } | tr -d '[:space:]' | sed 's/^v//')"; [ -n "$V" ] || V="$(head -1 ci/CANDIDATE | tr -d '[:space:]')"; echo "V=$V" >> "$GITHUB_ENV"
           IFS=. read -r a b c <<< "$V"; CODE=$((a * 10000 + b * 100 + c)); echo "version $V, code $CODE"
           # The test key is kept on the android-work branch (ci/test.keystore.b64), where the releases are made
           git fetch -q origin android-work
@@ -127,7 +127,7 @@ jobs:
       - name: Build the package, this version
         working-directory: android
         run: |
-          V="$(head -1 ../ci/RELEASE 2>/dev/null | tr -d '[:space:]' | sed 's/^v//')"; [ -n "$V" ] || V="$(head -1 ../ci/CANDIDATE | tr -d '[:space:]')"
+          V="$({ head -1 ../ci/RELEASE 2>/dev/null || true; } | tr -d '[:space:]' | sed 's/^v//')"; [ -n "$V" ] || V="$(head -1 ../ci/CANDIDATE | tr -d '[:space:]')"
           sed -i -E "s/^val appVersion = \"[^\"]+\"/val appVersion = \"$V\"/" desktop/build.gradle.kts; grep -n '^val appVersion' desktop/build.gradle.kts
           chmod +x gradlew
           ./gradlew --no-daemon :desktop:packageDeb > "$RUNNER_TEMP/build.log" 2>&1 || true
@@ -219,7 +219,7 @@ jobs:
       - name: The PC installer, this version
         working-directory: android
         run: |
-          V="$(head -1 ../ci/RELEASE 2>/dev/null | tr -d '[:space:]' | sed 's/^v//')"; [ -n "$V" ] || V="$(head -1 ../ci/CANDIDATE | tr -d '[:space:]')"
+          V="$({ head -1 ../ci/RELEASE 2>/dev/null || true; } | tr -d '[:space:]' | sed 's/^v//')"; [ -n "$V" ] || V="$(head -1 ../ci/CANDIDATE | tr -d '[:space:]')"
           sed -i -E "s/^val appVersion = \"[^\"]+\"/val appVersion = \"$V\"/" desktop/build.gradle.kts; grep -n '^val appVersion' desktop/build.gradle.kts
           ./gradlew --no-daemon :desktop:packageMsi > ../build-candidate.log 2>&1 || true
           ls -la desktop/build/compose/binaries/main/msi/ || true
