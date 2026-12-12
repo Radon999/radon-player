@@ -1,0 +1,15 @@
+w: Class androidx.media3.common.util.UnstableApi is not an opt-in requirement marker
+w: Kotlin Multiplatform <-> Android Gradle Plugin compatibility issue:
+w: android/app/src/main/java/org/omarchy/music/PlayerWidget.kt:145:15 '@Deprecated(...) fun setRemoteAdapter(p0: Int, p1: Intent!): Unit' is deprecated. Deprecated in Java.
+w: android/core/android/org/omarchy/music/ui/MusicAccess.kt:47:17 '@property:Deprecated(...) val LocalLifecycleOwner: ProvidableCompositionLocal<LifecycleOwner>' is deprecated. Moved to lifecycle-runtime-compose library in androidx.lifecycle.compose package.
+w: android/core/common/org/omarchy/music/DjVoices.kt:28:28 '@Deprecated(...) constructor(p0: String!): URL' is deprecated. Deprecated in Java.
+w: android/core/common/org/omarchy/music/Lyrics.kt:241:39 Java type mismatch: inferred type is 'kotlin.Boolean?', but 'kotlin.Boolean' was expected.
+w: android/core/common/org/omarchy/music/Moods.kt:1069:138 Java type mismatch: inferred type is 'kotlin.Boolean?', but 'kotlin.Boolean' was expected.
+w: android/core/common/org/omarchy/music/Moods.kt:713:142 Java type mismatch: inferred type is 'kotlin.Boolean?', but 'kotlin.Boolean' was expected.
+w: android/core/common/org/omarchy/music/Pictures.kt:535:66 'val id: Long' is deprecated. Deprecated in Java.
+w: android/core/common/org/omarchy/music/PlaybackCore.kt:834:23 Condition is always 'false'.
+w: android/core/common/org/omarchy/music/PlaybackCore.kt:945:40 Condition is always 'true'.
+w: android/core/common/org/omarchy/music/ui/SongClip.kt:61:32 '@Deprecated(...) constructor(p0: String!): URL' is deprecated. Deprecated in Java.
+w: android/core/desktop/org/omarchy/music/Updater.kt:132:22 '@Deprecated(...) constructor(p0: String!): URL' is deprecated. Deprecated in Java.
+w: android/ui-common/build.gradle.kts:12:9: Experimental API in the Kotlin Gradle Plugin: No stability guarantees can be provided. The API could get removed in the future without replacement
+w: android/ui-common/build.gradle.kts:15:9: Experimental API in the Kotlin Gradle Plugin: No stability guarantees can be provided. The API could get removed in the future without replacement
