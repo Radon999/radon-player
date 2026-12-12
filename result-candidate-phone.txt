@@ -1,22 +1,6 @@
-commit 9cc1f9b317a2fe8683aaef91d6ca44df35d5d95d · run 48972336139 · Sat Dec 12 12:16:19 UTC 2026
-PHONE INSTALL-OVER: made, Radon Player Next 6.2.5, the test key: it installs over the app on the phone
-package: name='org.omarchy.music.next' versionCode='60205' versionName='6.2.5' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
-/home/runner/work/_temp/badging.txt:application-label:'Radon Player Next'
-/home/runner/work/_temp/certs.txt:V2 Signer: certificate SHA-256 digest: ecb1d00a5af31235763dd087351edecf9237999628ad09002c481e1e152a76f9
-DOWNLOAD: https://github.com/Radon999/radon-player/actions/runs/48972336139/artifacts/16616287550
+commit 6fe0e2918f753c98b388668684fcb1875ae36acb · run 48983668049 · Sat Dec 12 14:09:28 UTC 2026
+PHONE INSTALL-OVER: not made (or not the owner's app in every way: not handed out)
+DOWNLOAD: 
 --- errors
 --- packaging (D8) errors, if any
-downloads refused (too many requests): 0
 --- the end of the log
-> Task :app:lintVitalReportRelease
-> Task :app:lintVitalRelease
-> Task :app:assembleRelease
-
-Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
-
-You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
-
-For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
-
-BUILD SUCCESSFUL in 6m 27s
-96 actionable tasks: 96 executed
