@@ -156,6 +156,14 @@ object MostPlayed {
         return out
     }
 
+    /** The counts a row is made of: every counted song whose row (the song it is shown and played as) is t. For
+     *  [StrayPlays.explain]. */
+    fun countsOf(t: Track): List<Stats.Song> {
+        val mine = Music.songIndex()
+        val wholes = runCatching { SeparatedRules.wholes(SeparatedRules.parse(Prefs.text(SeparatedRules.PREF))) }.getOrDefault(emptyMap())
+        return Stats.songs.filter { it.plays > 0 && rowFor(it, mine, wholes).id == t.id }
+    }
+
     /** All plays: every counted song, yours ([shown]) and not ([strays]), most played first. Nothing left out. */
     fun everything(period: String = "all"): List<Track> = (shown(period) + strays(period).map { it.track }).sortedByDescending { it.plays }
 

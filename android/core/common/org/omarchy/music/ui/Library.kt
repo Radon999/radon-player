@@ -897,6 +897,9 @@ private fun allSongOptions(ui: Ui, one: Track?, picked: List<Track>, place: RowP
         if (picked.size == 1) add(Triple(Ico.PALETTE, "Scene colour correction… (the colour its cover is taken for, for its scenes)") { ui.sceneFixFor = picked[0] })
         // Edit plays…: one song alone, its play count put right by hand
         if (picked.size == 1) add(Triple(Ico.CHART, "Edit plays… (count plays the app couldn't: heard elsewhere, or a song separated earlier)") { ui.playsFor = picked[0] })
+        // A stats list: where one row's plays come from, copied to paste into a message (7.0.1); nothing is changed
+        if (picked.size == 1 && place?.kind in setOf("top", "strays", "allplays")) add(Triple(Ico.CHART, "Copy where these plays come from (for support)") {
+            org.omarchy.music.StrayPlays.explain(picked[0]) { copyText("Radon Player plays", it); Music.toast("Copied: paste it into your message") } })
         // Listen later: what's picked (songs, or the songs of the albums and EPs picked) put aside for another time
         // Other device's songs: the ones ticked that you have here under another name, or don't want listed: never
         // listed again (7.0: the one choice; "Leave out" did the same and is gone)

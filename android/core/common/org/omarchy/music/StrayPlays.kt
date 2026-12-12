@@ -68,9 +68,10 @@ object StrayPlays {
 
     /** A row's plays as your histories have them ([Stats.rawGroups]): the count's own album's, and for the song's
      *  main album the plays that came with no album (they are added to it). */
-    private fun rawOf(s: MostPlayed.Stray, groups: Map<String, Map<Triple<String, String, String>, Int>>): Map<Triple<String, String, String>, Int> {
+    private fun rawOf(s: MostPlayed.Stray, groups: Map<String, Map<Triple<String, String, String>, Int>>) = rawOf(s.counts, groups)
+    private fun rawOf(counts: List<Stats.Song>, groups: Map<String, Map<Triple<String, String, String>, Int>>): Map<Triple<String, String, String>, Int> {
         val out = HashMap<Triple<String, String, String>, Int>()
-        for (c in s.counts) {
+        for (c in counts) {
             val v = if (PlaysApart.ownSingle(c.title, c.album)) "" else PlaysApart.albumKey(c.album)
             groups[Stats.groupKey(c.title, c.artist, v)]?.let { out.putAll(it) }
             if (v.isNotEmpty() && PlaysApart.split[Stats.statsKey(c.title, c.artist)]?.firstOrNull()?.firstOrNull() == v)
@@ -99,6 +100,40 @@ object StrayPlays {
                 StrayPlayRules.Raw(raw.first, raw.second, raw.third, n, songPickKey(t, a) == mine, on)
             }, m.album)
         }
+    }
+
+    /** Where a row's plays come from (7.0.1), copied to paste into a message: the counts the row is made of, every
+     *  name, artist and album those plays have in your histories with how many and what each counts as now, the plays
+     *  added by hand or given at a cut, and the songs of yours by that name. Nothing is changed. */
+    fun explain(t: Track, done: (String) -> Unit) {
+        Music.toast("Looking through your histories…")
+        Music.bg({
+            val counts = MostPlayed.countsOf(t)
+            val groups = runCatching { Stats.rawGroups() }.getOrDefault(emptyMap())
+            val k = Stats.statsKey(t.title, t.artist)
+            val yours = runCatching { Music.mySongs() }.getOrDefault(emptyList())
+            val same = yours.filter { Stats.statsKey(it.title, it.artist).first.let { n -> n == k.first || n.contains(k.first) || k.first.contains(n) } &&
+                Stats.statsKey(it.title, it.artist).second == k.second }.take(8)
+            val edits = runCatching { PlayEditRules.parse(Prefs.text(PlayEditRules.PREF)) }.getOrDefault(emptyList())
+                .filter { Stats.statsKey(it.title, it.artist) == k }
+            val cuts = runCatching { SeparatedRules.parse(Prefs.text(SeparatedRules.PREF)) }.getOrDefault(emptyList())
+                .filter { p -> SeparatedRules.keys(p).any { it == k } || Stats.statsKey(p.part, p.artist) == k || SeparatedRules.stayedGuess(p)?.let { Stats.statsKey(it, p.artist) } == k }
+            buildString {
+                append("Radon Player ${Updater.version} · where these plays come from\n")
+                append("The row: “${t.title}” / ${t.artist} / ${t.album} · ${t.plays} plays · ${if (t.isFile || t.file != null) "a file of yours" else if (runCatching { Music.lib.has(t.id) }.getOrDefault(false)) "a download of yours" else "not a song of yours here"} · id ${t.id.take(24)}\n")
+                append("Counted as (${counts.sumOf { it.plays }}):\n")
+                counts.forEach { append("  ${it.title} / ${it.artist} / ${it.album} · ${it.plays} (last.fm ${it.lastfm}, spotify ${it.spotify}, apple ${it.apple}, deezer ${it.deezer}, here ${it.here})\n") }
+                append("In your histories:\n")
+                rawOf(counts, groups).entries.sortedByDescending { it.value }.forEach { (raw, n) ->
+                    val (ct, ca, on) = Stats.countsAs(raw.first, raw.second, raw.third)
+                    append("  ${raw.first} / ${raw.second} / ${raw.third} · $n -> $ct / $ca / $on\n") }
+                append("Added by hand (Edit plays): " + edits.joinToString("; ") { "${it.title} / ${it.album} ${if (it.delta >= 0) "+" else ""}${it.delta}" }.ifEmpty { "none" } + "\n")
+                append("Cuts: " + cuts.joinToString("; ") { "“${it.was}” -> new song “${it.part}”, given ${it.carried} plays, stayed id ${it.id.take(24)} (${if (yours.any { y -> y.id == it.id }) "here" else "not on this device"})" }.ifEmpty { "none" } + "\n")
+                append("Your songs by that name here:\n")
+                same.forEach { append("  ${it.title} / ${it.artist} / ${it.album} · id ${it.id.take(24)}\n") }
+                if (same.isEmpty()) append("  none\n")
+            }
+        }) { text, err -> if (text != null) done(text) else Music.toast("Couldn't look: ${err?.message?.take(80)}") }
     }
 
     /** Put every row that won't merge away (as Not the same does; Show all again brings them back). */
