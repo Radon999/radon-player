@@ -2,6 +2,11 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 6.2.3: Other device's songs knows a song under another name, and you can say "I have this here" (Android, Windows and Linux)
+
+- **The same song under a name with notes on it isn't offered (the phone and the PC):** a song called "Take My Heart Away" on one device and "Take My Heart Away (Demo) [Lyrics]" on the other was listed in Other device's songs as missing, because a demo is normally another version. Now two files are taken for the same song when their names match once such notes are taken off (demo, lyrics, official, audio, video, remaster and the like), the artist is the same (or one of them has none), and they run the same length to within two seconds. A demo of a different length is still another song. (Until 6.2.2 this song was hidden by accident, by the same mistake that hid "Rocks"; fixing that made it show.)
+- **I have this here (the phone and the PC):** in Other device's songs, tick one or more songs and pick **I have this here (don't list it)** in their options. They leave the list and aren't offered again, for the times the app can't tell two names are one song. They are kept with the ones you left out: **Bring back the ones left out** lists them all again, and they are in your backups.
+
 ## 6.2.2: Settings without the small print: everything is behind the ⓘ, and a red ! where it matters (Android, Windows and Linux)
 
 - **Settings rows show only their names (the phone and the PC):** the lines of small text under the settings (what a setting is, what it is doing now, the last sync, the last import, the setup steps) are gone from the Settings pages. All of it is in each setting's ⓘ, which scrolls when it is long: the explanation first, then **Right now** with what the setting is doing at the moment. A few sections have a row of their own that only opens an explanation (How these colours work, What a preset holds, How favourite settings work, Make your own, Share).

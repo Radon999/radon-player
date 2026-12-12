@@ -10,6 +10,22 @@ class LibraryMatchRulesTest {
     private fun missing(theirs: List<Pair<String, String>>, mine: List<Pair<String, String>>, leftOut: Set<String> = emptySet()) =
         LibraryMatchRules.missing(theirs, mine, leftOut, { it.first }, { it.second }).map { it.first }
 
+    private data class S(val t: String, val a: String, val secs: Double)
+    private fun missingTimed(theirs: List<S>, mine: List<S>) = LibraryMatchRules.missing(theirs, mine, emptySet(), { it.t }, { it.a }, { it.secs }).map { it.t }
+    @Test fun theSameRecordingUnderANameWithNotesOnIt() {
+        val plain = S("Take My Heart Away", "Jon Bellion", 201.4)
+        for (other in listOf("Take My Heart Away (Demo) [Lyrics]", "Take My Heart Away demo lyrics", "Take My Heart Away - Demo (Lyrics)", "take_my_heart_away [DEMO]")) {
+            assertTrue(other, missingTimed(listOf(plain), listOf(S(other, "Jon Bellion", 200.9))).isEmpty())
+            assertTrue("the other way round: $other", missingTimed(listOf(S(other, "Jon Bellion", 200.9)), listOf(plain)).isEmpty())
+            assertTrue("with no artist on one of them", missingTimed(listOf(plain), listOf(S(other, "", 201.0))).isEmpty())
+        }
+        // a demo of another length is another recording, and so is one whose length isn't known, or by someone else
+        assertEquals(listOf("Take My Heart Away"), missingTimed(listOf(plain), listOf(S("Take My Heart Away (Demo)", "Jon Bellion", 188.0))))
+        assertEquals(listOf("Take My Heart Away"), missingTimed(listOf(plain), listOf(S("Take My Heart Away (Demo)", "Jon Bellion", 0.0))))
+        assertEquals(listOf("Take My Heart Away"), missingTimed(listOf(plain), listOf(S("Take My Heart Away (Demo)", "Someone Else", 201.4))))
+        // …and a song of another name that happens to run as long
+        assertEquals(listOf("Take My Heart Away"), missingTimed(listOf(plain), listOf(S("Take My Breath Away", "Jon Bellion", 201.4))))
+    }
     @Test fun whatTheOtherHasAndThisOneHasnt() {
         val pc = listOf(t("drew"), t("soju"), t("Moon Moon Baby"), t("TV"))
         val phone = listOf(t("Drew"), t("TV"))

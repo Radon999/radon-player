@@ -57,11 +57,14 @@ object LibraryMatchRules {
     /** Of the other device's songs, the ones this device hasn't got and you haven't left out: each once, in the other
      *  device's order. The same song is one this device has under any of its names ([keys]); and a song that has no
      *  artist on either device is the same when its name is. */
-    fun <T> missing(theirs: List<T>, mine: List<T>, leftOut: Set<String>, title: (T) -> String, artist: (T) -> String): List<T> {
+    fun <T> missing(theirs: List<T>, mine: List<T>, leftOut: Set<String>, title: (T) -> String, artist: (T) -> String,
+                    seconds: (T) -> Double = { 0.0 }): List<T> {
         val have = HashSet<String>(); val haveNames = HashSet<String>(); val haveNamesNoArtist = HashSet<String>()
+        val haveBare = HashMap<String, MutableList<Pair<String, Double>>>()
         for (m in mine) {
             val t = title(m); val a = artist(m)
             have += keys(t, a)
+            if (seconds(m) > 0) haveBare.getOrPut(bare(t)) { ArrayList() } += artistKey(a) to seconds(m)
             // its name alone, each way it may be
             for (nk in names(t)) { haveNames += nk; if (noArtist(a)) haveNamesNoArtist += nk }
         }
@@ -72,9 +75,27 @@ object LibraryMatchRules {
             val k = key(ti, ar)
             val names = names(ti)
             val here = keys(ti, ar).any { it in have } || names.any { it in haveNamesNoArtist } || (noArtist(ar) && names.any { it in haveNames })
-            !here && k !in leftOut && seen.add(k)
+            // …or the same recording under a name with a note on it ("Song" here, "Song (Demo) [Lyrics]" there): the
+            // same name once the notes are taken off, by the same artist, and the very same length (6.2.3)
+            val secs = seconds(t); val ak = artistKey(ar)
+            val sameLength = secs > 0 && haveBare[bare(ti)]?.any { (a, d) -> kotlin.math.abs(d - secs) <= SAME_LENGTH && (a == ak || a.isEmpty() || ak.isEmpty()) } == true
+            !here && !sameLength && k !in leftOut && seen.add(k)
         }
     }
+
+    /** Two files this close in length (seconds) and of the same name are the same recording. */
+    private const val SAME_LENGTH = 2.0
+    /** Words a file's name carries that aren't the song's name: the kind of version, and what an upload adds. */
+    private val NOTES = setOf("demo", "lyrics", "lyric", "video", "official", "audio", "visualizer", "hq", "hd", "explicit", "clean",
+        "version", "remaster", "remastered", "unreleased", "leak", "snippet", "full", "original")
+    /** A song's name with every note taken off, to compare two files of the same length by. */
+    internal fun bare(title: String): String {
+        val t = title.replace('_', ' ').replace('$', 's').lowercase()
+        val words = t.split(Regex("[^\\p{L}\\p{N}']+")).filter { it.isNotEmpty() }
+        val kept = words.filter { it !in NOTES }
+        return (if (kept.isEmpty()) words else kept).joinToString(" ")
+    }
+    private fun artistKey(artist: String): String = if (noArtist(artist)) "" else key("x", artist).split('|').getOrElse(1) { "" }
 
     /** What the screen says above the list. */
     fun heading(n: Int, device: String): String =

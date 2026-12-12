@@ -60,7 +60,7 @@ object LibraryMatch {
         val t = loaded()
         if (t.songs.isEmpty()) return emptyList()
         val mine = runCatching { Music.mySongs() }.getOrDefault(emptyList())
-        val lacking = LibraryMatchRules.missing(t.songs, mine, left(), { it.title }, { it.artist })
+        val lacking = LibraryMatchRules.missing(t.songs, mine, left(), { it.title }, { it.artist }, { it.duration })
         val index = runCatching { Music.songIndex() }.getOrDefault(emptyMap())
         val found = HashMap<String, Track>()
         val myIds = mine.mapTo(HashSet()) { it.id }
@@ -96,6 +96,16 @@ object LibraryMatch {
         leftOut = now
         runCatching { writeAtomic(leftOutFile, JSON.encodeToString(setSer, now)) }
         Music.toast("%,d song%s left out: not offered again".format(tracks.size, if (tracks.size != 1) "s" else ""))
+        Music.musicVersion++
+    }
+
+    /** I have these here: the app took a song of yours for another one (named another way on the other device). They
+     *  leave the list for good, as the ones left out do (and come back with them). */
+    fun haveThese(tracks: List<Track>) {
+        val now = left() + tracks.map { LibraryMatchRules.key(it.title, it.artist) }
+        leftOut = now
+        runCatching { writeAtomic(leftOutFile, JSON.encodeToString(setSer, now)) }
+        Music.toast(if (tracks.size == 1) "Noted: you have it here, so it isn't listed again" else "Noted: you have these %,d here, so they aren't listed again".format(tracks.size))
         Music.musicVersion++
     }
 
