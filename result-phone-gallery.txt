@@ -2,8 +2,8 @@ PHONE GALLERY: the song is Little Bit (Futuristik, an NCS release), from 221 s i
 PHONE GALLERY: the app is installed
 PHONE GALLERY: the screen is Physical size: 1080x2400, Physical density: 420
 PHONE GALLERY: the app says: paused 0.00 0.00		1 songs
-PHONE GALLERY: the scenes' colours: 17
+PHONE GALLERY: the scenes' colours: 27
 PHONE GALLERY: the app says: paused 0.00 0.00		1 songs
-PHONE GALLERY: at preset 41: preset	preset-41	Blue jeans	playing 1.00 0.77
-PHONE GALLERY: before the pictures, the app said (playing or paused, highest level, average level): [playing 0.96 0.79] [playing 1.00 0.79] [playing 1.00 0.76] [playing 1.00 0.75] [playing 1.00 0.78] [playing 1.00 0.77]
-PHONE GALLERY: 92 presets and 170 scenes pictured on the phone (gallery/m/); 0 of them taken with the levels low; 0 left out because nothing would play
+PHONE GALLERY: at preset 41: preset	preset-41	Blue jeans	playing 0.97 0.78
+PHONE GALLERY: before the pictures, the app said (playing or paused, highest level, average level): [playing 0.00 0.00] [playing 1.00 0.81] [playing 0.97 0.78] [playing 0.00 0.00] [playing 1.00 0.84] [playing 0.98 0.79]
+PHONE GALLERY: 192 presets and 390 scenes pictured on the phone (gallery/m/); 0 of them taken with the levels low; 0 left out because nothing would play
