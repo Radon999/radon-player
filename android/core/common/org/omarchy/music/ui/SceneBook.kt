@@ -55,7 +55,15 @@ object SceneBook {
      *  scenes can be looked at before a release); null: not shown. */
     var gallery by mutableStateOf<List<String>?>(null)
 
-    fun mine(): List<SceneBookRules.Mine> = R.parse(Prefs.text(MINE))
+    fun mine(): List<SceneBookRules.Mine> {
+        // (8.1, once on each device) the changes made to the ready-made presets, made to your copies of them too
+        if (!Prefs.on(R.DONE_81)) runCatching {
+            val before = Prefs.text(MINE); val after = R.write(R.upTo81(R.parse(before)))
+            Prefs.set(R.DONE_81, true)
+            if (after != before && before.isNotBlank()) Prefs.setText(MINE, after)
+        }
+        return R.parse(Prefs.text(MINE))
+    }
     fun out(): Set<String> = R.lines(Prefs.text(OUT))
     fun favs(): Set<String> = R.lines(Prefs.text(FAV))
 

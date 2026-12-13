@@ -44,7 +44,55 @@ object SceneBookRules {
         if (f.size < 6 || f[0].isBlank() || slot == null || !validSlot(slot) || f[2].isBlank() || f[4].isBlank() || f[5].isBlank()) null
         else Mine(f[0], slot, f[2], f[3].split(",").map { it.trim() }.filter { it.isNotEmpty() }, f[4], f[5], f.getOrNull(6) == "1", f.getOrNull(7).orEmpty(),
             f.getOrNull(8).orEmpty(), f.getOrNull(9).orEmpty().split(",").mapNotNull { it.trim().toIntOrNull(16) })
-    }.distinctBy { it.id }
+    }.let { all -> unclash(all.distinct().map { tidied(it) }) }
+
+    /** (8.1) Two scenes with the same id (one made on the phone, one on the PC, before a sync brought them together):
+     *  both are kept, the later one under a new id. Before, the second was dropped: a sync could lose scenes. */
+    fun unclash(all: List<Mine>): List<Mine> {
+        val out = ArrayList<Mine>()
+        for (m in all) out += if (out.any { it.id == m.id }) m.copy(id = newId(out)) else m
+        return out
+    }
+
+    /** (8.1) Effects and visualizers that were taken out of the app, in a scene of yours: the ones put in their place
+     *  (Lighthouse for its beam, the new Steam, the Concert crowd for Hands up), the rest simply gone. The same every time. */
+    private val FX_GONE = setOf("feathers", "mosaic", "cracks", "zen", "beat-neon")
+    private val FX_NOW = mapOf("beam" to "lighthouse", "steam" to "vapour")
+    fun tidied(m: Mine): Mine {
+        fun key(e: String) = e.substringBefore('@')
+        var fx = m.fx.filter { key(it) !in FX_GONE }.map { e -> FX_NOW[key(e)]?.let { it + e.removePrefix(key(e)) } ?: e }.distinctBy { key(it) }
+        var vis = m.vis; var bottom = m.bottom
+        if (vis == "handsup" || bottom == "handsup") { if (fx.none { key(it) == "crowd" }) fx = fx + "crowd" }
+        if (vis == "handsup" || vis == "spectrogram") vis = CoverSceneRules.NONE
+        if (bottom == "handsup" || bottom == "spectrogram") bottom = CoverSceneRules.NONE
+        return if (fx == m.fx && vis == m.vis && bottom == m.bottom) m else m.copy(fx = fx, vis = vis, bottom = bottom)
+    }
+
+    /** (8.1, once) The owner's changes to the ready-made presets, made to the copies of them kept as scenes too (a scene
+     *  of yours with a preset's name): what was taken off each, and what was added. A beach by day gets the Sunset. */
+    const val DONE_81 = "scenes81_done"
+    private val NIGHTISH = setOf("moon", "twinkle", "starfield", "sunrise", "sunset", "dawn", "moonsea", "moonpath", "sunsetsea", "dusksea", "eveningsun", "milkyway",
+        "galaxy", "aurora", "fireflies", "stringlights", "skyrockets", "lanterns")
+    private class Delta(val off: Set<String> = emptySet(), val add: List<String> = emptyList(), val noMiddle: Boolean = false, val noBottom: String? = null)
+    private val PRESETS_81 = mapOf(
+        "Concert night" to Delta(noMiddle = true, noBottom = "*"), "Midnight drive" to Delta(off = setOf("traffic")), "Tokyo night drive" to Delta(off = setOf("traffic")),
+        "Island time" to Delta(noBottom = "wave"), "Honey jar" to Delta(noBottom = "toadstools"), "Under the stars" to Delta(noBottom = "candlerow"),
+        "Back porch" to Delta(off = setOf("beat-ripples")), "High score" to Delta(off = setOf("beat-bubbles")), "Ipanema" to Delta(add = listOf("wind")),
+        "Fire mountain" to Delta(add = listOf("beat-lava")), "Bonfire night" to Delta(add = listOf("campfire")), "Midnight pier" to Delta(add = listOf("moon")),
+        "End of the pier" to Delta(add = listOf("moon", "fog")), "Rose arbour" to Delta(add = listOf("wind")), "Sakura temple" to Delta(add = listOf("wind")))
+    fun upTo81(all: List<Mine>): List<Mine> = all.map { m0 ->
+        fun key(e: String) = e.substringBefore('@')
+        var m = tidied(m0)
+        val d = if (m.base.isEmpty()) PRESETS_81[m.name.trim()] else null
+        if (d != null) {
+            val fx = m.fx.filter { key(it) !in d.off } + d.add.filter { a -> m.fx.none { key(it) == a } }
+            m = m.copy(fx = fx, vis = if (d.noMiddle) CoverSceneRules.NONE else m.vis,
+                bottom = if (d.noBottom == "*" || (d.noBottom != null && m.bottom == d.noBottom)) CoverSceneRules.NONE else m.bottom)
+        }
+        val keys = m.fx.map { key(it) }
+        if ("beach" in keys && !m.stars && keys.none { it in NIGHTISH }) m = m.copy(fx = m.fx.map { if (key(it) == "sun") "sunset" else it }.let { if (it.any { e -> key(e) == "sunset" }) it else it + "sunset" })
+        m
+    }
     fun lines(text: String): Set<String> = text.lines().map { it.trim() }.filter { it.isNotEmpty() }.toCollection(LinkedHashSet())
     fun writeLines(set: Set<String>): String = set.joinToString("\n")
 

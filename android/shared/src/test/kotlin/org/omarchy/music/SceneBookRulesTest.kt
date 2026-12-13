@@ -203,4 +203,35 @@ class SceneBookRulesTest {
         for (k in listOf("cover_scenes_out", "cover_scenes_mine", "my_colours", "fav_vis_colours", "fav_look_colours", "fav_blend_colours", "default_edits"))
             assertTrue(k, SyncRules.prefSyncs(k))
     }
+
+    @Test fun scenesMadeOnBothDevicesAreAllKeptAfterASync() {
+        // (8.1) the phone and the PC each made a scene before a sync: the same id, two scenes. Both stay.
+        val both = R.write(listOf(mine("s1", "Phone's"))) + "\n" + R.write(listOf(mine("s1", "PC's"), mine("s2", "Another")))
+        val got = R.parse(both)
+        assertEquals(listOf("Phone's", "PC's", "Another"), got.map { it.name }); assertEquals(3, got.map { it.id }.toSet().size)
+        assertEquals("the same line twice is one scene", 1, R.parse(R.write(listOf(mine("s1", "A"))) + "\n" + R.write(listOf(mine("s1", "A")))).size)
+        for (k in listOf("cover_scenes_mine", "cover_scenes_out", "cover_scenes_fav", PresetEditRules.PREF)) assertTrue("$k is merged a line at a time", k in SyncRules.LINE_SWITCHES)
+        assertTrue("each device does its own once", !SyncRules.prefSyncs(R.DONE_81))
+    }
+
+    @Test fun whatWasTakenOutOfTheAppIsTakenOutOfYourScenesToo() {
+        val old = SceneBookRules.Mine("s1", RED, "Mine", listOf("beam", "feathers", "steam@ff112233", "rain"), "spectrogram", "handsup")
+        val now = R.parse(R.write(listOf(old))).single()
+        assertEquals(listOf("lighthouse", "vapour@ff112233", "rain", "crowd"), now.fx)
+        assertEquals(CoverSceneRules.NONE, now.vis); assertEquals(CoverSceneRules.NONE, now.bottom)
+        assertEquals("the same again", now, R.tidied(now))
+    }
+
+    @Test fun yourCopiesOfThePresetsGetTheirChangesToo() {
+        fun copy(name: String, fx: List<String>, vis: String = "nova", bottom: String = "towers", base: String = "") = SceneBookRules.Mine("s" + name.length, RED, name, fx, vis, bottom, base = base)
+        val got = R.upTo81(listOf(copy("Concert night", listOf("spotlight", "crowd")), copy("Midnight drive", listOf("grid", "sun", "traffic"), bottom = "skyline"),
+            copy("Fire mountain", listOf("volcano", "embers")), copy("Island time", listOf("beat-orbs", "beach"), bottom = "wave"),
+            copy("My own", listOf("beach", "moon")), copy("Embers", listOf("traffic"), base = "Embers"))).associateBy { it.name }
+        assertEquals(CoverSceneRules.NONE to CoverSceneRules.NONE, got.getValue("Concert night").let { it.vis to it.bottom })
+        assertEquals(listOf("grid", "sun"), got.getValue("Midnight drive").fx); assertEquals("skyline", got.getValue("Midnight drive").bottom)
+        assertEquals(listOf("volcano", "embers", "beat-lava"), got.getValue("Fire mountain").fx)
+        assertEquals("a beach by day has the sunset", listOf("beat-orbs", "beach", "sunset"), got.getValue("Island time").fx); assertEquals(CoverSceneRules.NONE, got.getValue("Island time").bottom)
+        assertEquals("a beach at night is left", listOf("beach", "moon"), got.getValue("My own").fx)
+        assertEquals("an edited ready-made scene is not a preset's copy", listOf("traffic"), got.getValue("Embers").fx)
+    }
 }

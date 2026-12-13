@@ -215,4 +215,19 @@ class SyncMergeTest {
         val r = files("favorites.json" to "{}")
         assertEquals(setOf("favorites.json"), merge(null, l, r).keys)   // the songs' volumes stay put
     }
+
+    @Test fun scenesMadeOnThePcReachThePhoneWhicheverSideIsPreferred() {
+        // (8.1) as one value, the preferred side's list replaced the other's whole: scenes copied on the PC never arrived
+        val phone = files(SyncRules.SWITCHES to """{"cover_scenes_mine":"s1\t3\tOld","cover_scenes_out":"Noir\nInk","cover_scenes_fav":"d:Rain"}""")
+        val pc = files(SyncRules.SWITCHES to """{"cover_scenes_mine":"s1\t3\tOld\ns2\t3\tNew one\ns3\t4\tNew two","cover_scenes_out":"Noir","cover_scenes_fav":"d:Rain\nc:s2"}""")
+        for (prefer in listOf(true, false)) {
+            val m = SyncMerge.mergeAll(phone, phone, pc, preferLocal = prefer)[SyncRules.SWITCHES] as JsonObject
+            assertEquals(3, m["cover_scenes_mine"].str!!.lines().size)
+            assertEquals("put back in the rotation on the PC: back on the phone too", listOf("Noir"), m["cover_scenes_out"].str!!.lines())
+            assertEquals(setOf("d:Rain", "c:s2"), m["cover_scenes_fav"].str!!.lines().toSet())
+        }
+        // never synced before (nothing to compare with): everything either has is kept
+        val first = SyncMerge.mergeAll(null, phone, pc, preferLocal = true)[SyncRules.SWITCHES] as JsonObject
+        assertEquals(3, first["cover_scenes_mine"].str!!.lines().size)
+    }
 }

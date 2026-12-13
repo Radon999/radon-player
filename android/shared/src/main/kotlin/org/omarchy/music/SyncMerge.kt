@@ -29,7 +29,10 @@ object SyncRules {
     /** Switches that are lists, a line each, merged line by line ([Rule.Lines]): the artists you follow, the ones offered
      *  for following already, your favorite artists for New releases, and "Not my artist"s. */
     val LINE_SWITCHES = setOf("followed_artists", "follow_seen", "new_releases_favorites", "new_releases_not_mine", "lyrics_queue", "cut_queue", "scene_colour_queue", "separate_queue", "separated_songs", "play_edits",
-        "ignore_strayplays", TransitionPairRules.PREF, AutoMonoSkipRules.PREF)   // Plays not in your music › Duplicates: Not the same, each device's kept
+        "ignore_strayplays", TransitionPairRules.PREF, AutoMonoSkipRules.PREF,
+        // (8.1) the scenes you made, the ones out of the rotation, your favourite scenes and your edits of the ready-made presets: a line
+        // each, so what one device has is never swapped whole for the other's (scenes made on the PC did not reach the phone)
+        "cover_scenes_mine", "cover_scenes_out", "cover_scenes_fav", PresetEditRules.PREF)   // Plays not in your music › Duplicates: Not the same, each device's kept
     const val MOODS = "moods-backup.json"  // songs' moods, by song (Moods.backup): given to the same songs on the other device
 
     /** Never synced (kept for reference, and checked by the tests): your songs and where they are, sign-ins, the other
@@ -70,7 +73,7 @@ object SyncRules {
      *  network, Mono for the earbud in now, mood scans of its files, and the sync's own notes. */
     val PREFS_DENY = BackupMerge.DEVICE_SWITCHES + setOf("auto_mono", "auto_mono_device", "lock_screen_player", "hq_resample",
         "mono", "stream_quality", "discord_app_id", "moods_write", "moods_full_done", "ignore_bt", "ignore_bt_devices", "ignore_bt_seen",
-        "ui_size", "np_size", "np_vis_size", "np_cover_size", "hide_hint_shown", "plain_flac_decoder", "battery_saver", "cut_lengths")   // Size of everything and of Now playing are for this screen; the note about a hidden window, this desktop's
+        "ui_size", "np_size", "np_vis_size", "np_cover_size", "hide_hint_shown", SceneBookRules.DONE_81, "plain_flac_decoder", "battery_saver", "cut_lengths")   // Size of everything and of Now playing are for this screen; the note about a hidden window, this desktop's
     val PREFS_DENY_PREFIX = listOf("info_seen_", "sync_", "window", "startup", "tray", "notif", "discord", "bit_perfect", "pc_")
 
     fun prefSyncs(key: String) = !BackupMerge.isSignIn(key) && key !in PREFS_DENY && PREFS_DENY_PREFIX.none { key.startsWith(it) }
