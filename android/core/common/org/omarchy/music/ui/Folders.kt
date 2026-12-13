@@ -6,6 +6,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Text
@@ -50,7 +55,9 @@ fun FolderBrowser(onClose: () -> Unit) {
     val access = rememberMusicAccess()
     var counts by remember { mutableStateOf<Map<String, Int>?>(null) }
     var at by remember { mutableStateOf("") }
-    var chosen by remember { mutableStateOf(Music.folders.toSet()) }
+    // (as this window writes folders, so one picked in the folder window shows ticked here: left unticked, ticking it
+    // again kept it twice and every song in it was read twice)
+    var chosen by remember { mutableStateOf(Music.folders.map { f -> runCatching { Music.local.shownFolder(f) }.getOrDefault(f) }.toSet()) }
     LaunchedEffect(access.granted) {
         if (access.granted) Music.bg({ Music.local.folderCounts() }) { res, _ -> counts = res ?: emptyMap() }
     }
@@ -67,9 +74,23 @@ fun FolderBrowser(onClose: () -> Unit) {
                     }
                     counts == null -> Text("Reading your music…", style = T.sub)
                     else -> {
+                        // (8.2) The folders chosen, each with a ✕ to take it out, wherever in the tree you are
+                        if (chosen.isNotEmpty()) {
+                            Text("Chosen", style = T.sub.copy(color = C.muted))
+                            Column(Modifier.heightIn(max = 132.dp).verticalScroll(rememberScrollState()).padding(bottom = 8.dp)) {
+                                chosen.sortedWith(String.CASE_INSENSITIVE_ORDER).forEach { f ->
+                                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                        val n = counts!!.entries.sumOf { (p, c) -> if (p.startsWith(f)) c else 0 }
+                                        Text(f.trimEnd('/') + "  ·  " + songs(n), style = T.body, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                                        Text("✕", style = T.body.copy(color = C.muted), modifier = Modifier.clip(R.pill).clickable { chosen = chosen - f }
+                                            .semantics { contentDescription = "Remove " + f }.padding(horizontal = 12.dp, vertical = 6.dp))
+                                    }
+                                }
+                            }
+                        } else Text("No folder chosen: tick the ones with your music.", style = T.sub.copy(color = C.muted), modifier = Modifier.padding(bottom = 8.dp))
                         Text(if (at.isEmpty()) "This $DEVICE" else at, style = T.sub, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         if (at.isNotEmpty()) BackRow("Up") { at = parent(at) }
-                        LazyColumn(Modifier.heightIn(max = 440.dp)) {
+                        LazyColumn(Modifier.heightIn(max = 300.dp)) {
                             if (kids.isEmpty()) item { Text("No folders with music in here.", style = T.sub, modifier = Modifier.padding(vertical = 10.dp)) }
                             items(kids.size, key = { kids[it].path }) { i ->
                                 val f = kids[i]

@@ -3,14 +3,24 @@ package org.omarchy.music
 /** The rules of your music folders: which folders are kept when you choose them, what a song becomes when its file
  *  is moved, where a song that isn't on this device is looked for, and what is said. */
 object MusicFolderRules {
-    /** Your folders become list: each once, in order; one inside another is dropped, since the outer one has its songs. */
-    fun clean(list: List<String>): List<String> =
-        list.distinct().filter { f -> list.none { it != f && inside(f, it) } }.sorted()
+    /** Your folders become list: each once, in order; one inside another is dropped, since the outer one has its songs.
+     *  (8.2) The same folder written two ways ("D:\\Music" from the folder window and "D:/Music/" from Choose) is one
+     *  folder: kept twice, every song in it was read twice and My music showed double. */
+    fun clean(list: List<String>): List<String> {
+        val once = list.filter { it.isNotBlank() }.distinctBy { same(it) }
+        return once.filter { f -> once.none { same(it) != same(f) && inside(f, it) } }.sorted()
+    }
+
+    /** A folder's address as it is compared: slashes one way, none at the end, and a Windows drive's letters in any case. */
+    fun same(f: String): String = f.replace('\\', '/').trimEnd('/').let { if (DRIVE.containsMatchIn(it)) it.lowercase() else it }
+
+    /** Whether list already has folder f (written the same way or not), or a folder f is inside. */
+    fun has(list: List<String>, f: String): Boolean = list.any { same(it) == same(f) || inside(f, it) }
 
     /** Whether folder f is inside folder outer: under it, not merely beginning like it ("D:/Music FLAC" is not inside
      *  "D:/Music": it was taken to be, and dropped without a word when added). */
     fun inside(f: String, outer: String): Boolean {
-        val a = f.replace('\\', '/').trimEnd('/'); val b = outer.replace('\\', '/').trimEnd('/')
+        val a = same(f); val b = same(outer)
         return a.startsWith("$b/")
     }
 

@@ -601,7 +601,11 @@ object Music {
 
 
 
-    fun chooseLook(l: String) { org.omarchy.music.ui.CoverScene.unpin(); look = l; coverRgb = null; applyLook(); saveState() }
+    fun chooseLook(l: String) {
+        // (8.2) Scenes from the cover on: the look is locked to Now playing (a preset turns it off first, so presets still put theirs on)
+        if (org.omarchy.music.ui.CoverScene.locks(l)) { toast(org.omarchy.music.ui.CoverScene.LOCKED); return }
+        org.omarchy.music.ui.CoverScene.unpin(); look = l; coverRgb = null; applyLook(); saveState()
+    }
     fun chooseNpFallback(l: String) { if (!org.omarchy.music.ui.Looks.knownFallback(l)) return; npFallback = l; if (look == "nowplaying") applyLook(); saveState() }
     /** The playing song's cover colour, for the Now playing look (null: none yet). */
     var coverRgb: Int? = null

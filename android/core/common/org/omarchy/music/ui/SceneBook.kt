@@ -98,6 +98,8 @@ object SceneBook {
     fun favs(): Set<String> = R.lines(Prefs.text(FAV))
 
     fun rows(): List<SceneBookRules.Row> { version; return R.rows(mine(), out(), favs(), CoverScene.energyOn(), Copied.all().keys) }
+    /** Every colour scene (or every energy scene), whichever type is in use: for the menus that offer both. */
+    fun rowsOf(energy: Boolean): List<SceneBookRules.Row> { version; return R.rows(mine(), out(), favs(), energy, Copied.all().keys).filter { !it.key.startsWith("fav:") } }
     fun bump() { version++ }
 
     fun save(m: SceneBookRules.Mine) {

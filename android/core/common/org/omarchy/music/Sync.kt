@@ -324,6 +324,7 @@ object Sync {
             val pcAt = s["playlistsAt"].long ?: 0L
             if (s["wanted"].bool == true) { justPaired = false; now(fromPc = true, pcCovers = s["covers"].bool) }
             else if (s["preview"].bool == true) previewNow(forPc = true)   // the PC's Preview: this phone's data, to look at
+            else if (s["songsOnly"].bool == true) songsNow(forPc = true)   // the PC's Compare songs: the two lists of songs alone
             // Just paired: the playlists as they are on both now are where Auto playlist sync starts from, so only a
             // change after this syncs by itself (nothing syncs on pairing)
             else if (justPaired) { justPaired = false; seenPc = pcAt; seenMine = playlistsAt(); connected() }
@@ -402,6 +403,41 @@ object Sync {
             if (!forPc) preview = p
         }
     }
+    // ---- (8.2) Compare songs: the two lists of songs alone (Other device's songs), nothing else synced ----
+    var songsAskedAt by mutableStateOf(0L)   // the PC: when Compare songs asked the phone (0: not waiting)
+    val songsWaiting get() = songsAskedAt > 0 && secs() - songsAskedAt < SyncPreviewRules.WAIT
+    /** (the PC) Compare songs: the phone is asked for its list of songs (and given this PC's). */
+    fun askSongs() {
+        val at = secs(); songsAskedAt = at
+        Music.scope.launch {
+            kotlinx.coroutines.delay(SyncPreviewRules.WAIT * 1000 + 500)
+            if (songsAskedAt == at) { songsAskedAt = 0L; Music.toast("Couldn't compare songs: the phone didn't answer. Open Radon Player on it, on the same network, and try again") }
+        }
+    }
+    /** For GET /sync/wanted. */
+    fun songsWanted(): Boolean = songsWaiting
+
+    /** (the phone) Each device's list of songs goes to the other, and nothing else: no settings, playlists, plays or
+     *  files. Other device's songs then shows what each has that the other hasn't. forPc: the PC asked. */
+    fun songsNow(forPc: Boolean = false) {
+        if (!Remote.paired) { if (!forPc) Music.toast("Pair with the PC first (Settings › Play on)"); return }
+        stuckFreed()
+        if (!begin()) { if (!forPc) Music.toast("A sync is going: compare songs when it's done"); return }
+        val with = Remote.name.ifEmpty { "the PC" }
+        busy = "Comparing songs with $with…"
+        val host = Remote.host; val headers = Remote.headers()
+        Music.bg({
+            // (sent as a preview, so a PC on an older version looks and keeps nothing: it never takes this for a whole sync)
+            val (back, theirs) = post(host, headers, head("phone", false, preview = "songs"), mapOf(SONGS_HERE to LibraryMatch.mine()))
+            if (back["songsOnly"].bool != true) throw OldPc()
+            LibraryMatch.take(theirs[SONGS_HERE], with)
+        }) { n, err ->
+            running.set(false); busy = null
+            if (n == null) { Music.toast(if (err is OldPc) "Couldn't compare songs: the PC's Radon Player is an older version. Update it first (☰ → Update there)" else failed(err).replace("Couldn't sync", "Couldn't compare songs")); return@bg }
+            Music.musicVersion++
+            Music.toast(LibraryMatchRules.afterCompare(n, with))
+        }
+    }
     fun cancelAsk() { wantedAt = 0L }
     val waiting get() = wantedAt > 0 && secs() - wantedAt < WAIT
 
@@ -427,6 +463,14 @@ object Sync {
             val only = asked["only"].str == "playlists"
             // Preview: merged and answered, and nothing kept, here or in what the two agreed on
             val look = asked["preview"].str.orEmpty()
+            // (8.2) Compare songs: the two lists of songs alone cross; nothing else is read, merged or kept
+            if (look == "songs") {
+                val n = LibraryMatch.take(theirs[SONGS_HERE], peerName)
+                onMain { songsAskedAt = 0L; Music.musicVersion++; Music.toast(LibraryMatchRules.afterCompare(n, peerName)) }
+                val back = buildJsonObject { put("app", "radon-player"); put("preview", look); put("songsOnly", true) }
+                val mine = runCatching { LibraryMatch.mine() }.getOrDefault("")
+                return { os -> writeZip(os, back, mapOf(SONGS_HERE to mine)) }
+            }
             if (look.isNotEmpty()) {
                 val songs = asked["songs"].bool == true && songsOn
                 val (st, sw) = onMain { stateJson() to switchesJson() }

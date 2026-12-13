@@ -323,6 +323,8 @@ How the app is coloured: Light, Dark, Now playing, or one of the many others, fr
 
 The Now playing look takes its colours from the cover of the song that is playing, so every screen changes with each song, the way the Now playing screen does. Every other look keeps its own colours.
 
+While Scenes from the cover is on (Effects, further down) the look is locked to Now playing, since the scenes only work with it: turn that off first to pick another.
+
 In the menu, tap a look once to see it, with pictures of the app in it, and again to pick it. Hold one (on the PC, right-click) to make it a favourite, which puts it at the top, or to delete one you made. The line under the name describes the look in use.
 
 Look only picks the colours. Theme decides how things are drawn and Layout where they are, and any of each goes with any other. A preset sets all three at once.
@@ -369,7 +371,7 @@ Change scene type, under this row, switches to energy scenes: there the scene is
 
 Nothing of yours is overwritten. The effects and visualizers you picked yourself are kept and come back when this is off, when another look is put on, or when nothing is playing.
 
-It only works with the Now playing look (Look, above); the row says when it is waiting for that, and names the scene on now. The preset Follows the cover turns on both at once.
+It only works with the Now playing look, so turning it on puts that look on by itself, and the look stays locked to Now playing for as long as this is on: picking another look under Look, above, is refused with a note. Turn this off, or put on a preset (any preset but Follows the cover turns it off), to use another look. The row names the scene on now.
 
 Under the switch, Preview lists every scene: tap one to see it. From its menu a scene can be taken out of the rotation, edited or made a favourite. Custom makes a scene of your own for a colour you pick. Off to begin with.
 

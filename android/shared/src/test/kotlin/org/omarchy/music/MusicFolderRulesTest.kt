@@ -43,4 +43,15 @@ class MusicFolderRulesTest {
         assertEquals("Matched 2 songs from your backup to your music here", MusicFolderRules.matchedText(2))
         assertEquals("Genres added to 1 download", MusicFolderRules.genresText(1))
     }
+
+    @Test fun theSameFolderWrittenTwoWaysIsOneFolder() {
+        // (8.2: chosen in the folder window, then ticked again in Choose: both were kept and every song was read twice)
+        assertEquals(listOf("D:\\Music"), MusicFolderRules.clean(listOf("D:\\Music", "D:/Music/")))
+        assertEquals(listOf("D:/Music/"), MusicFolderRules.clean(listOf("D:/Music/", "d:/music", "D:\\Music\\Rock")))
+        assertEquals(listOf("Music"), MusicFolderRules.clean(listOf("Music", "Music/", "Music/Rock/")))
+        assertEquals(listOf("/home/me/Music", "/home/me/music"), MusicFolderRules.clean(listOf("/home/me/music", "/home/me/Music")))
+        assertEquals(true, MusicFolderRules.has(listOf("D:\\Music"), "D:/Music/"))
+        assertEquals(true, MusicFolderRules.has(listOf("Music/"), "Music/Rock/"))
+        assertEquals(false, MusicFolderRules.has(listOf("Music/Rock/"), "Music/"))
+    }
 }

@@ -14,13 +14,15 @@ It only matters while the Boost is above zero and a song has a volume of its own
 
         "Other device's songs" to Info("""Helps you keep the same music on your phone and your PC. At each Sync the two tell each other every song they have. Only the list crosses: no file moves until you ask. From that list this device works out which songs the other one has that it hasn't, and shows how many, as of the last Sync, with the first few named under the row.
 
+Compare songs does just that part without a whole Sync: the two lists of songs cross, each device works out what the other has that it hasn't, and nothing else is touched: no settings, playlists, plays, tags or covers. On the phone it happens at once. On the PC the phone is asked, and answers within about twenty seconds while Radon Player is open on it on the same network.
+
 Review… opens the whole list. Tick the songs you want and copy them here, or pick “I have this here (don't list it)” for the ones you already have or don't want: those aren't listed again (the list has a way to bring them back). Nothing ever comes by itself.
 
 A song is copied as the very file on the other device, never downloaded from a streaming service: see Copy the file from your other device, just below.
 
 A song counts as one you have when its title and lead artist match, however each file is named or tagged; a live version or a remix is a different song from the plain one. A song you have here as a file or a download is never offered, even when the other device has it from a streaming service.
 
-Before the first Sync that carries the lists there is nothing to show: tap Sync now once (Settings › Remote & sync). The count is only as fresh as the last Sync, so sync again after adding music on the other device. Both devices need a version of the app that has this."""),
+Before the lists have crossed once there is nothing to show: tap Compare songs, or Sync now (Settings › Remote & sync). The count is only as fresh as the last time, so compare again after adding music on the other device. Both devices need a version of the app that has this."""),
 
         "Copy the file from your other device" to Info("""This row has no switch: it tells you how Other device's songs (just above) brings a song across, and shows the progress while songs are being copied, with a Stop button.
 
@@ -68,15 +70,19 @@ The two devices must be paired first; until they are, the row says so and there 
             phone = """From the phone, the playlist is on the PC at once, as long as Radon Player is open on the PC and both are on the same network.""",
             pc = """From the PC it can take a little while, up to about 20 seconds, and only while Radon Player is open on the phone, on the same network. The PC can't call the phone, so it waits for the phone to ask. You are told here when it has arrived."""),
 
-        "Presets by time of day" to Info("""Puts on a Personalization preset of your choosing by itself for each part of the day: a bright one for the morning and a dark one for the night, say. Off to start with.
+        "Presets, scenes and playlists by time of day" to Info("""Puts something on by itself for each part of the day: a bright preset for the morning and a dark one for the night, say. Off to start with.
 
-Switch it on and four rows appear, each with a menu of your presets:
+Switch it on and four rows appear. Each has one menu holding everything a part of the day can be given: your custom playlists, every preset, every scene and every energy scene:
 • Morning, 6:00 to 11:00
 • Day, 11:00 to 17:00
 • Evening, 17:00 to 22:00
 • Night, 22:00 to 6:00
 
-A part's preset is put on when that part of the day begins, and when the app is opened during it, once for each part each day. Picking a preset for the part of the day it is now puts it on straight away. A part left on No change keeps whatever is on.
+What a part was given is put on when that part of the day begins, and when the app is opened during it, once for each part each day. Picking something for the part of the day it is now puts it on straight away. A part left on No change keeps whatever is on.
+
+A preset is put on as a preset always is. A scene or an energy scene is put on as its preview shows it: the Now playing look in the scene's own colour, with its effects and visualizers, whatever cover is playing.
+
+A playlist is different: it is gone through for as long as that part of the day lasts. One of its presets and scenes is put on when the part begins, and then another, as often as Change every (a few rows down) says: every few minutes, or with every song. Any playlist can go with any part of the day, so a morning playlist, a night playlist, or one that has nothing to do with the hour all work. Make the playlists under Custom playlists, further down.
 
 If you change things by hand, they stay until the next part of the day begins. Nothing is changed while you are editing a preset. The app has to be open for a change to happen; a preset due while it was closed is put on when you open it.
 
@@ -95,7 +101,7 @@ Turning it on puts one on straight away. The pick is random, but never the same 
 
 A scene put on by the shuffle looks exactly as its picture in Preview does: in its own colour, whatever cover is playing, with no sub-colours. Scenes from the cover is turned off while one is on. Putting on a preset yourself, or turning Scenes from the cover back on, lets it go.
 
-This and Presets by time of day can't both be on, as they would undo each other: turning one on turns the other off."""),
+This and Presets, scenes and playlists by time of day can't both be on, as they would undo each other: turning one on turns the other off."""),
 
         "What it shuffles" to Info("""What Personalization shuffle goes through:
 
@@ -139,7 +145,7 @@ A scene put on from a playlist looks exactly as its preview does, in its own col
 
 Tap a kind to leave it out (it gets a ✕); tap it again to let the shuffle change it. The kinds are: Look, Theme, Layout, Effects, Now playing visual (the look Now playing has while nothing is playing), Visualizer (both of Now playing's), Visualizer colour, Wrapped style and Lyrics card. To start with nothing is left out. With every kind left out the shuffle changes nothing.
 
-This goes for the presets the shuffle puts on. A scene it puts on always brings its own effects, visualizers and colour. Picking a preset yourself still puts on all of it, and so does Presets by time of day.
+This goes for the presets the shuffle puts on. A scene it puts on always brings its own effects, visualizers and colour. Picking a preset yourself still puts on all of it, and so does a preset put on by the time of day (a playlist gone through by the time of day follows this row, as the shuffle does).
 
 This row is only shown while Personalization shuffle is on. The line under its name lists what is being left as you set it."""),
 
@@ -147,7 +153,7 @@ This row is only shown while Personalization shuffle is on. The line under its n
 
 On: a preset no longer changes the visualizer in the middle of Now playing, the one round the cover. It stays as you set it, or stays off if you have none. Everything else in the preset still changes.
 
-This goes for every way a preset is put on: one you pick, Personalization shuffle, Presets by time of day, and the scenes of Follows the cover.
+This goes for every way a preset is put on: one you pick, Personalization shuffle, by the time of day, and the scenes of Follows the cover.
 
 With only this switch on, you get a preset's bottom visualizer, and no middle one but your own. With Presets leave my bottom visualizer (the next switch) on as well, presets change no visualizer at all: they bring just the look, theme, effects and the rest, and the row says so."""),
 
@@ -155,7 +161,7 @@ With only this switch on, you get a preset's bottom visualizer, and no middle on
 
 On: a preset no longer changes the visualizer along the bottom of Now playing. It stays as you set it, or stays off if you have none. Everything else in the preset still changes.
 
-This goes for every way a preset is put on: one you pick, Personalization shuffle, Presets by time of day, and the scenes of Follows the cover.
+This goes for every way a preset is put on: one you pick, Personalization shuffle, by the time of day, and the scenes of Follows the cover.
 
 With only this switch on, you get a preset's middle visualizer over your own bottom one. With Presets leave my middle visualizer (the switch above) on as well, presets change no visualizer at all: they bring just the look, theme, effects and the rest."""),
 

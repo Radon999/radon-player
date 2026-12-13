@@ -124,7 +124,17 @@ object CoverScene {
         glassNow = glassOn() && Music.look == Looks.NOW_PLAYING
     }
 
-    fun set(on: Boolean) { if (on) unpin(); Prefs.set(ON, on); Music.applyLook() }
+    /** (8.2) On: the look becomes Now playing with it, and stays Now playing for as long as this is on ([locks]). */
+    fun set(on: Boolean) {
+        if (on) unpin()
+        Prefs.set(ON, on)
+        if (on && Music.look != Looks.NOW_PLAYING) Music.chooseLook(Looks.NOW_PLAYING) else Music.applyLook()
+    }
+    /** Whether choosing look l is refused: Scenes from the cover is on, which only works with the Now playing look. */
+    fun locks(l: String): Boolean = on() && l != Looks.NOW_PLAYING
+    const val LOCKED = "Scenes from the cover is on, so the look stays Now playing. Turn it off (Personalization › Effects) to use another look."
+    /** On from before the lock (or from a sync) with another look in use: the look is put right. */
+    fun keepLook() { if (on() && Music.look != Looks.NOW_PLAYING) Music.chooseLook(Looks.NOW_PLAYING) }
 
     /** A scene put on whatever the cover's colour (the checks picture every ready-made one for the website): it stays
      *  until the next album. Scenes from the cover must be on with the Now playing look, and a cover's colour known. */

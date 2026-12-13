@@ -226,6 +226,22 @@ class PersonalizationTest {
         LL.setKind(LookListRules.ALL); assertEquals(2, LL.pool().size)
         LL.delete(pl.id); LL.setKind(LookListRules.PRESETS)
         assertTrue("a deleted playlist is no longer shuffled from", LL.from().isEmpty())
-        Music.chooseLook(look0); CS.set(on0)   // (as it was, for the other tests)
+        // (8.2) Scenes from the cover on: the look becomes Now playing and is locked there until it is off (or a preset is put on)
+        Music.chooseLook("apple-dark"); CS.set(true)
+        assertEquals("turning it on puts the Now playing look on", Looks.NOW_PLAYING, Music.look)
+        Music.chooseLook("apple-dark"); assertEquals("another look is refused while it is on", Looks.NOW_PLAYING, Music.look)
+        org.omarchy.music.ui.MyPresets.apply("preset-5"); assertTrue("a preset turns it off and puts its own look on", !CS.on())
+        CS.set(false); Music.chooseLook("apple-dark"); assertEquals("apple-dark", Music.look)
+        // a part of the day's playlist is what is gone through while By time of day is on
+        val MP = org.omarchy.music.ui.MyPresets; val TD = org.omarchy.music.TimeOfDayRules
+        val part = TD.part(java.time.LocalDateTime.now().hour); val was = MP.todPreset(part); val todWas = MP.todOn()
+        val day = LL.create("Test time of day 8.2")!!
+        LL.add(day.id, listOf(item, LookListRules.preset("preset-5")))
+        MP.setTod(true); MP.setTodPreset(part, TD.list(day.id))
+        assertEquals(day.id, MP.todList()?.id); assertEquals(2, MP.shufflePool().size)
+        MP.setTodPreset(part, TD.scene("d:" + scene.name)); assertEquals("a scene for the part is put on as its preview", scene, CS.now)
+        assertTrue(MP.todList() == null)
+        MP.setTodPreset(part, was); MP.setTod(todWas); LL.delete(day.id)
+        CS.unpin(); CS.set(false); Music.chooseLook(look0); CS.set(on0)   // (as it was, for the other tests)
     }
 }

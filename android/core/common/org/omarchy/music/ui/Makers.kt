@@ -1591,12 +1591,14 @@ object MyPresets {
     fun setShuffleMinutes(m: Int) { Prefs.setText(SHUFFLE_MIN, m.toString()) }
     // (Preset Shuffle and Presets by time of day both put presets on: one at a time, or they undid each other)
     fun setShuffle(on: Boolean) {
-        if (on && todOn()) { Prefs.set(TOD, false); applied++; Music.toast("Presets by time of day turned off: Personalization shuffle takes over") }
+        if (on && todOn()) { Prefs.set(TOD, false); applied++; Music.toast("By time of day turned off: Personalization shuffle takes over") }
         Prefs.set(SHUFFLE, on); if (on) shuffleNext()
     }
     /** The ones it goes through (8.2: presets, scenes, energy scenes or all of them; your favourites, or the playlists
      *  you chose): [LookLists.pool]. */
-    fun shufflePool(): List<String> = LookLists.pool()
+    fun shufflePool(): List<String> = todList()?.items?.filter { LookLists.exists(it) } ?: LookLists.pool()
+    /** Whether something is being gone through: the shuffle is on, or this part of the day has a playlist. */
+    private fun shuffling() = shuffleOn() || todList() != null
     /** Puts on the next one: any of them but the one it put on last. */
     fun shuffleNext() {
         val last = Prefs.text(SHUFFLE_LAST).let { if (it.startsWith("p:") || it.startsWith("s:")) it else "p:$it" }
@@ -1607,7 +1609,7 @@ object MyPresets {
     }
     /** Called every so often while the app is open: the next one when its minutes have gone by (not while you edit one). */
     fun shuffleTick() {
-        if (!shuffleOn() || editing != null) return
+        if (!shuffling() || editing != null) return
         val at = Prefs.text(SHUFFLE_AT).toLongOrNull() ?: 0L
         if (org.omarchy.music.LookListRules.due(LookLists.every(), at, System.currentTimeMillis())) shuffleNext()
     }
@@ -1618,7 +1620,7 @@ object MyPresets {
     fun shuffleSong(id: Any?) {
         val first = songSeen === NO_SONG; val same = songSeen == id
         songSeen = id
-        if (first || same || id == null || !shuffleOn() || editing != null) return
+        if (first || same || id == null || !shuffling() || editing != null) return
         if (LookLists.every() == org.omarchy.music.LookListRules.SONG) shuffleNext()
     }
 
@@ -1629,7 +1631,7 @@ object MyPresets {
     fun todPreset(part: String): String = Prefs.text("preset_time_$part")
     fun setTodPreset(part: String, key: String) { Prefs.setText("preset_time_$part", key); Prefs.setText(TOD_LAST, ""); todTick() }
     fun setTod(on: Boolean) {
-        if (on && shuffleOn()) { Prefs.set(SHUFFLE, false); applied++; Music.toast("Personalization shuffle turned off: Presets by time of day takes over") }
+        if (on && shuffleOn()) { Prefs.set(SHUFFLE, false); applied++; Music.toast("Personalization shuffle turned off: By time of day takes over") }
         Prefs.set(TOD, on); Prefs.setText(TOD_LAST, ""); todTick()
     }
     /** Called every so often while the app is open: this part of the day's preset put on when the part begins. */
@@ -1639,7 +1641,18 @@ object MyPresets {
         val key = todPreset(part)
         if (!org.omarchy.music.TimeOfDayRules.due(todOn(), key, part, now.dayOfYear, Prefs.text(TOD_LAST))) return
         Prefs.setText(TOD_LAST, "$part@${now.dayOfYear}")
-        if (of(key) != null) apply(key)
+        val T = org.omarchy.music.TimeOfDayRules
+        when (T.kind(key)) {
+            T.SCENE_KIND -> CoverScene.pin(T.keyOf(key))   // a scene or an energy scene: on as its preview shows it
+            T.LIST_KIND -> shuffleNext()                    // a playlist: one of it now, the next as often as Change every says
+            else -> if (of(key) != null) apply(key)
+        }
+    }
+    /** (8.2) The playlist this part of the day goes through (null: none, or it is off). */
+    fun todList(): org.omarchy.music.LookListRules.Playlist? {
+        if (!todOn()) return null
+        val id = org.omarchy.music.TimeOfDayRules.listNow(true, todPreset(org.omarchy.music.TimeOfDayRules.part(java.time.LocalDateTime.now().hour))) ?: return null
+        return LookLists.all().firstOrNull { it.id == id }
     }
 
     /** Everything a preset holds, in words: what saving one now would keep, and so what putting it on changes. */

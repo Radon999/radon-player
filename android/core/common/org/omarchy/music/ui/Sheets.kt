@@ -356,7 +356,9 @@ private fun AccountsSheet(ui: Ui) {
             // Said as it is: every song in My music, and how that divides.
             val dl = Music.savedVersion.let { Music.lib.items.size }
             Line("Folders", state = if (Music.local.scanning) "Reading your music folders for songs…" else "%,d song%s in My music: %,d file%s found in the folders below and %,d download%s".format(
-                    n + dl, if (n + dl != 1) "s" else "", n, if (n != 1) "s" else "", dl, if (dl != 1) "s" else ""), ok = n > 0) {
+                    n + dl, if (n + dl != 1) "s" else "", n, if (n != 1) "s" else "", dl, if (dl != 1) "s" else ""), ok = n > 0,
+                // (8.2) the folders chosen, named in the ⓘ under what it found
+                more = if (Music.folders.isEmpty()) "No folder is chosen." else "Folder${if (Music.folders.size != 1) "s" else ""} chosen:\n" + Music.folders.joinToString("\n") { "•  $it" }) {
                 FolderPicker()
             }
             Music.folders.forEach { f ->
@@ -513,7 +515,7 @@ object SettingFavs {
     var version by mutableStateOf(0)
         private set
     // ("Queues" is "Multiple queues" since 6.2.3: one starred under its old name stays starred)
-    fun of(): Set<String> = org.omarchy.music.SettingFavRules.read(org.omarchy.music.Prefs.text(PREF)).mapTo(LinkedHashSet()) { if (it == "Queues") "Multiple queues" else it }
+    fun of(): Set<String> = org.omarchy.music.SettingFavRules.read(org.omarchy.music.Prefs.text(PREF)).mapTo(LinkedHashSet()) { if (it == "Queues") "Multiple queues" else if (it == "Presets by time of day") "Presets, scenes and playlists by time of day" else it }
     /** The drop-downs you made in Favorite settings ([org.omarchy.music.FavFoldRules]). */
     fun folds(): List<org.omarchy.music.FavFoldRules.Fold> = org.omarchy.music.FavFoldRules.parse(org.omarchy.music.Prefs.text(org.omarchy.music.FavFoldRules.PREF))
     fun saveFolds(f: List<org.omarchy.music.FavFoldRules.Fold>) { org.omarchy.music.Prefs.setText(org.omarchy.music.FavFoldRules.PREF, org.omarchy.music.FavFoldRules.write(f)); version++ }
@@ -1677,7 +1679,7 @@ private fun PersonalizationBody(ui: Ui) {
             // Every theme and look of the app's screens in one place (the Visualizer's own looks stay on the Visualizer).
             PresetLines(ui)
             Line("Look", "",
-                false, note = Looks.describe(Music.look)) {
+                false, note = Looks.describe(Music.look) + if (CoverScene.on()) "\n\nLocked to Now playing while Scenes from the cover is on (Effects, below)." else "") {
                 // Right-click (or hold) one: ★ Favourite (to the top), or Delete one you made
                 ChoicePill(Favs.sorted(Favs.LOOKS, Looks.ALL), Music.look, group = { MenuGroups.look(it) }, always = listOf(MenuGroups.COPIED, MenuGroups.YOURS), twice = true, swatch = { k -> Looks.swatch(k).let { it.first to SolidColor(it.second) } },
                     describe = { lookDesc(it) }, preview = { LookPages(it) }, kind = Favs.LOOKS, menu = { k, l -> Favs.menu(Favs.LOOKS, k, l) }) { Music.chooseLook(it) }
@@ -1751,7 +1753,7 @@ private fun EffectsLines() {
     val scenes = CoverScene.on()
     val sc = CoverScene.now
     Line("Scenes from the cover", "",
-        scenes, note = if (!scenes) "" else if (Music.look != Looks.NOW_PLAYING) "Waiting for the Now playing look: put it on under Look" else if (sc == null) "Play a song with a cover to see one" else "Now: ${sc.name}") {
+        scenes, note = if (!scenes) "" else if (sc == null) "Play a song with a cover to see one" else "Now: ${sc.name}") {
         Switch(scenes, { CoverScene.set(it); MyPresets.applied++ }, colors = swColors())
     }
     // 8.0, the scene type: scenes by the cover's colour, or by how lively the song is (energy scenes)
@@ -2250,7 +2252,10 @@ private fun SoundQuality(ui: Ui) {
 @Composable
 private fun FolderPicker() {
     var open by remember { mutableStateOf(false) }
-    val pickFolder = rememberFolderPick { path -> if (path != null) Music.setFolders(Music.folders + path) }
+    val pickFolder = rememberFolderPick { path -> if (path != null) {
+        // (8.2) one you already have (or one inside it) is said, not added again
+        if (org.omarchy.music.MusicFolderRules.has(Music.folders, path)) Music.toast("That folder is already chosen: its songs are in My music")
+        else Music.setFolders(Music.folders + path) } }
     if (pickFolder != null) Pill("Add a folder…", quiet = true) { pickFolder() }
     Spacer(Modifier.width(6.dp))
     // Read the folders again now (new files, ones moved or retagged elsewhere). It also happens by itself when the
@@ -2360,8 +2365,8 @@ private fun Line(name: String, state: String, ok: Boolean, note: String = "", in
     }
     if (asked) {
         val about = org.omarchy.music.SettingInfo.of(infoKey, onPhone)
-        val now = listOf(note, state, more).filter { it.isNotEmpty() }.joinToString("\n\n")
-        InfoDialog(name, about, now, ok) { asked = false }
+        val now = listOf(note, state).filter { it.isNotEmpty() }.joinToString("\n\n")
+        InfoDialog(name, about, now, ok, more) { asked = false }
     }
 }
 
@@ -2380,7 +2385,7 @@ private fun InfoDot(alert: Boolean, name: String, onClick: () -> Unit) {
 
 /** What an ⓘ opens: what the setting does, then what it is doing right now; it scrolls when it is long. */
 @Composable
-private fun InfoDialog(name: String, about: String, now: String, ok: Boolean = false, close: () -> Unit) {
+private fun InfoDialog(name: String, about: String, now: String, ok: Boolean = false, more: String = "", close: () -> Unit) {
     AlertDialog(onDismissRequest = close, containerColor = C.light,
         title = { Text(name, style = T.head) },
         text = {
@@ -2389,6 +2394,11 @@ private fun InfoDialog(name: String, about: String, now: String, ok: Boolean = f
                 if (now.isNotEmpty()) {
                     if (about.isNotEmpty()) Text("Right now", style = T.sub.copy(color = C.muted), modifier = Modifier.padding(top = 14.dp))
                     Text(now, style = if (about.isEmpty()) T.body else T.sub.copy(color = if (ok) C.accent else C.fg), modifier = Modifier.padding(top = 2.dp))
+                }
+                // (what else there is to say about now, under it in the plain colour: the folders chosen)
+                if (more.isNotEmpty()) {
+                    if (now.isEmpty() && about.isNotEmpty()) Text("Right now", style = T.sub.copy(color = C.muted), modifier = Modifier.padding(top = 14.dp))
+                    Text(more, style = if (about.isEmpty()) T.body else T.sub.copy(color = C.fg), modifier = Modifier.padding(top = if (now.isEmpty()) 2.dp else 10.dp))
                 }
             }
         },
@@ -3537,10 +3547,18 @@ private fun OtherDeviceSongsLine(ui: Ui) {
     }
     val count = lacking?.size
     Line("Other device's songs", when {
-        dev.isEmpty() -> "Sync once to start"
+        dev.isEmpty() -> "Sync once, or tap Compare songs, to start"
         count == null -> "Counting what $dev has that this $DEVICE hasn't…"
-        else -> org.omarchy.music.LibraryMatchRules.heading(count, dev) + ", as of the last Sync"
+        else -> org.omarchy.music.LibraryMatchRules.heading(count, dev) + ", as of the last Sync or Compare songs"
     }, ok = dev.isNotEmpty() && count == 0) {
+        // (8.2) Compare songs: the two lists of songs alone, without a whole Sync
+        val s = org.omarchy.music.Sync
+        Pill(if (s.busy != null || s.songsWaiting) "Comparing…" else "Compare songs", quiet = true) {
+            if (s.busy != null || s.songsWaiting) Music.toast("Already at it…")
+            else if (onPhone) s.songsNow()
+            else { s.askSongs(); Music.toast("Asking the phone for its songs: open Radon Player on it (on the same network)") }
+        }
+        Spacer(Modifier.width(6.dp))
         if (dev.isNotEmpty()) Pill(if ((count ?: 0) > 0) "Review %,d…".format(count) else "Review…", quiet = (count ?: 0) == 0) {
             ui.sheet = null
             goTo(ui, "music", "theirs")
@@ -3664,18 +3682,36 @@ private fun SyncedRow(name: String, sub: String, on: Boolean, set: (Boolean) -> 
 private fun ShufflePlaylistLines(ui: Ui) {
     val L = org.omarchy.music.LookListRules
     LookLists.version
-    // Presets by time of day: one for the morning, the day, the evening and the night
+    // By time of day: a preset, a scene or a playlist for the morning, the day, the evening and the night
     var byTime by remember(MyPresets.applied) { mutableStateOf(MyPresets.todOn()) }   // (turned off by the shuffle: shown so)
     val applied = MyPresets.applied
-    Line("Presets by time of day", "", byTime) {
+    val TD = org.omarchy.music.TimeOfDayRules
+    val partNow = TD.part(java.time.LocalDateTime.now().hour)
+    val listNow = MyPresets.todList()
+    Line("Presets, scenes and playlists by time of day", "", byTime,
+        note = if (!byTime) "" else if (listNow != null) "Now (${TD.label(partNow).substringBefore(" (").lowercase()}): going through your playlist “${listNow.name}”, a new one ${L.everyWords(LookLists.every())}" else "") {
         Switch(byTime, { byTime = it; MyPresets.setTod(it) }, colors = swColors())
     }
-    if (byTime) org.omarchy.music.TimeOfDayRules.PARTS.forEach { (part, _, _) ->
-        var picked by remember(part, applied) { mutableStateOf(MyPresets.todPreset(part)) }
-        Row(Modifier.fillMaxWidth().padding(start = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(org.omarchy.music.TimeOfDayRules.label(part), style = T.body, modifier = Modifier.weight(1f))
-            ChoicePill(listOf("" to "No change") + Favs.sorted(Favs.PRESETS, MyPresets.all().map { it.key to MyPresets.label(it) }), picked, group = { MenuGroups.preset(it) },
-                preview = { k -> if (k.isNotEmpty()) PresetPreview(k) }, favKind = Favs.PRESETS) { picked = it; MyPresets.setTodPreset(part, it) }
+    if (byTime) {
+        // (8.2) each part of the day: a preset, a scene, an energy scene, or one of your playlists to go through
+        val lists0 = LookLists.all()
+        val scenes = remember(SceneBook.version, applied) { SceneBook.rowsOf(false) }
+        val energies = remember(SceneBook.version, applied) { SceneBook.rowsOf(true) }
+        val sceneGroup = remember(scenes, energies) { scenes.associate { TD.scene(it.key) to ("Scenes" to it.colour) } + energies.associate { TD.scene(it.key) to ("Energy scenes" to it.colour) } }
+        val options = listOf("" to "No change") + lists0.map { TD.list(it.id) to it.name + "   " + it.items.size } +
+            Favs.sorted(Favs.PRESETS, MyPresets.all().map { it.key to MyPresets.label(it) }) +
+            scenes.map { TD.scene(it.key) to it.label } + energies.map { TD.scene(it.key) to it.label }
+        TD.PARTS.forEach { (part, _, _) ->
+            var picked by remember(part, applied) { mutableStateOf(MyPresets.todPreset(part)) }
+            Row(Modifier.fillMaxWidth().padding(start = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(TD.label(part), style = T.body, modifier = Modifier.weight(1f))
+                ChoicePill(options, picked,
+                    group = { k -> when (TD.kind(k)) { TD.LIST_KIND -> "Custom playlists"; TD.SCENE_KIND -> sceneGroup[k]?.first ?: "Scenes"; "" -> "No change"; else -> MenuGroups.preset(k) } },
+                    subgroup = { k -> if (TD.kind(k) == TD.SCENE_KIND) sceneGroup[k]?.second.orEmpty() else "" },
+                    always = listOf("Custom playlists"), notFavSkip = setOf("No change", "Custom playlists", "Scenes", "Energy scenes"),
+                    preview = { k -> when (TD.kind(k)) { TD.PRESET_KIND -> PresetPreview(k); TD.SCENE_KIND -> ScenePreviewOf(TD.keyOf(k)); else -> Unit } },
+                    favKind = Favs.PRESETS) { picked = it; MyPresets.setTodPreset(part, it) }
+            }
         }
     }
     var on by remember(MyPresets.applied) { mutableStateOf(MyPresets.shuffleOn()) }

@@ -39,6 +39,18 @@ class LocalFiles(private val ctx: Ctx) {
         return (if (p.startsWith(h)) p.removePrefix(h) else p).trimEnd('/') + "/"
     }
 
+    /** A chosen folder as Choose folders shows it (so one picked in the folder window is ticked there too). */
+    fun shownFolder(folder: String): String = shown(dirOf(folder))
+
+    /** The folders to read, each once: the same one written two ways (or under another name for the same place), and one
+     *  inside another, are read a single time (8.2: read twice, every song in them was in My music twice). */
+    private fun roots(folders: List<String>): List<File> {
+        val win = File.separatorChar == '\\'
+        fun key(f: File) = (runCatching { f.canonicalPath }.getOrDefault(f.absolutePath)).replace('\\', '/').trimEnd('/').let { if (win) it.lowercase() else it }
+        val dirs = folders.map(::dirOf).filter { it.isDirectory }.distinctBy { key(it) }
+        return dirs.filter { d -> dirs.none { o -> o !== d && key(d).startsWith(key(o) + "/") } }
+    }
+
     fun folderCounts(): Map<String, Int> = files.groupingBy { paths[it.file] ?: "" }.eachCount()
 
     fun scan(folders: List<String>, saved: Set<String>): Boolean {
@@ -51,10 +63,10 @@ class LocalFiles(private val ctx: Ctx) {
         val where = HashMap<String, String>()
         val genre = HashMap<String, String>()
         val extra = HashMap<String, SongExtra>()
-        for (folder in folders.map(::dirOf).filter { it.isDirectory }) {
+        for (folder in roots(folders)) {
             folder.walkTopDown().filter { it.isFile && it.extension.lowercase() in AUDIO }.forEach { f ->
                 val path = f.path
-                if (path in saved) return@forEach
+                if (path in saved || path in keep) return@forEach   // (a file is one song, however it was come by)
                 val mod = f.lastModified()
                 val old = seen[path]
                 val s = if (old != null && old.modified == mod && !again) old else read(f, mod, old?.added ?: if (first) mod / 1000.0 else now())

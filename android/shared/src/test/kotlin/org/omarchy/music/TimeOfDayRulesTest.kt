@@ -23,4 +23,20 @@ class TimeOfDayRulesTest {
         assertFalse("no preset for this part", TimeOfDayRules.due(true, "", "night", 322, ""))
         assertFalse("off", TimeOfDayRules.due(false, "preset-23", "night", 322, ""))
     }
+
+    @Test fun aPartOfTheDayHoldsAPresetASceneOrAPlaylist() {
+        val R = TimeOfDayRules
+        assertEquals("", R.kind(""))
+        assertEquals(R.PRESET_KIND, R.kind("preset-4")); assertEquals("preset-4", R.keyOf("preset-4"))
+        assertEquals(R.SCENE_KIND, R.kind(R.scene("d:Embers"))); assertEquals("d:Embers", R.keyOf(R.scene("d:Embers")))
+        assertEquals(R.LIST_KIND, R.kind(R.list("pl3"))); assertEquals("pl3", R.keyOf(R.list("pl3")))
+        // a playlist is gone through only while it is on and this part holds one
+        assertEquals("pl3", R.listNow(true, R.list("pl3")))
+        assertEquals(null, R.listNow(false, R.list("pl3")))
+        assertEquals(null, R.listNow(true, "preset-4"))
+        assertEquals(null, R.listNow(true, ""))
+        // whatever it holds is put on once when the part begins
+        assertEquals(true, R.due(true, R.list("pl3"), "morning", 40, "night@39"))
+        assertEquals(false, R.due(true, R.scene("d:Embers"), "morning", 40, "morning@40"))
+    }
 }

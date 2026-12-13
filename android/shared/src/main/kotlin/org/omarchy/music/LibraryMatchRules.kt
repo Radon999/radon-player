@@ -105,4 +105,9 @@ object LibraryMatchRules {
     /** What a Sync says when the other device has songs this one lacks ("" when it has none). */
     fun afterSync(n: Int, device: String): String =
         if (n <= 0) "" else "%,d song%s on %s %s on this device: Settings › Remote & sync › Other device's songs".format(n, if (n != 1) "s" else "", device, if (n != 1) "aren't" else "isn't")
+
+    /** (8.2) What Compare songs says when the two lists of songs have crossed (nothing else synced). */
+    fun afterCompare(n: Int, device: String): String =
+        if (n <= 0) "Songs compared with $device: this device has every song it has"
+        else "Songs compared with $device: " + afterSync(n, device)
 }

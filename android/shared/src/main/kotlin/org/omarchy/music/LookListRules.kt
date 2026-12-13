@@ -86,13 +86,15 @@ object LookListRules {
     /** Whether the minutes have gone by (never by the clock when it changes with every song). */
     fun due(every: String, lastAt: Long, now: Long): Boolean = every != SONG && now - lastAt >= (every.toIntOrNull() ?: 15) * 60_000L
 
+    /** "with every song" or "every 15 minutes". */
+    fun everyWords(every: String): String = if (every == SONG) "with every song" else "every $every minutes"
     /** What the settings say under the shuffle's switch. */
     fun note(kind: String, lists: List<Playlist>, size: Int, every: String): String {
         val what = when (kind) { SCENES -> "scene"; ENERGY -> "energy scene"; ALL -> "preset or scene"; else -> "preset" }
         val whatMany = when (kind) { SCENES -> "scenes"; ENERGY -> "energy scenes"; ALL -> "presets and scenes"; else -> "presets" }
         val where = if (lists.isEmpty()) "favourite " else ""
         val of = if (lists.isEmpty()) "" else " from " + (if (lists.size == 1) "“${lists[0].name}”" else "${lists.size} playlists")
-        val whenText = if (every == SONG) "with every song" else "every $every minutes"
+        val whenText = everyWords(every)
         return when (size) {
             0 -> if (lists.isEmpty()) "No favourite $whatMany yet: favourite some (★) and it starts going through them" else "No $whatMany in ${if (lists.size == 1) "that playlist" else "those playlists"} yet"
             1 -> "Only one $where$what$of: add more to shuffle between them"

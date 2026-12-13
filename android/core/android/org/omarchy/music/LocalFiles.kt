@@ -38,6 +38,9 @@ class LocalFiles(private val ctx: Context) {
     @Volatile var scanning = false
     var scanned = 0.0
 
+    /** A chosen folder as Choose folders shows it. */
+    fun shownFolder(folder: String): String = folder.trimEnd('/') + "/"
+
     /** How many songs sit right in each folder on the phone, as "Music/…/": for picking. */
     fun folderCounts(): Map<String, Int> {
         val out = HashMap<String, Int>()
@@ -72,6 +75,7 @@ class LocalFiles(private val ctx: Context) {
                 ?.let { g -> mediaId(uri)?.let { id -> genre[id] = g } } }
             everyPath[mediaId(uri) ?: uri] = path.trimEnd('/') + "/"
             if (mediaId(uri) in saved || (!path.startsWith(DOWNLOADS) && folders.none { path.startsWith(it) })) return
+            if (uri in keep) return   // (a file is one song, however many of your folders it is in)
             where[uri] = path.trimEnd('/') + "/"
             runCatching {
                 val aa = c.getColumnIndex("album_artist").takeIf { it >= 0 }?.let { c.getString(it) }?.trim().orEmpty()
