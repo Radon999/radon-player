@@ -28,6 +28,16 @@ object GalleryShow {
             goTo(ui, "player"); ui.pane = "art"
             return ""
         }
+        // "keep Poppy field" (8.2): that ready-made scene kept on as one from a playlist is, in its own colour whatever the cover
+        if (low.startsWith("keep ")) {
+            val name = rest.drop(5).trim()
+            val hit = org.omarchy.music.SceneBookRules.defaultNamed(name) ?: return "keep\t$name\t"
+            tidalNoticeOff = true
+            ui.sheet = null; SceneBook.gallery = null
+            CoverScene.pin(org.omarchy.music.SceneBookRules.defaultKey(name))
+            goTo(ui, "player"); ui.pane = "art"
+            return "keep\t$name\t${org.omarchy.music.SceneBookRules.slotName(hit.second)}\t" + "%06X".format(SceneBook.slotRgb(hit.second))
+        }
         if (low.startsWith("scene ")) {
             val R = org.omarchy.music.SceneBookRules
             val all = org.omarchy.music.CoverSceneRules.GROUPS.flatMapIndexed { i, g -> g.map { it to i } }

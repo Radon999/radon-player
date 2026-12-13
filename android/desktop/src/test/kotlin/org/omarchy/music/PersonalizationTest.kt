@@ -198,6 +198,7 @@ class PersonalizationTest {
     @Test fun aSceneFromAPlaylistIsKeptOnInItsOwnColour() {
         Harness.ctx
         val CS = org.omarchy.music.ui.CoverScene
+        val look0 = Music.look; val on0 = CS.on()
         val slot = 5; val scene = CoverSceneRules.GROUPS[slot].first()
         assertTrue(CS.pin("fav:d:" + scene.name))
         assertEquals(scene, CS.now)
@@ -208,8 +209,12 @@ class PersonalizationTest {
         // a playlist's things put on: a scene the same way, a preset as ever (and the scene lets go)
         val item = LookListRules.scene("d:" + scene.name)
         assertTrue(org.omarchy.music.ui.LookLists.exists(item)); assertTrue(org.omarchy.music.ui.LookLists.label(item).startsWith(scene.name))
-        assertTrue(org.omarchy.music.ui.LookLists.putOn(LookListRules.preset("preset-5")))
+        assertTrue(org.omarchy.music.ui.LookLists.exists(LookListRules.preset("preset-5")))
+        // Scenes from the cover turned back on (or a preset, or another look, put on) lets it go
+        CS.set(true)
         assertEquals("", CS.pinKey()); assertTrue(CS.pinRgb() == null)
+        assertTrue(org.omarchy.music.ui.LookLists.putOn(item)); assertEquals(scene, CS.now); assertTrue(!CS.on())
+        Music.chooseLook("apple-dark"); assertEquals("another look lets it go too", "", CS.pinKey())
         assertTrue(!org.omarchy.music.ui.LookLists.putOn(LookListRules.scene("c:nothing")))
         // a playlist made, filled and shuffled from
         val LL = org.omarchy.music.ui.LookLists
@@ -221,6 +226,6 @@ class PersonalizationTest {
         LL.setKind(LookListRules.ALL); assertEquals(2, LL.pool().size)
         LL.delete(pl.id); LL.setKind(LookListRules.PRESETS)
         assertTrue("a deleted playlist is no longer shuffled from", LL.from().isEmpty())
-        MyPresets.apply("preset-1")
+        Music.chooseLook(look0); CS.set(on0)   // (as it was, for the other tests)
     }
 }

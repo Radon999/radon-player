@@ -308,7 +308,7 @@ object Instance {
         if (low.startsWith("settings ")) { ui.openSettings(rest.drop(9).trim()); return }
         // "show preset preset-31", "show scene 12", "show vis blocks": put on, with Now playing in front, and what it is
         // written down (GalleryShow): the checks picture every preset and scene for the website, and film a visualizer
-        if (low.startsWith("preset ") || low.startsWith("scene ") || low.startsWith("vis ")) {
+        if (low.startsWith("preset ") || low.startsWith("scene ") || low.startsWith("vis ") || low.startsWith("keep ")) {
             // (the checks' pictures showed the app as paused, its visualizers flat, while the song played: what the player says is taken)
             if (!low.startsWith("vis ") && runCatching { Music.player?.isPlaying == true }.getOrDefault(false) && Music.paused) { Music.paused = false; org.omarchy.music.Crashes.note("shown as paused while the player played (put right for the picture)") }
             val said = org.omarchy.music.ui.GalleryShow.show(ui, rest)

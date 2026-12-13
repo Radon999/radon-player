@@ -94,7 +94,12 @@ class Ui {
     var sheet by mutableStateOf<String?>(null)          // "accounts", "eq", "tidal-login", "spotify-login"…
     /** Settings' sections unfolded: none each time Settings opens (openSettings), or the one it was opened for. */
     val settingsOpen = androidx.compose.runtime.mutableStateListOf<String>()
-    fun openSettings(section: String? = null) { settingsOpen.clear(); section?.let { settingsOpen += it }; sheet = "accounts" }
+    /** (8.2: "Personalization > Shuffle and custom playlists" opens that drop-down inside the section too) */
+    fun openSettings(section: String? = null) {
+        settingsOpen.clear()
+        section?.split('>')?.map { it.trim() }?.filter { it.isNotEmpty() }?.forEachIndexed { i, s -> settingsOpen += if (i == 0) s else "sub:$s" }
+        sheet = "accounts"
+    }
     var pickPlaylistFor by mutableStateOf<List<Track>?>(null)
     /** What follows once those songs are in a playlist (a review takes them off the list they were on); nothing after a Cancel. */
     var pickPlaylistThen: (() -> Unit)? = null

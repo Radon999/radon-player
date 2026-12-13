@@ -176,6 +176,17 @@ jobs:
                   DISPLAY=:99 import -window root "$RUNNER_TEMP/scenes-$n.png" 2>/dev/null && convert "$RUNNER_TEMP/scenes-$n.png" -quality 86 "$RUNNER_TEMP/linux-scenes-$n.jpg" 2>/dev/null || true
                   n=$((n + 1))
                 done
+                # (8.2) Settings > Personalization with Shuffle and custom playlists open (linux-scenes-8.jpg), and a scene kept on
+                # as one from a playlist is: in its own colour, whatever the cover playing (linux-scenes-9.jpg)
+                DISPLAY=:99 timeout 20 "$exe" show scenes off >/dev/null 2>&1 || true
+                DISPLAY=:99 timeout 20 "$exe" show settings "Personalization > Shuffle and custom playlists" >/dev/null 2>&1 || true
+                sleep 4
+                DISPLAY=:99 import -window root "$RUNNER_TEMP/scenes-8.png" 2>/dev/null && convert "$RUNNER_TEMP/scenes-8.png" -quality 86 "$RUNNER_TEMP/linux-scenes-8.jpg" 2>/dev/null || true
+                DISPLAY=:99 timeout 20 "$exe" show keep "Poppy field" >/dev/null 2>&1 || true
+                sleep 4
+                DISPLAY=:99 import -window root "$RUNNER_TEMP/scenes-9.png" 2>/dev/null && convert "$RUNNER_TEMP/scenes-9.png" -quality 86 "$RUNNER_TEMP/linux-scenes-9.jpg" 2>/dev/null || true
+                echo "LINUX KEPT SCENE: $(cat /tmp/radon-shown.txt 2>/dev/null | tr '\t' ' ')"
+                DISPLAY=:99 timeout 20 "$exe" show preset "preset-1" >/dev/null 2>&1 || true
                 echo "LINUX SCENES: $(ls "$RUNNER_TEMP"/linux-scenes-*.jpg 2>/dev/null | wc -l) sheets of the new scenes pictured (linux-scenes-N.jpg)"
                 DISPLAY=:99 timeout 20 "$exe" show scenes off >/dev/null 2>&1 || true
                 sleep 1
