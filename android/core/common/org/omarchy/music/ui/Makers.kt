@@ -1473,6 +1473,13 @@ object MyPresets {
         org.omarchy.music.ShareLabelRules.label(scene?.name, scene != null && SceneBook.mine().any { it.scene == scene }, p?.name, p?.mine == true)
     }.getOrNull()
     fun of(key: String) = all().firstOrNull { it.key == key }
+    /** (8.2) Whether one of yours is a copy of a scene (it follows it): the menu lists those under "Scenes copied to presets". */
+    private var sceneCopies: Pair<String, Set<String>>? = null
+    fun followsScene(key: String): Boolean {
+        val text = Prefs.text(PREF)
+        val set = sceneCopies?.takeIf { it.first == text }?.second ?: stored().filter { it.from.isNotEmpty() }.map { it.key }.toSet().also { sceneCopies = text to it }
+        return key in set
+    }
 
     /** What's picked on the tab now, as a preset (not saved). */
     fun now(name: String, key: String = "") = Preset(key, name, Music.look,
@@ -1493,6 +1500,7 @@ object MyPresets {
         val (fx, vis, dual, bottom) = sceneParts(s)
         val p = Preset(n.key, n.name, Looks.NOW_PLAYING, n.theme, n.layout, false, fx as String, n.npFallback, vis as String, dual as Boolean, bottom as String, n.wrapped, n.card, s.visColor.ifEmpty { "cover" }, from)
         Prefs.setText(PREF, (list + p).joinToString("\n") { encode(it) })
+        Copied.mark(p.key, Copied.SCENE)   // (8.2: listed under "Scenes copied to presets")
         applied++
         return true
     }
@@ -1526,6 +1534,7 @@ object MyPresets {
             p0.npFallback, Replaced.of(Favs.VIS, p0.npVis), p0.dual, Replaced.of(Favs.VIS, p0.npBottom), Replaced.of(Favs.WRAPPED, p0.wrapped), Replaced.of(Favs.CARDS, p0.card),
             Replaced.of(Favs.VIS_COLOURS, p0.visColor))
         lastApplied = key
+        CoverScene.unpin()   // (8.2: a scene kept on from a playlist gives way to the preset)
         // Follows the cover: its scenes on (any other preset: off). It changes colours, effects and visualizers with each
         // song, on the Glass theme, and leaves your layout alone.
         val cover = p.key == CoverScene.PRESET || p.key == CoverScene.GLASS_PRESET
@@ -1582,25 +1591,35 @@ object MyPresets {
     fun setShuffleMinutes(m: Int) { Prefs.setText(SHUFFLE_MIN, m.toString()) }
     // (Preset Shuffle and Presets by time of day both put presets on: one at a time, or they undid each other)
     fun setShuffle(on: Boolean) {
-        if (on && todOn()) { Prefs.set(TOD, false); applied++; Music.toast("Presets by time of day turned off: Preset Shuffle takes over") }
+        if (on && todOn()) { Prefs.set(TOD, false); applied++; Music.toast("Presets by time of day turned off: Personalization shuffle takes over") }
         Prefs.set(SHUFFLE, on); if (on) shuffleNext()
     }
-    /** The ones it goes through: your favourite presets only. */
-    fun shufflePool(): List<Preset> { val f = Favs.of(Favs.PRESETS); return all().filter { it.key in f } }
-    /** Puts on the next one: any favourite but the one it put on last. */
+    /** The ones it goes through (8.2: presets, scenes, energy scenes or all of them; your favourites, or the playlists
+     *  you chose): [LookLists.pool]. */
+    fun shufflePool(): List<String> = LookLists.pool()
+    /** Puts on the next one: any of them but the one it put on last. */
     fun shuffleNext() {
-        val pool = shufflePool(); if (pool.isEmpty()) return
-        val last = Prefs.text(SHUFFLE_LAST)
-        val p = pool.filter { it.key != last }.ifEmpty { pool }.random()
-        Prefs.setText(SHUFFLE_LAST, p.key)
+        val last = Prefs.text(SHUFFLE_LAST).let { if (it.startsWith("p:") || it.startsWith("s:")) it else "p:$it" }
+        val item = org.omarchy.music.LookListRules.next(shufflePool(), last) ?: return
+        Prefs.setText(SHUFFLE_LAST, item)
         Prefs.setText(SHUFFLE_AT, System.currentTimeMillis().toString())
-        apply(p.key, shuffleSkip())   // what you left out of the shuffle stays as you set it
+        LookLists.putOn(item, shuffleSkip())   // what you left out of the shuffle stays as you set it (a preset's parts)
     }
     /** Called every so often while the app is open: the next one when its minutes have gone by (not while you edit one). */
     fun shuffleTick() {
         if (!shuffleOn() || editing != null) return
         val at = Prefs.text(SHUFFLE_AT).toLongOrNull() ?: 0L
-        if (System.currentTimeMillis() - at >= shuffleMinutes() * 60_000L) shuffleNext()
+        if (org.omarchy.music.LookListRules.due(LookLists.every(), at, System.currentTimeMillis())) shuffleNext()
+    }
+    /** Called with the song playing whenever it changes: "Every song change" puts the next one on with each new song
+     *  (not for the song already playing when the app opens). */
+    private val NO_SONG = Any()
+    private var songSeen: Any? = NO_SONG
+    fun shuffleSong(id: Any?) {
+        val first = songSeen === NO_SONG; val same = songSeen == id
+        songSeen = id
+        if (first || same || id == null || !shuffleOn() || editing != null) return
+        if (LookLists.every() == org.omarchy.music.LookListRules.SONG) shuffleNext()
     }
 
     // ---- Presets by time of day (TimeOfDayRules) ----
@@ -1610,7 +1629,7 @@ object MyPresets {
     fun todPreset(part: String): String = Prefs.text("preset_time_$part")
     fun setTodPreset(part: String, key: String) { Prefs.setText("preset_time_$part", key); Prefs.setText(TOD_LAST, ""); todTick() }
     fun setTod(on: Boolean) {
-        if (on && shuffleOn()) { Prefs.set(SHUFFLE, false); applied++; Music.toast("Preset Shuffle turned off: Presets by time of day takes over") }
+        if (on && shuffleOn()) { Prefs.set(SHUFFLE, false); applied++; Music.toast("Personalization shuffle turned off: Presets by time of day takes over") }
         Prefs.set(TOD, on); Prefs.setText(TOD_LAST, ""); todTick()
     }
     /** Called every so often while the app is open: this part of the day's preset put on when the part begins. */
@@ -1719,7 +1738,7 @@ object Favs {
         val fav = (if (isFav(kind, key)) "☆ Take off favourites" else "★ Favourite") to { toggle(kind, key) }
         // Hide: out of its menu, kept under Hidden at the menu's end (a Personalization menu's choices only)
         val hide: List<Pair<String, () -> Unit>> = if (kind !in Hidden.KINDS) emptyList() else listOf("Hide" to {
-            Music.toast(if (Hidden.hide(kind, listOf(key), emptySet()) > 0) "Hidden: it's under Hidden at the end of the list" else "Already hidden") })
+            Music.toast(if (Hidden.hide(kind, listOf(key), emptySet()) > 0) "Hidden: it's under Hidden from the list, at the end" else "Already hidden") })
         // A ready-made preset: Edit changes its effects and visualizers (the look and the rest stay)
         val editBuilt: List<Pair<String, () -> Unit>> = if (kind == PRESETS && MyPresets.raw(key) != null) listOf("Edit" to { Ui.current?.presetEdit = listOf(key); Unit }) else emptyList()
         val mine = when (kind) {
@@ -1742,8 +1761,12 @@ object Favs {
             else -> emptyList()
         }
         // 8.0: Edit on any ready-made one: its maker, started from it; saved, yours takes its place (Replaced)
+        // (8.2) a preset or a scene as a lyrics card (the Style menu's own sections): nothing of it to edit, share or delete
+        if (kind == CARDS && LyricsCards.borrowed(key)) return listOf(fav) + copyTo + hide
+        // (8.2) Shuffle and custom playlists: a preset into one of your playlists
+        val list: List<Pair<String, () -> Unit>> = if (kind == PRESETS) listOf("Add to a playlist…" to { LookLists.ask(listOf(org.omarchy.music.LookListRules.preset(key))) }) else emptyList()
         val editCopy: List<Pair<String, () -> Unit>> = if (Replaced.canEdit(kind, key)) listOf("Edit" to { Replaced.edit(kind, key) }) else emptyList()
-        if (!mine) return editBuilt + editCopy + listOf(fav) + copyTo + share + hide
+        if (!mine) return editBuilt + editCopy + listOf(fav) + list + copyTo + share + hide
         // Edit: straight to its maker, with every setting it has (and its name) to change
         val edit = "Edit" to {
             if (kind == PRESETS) { MyPresets.apply(key); MyPresets.editing = key; Music.toast("Change anything on the tab, then Save changes") }
@@ -1751,11 +1774,12 @@ object Favs {
                 ui.sheet = when (kind) { LOOKS -> "lookmaker"; LAYOUTS -> "layoutmaker"; THEMES -> "thememaker"; WRAPPED -> "wrapmaker"; CARDS -> "cardmaker"; else -> if (key.startsWith(MyColours.PREFIX)) "colourmaker" else "vismaker" } }
             Unit
         }
-        return listOf(edit, fav) + copyTo + share + hide + listOf("Delete" to {
+        return listOf(edit, fav) + list + copyTo + share + hide + listOf("Delete" to {
             val gone = {
                 when (kind) { LOOKS -> MyLooks.delete(key); LAYOUTS -> UiLayouts.delete(key); THEMES -> MyThemes.delete(key); VIS -> MyVis.deleteStyle(key); WRAPPED -> MyWraps.delete(key)
                     VIS_COLOURS -> if (key.startsWith(MyColours.PREFIX)) MyColours.delete(key) else MyVis.deleteColor(key); PRESETS -> MyPresets.delete(key); CARDS -> LyricsCards.delete(key) }
                 if (isFav(kind, key)) Prefs.setText(kind, (of(kind) - key).joinToString(";"))
+                Copied.forget(key)
                 Music.toast("Deleted “$name”")
             }
             // In a menu (ChoicePill) it's asked right there, so the menu stays open; elsewhere a box asks

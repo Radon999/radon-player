@@ -259,4 +259,19 @@ class SceneBookRulesTest {
     @Test fun lightTrailsAreGoneFromYourScenesToo() {
         assertEquals(listOf("metropolis"), R.tidied(SceneBookRules.Mine("s1", RED, "x", listOf("metropolis", "traffic"), "nova", "towers")).fx)
     }
+
+    @Test fun copiesHaveASectionOfTheirOwnApartFromTheOnesYouMade() {
+        val made = SceneBookRules.Mine("s1", 5, "Mine", listOf("rain"), "ring", "wave")
+        val follows = SceneBookRules.Mine("s2", 5, "Tablao", listOf("rain"), "ring", "wave", from = "preset-12")
+        val edited = SceneBookRules.Mine("s3", 6, "Was a card", listOf("rain"), "ring", "wave")   // (a copy, edited since: still a copy)
+        val rows = SceneBookRules.rows(listOf(made, follows, edited), emptySet(), emptySet(), copied = setOf("c:s3"))
+        assertEquals(SceneBookRules.CUSTOM, rows.first { it.key == "c:s1" }.section)
+        assertEquals(SceneBookRules.COPIED, rows.first { it.key == "c:s2" }.section)
+        assertEquals(SceneBookRules.COPIED, rows.first { it.key == "c:s3" }.section)
+        // (the ones you made come first, then the copies, then the ready-made ones)
+        assertTrue(rows.indexOfFirst { it.section == SceneBookRules.CUSTOM } < rows.indexOfFirst { it.section == SceneBookRules.COPIED })
+        assertTrue(rows.indexOfFirst { it.section == SceneBookRules.COPIED } < rows.indexOfFirst { it.section == SceneBookRules.DEFAULT })
+        // (one taken out of the rotation is under Off, as before)
+        assertEquals(SceneBookRules.OFF, SceneBookRules.rows(listOf(follows), setOf("c:s2"), emptySet()).first { it.key == "c:s2" }.section)
+    }
 }

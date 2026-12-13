@@ -537,7 +537,7 @@ fun WrappedScreen(onClose: () -> Unit) {
                         .background(WS.fg.copy(alpha = 0.12f)).pointerInput(about) { detectTapGestures { about = !about } }
                         .padding(horizontal = 12.dp, vertical = 8.dp))
                     // The styles: hold one down (or its ⋯, or right-click) to favourite it, or edit or delete one you made
-                    ChoicePill(Favs.sorted(Favs.WRAPPED, WS.STYLES), Music.wrappedStyle, prefix = "Style: ", group = { MenuGroups.wrapped(it) },
+                    ChoicePill(Favs.sorted(Favs.WRAPPED, WS.STYLES), Music.wrappedStyle, prefix = "Style: ", group = { MenuGroups.wrapped(it) }, always = listOf(MenuGroups.COPIED, MenuGroups.YOURS),
                         kind = Favs.WRAPPED, menu = { k, l -> Favs.menu(Favs.WRAPPED, k, l) }) { Music.chooseWrappedStyle(it) }
                     Text("✕", style = T.title.copy(color = WS.fg), modifier = Modifier.clip(CircleShape).background(WS.bg.copy(alpha = 0.4f))
                         .pointerInput(Unit) { detectTapGestures { onClose() } }.padding(horizontal = 11.dp, vertical = 7.dp))

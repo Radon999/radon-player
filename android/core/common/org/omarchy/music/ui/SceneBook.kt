@@ -97,11 +97,16 @@ object SceneBook {
     fun out(): Set<String> = R.lines(Prefs.text(OUT))
     fun favs(): Set<String> = R.lines(Prefs.text(FAV))
 
-    fun rows(): List<SceneBookRules.Row> { version; return R.rows(mine(), out(), favs(), CoverScene.energyOn()) }
+    fun rows(): List<SceneBookRules.Row> { version; return R.rows(mine(), out(), favs(), CoverScene.energyOn(), Copied.all().keys) }
     fun bump() { version++ }
 
-    fun save(m: SceneBookRules.Mine) { Prefs.setText(MINE, R.write(R.saved(raw(), m))); version++ }
+    fun save(m: SceneBookRules.Mine) {
+        // (8.2) a copy of a preset edited here no longer follows it, but it is still a copy: it stays under Copied from other sources
+        raw().firstOrNull { it.id == m.id }?.let { if (it.from.isNotEmpty() && m.from.isEmpty()) Copied.mark(m.key, Convert.PRESET) }
+        Prefs.setText(MINE, R.write(R.saved(raw(), m))); version++
+    }
     fun delete(id: String) {
+        Copied.forget("c:$id")
         val (list, favs) = R.deleted(raw(), favs(), id)
         Prefs.setText(MINE, R.write(list)); Prefs.setText(FAV, R.writeLines(favs)); Prefs.setText(OUT, R.writeLines(R.outWithout(out(), id))); version++
     }
@@ -143,6 +148,7 @@ object SceneBook {
             }
             Unit
         } } + (if (mine.any { it.key == k && !it.edited }) listOf("Move to another colour…" to { moving = true; copying = key }) else emptyList()) +   // (8.2: one of yours put under the wrong colour)
+            ("Add to a playlist…" to { LookLists.ask(listOf(org.omarchy.music.LookListRules.scene(key))) }) +   // (8.2: Shuffle and custom playlists)
             ("Copy to a colour or an energy…" to { moving = false; copying = key }) + ("Copy to another kind…" to { Convert.asking = Convert.ofScene(key); Unit })   // (8.0: a preset, a lyrics card, a Wrapped style, a clip's style)
     }
 

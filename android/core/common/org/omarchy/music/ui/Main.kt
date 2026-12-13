@@ -118,8 +118,10 @@ fun App() {
     // The Now playing look: every screen in the colours of what's playing's cover.
     val cur = if (Remote.active) Remote.status.track else Music.current()
     val tint: Pair<Color, Color>? = null
-    LaunchedEffect(cur?.id, Music.savedVersion, Music.look, Music.npFallback, org.omarchy.music.SceneFix.version) {
+    LaunchedEffect(cur?.id, Music.savedVersion, Music.look, Music.npFallback, org.omarchy.music.SceneFix.version, CoverScene.pinVersion) {
         if (Music.look != "nowplaying") return@LaunchedEffect
+        // (8.2) a scene kept on from a playlist or the shuffle: its own colour, whatever the cover
+        if (CoverScene.pinRgb() != null) { CoverScene.pinColours(); Music.applyLook(); return@LaunchedEffect }
         // (the colour you corrected its cover to, when you did: Scene colour correction)
         val rgb = if (cur == null) null else org.omarchy.music.SceneFix.rgbOf(cur) ?: Tint.rgbOf(if (Remote.active) Remote.artModel(cur) else artModel(cur))
         val old = Music.coverRgb
@@ -135,7 +137,10 @@ fun App() {
         Music.bg({ org.omarchy.music.Follows.refresh() }) { _, _ -> }
     }
     // The playing song's cover colour, for "Album cover's colour" (a visualizer in it under any look)
-    LaunchedEffect(cur?.id, Music.savedVersion, org.omarchy.music.SceneFix.version, CoverScene.subsVersion) {
+    // (8.2) Personalization shuffle set to change with every song
+    LaunchedEffect(cur?.id) { MyPresets.shuffleSong(cur?.id) }
+    LaunchedEffect(cur?.id, Music.savedVersion, org.omarchy.music.SceneFix.version, CoverScene.subsVersion, CoverScene.pinVersion, Music.look) {
+        if (CoverScene.pinRgb() != null) { CoverScene.pinColours(); return@LaunchedEffect }
         // (the cover's main colour and sub-colours, read off it once: CoverReadRules)
         val read = if (cur == null) null else runCatching { Tint.readingOf(if (Remote.active) Remote.artModel(cur) else artModel(cur)) }.getOrNull()
         val fix = cur?.let { org.omarchy.music.SceneFix.of(it) }

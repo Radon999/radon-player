@@ -58,8 +58,8 @@ object Convert {
     private fun Color.long() = toArgb().toLong() and 0xFFFFFFFFL
     internal fun plain(fx: Collection<String>) = fx.map { LookFx.keyOf(it.trim()) }.filter { it.isNotEmpty() && it != "stars" }
 
-    fun ofPreset(key: String): Recipe? {
-        val p = MyPresets.of(key) ?: return null
+    fun ofPreset(key: String): Recipe? = MyPresets.of(key)?.let { ofPreset(it) }
+    fun ofPreset(p: MyPresets.Preset): Recipe {
         val c = Looks.colors(p.look)
         val picked = p.fx.split(';').map { it.trim() }.filter { it.isNotEmpty() }
         val fx = if (p.own) c.fx else picked.filter { LookFx.keyOf(it) != "stars" }.toSet()
@@ -84,15 +84,18 @@ object Convert {
     private fun light(r: Recipe) = r.top.luminance() > 0.5f
 
     /** A lyrics card of yours in its colours, with its effects behind the words. */
-    fun toCard(r: Recipe): MyCard = LyricsCards.save(MyCard("new", r.name, r.top.long(), r.bottom.long(), if (light(r)) 0xFFFFFFFF else 0xFF000000,
-        if (light(r)) 0.58f else 0.30f, r.fg.long(), r.accent.long(), r.muted.long(), r.accent.long(), r.fx, r.stars))
+    fun toCard(r: Recipe): MyCard = LyricsCards.save(cardOf(r, "new")).also { Copied.mark(it.key, r.kind) }
+    /** (8.2) The card a preset or a scene makes, not kept: the Style menu's "Personalization presets", "Scenes" and
+     *  "Energy scenes" are these, made afresh from the preset or scene as it is now. */
+    fun cardOf(r: Recipe, key: String) = MyCard(key, r.name, r.top.long(), r.bottom.long(), if (light(r)) 0xFFFFFFFF else 0xFF000000,
+        if (light(r)) 0.58f else 0.30f, r.fg.long(), r.accent.long(), r.muted.long(), r.accent.long(), r.fx, r.stars)
     /** The same card, put on for sound clips (a clip's card is a lyrics card). */
     fun toClip(r: Recipe): MyCard = toCard(r).also { Prefs.setText(ClipRules.STYLE, it.key) }
     /** A Wrapped style of yours: its colours, a colour for each slide stepping round from its accent, its effects behind every slide. */
     fun toWrap(r: Recipe): MyWrap {
         val hsl = FloatArray(3).also { colorToHsl(r.accent.toArgb() and 0xFFFFFF, it) }
         val slides = List(8) { i -> (0xFF000000L or (hslToColor((hsl[0] + i * 28f) % 360f, hsl[1].coerceAtLeast(0.45f), hsl[2].coerceIn(0.4f, 0.7f)).toLong() and 0xFFFFFFL)) }
-        return MyWraps.save(MyWrap("new", r.name, r.top.long(), r.fg.long(), r.muted.long(), r.accent.long(), slides, gradients = !light(r), fx = r.fx, stars = r.stars))
+        return MyWraps.save(MyWrap("new", r.name, r.top.long(), r.fg.long(), r.muted.long(), r.accent.long(), slides, gradients = !light(r), fx = r.fx, stars = r.stars)).also { Copied.mark(it.key, r.kind) }
     }
     /** A scene of yours for that colour or energy: its effects (in the cover's colours, as every scene's) and its visualizers. */
     fun toScene(r: Recipe, slot: Int): SceneBookRules.Mine {
@@ -102,6 +105,7 @@ object Convert {
         val m = SceneBookRules.Mine(SceneBookRules.newId(mine), slot, name, plain(r.fx), r.middle ?: CoverSceneRules.NONE, r.below ?: CoverSceneRules.NONE, r.stars,
             from = if (r.kind == PRESET) r.source else "")   // (8.2: a preset's copy follows its preset)
         SceneBook.save(m)
+        Copied.mark(m.key, r.kind)   // (8.2: under "Copied from other sources" in the scenes' list, and it stays there when edited)
         return m
     }
     /** A preset of yours. From a scene: Follows the cover with the scene's effects and visualizers. From a card or a
@@ -113,6 +117,7 @@ object Convert {
             if (r.bottom != r.top) r.bottom.long() else 0L, false, r.stars, r.fx))
         val n = MyPresets.now(r.name, "mypreset-" + System.currentTimeMillis().toString(36))
         val t = PresetVisRules.join(r.middle, r.below, n.npBottom)
+        Copied.mark(look.key, r.kind); Copied.mark(n.key, r.kind)
         MyPresets.add(MyPresets.Preset(n.key, n.name, look.key, n.theme, n.layout, true, "", n.npFallback, if (r.middle == null && r.below == null) n.npVis else t.now,
             if (r.middle == null && r.below == null) n.dual else t.dual, if (r.middle == null && r.below == null) n.npBottom else t.bottom, n.wrapped, n.card, r.visColor.ifEmpty { n.visColor }))
         return true

@@ -32,7 +32,9 @@ object SyncRules {
         "ignore_strayplays", TransitionPairRules.PREF, AutoMonoSkipRules.PREF,
         // (8.1) the scenes you made, the ones out of the rotation, your favourite scenes and your edits of the ready-made presets: a line
         // each, so what one device has is never swapped whole for the other's (scenes made on the PC did not reach the phone)
-        "cover_scenes_mine", "cover_scenes_out", "cover_scenes_fav", PresetEditRules.PREF)   // Plays not in your music › Duplicates: Not the same, each device's kept
+        "cover_scenes_mine", "cover_scenes_out", "cover_scenes_fav", PresetEditRules.PREF,
+        // (8.2) your playlists of presets and scenes, and what you copied from another kind: a line each, both devices' kept
+        LookListRules.PREF, CopiedRules.PREF)   // Plays not in your music › Duplicates: Not the same, each device's kept
     const val MOODS = "moods-backup.json"  // songs' moods, by song (Moods.backup): given to the same songs on the other device
 
     /** Never synced (kept for reference, and checked by the tests): your songs and where they are, sign-ins, the other

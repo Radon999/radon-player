@@ -1554,6 +1554,9 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
                several: List<Pair<String, (List<String>) -> Unit>>? = null,   // a menu with no kind (the scenes'): Select several, and these for the ones ticked
                favKind: String? = null,       // a menu of a kind's choices that isn't its Personalization menu (a maker's, a widget's): Select several to favourite or unfavourite, no more (5.3.18)
                starGroup: Boolean = true,     // ★ ones gathered under ★ Favourites (false: each stays in its own section, the scenes' has a Favourites section of its own)
+               always: List<String> = emptyList(),   // (8.2) sections that are always there, empty or not ("Yours", "Copied from other sources")
+               favSection: String? = null,    // (8.2) a menu with a favourites section of its own (the scenes'): its name; "☆ Not favourites" comes after it
+               notFavSkip: Set<String> = emptySet(),   // (8.2) the sections whose choices are not listed under "☆ Not favourites" (the scenes' Off)
                pick: (String) -> Unit) {
     // 8.0: every menu of a kind's choices can hide them, not only the kind's own Personalization menu (a maker's, a widget's, a scene's)
     @Suppress("NAME_SHADOWING") val kind = kind ?: favKind?.takeIf { it in Hidden.KINDS }
@@ -1567,6 +1570,8 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
         var sure by remember { mutableStateOf<String?>(null) }
         // (8.2) a ready-made preset's Edit opens over the menu, which stays as it is underneath: Cancel, and you are where you were
         fun staysForEdit(k: String) = kind == Favs.PRESETS && MyPresets.raw(k) != null
+        // (8.2) every menu that can tick several: "Select" in a row's own little menu starts it with that row ticked
+        val canSelect = kind != null || favKind != null || several != null
         // The one the pointer is over (the PC), else the one in use: its picture and description at the top of the menu
         var over by remember { mutableStateOf<String?>(null) }
         // Where each item is in the menu (its distance from the menu's left and right edges): its picture goes beside the menu
@@ -1630,7 +1635,7 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
                 if (kind != null) Pill("Hide") {
                     val n = Hidden.hide(kind, pickedMany.toList(), inUse)
                     Music.toast(if (n == 0) (if (pickedMany.isEmpty()) "Tap some first" else "The one in use can't be hidden while it is in use")
-                        else "$n hidden: they're under Hidden at the end of this list" + if (n < pickedMany.size) " (not the one in use)" else "")
+                        else "$n hidden: they're under Hidden from the list, at the end" + if (n < pickedMany.size) " (not the one in use)" else "")
                     pickedMany.clear(); if (n > 0) selecting = false
                 }
                 if (kind != null) Pill("Copy codes", quiet = true) { ShareCodes.copy(kind, pickedMany.toList()) }
@@ -1666,7 +1671,7 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
                             val e = awaitPointerEvent()
                             if (e.type == androidx.compose.ui.input.pointer.PointerEventType.Enter ||
                                 e.type == androidx.compose.ui.input.pointer.PointerEventType.Move) over = k
-                            if (menu != null && e.type == androidx.compose.ui.input.pointer.PointerEventType.Press && e.buttons.isSecondaryPressed) {
+                            if ((menu != null || canSelect) && k.isNotBlank() && e.type == androidx.compose.ui.input.pointer.PointerEventType.Press && e.buttons.isSecondaryPressed) {
                                 skip = k; ctx = k; e.changes.forEach { it.consume() }
                             }
                         }
@@ -1715,6 +1720,7 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
                                     menu(k, label).firstOrNull { it.first == "Delete" }?.second?.let { Favs.direct = true; try { it() } finally { Favs.direct = false } } }
                                 Pill("Cancel", quiet = true) { sure = null }
                             } else {
+                                if (canSelect && !selecting) Pill("Select", quiet = true) { ctx = null; selecting = true; pickedMany.clear(); pickedMany.add(k); peek = k }
                                 menu(k, label).forEach { (what, act) ->
                                     Pill(what, quiet = what != "Edit") { if (what == "Delete") sure = k else if (what == "Edit" && editor != null) { ctx = null; editKey = k }
                                         else { ctx = null; if (what == "Edit" && !staysForEdit(k)) open = false; act() } }
@@ -1723,15 +1729,17 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
                             }
                         }
                     } else DropdownMenuItem(text = text, onClick = tap, leadingIcon = lead, modifier = hover)
-                    if (menu != null && ctx == k && !onPhone) DropdownMenu(true, { ctx = null; skip = null; sure = null }, containerColor = C.light) {
+                    if ((menu != null || canSelect) && ctx == k && !onPhone) DropdownMenu(true, { ctx = null; skip = null; sure = null }, containerColor = C.light) {
                         Text(label.removePrefix("★ "), style = T.sub, modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp))
+                        if (canSelect && !selecting && sure != k) DropdownMenuItem(text = { Text("Select", style = T.body) },
+                            onClick = { ctx = null; skip = null; selecting = true; pickedMany.clear(); pickedMany.add(k) })
                         if (sure == k) {
                             Text("Delete it?", style = T.body.copy(color = C.red), modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp))
                             DropdownMenuItem(text = { Text("Yes, delete", style = T.body.copy(color = C.red)) }, onClick = {
                                 sure = null; ctx = null; skip = null
-                                menu(k, label).firstOrNull { it.first == "Delete" }?.second?.let { Favs.direct = true; try { it() } finally { Favs.direct = false } } })
+                                menu?.invoke(k, label).orEmpty().firstOrNull { it.first == "Delete" }?.second?.let { Favs.direct = true; try { it() } finally { Favs.direct = false } } })
                             DropdownMenuItem(text = { Text("Cancel", style = T.body) }, onClick = { sure = null })
-                        } else menu(k, label).forEach { (what, act) ->
+                        } else menu?.invoke(k, label).orEmpty().forEach { (what, act) ->
                             DropdownMenuItem(text = { Text(what, style = T.body.copy(color = if (what == "Delete") C.red else C.fg)) },
                                 onClick = { if (what == "Delete") sure = k else if (what == "Edit" && editor != null) { ctx = null; skip = null; editKey = k }
                                     else { ctx = null; skip = null; if (what == "Edit" && !staysForEdit(k)) open = false; act() } })
@@ -1770,15 +1778,30 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
             // A long menu in sections that fold open and shut, so it is a short list of sections first: your favourites,
             // then each kind. The section the one in use is in starts open; the rest are a tap away. (A short menu, or
             // one where all are of one kind, stays a plain list.)
+            val notName = "☆ Not favourites"
+            val favName = favSection ?: "★ Favourites"
             val sections = if (group == null) null else remember(options) {
-                LinkedHashMap<String, MutableList<Pair<String, String>>>().also { m ->
-                    options.forEach { o -> m.getOrPut(if (starGroup && o.second.startsWith("★ ")) "★ Favourites" else group(o.first)) { ArrayList() }.add(o) } } }
+                val own = LinkedHashMap<String, MutableList<Pair<String, String>>>().also { m ->
+                    options.forEach { o -> m.getOrPut(if (starGroup && o.second.startsWith("★ ")) "★ Favourites" else group(o.first)) { ArrayList() }.add(o) }
+                    always.forEach { m.getOrPut(it) { ArrayList() } } }
+                // (8.2) "☆ Not favourites": every choice that isn't a favourite, right after the favourites
+                val not: MutableList<Pair<String, String>> = if (!((starGroup && (kind != null || favKind != null)) || favSection != null)) ArrayList()
+                    else options.filterTo(ArrayList()) { o -> o.first.isNotBlank() && o.first != "off" && !o.second.startsWith("★ ") && !o.first.startsWith("fav:") && group(o.first) !in notFavSkip }
+                if (not.isEmpty()) own else LinkedHashMap<String, MutableList<Pair<String, String>>>().also { m ->
+                    val before = if (favName in own) null else if (favSection == null) own.keys.firstOrNull() else own.keys.firstOrNull { it in notFavSkip }
+                    own.forEach { (name, items) ->
+                        if (name == before) m[notName] = not
+                        m[name] = items
+                        if (name == favName) m[notName] = not
+                    }
+                    if (notName !in m) m[notName] = not
+                } }
             if (!searching && sections != null && (sections.size > 1 || subgroup != null) && options.size > 12) {   // (folds inside it: folded even when all are of one kind)
-                var openSection by remember(open) { mutableStateOf(sections.entries.firstOrNull { e -> e.value.any { it.first == current || chosen?.contains(it.first) == true } }?.key
+                var openSection by remember(open) { mutableStateOf(sections.entries.firstOrNull { e -> e.key != notName && e.value.any { it.first == current || chosen?.contains(it.first) == true } }?.key
                     ?: sections.keys.first()) }
                 // (with folds inside the folds: the one the choice in use is under starts open)
                 var openSub by remember(open) { mutableStateOf(if (subgroup == null) "" else sections.entries.firstNotNullOfOrNull { e ->
-                    e.value.firstOrNull { it.first == current }?.let { e.key + "/" + subgroup?.invoke(it.first).orEmpty() } }.orEmpty()) }
+                    if (e.key == notName) null else e.value.firstOrNull { it.first == current }?.let { e.key + "/" + subgroup?.invoke(it.first).orEmpty() } }.orEmpty()) }
                 // Several at once (effects): the ones that are on, gathered in a section of their own at the top, so they
                 // can be seen (and taken off) without opening every section to look for them
                 val selected = if (chosen == null) emptyList() else options.filter { it.first in chosen }
@@ -1792,7 +1815,13 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
                     DropdownMenuItem(text = { Text((if (openSection == name) "▾  " else "▸  ") + name + "   " + items.size,
                         style = T.body.copy(color = C.accent, fontWeight = FontWeight.SemiBold)) }, onClick = { openSection = if (openSection == name) "" else name })
                     // (8.1) Favourites fold again by the section each came from ("★ Light", "★ Dark"…), so a long list of them is short too
-                    val subOf: ((String) -> String)? = if (starGroup && group != null && name == "★ Favourites") { k: String -> "★ " + group.invoke(k) } else subgroup
+                    val subOf: ((String) -> String)? = if (starGroup && group != null && name == "★ Favourites") { k: String -> "★ " + group.invoke(k) }
+                        // (Not favourites fold again by where each is: "Light", "Scenes: Red"; the scenes' own menu by colour)
+                        else if (name == notName && group != null) { k: String -> if (favSection != null) subgroup?.invoke(k).orEmpty().ifEmpty { group.invoke(k) }
+                            else group.invoke(k) + (subgroup?.invoke(k)?.takeIf { it.isNotEmpty() }?.let { ": $it" } ?: "") }
+                        else subgroup
+                    if (openSection == name && items.isEmpty()) Text(if (name == MenuGroups.COPIED) "Nothing copied here yet: right-click (or ⋯) a preset, a scene, a lyrics card or a Wrapped style, then Copy to…"
+                        else "Nothing here yet", style = T.sub, modifier = Modifier.padding(horizontal = 26.dp, vertical = 6.dp).widthIn(max = 300.dp))
                     if (openSection == name && subOf == null) items.forEach { (k, label) -> androidx.compose.runtime.key(k) { item(k, label) } }
                     // Folds inside the fold (Scenes: a colour at a time): each opens to its own few
                     else if (openSection == name) {
@@ -1825,10 +1854,12 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
             // A Personalization menu's end: the ones hidden from it (a tap brings one back), and the ready-made presets put
             // back as they came
             if (kind != null) {
-                if (hiddenNow.isNotEmpty()) {
-                    DropdownMenuItem(text = { Text((if (showHidden) "▾  " else "▸  ") + "Hidden   ${hiddenNow.size}", style = T.body.copy(color = C.muted, fontWeight = FontWeight.SemiBold)) },
+                run {
+                    DropdownMenuItem(text = { Text((if (showHidden) "▾  " else "▸  ") + "Hidden from the list   ${hiddenNow.size}", style = T.body.copy(color = C.muted, fontWeight = FontWeight.SemiBold)) },
                         onClick = { showHidden = !showHidden })
-                    if (showHidden) {
+                    if (showHidden && hiddenNow.isEmpty()) Text("Nothing is hidden. Right-click one (or tap its ⋯) and choose Hide, or Select several and Hide.", style = T.sub,
+                        modifier = Modifier.padding(horizontal = 26.dp, vertical = 6.dp).widthIn(max = 300.dp))
+                    else if (showHidden) {
                         allOptions.filter { it.first in hiddenNow }.forEach { (k, label) -> androidx.compose.runtime.key("hidden:$k") {
                             DropdownMenuItem(text = { Text("$label   · show again", style = T.body.copy(color = C.muted)) }, onClick = { Hidden.show(kind, k) }) } }
                         DropdownMenuItem(text = { Text("Show all of them again", style = T.body.copy(color = C.accent)) }, onClick = { Hidden.showAll(kind); showHidden = false })

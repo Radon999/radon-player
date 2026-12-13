@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import org.omarchy.music.Remote
@@ -72,8 +73,45 @@ object CoverScene {
      *  still gets a scene of its own (true: put the look on again). */
     fun anotherAlbum(): Boolean = on() && now != null && albumNow() != forAlbum
 
+    // ---- 8.2: one scene kept on, as its preview shows it (a scene from a playlist or the shuffle) ----
+    /** The scene kept on (its row key; "": none). It is drawn in its own colour, the one its preview has, whatever
+     *  cover is playing: no cover's colour and no sub-colours. Scenes from the cover is off while one is. */
+    const val PIN = "np_scene_pin"
+    /** Goes up when a scene is kept on or let go, so the window works its colours out again. */
+    var pinVersion by mutableStateOf(0)
+        private set
+    fun pinKey(): String = Prefs.text(PIN)
+    private fun pinned(): Pair<CoverSceneRules.Scene, Int>? = pinKey().takeIf { it.isNotEmpty() && Music.look == Looks.NOW_PLAYING }
+        ?.let { org.omarchy.music.SceneBookRules.sceneOf(it, SceneBook.mine()) }
+    /** The colour everything is drawn in while a scene is kept on (null: none is). */
+    fun pinRgb(): Int? = pinned()?.let { SceneBook.slotRgb(it.second) }
+    /** The cover's colour, as the screens ask for it, is the scene's own. */
+    fun pinColours() { val rgb = pinRgb() ?: return; Music.coverRgb = rgb; CoverColour.rgb = rgb or (0xFF shl 24); CoverColour.bands = null }
+    /** The background behind everything, as the preview has it: the scene's colour, dark, darker at the bottom. */
+    fun pinGradient(): List<Color>? = pinRgb()?.let { rgb ->
+        val (hue, sat, _) = CoverSceneRules.hsl(rgb)
+        listOf(0.22f, 0.08f).map { l -> Color(0xFF000000L or CoverSceneRules.rgb(hue, sat.coerceAtMost(0.7f), l).toLong()) } }
+    /** A scene put on to stay (by its row key): the Now playing look in the scene's own colour, with its effects and
+     *  visualizers. false: no such scene. */
+    fun pin(key: String): Boolean {
+        val k = org.omarchy.music.SceneBookRules.real(key)
+        org.omarchy.music.SceneBookRules.sceneOf(k, SceneBook.mine()) ?: return false
+        Prefs.set(ON, false); Prefs.set(GLASS, false)
+        if (Music.look != Looks.NOW_PLAYING) Music.chooseLook(Looks.NOW_PLAYING)
+        Prefs.setText(PIN, k); pinVersion++
+        pinColours(); Music.applyLook(); MyPresets.applied++
+        return true
+    }
+    /** Let go (a preset put on, another look, Scenes from the cover turned on): the cover's colours are back. */
+    fun unpin() {
+        if (pinKey().isEmpty()) return
+        Prefs.setText(PIN, ""); pinVersion++
+        Music.coverRgb = null
+    }
+
     /** Worked out again: called whenever the look is put on, which is also each time the cover's colour changes. */
     fun update() {
+        pinned()?.let { now = it.first; last = it.first; glassNow = false; return }
         val rgb = Music.coverRgb
         val album = albumNow()
         if (!on() || Music.look != Looks.NOW_PLAYING || rgb == null) { now = null; forRgb = null }
@@ -86,7 +124,7 @@ object CoverScene {
         glassNow = glassOn() && Music.look == Looks.NOW_PLAYING
     }
 
-    fun set(on: Boolean) { Prefs.set(ON, on); Music.applyLook() }
+    fun set(on: Boolean) { if (on) unpin(); Prefs.set(ON, on); Music.applyLook() }
 
     /** A scene put on whatever the cover's colour (the checks picture every ready-made one for the website): it stays
      *  until the next album. Scenes from the cover must be on with the Now playing look, and a cover's colour known. */

@@ -112,11 +112,53 @@ object LyricsCards {
         return cache
     }
     fun all(): List<MyCard> = PRESETS + CLIPS + mine()
-    fun of(key: String): MyCard? = (listOfNotNull(draft) + all()).firstOrNull { it.key == key }
+    fun of(key: String): MyCard? = if (borrowed(key)) lent(key) else (listOfNotNull(draft) + all()).firstOrNull { it.key == key }
 
-    /** The Style menu: Your look, the ready-made ones, then yours. */
+    // ---- 8.2: any preset, scene or energy scene as a card (the Style menu's "Personalization presets", "Scenes", "Energy scenes") ----
+    /** A style that is a preset ("from-preset:" and its key) or a scene ("from-scene:" and its row key) as a card: its
+     *  colours, stars and effects, made afresh from the preset or scene as it is now. Nothing is kept for it. */
+    const val FROM_PRESET = "from-preset:"; const val FROM_SCENE = "from-scene:"
+    fun borrowed(key: String) = key.startsWith(FROM_PRESET) || key.startsWith(FROM_SCENE)
+    /** What those were last worked out from (your presets, your edits of the ready-made ones, your scenes). */
+    private fun stamp() = listOf(Prefs.text(MyPresets.PREF), Prefs.text(org.omarchy.music.PresetEditRules.PREF), Prefs.text(SceneBook.MINE), Prefs.text(MyLooks.PREF))
+    private var lentFor: List<String> = emptyList(); private val lentCards = HashMap<String, MyCard?>()
+    private fun lent(key: String): MyCard? {
+        val now = stamp()
+        if (now != lentFor) { lentCards.clear(); menuCache = null; lentFor = now }
+        lentMenu()   // (the presets, read once for all of them)
+        return lentCards.getOrPut(key) { runCatching {
+            val r = if (key.startsWith(FROM_PRESET)) lentPresets[key]?.let { Convert.ofPreset(it) } else Convert.ofScene(key.removePrefix(FROM_SCENE))
+            r?.let { Convert.cardOf(it, key) } }.getOrNull() }
+    }
+    private val lentPresets = HashMap<String, MyPresets.Preset>()
+    private var menuCache: Triple<List<Pair<String, String>>, Map<String, Int>, List<String>>? = null
+    /** Every preset, then every scene and energy scene (the ready-made ones and yours), as the menu lists them; and the
+     *  colour or energy each scene is for. */
+    private fun lentMenu(): Pair<List<Pair<String, String>>, Map<String, Int>> {
+        val now = stamp()
+        menuCache?.let { if (it.third == now) return it.first to it.second }
+        val R = org.omarchy.music.SceneBookRules
+        val slots = LinkedHashMap<String, Int>()
+        val list = ArrayList<Pair<String, String>>()
+        runCatching {
+            lentPresets.clear()
+            for (p in MyPresets.all()) if (p.key != CoverScene.PRESET && p.key != CoverScene.GLASS_PRESET) { list += (FROM_PRESET + p.key) to p.name; lentPresets[FROM_PRESET + p.key] = p }
+            val mine = SceneBook.mine()
+            for (slot in R.slots(false) + R.slots(true)) {
+                val ready = if (R.isEnergy(slot)) org.omarchy.music.CoverScenes8.ENERGY[slot - R.ENERGY_BASE] else org.omarchy.music.CoverSceneRules.GROUPS[slot]
+                for (d in ready) { val k = FROM_SCENE + R.defaultKey(d.name); if (k !in slots) { slots[k] = slot; list += k to d.name } }
+                for (m in mine) if (m.slot == slot) { val k = FROM_SCENE + m.key; slots[k] = slot; list += k to m.name + if (m.edited) " (edited)" else " (yours)" }
+            }
+        }
+        menuCache = Triple(list, slots, now)
+        return list to slots
+    }
+    /** The colour (or energy) a scene's card is for (null: not a scene's). */
+    fun sceneSlot(key: String): Int? = lentMenu().second[key]
+
+    /** The Style menu: Your look, the ready-made ones, yours, then (8.2) every preset and scene as a card. */
     fun menu(): List<Pair<String, String>> = listOf(LOOK to "Your look", NOW to "Now playing") + PRESETS.map { it.key to it.name } + CLIPS.map { it.key to it.name } +
-        mine().map { it.key to "${it.name} (yours)" }
+        mine().map { it.key to "${it.name} (yours)" } + lentMenu().first
 
     /** The style in use (Your look when the one picked is gone). */
     fun picked(): String = Prefs.text(PICKED, LOOK).takeIf { it == LOOK || it == NOW || of(it) != null } ?: LOOK

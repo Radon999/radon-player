@@ -71,7 +71,7 @@ class PersonalizationTest {
             if (p.visColor.isNotEmpty()) assertTrue("${p.name}: its visualizer colour ${p.visColor}", p.visColor in colours)
         }
         // each new look's own effect is one that can be drawn
-        for (k in MenuGroups.NEW) assertTrue("a section for $k", MenuGroups.look(k).startsWith("Materials and places"))
+        for (k in MenuGroups.NEW) assertTrue("a section for $k", MenuGroups.look(k) in setOf("Light", "Dark"))
     }
 
     @Test fun theMenusFoldIntoAFewSections() {
@@ -81,8 +81,18 @@ class PersonalizationTest {
             assertTrue("$what in ${by.size} sections: ${by.mapValues { it.value.size }}", by.size in 3..10)
             assertTrue("$what: no section longer than $most: ${by.mapValues { it.value.size }}", by.values.all { it.size <= most })
         }
-        sections("Looks", Looks.ALL.map { it.first }, MenuGroups::look, 40)
-        sections("Themes", Themes.MENU.map { it.first }, MenuGroups::theme, 30)
+        // (8.2, the owner's wish) Looks are only Light and Dark, Themes one section; the menus add Favourites, Not favourites, Yours and Hidden themselves
+        assertEquals(setOf("Light", "Dark"), Looks.ALL.map { MenuGroups.look(it.first) }.toSet())
+        assertEquals("Light", MenuGroups.look("apple")); assertEquals("Dark", MenuGroups.look("apple-dark")); assertEquals("Dark", MenuGroups.look(Looks.NOW_PLAYING))
+        assertEquals(setOf(MenuGroups.THEMES), Themes.MENU.map { MenuGroups.theme(it.first) }.toSet())
+        // Presets: the first thirty and the music scenes are Basics, every other ready-made one a place or a moment
+        assertEquals(setOf("Basics", MenuGroups.PLACES_MOMENTS), MyPresets.BUILT.map { MenuGroups.preset(it.key) }.toSet())
+        assertEquals("Basics", MenuGroups.preset("preset-1")); assertEquals("Basics", MenuGroups.preset("preset-70")); assertEquals("Basics", MenuGroups.preset(org.omarchy.music.ui.CoverScene.PRESET))
+        assertEquals(MenuGroups.PLACES_MOMENTS, MenuGroups.preset("preset-45")); assertEquals(MenuGroups.PLACES_MOMENTS, MenuGroups.preset("preset-150"))
+        assertEquals(MenuGroups.YOURS, MenuGroups.preset("mypreset-none"))
+        // Lyrics cards: no "Scenes" or "Materials and places" of their own any more
+        assertEquals(setOf("Basics", MenuGroups.PLACES_MOMENTS), LyricsCards.PRESETS.map { MenuGroups.card(it.key) }.toSet())
+        assertEquals("Basics", MenuGroups.card("card-12")); assertEquals("Basics", MenuGroups.card(LyricsCards.LOOK))
         sections("Layouts", UiLayouts.BUILT_IN.map { it.key }, MenuGroups::layout, 30)
         sections("Effects", LookFx.MENU.map { it.first }, MenuGroups::effect, 44)
         sections("Visualizers", NP_VIS_STYLES.map { it.first }, MenuGroups::vis, 36)
@@ -159,5 +169,58 @@ class PersonalizationTest {
         R8.forget("mylook-test")
         assertEquals("yours deleted: the ready-made one is back", "beachdusk", R8.of(org.omarchy.music.ui.Favs.LOOKS, "beachdusk"))
         assertTrue("beachdusk" !in org.omarchy.music.ui.Hidden.of(org.omarchy.music.ui.Favs.LOOKS))
+    }
+
+    /** 8.2: the lyrics card's Style menu has every preset, scene and energy scene as a card, made from it as it is now. */
+    @Test fun everyPresetAndSceneIsALyricsCardStyleToo() {
+        Harness.ctx
+        val menu = LyricsCards.menu().map { it.first }
+        unique("the Style menu", menu)
+        for (p in MyPresets.BUILT) if (p.key != org.omarchy.music.ui.CoverScene.PRESET && p.key != org.omarchy.music.ui.CoverScene.GLASS_PRESET) {
+            val k = LyricsCards.FROM_PRESET + p.key
+            assertTrue("${p.name} is in the Style menu", k in menu)
+            assertEquals(MenuGroups.CARD_PRESETS, MenuGroups.card(k))
+            assertEquals("${p.name} as a card", p.name, LyricsCards.of(k)?.name)
+        }
+        val first = CoverSceneRules.ALL.first(); val energy = EnergySceneRules.ALL.first()
+        val ks = LyricsCards.FROM_SCENE + "d:" + first.name; val ke = LyricsCards.FROM_SCENE + "d:" + energy.name
+        assertTrue(ks in menu && ke in menu)
+        assertEquals(MenuGroups.CARD_SCENES, MenuGroups.card(ks)); assertEquals(MenuGroups.CARD_ENERGY, MenuGroups.card(ke))
+        assertEquals(SceneBookRules.slotName(0), MenuGroups.cardFold(ks))
+        assertEquals(first.name, LyricsCards.of(ks)?.name)
+        assertEquals("its effects are the scene's", first.fx.map { LookFx.keyOf(it) }.toSet(), LyricsCards.of(ks)?.fx?.map { LookFx.keyOf(it) }?.toSet())
+        // one picked stays picked (it is a style like any other), and nothing is kept for it
+        assertTrue(LyricsCards.mine().none { it.key == ks })
+        assertTrue(org.omarchy.music.ui.Favs.menu(org.omarchy.music.ui.Favs.CARDS, ks, first.name).none { it.first == "Delete" || it.first == "Edit" })
+    }
+
+    /** 8.2: a scene from a playlist or the shuffle is kept on as its preview shows it: its own colour, not the cover's. */
+    @Test fun aSceneFromAPlaylistIsKeptOnInItsOwnColour() {
+        Harness.ctx
+        val CS = org.omarchy.music.ui.CoverScene
+        val slot = 5; val scene = CoverSceneRules.GROUPS[slot].first()
+        assertTrue(CS.pin("fav:d:" + scene.name))
+        assertEquals(scene, CS.now)
+        assertEquals("the colour it is for, whatever cover plays", org.omarchy.music.ui.SceneBook.slotRgb(slot), Music.coverRgb)
+        assertTrue("Scenes from the cover is off while it is on", !CS.on())
+        assertEquals(Looks.NOW_PLAYING, Music.look)
+        Music.applyLook(); assertEquals("it stays through whatever puts the look on again", scene, CS.now)
+        // a playlist's things put on: a scene the same way, a preset as ever (and the scene lets go)
+        val item = LookListRules.scene("d:" + scene.name)
+        assertTrue(org.omarchy.music.ui.LookLists.exists(item)); assertTrue(org.omarchy.music.ui.LookLists.label(item).startsWith(scene.name))
+        assertTrue(org.omarchy.music.ui.LookLists.putOn(LookListRules.preset("preset-5")))
+        assertEquals("", CS.pinKey()); assertTrue(CS.pinRgb() == null)
+        assertTrue(!org.omarchy.music.ui.LookLists.putOn(LookListRules.scene("c:nothing")))
+        // a playlist made, filled and shuffled from
+        val LL = org.omarchy.music.ui.LookLists
+        val pl = LL.create("Test playlist 8.2")!!
+        LL.add(pl.id, listOf(item, LookListRules.preset("preset-5"), LookListRules.preset("preset-gone")))
+        assertEquals("the one that is gone isn't added", 2, LL.all().first { it.id == pl.id }.items.size)
+        LL.setFrom(listOf(pl.id)); LL.setKind(LookListRules.SCENES)
+        assertEquals(listOf(item), LL.pool())
+        LL.setKind(LookListRules.ALL); assertEquals(2, LL.pool().size)
+        LL.delete(pl.id); LL.setKind(LookListRules.PRESETS)
+        assertTrue("a deleted playlist is no longer shuffled from", LL.from().isEmpty())
+        MyPresets.apply("preset-1")
     }
 }

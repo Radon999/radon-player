@@ -13,28 +13,20 @@ object MenuGroups {
         "denim", "velvet", "glacier", "obsidian", "tropical", "carnival", "origami", "marble", "moss", "peacock", "lighthouse", "teahouse",
         "crayon", "lanternfest", "cartridge", "glowshroom", "opal", "foundry", "plumwine", "kitesky")
 
+    const val COPIED = org.omarchy.music.CopiedRules.SECTION
+    /** (8.2) One of yours: under Yours when you made it, under Copied from other sources when it is a copy of another kind (Copy to…). */
+    private fun yoursOr(k: String) = if (Copied.of(k) != null) COPIED else YOURS
+
+    /** (8.2, the owner's wish) Only Light and Dark: every ready-made look under the one it is. */
     fun look(k: String): String = when {
-        yours(k) -> YOURS
-        k == "apple" || k == "apple-dark" || k == Looks.NOW_PLAYING -> "Basics"
-        k.startsWith("neon-") -> "Neon"
-        k.startsWith("scene-") -> "Music scenes"
-        k in Looks.PLACES8 -> if (Looks.isLight(k)) "Places and moments: light" else "Places and moments: dark"
-        k in NEW -> if (Looks.isLight(k)) "Materials and places: light" else "Materials and places: dark"
-        Looks.isLight(k) -> "Light"
+        yours(k) -> yoursOr(k)
+        k == "apple" || k == "light" || Looks.isLight(k) -> "Light"
         else -> "Dark"
     }
 
-    fun theme(k: String): String {
-        if (yours(k)) return YOURS
-        val s = Themes.ALL[k] ?: return "Lines, corners and weight"
-        val sans = androidx.compose.ui.text.font.FontFamily.SansSerif
-        return when {
-            s.font != sans || s.titleFont != sans -> "Serif and monospace type"
-            s.cards != CardStyle.NONE -> "Cards, glass and outlines"
-            s.space != 1f || s.textScale != 1f || s.art != 1f || s.icon != 1f -> "Size and spacing"
-            else -> "Lines, corners and weight"
-        }
-    }
+    /** (8.2, the owner's wish) One section with every theme. */
+    const val THEMES = "Themes"
+    fun theme(k: String): String = if (yours(k)) YOURS else THEMES
 
     fun layout(k: String): String = if (yours(k)) YOURS else UiLayouts.all().firstOrNull { it.key == k }?.nav?.label ?: "☰ menu only"
 
@@ -91,20 +83,36 @@ object MenuGroups {
     }
 
     fun wrapped(k: String): String = when {
-        yours(k) -> YOURS
+        yours(k) -> yoursOr(k)
         k.startsWith("wrap-") && k.removePrefix("wrap-") in Looks.PLACES8 -> "Places and moments"
         k.startsWith("wrap-") -> "Materials and places"
         k in Looks.NEON -> "Neon"
         else -> "Basics"
     }
 
-    /** Lyrics cards and presets: the first thirty are scenes (Midnight drive, Thunderstorm…), the next thirty are
-     *  materials and places (Stained glass, Tea house…). */
-    private fun numbered(k: String, prefix: String, places: Int): String? = k.removePrefix(prefix).takeIf { it != k }?.toIntOrNull()?.let {
-        when { it <= 30 -> "Scenes"; it <= 60 -> "Materials and places"; it <= places -> if (prefix == "preset-") "Music scenes" else "Places and moments"
-            it <= 140 -> "Places and moments"; else -> "Places on the looks you know" } }
-    fun card(k: String): String = if (yours(k)) YOURS else if (k.startsWith("clip-")) "Sound clips" else numbered(k, "card-", 85) ?: "Basics"
-    fun preset(k: String): String = if (yours(k)) YOURS else numbered(k, "preset-", 90) ?: "Basics"
+    const val PLACES_MOMENTS = "Places and moments"
+    const val SCENE_PRESETS = "Scenes copied to presets"
+    const val CARD_PRESETS = "Personalization presets"; const val CARD_SCENES = "Scenes"; const val CARD_ENERGY = "Energy scenes"
+    private fun number(k: String, prefix: String): Int? = k.removePrefix(prefix).takeIf { it != k }?.toIntOrNull()
+
+    /** Lyrics cards (8.2, the owner's wish): Basics (Your look, Now playing and the first thirty), Places and moments (the
+     *  rest of the ready-made ones), Sound clips, and every preset, scene and energy scene as a card. */
+    fun card(k: String): String = when {
+        k.startsWith(LyricsCards.FROM_PRESET) -> CARD_PRESETS
+        k.startsWith(LyricsCards.FROM_SCENE) -> if (LyricsCards.sceneSlot(k)?.let { org.omarchy.music.SceneBookRules.isEnergy(it) } == true) CARD_ENERGY else CARD_SCENES
+        yours(k) -> yoursOr(k)
+        k.startsWith("clip-") -> "Sound clips"
+        else -> number(k, "card-")?.let { if (it <= 30) "Basics" else PLACES_MOMENTS } ?: "Basics"
+    }
+    /** Inside Scenes and Energy scenes: the colour (or the energy) each is for. */
+    fun cardFold(k: String): String = if (!k.startsWith(LyricsCards.FROM_SCENE)) "" else LyricsCards.sceneSlot(k)?.let { org.omarchy.music.SceneBookRules.slotName(it) }.orEmpty()
+
+    /** Presets (8.2, the owner's wish): Basics (the two that follow the cover, the first thirty and the music scenes),
+     *  Places and moments (every other ready-made one), the scenes you copied to presets, your other copies, and yours. */
+    fun preset(k: String): String = when {
+        yours(k) -> if (Copied.of(k) == Copied.SCENE || MyPresets.followsScene(k)) SCENE_PRESETS else yoursOr(k)
+        else -> number(k, "preset-")?.let { if (it <= 30 || it in 61..90) "Basics" else PLACES_MOMENTS } ?: "Basics"
+    }
     /** Inside Blends, a second fold (8.0: every blend is under Blends; the plain colours under Colours). */
     fun visColourFold(k: String): String = when {
         k.startsWith("mycol-") -> "Your colours"

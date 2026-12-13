@@ -1673,20 +1673,20 @@ private fun PersonalizationBody(ui: Ui) {
                     if (pct != 0) Pill("0%", quiet = true) { Vibrancy.set(0f) }
                 }
             }
-            PresetShuffleLines()
+            PresetVisKeepLines()
             // Every theme and look of the app's screens in one place (the Visualizer's own looks stay on the Visualizer).
             PresetLines(ui)
             Line("Look", "",
                 false, note = Looks.describe(Music.look)) {
                 // Right-click (or hold) one: ★ Favourite (to the top), or Delete one you made
-                ChoicePill(Favs.sorted(Favs.LOOKS, Looks.ALL), Music.look, group = { MenuGroups.look(it) }, swatch = { k -> Looks.swatch(k).let { it.first to SolidColor(it.second) } },
+                ChoicePill(Favs.sorted(Favs.LOOKS, Looks.ALL), Music.look, group = { MenuGroups.look(it) }, always = listOf(MenuGroups.COPIED, MenuGroups.YOURS), twice = true, swatch = { k -> Looks.swatch(k).let { it.first to SolidColor(it.second) } },
                     describe = { lookDesc(it) }, preview = { LookPages(it) }, kind = Favs.LOOKS, menu = { k, l -> Favs.menu(Favs.LOOKS, k, l) }) { Music.chooseLook(it) }
             }
             // The app's style, apart from its colours: kept with the other settings (so backups and Sync carry it too).
             val theme = org.omarchy.music.Prefs.text(Themes.PREF, Themes.STANDARD).takeIf { Themes.known(it) } ?: Themes.STANDARD
             Line("Theme", "",
                 false, note = Themes.of(theme)?.desc.orEmpty()) {
-                ChoicePill(Favs.sorted(Favs.THEMES, Themes.menu()), theme, group = { MenuGroups.theme(it) }, describe = { Themes.of(it)?.desc.orEmpty() }, preview = { ThemePages(it) },
+                ChoicePill(Favs.sorted(Favs.THEMES, Themes.menu()), theme, group = { MenuGroups.theme(it) }, always = listOf(MenuGroups.YOURS), twice = true, describe = { Themes.of(it)?.desc.orEmpty() }, preview = { ThemePages(it) },
                     kind = Favs.THEMES, menu = { k, l -> Favs.menu(Favs.THEMES, k, l) }) {
                     org.omarchy.music.Prefs.setText(Themes.PREF, it) }
             }
@@ -1694,11 +1694,13 @@ private fun PersonalizationBody(ui: Ui) {
             val lay = UiLayouts.current
             Line("Layout", "", false, note = lay.explain()) {
                 fun of(k: String) = UiLayouts.all().firstOrNull { it.key == k }
-                ChoicePill(Favs.sorted(Favs.LAYOUTS, UiLayouts.MENU), lay.key, group = { MenuGroups.layout(it) }, describe = { of(it)?.explain().orEmpty() },
+                ChoicePill(Favs.sorted(Favs.LAYOUTS, UiLayouts.MENU), lay.key, group = { MenuGroups.layout(it) }, always = listOf(MenuGroups.YOURS), twice = true, describe = { of(it)?.explain().orEmpty() },
                     preview = { k -> of(k)?.let { LayoutPages(it) } }, thumb = { k -> of(k)?.let { LayoutThumb(it) } },
                     later = true, kind = Favs.LAYOUTS, menu = { k, l -> Favs.menu(Favs.LAYOUTS, k, l) }) { UiLayouts.choose(it) }
             }
             }
+            // (8.2) Presets by time of day and the shuffle, moved here, with your playlists of presets and scenes
+            SubGroup("Shuffle and custom playlists", ui) { ShufflePlaylistLines(ui) }
             SubGroup("Scenes and effects", ui) { TransferLine(ui, org.omarchy.music.PersonalSendRules.SCENES); EffectsLines() }
             ColoursLines(ui)
             SubGroup("Now playing's visualizer", ui) { NowPlayingLookLines() }
@@ -1772,8 +1774,12 @@ private fun EffectsLines() {
         Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             ChoicePill(rows.map { it.key to it.label }, nowKey, title = "Preview", group = { section[it] ?: org.omarchy.music.SceneBookRules.DEFAULT }, subgroup = { colour[it].orEmpty() },
                 describe = { SceneBook.describe(it) }, preview = { ScenePreviewOf(it) }, menu = { k, _ -> SceneBook.menu(k) }, editor = { k, done -> SceneEditInline(k, done) }, starGroup = false,
+                // (8.2) Not favourites after Favourites (the ones out of the rotation aren't in it), and Custom scenes and Copied from other sources always there
+                favSection = org.omarchy.music.SceneBookRules.FAVS, notFavSkip = setOf(org.omarchy.music.SceneBookRules.FAVS, org.omarchy.music.SceneBookRules.OFF),
+                always = listOf(org.omarchy.music.SceneBookRules.CUSTOM, org.omarchy.music.SceneBookRules.COPIED),
                 several = listOf<Pair<String, (List<String>) -> Unit>>("★ Favourite" to { SceneBook.favMany(it, true) }, "☆ Unfavourite" to { SceneBook.favMany(it, false) },
-                    "Take out of the rotation" to { SceneBook.outMany(it, true) }, "Put back in the rotation" to { SceneBook.outMany(it, false) })) { k ->
+                    "Take out of the rotation" to { SceneBook.outMany(it, true) }, "Put back in the rotation" to { SceneBook.outMany(it, false) },
+                    "Add to a playlist…" to { keys: List<String> -> LookLists.ask(keys.map { org.omarchy.music.LookListRules.scene(it) }.distinct()) })) { k ->
                 // (a tap shows its picture; with Scenes from the cover on and a song playing, it is put on the whole app too, until the next album)
                 org.omarchy.music.SceneBookRules.sceneOf(k, SceneBook.mine())?.first?.let { CoverScene.tryOn(it) }
             }
@@ -1972,12 +1978,12 @@ private fun NowPlayingLookLines() {
 private fun CardStyleLines() {
     // Wrapped's look and the lyrics card's style, here too (they stay in Wrapped and the Lyrics card), so a preset keeps them
     Line("Wrapped style", "", false) {
-        ChoicePill(Favs.sorted(Favs.WRAPPED, WS.STYLES), Music.wrappedStyle, group = { MenuGroups.wrapped(it) }, kind = Favs.WRAPPED, menu = { k, l -> Favs.menu(Favs.WRAPPED, k, l) },
+        ChoicePill(Favs.sorted(Favs.WRAPPED, WS.STYLES), Music.wrappedStyle, group = { MenuGroups.wrapped(it) }, always = listOf(MenuGroups.COPIED, MenuGroups.YOURS), twice = true, kind = Favs.WRAPPED, menu = { k, l -> Favs.menu(Favs.WRAPPED, k, l) },
             preview = { k -> WrapPages(k) }) { Music.chooseWrappedStyle(it) }
     }
     Line("Lyrics card style", "", false) {
         var card by remember { mutableStateOf(LyricsCards.picked()) }
-        ChoicePill(Favs.sorted(Favs.CARDS, LyricsCards.menu()), card, group = { MenuGroups.card(it) }, describe = { LyricsCards.describe(it) },
+        ChoicePill(Favs.sorted(Favs.CARDS, LyricsCards.menu()), card, group = { MenuGroups.card(it) }, subgroup = { MenuGroups.cardFold(it) }, always = listOf(MenuGroups.COPIED, MenuGroups.YOURS), twice = true, describe = { LyricsCards.describe(it) },
             preview = { k -> PresetCard(k) },
             kind = Favs.CARDS, menu = { k, l -> Favs.menu(Favs.CARDS, k, l) }) { LyricsCards.pick(it); card = it }
     }
@@ -1985,7 +1991,7 @@ private fun CardStyleLines() {
     val CR = org.omarchy.music.ClipRules; val P = org.omarchy.music.Prefs
     Line("Song clip style", "", false) {
         var clip by remember { mutableStateOf(P.text(CR.STYLE)) }
-        ChoicePill(listOf("" to "Same as the lyrics card") + Favs.sorted(Favs.CARDS, LyricsCards.menu()), clip, group = { if (it.isEmpty()) "" else MenuGroups.card(it) },
+        ChoicePill(listOf("" to "Same as the lyrics card") + Favs.sorted(Favs.CARDS, LyricsCards.menu()), clip, group = { if (it.isEmpty()) "Basics" else MenuGroups.card(it) }, subgroup = { MenuGroups.cardFold(it) }, always = listOf(MenuGroups.COPIED, MenuGroups.YOURS),
             describe = { if (it.isEmpty()) "Whatever style the lyrics card has" else LyricsCards.describe(it) }, favKind = Favs.CARDS) { P.setText(CR.STYLE, it); clip = it }
     }
     Line("Song clip length", "", false) {
@@ -3651,11 +3657,15 @@ private fun SyncedRow(name: String, sub: String, on: Boolean, set: (Boolean) -> 
         Switch(on, set, colors = swColors())
     }
 
-/** Settings › Personalization, at the top: Personalization Preset Shuffle, a different favourite preset every 5, 10, 15 or 30 minutes. */
+/** Settings › Personalization › Shuffle and custom playlists (8.2): Presets by time of day, Personalization shuffle (presets,
+ *  scenes, energy scenes or all of them; your favourites or your playlists; every few minutes or every song) and your
+ *  playlists of presets and scenes. */
 @Composable
-private fun PresetShuffleLines() {
+private fun ShufflePlaylistLines(ui: Ui) {
+    val L = org.omarchy.music.LookListRules
+    LookLists.version
     // Presets by time of day: one for the morning, the day, the evening and the night
-    var byTime by remember(MyPresets.applied) { mutableStateOf(MyPresets.todOn()) }   // (turned off by Preset Shuffle: shown so)
+    var byTime by remember(MyPresets.applied) { mutableStateOf(MyPresets.todOn()) }   // (turned off by the shuffle: shown so)
     val applied = MyPresets.applied
     Line("Presets by time of day", "", byTime) {
         Switch(byTime, { byTime = it; MyPresets.setTod(it) }, colors = swColors())
@@ -3669,17 +3679,22 @@ private fun PresetShuffleLines() {
         }
     }
     var on by remember(MyPresets.applied) { mutableStateOf(MyPresets.shuffleOn()) }
-    var every by remember { mutableStateOf(MyPresets.shuffleMinutes()) }
-    val favs = MyPresets.shufflePool().size
-    Line("Personalization Preset Shuffle", "", on,
-        note = when { !on -> ""; favs == 0 -> "No favourite presets yet: favourite some below and it starts going through them"
-            favs == 1 -> "Only one favourite preset: favourite more below to shuffle between them"
-            else -> "Shuffling your $favs favourite presets every $every minutes" }) {
+    val kind = LookLists.kind(); val every = LookLists.every(); val from = LookLists.from(); val lists = LookLists.all()
+    Line("Personalization shuffle", "", on, note = if (!on) "" else LookLists.note()) {
         Switch(on, { on = it; MyPresets.setShuffle(it) }, colors = swColors())
     }
-    if (on) Line("Change every", "", false) {
-        ChoicePill(MyPresets.SHUFFLE_TIMES.map { it.toString() to "$it minutes" }, every.toString()) {
-            every = it.toInt(); MyPresets.setShuffleMinutes(every) }
+    // What it goes through, how often, and from where (shown with it off too, to set it up before it starts)
+    Line("What it shuffles", "", false) {
+        ChoicePill(L.KINDS, kind) { LookLists.setKind(it) }
+    }
+    Line("Change every", "", false) {
+        ChoicePill(L.EVERYS, every) { LookLists.setEvery(it) }
+    }
+    Line("Shuffle from", "", false, note = if (from.isEmpty()) "Your favourites (★) of the kind picked above" else "Your playlist${if (from.size != 1) "s" else ""}: " + from.joinToString(", ") { it.name }) {
+        ChoicePill(listOf("" to "Favourites (★)") + lists.map { it.id to it.name + "   " + it.items.size }, "", chosen = if (from.isEmpty()) setOf("") else from.map { it.id }.toSet()) { k ->
+            val now = from.map { it.id }
+            LookLists.setFrom(if (k.isEmpty()) emptyList() else if (k in now) now - k else now + k)
+        }
     }
     // What the shuffle leaves alone: each kind of choice a preset holds (each dropdown of this tab) can be left out,
     // so it stays as you set it while the rest changes (shuffle the visualizers, keep your look)
@@ -3694,6 +3709,42 @@ private fun PresetShuffleLines() {
             }
         }
     }
+    // Your playlists of presets and scenes: made here, filled from the presets menu and the scenes' Preview
+    Line("Custom playlists", "", lists.isNotEmpty(),
+        note = if (lists.isEmpty()) "None yet. Make one, then right-click a preset or a scene (on the phone: its ⋯) and choose Add to a playlist…" else "") {
+        Pill("New…") { ui.askName = Triple("Name the playlist", "My playlist ${lists.size + 1}") { n: String -> LookLists.create(n)?.let { Music.toast("“${it.name}” made: add presets and scenes to it from their menus (Add to a playlist…)") }; Unit } }
+    }
+    var openList by remember { mutableStateOf<String?>(null) }
+    lists.forEach { p -> androidx.compose.runtime.key(p.id) {
+        Row(Modifier.fillMaxWidth().padding(start = 8.dp, top = 2.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text((if (openList == p.id) "▾  " else "▸  ") + p.name + "   " + p.items.size, style = T.body, maxLines = 2,
+                modifier = Modifier.weight(1f).clip(R.card).clickable { openList = if (openList == p.id) null else p.id }.padding(vertical = 10.dp, horizontal = 4.dp))
+            Pill("Rename", quiet = true) { ui.askName = Triple("Rename the playlist", p.name) { n: String -> LookLists.rename(p.id, n) } }
+            Pill("Delete", quiet = true) { ui.confirm = "Delete the playlist “${p.name}”? The presets and scenes in it stay where they are; only the playlist goes." to { LookLists.delete(p.id) } }
+        }
+        if (openList == p.id) {
+            if (p.items.isEmpty()) Text("Nothing in it yet. In Personalization presets or in the scenes' Preview, right-click one (on the phone: its ⋯) and choose Add to a playlist…, or Select several and add them together.",
+                style = T.sub, modifier = Modifier.padding(start = 28.dp, end = 8.dp, bottom = 6.dp))
+            p.items.forEach { item -> androidx.compose.runtime.key(item) {
+                Row(Modifier.fillMaxWidth().padding(start = 28.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(LookLists.label(item), style = T.body, maxLines = 2, modifier = Modifier.weight(1f))
+                    Pill("Put on", quiet = true) { if (!LookLists.putOn(item)) Music.toast("It is gone: take it out of the playlist with ✕") }
+                    Pill("✕", quiet = true) { LookLists.remove(p.id, item) }
+                }
+            } }
+        }
+    } }
+    // (a scene kept on from here: said, with the way back)
+    CoverScene.pinVersion
+    if (CoverScene.pinRgb() != null) Row(Modifier.fillMaxWidth().padding(start = 8.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("A scene is on as its preview shows it (“${CoverScene.now?.name.orEmpty()}”): its own colour, not the cover's. Scenes from the cover is off while it is.", style = T.sub, modifier = Modifier.weight(1f))
+        Pill("Let it go", quiet = true) { CoverScene.unpin(); Music.applyLook(); MyPresets.applied++ }
+    }
+}
+
+/** Settings › Personalization › Presets, look, theme and layout: what presets leave as you set it. */
+@Composable
+private fun PresetVisKeepLines() {
     // Presets and your visualizers: a preset (picked, shuffled, by the time of day, or a scene from the cover) leaves
     // Now playing's middle one, its bottom one, or both as you set them
     val VR = org.omarchy.music.PresetVisRules
@@ -3721,6 +3772,8 @@ fun PresetLines(ui: Ui) {
             val current = MyPresets.current(presets)?.key.orEmpty()
             val opts = Favs.sorted(Favs.PRESETS, presets.map { it.key to MyPresets.label(it) })
             ChoicePill(if (current.isEmpty()) listOf("" to "Pick one") + opts else opts, current, group = { MenuGroups.preset(it) },
+                always = listOf(MenuGroups.SCENE_PRESETS, MenuGroups.COPIED, MenuGroups.YOURS),
+                several = listOf<Pair<String, (List<String>) -> Unit>>("Add to a playlist…" to { keys: List<String> -> LookLists.ask(keys.filter { it.isNotEmpty() }.map { org.omarchy.music.LookListRules.preset(it) }) }),
                 describe = { MyPresets.describe(it) }, twice = true, preview = { k -> if (k.isNotEmpty()) PresetPreview(k) },
                 kind = Favs.PRESETS, menu = { k, l -> if (k.isEmpty()) emptyList() else Favs.menu(Favs.PRESETS, k, l) }) { if (it.isNotEmpty()) MyPresets.apply(it) }
         }

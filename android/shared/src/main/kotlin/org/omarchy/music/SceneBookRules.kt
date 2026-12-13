@@ -215,6 +215,8 @@ object SceneBookRules {
 
     // ---- the menu ----
     const val CUSTOM = "Custom scenes"; const val DEFAULT = "Default scenes"; const val FAVS = "Favourites"; const val EDITED = "Edited defaults"; const val OFF = "Off: not in the rotation"
+    /** (8.2) The scenes of yours that are copies of something else (a preset, a lyrics card…), apart from the ones you made yourself. */
+    const val COPIED = CopiedRules.SECTION
 
     /** One row of the Preview menu. key: "d:Embers", "c:s3", and "fav:" before either for its second row under Favourites.
      *  colour: the colour of cover it is for: inside each section the scenes fold away under their colour. */
@@ -224,13 +226,15 @@ object SceneBookRules {
 
     /** Every scene, in the menu's four sections (in this order: yours, the ready-made ones, favourites, edited ready-made
      *  ones), each under its colour. The ready-made ones are always all there; one out of the rotation says so. */
-    fun rows(allMine: List<Mine>, out: Set<String>, favs: Set<String>, energy: Boolean = false): List<Row> {
+    fun rows(allMine: List<Mine>, out: Set<String>, favs: Set<String>, energy: Boolean = false, copied: Set<String> = emptySet()): List<Row> {
         val rows = ArrayList<Row>()
         val mine = allMine.filter { it.energy == energy }
         val order = slots(energy).map { colour(it) }
         fun mineLabel(m: Mine) = m.name + (if (m.edited) " (edited)" else "")
         // (8.1) one taken out of the rotation is listed under "Off: not in the rotation" only, not where it was
-        for (m in mine.filter { !it.edited }.sortedBy { it.slot }) rows += Row(m.key, mineLabel(m), if (m.key in out) OFF else CUSTOM, colour(m.slot))
+        // (8.2) Custom scenes holds only the ones you made; a copy of a preset (or of anything else) is under Copied from other sources
+        fun isCopy(m: Mine) = m.from.isNotEmpty() || m.key in copied
+        for (m in mine.filter { !it.edited }.sortedWith(compareBy({ isCopy(it) }, { it.slot }))) rows += Row(m.key, mineLabel(m), if (m.key in out) OFF else if (isCopy(m)) COPIED else CUSTOM, colour(m.slot))
         for (slot in slots(energy)) for (d in defaultsOf(slot)) { val replaced = mine.any { it.base == d.name }
             rows += Row(defaultKey(d.name), d.name + (if (replaced) "  (off: your edited one is used)" else ""), if (!replaced && d.name in out) OFF else DEFAULT, colour(slot)) }
         val edited = mine.filter { it.edited }.sortedBy { it.slot }.map { Row(it.key, mineLabel(it), if (it.key in out) OFF else EDITED, colour(it.slot)) }

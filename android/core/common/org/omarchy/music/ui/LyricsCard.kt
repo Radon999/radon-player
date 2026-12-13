@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -319,6 +321,13 @@ fun LyricsCardDialog(ui: Ui, t: Track, got: Lyrics.Got) {
                         }
                     }
                 }
+                // (8.2) the card's own two options, set apart from the lines: a rule, a heading and a box of their own, so they
+                // are not taken for two more lines of the song
+                androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 8.dp).height(1.dp).background(C.line))
+                Text("OPTIONS FOR THE CARD (NOT LYRICS)", style = T.sub.copy(color = C.accent, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
+                    modifier = Modifier.padding(bottom = 4.dp))
+                androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+                    .background(C.fg.copy(alpha = 0.06f)).padding(vertical = 2.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(sound, { soundOn = it; org.omarchy.music.Prefs.set(ClipRules.CARD_SOUND, it) }, colors = box)
                     Text(when {
@@ -334,6 +343,7 @@ fun LyricsCardDialog(ui: Ui, t: Track, got: Lyrics.Got) {
                 MovingEffectsBox(sound && movingOn) {
                     movingOn = it; org.omarchy.music.Prefs.set(ClipRules.CARD_MOVING, it)
                     if (it && !soundOn) { soundOn = true; org.omarchy.music.Prefs.set(ClipRules.CARD_SOUND, true) }
+                }
                 }
                 if (sound) {
                     val sliders = SliderDefaults.colors(thumbColor = C.accent, activeTrackColor = C.accent, inactiveTrackColor = C.fg.copy(alpha = 0.15f))
@@ -364,7 +374,7 @@ fun LyricsCardDialog(ui: Ui, t: Track, got: Lyrics.Got) {
                 // Style: hold one or tap its ⋯ (right-click on the PC) to favourite it; yours can be edited or deleted too
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 4.dp)) {
                     Text("Style", style = T.sub, modifier = Modifier.padding(end = 8.dp))
-                    ChoicePill(Favs.sorted(Favs.CARDS, LyricsCards.menu()), styleKey, group = { MenuGroups.card(it) }, describe = { LyricsCards.describe(it) },
+                    ChoicePill(Favs.sorted(Favs.CARDS, LyricsCards.menu()), styleKey, group = { MenuGroups.card(it) }, subgroup = { MenuGroups.cardFold(it) }, always = listOf(MenuGroups.COPIED, MenuGroups.YOURS), twice = true, describe = { LyricsCards.describe(it) },
                         preview = { k -> val b = remember(k, t.id, mine) { lyricsCard(lines.toList().take(3), t, LyricsCards.of(k), k == LyricsCards.NOW) }
                             Image(b, null, Modifier.size(102.dp, 181.dp)) },
                         kind = Favs.CARDS, menu = { k, l -> Favs.menu(Favs.CARDS, k, l) }) {
@@ -415,7 +425,7 @@ fun SongCardDialog(ui: Ui, t: Track) {
             Column(horizontalAlignment = Alignment.End) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 4.dp)) {
                     Text("Style", style = T.sub, modifier = Modifier.padding(end = 8.dp))
-                    ChoicePill(Favs.sorted(Favs.CARDS, LyricsCards.menu()), styleKey, group = { MenuGroups.card(it) }, describe = { LyricsCards.describe(it) },
+                    ChoicePill(Favs.sorted(Favs.CARDS, LyricsCards.menu()), styleKey, group = { MenuGroups.card(it) }, subgroup = { MenuGroups.cardFold(it) }, always = listOf(MenuGroups.COPIED, MenuGroups.YOURS), twice = true, describe = { LyricsCards.describe(it) },
                         preview = { k -> val b = remember(k, t.id, mine) { lyricsCard(lines, t, LyricsCards.of(k), k == LyricsCards.NOW) }
                             Image(b, null, Modifier.size(102.dp, 181.dp)) },
                         kind = Favs.CARDS, menu = { k, l -> Favs.menu(Favs.CARDS, k, l) }) { styleKey = it; LyricsCards.pick(it) }

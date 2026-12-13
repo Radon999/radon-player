@@ -82,35 +82,72 @@ If you change things by hand, they stay until the next part of the day begins. N
 
 The whole preset is put on, apart from the visualizers you have told presets to leave alone (the two Presets leave my … visualizer switches below).
 
-This and Personalization Preset Shuffle can't both be on, as they would undo each other: turning one on turns the other off."""),
+This and Personalization shuffle can't both be on, as they would undo each other: turning one on turns the other off."""),
 
-        "Personalization Preset Shuffle" to Info("""Puts on a different Personalization preset every few minutes, so the app keeps changing its look while you listen. Off to start with.
+        "Personalization shuffle" to Info("""Puts something different on every few minutes, or with every song, so the app keeps changing while you listen. Off to start with. (Before 8.2 this was Personalization shuffle, and it only went through presets.)
 
-It only goes through your favourite presets (★). To favourite one, go to Personalization presets below, hold a preset or tap its ⋯, then Favourite. With no favourites it does nothing, and with only one there is nothing to shuffle between: the row tells you which is the case, or how many it is shuffling and how often.
+What it goes through is up to you, in the rows under it:
+• What it shuffles: presets, scenes, energy scenes, or all of them together.
+• Change every: 5, 10, 15 or 30 minutes, or every song change.
+• Shuffle from: your favourites (★), or the playlists you made under Custom playlists.
 
-Turning it on puts a favourite on straight away. After that the next one comes every 5, 10, 15 or 30 minutes (Change every, which appears below while this is on; 15 to start with). The pick is random, but never the same preset twice in a row. The time is counted from the last change even if you close the app in between, and nothing changes while the app is closed or while you are editing a preset.
+Turning it on puts one on straight away. The pick is random, but never the same one twice in a row. With nothing to go through it does nothing, and with only one there is nothing to shuffle between: the row tells you which is the case, or how many it is shuffling and how often. Nothing changes while the app is closed or while you are editing a preset.
 
-Leave out of the shuffle (also below while this is on) lets you keep some things as you set them, your layout for one, while the shuffle changes the rest.
+A scene put on by the shuffle looks exactly as its picture in Preview does: in its own colour, whatever cover is playing, with no sub-colours. Scenes from the cover is turned off while one is on. Putting on a preset yourself, or turning Scenes from the cover back on, lets it go.
 
 This and Presets by time of day can't both be on, as they would undo each other: turning one on turns the other off."""),
 
-        "Change every" to Info("""How often Personalization Preset Shuffle puts on the next favourite preset: every 5, 10, 15 or 30 minutes. It starts at 15.
+        "What it shuffles" to Info("""What Personalization shuffle goes through:
 
-The time is counted from the last change, so picking a shorter time can bring the next preset at once, and the wait carries on across closing and opening the app. This row is only shown while Personalization Preset Shuffle is on."""),
+• Personalization preset shuffle: presets only, as it always did.
+• Scene shuffle: the scenes made for covers' colours (the ones in Preview under Scenes and effects).
+• Energy scene shuffle: the energy scenes.
+• Shuffle all: presets, scenes and energy scenes together.
 
-        "Leave out of the shuffle" to Info("""A preset holds several kinds of choice. Here you can stop Personalization Preset Shuffle from changing some of them, so they stay as you set them while the shuffle changes the others. Shuffle the visualizers and effects but keep your own layout, for example.
+Whichever you pick, it takes them from Shuffle from: your favourites of that kind, or the ones of that kind in the playlists you chose. A playlist can hold all three kinds; only the ones of the kind picked here are used.
+
+A scene is put on as its preview shows it, in its own colour, not the cover's."""),
+
+        "Change every" to Info("""How often Personalization shuffle puts the next one on: every 5, 10, 15 or 30 minutes, or Every song change. It starts at 15 minutes.
+
+With minutes, the time is counted from the last change, so picking a shorter time can bring the next one at once, and the wait carries on across closing and opening the app.
+
+With Every song change, a new one is put on each time another song starts playing, and the clock is not looked at. The song already playing when the app opens doesn't count."""),
+
+        "Shuffle from" to Info("""Where Personalization shuffle takes its presets and scenes from.
+
+Favourites (★): your favourite presets (starred in Personalization presets) and your favourite scenes and energy scenes (starred in Preview, under Scenes and effects). This is how it starts.
+
+Or tick one or more of your playlists (made under Custom playlists, below): then it goes through what is in those, and your favourites are left out of it. Tick Favourites again to go back.
+
+What it shuffles, above, still decides the kind: with Scene shuffle, only the scenes in the playlists are used."""),
+
+        "Custom playlists" to Info("""Playlists of presets, scenes and energy scenes that you put together, for Personalization shuffle to go through (pick them under Shuffle from). One playlist can hold any mix of the three.
+
+New… makes one. To put things in it:
+• a preset: in Personalization presets, right-click it (on the phone, tap its ⋯), then Add to a playlist…
+• a scene or an energy scene: in Preview (under Scenes and effects), the same way
+• several at once: Select several in either menu, tick them, then Add to a playlist…
+
+Looks, themes and layouts can't be put in one by themselves; save them as a preset first.
+
+Tap a playlist here to see what is in it. Put on puts that one on now; ✕ takes it out of the playlist (the preset or scene itself stays). Rename and Delete are beside its name; deleting a playlist deletes nothing that is in it.
+
+A scene put on from a playlist looks exactly as its preview does, in its own colour whatever the cover, and Scenes from the cover is turned off while it is on. Playlists are kept in backups and go across with Sync."""),
+
+        "Leave out of the shuffle" to Info("""A preset holds several kinds of choice. Here you can stop Personalization shuffle from changing some of them, so they stay as you set them while the shuffle changes the others. Shuffle the visualizers and effects but keep your own layout, for example.
 
 Tap a kind to leave it out (it gets a ✕); tap it again to let the shuffle change it. The kinds are: Look, Theme, Layout, Effects, Now playing visual (the look Now playing has while nothing is playing), Visualizer (both of Now playing's), Visualizer colour, Wrapped style and Lyrics card. To start with nothing is left out. With every kind left out the shuffle changes nothing.
 
-This only goes for the shuffle. Picking a preset yourself still puts on all of it, and so does Presets by time of day.
+This goes for the presets the shuffle puts on. A scene it puts on always brings its own effects, visualizers and colour. Picking a preset yourself still puts on all of it, and so does Presets by time of day.
 
-This row is only shown while Personalization Preset Shuffle is on. The line under its name lists what is being left as you set it."""),
+This row is only shown while Personalization shuffle is on. The line under its name lists what is being left as you set it."""),
 
         "Presets leave my middle visualizer" to Info("""Off (the way it starts): putting on a preset also puts on the preset's visualizers.
 
 On: a preset no longer changes the visualizer in the middle of Now playing, the one round the cover. It stays as you set it, or stays off if you have none. Everything else in the preset still changes.
 
-This goes for every way a preset is put on: one you pick, Personalization Preset Shuffle, Presets by time of day, and the scenes of Follows the cover.
+This goes for every way a preset is put on: one you pick, Personalization shuffle, Presets by time of day, and the scenes of Follows the cover.
 
 With only this switch on, you get a preset's bottom visualizer, and no middle one but your own. With Presets leave my bottom visualizer (the next switch) on as well, presets change no visualizer at all: they bring just the look, theme, effects and the rest, and the row says so."""),
 
@@ -118,7 +155,7 @@ With only this switch on, you get a preset's bottom visualizer, and no middle on
 
 On: a preset no longer changes the visualizer along the bottom of Now playing. It stays as you set it, or stays off if you have none. Everything else in the preset still changes.
 
-This goes for every way a preset is put on: one you pick, Personalization Preset Shuffle, Presets by time of day, and the scenes of Follows the cover.
+This goes for every way a preset is put on: one you pick, Personalization shuffle, Presets by time of day, and the scenes of Follows the cover.
 
 With only this switch on, you get a preset's middle visualizer over your own bottom one. With Presets leave my middle visualizer (the switch above) on as well, presets change no visualizer at all: they bring just the look, theme, effects and the rest."""),
 
@@ -128,7 +165,7 @@ In the menu, tap a preset to see its pictures (Now playing, Wrapped and its lyri
 
 Save as a preset keeps what is on now under a name you give. Save edits to… saves what is on now over one of your own presets, keeping its name; the one put on last is offered first.
 
-Hold a preset or tap its ⋯ to edit, favourite or delete it. While you edit one, change anything on the tab, then Save changes, Save as new, or Cancel. Favourites (★) come first in the menu and are the ones Personalization Preset Shuffle goes through.
+Hold a preset or tap its ⋯ to edit, favourite or delete it. While you edit one, change anything on the tab, then Save changes, Save as new, or Cancel. Favourites (★) come first in the menu and are the ones Personalization shuffle goes through.
 
 A ready-made preset can be edited too: its effects and Now playing's visualizers. The presets that follow the cover take theirs from each song's cover and leave your layout alone.""",
             pc = """On the PC, right-clicking a preset opens the same menu as holding it."""),
