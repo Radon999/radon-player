@@ -1299,7 +1299,7 @@ object MyPresets {
         Preset(CoverScene.PRESET, "Follows the cover", Looks.NOW_PLAYING, "glass", UiLayouts.CLASSIC, false, "", "apple-dark", "ring", true, "wave",
             "look", LyricsCards.NOW, "cover"),
         // Glass cover: the Now playing look with the cover itself blurred behind the whole app, on the Frosted pills theme
-        // (see-through pills and cards). Your effects, visualizers and layout stay as they are.
+        // (see-through pills and cards). Your visualizers and layout stay as they are; effects and a visualizer round the cover are cleared (8.2.2).
         Preset(CoverScene.GLASS_PRESET, "Glass cover", Looks.NOW_PLAYING, "frosted", UiLayouts.CLASSIC, false, "", "apple-dark", "ring", true, "wave",
             "look", LyricsCards.NOW, "cover"),
         b(1, "Midnight drive", "neon-retrowave", "glass", "classic", "grid,sun,twinkle", "sunburst", "skyline", "pink", 1, "synthwave"),
@@ -1543,6 +1543,16 @@ object MyPresets {
         val skip = if (cover) skip + "layout" else skip
         if ("theme" !in skip && Themes.known(p.theme)) Prefs.setText(Themes.PREF, p.theme)
         if ("effects" !in skip && !cover) { Prefs.set(LookFx.OWN, p.own); Prefs.setText(LookFx.PICK, p.fx) }
+        // (8.2.2) Glass cover: the effects and the visualizer round the cover left on by the preset before it are cleared
+        // (it wore that preset's kites and outline). Your own visualizers and layout still stay; if the one before
+        // had only a visualizer round the cover, the ring comes back so there is one.
+        if (p.key == CoverScene.GLASS_PRESET) {
+            if ("effects" !in skip) { Prefs.set(LookFx.OWN, false); Prefs.setText(LookFx.PICK, "") }
+            if ("visualizer" !in skip && !Prefs.on(org.omarchy.music.PresetVisRules.KEEP_MIDDLE)) {
+                Around.set("")
+                if (Prefs.text(Vis.NOW, "slim") == "off") Prefs.setText(Vis.NOW, p.npVis)
+            }
+        }
         if ("visualizer" !in skip && !cover) {
             // Presets leave my middle / bottom visualizer (PresetVisRules): yours kept where its switch is on
             val VR = org.omarchy.music.PresetVisRules

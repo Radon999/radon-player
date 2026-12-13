@@ -4,6 +4,10 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 8.2.2: Glass cover starts clean (Android, Windows and Linux)
+
+- **Glass cover no longer wears the last preset (the phone and the PC):** putting on the Glass cover preset kept the effects and the visualizer round the cover of whatever preset was on before, so it could come with another preset's kites and an outline round the cover. Now it clears both. Your own visualizers and your layout still stay as they are, and "Presets leave my middle visualizer" is still respected.
+
 ## 8.2.1: The shuffle gives your settings back, song counts that add up, and fixes (Android, Windows and Linux)
 
 - **Your edited scene is the one used (the phone and the PC):** a ready-made scene you edited is "off: your edited one is used". Now that holds everywhere: if the ready-made one is a favourite, in a playlist, picked for a part of the day, shuffled, or tapped in Preview, your edited one is what goes on.

@@ -171,6 +171,18 @@ class PersonalizationTest {
         assertTrue("beachdusk" !in org.omarchy.music.ui.Hidden.of(org.omarchy.music.ui.Favs.LOOKS))
     }
 
+    /** 8.2.2: Glass cover clears the effects and the visualizer round the cover the preset before it left on. */
+    @Test fun glassCoverDoesNotWearTheLastPresetsEffects() {
+        Harness.ctx
+        MyPresets.apply("preset-190")   // Kite beach: kites, a beach, and a wave round the cover
+        assertTrue(org.omarchy.music.ui.Around.on()); assertTrue(LookFx.picked().isNotEmpty())
+        MyPresets.apply(org.omarchy.music.ui.CoverScene.GLASS_PRESET)
+        assertTrue("no visualizer round the cover is left", !org.omarchy.music.ui.Around.on())
+        assertTrue("no effects are left", !LookFx.ownOn() && LookFx.picked().isEmpty())
+        assertTrue("and there is still a visualizer", Prefs.text(Vis.NOW, "slim") != "off")
+        MyPresets.apply("preset-1")
+    }
+
     /** 8.2: the lyrics card's Style menu has every preset, scene and energy scene as a card, made from it as it is now. */
     @Test fun everyPresetAndSceneIsALyricsCardStyleToo() {
         Harness.ctx
