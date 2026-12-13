@@ -166,7 +166,7 @@ jobs:
                 # released: fifteen to a sheet, a colour's five to a row (linux-scenes-1.jpg and on)
                 n=1
                 for names in \
-                  "Seaside, Beach day, Golden hour, Sunset beach, Sunrise, High noon, Golden beach, Pink dawn, Bridge lights, Blue hour, Bridge at dusk, Volcano, Magma, Lava flow, Volcano night" \
+                  "Lighthouse, Pier, Old castle, Campfire stories, New Year, Harbour at night, Night fair, Glacier lake, Ice rink, Ski resort, Snow day, Twilight bay, Night sea, Deep space, Meteor shower" \
                   "Poppy field, Rose garden, Sunflowers, Hot spring, Glacier lake, Ice rink, Lighthouse, Galaxy, Warp, Jungle falls, Stadium, Crystal cave, Sea cave, Amethyst cave, Campfire stories" \
                   "Rainy lake, Tulip time, Lavender field, Moonlit sea, Night fair, Fairground lights, City night, Fjord night, Lily pond, Rainbow sky, Balloon morning, Turquoise bay, Breakers, Pier, Flamingo beach" \
                   "Hammock, City evening, Eruption, Mosh pit, Concert, Night sky, Fireside, Quiet shore, Spotlit stage, New Year, Bonfire, Club night, House party, Pink castle, Old castle"; do

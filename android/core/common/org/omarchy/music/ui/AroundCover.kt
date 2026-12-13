@@ -55,7 +55,13 @@ val AROUND_ALL: List<Pair<String, String>> get() = AROUND_STYLES +
 object Around {
     /** The style on ("" none): its key, kept as the Now playing visualizer's are, each device its own. */
     const val PREF = "np_vis_around"
-    fun style(): String = Prefs.text(PREF).takeIf { k -> AROUND_ALL.any { it.first == k } }.orEmpty()
+    /** (8.2: with a scene from the cover on, the scene's own, or none: a scene's middle visualizer is not hidden by the
+     *  one left on from the last preset. Yours stays with "Presets leave my middle visualizer" on.) */
+    fun style(): String {
+        val sc = CoverScene.now
+        if (sc != null && !Prefs.on(org.omarchy.music.PresetVisRules.KEEP_MIDDLE)) return sc.around.orEmpty()
+        return Prefs.text(PREF).takeIf { k -> AROUND_ALL.any { it.first == k } }.orEmpty()
+    }
     fun on(): Boolean = style().isNotEmpty()
     fun set(k: String) = Prefs.setText(PREF, k)
     fun name(k: String): String = AROUND_ALL.firstOrNull { it.first == k }?.second ?: k

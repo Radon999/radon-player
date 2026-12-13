@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -55,14 +56,43 @@ object SceneBook {
      *  scenes can be looked at before a release); null: not shown. */
     var gallery by mutableStateOf<List<String>?>(null)
 
-    fun mine(): List<SceneBookRules.Mine> {
+    /** The scenes as they are kept (one that follows a preset: as it was when last saved). */
+    private fun raw(): List<SceneBookRules.Mine> {
         // (8.1, once on each device) the changes made to the ready-made presets, made to your copies of them too
         if (!Prefs.on(R.DONE_81)) runCatching {
             val before = Prefs.text(MINE); val after = R.write(R.upTo81(R.parse(before)))
             Prefs.set(R.DONE_81, true)
             if (after != before && before.isNotBlank()) Prefs.setText(MINE, after)
         }
+        // (8.2, once on each device) the copies of presets made before a copy remembered its preset: they follow it from now on
+        if (!Prefs.on(R.DONE_82)) runCatching {
+            val before = Prefs.text(MINE)
+            Prefs.set(R.DONE_82, true)
+            if (before.isNotBlank()) {
+                val names = LinkedHashMap<String, String>()
+                for (p in MyPresets.BUILT) if (p.key != CoverScene.PRESET && p.key != CoverScene.GLASS_PRESET) names.putIfAbsent(p.name, p.key)
+                val after = R.write(R.linkedByName(R.parse(before), names))
+                if (after != before) Prefs.setText(MINE, after)
+            }
+        }
         return R.parse(Prefs.text(MINE))
+    }
+    /** What [mine] was last worked out from, and what it came to (it is asked for many times a second). */
+    private var cache: Pair<List<String>, List<SceneBookRules.Mine>>? = null
+    private var following = false
+    /** Your scenes. One copied from a preset follows it (8.2): its effects, stars and visualizers are the preset's as
+     *  it is now (your edits of the preset too), until the scene itself is edited. A preset that is gone: the scene
+     *  stays as it last was. */
+    fun mine(): List<SceneBookRules.Mine> {
+        val list = raw()
+        if (following || list.none { it.from.isNotEmpty() }) return list
+        val stamp = listOf(Prefs.text(MINE), Prefs.text(MyPresets.PREF), Prefs.text(org.omarchy.music.PresetEditRules.PREF))
+        cache?.let { if (it.first == stamp) return it.second }
+        following = true
+        val out = try { list.map { m -> if (m.from.isEmpty()) m else runCatching { Convert.ofPreset(m.from) }.getOrNull()?.let { r ->
+            R.following(m, Convert.plain(r.fx), r.middle.orEmpty(), r.below.orEmpty(), r.stars) } ?: m } } finally { following = false }
+        cache = stamp to out
+        return out
     }
     fun out(): Set<String> = R.lines(Prefs.text(OUT))
     fun favs(): Set<String> = R.lines(Prefs.text(FAV))
@@ -70,9 +100,9 @@ object SceneBook {
     fun rows(): List<SceneBookRules.Row> { version; return R.rows(mine(), out(), favs(), CoverScene.energyOn()) }
     fun bump() { version++ }
 
-    fun save(m: SceneBookRules.Mine) { Prefs.setText(MINE, R.write(R.saved(mine(), m))); version++ }
+    fun save(m: SceneBookRules.Mine) { Prefs.setText(MINE, R.write(R.saved(raw(), m))); version++ }
     fun delete(id: String) {
-        val (list, favs) = R.deleted(mine(), favs(), id)
+        val (list, favs) = R.deleted(raw(), favs(), id)
         Prefs.setText(MINE, R.write(list)); Prefs.setText(FAV, R.writeLines(favs)); Prefs.setText(OUT, R.writeLines(R.outWithout(out(), id))); version++
     }
     /** Several scenes made favourites (or taken off) at once: Preview's Select several. */
@@ -121,7 +151,7 @@ object SceneBook {
     fun describe(key: String): String {
         val (s, _) = R.sceneOf(key, mine()) ?: return ""
         val fx = (if (s.stars) listOf("Stars") else emptyList()) + s.fx.map { fxNames[LookFx.keyOf(it)] ?: LookFx.keyOf(it) }
-        return "Effects: " + fx.joinToString(", ").ifEmpty { "none" } + ". Round the cover: " + (visNames[s.vis] ?: s.vis) +
+        return "Effects: " + fx.joinToString(", ").ifEmpty { "none" } + ". Round the cover: " + (s.around?.let { Around.name(it) + " (round its edge)" } ?: if (s.vis == org.omarchy.music.CoverSceneRules.NONE) "none" else visNames[s.vis] ?: s.vis) +
             ". Along the bottom: " + (if (s.bottom == org.omarchy.music.CoverSceneRules.NONE) "none" else visNames[s.bottom] ?: s.bottom) + "."
     }
 
@@ -159,6 +189,13 @@ internal fun ScenePreview(s: CoverSceneRules.Scene, slot: Int, w: Dp = PW, h: Dp
         if (s.stars) Stars()
         if (s.fx.isNotEmpty()) LookEffects(s.fx.toSet(), accent = bright, fg = Color.White, bg = bottom)
         s.middle?.let { NowVisSample(it, bright, Modifier.fillMaxSize(), colorKey = s.visColor.ifEmpty { "!auto" }) }
+        // (8.2) one round the cover's own edge, as a preset copied here has it
+        val ar = s.around
+        val sample = if (ar != null) rememberSampleVis() else null
+        if (ar != null && sample != null) androidx.compose.foundation.Canvas(Modifier.align(Alignment.Center).requiredSize(w * 0.34f * (1f + 2f * Around.REACH))) {
+            if (sample.frame < 0) return@Canvas
+            drawAround(ar, sample, VisPalette.of(ar, s.visColor.ifEmpty { "!auto" }, bright, sample.phase), (w * 0.34f).toPx(), 8.dp.toPx(), 0.9f)
+        }
         Box(Modifier.align(Alignment.Center).size(w * 0.34f).clip(RoundedCornerShape(8.dp)).background(Color(0xFF000000L or rgb.toLong())))
         s.below?.let { NowVisSample(it, bright, Modifier.fillMaxSize(), colorKey = s.visColor.ifEmpty { "!auto" }, bottomOnly = true) }
     }
@@ -187,11 +224,13 @@ private val NO_VIS = listOf(org.omarchy.music.CoverSceneRules.NONE to "None")
 @Composable
 internal fun SceneEditBody(start: SceneBookRules.Mine, close: () -> Unit) {
     var m by remember(start.id) { mutableStateOf(start) }
-    val centred = remember { VIS_BASES.filter { it.first in Vis.BUILT_CENTRED } }
+    val centred = remember { VIS_BASES.filter { it.first in Vis.BUILT_CENTRED } + AROUND_STYLES.map { it.first to it.second + " (round the cover's edge)" } }
     val bottoms = remember { VIS_BASES.filter { it.first !in Vis.BUILT_CENTRED } }
     val fxOptions = remember { LookFx.MENU }
     Text(if (start.edited) "This is your copy of the ready-made scene. While you keep it, it comes up in place of the ready-made one, which stays in " +
             "Default scenes as it came; delete your copy and the ready-made one is back in the rotation."
+        else if (start.from.isNotEmpty()) "This scene is a copy of the preset “" + (MyPresets.of(start.from)?.name ?: start.name) + "” and follows it: change the preset and this changes too. " +
+            "Save it here and it becomes a scene of its own, as you leave it, and no longer follows the preset."
         else if (start.energy) "An energy scene of yours comes up, with the ready-made ones still in the rotation, when a song of its energy plays (1 the calmest, 10 the liveliest)."
         else "A scene of yours comes up, with the ready-made ones still in the rotation, when a cover of its colour comes along.", style = T.sub)
     Field(m.name, "The scene's name") { m = m.copy(name = it) }
@@ -210,7 +249,7 @@ internal fun SceneEditBody(start: SceneBookRules.Mine, close: () -> Unit) {
     }
     Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("Round the cover", style = T.body, modifier = Modifier.weight(1f))
-        ChoicePill((if (m.vis.isBlank()) NONE_YET else emptyList()) + NO_VIS + Favs.sorted(Favs.VIS, centred), m.vis, group = { MenuGroups.vis(it) }, preview = { k -> ScenePreview(m.copy(vis = k).scene, m.slot) }, favKind = Favs.VIS) { if (it.isNotBlank()) m = m.copy(vis = it) }
+        ChoicePill((if (m.vis.isBlank()) NONE_YET else emptyList()) + NO_VIS + Favs.sorted(Favs.VIS, centred), m.vis, group = { if (it.startsWith(org.omarchy.music.CoverSceneRules.AROUND)) "Round the cover's edge" else MenuGroups.vis(it) }, preview = { k -> ScenePreview(m.copy(vis = k).scene, m.slot) }, favKind = Favs.VIS) { if (it.isNotBlank()) m = m.copy(vis = it) }
     }
     Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("Along the bottom", style = T.body, modifier = Modifier.weight(1f))
@@ -234,7 +273,7 @@ internal fun SceneEditBody(start: SceneBookRules.Mine, close: () -> Unit) {
             val why = SceneBookRules.problem(m)
             if (why.isNotEmpty()) Music.toast(why)
             else {
-                val done = m.copy(name = m.name.trim())
+                val done = m.copy(name = m.name.trim(), from = "")   // (edited here: its own from now on, no longer its preset's)
                 SceneBook.save(done)
                 runCatching { CoverScene.tryOn(done.scene) }   // (seen at once, when Scenes from the cover is on and a song is playing)
                 Music.toast("Saved: “${done.name}” is in the rotation for " + if (done.energy) SceneBookRules.slotName(done.slot).lowercase() else "${SceneBookRules.slotName(done.slot).lowercase()} covers"); close()

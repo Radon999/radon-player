@@ -1,6 +1,7 @@
 package org.omarchy.music
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FxLayerRulesTest {
@@ -36,5 +37,10 @@ class FxLayerRulesTest {
     @Test fun theCampfireBurnsInFrontOfThePines() {
         val o = FxLayerRules.order(listOf("pines", "lake", "campfire"), { it in sky })
         assertEquals(listOf("lake", "pines", "campfire"), o)
+    }
+
+    @Test fun theLighthouseIsFarOutBehindThePierInFrontOfTheWater() {
+        val o = FxLayerRules.order(listOf("pier", "lighthouse", "moonsea", "birds")) { false }
+        assertTrue(o.indexOf("moonsea") < o.indexOf("lighthouse")); assertTrue(o.indexOf("lighthouse") < o.indexOf("pier")); assertTrue(o.indexOf("pier") < o.indexOf("birds"))
     }
 }

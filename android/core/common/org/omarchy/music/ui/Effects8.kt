@@ -35,7 +35,7 @@ internal val VISTA_FX: List<LookFx.Fx> = listOf(
     LookFx.Fx("sunflowerfall", "Falling sunflowers", "Whole sunflowers tumbling down; the wind carries them", true),
     LookFx.Fx("vapour", "Steam", "Soft clouds of steam rising all the way to the top, thinning as they go", true),
     LookFx.Fx("frozenlake", "Frozen lake", "A lake frozen over: pale ice with cracks in it, snow at its edge, pines on the far shore", true),
-    LookFx.Fx("lighthouse", "Lighthouse", "A lighthouse on its rock, its beam sweeping round", true),
+    LookFx.Fx("lighthouse", "Lighthouse", "A lighthouse far out on its rock, its beam sweeping round", true),
     LookFx.Fx("solarsystem", "Solar system", "The sun and its planets, each going round on its own path", true),
     LookFx.Fx("jungle", "Jungle", "Tall trees towering behind, vines hanging, and a waterfall in front", true),
     LookFx.Fx("stadium", "Stadium", "The stands of a stadium full of people, floodlights over the pitch", true),
@@ -273,18 +273,22 @@ internal fun DrawScope.drawFx8(k: String, t: Float, s: List<FloatArray>, accent:
                 drawCircle(Color.White.copy(alpha = (0.5f + 0.5f * sin(t * (1.2f + q[2] * 2f) + q[3] * tau)).coerceAtLeast(0f) * 0.8f), (0.8f + q[2] * 1.2f) * u, Offset(q[0] * W, shore + q[1] * (H - shore))) }
         }
         "lighthouse" -> {
+            // (8.2, the owner's wish) far off to the right, small, on a rock out on the horizon: behind a pier, a bridge
+            // and everything else on the land, in front of the water
             val lamp = tone(Color(0xFFFFE28A), 0.12f); val red = tone(Color(0xFFC8392B), 0.25f); val wall = lerp(Color(0xFFEDE7DA), dark, 0.18f)
-            val cx = W * 0.8f; val base = H * 0.82f; val top = H * 0.44f; val wb = m * 0.05f; val wt = m * 0.03f
-            val lampAt = Offset(cx, top - m * 0.035f)
+            val cx = W * 0.86f; val base = hy - m * 0.004f; val top = base - m * 0.15f; val wb = m * 0.017f; val wt = m * 0.0105f
+            val lampAt = Offset(cx, top - m * 0.013f)
             // the beam: two arms going round, long when they point across you, a flash when one points at you
             val turn = t * 0.55f; val side = cos(turn); val facing = (1f - abs(side)).pow(4f)
-            for (dir in listOf(1f, -1f)) { val len = maxOf(W, H) * 1.1f * side * dir; val spread = m * 0.11f
+            for (dir in listOf(1f, -1f)) { val len = maxOf(W, H) * 0.62f * side * dir; val spread = m * 0.05f
                 if (abs(len) > 4f * u) { val bp = Path(); bp.moveTo(lampAt.x, lampAt.y); bp.lineTo(lampAt.x + len, lampAt.y - spread); bp.lineTo(lampAt.x + len, lampAt.y + spread); bp.close()
-                    drawPath(bp, Brush.linearGradient(listOf(lamp.copy(alpha = 0.42f * abs(side)), lamp.copy(alpha = 0.1f * abs(side)), Color.Transparent), lampAt, Offset(lampAt.x + len, lampAt.y))) } }
-            val gr = m * (0.08f + 0.3f * facing)
+                    drawPath(bp, Brush.linearGradient(listOf(lamp.copy(alpha = 0.36f * abs(side)), lamp.copy(alpha = 0.08f * abs(side)), Color.Transparent), lampAt, Offset(lampAt.x + len, lampAt.y))) } }
+            val gr = m * (0.03f + 0.11f * facing)
             drawCircle(Brush.radialGradient(listOf(lamp.copy(alpha = 0.5f + 0.4f * facing), lamp.copy(alpha = 0.12f), Color.Transparent), lampAt, gr), gr, lampAt)
-            // its rock
-            val rock = Path(); rock.moveTo(W * 0.56f, H); rock.quadraticTo(W * 0.66f, base, W * 0.74f, base - 4f * u); rock.lineTo(W * 0.88f, base - 2f * u); rock.quadraticTo(W * 0.97f, base + H * 0.02f, W, base + H * 0.05f); rock.lineTo(W, H); rock.close()
+            // its rock: a low islet on the horizon
+            val rw = m * 0.085f
+            val rock = Path(); rock.moveTo(cx - rw, hy + 1.5f * u); rock.quadraticTo(cx - rw * 0.5f, base - m * 0.004f, cx - wb * 1.4f, base); rock.lineTo(cx + wb * 1.6f, base)
+            rock.quadraticTo(cx + rw * 0.6f, base + m * 0.002f, cx + rw * 1.1f, hy + 1.5f * u); rock.close()
             drawPath(rock, lerp(dark, Color(0xFF2B2A2E), 0.5f))
             // the tower, banded red and white, narrower at the top
             fun half(y: Float) = wt + (wb - wt) * ((y - top) / (base - top))
@@ -292,12 +296,12 @@ internal fun DrawScope.drawFx8(k: String, t: Float, s: List<FloatArray>, accent:
             for (b in 0 until bands) { val y0 = top + (base - top) * b / bands; val y1 = top + (base - top) * (b + 1) / bands
                 val bp = Path(); bp.moveTo(cx - half(y0), y0); bp.lineTo(cx + half(y0), y0); bp.lineTo(cx + half(y1), y1 + 0.5f); bp.lineTo(cx - half(y1), y1 + 0.5f); bp.close()
                 drawPath(bp, if (b % 2 == 0) red else wall) }
-            drawRect(Color.Black.copy(alpha = 0.22f), Offset(cx, top), Size(wb, base - top))   // its shaded side
-            drawRect(lerp(dark, Color.Black, 0.3f), Offset(cx - wt * 1.5f, top - 3f * u), Size(wt * 3f, 4f * u))   // the gallery
-            drawRect(lamp.copy(alpha = 0.6f + 0.4f * facing), Offset(cx - wt * 0.8f, top - m * 0.06f), Size(wt * 1.6f, m * 0.06f - 3f * u))
-            val roof = Path(); roof.moveTo(cx - wt * 1.1f, top - m * 0.06f); roof.lineTo(cx, top - m * 0.095f); roof.lineTo(cx + wt * 1.1f, top - m * 0.06f); roof.close()
+            val shade = Path(); shade.moveTo(cx, top); shade.lineTo(cx + wt, top); shade.lineTo(cx + wb, base); shade.lineTo(cx, base); shade.close()
+            drawPath(shade, Color.Black.copy(alpha = 0.22f))   // its shaded side
+            drawRect(lerp(dark, Color.Black, 0.3f), Offset(cx - wt * 1.5f, top - 1.2f * u), Size(wt * 3f, 1.6f * u))   // the gallery
+            drawRect(lamp.copy(alpha = 0.6f + 0.4f * facing), Offset(cx - wt * 0.8f, top - m * 0.022f), Size(wt * 1.6f, m * 0.022f - 1.2f * u))
+            val roof = Path(); roof.moveTo(cx - wt * 1.1f, top - m * 0.022f); roof.lineTo(cx, top - m * 0.036f); roof.lineTo(cx + wt * 1.1f, top - m * 0.022f); roof.close()
             drawPath(roof, red)
-            drawRect(lerp(dark, Color.Black, 0.4f), Offset(cx - 3f * u, base - m * 0.035f), Size(6f * u, m * 0.035f))   // its door
         }
         "solarsystem" -> {
             val c = Offset(W * 0.5f, H * 0.36f); val sunC = tone(Color(0xFFFFD23F), 0.1f); val flat = 0.36f

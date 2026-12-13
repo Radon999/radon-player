@@ -1565,6 +1565,8 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
         // Delete asked about right in the menu (Yes / Cancel), so the menu stays open after it
         var editKey by remember { mutableStateOf<String?>(null) }   // the row being edited right in the menu (editor)
         var sure by remember { mutableStateOf<String?>(null) }
+        // (8.2) a ready-made preset's Edit opens over the menu, which stays as it is underneath: Cancel, and you are where you were
+        fun staysForEdit(k: String) = kind == Favs.PRESETS && MyPresets.raw(k) != null
         // The one the pointer is over (the PC), else the one in use: its picture and description at the top of the menu
         var over by remember { mutableStateOf<String?>(null) }
         // Where each item is in the menu (its distance from the menu's left and right edges): its picture goes beside the menu
@@ -1635,7 +1637,7 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
                 if (kind == Favs.PRESETS) Pill("Edit") {
                     val ready = pickedMany.filter { MyPresets.raw(it) != null }
                     if (ready.isEmpty()) Music.toast("Tick ready-made presets to edit their effects and visualizers (one of yours has Edit of its own)")
-                    else { open = false; Ui.current?.presetEdit = ready }
+                    else Ui.current?.presetEdit = ready   // (8.2: the menu stays open under the editor, so Cancel brings you back to where you were)
                 }
                 Pill("Done", quiet = true) { selecting = false; pickedMany.clear() }
             }
@@ -1715,7 +1717,7 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
                             } else {
                                 menu(k, label).forEach { (what, act) ->
                                     Pill(what, quiet = what != "Edit") { if (what == "Delete") sure = k else if (what == "Edit" && editor != null) { ctx = null; editKey = k }
-                                        else { ctx = null; if (what == "Edit") open = false; act() } }
+                                        else { ctx = null; if (what == "Edit" && !staysForEdit(k)) open = false; act() } }
                                 }
                                 Pill("Cancel", quiet = true) { ctx = null }
                             }
@@ -1732,7 +1734,7 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
                         } else menu(k, label).forEach { (what, act) ->
                             DropdownMenuItem(text = { Text(what, style = T.body.copy(color = if (what == "Delete") C.red else C.fg)) },
                                 onClick = { if (what == "Delete") sure = k else if (what == "Edit" && editor != null) { ctx = null; skip = null; editKey = k }
-                                    else { ctx = null; skip = null; if (what == "Edit") open = false; act() } })
+                                    else { ctx = null; skip = null; if (what == "Edit" && !staysForEdit(k)) open = false; act() } })
                         }
                     }
                     if (editor != null && editKey == k) Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 10.dp).widthIn(max = 340.dp)) {

@@ -1280,7 +1280,9 @@ object MyPresets {
     class Preset(val key: String, val name: String, val look: String, val theme: String, val layout: String,
                  val own: Boolean, val fx: String, val npFallback: String, val npVis: String,
                  val dual: Boolean = false, val npBottom: String = "", val wrapped: String = "", val card: String = "",
-                 val visColor: String = "") {
+                 val visColor: String = "",
+                 /** (8.2) one of yours made from a scene: that scene's row key ("d:Embers", "c:s3"), which it follows. */
+                 val from: String = "") {
         val mine get() = key.startsWith("mypreset-")
     }
 
@@ -1306,7 +1308,7 @@ object MyPresets {
         b(4, "Cherry blossom", "sakura", "playful", "tabbar", "blossomtree,petals,bokeh", "flower", "grass", "pink", 4, "candy"),
         b(5, "Deep ocean", "deepsea", "glass", "rail", "ocean,bubbles,moon", "ripples", "tides", "blue", 5, "ocean"),
         b(6, "Misty woods", "forest", "minimal", "zen", "pines,fog,wind", "iris", "grass", "green", 6, "forest"),
-        b(7, "Desert mirage", "terracotta", "flat", "magazine", "mesas,dunes,sun", "radar", "hills", "orange", 7, "sunset"),
+        b(7, "Desert mirage", "terracotta", "flat", "magazine", "mesas,dunes,eveningsun", "radar", "hills", "orange", 7, "sunset"),
         b(8, "Old TV", "mono", "retro", "classic", "crt,scanlines,grain", "lissajous", "", "mono", 8, "silver"),
         b(9, "Code rain", "matrix", "sharp", "compactrail", "digital,scanlines", "matrix", "", "green", 9, "acid"),
         b(10, "Cotton candy", "bubblegum", "playful", "tabbar", "bubbles,sparkle", "heart", "bounce", "pink", 10, "pastel"),
@@ -1317,7 +1319,7 @@ object MyPresets {
         b(15, "Notebook", "paper", "lighttype", "magazine", "graph,grain", "steps", "", "paper", 15, "silver"),
         b(16, "Comic book", "lemonade", "bold", "headline", "halftone,burst", "sunburst", "blocks", "classic", 16, "neonpop"),
         b(17, "Vaporwave", "vaporwave", "glass", "dock", "grid,prism", "kaleido", "terrain", "cyan", 17, "synthwave"),
-        b(18, "Firefly meadow", "olive", "rounded", "zen", "meadow,fireflies,pines", "particles", "grass", "lime", 18, "forest"),
+        b(18, "Firefly meadow", "olive", "rounded", "zen", "meadow,fireflies", "particles", "grass", "lime", 18, "forest"),
         b(19, "Love letter", "rose", "elegant", "classic", "hearts,bokeh", "heart", "ribbon", "pink", 19, "candy"),
         b(20, "Concert night", "neon-rave", "bold", "stage", "spotlight,lasershow,crowd,confetti", "off", "", "neon", 20, "neonpop"),
         b(21, "Circuit", "neon-hologram", "sharp", "studio", "circuit,glitch", "atom", "dots", "cyan", 21, "ice"),
@@ -1335,22 +1337,18 @@ object MyPresets {
         b(31, "Cathedral", "stainedglass", "cutglass", "songfirst", "sunbeams", "rosewindow", "glasstiles", "wrap-stainedglass", 31, "stainedglass"),
         b(32, "Old penny", "patina", "calm", "railpill", "patina", "target", "pipes", "wrap-patina", 32, "patina"),
         b(33, "Drawing office", "blueprint", "ledger", "sounddesk", "draft", "compass", "draftbars", "wrap-blueprint", 33, "blueprint"),
-        b(34, "Tile floor", "terrazzo", "squircle", "bottomclassic", "chips", "gem", "abacus", "wrap-terrazzo", 34, "terrazzo"),
-        b(35, "Picture palace", "artdeco", "broadsheet", "bigtype", "fans", "decofan", "ziggurat", "wrap-artdeco", 35, "artdeco"),
         b(36, "Design school", "bauhaus", "brutal", "twobuttons", "shapes", "target", "shards", "wrap-bauhaus", 36, "bauhaus"),
-        b(37, "Jade garden", "jade", "frosted", "nightstand", "swirls", "lotus", "coralbars", "wrap-jade", 37, "jade"),
         b(38, "Reef dive", "coralreef", "bubble", "explorer", "coral,caustics", "anemone", "coralbars", "wrap-coralreef", 38, "coralreef"),
         b(39, "Honey jar", "amber", "storybook", "playlistbar", "drops", "whirlpool", "", "wrap-amber", 39, "amber"),
         b(40, "Calligraphy", "inkwash", "hairline", "rightpill", "blots", "enso", "inkstrokes", "wrap-inkwash", 40, "inkwash"),
         b(41, "Blue jeans", "denim", "dotted", "pinnedbar", "weave", "stringart", "stitches", "wrap-denim", 41, "denim"),
         b(42, "Opening night", "velvet", "poster", "centrestage", "drapes", "beacon", "lanternrow", "wrap-velvet", 42, "velvet"),
-        b(43, "Ice cave", "glacier", "whisper", "playerontop", "icicles", "crystal", "shards", "wrap-glacier", 43, "glacier"),
-        b(44, "Volcano glass", "obsidian", "slab", "sidebyside", "facets", "gem", "shards", "wrap-obsidian", 44, "obsidian"),
+        b(43, "Ice cave", "glacier", "whisper", "playerontop", "icicles,cave", "crystal", "shards", "wrap-glacier", 43, "glacier"),
+        b(44, "Volcano glass", "obsidian", "slab", "sidebyside", "facets,volcano,beat-lava", "off", "", "wrap-obsidian", 44, "obsidian"),
         b(45, "Fruit stand", "tropical", "sticker", "albumsfirst", "slices", "pinwheel", "toadstools", "wrap-tropical", 45, "tropical"),
         b(46, "Fairground", "carnival", "bigbuttons", "djbooth", "bunting,ferris", "pinwheel", "pennants", "wrap-carnival", 46, "carnival"),
         b(47, "Paper folds", "origami", "notched", "searchfirst", "cranes", "kite", "shards", "wrap-origami", 47, "origami"),
         b(48, "Museum", "marble", "novel", "librarytabs", "veins", "compass", "pipes", "wrap-marble", 48, "marble"),
-        b(49, "Riverbank", "moss", "airy", "nomini", "pebbles,reeds", "lotus", "toadstools", "wrap-moss", 49, "moss"),
         b(50, "Royal garden", "peacock", "capsule", "moodtabs", "shimmer", "peacockfan", "lanternrow", "wrap-peacock", 50, "peacock"),
         b(51, "Harbour light", "lighthouse", "ruled", "topdeck", "lighthouse,harbour", "beacon", "stitches", "wrap-lighthouse", 51, "lighthouse"),
         b(52, "Tea ceremony", "teahouse", "gallery", "rightbar", "vapour,pagoda", "enso", "inkstrokes", "wrap-teahouse", 52, "teahouse"),
@@ -1371,14 +1369,14 @@ object MyPresets {
         b(65, "Island time", "scene-reggae", "rounded", "zen", "beat-orbs,beat-bubbles,beach,sunset", "ar-ripples", "", "look", 11, "forest"),
         b(66, "Block party", "scene-hiphop", "bold", "djbooth", "beat-speakers,beat-confetti", "ar-bars", "towers", "gold", 13, "goldleaf"),
         b(67, "Study session", "scene-lofi", "calm", "songfirst", "beat-stars,rain", "ar-halo", "rain", "look", 15, "twilight"),
-        b(68, "Mirror ball", "scene-disco", "playful", "centrestage", "beat-disco,beat-flash,dancefloor", "ar-sparkle", "dotbars", "purple", 17, "neonpop"),
+        b(68, "Mirror ball", "scene-disco", "playful", "centrestage", "beat-disco,beat-flash,dancefloor,mirrorball", "ar-sparkle", "dotbars", "purple", 17, "neonpop"),
         b(69, "Get down", "scene-funk", "poster", "headline", "beat-confetti", "ar-dots", "bounce", "orange", 19, "sunset"),
-        b(70, "Idol stage", "scene-kpop", "bubble", "playerontop", "beat-confetti,beat-spots", "ar-petals", "pianokeys", "look", 21, "pastel"),
+        b(70, "Idol stage", "scene-kpop", "bubble", "playerontop", "beat-confetti,beat-spots,stage", "ar-petals", "pianokeys", "look", 21, "pastel"),
         b(71, "Back porch", "scene-country", "ruled", "bottomclassic", "fireflies,stringlights", "ar-beads", "grass", "look", 23, "amber"),
         b(72, "Garage tape", "scene-grunge", "dotted", "compactrail", "beat-glow,grain,scanlines", "ar-shadow", "stitches", "look", 25, "moss"),
         b(73, "Velvet crypt", "scene-goth", "whisper", "nightstand", "beat-heart,fog", "ar-heart", "pipes", "look", 27, "velvet"),
         b(74, "Warehouse", "scene-techno", "minimal", "sounddesk", "beat-flash,beat-lasers", "ar-neon", "needles", "cyan", 29, "ice"),
-        b(75, "Main room", "scene-house", "capsule", "dock", "beat-lasers,beat-spots", "ar-rays", "coralbars", "gold", 31, "synthwave"),
+        b(75, "Main room", "scene-house", "capsule", "dock", "beat-lasers,beat-spots,crowd", "ar-rays", "", "gold", 31, "synthwave"),
         b(76, "Euphoria", "scene-trance", "glass", "cover", "beat-aurora,beat-stars", "ar-corona", "aurora", "blue", 33, "aurora"),
         b(77, "Jungle pressure", "scene-dnb", "slab", "railpill", "beat-grid,beat-sparks", "ar-march", "terrain", "green", 35, "acid"),
         b(78, "The drop", "scene-dubstep", "cutglass", "stage", "beat-rings,beat-bolt", "ar-burst", "blocks", "purple", 37, "galaxy"),
@@ -1403,16 +1401,49 @@ object MyPresets {
 
     private fun clean(s: String) = s.replace('|', '/').replace('\n', ' ')
     private fun encode(p: Preset) = listOf(p.key, clean(p.name), p.look, p.theme, p.layout, if (p.own) "1" else "0",
-        clean(p.fx), p.npFallback, p.npVis, if (p.dual) "1" else "0", p.npBottom, p.wrapped, p.card, p.visColor).joinToString("|")
+        clean(p.fx), p.npFallback, p.npVis, if (p.dual) "1" else "0", p.npBottom, p.wrapped, p.card, p.visColor).joinToString("|") + (if (p.from.isEmpty()) "" else "|" + clean(p.from))
 
     /** A preset as the line it is kept in (a share code carries it). */
     fun line(p: Preset): String = encode(p)
     /** Yours, kept with the app's settings. */
-    fun mine(): List<Preset> = Prefs.text(PREF).lines().mapNotNull { l -> runCatching { val f = l.split("|")
+    const val DONE_82 = "presets82_done"
+    fun mine(): List<Preset> {
+        // (8.2, once on each device) the presets you made from scenes before one remembered its scene: one on the Now
+        // playing look with a scene's name follows that scene from now on
+        if (!Prefs.on(DONE_82)) runCatching {
+            Prefs.set(DONE_82, true)
+            val list = stored()
+            if (list.any { it.look == Looks.NOW_PLAYING && !it.own && it.from.isEmpty() }) {
+                val yours = SceneBook.mine()
+                val next = list.map { p -> if (p.look != Looks.NOW_PLAYING || p.own || p.from.isNotEmpty()) p else {
+                    val key = yours.firstOrNull { it.name == p.name }?.key
+                        ?: org.omarchy.music.CoverSceneRules.ALL.firstOrNull { it.name == p.name }?.let { org.omarchy.music.SceneBookRules.defaultKey(it.name) }
+                    if (key == null) p else Preset(p.key, p.name, p.look, p.theme, p.layout, p.own, p.fx, p.npFallback, p.npVis, p.dual, p.npBottom, p.wrapped, p.card, p.visColor, key) } }
+                Prefs.setText(PREF, next.joinToString("\n") { encode(it) })
+            }
+        }
+        return stored()
+    }
+    private fun stored(): List<Preset> = Prefs.text(PREF).lines().mapNotNull { l -> runCatching { val f = l.split("|")
         Preset(f[0], f[1], f[2], f[3], f[4], f[5] == "1", f[6], f[7], f[8], f.getOrNull(9) == "1", f.getOrElse(10) { "" },
-            f.getOrElse(11) { "" }, f.getOrElse(12) { "" }, f.getOrElse(13) { "" }) }.getOrNull() }
+            f.getOrElse(11) { "" }, f.getOrElse(12) { "" }, f.getOrElse(13) { "" }, f.getOrElse(14) { "" }) }.getOrNull() }
     /** The ready-made ones, then yours. */
-    fun all(): List<Preset> = BUILT.map { edited(it) } + mine()
+    fun all(): List<Preset> = BUILT.map { edited(it) } + mine().map { followed(it) }
+    /** A scene's effects and visualizers as a preset keeps them: (effects, visualizer, Dual, bottom). */
+    private fun sceneParts(s: org.omarchy.music.CoverSceneRules.Scene): List<Any> {
+        val fx = ((if (s.stars) listOf("stars") else emptyList()) + s.fx).joinToString(";")
+        // (a scene of your own with None in a place: the preset has only the other visualizer, or none; one round the cover's edge stays that)
+        val t = org.omarchy.music.PresetVisRules.join(s.middle ?: s.around, s.below, "")
+        return listOf(fx, t.now, t.dual, if (t.dual) t.bottom else "")
+    }
+    /** (8.2) One of yours made from a scene follows that scene: its effects and visualizers are the scene's as it is
+     *  now, until the preset itself is saved over. The scene gone: the preset stays as it last was. */
+    private fun followed(p: Preset): Preset {
+        if (p.from.isEmpty()) return p
+        val s = runCatching { org.omarchy.music.SceneBookRules.sceneOf(p.from, SceneBook.mine())?.first }.getOrNull() ?: return p
+        val (fx, vis, dual, bottom) = sceneParts(s)
+        return Preset(p.key, p.name, p.look, p.theme, p.layout, p.own, fx as String, p.npFallback, vis as String, dual as Boolean, bottom as String, p.wrapped, p.card, p.visColor, p.from)
+    }
     /** A ready-made preset as it came (null: not one of them). */
     fun raw(key: String): Preset? = BUILT.firstOrNull { it.key == key }
     /** A ready-made preset with your edit of it (PresetEdits): its effects and Now playing's two visualizers; the rest as
@@ -1455,14 +1486,12 @@ object MyPresets {
      *  lyrics card styles are the ones on now. false: one of yours has that name already. */
     /** One made elsewhere (8.0, Copy to…: from a lyrics card or a Wrapped style), kept with yours. */
     fun add(p: Preset) { Prefs.setText(PREF, (mine() + p).joinToString("\n") { encode(it) }); applied++ }
-    fun addScene(name: String, s: org.omarchy.music.CoverSceneRules.Scene): Boolean {
+    fun addScene(name: String, s: org.omarchy.music.CoverSceneRules.Scene, from: String = ""): Boolean {
         val list = mine()
         if (list.any { it.name == name }) return false
         val n = now(name, "mypreset-" + System.currentTimeMillis().toString(36))
-        val fx = ((if (s.stars) listOf("stars") else emptyList()) + s.fx).joinToString(";")
-        // (a scene of your own with None in a place: the preset has only the other visualizer, or none)
-        val t = org.omarchy.music.PresetVisRules.join(s.middle, s.below, "")
-        val p = Preset(n.key, n.name, Looks.NOW_PLAYING, n.theme, n.layout, false, fx, n.npFallback, t.now, t.dual, if (t.dual) t.bottom else "", n.wrapped, n.card, s.visColor.ifEmpty { "cover" })
+        val (fx, vis, dual, bottom) = sceneParts(s)
+        val p = Preset(n.key, n.name, Looks.NOW_PLAYING, n.theme, n.layout, false, fx as String, n.npFallback, vis as String, dual as Boolean, bottom as String, n.wrapped, n.card, s.visColor.ifEmpty { "cover" }, from)
         Prefs.setText(PREF, (list + p).joinToString("\n") { encode(it) })
         applied++
         return true

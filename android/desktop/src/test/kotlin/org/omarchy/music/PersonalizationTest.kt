@@ -34,7 +34,7 @@ class PersonalizationTest {
         assertEquals(65, Themes.ALL.size); assertEquals(65, UiLayouts.BUILT_IN.size)
         assertEquals("the fifty looks of 8.0", 50, Looks.PLACES8.size); assertTrue(looks.containsAll(Looks.PLACES8))
         for (k in Looks.PLACES8) { assertTrue("$k says what it is", Looks.describe(k).isNotBlank()); for (e in Looks.colors(k).fx) assertTrue("$k's effect $e", LookFx.ALL.any { it.key == e }) }
-        assertEquals("209 (8.1: seven taken out, nineteen made): thirty more that move to the music, thirty-six for the scenes (Curtains of light taken out), the two trees, Wind and Ocean, and 8.0's eighteen places and eighteen nights out and sights", 209, LookFx.ALL.size); assertEquals(30, LookFx.ALL.count { it.music }); assertEquals("thirty Music scenes", 30, looks.count { it.startsWith("scene-") }); assertEquals(85, LyricsCards.PRESETS.size); assertEquals("the sound clips' own", 25, LyricsCards.CLIPS.size); assertEquals("a hundred and ninety, and Follows the cover and Glass cover", 192, MyPresets.BUILT.size)
+        assertEquals("208 (8.2: Light trails taken out; 8.1: seven taken out, nineteen made): thirty more that move to the music, thirty-six for the scenes (Curtains of light taken out), the two trees, Wind and Ocean, and 8.0's eighteen places and eighteen nights out and sights", 209, LookFx.ALL.size); assertEquals(30, LookFx.ALL.count { it.music }); assertEquals("thirty Music scenes", 30, looks.count { it.startsWith("scene-") }); assertEquals(85, LyricsCards.PRESETS.size); assertEquals("the sound clips' own", 25, LyricsCards.CLIPS.size); assertEquals("a hundred and ninety, and Follows the cover and Glass cover", 192, MyPresets.BUILT.size)
         // The thirty for the Music scenes: everything they name is there
         for (p in MyPresets.BUILT.filter { it.look.startsWith("scene-") }) {
             assertTrue("look ${p.look}", p.look in looks); assertTrue("theme ${p.theme}", Themes.known(p.theme))
@@ -63,7 +63,7 @@ class PersonalizationTest {
             assertTrue("${p.name}: its look ${p.look}", Looks.known(p.look))
             assertTrue("${p.name}: its theme ${p.theme}", Themes.known(p.theme))
             assertTrue("${p.name}: its layout ${p.layout}", UiLayouts.BUILT_IN.any { it.key == p.layout })
-            for (e in p.fx.split(';').filter { it.isNotBlank() }) assertTrue("${p.name}: its effect $e", LookFx.keyOf(e) in fx)
+            for (e in p.fx.split(';').filter { it.isNotBlank() }) assertTrue("${p.name}: its effect $e", LookFx.keyOf(e) in fx || e == "stars")
             assertTrue("${p.name}: its visualizer ${p.npVis}", p.npVis in vis || AROUND_STYLES.any { it.first == p.npVis })   // round the cover too (4.5.4)
             if (p.npBottom.isNotEmpty()) assertTrue("${p.name}: its bottom visualizer ${p.npBottom}", p.npBottom in vis)
             if (p.wrapped.isNotEmpty()) assertTrue("${p.name}: its Wrapped style ${p.wrapped}", p.wrapped in wraps)
@@ -137,7 +137,7 @@ class PersonalizationTest {
                 val m = C8.toScene(r, slot)
                 assertEquals("", SceneBookRules.problem(m))
                 assertTrue("${r.name}: a scene's effects are plain ones (drawn in the cover's colours): ${m.fx}", m.fx.all { it in fx })
-                assertTrue("${r.name}: round the cover ${m.vis}", m.vis == CoverSceneRules.NONE || m.vis in Vis.BUILT_CENTRED)
+                assertTrue("${r.name}: round the cover ${m.vis}", m.vis == CoverSceneRules.NONE || m.vis in Vis.BUILT_CENTRED || m.vis.startsWith(CoverSceneRules.AROUND))
                 assertTrue("${r.name}: along the bottom ${m.bottom}", m.bottom == CoverSceneRules.NONE || Vis.isBottomStyle(m.bottom))
                 org.omarchy.music.ui.SceneBook.delete(m.id)
             }

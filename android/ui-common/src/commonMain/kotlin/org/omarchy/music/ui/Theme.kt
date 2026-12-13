@@ -304,7 +304,7 @@ object Looks {
         "fairground" to ("Fairground" to P(0xFFFF5FA2, 0xFF120A24, 0xFF251C35, 0xFFFFEEF8, 0xFF9B8E9F, 0xFF3D334A, false, listOf(0xFF120A24, 0xFF241040, 0xFF120A24), apple = true, glow = true, fx = setOf("ferris", "stringlights"))),
         "dancehall" to ("Dance hall" to P(0xFFE8C8FF, 0xFF0E0618, 0xFF21192A, 0xFFF8F0FF, 0xFF968E9E, 0xFF383042, false, apple = true, glow = true, fx = setOf("mirrorball", "dancefloor"))),
         "lasernight" to ("Laser night" to P(0xFF3DE8FF, 0xFF05060E, 0xFF171A21, 0xFFE8FAFF, 0xFF89949A, 0xFF2E3239, false, apple = true, glow = true, fx = setOf("lasershow"))),
-        "nightdrive" to ("Night drive" to P(0xFFFF4A4A, 0xFF0A0A12, 0xFF1D1C24, 0xFFF4F0F0, 0xFF928F93, 0xFF34333A, false, apple = true, fx = setOf("metropolis", "traffic"))),
+        "nightdrive" to ("Night drive" to P(0xFFFF4A4A, 0xFF0A0A12, 0xFF1D1C24, 0xFFF4F0F0, 0xFF928F93, 0xFF34333A, false, apple = true, fx = setOf("metropolis"))),
         "neonalley" to ("Neon alley" to P(0xFFFF3D7F, 0xFF0C0814, 0xFF1F1A26, 0xFFFFEEF6, 0xFF998D97, 0xFF38313D, false, apple = true, glow = true, fx = setOf("neonsigns"))),
         "frontrow" to ("Front row" to P(0xFFFFD23D, 0xFF0A0612, 0xFF1E1923, 0xFFFFF8E6, 0xFF98928D, 0xFF363238, false, apple = true, glow = true, fx = setOf("lasershow", "crowd"))),
         "fireworksnight" to ("Fireworks night" to P(0xFFFFE23D, 0xFF060818, 0xFF1A1B29, 0xFFFFFAE8, 0xFF969491, 0xFF33343D, false, stars = true, apple = true, fx = setOf("skyrockets"))),

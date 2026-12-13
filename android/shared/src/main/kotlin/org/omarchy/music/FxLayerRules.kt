@@ -22,12 +22,16 @@ object FxLayerRules {
         "ferris", "windmills", "sailboats", "moonpath", "castle", "pagoda", "tulips", "traffic", "dancefloor", "rainbow",
         "moonsea", "dusksea", "frozenlake", "jungle", "stadium", "stage")
 
+    /** Far off, out on the water (8.2: the lighthouse): in front of the water, behind all the land (a pier, a bridge). */
+    val FAR = listOf("lighthouse")
+
     fun order(keys: List<String>, sky: (String) -> Boolean): List<String> {
         val places = keys.filter { it in BACKDROPS }
         val back = keys.filter { sky(it) && it !in BOLTS && it !in BACKDROPS }
         val bolts = keys.filter { it in BOLTS }
         val water = WATER.filter { it in keys && !sky(it) }
         val land = keys.filter { it in SCENERY && it !in WATER && !sky(it) }
-        return places + back + bolts + water + land + keys.filter { it !in BOLTS && it !in BACKDROPS && it !in SCENERY && it !in WATER && !sky(it) }
+        val far = FAR.filter { it in keys && !sky(it) }
+        return places + back + bolts + water + far + land + keys.filter { it !in BOLTS && it !in BACKDROPS && it !in SCENERY && it !in WATER && it !in FAR && !sky(it) }
     }
 }

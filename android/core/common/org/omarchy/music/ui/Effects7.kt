@@ -22,7 +22,6 @@ internal val NIGHT_FX: List<LookFx.Fx> = listOf(
     LookFx.Fx("ferris", "Ferris wheel", "A fairground wheel turning slowly, lights along its rim and spokes", true),
     LookFx.Fx("mirrorball", "Mirror ball", "A mirror ball turning at the top, throwing spots of light that sweep the room", true),
     LookFx.Fx("lasershow", "Laser show", "Fans of thin beams sweeping up from the bottom corners", true),
-    LookFx.Fx("traffic", "Light trails", "Streaks of headlights and tail lights along a road at the bottom", true),
     LookFx.Fx("neonsigns", "Neon signs", "Glowing signs down both sides, one of them flickering", true),
     LookFx.Fx("crowd", "Concert crowd", "The heads and raised hands of a crowd along the bottom, swaying together", true),
     LookFx.Fx("skyrockets", "Fireworks", "Rockets climbing and bursting into rings of sparks that fall and fade", true),

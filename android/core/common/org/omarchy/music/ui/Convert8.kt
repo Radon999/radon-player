@@ -46,7 +46,9 @@ import org.omarchy.music.SceneBookRules
  *  Into a scene the colours are left behind on purpose: a scene is always drawn in the cover's own colours. */
 class Recipe(val kind: String, val name: String, val top: Color, val bottom: Color, val accent: Color, val fg: Color, val muted: Color,
              val fx: Set<String>, val stars: Boolean, val middle: String?, val below: String?, val visColor: String,
-             val scene: CoverSceneRules.Scene? = null)
+             val scene: CoverSceneRules.Scene? = null,
+             /** (8.2) a preset's key, or a scene's row key: what a copy of it follows. */
+             val source: String = "")
 
 object Convert {
     const val PRESET = "preset"; const val SCENE = "scene"; const val CARD = "card"; const val WRAP = "wrap"
@@ -54,7 +56,7 @@ object Convert {
     var asking by mutableStateOf<Recipe?>(null)
 
     private fun Color.long() = toArgb().toLong() and 0xFFFFFFFFL
-    private fun plain(fx: Collection<String>) = fx.map { LookFx.keyOf(it.trim()) }.filter { it.isNotEmpty() && it != "stars" }
+    internal fun plain(fx: Collection<String>) = fx.map { LookFx.keyOf(it.trim()) }.filter { it.isNotEmpty() && it != "stars" }
 
     fun ofPreset(key: String): Recipe? {
         val p = MyPresets.of(key) ?: return null
@@ -63,10 +65,11 @@ object Convert {
         val fx = if (p.own) c.fx else picked.filter { LookFx.keyOf(it) != "stars" }.toSet()
         // its visualizers: one round the cover and one along the bottom, whichever it has
         val centred = Vis.BUILT_CENTRED
-        val middle = p.npVis.takeIf { it in centred }
-        val below = (if (p.dual) p.npBottom else p.npVis).takeIf { b -> b !in centred && VIS_BASES.any { it.first == b } }   // (a ready-made one that stands along the bottom: a scene has no place for one you made)
+        // (8.2: one round the cover's own edge is kept too: a scene had no place for it, and the copy lost it)
+        val middle = p.npVis.takeIf { it in centred || it.startsWith(CoverSceneRules.AROUND) }
+        val below = (if (p.dual) p.npBottom else p.npVis).takeIf { b -> b !in centred && !b.startsWith(CoverSceneRules.AROUND) && VIS_BASES.any { it.first == b } }   // (a ready-made one that stands along the bottom: a scene has no place for one you made)
         return Recipe(PRESET, p.name, c.grad?.firstOrNull() ?: c.bg, c.grad?.lastOrNull() ?: c.bg, c.accent, c.fg, c.muted, fx,
-            if (p.own) c.stars else picked.any { LookFx.keyOf(it) == "stars" }, middle, below, p.visColor)
+            if (p.own) c.stars else picked.any { LookFx.keyOf(it) == "stars" }, middle, below, p.visColor, source = p.key)
     }
     fun ofCard(key: String): Recipe? = LyricsCards.of(key)?.let { c ->
         Recipe(CARD, c.name, Color(c.top), Color(c.bottom), Color(c.title), Color(c.words), Color(c.soft), c.fx, c.stars, null, null, "") }
@@ -76,7 +79,7 @@ object Convert {
     fun ofScene(key: String): Recipe? = SceneBookRules.sceneOf(key, SceneBook.mine())?.let { (s, slot) ->
         val hue = Color(0xFF000000L or SceneBook.slotRgb(slot).toLong())
         Recipe(SCENE, s.name.ifBlank { "My scene" }, lerp(Color.Black, hue, 0.22f), lerp(Color.Black, hue, 0.08f), lerp(hue, Color.White, 0.25f), Color(0xFFF4F4F6),
-            lerp(Color(0xFF9A9AA4), hue, 0.25f), s.fx.toSet(), s.stars, s.middle, s.below, s.visColor, s) }
+            lerp(Color(0xFF9A9AA4), hue, 0.25f), s.fx.toSet(), s.stars, s.middle ?: s.around, s.below, s.visColor, s, source = SceneBookRules.real(key)) }
 
     private fun light(r: Recipe) = r.top.luminance() > 0.5f
 
@@ -96,14 +99,15 @@ object Convert {
         val mine = SceneBook.mine()
         var name = r.name; var n = 2
         while (mine.any { it.slot == slot && it.name == name }) name = r.name + " " + n++
-        val m = SceneBookRules.Mine(SceneBookRules.newId(mine), slot, name, plain(r.fx), r.middle ?: CoverSceneRules.NONE, r.below ?: CoverSceneRules.NONE, r.stars)
+        val m = SceneBookRules.Mine(SceneBookRules.newId(mine), slot, name, plain(r.fx), r.middle ?: CoverSceneRules.NONE, r.below ?: CoverSceneRules.NONE, r.stars,
+            from = if (r.kind == PRESET) r.source else "")   // (8.2: a preset's copy follows its preset)
         SceneBook.save(m)
         return m
     }
     /** A preset of yours. From a scene: Follows the cover with the scene's effects and visualizers. From a card or a
      *  Wrapped style: a look of yours in its colours with its effects, on the theme and layout you have on. */
     fun toPreset(r: Recipe): Boolean {
-        r.scene?.let { return MyPresets.addScene(r.name, it) }
+        r.scene?.let { return MyPresets.addScene(r.name, it, r.source) }   // (8.2: it follows its scene)
         if (MyPresets.mine().any { it.name == r.name }) return false
         val look = MyLooks.save(Looks.CustomLook("", r.name, r.accent.long(), r.top.long(), lerp(r.top, if (light(r)) Color.Black else Color.White, 0.07f).long(), r.fg.long(),
             if (r.bottom != r.top) r.bottom.long() else 0L, false, r.stars, r.fx))

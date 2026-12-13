@@ -15,7 +15,10 @@ object SceneBookRules {
     data class Mine(val id: String, val slot: Int, val name: String, val fx: List<String>, val vis: String, val bottom: String,
                     val stars: Boolean = false, val base: String = "",
                     /** 8.0: the visualizers' colour ("": the cover's), and an energy scene's own background, top to bottom (none: the cover's). */
-                    val visColor: String = "", val bg: List<Int> = emptyList()) {
+                    val visColor: String = "", val bg: List<Int> = emptyList(),
+                    /** 8.2: the preset this scene is a copy of and follows (its key; "": none): its effects and
+                     *  visualizers are the preset's as it is now, until you edit the scene itself. */
+                    val from: String = "") {
         val key get() = "c:$id"
         val edited get() = base.isNotEmpty()
         val energy get() = isEnergy(slot)
@@ -37,14 +40,32 @@ object SceneBookRules {
     private fun clean(s: String) = s.replace('\t', ' ').replace('\n', ' ').replace('\r', ' ').trim()
     fun write(list: List<Mine>): String = list.joinToString("\n") { m ->
         listOf(clean(m.id), m.slot.toString(), clean(m.name), m.fx.joinToString(",") { clean(it) }, clean(m.vis), clean(m.bottom), if (m.stars) "1" else "0", clean(m.base),
-            clean(m.visColor), m.bg.joinToString(",") { "%06X".format(it and 0xFFFFFF) }).joinToString("\t") }
+            clean(m.visColor), m.bg.joinToString(",") { "%06X".format(it and 0xFFFFFF) }, clean(m.from)).joinToString("\t") }
     fun parse(text: String): List<Mine> = text.lines().mapNotNull { l ->
         val f = l.split("\t")
         val slot = f.getOrNull(1)?.toIntOrNull()
         if (f.size < 6 || f[0].isBlank() || slot == null || !validSlot(slot) || f[2].isBlank() || f[4].isBlank() || f[5].isBlank()) null
         else Mine(f[0], slot, f[2], f[3].split(",").map { it.trim() }.filter { it.isNotEmpty() }, f[4], f[5], f.getOrNull(6) == "1", f.getOrNull(7).orEmpty(),
-            f.getOrNull(8).orEmpty(), f.getOrNull(9).orEmpty().split(",").mapNotNull { it.trim().toIntOrNull(16) })
-    }.let { all -> unclash(all.distinct().map { tidied(it) }) }
+            f.getOrNull(8).orEmpty(), f.getOrNull(9).orEmpty().split(",").mapNotNull { it.trim().toIntOrNull(16) }, f.getOrNull(10).orEmpty().trim())
+    }.let { all -> unclash(oneOfEach(all.map { tidied(it) })) }
+
+    /** (8.2) The same scene twice, once following its preset and once not (a device on the version before wrote it back
+     *  without that): one is kept, the one that follows. */
+    private fun oneOfEach(all: List<Mine>): List<Mine> {
+        val linked = all.filter { it.from.isNotEmpty() }.map { it.copy(from = "") }.toSet()
+        return all.filter { it.from.isNotEmpty() || it !in linked }.distinct()
+    }
+
+    /** (8.2) A scene that follows a preset, as that preset is now: its effects, stars and visualizers. */
+    fun following(m: Mine, fx: List<String>, vis: String, bottom: String, stars: Boolean): Mine =
+        m.copy(fx = fx, vis = vis.ifBlank { CoverSceneRules.NONE }, bottom = bottom.ifBlank { CoverSceneRules.NONE }, stars = stars)
+
+    /** (8.2, once) The scenes you copied from presets before a copy remembered its preset: one of yours with a preset's
+     *  name ("Tablao", or "Tablao 2" where the name was taken) follows that preset from now on. presets: name to key. */
+    const val DONE_82 = "scenes82_done"
+    fun linkedByName(all: List<Mine>, presets: Map<String, String>): List<Mine> = all.map { m ->
+        if (m.base.isNotEmpty() || m.from.isNotEmpty()) m
+        else (presets[m.name.trim()] ?: presets[m.name.trim().replace(Regex(" \\d+$"), "")])?.let { m.copy(from = it) } ?: m }
 
     /** (8.1) Two scenes with the same id (one made on the phone, one on the PC, before a sync brought them together):
      *  both are kept, the later one under a new id. Before, the second was dropped: a sync could lose scenes. */
@@ -56,7 +77,7 @@ object SceneBookRules {
 
     /** (8.1) Effects and visualizers that were taken out of the app, in a scene of yours: the ones put in their place
      *  (Lighthouse for its beam, the new Steam, the Concert crowd for Hands up), the rest simply gone. The same every time. */
-    private val FX_GONE = setOf("feathers", "mosaic", "cracks", "zen", "beat-neon")
+    private val FX_GONE = setOf("feathers", "mosaic", "cracks", "zen", "beat-neon", "traffic")
     private val FX_NOW = mapOf("beam" to "lighthouse", "steam" to "vapour")
     fun tidied(m: Mine): Mine {
         fun key(e: String) = e.substringBefore('@')

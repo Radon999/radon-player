@@ -226,12 +226,37 @@ class SceneBookRulesTest {
         fun copy(name: String, fx: List<String>, vis: String = "nova", bottom: String = "towers", base: String = "") = SceneBookRules.Mine("s" + name.length, RED, name, fx, vis, bottom, base = base)
         val got = R.upTo81(listOf(copy("Concert night", listOf("spotlight", "crowd")), copy("Midnight drive", listOf("grid", "sun", "traffic"), bottom = "skyline"),
             copy("Fire mountain", listOf("volcano", "embers")), copy("Island time", listOf("beat-orbs", "beach"), bottom = "wave"),
-            copy("My own", listOf("beach", "moon")), copy("Embers", listOf("traffic"), base = "Embers"))).associateBy { it.name }
+            copy("My own", listOf("beach", "moon")), copy("Embers", listOf("grid"), base = "Embers"))).associateBy { it.name }
         assertEquals(CoverSceneRules.NONE to CoverSceneRules.NONE, got.getValue("Concert night").let { it.vis to it.bottom })
         assertEquals(listOf("grid", "sun"), got.getValue("Midnight drive").fx); assertEquals("skyline", got.getValue("Midnight drive").bottom)
         assertEquals(listOf("volcano", "embers", "beat-lava"), got.getValue("Fire mountain").fx)
         assertEquals("a beach by day has the sunset", listOf("beat-orbs", "beach", "sunset"), got.getValue("Island time").fx); assertEquals(CoverSceneRules.NONE, got.getValue("Island time").bottom)
         assertEquals("a beach at night is left", listOf("beach", "moon"), got.getValue("My own").fx)
-        assertEquals("an edited ready-made scene is not a preset's copy", listOf("traffic"), got.getValue("Embers").fx)
+        assertEquals("an edited ready-made scene is not a preset's copy", listOf("grid"), got.getValue("Embers").fx)
+    }
+
+    @Test fun aCopyOfAPresetFollowsItsPreset() {
+        val copy = SceneBookRules.Mine("s1", RED, "Tablao", listOf("beat-glow"), CoverSceneRules.NONE, "flames", from = "preset-85")
+        // kept and read back with what it follows
+        assertEquals(listOf(copy), R.parse(R.write(listOf(copy))))
+        // as its preset is now: the one round the cover's edge too, which is not a middle visualizer
+        val now = R.following(copy, listOf("beat-fireworks", "beat-glow"), "ar-flames", "", true)
+        assertEquals(listOf("beat-fireworks", "beat-glow"), now.fx); assertEquals(CoverSceneRules.NONE, now.bottom); assertTrue(now.stars)
+        assertEquals("ar-flames", now.scene.around); assertNull(now.scene.middle); assertEquals("preset-85", now.from)
+        assertNull(SceneBookRules.Mine("s2", RED, "x", listOf("rain"), "nova", "towers").scene.around)
+        // a device on the version before wrote the scene back without its preset: one scene, still following
+        val old = R.write(listOf(copy.copy(from = "")))
+        assertEquals(listOf(copy), R.parse(R.write(listOf(copy)) + "\n" + old))
+    }
+
+    @Test fun copiesMadeBeforeAreLinkedByTheirPresetsName() {
+        val presets = mapOf("Tablao" to "preset-85", "Fire mountain" to "preset-97")
+        fun s(id: String, name: String, base: String = "") = SceneBookRules.Mine(id, RED, name, listOf("rain"), "nova", "towers", base = base)
+        val got = R.linkedByName(listOf(s("s1", "Tablao"), s("s2", "Tablao 2"), s("s3", "My own"), s("s4", "Fire mountain", base = "Fire mountain")), presets)
+        assertEquals(listOf("preset-85", "preset-85", "", ""), got.map { it.from })
+    }
+
+    @Test fun lightTrailsAreGoneFromYourScenesToo() {
+        assertEquals(listOf("metropolis"), R.tidied(SceneBookRules.Mine("s1", RED, "x", listOf("metropolis", "traffic"), "nova", "towers")).fx)
     }
 }

@@ -12,13 +12,18 @@ object CoverSceneRules {
                       *  background, top to bottom as 0xRRGGBB (none: the cover's colours, as ever). */
                      val visColor: String = "", val bg: List<Int> = emptyList()) {
         /** The visualizer round the cover, or null: a scene of your own made with None there. */
-        val middle: String? get() = vis.takeIf { it.isNotBlank() && it != NONE }
+        val middle: String? get() = vis.takeIf { it.isNotBlank() && it != NONE && !it.startsWith(AROUND) }
+        /** (8.2) A visualizer drawn round the cover's own edge (one of the "Around the cover" styles) in place of the
+         *  middle one: a preset that has one keeps it when it is copied to a scene. null: none. */
+        val around: String? get() = vis.takeIf { it.startsWith(AROUND) }
         /** The visualizer along the bottom, or null: a scene of your own made with None there. */
         val below: String? get() = bottom.takeIf { it.isNotBlank() && it != NONE }
     }
     /** A scene of your own with no visualizer in a place (round the cover, or along the bottom): what is kept for it.
      *  (Blank is a scene not finished: no choice made yet.) */
     const val NONE = "none"
+    /** What every "Around the cover" style's key starts with. */
+    const val AROUND = "ar-"
 
     private fun five(vararg s: Scene): List<Scene> = s.toList().also { require(it.isNotEmpty()) }
 
@@ -64,9 +69,9 @@ object CoverSceneRules {
     /** A colour, but very dark. */
     val NIGHT = five(
         Scene("Night", listOf("twinkle", "constellation", "moon"), "starfield", "echoes", stars = true),
-        Scene("Meteor shower", listOf("meteors", "twinkle"), "nova", "outlines", stars = true),
-        Scene("Night sea", listOf("sea", "moon"), "beacon", "tides"),
-        Scene("Deep space", listOf("planet", "comets", "twinkle"), "orbits", "dots", stars = true),
+        Scene("Meteor shower", listOf("meteors", "twinkle", "moon"), "nova", "outlines", stars = true),
+        Scene("Night sea", listOf("sea", "moon"), "beacon", "tides", stars = true),
+        Scene("Deep space", listOf("planet", "comets", "twinkle", "moon"), "orbits", "dots", stars = true),
         Scene("Northern lights", listOf("aurora", "mountains", "twinkle"), "lightrays", "aurora", stars = true)) +
             // 5.3.15: five more, with the effects made for them (Effects4.kt)
             five(Scene("Milky Way", listOf("milkyway", "mountains", "shooting", "moon"), NONE, "hills", stars = true),
@@ -108,7 +113,7 @@ object CoverSceneRules {
             Scene("Sunset drive", listOf("sun", "grid"), NONE, "skyline")) +
             // 5.3.15: five more, with the effects made for them (Effects4.kt)
             five(Scene("Savanna", listOf("birds", "wheat", "wind", "mesas"), NONE, NONE),
-                Scene("Giza", listOf("pyramids", "horizon", "birds"), "lightrays", NONE),
+                Scene("Giza", listOf("pyramids", "birds"), "lightrays", NONE),
                 Scene("Monarchs", listOf("butterflies", "sunbeams", "leaves", "wind", "autumntree"), "flower", "ribbon"),
                 Scene("Campfire", listOf("embers", "pines", "twinkle", "campfire"), "vortex", NONE, stars = true),
                 Scene("Golden hour", listOf("lightleak", "palms", "birds", "beach", "sunset"), NONE, NONE)),
@@ -169,7 +174,7 @@ object CoverSceneRules {
                 Scene("Kelp forest", listOf("ocean", "vines", "jellyfish", "bubbles"), "anemone", "coralbars")),
         five(Scene("Open sky", listOf("clouds", "kites"), "kite", "ribbon"),                   // sky blue
             Scene("Lighthouse", listOf("sea", "lighthouse"), "beacon", NONE),
-            Scene("Snow day", listOf("snow", "mountains"), "crystal", NONE),
+            Scene("Snow day", listOf("snow", "mountains", "snowflakes"), "crystal", NONE),
             Scene("Sound waves", listOf("beat-wave", "beat-ripples"), "ripples", NONE)) +
             // 5.3.15: five more, with the effects made for them (Effects4.kt)
             five(Scene("Balloon morning", listOf("balloons", "clouds", "birds", "pier", "sunset"), NONE, NONE),
