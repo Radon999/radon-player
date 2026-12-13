@@ -243,8 +243,7 @@ fun SongClipDialog(ui: Ui, t: Track) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 4.dp)) {
                     Text("Style", style = T.sub, modifier = Modifier.padding(end = 8.dp))
                     ChoicePill(Favs.sorted(Favs.CARDS, LyricsCards.menu()), styleKey, group = { MenuGroups.card(it) }, subgroup = { MenuGroups.cardFold(it) }, always = listOf(MenuGroups.COPIED, MenuGroups.YOURS), twice = true, describe = { LyricsCards.describe(it) },
-                        preview = { k -> val b = remember(k, t.id, mine) { SongClips.card(t, k, start, end, 0.4f).first }
-                            Image(b, null, Modifier.size(102.dp, 181.dp)) },
+                        preview = { k -> LaterPicture("clip|$k|${t.id}|$start|$end|${Music.look}|${LyricsCards.of(k).hashCode()}", Modifier.size(102.dp, 181.dp)) { SongClips.card(t, k, start, end, 0.4f).first } },
                         kind = Favs.CARDS, menu = { k, l -> Favs.menu(Favs.CARDS, k, l) }) { styleKey = it; Prefs.setText(ClipRules.STYLE, it) }
                 }
                 if (!busy) {

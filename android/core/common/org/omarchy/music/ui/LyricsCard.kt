@@ -375,8 +375,9 @@ fun LyricsCardDialog(ui: Ui, t: Track, got: Lyrics.Got) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 4.dp)) {
                     Text("Style", style = T.sub, modifier = Modifier.padding(end = 8.dp))
                     ChoicePill(Favs.sorted(Favs.CARDS, LyricsCards.menu()), styleKey, group = { MenuGroups.card(it) }, subgroup = { MenuGroups.cardFold(it) }, always = listOf(MenuGroups.COPIED, MenuGroups.YOURS), twice = true, describe = { LyricsCards.describe(it) },
-                        preview = { k -> val b = remember(k, t.id, mine) { lyricsCard(lines.toList().take(3), t, LyricsCards.of(k), k == LyricsCards.NOW) }
-                            Image(b, null, Modifier.size(102.dp, 181.dp)) },
+                        // (8.2.1: made off the screen's thread; made on it, each style the pointer came to held the menu for a moment)
+                        preview = { k -> val st = LyricsCards.of(k); val three = lines.toList().take(3)
+                            LaterPicture("card|$k|${t.id}|${three.hashCode()}|${Music.look}|${st.hashCode()}", Modifier.size(102.dp, 181.dp)) { lyricsCard(three, t, st, k == LyricsCards.NOW) } },
                         kind = Favs.CARDS, menu = { k, l -> Favs.menu(Favs.CARDS, k, l) }) {
                         styleKey = it; LyricsCards.pick(it)
                     }
@@ -426,8 +427,8 @@ fun SongCardDialog(ui: Ui, t: Track) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 4.dp)) {
                     Text("Style", style = T.sub, modifier = Modifier.padding(end = 8.dp))
                     ChoicePill(Favs.sorted(Favs.CARDS, LyricsCards.menu()), styleKey, group = { MenuGroups.card(it) }, subgroup = { MenuGroups.cardFold(it) }, always = listOf(MenuGroups.COPIED, MenuGroups.YOURS), twice = true, describe = { LyricsCards.describe(it) },
-                        preview = { k -> val b = remember(k, t.id, mine) { lyricsCard(lines, t, LyricsCards.of(k), k == LyricsCards.NOW) }
-                            Image(b, null, Modifier.size(102.dp, 181.dp)) },
+                        preview = { k -> val st = LyricsCards.of(k)
+                            LaterPicture("card|$k|${t.id}|${lines.hashCode()}|${Music.look}|${st.hashCode()}", Modifier.size(102.dp, 181.dp)) { lyricsCard(lines, t, st, k == LyricsCards.NOW) } },
                         kind = Favs.CARDS, menu = { k, l -> Favs.menu(Favs.CARDS, k, l) }) { styleKey = it; LyricsCards.pick(it) }
                 }
                 Row {

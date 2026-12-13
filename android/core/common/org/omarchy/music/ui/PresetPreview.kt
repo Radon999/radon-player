@@ -42,9 +42,29 @@ fun PresetPreview(key: String) {
 @Composable
 internal fun PresetCard(card: String) {
     val song = Music.current() ?: org.omarchy.music.Track("sample", title = "Song title", artist = "Artist")
-    val bmp = remember(card, song.id) {
-        lyricsCard(listOf("Your words go here", "on the card you share", "in this preset's style"), song,
-            LyricsCards.of(card), card == LyricsCards.NOW)
+    val style = LyricsCards.of(card)
+    LaterPicture("preset-card|$card|${song.id}|${Music.look}|${style.hashCode()}", Modifier.size(169.dp, 300.dp).clip(RoundedCornerShape(12.dp)), "Lyrics card") {
+        lyricsCard(listOf("Your words go here", "on the card you share", "in this preset's style"), song, style, card == LyricsCards.NOW) }
+}
+
+
+// ---- (8.2.1) a card's picture in a menu, made off the screen's own thread ----
+// A card is painted whole (1080×1920, its cover read from the file, its effects drawn): done while the menu was being
+// drawn, every card the pointer came to held the screen for a moment (the stutter in the lyrics card's Style menu).
+private val laterPictures = object : LinkedHashMap<String, androidx.compose.ui.graphics.ImageBitmap>(8, 0.75f, true) {
+    override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, androidx.compose.ui.graphics.ImageBitmap>?) = size > 4 }
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+private val onePainter = kotlinx.coroutines.Dispatchers.Default.limitedParallelism(1)
+
+/** A picture that takes a moment to make: its place is kept (the last few made are kept ready), and it appears when
+ *  it is done. id: everything it is made from (another id: another picture). */
+@Composable
+internal fun LaterPicture(id: String, modifier: Modifier, desc: String? = null, make: () -> androidx.compose.ui.graphics.ImageBitmap) {
+    val shown = androidx.compose.runtime.produceState(synchronized(laterPictures) { laterPictures[id] }, id) {
+        val had = synchronized(laterPictures) { laterPictures[id] }
+        value = had ?: kotlinx.coroutines.withContext(onePainter) { runCatching { make() }.getOrNull() }
+            ?.also { synchronized(laterPictures) { laterPictures[id] = it } }
     }
-    Image(bmp, "Lyrics card", Modifier.size(169.dp, 300.dp).clip(RoundedCornerShape(12.dp)))
+    val b = shown.value
+    if (b != null) Image(b, desc, modifier) else androidx.compose.foundation.layout.Box(modifier)
 }
