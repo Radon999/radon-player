@@ -53,7 +53,7 @@ object LookFx {
         Fx("rain", "Rain", "Rain falling across the screen", true),
         Fx("snow", "Snow", "Snowflakes drifting down", true),
         Fx("fireflies", "Fireflies", "Small glowing lights wandering about", true),
-        Fx("bubbles", "Bubbles", "Bubbles rising slowly from the bottom", true),
+        Fx("bubbles", "Small bubbles", "Small, thin bubbles rising slowly from the bottom", true),
         Fx("waves", "Waves", "Layers of waves rolling along the bottom", true),
         Fx("mountains", "Mountains", "Layered mountain silhouettes along the bottom"),
         Fx("skyline", "City skyline", "A city's silhouette along the bottom, a few windows lit"),

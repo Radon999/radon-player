@@ -47,7 +47,7 @@ internal val BEAT_FX: List<LookFx.Fx> = listOf(
     LookFx.Fx("beat-fog", "Fog machine", "Stage fog puffing up from the floor on the strong beats, lit in your colour", true, music = true),
     LookFx.Fx("beat-fireworks", "Beat fireworks", "Fireworks bursting high up on the strong beats", true, music = true),
     LookFx.Fx("beat-lava", "Molten lava", "Lava along the bottom that heaves with the bass, its bubbles swelling and bursting on the beat", true, music = true),
-    LookFx.Fx("beat-bubbles", "Popping bubbles", "Bubbles drifting up that pop on the beat", true, music = true),
+    LookFx.Fx("beat-bubbles", "Bubbles", "Big, glassy bubbles floating up to the top of the screen", true, music = true),
     LookFx.Fx("beat-fireflies", "Fireflies in time", "Fireflies blinking together on the beat", true, music = true),
     LookFx.Fx("beat-bolt", "Bass lightning", "A bolt of lightning on the hardest hits", true, music = true),
 )
@@ -300,12 +300,10 @@ internal fun DrawScope.drawFx3(k: String, t: Float, s: List<FloatArray>, accent:
                 drawCircle(Color.White.copy(alpha = 0.6f * fade), 1.4f * u, Offset(x, y)) } }
         "beat-bubbles" -> for (i in 0 until 28) { val p = s[i + 150]
             val cyc = 9f + p[2] * 8f; val life = ((t + p[3] * cyc) % cyc) / cyc
-            val popped = a.beat > 0.6f && p[0] < 0.25f + 0.5f * a.power   // some pop on the beat
+            // (8.2.1: they float up to the top and never pop; popping on every beat was too much)
             val x = p[0] * W + sin(t * 0.8f + i) * 12f * u; val y = H * (1.05f - life * 1.1f); val r = (6f + p[1] * 14f) * u
-            if (popped && life > 0.2f) for (q in 0 until 6) { val ang = q * tau / 6f
-                drawLine(light.copy(alpha = 0.6f * a.beat), Offset(x + cos(ang) * r * 0.8f, y + sin(ang) * r * 0.8f), Offset(x + cos(ang) * r * 1.5f, y + sin(ang) * r * 1.5f), 1.5f * u) }
-            else { drawCircle(c.copy(alpha = 0.10f), r, Offset(x, y)); drawCircle(light.copy(alpha = 0.45f), r, Offset(x, y), style = Stroke(1.2f * u))
-                drawCircle(Color.White.copy(alpha = 0.5f), r * 0.22f, Offset(x - r * 0.35f, y - r * 0.35f)) } }
+            drawCircle(c.copy(alpha = 0.10f), r, Offset(x, y)); drawCircle(light.copy(alpha = 0.45f), r, Offset(x, y), style = Stroke(1.2f * u))
+            drawCircle(Color.White.copy(alpha = 0.5f), r * 0.22f, Offset(x - r * 0.35f, y - r * 0.35f)) }
         "beat-fireflies" -> for (i in 0 until 40) { val p = s[i + 110]
             val x = (p[0] + 0.03f * sin(t * (0.3f + p[2] * 0.4f) + i)) * W; val y = (0.35f + p[1] * 0.6f + 0.03f * cos(t * (0.25f + p[3] * 0.3f) + i)) * H
             val glow = (0.08f + 0.85f * a.beat * (0.4f + 0.6f * p[3]) + 0.1f * a.high).coerceAtMost(1f)
