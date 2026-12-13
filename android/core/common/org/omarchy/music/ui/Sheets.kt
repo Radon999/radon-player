@@ -1659,8 +1659,32 @@ fun PersonalizationLines(ui: Ui) {
     androidx.compose.runtime.key(MyPresets.applied) { PersonalizationBody(ui) }
 }
 
+/** 8.3: above Personalization's drop-downs, while a preset, a scene or an energy scene is the one on screen (picked,
+ *  from the shuffle, or come with the album's cover): a button straight to its editor. Nothing with none on. */
+@Composable
+private fun CustomizeCurrentLine(ui: Ui) {
+    val R = org.omarchy.music.SceneBookRules
+    val scene = CoverScene.now
+    var label = ""; var open: (() -> Unit)? = null
+    if (scene != null && Music.look == Looks.NOW_PLAYING) {
+        val mine = SceneBook.mine()
+        val m = mine.firstOrNull { it.scene == scene } ?: R.editOf(scene.name, mine)
+        if (m != null) { label = org.omarchy.music.CustomizeRules.label(scene.name, scene = true, energy = R.isEnergy(m.slot)); open = { SceneBook.editing = m } }
+    } else if (scene == null && !CoverScene.on() && !CoverScene.glassOn()) {
+        val p = MyPresets.current()
+        if (p != null) {
+            label = org.omarchy.music.CustomizeRules.label(p.name, scene = false, energy = false)
+            open = if (p.mine) ({ MyPresets.editing = p.key; Music.toast("Change anything on the tab, then Save changes") })
+                else if (MyPresets.raw(p.key) != null) ({ ui.presetEdit = listOf(p.key) }) else null
+        }
+    }
+    val go = open ?: return
+    Row(Modifier.fillMaxWidth().padding(start = 8.dp, top = 2.dp, bottom = 6.dp)) { Pill(label) { go() } }
+}
+
 @Composable
 private fun PersonalizationBody(ui: Ui) {
+            CustomizeCurrentLine(ui)
             SubGroup("Presets, look, theme and layout", ui) {
             TransferLine(ui, org.omarchy.music.PersonalSendRules.PRESETS)
             // Vibrancy: the app's own colours stronger, from as they are to as strong as they go

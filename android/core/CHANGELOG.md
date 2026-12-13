@@ -2,6 +2,10 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 8.3.0: Customize what's on screen (Android, Windows and Linux)
+
+- **Customize current preset, scene or energy scene (the phone and the PC):** at the top of Personalization, above the drop-downs, a button named for what is on screen right now ("Customize current scene: Eclipse") opens straight into its editor. It is there whenever a preset, a scene or an energy scene is on, however it got there: you picked it, the shuffle or the time of day put it on, or it came with the album's cover. With none on (your own mix of settings, or Glass cover, which has nothing of its own to edit) the button is not shown.
+
 ## 8.2.2: Glass cover starts clean (Android, Windows and Linux)
 
 - **Glass cover no longer wears the last preset (the phone and the PC):** putting on the Glass cover preset kept the effects and the visualizer round the cover of whatever preset was on before, so it could come with another preset's kites and an outline round the cover. Now it clears both. Your own visualizers and your layout still stay as they are, and "Presets leave my middle visualizer" is still respected.
