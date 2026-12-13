@@ -194,7 +194,7 @@ internal val PRESETS8: List<MyPresets.Preset> = listOf(
     p8(93, "Bright lights", "downtown", "departures", "rightrail", "metropolis,twinkle", "ar-march", "litwindows", "wrap-downtown", 63, "b-midcity"),
     p8(94, "Monument valley", "mesadusk", "signage", "bigtitles", "mesas,eveningsun", "ar-corona", "ridges", "look", 64, "b-canyon"),
     p8(95, "Hidden falls", "gorge", "windowpane", "floatbar", "waterfall,fog", "ar-ripples", "fountains", "look", 65, "b-lagoon"),
-    p8(96, "Under the stars", "campnight", "manuscript", "cleanface", "campfire,fireflies,moon", "ar-flames", "", "wrap-campnight", 67, "b-campfire"),
+    p8(96, "Under the stars", "campnight", "manuscript", "cleanface", "stars,campfire,fireflies,moon", "ar-flames", "", "wrap-campnight", 67, "b-campfire"),
     p8(97, "Fire mountain", "lavafield", "chunky", "dashboard", "volcano,embers,beat-lava", "ar-spikes", "stalagmites", "wrap-lavafield", 68, "b-lava"),
     p8(98, "Summit", "alpinenight", "crystal", "turntable", "snowpeaks,snow,moon,snowflakes", "ar-sparkle", "ridges", "wrap-alpinenight", 70, "b-arcticdawn"),
     p8(99, "Slot canyon", "redcanyon", "billboard", "sleeve", "canyon,dust", "ar-shadow", "stalagmites", "look", 71, "b-desertrose"),

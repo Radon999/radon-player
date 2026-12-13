@@ -4,6 +4,10 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 8.2.1: Stars on Under the stars (Android, Windows and Linux)
+
+- **Under the stars has stars (the phone and the PC):** the preset now has the Stars effect behind its campfire, fireflies and moon. A scene you copied from it gets them too.
+
 ## 8.2.0: Shuffle and custom playlists, every menu the same way, and copies that follow their preset (Android, Windows and Linux)
 
 - **Shuffle and custom playlists (the phone and the PC):** a new drop-down in Settings › Personalization. By time of day and the shuffle moved into it, and the shuffle (now **Personalization shuffle**) does much more:
