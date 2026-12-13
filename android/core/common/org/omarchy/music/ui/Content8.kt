@@ -202,7 +202,7 @@ internal val PRESETS8: List<MyPresets.Preset> = listOf(
     p8(101, "Safari", "savannadusk", "museum", "filmnight", "savanna,birds", "ar-rays", "cattails", "look", 73, "b-mango"),
     p8(102, "Night crossing", "baybridge", "wideletters", "linetabs", "bridge,fog", "ar-fine", "neontubes", "wrap-baybridge", 74, "b-dusk"),
     p8(103, "Floating gate", "shrinegate", "manuscript", "cleanface", "torii,petals", "ar-petals", "lanternrow", "wrap-shrinegate", 76, "bloodmoon"),
-    p8(104, "End of the pier", "nightpier", "smallprint", "island", "pier,twinkle,moon,fog", "ar-echo", "surf", "look", 74, "b-moonlight"),
+    // (8.2.1: End of the pier, preset-104, removed: the same as Midnight pier, which has more to it)
     p8(105, "Wheel of lights", "fairground", "neonsign", "glassdock", "ferris,stringlights", "ar-march", "lanternrow", "wrap-fairground", 77, "b-funfair"),
     p8(106, "Saturday night", "dancehall", "chunky", "floatbar", "mirrorball,dancefloor,crowd", "ar-sparkle", "", "wrap-dancehall", 78, "b-disco"),
     p8(107, "Laser tag", "lasernight", "arcade", "icontabs", "lasershow,beat-lasers", "ar-neon", "neontubes", "wrap-lasernight", 79, "b-laser"),
