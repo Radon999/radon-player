@@ -289,6 +289,9 @@ jobs:
                   lev() { DISPLAY=:99 timeout 20 "$exe" levels 2>/dev/null | head -1; }
                   up() { [ "$(printf '%s' "$1" | awk '{print ($3 >= 0.12) ? 1 : 0}')" = 1 ]; }
                   ready() { for t in 1 2 3 4 5 6; do l=$(lev); if up "$l"; then return 0; fi; sleep 0.4; done; return 1; }
+                  # (8.2.1: what the app answered is waited for, up to 10 s: with a heavy scene on, it answered later than the
+                  # second it was given, which read as "no more scenes", and the energy scenes after the first were left out)
+                  shown() { for t in $(seq 1 40); do [ -s /tmp/radon-shown.txt ] && break; sleep 0.25; done; sleep 0.7; }
                   DISPLAY=:99 timeout 20 "$exe" "$long" >/dev/null 2>&1 || true; sleep 3
                   DISPLAY=:99 timeout 20 "$exe" show preset "preset-41" >/dev/null 2>&1 || true; sleep 1
                   DISPLAY=:99 timeout 20 "$exe" show vis blocks >/dev/null 2>&1 || true; sleep 4
@@ -305,7 +308,7 @@ jobs:
                     if [ $((i % 20)) = 0 ] && [ "$k" != cover ] && [ "$k" != glass ]; then DISPLAY=:99 timeout 20 "$exe" "$long" >/dev/null 2>&1 || true; sleep 2; fi
                     rm -f /tmp/radon-shown.txt
                     DISPLAY=:99 timeout 20 "$exe" show preset "preset-$k" >/dev/null 2>&1 || true
-                    sleep 1
+                    shown
                     name=$(cut -f3 /tmp/radon-shown.txt 2>/dev/null)
                     if [ -z "$name" ]; then continue; fi
                     i=$((i + 1)); sleep 2.5
@@ -317,7 +320,7 @@ jobs:
                   while [ $n -lt 460 ]; do
                     rm -f /tmp/radon-shown.txt
                     DISPLAY=:99 timeout 20 "$exe" show scene "$n" >/dev/null 2>&1 || true
-                    sleep 1
+                    shown
                     line=$(cat /tmp/radon-shown.txt 2>/dev/null)
                     if [ -z "$line" ] || [ "$line" = end ]; then break; fi
                     s2=$(printf '%s' "$line" | cut -f5); rgb=$(printf '%s' "$line" | cut -f6)
@@ -413,7 +416,7 @@ jobs:
           rm -f linux-scenes*.jpg; cp "$RUNNER_TEMP"/linux-scenes-*.jpg . 2>/dev/null || true
           cp "$RUNNER_TEMP/linux-vis.mp4" linux-vis.mp4 2>/dev/null || true
           cp "$RUNNER_TEMP/linux-nowsize.jpg" linux-nowsize.jpg 2>/dev/null || true
-          if [ -d "$RUNNER_TEMP/gallery" ]; then rm -rf gallery; cp -r "$RUNNER_TEMP/gallery" gallery; fi
+          if [ -d "$RUNNER_TEMP/gallery" ]; then mkdir -p gallery; find gallery -maxdepth 1 -type f -delete; cp -r "$RUNNER_TEMP/gallery/." gallery/; fi   # (the phone's pictures, gallery/m/, are left as they are)
           # The app's own compiled code (three small jars, made from this branch's source and nothing else: no keys, no
           # installer), so a test build already on the PC can be brought up to date without a download that needs signing in
           rm -rf jars && mkdir jars
