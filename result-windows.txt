@@ -1,15 +1,8 @@
-commit fd5aa3437da3465b74331221fdf9ce0eccea2c31 · run 49069050996 · Sun Dec 13 05:35:08 UTC 2026
+commit 68bdb3c90aa9740fa71b421190d542f16d649797 · run 49070624938 · Sun Dec 13 05:56:43 UTC 2026
 PC TESTS ON WINDOWS: 52 suites, tests 207, failed 0
-THE DJ'S VOICE ON WINDOWS: POCKET VOICE: first line 2.2 s of speech in 2.1 s (with loading the voice); then 4.5 s of speech in 1.5 s (3.1x real time)
+THE DJ'S VOICE ON WINDOWS: POCKET VOICE: first line 2.0 s of speech in 2.0 s (with loading the voice); then 4.7 s of speech in 1.8 s (2.7x real time)
 WINDOWS INSTALLER: Radon Player-8.1.0.msi, 103M
 --- errors
-e: The daemon has terminated unexpectedly on startup attempt #1 with error code: 0. The daemon process output:
-    1. Kotlin compile daemon is ready
-
-> Task :ui-common:assembleDesktopMainResources
-> Task :ui-common:desktopProcessResources
-> Task :desktop:assembleMainResources
-> Task :desktop:writeBuildInfo
 --- the end of the log
 w: file:///D:/a/radon-player/radon-player/android/core/common/org/omarchy/music/ui/SongClip.kt:61:32 '@Deprecated(...) constructor(p0: String!): URL' is deprecated. Deprecated in Java.
 w: file:///D:/a/radon-player/radon-player/android/core/desktop/org/omarchy/music/Updater.kt:132:22 '@Deprecated(...) constructor(p0: String!): URL' is deprecated. Deprecated in Java.
@@ -34,5 +27,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 6m 40s
+BUILD SUCCESSFUL in 6m 30s
 21 actionable tasks: 21 executed
