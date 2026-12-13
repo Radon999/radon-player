@@ -169,7 +169,7 @@ jobs:
                   "Seaside, Beach day, Golden hour, Sunset beach, Sunrise, High noon, Golden beach, Pink dawn, Bridge lights, Blue hour, Bridge at dusk, Volcano, Magma, Lava flow, Volcano night" \
                   "Poppy field, Rose garden, Sunflowers, Hot spring, Glacier lake, Ice rink, Lighthouse, Galaxy, Warp, Jungle falls, Stadium, Crystal cave, Sea cave, Amethyst cave, Campfire stories" \
                   "Rainy lake, Tulip time, Lavender field, Moonlit sea, Night fair, Fairground lights, City night, Fjord night, Lily pond, Rainbow sky, Balloon morning, Turquoise bay, Breakers, Pier, Flamingo beach" \
-                  "Hammock, City evening, Eruption, Mosh pit, Concert, Night sky, Fireside, Quiet shore, Spotlit stage, New Year, Bonfire, Club night, House party, Silent film, Old castle"; do
+                  "Hammock, City evening, Eruption, Mosh pit, Concert, Night sky, Fireside, Quiet shore, Spotlit stage, New Year, Bonfire, Club night, House party, Pink castle, Old castle"; do
                   DISPLAY=:99 timeout 20 "$exe" show scenes "$names" >/dev/null 2>&1 || true
                   sleep 5
                   DISPLAY=:99 xdotool mousemove 1279 0 2>/dev/null || true

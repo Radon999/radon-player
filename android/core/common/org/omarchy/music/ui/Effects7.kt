@@ -268,20 +268,23 @@ internal fun DrawScope.drawFx7(k: String, t: Float, s: List<FloatArray>, accent:
         }
         "castle" -> {
             val stone = lerp(dark, tone(Color(0xFF55607A), 0.3f), 0.5f); val cx = W * 0.3f; val base = H * 0.8f; val sz = m * 0.42f
-            // the hill it stands on
-            val hill = Path(); hill.moveTo(0f, H); hill.lineTo(0f, base + H * 0.06f); hill.quadraticTo(cx, base - H * 0.07f, cx + sz * 1.3f, H); hill.close()
-            drawPath(hill, lerp(stone, Color.Black, 0.3f))
             fun tower(x: Float, w: Float, h: Float, roof: Boolean) {
-                drawRect(stone, Offset(x - w / 2f, base - h), Size(w, h + H * 0.05f))
+                drawRect(stone, Offset(x - w / 2f, base - h), Size(w, H - base + h))
                 if (roof) { val r = Path(); r.moveTo(x - w * 0.65f, base - h); r.lineTo(x, base - h - w * 1.3f); r.lineTo(x + w * 0.65f, base - h); r.close(); drawPath(r, lerp(stone, accent, 0.35f)) }
                 else for (j in 0 until 4) drawRect(stone, Offset(x - w / 2f + j * w / 3.5f, base - h - w * 0.16f), Size(w / 7f, w * 0.17f))
                 drawRect(Color(0xFFFFD98A).copy(alpha = 0.85f), Offset(x - w * 0.08f, base - h * 0.72f), Size(w * 0.16f, w * 0.3f))
             }
             tower(cx - sz * 0.34f, sz * 0.13f, sz * 0.5f, true); tower(cx + sz * 0.34f, sz * 0.13f, sz * 0.44f, true)
             tower(cx, sz * 0.22f, sz * 0.36f, false); tower(cx, sz * 0.1f, sz * 0.66f, true)
-            drawRect(stone, Offset(cx - sz * 0.34f, base - sz * 0.22f), Size(sz * 0.68f, sz * 0.22f + H * 0.05f))
+            drawRect(stone, Offset(cx - sz * 0.34f, base - sz * 0.22f), Size(sz * 0.68f, sz * 0.22f + H - base))
             val gate = Path(); gate.moveTo(cx - sz * 0.05f, base + H * 0.02f); gate.lineTo(cx - sz * 0.05f, base - sz * 0.08f); gate.quadraticTo(cx, base - sz * 0.15f, cx + sz * 0.05f, base - sz * 0.08f); gate.lineTo(cx + sz * 0.05f, base + H * 0.02f); gate.close()
             drawPath(gate, Color.Black.copy(alpha = 0.6f))
+            // the hill it stands on, drawn over its feet (8.1: the walls go down into it, so no tower hangs in the air
+            // where the hill falls away)
+            val hill = Path(); hill.moveTo(0f, H)
+            for (i in 0..40) { val x = i / 40f * W; val d = (x - cx) / (sz * 1.5f); hill.lineTo(x, (base + H * 0.015f + d * d * (H - base)).coerceAtMost(H)) }
+            hill.lineTo(W, H); hill.close()
+            drawPath(hill, lerp(stone, Color.Black, 0.3f))
         }
         "pagoda" -> {
             val wood = lerp(dark, tone(Color(0xFF7A2E22), 0.3f), 0.65f); val cx = W * 0.76f; val base = H * 0.92f; val sz = m * 0.5f
