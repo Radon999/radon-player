@@ -1,4 +1,4 @@
-commit 8e2092dacc28d5417f1ad7bbed0b8902d3440390 · run 49142241230 · Sun Dec 13 17:54:32 UTC 2026
+commit 9ff2aa35717d3b235011cf6f8861d2b5b6d01ce2 · run 49143542251 · Sun Dec 13 18:16:09 UTC 2026
 SHARED TESTS: 224 suites, 1128 tests, 0 failed
 APP TESTS: 19 suites, 54 tests, 0 failed
 PC TESTS (the app's logic, started without a window): no results (it didn't get that far)
@@ -29,7 +29,7 @@ FAILURE: Build failed with an exception.
 Execution failed for task ':desktop:test'.
 > Process 'Gradle Test Executor 3' finished with non-zero exit value 134
 --
-BUILD FAILED in 4m 13s
+BUILD FAILED in 5m 37s
 60 actionable tasks: 60 executed
 --- the end of the log
 # If you would like to submit a bug report, please visit:
@@ -60,5 +60,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 4m 13s
+BUILD FAILED in 5m 37s
 60 actionable tasks: 60 executed
