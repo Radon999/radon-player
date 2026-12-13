@@ -13,6 +13,13 @@ object GalleryShow {
         val low = rest.lowercase()
         if (low.startsWith("preset ")) {
             val key = rest.drop(7).trim()
+            // (8.2.1: Glass cover leaves the effects and visualizers there are, so pictured after another preset it wore
+            // that one's effects and its outline round the cover: it is pictured as on a new install, with none of them)
+            if (key == CoverScene.GLASS_PRESET) {
+                org.omarchy.music.Prefs.set(LookFx.OWN, false); org.omarchy.music.Prefs.setText(LookFx.PICK, "")
+                Around.set(""); org.omarchy.music.Prefs.setText(Vis.NOW, "slim"); org.omarchy.music.Prefs.set(Vis.NOW_DUAL, false)
+                org.omarchy.music.Prefs.setText(Vis.NOW_BOTTOM, "slim")
+            }
             MyPresets.apply(key)
             tidalNoticeOff = true
             ui.sheet = null   // (Settings, if it is open, would be in the way)

@@ -236,7 +236,12 @@ jobs:
                 # scene put on the whole app in turn, Now playing in front with a made-up sound playing, and pictured
                 # (gallery/p-N.jpg, gallery/s-N.jpg, and list.tsv saying what each is)
                 if [ -f "$GITHUB_WORKSPACE/ci/GALLERY" ] && [ -f "$demo" ]; then
-                  g="$RUNNER_TEMP/gallery"; mkdir -p "$g"; : > "$g/list.tsv"
+                  g="$RUNNER_TEMP/gallery"; mkdir -p "$g"
+                  # ("only 64 78 cover glass" in ci/GALLERY: just those presets again, four pictures of each a moment apart
+                  # (p-64.jpg, p-64-b.jpg…), no scenes, and the pictures there are left as they are: list-only.tsv)
+                  only=$(sed -n 's/^only //p' "$GITHUB_WORKSPACE/ci/GALLERY" | head -1)
+                  lst="$g/list.tsv"; [ -n "$only" ] && lst="$g/list-only.tsv"
+                  : > "$lst"
                   long="$RUNNER_TEMP/Radon gallery.flac"
                   # The song the pictures are taken to: "Little Bit" by Futuristik (feat. Sethh), a NoCopyrightSounds release the
                   # owner chose (free to use with its credit, which the gallery page gives). It is fetched here for these
@@ -303,7 +308,7 @@ jobs:
                   DISPLAY=:99 timeout 20 "$exe" show vis slim >/dev/null 2>&1 || true
                   np=0; i=0; low=0
                   if [ "$gallery_ok" = yes ]; then
-                  for k in $(seq 1 190) cover glass; do
+                  for k in ${only:-$(seq 1 190) cover glass}; do
                     if [ "$k" = cover ]; then covered 1FB8A8 teal; sleep 4; fi
                     if [ $((i % 20)) = 0 ] && [ "$k" != cover ] && [ "$k" != glass ]; then DISPLAY=:99 timeout 20 "$exe" "$long" >/dev/null 2>&1 || true; sleep 2; fi
                     rm -f /tmp/radon-shown.txt
@@ -314,10 +319,11 @@ jobs:
                     i=$((i + 1)); sleep 2.5
                     if [ "$k" = 1 ] || [ "$k" = 45 ]; then echo "LINUX GALLERY: at preset $k the app says: $(DISPLAY=:99 timeout 20 "$exe" status 2>/dev/null | head -1)"; fi
                     ready || low=$((low + 1))
-                    if shot "p-$k"; then printf 'preset\tp-%s.jpg\t%s\t\t\n' "$k" "$name" >> "$g/list.tsv"; np=$((np + 1)); fi
+                    if shot "p-$k"; then printf 'preset\tp-%s.jpg\t%s\t\t\n' "$k" "$name" >> "$lst"; np=$((np + 1)); fi
+                    if [ -n "$only" ]; then for x in b c d; do sleep 0.45; shot "p-$k-$x"; done; fi
                   done
                   ns=0; slot=-1; n=0
-                  while [ $n -lt 460 ]; do
+                  while [ -z "$only" ] && [ $n -lt 460 ]; do
                     rm -f /tmp/radon-shown.txt
                     DISPLAY=:99 timeout 20 "$exe" show scene "$n" >/dev/null 2>&1 || true
                     shown
@@ -330,7 +336,7 @@ jobs:
                     fi
                     sleep 2.5
                     ready || low=$((low + 1))
-                    if shot "s-$n"; then printf 'scene\ts-%s.jpg\t%s\t%s\t%s\n' "$n" "$(printf '%s' "$line" | cut -f3)" "$(printf '%s' "$line" | cut -f4)" "$s2" >> "$g/list.tsv"; ns=$((ns + 1)); fi
+                    if shot "s-$n"; then printf 'scene\ts-%s.jpg\t%s\t%s\t%s\n' "$n" "$(printf '%s' "$line" | cut -f3)" "$(printf '%s' "$line" | cut -f4)" "$s2" >> "$lst"; ns=$((ns + 1)); fi
                     n=$((n + 1))
                   done
                   echo "LINUX GALLERY: $np presets and $ns scenes pictured for the website (gallery/); $low of them taken with the levels low (a look with no visualizer, or a quiet moment)"
@@ -416,7 +422,7 @@ jobs:
           rm -f linux-scenes*.jpg; cp "$RUNNER_TEMP"/linux-scenes-*.jpg . 2>/dev/null || true
           cp "$RUNNER_TEMP/linux-vis.mp4" linux-vis.mp4 2>/dev/null || true
           cp "$RUNNER_TEMP/linux-nowsize.jpg" linux-nowsize.jpg 2>/dev/null || true
-          if [ -d "$RUNNER_TEMP/gallery" ]; then mkdir -p gallery; find gallery -maxdepth 1 -type f -delete; cp -r "$RUNNER_TEMP/gallery/." gallery/; fi   # (the phone's pictures, gallery/m/, are left as they are)
+          if [ -d "$RUNNER_TEMP/gallery" ]; then mkdir -p gallery; [ -f "$RUNNER_TEMP/gallery/list-only.tsv" ] || find gallery -maxdepth 1 -type f -delete; cp -r "$RUNNER_TEMP/gallery/." gallery/; fi   # (the phone's pictures, gallery/m/, are left as they are)
           # The app's own compiled code (three small jars, made from this branch's source and nothing else: no keys, no
           # installer), so a test build already on the PC can be brought up to date without a download that needs signing in
           rm -rf jars && mkdir jars

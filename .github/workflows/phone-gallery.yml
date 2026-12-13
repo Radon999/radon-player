@@ -56,7 +56,7 @@ jobs:
           git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
           if git fetch -q origin rebuild-ci; then git checkout -q -b rebuild-ci FETCH_HEAD; else git checkout -q --orphan rebuild-ci; fi
           cp "$RUNNER_TEMP/result-phone-gallery.txt" result-phone-gallery.txt 2>/dev/null || echo "no result" > result-phone-gallery.txt
-          if [ -d "$RUNNER_TEMP/gallery/m" ]; then rm -rf gallery/m; mkdir -p gallery; cp -r "$RUNNER_TEMP/gallery/m" gallery/m; fi
+          if [ -d "$RUNNER_TEMP/gallery/m" ]; then [ -f "$RUNNER_TEMP/gallery/m/list-only.tsv" ] || rm -rf gallery/m; mkdir -p gallery; mkdir -p gallery/m; cp -r "$RUNNER_TEMP/gallery/m/." gallery/m/; fi
           git add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m "ci: the phone's gallery pictures for ${GITHUB_SHA::7}" || true
           for i in 1 2 3 4; do git push -q origin rebuild-ci && break; git pull -q --rebase origin rebuild-ci; sleep 5; done
