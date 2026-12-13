@@ -193,7 +193,7 @@ object CoverScenes8 {
             Scene("Moonrise", listOf("moonpath", "twinkle"), "halo", NONE, stars = true),
             Scene("Falling snow", listOf("snow", "pines", "fog"), "crystal", "hills")),
         listOf(
-            Scene("Hammock", listOf("palms", "birds", "sunset", "hammock"), "sunburst", NONE),
+            Scene("Hammock", listOf("birds", "sunset", "hammock"), "sunburst", NONE),
             Scene("Night sky", listOf("milkyway", "shooting", "moon"), "zodiac", "echoes", stars = true),
             Scene("Rain on the pond", listOf("raindrops", "lilypads"), "lotus", NONE),
             Scene("Lavender breeze", listOf("lavender", "wind", "clouds"), NONE, NONE),
