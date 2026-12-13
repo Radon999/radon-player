@@ -274,4 +274,19 @@ class SceneBookRulesTest {
         // (one taken out of the rotation is under Off, as before)
         assertEquals(SceneBookRules.OFF, SceneBookRules.rows(listOf(follows), setOf("c:s2"), emptySet()).first { it.key == "c:s2" }.section)
     }
+
+    @Test fun aReadyMadeSceneYouEditedIsYourEditedOneWhereverItIsAskedFor() {
+        val d = CoverSceneRules.GROUPS[0].first()
+        val edited = SceneBookRules.Mine("7", 0, d.name, listOf("rain"), "ring", "", base = d.name)
+        val own = SceneBookRules.Mine("8", 0, "Mine", listOf("snow"), "ring", "")
+        val mine = listOf(edited, own)
+        // the ready-made one, favourited or not: your edited one is used
+        assertEquals(edited.key, SceneBookRules.used("d:" + d.name, mine))
+        assertEquals(edited.key, SceneBookRules.used("fav:d:" + d.name, mine))
+        assertEquals(edited.scene, SceneBookRules.sceneUsed("fav:d:" + d.name, mine)?.first)
+        // no edited copy: the ready-made one itself; your own scenes: themselves
+        assertEquals("d:" + d.name, SceneBookRules.used("d:" + d.name, listOf(own)))
+        assertEquals(d, SceneBookRules.sceneUsed("d:" + d.name, listOf(own))?.first)
+        assertEquals(own.key, SceneBookRules.used(own.key, mine))
+    }
 }

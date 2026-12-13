@@ -60,7 +60,7 @@ object LookLists {
     }
     fun remove(id: String, item: String) = write(R.without(all(), id, item))
 
-    private fun sceneOf(item: String) = SceneBookRules.sceneOf(R.keyOf(item), SceneBook.mine())
+    private fun sceneOf(item: String) = SceneBookRules.sceneUsed(R.keyOf(item), SceneBook.mine())   // (your edited one, when you have one)
     fun exists(item: String): Boolean = if (R.isPreset(item)) MyPresets.of(R.keyOf(item)) != null else sceneOf(item) != null
     /** "Tablao · preset", "Embers · scene for red covers", "Sprint · energy scene". */
     fun label(item: String): String =
@@ -94,6 +94,6 @@ object LookLists {
     /** Your favourites of every kind: the presets, then the scenes (colour and energy alike). */
     private fun favourites(): List<String> = Favs.of(Favs.PRESETS).map { R.preset(it) } + SceneBook.favs().map { R.scene(it) }
     fun pool(): List<String> = R.pool(kind(), from(), favourites(), { MyPresets.of(it) != null },
-        { k -> SceneBookRules.sceneOf(k, SceneBook.mine())?.let { SceneBookRules.isEnergy(it.second) } })
+        { k -> SceneBookRules.sceneUsed(k, SceneBook.mine())?.let { SceneBookRules.isEnergy(it.second) } })
     fun note(size: Int = pool().size): String = R.note(kind(), from(), size, every())
 }

@@ -1783,7 +1783,8 @@ private fun EffectsLines() {
                     "Take out of the rotation" to { SceneBook.outMany(it, true) }, "Put back in the rotation" to { SceneBook.outMany(it, false) },
                     "Add to a playlist…" to { keys: List<String> -> LookLists.ask(keys.map { org.omarchy.music.LookListRules.scene(it) }.distinct()) })) { k ->
                 // (a tap shows its picture; with Scenes from the cover on and a song playing, it is put on the whole app too, until the next album)
-                org.omarchy.music.SceneBookRules.sceneOf(k, SceneBook.mine())?.first?.let { CoverScene.tryOn(it) }
+                // (8.2.1: a ready-made one you edited: your edited one is what goes on; its row's picture still shows the original)
+                org.omarchy.music.SceneBookRules.sceneUsed(k, SceneBook.mine())?.first?.let { CoverScene.tryOn(it) }
             }
             ChoicePill(SceneBook.slotOptions(energy), "", title = "Custom", swatch = { SceneBook.colourSwatch(it) }) { k ->
                 k.toIntOrNull()?.let { SceneBook.choosing = it }   // (then: which of that colour's scenes to start from)

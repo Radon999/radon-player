@@ -260,6 +260,16 @@ object SceneBookRules {
         return if (k.startsWith("d:")) defaultNamed(k.removePrefix("d:")) else mine.firstOrNull { it.key == k }?.let { it.scene to it.slot }
     }
 
+    /** (8.2.1) The scene that is really used for a row: a ready-made one you have an edited copy of is "off: your edited
+     *  one is used", so wherever it is asked for (a favourite, a playlist, the shuffle, the time of day, a tap in
+     *  Preview) your edited one is what goes on. Any other row: itself. */
+    fun used(key: String, mine: List<Mine>): String {
+        val k = real(key)
+        if (!k.startsWith("d:")) return k
+        return mine.firstOrNull { it.edited && it.base == k.removePrefix("d:") }?.key ?: k
+    }
+    fun sceneUsed(key: String, mine: List<Mine>): Pair<CoverSceneRules.Scene, Int>? = sceneOf(used(key, mine), mine)
+
     /** What a row's ⋯ offers, in order. */
     fun actions(key: String, mine: List<Mine>, out: Set<String>, favs: Set<String>): List<String> {
         val k = real(key)

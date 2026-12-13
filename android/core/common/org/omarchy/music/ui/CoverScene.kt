@@ -94,7 +94,8 @@ object CoverScene {
     /** A scene put on to stay (by its row key): the Now playing look in the scene's own colour, with its effects and
      *  visualizers. false: no such scene. */
     fun pin(key: String): Boolean {
-        val k = org.omarchy.music.SceneBookRules.real(key)
+        // (8.2.1: a ready-made one you edited: your edited one is what goes on)
+        val k = org.omarchy.music.SceneBookRules.used(key, SceneBook.mine())
         org.omarchy.music.SceneBookRules.sceneOf(k, SceneBook.mine()) ?: return false
         Prefs.set(ON, false); Prefs.set(GLASS, false)
         if (Music.look != Looks.NOW_PLAYING) Music.chooseLook(Looks.NOW_PLAYING)
