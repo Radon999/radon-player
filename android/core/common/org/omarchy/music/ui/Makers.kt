@@ -1592,7 +1592,53 @@ object MyPresets {
     // (Preset Shuffle and Presets by time of day both put presets on: one at a time, or they undid each other)
     fun setShuffle(on: Boolean) {
         if (on && todOn()) { Prefs.set(TOD, false); applied++; Music.toast("By time of day turned off: Personalization shuffle takes over") }
-        Prefs.set(SHUFFLE, on); if (on) shuffleNext()
+        val was = shuffleOn()
+        if (on && !was) keepYours()   // (8.2.1) what you had set, to come back when the shuffle is turned off
+        Prefs.set(SHUFFLE, on)
+        if (on) shuffleNext() else if (was) backToYours()
+    }
+
+    // ---- (8.2.1) the shuffle borrows the app: what you had set is kept, and comes back when it is turned off ----
+    /** What you had when the shuffle was turned on ("": nothing kept): each choice the shuffle changes, as "name=value" lines. */
+    const val BEFORE = "preset_shuffle_before"
+    private const val B_SCENES = "scenes"
+    private fun before(): Map<String, String> = Prefs.text(BEFORE).lines().mapNotNull { l -> l.indexOf('=').takeIf { it > 0 }?.let { l.substring(0, it) to l.substring(it + 1) } }.toMap()
+    private fun keepYours() {
+        val m = linkedMapOf("look" to Music.look, "theme" to Prefs.text(Themes.PREF, Themes.STANDARD), "layout" to UiLayouts.current.key,
+            "own" to (if (LookFx.ownOn()) "1" else "0"), "fx" to clean(Prefs.text(LookFx.PICK)), "fallback" to Music.npFallback,
+            "around" to Prefs.text(Around.PREF), "vis" to Prefs.text(Vis.NOW, "slim"), "dual" to (if (Prefs.on(Vis.NOW_DUAL)) "1" else "0"), "bottom" to Prefs.text(Vis.NOW_BOTTOM, "slim"),
+            "wrapped" to Music.wrappedStyle, "card" to LyricsCards.picked(), "viscolor" to Prefs.text(Vis.COLOR),
+            B_SCENES to (if (CoverScene.on()) "1" else "0"), "glass" to (if (CoverScene.glassOn()) "1" else "0"), "pin" to CoverScene.pinKey())
+        Prefs.setText(BEFORE, m.entries.joinToString("\n") { it.key + "=" + it.value })
+    }
+    /** Whether Scenes from the cover is on as you set it: while the shuffle runs it is kept on but does nothing, so the
+     *  switch shows what you set, not what the shuffle made of it. */
+    fun scenesWanted(): Boolean = if (shuffleOn()) before()[B_SCENES]?.let { it == "1" } ?: CoverScene.on() else CoverScene.on()
+    /** The switch turned while the shuffle runs: noted for when the shuffle is turned off; nothing changes now. false: the shuffle is off. */
+    fun wantScenes(on: Boolean): Boolean {
+        if (!shuffleOn()) return false
+        val m = before().ifEmpty { keepYours(); before() }
+        Prefs.setText(BEFORE, (m + (B_SCENES to if (on) "1" else "0")).entries.joinToString("\n") { it.key + "=" + it.value }); applied++
+        return true
+    }
+    private fun backToYours() {
+        val m = before(); if (m.isEmpty()) return
+        Prefs.setText(BEFORE, "")
+        CoverScene.unpin(); Prefs.set(CoverScene.ON, false); Prefs.set(CoverScene.GLASS, false)
+        m["theme"]?.takeIf { Themes.known(it) }?.let { Prefs.setText(Themes.PREF, it) }
+        m["own"]?.let { Prefs.set(LookFx.OWN, it == "1") }; m["fx"]?.let { Prefs.setText(LookFx.PICK, it) }
+        m["around"]?.let { Around.set(it) }; m["vis"]?.let { Prefs.setText(Vis.NOW, it) }
+        m["dual"]?.let { Prefs.set(Vis.NOW_DUAL, it == "1") }; m["bottom"]?.let { Prefs.setText(Vis.NOW_BOTTOM, it) }
+        m["viscolor"]?.let { Prefs.setText(Vis.COLOR, it) }
+        m["wrapped"]?.takeIf { w -> WS.STYLES.any { it.first == w } }?.let { Music.chooseWrappedStyle(it) }
+        m["card"]?.takeIf { it.isNotBlank() }?.let { LyricsCards.pick(it) }
+        m["fallback"]?.let { Music.chooseNpFallback(it) }
+        m["look"]?.takeIf { Looks.known(it) }?.let { Music.chooseLook(it) }
+        m["layout"]?.takeIf { l -> UiLayouts.all().any { it.key == l } && l != UiLayouts.current.key }?.let { UiLayouts.choose(it) }
+        Prefs.set(CoverScene.GLASS, m["glass"] == "1")
+        val pin = m["pin"].orEmpty()
+        if (m[B_SCENES] == "1") CoverScene.set(true) else if (pin.isEmpty() || !CoverScene.pin(pin)) Music.applyLook()
+        applied++
     }
     /** The ones it goes through (8.2: presets, scenes, energy scenes or all of them; your favourites, or the playlists
      *  you chose): [LookLists.pool]. */
@@ -1631,7 +1677,7 @@ object MyPresets {
     fun todPreset(part: String): String = Prefs.text("preset_time_$part")
     fun setTodPreset(part: String, key: String) { Prefs.setText("preset_time_$part", key); Prefs.setText(TOD_LAST, ""); todTick() }
     fun setTod(on: Boolean) {
-        if (on && shuffleOn()) { Prefs.set(SHUFFLE, false); applied++; Music.toast("Personalization shuffle turned off: By time of day takes over") }
+        if (on && shuffleOn()) { Prefs.set(SHUFFLE, false); backToYours(); applied++; Music.toast("Personalization shuffle turned off: By time of day takes over") }
         Prefs.set(TOD, on); Prefs.setText(TOD_LAST, ""); todTick()
     }
     /** Called every so often while the app is open: this part of the day's preset put on when the part begins. */

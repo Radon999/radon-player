@@ -1750,11 +1750,15 @@ private fun TransferLine(ui: Ui, group: String) {
 @Composable
 private fun EffectsLines() {
     // Scenes from the cover: with the Now playing look, each song's cover picks the effects and the two visualizers too
-    val scenes = CoverScene.on()
+    // (8.2.1) while Personalization shuffle runs, this stays as you set it and does nothing: it is back when the shuffle is off
+    MyPresets.applied
+    val shuffling = MyPresets.shuffleOn()
+    val scenes = if (shuffling) MyPresets.scenesWanted() else CoverScene.on()
     val sc = CoverScene.now
     Line("Scenes from the cover", "",
-        scenes, note = if (!scenes) "" else if (sc == null) "Play a song with a cover to see one" else "Now: ${sc.name}") {
-        Switch(scenes, { CoverScene.set(it); MyPresets.applied++ }, colors = swColors())
+        scenes, note = if (shuffling) (if (scenes) "On, but waiting: Personalization shuffle is on and decides what is shown. This comes back when the shuffle is turned off." else "Personalization shuffle is on and decides what is shown.")
+            else if (!scenes) "" else if (sc == null) "Play a song with a cover to see one" else "Now: ${sc.name}") {
+        Switch(scenes, { if (!MyPresets.wantScenes(it)) CoverScene.set(it); MyPresets.applied++ }, colors = swColors())
     }
     // 8.0, the scene type: scenes by the cover's colour, or by how lively the song is (energy scenes)
     val energy = CoverScene.energyOn()

@@ -371,6 +371,8 @@ Change scene type, under this row, switches to energy scenes: there the scene is
 
 Nothing of yours is overwritten. The effects and visualizers you picked yourself are kept and come back when this is off, when another look is put on, or when nothing is playing.
 
+While Personalization shuffle is on, the shuffle decides what is shown: this switch stays as you set it but does nothing, and works again by itself when the shuffle is turned off.
+
 It only works with the Now playing look, so turning it on puts that look on by itself, and the look stays locked to Now playing for as long as this is on: picking another look under Look, above, is refused with a note. Turn this off, or put on a preset (any preset but Follows the cover turns it off), to use another look. The row names the scene on now.
 
 Under the switch, Preview lists every scene: tap one to see it. From its menu a scene can be taken out of the rotation, edited or made a favourite. Custom makes a scene of your own for a colour you pick. Off to begin with.

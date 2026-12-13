@@ -242,6 +242,15 @@ class PersonalizationTest {
         MP.setTodPreset(part, TD.scene("d:" + scene.name)); assertEquals("a scene for the part is put on as its preview", scene, CS.now)
         assertTrue(MP.todList() == null)
         MP.setTodPreset(part, was); MP.setTod(todWas); LL.delete(day.id)
+        // (8.2.1) the shuffle borrows the app: Scenes from the cover waits, and what you had comes back when it is off
+        CS.unpin(); MP.setShuffle(false); CS.set(false); Music.chooseLook("apple-dark"); CS.set(true)
+        MP.setShuffle(true)
+        assertTrue("the switch still shows what you set", MP.scenesWanted())
+        assertTrue("turning it while the shuffle runs is only noted", MP.wantScenes(true))
+        MP.setShuffle(false)
+        assertTrue("Scenes from the cover is back on", CS.on()); assertEquals(Looks.NOW_PLAYING, Music.look); assertEquals("", CS.pinKey())
+        CS.set(false); Music.chooseLook("apple-dark"); MP.setShuffle(true); MP.setShuffle(false)
+        assertEquals("your look is back", "apple-dark", Music.look); assertTrue(!CS.on()); assertTrue(!MP.wantScenes(true))
         CS.unpin(); CS.set(false); Music.chooseLook(look0); CS.set(on0)   // (as it was, for the other tests)
     }
 }

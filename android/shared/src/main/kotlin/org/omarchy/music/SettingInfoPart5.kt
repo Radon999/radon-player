@@ -99,7 +99,9 @@ What it goes through is up to you, in the rows under it:
 
 Turning it on puts one on straight away. The pick is random, but never the same one twice in a row. With nothing to go through it does nothing, and with only one there is nothing to shuffle between: the row tells you which is the case, or how many it is shuffling and how often. Nothing changes while the app is closed or while you are editing a preset.
 
-A scene put on by the shuffle looks exactly as its picture in Preview does: in its own colour, whatever cover is playing, with no sub-colours. Scenes from the cover is turned off while one is on. Putting on a preset yourself, or turning Scenes from the cover back on, lets it go.
+A scene put on by the shuffle looks exactly as its picture in Preview does: in its own colour, whatever cover is playing, with no sub-colours.
+
+While the shuffle is on it decides everything that is shown, and what you had set waits. Scenes from the cover keeps its switch as you set it but does nothing (its row says it is waiting), and the same goes for Sub-colours in scenes. Turn the shuffle off and what you had when you turned it on comes back by itself: your look, theme, layout, effects, visualizers, Wrapped and lyrics card styles, and Scenes from the cover if it was on. Turning the Scenes from the cover switch while the shuffle runs only changes what comes back.
 
 This and Presets, scenes and playlists by time of day can't both be on, as they would undo each other: turning one on turns the other off."""),
 
