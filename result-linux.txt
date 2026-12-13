@@ -1,4 +1,4 @@
-commit 2baab6a59b3828449bd20254105296551b2e37d7 · run 49131066508 · Sun Dec 13 16:02:32 UTC 2026
+commit 1d1a24667035492054078160df5538adea6f5eaf · run 49131152226 · Sun Dec 13 16:14:08 UTC 2026
 SHARED TESTS: no results (it didn't get that far)
 APP TESTS: no results (it didn't get that far)
 PC TESTS (the app's logic, started without a window): no results (it didn't get that far)
@@ -11,7 +11,7 @@ LINUX START: no package to start
 A problem occurred configuring root project 'OmarchyMusic'.
 > Could not resolve all artifacts for configuration ':classpath'.
 --
-BUILD FAILED in 3m 22s
+BUILD FAILED in 3m 21s
 --- the end of the log
             > Could not GET 'https://repo.maven.apache.org/maven2/commons-codec/commons-codec/1.10/commons-codec-1.10.pom'. Received status code 429 from server: Too Many Requests
       > Could not resolve commons-codec:commons-codec:1.10.
@@ -42,4 +42,4 @@ BUILD FAILED in 3m 22s
 > Run with --scan to get full insights.
 > Get more help at https://help.gradle.org.
 
-BUILD FAILED in 3m 22s
+BUILD FAILED in 3m 21s
