@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Radon Player gallery</title>
-<meta name="description" content="Every ready-made preset and every scene from the cover in Radon Player, pictured in the app.">
+<meta name="description" content="Every ready-made preset, scene from the cover and energy scene in Radon Player, pictured in the app.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
 <style>
   :root { --bg:#0f141b; --surface:#171d27; --fg:#e8edf4; --muted:#97a2b4; --line:#262e3b; --accent:#5fd0c4; --accent-fg:#06211f; --chip:#1d2733;
@@ -61,16 +61,16 @@
 <body>
 <header class="wrap top">
   <a class="back" href="./">← Radon Player</a>
-  <h1>Presets and scenes</h1>
-  <p class="lead">Every ready-made preset and every scene from the cover, pictured in the app itself: the same Now playing screen, <span id="where">on the computer</span>. Tap a picture to see it bigger.</p>
-  <p class="note"><b>These are still pictures.</b> Each one catches the visualizer at one moment of a song; in the app the visualizers and many of the effects move to the music. The song playing is "Little Bit" by Futuristik (feat. Sethh), an NCS (NoCopyrightSounds) release. The outline around the album cover in many of the pictures is not in the app: it comes from the test build used to take these previews.</p>
+  <h1>Presets, scenes and energy scenes</h1>
+  <p class="lead">Every ready-made preset, every scene from the cover and every energy scene, pictured in the app itself: the same Now playing screen, <span id="where">on the computer</span>. Tap a picture to see it bigger.</p>
+  <p class="note"><b>These are still pictures.</b> Each one catches the visualizer at one moment of a song; in the app the visualizers and many of the effects move to the music. The song playing is "Little Bit" by Futuristik (feat. Sethh), an NCS (NoCopyrightSounds) release. Where a preset or scene shows a shape around the album cover, that is its own visualizer drawn round the cover; a few calm scenes have no visualizer at all.</p>
   <div class="note three"><div><p><b>The app takes in three colours.</b> From every cover it reads one main colour and up to two sub-colours. These previews only show the main colours and what each would look like. If your album has sub-colours, the app finds those too: it gives you a scene from the cover's main colour, but mixes all three colours together to make the actual theme and look of the scene.</p>
   <p>Here is a preview of what that can look like. In this picture the main colour is pink, with the sub-colours very pale and sky blue: all three merge into one unique look, with the scene that comes from pink.</p></div>
   <a href="gallery/three-colours.jpg" target="_blank" rel="noopener"><img src="gallery/three-colours.jpg" width="1440" height="3120" loading="lazy" alt="Now playing on the phone: a pink scene blended with very pale and sky blue"></a></div>
 </header>
 <nav aria-label="Jump to"><div class="wrap">
   <span class="seg" role="group" aria-label="Which app"><button data-mode="pc" aria-pressed="true">PC</button><button data-mode="mobile" aria-pressed="false">Mobile</button></span>
-  <a class="main" href="#presets">Presets · 92</a><a class="main" href="#scenes">Scenes · 170</a>
+  <a class="main" href="#presets">Presets · 187</a><a class="main" href="#scenes">Scenes · 322</a><a class="main" href="#energy">Energy scenes · 46</a>
   <a href="#c-black-and-white"><i style="background:#1A1A1A"></i>Black and white</a>
   <a href="#c-grey"><i style="background:#808080"></i>Grey</a>
   <a href="#c-misty"><i style="background:#E0E0E0"></i>Misty</a>
@@ -88,334 +88,669 @@
   <a href="#c-violet"><i style="background:#6A2ED0"></i>Violet</a>
   <a href="#c-purple"><i style="background:#B42ED0"></i>Purple</a>
   <a href="#c-pink"><i style="background:#E02E90"></i>Pink</a>
+  <a href="#e-energy-1-still"><i style="background:#2670D8"></i>Energy 1: Still</a>
+  <a href="#e-energy-2-calm"><i style="background:#26C0D8"></i>Energy 2: Calm</a>
+  <a href="#e-energy-3-gentle"><i style="background:#26D8A0"></i>Energy 3: Gentle</a>
+  <a href="#e-energy-4-easy"><i style="background:#26D84F"></i>Energy 4: Easy</a>
+  <a href="#e-energy-5-steady"><i style="background:#4CD826"></i>Energy 5: Steady</a>
+  <a href="#e-energy-6-bright"><i style="background:#9DD826"></i>Energy 6: Bright</a>
+  <a href="#e-energy-7-lively"><i style="background:#D8C326"></i>Energy 7: Lively</a>
+  <a href="#e-energy-8-loud"><i style="background:#D87326"></i>Energy 8: Loud</a>
+  <a href="#e-energy-9-wild"><i style="background:#D82629"></i>Energy 9: Wild</a>
+  <a href="#e-energy-10-all-out"><i style="background:#D82679"></i>Energy 10: All out</a>
 </div></nav>
 <main class="wrap">
   <h2 id="presets">Presets</h2>
-  <p class="sub">A preset changes the whole app at once: colours, shapes, layout, effects and visualizers. The first two follow the album cover; the rest look the same whatever plays. All 92 are under Settings › Personalization.</p>
+  <p class="sub">A preset changes the whole app at once: colours, shapes, layout, effects and visualizers. The first two follow the album cover; the rest look the same whatever plays, and the grandest come first. All 187 are under Settings › Personalization.</p>
   <div class="grid">
-    <figure><a href="gallery/p-cover.jpg"><img loading="lazy" width="960" height="600" src="gallery/p-cover.jpg" alt="The Follows the cover preset on Now playing"></a><figcaption>Follows the cover</figcaption></figure>
-    <figure><a href="gallery/p-glass.jpg"><img loading="lazy" width="960" height="600" src="gallery/p-glass.jpg" alt="The Glass cover preset on Now playing"></a><figcaption>Glass cover</figcaption></figure>
-    <figure><a href="gallery/p-1.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-1.jpg?v=2" alt="The Midnight drive preset on Now playing"></a><figcaption>Midnight drive</figcaption></figure>
-    <figure><a href="gallery/p-2.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-2.jpg?v=2" alt="The Northern lights preset on Now playing"></a><figcaption>Northern lights</figcaption></figure>
-    <figure><a href="gallery/p-3.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-3.jpg?v=2" alt="The Golden hour preset on Now playing"></a><figcaption>Golden hour</figcaption></figure>
-    <figure><a href="gallery/p-4.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-4.jpg?v=2" alt="The Cherry blossom preset on Now playing"></a><figcaption>Cherry blossom</figcaption></figure>
-    <figure><a href="gallery/p-5.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-5.jpg?v=2" alt="The Deep ocean preset on Now playing"></a><figcaption>Deep ocean</figcaption></figure>
-    <figure><a href="gallery/p-6.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-6.jpg?v=2" alt="The Misty woods preset on Now playing"></a><figcaption>Misty woods</figcaption></figure>
-    <figure><a href="gallery/p-7.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-7.jpg?v=2" alt="The Desert mirage preset on Now playing"></a><figcaption>Desert mirage</figcaption></figure>
-    <figure><a href="gallery/p-8.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-8.jpg?v=2" alt="The Old TV preset on Now playing"></a><figcaption>Old TV</figcaption></figure>
-    <figure><a href="gallery/p-9.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-9.jpg?v=2" alt="The Code rain preset on Now playing"></a><figcaption>Code rain</figcaption></figure>
-    <figure><a href="gallery/p-10.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-10.jpg?v=2" alt="The Cotton candy preset on Now playing"></a><figcaption>Cotton candy</figcaption></figure>
-    <figure><a href="gallery/p-11.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-11.jpg?v=2" alt="The Thunderstorm preset on Now playing"></a><figcaption>Thunderstorm</figcaption></figure>
-    <figure><a href="gallery/p-12.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-12.jpg?v=2" alt="The First snow preset on Now playing"></a><figcaption>First snow</figcaption></figure>
-    <figure><a href="gallery/p-13.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-13.jpg?v=2" alt="The Galaxy quest preset on Now playing"></a><figcaption>Galaxy quest</figcaption></figure>
-    <figure><a href="gallery/p-14.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-14.jpg?v=2" alt="The Lava lamp preset on Now playing"></a><figcaption>Lava lamp</figcaption></figure>
-    <figure><a href="gallery/p-15.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-15.jpg?v=2" alt="The Notebook preset on Now playing"></a><figcaption>Notebook</figcaption></figure>
-    <figure><a href="gallery/p-16.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-16.jpg?v=2" alt="The Comic book preset on Now playing"></a><figcaption>Comic book</figcaption></figure>
-    <figure><a href="gallery/p-17.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-17.jpg?v=2" alt="The Vaporwave preset on Now playing"></a><figcaption>Vaporwave</figcaption></figure>
-    <figure><a href="gallery/p-18.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-18.jpg?v=2" alt="The Firefly meadow preset on Now playing"></a><figcaption>Firefly meadow</figcaption></figure>
-    <figure><a href="gallery/p-19.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-19.jpg?v=2" alt="The Love letter preset on Now playing"></a><figcaption>Love letter</figcaption></figure>
-    <figure><a href="gallery/p-20.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-20.jpg?v=2" alt="The Concert night preset on Now playing"></a><figcaption>Concert night</figcaption></figure>
-    <figure><a href="gallery/p-21.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-21.jpg?v=2" alt="The Circuit preset on Now playing"></a><figcaption>Circuit</figcaption></figure>
-    <figure><a href="gallery/p-22.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-22.jpg?v=2" alt="The Autumn walk preset on Now playing"></a><figcaption>Autumn walk</figcaption></figure>
-    <figure><a href="gallery/p-23.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-23.jpg?v=2" alt="The Moonlight preset on Now playing"></a><figcaption>Moonlight</figcaption></figure>
-    <figure><a href="gallery/p-24.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-24.jpg?v=2" alt="The Hyperspace preset on Now playing"></a><figcaption>Hyperspace</figcaption></figure>
-    <figure><a href="gallery/p-25.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-25.jpg?v=2" alt="The Cabin fire preset on Now playing"></a><figcaption>Cabin fire</figcaption></figure>
-    <figure><a href="gallery/p-26.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-26.jpg?v=2" alt="The Polka pop preset on Now playing"></a><figcaption>Polka pop</figcaption></figure>
-    <figure><a href="gallery/p-27.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-27.jpg?v=2" alt="The Neon frame preset on Now playing"></a><figcaption>Neon frame</figcaption></figure>
-    <figure><a href="gallery/p-28.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-28.jpg?v=2" alt="The Contours preset on Now playing"></a><figcaption>Contours</figcaption></figure>
-    <figure><a href="gallery/p-29.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-29.jpg?v=2" alt="The Meteor night preset on Now playing"></a><figcaption>Meteor night</figcaption></figure>
-    <figure><a href="gallery/p-30.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-30.jpg?v=2" alt="The Dream orbs preset on Now playing"></a><figcaption>Dream orbs</figcaption></figure>
-    <figure><a href="gallery/p-31.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-31.jpg?v=2" alt="The Cathedral preset on Now playing"></a><figcaption>Cathedral</figcaption></figure>
-    <figure><a href="gallery/p-32.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-32.jpg?v=2" alt="The Old penny preset on Now playing"></a><figcaption>Old penny</figcaption></figure>
-    <figure><a href="gallery/p-33.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-33.jpg?v=2" alt="The Drawing office preset on Now playing"></a><figcaption>Drawing office</figcaption></figure>
-    <figure><a href="gallery/p-34.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-34.jpg?v=2" alt="The Tile floor preset on Now playing"></a><figcaption>Tile floor</figcaption></figure>
-    <figure><a href="gallery/p-35.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-35.jpg?v=2" alt="The Picture palace preset on Now playing"></a><figcaption>Picture palace</figcaption></figure>
-    <figure><a href="gallery/p-36.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-36.jpg?v=2" alt="The Design school preset on Now playing"></a><figcaption>Design school</figcaption></figure>
-    <figure><a href="gallery/p-37.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-37.jpg?v=2" alt="The Jade garden preset on Now playing"></a><figcaption>Jade garden</figcaption></figure>
-    <figure><a href="gallery/p-38.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-38.jpg?v=2" alt="The Reef dive preset on Now playing"></a><figcaption>Reef dive</figcaption></figure>
-    <figure><a href="gallery/p-39.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-39.jpg?v=2" alt="The Honey jar preset on Now playing"></a><figcaption>Honey jar</figcaption></figure>
-    <figure><a href="gallery/p-40.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-40.jpg?v=2" alt="The Calligraphy preset on Now playing"></a><figcaption>Calligraphy</figcaption></figure>
-    <figure><a href="gallery/p-41.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-41.jpg?v=2" alt="The Blue jeans preset on Now playing"></a><figcaption>Blue jeans</figcaption></figure>
-    <figure><a href="gallery/p-42.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-42.jpg?v=2" alt="The Opening night preset on Now playing"></a><figcaption>Opening night</figcaption></figure>
-    <figure><a href="gallery/p-43.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-43.jpg?v=2" alt="The Ice cave preset on Now playing"></a><figcaption>Ice cave</figcaption></figure>
-    <figure><a href="gallery/p-44.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-44.jpg?v=2" alt="The Volcano glass preset on Now playing"></a><figcaption>Volcano glass</figcaption></figure>
-    <figure><a href="gallery/p-45.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-45.jpg?v=2" alt="The Fruit stand preset on Now playing"></a><figcaption>Fruit stand</figcaption></figure>
-    <figure><a href="gallery/p-46.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-46.jpg?v=2" alt="The Fairground preset on Now playing"></a><figcaption>Fairground</figcaption></figure>
-    <figure><a href="gallery/p-47.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-47.jpg?v=2" alt="The Paper folds preset on Now playing"></a><figcaption>Paper folds</figcaption></figure>
-    <figure><a href="gallery/p-48.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-48.jpg?v=2" alt="The Museum preset on Now playing"></a><figcaption>Museum</figcaption></figure>
-    <figure><a href="gallery/p-49.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-49.jpg?v=2" alt="The Riverbank preset on Now playing"></a><figcaption>Riverbank</figcaption></figure>
-    <figure><a href="gallery/p-50.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-50.jpg?v=2" alt="The Royal garden preset on Now playing"></a><figcaption>Royal garden</figcaption></figure>
-    <figure><a href="gallery/p-51.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-51.jpg?v=2" alt="The Harbour light preset on Now playing"></a><figcaption>Harbour light</figcaption></figure>
-    <figure><a href="gallery/p-52.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-52.jpg?v=2" alt="The Tea ceremony preset on Now playing"></a><figcaption>Tea ceremony</figcaption></figure>
-    <figure><a href="gallery/p-53.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-53.jpg?v=2" alt="The Colouring book preset on Now playing"></a><figcaption>Colouring book</figcaption></figure>
-    <figure><a href="gallery/p-54.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-54.jpg?v=2" alt="The Lantern night preset on Now playing"></a><figcaption>Lantern night</figcaption></figure>
-    <figure><a href="gallery/p-55.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-55.jpg?v=2" alt="The Player two preset on Now playing"></a><figcaption>Player two</figcaption></figure>
-    <figure><a href="gallery/p-56.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-56.jpg?v=2" alt="The Fairy ring preset on Now playing"></a><figcaption>Fairy ring</figcaption></figure>
-    <figure><a href="gallery/p-57.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-57.jpg?v=2" alt="The Moonstone preset on Now playing"></a><figcaption>Moonstone</figcaption></figure>
-    <figure><a href="gallery/p-58.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-58.jpg?v=2" alt="The Shipyard preset on Now playing"></a><figcaption>Shipyard</figcaption></figure>
-    <figure><a href="gallery/p-59.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-59.jpg?v=2" alt="The Wine cellar preset on Now playing"></a><figcaption>Wine cellar</figcaption></figure>
-    <figure><a href="gallery/p-60.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-60.jpg?v=2" alt="The Windy day preset on Now playing"></a><figcaption>Windy day</figcaption></figure>
-    <figure><a href="gallery/p-61.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-61.jpg?v=2" alt="The Smoky jazz preset on Now playing"></a><figcaption>Smoky jazz</figcaption></figure>
-    <figure><a href="gallery/p-62.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-62.jpg?v=2" alt="The Delta blues preset on Now playing"></a><figcaption>Delta blues</figcaption></figure>
-    <figure><a href="gallery/p-63.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-63.jpg?v=2" alt="The Mosh pit preset on Now playing"></a><figcaption>Mosh pit</figcaption></figure>
-    <figure><a href="gallery/p-64.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-64.jpg?v=2" alt="The Thunder riff preset on Now playing"></a><figcaption>Thunder riff</figcaption></figure>
-    <figure><a href="gallery/p-65.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-65.jpg?v=2" alt="The Island time preset on Now playing"></a><figcaption>Island time</figcaption></figure>
-    <figure><a href="gallery/p-66.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-66.jpg?v=2" alt="The Block party preset on Now playing"></a><figcaption>Block party</figcaption></figure>
-    <figure><a href="gallery/p-67.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-67.jpg?v=2" alt="The Study session preset on Now playing"></a><figcaption>Study session</figcaption></figure>
-    <figure><a href="gallery/p-68.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-68.jpg?v=2" alt="The Mirror ball preset on Now playing"></a><figcaption>Mirror ball</figcaption></figure>
-    <figure><a href="gallery/p-69.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-69.jpg?v=2" alt="The Get down preset on Now playing"></a><figcaption>Get down</figcaption></figure>
-    <figure><a href="gallery/p-70.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-70.jpg?v=2" alt="The Idol stage preset on Now playing"></a><figcaption>Idol stage</figcaption></figure>
-    <figure><a href="gallery/p-71.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-71.jpg?v=2" alt="The Back porch preset on Now playing"></a><figcaption>Back porch</figcaption></figure>
-    <figure><a href="gallery/p-72.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-72.jpg?v=2" alt="The Garage tape preset on Now playing"></a><figcaption>Garage tape</figcaption></figure>
-    <figure><a href="gallery/p-73.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-73.jpg?v=2" alt="The Velvet crypt preset on Now playing"></a><figcaption>Velvet crypt</figcaption></figure>
-    <figure><a href="gallery/p-74.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-74.jpg?v=2" alt="The Warehouse preset on Now playing"></a><figcaption>Warehouse</figcaption></figure>
-    <figure><a href="gallery/p-75.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-75.jpg?v=2" alt="The Main room preset on Now playing"></a><figcaption>Main room</figcaption></figure>
-    <figure><a href="gallery/p-76.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-76.jpg?v=2" alt="The Euphoria preset on Now playing"></a><figcaption>Euphoria</figcaption></figure>
-    <figure><a href="gallery/p-77.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-77.jpg?v=2" alt="The Jungle pressure preset on Now playing"></a><figcaption>Jungle pressure</figcaption></figure>
-    <figure><a href="gallery/p-78.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-78.jpg?v=2" alt="The The drop preset on Now playing"></a><figcaption>The drop</figcaption></figure>
-    <figure><a href="gallery/p-79.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-79.jpg?v=2" alt="The Drift preset on Now playing"></a><figcaption>Drift</figcaption></figure>
-    <figure><a href="gallery/p-80.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-80.jpg?v=2" alt="The Front row preset on Now playing"></a><figcaption>Front row</figcaption></figure>
-    <figure><a href="gallery/p-81.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-81.jpg?v=2" alt="The Grand finale preset on Now playing"></a><figcaption>Grand finale</figcaption></figure>
-    <figure><a href="gallery/p-82.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-82.jpg?v=2" alt="The Late night soul preset on Now playing"></a><figcaption>Late night soul</figcaption></figure>
-    <figure><a href="gallery/p-83.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-83.jpg?v=2" alt="The Sunday choir preset on Now playing"></a><figcaption>Sunday choir</figcaption></figure>
-    <figure><a href="gallery/p-84.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-84.jpg?v=2" alt="The Ipanema preset on Now playing"></a><figcaption>Ipanema</figcaption></figure>
-    <figure><a href="gallery/p-85.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-85.jpg?v=2" alt="The Tablao preset on Now playing"></a><figcaption>Tablao</figcaption></figure>
-    <figure><a href="gallery/p-86.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-86.jpg?v=2" alt="The Lagos nights preset on Now playing"></a><figcaption>Lagos nights</figcaption></figure>
-    <figure><a href="gallery/p-87.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-87.jpg?v=2" alt="The Salsa caliente preset on Now playing"></a><figcaption>Salsa caliente</figcaption></figure>
-    <figure><a href="gallery/p-88.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-88.jpg?v=2" alt="The Orbit preset on Now playing"></a><figcaption>Orbit</figcaption></figure>
-    <figure><a href="gallery/p-89.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-89.jpg?v=2" alt="The High score preset on Now playing"></a><figcaption>High score</figcaption></figure>
-    <figure><a href="gallery/p-90.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/p-90.jpg?v=2" alt="The Tokyo night drive preset on Now playing"></a><figcaption>Tokyo night drive</figcaption></figure>
+    <figure><a href="gallery/p-cover.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-cover.jpg?v=3" alt="The Follows the cover preset on Now playing"></a><figcaption>Follows the cover</figcaption></figure>
+    <figure><a href="gallery/p-glass.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-glass.jpg?v=3" alt="The Glass cover preset on Now playing"></a><figcaption>Glass cover</figcaption></figure>
+    <figure><a href="gallery/p-4.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-4.jpg?v=3" alt="The Cherry blossom preset on Now playing"></a><figcaption>Cherry blossom</figcaption></figure>
+    <figure><a href="gallery/p-154.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-154.jpg?v=3" alt="The Sakura temple preset on Now playing"></a><figcaption>Sakura temple</figcaption></figure>
+    <figure><a href="gallery/p-1.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-1.jpg?v=3" alt="The Midnight drive preset on Now playing"></a><figcaption>Midnight drive</figcaption></figure>
+    <figure><a href="gallery/p-68.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-68.jpg?v=3" alt="The Mirror ball preset on Now playing"></a><figcaption>Mirror ball</figcaption></figure>
+    <figure><a href="gallery/p-107.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-107.jpg?v=3" alt="The Laser tag preset on Now playing"></a><figcaption>Laser tag</figcaption></figure>
+    <figure><a href="gallery/p-141.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-141.jpg?v=3" alt="The Miami beach preset on Now playing"></a><figcaption>Miami beach</figcaption></figure>
+    <figure><a href="gallery/p-142.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-142.jpg?v=3" alt="The Tokyo crossing preset on Now playing"></a><figcaption>Tokyo crossing</figcaption></figure>
+    <figure><a href="gallery/p-96.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-96.jpg?v=3" alt="The Under the stars preset on Now playing"></a><figcaption>Under the stars</figcaption></figure>
+    <figure><a href="gallery/p-189.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-189.jpg?v=3" alt="The Lantern harbour preset on Now playing"></a><figcaption>Lantern harbour</figcaption></figure>
+    <figure><a href="gallery/p-54.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-54.jpg?v=3" alt="The Lantern night preset on Now playing"></a><figcaption>Lantern night</figcaption></figure>
+    <figure><a href="gallery/p-22.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-22.jpg?v=3" alt="The Autumn walk preset on Now playing"></a><figcaption>Autumn walk</figcaption></figure>
+    <figure><a href="gallery/p-150.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-150.jpg?v=3" alt="The Rose arbour preset on Now playing"></a><figcaption>Rose arbour</figcaption></figure>
+    <figure><a href="gallery/p-2.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-2.jpg?v=3" alt="The Northern lights preset on Now playing"></a><figcaption>Northern lights</figcaption></figure>
+    <figure><a href="gallery/p-46.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-46.jpg?v=3" alt="The Fairground preset on Now playing"></a><figcaption>Fairground</figcaption></figure>
+    <figure><a href="gallery/p-119.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-119.jpg?v=3" alt="The Provence preset on Now playing"></a><figcaption>Provence</figcaption></figure>
+    <figure><a href="gallery/p-98.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-98.jpg?v=3" alt="The Summit preset on Now playing"></a><figcaption>Summit</figcaption></figure>
+    <figure><a href="gallery/p-105.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-105.jpg?v=3" alt="The Wheel of lights preset on Now playing"></a><figcaption>Wheel of lights</figcaption></figure>
+    <figure><a href="gallery/p-143.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-143.jpg?v=3" alt="The Midnight pier preset on Now playing"></a><figcaption>Midnight pier</figcaption></figure>
+    <figure><a href="gallery/p-174.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-174.jpg?v=3" alt="The After hours preset on Now playing"></a><figcaption>After hours</figcaption></figure>
+    <figure><a href="gallery/p-158.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-158.jpg?v=3" alt="The Skyline bar preset on Now playing"></a><figcaption>Skyline bar</figcaption></figure>
+    <figure><a href="gallery/p-90.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-90.jpg?v=3" alt="The Tokyo night drive preset on Now playing"></a><figcaption>Tokyo night drive</figcaption></figure>
+    <figure><a href="gallery/p-108.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-108.jpg?v=3" alt="The Ring road preset on Now playing"></a><figcaption>Ring road</figcaption></figure>
+    <figure><a href="gallery/p-97.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-97.jpg?v=3" alt="The Fire mountain preset on Now playing"></a><figcaption>Fire mountain</figcaption></figure>
+    <figure><a href="gallery/p-75.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-75.jpg?v=3" alt="The Main room preset on Now playing"></a><figcaption>Main room</figcaption></figure>
+    <figure><a href="gallery/p-148.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-148.jpg?v=3" alt="The Retro arcade preset on Now playing"></a><figcaption>Retro arcade</figcaption></figure>
+    <figure><a href="gallery/p-9.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-9.jpg?v=3" alt="The Code rain preset on Now playing"></a><figcaption>Code rain</figcaption></figure>
+    <figure><a href="gallery/p-5.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-5.jpg?v=3" alt="The Deep ocean preset on Now playing"></a><figcaption>Deep ocean</figcaption></figure>
+    <figure><a href="gallery/p-188.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-188.jpg?v=3" alt="The Lighthouse pier preset on Now playing"></a><figcaption>Lighthouse pier</figcaption></figure>
+    <figure><a href="gallery/p-95.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-95.jpg?v=3" alt="The Hidden falls preset on Now playing"></a><figcaption>Hidden falls</figcaption></figure>
+    <figure><a href="gallery/p-172.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-172.jpg?v=3" alt="The Funfair preset on Now playing"></a><figcaption>Funfair</figcaption></figure>
+    <figure><a href="gallery/p-185.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-185.jpg?v=3" alt="The Parade preset on Now playing"></a><figcaption>Parade</figcaption></figure>
+    <figure><a href="gallery/p-162.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-162.jpg?v=3" alt="The Royal fireworks preset on Now playing"></a><figcaption>Royal fireworks</figcaption></figure>
+    <figure><a href="gallery/p-102.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-102.jpg?v=3" alt="The Night crossing preset on Now playing"></a><figcaption>Night crossing</figcaption></figure>
+    <figure><a href="gallery/p-12.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-12.jpg?v=3" alt="The First snow preset on Now playing"></a><figcaption>First snow</figcaption></figure>
+    <figure><a href="gallery/p-17.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-17.jpg?v=3" alt="The Vaporwave preset on Now playing"></a><figcaption>Vaporwave</figcaption></figure>
+    <figure><a href="gallery/p-31.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-31.jpg?v=3" alt="The Cathedral preset on Now playing"></a><figcaption>Cathedral</figcaption></figure>
+    <figure><a href="gallery/p-20.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-20.jpg?v=3" alt="The Concert night preset on Now playing"></a><figcaption>Concert night</figcaption></figure>
+    <figure><a href="gallery/p-42.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-42.jpg?v=3" alt="The Opening night preset on Now playing"></a><figcaption>Opening night</figcaption></figure>
+    <figure><a href="gallery/p-126.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-126.jpg?v=3" alt="The Silver lining preset on Now playing"></a><figcaption>Silver lining</figcaption></figure>
+    <figure><a href="gallery/p-91.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-91.jpg?v=3" alt="The Last light preset on Now playing"></a><figcaption>Last light</figcaption></figure>
+    <figure><a href="gallery/p-160.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-160.jpg?v=3" alt="The Cyber district preset on Now playing"></a><figcaption>Cyber district</figcaption></figure>
+    <figure><a href="gallery/p-177.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-177.jpg?v=3" alt="The Stained city preset on Now playing"></a><figcaption>Stained city</figcaption></figure>
+    <figure><a href="gallery/p-180.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-180.jpg?v=3" alt="The Jade pagoda preset on Now playing"></a><figcaption>Jade pagoda</figcaption></figure>
+    <figure><a href="gallery/p-123.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-123.jpg?v=3" alt="The Day at the beach preset on Now playing"></a><figcaption>Day at the beach</figcaption></figure>
+    <figure><a href="gallery/p-184.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-184.jpg?v=3" alt="The Tiki bar preset on Now playing"></a><figcaption>Tiki bar</figcaption></figure>
+    <figure><a href="gallery/p-181.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-181.jpg?v=3" alt="The Reef beach preset on Now playing"></a><figcaption>Reef beach</figcaption></figure>
+    <figure><a href="gallery/p-138.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-138.jpg?v=3" alt="The Big sky preset on Now playing"></a><figcaption>Big sky</figcaption></figure>
+    <figure><a href="gallery/p-101.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-101.jpg?v=3" alt="The Safari preset on Now playing"></a><figcaption>Safari</figcaption></figure>
+    <figure><a href="gallery/p-156.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-156.jpg?v=3" alt="The Lava tubes preset on Now playing"></a><figcaption>Lava tubes</figcaption></figure>
+    <figure><a href="gallery/p-25.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-25.jpg?v=3" alt="The Cabin fire preset on Now playing"></a><figcaption>Cabin fire</figcaption></figure>
+    <figure><a href="gallery/p-56.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-56.jpg?v=3" alt="The Fairy ring preset on Now playing"></a><figcaption>Fairy ring</figcaption></figure>
+    <figure><a href="gallery/p-135.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-135.jpg?v=3" alt="The Day at the fair preset on Now playing"></a><figcaption>Day at the fair</figcaption></figure>
+    <figure><a href="gallery/p-70.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-70.jpg?v=3" alt="The Idol stage preset on Now playing"></a><figcaption>Idol stage</figcaption></figure>
+    <figure><a href="gallery/p-125.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-125.jpg?v=3" alt="The Bulb fields preset on Now playing"></a><figcaption>Bulb fields</figcaption></figure>
+    <figure><a href="gallery/p-169.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-169.jpg?v=3" alt="The Lemonade stand preset on Now playing"></a><figcaption>Lemonade stand</figcaption></figure>
+    <figure><a href="gallery/p-103.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-103.jpg?v=3" alt="The Floating gate preset on Now playing"></a><figcaption>Floating gate</figcaption></figure>
+    <figure><a href="gallery/p-114.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-114.jpg?v=3" alt="The Temple bells preset on Now playing"></a><figcaption>Temple bells</figcaption></figure>
+    <figure><a href="gallery/p-51.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-51.jpg?v=3" alt="The Harbour light preset on Now playing"></a><figcaption>Harbour light</figcaption></figure>
+    <figure><a href="gallery/p-3.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-3.jpg?v=3" alt="The Golden hour preset on Now playing"></a><figcaption>Golden hour</figcaption></figure>
+    <figure><a href="gallery/p-7.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-7.jpg?v=3" alt="The Desert mirage preset on Now playing"></a><figcaption>Desert mirage</figcaption></figure>
+    <figure><a href="gallery/p-173.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-173.jpg?v=3" alt="The Rave cave preset on Now playing"></a><figcaption>Rave cave</figcaption></figure>
+    <figure><a href="gallery/p-43.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-43.jpg?v=3" alt="The Ice cave preset on Now playing"></a><figcaption>Ice cave</figcaption></figure>
+    <figure><a href="gallery/p-190.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-190.jpg?v=3" alt="The Kite beach preset on Now playing"></a><figcaption>Kite beach</figcaption></figure>
+    <figure><a href="gallery/p-176.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-176.jpg?v=3" alt="The Lost temple preset on Now playing"></a><figcaption>Lost temple</figcaption></figure>
+    <figure><a href="gallery/p-187.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-187.jpg?v=3" alt="The Mossy falls preset on Now playing"></a><figcaption>Mossy falls</figcaption></figure>
+    <figure><a href="gallery/p-145.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-145.jpg?v=3" alt="The Forest falls preset on Now playing"></a><figcaption>Forest falls</figcaption></figure>
+    <figure><a href="gallery/p-165.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-165.jpg?v=3" alt="The Harbour bridge preset on Now playing"></a><figcaption>Harbour bridge</figcaption></figure>
+    <figure><a href="gallery/p-179.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-179.jpg?v=3" alt="The Bridge plans preset on Now playing"></a><figcaption>Bridge plans</figcaption></figure>
+    <figure><a href="gallery/p-6.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-6.jpg?v=3" alt="The Misty woods preset on Now playing"></a><figcaption>Misty woods</figcaption></figure>
+    <figure><a href="gallery/p-8.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-8.jpg?v=3" alt="The Old TV preset on Now playing"></a><figcaption>Old TV</figcaption></figure>
+    <figure><a href="gallery/p-10.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-10.jpg?v=3" alt="The Cotton candy preset on Now playing"></a><figcaption>Cotton candy</figcaption></figure>
+    <figure><a href="gallery/p-11.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-11.jpg?v=3" alt="The Thunderstorm preset on Now playing"></a><figcaption>Thunderstorm</figcaption></figure>
+    <figure><a href="gallery/p-13.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-13.jpg?v=3" alt="The Galaxy quest preset on Now playing"></a><figcaption>Galaxy quest</figcaption></figure>
+    <figure><a href="gallery/p-14.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-14.jpg?v=3" alt="The Lava lamp preset on Now playing"></a><figcaption>Lava lamp</figcaption></figure>
+    <figure><a href="gallery/p-15.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-15.jpg?v=3" alt="The Notebook preset on Now playing"></a><figcaption>Notebook</figcaption></figure>
+    <figure><a href="gallery/p-16.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-16.jpg?v=3" alt="The Comic book preset on Now playing"></a><figcaption>Comic book</figcaption></figure>
+    <figure><a href="gallery/p-18.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-18.jpg?v=3" alt="The Firefly meadow preset on Now playing"></a><figcaption>Firefly meadow</figcaption></figure>
+    <figure><a href="gallery/p-19.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-19.jpg?v=3" alt="The Love letter preset on Now playing"></a><figcaption>Love letter</figcaption></figure>
+    <figure><a href="gallery/p-21.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-21.jpg?v=3" alt="The Circuit preset on Now playing"></a><figcaption>Circuit</figcaption></figure>
+    <figure><a href="gallery/p-23.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-23.jpg?v=3" alt="The Moonlight preset on Now playing"></a><figcaption>Moonlight</figcaption></figure>
+    <figure><a href="gallery/p-24.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-24.jpg?v=3" alt="The Hyperspace preset on Now playing"></a><figcaption>Hyperspace</figcaption></figure>
+    <figure><a href="gallery/p-26.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-26.jpg?v=3" alt="The Polka pop preset on Now playing"></a><figcaption>Polka pop</figcaption></figure>
+    <figure><a href="gallery/p-27.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-27.jpg?v=3" alt="The Neon frame preset on Now playing"></a><figcaption>Neon frame</figcaption></figure>
+    <figure><a href="gallery/p-28.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-28.jpg?v=3" alt="The Contours preset on Now playing"></a><figcaption>Contours</figcaption></figure>
+    <figure><a href="gallery/p-29.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-29.jpg?v=3" alt="The Meteor night preset on Now playing"></a><figcaption>Meteor night</figcaption></figure>
+    <figure><a href="gallery/p-30.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-30.jpg?v=3" alt="The Dream orbs preset on Now playing"></a><figcaption>Dream orbs</figcaption></figure>
+    <figure><a href="gallery/p-32.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-32.jpg?v=3" alt="The Old penny preset on Now playing"></a><figcaption>Old penny</figcaption></figure>
+    <figure><a href="gallery/p-33.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-33.jpg?v=3" alt="The Drawing office preset on Now playing"></a><figcaption>Drawing office</figcaption></figure>
+    <figure><a href="gallery/p-36.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-36.jpg?v=3" alt="The Design school preset on Now playing"></a><figcaption>Design school</figcaption></figure>
+    <figure><a href="gallery/p-38.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-38.jpg?v=3" alt="The Reef dive preset on Now playing"></a><figcaption>Reef dive</figcaption></figure>
+    <figure><a href="gallery/p-39.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-39.jpg?v=3" alt="The Honey jar preset on Now playing"></a><figcaption>Honey jar</figcaption></figure>
+    <figure><a href="gallery/p-40.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-40.jpg?v=3" alt="The Calligraphy preset on Now playing"></a><figcaption>Calligraphy</figcaption></figure>
+    <figure><a href="gallery/p-41.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-41.jpg?v=3" alt="The Blue jeans preset on Now playing"></a><figcaption>Blue jeans</figcaption></figure>
+    <figure><a href="gallery/p-44.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-44.jpg?v=3" alt="The Volcano glass preset on Now playing"></a><figcaption>Volcano glass</figcaption></figure>
+    <figure><a href="gallery/p-45.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-45.jpg?v=3" alt="The Fruit stand preset on Now playing"></a><figcaption>Fruit stand</figcaption></figure>
+    <figure><a href="gallery/p-47.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-47.jpg?v=3" alt="The Paper folds preset on Now playing"></a><figcaption>Paper folds</figcaption></figure>
+    <figure><a href="gallery/p-48.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-48.jpg?v=3" alt="The Museum preset on Now playing"></a><figcaption>Museum</figcaption></figure>
+    <figure><a href="gallery/p-50.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-50.jpg?v=3" alt="The Royal garden preset on Now playing"></a><figcaption>Royal garden</figcaption></figure>
+    <figure><a href="gallery/p-52.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-52.jpg?v=3" alt="The Tea ceremony preset on Now playing"></a><figcaption>Tea ceremony</figcaption></figure>
+    <figure><a href="gallery/p-53.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-53.jpg?v=3" alt="The Colouring book preset on Now playing"></a><figcaption>Colouring book</figcaption></figure>
+    <figure><a href="gallery/p-55.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-55.jpg?v=3" alt="The Player two preset on Now playing"></a><figcaption>Player two</figcaption></figure>
+    <figure><a href="gallery/p-57.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-57.jpg?v=3" alt="The Moonstone preset on Now playing"></a><figcaption>Moonstone</figcaption></figure>
+    <figure><a href="gallery/p-58.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-58.jpg?v=3" alt="The Shipyard preset on Now playing"></a><figcaption>Shipyard</figcaption></figure>
+    <figure><a href="gallery/p-59.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-59.jpg?v=3" alt="The Wine cellar preset on Now playing"></a><figcaption>Wine cellar</figcaption></figure>
+    <figure><a href="gallery/p-60.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-60.jpg?v=3" alt="The Windy day preset on Now playing"></a><figcaption>Windy day</figcaption></figure>
+    <figure><a href="gallery/p-61.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-61.jpg?v=3" alt="The Smoky jazz preset on Now playing"></a><figcaption>Smoky jazz</figcaption></figure>
+    <figure><a href="gallery/p-62.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-62.jpg?v=3" alt="The Delta blues preset on Now playing"></a><figcaption>Delta blues</figcaption></figure>
+    <figure><a href="gallery/p-63.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-63.jpg?v=3" alt="The Mosh pit preset on Now playing"></a><figcaption>Mosh pit</figcaption></figure>
+    <figure><a href="gallery/p-64.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-64.jpg?v=3" alt="The Thunder riff preset on Now playing"></a><figcaption>Thunder riff</figcaption></figure>
+    <figure><a href="gallery/p-65.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-65.jpg?v=3" alt="The Island time preset on Now playing"></a><figcaption>Island time</figcaption></figure>
+    <figure><a href="gallery/p-66.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-66.jpg?v=3" alt="The Block party preset on Now playing"></a><figcaption>Block party</figcaption></figure>
+    <figure><a href="gallery/p-67.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-67.jpg?v=3" alt="The Study session preset on Now playing"></a><figcaption>Study session</figcaption></figure>
+    <figure><a href="gallery/p-69.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-69.jpg?v=3" alt="The Get down preset on Now playing"></a><figcaption>Get down</figcaption></figure>
+    <figure><a href="gallery/p-71.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-71.jpg?v=3" alt="The Back porch preset on Now playing"></a><figcaption>Back porch</figcaption></figure>
+    <figure><a href="gallery/p-72.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-72.jpg?v=3" alt="The Garage tape preset on Now playing"></a><figcaption>Garage tape</figcaption></figure>
+    <figure><a href="gallery/p-73.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-73.jpg?v=3" alt="The Velvet crypt preset on Now playing"></a><figcaption>Velvet crypt</figcaption></figure>
+    <figure><a href="gallery/p-74.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-74.jpg?v=3" alt="The Warehouse preset on Now playing"></a><figcaption>Warehouse</figcaption></figure>
+    <figure><a href="gallery/p-76.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-76.jpg?v=3" alt="The Euphoria preset on Now playing"></a><figcaption>Euphoria</figcaption></figure>
+    <figure><a href="gallery/p-77.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-77.jpg?v=3" alt="The Jungle pressure preset on Now playing"></a><figcaption>Jungle pressure</figcaption></figure>
+    <figure><a href="gallery/p-78.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-78.jpg?v=3" alt="The The drop preset on Now playing"></a><figcaption>The drop</figcaption></figure>
+    <figure><a href="gallery/p-79.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-79.jpg?v=3" alt="The Drift preset on Now playing"></a><figcaption>Drift</figcaption></figure>
+    <figure><a href="gallery/p-80.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-80.jpg?v=3" alt="The Front row preset on Now playing"></a><figcaption>Front row</figcaption></figure>
+    <figure><a href="gallery/p-81.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-81.jpg?v=3" alt="The Grand finale preset on Now playing"></a><figcaption>Grand finale</figcaption></figure>
+    <figure><a href="gallery/p-82.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-82.jpg?v=3" alt="The Late night soul preset on Now playing"></a><figcaption>Late night soul</figcaption></figure>
+    <figure><a href="gallery/p-83.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-83.jpg?v=3" alt="The Sunday choir preset on Now playing"></a><figcaption>Sunday choir</figcaption></figure>
+    <figure><a href="gallery/p-84.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-84.jpg?v=3" alt="The Ipanema preset on Now playing"></a><figcaption>Ipanema</figcaption></figure>
+    <figure><a href="gallery/p-85.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-85.jpg?v=3" alt="The Tablao preset on Now playing"></a><figcaption>Tablao</figcaption></figure>
+    <figure><a href="gallery/p-86.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-86.jpg?v=3" alt="The Lagos nights preset on Now playing"></a><figcaption>Lagos nights</figcaption></figure>
+    <figure><a href="gallery/p-87.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-87.jpg?v=3" alt="The Salsa caliente preset on Now playing"></a><figcaption>Salsa caliente</figcaption></figure>
+    <figure><a href="gallery/p-88.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-88.jpg?v=3" alt="The Orbit preset on Now playing"></a><figcaption>Orbit</figcaption></figure>
+    <figure><a href="gallery/p-89.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-89.jpg?v=3" alt="The High score preset on Now playing"></a><figcaption>High score</figcaption></figure>
+    <figure><a href="gallery/p-92.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-92.jpg?v=3" alt="The Sundowner preset on Now playing"></a><figcaption>Sundowner</figcaption></figure>
+    <figure><a href="gallery/p-93.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-93.jpg?v=3" alt="The Bright lights preset on Now playing"></a><figcaption>Bright lights</figcaption></figure>
+    <figure><a href="gallery/p-94.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-94.jpg?v=3" alt="The Monument valley preset on Now playing"></a><figcaption>Monument valley</figcaption></figure>
+    <figure><a href="gallery/p-99.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-99.jpg?v=3" alt="The Slot canyon preset on Now playing"></a><figcaption>Slot canyon</figcaption></figure>
+    <figure><a href="gallery/p-100.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-100.jpg?v=3" alt="The Safe harbour preset on Now playing"></a><figcaption>Safe harbour</figcaption></figure>
+    <figure><a href="gallery/p-106.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-106.jpg?v=3" alt="The Saturday night preset on Now playing"></a><figcaption>Saturday night</figcaption></figure>
+    <figure><a href="gallery/p-109.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-109.jpg?v=3" alt="The Back alley preset on Now playing"></a><figcaption>Back alley</figcaption></figure>
+    <figure><a href="gallery/p-110.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-110.jpg?v=3" alt="The Barrier preset on Now playing"></a><figcaption>Barrier</figcaption></figure>
+    <figure><a href="gallery/p-111.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-111.jpg?v=3" alt="The Bonfire night preset on Now playing"></a><figcaption>Bonfire night</figcaption></figure>
+    <figure><a href="gallery/p-112.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-112.jpg?v=3" alt="The Moon bay preset on Now playing"></a><figcaption>Moon bay</figcaption></figure>
+    <figure><a href="gallery/p-113.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-113.jpg?v=3" alt="The Once upon a time preset on Now playing"></a><figcaption>Once upon a time</figcaption></figure>
+    <figure><a href="gallery/p-115.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-115.jpg?v=3" alt="The Summer evening preset on Now playing"></a><figcaption>Summer evening</figcaption></figure>
+    <figure><a href="gallery/p-116.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-116.jpg?v=3" alt="The Midnight swim preset on Now playing"></a><figcaption>Midnight swim</figcaption></figure>
+    <figure><a href="gallery/p-117.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-117.jpg?v=3" alt="The Puddles preset on Now playing"></a><figcaption>Puddles</figcaption></figure>
+    <figure><a href="gallery/p-118.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-118.jpg?v=3" alt="The Mill on the hill preset on Now playing"></a><figcaption>Mill on the hill</figcaption></figure>
+    <figure><a href="gallery/p-120.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-120.jpg?v=3" alt="The Mirror lake preset on Now playing"></a><figcaption>Mirror lake</figcaption></figure>
+    <figure><a href="gallery/p-121.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-121.jpg?v=3" alt="The Marsh lights preset on Now playing"></a><figcaption>Marsh lights</figcaption></figure>
+    <figure><a href="gallery/p-122.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-122.jpg?v=3" alt="The Night meadow preset on Now playing"></a><figcaption>Night meadow</figcaption></figure>
+    <figure><a href="gallery/p-124.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-124.jpg?v=3" alt="The Set sail preset on Now playing"></a><figcaption>Set sail</figcaption></figure>
+    <figure><a href="gallery/p-127.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-127.jpg?v=3" alt="The Cannonball preset on Now playing"></a><figcaption>Cannonball</figcaption></figure>
+    <figure><a href="gallery/p-128.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-128.jpg?v=3" alt="The Fresh air preset on Now playing"></a><figcaption>Fresh air</figcaption></figure>
+    <figure><a href="gallery/p-129.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-129.jpg?v=3" alt="The Picnic blanket preset on Now playing"></a><figcaption>Picnic blanket</figcaption></figure>
+    <figure><a href="gallery/p-130.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-130.jpg?v=3" alt="The Purple haze preset on Now playing"></a><figcaption>Purple haze</figcaption></figure>
+    <figure><a href="gallery/p-131.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-131.jpg?v=3" alt="The First tracks preset on Now playing"></a><figcaption>First tracks</figcaption></figure>
+    <figure><a href="gallery/p-132.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-132.jpg?v=3" alt="The Dry heat preset on Now playing"></a><figcaption>Dry heat</figcaption></figure>
+    <figure><a href="gallery/p-133.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-133.jpg?v=3" alt="The Morning catch preset on Now playing"></a><figcaption>Morning catch</figcaption></figure>
+    <figure><a href="gallery/p-134.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-134.jpg?v=3" alt="The Mist trail preset on Now playing"></a><figcaption>Mist trail</figcaption></figure>
+    <figure><a href="gallery/p-136.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-136.jpg?v=3" alt="The Fairy tale preset on Now playing"></a><figcaption>Fairy tale</figcaption></figure>
+    <figure><a href="gallery/p-137.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-137.jpg?v=3" alt="The Stone lanterns preset on Now playing"></a><figcaption>Stone lanterns</figcaption></figure>
+    <figure><a href="gallery/p-139.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-139.jpg?v=3" alt="The Morning swim preset on Now playing"></a><figcaption>Morning swim</figcaption></figure>
+    <figure><a href="gallery/p-140.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-140.jpg?v=3" alt="The Porch lights preset on Now playing"></a><figcaption>Porch lights</figcaption></figure>
+    <figure><a href="gallery/p-144.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-144.jpg?v=3" alt="The Ocean sunset preset on Now playing"></a><figcaption>Ocean sunset</figcaption></figure>
+    <figure><a href="gallery/p-146.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-146.jpg?v=3" alt="The Deep blue preset on Now playing"></a><figcaption>Deep blue</figcaption></figure>
+    <figure><a href="gallery/p-147.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-147.jpg?v=3" alt="The Paper boats preset on Now playing"></a><figcaption>Paper boats</figcaption></figure>
+    <figure><a href="gallery/p-149.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-149.jpg?v=3" alt="The Coffee shop preset on Now playing"></a><figcaption>Coffee shop</figcaption></figure>
+    <figure><a href="gallery/p-151.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-151.jpg?v=3" alt="The Polar station preset on Now playing"></a><figcaption>Polar station</figcaption></figure>
+    <figure><a href="gallery/p-152.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-152.jpg?v=3" alt="The Haunted castle preset on Now playing"></a><figcaption>Haunted castle</figcaption></figure>
+    <figure><a href="gallery/p-153.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-153.jpg?v=3" alt="The Desert sun preset on Now playing"></a><figcaption>Desert sun</figcaption></figure>
+    <figure><a href="gallery/p-155.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-155.jpg?v=3" alt="The Ice fishing preset on Now playing"></a><figcaption>Ice fishing</figcaption></figure>
+    <figure><a href="gallery/p-157.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-157.jpg?v=3" alt="The Lavender farm preset on Now playing"></a><figcaption>Lavender farm</figcaption></figure>
+    <figure><a href="gallery/p-159.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-159.jpg?v=3" alt="The Gatsby preset on Now playing"></a><figcaption>Gatsby</figcaption></figure>
+    <figure><a href="gallery/p-161.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-161.jpg?v=3" alt="The Mall fountain preset on Now playing"></a><figcaption>Mall fountain</figcaption></figure>
+    <figure><a href="gallery/p-163.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-163.jpg?v=3" alt="The Olive grove preset on Now playing"></a><figcaption>Olive grove</figcaption></figure>
+    <figure><a href="gallery/p-164.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-164.jpg?v=3" alt="The Coral lagoon preset on Now playing"></a><figcaption>Coral lagoon</figcaption></figure>
+    <figure><a href="gallery/p-166.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-166.jpg?v=3" alt="The Adobe preset on Now playing"></a><figcaption>Adobe</figcaption></figure>
+    <figure><a href="gallery/p-167.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-167.jpg?v=3" alt="The School trip preset on Now playing"></a><figcaption>School trip</figcaption></figure>
+    <figure><a href="gallery/p-168.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-168.jpg?v=3" alt="The Mint lake preset on Now playing"></a><figcaption>Mint lake</figcaption></figure>
+    <figure><a href="gallery/p-170.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-170.jpg?v=3" alt="The Peach sunset preset on Now playing"></a><figcaption>Peach sunset</figcaption></figure>
+    <figure><a href="gallery/p-171.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-171.jpg?v=3" alt="The Front page preset on Now playing"></a><figcaption>Front page</figcaption></figure>
+    <figure><a href="gallery/p-175.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-175.jpg?v=3" alt="The Blood moon rising preset on Now playing"></a><figcaption>Blood moon rising</figcaption></figure>
+    <figure><a href="gallery/p-178.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-178.jpg?v=3" alt="The Copper harbour preset on Now playing"></a><figcaption>Copper harbour</figcaption></figure>
+    <figure><a href="gallery/p-182.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-182.jpg?v=3" alt="The Glacier lagoon preset on Now playing"></a><figcaption>Glacier lagoon</figcaption></figure>
+    <figure><a href="gallery/p-183.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-183.jpg?v=3" alt="The Black sand preset on Now playing"></a><figcaption>Black sand</figcaption></figure>
+    <figure><a href="gallery/p-186.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/p-186.jpg?v=3" alt="The Marble steps preset on Now playing"></a><figcaption>Marble steps</figcaption></figure>
   </div>
   <h2 id="scenes">Scenes from the cover</h2>
-  <p class="sub">With the <b>Follows the cover</b> preset on, the app reads the colour of the album cover and puts on one of the scenes made for that colour. There are ten for each of 17 kinds of cover, 170 in all. Here each is shown with a plain cover of its colour.</p>
-  <h3 id="c-black-and-white"><i style="background:#1A1A1A"></i>Black and white <small>10 scenes</small></h3>
+  <p class="sub">With the <b>Follows the cover</b> preset on, the app reads the colour of the album cover and puts on one of the scenes made for that colour. There are up to twenty for each of 17 kinds of cover, 322 in all. Here each is shown with a plain cover of its colour, the most striking first.</p>
+  <h3 id="c-black-and-white"><i style="background:#1A1A1A"></i>Black and white <small>20 scenes</small></h3>
   <div class="grid">
-    <figure><a href="gallery/s-0.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-0.jpg?v=2" alt="The Noir scene, for a black and white cover"></a><figcaption>Noir</figcaption></figure>
-    <figure><a href="gallery/s-1.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-1.jpg?v=2" alt="The Silent film scene, for a black and white cover"></a><figcaption>Silent film</figcaption></figure>
-    <figure><a href="gallery/s-2.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-2.jpg?v=2" alt="The Ink scene, for a black and white cover"></a><figcaption>Ink</figcaption></figure>
-    <figure><a href="gallery/s-3.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-3.jpg?v=2" alt="The Obsidian scene, for a black and white cover"></a><figcaption>Obsidian</figcaption></figure>
-    <figure><a href="gallery/s-4.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-4.jpg?v=2" alt="The Newsprint scene, for a black and white cover"></a><figcaption>Newsprint</figcaption></figure>
-    <figure><a href="gallery/s-5.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-5.jpg?v=2" alt="The Eclipse scene, for a black and white cover"></a><figcaption>Eclipse</figcaption></figure>
-    <figure><a href="gallery/s-6.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-6.jpg?v=2" alt="The Film reel scene, for a black and white cover"></a><figcaption>Film reel</figcaption></figure>
-    <figure><a href="gallery/s-7.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-7.jpg?v=2" alt="The Cathedral scene, for a black and white cover"></a><figcaption>Cathedral</figcaption></figure>
-    <figure><a href="gallery/s-8.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-8.jpg?v=2" alt="The Cobweb scene, for a black and white cover"></a><figcaption>Cobweb</figcaption></figure>
-    <figure><a href="gallery/s-9.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-9.jpg?v=2" alt="The Marquee scene, for a black and white cover"></a><figcaption>Marquee</figcaption></figure>
+    <figure><a href="gallery/s-5.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-5.jpg?v=3" alt="The Eclipse scene, for a black and white cover"></a><figcaption>Eclipse</figcaption></figure>
+    <figure><a href="gallery/s-11.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-11.jpg?v=3" alt="The Midnight city scene, for a black and white cover"></a><figcaption>Midnight city</figcaption></figure>
+    <figure><a href="gallery/s-17.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-17.jpg?v=3" alt="The Raven scene, for a black and white cover"></a><figcaption>Raven</figcaption></figure>
+    <figure><a href="gallery/s-19.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-19.jpg?v=3" alt="The Old castle scene, for a black and white cover"></a><figcaption>Old castle</figcaption></figure>
+    <figure><a href="gallery/s-10.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-10.jpg?v=3" alt="The Spotlit stage scene, for a black and white cover"></a><figcaption>Spotlit stage</figcaption></figure>
+    <figure><a href="gallery/s-7.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-7.jpg?v=3" alt="The Cathedral scene, for a black and white cover"></a><figcaption>Cathedral</figcaption></figure>
+    <figure><a href="gallery/s-8.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-8.jpg?v=3" alt="The Cobweb scene, for a black and white cover"></a><figcaption>Cobweb</figcaption></figure>
+    <figure><a href="gallery/s-9.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-9.jpg?v=3" alt="The Marquee scene, for a black and white cover"></a><figcaption>Marquee</figcaption></figure>
+    <figure><a href="gallery/s-6.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-6.jpg?v=3" alt="The Film reel scene, for a black and white cover"></a><figcaption>Film reel</figcaption></figure>
+    <figure><a href="gallery/s-3.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-3.jpg?v=3" alt="The Obsidian scene, for a black and white cover"></a><figcaption>Obsidian</figcaption></figure>
+    <figure><a href="gallery/s-2.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-2.jpg?v=3" alt="The Ink scene, for a black and white cover"></a><figcaption>Ink</figcaption></figure>
+    <figure><a href="gallery/s-0.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-0.jpg?v=3" alt="The Noir scene, for a black and white cover"></a><figcaption>Noir</figcaption></figure>
+    <figure><a href="gallery/s-1.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-1.jpg?v=3" alt="The Silent film scene, for a black and white cover"></a><figcaption>Silent film</figcaption></figure>
+    <figure><a href="gallery/s-4.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-4.jpg?v=3" alt="The Newsprint scene, for a black and white cover"></a><figcaption>Newsprint</figcaption></figure>
+    <figure><a href="gallery/s-12.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-12.jpg?v=3" alt="The Darkroom scene, for a black and white cover"></a><figcaption>Darkroom</figcaption></figure>
+    <figure><a href="gallery/s-13.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-13.jpg?v=3" alt="The Chess scene, for a black and white cover"></a><figcaption>Chess</figcaption></figure>
+    <figure><a href="gallery/s-14.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-14.jpg?v=3" alt="The Silver moon scene, for a black and white cover"></a><figcaption>Silver moon</figcaption></figure>
+    <figure><a href="gallery/s-15.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-15.jpg?v=3" alt="The Vinyl night scene, for a black and white cover"></a><figcaption>Vinyl night</figcaption></figure>
+    <figure><a href="gallery/s-16.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-16.jpg?v=3" alt="The Cinema scene, for a black and white cover"></a><figcaption>Cinema</figcaption></figure>
+    <figure><a href="gallery/s-18.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-18.jpg?v=3" alt="The Typewriter scene, for a black and white cover"></a><figcaption>Typewriter</figcaption></figure>
   </div>
-  <h3 id="c-grey"><i style="background:#808080"></i>Grey <small>10 scenes</small></h3>
+  <h3 id="c-grey"><i style="background:#808080"></i>Grey <small>20 scenes</small></h3>
   <div class="grid">
-    <figure><a href="gallery/s-10.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-10.jpg?v=2" alt="The Silver scene, for a grey cover"></a><figcaption>Silver</figcaption></figure>
-    <figure><a href="gallery/s-11.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-11.jpg?v=2" alt="The Steel scene, for a grey cover"></a><figcaption>Steel</figcaption></figure>
-    <figure><a href="gallery/s-12.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-12.jpg?v=2" alt="The Graphite scene, for a grey cover"></a><figcaption>Graphite</figcaption></figure>
-    <figure><a href="gallery/s-13.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-13.jpg?v=2" alt="The Marble scene, for a grey cover"></a><figcaption>Marble</figcaption></figure>
-    <figure><a href="gallery/s-14.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-14.jpg?v=2" alt="The Static scene, for a grey cover"></a><figcaption>Static</figcaption></figure>
-    <figure><a href="gallery/s-15.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-15.jpg?v=2" alt="The Clockworks scene, for a grey cover"></a><figcaption>Clockworks</figcaption></figure>
-    <figure><a href="gallery/s-16.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-16.jpg?v=2" alt="The Rainy window scene, for a grey cover"></a><figcaption>Rainy window</figcaption></figure>
-    <figure><a href="gallery/s-17.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-17.jpg?v=2" alt="The Dust motes scene, for a grey cover"></a><figcaption>Dust motes</figcaption></figure>
-    <figure><a href="gallery/s-18.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-18.jpg?v=2" alt="The Monuments scene, for a grey cover"></a><figcaption>Monuments</figcaption></figure>
-    <figure><a href="gallery/s-19.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-19.jpg?v=2" alt="The Mercury scene, for a grey cover"></a><figcaption>Mercury</figcaption></figure>
+    <figure><a href="gallery/s-37.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-37.jpg?v=3" alt="The Slate cliffs scene, for a grey cover"></a><figcaption>Slate cliffs</figcaption></figure>
+    <figure><a href="gallery/s-31.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-31.jpg?v=3" alt="The Skyscrapers scene, for a grey cover"></a><figcaption>Skyscrapers</figcaption></figure>
+    <figure><a href="gallery/s-32.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-32.jpg?v=3" alt="The Foggy bridge scene, for a grey cover"></a><figcaption>Foggy bridge</figcaption></figure>
+    <figure><a href="gallery/s-39.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-39.jpg?v=3" alt="The Mirror ball scene, for a grey cover"></a><figcaption>Mirror ball</figcaption></figure>
+    <figure><a href="gallery/s-28.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-28.jpg?v=3" alt="The Monuments scene, for a grey cover"></a><figcaption>Monuments</figcaption></figure>
+    <figure><a href="gallery/s-38.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-38.jpg?v=3" alt="The Harbour fog scene, for a grey cover"></a><figcaption>Harbour fog</figcaption></figure>
+    <figure><a href="gallery/s-36.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-36.jpg?v=3" alt="The Wind farm scene, for a grey cover"></a><figcaption>Wind farm</figcaption></figure>
+    <figure><a href="gallery/s-29.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-29.jpg?v=3" alt="The Mercury scene, for a grey cover"></a><figcaption>Mercury</figcaption></figure>
+    <figure><a href="gallery/s-30.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-30.jpg?v=3" alt="The Chrome scene, for a grey cover"></a><figcaption>Chrome</figcaption></figure>
+    <figure><a href="gallery/s-25.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-25.jpg?v=3" alt="The Clockworks scene, for a grey cover"></a><figcaption>Clockworks</figcaption></figure>
+    <figure><a href="gallery/s-27.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-27.jpg?v=3" alt="The Dust motes scene, for a grey cover"></a><figcaption>Dust motes</figcaption></figure>
+    <figure><a href="gallery/s-20.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-20.jpg?v=3" alt="The Silver scene, for a grey cover"></a><figcaption>Silver</figcaption></figure>
+    <figure><a href="gallery/s-21.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-21.jpg?v=3" alt="The Steel scene, for a grey cover"></a><figcaption>Steel</figcaption></figure>
+    <figure><a href="gallery/s-22.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-22.jpg?v=3" alt="The Graphite scene, for a grey cover"></a><figcaption>Graphite</figcaption></figure>
+    <figure><a href="gallery/s-23.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-23.jpg?v=3" alt="The Marble scene, for a grey cover"></a><figcaption>Marble</figcaption></figure>
+    <figure><a href="gallery/s-24.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-24.jpg?v=3" alt="The Static scene, for a grey cover"></a><figcaption>Static</figcaption></figure>
+    <figure><a href="gallery/s-26.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-26.jpg?v=3" alt="The Rainy window scene, for a grey cover"></a><figcaption>Rainy window</figcaption></figure>
+    <figure><a href="gallery/s-33.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-33.jpg?v=3" alt="The Mixing desk scene, for a grey cover"></a><figcaption>Mixing desk</figcaption></figure>
+    <figure><a href="gallery/s-34.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-34.jpg?v=3" alt="The Pewter scene, for a grey cover"></a><figcaption>Pewter</figcaption></figure>
+    <figure><a href="gallery/s-35.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-35.jpg?v=3" alt="The Rain rings scene, for a grey cover"></a><figcaption>Rain rings</figcaption></figure>
   </div>
-  <h3 id="c-misty"><i style="background:#E0E0E0"></i>Misty <small>10 scenes</small></h3>
+  <h3 id="c-misty"><i style="background:#E0E0E0"></i>Misty <small>19 scenes</small></h3>
   <div class="grid">
-    <figure><a href="gallery/s-20.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-20.jpg?v=2" alt="The Mist scene, for a misty cover"></a><figcaption>Mist</figcaption></figure>
-    <figure><a href="gallery/s-21.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-21.jpg?v=2" alt="The First snow scene, for a misty cover"></a><figcaption>First snow</figcaption></figure>
-    <figure><a href="gallery/s-22.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-22.jpg?v=2" alt="The Pearl scene, for a misty cover"></a><figcaption>Pearl</figcaption></figure>
-    <figure><a href="gallery/s-23.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-23.jpg?v=2" alt="The Steam scene, for a misty cover"></a><figcaption>Steam</figcaption></figure>
-    <figure><a href="gallery/s-24.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-24.jpg?v=2" alt="The Linen scene, for a misty cover"></a><figcaption>Linen</figcaption></figure>
-    <figure><a href="gallery/s-25.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-25.jpg?v=2" alt="The Frosted glass scene, for a misty cover"></a><figcaption>Frosted glass</figcaption></figure>
-    <figure><a href="gallery/s-26.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-26.jpg?v=2" alt="The Blizzard scene, for a misty cover"></a><figcaption>Blizzard</figcaption></figure>
-    <figure><a href="gallery/s-27.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-27.jpg?v=2" alt="The Polar scene, for a misty cover"></a><figcaption>Polar</figcaption></figure>
-    <figure><a href="gallery/s-28.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-28.jpg?v=2" alt="The Dandelion clock scene, for a misty cover"></a><figcaption>Dandelion clock</figcaption></figure>
-    <figure><a href="gallery/s-29.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-29.jpg?v=2" alt="The Gossamer scene, for a misty cover"></a><figcaption>Gossamer</figcaption></figure>
+    <figure><a href="gallery/s-50.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-50.jpg?v=3" alt="The Snow peaks scene, for a misty cover"></a><figcaption>Snow peaks</figcaption></figure>
+    <figure><a href="gallery/s-58.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-58.jpg?v=3" alt="The Waterfall veil scene, for a misty cover"></a><figcaption>Waterfall veil</figcaption></figure>
+    <figure><a href="gallery/s-53.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-53.jpg?v=3" alt="The Cloud castle scene, for a misty cover"></a><figcaption>Cloud castle</figcaption></figure>
+    <figure><a href="gallery/s-51.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-51.jpg?v=3" alt="The White sails scene, for a misty cover"></a><figcaption>White sails</figcaption></figure>
+    <figure><a href="gallery/s-57.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-57.jpg?v=3" alt="The Chalk cliffs scene, for a misty cover"></a><figcaption>Chalk cliffs</figcaption></figure>
+    <figure><a href="gallery/s-54.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-54.jpg?v=3" alt="The Paper cranes scene, for a misty cover"></a><figcaption>Paper cranes</figcaption></figure>
+    <figure><a href="gallery/s-55.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-55.jpg?v=3" alt="The Winter pines scene, for a misty cover"></a><figcaption>Winter pines</figcaption></figure>
+    <figure><a href="gallery/s-56.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-56.jpg?v=3" alt="The Sea fret scene, for a misty cover"></a><figcaption>Sea fret</figcaption></figure>
+    <figure><a href="gallery/s-45.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-45.jpg?v=3" alt="The Frosted glass scene, for a misty cover"></a><figcaption>Frosted glass</figcaption></figure>
+    <figure><a href="gallery/s-46.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-46.jpg?v=3" alt="The Blizzard scene, for a misty cover"></a><figcaption>Blizzard</figcaption></figure>
+    <figure><a href="gallery/s-47.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-47.jpg?v=3" alt="The Polar scene, for a misty cover"></a><figcaption>Polar</figcaption></figure>
+    <figure><a href="gallery/s-52.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-52.jpg?v=3" alt="The Morning lake scene, for a misty cover"></a><figcaption>Morning lake</figcaption></figure>
+    <figure><a href="gallery/s-40.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-40.jpg?v=3" alt="The Mist scene, for a misty cover"></a><figcaption>Mist</figcaption></figure>
+    <figure><a href="gallery/s-41.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-41.jpg?v=3" alt="The First snow scene, for a misty cover"></a><figcaption>First snow</figcaption></figure>
+    <figure><a href="gallery/s-42.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-42.jpg?v=3" alt="The Pearl scene, for a misty cover"></a><figcaption>Pearl</figcaption></figure>
+    <figure><a href="gallery/s-43.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-43.jpg?v=3" alt="The Steam scene, for a misty cover"></a><figcaption>Steam</figcaption></figure>
+    <figure><a href="gallery/s-44.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-44.jpg?v=3" alt="The Linen scene, for a misty cover"></a><figcaption>Linen</figcaption></figure>
+    <figure><a href="gallery/s-48.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-48.jpg?v=3" alt="The Dandelion clock scene, for a misty cover"></a><figcaption>Dandelion clock</figcaption></figure>
+    <figure><a href="gallery/s-49.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-49.jpg?v=3" alt="The Gossamer scene, for a misty cover"></a><figcaption>Gossamer</figcaption></figure>
   </div>
-  <h3 id="c-very-dark"><i style="background:#0A1030"></i>Very dark <small>10 scenes</small></h3>
+  <h3 id="c-very-dark"><i style="background:#0A1030"></i>Very dark <small>20 scenes</small></h3>
   <div class="grid">
-    <figure><a href="gallery/s-30.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-30.jpg?v=2" alt="The Night scene, for a very dark cover"></a><figcaption>Night</figcaption></figure>
-    <figure><a href="gallery/s-31.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-31.jpg?v=2" alt="The Meteor shower scene, for a very dark cover"></a><figcaption>Meteor shower</figcaption></figure>
-    <figure><a href="gallery/s-32.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-32.jpg?v=2" alt="The Night sea scene, for a very dark cover"></a><figcaption>Night sea</figcaption></figure>
-    <figure><a href="gallery/s-33.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-33.jpg?v=2" alt="The Deep space scene, for a very dark cover"></a><figcaption>Deep space</figcaption></figure>
-    <figure><a href="gallery/s-34.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-34.jpg?v=2" alt="The Northern lights scene, for a very dark cover"></a><figcaption>Northern lights</figcaption></figure>
-    <figure><a href="gallery/s-35.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-35.jpg?v=2" alt="The Milky Way scene, for a very dark cover"></a><figcaption>Milky Way</figcaption></figure>
-    <figure><a href="gallery/s-36.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-36.jpg?v=2" alt="The Corona scene, for a very dark cover"></a><figcaption>Corona</figcaption></figure>
-    <figure><a href="gallery/s-37.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-37.jpg?v=2" alt="The Moonlit pond scene, for a very dark cover"></a><figcaption>Moonlit pond</figcaption></figure>
-    <figure><a href="gallery/s-38.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-38.jpg?v=2" alt="The Abyss scene, for a very dark cover"></a><figcaption>Abyss</figcaption></figure>
-    <figure><a href="gallery/s-39.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-39.jpg?v=2" alt="The Oasis night scene, for a very dark cover"></a><figcaption>Oasis night</figcaption></figure>
+    <figure><a href="gallery/s-74.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-74.jpg?v=3" alt="The Night fair scene, for a very dark cover"></a><figcaption>Night fair</figcaption></figure>
+    <figure><a href="gallery/s-67.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-67.jpg?v=3" alt="The Abyss scene, for a very dark cover"></a><figcaption>Abyss</figcaption></figure>
+    <figure><a href="gallery/s-76.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-76.jpg?v=3" alt="The Volcano night scene, for a very dark cover"></a><figcaption>Volcano night</figcaption></figure>
+    <figure><a href="gallery/s-71.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-71.jpg?v=3" alt="The Campfire stories scene, for a very dark cover"></a><figcaption>Campfire stories</figcaption></figure>
+    <figure><a href="gallery/s-77.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-77.jpg?v=3" alt="The Bridge lights scene, for a very dark cover"></a><figcaption>Bridge lights</figcaption></figure>
+    <figure><a href="gallery/s-68.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-68.jpg?v=3" alt="The Oasis night scene, for a very dark cover"></a><figcaption>Oasis night</figcaption></figure>
+    <figure><a href="gallery/s-63.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-63.jpg?v=3" alt="The Northern lights scene, for a very dark cover"></a><figcaption>Northern lights</figcaption></figure>
+    <figure><a href="gallery/s-62.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-62.jpg?v=3" alt="The Deep space scene, for a very dark cover"></a><figcaption>Deep space</figcaption></figure>
+    <figure><a href="gallery/s-78.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-78.jpg?v=3" alt="The Saturn scene, for a very dark cover"></a><figcaption>Saturn</figcaption></figure>
+    <figure><a href="gallery/s-73.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-73.jpg?v=3" alt="The Harbour at night scene, for a very dark cover"></a><figcaption>Harbour at night</figcaption></figure>
+    <figure><a href="gallery/s-75.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-75.jpg?v=3" alt="The Sleeping castle scene, for a very dark cover"></a><figcaption>Sleeping castle</figcaption></figure>
+    <figure><a href="gallery/s-69.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-69.jpg?v=3" alt="The City at midnight scene, for a very dark cover"></a><figcaption>City at midnight</figcaption></figure>
+    <figure><a href="gallery/s-72.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-72.jpg?v=3" alt="The New Year scene, for a very dark cover"></a><figcaption>New Year</figcaption></figure>
+    <figure><a href="gallery/s-65.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-65.jpg?v=3" alt="The Corona scene, for a very dark cover"></a><figcaption>Corona</figcaption></figure>
+    <figure><a href="gallery/s-59.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-59.jpg?v=3" alt="The Night scene, for a very dark cover"></a><figcaption>Night</figcaption></figure>
+    <figure><a href="gallery/s-66.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-66.jpg?v=3" alt="The Moonlit pond scene, for a very dark cover"></a><figcaption>Moonlit pond</figcaption></figure>
+    <figure><a href="gallery/s-61.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-61.jpg?v=3" alt="The Night sea scene, for a very dark cover"></a><figcaption>Night sea</figcaption></figure>
+    <figure><a href="gallery/s-60.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-60.jpg?v=3" alt="The Meteor shower scene, for a very dark cover"></a><figcaption>Meteor shower</figcaption></figure>
+    <figure><a href="gallery/s-64.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-64.jpg?v=3" alt="The Milky Way scene, for a very dark cover"></a><figcaption>Milky Way</figcaption></figure>
+    <figure><a href="gallery/s-70.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-70.jpg?v=3" alt="The Moonlit sea scene, for a very dark cover"></a><figcaption>Moonlit sea</figcaption></figure>
   </div>
-  <h3 id="c-very-pale"><i style="background:#FFE0EC"></i>Very pale <small>10 scenes</small></h3>
+  <h3 id="c-very-pale"><i style="background:#FFE0EC"></i>Very pale <small>20 scenes</small></h3>
   <div class="grid">
-    <figure><a href="gallery/s-40.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-40.jpg?v=2" alt="The Daylight scene, for a very pale cover"></a><figcaption>Daylight</figcaption></figure>
-    <figure><a href="gallery/s-41.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-41.jpg?v=2" alt="The Porcelain scene, for a very pale cover"></a><figcaption>Porcelain</figcaption></figure>
-    <figure><a href="gallery/s-42.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-42.jpg?v=2" alt="The Morning haze scene, for a very pale cover"></a><figcaption>Morning haze</figcaption></figure>
-    <figure><a href="gallery/s-43.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-43.jpg?v=2" alt="The Prism scene, for a very pale cover"></a><figcaption>Prism</figcaption></figure>
-    <figure><a href="gallery/s-44.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-44.jpg?v=2" alt="The Picnic scene, for a very pale cover"></a><figcaption>Picnic</figcaption></figure>
-    <figure><a href="gallery/s-45.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-45.jpg?v=2" alt="The Balloon fiesta scene, for a very pale cover"></a><figcaption>Balloon fiesta</figcaption></figure>
-    <figure><a href="gallery/s-46.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-46.jpg?v=2" alt="The Butterfly garden scene, for a very pale cover"></a><figcaption>Butterfly garden</figcaption></figure>
-    <figure><a href="gallery/s-47.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-47.jpg?v=2" alt="The Summer field scene, for a very pale cover"></a><figcaption>Summer field</figcaption></figure>
-    <figure><a href="gallery/s-48.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-48.jpg?v=2" alt="The Silk scene, for a very pale cover"></a><figcaption>Silk</figcaption></figure>
-    <figure><a href="gallery/s-49.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-49.jpg?v=2" alt="The Seaside scene, for a very pale cover"></a><figcaption>Seaside</figcaption></figure>
+    <figure><a href="gallery/s-88.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-88.jpg?v=3" alt="The Seaside scene, for a very pale cover"></a><figcaption>Seaside</figcaption></figure>
+    <figure><a href="gallery/s-91.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-91.jpg?v=3" alt="The Rainbow scene, for a very pale cover"></a><figcaption>Rainbow</figcaption></figure>
+    <figure><a href="gallery/s-97.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-97.jpg?v=3" alt="The Fairground day scene, for a very pale cover"></a><figcaption>Fairground day</figcaption></figure>
+    <figure><a href="gallery/s-90.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-90.jpg?v=3" alt="The Tulip time scene, for a very pale cover"></a><figcaption>Tulip time</figcaption></figure>
+    <figure><a href="gallery/s-95.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-95.jpg?v=3" alt="The Windmills scene, for a very pale cover"></a><figcaption>Windmills</figcaption></figure>
+    <figure><a href="gallery/s-96.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-96.jpg?v=3" alt="The Fairy-tale castle scene, for a very pale cover"></a><figcaption>Fairy-tale castle</figcaption></figure>
+    <figure><a href="gallery/s-98.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-98.jpg?v=3" alt="The Lavender morning scene, for a very pale cover"></a><figcaption>Lavender morning</figcaption></figure>
+    <figure><a href="gallery/s-89.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-89.jpg?v=3" alt="The Beach day scene, for a very pale cover"></a><figcaption>Beach day</figcaption></figure>
+    <figure><a href="gallery/s-84.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-84.jpg?v=3" alt="The Balloon fiesta scene, for a very pale cover"></a><figcaption>Balloon fiesta</figcaption></figure>
+    <figure><a href="gallery/s-85.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-85.jpg?v=3" alt="The Butterfly garden scene, for a very pale cover"></a><figcaption>Butterfly garden</figcaption></figure>
+    <figure><a href="gallery/s-92.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-92.jpg?v=3" alt="The Sailing scene, for a very pale cover"></a><figcaption>Sailing</figcaption></figure>
+    <figure><a href="gallery/s-94.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-94.jpg?v=3" alt="The Spring meadow scene, for a very pale cover"></a><figcaption>Spring meadow</figcaption></figure>
+    <figure><a href="gallery/s-82.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-82.jpg?v=3" alt="The Prism scene, for a very pale cover"></a><figcaption>Prism</figcaption></figure>
+    <figure><a href="gallery/s-79.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-79.jpg?v=3" alt="The Daylight scene, for a very pale cover"></a><figcaption>Daylight</figcaption></figure>
+    <figure><a href="gallery/s-80.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-80.jpg?v=3" alt="The Porcelain scene, for a very pale cover"></a><figcaption>Porcelain</figcaption></figure>
+    <figure><a href="gallery/s-81.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-81.jpg?v=3" alt="The Morning haze scene, for a very pale cover"></a><figcaption>Morning haze</figcaption></figure>
+    <figure><a href="gallery/s-83.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-83.jpg?v=3" alt="The Picnic scene, for a very pale cover"></a><figcaption>Picnic</figcaption></figure>
+    <figure><a href="gallery/s-86.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-86.jpg?v=3" alt="The Summer field scene, for a very pale cover"></a><figcaption>Summer field</figcaption></figure>
+    <figure><a href="gallery/s-87.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-87.jpg?v=3" alt="The Silk scene, for a very pale cover"></a><figcaption>Silk</figcaption></figure>
+    <figure><a href="gallery/s-93.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-93.jpg?v=3" alt="The Pool scene, for a very pale cover"></a><figcaption>Pool</figcaption></figure>
   </div>
-  <h3 id="c-red"><i style="background:#D8201C"></i>Red <small>10 scenes</small></h3>
+  <h3 id="c-red"><i style="background:#D8201C"></i>Red <small>20 scenes</small></h3>
   <div class="grid">
-    <figure><a href="gallery/s-50.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-50.jpg?v=2" alt="The Embers scene, for a red cover"></a><figcaption>Embers</figcaption></figure>
-    <figure><a href="gallery/s-51.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-51.jpg?v=2" alt="The Volcano scene, for a red cover"></a><figcaption>Volcano</figcaption></figure>
-    <figure><a href="gallery/s-52.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-52.jpg?v=2" alt="The Ruby scene, for a red cover"></a><figcaption>Ruby</figcaption></figure>
-    <figure><a href="gallery/s-53.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-53.jpg?v=2" alt="The Fire dance scene, for a red cover"></a><figcaption>Fire dance</figcaption></figure>
-    <figure><a href="gallery/s-54.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-54.jpg?v=2" alt="The Red planet scene, for a red cover"></a><figcaption>Red planet</figcaption></figure>
-    <figure><a href="gallery/s-55.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-55.jpg?v=2" alt="The Magma scene, for a red cover"></a><figcaption>Magma</figcaption></figure>
-    <figure><a href="gallery/s-56.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-56.jpg?v=2" alt="The Opening night scene, for a red cover"></a><figcaption>Opening night</figcaption></figure>
-    <figure><a href="gallery/s-57.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-57.jpg?v=2" alt="The Blood moon scene, for a red cover"></a><figcaption>Blood moon</figcaption></figure>
-    <figure><a href="gallery/s-58.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-58.jpg?v=2" alt="The Candlelight scene, for a red cover"></a><figcaption>Candlelight</figcaption></figure>
-    <figure><a href="gallery/s-59.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-59.jpg?v=2" alt="The Red silk scene, for a red cover"></a><figcaption>Red silk</figcaption></figure>
+    <figure><a href="gallery/s-112.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-112.jpg?v=3" alt="The Red lanterns scene, for a red cover"></a><figcaption>Red lanterns</figcaption></figure>
+    <figure><a href="gallery/s-100.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-100.jpg?v=3" alt="The Volcano scene, for a red cover"></a><figcaption>Volcano</figcaption></figure>
+    <figure><a href="gallery/s-109.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-109.jpg?v=3" alt="The Lava flow scene, for a red cover"></a><figcaption>Lava flow</figcaption></figure>
+    <figure><a href="gallery/s-114.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-114.jpg?v=3" alt="The Rock show scene, for a red cover"></a><figcaption>Rock show</figcaption></figure>
+    <figure><a href="gallery/s-106.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-106.jpg?v=3" alt="The Blood moon scene, for a red cover"></a><figcaption>Blood moon</figcaption></figure>
+    <figure><a href="gallery/s-113.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-113.jpg?v=3" alt="The Poppy field scene, for a red cover"></a><figcaption>Poppy field</figcaption></figure>
+    <figure><a href="gallery/s-111.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-111.jpg?v=3" alt="The Shrine gate scene, for a red cover"></a><figcaption>Shrine gate</figcaption></figure>
+    <figure><a href="gallery/s-115.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-115.jpg?v=3" alt="The Rose garden scene, for a red cover"></a><figcaption>Rose garden</figcaption></figure>
+    <figure><a href="gallery/s-110.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-110.jpg?v=3" alt="The Red canyon scene, for a red cover"></a><figcaption>Red canyon</figcaption></figure>
+    <figure><a href="gallery/s-107.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-107.jpg?v=3" alt="The Candlelight scene, for a red cover"></a><figcaption>Candlelight</figcaption></figure>
+    <figure><a href="gallery/s-105.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-105.jpg?v=3" alt="The Opening night scene, for a red cover"></a><figcaption>Opening night</figcaption></figure>
+    <figure><a href="gallery/s-117.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-117.jpg?v=3" alt="The Fire festival scene, for a red cover"></a><figcaption>Fire festival</figcaption></figure>
+    <figure><a href="gallery/s-103.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-103.jpg?v=3" alt="The Red planet scene, for a red cover"></a><figcaption>Red planet</figcaption></figure>
+    <figure><a href="gallery/s-116.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-116.jpg?v=3" alt="The Hearth scene, for a red cover"></a><figcaption>Hearth</figcaption></figure>
+    <figure><a href="gallery/s-102.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-102.jpg?v=3" alt="The Fire dance scene, for a red cover"></a><figcaption>Fire dance</figcaption></figure>
+    <figure><a href="gallery/s-99.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-99.jpg?v=3" alt="The Embers scene, for a red cover"></a><figcaption>Embers</figcaption></figure>
+    <figure><a href="gallery/s-101.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-101.jpg?v=3" alt="The Ruby scene, for a red cover"></a><figcaption>Ruby</figcaption></figure>
+    <figure><a href="gallery/s-104.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-104.jpg?v=3" alt="The Magma scene, for a red cover"></a><figcaption>Magma</figcaption></figure>
+    <figure><a href="gallery/s-108.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-108.jpg?v=3" alt="The Red silk scene, for a red cover"></a><figcaption>Red silk</figcaption></figure>
+    <figure><a href="gallery/s-118.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-118.jpg?v=3" alt="The Cherry cola scene, for a red cover"></a><figcaption>Cherry cola</figcaption></figure>
   </div>
-  <h3 id="c-orange"><i style="background:#E8842A"></i>Orange <small>10 scenes</small></h3>
+  <h3 id="c-orange"><i style="background:#E8842A"></i>Orange <small>20 scenes</small></h3>
   <div class="grid">
-    <figure><a href="gallery/s-60.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-60.jpg?v=2" alt="The Lantern light scene, for a orange cover"></a><figcaption>Lantern light</figcaption></figure>
-    <figure><a href="gallery/s-61.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-61.jpg?v=2" alt="The Desert scene, for a orange cover"></a><figcaption>Desert</figcaption></figure>
-    <figure><a href="gallery/s-62.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-62.jpg?v=2" alt="The Autumn scene, for a orange cover"></a><figcaption>Autumn</figcaption></figure>
-    <figure><a href="gallery/s-63.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-63.jpg?v=2" alt="The Foundry scene, for a orange cover"></a><figcaption>Foundry</figcaption></figure>
-    <figure><a href="gallery/s-64.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-64.jpg?v=2" alt="The Sunset drive scene, for a orange cover"></a><figcaption>Sunset drive</figcaption></figure>
-    <figure><a href="gallery/s-65.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-65.jpg?v=2" alt="The Savanna scene, for a orange cover"></a><figcaption>Savanna</figcaption></figure>
-    <figure><a href="gallery/s-66.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-66.jpg?v=2" alt="The Giza scene, for a orange cover"></a><figcaption>Giza</figcaption></figure>
-    <figure><a href="gallery/s-67.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-67.jpg?v=2" alt="The Monarchs scene, for a orange cover"></a><figcaption>Monarchs</figcaption></figure>
-    <figure><a href="gallery/s-68.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-68.jpg?v=2" alt="The Campfire scene, for a orange cover"></a><figcaption>Campfire</figcaption></figure>
-    <figure><a href="gallery/s-69.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-69.jpg?v=2" alt="The Golden hour scene, for a orange cover"></a><figcaption>Golden hour</figcaption></figure>
+    <figure><a href="gallery/s-121.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-121.jpg?v=3" alt="The Autumn scene, for a orange cover"></a><figcaption>Autumn</figcaption></figure>
+    <figure><a href="gallery/s-136.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-136.jpg?v=3" alt="The Street food scene, for a orange cover"></a><figcaption>Street food</figcaption></figure>
+    <figure><a href="gallery/s-132.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-132.jpg?v=3" alt="The Savanna evening scene, for a orange cover"></a><figcaption>Savanna evening</figcaption></figure>
+    <figure><a href="gallery/s-127.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-127.jpg?v=3" alt="The Campfire scene, for a orange cover"></a><figcaption>Campfire</figcaption></figure>
+    <figure><a href="gallery/s-131.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-131.jpg?v=3" alt="The Sun going down scene, for a orange cover"></a><figcaption>Sun going down</figcaption></figure>
+    <figure><a href="gallery/s-126.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-126.jpg?v=3" alt="The Monarchs scene, for a orange cover"></a><figcaption>Monarchs</figcaption></figure>
+    <figure><a href="gallery/s-134.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-134.jpg?v=3" alt="The Pumpkin patch scene, for a orange cover"></a><figcaption>Pumpkin patch</figcaption></figure>
+    <figure><a href="gallery/s-125.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-125.jpg?v=3" alt="The Giza scene, for a orange cover"></a><figcaption>Giza</figcaption></figure>
+    <figure><a href="gallery/s-128.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-128.jpg?v=3" alt="The Golden hour scene, for a orange cover"></a><figcaption>Golden hour</figcaption></figure>
+    <figure><a href="gallery/s-133.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-133.jpg?v=3" alt="The Bonfire scene, for a orange cover"></a><figcaption>Bonfire</figcaption></figure>
+    <figure><a href="gallery/s-137.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-137.jpg?v=3" alt="The Tangerine scene, for a orange cover"></a><figcaption>Tangerine</figcaption></figure>
+    <figure><a href="gallery/s-130.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-130.jpg?v=3" alt="The Sunset beach scene, for a orange cover"></a><figcaption>Sunset beach</figcaption></figure>
+    <figure><a href="gallery/s-119.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-119.jpg?v=3" alt="The Lantern light scene, for a orange cover"></a><figcaption>Lantern light</figcaption></figure>
+    <figure><a href="gallery/s-138.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-138.jpg?v=3" alt="The Terracotta roofs scene, for a orange cover"></a><figcaption>Terracotta roofs</figcaption></figure>
+    <figure><a href="gallery/s-135.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-135.jpg?v=3" alt="The Golden Gate scene, for a orange cover"></a><figcaption>Golden Gate</figcaption></figure>
+    <figure><a href="gallery/s-123.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-123.jpg?v=3" alt="The Sunset drive scene, for a orange cover"></a><figcaption>Sunset drive</figcaption></figure>
+    <figure><a href="gallery/s-120.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-120.jpg?v=3" alt="The Desert scene, for a orange cover"></a><figcaption>Desert</figcaption></figure>
+    <figure><a href="gallery/s-122.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-122.jpg?v=3" alt="The Foundry scene, for a orange cover"></a><figcaption>Foundry</figcaption></figure>
+    <figure><a href="gallery/s-124.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-124.jpg?v=3" alt="The Savanna scene, for a orange cover"></a><figcaption>Savanna</figcaption></figure>
+    <figure><a href="gallery/s-129.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-129.jpg?v=3" alt="The Mesa scene, for a orange cover"></a><figcaption>Mesa</figcaption></figure>
   </div>
-  <h3 id="c-yellow"><i style="background:#E6CF2E"></i>Yellow <small>10 scenes</small></h3>
+  <h3 id="c-yellow"><i style="background:#E6CF2E"></i>Yellow <small>18 scenes</small></h3>
   <div class="grid">
-    <figure><a href="gallery/s-70.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-70.jpg?v=2" alt="The Sunrise scene, for a yellow cover"></a><figcaption>Sunrise</figcaption></figure>
-    <figure><a href="gallery/s-71.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-71.jpg?v=2" alt="The Honey scene, for a yellow cover"></a><figcaption>Honey</figcaption></figure>
-    <figure><a href="gallery/s-72.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-72.jpg?v=2" alt="The Amber scene, for a yellow cover"></a><figcaption>Amber</figcaption></figure>
-    <figure><a href="gallery/s-73.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-73.jpg?v=2" alt="The Lemonade scene, for a yellow cover"></a><figcaption>Lemonade</figcaption></figure>
-    <figure><a href="gallery/s-74.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-74.jpg?v=2" alt="The Sunny day scene, for a yellow cover"></a><figcaption>Sunny day</figcaption></figure>
-    <figure><a href="gallery/s-75.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-75.jpg?v=2" alt="The Harvest scene, for a yellow cover"></a><figcaption>Harvest</figcaption></figure>
-    <figure><a href="gallery/s-76.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-76.jpg?v=2" alt="The Vigil scene, for a yellow cover"></a><figcaption>Vigil</figcaption></figure>
-    <figure><a href="gallery/s-77.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-77.jpg?v=2" alt="The Gold dust scene, for a yellow cover"></a><figcaption>Gold dust</figcaption></figure>
-    <figure><a href="gallery/s-78.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-78.jpg?v=2" alt="The High noon scene, for a yellow cover"></a><figcaption>High noon</figcaption></figure>
-    <figure><a href="gallery/s-79.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-79.jpg?v=2" alt="The Balloon race scene, for a yellow cover"></a><figcaption>Balloon race</figcaption></figure>
+    <figure><a href="gallery/s-155.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-155.jpg?v=3" alt="The Jubilee scene, for a yellow cover"></a><figcaption>Jubilee</figcaption></figure>
+    <figure><a href="gallery/s-149.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-149.jpg?v=3" alt="The Sunflowers scene, for a yellow cover"></a><figcaption>Sunflowers</figcaption></figure>
+    <figure><a href="gallery/s-153.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-153.jpg?v=3" alt="The Yellow cab scene, for a yellow cover"></a><figcaption>Yellow cab</figcaption></figure>
+    <figure><a href="gallery/s-143.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-143.jpg?v=3" alt="The Sunny day scene, for a yellow cover"></a><figcaption>Sunny day</figcaption></figure>
+    <figure><a href="gallery/s-151.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-151.jpg?v=3" alt="The Fairy lights scene, for a yellow cover"></a><figcaption>Fairy lights</figcaption></figure>
+    <figure><a href="gallery/s-150.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-150.jpg?v=3" alt="The Golden beach scene, for a yellow cover"></a><figcaption>Golden beach</figcaption></figure>
+    <figure><a href="gallery/s-152.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-152.jpg?v=3" alt="The Wheat and windmills scene, for a yellow cover"></a><figcaption>Wheat and windmills</figcaption></figure>
+    <figure><a href="gallery/s-147.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-147.jpg?v=3" alt="The High noon scene, for a yellow cover"></a><figcaption>High noon</figcaption></figure>
+    <figure><a href="gallery/s-148.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-148.jpg?v=3" alt="The Balloon race scene, for a yellow cover"></a><figcaption>Balloon race</figcaption></figure>
+    <figure><a href="gallery/s-154.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-154.jpg?v=3" alt="The Harvest moon scene, for a yellow cover"></a><figcaption>Harvest moon</figcaption></figure>
+    <figure><a href="gallery/s-139.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-139.jpg?v=3" alt="The Sunrise scene, for a yellow cover"></a><figcaption>Sunrise</figcaption></figure>
+    <figure><a href="gallery/s-156.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-156.jpg?v=3" alt="The Beehive scene, for a yellow cover"></a><figcaption>Beehive</figcaption></figure>
+    <figure><a href="gallery/s-140.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-140.jpg?v=3" alt="The Honey scene, for a yellow cover"></a><figcaption>Honey</figcaption></figure>
+    <figure><a href="gallery/s-141.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-141.jpg?v=3" alt="The Amber scene, for a yellow cover"></a><figcaption>Amber</figcaption></figure>
+    <figure><a href="gallery/s-142.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-142.jpg?v=3" alt="The Lemonade scene, for a yellow cover"></a><figcaption>Lemonade</figcaption></figure>
+    <figure><a href="gallery/s-144.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-144.jpg?v=3" alt="The Harvest scene, for a yellow cover"></a><figcaption>Harvest</figcaption></figure>
+    <figure><a href="gallery/s-145.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-145.jpg?v=3" alt="The Vigil scene, for a yellow cover"></a><figcaption>Vigil</figcaption></figure>
+    <figure><a href="gallery/s-146.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-146.jpg?v=3" alt="The Gold dust scene, for a yellow cover"></a><figcaption>Gold dust</figcaption></figure>
   </div>
-  <h3 id="c-lime"><i style="background:#9ACD32"></i>Lime <small>10 scenes</small></h3>
+  <h3 id="c-lime"><i style="background:#9ACD32"></i>Lime <small>19 scenes</small></h3>
   <div class="grid">
-    <figure><a href="gallery/s-80.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-80.jpg?v=2" alt="The Citrus scene, for a lime cover"></a><figcaption>Citrus</figcaption></figure>
-    <figure><a href="gallery/s-81.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-81.jpg?v=2" alt="The Glow worms scene, for a lime cover"></a><figcaption>Glow worms</figcaption></figure>
-    <figure><a href="gallery/s-82.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-82.jpg?v=2" alt="The Greenhouse scene, for a lime cover"></a><figcaption>Greenhouse</figcaption></figure>
-    <figure><a href="gallery/s-83.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-83.jpg?v=2" alt="The Spring scene, for a lime cover"></a><figcaption>Spring</figcaption></figure>
-    <figure><a href="gallery/s-84.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-84.jpg?v=2" alt="The Neon lime scene, for a lime cover"></a><figcaption>Neon lime</figcaption></figure>
-    <figure><a href="gallery/s-85.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-85.jpg?v=2" alt="The Bamboo grove scene, for a lime cover"></a><figcaption>Bamboo grove</figcaption></figure>
-    <figure><a href="gallery/s-86.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-86.jpg?v=2" alt="The Firefly field scene, for a lime cover"></a><figcaption>Firefly field</figcaption></figure>
-    <figure><a href="gallery/s-87.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-87.jpg?v=2" alt="The Hanging garden scene, for a lime cover"></a><figcaption>Hanging garden</figcaption></figure>
-    <figure><a href="gallery/s-88.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-88.jpg?v=2" alt="The Lily pond scene, for a lime cover"></a><figcaption>Lily pond</figcaption></figure>
-    <figure><a href="gallery/s-89.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-89.jpg?v=2" alt="The Neon jungle scene, for a lime cover"></a><figcaption>Neon jungle</figcaption></figure>
+    <figure><a href="gallery/s-175.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-175.jpg?v=3" alt="The Spring fair scene, for a lime cover"></a><figcaption>Spring fair</figcaption></figure>
+    <figure><a href="gallery/s-174.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-174.jpg?v=3" alt="The Glow sticks scene, for a lime cover"></a><figcaption>Glow sticks</figcaption></figure>
+    <figure><a href="gallery/s-169.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-169.jpg?v=3" alt="The Lime soda scene, for a lime cover"></a><figcaption>Lime soda</figcaption></figure>
+    <figure><a href="gallery/s-165.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-165.jpg?v=3" alt="The Lily pond scene, for a lime cover"></a><figcaption>Lily pond</figcaption></figure>
+    <figure><a href="gallery/s-162.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-162.jpg?v=3" alt="The Bamboo grove scene, for a lime cover"></a><figcaption>Bamboo grove</figcaption></figure>
+    <figure><a href="gallery/s-170.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-170.jpg?v=3" alt="The Vineyard scene, for a lime cover"></a><figcaption>Vineyard</figcaption></figure>
+    <figure><a href="gallery/s-163.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-163.jpg?v=3" alt="The Firefly field scene, for a lime cover"></a><figcaption>Firefly field</figcaption></figure>
+    <figure><a href="gallery/s-168.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-168.jpg?v=3" alt="The Reed bed scene, for a lime cover"></a><figcaption>Reed bed</figcaption></figure>
+    <figure><a href="gallery/s-164.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-164.jpg?v=3" alt="The Hanging garden scene, for a lime cover"></a><figcaption>Hanging garden</figcaption></figure>
+    <figure><a href="gallery/s-167.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-167.jpg?v=3" alt="The Meadow scene, for a lime cover"></a><figcaption>Meadow</figcaption></figure>
+    <figure><a href="gallery/s-159.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-159.jpg?v=3" alt="The Greenhouse scene, for a lime cover"></a><figcaption>Greenhouse</figcaption></figure>
+    <figure><a href="gallery/s-166.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-166.jpg?v=3" alt="The Neon jungle scene, for a lime cover"></a><figcaption>Neon jungle</figcaption></figure>
+    <figure><a href="gallery/s-172.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-172.jpg?v=3" alt="The Frog pond scene, for a lime cover"></a><figcaption>Frog pond</figcaption></figure>
+    <figure><a href="gallery/s-157.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-157.jpg?v=3" alt="The Citrus scene, for a lime cover"></a><figcaption>Citrus</figcaption></figure>
+    <figure><a href="gallery/s-158.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-158.jpg?v=3" alt="The Glow worms scene, for a lime cover"></a><figcaption>Glow worms</figcaption></figure>
+    <figure><a href="gallery/s-160.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-160.jpg?v=3" alt="The Spring scene, for a lime cover"></a><figcaption>Spring</figcaption></figure>
+    <figure><a href="gallery/s-161.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-161.jpg?v=3" alt="The Neon lime scene, for a lime cover"></a><figcaption>Neon lime</figcaption></figure>
+    <figure><a href="gallery/s-171.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-171.jpg?v=3" alt="The Tennis scene, for a lime cover"></a><figcaption>Tennis</figcaption></figure>
+    <figure><a href="gallery/s-173.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-173.jpg?v=3" alt="The Tea terraces scene, for a lime cover"></a><figcaption>Tea terraces</figcaption></figure>
   </div>
-  <h3 id="c-green"><i style="background:#2E9E3C"></i>Green <small>10 scenes</small></h3>
+  <h3 id="c-green"><i style="background:#2E9E3C"></i>Green <small>19 scenes</small></h3>
   <div class="grid">
-    <figure><a href="gallery/s-90.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-90.jpg?v=2" alt="The Forest scene, for a green cover"></a><figcaption>Forest</figcaption></figure>
-    <figure><a href="gallery/s-91.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-91.jpg?v=2" alt="The Emerald scene, for a green cover"></a><figcaption>Emerald</figcaption></figure>
-    <figure><a href="gallery/s-92.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-92.jpg?v=2" alt="The Fern gully scene, for a green cover"></a><figcaption>Fern gully</figcaption></figure>
-    <figure><a href="gallery/s-93.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-93.jpg?v=2" alt="The Code scene, for a green cover"></a><figcaption>Code</figcaption></figure>
-    <figure><a href="gallery/s-94.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-94.jpg?v=2" alt="The Northern forest scene, for a green cover"></a><figcaption>Northern forest</figcaption></figure>
-    <figure><a href="gallery/s-95.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-95.jpg?v=2" alt="The Rainforest scene, for a green cover"></a><figcaption>Rainforest</figcaption></figure>
-    <figure><a href="gallery/s-96.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-96.jpg?v=2" alt="The Koi pond scene, for a green cover"></a><figcaption>Koi pond</figcaption></figure>
-    <figure><a href="gallery/s-97.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-97.jpg?v=2" alt="The Emerald city scene, for a green cover"></a><figcaption>Emerald city</figcaption></figure>
-    <figure><a href="gallery/s-98.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-98.jpg?v=2" alt="The Greenwood scene, for a green cover"></a><figcaption>Greenwood</figcaption></figure>
-    <figure><a href="gallery/s-99.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-99.jpg?v=2" alt="The Crystal cave scene, for a green cover"></a><figcaption>Crystal cave</figcaption></figure>
+    <figure><a href="gallery/s-190.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-190.jpg?v=3" alt="The Jungle falls scene, for a green cover"></a><figcaption>Jungle falls</figcaption></figure>
+    <figure><a href="gallery/s-192.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-192.jpg?v=3" alt="The Stadium scene, for a green cover"></a><figcaption>Stadium</figcaption></figure>
+    <figure><a href="gallery/s-182.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-182.jpg?v=3" alt="The Koi pond scene, for a green cover"></a><figcaption>Koi pond</figcaption></figure>
+    <figure><a href="gallery/s-183.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-183.jpg?v=3" alt="The Emerald city scene, for a green cover"></a><figcaption>Emerald city</figcaption></figure>
+    <figure><a href="gallery/s-185.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-185.jpg?v=3" alt="The Crystal cave scene, for a green cover"></a><figcaption>Crystal cave</figcaption></figure>
+    <figure><a href="gallery/s-186.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-186.jpg?v=3" alt="The Waterfall scene, for a green cover"></a><figcaption>Waterfall</figcaption></figure>
+    <figure><a href="gallery/s-191.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-191.jpg?v=3" alt="The Garden lights scene, for a green cover"></a><figcaption>Garden lights</figcaption></figure>
+    <figure><a href="gallery/s-193.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-193.jpg?v=3" alt="The Polder scene, for a green cover"></a><figcaption>Polder</figcaption></figure>
+    <figure><a href="gallery/s-187.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-187.jpg?v=3" alt="The Alpine lake scene, for a green cover"></a><figcaption>Alpine lake</figcaption></figure>
+    <figure><a href="gallery/s-180.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-180.jpg?v=3" alt="The Northern forest scene, for a green cover"></a><figcaption>Northern forest</figcaption></figure>
+    <figure><a href="gallery/s-179.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-179.jpg?v=3" alt="The Code scene, for a green cover"></a><figcaption>Code</figcaption></figure>
+    <figure><a href="gallery/s-177.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-177.jpg?v=3" alt="The Emerald scene, for a green cover"></a><figcaption>Emerald</figcaption></figure>
+    <figure><a href="gallery/s-176.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-176.jpg?v=3" alt="The Forest scene, for a green cover"></a><figcaption>Forest</figcaption></figure>
+    <figure><a href="gallery/s-194.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-194.jpg?v=3" alt="The Terminal scene, for a green cover"></a><figcaption>Terminal</figcaption></figure>
+    <figure><a href="gallery/s-181.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-181.jpg?v=3" alt="The Rainforest scene, for a green cover"></a><figcaption>Rainforest</figcaption></figure>
+    <figure><a href="gallery/s-184.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-184.jpg?v=3" alt="The Greenwood scene, for a green cover"></a><figcaption>Greenwood</figcaption></figure>
+    <figure><a href="gallery/s-189.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-189.jpg?v=3" alt="The Pine ridge scene, for a green cover"></a><figcaption>Pine ridge</figcaption></figure>
+    <figure><a href="gallery/s-188.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-188.jpg?v=3" alt="The Shamrock scene, for a green cover"></a><figcaption>Shamrock</figcaption></figure>
+    <figure><a href="gallery/s-178.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-178.jpg?v=3" alt="The Fern gully scene, for a green cover"></a><figcaption>Fern gully</figcaption></figure>
   </div>
-  <h3 id="c-sea-green"><i style="background:#2EC88A"></i>Sea green <small>10 scenes</small></h3>
+  <h3 id="c-sea-green"><i style="background:#2EC88A"></i>Sea green <small>17 scenes</small></h3>
   <div class="grid">
-    <figure><a href="gallery/s-100.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-100.jpg?v=2" alt="The Jungle pool scene, for a sea green cover"></a><figcaption>Jungle pool</figcaption></figure>
-    <figure><a href="gallery/s-101.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-101.jpg?v=2" alt="The Jade scene, for a sea green cover"></a><figcaption>Jade</figcaption></figure>
-    <figure><a href="gallery/s-102.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-102.jpg?v=2" alt="The Seaglass scene, for a sea green cover"></a><figcaption>Seaglass</figcaption></figure>
-    <figure><a href="gallery/s-103.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-103.jpg?v=2" alt="The Lagoon scene, for a sea green cover"></a><figcaption>Lagoon</figcaption></figure>
-    <figure><a href="gallery/s-104.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-104.jpg?v=2" alt="The Mint scene, for a sea green cover"></a><figcaption>Mint</figcaption></figure>
-    <figure><a href="gallery/s-105.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-105.jpg?v=2" alt="The Jellyfish bloom scene, for a sea green cover"></a><figcaption>Jellyfish bloom</figcaption></figure>
-    <figure><a href="gallery/s-106.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-106.jpg?v=2" alt="The Mangrove scene, for a sea green cover"></a><figcaption>Mangrove</figcaption></figure>
-    <figure><a href="gallery/s-107.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-107.jpg?v=2" alt="The Sea cave scene, for a sea green cover"></a><figcaption>Sea cave</figcaption></figure>
-    <figure><a href="gallery/s-108.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-108.jpg?v=2" alt="The Aurora bay scene, for a sea green cover"></a><figcaption>Aurora bay</figcaption></figure>
-    <figure><a href="gallery/s-109.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-109.jpg?v=2" alt="The Tropic scene, for a sea green cover"></a><figcaption>Tropic</figcaption></figure>
+    <figure><a href="gallery/s-199.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-199.jpg?v=3" alt="The Jellyfish bloom scene, for a sea green cover"></a><figcaption>Jellyfish bloom</figcaption></figure>
+    <figure><a href="gallery/s-206.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-206.jpg?v=3" alt="The Mermaid scene, for a sea green cover"></a><figcaption>Mermaid</figcaption></figure>
+    <figure><a href="gallery/s-204.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-204.jpg?v=3" alt="The Turquoise bay scene, for a sea green cover"></a><figcaption>Turquoise bay</figcaption></figure>
+    <figure><a href="gallery/s-201.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-201.jpg?v=3" alt="The Sea cave scene, for a sea green cover"></a><figcaption>Sea cave</figcaption></figure>
+    <figure><a href="gallery/s-205.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-205.jpg?v=3" alt="The Yacht club scene, for a sea green cover"></a><figcaption>Yacht club</figcaption></figure>
+    <figure><a href="gallery/s-210.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-210.jpg?v=3" alt="The Absinthe scene, for a sea green cover"></a><figcaption>Absinthe</figcaption></figure>
+    <figure><a href="gallery/s-202.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-202.jpg?v=3" alt="The Aurora bay scene, for a sea green cover"></a><figcaption>Aurora bay</figcaption></figure>
+    <figure><a href="gallery/s-211.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-211.jpg?v=3" alt="The Lily lake scene, for a sea green cover"></a><figcaption>Lily lake</figcaption></figure>
+    <figure><a href="gallery/s-207.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-207.jpg?v=3" alt="The Spa scene, for a sea green cover"></a><figcaption>Spa</figcaption></figure>
+    <figure><a href="gallery/s-208.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-208.jpg?v=3" alt="The Hot spring scene, for a sea green cover"></a><figcaption>Hot spring</figcaption></figure>
+    <figure><a href="gallery/s-198.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-198.jpg?v=3" alt="The Mint scene, for a sea green cover"></a><figcaption>Mint</figcaption></figure>
+    <figure><a href="gallery/s-209.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-209.jpg?v=3" alt="The Marina scene, for a sea green cover"></a><figcaption>Marina</figcaption></figure>
+    <figure><a href="gallery/s-195.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-195.jpg?v=3" alt="The Jade scene, for a sea green cover"></a><figcaption>Jade</figcaption></figure>
+    <figure><a href="gallery/s-196.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-196.jpg?v=3" alt="The Seaglass scene, for a sea green cover"></a><figcaption>Seaglass</figcaption></figure>
+    <figure><a href="gallery/s-197.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-197.jpg?v=3" alt="The Lagoon scene, for a sea green cover"></a><figcaption>Lagoon</figcaption></figure>
+    <figure><a href="gallery/s-200.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-200.jpg?v=3" alt="The Mangrove scene, for a sea green cover"></a><figcaption>Mangrove</figcaption></figure>
+    <figure><a href="gallery/s-203.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-203.jpg?v=3" alt="The Pool day scene, for a sea green cover"></a><figcaption>Pool day</figcaption></figure>
   </div>
-  <h3 id="c-teal"><i style="background:#1FB8A8"></i>Teal <small>10 scenes</small></h3>
+  <h3 id="c-teal"><i style="background:#1FB8A8"></i>Teal <small>18 scenes</small></h3>
   <div class="grid">
-    <figure><a href="gallery/s-110.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-110.jpg?v=2" alt="The Reef scene, for a teal cover"></a><figcaption>Reef</figcaption></figure>
-    <figure><a href="gallery/s-111.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-111.jpg?v=2" alt="The Whirlpool scene, for a teal cover"></a><figcaption>Whirlpool</figcaption></figure>
-    <figure><a href="gallery/s-112.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-112.jpg?v=2" alt="The Patina scene, for a teal cover"></a><figcaption>Patina</figcaption></figure>
-    <figure><a href="gallery/s-113.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-113.jpg?v=2" alt="The Glacier scene, for a teal cover"></a><figcaption>Glacier</figcaption></figure>
-    <figure><a href="gallery/s-114.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-114.jpg?v=2" alt="The Deep water scene, for a teal cover"></a><figcaption>Deep water</figcaption></figure>
-    <figure><a href="gallery/s-115.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-115.jpg?v=2" alt="The Glow tide scene, for a teal cover"></a><figcaption>Glow tide</figcaption></figure>
-    <figure><a href="gallery/s-116.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-116.jpg?v=2" alt="The Tea garden scene, for a teal cover"></a><figcaption>Tea garden</figcaption></figure>
-    <figure><a href="gallery/s-117.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-117.jpg?v=2" alt="The Ice cave scene, for a teal cover"></a><figcaption>Ice cave</figcaption></figure>
-    <figure><a href="gallery/s-118.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-118.jpg?v=2" alt="The Sunken city scene, for a teal cover"></a><figcaption>Sunken city</figcaption></figure>
-    <figure><a href="gallery/s-119.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-119.jpg?v=2" alt="The Kelp forest scene, for a teal cover"></a><figcaption>Kelp forest</figcaption></figure>
+    <figure><a href="gallery/s-219.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-219.jpg?v=3" alt="The Sunken city scene, for a teal cover"></a><figcaption>Sunken city</figcaption></figure>
+    <figure><a href="gallery/s-212.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-212.jpg?v=3" alt="The Reef scene, for a teal cover"></a><figcaption>Reef</figcaption></figure>
+    <figure><a href="gallery/s-220.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-220.jpg?v=3" alt="The Kelp forest scene, for a teal cover"></a><figcaption>Kelp forest</figcaption></figure>
+    <figure><a href="gallery/s-216.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-216.jpg?v=3" alt="The Deep water scene, for a teal cover"></a><figcaption>Deep water</figcaption></figure>
+    <figure><a href="gallery/s-225.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-225.jpg?v=3" alt="The Pier scene, for a teal cover"></a><figcaption>Pier</figcaption></figure>
+    <figure><a href="gallery/s-217.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-217.jpg?v=3" alt="The Glow tide scene, for a teal cover"></a><figcaption>Glow tide</figcaption></figure>
+    <figure><a href="gallery/s-227.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-227.jpg?v=3" alt="The Teal neon scene, for a teal cover"></a><figcaption>Teal neon</figcaption></figure>
+    <figure><a href="gallery/s-224.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-224.jpg?v=3" alt="The Aquarium scene, for a teal cover"></a><figcaption>Aquarium</figcaption></figure>
+    <figure><a href="gallery/s-228.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-228.jpg?v=3" alt="The Glacier lake scene, for a teal cover"></a><figcaption>Glacier lake</figcaption></figure>
+    <figure><a href="gallery/s-222.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-222.jpg?v=3" alt="The Lagoon night scene, for a teal cover"></a><figcaption>Lagoon night</figcaption></figure>
+    <figure><a href="gallery/s-221.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-221.jpg?v=3" alt="The Breakers scene, for a teal cover"></a><figcaption>Breakers</figcaption></figure>
+    <figure><a href="gallery/s-223.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-223.jpg?v=3" alt="The Harbour dawn scene, for a teal cover"></a><figcaption>Harbour dawn</figcaption></figure>
+    <figure><a href="gallery/s-218.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-218.jpg?v=3" alt="The Tea garden scene, for a teal cover"></a><figcaption>Tea garden</figcaption></figure>
+    <figure><a href="gallery/s-215.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-215.jpg?v=3" alt="The Glacier scene, for a teal cover"></a><figcaption>Glacier</figcaption></figure>
+    <figure><a href="gallery/s-213.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-213.jpg?v=3" alt="The Whirlpool scene, for a teal cover"></a><figcaption>Whirlpool</figcaption></figure>
+    <figure><a href="gallery/s-214.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-214.jpg?v=3" alt="The Patina scene, for a teal cover"></a><figcaption>Patina</figcaption></figure>
+    <figure><a href="gallery/s-226.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-226.jpg?v=3" alt="The Mint julep scene, for a teal cover"></a><figcaption>Mint julep</figcaption></figure>
+    <figure><a href="gallery/s-229.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-229.jpg?v=3" alt="The Rain on the sea scene, for a teal cover"></a><figcaption>Rain on the sea</figcaption></figure>
   </div>
-  <h3 id="c-sky-blue"><i style="background:#2AA0E0"></i>Sky blue <small>10 scenes</small></h3>
+  <h3 id="c-sky-blue"><i style="background:#2AA0E0"></i>Sky blue <small>16 scenes</small></h3>
   <div class="grid">
-    <figure><a href="gallery/s-120.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-120.jpg?v=2" alt="The Open sky scene, for a sky blue cover"></a><figcaption>Open sky</figcaption></figure>
-    <figure><a href="gallery/s-121.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-121.jpg?v=2" alt="The Lighthouse scene, for a sky blue cover"></a><figcaption>Lighthouse</figcaption></figure>
-    <figure><a href="gallery/s-122.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-122.jpg?v=2" alt="The Snow day scene, for a sky blue cover"></a><figcaption>Snow day</figcaption></figure>
-    <figure><a href="gallery/s-123.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-123.jpg?v=2" alt="The Sound waves scene, for a sky blue cover"></a><figcaption>Sound waves</figcaption></figure>
-    <figure><a href="gallery/s-124.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-124.jpg?v=2" alt="The Regatta scene, for a sky blue cover"></a><figcaption>Regatta</figcaption></figure>
-    <figure><a href="gallery/s-125.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-125.jpg?v=2" alt="The Balloon morning scene, for a sky blue cover"></a><figcaption>Balloon morning</figcaption></figure>
-    <figure><a href="gallery/s-126.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-126.jpg?v=2" alt="The Fjord scene, for a sky blue cover"></a><figcaption>Fjord</figcaption></figure>
-    <figure><a href="gallery/s-127.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-127.jpg?v=2" alt="The Blue hour scene, for a sky blue cover"></a><figcaption>Blue hour</figcaption></figure>
-    <figure><a href="gallery/s-128.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-128.jpg?v=2" alt="The Windswept scene, for a sky blue cover"></a><figcaption>Windswept</figcaption></figure>
-    <figure><a href="gallery/s-129.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-129.jpg?v=2" alt="The Snow globe scene, for a sky blue cover"></a><figcaption>Snow globe</figcaption></figure>
+    <figure><a href="gallery/s-242.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-242.jpg?v=3" alt="The Rainbow sky scene, for a sky blue cover"></a><figcaption>Rainbow sky</figcaption></figure>
+    <figure><a href="gallery/s-245.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-245.jpg?v=3" alt="The Ice rink scene, for a sky blue cover"></a><figcaption>Ice rink</figcaption></figure>
+    <figure><a href="gallery/s-243.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-243.jpg?v=3" alt="The Kite festival scene, for a sky blue cover"></a><figcaption>Kite festival</figcaption></figure>
+    <figure><a href="gallery/s-239.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-239.jpg?v=3" alt="The Ski resort scene, for a sky blue cover"></a><figcaption>Ski resort</figcaption></figure>
+    <figure><a href="gallery/s-234.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-234.jpg?v=3" alt="The Balloon morning scene, for a sky blue cover"></a><figcaption>Balloon morning</figcaption></figure>
+    <figure><a href="gallery/s-236.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-236.jpg?v=3" alt="The Blue hour scene, for a sky blue cover"></a><figcaption>Blue hour</figcaption></figure>
+    <figure><a href="gallery/s-240.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-240.jpg?v=3" alt="The Regatta day scene, for a sky blue cover"></a><figcaption>Regatta day</figcaption></figure>
+    <figure><a href="gallery/s-238.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-238.jpg?v=3" alt="The Snow globe scene, for a sky blue cover"></a><figcaption>Snow globe</figcaption></figure>
+    <figure><a href="gallery/s-232.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-232.jpg?v=3" alt="The Snow day scene, for a sky blue cover"></a><figcaption>Snow day</figcaption></figure>
+    <figure><a href="gallery/s-230.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-230.jpg?v=3" alt="The Open sky scene, for a sky blue cover"></a><figcaption>Open sky</figcaption></figure>
+    <figure><a href="gallery/s-231.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-231.jpg?v=3" alt="The Lighthouse scene, for a sky blue cover"></a><figcaption>Lighthouse</figcaption></figure>
+    <figure><a href="gallery/s-235.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-235.jpg?v=3" alt="The Fjord scene, for a sky blue cover"></a><figcaption>Fjord</figcaption></figure>
+    <figure><a href="gallery/s-241.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-241.jpg?v=3" alt="The Lido scene, for a sky blue cover"></a><figcaption>Lido</figcaption></figure>
+    <figure><a href="gallery/s-233.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-233.jpg?v=3" alt="The Sound waves scene, for a sky blue cover"></a><figcaption>Sound waves</figcaption></figure>
+    <figure><a href="gallery/s-237.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-237.jpg?v=3" alt="The Windswept scene, for a sky blue cover"></a><figcaption>Windswept</figcaption></figure>
+    <figure><a href="gallery/s-244.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-244.jpg?v=3" alt="The Seagulls scene, for a sky blue cover"></a><figcaption>Seagulls</figcaption></figure>
   </div>
-  <h3 id="c-blue"><i style="background:#2E4FD0"></i>Blue <small>10 scenes</small></h3>
+  <h3 id="c-blue"><i style="background:#2E4FD0"></i>Blue <small>19 scenes</small></h3>
   <div class="grid">
-    <figure><a href="gallery/s-130.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-130.jpg?v=2" alt="The Rain scene, for a blue cover"></a><figcaption>Rain</figcaption></figure>
-    <figure><a href="gallery/s-131.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-131.jpg?v=2" alt="The Thunderstorm scene, for a blue cover"></a><figcaption>Thunderstorm</figcaption></figure>
-    <figure><a href="gallery/s-132.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-132.jpg?v=2" alt="The City night scene, for a blue cover"></a><figcaption>City night</figcaption></figure>
-    <figure><a href="gallery/s-133.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-133.jpg?v=2" alt="The Denim scene, for a blue cover"></a><figcaption>Denim</figcaption></figure>
-    <figure><a href="gallery/s-134.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-134.jpg?v=2" alt="The Arcade scene, for a blue cover"></a><figcaption>Arcade</figcaption></figure>
-    <figure><a href="gallery/s-135.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-135.jpg?v=2" alt="The Neon rain scene, for a blue cover"></a><figcaption>Neon rain</figcaption></figure>
-    <figure><a href="gallery/s-136.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-136.jpg?v=2" alt="The Night window scene, for a blue cover"></a><figcaption>Night window</figcaption></figure>
-    <figure><a href="gallery/s-137.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-137.jpg?v=2" alt="The The deep scene, for a blue cover"></a><figcaption>The deep</figcaption></figure>
-    <figure><a href="gallery/s-138.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-138.jpg?v=2" alt="The Sapphire scene, for a blue cover"></a><figcaption>Sapphire</figcaption></figure>
-    <figure><a href="gallery/s-139.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-139.jpg?v=2" alt="The Polar night scene, for a blue cover"></a><figcaption>Polar night</figcaption></figure>
+    <figure><a href="gallery/s-263.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-263.jpg?v=3" alt="The Blue hour club scene, for a blue cover"></a><figcaption>Blue hour club</figcaption></figure>
+    <figure><a href="gallery/s-248.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-248.jpg?v=3" alt="The City night scene, for a blue cover"></a><figcaption>City night</figcaption></figure>
+    <figure><a href="gallery/s-262.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-262.jpg?v=3" alt="The Bridge at dusk scene, for a blue cover"></a><figcaption>Bridge at dusk</figcaption></figure>
+    <figure><a href="gallery/s-253.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-253.jpg?v=3" alt="The The deep scene, for a blue cover"></a><figcaption>The deep</figcaption></figure>
+    <figure><a href="gallery/s-264.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-264.jpg?v=3" alt="The Fjord night scene, for a blue cover"></a><figcaption>Fjord night</figcaption></figure>
+    <figure><a href="gallery/s-256.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-256.jpg?v=3" alt="The Big city scene, for a blue cover"></a><figcaption>Big city</figcaption></figure>
+    <figure><a href="gallery/s-261.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-261.jpg?v=3" alt="The Winter castle scene, for a blue cover"></a><figcaption>Winter castle</figcaption></figure>
+    <figure><a href="gallery/s-254.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-254.jpg?v=3" alt="The Polar night scene, for a blue cover"></a><figcaption>Polar night</figcaption></figure>
+    <figure><a href="gallery/s-260.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-260.jpg?v=3" alt="The Blue note scene, for a blue cover"></a><figcaption>Blue note</figcaption></figure>
+    <figure><a href="gallery/s-250.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-250.jpg?v=3" alt="The Arcade scene, for a blue cover"></a><figcaption>Arcade</figcaption></figure>
+    <figure><a href="gallery/s-255.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-255.jpg?v=3" alt="The Night harbour scene, for a blue cover"></a><figcaption>Night harbour</figcaption></figure>
+    <figure><a href="gallery/s-257.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-257.jpg?v=3" alt="The Blue moon scene, for a blue cover"></a><figcaption>Blue moon</figcaption></figure>
+    <figure><a href="gallery/s-259.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-259.jpg?v=3" alt="The Deep end scene, for a blue cover"></a><figcaption>Deep end</figcaption></figure>
+    <figure><a href="gallery/s-251.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-251.jpg?v=3" alt="The Neon rain scene, for a blue cover"></a><figcaption>Neon rain</figcaption></figure>
+    <figure><a href="gallery/s-246.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-246.jpg?v=3" alt="The Rain scene, for a blue cover"></a><figcaption>Rain</figcaption></figure>
+    <figure><a href="gallery/s-247.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-247.jpg?v=3" alt="The Thunderstorm scene, for a blue cover"></a><figcaption>Thunderstorm</figcaption></figure>
+    <figure><a href="gallery/s-249.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-249.jpg?v=3" alt="The Denim scene, for a blue cover"></a><figcaption>Denim</figcaption></figure>
+    <figure><a href="gallery/s-252.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-252.jpg?v=3" alt="The Night window scene, for a blue cover"></a><figcaption>Night window</figcaption></figure>
+    <figure><a href="gallery/s-258.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-258.jpg?v=3" alt="The Rainy lake scene, for a blue cover"></a><figcaption>Rainy lake</figcaption></figure>
   </div>
-  <h3 id="c-violet"><i style="background:#6A2ED0"></i>Violet <small>10 scenes</small></h3>
+  <h3 id="c-violet"><i style="background:#6A2ED0"></i>Violet <small>19 scenes</small></h3>
   <div class="grid">
-    <figure><a href="gallery/s-140.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-140.jpg?v=2" alt="The Galaxy scene, for a violet cover"></a><figcaption>Galaxy</figcaption></figure>
-    <figure><a href="gallery/s-141.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-141.jpg?v=2" alt="The Warp scene, for a violet cover"></a><figcaption>Warp</figcaption></figure>
-    <figure><a href="gallery/s-142.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-142.jpg?v=2" alt="The Stained glass scene, for a violet cover"></a><figcaption>Stained glass</figcaption></figure>
-    <figure><a href="gallery/s-143.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-143.jpg?v=2" alt="The Laser show scene, for a violet cover"></a><figcaption>Laser show</figcaption></figure>
-    <figure><a href="gallery/s-144.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-144.jpg?v=2" alt="The Shooting stars scene, for a violet cover"></a><figcaption>Shooting stars</figcaption></figure>
-    <figure><a href="gallery/s-145.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-145.jpg?v=2" alt="The Event horizon scene, for a violet cover"></a><figcaption>Event horizon</figcaption></figure>
-    <figure><a href="gallery/s-146.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-146.jpg?v=2" alt="The Cosmic dust scene, for a violet cover"></a><figcaption>Cosmic dust</figcaption></figure>
-    <figure><a href="gallery/s-147.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-147.jpg?v=2" alt="The Amethyst scene, for a violet cover"></a><figcaption>Amethyst</figcaption></figure>
-    <figure><a href="gallery/s-148.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-148.jpg?v=2" alt="The Neon alley scene, for a violet cover"></a><figcaption>Neon alley</figcaption></figure>
-    <figure><a href="gallery/s-149.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-149.jpg?v=2" alt="The Twilight temple scene, for a violet cover"></a><figcaption>Twilight temple</figcaption></figure>
+    <figure><a href="gallery/s-276.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-276.jpg?v=3" alt="The Night carnival scene, for a violet cover"></a><figcaption>Night carnival</figcaption></figure>
+    <figure><a href="gallery/s-277.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-277.jpg?v=3" alt="The Laser dome scene, for a violet cover"></a><figcaption>Laser dome</figcaption></figure>
+    <figure><a href="gallery/s-280.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-280.jpg?v=3" alt="The Ultraviolet scene, for a violet cover"></a><figcaption>Ultraviolet</figcaption></figure>
+    <figure><a href="gallery/s-273.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-273.jpg?v=3" alt="The Neon alley scene, for a violet cover"></a><figcaption>Neon alley</figcaption></figure>
+    <figure><a href="gallery/s-278.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-278.jpg?v=3" alt="The Wizard&#x27;s tower scene, for a violet cover"></a><figcaption>Wizard&#x27;s tower</figcaption></figure>
+    <figure><a href="gallery/s-268.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-268.jpg?v=3" alt="The Laser show scene, for a violet cover"></a><figcaption>Laser show</figcaption></figure>
+    <figure><a href="gallery/s-275.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-275.jpg?v=3" alt="The Lavender rows scene, for a violet cover"></a><figcaption>Lavender rows</figcaption></figure>
+    <figure><a href="gallery/s-265.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-265.jpg?v=3" alt="The Galaxy scene, for a violet cover"></a><figcaption>Galaxy</figcaption></figure>
+    <figure><a href="gallery/s-281.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-281.jpg?v=3" alt="The Nebula ring scene, for a violet cover"></a><figcaption>Nebula ring</figcaption></figure>
+    <figure><a href="gallery/s-279.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-279.jpg?v=3" alt="The Violet dusk scene, for a violet cover"></a><figcaption>Violet dusk</figcaption></figure>
+    <figure><a href="gallery/s-274.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-274.jpg?v=3" alt="The Twilight temple scene, for a violet cover"></a><figcaption>Twilight temple</figcaption></figure>
+    <figure><a href="gallery/s-270.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-270.jpg?v=3" alt="The Event horizon scene, for a violet cover"></a><figcaption>Event horizon</figcaption></figure>
+    <figure><a href="gallery/s-266.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-266.jpg?v=3" alt="The Warp scene, for a violet cover"></a><figcaption>Warp</figcaption></figure>
+    <figure><a href="gallery/s-269.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-269.jpg?v=3" alt="The Shooting stars scene, for a violet cover"></a><figcaption>Shooting stars</figcaption></figure>
+    <figure><a href="gallery/s-282.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-282.jpg?v=3" alt="The Iris garden scene, for a violet cover"></a><figcaption>Iris garden</figcaption></figure>
+    <figure><a href="gallery/s-283.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-283.jpg?v=3" alt="The Dreamcatcher scene, for a violet cover"></a><figcaption>Dreamcatcher</figcaption></figure>
+    <figure><a href="gallery/s-267.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-267.jpg?v=3" alt="The Stained glass scene, for a violet cover"></a><figcaption>Stained glass</figcaption></figure>
+    <figure><a href="gallery/s-271.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-271.jpg?v=3" alt="The Cosmic dust scene, for a violet cover"></a><figcaption>Cosmic dust</figcaption></figure>
+    <figure><a href="gallery/s-272.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-272.jpg?v=3" alt="The Amethyst scene, for a violet cover"></a><figcaption>Amethyst</figcaption></figure>
   </div>
-  <h3 id="c-purple"><i style="background:#B42ED0"></i>Purple <small>10 scenes</small></h3>
+  <h3 id="c-purple"><i style="background:#B42ED0"></i>Purple <small>19 scenes</small></h3>
   <div class="grid">
-    <figure><a href="gallery/s-150.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-150.jpg?v=2" alt="The Dream scene, for a purple cover"></a><figcaption>Dream</figcaption></figure>
-    <figure><a href="gallery/s-151.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-151.jpg?v=2" alt="The Synthwave scene, for a purple cover"></a><figcaption>Synthwave</figcaption></figure>
-    <figure><a href="gallery/s-152.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-152.jpg?v=2" alt="The Disco scene, for a purple cover"></a><figcaption>Disco</figcaption></figure>
-    <figure><a href="gallery/s-153.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-153.jpg?v=2" alt="The Opal scene, for a purple cover"></a><figcaption>Opal</figcaption></figure>
-    <figure><a href="gallery/s-154.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-154.jpg?v=2" alt="The Plum wine scene, for a purple cover"></a><figcaption>Plum wine</figcaption></figure>
-    <figure><a href="gallery/s-155.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-155.jpg?v=2" alt="The Wisteria scene, for a purple cover"></a><figcaption>Wisteria</figcaption></figure>
-    <figure><a href="gallery/s-156.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-156.jpg?v=2" alt="The Masquerade scene, for a purple cover"></a><figcaption>Masquerade</figcaption></figure>
-    <figure><a href="gallery/s-157.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-157.jpg?v=2" alt="The Lavender field scene, for a purple cover"></a><figcaption>Lavender field</figcaption></figure>
-    <figure><a href="gallery/s-158.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-158.jpg?v=2" alt="The Moon jellies scene, for a purple cover"></a><figcaption>Moon jellies</figcaption></figure>
-    <figure><a href="gallery/s-159.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-159.jpg?v=2" alt="The Encore scene, for a purple cover"></a><figcaption>Encore</figcaption></figure>
+    <figure><a href="gallery/s-289.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-289.jpg?v=3" alt="The Wisteria scene, for a purple cover"></a><figcaption>Wisteria</figcaption></figure>
+    <figure><a href="gallery/s-296.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-296.jpg?v=3" alt="The Midnight fair scene, for a purple cover"></a><figcaption>Midnight fair</figcaption></figure>
+    <figure><a href="gallery/s-295.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-295.jpg?v=3" alt="The Grape harvest scene, for a purple cover"></a><figcaption>Grape harvest</figcaption></figure>
+    <figure><a href="gallery/s-294.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-294.jpg?v=3" alt="The Club night scene, for a purple cover"></a><figcaption>Club night</figcaption></figure>
+    <figure><a href="gallery/s-300.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-300.jpg?v=3" alt="The Amethyst cave scene, for a purple cover"></a><figcaption>Amethyst cave</figcaption></figure>
+    <figure><a href="gallery/s-301.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-301.jpg?v=3" alt="The Neon boulevard scene, for a purple cover"></a><figcaption>Neon boulevard</figcaption></figure>
+    <figure><a href="gallery/s-299.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-299.jpg?v=3" alt="The Velvet lounge scene, for a purple cover"></a><figcaption>Velvet lounge</figcaption></figure>
+    <figure><a href="gallery/s-286.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-286.jpg?v=3" alt="The Disco scene, for a purple cover"></a><figcaption>Disco</figcaption></figure>
+    <figure><a href="gallery/s-302.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-302.jpg?v=3" alt="The Firework finale scene, for a purple cover"></a><figcaption>Firework finale</figcaption></figure>
+    <figure><a href="gallery/s-292.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-292.jpg?v=3" alt="The Moon jellies scene, for a purple cover"></a><figcaption>Moon jellies</figcaption></figure>
+    <figure><a href="gallery/s-291.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-291.jpg?v=3" alt="The Lavender field scene, for a purple cover"></a><figcaption>Lavender field</figcaption></figure>
+    <figure><a href="gallery/s-298.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-298.jpg?v=3" alt="The Twilight bay scene, for a purple cover"></a><figcaption>Twilight bay</figcaption></figure>
+    <figure><a href="gallery/s-285.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-285.jpg?v=3" alt="The Synthwave scene, for a purple cover"></a><figcaption>Synthwave</figcaption></figure>
+    <figure><a href="gallery/s-288.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-288.jpg?v=3" alt="The Plum wine scene, for a purple cover"></a><figcaption>Plum wine</figcaption></figure>
+    <figure><a href="gallery/s-293.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-293.jpg?v=3" alt="The Encore scene, for a purple cover"></a><figcaption>Encore</figcaption></figure>
+    <figure><a href="gallery/s-284.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-284.jpg?v=3" alt="The Dream scene, for a purple cover"></a><figcaption>Dream</figcaption></figure>
+    <figure><a href="gallery/s-287.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-287.jpg?v=3" alt="The Opal scene, for a purple cover"></a><figcaption>Opal</figcaption></figure>
+    <figure><a href="gallery/s-290.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-290.jpg?v=3" alt="The Masquerade scene, for a purple cover"></a><figcaption>Masquerade</figcaption></figure>
+    <figure><a href="gallery/s-297.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-297.jpg?v=3" alt="The Orchid house scene, for a purple cover"></a><figcaption>Orchid house</figcaption></figure>
   </div>
-  <h3 id="c-pink"><i style="background:#E02E90"></i>Pink <small>10 scenes</small></h3>
+  <h3 id="c-pink"><i style="background:#E02E90"></i>Pink <small>19 scenes</small></h3>
   <div class="grid">
-    <figure><a href="gallery/s-160.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-160.jpg?v=2" alt="The Rose quartz scene, for a pink cover"></a><figcaption>Rose quartz</figcaption></figure>
-    <figure><a href="gallery/s-161.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-161.jpg?v=2" alt="The Valentine scene, for a pink cover"></a><figcaption>Valentine</figcaption></figure>
-    <figure><a href="gallery/s-162.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-162.jpg?v=2" alt="The Flamingo scene, for a pink cover"></a><figcaption>Flamingo</figcaption></figure>
-    <figure><a href="gallery/s-163.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-163.jpg?v=2" alt="The Candy floss scene, for a pink cover"></a><figcaption>Candy floss</figcaption></figure>
-    <figure><a href="gallery/s-164.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-164.jpg?v=2" alt="The Neon pink scene, for a pink cover"></a><figcaption>Neon pink</figcaption></figure>
-    <figure><a href="gallery/s-165.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-165.jpg?v=2" alt="The Sakura scene, for a pink cover"></a><figcaption>Sakura</figcaption></figure>
-    <figure><a href="gallery/s-166.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-166.jpg?v=2" alt="The Butterfly ball scene, for a pink cover"></a><figcaption>Butterfly ball</figcaption></figure>
-    <figure><a href="gallery/s-167.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-167.jpg?v=2" alt="The Pink dawn scene, for a pink cover"></a><figcaption>Pink dawn</figcaption></figure>
-    <figure><a href="gallery/s-168.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-168.jpg?v=2" alt="The Ballet scene, for a pink cover"></a><figcaption>Ballet</figcaption></figure>
-    <figure><a href="gallery/s-169.jpg?v=2"><img loading="lazy" width="960" height="600" src="gallery/s-169.jpg?v=2" alt="The Carousel scene, for a pink cover"></a><figcaption>Carousel</figcaption></figure>
+    <figure><a href="gallery/s-313.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-313.jpg?v=3" alt="The Cherry blossom scene, for a pink cover"></a><figcaption>Cherry blossom</figcaption></figure>
+    <figure><a href="gallery/s-321.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-321.jpg?v=3" alt="The Fairground lights scene, for a pink cover"></a><figcaption>Fairground lights</figcaption></figure>
+    <figure><a href="gallery/s-319.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-319.jpg?v=3" alt="The Prom night scene, for a pink cover"></a><figcaption>Prom night</figcaption></figure>
+    <figure><a href="gallery/s-315.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-315.jpg?v=3" alt="The Flamingo beach scene, for a pink cover"></a><figcaption>Flamingo beach</figcaption></figure>
+    <figure><a href="gallery/s-308.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-308.jpg?v=3" alt="The Sakura scene, for a pink cover"></a><figcaption>Sakura</figcaption></figure>
+    <figure><a href="gallery/s-316.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-316.jpg?v=3" alt="The Tulip parade scene, for a pink cover"></a><figcaption>Tulip parade</figcaption></figure>
+    <figure><a href="gallery/s-318.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-318.jpg?v=3" alt="The Sweetheart scene, for a pink cover"></a><figcaption>Sweetheart</figcaption></figure>
+    <figure><a href="gallery/s-320.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-320.jpg?v=3" alt="The Pink castle scene, for a pink cover"></a><figcaption>Pink castle</figcaption></figure>
+    <figure><a href="gallery/s-314.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-314.jpg?v=3" alt="The Pink sunset scene, for a pink cover"></a><figcaption>Pink sunset</figcaption></figure>
+    <figure><a href="gallery/s-312.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-312.jpg?v=3" alt="The Carousel scene, for a pink cover"></a><figcaption>Carousel</figcaption></figure>
+    <figure><a href="gallery/s-317.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-317.jpg?v=3" alt="The Bubblegum pop scene, for a pink cover"></a><figcaption>Bubblegum pop</figcaption></figure>
+    <figure><a href="gallery/s-310.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-310.jpg?v=3" alt="The Pink dawn scene, for a pink cover"></a><figcaption>Pink dawn</figcaption></figure>
+    <figure><a href="gallery/s-309.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-309.jpg?v=3" alt="The Butterfly ball scene, for a pink cover"></a><figcaption>Butterfly ball</figcaption></figure>
+    <figure><a href="gallery/s-311.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-311.jpg?v=3" alt="The Ballet scene, for a pink cover"></a><figcaption>Ballet</figcaption></figure>
+    <figure><a href="gallery/s-304.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-304.jpg?v=3" alt="The Valentine scene, for a pink cover"></a><figcaption>Valentine</figcaption></figure>
+    <figure><a href="gallery/s-303.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-303.jpg?v=3" alt="The Rose quartz scene, for a pink cover"></a><figcaption>Rose quartz</figcaption></figure>
+    <figure><a href="gallery/s-305.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-305.jpg?v=3" alt="The Flamingo scene, for a pink cover"></a><figcaption>Flamingo</figcaption></figure>
+    <figure><a href="gallery/s-306.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-306.jpg?v=3" alt="The Candy floss scene, for a pink cover"></a><figcaption>Candy floss</figcaption></figure>
+    <figure><a href="gallery/s-307.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-307.jpg?v=3" alt="The Neon pink scene, for a pink cover"></a><figcaption>Neon pink</figcaption></figure>
+  </div>
+  <h2 id="energy">Energy scenes</h2>
+  <p class="sub">With <b>Change scene type</b> set to energy, the scene goes by how lively the song is instead of by its cover's colour: ten steps from 1 (a quiet shore, a sunset) to 10 (a party, a disco), 46 scenes in all. They are still drawn in the cover's own colours; here each step is shown with a plain cover.</p>
+  <h3 id="e-energy-1-still"><i style="background:#2670D8"></i>Energy 1: Still <small>5 scenes</small></h3>
+  <div class="grid">
+    <figure><a href="gallery/s-322.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-322.jpg?v=3" alt="The Quiet shore energy scene (Energy 1: Still)"></a><figcaption>Quiet shore</figcaption></figure>
+    <figure><a href="gallery/s-323.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-323.jpg?v=3" alt="The Sundown energy scene (Energy 1: Still)"></a><figcaption>Sundown</figcaption></figure>
+    <figure><a href="gallery/s-326.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-326.jpg?v=3" alt="The Falling snow energy scene (Energy 1: Still)"></a><figcaption>Falling snow</figcaption></figure>
+    <figure><a href="gallery/s-325.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-325.jpg?v=3" alt="The Moonrise energy scene (Energy 1: Still)"></a><figcaption>Moonrise</figcaption></figure>
+    <figure><a href="gallery/s-324.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-324.jpg?v=3" alt="The Still water energy scene (Energy 1: Still)"></a><figcaption>Still water</figcaption></figure>
+  </div>
+  <h3 id="e-energy-2-calm"><i style="background:#26C0D8"></i>Energy 2: Calm <small>5 scenes</small></h3>
+  <div class="grid">
+    <figure><a href="gallery/s-327.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-327.jpg?v=3" alt="The Hammock energy scene (Energy 2: Calm)"></a><figcaption>Hammock</figcaption></figure>
+    <figure><a href="gallery/s-330.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-330.jpg?v=3" alt="The Lavender breeze energy scene (Energy 2: Calm)"></a><figcaption>Lavender breeze</figcaption></figure>
+    <figure><a href="gallery/s-331.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-331.jpg?v=3" alt="The Fireside energy scene (Energy 2: Calm)"></a><figcaption>Fireside</figcaption></figure>
+    <figure><a href="gallery/s-328.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-328.jpg?v=3" alt="The Night sky energy scene (Energy 2: Calm)"></a><figcaption>Night sky</figcaption></figure>
+    <figure><a href="gallery/s-329.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-329.jpg?v=3" alt="The Rain on the pond energy scene (Energy 2: Calm)"></a><figcaption>Rain on the pond</figcaption></figure>
+  </div>
+  <h3 id="e-energy-3-gentle"><i style="background:#26D8A0"></i>Energy 3: Gentle <small>5 scenes</small></h3>
+  <div class="grid">
+    <figure><a href="gallery/s-336.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-336.jpg?v=3" alt="The Tea house energy scene (Energy 3: Gentle)"></a><figcaption>Tea house</figcaption></figure>
+    <figure><a href="gallery/s-332.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-332.jpg?v=3" alt="The Sailing home energy scene (Energy 3: Gentle)"></a><figcaption>Sailing home</figcaption></figure>
+    <figure><a href="gallery/s-335.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-335.jpg?v=3" alt="The Reeds at dusk energy scene (Energy 3: Gentle)"></a><figcaption>Reeds at dusk</figcaption></figure>
+    <figure><a href="gallery/s-333.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-333.jpg?v=3" alt="The Meadow walk energy scene (Energy 3: Gentle)"></a><figcaption>Meadow walk</figcaption></figure>
+    <figure><a href="gallery/s-334.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-334.jpg?v=3" alt="The Old harbour energy scene (Energy 3: Gentle)"></a><figcaption>Old harbour</figcaption></figure>
+  </div>
+  <h3 id="e-energy-4-easy"><i style="background:#26D84F"></i>Energy 4: Easy <small>4 scenes</small></h3>
+  <div class="grid">
+    <figure><a href="gallery/s-338.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-338.jpg?v=3" alt="The Waterfall walk energy scene (Energy 4: Easy)"></a><figcaption>Waterfall walk</figcaption></figure>
+    <figure><a href="gallery/s-340.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-340.jpg?v=3" alt="The Garden evening energy scene (Energy 4: Easy)"></a><figcaption>Garden evening</figcaption></figure>
+    <figure><a href="gallery/s-337.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-337.jpg?v=3" alt="The Country windmills energy scene (Energy 4: Easy)"></a><figcaption>Country windmills</figcaption></figure>
+    <figure><a href="gallery/s-339.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-339.jpg?v=3" alt="The Poolside afternoon energy scene (Energy 4: Easy)"></a><figcaption>Poolside afternoon</figcaption></figure>
+  </div>
+  <h3 id="e-energy-5-steady"><i style="background:#4CD826"></i>Energy 5: Steady <small>5 scenes</small></h3>
+  <div class="grid">
+    <figure><a href="gallery/s-343.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-343.jpg?v=3" alt="The Tulip market energy scene (Energy 5: Steady)"></a><figcaption>Tulip market</figcaption></figure>
+    <figure><a href="gallery/s-345.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-345.jpg?v=3" alt="The Rainbow weather energy scene (Energy 5: Steady)"></a><figcaption>Rainbow weather</figcaption></figure>
+    <figure><a href="gallery/s-341.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-341.jpg?v=3" alt="The Coast road energy scene (Energy 5: Steady)"></a><figcaption>Coast road</figcaption></figure>
+    <figure><a href="gallery/s-344.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-344.jpg?v=3" alt="The Canyon trail energy scene (Energy 5: Steady)"></a><figcaption>Canyon trail</figcaption></figure>
+    <figure><a href="gallery/s-342.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-342.jpg?v=3" alt="The Mountain air energy scene (Energy 5: Steady)"></a><figcaption>Mountain air</figcaption></figure>
+  </div>
+  <h3 id="e-energy-6-bright"><i style="background:#9DD826"></i>Energy 6: Bright <small>4 scenes</small></h3>
+  <div class="grid">
+    <figure><a href="gallery/s-348.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-348.jpg?v=3" alt="The Boardwalk energy scene (Energy 6: Bright)"></a><figcaption>Boardwalk</figcaption></figure>
+    <figure><a href="gallery/s-346.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-346.jpg?v=3" alt="The City evening energy scene (Energy 6: Bright)"></a><figcaption>City evening</figcaption></figure>
+    <figure><a href="gallery/s-347.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-347.jpg?v=3" alt="The Savanna run energy scene (Energy 6: Bright)"></a><figcaption>Savanna run</figcaption></figure>
+    <figure><a href="gallery/s-349.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-349.jpg?v=3" alt="The Kite day energy scene (Energy 6: Bright)"></a><figcaption>Kite day</figcaption></figure>
+  </div>
+  <h3 id="e-energy-7-lively"><i style="background:#D8C326"></i>Energy 7: Lively <small>3 scenes</small></h3>
+  <div class="grid">
+    <figure><a href="gallery/s-352.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-352.jpg?v=3" alt="The Eruption energy scene (Energy 7: Lively)"></a><figcaption>Eruption</figcaption></figure>
+    <figure><a href="gallery/s-350.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-350.jpg?v=3" alt="The Night drive energy scene (Energy 7: Lively)"></a><figcaption>Night drive</figcaption></figure>
+    <figure><a href="gallery/s-351.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-351.jpg?v=3" alt="The Storm coast energy scene (Energy 7: Lively)"></a><figcaption>Storm coast</figcaption></figure>
+  </div>
+  <h3 id="e-energy-8-loud"><i style="background:#D87326"></i>Energy 8: Loud <small>5 scenes</small></h3>
+  <div class="grid">
+    <figure><a href="gallery/s-356.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-356.jpg?v=3" alt="The Roller disco energy scene (Energy 8: Loud)"></a><figcaption>Roller disco</figcaption></figure>
+    <figure><a href="gallery/s-355.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-355.jpg?v=3" alt="The Carnival parade energy scene (Energy 8: Loud)"></a><figcaption>Carnival parade</figcaption></figure>
+    <figure><a href="gallery/s-353.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-353.jpg?v=3" alt="The Concert energy scene (Energy 8: Loud)"></a><figcaption>Concert</figcaption></figure>
+    <figure><a href="gallery/s-354.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-354.jpg?v=3" alt="The Arcade night energy scene (Energy 8: Loud)"></a><figcaption>Arcade night</figcaption></figure>
+    <figure><a href="gallery/s-357.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-357.jpg?v=3" alt="The Lightning speed energy scene (Energy 8: Loud)"></a><figcaption>Lightning speed</figcaption></figure>
+  </div>
+  <h3 id="e-energy-9-wild"><i style="background:#D82629"></i>Energy 9: Wild <small>5 scenes</small></h3>
+  <div class="grid">
+    <figure><a href="gallery/s-359.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-359.jpg?v=3" alt="The Laser storm energy scene (Energy 9: Wild)"></a><figcaption>Laser storm</figcaption></figure>
+    <figure><a href="gallery/s-361.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-361.jpg?v=3" alt="The Dance floor energy scene (Energy 9: Wild)"></a><figcaption>Dance floor</figcaption></figure>
+    <figure><a href="gallery/s-358.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-358.jpg?v=3" alt="The Festival energy scene (Energy 9: Wild)"></a><figcaption>Festival</figcaption></figure>
+    <figure><a href="gallery/s-360.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-360.jpg?v=3" alt="The Fireworks night energy scene (Energy 9: Wild)"></a><figcaption>Fireworks night</figcaption></figure>
+    <figure><a href="gallery/s-362.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-362.jpg?v=3" alt="The Headliner energy scene (Energy 9: Wild)"></a><figcaption>Headliner</figcaption></figure>
+  </div>
+  <h3 id="e-energy-10-all-out"><i style="background:#D82679"></i>Energy 10: All out <small>5 scenes</small></h3>
+  <div class="grid">
+    <figure><a href="gallery/s-365.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-365.jpg?v=3" alt="The House party energy scene (Energy 10: All out)"></a><figcaption>House party</figcaption></figure>
+    <figure><a href="gallery/s-363.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-363.jpg?v=3" alt="The Disco inferno energy scene (Energy 10: All out)"></a><figcaption>Disco inferno</figcaption></figure>
+    <figure><a href="gallery/s-366.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-366.jpg?v=3" alt="The Mosh pit energy scene (Energy 10: All out)"></a><figcaption>Mosh pit</figcaption></figure>
+    <figure><a href="gallery/s-364.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-364.jpg?v=3" alt="The Rave energy scene (Energy 10: All out)"></a><figcaption>Rave</figcaption></figure>
+    <figure><a href="gallery/s-367.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-367.jpg?v=3" alt="The Grand finale energy scene (Energy 10: All out)"></a><figcaption>Grand finale</figcaption></figure>
   </div>
 </main>
 <footer class="wrap"><a href="./">← Back to Radon Player</a> · <a href="https://github.com/Radon999/radon-player/releases/latest">Download from GitHub</a></footer>
 <div id="pick" role="dialog" aria-label="PC or mobile">
   <h2>See it on…</h2>
   <div class="two">
-    <button data-mode="pc"><img src="gallery/p-1.jpg?v=2" alt="" width="960" height="600"><b>PC</b><span>Windows and Linux</span></button>
-    <button data-mode="mobile"><img src="gallery/m/t-p-1.jpg" alt="" width="360" height="800"><b>Mobile</b><span>Android</span></button>
+    <button data-mode="pc"><img src="gallery/p-4.jpg?v=3" alt="" width="960" height="600"><b>PC</b><span>Windows and Linux</span></button>
+    <button data-mode="mobile"><img src="gallery/m/t-p-4.jpg?v=3" alt="" width="360" height="800"><b>Mobile</b><span>Android</span></button>
   </div>
   <p class="sub">You can switch at any time at the top of the page.</p>
 </div>
