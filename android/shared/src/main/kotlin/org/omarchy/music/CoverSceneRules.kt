@@ -20,7 +20,7 @@ object CoverSceneRules {
      *  (Blank is a scene not finished: no choice made yet.) */
     const val NONE = "none"
 
-    private fun five(vararg s: Scene): List<Scene> = s.toList().also { require(it.size == 5) }
+    private fun five(vararg s: Scene): List<Scene> = s.toList().also { require(it.isNotEmpty()) }
 
     /** No colour to speak of and dark: black-and-white covers. The first of each five is the one there always was. */
     val NOIR = five(
@@ -53,7 +53,7 @@ object CoverSceneRules {
         Scene("Mist", listOf("fog", "clouds"), "ripples", "curtain"),
         Scene("First snow", listOf("snow", "bokeh"), "particles", "glow"),
         Scene("Pearl", listOf("orbs", "sheen"), "iris", "mirror"),
-        Scene("Steam", listOf("steam", "bokeh"), "ring", "capsules"),
+        Scene("Steam", listOf("vapour", "bokeh"), "ring", "capsules"),
         Scene("Linen", listOf("stripes", "vignette"), "spiral", "needles")) +
             // 5.3.15: five more, with the effects made for them (Effects4.kt)
             five(Scene("Frosted glass", listOf("frost", "bokeh"), "crystal", "glow"),
@@ -69,50 +69,50 @@ object CoverSceneRules {
         Scene("Deep space", listOf("planet", "comets", "twinkle"), "orbits", "dots", stars = true),
         Scene("Northern lights", listOf("aurora", "mountains", "twinkle"), "lightrays", "aurora", stars = true)) +
             // 5.3.15: five more, with the effects made for them (Effects4.kt)
-            five(Scene("Milky Way", listOf("milkyway", "mountains", "shooting"), "starfield", "hills", stars = true),
-                Scene("Corona", listOf("eclipse", "twinkle", "comets"), "nova", "echoes", stars = true),
-                Scene("Moonlit pond", listOf("moon", "lilypads", "fireflies"), "ripples", "tides"),
+            five(Scene("Milky Way", listOf("milkyway", "mountains", "shooting", "moon"), NONE, "hills", stars = true),
+                Scene("Corona", listOf("eclipse", "twinkle", "comets"), NONE, "echoes", stars = true),
+                Scene("Moonlit pond", listOf("moon", "lilypads", "fireflies", "lake"), "ripples", NONE, stars = true),
                 Scene("Abyss", listOf("ocean", "jellyfish"), "anemone", NONE),
-                Scene("Oasis night", listOf("palms", "moon", "twinkle"), "galaxy", "terrain", stars = true)) + CoverScenes8.NIGHT
+                Scene("Oasis night", listOf("palms", "moon", "twinkle", "beach"), NONE, NONE, stars = true)) + CoverScenes8.NIGHT
     /** A colour, but very pale. */
     val DAYLIGHT = five(
         Scene("Daylight", listOf("bokeh", "sunbeams"), "flower", "ribbon"),
         Scene("Porcelain", listOf("sheen", "topo"), "mandala", "dotbars"),
-        Scene("Morning haze", listOf("fog", "drift"), "iris", "curtain"),
+        Scene("Morning haze", listOf("drift"), "iris", "curtain"),
         Scene("Prism", listOf("prism", "shimmer"), "kaleido", "glasstiles"),
         Scene("Picnic", listOf("plaid", "polka"), "sunflower", "bounce")) +
             // 5.3.15: five more, with the effects made for them (Effects4.kt)
             five(Scene("Balloon fiesta", listOf("balloons", "clouds"), "sunburst", "hills"),
-                Scene("Butterfly garden", listOf("butterflies", "sunbeams", "petals"), "flower", "grass"),
-                Scene("Summer field", listOf("wheat", "sunbeams", "birds", "wind"), "sunflower", "ribbon"),
+                Scene("Butterfly garden", listOf("butterflies", "sunbeams", "petals", "wind"), "flower", "grass"),
+                Scene("Summer field", listOf("wheat", "sunbeams", "birds", "wind"), "sunflower", NONE),
                 Scene("Silk", listOf("ribbons", "glitter"), "iris", "wave"),
-                Scene("Seaside", listOf("palms", "birds", "waves"), "ring", "tides")) + CoverScenes8.DAYLIGHT
+                Scene("Seaside", listOf("palms", "birds", "waves", "beach", "sunset"), "ring", NONE)) + CoverScenes8.DAYLIGHT
 
     /** By colour, round the wheel from red: each a slice of 30 degrees (red is the slice either side of 0), five scenes each. */
     val BY_HUE: List<List<Scene>> = listOf<List<Scene>>(
         five(Scene("Embers", listOf("embers", "lava"), "vortex", "flames"),                    // red
-            Scene("Volcano", listOf("mountains", "beat-blobs"), "nova", "ziggurat"),
+            Scene("Volcano", listOf("mountains", "beat-blobs", "volcano", "beat-lava"), NONE, NONE),
             Scene("Ruby", listOf("sheen", "vignette"), "kaleido", "led"),
             Scene("Fire dance", listOf("beat-sparks", "beat-glow"), "sunburst", "flames"),
-            Scene("Red planet", listOf("planet", "dunes"), "radar", "terrain")) +
+            Scene("Red planet", listOf("planet", "dunes"), NONE, "terrain")) +
             // 5.3.15: five more, with the effects made for them (Effects4.kt)
-            five(Scene("Magma", listOf("cracks", "lava"), "pulse", "terrain"),
+            five(Scene("Magma", listOf("lava", "beat-lava"), "pulse", NONE),
                 Scene("Opening night", listOf("footlights", "glitter"), "rosewindow", "pianokeys"),
-                Scene("Blood moon", listOf("moon", "mountains", "embers"), "ring", "hills"),
-                Scene("Candlelight", listOf("candles", "bokeh", "vignette"), "mandala", "glow"),
+                Scene("Blood moon", listOf("moon", "mountains", "embers"), NONE, "hills", stars = true),
+                Scene("Candlelight", listOf("candles", "bokeh", "vignette"), "mandala", NONE),
                 Scene("Red silk", listOf("ribbons", "lightleak"), "kaleido", "curtain")),
-        five(Scene("Lantern light", listOf("lanterns", "sunbeams"), "sunburst", "hills"),      // orange
-            Scene("Desert", listOf("dunes", "sun"), "compass", "terrain"),
-            Scene("Autumn", listOf("leaves", "sunbeams", "wind"), "mandala", "grass"),
+        five(Scene("Lantern light", listOf("lanterns", "sunbeams"), NONE, NONE),      // orange
+            Scene("Desert", listOf("dunes", "sun"), NONE, "terrain"),
+            Scene("Autumn", listOf("leaves", "sunbeams", "wind", "autumntree"), "mandala", "grass"),
             Scene("Foundry", listOf("rivets", "embers"), "clockwork", "pipes"),
-            Scene("Sunset drive", listOf("sun", "grid"), "tunnel", "skyline")) +
+            Scene("Sunset drive", listOf("sun", "grid"), NONE, "skyline")) +
             // 5.3.15: five more, with the effects made for them (Effects4.kt)
-            five(Scene("Savanna", listOf("horizon", "birds", "wheat", "wind"), "sunburst", "grass"),
-                Scene("Giza", listOf("pyramids", "horizon", "birds"), "lightrays", "dots"),
-                Scene("Monarchs", listOf("butterflies", "sunbeams", "leaves"), "flower", "ribbon"),
-                Scene("Campfire", listOf("embers", "pines", "twinkle"), "vortex", "flames", stars = true),
-                Scene("Golden hour", listOf("lightleak", "palms", "birds"), "ring", "tides")),
-        five(Scene("Sunrise", listOf("sun", "mountains"), "lightrays", "glow"),           // yellow
+            five(Scene("Savanna", listOf("birds", "wheat", "wind", "mesas"), NONE, NONE),
+                Scene("Giza", listOf("pyramids", "horizon", "birds"), "lightrays", NONE),
+                Scene("Monarchs", listOf("butterflies", "sunbeams", "leaves", "wind", "autumntree"), "flower", "ribbon"),
+                Scene("Campfire", listOf("embers", "pines", "twinkle", "campfire"), "vortex", NONE, stars = true),
+                Scene("Golden hour", listOf("lightleak", "palms", "birds", "beach", "sunset"), NONE, NONE)),
+        five(Scene("Sunrise", listOf("mountains", "sunrise"), "lightrays", "glow"),           // yellow
             Scene("Honey", listOf("hexagons", "drops"), "honeycomb", "capsules"),
             Scene("Amber", listOf("orbs", "vignette"), "vinyl", "mirror"),
             // (5.3.15, the owner's call: nineteen scenes that didn't look right were replaced, here and in other colours.
@@ -120,10 +120,10 @@ object CoverSceneRules {
             Scene("Lemonade", listOf("bokeh", "shimmer"), "ripples", "dotbars"),
             Scene("Sunny day", listOf("sunbeams", "slices"), "sunburst", "bounce")) +
             // 5.3.15: five more, with the effects made for them (Effects4.kt)
-            five(Scene("Harvest", listOf("wheat", "sunbeams", "dandelion", "wind"), "sunflower", "hills"),
-                Scene("Vigil", listOf("candles", "dust", "vignette"), "ring", "glow"),
+            five(Scene("Harvest", listOf("wheat", "sunbeams", "dandelion", "wind"), "sunflower", NONE),
+                Scene("Vigil", listOf("dust", "vignette"), "ring", "glow"),
                 Scene("Gold dust", listOf("glitter", "lightleak"), "kaleido", "dotbars"),
-                Scene("High noon", listOf("cacti", "sun", "dust"), "sunburst", "terrain"),
+                Scene("High noon", listOf("cacti", "dust", "sunrise"), NONE, "terrain"),
                 Scene("Balloon race", listOf("balloons", "clouds", "sunbeams"), "flower", "hills")),
         five(Scene("Citrus", listOf("bokeh", "stripes"), "sunburst", "capsules"),              // yellow-green
             Scene("Glow worms", listOf("beat-fireflies", "fog"), "ring", "grass"),
@@ -134,83 +134,79 @@ object CoverSceneRules {
             five(Scene("Bamboo grove", listOf("bamboo", "dust", "sunbeams"), "enso", "grass"),
                 Scene("Firefly field", listOf("fireflies", "wheat", "twinkle", "wind"), "ring", "grass"),
                 Scene("Hanging garden", listOf("vines", "butterflies", "sunbeams"), "flower", "ribbon"),
-                Scene("Lily pond", listOf("lilypads", "dandelion", "sunbeams", "wind"), "lotus", "wave"),
-                Scene("Neon jungle", listOf("vines", "neonrain", "frame"), "tunnel", "neon")),
-        five(Scene("Forest", listOf("pines", "fog"), "mandala", "coralbars"),                  // green
+                Scene("Lily pond", listOf("lilypads", "dandelion", "sunbeams", "wind", "sunsetsea"), "lotus", NONE),
+                Scene("Neon jungle", listOf("vines", "neonrain", "frame"), NONE, "neon")),
+        five(Scene("Forest", listOf("pines", "fog"), NONE, NONE),                  // green
             Scene("Emerald", listOf("facets", "shimmer"), "gem", "shards"),
             Scene("Fern gully", listOf("leaves", "rain", "wind"), "spiral", "grass"),
             Scene("Code", listOf("digital", "circuit"), "radar", "matrix"),
             Scene("Northern forest", listOf("pines", "aurora"), "lightrays", "aurora")) +
             // 5.3.15: five more, with the effects made for them (Effects4.kt)
             five(Scene("Rainforest", listOf("vines", "wetglass", "fog"), "iris", "rain"),
-                Scene("Koi pond", listOf("ocean", "koi", "lilypads", "bokeh"), "ripples", "tides"),
-                Scene("Emerald city", listOf("skyline", "twinkle"), "lightrays", "skyline"),
+                Scene("Koi pond", listOf("ocean", "koi", "bokeh"), "ripples", NONE),
+                Scene("Emerald city", listOf("twinkle", "metropolis"), "lightrays", NONE),
                 Scene("Greenwood", listOf("pines", "birds", "sunbeams"), "ring", "hills"),
-                Scene("Crystal cave", listOf("crystals", "dust", "glitter"), "polygons", "shards")),
-        five(Scene("Jungle pool", listOf("leaves", "waves", "wind"), "iris", "tides"),                 // sea green
+                Scene("Crystal cave", listOf("crystals", "dust", "glitter", "cave"), "polygons", "shards")),
+        five(   // sea green
             Scene("Jade", listOf("veins", "shimmer"), "gem", "glasstiles"),
             Scene("Seaglass", listOf("orbs", "sheen"), "polygons", "mirror"),
-            Scene("Lagoon", listOf("waves", "bokeh"), "whirlpool", "wave"),
+            Scene("Lagoon", listOf("waves", "bokeh"), NONE, "wave"),
             Scene("Mint", listOf("polka", "bubbles"), "lotus", "capsules")) +
             // 5.3.15: five more, with the effects made for them (Effects4.kt)
             five(Scene("Jellyfish bloom", listOf("ocean", "jellyfish"), "anemone", NONE),
-                Scene("Mangrove", listOf("vines", "lilypads", "fog"), "ripples", "wave"),
-                Scene("Sea cave", listOf("crystals", "sea", "dust"), "ring", "tides"),
-                Scene("Aurora bay", listOf("aurora", "icebergs", "twinkle"), "lightrays", "aurora", stars = true),
-                Scene("Tropic", listOf("palms", "waves", "birds"), "sunburst", "tides")),
-        five(Scene("Reef", listOf("ocean", "coral"), "anemone", NONE),                    // teal
-            Scene("Whirlpool", listOf("ocean", "eddy", "bubbles"), "whirlpool", "bubbles"),
+                Scene("Mangrove", listOf("vines", "lilypads", "fog"), "ripples", NONE),
+                Scene("Sea cave", listOf("crystals", "sea", "dust", "seacave"), NONE, NONE),
+                Scene("Aurora bay", listOf("aurora", "icebergs", "twinkle"), "lightrays", "aurora", stars = true)),
+        five(Scene("Reef", listOf("ocean", "coral", "jellyfish", "koi"), "anemone", NONE),                    // teal
+            Scene("Whirlpool", listOf("ocean", "eddy", "bubbles"), NONE, "bubbles"),
             Scene("Patina", listOf("patina", "rivets"), "clockwork", "pipes"),
-            Scene("Glacier", listOf("icicles", "fog"), "crystal", "glasstiles"),
-            Scene("Deep water", listOf("ocean", "sea", "beat-bubbles"), "ripples", "echoes")) +
+            Scene("Glacier", listOf("icicles", "fog"), "crystal", "shards"),
+            Scene("Deep water", listOf("ocean", "beat-bubbles", "jellyfish", "koi"), "ripples", "echoes")) +
             // 5.3.15: five more, with the effects made for them (Effects4.kt)
-            five(Scene("Glow tide", listOf("horizon", "glitter", "twinkle"), "ripples", "tides"),
-                Scene("Tea garden", listOf("bamboo", "zen", "dust"), "lotus", "wave"),
-                Scene("Ice cave", listOf("icebergs", "frost", "glitter"), "polygons", "glow"),
-                Scene("Sunken city", listOf("arches", "bubbles"), "rosewindow", "pipes"),
+            five(Scene("Glow tide", listOf("horizon", "glitter", "twinkle", "sunrise"), "ripples", NONE),
+                Scene("Tea garden", listOf("bamboo", "dust"), "lotus", "wave"),
+                Scene("Sunken city", listOf("bubbles", "metropolis", "jellyfish", "koi"), NONE, "pipes"),
                 Scene("Kelp forest", listOf("ocean", "vines", "jellyfish", "bubbles"), "anemone", "coralbars")),
         five(Scene("Open sky", listOf("clouds", "kites"), "kite", "ribbon"),                   // sky blue
-            Scene("Lighthouse", listOf("beam", "sea"), "beacon", "tides"),
-            Scene("Snow day", listOf("snow", "mountains"), "crystal", "hills"),
-            Scene("Sound waves", listOf("beat-wave", "beat-ripples"), "ripples", "wave"),
-            Scene("Regatta", listOf("bunting", "waves"), "compass", "pennants")) +
+            Scene("Lighthouse", listOf("sea", "lighthouse"), "beacon", NONE),
+            Scene("Snow day", listOf("snow", "mountains"), "crystal", NONE),
+            Scene("Sound waves", listOf("beat-wave", "beat-ripples"), "ripples", NONE)) +
             // 5.3.15: five more, with the effects made for them (Effects4.kt)
-            five(Scene("Balloon morning", listOf("balloons", "clouds", "birds"), "sunburst", "hills"),
-                Scene("Fjord", listOf("icebergs", "birds", "clouds"), "compass", "tides"),
-                Scene("Blue hour", listOf("horizon", "skyline", "twinkle"), "ring", "skyline"),
+            five(Scene("Balloon morning", listOf("balloons", "clouds", "birds", "pier", "sunset"), NONE, NONE),
+                Scene("Fjord", listOf("icebergs", "birds", "clouds"), NONE, NONE),
+                Scene("Blue hour", listOf("horizon", "twinkle", "moonsea"), NONE, "skyline"),
                 Scene("Windswept", listOf("dandelion", "clouds", "ribbons", "wind"), "flower", "ribbon"),
-                Scene("Snow globe", listOf("snowflakes", "glitter", "pines"), "crystal", "hills")),
+                Scene("Snow globe", listOf("snowflakes", "glitter", "pines", "snow"), "crystal", NONE)),
         five(Scene("Rain", listOf("rain", "clouds"), "pulse", "rain"),                         // blue
             Scene("Thunderstorm", listOf("lightning", "rain", "clouds"), "vortex", "rain"),
-            Scene("City night", listOf("skyline", "twinkle"), "tunnel", "skyline"),
+            Scene("City night", listOf("skyline", "twinkle", "metropolis", "moon", "bridge"), NONE, "skyline"),
             Scene("Denim", listOf("weave", "stripes"), "stringart", "stitches"),
             Scene("Arcade", listOf("pixels", "crt"), "polygons", "chunky")) +
             // 5.3.15: five more, with the effects made for them (Effects4.kt)
-            five(Scene("Neon rain", listOf("neonrain", "skyline", "fog"), "tunnel", "neon"),
+            five(Scene("Neon rain", listOf("neonrain"), NONE, "neon"),
                 Scene("Night window", listOf("wetglass", "bokeh", "vignette"), "ripples", "rain"),
                 Scene("The deep", listOf("ocean", "jellyfish", "bubbles"), "ripples", "bubbles"),
-                Scene("Sapphire", listOf("crystals", "glitter", "sheen"), "gem", "shards"),
-                Scene("Polar night", listOf("snowflakes", "aurora", "mountains"), "starfield", "aurora", stars = true)),
-        five(Scene("Galaxy", listOf("nebula", "spiral", "twinkle"), "galaxy", "echoes", stars = true),   // violet
-            Scene("Warp", listOf("warp", "comets"), "tunnel", "outlines", stars = true),
-            Scene("Stained glass", listOf("mosaic", "rays"), "rosewindow", "glasstiles"),
+                Scene("Polar night", listOf("snowflakes", "aurora", "mountains", "moon"), NONE, "aurora", stars = true)),
+        five(Scene("Galaxy", listOf("nebula", "spiral", "twinkle", "milkyway", "solarsystem"), "galaxy", "echoes", stars = true),   // violet
+            Scene("Warp", listOf("warp", "comets", "eclipse", "solarsystem"), NONE, "outlines", stars = true),
+            Scene("Stained glass", listOf("rays"), "rosewindow", "glasstiles"),
             Scene("Laser show", listOf("beat-lasers", "beat-fog"), "atom", "neon"),
-            Scene("Shooting stars", listOf("shooting", "constellation", "planet"), "starfield", "dots", stars = true)) +
+            Scene("Shooting stars", listOf("shooting", "constellation", "eclipse", "solarsystem"), "starfield", "dots", stars = true)) +
             // 5.3.15: five more, with the effects made for them (Effects4.kt)
             five(Scene("Event horizon", listOf("eclipse", "milkyway", "comets"), "vortex", "echoes", stars = true),
-                Scene("Cosmic dust", listOf("milkyway", "nebula", "glitter"), "orbits", "dots", stars = true),
+                Scene("Cosmic dust", listOf("milkyway", "nebula", "glitter", "solarsystem"), "orbits", "dots", stars = true),
                 Scene("Amethyst", listOf("crystals", "glitter"), "gem", "glasstiles"),
-                Scene("Neon alley", listOf("neonrain", "frame", "skyline"), "polygons", "led"),
+                Scene("Neon alley", listOf("neonrain", "frame", "metropolis"), "polygons", "led"),
                 Scene("Twilight temple", listOf("arches", "twinkle"), "mandala", "pipes", stars = true)),
         five(Scene("Dream", listOf("orbs", "drift", "sparkle"), "orbits", "bubbles"),          // purple
             Scene("Synthwave", listOf("grid", "sun", "scanlines"), "lissajous", "skyline"),
-            Scene("Disco", listOf("beat-disco", "beat-spots"), "kaleido", "led"),
+            Scene("Disco", listOf("beat-disco", "beat-spots", "mirrorball"), "kaleido", "led"),
             Scene("Opal", listOf("shimmer", "prism"), "gem", "glow"),
             Scene("Plum wine", listOf("drapes", "bokeh"), "vinyl", "pipes")) +
             // 5.3.15: five more, with the effects made for them (Effects4.kt)
-            five(Scene("Wisteria", listOf("vines", "petals", "bokeh", "wind"), "flower", "grass"),
+            five(Scene("Wisteria", listOf("vines", "petals", "bokeh", "wind", "blossomtree"), "flower", "grass"),
                 Scene("Masquerade", listOf("marquee", "glitter", "ribbons"), "iris", "curtain"),
-                Scene("Lavender field", listOf("wheat", "horizon", "dandelion", "wind"), "sunburst", "grass"),
+                Scene("Lavender field", listOf("wheat", "horizon", "dandelion", "wind", "sunset"), NONE, "grass"),
                 Scene("Moon jellies", listOf("jellyfish", "orbs", "glitter"), "anemone", "glow"),
                 Scene("Encore", listOf("footlights", "beat-fog", "glitter"), "sunburst", "pianokeys")),
         five(Scene("Rose quartz", listOf("orbs", "sheen"), "iris", "glow"),                  // pink
@@ -221,7 +217,7 @@ object CoverSceneRules {
             // 5.3.15: five more, with the effects made for them (Effects4.kt)
             five(Scene("Sakura", listOf("branches", "petals", "bokeh", "wind"), "lotus", "wave"),
                 Scene("Butterfly ball", listOf("butterflies", "glitter", "bokeh"), "kaleido", "dotbars"),
-                Scene("Pink dawn", listOf("horizon", "clouds", "birds"), "lightrays", "hills"),
+                Scene("Pink dawn", listOf("horizon", "clouds", "birds", "dawn"), "lightrays", NONE),
                 Scene("Ballet", listOf("ribbons", "glitter", "lightleak"), "spiral", "curtain"),
                 Scene("Carousel", listOf("marquee", "balloons", "glitter"), "sunburst", "led"))).mapIndexed { i, own -> own + CoverScenes8.BY_HUE[i] }   // 8.0: ten more each
 

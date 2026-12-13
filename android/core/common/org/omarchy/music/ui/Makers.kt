@@ -1300,7 +1300,7 @@ object MyPresets {
         // (see-through pills and cards). Your effects, visualizers and layout stay as they are.
         Preset(CoverScene.GLASS_PRESET, "Glass cover", Looks.NOW_PLAYING, "frosted", UiLayouts.CLASSIC, false, "", "apple-dark", "ring", true, "wave",
             "look", LyricsCards.NOW, "cover"),
-        b(1, "Midnight drive", "neon-retrowave", "glass", "classic", "grid,sun,twinkle,traffic", "sunburst", "skyline", "pink", 1, "synthwave"),
+        b(1, "Midnight drive", "neon-retrowave", "glass", "classic", "grid,sun,twinkle", "sunburst", "skyline", "pink", 1, "synthwave"),
         b(2, "Northern lights", "nord", "rounded", "tabbar", "aurora,twinkle,constellation", "ring", "aurora", "green", 2, "aurora"),
         b(3, "Golden hour", "sunset", "elegant", "classic", "sunbeams,embers,meadow", "sunburst", "hills", "gold", 3, "sunset"),
         b(4, "Cherry blossom", "sakura", "playful", "tabbar", "blossomtree,petals,bokeh", "flower", "grass", "pink", 4, "candy"),
@@ -1319,7 +1319,7 @@ object MyPresets {
         b(17, "Vaporwave", "vaporwave", "glass", "dock", "grid,prism", "kaleido", "terrain", "cyan", 17, "synthwave"),
         b(18, "Firefly meadow", "olive", "rounded", "zen", "meadow,fireflies,pines", "particles", "grass", "lime", 18, "forest"),
         b(19, "Love letter", "rose", "elegant", "classic", "hearts,bokeh", "heart", "ribbon", "pink", 19, "candy"),
-        b(20, "Concert night", "neon-rave", "bold", "stage", "spotlight,lasershow,crowd,confetti", "nova", "towers", "neon", 20, "neonpop"),
+        b(20, "Concert night", "neon-rave", "bold", "stage", "spotlight,lasershow,crowd,confetti", "off", "", "neon", 20, "neonpop"),
         b(21, "Circuit", "neon-hologram", "sharp", "studio", "circuit,glitch", "atom", "dots", "cyan", 21, "ice"),
         b(22, "Autumn walk", "coffee", "cards", "classic", "autumntree,leaves,wind", "sunflower", "hills", "orange", 22, "goldleaf"),
         b(23, "Moonlight", "midnight", "minimal", "zen", "moonpath,clouds,twinkle", "ring", "wave", "white", 23, "twilight"),
@@ -1332,7 +1332,7 @@ object MyPresets {
         b(30, "Dream orbs", "lavender", "rounded", "dock", "orbs,drift,sparkle", "orbits", "bubbles", "purple", 30, "twilight"),
         // 4.0.14: thirty more, each built on one of the thirty new looks with its own effect, a new theme and layout, two of
         // the new visualizers in the look's own colour blend, and the Wrapped style and lyrics card made to match
-        b(31, "Cathedral", "stainedglass", "cutglass", "songfirst", "mosaic", "rosewindow", "glasstiles", "wrap-stainedglass", 31, "stainedglass"),
+        b(31, "Cathedral", "stainedglass", "cutglass", "songfirst", "sunbeams", "rosewindow", "glasstiles", "wrap-stainedglass", 31, "stainedglass"),
         b(32, "Old penny", "patina", "calm", "railpill", "patina", "target", "pipes", "wrap-patina", 32, "patina"),
         b(33, "Drawing office", "blueprint", "ledger", "sounddesk", "draft", "compass", "draftbars", "wrap-blueprint", 33, "blueprint"),
         b(34, "Tile floor", "terrazzo", "squircle", "bottomclassic", "chips", "gem", "abacus", "wrap-terrazzo", 34, "terrazzo"),
@@ -1340,7 +1340,7 @@ object MyPresets {
         b(36, "Design school", "bauhaus", "brutal", "twobuttons", "shapes", "target", "shards", "wrap-bauhaus", 36, "bauhaus"),
         b(37, "Jade garden", "jade", "frosted", "nightstand", "swirls", "lotus", "coralbars", "wrap-jade", 37, "jade"),
         b(38, "Reef dive", "coralreef", "bubble", "explorer", "coral,caustics", "anemone", "coralbars", "wrap-coralreef", 38, "coralreef"),
-        b(39, "Honey jar", "amber", "storybook", "playlistbar", "drops", "whirlpool", "toadstools", "wrap-amber", 39, "amber"),
+        b(39, "Honey jar", "amber", "storybook", "playlistbar", "drops", "whirlpool", "", "wrap-amber", 39, "amber"),
         b(40, "Calligraphy", "inkwash", "hairline", "rightpill", "blots", "enso", "inkstrokes", "wrap-inkwash", 40, "inkwash"),
         b(41, "Blue jeans", "denim", "dotted", "pinnedbar", "weave", "stringart", "stitches", "wrap-denim", 41, "denim"),
         b(42, "Opening night", "velvet", "poster", "centrestage", "drapes", "beacon", "lanternrow", "wrap-velvet", 42, "velvet"),
@@ -1351,9 +1351,9 @@ object MyPresets {
         b(47, "Paper folds", "origami", "notched", "searchfirst", "cranes", "kite", "shards", "wrap-origami", 47, "origami"),
         b(48, "Museum", "marble", "novel", "librarytabs", "veins", "compass", "pipes", "wrap-marble", 48, "marble"),
         b(49, "Riverbank", "moss", "airy", "nomini", "pebbles,reeds", "lotus", "toadstools", "wrap-moss", 49, "moss"),
-        b(50, "Royal garden", "peacock", "capsule", "moodtabs", "feathers", "peacockfan", "lanternrow", "wrap-peacock", 50, "peacock"),
-        b(51, "Harbour light", "lighthouse", "ruled", "topdeck", "beam,harbour", "beacon", "stitches", "wrap-lighthouse", 51, "lighthouse"),
-        b(52, "Tea ceremony", "teahouse", "gallery", "rightbar", "steam,pagoda", "enso", "inkstrokes", "wrap-teahouse", 52, "teahouse"),
+        b(50, "Royal garden", "peacock", "capsule", "moodtabs", "shimmer", "peacockfan", "lanternrow", "wrap-peacock", 50, "peacock"),
+        b(51, "Harbour light", "lighthouse", "ruled", "topdeck", "lighthouse,harbour", "beacon", "stitches", "wrap-lighthouse", 51, "lighthouse"),
+        b(52, "Tea ceremony", "teahouse", "gallery", "rightbar", "vapour,pagoda", "enso", "inkstrokes", "wrap-teahouse", 52, "teahouse"),
         b(53, "Colouring book", "crayon", "sticker", "baronly", "scribbles", "kite", "abacus", "wrap-crayon", 53, "crayon"),
         b(54, "Lantern night", "lanternfest", "frosted", "singalong", "lanterns,stringlights", "lotus", "lanternrow", "wrap-lanternfest", 54, "lanternfest"),
         b(55, "Player two", "cartridge", "console", "statsrail", "pixels", "target", "glasstiles", "wrap-cartridge", 55, "cartridge"),
@@ -1368,13 +1368,13 @@ object MyPresets {
         b(62, "Delta blues", "scene-blues", "novel", "sidebyside", "beat-wave,beat-stars", "ar-wave", "tides", "look", 5, "ocean"),
         b(63, "Mosh pit", "scene-punk", "brutal", "bigtype", "beat-tremor,beat-flash", "ar-spikes", "blocks", "pink", 7, "neonpop"),
         b(64, "Thunder riff", "scene-metal", "sharp", "stage", "beat-bolt,beat-glow", "ar-lightning", "flames", "red", 9, "fire"),
-        b(65, "Island time", "scene-reggae", "rounded", "zen", "beat-orbs,beat-bubbles,beach", "ar-ripples", "wave", "look", 11, "forest"),
+        b(65, "Island time", "scene-reggae", "rounded", "zen", "beat-orbs,beat-bubbles,beach,sunset", "ar-ripples", "", "look", 11, "forest"),
         b(66, "Block party", "scene-hiphop", "bold", "djbooth", "beat-speakers,beat-confetti", "ar-bars", "towers", "gold", 13, "goldleaf"),
         b(67, "Study session", "scene-lofi", "calm", "songfirst", "beat-stars,rain", "ar-halo", "rain", "look", 15, "twilight"),
         b(68, "Mirror ball", "scene-disco", "playful", "centrestage", "beat-disco,beat-flash,dancefloor", "ar-sparkle", "dotbars", "purple", 17, "neonpop"),
-        b(69, "Get down", "scene-funk", "poster", "headline", "beat-neon,beat-confetti", "ar-dots", "bounce", "orange", 19, "sunset"),
+        b(69, "Get down", "scene-funk", "poster", "headline", "beat-confetti", "ar-dots", "bounce", "orange", 19, "sunset"),
         b(70, "Idol stage", "scene-kpop", "bubble", "playerontop", "beat-confetti,beat-spots", "ar-petals", "pianokeys", "look", 21, "pastel"),
-        b(71, "Back porch", "scene-country", "ruled", "bottomclassic", "beat-ripples,fireflies,stringlights", "ar-beads", "grass", "look", 23, "amber"),
+        b(71, "Back porch", "scene-country", "ruled", "bottomclassic", "fireflies,stringlights", "ar-beads", "grass", "look", 23, "amber"),
         b(72, "Garage tape", "scene-grunge", "dotted", "compactrail", "beat-glow,grain,scanlines", "ar-shadow", "stitches", "look", 25, "moss"),
         b(73, "Velvet crypt", "scene-goth", "whisper", "nightstand", "beat-heart,fog", "ar-heart", "pipes", "look", 27, "velvet"),
         b(74, "Warehouse", "scene-techno", "minimal", "sounddesk", "beat-flash,beat-lasers", "ar-neon", "needles", "cyan", 29, "ice"),
@@ -1387,13 +1387,13 @@ object MyPresets {
         b(81, "Grand finale", "scene-opera", "elegant", "stage", "beat-frame,beat-fireworks,crowd", "ar-ribbon", "curtain", "gold", 43, "velvet"),
         b(82, "Late night soul", "scene-soul", "roomy", "nightstand", "beat-fog,beat-orbs", "ar-glow", "lanternrow", "look", 45, "sunset"),
         b(83, "Sunday choir", "scene-gospel", "storybook", "singalong", "beat-burst,rays", "ar-corona", "pennants", "look", 47, "amber"),
-        b(84, "Ipanema", "scene-bossa", "lighttype", "sidebyside", "beat-bloom,petals,sunsetsea", "ar-petals", "wave", "look", 49, "tropical"),
+        b(84, "Ipanema", "scene-bossa", "lighttype", "sidebyside", "beat-bloom,petals,sunsetsea,wind", "ar-petals", "wave", "look", 49, "tropical"),
         b(85, "Tablao", "scene-flamenco", "sharp", "headline", "beat-fireworks,beat-glow", "ar-flames", "flames", "red", 51, "magma"),
         b(86, "Lagos nights", "scene-afrobeat", "bold", "playlistbar", "beat-fountain,beat-confetti", "ar-blocks", "bounce", "gold", 53, "sunset"),
         b(87, "Salsa caliente", "scene-salsa", "playful", "djbooth", "beat-comets,beat-flash", "ar-twinwave", "ribbon", "orange", 55, "fire"),
         b(88, "Orbit", "scene-spacerock", "console", "explorer", "beat-radar,warp", "ar-orbits", "dots", "blue", 57, "galaxy"),
-        b(89, "High score", "scene-chiptune", "console", "statsrail", "beat-bubbles,pixels", "ar-march", "capsules", "green", 58, "neonpop"),
-        b(90, "Tokyo night drive", "scene-citypop", "frosted", "rightpill", "beat-sparks,skyline,traffic", "ar-spectrum", "skyline", "pink", 59, "synthwave"),
+        b(89, "High score", "scene-chiptune", "console", "statsrail", "pixels", "ar-march", "capsules", "green", 58, "neonpop"),
+        b(90, "Tokyo night drive", "scene-citypop", "frosted", "rightpill", "beat-sparks,skyline", "ar-spectrum", "skyline", "pink", 59, "synthwave"),
     ) + PRESETS8   // 8.0: a hundred more (Content8.kt)
 
     /** Goes up each time a preset is put on, so the tab's lines show the new choices. */
@@ -1514,6 +1514,8 @@ object MyPresets {
             if (!keepM) Around.set(if (around) p.npVis else "")
             if (!keepM && !keepB) {
                 if (pv.isNotBlank()) Prefs.setText(Vis.NOW, pv)
+                // (8.1) one round the cover and none along the bottom: the style left from before is not drawn under it
+                else if (around && (!p.dual || p.npBottom.isBlank())) Prefs.setText(Vis.NOW, "off")
                 Prefs.set(Vis.NOW_DUAL, p.dual)
                 if (p.npBottom.isNotBlank()) Prefs.setText(Vis.NOW_BOTTOM, p.npBottom)
             } else {

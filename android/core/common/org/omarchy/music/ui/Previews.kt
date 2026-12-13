@@ -70,7 +70,8 @@ fun LookPreview(key: String, wide: Boolean = !onPhone, fx: Set<String>? = null, 
         // The Now playing visualizer you use, in this look's own visualizer colour, behind the song as on Now playing
         // (a preset's: its own, and Dual's second one along the bottom)
         val around = Around.isAround(visStyle)
-        if (!around) NowVisSample(visStyle, vis, Modifier.fillMaxSize(), visColor)
+        // (8.1: "off" is none at all: it was drawn as faint bars along the bottom, so a preset edited to have no visualizers still showed one)
+        if (!around && visStyle != "off") NowVisSample(visStyle, vis, Modifier.fillMaxSize(), visColor)
         if (bottom != null) NowVisSample(bottom, vis, Modifier.fillMaxSize(), visColor, bottomOnly = true)
         val title = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Bold, color = word,
             shadow = androidx.compose.ui.graphics.Shadow(c.bg.copy(alpha = 0.9f), blurRadius = 8f))

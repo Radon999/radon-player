@@ -25,6 +25,11 @@ object AppLinks {
         if (kind != "wrapped") { ui.sheet = null; ui.lyricsCard = null }
         when (kind) {
             "player" -> { goTo(ui, "player"); ui.pane = "art" }
+            // (8.1, the phone's player widget: a tap on the artist or the album of the song playing)
+            "nowartist" -> { val t = Music.shownTrack() ?: run { goTo(ui, "player"); return }
+                val a = org.omarchy.music.splitArtists(t.artist).firstOrNull { it.isNotBlank() } ?: t.artist
+                ui.pages += Ui.Page.Artist(a, t.source.ifEmpty { null }) }
+            "nowalbum" -> { val t = Music.shownTrack() ?: run { goTo(ui, "player"); return }; goToAlbum(ui, t) }
             "top" -> goTo(ui, "music", "top")
             "pinned" -> goTo(ui, "music", "pinned")
             "playlists" -> goTo(ui, "music", "playlists")

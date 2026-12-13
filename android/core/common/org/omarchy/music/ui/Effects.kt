@@ -103,7 +103,7 @@ object LookFx {
         Fx("glitch", "Glitch", "Now and then bands of the screen glitch sideways", true),
         Fx("warp", "Warp speed", "Stars streaking out from the middle", true),
         Fx("sunbeams", "Sunbeams", "Warm beams of light from a top corner", true),
-    ) + MORE_FX + BEAT_FX + SCENE_FX + SEASON_FX + PLACE_FX + NIGHT_FX   // (5.3.15: thirty-seven for the scenes, Effects4.kt)   // 4.0.14: thirty more (Effects2.kt); 4.5.3: thirty that move to the music (Effects3.kt)
+    ) + MORE_FX + BEAT_FX + SCENE_FX + SEASON_FX + PLACE_FX + NIGHT_FX + VISTA_FX   // (5.3.15: thirty-seven for the scenes, Effects4.kt)   // 4.0.14: thirty more (Effects2.kt); 4.5.3: thirty that move to the music (Effects3.kt)
     /** Every effect key in the order they are drawn, back to front: the sky, then lightning, then the rest (5.3.39). */
     val ORDER: List<String> by lazy { org.omarchy.music.FxLayerRules.order(ALL.map { it.key }, MenuGroups::sky) }
     /** The ones that look the same in every frame: they don't move, and don't move to the music. */
@@ -279,6 +279,7 @@ internal fun DrawScope.drawFx(k: String, t: Float, s: List<FloatArray>, lookAcce
     if (drawFx5(k, t, s, accent, tint, together)) return   // the two trees and Wind (5.3.39)
     if (drawFx6(k, t, s, accent, fg, bg, tint, together)) return   // the places (8.0)
     if (drawFx7(k, t, s, accent, fg, bg, tint, together)) return   // nights out and sights (8.0)
+    if (drawFx8(k, t, s, accent, fg, bg, tint, together)) return   // suns, the sea at night, caves and more (8.1)
     val windy = "wind" in together
     when (k) {
         "twinkle" -> for (i in 0 until 90) { val p = s[i]
@@ -526,7 +527,12 @@ internal fun DrawScope.drawFx(k: String, t: Float, s: List<FloatArray>, lookAcce
             val a = arm * PI.toFloat() + f * 9f; val r = f * minOf(W, H) * 0.45f
             drawCircle(light.copy(alpha = 0.22f * (1 - f)), (1f + (1 - f) * 2f) * d, Offset(o.x + cos(a) * r, o.y + sin(a) * r * 0.6f)) } } }
         "crt" -> { drawRect(Brush.radialGradient(listOf(accent.copy(alpha = 0.05f), Color.Transparent, m(Color.Black).copy(alpha = 0.5f)), Offset(W / 2, H / 2), maxOf(W, H) * 0.75f))
-            drawRoundRect(m(Color.Black).copy(alpha = 0.6f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(40 * d), style = Stroke(14 * d)) }
+            drawRoundRect(m(Color.Black).copy(alpha = 0.6f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(40 * d), style = Stroke(14 * d))
+            // (8.1) the corners outside the rounded screen: black right to the window's edge, nothing showing through
+            val out = Path(); out.fillType = androidx.compose.ui.graphics.PathFillType.EvenOdd
+            out.addRect(androidx.compose.ui.geometry.Rect(-1f, -1f, W + 1f, H + 1f))
+            out.addRoundRect(androidx.compose.ui.geometry.RoundRect(0f, 0f, W, H, androidx.compose.ui.geometry.CornerRadius(40 * d)))
+            drawPath(out, Color.Black) }
         "glitch" -> { val slot = (t * 3f).toInt(); val r = java.util.Random(slot.toLong())
             if (r.nextFloat() < 0.35f) repeat(3) { val y = r.nextFloat() * H; val h = (4 + r.nextFloat() * 18) * d
                 drawRect((if (it % 2 == 0) Color(0xFFFF2A6D) else Color(0xFF14E4FF)).copy(alpha = 0.18f), Offset((r.nextFloat() - 0.5f) * 30 * d, y), Size(W, h)) } }

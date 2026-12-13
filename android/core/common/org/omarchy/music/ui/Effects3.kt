@@ -44,9 +44,9 @@ internal val BEAT_FX: List<LookFx.Fx> = listOf(
     LookFx.Fx("beat-fountain", "Fountains", "Fountains along the bottom, jumping higher with the music", true, music = true),
     LookFx.Fx("beat-grid", "Racing grid", "A neon grid floor racing towards you, faster and brighter with the music", true, music = true),
     LookFx.Fx("beat-radar", "Radar", "A radar sweep in the middle, the music showing up on it", true, music = true),
-    LookFx.Fx("beat-neon", "Neon shapes", "Neon circles, triangles and squares turning slowly, flaring on the beat", true, music = true),
     LookFx.Fx("beat-fog", "Fog machine", "Stage fog puffing up from the floor on the strong beats, lit in your colour", true, music = true),
     LookFx.Fx("beat-fireworks", "Beat fireworks", "Fireworks bursting high up on the strong beats", true, music = true),
+    LookFx.Fx("beat-lava", "Molten lava", "Lava along the bottom that heaves with the bass, its bubbles swelling and bursting on the beat", true, music = true),
     LookFx.Fx("beat-bubbles", "Popping bubbles", "Bubbles drifting up that pop on the beat", true, music = true),
     LookFx.Fx("beat-fireflies", "Fireflies in time", "Fireflies blinking together on the beat", true, music = true),
     LookFx.Fx("beat-bolt", "Bass lightning", "A bolt of lightning on the hardest hits", true, music = true),
@@ -217,11 +217,43 @@ internal fun DrawScope.drawFx3(k: String, t: Float, s: List<FloatArray>, accent:
             drawCircle(Brush.radialGradient(listOf(shade(i).copy(alpha = 0.28f), shade(i).copy(alpha = 0.08f), Color.Transparent), pos, r), r, pos) }
         "beat-comets" -> for (j in 0 until 4) { val age = since(j); if (age < 0f || age > 2.2f) continue
             val b = a.beats - j; val o = hash(b, 11); if (o[2] < 0.45f) continue   // only some beats
-            val ph = age / 2.2f; val y0 = H * (0.08f + o[1] * 0.4f); val right = o[0] > 0.5f
-            val head = Offset(if (right) -60f * u + ph * (W + 120f * u) else W + 60f * u - ph * (W + 120f * u), y0 + ph * H * 0.25f)
-            val tail = head + Offset(if (right) -160f * u else 160f * u, -40f * u)
+            // (8.1) always in from the right, slanting down to the left
+            val ph = age / 2.2f; val y0 = H * (-0.05f + o[1] * 0.4f)
+            val head = Offset(W + 60f * u - ph * (W + 120f * u), y0 + ph * H * 0.5f)
+            val dx = -(W + 120f * u); val dy = H * 0.5f; val dl = kotlin.math.sqrt(dx * dx + dy * dy)
+            val tail = head - Offset(dx / dl * 170f * u, dy / dl * 170f * u)
             drawLine(Brush.linearGradient(listOf(Color.Transparent, light.copy(alpha = 0.8f)), tail, head), tail, head, 3f * u)
             drawCircle(Color.White.copy(alpha = 0.9f), 3.5f * u, head) }
+        // (8.1) molten lava along the bottom: it heaves with the bass, and a bubble swells and bursts on each beat
+        "beat-lava" -> { val base = if (tint != null) tint else lerp(Color(0xFFFF5A1F), accent, 0.2f)
+            val hot = lerp(base, Color(0xFFFFE27A), 0.6f); val crust = lerp(base, Color.Black, 0.72f)
+            val level = H * (0.87f - a.bass * 0.03f)
+            fun surf(xf: Float) = level + sin(xf * 9f + t * 0.9f) * 5f * u + sin(xf * 23f - t * 1.4f) * 2.5f * u - a.at(xf) * H * 0.03f
+            drawRect(Brush.verticalGradient(listOf(Color.Transparent, base.copy(alpha = (0.22f + 0.3f * a.bass).coerceAtMost(0.6f))), level - H * 0.2f, level), Offset(0f, level - H * 0.2f), Size(W, H * 0.2f))
+            // the bubbles first, so the lava's own surface hides their lower half
+            for (i in 0 until 6) { val q = s[i + 24]; val cyc = 2.6f + q[2] * 3f; val ph = wrap(t / cyc + q[3], 1f)
+                val r = (7f + q[1] * 11f) * u * sin(ph * PI.toFloat()); val xf = 0.05f + q[0] * 0.9f
+                drawCircle(hot.copy(alpha = 0.9f), r, Offset(xf * W, surf(xf) + r * 0.2f)) }
+            for (j in 0 until 6) { val age = since(j); if (age < 0f || age > 1.5f) continue
+                val b = a.beats - j; val o = hash(b, 23); val xf = 0.08f + o[0] * 0.84f; val x = xf * W; val y = surf(xf); val big = (16f + o[1] * 22f) * u * (0.7f + a.power * 0.6f)
+                if (age < 0.3f) drawCircle(hot, big * (age / 0.3f), Offset(x, y + big * 0.15f))
+                else { val tt = age - 0.3f
+                    // it bursts: drops thrown up that fall back, and a ring spreading where it was
+                    for (q in 0 until 8) { val p = hash(b * 7 + q, 5); val ang = -PI.toFloat() * (0.18f + 0.64f * p[0]); val v = (130f + 190f * p[1]) * u
+                        val px = x + cos(ang) * v * tt; val py = y + sin(ang) * v * tt + 300f * u * tt * tt
+                        if (py < y + 6f * u) drawCircle(lerp(hot, base, p[2] * 0.6f).copy(alpha = (1f - tt / 1.2f).coerceIn(0f, 1f)), (2f + p[2] * 3.5f) * u, Offset(px, py)) }
+                    val rr = big * (1f + tt * 2.2f)
+                    drawOval(hot.copy(alpha = (0.6f * (1f - tt / 1.2f)).coerceIn(0f, 1f)), Offset(x - rr, y - rr * 0.18f), Size(rr * 2f, rr * 0.36f), style = Stroke(1.6f * u)) } }
+            val body = Path(); body.moveTo(0f, H)
+            for (i in 0..64) { val xf = i / 64f; body.lineTo(xf * W, surf(xf)) }
+            body.lineTo(W, H); body.close()
+            drawPath(body, Brush.verticalGradient(listOf(hot, base, crust), level - 6f * u, H))
+            // the skin cooling on it, drifting, cracked through with light
+            for (i in 0 until 9) { val q = s[i + 60]; val xf = wrap(q[0] + a.travel * 0.006f * (0.5f + q[2]), 1.2f) - 0.1f; val wd = (30f + q[1] * 60f) * u
+                val y = surf(xf.coerceIn(0f, 1f)) + (8f + q[3] * (H - level - 14f * u).coerceAtLeast(0f) / u * 0.7f) * u
+                drawOval(crust.copy(alpha = 0.55f), Offset(xf * W - wd / 2f, y), Size(wd, (5f + q[2] * 7f) * u)) }
+            val top = Path(); for (i in 0..64) { val xf = i / 64f; if (i == 0) top.moveTo(0f, surf(0f)) else top.lineTo(xf * W, surf(xf)) }
+            drawPath(top, lerp(hot, Color.White, 0.3f).copy(alpha = 0.7f + 0.3f * a.beat), style = Stroke(2.2f * u)) }
         "beat-fountain" -> for (jet in 0 until 5) { val x0 = W * (0.1f + jet * 0.2f); val v = a.at(jet / 4f * 0.7f); val top = H * (0.12f + v * 0.5f)
             for (q in 0 until 18) { val p = hash(jet * 18 + q, 13); val ph = (p[0] + a.travel * 0.35f) % 1f
                 val x = x0 + (p[1] - 0.5f) * 60f * u * ph; val y = H - 4f * ph * (1f - ph) * top

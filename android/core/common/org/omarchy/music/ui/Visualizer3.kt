@@ -21,7 +21,7 @@ import kotlin.math.sin
 internal val VIS3_BOTTOM: List<Pair<String, String>> = listOf(
     "surf" to "Surf", "litwindows" to "Lit windows", "candlerow" to "Candles", "tuliprow" to "Tulips", "fountains" to "Fountains",
     "faders" to "Faders", "bookshelf" to "Bookshelf", "pinerow" to "Pine row", "stalagmites" to "Stalagmites", "regatta" to "Regatta",
-    "cattails" to "Cattails", "speakerrow" to "Speaker stack", "neontubes" to "Neon tubes", "ridges" to "Mountain range", "handsup" to "Hands up")
+    "cattails" to "Cattails", "speakerrow" to "Speaker stack", "neontubes" to "Neon tubes", "ridges" to "Mountain range")
 internal val VIS3_CENTRED: List<Pair<String, String>> = listOf(
     "discoball" to "Mirror ball", "dreamcatcher" to "Dream catcher", "bigwheel" to "Big wheel", "halo" to "Light rings", "turbine" to "Turbine",
     "dahlia" to "Dahlia", "nautilus" to "Shell", "zodiac" to "Zodiac", "speakercone" to "Speaker cone", "ringedplanet" to "Ringed planet")

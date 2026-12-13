@@ -736,11 +736,26 @@ private fun NowPlayingTop() {
     val t = Music.current()
     Row(verticalAlignment = Alignment.CenterVertically) {
         val art = remember(t?.id) { t?.let { artModel(it, 200) } }   // worked out once a song (artModel looks at files)
-        Box(Modifier.clickable { Instance.act(listOf("show", "now")) }) { ArtImage(art, 56.dp) }
+        // (8.1) a right-click on the cover: the song's options, as on a song in the queue (Select… picks it in the app)
+        var menu by remember { mutableStateOf(false) }
+        val picks = remember { WPicks() }
+        Box(Modifier.rightClick { if (t != null) menu = true }.clickable { Instance.act(listOf("show", "now")) }) {
+            ArtImage(art, 56.dp)
+            if (menu && t != null) { val place = RowPlace(listOf(t), 0, "queue", queueIndex = Music.index)
+                SongMenu(t to listOf(t), place, picks, { menu = false },
+                    select = { inApp { ui -> songOptions(ui, t, listOf(t), place).firstOrNull { it.second == "Select…" }?.third?.invoke() } }) }
+        }
         Column(Modifier.weight(1f).padding(start = 10.dp, end = 52.dp)) {
             Text(t?.title ?: "Nothing playing", style = wTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(t?.let { listOf(it.artist, it.album).filter { s -> s.isNotEmpty() }.joinToString(" — ") } ?: "Radon Player",
-                style = wSub, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // (8.1) its artists and its album: each a link to its page in the app, as on every other song in the widgets
+            if (t == null) Text("Radon Player", style = wSub, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            else Row(verticalAlignment = Alignment.CenterVertically) {
+                songParts(t).filter { it.first.isNotEmpty() }.forEachIndexed { i, (text, go) ->
+                    if (i > 0) Text(" · ", style = wSub)
+                    Text(text, style = wSub.copy(textDecoration = if (go != null) androidx.compose.ui.text.style.TextDecoration.Underline else null), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false).then(if (go != null) Modifier.clickable(onClick = go) else Modifier))
+                }
+            }
         }
     }
     Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {

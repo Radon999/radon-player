@@ -91,14 +91,15 @@ class SceneBookRulesTest {
     @Test fun theMenuHasEveryReadyMadeSceneAlwaysAndYoursInTheirSections() {
         val m = listOf(mine("s1", "Bonfire"), mine("s2", "Embers", base = "Embers"))
         val rows = R.rows(m, setOf("Volcano"), linkedSetOf("d:Rain", "c:s1", "c:s2", "c:gone"))
-        assertEquals("all 340 ready-made ones stay", 340, rows.count { it.section == R.DEFAULT })
-        assertEquals(listOf(R.CUSTOM, R.DEFAULT, R.FAVS, R.EDITED), rows.map { it.section }.distinct())
+        assertEquals("all 322 ready-made ones stay: the one out of the rotation under Off", 321, rows.count { it.section == R.DEFAULT })
+        assertEquals(listOf(R.CUSTOM, R.DEFAULT, R.FAVS, R.EDITED, R.OFF), rows.map { it.section }.distinct())
         assertEquals(rows.size, rows.map { it.key }.toSet().size)
         assertEquals("a favourite wears its star in its own section too", "★ Bonfire", rows.first { it.key == "c:s1" }.label); assertEquals("★ Rain", rows.first { it.key == "d:Rain" }.label); assertEquals("Red", rows.first { it.key == "c:s1" }.colour)
         assertEquals("Embers  (off: your edited one is used)", rows.first { it.key == "d:Embers" }.label)
-        assertEquals("Volcano  (off: not in the rotation)", rows.first { it.key == "d:Volcano" }.label)
+        // (8.1) one out of the rotation: in the Off drop-down only, under its colour, and not in the list it was in
+        assertEquals(listOf("Volcano" to "Red"), rows.filter { it.section == R.OFF }.map { it.label to it.colour })
         assertEquals("Ruby", rows.first { it.key == "d:Ruby" }.label)
-        assertEquals("seventeen colours under Default scenes, twenty in each", List(17) { 20 }, rows.filter { it.section == R.DEFAULT }.groupBy { it.colour }.values.map { it.size })
+        assertTrue("seventeen colours under Default scenes, fifteen to twenty in each", rows.filter { it.section == R.DEFAULT }.groupBy { it.colour }.values.map { it.size }.let { it.size == 17 && it.all { n -> n in 14..20 } })
         assertEquals(SceneBookRules.COLOURS.map { it.first }, rows.filter { it.section == R.DEFAULT }.map { it.colour }.distinct())
         assertEquals(listOf("Red" to "★ Bonfire", "Red" to "★ Embers (edited)", "Blue" to "★ Rain"), rows.filter { it.section == R.FAVS }.map { it.colour to it.label })
         assertEquals("★ Embers (edited)", rows.first { it.section == R.EDITED }.label)
@@ -139,7 +140,7 @@ class SceneBookRulesTest {
         val outNow = SceneBookRules.rotation(RED, listOf(bonfire), setOf("c:s1"))
         assertTrue("out: it doesn't come up", bonfire.scene !in outNow); assertEquals(inNow.size - 1, outNow.size)
         // it stays in the list, saying so, with Put back in its menu
-        assertTrue(SceneBookRules.rows(listOf(bonfire), setOf("c:s1"), emptySet()).first { it.key == "c:s1" }.label.contains("not in the rotation"))
+        assertEquals(SceneBookRules.OFF, SceneBookRules.rows(listOf(bonfire), setOf("c:s1"), emptySet()).first { it.key == "c:s1" }.section)
         assertEquals(listOf("Edit", "Put back in the rotation", "★ Favourite", "Delete"), SceneBookRules.actions("c:s1", listOf(bonfire), setOf("c:s1"), emptySet()))
         assertEquals(listOf("Edit", "Take out of the rotation", "★ Favourite", "Delete"), SceneBookRules.actions("c:s1", listOf(bonfire), emptySet(), emptySet()))
         // deleted: its note goes with it
@@ -172,7 +173,7 @@ class SceneBookRulesTest {
         assertEquals(setOf("Sailing home", "Meadow walk", "Old harbour", "Reeds at dusk", "My calm"), seen)
         // the menu of energy scenes: the fifty under their ten steps, yours of that kind only
         val rows = R.rows(listOf(own, mine("s1", "Bonfire")), emptySet(), linkedSetOf("c:s9"), energy = true)
-        assertEquals(50, rows.count { it.section == R.DEFAULT })
+        assertEquals(46, rows.count { it.section == R.DEFAULT })
         assertEquals((1..10).map { EnergySceneRules.name(it) }, rows.filter { it.section == R.DEFAULT }.map { it.colour }.distinct())
         assertEquals(listOf("★ My calm"), rows.filter { it.section == R.CUSTOM }.map { it.label })
         assertTrue("and the colour menu doesn't show it", R.rows(listOf(own, mine("s1", "Bonfire")), emptySet(), emptySet()).none { it.key == "c:s9" })

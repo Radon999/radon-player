@@ -223,7 +223,9 @@ internal fun DrawScope.drawFx7(k: String, t: Float, s: List<FloatArray>, accent:
             val c = tint ?: lerp(accent, Color.White, 0.6f)
             for (i in 0 until 16) { val q = s[i + 52]
                 val cyc = 3f + q[2] * 3f; val ph = wrap(t / cyc + q[3], 1f)
-                val cx = q[0] * W; val cy = H * (0.45f + q[1] * 0.55f); val depth = 0.4f + q[1] * 0.6f
+                // (8.1) only where the water is: with a lake, under its shore, and never as high as the hills behind
+                val from = if ("lake" in together || "frozenlake" in together) 0.74f else if ("sea" in together || "bridge" in together || "torii" in together) 0.82f else 0.62f
+                val cx = q[0] * W; val cy = H * (from + q[1] * (1f - from)); val depth = 0.4f + q[1] * 0.6f
                 // each ring flat, as seen across the water, and two rings from a drop
                 for (ring in 0 until 2) { val d = ph - ring * 0.18f; if (d <= 0f) continue
                     val rx = d * (50f + q[2] * 50f) * u * depth
@@ -240,7 +242,7 @@ internal fun DrawScope.drawFx7(k: String, t: Float, s: List<FloatArray>, accent:
             for (row in 0 until 3) { val n = (W / ((16f + row * 5f) * u)).toInt().coerceIn(14, 140); val base = H - (2 - row) * H * 0.035f
                 for (i in 0 until n) { val q = s[(i * 3 + row * 71) % 200]
                     val x = (i + q[0]) / n * W; val h = (26f + q[1] * 20f + row * 12f) * u
-                    val nod = sin(t * (0.8f + q[2] * 0.5f) + q[3] * tau) * 0.1f + g * 0.5f
+                    val nod = sin(t * (0.8f + q[2] * 0.5f) + q[3] * tau) * 0.1f + g * (0.75f + q[2] * 0.35f)   // (8.1) the wind bends them right over
                     val head = Offset(x + sin(nod) * h, base - cos(nod) * h); val sz = (5f + row * 2.2f) * u
                     drawLine(leaf, Offset(x, base + 4f * u), head, (1.3f + row * 0.4f) * u, cap = StrokeCap.Round)
                     drawLine(leaf.copy(alpha = 0.8f), Offset(x, base + 2f * u), Offset(x + (if (i % 2 == 0) 1f else -1f) * sz, base - h * 0.4f), (2f + row * 0.5f) * u, cap = StrokeCap.Round)

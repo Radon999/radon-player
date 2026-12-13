@@ -80,7 +80,7 @@ import kotlin.math.sin
  *  Bars is the one it had from the start (and the default). */
 private val BUILT_VIS_STYLES: List<Pair<String, String>> = listOf("bars" to "Bars", "mirror" to "Mirror", "wave" to "Wave", "circle" to "Circle",
     "led" to "LED", "glow" to "Glow", "neon" to "Neon", "ring" to "Ring", "particles" to "Particles", "scope" to "Scope",
-    "terrain" to "Terrain", "dots" to "Dot matrix", "spectrogram" to "Spectrogram", "pulse" to "Pulse", "blocks" to "Blocks",
+    "terrain" to "Terrain", "dots" to "Dot matrix", "pulse" to "Pulse", "blocks" to "Blocks",
     "starfield" to "Starfield", "sunburst" to "Sunburst", "galaxy" to "Galaxy", "flower" to "Flower", "fireworks" to "Fireworks",
     "towers" to "Towers", "vinyl" to "Vinyl", "lissajous" to "XY scope", "rain" to "Rain", "kaleido" to "Kaleidoscope",
     "aurora" to "Aurora", "ecg" to "Heartbeat", "bubbles" to "Bubbles", "matrix" to "Code rain", "tunnel" to "Tunnel",
@@ -495,7 +495,7 @@ class VisState {
         }
         for (i in 0 until MAXB) if (bl[i] > 0f) {
             by[i] -= bv[i] * dt
-            if (by[i] < 0.1f) bl[i] -= dt * 4f   // pops at the top
+            if (by[i] < 0.02f) bl[i] -= dt * 4f   // pops right at the top (8.1: it was a little below it)
             alive = true
         }
         // Code rain: each column's head falls faster the louder its bands, and starts again at the top.
@@ -1789,10 +1789,12 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
                 sections.forEach { (name, items) -> androidx.compose.runtime.key("section:$name") {
                     DropdownMenuItem(text = { Text((if (openSection == name) "▾  " else "▸  ") + name + "   " + items.size,
                         style = T.body.copy(color = C.accent, fontWeight = FontWeight.SemiBold)) }, onClick = { openSection = if (openSection == name) "" else name })
-                    if (openSection == name && subgroup == null) items.forEach { (k, label) -> androidx.compose.runtime.key(k) { item(k, label) } }
+                    // (8.1) Favourites fold again by the section each came from ("★ Light", "★ Dark"…), so a long list of them is short too
+                    val subOf: ((String) -> String)? = if (starGroup && group != null && name == "★ Favourites") { k: String -> "★ " + group.invoke(k) } else subgroup
+                    if (openSection == name && subOf == null) items.forEach { (k, label) -> androidx.compose.runtime.key(k) { item(k, label) } }
                     // Folds inside the fold (Scenes: a colour at a time): each opens to its own few
                     else if (openSection == name) {
-                        val subs = LinkedHashMap<String, MutableList<Pair<String, String>>>().also { m -> items.forEach { o -> m.getOrPut(subgroup?.invoke(o.first).orEmpty()) { ArrayList() }.add(o) } }
+                        val subs = LinkedHashMap<String, MutableList<Pair<String, String>>>().also { m -> items.forEach { o -> m.getOrPut(subOf?.invoke(o.first).orEmpty()) { ArrayList() }.add(o) } }
                         subs.forEach { (sub, its) -> androidx.compose.runtime.key("sub:$name:$sub") {
                             val id = "$name/$sub"
                             // (a section with nothing to fold again, Basics: its choices straight under it)

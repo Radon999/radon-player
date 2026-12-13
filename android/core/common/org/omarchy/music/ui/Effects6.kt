@@ -369,7 +369,7 @@ internal fun DrawScope.drawFx6(k: String, t: Float, s: List<FloatArray>, accent:
                 for (i in 0 until 26) { val q = s[(r * 19 + i * 3) % 200]; val d = (i + q[1]) / 26f; val dd = d * d
                     val cx = vx + (((x0 + x1) / 2f) - vx) * dd + (q[0] - 0.5f) * (x1 - x0) * dd
                     val y = horizon + (H - horizon) * dd; val sz = (1.5f + dd * 7f) * u
-                    val sway = sin(t * (0.8f + q[2] * 0.6f) + q[3] * tau + d * 6f) * sz * 0.4f + g * sz * 1.4f
+                    val sway = sin(t * (0.8f + q[2] * 0.6f) + q[3] * tau + d * 6f) * sz * 0.4f + g * sz * (2.6f + q[2] * 0.8f)   // (8.1) the wind lays the rows over
                     drawLine(lerp(flower, Color.White, 0.25f + q[3] * 0.3f), Offset(cx, y), Offset(cx + sway, y - sz * 2.2f), sz * 0.55f, cap = StrokeCap.Round) } }
         }
         "torii" -> {

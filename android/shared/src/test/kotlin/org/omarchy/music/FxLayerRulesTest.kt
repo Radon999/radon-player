@@ -26,4 +26,15 @@ class FxLayerRulesTest {
         val keys = listOf("mountains", "stars", "pines", "moon")
         assertEquals(listOf("stars", "moon", "mountains", "pines"), FxLayerRules.order(keys, { it in sky }))
     }
+
+    @Test fun theBridgeIsAlwaysAheadOfTheWater() {
+        // (8.1) whichever was picked first: the water, then what stands in it
+        val o = FxLayerRules.order(listOf("bridge", "pier", "moonpath", "moonsea", "birds"), { it in sky })
+        assertEquals(listOf("moonsea", "moonpath", "bridge", "pier", "birds"), o)
+    }
+
+    @Test fun theCampfireBurnsInFrontOfThePines() {
+        val o = FxLayerRules.order(listOf("pines", "lake", "campfire"), { it in sky })
+        assertEquals(listOf("lake", "pines", "campfire"), o)
+    }
 }

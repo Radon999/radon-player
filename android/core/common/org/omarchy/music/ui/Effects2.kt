@@ -19,7 +19,6 @@ import kotlin.math.sin
 /** 4.0.14: thirty more effects, one made for each of the thirty new looks (and free to use with any look, as every
  *  effect is). They are things, not weather: glass panes, folded paper, flags, fruit, stone. Drawn by [drawFx2]. */
 internal val MORE_FX: List<LookFx.Fx> = listOf(
-    LookFx.Fx("mosaic", "Stained glass", "Panes of coloured glass held in dark lead"),
     LookFx.Fx("patina", "Patina", "Sea-green speckles creeping in from the corners, as on old copper"),
     LookFx.Fx("draft", "Drafting lines", "A blueprint's grid, a measured line and a compass circle"),
     LookFx.Fx("chips", "Terrazzo chips", "Little chips of coloured stone scattered all over"),
@@ -38,9 +37,6 @@ internal val MORE_FX: List<LookFx.Fx> = listOf(
     LookFx.Fx("cranes", "Paper cranes", "Folded paper birds"),
     LookFx.Fx("veins", "Marble veins", "Fine veins wandering through marble"),
     LookFx.Fx("pebbles", "Pebbles and moss", "River stones along the bottom, some with moss"),
-    LookFx.Fx("feathers", "Peacock feathers", "A fan of peacock feathers rising from the bottom"),
-    LookFx.Fx("beam", "Lighthouse beam", "A beam of light sweeping slowly round", true),
-    LookFx.Fx("steam", "Steam", "Wisps of steam curling up", true),
     LookFx.Fx("scribbles", "Crayon scribbles", "Zigzags and loops in crayon"),
     LookFx.Fx("lanterns", "Paper lanterns", "Glowing lanterns floating up", true),
     LookFx.Fx("pixels", "Falling blocks", "Blocks dropping down, a step at a time", true),

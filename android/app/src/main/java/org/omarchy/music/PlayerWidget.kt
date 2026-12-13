@@ -111,7 +111,12 @@ class PlayerWidget : AppWidgetProvider() {
             HomeWidgets.paint(ctx, v)   // the rounded background, in the cover's colour (HomeWidgets)
             HomeWidgets.volume(ctx, v)   // the volume row (as every widget with play/pause has)
             v.setTextViewText(R.id.w_title, t?.title ?: "Nothing playing")
-            v.setTextViewText(R.id.w_artist, t?.let { listOf(it.artist, it.album).filter { s -> s.isNotEmpty() }.joinToString(" — ") } ?: "Radon Player")
+            // (8.1) the artist and the album each on their own: a tap on one opens its page in the app
+            v.setTextViewText(R.id.w_artist, t?.artist?.takeIf { it.isNotEmpty() } ?: if (t == null) "Radon Player" else "")
+            v.setTextViewText(R.id.w_album, t?.let { tr -> tr.album.takeIf { it.isNotEmpty() }?.let { al -> if (tr.artist.isNotEmpty()) " — $al" else al } } ?: "")
+            v.setTextColor(R.id.w_album, fg)
+            v.setOnClickPendingIntent(R.id.w_artist, HomeWidgets.open(ctx, if (t != null && t.artist.isNotEmpty()) "nowartist" else "player", 41))
+            v.setOnClickPendingIntent(R.id.w_album, HomeWidgets.open(ctx, if (t != null && t.album.isNotEmpty()) "nowalbum" else "player", 42))
             for (id in listOf(R.id.w_title, R.id.w_artist, R.id.w_empty, R.id.w_tab_song, R.id.w_tab_queue, R.id.w_tab_queues, R.id.w_tab_open)) v.setTextColor(id, fg)
             val bmp = HomeWidgets.coverOf(ctx, t)
             if (bmp != null) { v.setImageViewBitmap(R.id.w_cover, bmp); v.setImageViewBitmap(R.id.w_big, bmp) }

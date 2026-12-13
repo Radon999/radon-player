@@ -34,18 +34,18 @@ class PersonalizationTest {
         assertEquals(65, Themes.ALL.size); assertEquals(65, UiLayouts.BUILT_IN.size)
         assertEquals("the fifty looks of 8.0", 50, Looks.PLACES8.size); assertTrue(looks.containsAll(Looks.PLACES8))
         for (k in Looks.PLACES8) { assertTrue("$k says what it is", Looks.describe(k).isNotBlank()); for (e in Looks.colors(k).fx) assertTrue("$k's effect $e", LookFx.ALL.any { it.key == e }) }
-        assertEquals("197: thirty more that move to the music, thirty-six for the scenes (Curtains of light taken out), the two trees, Wind and Ocean, and 8.0's eighteen places and eighteen nights out and sights", 197, LookFx.ALL.size); assertEquals(30, LookFx.ALL.count { it.music }); assertEquals("thirty Music scenes", 30, looks.count { it.startsWith("scene-") }); assertEquals(85, LyricsCards.PRESETS.size); assertEquals("the sound clips' own", 25, LyricsCards.CLIPS.size); assertEquals("a hundred and ninety, and Follows the cover and Glass cover", 192, MyPresets.BUILT.size)
+        assertEquals("209 (8.1: seven taken out, nineteen made): thirty more that move to the music, thirty-six for the scenes (Curtains of light taken out), the two trees, Wind and Ocean, and 8.0's eighteen places and eighteen nights out and sights", 209, LookFx.ALL.size); assertEquals(30, LookFx.ALL.count { it.music }); assertEquals("thirty Music scenes", 30, looks.count { it.startsWith("scene-") }); assertEquals(85, LyricsCards.PRESETS.size); assertEquals("the sound clips' own", 25, LyricsCards.CLIPS.size); assertEquals("a hundred and ninety, and Follows the cover and Glass cover", 192, MyPresets.BUILT.size)
         // The thirty for the Music scenes: everything they name is there
         for (p in MyPresets.BUILT.filter { it.look.startsWith("scene-") }) {
             assertTrue("look ${p.look}", p.look in looks); assertTrue("theme ${p.theme}", Themes.known(p.theme))
             assertTrue("layout ${p.layout}", UiLayouts.all().any { it.key == p.layout })
             for (e in p.fx.split(";")) assertTrue("effect $e in ${p.name}", LookFx.ALL.any { it.key == e })
-            assertTrue("around ${p.npVis}", AROUND_STYLES.any { it.first == p.npVis }); assertTrue("bottom ${p.npBottom}", Vis.isBottomStyle(p.npBottom))
+            assertTrue("around ${p.npVis}", AROUND_STYLES.any { it.first == p.npVis }); assertTrue("bottom ${p.npBottom}", p.npBottom.isEmpty() || Vis.isBottomStyle(p.npBottom))
             assertTrue("colour ${p.visColor}", VIS_COLORS.any { it.first == p.visColor }); assertTrue("wrapped ${p.wrapped}", WS.STYLES.any { it.first == p.wrapped })
         }
         assertEquals(30, MyPresets.BUILT.count { it.look.startsWith("scene-") })
         assertEquals(55, WRAPS_BUILT.size)
-        assertEquals("eighty-eight visualizers (Stalactites and Curtain folds taken out) and the twenty-five of 8.0", 113, VIS_STYLES.count { !it.first.startsWith("myvis-") })
+        assertEquals("eighty-eight visualizers (Stalactites and Curtain folds taken out) and the twenty-five of 8.0, less Hands up and Spectrogram (8.1)", 111, VIS_STYLES.count { !it.first.startsWith("myvis-") })
         for (k in MenuGroups.NEW) assertTrue("a colour blend for $k", VIS_COLORS.any { it.first == k })
         // names don't repeat within a menu either (two things called the same can't be told apart)
         for ((what, names) in listOf("looks" to Looks.ALL.map { it.second }, "themes" to Themes.MENU.map { it.second }, "layouts" to UiLayouts.BUILT_IN.map { it.name },
@@ -84,7 +84,7 @@ class PersonalizationTest {
         sections("Looks", Looks.ALL.map { it.first }, MenuGroups::look, 40)
         sections("Themes", Themes.MENU.map { it.first }, MenuGroups::theme, 30)
         sections("Layouts", UiLayouts.BUILT_IN.map { it.key }, MenuGroups::layout, 30)
-        sections("Effects", LookFx.MENU.map { it.first }, MenuGroups::effect, 40)
+        sections("Effects", LookFx.MENU.map { it.first }, MenuGroups::effect, 44)
         sections("Visualizers", NP_VIS_STYLES.map { it.first }, MenuGroups::vis, 36)
     }
 
@@ -95,7 +95,7 @@ class PersonalizationTest {
         val all = VIS_STYLES.map { it.first }.toSet()
         for (s in CoverSceneRules.ALL) {
             for (e in s.fx) assertTrue("${s.name}: its effect $e", e in fx)
-            assertTrue("${s.name}: ${s.vis} goes round the cover", s.vis in middle)
+            assertTrue("${s.name}: ${s.vis} goes round the cover (or none: 8.1)", s.vis == CoverSceneRules.NONE || s.vis in middle)
             assertTrue("${s.name}: ${s.bottom} stands along the bottom (or none: 5.3.39)", s.bottom == CoverSceneRules.NONE || (s.bottom in all && s.bottom !in middle))
         }
     }

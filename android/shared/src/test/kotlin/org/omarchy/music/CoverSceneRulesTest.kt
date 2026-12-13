@@ -38,16 +38,16 @@ class CoverSceneRulesTest {
         for (r in 0..255 step 15) for (g in 0..255 step 15) for (b in 0..255 step 15) {
             val rgb = (r shl 16) or (g shl 8) or b
             val five = CoverSceneRules.scenes(rgb)!!
-            assertEquals(20, five.size)
+            assertTrue("fifteen to twenty for a colour (8.1: eighteen taken out)", five.size in 15..20)
             for (s in five) assertTrue(s.fx.isNotEmpty() && s.vis.isNotEmpty() && s.bottom.isNotEmpty())
             assertTrue(CoverSceneRules.scene(rgb) in five); n++
         }
         assertTrue(n > 4000)
         assertEquals("seventeen colours", 17, CoverSceneRules.GROUPS.size)
-        assertEquals("eighty-five scenes, each with a name of its own", 340, CoverSceneRules.ALL.map { it.name }.toSet().size)
+        assertEquals("322 scenes (340 less the eighteen taken out in 8.1), each with a name of its own", 322, CoverSceneRules.ALL.map { it.name }.toSet().size)
         // and no two of them the same thing under two names, but for Abyss (dark covers) and Jellyfish bloom (sea green):
         // since 5.3.39 both are the Ocean with jellyfish, by the owner's call, each in its own colour
-        assertEquals("and no two of them the same thing under two names", 339, CoverSceneRules.ALL.map { Triple(it.fx, it.vis, it.bottom) }.toSet().size)
+        assertEquals("and no two of them the same thing under two names", 321, CoverSceneRules.ALL.map { Triple(it.fx, it.vis, it.bottom) }.toSet().size)
         assertEquals(listOf("Abyss", "Jellyfish bloom"), CoverSceneRules.ALL.groupBy { Triple(it.fx, it.vis, it.bottom) }.values.filter { it.size > 1 }.flatten().map { it.name })
         // every one of the twelve colours is reached
         assertEquals(12, (0 until 360 step 5).map { h -> CoverSceneRules.scenes(hslRgb(h.toFloat()))!![0].name }.toSet().size)
@@ -95,9 +95,9 @@ class CoverSceneRulesTest {
     }
 
     @Test fun energyScenesGoByTheSongNotTheCover() {
-        assertEquals("ten steps of five", listOf(5, 5, 5, 5, 5, 5, 5, 5, 5, 5), CoverScenes8.ENERGY.map { it.size })
+        assertEquals("ten steps, five each but where one was taken out (8.1)", listOf(5, 5, 5, 4, 5, 4, 3, 5, 5, 5), CoverScenes8.ENERGY.map { it.size })
         val every = CoverSceneRules.ALL + EnergySceneRules.ALL
-        assertEquals("every scene of either kind has a name of its own", 390, every.map { it.name }.toSet().size)
+        assertEquals("every scene of either kind has a name of its own", 368, every.map { it.name }.toSet().size)
         assertEquals("the calmest", "Quiet shore", EnergySceneRules.scenes(1)[0].name)
         assertEquals("the liveliest", "Disco inferno", EnergySceneRules.scenes(10)[0].name)
         // liveliness to a step: the Mood check's calm line is 3, its lively line 8, the ends 1 and 10

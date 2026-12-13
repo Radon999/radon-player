@@ -38,17 +38,17 @@ object MenuGroups {
 
     fun layout(k: String): String = if (yours(k)) YOURS else UiLayouts.all().firstOrNull { it.key == k }?.nav?.label ?: "☰ menu only"
 
-    private val SKY = setOf("lightning", "wind", "stars", "twinkle", "shooting", "aurora", "nebula", "constellation", "comets", "meteors", "moon", "planet", "spiral", "warp", "eclipse", "milkyway", "horizon")
+    private val SKY = setOf("lightning", "sunset", "sunrise", "dawn", "eveningsun", "solarsystem", "stars", "twinkle", "shooting", "aurora", "nebula", "constellation", "comets", "meteors", "moon", "planet", "spiral", "warp", "eclipse", "milkyway", "horizon")
     private val NATURE = setOf("rain", "snow", "fireflies", "bubbles", "waves", "mountains", "petals", "leaves", "embers", "clouds", "fog",
         "sea", "dunes", "pines", "coral", "pebbles", "feathers", "spores", "swirls", "steam", "icicles",
         "jellyfish", "koi", "bamboo", "branches", "vines", "wetglass", "wheat", "icebergs", "palms", "birds", "butterflies", "dandelion", "frost", "snowflakes",
-        "lilypads", "cacti", "ocean", "autumntree", "blossomtree")
+        "lilypads", "cacti", "ocean", "autumntree", "blossomtree", "wind", "rosepetals", "sunflowerfall", "vapour")
     private val PATTERNS = setOf("grid", "halftone", "stripes", "hexagons", "graph", "polka", "checker", "plaid", "circuit", "topo", "weave", "chips",
         "mosaic", "facets", "veins", "rivets", "draft", "shapes", "fans", "web", "crystals", "cracks")
     private val THINGS = setOf("skyline", "confetti", "hearts", "notes", "drops", "blots", "drapes", "slices", "bunting", "cranes", "scribbles",
         "lanterns", "pixels", "kites", "balloons", "candles", "arches", "pyramids", "gears", "filmstrip", "footlights", "marquee", "ribbons", "zen")
     /** Whole views along the bottom (8.0): a beach, a city, a waterfall… */
-    private val PLACES: Set<String> by lazy { PLACE_FX.map { it.key }.toSet() }
+    private val PLACES: Set<String> by lazy { PLACE_FX.map { it.key }.toSet() + setOf("moonsea", "dusksea", "frozenlake", "lighthouse", "jungle", "stadium", "stage", "hammock", "cave", "seacave") }
     /** A fairground wheel, a mirror ball, fireworks, a castle (8.0). */
     private val NIGHTS: Set<String> by lazy { NIGHT_FX.map { it.key }.toSet() }
     /** Sky and space: drawn first, behind lightning (FxLayerRules). */
