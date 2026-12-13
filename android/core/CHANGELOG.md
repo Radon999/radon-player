@@ -2,7 +2,7 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
-## 8.2.1: Bubbles that don't pop, and stars on Under the stars (Android, Windows and Linux)
+## 8.2.1: The shuffle gives your settings back, song counts that add up, and fixes (Android, Windows and Linux)
 
 - **Your edited scene is the one used (the phone and the PC):** a ready-made scene you edited is "off: your edited one is used". Now that holds everywhere: if the ready-made one is a favourite, in a playlist, picked for a part of the day, shuffled, or tapped in Preview, your edited one is what goes on.
 - **Sunken city is under the sea (the phone and the PC):** the scene has the Ocean effect behind its city, bubbles, jellyfish and koi.
