@@ -46,6 +46,7 @@ object MenuGroups {
     /** Sky and space: drawn first, behind lightning (FxLayerRules). */
     fun sky(k: String) = k in SKY
     fun effect(k: String): String = when {
+        k == "beat-bubbles" -> "Weather and nature"   // (8.2.1: Bubbles no longer pops on the beat, so it is with the other bubbles)
         k.startsWith("beat-") -> "Moves to the music"
         else -> effectKind(k)
     }

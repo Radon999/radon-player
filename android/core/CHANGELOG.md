@@ -4,7 +4,7 @@ What's new in each update of Radon Player, the newest at the top, from 4.0 on. E
 
 ## 8.2.1: Bubbles that don't pop, and stars on Under the stars (Android, Windows and Linux)
 
-- **Popping bubbles is now Bubbles, and they don't pop (the phone and the PC):** the big glassy bubbles just float up to the top of the screen; bursting on every beat was too much. Everything that used the effect has the new one. The older, thinner effect that was already called Bubbles is now **Small bubbles**, so the two can be told apart.
+- **Popping bubbles is now Bubbles, and they don't pop (the phone and the PC):** the big glassy bubbles just float up to the top of the screen; bursting on every beat was too much. Everything that used the effect has the new one. It is now under **Weather and nature** in the Effects menu, since it no longer moves to the music. The older, thinner effect that was already called Bubbles is now **Small bubbles**, so the two can be told apart.
 - **Under the stars has stars (the phone and the PC):** the preset now has the Stars effect behind its campfire, fireflies and moon. A scene you copied from it gets them too.
 
 ## 8.2.0: Shuffle and custom playlists, every menu the same way, and copies that follow their preset (Android, Windows and Linux)
