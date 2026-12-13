@@ -1,16 +1,23 @@
-commit 75a5b920d415b0ac9397fa9ec34c665a5448d1c4 · run 49154801203 · Sun Dec 13 20:04:58 UTC 2026
+commit 367acc7dd2aa24a8c484c66b7a4e5518c17000d7 · run 49157254607 · Sun Dec 13 20:25:13 UTC 2026
 PC TESTS ON WINDOWS: 52 suites, tests 209, failed 0
-THE DJ'S VOICE ON WINDOWS: POCKET VOICE: first line 2.0 s of speech in 1.6 s (with loading the voice); then 4.4 s of speech in 1.2 s (3.6x real time)
+THE DJ'S VOICE ON WINDOWS: POCKET VOICE: first line 2.2 s of speech in 1.3 s (with loading the voice); then 4.6 s of speech in 0.8 s (5.7x real time)
 WINDOWS INSTALLER: Radon Player-8.2.1.msi, 103M
 --- errors
+e: The daemon has terminated unexpectedly on startup attempt #1 with error code: 0. The daemon process output:
+    1. Kotlin compile daemon is ready
+
+> Task :ui-common:assembleDesktopMainResources
+> Task :ui-common:desktopProcessResources
+> Task :desktop:assembleMainResources
+> Task :desktop:writeBuildInfo
 --- the end of the log
-w: file:///D:/a/radon-player/radon-player/android/core/common/org/omarchy/music/ui/SongClip.kt:61:32 '@Deprecated(...) constructor(p0: String!): URL' is deprecated. Deprecated in Java.
 w: file:///D:/a/radon-player/radon-player/android/core/desktop/org/omarchy/music/Updater.kt:132:22 '@Deprecated(...) constructor(p0: String!): URL' is deprecated. Deprecated in Java.
 
 > Task :desktop:compileJava NO-SOURCE
 > Task :desktop:classes
 > Task :desktop:jar
 > Task :desktop:compileTestKotlin
+
 > Task :desktop:packageMsi
 The distribution is written to D:\a\radon-player\radon-player\android\desktop\build\compose\binaries\main\msi\Radon Player-8.2.1.msi
 
@@ -27,5 +34,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 6m 18s
+BUILD SUCCESSFUL in 4m 23s
 21 actionable tasks: 21 executed
