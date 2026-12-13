@@ -142,7 +142,8 @@ object SceneBook {
                 "Edit" -> editing = if (k.startsWith("d:")) R.editOf(k.removePrefix("d:"), mine) else mine.firstOrNull { it.key == k }
             }
             Unit
-        } } + ("Copy to a colour or an energy…" to { copying = key }) + ("Copy to another kind…" to { Convert.asking = Convert.ofScene(key); Unit })   // (8.0: a preset, a lyrics card, a Wrapped style, a clip's style)
+        } } + (if (mine.any { it.key == k && !it.edited }) listOf("Move to another colour…" to { moving = true; copying = key }) else emptyList()) +   // (8.2: one of yours put under the wrong colour)
+            ("Copy to a colour or an energy…" to { moving = false; copying = key }) + ("Copy to another kind…" to { Convert.asking = Convert.ofScene(key); Unit })   // (8.0: a preset, a lyrics card, a Wrapped style, a clip's style)
     }
 
     private val fxNames by lazy { LookFx.MENU.toMap() }
@@ -170,8 +171,17 @@ object SceneBook {
         save(m.copy(name = m.name.ifBlank { "My scene" }))
         Music.toast("“${m.name}” is now also a scene of yours under ${R.slotName(slot)}" + if (R.isEnergy(slot) != CoverScene.energyOn()) " (change the scene type to see it)" else "")
     }
-    /** ⋯ › Copy to…: asked where (8.0). */
+    /** (8.2) A scene of yours moved to another colour (or step of energy): the same scene, still a favourite or out of
+     *  the rotation as it was, and still following its preset. */
+    fun moveTo(key: String, slot: Int) {
+        val m = raw().firstOrNull { it.key == R.real(key) } ?: return
+        if (m.slot == slot) return
+        save(m.copy(slot = slot, bg = if (R.isEnergy(slot)) m.bg else emptyList()))
+        Music.toast("“${m.name}” moved to ${R.slotName(slot)}" + if (R.isEnergy(slot) != CoverScene.energyOn()) " (change the scene type to see it)" else "")
+    }
+    /** ⋯ › Copy to…: asked where (8.0). [moving]: asked where to move it instead (8.2). */
     var copying by mutableStateOf<String?>(null)
+    var moving by mutableStateOf(false)
 }
 
 /** A scene as it would look, moving: a dark backdrop in the colour it is for, its effects, a square where the cover is
@@ -397,15 +407,17 @@ fun SceneGallery(names: List<String>) {
 @Composable
 internal fun SceneCopyDialog(key: String) {
     val close = { SceneBook.copying = null }
-    val name = SceneBookRules.sceneOf(key, SceneBook.mine())?.first?.name.orEmpty()
+    val found = SceneBookRules.sceneOf(key, SceneBook.mine())
+    val name = found?.first?.name.orEmpty()
+    val move = SceneBook.moving
     AlertDialog(onDismissRequest = close, containerColor = C.light,
-        title = { Text("Copy “$name” to…", style = T.title, maxLines = 2) },
+        title = { Text(if (move) "Move “$name” to…" else "Copy “$name” to…", style = T.title, maxLines = 2) },
         text = { Column(Modifier.verticalScroll(rememberScrollState())) {
-            Text("It becomes a new scene of yours there, to rename or change; this one stays as it is. A colour scene comes up for covers of that colour; an energy scene for songs that lively (1 the calmest, 10 the liveliest).", style = T.sub)
+            Text(if (move) "The scene itself moves there (now under ${SceneBookRules.slotName(found?.second ?: 0)}): it comes up for covers of that colour, or for songs that lively, from now on." else "It becomes a new scene of yours there, to rename or change; this one stays as it is. A colour scene comes up for covers of that colour; an energy scene for songs that lively (1 the calmest, 10 the liveliest).", style = T.sub)
             for (energy in listOf(false, true)) {
                 Text(if (energy) "Energy scenes" else "Colour scenes", style = T.body.copy(color = C.accent), modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
                 SceneBookRules.slots(energy).forEach { slot ->
-                    Row(Modifier.fillMaxWidth().clickable { SceneBook.copyTo(key, slot); close() }.padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().clickable { if (move) SceneBook.moveTo(key, slot) else SceneBook.copyTo(key, slot); close() }.padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(16.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF000000L or SceneBook.slotRgb(slot).toLong())))
                         Text(SceneBookRules.slotName(slot), style = T.body, modifier = Modifier.padding(start = 10.dp))
                     }
