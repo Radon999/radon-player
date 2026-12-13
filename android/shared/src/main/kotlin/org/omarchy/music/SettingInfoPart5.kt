@@ -20,6 +20,8 @@ Review… opens the whole list. Tick the songs you want and copy them here, or p
 
 A song is copied as the very file on the other device, never downloaded from a streaming service: see Copy the file from your other device, just below.
 
+The two devices' song counts (in Choose folders, say) can differ by hundreds with nothing missing. Under Right now, below, this device and the other are each counted both ways: every song listed, and the different songs among them. A song that is there twice (in an album and as a single, or in two files) is one song here, and a download on one device is the same song as a plain file on the other.
+
 A song counts as one you have when its title and lead artist match, however each file is named or tagged; a live version or a remix is a different song from the plain one. A song you have here as a file or a download is never offered, even when the other device has it from a streaming service.
 
 Before the lists have crossed once there is nothing to show: tap Compare songs, or Sync now (Settings › Remote & sync). The count is only as fresh as the last time, so compare again after adding music on the other device. Both devices need a version of the app that has this."""),

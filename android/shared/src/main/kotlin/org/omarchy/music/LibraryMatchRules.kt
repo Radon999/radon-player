@@ -110,4 +110,24 @@ object LibraryMatchRules {
     fun afterCompare(n: Int, device: String): String =
         if (n <= 0) "Songs compared with $device: this device has every song it has"
         else "Songs compared with $device: " + afterSync(n, device)
+
+    // ---- (8.2.1) why the two devices' song counts differ while nothing is missing ----
+    /** Each device's songs counted both ways: every one it lists ([hereAll], [thereAll]) and the different songs among
+     *  them (the same title, lead artist and kind of version counted once), and how many different songs both have. */
+    data class Tally(val hereAll: Int, val hereSongs: Int, val thereAll: Int, val thereSongs: Int, val both: Int)
+    fun <T> tally(theirs: List<T>, mine: List<T>, title: (T) -> String, artist: (T) -> String): Tally {
+        val here = mine.filter { title(it).isNotBlank() }.mapTo(HashSet()) { key(title(it), artist(it)) }
+        val there = theirs.filter { title(it).isNotBlank() }.mapTo(HashSet()) { key(title(it), artist(it)) }
+        return Tally(mine.size, here.size, theirs.size, there.size, here.count { it in there })
+    }
+    /** That, in words. files and downloads: how this device's songs divide. */
+    fun tallyText(t: Tally, thisDevice: String, device: String, files: Int, downloads: Int): String {
+        fun n(x: Int) = "%,d".format(x)
+        fun copies(all: Int, songs: Int) = (all - songs).coerceAtLeast(0).let { if (it == 0) "no song is there twice" else "${n(it)} ${if (it == 1) "is a second copy" else "are second copies"} of a song already counted (the same title and artist in another album, single or file)" }
+        return "Why the two counts can differ with nothing missing:\n" +
+            "•  This $thisDevice lists ${n(t.hereAll)} songs (${n(files)} files found in your folders and ${n(downloads)} downloads). They are ${n(t.hereSongs)} different songs: ${copies(t.hereAll, t.hereSongs)}.\n" +
+            "•  $device lists ${n(t.thereAll)} songs. They are ${n(t.thereSongs)} different songs: ${copies(t.thereAll, t.thereSongs)}.\n" +
+            "•  ${n(t.both)} different songs are on both.\n" +
+            "Choose folders counts files (and not the app's downloads, which are kept apart), so a song that is a download on one device and a plain file on the other is counted there on one and not on the other. This list goes by the songs themselves: a second copy, or a download against a file, is never \"missing\"."
+    }
 }

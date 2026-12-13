@@ -92,4 +92,13 @@ class LibraryMatchRulesTest {
         assertEquals("42 songs on the PC aren't on this device: Settings › Remote & sync › Other device's songs", LibraryMatchRules.afterSync(42, "the PC"))
         assertEquals("1 song on the PC isn't on this device: Settings › Remote & sync › Other device's songs", LibraryMatchRules.afterSync(1, "the PC"))
     }
+
+    @Test fun theCountsDifferWhenASongIsThereTwice() {
+        val here = listOf("Ruby" to "Twenty One Pilots", "Ruby" to "Twenty One Pilots", "Heavydirtysoul" to "Twenty One Pilots")
+        val there = listOf("Ruby" to "Twenty One Pilots", "Heavydirtysoul" to "Twenty One Pilots")
+        val t = LibraryMatchRules.tally(there, here, { it.first }, { it.second })
+        assertEquals(LibraryMatchRules.Tally(3, 2, 2, 2, 2), t)
+        val text = LibraryMatchRules.tallyText(t, "phone", "The PC", 3, 0)
+        assertTrue(text.contains("1 is a second copy")); assertTrue(text.contains("no song is there twice")); assertTrue(text.contains("2 different songs are on both"))
+    }
 }
