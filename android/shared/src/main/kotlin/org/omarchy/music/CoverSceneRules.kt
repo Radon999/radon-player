@@ -170,7 +170,7 @@ object CoverSceneRules {
             // 5.3.15: five more, with the effects made for them (Effects4.kt)
             five(Scene("Glow tide", listOf("horizon", "glitter", "twinkle", "sunrise"), "ripples", NONE),
                 Scene("Tea garden", listOf("bamboo", "dust"), "lotus", "wave"),
-                Scene("Sunken city", listOf("bubbles", "metropolis", "jellyfish", "koi"), NONE, "pipes"),
+                Scene("Sunken city", listOf("ocean", "bubbles", "metropolis", "jellyfish", "koi"), NONE, "pipes"),
                 Scene("Kelp forest", listOf("ocean", "vines", "jellyfish", "bubbles"), "anemone", "coralbars")),
         five(Scene("Open sky", listOf("clouds", "kites"), "kite", "ribbon"),                   // sky blue
             Scene("Lighthouse", listOf("sea", "lighthouse"), "beacon", NONE),
