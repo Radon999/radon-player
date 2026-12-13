@@ -74,7 +74,7 @@ object CoverScenes8 {
             Scene("Rose garden", listOf("vines", "bokeh", "rosepetals", "wind"), "dahlia", "glow"),
             Scene("Hearth", listOf("campfire", "bokeh"), NONE, NONE),
             Scene("Fire festival", listOf("skyrockets", "embers", "crowd"), NONE, NONE),
-            Scene("Cherry cola", listOf("bubbles", "sheen"), "glow", NONE)),
+            Scene("Cherry cola", listOf("bubbles", "sheen"), NONE, "glow")),
         listOf(
             Scene("Mesa", listOf("mesas", "birds"), NONE, NONE),
             Scene("Sunset beach", listOf("beach", "birds", "sunset"), NONE, NONE),
