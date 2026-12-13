@@ -222,7 +222,7 @@ Take away the ones made here removes every shortcut this made (and only those) a
 
         "Folders" to Info("""The folders where your music files are kept. The app reads every song in them (and in the folders inside them) into My music, with its tags and cover. The row counts the songs: the files found in your folders, and the songs the app downloaded, which are counted apart even though they are files too.
 
-Choose opens a browser to tick the folders you want. At its top it lists the folders chosen, each with a ✕ to take it out. Refresh reads the folders again now, for files you added, moved or retagged with another program. The app also reads them again by itself when it opens, when you change the list, and when downloads finish. While it is reading, the row says so.
+Choose opens a browser to tick the folders you want. At its top it lists the folders chosen, each with a ✕ to take it out. Every count there is given both ways: the songs that were already in the folder, and the songs the app downloaded into it; the line at the bottom adds them up. Refresh reads the folders again now, for files you added, moved or retagged with another program. The app also reads them again by itself when it opens, when you change the list, and when downloads finish. While it is reading, the row says so.
 
 Each folder is listed underneath with Remove, and named here under Right now. Remove only stops the app reading that folder: its songs leave My music, and the files stay exactly where they are. Nothing is ever deleted from here.
 

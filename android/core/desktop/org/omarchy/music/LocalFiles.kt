@@ -51,6 +51,10 @@ class LocalFiles(private val ctx: Ctx) {
         return dirs.filter { d -> dirs.none { o -> o !== d && key(d).startsWith(key(o) + "/") } }
     }
 
+    /** (8.2.1) How many of the app's own downloads sit right in each folder, as Choose folders names folders (files: where each download is). */
+    fun downloadCounts(files: Collection<String>): Map<String, Int> =
+        files.mapNotNull { f -> runCatching { File(f).takeIf { it.isFile }?.parentFile?.let { shown(it) } }.getOrNull() }.groupingBy { it }.eachCount()
+
     fun folderCounts(): Map<String, Int> = files.groupingBy { paths[it.file] ?: "" }.eachCount()
 
     fun scan(folders: List<String>, saved: Set<String>): Boolean {

@@ -31,6 +31,12 @@ import org.omarchy.music.Music
 
 private class Folder(val path: String, val songs: Int, val hasSub: Boolean)
 
+/** (8.2.1) "3,348 songs already there · 240 downloaded by the app" (either part left out when it is none; "No songs"). */
+private fun both(there: Int, downloaded: Int): String = listOfNotNull(
+    if (there > 0 || downloaded == 0) "%,d song%s already there".format(there, if (there != 1) "s" else "") else null,
+    if (downloaded > 0) "%,d downloaded by the app".format(downloaded) else null).joinToString("  ·  ")
+private fun under(counts: Map<String, Int>, path: String): Int = counts.entries.sumOf { (p, n) -> if (p.startsWith(path)) n else 0 }
+
 /** The folders right inside at, each with every song under it. */
 private fun children(counts: Map<String, Int>, at: String): List<Folder> {
     val out = sortedMapOf<String, IntArray>(String.CASE_INSENSITIVE_ORDER)   // path → songs, has subfolders
@@ -54,14 +60,20 @@ private fun songs(n: Int) = "$n song${if (n != 1) "s" else ""}"
 fun FolderBrowser(onClose: () -> Unit) {
     val access = rememberMusicAccess()
     var counts by remember { mutableStateOf<Map<String, Int>?>(null) }
+    // (8.2.1) the app's own downloads in each folder: counted beside the songs that were already there
+    var downloads by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
     var at by remember { mutableStateOf("") }
     // (as this window writes folders, so one picked in the folder window shows ticked here: left unticked, ticking it
     // again kept it twice and every song in it was read twice)
     var chosen by remember { mutableStateOf(Music.folders.map { f -> runCatching { Music.local.shownFolder(f) }.getOrDefault(f) }.toSet()) }
     LaunchedEffect(access.granted) {
-        if (access.granted) Music.bg({ Music.local.folderCounts() }) { res, _ -> counts = res ?: emptyMap() }
+        if (access.granted) Music.bg({
+            val saved = Music.lib.items.values.mapNotNull { it.file?.takeIf { f -> f.isNotEmpty() } }
+            Music.local.folderCounts() to runCatching { Music.local.downloadCounts(saved) }.getOrDefault(emptyMap())
+        }) { res, _ -> downloads = res?.second ?: emptyMap(); counts = res?.first ?: emptyMap() }
     }
-    val kids = remember(counts, at) { counts?.let { children(it, at) } ?: emptyList() }
+    // (a folder with only downloads in it is in the tree too)
+    val kids = remember(counts, downloads, at) { counts?.let { c -> children((c.keys + downloads.keys).associateWith { (c[it] ?: 0) + (downloads[it] ?: 0) }, at) } ?: emptyList() }
     AlertDialog(onDismissRequest = onClose, containerColor = C.light,
         title = { Text("Choose folders", style = T.title) },
         text = {
@@ -80,8 +92,7 @@ fun FolderBrowser(onClose: () -> Unit) {
                             Column(Modifier.heightIn(max = 132.dp).verticalScroll(rememberScrollState()).padding(bottom = 8.dp)) {
                                 chosen.sortedWith(String.CASE_INSENSITIVE_ORDER).forEach { f ->
                                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                        val n = counts!!.entries.sumOf { (p, c) -> if (p.startsWith(f)) c else 0 }
-                                        Text(f.trimEnd('/') + "  ·  " + songs(n), style = T.body, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                                        Text(f.trimEnd('/') + "  ·  " + both(under(counts!!, f), under(downloads, f)), style = T.body, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                                         Text("✕", style = T.body.copy(color = C.muted), modifier = Modifier.clip(R.pill).clickable { chosen = chosen - f }
                                             .semantics { contentDescription = "Remove " + f }.padding(horizontal = 12.dp, vertical = 6.dp))
                                     }
@@ -108,7 +119,7 @@ fun FolderBrowser(onClose: () -> Unit) {
                                         checkmarkColor = C.darker, disabledCheckedColor = C.accent.copy(alpha = 0.45f)))
                                     Column(Modifier.weight(1f).clickable(enabled = f.hasSub) { at = f.path }.padding(vertical = 8.dp)) {
                                         Text(f.path.removePrefix(at).trimEnd('/'), style = T.body, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        Text(songs(f.songs) + if (outer != null) " · in $outer" else "", style = T.sub, maxLines = 1,
+                                        Text(both(under(counts!!, f.path), under(downloads, f.path)) + if (outer != null) " · in $outer" else "", style = T.sub, maxLines = 2,
                                             overflow = TextOverflow.Ellipsis)
                                     }
                                     if (f.hasSub) Text("›", style = T.title.copy(color = C.muted),
@@ -117,7 +128,10 @@ fun FolderBrowser(onClose: () -> Unit) {
                             }
                         }
                         val total = counts!!.entries.sumOf { (p, n) -> if (chosen.any { p.startsWith(it) }) n else 0 }
-                        Text("${songs(total)} in ${chosen.size} folder${if (chosen.size != 1) "s" else ""}", style = T.sub.copy(color = C.accent),
+                        val got = downloads.entries.sumOf { (p, n) -> if (chosen.any { p.startsWith(it) }) n else 0 }
+                        val elsewhere = downloads.values.sum() - got
+                        Text("${songs(total + got)} in ${chosen.size} folder${if (chosen.size != 1) "s" else ""}: " + both(total, got) +
+                            (if (elsewhere > 0) "\n%,d more downloaded by the app are in other folders: downloads are always in My music".format(elsewhere) else ""), style = T.sub.copy(color = C.accent),
                             modifier = Modifier.padding(top = 8.dp))
                     }
                 }

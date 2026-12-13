@@ -41,6 +41,13 @@ class LocalFiles(private val ctx: Context) {
     /** A chosen folder as Choose folders shows it. */
     fun shownFolder(folder: String): String = folder.trimEnd('/') + "/"
 
+    /** (8.2.1) How many of the app's own downloads sit right in each folder (files: each download's address), by the
+     *  folder the phone's last read of your music saw it in. */
+    fun downloadCounts(files: Collection<String>): Map<String, Int> {
+        val where = allPaths
+        return files.mapNotNull { f -> mediaId(f)?.let { where[it] } }.groupingBy { it }.eachCount()
+    }
+
     /** How many songs sit right in each folder on the phone, as "Music/…/": for picking. */
     fun folderCounts(): Map<String, Int> {
         val out = HashMap<String, Int>()
