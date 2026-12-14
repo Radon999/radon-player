@@ -691,9 +691,15 @@ private fun QualityMark() {
         else -> ""
     }
     if (label.isEmpty()) return
-    Text(label, style = T.time.copy(shadow = LIFT, color = SOFT, fontWeight = FontWeight.SemiBold), maxLines = 1,
-        modifier = Modifier.clip(R.small).clickable(enabled = stream && !saving && lossy == null) { Music.saveCurrent() }
-            .padding(horizontal = 6.dp, vertical = 2.dp))
+    // (8.3) beside it, a little apart: "Bit-perfect - " and the DAC's name, while the song goes out bit-perfect
+    val perfect = org.omarchy.music.BitPerfectMarkRules.mark(Music.bitPerfectNow(), onPhone, Music.dacNote, Music.outputNow.label)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = T.time.copy(shadow = LIFT, color = SOFT, fontWeight = FontWeight.SemiBold), maxLines = 1,
+            modifier = Modifier.clip(R.small).clickable(enabled = stream && !saving && lossy == null) { Music.saveCurrent() }
+                .padding(horizontal = 6.dp, vertical = 2.dp))
+        if (perfect != null) Text(perfect, style = T.time.copy(shadow = LIFT, color = SOFT, fontWeight = FontWeight.SemiBold), maxLines = 1,
+            overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).padding(start = 8.dp))
+    }
 }
 
 /** Previous, play/pause, next together in the middle, plain and white; the volume at the far left (it shows or hides the
