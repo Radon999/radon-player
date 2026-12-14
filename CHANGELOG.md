@@ -4,6 +4,10 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 8.4.2: An honest note on the Moods tab (Android, Windows and Linux)
+
+- **The Moods tab's note (the phone and the PC):** it said about 90% of songs land in the right moods. That isn't what you see on a real library, so it now says plainly that some songs will land in the wrong mood, and how to fix them (Not this mood, the Tagger, the Mood quiz).
+
 ## 8.4.1: Moods that need two clues: Sad, Bittersweet, Focus, Calm and Dreamy fixed up (Android, Windows and Linux)
 
 - **Fewer wrong songs in five moods (the phone and the PC):** after the first 8.4 scan, Bittersweet, Sad, Focus, Calm and Dreamy were full of songs that don't belong. One clue alone put them there: the key (major or minor, which is no better than a coin toss for happy or sad), a few words of a love song, or a mid-tempo song with a steady beat. Now each of these moods needs two clues that agree, or the song's own Last.fm tags saying it. Happy, Energetic and Romantic work as before (mostly right, still with some wrong songs to fix by hand).

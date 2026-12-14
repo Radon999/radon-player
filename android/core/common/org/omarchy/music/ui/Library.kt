@@ -530,8 +530,9 @@ fun MoodsTab(ui: Ui) {
                 "(Tagger › Tags › Mood): long-press a song (right-click on the PC) › Tagger… Why these moods? there shows where each came from. Songs that sound like it, and the " +
                 "artist's other songs, learn a little from your fix.", style = T.sub, modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp))
             if (!picking) Text("Note: the moods won't always be spot on. From lots of testing, Scan moods, hearing the whole song and " +
-                "reading its lyrics together, gives the best results: about 90% of songs land in the right moods. There " +
-                "will be a few outliers, and those can be changed in the Tagger.", style = T.sub,
+                "reading its lyrics together, gives the best results, but mood is partly a matter of taste: some songs " +
+                "will land in the wrong mood. Fix one with Not this mood (a song's options) or the Tagger, or go through " +
+                "a few at a time with the Mood quiz.", style = T.sub,
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp))
             if (!picking) MoodsCheck(ui, check)
             if (!picking) MoodQuizButton(ui, check, remember(all) { all.flatMap { it.second }.distinctBy { it.id } })
