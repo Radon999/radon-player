@@ -182,16 +182,19 @@ object Moods {
             // (the moods your other device found, from a sync, go first: they're newer and have all the moods, not one)
             if (e != null && e.inFile.isNotEmpty() && !e.heard && !words && e.kept.isEmpty()) e.inFile else ""
         }
-        val sures = sure.split(';').map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        // (8.4: Party and Hype, in files and backups from before, are Energetic)
+        val sures = MoodRules.canonAll(sure.split(';'))
+        val mine = e != null && e.picked.isNotEmpty() && sures.isNotEmpty()
         val moods = when {
-            // Yours (Tagger): exactly those, in that order. Several in the file: exactly those too.
-            e != null && e.picked.isNotEmpty() && sures.isNotEmpty() -> sures.map { it to 1.0 }
-            sures.size > 1 -> sures.map { it to 1.0 }
-            // One in the file (from another app, say): that's its main mood; the others that fit as worked out.
-            sures.size == 1 -> listOf(sures[0] to 1.0) + j.moods.filter { it.first != sures[0] }.take(MoodRules.MOST - 1)
+            // Yours (Tagger): exactly those, in that order.
+            mine -> sures.map { it to 1.0 }
+            // Several in the file: those, in the shape every song's moods take now (one of its own, Energetic beside it).
+            sures.size > 1 -> MoodRules.shape(sures).map { it to 1.0 }
+            // One in the file (from another app, say): that's its main mood; Energetic too if that's worked out.
+            sures.size == 1 -> MoodRules.shape(listOf(sures[0]) + j.moods.map { it.first }).map { it to (if (it == sures[0]) 1.0 else j.scores[it] ?: 0.5) }
             // From a backup, until it's heard here.
             e != null && e.kept.isNotEmpty() ->
-                e.kept.mapIndexed { i, m -> m to (if (i == 0) e.keptSure else e.keptSure * 0.8) }
+                MoodRules.shape(e.kept).mapIndexed { i, m -> m to (if (i == 0) e.keptSure else e.keptSure * 0.8) }
             else -> null
         }
         if (moods != null) return Judged(moods, if (sures.isNotEmpty()) 1.0 else e?.keptSure ?: 0.0, j.conflict, true, false)
@@ -228,7 +231,7 @@ object Moods {
     fun confidence(t: Track): Double = judged(t).let { if (it.moods.isEmpty()) 0.0 else it.confidence }
 
     /** The mood you picked for the song in the Tagger, or "" (it's worked out). */
-    fun picked(t: Track): String = pathOf(t)?.let { p -> load(); synchronized(lock) { known[p] }?.picked }.orEmpty()
+    fun picked(t: Track): String = MoodRules.canonAll(pathOf(t)?.let { p -> load(); synchronized(lock) { known[p] }?.picked }.orEmpty().split(";")).joinToString(";")
 
     /** (blocking) The song's sound (a minute of its middle), heard now if it hasn't been: only the sound, no words read and
      *  nothing asked of the AI or Last.fm. Kept with the song, its moods left as they are. For the sound check. */
@@ -314,7 +317,7 @@ object Moods {
         val fixes = songs.mapNotNull { (p, t) ->
             val e = snap[p]?.takeIf { it.picked.isNotEmpty() } ?: return@mapNotNull null
             val worked = runCatching { worked(t, e, emptyMap()).moods.map { it.first } }.getOrDefault(emptyList())
-            MoodLearn.fix(LearnSong(p, lead(t.artist), e.sound), e.picked.split(';').map { it.trim() }, worked)
+            MoodLearn.fix(LearnSong(p, lead(t.artist), e.sound), MoodRules.canonAll(e.picked.split(';')), worked)
         }
         val got = if (fixes.isEmpty()) emptyMap() else MoodLearn.biases(songs.map { (p, t) -> LearnSong(p, lead(t.artist), snap[p]?.sound) }, fixes)
         synchronized(lock) { bias.clear(); bias.putAll(got) }
@@ -370,7 +373,7 @@ object Moods {
         "happy" to "Happy", "upbeat" to "Happy", "cheerful" to "Happy", "sunny" to "Happy", "feelgood" to "Happy",
         "sad" to "Sad", "melancholy" to "Sad", "melancholic" to "Sad", "heartbreak" to "Sad", "crying" to "Sad",
         "energetic" to "Energetic", "energy" to "Energetic", "workout" to "Energetic", "gym" to "Energetic", "running" to "Energetic",
-        "party" to "Party", "dance" to "Party", "dancing" to "Party", "hype" to "Hype", "pumped" to "Hype", "bangers" to "Hype",
+        "party" to "Energetic", "dance" to "Energetic", "dancing" to "Energetic", "hype" to "Energetic", "pumped" to "Energetic", "bangers" to "Energetic",
         "romantic" to "Romantic", "love" to "Romantic", "date" to "Romantic", "sexy" to "Romantic",
         "angry" to "Intense", "aggressive" to "Intense", "intense" to "Intense", "rage" to "Intense", "heavy" to "Intense",
         "dark" to "Dark", "moody" to "Dark", "calm" to "Calm", "mellow" to "Calm", "peaceful" to "Calm", "sleep" to "Calm",

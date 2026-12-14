@@ -151,8 +151,9 @@ object SmartRules {
                 "not" -> words.none { w -> genreFits(f.genre, w) || same(f.genre, w) }
                 else -> words.isEmpty() || words.any { w -> genreFits(f.genre, w) || (w.length >= 4 && has(f.genre, w)) }
             }
-            "mood" -> if (r.op == "not") words.none { w -> f.moods.any { it.equals(w, true) } }
-                else words.isEmpty() || words.any { w -> f.moods.any { it.equals(w, true) } }
+            // (8.4: a list made when Party and Hype were moods asks for Energetic)
+            "mood" -> if (r.op == "not") words.none { w -> f.moods.any { MoodRules.canon(it).equals(MoodRules.canon(w), true) } }
+                else words.isEmpty() || words.any { w -> f.moods.any { MoodRules.canon(it).equals(MoodRules.canon(w), true) } }
             "artist", "album", "title" -> {
                 val text = when (r.field) { "artist" -> f.artist; "album" -> f.album; else -> f.title }
                 when (r.op) {
@@ -232,7 +233,7 @@ object SmartRules {
         Idea("Never played", "Songs of yours you haven't heard yet", listOf(SmartRule("never", "yes")), order = "added"),
         Idea("Recently added", "What came into your music in the last month", listOf(SmartRule("added", "within", n = 30.0)), order = "added"),
         Idea("Chill evening", "Chill, calm and dreamy songs", listOf(SmartRule("mood", "is", values = listOf("Chill", "Calm", "Dreamy"))), limit = 50),
-        Idea("Workout", "Energetic and hype songs", listOf(SmartRule("mood", "is", values = listOf("Energetic", "Hype", "Intense"))), limit = 50),
+        Idea("Workout", "Energetic and intense songs", listOf(SmartRule("mood", "is", values = listOf("Energetic", "Intense"))), limit = 50),
         Idea("Favorites I skip", "Favorites you keep skipping: still favorites?",
             listOf(SmartRule("favorite", "yes"), SmartRule("skips", "lot")), order = "plays"),
         Idea("Never skipped", "Songs you always hear to the end", listOf(SmartRule("skips", "never")), order = "plays", limit = 100),
@@ -243,7 +244,7 @@ object SmartRules {
             listOf(SmartRule("lastplayed", "within", n = 14.0), SmartRule("plays", "more", n = 3.0)), order = "plays", limit = 50),
         Idea("Deep cuts", "Songs of yours played only once or twice", listOf(SmartRule("plays", "more", n = 0.0),
             SmartRule("plays", "less", n = 3.0)), limit = 50),
-        Idea("Party", "Party and happy songs", listOf(SmartRule("mood", "is", values = listOf("Party", "Happy"))), limit = 50),
+        Idea("Party", "Energetic and happy songs", listOf(SmartRule("mood", "is", values = listOf("Energetic", "Happy"))), limit = 50),
         Idea("Focus", "Focus and calm songs to work to", listOf(SmartRule("mood", "is", values = listOf("Focus", "Calm"))), limit = 50),
         Idea("Long songs", "Over seven minutes", listOf(SmartRule("length", "longer", n = 7.0)), order = "length"),
         Idea("EPs and singles", "Songs from your EPs and singles", listOf(SmartRule("release", "is", values = listOf("ep", "single"))), order = "added"),

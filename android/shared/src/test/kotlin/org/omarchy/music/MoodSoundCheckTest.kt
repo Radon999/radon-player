@@ -18,12 +18,12 @@ class MoodSoundCheckTest {
     }
 
     @Test fun darkAndLoudBecomesIntense() {
-        assertEquals(listOf("Intense", "Dark"), MoodRules.soundCheck(listOf("Calm", "Dark"), loudFast)!!.moods)
+        assertEquals(listOf("Intense"), MoodRules.soundCheck(listOf("Calm", "Dark"), loudFast)!!.moods)   // (8.4: one mood of its own)
     }
 
     @Test fun aSoftSlowSongInHypeBecomesChill() {
         assertEquals(listOf("Chill"), MoodRules.soundCheck(listOf("Hype", "Energetic"), softSlow)!!.moods)
-        assertEquals(listOf("Sad", "Calm"), MoodRules.soundCheck(listOf("Sad", "Intense"), softSlow)!!.moods)
+        assertEquals(listOf("Sad"), MoodRules.soundCheck(listOf("Sad", "Intense"), softSlow)!!.moods)   // (8.4: one mood of its own)
     }
 
     @Test fun nothingWhenTheSoundAgreesOrIsInBetween() {

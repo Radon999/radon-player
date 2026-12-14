@@ -18,7 +18,7 @@ class MoodTagTest {
         assertEquals("Chill", MoodTag.pick("Chill"))
         assertEquals("Chill", MoodTag.pick("chill; dreamy"))
         assertEquals("Sad", MoodTag.pick("Melancholic"))
-        assertEquals("Party", MoodTag.pick("Not happy, Party"))
+        assertEquals("Energetic", MoodTag.pick("Not happy, Party"))   // (8.4: Party is Energetic)
         assertNull(MoodTag.pick(""))
         assertNull(MoodTag.pick("xyzzy"))
     }

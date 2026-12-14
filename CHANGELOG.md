@@ -4,6 +4,14 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 8.4.0: Moods that go by the sound, one mood a song, and Energetic for Party and Hype (Android, Windows and Linux)
+
+- **Party and Hype are now Energetic (the phone and the PC):** the three were nearly always on the same songs. Party and Hype are gone from the moods; every song that was Party or Hype is Energetic, and so is anything that pointed to them (Last.fm tags, genres, the words, moods in your files or backups, smart playlists and the DJ's sets made before).
+- **One mood of its own a song:** a song gets one mood from Happy, Chill, Calm, Dreamy, Focus, Romantic, Sad, Dark and Intense, and Energetic beside it when it is that too ("Happy, Energetic"). Never two of the others: a song is happy or sad, whichever it scores higher, never both. Energetic is never beside Chill, Calm, Dreamy or Focus.
+- **A plainly sad song is Sad alone:** no Energetic beside it.
+- **The sound decides happy or sad:** the words were most often why a happy-sounding song ended up Sad. Now the sound leads Happy, Sad, Energetic, Chill, Calm, Dreamy and Focus, and the words lead Romantic, Dark and Intense. A song that sounds happy is Happy even with sad words, and the other way round. The major-or-minor key, only a rough guess, counts for less in Happy and Sad; the tempo, the beat and how bright and loud a song is count for more. A song not heard yet still goes by its words.
+- **Your songs change at once, your files when you say:** the app works the new moods out from what it has already heard, so there is nothing to rescan. The moods written in your files stay until you press **Overwrite the moods that differ** on the Moods tab. Moods you set yourself in the Tagger stay exactly as you set them (Party or Hype among them shows as Energetic).
+
 ## 8.3.1: A card says which preset, scene or style it is (Android, Windows and Linux)
 
 - **The card names the style you picked (the phone and the PC):** a lyrics card, picture card or song clip made with Your look or Now playing already said under the website which scene or preset it shows. A card in a style picked from the Style menu said nothing. Now it does too: "Preset - Default - Aurora", "Scene - Default - Eclipse", "Energy scene - …" or "Card style - Default - Synthwave" ("Custom" for the ones you made).

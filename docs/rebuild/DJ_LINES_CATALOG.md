@@ -595,10 +595,10 @@ The owner asked for the same thing said in different ways, so a set that comes r
 | v-mood-time-afternoon | Afternoon is when your ${adj(m)} songs get most of their plays. |
 | v-mood-time-evening | Evenings are when you play the most ${adj(m)} music. |
 | v-mood-time-evening | Your ${adj(m)} songs get most of their plays in the evening. |
-| v-mood-hype-lots | About $hype percent of your listening is Hype. You like it loud. |
-| v-mood-hype-lots | Hype makes up about $hype percent of your listening. That's a lot of it. |
-| v-mood-hype | About $hype percent of your music is Hype. |
-| v-mood-hype | Hype accounts for about $hype percent of your music. |
+| v-mood-hype-lots | About $hype percent of your listening is high energy. You like it loud. |
+| v-mood-hype-lots | Energetic songs make up about $hype percent of your listening. That's a lot of it. |
+| v-mood-hype | About $hype percent of your music is Energetic. |
+| v-mood-hype | Energetic songs account for about $hype percent of your music. |
 | v-c-top-first | Your most played song of all time, coming up. |
 | v-c-top-first | Coming up, the song you've played more than any other. |
 | v-c-top | This one's in your all time top ten. Number ${ordinal(i + 1)}. |

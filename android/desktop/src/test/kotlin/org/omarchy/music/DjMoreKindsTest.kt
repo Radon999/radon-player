@@ -50,12 +50,13 @@ class DjMoreKindsTest {
         val sad = files.subList(0, 8); val happy = files.subList(8, 16); val hype = files.subList(16, 19); val party = files.subList(19, 22)
         for ((mood, group) in listOf("Sad" to sad, "Happy" to happy, "Hype" to hype, "Party" to party)) {
             Harness.ui { Moods.pick(group, mood) }
-            Harness.until("the songs given the mood $mood have it") { group.all { Moods.of(it) == mood } }
+            // (8.4: a song given Party or Hype, as an older app or file could, is Energetic)
+            Harness.until("the songs given the mood $mood have it") { group.all { Moods.of(it) == MoodRules.canon(mood) } }
         }
         from("the mood test list", files) {
             only("mood:Sad", sad)
             only("mood:Happy", happy)
-            only("mood:Energetic+Party+Hype", hype + party)
+            only("mood:Energetic", hype + party)
         }
     }
 

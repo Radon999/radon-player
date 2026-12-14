@@ -81,8 +81,8 @@ class DjBehaviourTest {
 
     /** The kinds of set there are: none added or taken away. */
     @Test fun theKindsOfSetAreAllThere() {
-        // Only the high-energy moods share a set: every other mood is a set of its own (the owner, 2026-11-14)
-        assertEquals(listOf("mood:Energetic+Party+Hype", "mood:Happy", "mood:Chill", "mood:Calm", "mood:Dreamy", "mood:Focus",
+        // Every mood is a set of its own (the owner, 2026-11-14; 8.4: Party and Hype are Energetic, so it has one set)
+        assertEquals(listOf("mood:Energetic", "mood:Happy", "mood:Chill", "mood:Calm", "mood:Dreamy", "mood:Focus",
             "mood:Romantic", "mood:Sad", "mood:Dark", "mood:Intense"), Dj.MOOD_KINDS)
         // 29 as in 3.2.28 (26 and 3), and three more since the mood sets were split (7 mood sets then, 10 now)
         assertEquals("the kinds there are", 26 + 4 + 3 + 3, (Dj.ORDER + listOf("unplayed", "artist", "mix")).distinct().size)

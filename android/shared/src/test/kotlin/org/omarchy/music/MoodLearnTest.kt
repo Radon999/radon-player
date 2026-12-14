@@ -17,7 +17,7 @@ class MoodLearnTest {
 
     @Test fun aFixFromWhatChanged() {
         val f = MoodLearn.fix(fixed, listOf("Happy", "Party"), listOf("Sad", "Happy"))
-        assertEquals(setOf("Party"), f.added)
+        assertEquals(setOf("Energetic"), f.added)   // (8.4: Party is Energetic)
         assertEquals(setOf("Sad"), f.removed)
     }
 

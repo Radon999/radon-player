@@ -37,6 +37,11 @@ object MoodLists {
         synchronized(lock) {
             if (loaded) return
             runCatching { readText(file)?.let { JSON.decodeFromString(MoodListStore.serializer(), it) } }.getOrNull()?.let { lists.putAll(it.lists) }
+            // (8.4) Party and Hype are Energetic now: their lists' songs join Energetic's (kept, in its list), so none is lost
+            for (old in MoodRules.MERGED) lists.remove(old)?.let { l ->
+                val into = lists[MoodRules.canon(old)]
+                lists[MoodRules.canon(old)] = if (into == null) l else into.copy(keys = (into.keys + l.keys).distinct(), refreshed = maxOf(into.refreshed, l.refreshed))
+            }
             loaded = true
         }
     }

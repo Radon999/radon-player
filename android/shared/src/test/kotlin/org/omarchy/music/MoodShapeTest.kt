@@ -1,0 +1,64 @@
+package org.omarchy.music
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** 8.4, the owner's rules: Party and Hype are Energetic; one mood of its own a song (Energetic beside it); a plainly
+ *  sad song is Sad alone; the sound leads Happy and Sad, the words Romantic, Dark and Intense. */
+class MoodShapeTest {
+    private val upbeat = SoundFeatures(loud = -6.0, range = 8.0, bpm = 124.0, beat = 0.6, bright = 2400.0, onsets = 5.2, major = 0.5)
+    private val slowSad = SoundFeatures(loud = -16.0, range = 10.0, bpm = 70.0, beat = 0.15, bright = 1350.0, onsets = 2.0, major = -0.5)
+    /** A pop song of middling pace (100 BPM: not "fast"), major and bright: before 8.4, sad words made songs like it Sad. */
+    private val midPop = SoundFeatures(loud = -7.5, range = 8.0, bpm = 100.0, beat = 0.55, bright = 2200.0, onsets = 4.6, major = 0.4)
+
+    @Test fun partyAndHypeAreEnergetic() {
+        assertFalse("Party" in MoodRules.ALL); assertFalse("Hype" in MoodRules.ALL)
+        assertEquals("Energetic", MoodRules.canon("Party")); assertEquals("Energetic", MoodRules.canon("hype")); assertEquals("Sad", MoodRules.canon("Sad"))
+        assertEquals(listOf("Energetic", "Happy"), MoodRules.canonAll(listOf("Party", "Hype", "Energetic", "Happy")))
+        assertEquals(mapOf("Energetic" to 0.8, "Sad" to 0.2), MoodRules.fold(mapOf("Party" to 0.8, "Hype" to 0.5, "Sad" to 0.2)))
+        assertEquals("Energetic", MoodRules.decide(null, "House").first().first)
+        assertEquals("mood:Energetic", SetRules.canon("mood:Energetic+Party+Hype"))
+    }
+
+    @Test fun oneMoodOfItsOwnAndEnergeticBesideIt() {
+        assertEquals(listOf("Happy", "Energetic"), MoodRules.shape(listOf("Happy", "Sad", "Party", "Romantic")))
+        assertEquals(listOf("Energetic", "Sad"), MoodRules.shape(listOf("Hype", "Sad", "Dark")))
+        assertEquals(listOf("Chill"), MoodRules.shape(listOf("Chill", "Energetic")))
+        assertEquals(listOf("Energetic"), MoodRules.shape(listOf("Energetic", "Calm")))
+        for (s in listOf(upbeat, slowSad, midPop)) for (words in listOf(emptyMap(), mapOf("Sad" to 0.9), mapOf("Happy" to 0.9, "Romantic" to 0.6))) {
+            val got = MoodRules.decide(s, "Pop", mapOf("dance" to 0.5, "sad" to 0.4, "love" to 0.3), lyrics = words).map { it.first }
+            assertTrue(got.toString(), got.size in 1..2 && got.count { it != "Energetic" } <= 1)
+            assertFalse(got.containsAll(listOf("Happy", "Sad")))
+        }
+    }
+
+    @Test fun aPlainlySadSongIsSadAlone() {
+        val j = MoodRules.judge(slowSad, "", mapOf("sad" to 1.0, "heartbreak" to 0.8), lyrics = mapOf("Sad" to 0.95))
+        assertEquals(listOf("Sad"), j.moods.map { it.first })
+        assertTrue((j.scores["Sad"] ?: 0.0) >= MoodRules.ONLY_SAD)
+    }
+
+    @Test fun theSoundSaysHappyOrSadNotTheWords() {
+        // A bright, major pop song at a middling pace with sad words: happy, as it sounds
+        val j = MoodRules.judge(midPop, "", lyrics = mapOf("Sad" to 0.8, "Romantic" to 0.2))
+        assertFalse(j.moods.toString(), "Sad" in j.moods.map { it.first })
+        // A slow, quiet, minor song with glad words: sad, as it sounds
+        val k = MoodRules.judge(slowSad, "", lyrics = mapOf("Happy" to 0.8))
+        assertEquals("Sad", k.main)
+    }
+
+    @Test fun theWordsLeadRomanticDarkAndIntense() {
+        // The same middling sound: love words make it Romantic, dark words Dark
+        assertEquals("Romantic", MoodRules.judge(midPop, "", lyrics = mapOf("Romantic" to 0.9)).moods.first { it.first != "Energetic" }.first)
+        assertEquals("Dark", MoodRules.judge(midPop, "", lyrics = mapOf("Dark" to 0.9)).moods.first { it.first != "Energetic" }.first)
+    }
+
+    @Test fun oldReadingsAndTagsWithPartyOrHype() {
+        val r = LyricsReading.parse("Party;0.80;second=Hype;valence=0.70;energy=0.90;by=ai;v=2;scores=Party:0.80,Hype:0.60,Happy:0.40")!!
+        assertEquals("Energetic", r.mood); assertEquals("", r.second)
+        assertEquals(0.8, r.scores["Energetic"]!!, 0.001); assertFalse("Party" in r.scores)
+        assertEquals("Energetic;Happy", MoodTag.pickAll("Party; Hype; Happy"))
+    }
+}

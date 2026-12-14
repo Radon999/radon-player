@@ -29,7 +29,7 @@ object MoodLearn {
 
     /** A fix from what you picked and what had been worked out (the moods you added, and the ones you took off). */
     fun fix(song: LearnSong, picked: Collection<String>, worked: Collection<String>): LearnFix {
-        val p = picked.filter { it in MoodRules.ALL }.toSet(); val w = worked.filter { it in MoodRules.ALL }.toSet()
+        val p = MoodRules.canonAll(picked.toList()).filter { it in MoodRules.ALL }.toSet(); val w = MoodRules.canonAll(worked.toList()).filter { it in MoodRules.ALL }.toSet()
         return LearnFix(song, p - w, w - p)
     }
 

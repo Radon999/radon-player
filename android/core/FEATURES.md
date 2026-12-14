@@ -82,14 +82,14 @@ Everything is in the ☰ menu, and **Menu entries** (Settings) takes out what yo
 
 ## Moods
 
-Every song gets up to four moods from twelve: Happy, Energetic, Party, Hype, Chill, Calm, Dreamy, Focus, Romantic, Sad, Dark and Intense. The best fit is its main mood.
+Every song gets one mood of its own from ten: Happy, Energetic, Chill, Calm, Dreamy, Focus, Romantic, Sad, Dark or Intense, and Energetic beside it when it is that too ("Happy, Energetic"). Never two of the others: a song is happy or sad, whichever it is more. A song that is plainly sad is Sad alone. Party and Hype are part of Energetic (songs that were Party or Hype are Energetic). The sound decides Happy, Sad, Energetic, Chill, Calm, Dreamy and Focus; the words lead Romantic, Dark and Intense. The first mood is its main mood.
 
 - **How:** **Scan moods** (the Moods tab) hears each song whole (energy, tempo, brightness, key) and reads what its words mean, then writes the moods into the file's MOOD tag.
 - **Only when you ask:** a scan runs when you tap it, shows the time left, and can be stopped and carried on. A song is scanned once, and one whose file already has moods (from your other device, say) is left as it is.
 - **AI reading (optional):** add your own Anthropic API key and Claude reads the lyrics, catching irony and sad stories told cheerfully. Without one, it works on its own.
 - **Fix one** in the Tagger, and songs that sound like it learn from your fix.
 - **Queued mood edits** (Utilities): select songs anywhere (in a DJ set, say) and pick **Queue a mood edit**; look at them all later, tick and untick their moods, and **Save to the file**, written into the files as the Tagger does.
-- **The sound check:** worked-out moods that the sound plainly says otherwise of (a loud, fast song only Chill, a soft, slow one only Hype) follow the sound. **Check moods against the sound** (Queued mood edits) hears your songs, only their sound (no words, no AI), and lists the ones whose moods in the file don't fit it, each with what it should be and why; **Use it**, or **Use every suggestion**.
+- **The sound check:** worked-out moods that the sound plainly says otherwise of (a loud, fast song only Chill, a soft, slow one only Energetic) follow the sound. **Check moods against the sound** (Queued mood edits) hears your songs, only their sound (no words, no AI), and lists the ones whose moods in the file don't fit it, each with what it should be and why; **Use it**, or **Use every suggestion**.
 - **Your controls:** **Prevent auto mood scans** freezes every mood; Settings › Reset mood and lyrics scans starts over (moods only, the sound scan, your own picks, or everything).
 - **Used in** smart playlists, the DJ, Most played and Wrapped, and they go across with Sync and backups.
 

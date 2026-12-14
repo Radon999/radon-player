@@ -15,7 +15,9 @@ class MoodRulesTest {
 
     @Test fun everyMoodThatFits() {
         val j = MoodRules.judge(pop, "Pop", mapOf("dance" to 1.0, "summer" to 0.5, "love" to 0.4))
-        assertTrue(j.moods.size in 2..MoodRules.MOST)
+        assertTrue(j.moods.size in 1..MoodRules.MOST)
+        // (8.4) one mood of its own at most, and Energetic beside it
+        assertTrue(j.moods.count { it.first != "Energetic" } <= 1)
         assertEquals(j.moods.sortedByDescending { it.second }, j.moods)
         val top = j.moods.first().second
         assertTrue(j.moods.drop(1).all { it.second >= MoodRules.FITS_HEARD && it.second >= MoodRules.NEAR_TOP_HEARD * top })   // heard: the looser line
@@ -48,21 +50,24 @@ class MoodRulesTest {
     @Test fun anUpbeatSoundIsntMadeSadByAHint() {
         val hint = mapOf("Sad" to 0.4, "Happy" to 0.3)
         assertFalse("Sad" in MoodRules.decide(upbeat, "", lyrics = hint).map { it.first })
-        // Plainly sad words still count: both moods.
+        // (8.4, the owner's rule) The sound leads Happy and Sad: plainly sad words over a plainly upbeat sound don't make
+        // it sad, and it is never both.
         val plain = MoodRules.decide(upbeat, "", lyrics = mapOf("Sad" to 0.95)).map { it.first }
-        assertTrue("Sad" in plain)
+        assertFalse("Sad" in plain)
+        assertFalse(plain.containsAll(listOf("Happy", "Sad")))
     }
 
     @Test fun theSoundAndTheWordsBothAlwaysCount() {
         // A hint of sad words in an upbeat song (Last.fm calls it sad too) counts for less, but not for nothing.
-        val without = MoodRules.judge(upbeat, "", mapOf("sad" to 0.6), lyrics = mapOf("Happy" to 0.3)).scores["Sad"] ?: 0.0
-        val with = MoodRules.judge(upbeat, "", mapOf("sad" to 0.6), lyrics = mapOf("Happy" to 0.3, "Sad" to 0.4)).scores["Sad"] ?: 0.0
+        // (8.4: a middling pop sound: over a plainly upbeat one the sound now leads Sad, and it comes to nothing)
+        val without = MoodRules.judge(pop, "", mapOf("sad" to 0.6), lyrics = mapOf("Happy" to 0.3)).scores["Sad"] ?: 0.0
+        val with = MoodRules.judge(pop, "", mapOf("sad" to 0.6), lyrics = mapOf("Happy" to 0.3, "Sad" to 0.4)).scores["Sad"] ?: 0.0
         assertTrue(with > without)
-        // Every mood weighs both: the words more for Sad, Romantic and Dark, the sound more for Energetic, Party, Chill
-        // and Focus, and neither is ever 0.
-        for (m in listOf("Sad", "Romantic", "Dark")) assertTrue(MoodRules.wordsWeight(m) > MoodRules.wordsWeight("Energetic") && MoodRules.soundWeight(m) < 1.0)
-        for (m in listOf("Energetic", "Party", "Chill", "Focus")) assertTrue(MoodRules.soundWeight(m) > 1.0 && MoodRules.wordsWeight(m) < MoodRules.wordsWeight("Sad"))
-        for (m in MoodRules.ALL) assertTrue(MoodRules.wordsWeight(m) > 0.3 && MoodRules.soundWeight(m) > 0.3)
+        // Every mood weighs both (8.4, the owner's wish): the words more for Romantic, Dark and Intense, the sound more for
+        // Happy, Sad, Energetic, Chill, Calm, Dreamy and Focus, and neither is ever 0. Not heard yet, the words count the same for all.
+        for (m in listOf("Romantic", "Dark", "Intense")) assertTrue(MoodRules.wordsWeight(m) > 1.0 && MoodRules.soundWeight(m) < 1.0)
+        for (m in listOf("Happy", "Sad", "Energetic", "Chill", "Calm", "Dreamy", "Focus")) assertTrue(MoodRules.soundWeight(m) > 1.0 && MoodRules.wordsWeight(m) < MoodRules.wordsWeight("Romantic"))
+        for (m in MoodRules.ALL) assertTrue(MoodRules.wordsWeight(m) > 0.25 && MoodRules.soundWeight(m) > 0.25 && MoodRules.wordsWeight(m, heard = false) == 1.0)
     }
 
     @Test fun aSlowMinorSoundIsntMadeHappyByAHint() {
@@ -88,11 +93,11 @@ class MoodRulesTest {
     }
 
     @Test fun aNudgeTipsButNeverDecides() {
-        val base = MoodRules.judge(pop, "Pop", mapOf("sad" to 0.4))
-        val sadBefore = base.scores["Sad"] ?: 0.0
-        assertTrue(sadBefore > 0)
-        val nudged = MoodRules.judge(pop, "Pop", mapOf("sad" to 0.4), bias = mapOf("Sad" to MoodLearn.CAP, "Party" to -MoodLearn.CAP))
-        assertEquals(sadBefore + MoodLearn.CAP, nudged.scores["Sad"] ?: 0.0, 0.011)
+        val base = MoodRules.judge(pop, "Pop", mapOf("love" to 0.4))
+        val before = base.scores["Romantic"] ?: 0.0
+        assertTrue(before > 0)
+        val nudged = MoodRules.judge(pop, "Pop", mapOf("love" to 0.4), bias = mapOf("Romantic" to MoodLearn.CAP, "Party" to -MoodLearn.CAP))
+        assertEquals(before + MoodLearn.CAP, nudged.scores["Romantic"] ?: 0.0, 0.011)
         // A mood the song says nothing of isn't nudged in.
         assertEquals(MoodRules.judge(pop, "Pop").scores["Dark"], MoodRules.judge(pop, "Pop", bias = mapOf("Dark" to MoodLearn.CAP)).scores["Dark"])
         // No clues of its own: a nudge alone gives no mood.
@@ -104,6 +109,6 @@ class MoodRulesTest {
         val near = MoodRules.judge(null, "", mapOf("chill" to 0.19, "happy" to 1.0))
         val chill = near.scores["Chill"] ?: 0.0
         assertTrue(chill < MoodRules.FITS && chill + MoodLearn.CAP >= MoodRules.FITS)
-        assertTrue("Chill" in MoodRules.judge(null, "", mapOf("chill" to 0.19, "happy" to 1.0), bias = mapOf("Chill" to MoodLearn.CAP)).moods.map { it.first })
+        assertTrue((MoodRules.judge(null, "", mapOf("chill" to 0.19, "happy" to 1.0), bias = mapOf("Chill" to MoodLearn.CAP)).scores["Chill"] ?: 0.0) >= MoodRules.FITS)
     }
 }

@@ -24,10 +24,11 @@ object Dj {
     /** How many words text is when it's said (numbers and symbols as words, see Spoken). */
     private fun wordsSaid(text: String): Int = ScriptRules.wordsSaid(text)
     /** The mood sets: one for each of these (moods alike share one), "mood:" and its moods joined by "+"
-     *  ("mood:Energetic+Party+Hype"). Songs of any of its moods; the DJ says which ("let's switch it up: some happy songs"). */
+     *  ("mood:Happy"). Songs of any of its moods; the DJ says which ("let's switch it up: some happy songs"). */
     // (Happy, Chill and Calm were one set, and Sad and Dark another, from 3.2 until the rebuild: a chill song isn't
     // always a happy one, nor a dark one sad, so each is its own set again. Only the high-energy three stay together.)
-    val MOOD_GROUPS = listOf(listOf("Energetic", "Party", "Hype"), listOf("Happy"), listOf("Chill"), listOf("Calm"), listOf("Dreamy"),
+    // (8.4: Party and Hype are Energetic now, so the high-energy set is Energetic's)
+    val MOOD_GROUPS = listOf(listOf("Energetic"), listOf("Happy"), listOf("Chill"), listOf("Calm"), listOf("Dreamy"),
         listOf("Focus"), listOf("Romantic"), listOf("Sad"), listOf("Dark"), listOf("Intense"))
     val MOOD_KINDS: List<String> get() = MOOD_GROUPS.map { "mood:" + it.joinToString("+") }
     /** A mood set's name: "Energetic, Party & Hype". */
@@ -681,11 +682,12 @@ object Dj {
     private fun moodIntro(mood: String, s: Track): String = when (mood) {
         "Happy" -> say("moodmix-Happy", *switchUp(mood, s), "A brighter set now, starting with ${q(s)}.",
             "Some happy ones for a while. ${q(s)} first.", "Happy songs only for the next few, and ${q(s)} goes first.")
+        // (8.4: Party and Hype are Energetic now, and their lines with them)
         "Energetic" -> say("moodmix-Energetic", *switchUp(mood, s), "Let's pick up the pace. Energy up, starting with ${q(s)}.",
-            "A set that moves. ${q(s)} gets us going.", "All energy for the next few, and ${q(s)} leads off.")
-        "Party" -> say("moodmix-Party", *switchUp(mood, s), "Party records now. ${q(s)} first, so turn it up.",
-            "Songs for a full room. We start with ${q(s)}.", "A dance set for the next few. ${q(s)} opens.")
-        "Hype" -> say("moodmix-Hype", *switchUp(mood, s), "The loud ones now. ${q(s)}, and it builds from here.",
+            "A set that moves. ${q(s)} gets us going.", "All energy for the next few, and ${q(s)} leads off.",
+            "Let's lift the energy. ${q(s)} starts a louder set.", "Turning it up now. High-energy songs, and ${q(s)} gets us going.",
+            "A faster set now, built for moving. ${q(s)} first.", "Songs for a full room. We start with ${q(s)}.",
+            "A dance set for the next few. ${q(s)} opens.", "The loud ones now. ${q(s)}, and it builds from here.",
             "Turning it all the way up. ${q(s)} is first.", "Full volume for the next few, starting with ${q(s)}.")
         "Chill" -> say("moodmix-Chill", *switchUp(mood, s), "Let's ease off. ${q(s)}, then a few more to sink into.",
             "Slowing it down now. ${q(s)} first.", "Something unhurried, starting with ${q(s)}.")
@@ -1219,10 +1221,10 @@ object Dj {
                     else -> say("v-mood-time-evening", "Evenings are when you play the most ${adj(m)} music.", "Your ${adj(m)} songs get most of their plays in the evening.")
                 }
             }
-        // Hype's share
-        val hype = MoodTally.percent(all, "Hype")
-        if (all.values.sum() >= 100 && hype >= 5) out["mood-hype"] = if (hype >= 25) say("v-mood-hype-lots", "About $hype percent of your listening is Hype. You like it loud.", "Hype makes up about $hype percent of your listening. That's a lot of it.")
-            else say("v-mood-hype", "About $hype percent of your music is Hype.", "Hype accounts for about $hype percent of your music.")
+        // Energetic's share (8.4: Hype's until Party and Hype became Energetic)
+        val hype = MoodTally.percent(all, "Energetic")
+        if (all.values.sum() >= 100 && hype >= 5) out["mood-hype"] = if (hype >= 25) say("v-mood-hype-lots", "About $hype percent of your listening is high energy. You like it loud.", "Energetic songs make up about $hype percent of your listening. That's a lot of it.")
+            else say("v-mood-hype", "About $hype percent of your music is Energetic.", "Energetic songs account for about $hype percent of your music.")
         // A mood you've drifted away from
         MoodTally.neglected(all, month)?.let { m ->
             out["mood-neglected:$m"] = say("v-mood-neglected", "You used to play a lot of ${adj(m)} songs, but hardly any lately. One might turn up soon.", "Your ${adj(m)} songs got a lot of plays once. Not so much lately.")

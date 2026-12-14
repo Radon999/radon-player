@@ -71,7 +71,12 @@ object SetRules {
     fun window(scopeSize: Int?, gap: Int, set: Int): Int = scopeSize?.let { minOf(gap, maxOf(0, it - 2 * set)) } ?: gap
 
     /** A kind as the history keeps it: playing from a playlist, "Your favourites" is the same kind as from everything. */
-    fun canon(k: String) = if (k == "loved" || k == "favorites") "mostplayed" else k
+    fun canon(k: String) = when {
+        k == "loved" || k == "favorites" -> "mostplayed"
+        // (8.4) Party and Hype are Energetic now: the old high-energy set ("mood:Energetic+Party+Hype") is Energetic's
+        k.startsWith("mood:") -> "mood:" + k.removePrefix("mood:").split("+").map { MoodRules.canon(it) }.distinct().joinToString("+")
+        else -> k
+    }
 
     /** The kinds of set to try next, best first: the one played longest ago first (history: the kinds played, oldest
      *  first), so none comes back until every other kind has had its turn. A kind never played yet takes a place at

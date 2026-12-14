@@ -22,7 +22,7 @@ class LyricsMoodTest {
 
     @Test fun partyWords() {
         val r = LyricsMood.read("Tonight we dance, the club is lit\nDJ turn it up, shots on the floor\nParty all weekend, dancing till the morning")
-        assertEquals("Party", r.mood)
+        assertEquals("Energetic", r.mood)   // (8.4: Party is Energetic)
         assertTrue(r.energy > 0.6)
     }
 
@@ -31,7 +31,7 @@ class LyricsMoodTest {
 
     @Test fun negationTurnsWordsAround() {
         assertNotEquals("Happy", LyricsMood.read("I'm not happy, I'm not happy\nI am never smiling now, no sunshine").mood)
-        assertEquals("Party", LyricsMood.read("Can't stop dancing, can't stop the party tonight\nDance dance dance").mood)
+        assertEquals("Energetic", LyricsMood.read("Can't stop dancing, can't stop the party tonight\nDance dance dance").mood)
     }
 
     @Test fun aChorusCountsOnceIsh() {
@@ -116,11 +116,11 @@ class LyricsMoodTest {
         assertTrue((r.scores["Calm"] ?: 0.0) >= 0.4)
         assertTrue(r.energy < 0.4)
         assertTrue(r.valence < 0)
-        // A slow, quiet, minor sound agrees: Sad and Calm both, and surer than the sound alone.
+        // A slow, quiet, minor sound agrees: Sad (8.4: one mood of its own, so not Calm too), and surer than the sound alone.
         val slow = SoundFeatures(loud = -20.0, range = 12.0, bpm = 72.0, beat = 0.15, bright = 1400.0, onsets = 1.5, major = -0.5)
         val j = MoodRules.judge(slow, "", words = r)
         assertEquals("Sad", j.main)
-        assertTrue("Calm" in j.moods.map { it.first })
+        assertEquals(listOf("Sad"), j.moods.map { it.first })
         assertTrue(j.confidence > MoodRules.judge(slow, "").confidence)
         assertTrue(j.conflict < 0.2)
     }
@@ -150,8 +150,8 @@ class LyricsMoodTest {
 
     @Test fun aChorusCountsMoreThanAPassingLine() {
         val r = LyricsMood.read("I miss you sometimes\n" + "Dance with me, dance all night, the party never ends\n".repeat(4))
-        assertEquals("Party", r.mood)
-        assertTrue((r.scores["Party"] ?: 0.0) > (r.scores["Sad"] ?: 0.0))
+        assertEquals("Energetic", r.mood)
+        assertTrue((r.scores["Energetic"] ?: 0.0) > (r.scores["Sad"] ?: 0.0))
     }
 
     @Test fun aStoryIsReadLessSurely() {

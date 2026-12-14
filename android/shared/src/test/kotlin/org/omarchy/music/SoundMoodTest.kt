@@ -92,7 +92,7 @@ class SoundMoodTest {
 
     @Test fun moodsFromGenreAndTags() {
         assertEquals("Intense", MoodRules.decide(null, "Death Metal").first().first)
-        assertEquals("Hype", MoodRules.decide(null, "Hip-Hop/Rap").first().first)
+        assertEquals("Energetic", MoodRules.decide(null, "Hip-Hop/Rap").first().first)   // (8.4: Hype is Energetic)
         assertEquals("Chill", MoodRules.decide(null, "", mapOf("chill" to 1.0, "electronic" to 0.5)).first().first)
         assertEquals("Sad", MoodRules.decide(null, "Pop", mapOf("sad" to 1.0, "melancholic" to 0.8)).first().first)
         assertTrue(MoodRules.decide(null, "Unknown").isEmpty())
@@ -106,7 +106,7 @@ class SoundMoodTest {
         assertNotNull(f)
         val got = MoodRules.decide(f, "House", mapOf("dance" to 1.0, "party" to 0.6))
         assertTrue(got.size in 1..MoodRules.MOST)
-        assertEquals("Party", got.first().first)
+        assertEquals("Energetic", got.first().first)   // (8.4: Party is Energetic)
         assertTrue(got.all { it.first in MoodRules.ALL && it.second in 0.0..1.0 })
     }
 

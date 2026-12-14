@@ -47,7 +47,7 @@ data class LyricsReading(val mood: String = "", val second: String = "", val con
         if (instrumental || confidence <= 0) return emptyMap()
         if (scores.isNotEmpty()) {
             val k = 0.6 + 0.4 * confidence.coerceIn(0.0, 1.0)
-            return scores.filter { it.key in MoodRules.ALL && it.value >= 0.1 }.mapValues { it.value.coerceIn(0.0, 1.0) * k }
+            return MoodRules.fold(scores).filter { it.key in MoodRules.ALL && it.value >= 0.1 }.mapValues { it.value.coerceIn(0.0, 1.0) * k }
         }
         if (mood !in MoodRules.ALL) return emptyMap()
         val out = linkedMapOf(mood to confidence)
@@ -70,7 +70,7 @@ data class LyricsReading(val mood: String = "", val second: String = "", val con
          *  top score is. */
         fun fromScores(raw: Map<String, Double>, valence: Double, energy: Double, themes: List<String>, by: String,
                        confidence: Double? = null, meaning: String = ""): LyricsReading {
-            val scores = raw.filterKeys { it in MoodRules.ALL }.mapValues { round(it.value.coerceIn(0.0, 1.0)) }.filterValues { it >= MIN_SCORE }
+            val scores = MoodRules.fold(raw).filterKeys { it in MoodRules.ALL }.mapValues { round(it.value.coerceIn(0.0, 1.0)) }.filterValues { it >= MIN_SCORE }
             val ranked = scores.entries.sortedWith(compareByDescending<Map.Entry<String, Double>> { it.value }.thenBy { MoodRules.ALL.indexOf(it.key) })
             val top = ranked.getOrNull(0)?.takeIf { it.value >= 0.3 }
             val second = ranked.getOrNull(1)?.takeIf { top != null && it.value >= 0.3 && it.value >= 0.6 * top.value }
@@ -87,13 +87,15 @@ data class LyricsReading(val mood: String = "", val second: String = "", val con
             val kv = parts.drop(2).filter { '=' in it }.associate { it.substringBefore('=').trim().lowercase() to it.substringAfter('=').trim() }
             val by = kv["by"].orEmpty().ifEmpty { "words" }
             if (first.equals("Instrumental", true)) return LyricsReading(by = by, instrumental = true, confidence = 1.0)
-            val mood = MoodRules.ALL.firstOrNull { it.equals(first, true) } ?: if (first.equals("None", true)) "" else return null
-            val scores = kv["scores"].orEmpty().split(',').mapNotNull { p ->
-                val m = MoodRules.ALL.firstOrNull { it.equals(p.substringBefore(':').trim(), true) } ?: return@mapNotNull null
+            // (8.4: a reading written when Party and Hype were moods reads them as Energetic)
+            fun ours(x: String?) = x?.let { MoodRules.canon(it) }?.let { c -> MoodRules.ALL.firstOrNull { it.equals(c, true) } }
+            val mood = ours(first) ?: if (first.equals("None", true)) "" else return null
+            val scores = MoodRules.fold(kv["scores"].orEmpty().split(',').mapNotNull { p ->
+                val m = ours(p.substringBefore(':').trim()) ?: return@mapNotNull null
                 val v = p.substringAfter(':', "").trim().toDoubleOrNull() ?: return@mapNotNull null
-                m to v.coerceIn(0.0, 1.0)
-            }.toMap()
-            return LyricsReading(mood, MoodRules.ALL.firstOrNull { it.equals(kv["second"], true) }.orEmpty(), sure.coerceIn(0.0, 1.0),
+                p.substringBefore(':').trim() to v.coerceIn(0.0, 1.0)
+            }.toMap()).filterKeys { it in MoodRules.ALL }
+            return LyricsReading(mood, ours(kv["second"]).orEmpty().takeIf { it != mood }.orEmpty(), sure.coerceIn(0.0, 1.0),
                 kv["valence"]?.toDoubleOrNull()?.coerceIn(-1.0, 1.0) ?: 0.0, kv["energy"]?.toDoubleOrNull()?.coerceIn(0.0, 1.0) ?: 0.5,
                 kv["themes"].orEmpty().split(',').map { it.trim() }.filter { it.isNotEmpty() }, by,
                 scores = scores, version = kv["v"]?.toIntOrNull() ?: 1, meaning = kv["meaning"].orEmpty())
@@ -477,7 +479,8 @@ object LyricsMood {
         // Each mood's score: how much is said (saturating), and across how many lines (a theme held through the song).
         val spread = maxOf(3.0, 0.3 * unique)
         val scores = HashMap<String, Double>()
-        for (m in MoodRules.ALL) {
+        // (8.4: the party and hype words still count, for Energetic: fromScores gives them to it)
+        for (m in MoodRules.ALL + MoodRules.MERGED) {
             val t = total[m] ?: 0.0
             if (t <= 0) continue
             val cover = minOf(1.0, (linesWith[m] ?: 0.0) / spread)
