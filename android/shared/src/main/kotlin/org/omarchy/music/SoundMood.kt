@@ -86,7 +86,16 @@ class MonoWindows(private val inRate: Int, private val channels: Int, want: Int,
 @Serializable
 data class SoundFeatures(val loud: Double = -60.0, val range: Double = 0.0, val bpm: Double = 0.0, val beat: Double = 0.0,
                          val bright: Double = 0.0, val onsets: Double = 0.0, val major: Double = 0.0,
-                         val vary: Double = 0.0, val sections: Int = 0)
+                         val vary: Double = 0.0, val sections: Int = 0,
+                         /** (8.4, whole songs) How loud most of the song is (dB, the middle of its parts' loudness: a loud
+                          *  ending doesn't lift it as it lifts [loud]); 0: not known. */
+                         val most: Double = 0.0,
+                         /** (8.4, whole songs) How much of the song (0–1, by time) sounds calm, and how much lively, each
+                          *  part judged on its own; -1: not known (heard before 8.4, or a minute of it). */
+                         val calm: Double = -1.0, val lively: Double = -1.0) {
+    /** Heard whole the 8.4 way: how much of it is calm and how much lively is known. */
+    val parts: Boolean get() = calm >= 0 && lively >= 0
+}
 
 /** A whole song heard window by window ([add] each, from [MonoWindows]), its features worked out at the end ([result]):
  *  averages over the song, its tempo where its beat is clearest, its loudness range over all of it, and how it
@@ -231,8 +240,16 @@ object SoundMood {
                     kotlin.math.abs(a.onsets - b.onsets) >= 0.5 * maxOf(a.onsets, b.onsets, 1.0)
             if (changed) sections++
         }
+        // (8.4) What most of it sounds like: the middle of its parts' loudness, and how much of it (by time) is calm and how
+        // much lively, each part judged on its own. A song calm for three quarters with a loud ending is mostly calm.
+        val byLoud = heard.sortedBy { it.second.loud }; var acc = 0.0
+        val most = byLoud.first { acc += it.first; acc >= hs / 2 }.second.loud
+        val each = heard.map { it.first to MoodRules.liveliness(it.second) }
+        val calm = each.filter { it.second <= MoodRules.PART_CALM }.sumOf { it.first } / hs
+        val lively = each.filter { it.second >= MoodRules.PART_LIVELY }.sumOf { it.first } / hs
         return SoundFeatures(round(loud, 1), round(range, 1), round(bpm, 1), round(avg { it.beat }, 3), round(avg { it.bright }, 0),
-            round(avg { it.onsets }, 2), round(avg { it.major }, 3), round(vary, 1), sections)
+            round(avg { it.onsets }, 2), round(avg { it.major }, 3), round(vary, 1), sections,
+            round(most, 1), round(calm, 2), round(lively, 2))
     }
 
     /** The tempo of an onset envelope: the lag (60–200 BPM) where it best repeats itself, tempos near 120 a little

@@ -607,7 +607,10 @@ object Moods {
     }
 
     /** Scanned: heard whole and its words read (or looked for), or its moods are settled in its file. */
-    private fun scanned(e: MoodEntry?): Boolean = e != null && ((e.full && !wordsNeeded(e)) || settled(e))
+    private fun scanned(e: MoodEntry?): Boolean = e != null && ((heardWhole(e) && !wordsNeeded(e)) || settled(e))
+    /** Heard whole the 8.4 way (how much of it is calm and how much lively known); one heard whole before is heard again
+     *  by the next Full scan. */
+    private fun heardWhole(e: MoodEntry): Boolean = e.full && e.sound?.parts == true
 
     /** A song whose file already holds moods this device didn't put there (written on your other device, by another
      *  app, or by hand, then copied over) has its moods: it isn't counted as waiting for Scan moods, the scan doesn't
@@ -693,8 +696,8 @@ object Moods {
             val (p, t, m) = x
             Music.scope.launch { readingNow = "${t.title} · ${t.artist.split(",")[0].trim()}" }
             var e = synchronized(lock) { known[p] } ?: MoodEntry(mtime = m, looked = true)
-            // 1. The sound: the whole song
-            if (!e.full) {
+            // 1. The sound: the whole song (again for one heard whole before 8.4)
+            if (!heardWhole(e)) {
                 val sound = runCatching { AudioTools.moodWhole(p, RATE) { stopAsked } }.getOrNull()
                 if (stopAsked) return false to wrote   // stopped in the middle of a song: it's heard again next time
                 var tags = e.tags; var fm = e.fm

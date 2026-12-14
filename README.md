@@ -117,6 +117,7 @@ Seven moods: Happy, Energetic, Calm, Dreamy, Focus, Romantic and Sad; a song get
 - **AI reading (optional):** add your own Anthropic API key and Claude reads the lyrics, catching irony and sad stories told cheerfully. Without one, it works on its own.
 - **Fix one** in the Tagger, and songs that sound like it learn from your fix.
 - **Queued mood edits** (Utilities): select songs anywhere (in a DJ set, say) and pick **Queue a mood edit**; look at them all later, tick and untick their moods, and **Save to the file**, written into the files as the Tagger does.
+- **Calm or Energetic by most of the song:** heard whole (Full scan), a song is judged every 20 seconds: how much of it is calm, how much lively, and how loud most of it is, so a calm song with a loud ending is Calm. Many soft instruments don't make a song energetic.
 - **The sound check:** worked-out moods that the sound plainly says otherwise of (a loud, fast song only Calm, a soft, slow one only Energetic) follow the sound. **Check moods against the sound** (Queued mood edits) hears your songs, only their sound (no words, no AI), and lists the ones whose moods in the file don't fit it, each with what it should be and why; **Use it**, or **Use every suggestion**.
 - **Your controls:** **Prevent auto mood scans** freezes every mood; Settings › Reset mood and lyrics scans starts over (moods only, the sound scan, your own picks, or everything).
 - **Used in** smart playlists, the DJ, Most played and Wrapped, and they go across with Sync and backups.

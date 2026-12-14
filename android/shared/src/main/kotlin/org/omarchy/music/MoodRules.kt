@@ -174,7 +174,7 @@ object MoodRules {
 
     /** What the sound alone suggests: each mood's fit (0–1), from simple rules a person can check. */
     fun fromSound(f: SoundFeatures): Map<String, Double> {
-        val e = clamp((f.loud - LOUD_LO) / (LOUD_HI - LOUD_LO))            // energy: quiet … loud
+        val e = clamp((moodLoud(f) - LOUD_LO) / (LOUD_HI - LOUD_LO))       // energy: quiet … loud (most of the song)
         val fast = if (f.bpm <= 0) 0.5 else clamp((f.bpm - 85) / 55)       // 85 BPM slow … 140 BPM fast
         val slow = 1 - fast
         val b = clamp((f.bright - BRIGHT_LO) / (BRIGHT_HI - BRIGHT_LO))    // warm and dark … bright and sharp
@@ -189,9 +189,15 @@ object MoodRules {
         // (8.4) Happy and Sad go by the sound now, the owner's wish (the words led them before, and were most often why
         // a song was wrong). The key, major or minor, is only a rough guess, so they lean on tempo, the beat, how bright
         // and how loud too. Energetic is the liveliest of what was Energetic, Party and Hype.
-        val calm = maxOf(0.35 * (1 - e) + 0.25 * (1 - d) + 0.25 * slow + 0.15 * (1 - down), 0.3 * mid + 0.3 * slow + 0.2 * (1 - d) + 0.2 * beat)
-        val energetic = maxOf(0.45 * e + 0.3 * fast + 0.25 * d, 0.35 * beat + 0.3 * dance + 0.25 * e + 0.1 * up,
-            0.35 * e + 0.3 * beat + 0.2 * d + 0.15 * (1 - b))
+        // (8.4, the owner's) Many instruments playing softly isn't energetic: busy counts toward Energetic (and against
+        // Calm) only as far as it's loud too.
+        val busy = d * (0.3 + 0.7 * e)
+        var calm = maxOf(0.35 * (1 - e) + 0.25 * (1 - busy) + 0.25 * slow + 0.15 * (1 - down), 0.3 * mid + 0.3 * slow + 0.2 * (1 - busy) + 0.2 * beat)
+        var energetic = maxOf(0.45 * e + 0.3 * fast + 0.25 * busy, 0.35 * beat + 0.3 * dance + 0.25 * e + 0.1 * up,
+            0.35 * e + 0.3 * beat + 0.2 * busy + 0.15 * (1 - b))
+        // (8.4) Heard whole: how much of it is calm and how much lively counts too, so a song calm for most of it with a
+        // loud breakdown at the end is Calm, and one lively most of the way with a quiet intro Energetic.
+        if (f.parts) { calm = 0.55 * calm + 0.45 * f.calm; energetic = 0.55 * energetic + 0.45 * f.lively }
         return mapOf(
             "Happy" to 0.3 * up + 0.25 * fast + 0.2 * b + 0.1 * e + 0.15 * beat,
             "Energetic" to energetic,
@@ -273,13 +279,20 @@ object MoodRules {
     /** How lively a song sounds, 0 … 1: how loud it is, how loud its loud parts get, its tempo, how busy it is and how
      *  clear its beat, on the same scales as the moods' own. */
     fun liveliness(f: SoundFeatures): Double {
-        val e = clamp((f.loud - LOUD_LO) / (LOUD_HI - LOUD_LO))
-        val peak = clamp((f.loud + f.range / 2 - LOUD_LO) / (LOUD_HI - LOUD_LO))   // its loud parts
+        val e = clamp((moodLoud(f) - LOUD_LO) / (LOUD_HI - LOUD_LO))
+        val peak = clamp((moodLoud(f) + f.range / 2 - LOUD_LO) / (LOUD_HI - LOUD_LO))   // its loud parts
         val fast = if (f.bpm <= 0) 0.4 else clamp((f.bpm - 85) / 55)
-        val busy = clamp((f.onsets - BUSY_LO) / (BUSY_HI - BUSY_LO))
+        val busy = clamp((f.onsets - BUSY_LO) / (BUSY_HI - BUSY_LO)) * (0.3 + 0.7 * e)   // (8.4) busy and soft isn't lively
         val beat = clamp((f.beat - BEAT_LO) / (BEAT_HI - BEAT_LO))
-        return clamp(0.32 * e + 0.2 * peak + 0.2 * fast + 0.18 * busy + 0.1 * beat)
+        val l = clamp(0.32 * e + 0.2 * peak + 0.2 * fast + 0.18 * busy + 0.1 * beat)
+        // (8.4) Heard whole: as much by how much of it is calm or lively
+        return if (f.parts) clamp(0.55 * l + 0.45 * (0.5 + 0.5 * (f.lively - f.calm))) else l
     }
+    /** (8.4) A part of a song (20 seconds of it) at or under this sounds calm; at or over [PART_LIVELY], lively. */
+    const val PART_CALM = 0.4
+    const val PART_LIVELY = 0.6
+    /** How loud a song is for its mood: how loud most of it is when it was heard whole, else its average. */
+    fun moodLoud(f: SoundFeatures): Double = if (f.most != 0.0) f.most else f.loud
 
     /** The moods a song should have instead, and why in a few words; null when its sound agrees with them (or isn't known).
      *  Plainly lively but only calm moods: the calm ones give way to Energetic. Plainly soft and slow but only lively moods: they give way to Chill (Calm when it's minor, sad or dark).
@@ -316,7 +329,7 @@ object MoodRules {
 
     /** What the sound says in a few plain numbers: energy, fast, major, minor, bright (each 0–1). */
     private class Cues(f: SoundFeatures) {
-        val e = clamp((f.loud - LOUD_LO) / (LOUD_HI - LOUD_LO))
+        val e = clamp((moodLoud(f) - LOUD_LO) / (LOUD_HI - LOUD_LO))
         val fast = if (f.bpm <= 0) 0.5 else clamp((f.bpm - 85) / 55)
         val up = clamp(f.major); val down = clamp(-f.major)
         val b = clamp((f.bright - BRIGHT_LO) / (BRIGHT_HI - BRIGHT_LO))
