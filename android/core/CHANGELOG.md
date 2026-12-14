@@ -21,6 +21,13 @@ What's new in each update of Radon Player, the newest at the top, from 4.0 on. E
 - **Check these** puts first the songs whose sound plainly says otherwise (a happy-sounding song in Sad), and says so.
 - **Undo** a scan, an overwrite of the files or a reset for a week (↶ Undo on the Moods tab): the moods and the files go back as they were.
 - **ⓘ explanations:** the Moods tab explains what puts a song in each mood; the DJ tab, everything the DJ looks at and what goes in each set.
+- **New DJ sets:** mood journeys (calm to lively, sad to happy, a wind-down), night drive (evenings), same mood new artist, opposite day, tempo matched, songs about… (night, summer, heartbreak) and your mood a year ago.
+- **Tell the DJ how you feel:** "I'm stressed", "pump me up", "sad but I don't want to wallow" each become a journey of your songs.
+- **The DJ flows by energy:** sets build up or ease down by each song's energy and land softly, no Calm straight after a loud song, and the moods that suit the time of day come first.
+- **The DJ reads the room:** two calm songs skipped in a row and it lifts things (two loud ones: it calms down).
+- **The DJ talks about moods:** happy-sounding sad songs, what a song is about, your liveliest and calmest songs, your most Calm month; after three of one mood it asks if you'd like a change.
+- **Answer the DJ by voice:** after a question, a beep, then just say yes, no or what you want; the app stays where it is (your map stays up). On Windows it uses Windows' speech recognition, on Linux the listening model (once fetched for auto-sync), on the phone the phone's own.
+- **Mood calendar in Wrapped:** each month's top mood, and the month most given to one.
 
 ## 8.3.1: A card says which preset, scene or style it is (Android, Windows and Linux)
 

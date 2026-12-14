@@ -105,13 +105,17 @@ Eight moods: Happy, Bittersweet, Energetic, Calm, Dreamy, Focus, Romantic and Sa
 
 Short sets from your own listening, with a voice like a radio host's.
 
-- **Sets of one kind each:** on repeat, this time of day, most played, throwbacks, loved and forgotten, eight mood sets, a genre, new music like yours, deep cuts, an artist spotlight, an album moment, on this day, a decade trip, one-hit wonders, second chances, your unreleased songs, streaks, and four from the songs you repeat.
+- **Sets of one kind each:** on repeat, this time of day, most played, throwbacks, loved and forgotten, eight mood sets, a genre, new music like yours, deep cuts, an artist spotlight, an album moment, on this day, a decade trip, one-hit wonders, second chances, your unreleased songs, streaks, four from the songs you repeat, and (8.4) mood journeys, night drive (evenings), same mood new artist, opposite day, tempo matched, songs about… and your mood a year ago.
 - **From your whole library,** files, downloads and playlists. **Include new songs** brings in new music like yours; off, only what you have.
 - **New music picked from your taste:** new songs start from the songs you love most (heard to the end, favourites, More like this, repeats, artists you've just fallen for) as well as recent ones; artists suggested by several of your favourites come first, and ones you've drifted from don't lead anywhere. What you said no to, songs you skip early and artists whose new songs you keep skipping are left out, and the rest is ranked against your taste before the set is picked.
 - **It takes turns:** every kind plays before one comes back, no song returns until 300 others have played, no artist twice in a row, and each set flows by mood and in the order you tend to play things (what you usually play after what).
 - **The voice** talks over the start of the song with the music turned down, never paused: a hello, milestones (a song's 100th play), a word about a song or your repeats, facts about your listening. Each thing has a few wordings, taking turns. The natural voice (about 95 MB, from DJ › Voice settings) is the same on phone and computer; or use the phone's own voice, or none. **Voice volume** (DJ › Voice settings) sets how loud it is, from 25% to 200%; let go of the slider to hear it.
 - **Instant:** the first set is ready before you tap DJ, and each next set is lined up as soon as a set starts, so skipping past a set's end goes straight on to the next. **Switch it up** (✦) jumps to another kind; on headphones, pause then Next does the same.
-- **Ask for something:** an artist, a genre, a decade, a mood or "workout".
+- **Ask for something:** an artist, a genre, a decade, a mood or "workout". Or say how you feel ("I'm stressed", "pump me up", "sad but I don't want to wallow"): it becomes a journey of your songs (calm to slow it down, sad to happy to lift you).
+- **Flows by energy:** each song's one energy number (1 to 10) orders a set: up from a calm start (a song that builds up is the peak), down from a lively one, then a soft landing near the middle so the next set doesn't jump. No Calm set straight after a loud song, and the moods that suit the time come first (a wake-up in the morning, calm late at night, a party on Friday night).
+- **Reads the room:** skip two calm songs in a row and it lifts things (two loud ones: it calms down), and says so.
+- **Talks about moods:** a song that sounds happy but is sad underneath, what a song is about (from the AI reading), one of your liveliest or calmest; three of one mood running and it asks if you'd like a change. Its facts include your most Calm (or Happy…) month this year.
+- **Answer by voice** (DJ tab, on at first): after the DJ asks something, a beep, and you just say yes, no or what you'd like, without the app coming to the front (you might be driving with the map up). Nothing heard: it carries on.
 
 ## Stats & Wrapped
 

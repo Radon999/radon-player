@@ -91,4 +91,29 @@ object MoodTally {
         if (distinct.isEmpty()) return emptyList()
         return NoRepeat.order(distinct, history, NoRepeat.window(distinct.size - 1, distinct.size, 1), rng)
     }
+
+    /** (8.4, the owner's) A mood calendar: each month's (0–11) most played mood, of months with minPlays plays of
+     *  moods or more. byMonth: each month's plays by mood. */
+    fun monthMoods(byMonth: Map<Int, Map<String, Int>>, minPlays: Int = 10): List<Pair<Int, String>> =
+        byMonth.toSortedMap().mapNotNull { (m, c) -> if (c.values.sum() < minPlays) null else c.maxByOrNull { it.value }?.let { m to it.key } }
+
+    /** The month most given to one mood, compared with the year as a whole ("December was your most Calm month"):
+     *  the month, the mood and its share there (percent), when it's at least 1.3 times its share over the year and the
+     *  month has minPlays plays of moods or more; null otherwise. */
+    fun moodiestMonth(byMonth: Map<Int, Map<String, Int>>, minPlays: Int = 20): Triple<Int, String, Int>? {
+        val year = HashMap<String, Int>()
+        for (c in byMonth.values) for ((k, v) in c) year.merge(k, v, Int::plus)
+        val total = year.values.sum().toDouble()
+        if (total <= 0) return null
+        var best: Triple<Int, String, Int>? = null; var lift = 1.3
+        for ((m, c) in byMonth) {
+            val n = c.values.sum()
+            if (n < minPlays) continue
+            for ((mood, v) in c) {
+                val share = v.toDouble() / n; val usual = (year[mood] ?: 0) / total
+                if (usual > 0 && share / usual > lift) { lift = share / usual; best = Triple(m, mood, Math.round(share * 100).toInt()) }
+            }
+        }
+        return best
+    }
 }

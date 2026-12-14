@@ -76,7 +76,18 @@ object MoodGuideRules {
         "This month's obsessions" to "What you've had on Repeat one in the last 30 days.",
         "Old obsessions" to "What you had on Repeat one about a year ago.",
         "Like your repeats" to "Songs close to the ones you repeat most that you haven't played yet.",
-        "You asked" to "What you asked for: an artist, a genre, a decade, a mood or words like workout, chill, sad or party.",
+        "Mood journey" to "Songs that move from one mood to another over the set (calm to lively, sad to happy, a " +
+            "wind-down from lively to calm), each half in order of energy; late at night the wind-downs come first.",
+        "Night drive" to "Evenings and nights only: songs with a steady beat at a cruising pace (about 85 to 130 BPM) and " +
+            "energy in the middle (4 to 7), in a mood for the dark.",
+        "Same mood, new artist" to "The mood of what's playing, from artists of yours you hardly play.",
+        "Opposite day" to "The mood across from the one you've played most lately (sad lately: happy songs; calm: energetic).",
+        "Tempo matched" to "Songs within about 4% of the tempo of what's playing (or half or double it), slowest first, so " +
+            "each runs into the next.",
+        "Songs about" to "Songs whose words share a theme (night, summer, heartbreak…), from the words reading.",
+        "Your mood a year ago" to "The mood you played most around this week a year ago, and songs in it.",
+        "You asked" to "What you asked for: an artist, a genre, a decade, a mood or words like workout, chill, sad or " +
+            "party; or how you feel (\"I'm stressed\", \"pump me up\", \"sad but I don't want to wallow\"), which becomes a journey.",
     )
 
     /** What the DJ looks at for every set. */
@@ -86,7 +97,12 @@ object MoodGuideRules {
         "for artists, and radios from the streaming services for new songs.\n\n" +
         "For every set: no song comes back until 300 others have played, every kind of set plays before one comes " +
         "back, no artist twice in a row, and each set is put in an order that flows (by mood and by what you usually " +
-        "play after what). With Only my songs, sets use just your songs; with new songs too, new music is checked " +
+        "play after what), and by each song's energy: it builds up from a calm start (a song that builds up is the peak) " +
+        "or eases down from a lively one, then lands near the middle so the next set doesn't jump. A mood set never " +
+        "follows a jump away (no Calm straight after a loud song), and the moods that suit the time of day come first " +
+        "(a wake-up in the morning, calm late at night, a party on Friday night). Skip two calm songs in a row and the DJ " +
+        "lifts it (two loud ones: it calms down), and says so. Three songs of one mood running and it may ask if you'd " +
+        "like a change; with Answer by voice on, a beep follows and you just say yes, no or what you want. With Only my songs, sets use just your songs; with new songs too, new music is checked " +
         "against your taste first, and what you said no to, songs you skip early and artists whose new songs you keep " +
         "skipping are left out."
 

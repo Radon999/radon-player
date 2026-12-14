@@ -447,6 +447,7 @@ object DjDirector {
         if (n == dj.shown) {   // a song in the middle of the set: now and then a word about it, once a set at most
             val c = djComments.remove(t.id)
             if (!c.isNullOrEmpty() && djCommented.add(n)) { djSay(c); Dj.commentSaid(t) }
+            else djMoodQuestion()
             djCommentAhead()
             return
         }
@@ -559,6 +560,76 @@ object DjDirector {
         djDuck(false)
     }
 
+    // ---- (8.4, the owner's) reading the room, and asking you ----
+    private val room = ArrayList<Pair<Int, Boolean>>()   // the DJ's last songs: (energy 1–10, skipped)
+    private var roomTurnedAt = 0.0
+    private var askedAt = 0.0
+
+    /** Answer the DJ by voice: after a question, a beep and a few seconds of listening (on unless you turn it off). */
+    val djAnswer get() = Prefs.on("dj_answer", true)
+    fun chooseDjAnswer(on: Boolean) = Prefs.set("dj_answer", on)
+
+    /** A song of the DJ's played out or skipped. Two skipped in a row, both calm (or both loud): the DJ changes course
+     *  and says so, at most every ten minutes. */
+    private fun roomNote(t: Track, skipped: Boolean) {
+        if (!dj.on || t.dj <= 0) return
+        room += runCatching { Moods.energy(t) }.getOrDefault(EnergySceneRules.UNKNOWN) to skipped
+        while (room.size > 6) room.removeAt(0)
+        if (!skipped) return
+        val way = MoodSetRules.readRoom(room) ?: return
+        if (now() - roomTurnedAt < 600) return
+        roomTurnedAt = now(); room.clear()
+        djChangeCourse(if (way == "lift") "mood:Happy" else "mood:Calm", Dj.roomLine(way))
+    }
+
+    /** A new set of kind now, in place of the rest of this one, its line led by line. */
+    private fun djChangeCourse(kind: String, line: String) {
+        if (djBusy != null || !dj.on || Remote.active) return
+        djBusy = "Changing course…"
+        val coming = coming()
+        bg({ Dj.build(kind = kind, coming = coming) }) { res, _ ->
+            djBusy = null
+            if (res != null && dj.on) djSwitchTo(res.copy(line = line + " " + res.line))
+        }
+    }
+
+    /** The same mood three songs running or more (sad, calm, or loud ones): the DJ asks if you'd like a change, at most
+     *  every half hour. */
+    private fun djMoodQuestion() {
+        if (!djVoice || !Voice.canSpeak || Remote.active || djTalking || now() - askedAt < 1800) return
+        val (mood, n) = MoodSetRules.run(queue.take(index + 1).takeLast(5).map { runCatching { Moods.of(it) }.getOrNull() }) ?: return
+        val other = when (mood) { "Sad", "Bittersweet", "Calm", "Dreamy" -> "mood:Happy"; "Energetic", "Focus" -> "mood:Calm"; else -> return }
+        askedAt = now()
+        djAsk(Dj.runQuestion(mood, n, other.removePrefix("mood:")), other)
+    }
+
+    /** The DJ asks something; with Answer by voice on, once she's done, a beep and a few seconds of listening (the music
+     *  turned down meanwhile), without bringing the app to the front. Yes: a set of yesKind; no: on as before; anything
+     *  else: asked for as a request. Nothing heard: on as before. */
+    private fun djAsk(question: String, yesKind: String) {
+        djSay(Spoken.humanize(question, filler = 0.0))
+        if (!djAnswer) return
+        val mine = djTurn
+        scope.launch(Dispatchers.Main) {
+            delay(800)
+            var waited = 0
+            while (djTalking && waited < 25_000) { delay(200); waited += 200 }
+            if (djTurn != mine || !dj.on) return@launch   // something else was said since
+            djDuck(true)
+            Voice.answer { heard -> scope.launch(Dispatchers.Main) { if (djTurn == mine && !djTalking) djDuck(false); djHeard(heard, yesKind) } }
+        }
+    }
+
+    private fun djHeard(text: String?, yesKind: String) {
+        if (text == null || !dj.on) return
+        step("the DJ heard an answer (${text.length} letters)")
+        when (MoodSetRules.answer(text)) {
+            "yes" -> djChangeCourse(yesKind, Dj.answerLine(true))
+            "no" -> djSay(Spoken.humanize(Dj.answerLine(false), filler = 0.0))
+            else -> djSwitch(ask = text)
+        }
+    }
+
     // ---- as playback sees it ----
     /** The DJ, as the playback service ([PlaybackCore]) sees it: all it knows of the DJ. */
     val side: PlaybackCore.DjSide = object : PlaybackCore.DjSide {
@@ -580,7 +651,8 @@ object DjDirector {
             if (index >= queue.size - 2 || (t.dj > 0 && queue.lastOrNull()?.dj == t.dj)) djMore()
         }
         override fun queueRanOut() { djWaiting = true; djMore() }
-        override fun songEnded() = djKeepGoing()
+        override fun songEnded() { current()?.let { roomNote(it, false) }; djKeepGoing() }
+        override fun skipped(t: Track) = roomNote(t, true)
         override fun loopRemark(t: Track, kind: String, run: Int, total: Int) {
             if (dj.on) djSay(Spoken.humanize(Dj.loopLine(kind, t, run, total), filler = 0.0))
         }

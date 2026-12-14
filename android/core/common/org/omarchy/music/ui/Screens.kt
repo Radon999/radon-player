@@ -844,6 +844,12 @@ private fun androidx.compose.foundation.lazy.LazyListScope.djView(ui: Ui, ask: S
                     Music.chooseDjVoice(!Music.djVoice) }
                 if (Music.djTalking) Chip("Skip the talk", false) { Music.djHush(); Music.togglePause() }
             }
+            // (8.4, the owner's) after a question, a beep and a few seconds to answer out loud, the app staying where it is
+            if (org.omarchy.music.Voice.canSpeak && Music.djVoice) {
+                var answer by remember { mutableStateOf(org.omarchy.music.DjDirector.djAnswer) }
+                Chip(if (answer) "Answer by voice: on (a beep after a question, then just talk)" else "Answer by voice: off", answer) {
+                    answer = !answer; org.omarchy.music.DjDirector.chooseDjAnswer(answer) }
+            }
             // The DJ's voice: the PC's natural voice (Kokoro), the voices to pick, an ElevenLabs key (ui/DjVoice.kt)
             DjVoiceLines(ui)
             // (8.4, the owner's) everything the DJ looks at, and what puts a song in each set

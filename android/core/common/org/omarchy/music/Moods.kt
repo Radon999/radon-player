@@ -259,6 +259,23 @@ object Moods {
 
     /** (8.4, the owner's) One energy number for a song, 1 (calmest) to 10 (liveliest): from its sound when heard, else its
      *  moods. The same number everywhere (song info, energy scenes, the DJ's sets). */
+    /** (8.4, the owner's) What the DJ can say about a song's mood: how it sounds (Happy or Sad, by the sound alone, when
+     *  plainly one), what its words lean to (Happy, Sad, Romantic…), and what they mean in a few words (the AI
+     *  reading's), each "" when not known. */
+    fun soundAndWords(t: Track): Triple<String, String, String> = runCatching {
+        val e = pathOf(t)?.let { p -> load(); synchronized(lock) { known[p] } } ?: return Triple("", "", "")
+        val heard = e.sound?.let { MoodRules.fromSound(it) }
+        val sound = heard?.let { h -> val hp = h["Happy"] ?: 0.0; val sd = h["Sad"] ?: 0.0
+            when { hp - sd >= 0.15 -> "Happy"; sd - hp >= 0.15 -> "Sad"; else -> "" } }.orEmpty()
+        val words = e.lyr.takeIf { it.isNotEmpty() }?.let { LyricsReading.parse(it) }?.takeIf { !it.instrumental }
+        Triple(sound, MoodRules.canon(words?.mood.orEmpty()), words?.meaning.orEmpty())
+    }.getOrDefault(Triple("", "", ""))
+
+    /** (8.4) What a song's words are about (the words reading's themes: "night", "heartbreak"), none if not read. */
+    fun themes(t: Track): List<String> = runCatching {
+        pathOf(t)?.let { p -> load(); synchronized(lock) { known[p] }?.lyr }?.takeIf { it.isNotEmpty() }?.let { LyricsReading.parse(it).themes }
+    }.getOrNull().orEmpty()
+
     fun energy(t: Track): Int = runCatching { EnergySceneRules.step(sound(t), all(t)) }.getOrDefault(EnergySceneRules.UNKNOWN)
 
     /** (8.4, the owner's) "Why this mood?": each of the song's moods with what put it there, what the sound is like, and

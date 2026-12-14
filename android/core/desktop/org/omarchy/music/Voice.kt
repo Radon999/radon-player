@@ -296,4 +296,52 @@ object Voice {
         out.firstOrNull { it.startsWith("ERR:") }?.let { error(it.removePrefix("ERR:").trim().ifEmpty { "Windows speech recognition isn't set up" }) }
         return out.firstOrNull { it.startsWith("TEXT:") }?.removePrefix("TEXT:")?.trim()?.ifEmpty { null }
     }
+
+    // ---- (8.4, the owner's) answering the DJ hands-free ----
+    /** After the DJ asks a question: a beep, then a few seconds of listening for an answer, without bringing the app
+     *  to the front. Windows: its own speech recognition; Linux: the listening model auto-sync uses, once it's been
+     *  fetched (Settings › Lyrics), else nothing. done(null): nothing heard. Called on a background thread. */
+    fun answer(done: (String?) -> Unit) {
+        Thread({
+            val text = runCatching {
+                beep()
+                if (windows) listen() else hearOffline()
+            }.getOrNull()
+            done(text?.takeIf { it.isNotBlank() })
+        }, "dj-answer").apply { isDaemon = true }.start()
+    }
+
+    /** A short beep (880 Hz, a fifth of a second): the DJ is listening. */
+    fun beep() {
+        runCatching {
+            val rate = 44100f
+            val n = (rate * 0.18).toInt()
+            val pcm = ByteArray(n * 2)
+            for (k in 0 until n) {
+                val fade = minOf(1.0, minOf(k, n - k) / (rate * 0.01))   // no click at either end
+                val v = (Math.sin(2 * Math.PI * 880 * k / rate) * 0.35 * fade * Short.MAX_VALUE).toInt()
+                pcm[2 * k] = (v and 0xff).toByte(); pcm[2 * k + 1] = (v shr 8).toByte()
+            }
+            val fmt = javax.sound.sampled.AudioFormat(rate, 16, 1, true, false)
+            val line = javax.sound.sampled.AudioSystem.getSourceDataLine(fmt)
+            line.open(fmt); line.start(); line.write(pcm, 0, pcm.size); line.drain(); line.close()
+        }
+    }
+
+    /** (blocking) Linux: six seconds from the microphone heard by the listening model, as words; null without it. */
+    private fun hearOffline(): String? {
+        if (!LyricHearing.ready(Music.ctx)) return null
+        val rate = LyricHearing.RATE.toFloat()
+        val fmt = javax.sound.sampled.AudioFormat(rate, 16, 1, true, false)
+        val line = javax.sound.sampled.AudioSystem.getTargetDataLine(fmt)
+        val bytes = ByteArray((rate * 6).toInt() * 2)
+        try {
+            line.open(fmt); line.start()
+            var got = 0
+            while (got < bytes.size) { val r = line.read(bytes, got, bytes.size - got); if (r <= 0) break; got += r }
+        } finally { runCatching { line.stop(); line.close() } }
+        val samples = FloatArray(bytes.size / 2) { k -> ((bytes[2 * k + 1].toInt() shl 8) or (bytes[2 * k].toInt() and 0xff)).toShort() / 32768f }
+        val words = SpeechHear.hear(samples).first.joinToString("").replace("\u2581", " ").trim().lowercase()
+        return words.ifEmpty { null }
+    }
 }

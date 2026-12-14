@@ -25,6 +25,19 @@ class SetRulesTest {
         assertEquals("b a", arc("b", "a"))
     }
 
+    // ---- (8.4) the energy arc: one energy score per song, songs that build as the peak, a soft landing ----
+    private val energy = mapOf("a" to 2, "b" to 9, "c" to 3, "d" to 5, "e" to 7, "f" to 4, "g" to 8)
+    private fun arcE(builds: Set<String> = emptySet(), vararg t: String) =
+        titles(SetRules.arcEnergy(t.map { song(it) }, { energy[it.title] }) { it.title in builds })
+
+    @Test fun byEnergyACalmStartBuildsUpAndLandsInTheMiddle() {
+        // up from a (2): c 3, f 4, e 7, g 8, b 9, then d (5, the middle) lands it
+        assertEquals("a c f e g b d", arcE(emptySet(), "a", "b", "c", "d", "e", "f", "g"))
+    }
+    @Test fun byEnergyALivelyStartEasesDown() = assertEquals("b g e f c a d", arcE(emptySet(), "b", "a", "c", "d", "e", "f", "g"))
+    @Test fun aSongThatBuildsIsThePeak() = assertEquals("a c f g b e d", arcE(setOf("e"), "a", "b", "c", "d", "e", "f", "g"))
+    @Test fun byEnergyFewKnownLeavesIt() = assertEquals("a x y b", arcE(emptySet(), "a", "x", "y", "b"))
+
     // ---- no artist twice in a row ----
     private fun spread(cap: Boolean, vararg s: Pair<String, String>) = titles(SetRules.spread(s.map { song(it.first, it.second) }, cap))
 

@@ -193,6 +193,8 @@ object Wrapped {
         val dayRepeat: Repeat? = null,                            // the song played most times in one day
         val dayRepeats: List<Repeat> = emptyList(),               // …and the next ones, to stand in when that one is hidden
         val monthTops: List<Pair<Int, String>> = emptyList(),     // a year's months (0–11) and each one's top artist
+        val monthMoods: List<Pair<Int, String>> = emptyList(),    // (8.4) a year's months (0–11) and each one's top mood
+        val moodiestMonth: Triple<Int, String, Int>? = null,      // (8.4) the month most given to one mood: month, mood, percent
         val monthArtists: List<List<String>> = emptyList(),       // each month's top few artists (0–11), for the same
         val artistSongs: Map<String, Pair<String, Int>> = emptyMap(),   // each top artist's most played song in it
         val log: LogStats = LogStats(),                           // from the listening diary (ListenLog)
@@ -816,6 +818,8 @@ object Wrapped {
         if (mine.isEmpty()) return d
         val genres = HashMap<String, Int>(); val genreName = HashMap<String, String>()
         val moods = HashMap<String, Int>()
+        val byMonth = HashMap<Int, HashMap<String, Int>>()   // (8.4) the mood calendar
+        val zone = java.time.ZoneId.systemDefault()
         class Rel(val name: String, val artist: String, val t: Track) { var n = 0 }
         val singles = LinkedHashMap<String, Rel>(); val eps = LinkedHashMap<String, Rel>()
         val genreCache = HashMap<String, List<String>>(); val moodCache = HashMap<String, String>(); val tabCache = HashMap<String, String>()
@@ -824,7 +828,10 @@ object Wrapped {
             for (g in genreCache.getOrPut(t.id) { countedGenres(Music.genreOf(t)) }) {
                 val k = g.lowercase(); genres.merge(k, 1, Int::plus); genreName.putIfAbsent(k, g)
             }
-            moodCache.getOrPut(t.id) { moodOf(t) ?: "" }.takeIf { it.isNotEmpty() }?.let { moods.merge(it, 1, Int::plus) }
+            moodCache.getOrPut(t.id) { moodOf(t) ?: "" }.takeIf { it.isNotEmpty() }?.let { m ->
+                moods.merge(m, 1, Int::plus)
+                if (r.t > 0) byMonth.getOrPut(java.time.Instant.ofEpochSecond(r.t).atZone(zone).monthValue - 1) { HashMap() }.merge(m, 1, Int::plus)
+            }
             val kind = tabCache.getOrPut(t.id) { runCatching { Music.tabOf(t) }.getOrNull() ?: "" }
             if (kind == "single" || kind == "ep") {
                 val lead = splitArtists(t.artist).firstOrNull()?.ifEmpty { null } ?: t.artist
@@ -850,6 +857,7 @@ object Wrapped {
         return d.copy(fileGenres = genres.entries.sortedByDescending { it.value }.take(TOP).map { genreName.getValue(it.key) to it.value },
             moods = moods.entries.sortedByDescending { it.value }.take(TOP).map { it.key to it.value },
             genreScore = Listening.diversity(genres.values), moodScore = Listening.diversity(moods.values),
+            monthMoods = MoodTally.monthMoods(byMonth), moodiestMonth = MoodTally.moodiestMonth(byMonth),
             singles = top(singles), eps = top(eps))
     }
 

@@ -26,6 +26,28 @@ object SetRules {
         return listOf(songs[0]) + rest
     }
 
+    /** (8.4, the owner's) The set's songs after its first in an arc by each song's one energy score (1–10, the same
+     *  everywhere: [EnergySceneRules]): building up from a calm first song (6 or less), easing down from a lively one.
+     *  A song that builds up (quiet start, big ending) is the peak of a set that builds. With five songs or more, the
+     *  song nearest the set's middle energy ends it: a soft landing, so the next set doesn't start with a jump.
+     *  energyOf: null for a song nothing is known of. Unchanged when fewer than three are known. */
+    fun arcEnergy(songs: List<Track>, energyOf: (Track) -> Int?, builds: (Track) -> Boolean = { false }): List<Track> {
+        if (songs.size < 3) return songs
+        val e = songs.associate { songKey(it) to energyOf(it) }
+        val known = e.values.filterNotNull().sorted()
+        if (known.size < 3) return songs
+        val mid = known[known.size / 2]
+        fun en(t: Track) = e[songKey(t)] ?: mid
+        val up = en(songs[0]) <= 6
+        var rest = songs.drop(1).sortedBy { en(it) * if (up) 1 else -1 }
+        if (up) { val (peak, others) = rest.partition { builds(it) && en(it) >= mid }; rest = others + peak }
+        if (rest.size >= 4) {
+            val land = rest.dropLast(1).minByOrNull { kotlin.math.abs(en(it) - mid) }
+            if (land != null) rest = rest - land + land
+        }
+        return listOf(songs[0]) + rest
+    }
+
     /** No artist twice in a row, and (cap: but for an artist's own sets) at most two of an artist in a set. The first
      *  song stays first. */
     fun spread(songs: List<Track>, cap: Boolean): List<Track> {

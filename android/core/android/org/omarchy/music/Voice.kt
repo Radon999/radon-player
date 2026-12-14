@@ -440,6 +440,52 @@ object Voice {
     }
 
     /** Stop talking now. */
+    // ---- (8.4, the owner's) answering the DJ hands-free ----
+    /** After the DJ asks a question: a beep, then a few seconds of listening for an answer, with the phone's own speech
+     *  recognition, without bringing the app to the front (you might be driving with the map up). done(null): nothing
+     *  heard, no microphone permission, no speech recognition, or Android kept the microphone from an app in the
+     *  background. Called on the main thread. */
+    fun answer(done: (String?) -> Unit) {
+        val ctx = Music.ctx
+        val main = android.os.Handler(android.os.Looper.getMainLooper())
+        val allowed = ctx.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (!allowed || !runCatching { android.speech.SpeechRecognizer.isRecognitionAvailable(ctx) }.getOrDefault(false)) { main.post { done(null) }; return }
+        main.post {
+            var finished = false
+            val r = runCatching { android.speech.SpeechRecognizer.createSpeechRecognizer(ctx) }.getOrNull()
+            if (r == null) { done(null); return@post }
+            fun end(t: String?) { if (finished) return; finished = true; runCatching { r.destroy() }; done(t?.takeIf { it.isNotBlank() }) }
+            r.setRecognitionListener(object : android.speech.RecognitionListener {
+                override fun onResults(b: android.os.Bundle?) = end(b?.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull())
+                override fun onError(error: Int) = end(null)
+                override fun onReadyForSpeech(p: android.os.Bundle?) {}
+                override fun onBeginningOfSpeech() {}
+                override fun onRmsChanged(v: Float) {}
+                override fun onBufferReceived(b: ByteArray?) {}
+                override fun onEndOfSpeech() {}
+                override fun onPartialResults(b: android.os.Bundle?) {}
+                override fun onEvent(t: Int, b: android.os.Bundle?) {}
+            })
+            val i = android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                .putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            beep()
+            main.postDelayed({ if (!finished) runCatching { r.startListening(i) }.onFailure { end(null) } }, 300)
+            main.postDelayed({ end(null) }, ANSWER_MS)
+        }
+    }
+    /** How long the DJ waits for an answer before carrying on. */
+    const val ANSWER_MS = 8000L
+
+    /** A short beep: the DJ is listening. */
+    fun beep() {
+        runCatching {
+            val g = android.media.ToneGenerator(android.media.AudioManager.STREAM_MUSIC, 80)
+            g.startTone(android.media.ToneGenerator.TONE_PROP_BEEP, 180)
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ runCatching { g.release() } }, 500)
+        }
+    }
+
     fun hush() {
         turn++
         runCatching { track?.pause(); track?.flush() }

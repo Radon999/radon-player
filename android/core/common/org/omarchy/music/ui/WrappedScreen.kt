@@ -970,6 +970,20 @@ private fun periodSlides(d: Wrapped.Data): List<Slide> {
                 }
             }
         }
+        // (8.4, the owner's) the mood calendar: each month's top mood, and the month most given to one
+        if (d.monthMoods.size >= 2) out += Slide(6) {
+            Text("YOUR MOODS, MONTH BY MONTH", style = W.kicker)
+            Text(d.moodiestMonth?.let { (m, mood, pct) -> "${Wrapped.MONTH_NAMES[m]} was your most $mood month" } ?: "Each month's top mood", style = W.big)
+            d.moodiestMonth?.let { (m, mood, pct) -> Text("$pct% of your plays of your own songs in ${Wrapped.MONTHS[m]} were $mood.", style = W.sub) }
+            Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                d.monthMoods.forEach { (m, mood) ->
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(Wrapped.MONTHS[m], style = W.rank, modifier = Modifier.widthIn(min = 42.dp))
+                        Text(mood, style = W.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+        }
     } else if (d.daily.isNotEmpty()) {
         val best = d.daily.indices.maxBy { d.daily[it] }
         val bestDay = p.start().plusDays(best.toLong())

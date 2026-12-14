@@ -603,3 +603,66 @@ The owner asked for the same thing said in different ways, so a set that comes r
 | v-c-top-first | Coming up, the song you've played more than any other. |
 | v-c-top | This one's in your all time top ten. Number ${ordinal(i + 1)}. |
 | v-c-top | This one is number ${ordinal(i + 1)} among your most played songs of all time. |
+
+## Moods and the DJ (added December 2026, 8.4)
+
+New sets (mood journeys, night drive, same mood new artist, opposite day, tempo matched, songs about, your mood a year
+ago), what you say you feel, reading the room, the question after three songs of one mood and your answer, the mood
+calendar fact, and the DJ talking about a song's mood.
+
+| Key | Line |
+|---|---|
+| journey | A little journey now, ${j.name}. We start with ${q(s)} by ${by(s)}. |
+| journey | Let's go somewhere: ${j.name}, starting with ${q(s)}. |
+| journey | This set moves, ${j.name}. ${q(s)} first. |
+| journey | ${j.name.replaceFirstChar { it.uppercase() }}, over the next few songs. Here's ${q(s)}. |
+| ask-feeling | Got it. Here's ${j.name}, starting with ${q(s)} by ${by(s)}. |
+| ask-feeling | I hear you. ${j.name.replaceFirstChar { it.uppercase() }}, starting with ${q(s)}. |
+| ask-feeling | Say no more: ${j.name}. ${q(s)} first. |
+| nightdrive | Night drive. Steady beats, empty roads. ${q(s)} by ${by(s)} first. |
+| nightdrive | Something for driving at night, starting with ${q(s)}. |
+| nightdrive | Headlights on. Here's a night drive, led by ${q(s)}. |
+| nightdrive | For the late roads: ${names(songs, 3)}. |
+| samemood | Same ${Moods.adjective(mood)} mood as ${q(seed)}, different artists. ${q(s)} by ${by(s)} first. |
+| samemood | Staying ${Moods.adjective(mood)}, but with artists you don't play much. Here's ${by(s)}. |
+| samemood | More of that ${Moods.adjective(mood)} feeling, from voices you hear less often. ${q(s)} leads. |
+| opposite | Opposite day. You've been playing a lot of $usual, so here's some $flip. ${q(s)} first. |
+| opposite | Lots of ${Moods.adjective(usual)} songs from you lately. Let's flip it: ${Moods.adjective(flip)}, starting with ${q(s)}. |
+| opposite | Time for the other side. After all that $usual, some $flip, led by ${q(s)} by ${by(s)}. |
+| tempo | Everything here sits around $b beats a minute, like ${q(seed)}. ${q(songs[0])} first. |
+| tempo | Tempo matched at about $b BPM, so each song runs into the next. Starting with ${q(songs[0])}. |
+| tempo | Same pace all the way, about $b beats a minute. Here's ${q(songs[0])} by ${by(songs[0])}. |
+| about | Songs about $theme. ${q(s)} by ${by(s)} first. |
+| about | A set with one thing in common: they're all about $theme. Starting with ${q(s)}. |
+| about | Let's hear what your music has to say about $theme. ${q(s)} leads. |
+| moodyearago | A year ago this week, you were mostly in a ${Moods.adjective(mood)} mood. Here's that feeling again, starting with ${q(s)}. |
+| moodyearago | This week last year leaned $mood for you. Back there for a few songs, ${q(s)} first. |
+| moodyearago | Your mood a year ago? $mood. So here's some, led by ${q(s)} by ${by(s)}. |
+| room-lift | Not feeling the slow ones? Let's lift it. |
+| room-lift | Okay, too slow for right now. Something brighter. |
+| room-lift | You're skipping the quiet ones. Let's pick it up. |
+| room-ease | A bit much right now? Let's bring it down. |
+| room-ease | Too loud for the moment? Something calmer. |
+| room-ease | You're skipping the loud ones. Let's ease off. |
+| run-question | That's your $th ${Moods.adjective(mood)} song in a row. Want something ${Moods.adjective(other)}? |
+| run-question | $n ${Moods.adjective(mood)} songs running now. Should I switch to something ${Moods.adjective(other)}? |
+| run-question | We've been ${Moods.adjective(mood)} for a while. Fancy something ${Moods.adjective(other)}? |
+| answer-yes | You got it. |
+| answer-yes | On it. |
+| answer-yes | Sure thing. |
+| answer-no | Fair enough, we'll stay here. |
+| answer-no | Okay, staying with it. |
+| answer-no | No problem, carrying on. |
+| fact-mood-month | $month was your most ${Moods.adjective(mood)} month this year. $pct percent of what you played was $mood. |
+| fact-mood-month | Of all your months this year, $month leaned $mood the most. About $pct percent. |
+| fact-mood-month | Your most $mood month this year? $month, at $pct percent of your plays. |
+| v-c-moodclash | This one sounds happy, but listen to the words. It's a sad song. |
+| v-c-moodclash | Don't let the bright sound fool you. This one's sad underneath. |
+| v-c-moodclash-up | It sounds sad, but the words are hopeful. |
+| v-c-moodclash-up | A sad sound, but happy words. Listen closely. |
+| v-c-meaning | What this one's about: $meaning |
+| v-c-meaning | The story here: $meaning |
+| v-c-energy-high | Turn it up. This is one of your liveliest songs, energy ${step} out of 10. |
+| v-c-energy-high | Energy ${step} out of 10 on this one. Here we go. |
+| v-c-energy-low | Something gentle now. One of your calmest, energy $step out of 10. |
+| v-c-energy-low | A quiet one. Energy $step out of 10. |

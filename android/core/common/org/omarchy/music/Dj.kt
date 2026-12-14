@@ -5,6 +5,7 @@ import kotlinx.serialization.builtins.serializer
 import kotlinx.coroutines.launch
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.random.Random
+import kotlin.math.roundToInt
 
 private typealias Taste = TasteService.Taste
 private typealias Facts = TasteService.Facts
@@ -36,7 +37,8 @@ object Dj {
     private fun groupName(g: List<String>) = if (g.size == 1) g[0] else g.dropLast(1).joinToString(", ") + " & " + g.last()
     val ORDER: List<String> get() = listOf("repeat", "fresh", "hour", "throwback", "discover", "spotlight", "deep", "rediscover", "yearago",
         "mostplayed", "album", "genre", "decade", "like", "neverskip", "streak", "onehit", "second", "unreleased",
-        "loops", "loopsmonth", "loopsthen", "likeloops") + MOOD_KINDS
+        "loops", "loopsmonth", "loopsthen", "likeloops",
+        "journey", "nightdrive", "samemood", "opposite", "tempo", "about", "moodyearago") + MOOD_KINDS
     /** The kinds made for songs you picked (a playlist, a folder, an album), from only those songs. */
     private val FROM_KINDS = listOf("mostplayed", "unplayed", "hour", "artist", "throwback", "mix")
     /** The kinds that bring songs new to you (not from what the DJ plays from). */
@@ -59,7 +61,10 @@ object Dj {
         "moodmix" to "Mood mix", "spotlight" to "Artist spotlight", "album" to "Album moment", "yearago" to "On this day",
         "decade" to "Decade trip", "onehit" to "One-hit wonders", "neverskip" to "Not skipped this month", "second" to "Second chances",
         "unreleased" to "Unreleased corner", "streak" to "Streaks", "loops" to "Can't let go", "loopsmonth" to "This month's obsessions",
-        "loopsthen" to "Old obsessions", "likeloops" to "Like your repeats")
+        "loopsthen" to "Old obsessions", "likeloops" to "Like your repeats",
+        // (8.4, the owner's)
+        "journey" to "Mood journey", "nightdrive" to "Night drive", "samemood" to "Same mood, new artist", "opposite" to "Opposite day",
+        "tempo" to "Tempo matched", "about" to "Songs about", "moodyearago" to "Your mood a year ago")
     /** Words in a request and the Last.fm tags they mean. */
     val WORDS = mapOf(
         "chill" to listOf("chill", "chillout"), "chilled" to listOf("chill", "chillout"), "relax" to listOf("chill", "relaxing"),
@@ -726,7 +731,7 @@ object Dj {
         val streamed = (taste.recent + taste.hour + taste.all.take(150))
             .filter { it.file.isNullOrEmpty() && runCatching { Moods.of(it) }.getOrNull() == null }.distinctBy { songKey(it) }
         var lookups = 0
-        for (group in if (only != null) listOf(only.split("+")) else MoodTally.moodOrder(Moods.ALL, said(MOODMIX_HISTORY)).take(5).map { listOf(it) }) {
+        for (group in if (only != null) listOf(only.split("+")) else timedMoods(MoodTally.moodOrder(Moods.ALL, said(MOODMIX_HISTORY))).map { listOf(it) }) {
             val mood = group[0]
             // Known: your songs in the moods (or the ones you picked to play from), those not played lately first
             val mine = (pool?.filter { s -> Moods.all(s).any { it in group } } ?: group.flatMap { Moods.songs(it) }.distinctBy { songKey(it) })
@@ -1227,6 +1232,20 @@ object Dj {
                     else -> say("v-mood-time-evening", "Evenings are when you play the most ${adj(m)} music.", "Your ${adj(m)} songs get most of their plays in the evening.")
                 }
             }
+        // (8.4, the owner's) The month this past year most given to one mood: "December was your most Calm month"
+        run {
+            val since = now().toLong() - 365L * 86_400
+            val byMonth = HashMap<Int, HashMap<String, Int>>()
+            for (p in plays) if (p.t >= since && p.mood.isNotBlank())
+                byMonth.getOrPut(java.time.Instant.ofEpochSecond(p.t).atZone(zone).monthValue - 1) { HashMap() }.merge(MoodRules.canon(p.mood), 1, Int::plus)
+            MoodTally.moodiestMonth(byMonth, minPlays = 40)?.let { (m, mood, pct) ->
+                val month = Wrapped.MONTH_NAMES[m]
+                out["mood-month:$mood"] = say("fact-mood-month",
+                    "$month was your most ${Moods.adjective(mood)} month this year. $pct percent of what you played was $mood.",
+                    "Of all your months this year, $month leaned $mood the most. About $pct percent.",
+                    "Your most $mood month this year? $month, at $pct percent of your plays.")
+            }
+        }
         // Energetic's share (8.4: Hype's until Party and Hype became Energetic)
         val hype = MoodTally.percent(all, "Energetic")
         if (all.values.sum() >= 100 && hype >= 5) out["mood-hype"] = if (hype >= 25) say("v-mood-hype-lots", "About $hype percent of your listening is high energy. You like it loud.", "Energetic songs make up about $hype percent of your listening. That's a lot of it.")
@@ -1632,11 +1651,197 @@ object Dj {
             "$run times in a row. ${q(t)} has got hold of you.")
     }
 
+    // ---- (8.4, the owner's) mood journeys, the time of day, and new kinds of set ----
+    /** The sets that keep the order they're made in: an album's, a journey's (it moves from one mood to another), a
+     *  tempo-matched one (each song's tempo close to the last). */
+    private val KEEP_ORDER = setOf("album", "journey", "tempo")
+    /** The energy (1–10) of the last song of the set before, so the next mood set doesn't jump (no Calm straight after a
+     *  loud song). */
+    @Volatile var lastSetEnergy: Int? = null
+
+    /** The next mood sets to try, in their turns (rotation), the moods that suit the time of day first, and none a
+     *  jump away from where the last set ended (unless nothing else is left). */
+    private fun timedMoods(order: List<String>): List<String> {
+        val n = clock()
+        val timed = MoodSetRules.timeMoods(n.hour, n.dayOfWeek.value)
+        val next = order.take(5).sortedBy { if (it in timed) timed.indexOf(it) else 99 }
+        val e = lastSetEnergy
+        return next.filter { MoodSetRules.fitsAfter(e, it) }.ifEmpty { next }
+    }
+
+    /** Your songs in a mood, best fit first, those the DJ may play now. */
+    private fun moodSongs(taste: Taste, mood: String): List<Track> = ok(taste, Moods.songs(mood)).filter { songKey(it) !in used }
+    private fun energyOf(t: Track): Int = runCatching { Moods.energy(t) }.getOrDefault(EnergySceneRules.UNKNOWN)
+    private const val JOURNEY_HISTORY = "dj_journey_history"
+
+    /** Mood journey: a few songs of one mood moving into another (calm to lively, sad to happy…), a different one each
+     *  time; late at night, the wind-down ones first. */
+    private fun setJourney(taste: Taste): Pair<List<Track>, String>? {
+        val names = MoodSetRules.JOURNEYS.map { it.name }
+        var order = MoodTally.moodOrder(names, said(JOURNEY_HISTORY))
+        if (MoodSetRules.windDown(clock().hour)) order = order.sortedBy { n -> if (MoodSetRules.JOURNEYS.first { it.name == n }.to == "Calm") 0 else 1 }
+        for (name in order.take(3)) {
+            val j = MoodSetRules.JOURNEYS.first { it.name == name }
+            journeySongs(taste, j)?.let { songs ->
+                remember(JOURNEY_HISTORY, name)
+                val s = songs[0]
+                return songs to say("journey",
+                    "A little journey now, ${j.name}. We start with ${q(s)} by ${by(s)}.",
+                    "Let's go somewhere: ${j.name}, starting with ${q(s)}.",
+                    "This set moves, ${j.name}. ${q(s)} first.",
+                    "${j.name.replaceFirstChar { it.uppercase() }}, over the next few songs. Here's ${q(s)}.")
+            }
+        }
+        return null
+    }
+
+    /** A journey's songs from your music: the start mood's, then the end mood's, each half in order of energy. */
+    private fun journeySongs(taste: Taste, j: MoodSetRules.Journey): List<Track>? {
+        val from = pick(moodSongs(taste, j.from).take(40), 5, used)
+        val to = if (j.to == j.from) emptyList() else pick(moodSongs(taste, j.to).take(40), 5, used)
+        val songs = if (j.to == j.from) arc(from + pick(moodSongs(taste, j.from).take(60), 3, used + from.map { songKey(it) }))
+            else MoodSetRules.journey(from, to, { energyOf(it) }, SET) { songKey(it) }
+        return songs.distinctBy { songKey(it) }.takeIf { it.size >= 3 }
+    }
+
+    /** What you said you feel ("I'm stressed", "pump me up"), as a journey of your songs; null when it says no feeling
+     *  or there aren't songs for it. */
+    private fun askFeeling(text: String, taste: Taste): Built? {
+        val j = MoodSetRules.feeling(text) ?: return null
+        val songs = journeySongs(taste, j) ?: return null
+        val s = songs[0]
+        return Built("ask", songs, say("ask-feeling",
+            "Got it. Here's ${j.name}, starting with ${q(s)} by ${by(s)}.",
+            "I hear you. ${j.name.replaceFirstChar { it.uppercase() }}, starting with ${q(s)}.",
+            "Say no more: ${j.name}. ${q(s)} first."))
+    }
+
+    /** Night drive: songs with a steady beat at a cruising pace and middling energy, in the evening and at night only. */
+    private fun setNightDrive(taste: Taste): Pair<List<Track>, String>? {
+        if (!MoodSetRules.nightTime(clock().hour)) return null
+        val pool = ok(taste, mySongs()).filter { t -> MoodSetRules.nightDrive(Moods.sound(t), energyOf(t), Moods.all(t)) }
+        val songs = pick(pool.shuffled().take(80), SET, used)
+        if (songs.size < 3) return null
+        val s = songs[0]
+        return songs to say("nightdrive",
+            "Night drive. Steady beats, empty roads. ${q(s)} by ${by(s)} first.",
+            "Something for driving at night, starting with ${q(s)}.",
+            "Headlights on. Here's a night drive, led by ${q(s)}.",
+            "For the late roads: ${names(songs, 3)}.")
+    }
+
+    /** Same mood, new artist: the mood of what's playing, from artists of yours you hardly play. */
+    private fun setSameMood(taste: Taste): Pair<List<Track>, String>? {
+        val seed = runCatching { Music.current() }.getOrNull()?.takeIf { Moods.of(it) != null } ?: taste.recent.firstOrNull { Moods.of(it) != null } ?: return null
+        val mood = Moods.of(seed) ?: return null
+        val lots = taste.artists.take(25).map { norm(it) }.toSet() + norm(WholeArtists.lead(seed.artist))
+        val pool = moodSongs(taste, mood).filter { norm(WholeArtists.lead(it.artist)) !in lots }
+        val songs = pick(pool.take(80), SET, used)
+        if (songs.size < 3) return null
+        val s = songs[0]
+        return songs to say("samemood",
+            "Same ${Moods.adjective(mood)} mood as ${q(seed)}, different artists. ${q(s)} by ${by(s)} first.",
+            "Staying ${Moods.adjective(mood)}, but with artists you don't play much. Here's ${by(s)}.",
+            "More of that ${Moods.adjective(mood)} feeling, from voices you hear less often. ${q(s)} leads.")
+    }
+
+    /** Opposite day: the mood across from the one you've played most lately (sad lately: happy songs). */
+    private fun setOpposite(taste: Taste): Pair<List<Track>, String>? {
+        val lately = taste.recent.take(40).mapNotNull { runCatching { Moods.of(it) }.getOrNull() }
+        val usual = lately.groupingBy { it }.eachCount().maxByOrNull { it.value }?.takeIf { it.value >= 5 }?.key ?: return null
+        val flip = MoodSetRules.opposite(usual)
+        val songs = pick(moodSongs(taste, flip).take(60), SET, used)
+        if (songs.size < 3) return null
+        val s = songs[0]
+        return songs to say("opposite",
+            "Opposite day. You've been playing a lot of $usual, so here's some $flip. ${q(s)} first.",
+            "Lots of ${Moods.adjective(usual)} songs from you lately. Let's flip it: ${Moods.adjective(flip)}, starting with ${q(s)}.",
+            "Time for the other side. After all that $usual, some $flip, led by ${q(s)} by ${by(s)}.")
+    }
+
+    /** Tempo matched: songs with nearly the same tempo as what's playing (or one of yours), so each runs into the next. */
+    private fun setTempo(taste: Taste): Pair<List<Track>, String>? {
+        val mine = mySongs()
+        val now = runCatching { Music.current() }.getOrNull()
+        val seed = listOfNotNull(now).plus(taste.recent.take(20).shuffled()).firstOrNull { (Moods.sound(it)?.bpm ?: 0.0) > 0 } ?: return null
+        val bpm = Moods.sound(seed)?.bpm ?: return null
+        val pool = ok(taste, mine).filter { t -> songKey(t) != songKey(seed) && MoodSetRules.tempoMatch(bpm, Moods.sound(t)?.bpm ?: 0.0) }
+        val songs = pick(pool.shuffled().take(80), SET, used).sortedBy { Moods.sound(it)?.bpm ?: 0.0 }
+        if (songs.size < 3) return null
+        val b = bpm.roundToInt()
+        return songs to say("tempo",
+            "Everything here sits around $b beats a minute, like ${q(seed)}. ${q(songs[0])} first.",
+            "Tempo matched at about $b BPM, so each song runs into the next. Starting with ${q(songs[0])}.",
+            "Same pace all the way, about $b beats a minute. Here's ${q(songs[0])} by ${by(songs[0])}.")
+    }
+
+    private const val ABOUT_HISTORY = "dj_about_history"
+    /** Songs about…: songs whose words share a theme (night, summer, heartbreak…), a different one each time. */
+    private fun setAbout(taste: Taste): Pair<List<Track>, String>? {
+        val byTheme = HashMap<String, MutableList<Track>>()
+        for (t in ok(taste, mySongs())) for (th in Moods.themes(t).take(3)) byTheme.getOrPut(th.lowercase().trim()) { ArrayList() } += t
+        val usable = byTheme.filter { it.key.isNotEmpty() && it.value.size >= 4 }.keys.toList()
+        for (theme in MoodTally.moodOrder(usable, said(ABOUT_HISTORY)).take(3)) {
+            val songs = pick(byTheme.getValue(theme).shuffled(), SET, used)
+            if (songs.size < 3) continue
+            remember(ABOUT_HISTORY, theme)
+            val s = songs[0]
+            return songs to say("about",
+                "Songs about $theme. ${q(s)} by ${by(s)} first.",
+                "A set with one thing in common: they're all about $theme. Starting with ${q(s)}.",
+                "Let's hear what your music has to say about $theme. ${q(s)} leads.")
+        }
+        return null
+    }
+
+    /** Your mood a year ago: the mood you played most around this week a year ago, and songs in it. */
+    private fun setMoodYearAgo(taste: Taste): Pair<List<Track>, String>? {
+        val then = taste.dayAgo[1] ?: return null
+        val mood = then.mapNotNull { runCatching { Moods.of(it) }.getOrNull() }.groupingBy { it }.eachCount()
+            .maxByOrNull { it.value }?.takeIf { it.value >= 3 }?.key ?: return null
+        val thenKeys = then.map { songKey(it) }.toSet()
+        val pool = ok(taste, then).filter { Moods.of(it) == mood } + moodSongs(taste, mood).filter { songKey(it) !in thenKeys }
+        val songs = pick(pool.take(60), SET, used)
+        if (songs.size < 3) return null
+        val s = songs[0]
+        return songs to say("moodyearago",
+            "A year ago this week, you were mostly in a ${Moods.adjective(mood)} mood. Here's that feeling again, starting with ${q(s)}.",
+            "This week last year leaned $mood for you. Back there for a few songs, ${q(s)} first.",
+            "Your mood a year ago? $mood. So here's some, led by ${q(s)} by ${by(s)}.")
+    }
+
+    // ---- (8.4, the owner's) what the DJ says reading the room and asking you ----
+    /** Changing course after two skips: "lift" (two calm ones skipped), else "ease" (two loud ones). */
+    fun roomLine(way: String): String = if (way == "lift") say("room-lift",
+        "Not feeling the slow ones? Let's lift it.",
+        "Okay, too slow for right now. Something brighter.",
+        "You're skipping the quiet ones. Let's pick it up.")
+    else say("room-ease",
+        "A bit much right now? Let's bring it down.",
+        "Too loud for the moment? Something calmer.",
+        "You're skipping the loud ones. Let's ease off.")
+
+    /** The same mood several songs running: a question, and what a yes brings. */
+    fun runQuestion(mood: String, n: Int, other: String): String {
+        val th = ordinal(n)
+        return say("run-question",
+            "That's your $th ${Moods.adjective(mood)} song in a row. Want something ${Moods.adjective(other)}?",
+            "$n ${Moods.adjective(mood)} songs running now. Should I switch to something ${Moods.adjective(other)}?",
+            "We've been ${Moods.adjective(mood)} for a while. Fancy something ${Moods.adjective(other)}?")
+    }
+
+    /** After your answer: yes (a new set coming), or no (on as before). */
+    fun answerLine(yes: Boolean): String = if (yes) say("answer-yes", "You got it.", "On it.", "Sure thing.")
+        else say("answer-no", "Fair enough, we'll stay here.", "Okay, staying with it.", "No problem, carrying on.")
+
     // ---- variety, a mood arc and your own way from song to song, for every set ----
     /** Every set flows by mood (calm building up, loud easing down), then goes from song to song the way you do yourself
      *  (what you play after what: [NewMusicRules.flow]), and no artist comes twice in a row: SetRules and NewMusicRules
      *  have the rules. */
-    private fun arc(songs: List<Track>): List<Track> = SetRules.arc(songs) { runCatching { Moods.of(it) }.getOrNull() }
+    private fun arc(songs: List<Track>): List<Track> = SetRules.arcEnergy(songs, { t ->
+        // (8.4) the one energy score per song; none for a song nothing is known of (not heard, no moods)
+        runCatching { if (Moods.sound(t) == null && Moods.all(t).isEmpty()) null else Moods.energy(t) }.getOrNull()
+    }) { t -> runCatching { MoodRules.buildsUp(Moods.sound(t)) }.getOrDefault(false) }
     private fun flow(songs: List<Track>, taste: Taste): List<Track> = NewMusicRules.flow(songs, taste.habits)
     private fun spread(songs: List<Track>, cap: Boolean): List<Track> = SetRules.spread(songs, cap)
 
@@ -1696,6 +1901,17 @@ object Dj {
             val ago = ((System.currentTimeMillis() - l.last) / 86_400_000L).toInt()
             if (l.n >= 3 && l.last > 0 && ago >= 60) out["c-loopback:$id"] = say("v-c-loopback", "You used to have this one on repeat, a long time ago. You haven't in a while.", "You wore this one out once. Not lately.", "This one used to be on repeat for you. It's been a while.")   // (it named the month it was last on repeat: the owner asked for it said plainly, 2026-11-19)
         }
+        // (8.4, the owner's) The DJ talks about moods: a song that sounds one way and says another, what it's about, its energy
+        val (sounds, words, meaning) = Moods.soundAndWords(t)
+        if (sounds == "Happy" && words == "Sad") out["c-moodclash:$id"] = say("v-c-moodclash",
+            "This one sounds happy, but listen to the words. It's a sad song.", "Don't let the bright sound fool you. This one's sad underneath.")
+        else if (sounds == "Sad" && words == "Happy") out["c-moodclash:$id"] = say("v-c-moodclash-up",
+            "It sounds sad, but the words are hopeful.", "A sad sound, but happy words. Listen closely.")
+        if (meaning.isNotEmpty() && meaning.length <= 140) out["c-meaning:$id"] = say("v-c-meaning", "What this one's about: $meaning", "The story here: $meaning")
+        val step = runCatching { Moods.energy(t) }.getOrDefault(EnergySceneRules.UNKNOWN)
+        if (Moods.sound(t) != null && (step >= 9 || step <= 2)) out["c-energy:$id"] = if (step >= 9) say("v-c-energy-high",
+            "Turn it up. This is one of your liveliest songs, energy ${step} out of 10.", "Energy ${step} out of 10 on this one. Here we go.")
+            else say("v-c-energy-low", "Something gentle now. One of your calmest, energy $step out of 10.", "A quiet one. Energy $step out of 10.")
         loopArtist()?.let { (a, times) ->
             if (norm(a) == norm(WholeArtists.lead(t.artist))) out["c-loopartist:${norm(a)}"] = say("v-c-loopartist", "You put $a on repeat more than anyone else. ${num(times)} times so far.", "Nobody gets repeated by you more than $a. ${num(times)} times so far.")
         }
@@ -1854,6 +2070,8 @@ object Dj {
         val named = HashMap<String, String>()
         taste.artists.forEach { named[norm(it)] = it }
         taste.mine.values.forEach { val a = WholeArtists.lead(it.artist); if (a.isNotEmpty()) named[norm(a)] = a }
+        // (8.4) How you feel ("I'm stressed", "pump me up", "sad but don't want to wallow"): a journey of your songs
+        askFeeling(asked, taste)?.let { return it }
         // A mood ("something chill", "sad songs"): your own songs with that mood first (Moods), when that's all you asked
         val mood = Moods.fromWords(words)
         val justMood = mood != null && words.split(" ").count { it.isNotBlank() } <= 2
@@ -1917,6 +2135,13 @@ object Dj {
         "loopsmonth" -> setLoopsMonth(taste)
         "loopsthen" -> setLoopsThen(taste)
         "likeloops" -> setLikeLoops(taste)
+        "journey" -> setJourney(taste)
+        "nightdrive" -> setNightDrive(taste)
+        "samemood" -> setSameMood(taste)
+        "opposite" -> setOpposite(taste)
+        "tempo" -> setTempo(taste)
+        "about" -> setAbout(taste)
+        "moodyearago" -> setMoodYearAgo(taste)
         else -> null
     }
 
@@ -1985,9 +2210,10 @@ object Dj {
             // no artist comes twice in a row (nor more than twice in a set, but for an artist's own set); an album moment
             // stays in the album's order
             // …and the song the line names first is the one that plays first ("leads", "gets us going", "we start with")
-            val songs = if (k == "album") got.first
+            val songs = if (k in KEEP_ORDER) got.first
                 else LeadRules.leadFirst(spread(flow(arc(got.first), taste), cap = k !in setOf("spotlight", "deep", "artist", "discover")), got.second,
                     { leadOf(it) }) { it.title }
+            lastSetEnergy = songs.lastOrNull()?.let { runCatching { Moods.energy(it) }.getOrNull() }   // (8.4) for the next set's mood
             val opener0 = if (first) hello() else timeFlavor()
             val (opener, line) = ScriptRules.opened(opener0, got.second, first)
             // A break is MOST_WORDS words at most, as said: a word about the day goes first if it's over (a hello stays)

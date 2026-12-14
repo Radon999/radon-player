@@ -21,6 +21,7 @@ object FactTopics {
         "playlists" to listOf("playlists"),
         "milestone" to listOf("milestone"),
         "repeats" to listOf("c-loop", "c-looprun", "c-loopback", "c-loopartist"),
+        "moods" to listOf("c-moodclash", "c-meaning", "c-energy"),   // (8.4) the DJ talks about a song's mood
     ).flatMap { (topic, kinds) -> kinds.map { it to topic } }.toMap()
 
     /** A key's kind: what comes before its first colon ("hours:<song>" is "hours"). */
