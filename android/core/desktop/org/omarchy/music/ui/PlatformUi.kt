@@ -531,17 +531,25 @@ private fun makeMovingClip(frames: ClipFrames, source: String, startSecs: Double
 
 /** A clip saved to the PC: Downloads › Radon Player (shown in its folder). */
 fun saveClip(f: File): Boolean = runCatching {
+    // (8.3) the same clip saved already (Save, then Share, or twice): the copy there is the one, shown again
+    val same = f.absolutePath to f.lastModified()
+    lastSavedClip?.takeIf { savedFrom == same && it.isFile }?.let { had ->
+        runCatching { ProcessBuilder("explorer.exe", "/select,", had.absolutePath).start() }
+        return true
+    }
     val dir = picturesDir
     val base = f.nameWithoutExtension
     var to = File(dir, "$base.mp4"); var n = 2
     while (to.exists()) { to = File(dir, "$base ($n).mp4"); n++ }
     f.copyTo(to)
     lastSavedClip = to
+    savedFrom = same
     runCatching { ProcessBuilder("explorer.exe", "/select,", to.absolutePath).start() }
     true
 }.getOrDefault(false)
 
 @Volatile var lastSavedClip: File? = null
+@Volatile private var savedFrom: Pair<String, Long>? = null
 fun savedClipNote(): String = lastSavedClip?.let { "Saved to Downloads › Radon Player › ${it.name}" } ?: "Saved to Downloads › Radon Player"
 
 /** A clip to another app, the PC's way: saved to Downloads › Radon Player and put on the clipboard as a file, to paste

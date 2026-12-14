@@ -433,7 +433,11 @@ fun makeClip(card: ImageBitmap, bar: org.omarchy.music.ClipRules.Bar?, source: S
 }
 
 /** A clip saved to the phone: Movies › Radon Player (in the Gallery and Photos). */
+@Volatile private var clipSavedFrom: Pair<String, Long>? = null
 fun saveClip(f: java.io.File): Boolean = runCatching {
+    // (8.3) the same clip saved already while its box is open: not saved a second time
+    val same = f.absolutePath to f.lastModified()
+    if (clipSavedFrom == same) return true
     val cr = Music.ctx.contentResolver
     if (android.os.Build.VERSION.SDK_INT >= 29) {
         val values = android.content.ContentValues().apply {
@@ -453,6 +457,7 @@ fun saveClip(f: java.io.File): Boolean = runCatching {
         f.copyTo(to, overwrite = true)
         android.media.MediaScannerConnection.scanFile(Music.ctx, arrayOf(to.path), arrayOf("video/mp4"), null)
     }
+    clipSavedFrom = same
     true
 }.getOrDefault(false)
 

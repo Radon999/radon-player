@@ -201,7 +201,7 @@ fun SongClipDialog(ui: Ui, t: Track) {
     var moving by remember { mutableStateOf(org.omarchy.music.Prefs.on(ClipRules.CARD_MOVING, true)) }
     fun go(then: (java.io.File) -> Unit) {
         val (base, bar) = SongClips.card(t, styleKey, start, end, 0f)
-        make(listOf(t.id, styleKey, start, end, mine, Music.look, C.bg, C.fg, C.accent, thumb != null), base, bar,
+        make(listOf(t.id, styleKey, start, end, mine, thumb != null), base, bar,
             { if (moving) movingCard(bar, end - start) { l -> SongClips.card(t, styleKey, start, end, 0f, l).first } else null }, { SongClips.source(t) }, start, end, name, then)
     }
     val sliders = SliderDefaults.colors(thumbColor = C.accent, activeTrackColor = C.accent, inactiveTrackColor = C.fg.copy(alpha = 0.15f))

@@ -407,7 +407,9 @@ fun LyricsCardDialog(ui: Ui, t: Track, got: Lyrics.Got) {
                     }
                 }
                 // With the song's sound: the card made a video first (the lines ticked say where it starts and ends)
-                val clip: ((java.io.File) -> Unit) -> Unit = { then -> make(listOf(bmp, t.id, range.first, range.second), bmp, null, { if (movingOn) movingCard(null, range.second - range.first) { l -> lyricsCard(lines.toList(), t, LyricsCards.of(styleKey), styleKey == LyricsCards.NOW, l) } else null }, { SongClips.source(t) }, range.first, range.second, clipName, then) }
+                // (8.3) the one made is kept by what you chose (lines, style, start and end), not by the picture, which is drawn
+                // again whenever the app's colours move: Save then Share (or the other way) made the clip twice
+                val clip: ((java.io.File) -> Unit) -> Unit = { then -> make(listOf(lines.toList(), t.id, styleKey, movingOn, range.first, range.second), bmp, null, { if (movingOn) movingCard(null, range.second - range.first) { l -> lyricsCard(lines.toList(), t, LyricsCards.of(styleKey), styleKey == LyricsCards.NOW, l) } else null }, { SongClips.source(t) }, range.first, range.second, clipName, then) }
                 if (onPhone) Row {
                     TextButton({ if (sound) clip { f -> if (!shareClip(f, clipName, "com.instagram.android")) Music.toast("Instagram isn't on this $DEVICE") }
                         else if (!sharePicture(bmp, "${t.title} lyrics", "com.instagram.android")) Music.toast("Instagram isn't on this $DEVICE") }, enabled = !busy) {
