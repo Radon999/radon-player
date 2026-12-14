@@ -1670,7 +1670,7 @@ object Dj {
     }
 
     /** Your songs in a mood, best fit first, those the DJ may play now. */
-    private fun moodSongs(taste: Taste, mood: String): List<Track> = ok(taste, Moods.songs(mood)).filter { songKey(it) !in used }
+    private fun moodSongs(taste: Taste, mood: String): List<Track> = ok(taste, Moods.songs(mood))   // (ok: none played lately)
     private fun energyOf(t: Track): Int = runCatching { Moods.energy(t) }.getOrDefault(EnergySceneRules.UNKNOWN)
     private const val JOURNEY_HISTORY = "dj_journey_history"
 
@@ -1779,7 +1779,7 @@ object Dj {
     /** Songs about…: songs whose words share a theme (night, summer, heartbreak…), a different one each time. */
     private fun setAbout(taste: Taste): Pair<List<Track>, String>? {
         val byTheme = HashMap<String, MutableList<Track>>()
-        for (t in ok(taste, mySongs())) for (th in Moods.themes(t).take(3)) byTheme.getOrPut(th.lowercase().trim()) { ArrayList() } += t
+        for (t in ok(taste, mySongs()).shuffled().take(1500)) for (th in Moods.themes(t).take(3))   // (a sample: each song's reading is read from text) byTheme.getOrPut(th.lowercase().trim()) { ArrayList() } += t
         val usable = byTheme.filter { it.key.isNotEmpty() && it.value.size >= 4 }.keys.toList()
         for (theme in MoodTally.moodOrder(usable, said(ABOUT_HISTORY)).take(3)) {
             val songs = pick(byTheme.getValue(theme).shuffled(), SET, used)
