@@ -223,7 +223,7 @@ Run the Lyrics scanner first, so the songs have lyrics in their files to save.""
 
 The words are read on this device, as whole lines and sayings and not single words: “wash my blues away” is relief, not sadness. If you have saved an Anthropic key (AI reading of lyrics, below), Claude reads them instead.
 
-Both the sound and the words always count for every mood, only weighed differently. The sound decides Happy and Sad, Energetic, Chill, Calm, Dreamy and Focus; the words count more for Romantic, Dark and Intense. Neither is ever left out. A song that sounds happy is happy, whatever its words say, and the other way round; a song not heard yet goes by its words.
+Both the sound and the words always count for every mood, only weighed differently. The sound decides Happy and Sad, Energetic, Calm, Dreamy and Focus; the words count more for Romantic and Intense (heavy words: heartbreaking, crushing, dark or angry). Neither is ever left out. A song that sounds happy is happy, whatever its words say, and the other way round; a song not heard yet goes by its words.
 
 A song's moods are written into its file only once its sound and its words are both done. Stop keeps what has been read, and the next scan carries on from there. The scan does nothing while Prevent auto mood scans is on, and with Battery saver on it waits until the device is plugged in.
 

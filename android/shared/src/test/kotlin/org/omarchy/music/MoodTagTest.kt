@@ -15,8 +15,8 @@ class MoodTagTest {
     private fun read(b: ByteArray) = MoodTag.read(ByteArrayInputStream(b))
 
     @Test fun pick() {
-        assertEquals("Chill", MoodTag.pick("Chill"))
-        assertEquals("Chill", MoodTag.pick("chill; dreamy"))
+        assertEquals("Calm", MoodTag.pick("Chill"))   // (8.4: Chill is Calm)
+        assertEquals("Calm", MoodTag.pick("chill; dreamy"))
         assertEquals("Sad", MoodTag.pick("Melancholic"))
         assertEquals("Energetic", MoodTag.pick("Not happy, Party"))   // (8.4: Party is Energetic)
         assertNull(MoodTag.pick(""))

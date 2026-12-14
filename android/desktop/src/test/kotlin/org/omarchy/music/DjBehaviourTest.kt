@@ -81,11 +81,11 @@ class DjBehaviourTest {
 
     /** The kinds of set there are: none added or taken away. */
     @Test fun theKindsOfSetAreAllThere() {
-        // Every mood is a set of its own (the owner, 2026-11-14; 8.4: Party and Hype are Energetic, so it has one set)
-        assertEquals(listOf("mood:Energetic", "mood:Happy", "mood:Chill", "mood:Calm", "mood:Dreamy", "mood:Focus",
-            "mood:Romantic", "mood:Sad", "mood:Dark", "mood:Intense"), Dj.MOOD_KINDS)
-        // 29 as in 3.2.28 (26 and 3), and three more since the mood sets were split (7 mood sets then, 10 now)
-        assertEquals("the kinds there are", 26 + 4 + 3 + 3, (Dj.ORDER + listOf("unplayed", "artist", "mix")).distinct().size)
+        // Every mood is a set of its own (the owner, 2026-11-14; 8.4: Party and Hype are Energetic, Chill is Calm, Dark is Intense)
+        assertEquals(listOf("mood:Energetic", "mood:Happy", "mood:Calm", "mood:Dreamy", "mood:Focus",
+            "mood:Romantic", "mood:Sad", "mood:Intense"), Dj.MOOD_KINDS)
+        // 23 kinds that aren't moods, the 8 mood sets, and the 3 made only from songs you picked
+        assertEquals("the kinds there are", 23 + 8 + 3, (Dj.ORDER + listOf("unplayed", "artist", "mix")).distinct().size)
     }
 
     /** A set queued behind a song by the same artist as its first song says so before its line (the thread between

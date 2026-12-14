@@ -14,32 +14,34 @@ import kotlin.math.abs
  *  mood (see [judge]). */
 object MoodRules {
     /** The moods, in the order the Moods tab shows them. */
-    val ALL = listOf("Happy", "Energetic", "Chill", "Calm", "Dreamy", "Focus", "Romantic", "Sad", "Dark", "Intense")
+    val ALL = listOf("Happy", "Energetic", "Calm", "Dreamy", "Focus", "Romantic", "Sad", "Intense")
 
-    /** (8.4, the owner's wish) Party and Hype are Energetic now: the three were nearly always on the same songs. A song
-     *  that was Party or Hype (in its file, in a backup, set by hand, read in its words) is Energetic. */
-    val MERGED = setOf("Party", "Hype")
-    fun canon(m: String): String = MERGED.firstOrNull { it.equals(m.trim(), true) }?.let { "Energetic" } ?: m.trim()
-    /** Points or scores with Party's and Hype's given to Energetic (the most of the three, not their sum). */
+    /** (8.4, the owner's wish) Moods that were the same thing, now one: Party and Hype are Energetic, Chill is Calm, and
+     *  Dark is Intense. A song that was one of them (in its file, in a backup, set by hand, read in its words) is the
+     *  mood it joined. */
+    val INTO = mapOf("Party" to "Energetic", "Hype" to "Energetic", "Chill" to "Calm", "Dark" to "Intense")
+    val MERGED: Set<String> get() = INTO.keys
+    fun canon(m: String): String = INTO.entries.firstOrNull { it.key.equals(m.trim(), true) }?.value ?: m.trim()
+    /** Points or scores with each merged mood's given to the mood it joined (the most of them, not their sum). */
     fun fold(m: Map<String, Double>): Map<String, Double> {
         if (m.keys.none { canon(it) != it }) return m
         val out = LinkedHashMap<String, Double>()
         for ((k, v) in m) out.merge(canon(k), v) { a, b -> maxOf(a, b) }
         return out
     }
-    /** A list of moods, Party and Hype as Energetic, each once. */
+    /** A list of moods, merged ones as the mood they joined, each once. */
     fun canonAll(moods: List<String>): List<String> = moods.map { canon(it) }.filter { it.isNotEmpty() }.distinct()
 
-    /** (8.4, the owner's rule) The shape a song's moods take: one mood of its own (Happy, Sad, Chill, Romantic…) and,
-     *  beside it, Energetic when it is that too. Never two of the others: a song is happy or sad, whichever it is more.
-     *  Energetic is never beside the calm moods (Chill, Calm, Dreamy, Focus): the first of the two stands. In order;
-     *  Party and Hype as Energetic. */
+    /** (8.4, the owner's rules) Moods a song can't have both of: a sad or intense song isn't happy, and a calm one isn't
+     *  energetic. The one it is more of stands. Romantic, Dreamy and Focus go with any mood. */
+    private val APART = listOf("Happy" to "Sad", "Happy" to "Intense", "Calm" to "Energetic")
+        .flatMap { (x, y) -> listOf(x to y, y to x) }.groupBy({ it.first }, { it.second }).mapValues { it.value.toSet() }
+    fun apart(a: String, b: String): Boolean = b in APART[a].orEmpty()
+    /** A song's moods in the shape the rules allow: in order (the first, the one it is most, stands), each one left out
+     *  that can't go with one before it; at most [MOST]. Merged moods as the mood they joined. */
     fun shape(moods: List<String>): List<String> {
         val out = ArrayList<String>()
-        for (m in canonAll(moods)) {
-            if (m == "Energetic") { if (out.none { it in CALM }) out += m }
-            else if (out.none { it != "Energetic" } && !(m in CALM && "Energetic" in out)) out += m
-        }
+        for (m in canonAll(moods)) if (out.size < MOST && out.none { apart(it, m) }) out += m
         return out
     }
 
@@ -177,30 +179,40 @@ object MoodRules {
         // (8.4) Happy and Sad go by the sound now, the owner's wish (the words led them before, and were most often why
         // a song was wrong). The key, major or minor, is only a rough guess, so they lean on tempo, the beat, how bright
         // and how loud too. Energetic is the liveliest of what was Energetic, Party and Hype.
+        val calm = maxOf(0.35 * (1 - e) + 0.25 * (1 - d) + 0.25 * slow + 0.15 * (1 - down), 0.3 * mid + 0.3 * slow + 0.2 * (1 - d) + 0.2 * beat)
         val energetic = maxOf(0.45 * e + 0.3 * fast + 0.25 * d, 0.35 * beat + 0.3 * dance + 0.25 * e + 0.1 * up,
             0.35 * e + 0.3 * beat + 0.2 * d + 0.15 * (1 - b))
         return mapOf(
             "Happy" to 0.3 * up + 0.25 * fast + 0.2 * b + 0.1 * e + 0.15 * beat,
             "Energetic" to energetic,
-            "Chill" to 0.3 * mid + 0.3 * slow + 0.2 * (1 - d) + 0.2 * beat,
-            "Calm" to 0.35 * (1 - e) + 0.25 * (1 - d) + 0.25 * slow + 0.15 * (1 - down),
+            "Calm" to calm,   // (8.4: what was Calm and Chill)
             "Dreamy" to 0.3 * (1 - beat) + 0.25 * (1 - d) + 0.2 * (1 - b) + 0.25 * mid,
             "Focus" to 0.4 * (1 - r) + 0.3 * mid + 0.3 * (1 - d),
             "Romantic" to 0.35 * slow + 0.25 * mid + 0.2 * up + 0.2 * (1 - d),
             "Sad" to 0.3 * down + 0.35 * slow + 0.2 * (1 - e) + 0.15 * (1 - b),
-            "Dark" to 0.4 * down + 0.35 * (1 - b) + 0.25 * e,
-            "Intense" to 0.4 * e + 0.35 * b + 0.25 * d,
+            "Intense" to maxOf(0.4 * e + 0.35 * b + 0.25 * d, 0.4 * down + 0.35 * (1 - b) + 0.25 * e),   // (8.4: and what was Dark)
         )
     }
 
     /** How much a song's words count for each mood, and how much its sound counts. Both always count for every mood,
-     *  only weighed differently (8.4, the owner's wish): the sound leads Happy, Sad, Energetic, Chill, Calm, Dreamy and
-     *  Focus (the words most often made those wrong); the words lead Romantic, Dark and Intense. Neither is ever left
-     *  out (no weight below [LEAST_SAY]). */
-    private val WORDS_SAY = mapOf("Romantic" to 1.4, "Dark" to 1.4, "Intense" to 1.3, "Happy" to 0.3, "Sad" to 0.3, "Energetic" to 0.3,
-        "Chill" to 0.3, "Calm" to 0.3, "Dreamy" to 0.3, "Focus" to 0.3)
-    private val SOUND_SAYS = mapOf("Happy" to 2.2, "Sad" to 2.2, "Energetic" to 1.6, "Chill" to 1.6, "Calm" to 1.6, "Dreamy" to 1.6,
-        "Focus" to 1.6, "Romantic" to 0.6, "Dark" to 0.6, "Intense" to 0.8)
+     *  only weighed differently (8.4, the owner's wish): the sound leads Happy, Sad, Energetic, Calm, Dreamy and Focus
+     *  (the words most often made those wrong); the words lead Romantic and Intense (heavy words: heartbreaking, dark,
+     *  angry). Neither is ever left out (no weight below [LEAST_SAY]). */
+    private val WORDS_SAY = mapOf("Romantic" to 1.4, "Intense" to 1.4, "Happy" to 0.3, "Sad" to 0.3, "Energetic" to 0.3,
+        "Calm" to 0.3, "Dreamy" to 0.3, "Focus" to 0.3)
+    private val SOUND_SAYS = mapOf("Happy" to 2.2, "Sad" to 2.2, "Energetic" to 1.6, "Calm" to 1.6, "Dreamy" to 1.6,
+        "Focus" to 1.6, "Romantic" to 0.6, "Intense" to 0.6)
+    /** (8.4) Intense is heavy words: a dark or angry song's, and a heartbreaking one's too. Words this sad (0–1) count
+     *  for Intense as well, at [SAD_TO_INTENSE] of it. */
+    const val VERY_SAD_WORDS = 0.6
+    const val SAD_TO_INTENSE = 0.8
+    /** The words' points for each mood, merged moods folded in, and very sad words counting for Intense too. */
+    fun wordPoints(lyrics: Map<String, Double>): Map<String, Double> {
+        val f = HashMap(fold(lyrics))
+        val sad = f["Sad"] ?: 0.0
+        if (sad >= VERY_SAD_WORDS) f["Intense"] = maxOf(f["Intense"] ?: 0.0, SAD_TO_INTENSE * sad)
+        return f
+    }
     /** The least either the words or the sound ever counts for a mood (as a share of its full weight). */
     const val LEAST_SAY = 0.2
 
@@ -211,7 +223,7 @@ object MoodRules {
     fun soundWeight(m: String): Double = maxOf(SOUND_SAYS[m] ?: 1.0, LEAST_SAY)
 
     /** Moods on the gloomy side and the glad side (for when the sound and the words disagree). */
-    private val GLOOMY = setOf("Sad", "Dark")
+    private val GLOOMY = setOf("Sad", "Intense")
     private val GLAD = setOf("Happy", "Energetic")
 
     /** A mood's points turned into its score (0–1): how far it fits. 0.7 points: about half. */
@@ -227,15 +239,16 @@ object MoodRules {
      *  any of them. */
     const val FITS_HEARD = 0.40
     const val NEAR_TOP_HEARD = 0.70
-    /** The most moods a song is in: one of its own, and Energetic beside it (8.4: four until then). */
-    const val MOST = 2
-    /** (8.4) A song this sad (its Sad score) is Sad alone: not Energetic too. */
+    /** The most moods a song is in (a song in more says little about any of them; 8.4: three, four until then). */
+    const val MOST = 3
+    /** (8.4, the owner's rule) A song this sad (its Sad score, and Sad more than Happy) is Sad alone. */
     const val ONLY_SAD = 0.7
 
-    // ---- The sound check: moods the sound plainly says otherwise of (a loud, fast song in Chill; a soft, slow one in Hype) ----
-    /** The calm moods and the lively ones: a song that's plainly loud and lively isn't only calm, and the other way round. */
-    val CALM = setOf("Chill", "Calm", "Dreamy", "Focus")
-    val LIVELY = setOf("Energetic", "Intense")
+    // ---- The sound check: moods the sound plainly says otherwise of (a loud, fast song only Calm; a soft, slow one Energetic) ----
+    /** The calm-sounding moods and the lively one: a song that's plainly loud and lively isn't only calm, and the other
+     *  way round. (8.4: Intense is heavy words now, not a loud sound, so it isn't one of the lively ones.) */
+    val CALM = setOf("Calm", "Dreamy", "Focus")
+    val LIVELY = setOf("Energetic")
     /** At or over this, the sound is plainly lively; at or under [CALM_AT], plainly soft and slow. */
     const val LIVELY_AT = 0.68
     const val CALM_AT = 0.28
@@ -261,18 +274,15 @@ object MoodRules {
         @Suppress("NAME_SHADOWING") val moods = canonAll(moods)
         val l = liveliness(f)
         val calm = moods.filter { it in CALM }; val lively = moods.filter { it in LIVELY }
-        val darkish = f.major < -0.15 || "Dark" in moods || "Sad" in moods
         val how = (if (f.bpm > 0) "${Math.round(f.bpm)} BPM, " else "") + "about ${Math.round(f.loud)} dB" +
             (if (f.range >= 6) ", its loud parts ${Math.round(f.range)} dB louder" else "")
         if (l >= LIVELY_AT && calm.isNotEmpty() && lively.isEmpty()) {
-            val add = if (darkish) "Intense" else "Energetic"
-            return SoundFix(shape(listOf(add) + moods.filter { it !in CALM }),
+            return SoundFix(shape(listOf("Energetic") + moods.filter { it !in CALM }),
                 "it sounds loud and lively ($how), not ${calm.joinToString(" or ").lowercase()}")
         }
         if (l <= CALM_AT && lively.isNotEmpty() && calm.isEmpty()) {
-            val add = if (darkish) "Calm" else "Chill"
             val keep = moods.filter { it !in LIVELY }
-            return SoundFix(shape(if (keep.isEmpty()) listOf(add) else keep),
+            return SoundFix(shape(if (keep.isEmpty()) listOf("Calm") else keep),
                 "it sounds soft and slow ($how), not ${lively.joinToString(" or ").lowercase()}")
         }
         return null
@@ -362,7 +372,7 @@ object MoodRules {
         var conflict = 0.0; var agree = 0.0
         if (lyrics.isNotEmpty()) {
             clues++
-            for ((m, raw) in fold(lyrics)) {
+            for ((m, raw) in wordPoints(lyrics)) {
                 if (m !in ALL) continue
                 val v = raw.coerceIn(0.0, 1.0)
                 val against = when {
@@ -401,23 +411,19 @@ object MoodRules {
         val ranked = fit.entries.sortedWith(compareByDescending<Map.Entry<String, Double>> { it.value }.thenBy { ALL.indexOf(it.key) })
         val top = ranked[0].value
         // However unsure, the best guess stands (you fix the odd one as you hear it), never no mood at all.
-        // (8.4, the owner's rule) One mood of its own, the one it scores highest of all but Energetic: happy or sad,
-        // whichever it is more, never both. Energetic beside it when that fits too, unless it is plainly sad (then Sad
-        // alone) or calm (Chill, Calm, Dreamy, Focus). The higher of the two first.
+        // (8.4, the owner's rules) The moods it is most, best first, each one left out that can't go with one before it:
+        // a sad or intense song isn't happy, a calm one isn't energetic (whichever it is more stands). A plainly sad song
+        // (Sad over [ONLY_SAD], and more than Happy) is Sad alone.
         val fits = if (sound != null) FITS_HEARD else FITS; val near = if (sound != null) NEAR_TOP_HEARD else NEAR_TOP
-        val own = ranked.firstOrNull { it.key != "Energetic" }
-        val en = fit["Energetic"]
+        val sadV = fit["Sad"] ?: 0.0
         val moods = ArrayList<Pair<String, Double>>()
-        fun beside(v: Double) = v >= fits && v >= near * top
-        when {
-            own != null && own.key == "Sad" && own.value >= ONLY_SAD -> moods += own.key to own.value   // plainly sad: Sad alone
-            ranked[0].key == "Energetic" -> {
-                moods += "Energetic" to top
-                if (own != null && own.key !in CALM && beside(own.value)) moods += own.key to own.value
-            }
-            else -> {
-                moods += own!!.key to own.value
-                if (en != null && own.key !in CALM && beside(en)) moods += "Energetic" to en
+        if (sadV >= ONLY_SAD && sadV >= (fit["Happy"] ?: 0.0)) moods += "Sad" to sadV
+        else {
+            moods += ranked[0].key to top
+            for (e in ranked.drop(1)) {
+                if (moods.size == MOST || e.value < fits || e.value < near * top) break
+                if (moods.any { apart(it.first, e.key) }) continue
+                moods += e.key to e.value
             }
         }
         val second = ranked.getOrNull(1)?.value ?: 0.0

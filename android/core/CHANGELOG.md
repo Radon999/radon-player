@@ -2,13 +2,15 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
-## 8.4.0: Moods that go by the sound, one mood a song, and Energetic for Party and Hype (Android, Windows and Linux)
+## 8.4.0: Eight moods, moods that go by the sound, and moods that can't go together (Android, Windows and Linux)
 
-- **Party and Hype are now Energetic (the phone and the PC):** the three were nearly always on the same songs. Party and Hype are gone from the moods; every song that was Party or Hype is Energetic, and so is anything that pointed to them (Last.fm tags, genres, the words, moods in your files or backups, smart playlists and the DJ's sets made before).
-- **One mood of its own a song:** a song gets one mood from Happy, Chill, Calm, Dreamy, Focus, Romantic, Sad, Dark and Intense, and Energetic beside it when it is that too ("Happy, Energetic"). Never two of the others: a song is happy or sad, whichever it scores higher, never both. Energetic is never beside Chill, Calm, Dreamy or Focus.
-- **A plainly sad song is Sad alone:** no Energetic beside it.
-- **The sound decides happy or sad:** the words were most often why a happy-sounding song ended up Sad. Now the sound leads Happy, Sad, Energetic, Chill, Calm, Dreamy and Focus, and the words lead Romantic, Dark and Intense. A song that sounds happy is Happy even with sad words, and the other way round. The major-or-minor key, only a rough guess, counts for less in Happy and Sad; the tempo, the beat and how bright and loud a song is count for more. A song not heard yet still goes by its words.
-- **Your songs change at once, your files when you say:** the app works the new moods out from what it has already heard, so there is nothing to rescan. The moods written in your files stay until you press **Overwrite the moods that differ** on the Moods tab. Moods you set yourself in the Tagger stay exactly as you set them (Party or Hype among them shows as Energetic).
+- **Eight moods instead of twelve (the phone and the PC):** Party and Hype are now part of Energetic, Chill of Calm, and Dark of Intense; they were nearly always on the same songs. Every song that had one of them has the mood it joined, and so does anything that pointed to them (Last.fm tags, genres, the words, moods in your files or backups, smart playlists, mood lists and the DJ's sets made before). The moods now: Happy, Energetic, Calm, Dreamy, Focus, Romantic, Sad and Intense.
+- **Moods that can't go together:** a song that is Sad or Intense is never Happy too (whichever it is more wins), and a Calm song is never Energetic. Romantic, Dreamy and Focus go with any of the others ("Dreamy, Sad" or "Romantic, Happy"), but the same rules hold: a dreamy song that is sad isn't happy too. A song gets up to three moods.
+- **A plainly sad song is Sad alone.**
+- **The sound decides happy or sad:** the words were most often why a happy-sounding song ended up Sad. Now the sound leads Happy, Sad, Energetic, Calm, Dreamy and Focus, and the words lead Romantic and Intense. A song that sounds happy is Happy even with sad words, and the other way round. The major-or-minor key, only a rough guess, counts for less in Happy and Sad; the tempo, the beat and how bright and loud a song is count for more. A song not heard yet still goes by its words.
+- **Intense means heavy words:** heartbreaking, crushing, dark or angry, a step past plainly sad (what was Dark is a step below and part of it now). Very sad words count toward Intense too, so a soft, heartbreaking ballad can be "Sad, Intense". The AI reading is told the same.
+- **Your songs change at once, your files when you say:** the app works the new moods out from what it has already heard, so there is nothing to rescan. The moods written in your files stay until you press **Overwrite the moods that differ** on the Moods tab. Moods you set yourself in the Tagger stay exactly as you set them (a merged mood among them shows as the one it joined).
+- **The DJ:** eight mood sets instead of twelve; the Calm and Intense sets took on the Chill and Dark sets' lines, as Energetic did Party's and Hype's.
 
 ## 8.3.1: A card says which preset, scene or style it is (Android, Windows and Linux)
 

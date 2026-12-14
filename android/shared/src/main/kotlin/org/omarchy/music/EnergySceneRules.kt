@@ -29,7 +29,7 @@ object EnergySceneRules {
      *  calm one: 3, both or neither: the middle). */
     fun step(sound: SoundFeatures?, moods: List<String> = emptyList()): Int {
         if (sound != null && sound.loud > -60) return step(MoodRules.liveliness(sound))
-        val lively = moods.any { MoodRules.canon(it) in MoodRules.LIVELY }; val calm = moods.any { it in MoodRules.CALM }
+        val lively = moods.any { MoodRules.canon(it) in MoodRules.LIVELY }; val calm = moods.any { MoodRules.canon(it) in MoodRules.CALM }
         return when { lively && !calm -> 8; calm && !lively -> 3; else -> UNKNOWN }
     }
 

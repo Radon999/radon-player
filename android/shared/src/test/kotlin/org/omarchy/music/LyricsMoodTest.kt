@@ -94,9 +94,9 @@ class LyricsMoodTest {
     @Test fun washingTheBluesAwayIsNotSad() {
         val r = LyricsMood.read(beach)
         assertTrue("Sad: ${r.scores}", (r.scores["Sad"] ?: 0.0) < 0.2)
-        assertTrue(r.mood == "Happy" || r.mood == "Chill")
+        assertTrue(r.mood == "Happy" || r.mood == "Calm")
         assertTrue((r.scores["Happy"] ?: 0.0) >= 0.5)
-        assertTrue((r.scores["Chill"] ?: 0.0) >= 0.5)
+        assertTrue((r.scores["Calm"] ?: 0.0) >= 0.5)
         assertTrue(r.valence > 0.3)
         // Upbeat, country-ish sound with these words: not in Sad at all.
         val upbeat = SoundFeatures(loud = -11.0, range = 8.0, bpm = 118.0, beat = 0.4, bright = 2600.0, onsets = 3.5, major = 0.6)
@@ -188,8 +188,8 @@ class LyricsMoodTest {
     @Test fun aiScoresBecomeAReading() {
         val r = LyricsReading.fromScores(mapOf("Happy" to 0.8, "Chill" to 0.6, "Sad" to 0.1, "Party" to 0.02, "Bogus" to 1.0), 0.7, 0.5,
             listOf("summer"), "ai", 0.9, "A getaway to the beach; leaving it all behind")
-        assertEquals("Happy", r.mood); assertEquals("Chill", r.second)
-        assertEquals(setOf("Happy", "Chill", "Sad"), r.scores.keys)
+        assertEquals("Happy", r.mood); assertEquals("Calm", r.second)   // (8.4: Chill is Calm)
+        assertEquals(setOf("Happy", "Calm", "Sad"), r.scores.keys)
         assertFalse(';' in r.meaning)
         val back = LyricsReading.parse(r.tag())!!
         assertEquals(r, back)

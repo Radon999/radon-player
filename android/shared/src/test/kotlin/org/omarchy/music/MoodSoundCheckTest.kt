@@ -14,16 +14,17 @@ class MoodSoundCheckTest {
     @Test fun aLoudFastSongInChillBecomesEnergetic() {
         val fix = MoodRules.soundCheck(listOf("Chill", "Happy"), loudFast)!!
         assertEquals(listOf("Energetic", "Happy"), fix.moods)
-        assertTrue(fix.why, fix.why.contains("140 BPM") && fix.why.contains("chill"))
+        assertTrue(fix.why, fix.why.contains("140 BPM") && fix.why.contains("calm"))   // (8.4: Chill is Calm)
     }
 
     @Test fun darkAndLoudBecomesIntense() {
-        assertEquals(listOf("Intense"), MoodRules.soundCheck(listOf("Calm", "Dark"), loudFast)!!.moods)   // (8.4: one mood of its own)
+        assertEquals(listOf("Energetic", "Intense"), MoodRules.soundCheck(listOf("Calm", "Dark"), loudFast)!!.moods)   // (8.4: Dark is Intense, Calm gives way to Energetic)
     }
 
-    @Test fun aSoftSlowSongInHypeBecomesChill() {
-        assertEquals(listOf("Chill"), MoodRules.soundCheck(listOf("Hype", "Energetic"), softSlow)!!.moods)
-        assertEquals(listOf("Sad"), MoodRules.soundCheck(listOf("Sad", "Intense"), softSlow)!!.moods)   // (8.4: one mood of its own)
+    @Test fun aSoftSlowSongInHypeBecomesCalm() {
+        assertEquals(listOf("Calm"), MoodRules.soundCheck(listOf("Hype", "Energetic"), softSlow)!!.moods)
+        // (8.4: Intense goes by the words now, so a soft, heartbreaking song can be Sad and Intense)
+        assertNull(MoodRules.soundCheck(listOf("Sad", "Intense"), softSlow))
     }
 
     @Test fun nothingWhenTheSoundAgreesOrIsInBetween() {

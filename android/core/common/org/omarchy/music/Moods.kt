@@ -369,14 +369,14 @@ object Moods {
 
     /** Words in a request ("something chill", "sad songs") and the mood they mean. */
     private val WORDS = mapOf(
-        "chill" to "Chill", "chilled" to "Chill", "chillout" to "Chill", "relax" to "Chill", "relaxing" to "Chill", "lofi" to "Chill",
+        "chill" to "Calm", "chilled" to "Calm", "chillout" to "Calm", "relax" to "Calm", "relaxing" to "Calm", "lofi" to "Calm",
         "happy" to "Happy", "upbeat" to "Happy", "cheerful" to "Happy", "sunny" to "Happy", "feelgood" to "Happy",
         "sad" to "Sad", "melancholy" to "Sad", "melancholic" to "Sad", "heartbreak" to "Sad", "crying" to "Sad",
         "energetic" to "Energetic", "energy" to "Energetic", "workout" to "Energetic", "gym" to "Energetic", "running" to "Energetic",
         "party" to "Energetic", "dance" to "Energetic", "dancing" to "Energetic", "hype" to "Energetic", "pumped" to "Energetic", "bangers" to "Energetic",
         "romantic" to "Romantic", "love" to "Romantic", "date" to "Romantic", "sexy" to "Romantic",
         "angry" to "Intense", "aggressive" to "Intense", "intense" to "Intense", "rage" to "Intense", "heavy" to "Intense",
-        "dark" to "Dark", "moody" to "Dark", "calm" to "Calm", "mellow" to "Calm", "peaceful" to "Calm", "sleep" to "Calm",
+        "dark" to "Intense", "moody" to "Intense", "calm" to "Calm", "mellow" to "Calm", "peaceful" to "Calm", "sleep" to "Calm",
         "quiet" to "Calm", "soft" to "Calm", "focus" to "Focus", "study" to "Focus", "studying" to "Focus", "concentrate" to "Focus",
         "dreamy" to "Dreamy", "ethereal" to "Dreamy", "spacey" to "Dreamy",
     ) + MoodRules.ALL.associate { it.lowercase() to it }
@@ -1165,7 +1165,8 @@ object Moods {
             "system" to JsonPrimitive("You read a song's lyrics (with its title and artist) and judge the mood it carries for a " +
                 "listener: what the singer means, not single words. Mind idioms (\"wash my blues away\" is relief, not sadness), " +
                 "irony, a sad story told cheerfully or a happy one told sadly, and whether the singer is looking back or speaking " +
-                "now. Score every one of these moods from 0 (not at all) to 1 (plainly); several can be high: " +
+                "now. Intense means heavy words: heartbreaking, crushing, dark or angry (darker and heavier than plainly sad). " +
+                "Calm takes in chill and relaxed. Score every one of these moods from 0 (not at all) to 1 (plainly); several can be high: " +
                 MoodRules.ALL.joinToString(", ") + ". Answer with JSON only, no other text: {\"moods\": {" +
                 MoodRules.ALL.joinToString(", ") { "\"$it\": 0.0" } + "}, \"valence\": -1 (gloomy) to 1 (glad), \"energy\": 0 " +
                 "(calm) to 1 (charged), \"themes\": up to 3 one-word themes in lower case, \"confidence\": 0 to 1, \"meaning\": " +

@@ -106,9 +106,9 @@ Generated mechanically from the source: every string literal of three or more wo
 | 663 | moodmix-Hype | Let's get hyped. ${q(s)}, and it only goes up from here. |  | K |
 | 664 | moodmix-Hype | Hype mode. Hold on tight, ${q(s)} is first. | CHEESE | R |
 | 664 | moodmix-Hype | Energy check. We're going full hype, with ${q(s)}. | CHEESE | R |
-| 665 | moodmix-Chill | Let's go somewhere chill. ${q(s)}, then a few more to sink into. |  | K |
-| 666 | moodmix-Chill | Time to slow it down and get comfy. ${q(s)} first. |  | K |
-| 666 | moodmix-Chill | Deep breath. Something chill now, starting with ${q(s)}. |  | K |
+| 665 | moodmix-Calm (was Chill, 8.4) | Let's go somewhere chill. ${q(s)}, then a few more to sink into. |  | K |
+| 666 | moodmix-Calm (was Chill, 8.4) | Time to slow it down and get comfy. ${q(s)} first. |  | K |
+| 666 | moodmix-Calm (was Chill, 8.4) | Deep breath. Something chill now, starting with ${q(s)}. |  | K |
 | 667 | moodmix-Calm | Let's bring it way down. Calm and easy, starting with ${q(s)}. |  | K |
 | 668 | moodmix-Calm | A quiet one now. ${q(s)}, nice and calm. |  | K |
 | 668 | moodmix-Calm | Let's take a breather. ${q(s)}, and a few more like it. |  | K |
@@ -124,9 +124,9 @@ Generated mechanically from the source: every string literal of three or more wo
 | 675 | moodmix-Sad | Let's sit with our feelings for a bit. Something sad, starting with ${q(s)}. |  | K |
 | 676 | moodmix-Sad | Sometimes you just need a sad song. Here's ${q(s)}. |  | K |
 | 676 | moodmix-Sad | Okay, tissues ready? A few sad ones, ${q(s)} first. | CHEESE | R |
-| 677 | moodmix-Dark | Let's go somewhere darker. ${q(s)} opens the way. |  | K |
-| 678 | moodmix-Dark | Lights down. Something dark now, starting with ${q(s)}. |  | K |
-| 678 | moodmix-Dark | Into the shadows for a bit. ${q(s)} first. |  | K |
+| 677 | moodmix-Intense (was Dark, 8.4) | Let's go somewhere darker. ${q(s)} opens the way. |  | K |
+| 678 | moodmix-Intense (was Dark, 8.4) | Lights down. Something dark now, starting with ${q(s)}. |  | K |
+| 678 | moodmix-Intense (was Dark, 8.4) | Into the shadows for a bit. ${q(s)} first. |  | K |
 | 679 | moodmix-Intense | Let's turn it up. Something intense, starting with ${q(s)}. |  | K |
 | 680 | moodmix-Intense | Brace yourself, it's getting intense. ${q(s)} first. | CHEESE | R |
 | 680 | moodmix-Intense | No holding back now. ${q(s)} kicks it off. |  | K |

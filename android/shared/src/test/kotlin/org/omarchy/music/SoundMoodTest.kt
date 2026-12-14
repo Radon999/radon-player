@@ -93,7 +93,7 @@ class SoundMoodTest {
     @Test fun moodsFromGenreAndTags() {
         assertEquals("Intense", MoodRules.decide(null, "Death Metal").first().first)
         assertEquals("Energetic", MoodRules.decide(null, "Hip-Hop/Rap").first().first)   // (8.4: Hype is Energetic)
-        assertEquals("Chill", MoodRules.decide(null, "", mapOf("chill" to 1.0, "electronic" to 0.5)).first().first)
+        assertEquals("Calm", MoodRules.decide(null, "", mapOf("chill" to 1.0, "electronic" to 0.5)).first().first)
         assertEquals("Sad", MoodRules.decide(null, "Pop", mapOf("sad" to 1.0, "melancholic" to 0.8)).first().first)
         assertTrue(MoodRules.decide(null, "Unknown").isEmpty())
         assertTrue(MoodRules.decide(null, "").isEmpty())
