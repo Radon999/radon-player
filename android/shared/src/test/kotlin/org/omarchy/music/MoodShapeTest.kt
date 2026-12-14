@@ -46,9 +46,10 @@ class MoodShapeTest {
     }
 
     @Test fun theSoundSaysHappyOrSadNotTheWords() {
-        // A bright, major pop song at a middling pace with sad words: happy, as it sounds
-        val j = MoodRules.judge(midPop, "", lyrics = mapOf("Sad" to 0.8, "Romantic" to 0.2))
-        assertFalse(j.moods.toString(), "Sad" in j.moods.map { it.first })
+        // A plainly happy-sounding song (loud, quick, bright, major) with sad words: happy, as it sounds
+        val j = MoodRules.judge(upbeat, "", lyrics = mapOf("Sad" to 0.9, "Romantic" to 0.2))
+        assertFalse(j.moods.toString(), "Sad" in j.moods.map { it.first } || "Intense" in j.moods.map { it.first })
+        assertTrue(j.moods.toString(), "Happy" in j.moods.map { it.first })
         // A slow, quiet, minor song with glad words: sad, as it sounds
         val k = MoodRules.judge(slowSad, "", lyrics = mapOf("Happy" to 0.8))
         assertEquals("Sad", k.main)
@@ -124,5 +125,15 @@ class MoodShapeTest {
         // A song with no words, not a soundtrack, leans Focus: more than with words saying nothing of it
         val mid = SoundFeatures(loud = -12.0, range = 8.0, bpm = 110.0, beat = 0.45, bright = 1900.0, onsets = 4.0)
         assertTrue((MoodRules.judge(mid, "Electronic", words = none).scores["Focus"] ?: 0.0) > (MoodRules.judge(mid, "Electronic").scores["Focus"] ?: 0.0))
+    }
+
+    /** (8.4, the owner's) Happy and Sad still use the words, but the sound comes first: a song that sounds in between
+     *  goes by its words. */
+    @Test fun happyAndSadUseTheWordsWhenTheSoundIsInBetween() {
+        val between = SoundFeatures(loud = -9.0, range = 8.0, bpm = 110.0, beat = 0.45, bright = 1950.0, onsets = 4.0, major = 0.1)
+        val sad = MoodRules.judge(between, "", lyrics = mapOf("Sad" to 0.9)).moods.map { it.first }
+        val happy = MoodRules.judge(between, "", lyrics = mapOf("Happy" to 0.9)).moods.map { it.first }
+        assertTrue(sad.toString(), sad.first() == "Sad" && "Happy" !in sad)
+        assertTrue(happy.toString(), "Happy" in happy && "Sad" !in happy)
     }
 }

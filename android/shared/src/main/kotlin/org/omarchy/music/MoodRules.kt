@@ -208,14 +208,14 @@ object MoodRules {
      *  only weighed differently (8.4, the owner's wish): the sound leads Happy, Sad, Energetic, Calm, Dreamy and Focus
      *  (the words most often made those wrong); the words lead Romantic and Intense (heavy words: heartbreaking, dark,
      *  angry). Neither is ever left out (no weight below [LEAST_SAY]). */
-    private val WORDS_SAY = mapOf("Romantic" to 1.4, "Intense" to 1.4, "Happy" to 0.3, "Sad" to 0.3, "Energetic" to 0.3,
+    private val WORDS_SAY = mapOf("Romantic" to 1.4, "Intense" to 1.4, "Happy" to 0.7, "Sad" to 0.7, "Energetic" to 0.3,
         "Calm" to 0.3, "Dreamy" to 0.3, "Focus" to 1.2)
     private val SOUND_SAYS = mapOf("Happy" to 2.2, "Sad" to 2.2, "Energetic" to 1.6, "Calm" to 1.6, "Dreamy" to 1.6,
         "Focus" to 1.0, "Romantic" to 0.6, "Intense" to 0.6)
     /** (8.4) Intense is heavy words: a dark or angry song's, and a heartbreaking one's too. Words this sad (0–1) count
      *  for Intense as well, at [SAD_TO_INTENSE] of it. */
     const val VERY_SAD_WORDS = 0.6
-    const val SAD_TO_INTENSE = 0.8
+    const val SAD_TO_INTENSE = 0.6
     /** The words' points for each mood, merged moods folded in, and very sad words counting for Intense too. */
     fun wordPoints(lyrics: Map<String, Double>): Map<String, Double> {
         val f = HashMap(fold(lyrics))
@@ -401,18 +401,23 @@ object MoodRules {
         var conflict = 0.0; var agree = 0.0
         if (lyrics.isNotEmpty()) {
             clues++
-            for ((m, raw) in wordPoints(lyrics)) {
+            for ((m, raw) in fold(lyrics)) {
                 if (m !in ALL) continue
                 val v = raw.coerceIn(0.0, 1.0)
+                // (8.4, the owner's) Happy and Sad still go by the words, but the sound comes first: words against a sound that
+                // leans the other way (glad or gloomy, not only plainly upbeat or downbeat) count for less. Intense, which the
+                // words lead, half as much.
                 val against = when {
                     cues == null -> 0.0
-                    m in GLOOMY -> cues.upbeat
-                    m in GLAD -> cues.downbeat
+                    m in GLOOMY -> maxOf(cues.upbeat, clamp((cues.valence - 0.1) / 0.4)) * (if (m == "Intense") 0.5 else 1.0)
+                    m in GLAD -> maxOf(cues.downbeat, clamp((-cues.valence - 0.1) / 0.4))
                     else -> 0.0
                 }
                 // Against a sound that plainly says otherwise, a hint counts for less, but never for nothing.
-                val k = maxOf(LEAST_SAY, if (v >= STRONG_WORDS) 1 - 0.35 * against else 1 - against)
+                val k = maxOf(LEAST_SAY, if (v >= STRONG_WORDS) 1 - 0.6 * against else 1 - against)
                 score.merge(m, WORDS_K * wordsWeight(m, cues != null) * v * k, Double::plus)
+                // Very sad words count for Intense too (heartbreaking), weighed as Sad's are: the sound first
+                if (m == "Sad" && v >= VERY_SAD_WORDS) score.merge("Intense", WORDS_K * wordsWeight(m, cues != null) * SAD_TO_INTENSE * v * k, Double::plus)
             }
             // Do the sound and the words agree? By how glad each is (the words' only when they say enough).
             if (cues != null && words != null && !words.instrumental) {
