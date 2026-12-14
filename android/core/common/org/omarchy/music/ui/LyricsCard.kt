@@ -243,9 +243,20 @@ fun LyricsHelp(t: Track, got: Lyrics.Got, isTimed: Boolean, looking: Boolean, on
 /** The room between a card's lines: 14 at normal sizes, less once the type is small (many lines). */
 private fun cardGap(size: Float) = if (size >= 20f) 14f else 14f * size / 20f
 
+/** 8.3: the song a lyrics card is being made of ([org.omarchy.music.CardHoldRules]): the player pauses it before its end. */
+object CardHold {
+    var forId: String? = null
+    var armed = true
+    var held by mutableStateOf(false)
+}
+
 /** Lyrics card…: tick as many lines as you like, see the card, then share or save it. */
 @Composable
 fun LyricsCardDialog(ui: Ui, t: Track, got: Lyrics.Got) {
+    androidx.compose.runtime.DisposableEffect(t.id) {
+        CardHold.forId = t.id; CardHold.armed = true; CardHold.held = false
+        onDispose { CardHold.forId = null; CardHold.held = false }
+    }
     // With the song's sound: the card as a short video with the song playing, from the first line ticked to where the
     // last one stops (ClipRules). It needs the song's timed lyrics (to know when each line is sung) and its file.
     var soundOn by remember { mutableStateOf(org.omarchy.music.Prefs.on(ClipRules.CARD_SOUND)) }
@@ -299,6 +310,11 @@ fun LyricsCardDialog(ui: Ui, t: Track, got: Lyrics.Got) {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 // (a still picture, Moving effects ticked or not: the card moving here made the box slow)
                 Image(bmp, "The card", Modifier.size((260f * bmp.width / bmp.height).dp, 260.dp).align(Alignment.CenterHorizontally))
+                // (8.3) paused before the song ended, so the next one does not change the card: said, with a way on
+                if (CardHold.held) Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(org.omarchy.music.CardHoldRules.NOTE, style = T.sub, color = C.accent, modifier = Modifier.weight(1f))
+                    TextButton({ CardHold.held = false; if (Music.paused) Music.togglePause() }) { Text("Play on", color = C.accent) }
+                }
                 // The lines first, right under the card: four or five of them show as the box opens (they were under the
                 // sound's switches and sliders, where one line showed and the rest took a scroll down and back to reach)
                 LyricsHelp(t, got, timed.isNotEmpty(), looking, onNo = { ui.lyricsCard = null }) { g -> if (ui.lyricsCard?.first?.id == t.id) ui.lyricsCard = t to g }
@@ -418,6 +434,11 @@ fun SongCardDialog(ui: Ui, t: Track) {
         text = {
             Column {
                 Image(bmp, "The card", Modifier.size((260f * bmp.width / bmp.height).dp, 260.dp).align(Alignment.CenterHorizontally))
+                // (8.3) paused before the song ended, so the next one does not change the card: said, with a way on
+                if (CardHold.held) Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(org.omarchy.music.CardHoldRules.NOTE, style = T.sub, color = C.accent, modifier = Modifier.weight(1f))
+                    TextButton({ CardHold.held = false; if (Music.paused) Music.togglePause() }) { Text("Play on", color = C.accent) }
+                }
                 Text("A line of your own on it (leave it empty for “Listening to”):", style = T.sub, modifier = Modifier.padding(vertical = 6.dp))
                 Field(line, "Listening to") { line = it.take(80) }
             }

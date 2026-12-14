@@ -797,7 +797,12 @@ object PlaybackCore {
                     position = now
                     if (moved in 0.0..1.5) { listened(moved); ListenLog.heard(moved) }   // (Wrapped's diary of listening time)
                     p.durationMs.takeIf { it > 0 }?.let { duration = maxOf(it / 1000.0, now) }   // a file longer than it says: its bar goes on to its real end
-                    maybeCrossfade(p)
+                    // (8.3) a lyrics card of this song is being made: paused before its end or its crossfade (CardHoldRules)
+                    val hold = org.omarchy.music.ui.CardHold.forId
+                    val stop = if (hold != null && hold == current()?.id && repeat != "one") CardHoldRules.stopAt(duration, Prefs.on(Prefs.CROSSFADE), Prefs.num(Prefs.CROSSFADE_SECS, 6f).toDouble()) else null
+                    val held = stop != null && CardHoldRules.step(now, stop, org.omarchy.music.ui.CardHold.armed).let { org.omarchy.music.ui.CardHold.armed = it.second; it.first }
+                    if (held) { p.pause(); org.omarchy.music.ui.CardHold.held = true }
+                    else { if (org.omarchy.music.ui.CardHold.held) org.omarchy.music.ui.CardHold.held = false; maybeCrossfade(p) }   // (playing again: the note goes)
                 }
                 if (p != null) keepPlace(p.isPlaying)   // your place in the song, for the next start
                 if (p != null) endWatch(p)

@@ -5,6 +5,7 @@ What's new in each update of Radon Player, the newest at the top, from 4.0 on. E
 ## 8.3.0: Customize what's on screen (Android, Windows and Linux)
 
 - **Customize current preset, scene or energy scene (the phone and the PC):** at the top of Personalization, above the drop-downs, a button named for what is on screen right now ("Customize current scene: Eclipse") opens straight into its editor. It is there whenever a preset, a scene or an energy scene is on, however it got there: you picked it, the shuffle or the time of day put it on, or it came with the album's cover. With none on (your own mix of settings, or Glass cover, which has nothing of its own to edit) the button is not shown.
+- **A lyrics card isn't spoiled by the song ending (the phone and the PC):** while you are making a lyrics card of the song that is playing, the song pauses about a second before its end (with Crossfade on, a few seconds before the fade would begin), so the next song doesn't come on and change the card. The card says so ("Paused near the end of the song…") with a **Play on** button; pressing play anywhere does the same, and the music then goes on to the next song as usual. Closing the card ends it. A song on Repeat one is left alone.
 
 ## 8.2.2: Glass cover starts clean (Android, Windows and Linux)
 
