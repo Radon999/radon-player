@@ -273,7 +273,7 @@ object Moods {
 
     /** (8.4) What a song's words are about (the words reading's themes: "night", "heartbreak"), none if not read. */
     fun themes(t: Track): List<String> = runCatching {
-        pathOf(t)?.let { p -> load(); synchronized(lock) { known[p] }?.lyr }?.takeIf { it.isNotEmpty() }?.let { LyricsReading.parse(it).themes }
+        pathOf(t)?.let { p -> load(); synchronized(lock) { known[p] }?.lyr }?.takeIf { it.isNotEmpty() }?.let { LyricsReading.parse(it)?.themes }
     }.getOrNull().orEmpty()
 
     fun energy(t: Track): Int = runCatching { EnergySceneRules.step(sound(t), all(t)) }.getOrDefault(EnergySceneRules.UNKNOWN)

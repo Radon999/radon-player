@@ -1779,7 +1779,8 @@ object Dj {
     /** Songs about…: songs whose words share a theme (night, summer, heartbreak…), a different one each time. */
     private fun setAbout(taste: Taste): Pair<List<Track>, String>? {
         val byTheme = HashMap<String, MutableList<Track>>()
-        for (t in ok(taste, mySongs()).shuffled().take(1500)) for (th in Moods.themes(t).take(3))   // (a sample: each song's reading is read from text) byTheme.getOrPut(th.lowercase().trim()) { ArrayList() } += t
+        // (a sample: each song's reading is read from text)
+        for (t in ok(taste, mySongs()).shuffled().take(1500)) for (th in Moods.themes(t).take(3)) byTheme.getOrPut(th.lowercase().trim()) { ArrayList() } += t
         val usable = byTheme.filter { it.key.isNotEmpty() && it.value.size >= 4 }.keys.toList()
         for (theme in MoodTally.moodOrder(usable, said(ABOUT_HISTORY)).take(3)) {
             val songs = pick(byTheme.getValue(theme).shuffled(), SET, used)
