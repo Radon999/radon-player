@@ -112,6 +112,8 @@ object SceneBook {
         val (list, favs) = R.deleted(raw(), favs(), id)
         Prefs.setText(MINE, R.write(list)); Prefs.setText(FAV, R.writeLines(favs)); Prefs.setText(OUT, R.writeLines(R.outWithout(out(), id))); version++
     }
+    /** (8.3) The favourites as they are now: a card's Style menu took some off ([Favs]). */
+    fun setFavs(favs: Set<String>) { Prefs.setText(FAV, R.writeLines(favs)); version++ }
     /** Several scenes made favourites (or taken off) at once: Preview's Select several. */
     fun favMany(keys: List<String>, on: Boolean) {
         val now = LinkedHashSet(R.lines(Prefs.text(FAV))); val had = now.size

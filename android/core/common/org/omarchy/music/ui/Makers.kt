@@ -1793,7 +1793,7 @@ object Favs {
         val (own, p, s) = CF.without(keys, stored(CARDS), presets, scenes)
         Prefs.setText(CARDS, own.joinToString(";"))
         if (p != presets) Prefs.setText(PRESETS, p.joinToString(";"))
-        if (s != scenes) { Prefs.setText(SceneBook.FAV, org.omarchy.music.SceneBookRules.writeLines(s)); SceneBook.version++ }
+        if (s != scenes) SceneBook.setFavs(s)
         return p != presets || s != scenes
     }
     fun toggle(kind: String, key: String) {
