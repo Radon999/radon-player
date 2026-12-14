@@ -17,13 +17,13 @@ class MoodSoundCheckTest {
         assertTrue(fix.why, fix.why.contains("140 BPM") && fix.why.contains("calm"))   // (8.4: Chill is Calm)
     }
 
-    @Test fun darkAndLoudBecomesIntense() {
-        assertEquals(listOf("Energetic", "Intense"), MoodRules.soundCheck(listOf("Calm", "Dark"), loudFast)!!.moods)   // (8.4: Dark is Intense, Calm gives way to Energetic)
+    @Test fun darkAndLoudBecomesEnergeticAndSad() {
+        assertEquals(listOf("Energetic", "Sad"), MoodRules.soundCheck(listOf("Calm", "Dark"), loudFast)!!.moods)   // (8.4: Dark is Sad, Calm gives way to Energetic)
     }
 
     @Test fun aSoftSlowSongInHypeBecomesCalm() {
         assertEquals(listOf("Calm"), MoodRules.soundCheck(listOf("Hype", "Energetic"), softSlow)!!.moods)
-        // (8.4: Intense goes by the words now, so a soft, heartbreaking song can be Sad and Intense)
+        // (8.4: Intense is Sad now)
         assertNull(MoodRules.soundCheck(listOf("Sad", "Intense"), softSlow))
     }
 

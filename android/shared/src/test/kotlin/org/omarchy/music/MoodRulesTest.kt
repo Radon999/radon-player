@@ -36,14 +36,13 @@ class MoodRulesTest {
         assertTrue(quiet.getValue("Calm") > quiet.getValue("Energetic") + 0.5)
         assertTrue(loud.getValue("Energetic") > loud.getValue("Calm") + 0.5)
         assertTrue(loud.getValue("Energetic") - quiet.getValue("Energetic") > 0.5)
-        assertTrue(loud.getValue("Intense") > quiet.getValue("Intense") + 0.4)
         // And a song is in four moods at most, each close to its top one
         assertTrue(MoodRules.MOST <= 4 && MoodRules.NEAR_TOP_HEARD >= 0.7)
     }
 
     @Test fun oneClearMoodIsNotSpreadThin() {
         // Only a genre: one mood, not a handful of weak ones.
-        assertEquals(listOf("Intense"), MoodRules.decide(null, "Death Metal").map { it.first }.take(1))
+        assertEquals(listOf("Energetic"), MoodRules.decide(null, "Death Metal").map { it.first }.take(1))   // (8.4: Intense is Sad, metal Energetic)
         assertTrue(MoodRules.decide(null, "Pop").size <= 2)
     }
 
@@ -63,9 +62,9 @@ class MoodRulesTest {
         val without = MoodRules.judge(pop, "", mapOf("sad" to 0.6), lyrics = mapOf("Happy" to 0.3)).scores["Sad"] ?: 0.0
         val with = MoodRules.judge(pop, "", mapOf("sad" to 0.6), lyrics = mapOf("Happy" to 0.3, "Sad" to 0.4)).scores["Sad"] ?: 0.0
         assertTrue(with > without)
-        // Every mood weighs both (8.4, the owner's wish): the words more for Romantic, Dark and Intense, the sound more for
+        // Every mood weighs both (8.4, the owner's wish): the words more for Romantic (8.4: Intense is Sad), the sound more for
         // Happy, Sad, Energetic, Calm and Dreamy, and neither is ever 0. Not heard yet, the words count the same for all.
-        for (m in listOf("Romantic", "Intense")) assertTrue(MoodRules.wordsWeight(m) > 1.0 && MoodRules.soundWeight(m) < 1.0)
+        for (m in listOf("Romantic")) assertTrue(MoodRules.wordsWeight(m) > 1.0 && MoodRules.soundWeight(m) < 1.0)
         for (m in listOf("Happy", "Sad", "Energetic", "Calm", "Dreamy")) assertTrue(MoodRules.soundWeight(m) > 1.0 && MoodRules.wordsWeight(m) < MoodRules.wordsWeight("Romantic"))
         // Focus (inspirational workout music) goes by both alike
         assertTrue(MoodRules.soundWeight("Focus") == 1.0 && MoodRules.wordsWeight("Focus") in 1.0..1.3)
@@ -105,8 +104,8 @@ class MoodRulesTest {
         // No clues of its own: a nudge alone gives no mood.
         assertTrue(MoodRules.judge(null, "", bias = mapOf("Sad" to MoodLearn.CAP)).moods.isEmpty())
         // A mood the song plainly is stays (a nudge down counts for little there).
-        val metal = MoodRules.judge(null, "Death Metal", mapOf("aggressive" to 1.0), bias = mapOf("Intense" to -MoodLearn.CAP))
-        assertEquals("Intense", metal.main)
+        val metal = MoodRules.judge(null, "Death Metal", mapOf("aggressive" to 1.0), bias = mapOf("Energetic" to -MoodLearn.CAP))
+        assertEquals("Energetic", metal.main)
         // Near the line: a nudge up brings a mood in.
         val near = MoodRules.judge(null, "", mapOf("chill" to 0.19, "happy" to 1.0))
         val chill = near.scores["Calm"] ?: 0.0

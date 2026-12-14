@@ -5,9 +5,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 8.4, the owner's rules: Party and Hype are Energetic, Chill is Calm, Dark is Intense; a Sad or Intense song is
- *  never Happy, a Calm one never Energetic; Romantic, Dreamy and Focus go with any; a plainly sad song is Sad alone;
- *  the sound leads Happy, Sad, Energetic, Calm, Dreamy and Focus, the words Romantic and Intense. */
+/** 8.4, the owner's rules: Party and Hype are Energetic, Chill is Calm, Dark and Intense are Sad; a Sad song is never
+ *  Happy, a Calm one never Energetic; Romantic, Dreamy and Focus go with any; a plainly sad song is Sad alone; the
+ *  sound leads Happy, Sad, Energetic, Calm and Dreamy, the words Romantic, and Focus goes by both. */
 class MoodShapeTest {
     private val upbeat = SoundFeatures(loud = -6.0, range = 8.0, bpm = 124.0, beat = 0.6, bright = 2400.0, onsets = 5.2, major = 0.5)
     private val slowSad = SoundFeatures(loud = -16.0, range = 10.0, bpm = 70.0, beat = 0.15, bright = 1350.0, onsets = 2.0, major = -0.5)
@@ -15,9 +15,9 @@ class MoodShapeTest {
     private val midPop = SoundFeatures(loud = -7.5, range = 8.0, bpm = 100.0, beat = 0.55, bright = 2200.0, onsets = 4.6, major = 0.4)
 
     @Test fun partyAndHypeAreEnergetic() {
-        for (m in listOf("Party", "Hype", "Chill", "Dark")) assertFalse(m in MoodRules.ALL)
+        for (m in listOf("Party", "Hype", "Chill", "Dark", "Intense")) assertFalse(m in MoodRules.ALL)
         assertEquals("Energetic", MoodRules.canon("Party")); assertEquals("Energetic", MoodRules.canon("hype")); assertEquals("Sad", MoodRules.canon("Sad"))
-        assertEquals("Calm", MoodRules.canon("Chill")); assertEquals("Intense", MoodRules.canon("dark"))
+        assertEquals("Calm", MoodRules.canon("Chill")); assertEquals("Sad", MoodRules.canon("dark")); assertEquals("Sad", MoodRules.canon("Intense"))
         assertEquals(listOf("Energetic", "Happy"), MoodRules.canonAll(listOf("Party", "Hype", "Energetic", "Happy")))
         assertEquals(mapOf("Energetic" to 0.8, "Sad" to 0.2), MoodRules.fold(mapOf("Party" to 0.8, "Hype" to 0.5, "Sad" to 0.2)))
         assertEquals("Energetic", MoodRules.decide(null, "House").first().first)
@@ -26,7 +26,7 @@ class MoodShapeTest {
 
     @Test fun moodsThatCantGoTogether() {
         assertEquals(listOf("Happy", "Energetic", "Romantic"), MoodRules.shape(listOf("Happy", "Sad", "Party", "Romantic")))
-        assertEquals(listOf("Energetic", "Sad", "Intense"), MoodRules.shape(listOf("Hype", "Sad", "Dark", "Happy")))
+        assertEquals(listOf("Energetic", "Sad"), MoodRules.shape(listOf("Hype", "Sad", "Dark", "Intense", "Happy")))
         assertEquals(listOf("Calm"), MoodRules.shape(listOf("Chill", "Energetic")))
         assertEquals(listOf("Energetic"), MoodRules.shape(listOf("Energetic", "Calm")))
         assertEquals(listOf("Dreamy", "Sad", "Calm"), MoodRules.shape(listOf("Dreamy", "Sad", "Happy", "Calm")))
@@ -55,11 +55,11 @@ class MoodShapeTest {
         assertEquals("Sad", k.main)
     }
 
-    @Test fun theWordsLeadRomanticAndIntense() {
-        // The same middling sound: love words make it Romantic, dark or heartbreaking words Intense, and not Happy then
+    @Test fun theWordsLeadRomantic() {
+        // The same middling sound: love words make it Romantic; dark or heartbreaking words Sad (8.4: Intense is Sad), not Happy
         assertTrue("Romantic" in MoodRules.judge(midPop, "", lyrics = mapOf("Romantic" to 0.9)).moods.map { it.first })
-        val dark = MoodRules.judge(midPop, "", lyrics = mapOf("Dark" to 0.9)).moods.map { it.first }
-        assertTrue(dark.toString(), "Intense" in dark && "Happy" !in dark)
+        val dark = MoodRules.judge(midPop, "", lyrics = mapOf("Dark" to 0.9, "Intense" to 0.8)).moods.map { it.first }
+        assertTrue(dark.toString(), dark == listOf("Sad"))
     }
 
     @Test fun oldReadingsAndTagsWithPartyOrHype() {
@@ -118,7 +118,7 @@ class MoodShapeTest {
         assertFalse(MoodRules.soundtrackAlbum("Night Visions")); assertFalse(MoodRules.soundtrack("Rock", mapOf("score" to 0.1)))
         val byAlbum = MoodRules.judge(dark, "", words = none, soundtrack = true).moods.map { it.first }
         assertTrue(byAlbum.toString(), "Focus" in byAlbum && "Intense" !in byAlbum)
-        // Never Intense, even with heavy words; Sad counts for less
+        // Sad counts for less (heavy words: Intense is Sad now)
         val heavy = MoodRules.judge(dark, "Soundtrack", lyrics = mapOf("Intense" to 1.0, "Sad" to 0.6))
         assertFalse(heavy.moods.toString(), "Intense" in heavy.scores)
         assertTrue((heavy.scores["Sad"] ?: 0.0) < (MoodRules.judge(dark, "", lyrics = mapOf("Intense" to 1.0, "Sad" to 0.6)).scores["Sad"] ?: 0.0))

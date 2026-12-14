@@ -233,7 +233,7 @@ object SmartRules {
         Idea("Never played", "Songs of yours you haven't heard yet", listOf(SmartRule("never", "yes")), order = "added"),
         Idea("Recently added", "What came into your music in the last month", listOf(SmartRule("added", "within", n = 30.0)), order = "added"),
         Idea("Chill evening", "Calm and dreamy songs", listOf(SmartRule("mood", "is", values = listOf("Calm", "Dreamy"))), limit = 50),
-        Idea("Workout", "Inspirational, energetic and intense songs", listOf(SmartRule("mood", "is", values = listOf("Focus", "Energetic", "Intense"))), limit = 50),
+        Idea("Workout", "Inspirational and energetic songs", listOf(SmartRule("mood", "is", values = listOf("Focus", "Energetic"))), limit = 50),
         Idea("Favorites I skip", "Favorites you keep skipping: still favorites?",
             listOf(SmartRule("favorite", "yes"), SmartRule("skips", "lot")), order = "plays"),
         Idea("Never skipped", "Songs you always hear to the end", listOf(SmartRule("skips", "never")), order = "plays", limit = 100),

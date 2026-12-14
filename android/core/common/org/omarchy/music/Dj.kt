@@ -28,9 +28,9 @@ object Dj {
     // (Happy, Chill and Calm were one set, and Sad and Dark another, from 3.2 until the rebuild: a chill song isn't
     // always a happy one, nor a dark one sad, so each is its own set again. Only the high-energy three stay together.)
     // (8.4: Party and Hype are Energetic now, so the high-energy set is Energetic's)
-    // (8.4: Chill is Calm and Dark is Intense now too)
+    // (8.4: Chill is Calm, and Dark and Intense are Sad, now too)
     val MOOD_GROUPS = listOf(listOf("Energetic"), listOf("Happy"), listOf("Calm"), listOf("Dreamy"),
-        listOf("Focus"), listOf("Romantic"), listOf("Sad"), listOf("Intense"))
+        listOf("Focus"), listOf("Romantic"), listOf("Sad"))
     val MOOD_KINDS: List<String> get() = MOOD_GROUPS.map { "mood:" + it.joinToString("+") }
     /** A mood set's name: "Energetic, Party & Hype". */
     private fun groupName(g: List<String>) = if (g.size == 1) g[0] else g.dropLast(1).joinToString(", ") + " & " + g.last()
@@ -702,13 +702,11 @@ object Dj {
             "Songs to push through to, starting with ${q(s)}.", "Head down, keep going. ${q(s)} first.")
         "Romantic" -> say("moodmix-Romantic", *switchUp(mood, s), "Love songs now, starting with ${q(s)}.",
             "A romantic stretch. ${q(s)} first.", "Lights low. Slow, close songs, starting with ${q(s)}.")
+        // (8.4: Dark and Intense are Sad now, and their lines with it)
         "Sad" -> say("moodmix-Sad", *switchUp(mood, s), "The sad ones now, starting with ${q(s)}.",
-            "Sometimes only a sad song will do. Here's ${q(s)}.", "A few to feel something to, ${q(s)} first.")
-        // (8.4: Dark is Intense now, and its lines with it)
-        "Intense" -> say("moodmix-Intense", *switchUp(mood, s), "Something with weight now, starting with ${q(s)}.",
-            "An intense set coming. ${q(s)} first.", "Nothing held back for the next few. ${q(s)} opens.",
-            "A darker set now. ${q(s)} opens it.", "Lights down. Something heavy, starting with ${q(s)}.",
-            "Heavier, shadowed songs for a while. ${q(s)} first.")
+            "Sometimes only a sad song will do. Here's ${q(s)}.", "A few to feel something to, ${q(s)} first.",
+            "Something with weight now, starting with ${q(s)}.", "A darker set now. ${q(s)} opens it.",
+            "Lights down. Something heavy, starting with ${q(s)}.", "Heavier, shadowed songs for a while. ${q(s)} first.")
         else -> say("moodmix-other", *switchUp(mood, s), "Let's change the mood. Something ${Moods.adjective(mood)}, starting with ${q(s)}.",
             "${withArticle(Moods.adjective(mood), true)} set now, starting with ${q(s)}.")
     }

@@ -375,8 +375,8 @@ object Moods {
         "energetic" to "Energetic", "energy" to "Energetic", "workout" to "Energetic", "gym" to "Energetic", "running" to "Energetic",
         "party" to "Energetic", "dance" to "Energetic", "dancing" to "Energetic", "hype" to "Energetic", "pumped" to "Energetic", "bangers" to "Energetic",
         "romantic" to "Romantic", "love" to "Romantic", "date" to "Romantic", "sexy" to "Romantic",
-        "angry" to "Intense", "aggressive" to "Intense", "intense" to "Intense", "rage" to "Intense", "heavy" to "Intense",
-        "dark" to "Intense", "moody" to "Intense", "calm" to "Calm", "mellow" to "Calm", "peaceful" to "Calm", "sleep" to "Calm",
+        "angry" to "Energetic", "aggressive" to "Energetic", "intense" to "Sad", "rage" to "Energetic", "heavy" to "Sad",
+        "dark" to "Sad", "moody" to "Sad", "heartbreak" to "Sad", "heartbroken" to "Sad", "calm" to "Calm", "mellow" to "Calm", "peaceful" to "Calm", "sleep" to "Calm",
         "quiet" to "Calm", "soft" to "Calm", "focus" to "Focus", "study" to "Calm", "studying" to "Calm", "concentrate" to "Calm",
         "workout" to "Focus", "gym" to "Focus", "motivation" to "Focus", "motivating" to "Focus", "motivational" to "Focus",
         "inspiring" to "Focus", "inspirational" to "Focus", "training" to "Focus",
@@ -1167,7 +1167,7 @@ object Moods {
             "system" to JsonPrimitive("You read a song's lyrics (with its title and artist) and judge the mood it carries for a " +
                 "listener: what the singer means, not single words. Mind idioms (\"wash my blues away\" is relief, not sadness), " +
                 "irony, a sad story told cheerfully or a happy one told sadly, and whether the singer is looking back or speaking " +
-                "now. Intense means heavy words: heartbreaking, crushing, dark or angry (darker and heavier than plainly sad). " +
+                "now. Sad takes in heartbreaking, crushing and dark songs too. " +
                 "Calm takes in chill and relaxed, and music to study to. Focus means inspirational workout music: songs that push you " +
                 "to work hard and keep moving (\"never give up\", \"I'm stronger\"). Score every one of these moods from 0 (not at all) to 1 (plainly); several can be high: " +
                 MoodRules.ALL.joinToString(", ") + ". Answer with JSON only, no other text: {\"moods\": {" +

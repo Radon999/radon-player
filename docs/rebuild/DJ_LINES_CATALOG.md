@@ -124,12 +124,12 @@ Generated mechanically from the source: every string literal of three or more wo
 | 675 | moodmix-Sad | Let's sit with our feelings for a bit. Something sad, starting with ${q(s)}. |  | K |
 | 676 | moodmix-Sad | Sometimes you just need a sad song. Here's ${q(s)}. |  | K |
 | 676 | moodmix-Sad | Okay, tissues ready? A few sad ones, ${q(s)} first. | CHEESE | R |
-| 677 | moodmix-Intense (was Dark, 8.4) | Let's go somewhere darker. ${q(s)} opens the way. |  | K |
-| 678 | moodmix-Intense (was Dark, 8.4) | Lights down. Something dark now, starting with ${q(s)}. |  | K |
-| 678 | moodmix-Intense (was Dark, 8.4) | Into the shadows for a bit. ${q(s)} first. |  | K |
-| 679 | moodmix-Intense | Let's turn it up. Something intense, starting with ${q(s)}. |  | K |
-| 680 | moodmix-Intense | Brace yourself, it's getting intense. ${q(s)} first. | CHEESE | R |
-| 680 | moodmix-Intense | No holding back now. ${q(s)} kicks it off. |  | K |
+| 677 | moodmix-Sad (was Dark, 8.4) | Let's go somewhere darker. ${q(s)} opens the way. |  | K |
+| 678 | moodmix-Sad (was Dark, 8.4) | Lights down. Something dark now, starting with ${q(s)}. |  | K |
+| 678 | moodmix-Sad (was Dark, 8.4) | Into the shadows for a bit. ${q(s)} first. |  | K |
+| 679 | moodmix-Sad (was Intense, 8.4) | Let's turn it up. Something intense, starting with ${q(s)}. |  | K |
+| 680 | moodmix-Sad (was Intense, 8.4) | Brace yourself, it's getting intense. ${q(s)} first. | CHEESE | R |
+| 680 | moodmix-Sad (was Intense, 8.4) | No holding back now. ${q(s)} kicks it off. |  | K |
 | 681 | moodmix-other | Let's change the mood. Something ${Moods.adjective(mood)}, starting with ${q(s)}. |  | K |
 | 682 | moodmix-other | New mood, coming up. A ${Moods.adjective(mood)} run, starting with ${q(s)}. |  | K |
 | 743 | moodmix-new | I've mixed in a couple of new ones I think you'll like. |  | K |
