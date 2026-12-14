@@ -30,7 +30,7 @@ class MoodShapeTest {
         assertEquals(listOf("Calm"), MoodRules.shape(listOf("Chill", "Energetic")))
         assertEquals(listOf("Energetic"), MoodRules.shape(listOf("Energetic", "Calm")))
         assertEquals(listOf("Dreamy", "Sad", "Calm"), MoodRules.shape(listOf("Dreamy", "Sad", "Happy", "Calm")))
-        assertEquals(listOf("Sad", "Romantic", "Focus"), MoodRules.shape(listOf("Sad", "Romantic", "Happy", "Focus", "Dreamy")))
+        assertEquals(listOf("Sad", "Romantic", "Focus", "Dreamy"), MoodRules.shape(listOf("Sad", "Romantic", "Happy", "Focus", "Dreamy", "Calm")))
         assertTrue(MoodRules.apart("Happy", "Intense") && MoodRules.apart("Calm", "Energetic") && !MoodRules.apart("Romantic", "Sad"))
         for (s in listOf(upbeat, slowSad, midPop)) for (words in listOf(emptyMap(), mapOf("Sad" to 0.9), mapOf("Happy" to 0.9, "Romantic" to 0.6), mapOf("Intense" to 0.9))) {
             val got = MoodRules.decide(s, "Pop", mapOf("dance" to 0.5, "sad" to 0.4, "love" to 0.3, "chill" to 0.4), lyrics = words).map { it.first }
@@ -46,12 +46,14 @@ class MoodShapeTest {
     }
 
     @Test fun theSoundSaysHappyOrSadNotTheWords() {
-        // A plainly happy-sounding song (loud, quick, bright, major) with sad words: happy, as it sounds
-        val j = MoodRules.judge(upbeat, "", lyrics = mapOf("Sad" to 0.9, "Romantic" to 0.2))
-        assertFalse(j.moods.toString(), "Sad" in j.moods.map { it.first } || "Intense" in j.moods.map { it.first })
-        assertTrue(j.moods.toString(), "Happy" in j.moods.map { it.first })
-        // A slow, quiet, minor song with glad words: sad, as it sounds
-        val k = MoodRules.judge(slowSad, "", lyrics = mapOf("Happy" to 0.8))
+        // A plainly happy-sounding song with a sad line or two: happy, as it sounds
+        val j = MoodRules.judge(upbeat, "", lyrics = mapOf("Sad" to 0.3, "Romantic" to 0.2))
+        assertTrue(j.moods.toString(), "Happy" in j.moods.map { it.first } && "Sad" !in j.moods.map { it.first })
+        // with plainly sad words: Bittersweet (8.4, the owner's), never Sad
+        val b = MoodRules.judge(upbeat, "", lyrics = mapOf("Sad" to 0.9, "Romantic" to 0.2)).moods.map { it.first }
+        assertTrue(b.toString(), "Bittersweet" in b && "Sad" !in b && "Happy" !in b)
+        // A slow, quiet, minor song with a glad line or two: sad, as it sounds
+        val k = MoodRules.judge(slowSad, "", lyrics = mapOf("Happy" to 0.3))
         assertEquals("Sad", k.main)
     }
 
@@ -59,7 +61,7 @@ class MoodShapeTest {
         // The same middling sound: love words make it Romantic; dark or heartbreaking words Sad (8.4: Intense is Sad), not Happy
         assertTrue("Romantic" in MoodRules.judge(midPop, "", lyrics = mapOf("Romantic" to 0.9)).moods.map { it.first })
         val dark = MoodRules.judge(midPop, "", lyrics = mapOf("Dark" to 0.9, "Intense" to 0.8)).moods.map { it.first }
-        assertTrue(dark.toString(), dark == listOf("Sad"))
+        assertTrue(dark.toString(), ("Sad" in dark || "Bittersweet" in dark) && "Happy" !in dark)
     }
 
     @Test fun oldReadingsAndTagsWithPartyOrHype() {
@@ -87,52 +89,28 @@ class MoodShapeTest {
         val love = MoodRules.judge(loud, "Pop Rock", lyrics = mapOf("Romantic" to 0.9)).moods.map { it.first }
         assertFalse(love.toString(), "Focus" in love)
         assertEquals("Focus", MoodRules.decide(null, "", mapOf("workout" to 1.0, "motivational" to 0.8)).first().first)
-        // Soundtracks are fantastic for Focus (the owner's)
-        assertEquals("Focus", MoodRules.decide(null, "Soundtrack").first().first)
-        assertEquals("Focus", MoodRules.decide(null, "", mapOf("soundtrack" to 1.0, "epic" to 0.6)).first().first)
+        // (8.4, the owner's, later) Soundtracks aren't Focus by being soundtracks: Focus is workout music
+        assertFalse("Focus" in MoodRules.decide(null, "Soundtrack").map { it.first })
         // and soft, slow, even music isn't
         val soft = SoundFeatures(loud = -22.0, range = 3.0, bpm = 72.0, beat = 0.15, bright = 1300.0, onsets = 2.0)
         assertFalse("Focus" in MoodRules.judge(soft, "Classical").moods.map { it.first })
     }
 
-    /** (8.4, the owner's) Soundtracks: Focus when they have no words, never Intense, rarely Sad; Calm, Energetic or Happy
-     *  beside Focus as they sound. Songs with no words lean Focus. */
-    @Test fun soundtracksAndSongsWithNoWords() {
+    /** (8.4, the owner's, later) Soundtracks go by their sound: Calm, Dreamy, Energetic, Happy or, rarely, Sad; not Focus
+     *  by being soundtracks (Focus is workout music). */
+    @Test fun soundtracksGoByTheirSound() {
         val none = LyricsReading(instrumental = true, confidence = 1.0)
         val soft = SoundFeatures(loud = -22.0, range = 9.0, bpm = 70.0, beat = 0.15, bright = 1500.0, onsets = 2.0, major = 0.4)
         val big = SoundFeatures(loud = -7.0, range = 14.0, bpm = 132.0, beat = 0.6, bright = 2300.0, onsets = 5.0, major = 0.5)
-        val dark = SoundFeatures(loud = -9.0, range = 12.0, bpm = 90.0, beat = 0.4, bright = 1200.0, onsets = 4.5, major = -0.7)
-        for (s in listOf(soft, big, dark)) {
-            val j = MoodRules.judge(s, "Soundtrack", words = none).moods.map { it.first }
-            assertTrue(j.toString(), "Focus" in j && "Intense" !in j && j.size <= MoodRules.MOST)
-        }
-        assertTrue("Calm" in MoodRules.judge(soft, "Soundtrack", words = none).moods.map { it.first })
-        MoodRules.judge(big, "Soundtrack", words = none).let { assertTrue(it.moods.toString() + it.scores, "Energetic" in it.moods.map { m -> m.first }) }
-        // and Dreamy: a floating one, no beat to speak of, sparse and warm
         val floating = SoundFeatures(loud = -18.0, range = 7.0, bpm = 0.0, beat = 0.05, bright = 1200.0, onsets = 1.5, major = 0.2)
-        MoodRules.judge(floating, "Soundtrack", words = none).let { assertTrue(it.moods.toString() + it.scores, "Dreamy" in it.moods.map { m -> m.first } && "Focus" in it.moods.map { m -> m.first }) }
-        // By the album's name or Last.fm's tags too
+        assertTrue("Calm" in MoodRules.judge(soft, "Soundtrack", words = none).moods.map { it.first })
+        assertTrue("Energetic" in MoodRules.judge(big, "Soundtrack", words = none).moods.map { it.first })
+        assertTrue("Dreamy" in MoodRules.judge(floating, "Soundtrack", words = none).moods.map { it.first })
         assertTrue(MoodRules.soundtrackAlbum("Interstellar (Original Motion Picture Soundtrack)") && MoodRules.soundtrackAlbum("Game OST"))
-        assertFalse(MoodRules.soundtrackAlbum("Night Visions")); assertFalse(MoodRules.soundtrack("Rock", mapOf("score" to 0.1)))
-        val byAlbum = MoodRules.judge(dark, "", words = none, soundtrack = true).moods.map { it.first }
-        assertTrue(byAlbum.toString(), "Focus" in byAlbum && "Intense" !in byAlbum)
-        // Sad counts for less (heavy words: Intense is Sad now)
-        val heavy = MoodRules.judge(dark, "Soundtrack", lyrics = mapOf("Intense" to 1.0, "Sad" to 0.6))
-        assertFalse(heavy.moods.toString(), "Intense" in heavy.scores)
-        assertTrue((heavy.scores["Sad"] ?: 0.0) < (MoodRules.judge(dark, "", lyrics = mapOf("Intense" to 1.0, "Sad" to 0.6)).scores["Sad"] ?: 0.0))
-        // A song with no words, not a soundtrack, leans Focus: more than with words saying nothing of it
-        val mid = SoundFeatures(loud = -12.0, range = 8.0, bpm = 110.0, beat = 0.45, bright = 1900.0, onsets = 4.0)
-        assertTrue((MoodRules.judge(mid, "Electronic", words = none).scores["Focus"] ?: 0.0) > (MoodRules.judge(mid, "Electronic").scores["Focus"] ?: 0.0))
-    }
-
-    /** (8.4, the owner's) Happy and Sad still use the words, but the sound comes first: a song that sounds in between
-     *  goes by its words. */
-    @Test fun happyAndSadUseTheWordsWhenTheSoundIsInBetween() {
-        val between = SoundFeatures(loud = -9.0, range = 8.0, bpm = 110.0, beat = 0.45, bright = 1950.0, onsets = 4.0, major = 0.1)
-        val sad = MoodRules.judge(between, "", lyrics = mapOf("Sad" to 0.9)).moods.map { it.first }
-        val happy = MoodRules.judge(between, "", lyrics = mapOf("Happy" to 0.9)).moods.map { it.first }
-        assertTrue(sad.toString(), sad.first() == "Sad" && "Happy" !in sad)
-        assertTrue(happy.toString(), "Happy" in happy && "Sad" !in happy)
+        assertFalse(MoodRules.soundtrackAlbum("Night Visions"))
+        // rarely Sad: Sad counts for less
+        val dark = SoundFeatures(loud = -16.0, range = 10.0, bpm = 70.0, beat = 0.15, bright = 1300.0, onsets = 2.0, major = -0.6)
+        assertTrue((MoodRules.judge(dark, "Soundtrack", words = none).scores["Sad"] ?: 0.0) < (MoodRules.judge(dark, "", words = none).scores["Sad"] ?: 0.0))
     }
 
     /** (8.4, the owner's) Focus words go far past a few examples; study and focus tags count for Focus too. */
@@ -146,5 +124,42 @@ class MoodShapeTest {
         }
         assertEquals("Focus", MoodRules.decide(null, "", mapOf("study" to 1.0)).first().first)
         assertEquals("Focus", MoodRules.decide(null, "", mapOf("concentration" to 1.0, "instrumental" to 0.5)).first().first)
+    }
+
+    /** (8.4, the owner's) Bittersweet: happy and sad at once. 75 to 25 stays the one; 60 to 40 is Bittersweet, and then
+     *  neither Happy nor Sad. */
+    @Test fun bittersweet() {
+        assertEquals(null, MoodRules.bittersweet(mapOf("Happy" to 0.75, "Sad" to 0.22)))
+        assertTrue(MoodRules.bittersweet(mapOf("Happy" to 0.6, "Sad" to 0.45)) != null)
+        assertTrue(MoodRules.bittersweet(mapOf("Happy" to 0.45, "Sad" to 0.6)) != null)
+        assertEquals(null, MoodRules.bittersweet(mapOf("Happy" to 0.2, "Sad" to 0.15)))   // neither there to speak of
+        // Happy music (loud, quick, bright, major) with sad words that turn hopeful in places: Bittersweet
+        val upbeat = SoundFeatures(loud = -6.5, range = 8.0, bpm = 120.0, beat = 0.55, bright = 2300.0, onsets = 5.0, major = 0.4)
+        val j = MoodRules.judge(upbeat, "Alternative", lyrics = mapOf("Sad" to 0.9, "Happy" to 0.4))
+        val got = j.moods.map { it.first }
+        assertTrue(got.toString() + j.scores, "Bittersweet" in got && "Happy" !in got && "Sad" !in got)
+        // A plainly happy song with a sad line or two stays Happy
+        val h = MoodRules.judge(upbeat, "Pop", lyrics = mapOf("Happy" to 0.9, "Sad" to 0.2)).moods.map { it.first }
+        assertTrue(h.toString(), "Happy" in h && "Bittersweet" !in h)
+        // A genre's Happy against a tag's Sad isn't bittersweet: only the song's own sound or words make it so
+        assertEquals("Sad", MoodRules.decide(null, "Pop", mapOf("sad" to 1.0, "melancholic" to 0.8)).first().first)
+        assertTrue(MoodRules.apart("Bittersweet", "Happy") && MoodRules.apart("Sad", "Bittersweet"))
+    }
+
+    /** (8.4) Why this mood: each mood's points by where they came from. */
+    @Test fun whyThisMood() {
+        val slowSad = SoundFeatures(loud = -16.0, range = 10.0, bpm = 70.0, beat = 0.15, bright = 1350.0, onsets = 2.0, major = -0.5)
+        val j = MoodRules.judge(slowSad, "", mapOf("sad" to 0.8), lyrics = mapOf("Sad" to 0.7))
+        val w = j.why.getValue("Sad")
+        assertTrue(w.toString(), (w["sound"] ?: 0.0) > 0 && (w["words"] ?: 0.0) > 0 && (w["tags"] ?: 0.0) > 0)
+    }
+
+    /** (8.4, the owner's) Slow alone doesn't make a song Sad; Last.fm's tags help but don't decide. */
+    @Test fun slowIsntSadAndTagsDontDecide() {
+        val slowBright = SoundFeatures(loud = -10.0, range = 8.0, bpm = 72.0, beat = 0.4, bright = 2300.0, onsets = 3.5, major = 0.5)
+        assertFalse(MoodRules.judge(slowBright, "").moods.map { it.first }.contains("Sad"))
+        // An upbeat song whose artist is tagged sad: not Sad
+        val upbeat = SoundFeatures(loud = -6.0, range = 8.0, bpm = 124.0, beat = 0.6, bright = 2400.0, onsets = 5.2, major = 0.5)
+        assertFalse(MoodRules.judge(upbeat, "", artistTags = mapOf("sad" to 1.0, "emo" to 0.8)).moods.map { it.first }.contains("Sad"))
     }
 }

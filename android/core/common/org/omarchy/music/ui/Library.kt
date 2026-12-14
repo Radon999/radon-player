@@ -297,7 +297,7 @@ fun GenresTab(ui: Ui) {
 internal fun moodColor(mood: String): androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color(when (mood) {
     "Happy" -> 0xFFF6C343; "Energetic" -> 0xFFFF7A30
     "Calm" -> 0xFF66BB6A; "Dreamy" -> 0xFF9575CD; "Focus" -> 0xFF42A5F5
-    "Romantic" -> 0xFFF06292; "Sad" -> 0xFF5C7AA8
+    "Romantic" -> 0xFFF06292; "Sad" -> 0xFF5C7AA8; "Bittersweet" -> 0xFFE8A0A8
     else -> 0xFF8A8A8A
 })
 

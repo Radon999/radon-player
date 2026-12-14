@@ -147,7 +147,7 @@ object Moods {
 
     /** The rules' version: bumped when they change, so what's remembered is worked out again (from what's stored:
      *  no song needs hearing again). */
-    private const val RULES = 5   // 4: a heard song gets every mood that fits fairly well, not only its main one; 5: the sound check
+    private const val RULES = 6   // 4: a heard song gets every mood that fits fairly well, not only its main one; 5: the sound check; 6: 8.4
 
     private class Memo(val stamp: Triple<Int, Int, Int>) {
         val judged = ConcurrentHashMap<String, Judged>()
@@ -1170,7 +1170,8 @@ object Moods {
             "system" to JsonPrimitive("You read a song's lyrics (with its title and artist) and judge the mood it carries for a " +
                 "listener: what the singer means, not single words. Mind idioms (\"wash my blues away\" is relief, not sadness), " +
                 "irony, a sad story told cheerfully or a happy one told sadly, and whether the singer is looking back or speaking " +
-                "now. Sad takes in heartbreaking, crushing and dark songs too. " +
+                "now. Sad takes in heartbreaking, crushing and dark songs too. Bittersweet is happy and sad at once: glad words about " +
+                "something sad, or sad words that turn hopeful, neither plainly ahead. " +
                 "Calm takes in chill and relaxed, and music to study to. Focus means inspirational workout music: songs that push you " +
                 "to work hard and keep moving (\"never give up\", \"I'm stronger\"). Score every one of these moods from 0 (not at all) to 1 (plainly); several can be high: " +
                 MoodRules.ALL.joinToString(", ") + ". Answer with JSON only, no other text: {\"moods\": {" +
