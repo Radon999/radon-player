@@ -87,6 +87,14 @@ class TagsAddMoodsTest {
         assertFalse(got.toString(), "Bittersweet" in got && ("Happy" in got || "Sad" in got))
     }
 
+    @Test fun neverCalmAndEnergetic() {
+        val soft = SoundFeatures(loud = -20.0, range = 14.0, bpm = 70.0, beat = 0.15, bright = 1200.0, onsets = 1.2, major = 0.3)
+        for ((f, tag) in listOf(upbeat to "calm", upbeat to "chill", soft to "energetic", soft to "upbeat")) {
+            val got = MoodRules.judge(f, "", tags = mapOf(tag to 0.9)).moods.map { it.first }
+            assertFalse("$tag: $got", "Calm" in got && "Energetic" in got)
+        }
+    }
+
     @Test fun aFewTaggersDontDecide() {
         val j = MoodRules.judge(upbeat, "", tags = mapOf("dreamy" to 0.1))
         assertTrue(j.fromTags.isEmpty())
