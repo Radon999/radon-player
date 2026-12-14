@@ -1221,7 +1221,11 @@ object Moods {
      *  every mood, what the singer means, valence and energy. Costs a little per song, on your Anthropic account. */
     private fun aiRead(t: Track, words: String): LyricsReading {
         val key = cleanKey(Prefs.text(AI_KEY))
-        val ask = "Song: ${t.title} by ${t.artist}\n\nLyrics:\n" + words.take(8000)
+        // (8.4, the owner's) Only where the sound and the words plainly disagree, the AI hears how the song sounds too
+        val heard = sound(t)
+        val soundNote = if (runCatching { MoodRules.soundWordsDisagree(heard, LyricsMood.read(words)) }.getOrDefault(false) && heard != null)
+            "\n\nHow it sounds (measured from the audio; the words seem to say otherwise, so weigh both): " + MoodWhyRules.soundWords(heard) else ""
+        val ask = "Song: ${t.title} by ${t.artist}" + soundNote + "\n\nLyrics:\n" + words.take(8000)
         val body = JsonObject(mapOf(
             "model" to JsonPrimitive(AI_MODEL),
             "max_tokens" to JsonPrimitive(450),

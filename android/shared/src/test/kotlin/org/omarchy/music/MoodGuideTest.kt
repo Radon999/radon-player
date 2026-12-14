@@ -1,6 +1,7 @@
 package org.omarchy.music
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -49,5 +50,20 @@ class SongBuildsTest {
         assertEquals(0.0, SoundMood.builds(listOf(20.0 to 0.1)), 1e-9)
         assertTrue(MoodRules.buildsUp(SoundFeatures(build = 0.4)))
         assertTrue("it builds up" in MoodWhyRules.soundWords(SoundFeatures(bpm = 120.0, build = 0.4)))
+    }
+}
+
+/** (8.4) The AI hears the sound only where the sound and the words disagree. */
+class SoundWordsDisagreeTest {
+    private val upbeat = SoundFeatures(loud = -6.0, range = 8.0, bpm = 124.0, beat = 0.6, bright = 2400.0, onsets = 5.2, major = 0.5)
+    private val slowSad = SoundFeatures(loud = -16.0, range = 10.0, bpm = 70.0, beat = 0.15, bright = 1350.0, onsets = 2.0, major = -0.5)
+
+    @Test fun onlyWhenTheyDisagree() {
+        assertTrue(MoodRules.soundWordsDisagree(upbeat, LyricsReading(mood = "Sad", valence = -0.6, energy = 0.5)))
+        assertTrue(MoodRules.soundWordsDisagree(slowSad, LyricsReading(mood = "Happy", valence = 0.6, energy = 0.5)))
+        assertFalse(MoodRules.soundWordsDisagree(slowSad, LyricsReading(mood = "Sad", valence = -0.6, energy = 0.4)))
+        assertFalse(MoodRules.soundWordsDisagree(upbeat, LyricsReading(mood = "Happy", valence = 0.6, energy = 0.6)))
+        assertFalse(MoodRules.soundWordsDisagree(null, LyricsReading(mood = "Sad", valence = -0.6)))
+        assertFalse(MoodRules.soundWordsDisagree(upbeat, LyricsReading(instrumental = true)))
     }
 }

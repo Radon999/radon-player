@@ -313,6 +313,20 @@ object MoodRules {
     }
     /** How far ahead the opposite mood's sound must be to count as a clash. */
     const val CLASH = 0.2
+    /** (8.4, the owner's) Whether a song's sound and its words (the on-device reading) plainly disagree: it sounds happy
+     *  and the words are sad, or the other way, or it sounds calm and the words are charged, or the other way. Only then
+     *  is the AI reading given the sound too (to weigh irony and a sad story told cheerfully). */
+    fun soundWordsDisagree(f: SoundFeatures?, words: LyricsReading?): Boolean {
+        if (f == null || words == null || words.instrumental) return false
+        val h = fromSound(f)
+        val happy = (h["Happy"] ?: 0.0) - (h["Sad"] ?: 0.0)
+        val lively = (h["Energetic"] ?: 0.0) - (h["Calm"] ?: 0.0)
+        val wordsSad = words.valence <= -0.2 || canon(words.mood) == "Sad"
+        val wordsGlad = words.valence >= 0.2 || canon(words.mood) == "Happy"
+        return (happy >= 0.15 && wordsSad) || (happy <= -0.15 && wordsGlad) ||
+            (lively <= -0.15 && words.energy >= 0.7) || (lively >= 0.15 && words.energy <= 0.25)
+    }
+
     /** (8.4) A song builds up when its last third is this much livelier than its first (see [SoundFeatures.build]). */
     const val BUILDS = 0.25
     fun buildsUp(f: SoundFeatures?): Boolean = f != null && f.build >= BUILDS

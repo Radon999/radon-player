@@ -28,6 +28,7 @@ What's new in each update of Radon Player, the newest at the top, from 4.0 on. E
 - **The DJ talks about moods:** happy-sounding sad songs, what a song is about, your liveliest and calmest songs, your most Calm month; after three of one mood it asks if you'd like a change.
 - **Answer the DJ by voice:** after a question, a beep, then just say yes, no or what you want; the app stays where it is (your map stays up). On Windows it uses Windows' speech recognition, on Linux the listening model (once fetched for auto-sync), on the phone the phone's own.
 - **Mood calendar in Wrapped:** each month's top mood, and the month most given to one.
+- **AI reading hears the sound where it matters:** only when a song's sound and words plainly disagree, Claude is told how it sounds too.
 
 ## 8.3.1: A card says which preset, scene or style it is (Android, Windows and Linux)
 

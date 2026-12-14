@@ -86,7 +86,7 @@ Eight moods: Happy, Bittersweet, Energetic, Calm, Dreamy, Focus, Romantic and Sa
 
 - **How:** **Scan moods** (the Moods tab) hears each song whole (energy, tempo, brightness, key) and reads what its words mean, then writes the moods into the file's MOOD tag.
 - **Only when you ask:** a scan runs when you tap it, shows the time left, and can be stopped and carried on. A song is scanned once, and one whose file already has moods (from your other device, say) is left as it is.
-- **AI reading (optional):** add your own Anthropic API key and Claude reads the lyrics, catching irony and sad stories told cheerfully. Without one, it works on its own.
+- **AI reading (optional):** add your own Anthropic API key and Claude reads the lyrics, catching irony and sad stories told cheerfully. Without one, it works on its own. Where a song's sound and words plainly disagree (it sounds happy, the words are sad), Claude is told how it sounds too, to weigh both.
 - **Fix one** in the Tagger, and songs that sound like it learn from your fix.
 - **Why these moods?** (the Tagger, one song): how much of each mood came from the sound, the words and Last.fm's tags, what the sound is (pace, loudness, key, beat, how much is calm or lively) and what the words are about, and its **energy** from 1 to 10: one number per song, the same for the cover's energy colours and the DJ.
 - **Not this mood…** (a song's Options, so right from Now playing or a DJ set): take one wrong mood off; the others stay, and songs like it learn from it.
