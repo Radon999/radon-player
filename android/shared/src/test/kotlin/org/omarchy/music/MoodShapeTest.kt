@@ -95,4 +95,31 @@ class MoodShapeTest {
         val soft = SoundFeatures(loud = -22.0, range = 3.0, bpm = 72.0, beat = 0.15, bright = 1300.0, onsets = 2.0)
         assertFalse("Focus" in MoodRules.judge(soft, "Classical").moods.map { it.first })
     }
+
+    /** (8.4, the owner's) Soundtracks: Focus when they have no words, never Intense, rarely Sad; Calm, Energetic or Happy
+     *  beside Focus as they sound. Songs with no words lean Focus. */
+    @Test fun soundtracksAndSongsWithNoWords() {
+        val none = LyricsReading(instrumental = true, confidence = 1.0)
+        val soft = SoundFeatures(loud = -22.0, range = 9.0, bpm = 70.0, beat = 0.15, bright = 1500.0, onsets = 2.0, major = 0.4)
+        val big = SoundFeatures(loud = -7.0, range = 14.0, bpm = 132.0, beat = 0.6, bright = 2300.0, onsets = 5.0, major = 0.5)
+        val dark = SoundFeatures(loud = -9.0, range = 12.0, bpm = 90.0, beat = 0.4, bright = 1200.0, onsets = 4.5, major = -0.7)
+        for (s in listOf(soft, big, dark)) {
+            val j = MoodRules.judge(s, "Soundtrack", words = none).moods.map { it.first }
+            assertTrue(j.toString(), "Focus" in j && "Intense" !in j && j.size <= MoodRules.MOST)
+        }
+        assertTrue("Calm" in MoodRules.judge(soft, "Soundtrack", words = none).moods.map { it.first })
+        MoodRules.judge(big, "Soundtrack", words = none).let { assertTrue(it.moods.toString() + it.scores, "Energetic" in it.moods.map { m -> m.first }) }
+        // By the album's name or Last.fm's tags too
+        assertTrue(MoodRules.soundtrackAlbum("Interstellar (Original Motion Picture Soundtrack)") && MoodRules.soundtrackAlbum("Game OST"))
+        assertFalse(MoodRules.soundtrackAlbum("Night Visions")); assertFalse(MoodRules.soundtrack("Rock", mapOf("score" to 0.1)))
+        val byAlbum = MoodRules.judge(dark, "", words = none, soundtrack = true).moods.map { it.first }
+        assertTrue(byAlbum.toString(), "Focus" in byAlbum && "Intense" !in byAlbum)
+        // Never Intense, even with heavy words; Sad counts for less
+        val heavy = MoodRules.judge(dark, "Soundtrack", lyrics = mapOf("Intense" to 1.0, "Sad" to 0.6))
+        assertFalse(heavy.moods.toString(), "Intense" in heavy.scores)
+        assertTrue((heavy.scores["Sad"] ?: 0.0) < (MoodRules.judge(dark, "", lyrics = mapOf("Intense" to 1.0, "Sad" to 0.6)).scores["Sad"] ?: 0.0))
+        // A song with no words, not a soundtrack, leans Focus: more than with words saying nothing of it
+        val mid = SoundFeatures(loud = -12.0, range = 8.0, bpm = 110.0, beat = 0.45, bright = 1900.0, onsets = 4.0)
+        assertTrue((MoodRules.judge(mid, "Electronic", words = none).scores["Focus"] ?: 0.0) > (MoodRules.judge(mid, "Electronic").scores["Focus"] ?: 0.0))
+    }
 }

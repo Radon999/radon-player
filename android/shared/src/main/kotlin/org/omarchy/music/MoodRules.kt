@@ -238,6 +238,23 @@ object MoodRules {
 
     /** A mood's points turned into its score (0–1): how far it fits. 0.7 points: about half. */
     private const val SPREAD = 0.7
+    /** (8.4, the owner's) Points toward Focus for a song with no words (an instrumental). */
+    const val NO_WORDS_FOCUS = 0.6
+    /** (8.4) A soundtrack's Sad counts for this much (soundtracks are only rarely sad). */
+    const val SOUNDTRACK_SAD = 0.75
+    private val SOUNDTRACK = listOf("soundtrack", "soundtracks", "ost", "score", "film score", "movie score", "cinematic",
+        "orchestral", "trailer music", "epic music", "video game music", "game music", "original motion picture", "musical")
+    /** A soundtrack, by its genre or the Last.fm tags that say it plainly (0.3 or more). */
+    fun soundtrack(genre: String, tags: Map<String, Double> = emptyMap()): Boolean {
+        fun says(s: String): Boolean { val t = " " + s.lowercase().replace(Regex("[^a-z0-9]+"), " ").trim() + " "; return SOUNDTRACK.any { " $it " in t } }
+        return says(genre) || tags.any { (k, w) -> w >= 0.3 && says(k) }
+    }
+    /** A soundtrack, by its album's name: "… (Original Motion Picture Soundtrack)", "… (Original Score)", "… OST". */
+    fun soundtrackAlbum(album: String): Boolean {
+        val a = " " + album.lowercase().replace(Regex("[^a-z0-9]+"), " ").trim() + " "
+        return listOf(" soundtrack ", " original score ", " ost ", " motion picture ", " music from the ", " original game ",
+            " film score ", " music from and inspired by ").any { it in a }
+    }
     /** How much the sound counts: how far each mood stands out from the song's average sound, times this. */
     private const val SOUND_K = 1.1
     /** A mood fits the song when its score is at least this… */
@@ -353,8 +370,10 @@ object MoodRules {
      *  that can't take away a mood its own clues say strongly. */
     fun judge(sound: SoundFeatures?, genre: String, tags: Map<String, Double> = emptyMap(), artistTags: Map<String, Double> = emptyMap(),
               words: LyricsReading? = null, lyrics: Map<String, Double> = words?.points().orEmpty(),
-              bias: Map<String, Double> = emptyMap()): Judgement {
+              bias: Map<String, Double> = emptyMap(), soundtrack: Boolean = false): Judgement {
         val score = HashMap<String, Double>()
+        val st = soundtrack || soundtrack(genre, tags)
+        val noWords = words?.instrumental == true
         var clues = 0
         // Tags: mood words count most; genre names in tags a bit less. A mood gets at most 1.5 from tags.
         val tagPts = HashMap<String, Double>()
@@ -403,6 +422,8 @@ object MoodRules {
                 agree = clamp((0.6 - gap) / 0.6) * sure
             }
         }
+        // (8.4, the owner's) Songs with no words are mostly good for Focus.
+        if (noWords) score.merge("Focus", NO_WORDS_FOCUS, Double::plus)
         val raw = score.filterValues { it > 0.08 }
         if (raw.isEmpty()) return NOTHING.copy(clues = clues)   // nothing of its own: a nudge alone gives no mood
         // Each mood's score: its points, saturating (0.7 points: about half; 2: nearly all), then your fixes' nudge.
@@ -417,6 +438,12 @@ object MoodRules {
             val s = clamp(own + nudge)
             if (s > 0.01) fit[m] = Math.round(s * 100) / 100.0
         }
+        // (8.4, the owner's) A soundtrack is never Intense, and only rarely Sad; one with no words is always Focus.
+        if (st) {
+            fit.remove("Intense")
+            fit["Sad"]?.let { fit["Sad"] = Math.round(it * SOUNDTRACK_SAD * 100) / 100.0 }
+            if (noWords) fit["Focus"] = maxOf(fit["Focus"] ?: 0.0, FITS_HEARD)
+        }
         if (fit.isEmpty()) return NOTHING.copy(clues = clues)
         val ranked = fit.entries.sortedWith(compareByDescending<Map.Entry<String, Double>> { it.value }.thenBy { ALL.indexOf(it.key) })
         val top = ranked[0].value
@@ -430,11 +457,18 @@ object MoodRules {
         if (sadV >= ONLY_SAD && sadV >= (fit["Happy"] ?: 0.0)) moods += "Sad" to sadV
         else {
             moods += ranked[0].key to top
+            // (8.4) Focus lifted for a soundtrack or a song with no words doesn't crowd out the rest: they're measured
+            // against the best of the others then (a soundtrack can be Calm, Energetic or Happy as well)
+            val base = if ((st || noWords) && ranked[0].key == "Focus") ranked.getOrNull(1)?.value ?: top else top
             for (e in ranked.drop(1)) {
-                if (moods.size == MOST || e.value < fits || e.value < near * top) break
+                if (moods.size == MOST || e.value < fits || e.value < near * base) break
                 if (moods.any { apart(it.first, e.key) }) continue
                 moods += e.key to e.value
             }
+        }
+        if (st && noWords && moods.none { it.first == "Focus" }) {
+            if (moods.size == MOST) moods.removeAt(moods.lastIndex)
+            moods += "Focus" to (fit["Focus"] ?: FITS_HEARD)
         }
         val second = ranked.getOrNull(1)?.value ?: 0.0
         val lead = (top - second) / top
