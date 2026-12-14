@@ -73,6 +73,8 @@ object MoodRules {
         listOf("motivation", "motivational", "motivating", "inspirational", "inspiring", "empowering", "workout", "work out",
             "gym", "training", "running", "pump up", "pump-up", "fitness", "sport", "sports", "victory", "anthem", "anthems",
             "epic", "triumphant", "uplifting rock") to mapOf("Focus" to 1.0),
+        listOf("soundtrack", "soundtracks", "ost", "film score", "movie score", "cinematic", "orchestral", "trailer music",
+            "epic music", "video game music", "game music") to mapOf("Focus" to 0.85),   // (8.4: the owner's)
         listOf("study", "studying", "concentration", "background", "coding") to mapOf("Calm" to 0.6),
     ).map { (ws, m) -> ws.map { " $it " } to fold(m) }
 
@@ -109,7 +111,8 @@ object MoodRules {
         listOf("ambient", "drone") to mapOf("Calm" to 0.6, "Dreamy" to 0.5),
         listOf("new age", "meditation") to mapOf("Calm" to 1.0),
         listOf("classical", "baroque", "piano", "chamber") to mapOf("Calm" to 0.7),
-        listOf("soundtrack", "score", "cinematic", "orchestral") to mapOf("Dreamy" to 0.4, "Focus" to 0.3),
+        listOf("soundtrack", "score", "cinematic", "orchestral", "film score", "video game music", "game music", "trailer music",
+            "epic music") to mapOf("Focus" to 0.85, "Dreamy" to 0.3),   // (8.4: the owner's, soundtracks are fantastic for Focus),
         listOf("opera") to mapOf("Romantic" to 0.4, "Sad" to 0.3),
         listOf("shoegaze", "dream pop", "dreampop") to mapOf("Dreamy" to 1.0),
         listOf("synthwave", "vaporwave", "chillwave", "retrowave") to mapOf("Dreamy" to 0.7, "Chill" to 0.4),

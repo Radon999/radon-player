@@ -88,6 +88,9 @@ class MoodShapeTest {
         // Study and background music is Calm, not Focus
         assertEquals("Calm", MoodRules.decide(null, "", mapOf("study" to 1.0)).first().first)
         assertEquals("Focus", MoodRules.decide(null, "", mapOf("workout" to 1.0, "motivational" to 0.8)).first().first)
+        // Soundtracks are fantastic for Focus (the owner's)
+        assertEquals("Focus", MoodRules.decide(null, "Soundtrack").first().first)
+        assertEquals("Focus", MoodRules.decide(null, "", mapOf("soundtrack" to 1.0, "epic" to 0.6)).first().first)
         // and soft, slow, even music isn't
         val soft = SoundFeatures(loud = -22.0, range = 3.0, bpm = 72.0, beat = 0.15, bright = 1300.0, onsets = 2.0)
         assertFalse("Focus" in MoodRules.judge(soft, "Classical").moods.map { it.first })
