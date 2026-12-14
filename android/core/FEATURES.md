@@ -89,6 +89,11 @@ Eight moods: Happy, Bittersweet, Energetic, Calm, Dreamy, Focus, Romantic and Sa
 - **AI reading (optional):** add your own Anthropic API key and Claude reads the lyrics, catching irony and sad stories told cheerfully. Without one, it works on its own.
 - **Fix one** in the Tagger, and songs that sound like it learn from your fix.
 - **Why these moods?** (the Tagger, one song): how much of each mood came from the sound, the words and Last.fm's tags, what the sound is (pace, loudness, key, beat, how much is calm or lively) and what the words are about, and its **energy** from 1 to 10: one number per song, the same for the cover's energy colours and the DJ.
+- **Not this mood…** (a song's Options, so right from Now playing or a DJ set): take one wrong mood off; the others stay, and songs like it learn from it.
+- **Mood quiz** (the Moods tab): one song at a time, the ones the app is least sure of first. Hear a 20-second clip from its middle or the whole song, tick the moods that fit, and Save, Looks right or Skip.
+- **Check these, aimed better:** the songs whose sound plainly says otherwise come first (a happy-sounding song in Sad, a loud, fast one in Calm), each saying so.
+- **Undo** (the Moods tab, for a week): Scan moods, Full scan, writing or overwriting the moods in the files and the resets keep the moods as they were first; **↶ Undo** puts every song's moods back, and the files that changed get their old moods back.
+- **Songs that build:** heard whole, a song that starts quiet and ends big (or winds down) is noted, and Why these moods? says so.
 - **What puts a song in each mood** (ⓘ on the Moods tab) explains every mood; **What the DJ looks at** (ⓘ on the DJ tab) explains everything the DJ goes by and what goes in each set.
 - **Queued mood edits** (Utilities): select songs anywhere (in a DJ set, say) and pick **Queue a mood edit**; look at them all later, tick and untick their moods, and **Save to the file**, written into the files as the Tagger does.
 - **Calm or Energetic by most of the song:** heard whole (Full scan), a song is judged every 20 seconds: how much of it is calm, how much lively, and how loud most of it is, so a calm song with a loud ending is Calm. Many soft instruments don't make a song energetic.

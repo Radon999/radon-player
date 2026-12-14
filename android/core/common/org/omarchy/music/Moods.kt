@@ -141,13 +141,14 @@ object Moods {
     /** What's known of a song's moods: [moods], every mood that fits it, best first, each with its score (0–1; the first
      *  is its main mood); [confidence], how sure (0–1); [conflict], how much its sound and its words disagree (0–1);
      *  [settled]: yours, the file's or a backup's, not worked out; [doubt]: worth a look (Check these). */
-    class Judged(val moods: List<Pair<String, Double>>, val confidence: Double, val conflict: Double, val settled: Boolean, val doubt: Boolean)
+    class Judged(val moods: List<Pair<String, Double>>, val confidence: Double, val conflict: Double, val settled: Boolean, val doubt: Boolean,
+                 val clash: Double = 0.0, val clashWhy: String = "")
 
     private val NONE = Judged(emptyList(), 0.0, 0.0, false, false)
 
     /** The rules' version: bumped when they change, so what's remembered is worked out again (from what's stored:
      *  no song needs hearing again). */
-    private const val RULES = 6   // 4: a heard song gets every mood that fits fairly well, not only its main one; 5: the sound check; 6: 8.4
+    private const val RULES = 7   // 4: a heard song gets every mood that fits fairly well, not only its main one; 5: the sound check; 6: 8.4; 7: clashes with the sound
 
     private class Memo(val stamp: Triple<Int, Int, Int>) {
         val judged = ConcurrentHashMap<String, Judged>()
@@ -207,7 +208,9 @@ object Moods {
         // slow one only Hype) give way to what it says (moods in the file or yours are only suggested: Queued mood edits)
         val fix = MoodRules.soundCheck(j.moods.map { it.first }, e.sound)
         val heardMoods = fix?.moods?.mapIndexed { i, m -> m to (j.scores[m] ?: 0.0).coerceAtLeast(if (i == 0) 0.7 else 0.5) } ?: j.moods
-        return Judged(heardMoods, j.confidence, j.conflict, false, doubt)
+        // (8.4) Check these aimed better: a mood the sound plainly says the opposite of (a happy-sounding song in Sad)
+        val clash = MoodRules.clash(heardMoods.map { it.first }, e.sound)
+        return Judged(heardMoods, j.confidence, j.conflict, false, doubt || clash != null, clash?.first ?: 0.0, clash?.second.orEmpty())
     }
 
     /** What's known of the song's moods (see [Judged]); remembered until something changes. */
@@ -319,7 +322,9 @@ object Moods {
             val j = judged(t)
             if (j.doubt) out += t to j
         }
-        return out.sortedWith(compareByDescending<Pair<Track, Judged>> { it.second.conflict }.thenBy { it.second.confidence })
+        // (8.4) The plainest clashes with the sound first, then the sound and words disagreeing, then the unsure ones
+        return out.sortedWith(compareByDescending<Pair<Track, Judged>> { it.second.clash }.thenByDescending { it.second.conflict }
+            .thenBy { it.second.confidence })
     }
 
     /** "Looks right": the song leaves Check these for good (its moods stay worked out as they are). */
@@ -333,6 +338,7 @@ object Moods {
 
     /** Why a song is in Check these, in a few words. */
     fun doubtWhy(j: Judged): String = when {
+        j.clashWhy.isNotEmpty() -> j.clashWhy
         j.conflict >= 0.5 -> "its sound and its words disagree"
         else -> "not much to go on yet"
     }
@@ -477,6 +483,7 @@ object Moods {
         val keepScans = what == RESET_MOODS
         if (running || wordsRunning || writing) { Music.toast("Wait for the scan that's running to finish first"); return }
         Music.bg({
+            keepBefore(if (what == RESET_SOUND) "Reset the sound scan" else if (keepScans) "Reset moods" else "Reset mood scans")
             load()
             val n = synchronized(lock) {
                 for ((p, e) in known.entries.toList()) known[p] = if (keepScans)
@@ -508,6 +515,7 @@ object Moods {
     fun clearPicked(done: (Int) -> Unit) {
         if (running || wordsRunning || writing) { Music.toast("Wait for the scan that's running to finish first"); return }
         Music.bg({
+            keepBefore("Clear your own moods")
             load()
             val n = synchronized(lock) {
                 var c = 0
@@ -832,6 +840,7 @@ object Moods {
         if (!auto) { reading = 0 to list.size; readingFull = full; readingNow = ""; readingLeft = null }
         Thread({
             var finished = false
+            if (!auto) keepBefore(if (full) "Full scan" else "Scan moods")
             try { finished = work(list, auto, full) } catch (e: Throwable) { Crashes.caught(e) }
             finally {
                 running = false
@@ -1371,6 +1380,7 @@ object Moods {
         if (writing || running) return   // not while songs are being heard (a file isn't rewritten while it's read)
         writing = true
         Music.bg({
+            keepBefore(if (differingOnly) "Overwrite the moods that differ" else "Write moods into the files")
             val playing = runCatching { Music.current()?.let { pathOf(it) } }.getOrNull()
             var done = 0; var failed = 0
             // Why a file couldn't be written, counted: said afterwards, and noted in full (Settings › Problems), so a
@@ -1452,6 +1462,62 @@ object Moods {
     }
 
     /** The other device is the main one (Tags & covers match) and these moods came from it: its moods win. */
+
+    // ---- (8.4, the owner's) safe rescans: the last big change can be undone ----
+    private val beforeChange get() = File(Music.ctx.filesDir, "moods-before-change.json")
+    private const val UNDO_WHAT = "moods_undo_what"
+    private const val UNDO_AT = "moods_undo_at"
+    /** How long the last change can be undone (a week). */
+    const val UNDO_DAYS = 7
+
+    /** (blocking) The moods as they are, kept aside before a scan you started, an overwrite of the files or a reset,
+     *  so [undoChange] can put them back. what: the change, in words ("Scan moods"). */
+    private fun keepBefore(what: String) {
+        runCatching {
+            load(); save()
+            if (!file.isFile) return
+            file.copyTo(beforeChange, overwrite = true)
+            Prefs.setText(UNDO_WHAT, what); Prefs.setText(UNDO_AT, (System.currentTimeMillis() / 1000).toString())
+        }.onFailure { Crashes.caught(it) }
+    }
+
+    /** The last change that can be undone and when (seconds), or null. */
+    fun undoable(): Pair<String, Long>? = runCatching {
+        val what = Prefs.text(UNDO_WHAT); val at = Prefs.text(UNDO_AT).toLongOrNull() ?: 0L
+        if (what.isEmpty() || !beforeChange.isFile || System.currentTimeMillis() / 1000 - at > UNDO_DAYS * 86_400L) null else what to at
+    }.getOrNull()
+
+    /** Undo the last change ([keepBefore]): every song's moods as they were, and the files it changed given back the
+     *  moods they had (not the song playing, and only files the app may change). done: how many files, -1 if it couldn't. */
+    fun undoChange(done: (Int) -> Unit) {
+        if (running || wordsRunning || writing) { Music.toast("Wait for the scan that's running to finish first"); return }
+        Music.bg({
+            val before = readText(beforeChange)?.let { runCatching { JSON.decodeFromString(MoodStore.serializer(), it) }.getOrNull() }
+            if (before == null) -1 else {
+                load()
+                val playing = runCatching { Music.current()?.let { pathOf(it) } }.getOrNull()
+                val songs = HashMap(before.songs)
+                var files = 0
+                for ((p, old) in before.songs) {
+                    val now = synchronized(lock) { known[p] } ?: continue
+                    if (now.inFile == old.inFile || p == playing || !canWrite(p)) continue
+                    if (runCatching { LyricsTags.writeMood(Music.ctx, p, old.inFile) }.getOrDefault(false)) {
+                        files++
+                        songs[p] = old.copy(mtime = runCatching { AudioTools.modified(p) }.getOrNull() ?: old.mtime)
+                    }
+                }
+                synchronized(saving) {
+                    synchronized(lock) {
+                        known.clear(); known.putAll(songs); artists.clear(); artists.putAll(before.artists)
+                        bias.clear(); bias.putAll(before.bias); ok.clear(); ok.addAll(before.ok)
+                    }
+                }
+                save()
+                beforeChange.delete(); Prefs.setText(UNDO_WHAT, "")
+                files
+            }
+        }) { r, _ -> version++; done(r ?: -1) }
+    }
     private val mainFile get() = File(Music.ctx.filesDir, "moods-restore-main")
     private val beforeSync get() = File(Music.ctx.filesDir, "moods-before-sync.json")
 

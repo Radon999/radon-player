@@ -19,3 +19,35 @@ class MoodGuideTest {
         for (n in listOf("On repeat", "Mood sets", "Deep cuts", "On this day", "300")) assertTrue(n, text.contains(n))
     }
 }
+
+/** (8.4) Check these aimed better: the songs the sound plainly says otherwise of come first. */
+class MoodClashTest {
+    private val upbeat = SoundFeatures(loud = -6.0, range = 8.0, bpm = 124.0, beat = 0.6, bright = 2400.0, onsets = 5.2, major = 0.5)
+    private val slowSad = SoundFeatures(loud = -16.0, range = 10.0, bpm = 70.0, beat = 0.15, bright = 1350.0, onsets = 2.0, major = -0.5)
+
+    @Test fun aHappySoundingSongInSadClashes() {
+        val c = MoodRules.clash(listOf("Sad"), upbeat)
+        assertTrue(c.toString(), c != null && c.second == "it sounds Happy, not Sad")
+        val calm = MoodRules.clash(listOf("Calm"), upbeat)
+        assertTrue(calm.toString(), calm != null && "Energetic" in calm.second)
+    }
+
+    @Test fun aSadSoundingSongInSadDoesnt() {
+        assertEquals(null, MoodRules.clash(listOf("Sad", "Calm"), slowSad))
+        assertEquals(null, MoodRules.clash(listOf("Bittersweet"), upbeat))
+        assertEquals(null, MoodRules.clash(listOf("Sad"), null))
+    }
+}
+
+/** (8.4) Songs that build: a quiet start and a big ending. */
+class SongBuildsTest {
+    @Test fun aSongThatBuilds() {
+        val up = listOf(20.0 to 0.1, 20.0 to 0.2, 20.0 to 0.4, 20.0 to 0.6, 20.0 to 0.8, 20.0 to 0.9)
+        assertTrue(SoundMood.builds(up) >= MoodRules.BUILDS)
+        assertTrue(SoundMood.builds(up.reversed()) <= -MoodRules.BUILDS)
+        assertEquals(0.0, SoundMood.builds(List(6) { 20.0 to 0.5 }), 1e-9)
+        assertEquals(0.0, SoundMood.builds(listOf(20.0 to 0.1)), 1e-9)
+        assertTrue(MoodRules.buildsUp(SoundFeatures(build = 0.4)))
+        assertTrue("it builds up" in MoodWhyRules.soundWords(SoundFeatures(bpm = 120.0, build = 0.4)))
+    }
+}

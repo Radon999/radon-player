@@ -19,6 +19,7 @@ object MoodWhyRules {
         out += when { f.major >= 0.25 -> "major key (a guess)"; f.major <= -0.25 -> "minor key (a guess)"; else -> "key unclear" }
         if (f.bpm > 0) out += when { f.beat >= 0.5 -> "a strong beat"; f.beat >= 0.3 -> "a clear beat"; else -> "a soft beat" }
         if (f.parts) out += "calm for ${(f.calm * 100).roundToInt()}% of it, lively for ${(f.lively * 100).roundToInt()}%"
+        if (MoodRules.buildsUp(f)) out += "it builds up" else if (MoodRules.windsDown(f)) out += "it winds down"
         return out.joinToString(", ")
     }
 

@@ -392,6 +392,17 @@ private fun MoodsReading(ui: Ui, reading: Pair<Int, Int>?, counts: org.omarchy.m
                     moods.writeFiles(differingOnly = true) } }
         }
     }
+    // (8.4, the owner's) Safe rescans: the last scan, overwrite or reset can be undone for a week
+    if (reading == null && !moods.writing) moods.undoable()?.let { (what, at) ->
+        Row(Modifier.padding(horizontal = 10.dp, vertical = 2.dp)) {
+            Chip("↶ Undo: $what (${org.omarchy.music.Sync.ago(at)})", false) {
+                ui.confirm = ("Put every song's moods back as they were before \"$what\"? The files it changed get their old moods " +
+                    "back (not the song playing).") to {
+                    moods.undoChange { n -> Music.toast(if (n < 0) "Couldn't undo it" else "Moods put back" +
+                        (if (n > 0) " (%,d file%s)".format(n, if (n != 1) "s" else "") else "")) } }
+            }
+        }
+    }
     Column(Modifier.padding(horizontal = 14.dp)) {
         if (moods.writing) Text("Writing moods into the files… %,d of %,d".format(moods.writeProgress.first, moods.writeProgress.second), style = T.sub.copy(color = C.accent))
         if (looking != null) Text("Looking at your files for moods already in them… %,d of %,d".format(looking.first, looking.second), style = T.sub)
@@ -523,6 +534,7 @@ fun MoodsTab(ui: Ui) {
                 "will be a few outliers, and those can be changed in the Tagger.", style = T.sub,
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp))
             if (!picking) MoodsCheck(ui, check)
+            if (!picking) MoodQuizButton(ui, check, remember(all) { all.flatMap { it.second }.distinctBy { it.id } })
             Section("${moods.size} MOOD${if (moods.size != 1) "S" else ""}")
         }
         laidOutItems(moods, ui, key = { "mood-" + moods[it].first }, names = { moods[it].first }, row = { i ->
@@ -885,6 +897,18 @@ private fun allSongOptions(ui: Ui, one: Track?, picked: List<Track>, place: RowP
         add(Triple(Ico.PLAYLIST, "Add to a playlist…") { ui.pickPlaylistFor = picked })
         // One song alone (never several): it becomes the first of a pair, and the song that always follows it is picked next
         if (picked.size == 1) add(Triple(Ico.NEXT, "Create a transition pair (pick the song that always follows it)") { ui.pairFirst = picked[0] })
+        // (8.4, the owner's) Not this mood: one wrong mood off, right where the song is playing (Now playing, a DJ set);
+        // the others stay as its moods (yours now, as in the Tagger), and songs like it learn from it
+        if (one != null) {
+            val shownMoods = runCatching { org.omarchy.music.Moods.all(one) }.getOrDefault(emptyList())
+            if (shownMoods.isNotEmpty()) add(Triple(Ico.MOOD, "Not this mood…") {
+                ui.choices = "Which mood doesn't fit it?" to shownMoods.map { m -> "Not $m" to {
+                    val rest = shownMoods - m
+                    if (rest.isEmpty()) { Music.toast("$m was its only mood: pick the right one in the Tagger"); ui.taggerFor = listOf(one) }
+                    else org.omarchy.music.Moods.pick(listOf(one), rest)
+                } }
+            })
+        }
         add(Triple(Ico.MOOD, "Queue a mood edit (look at its moods later)") { org.omarchy.music.MoodQueue.add(picked) })
         add(Triple(Ico.REFRESH, "Queue a clean/explicit change (swap it for the other version)") { org.omarchy.music.VersionQueue.add(picked) })
         add(Triple(Ico.LYRICS, "Queue a lyrics edit (fix its lyrics later)") { org.omarchy.music.LyricsQueue.add(picked) })

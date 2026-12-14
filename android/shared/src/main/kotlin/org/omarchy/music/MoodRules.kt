@@ -296,6 +296,28 @@ object MoodRules {
     /** How loud a song is for its mood: how loud most of it is when it was heard whole, else its average. */
     fun moodLoud(f: SoundFeatures): Double = if (f.most != 0.0) f.most else f.loud
 
+    /** (8.4, the owner's) How plainly the sound says the opposite of one of a song's moods (a happy-sounding song in Sad,
+     *  a loud, fast one in Calm): the biggest lead the sound gives a mood that can't go with one shown (Happy–Sad,
+     *  Calm–Energetic), and what it says in words ("it sounds Happy, not Sad"); null when nothing clashes or it wasn't
+     *  heard. Check these puts the plainest clashes first. */
+    fun clash(moods: List<String>, f: SoundFeatures?): Pair<Double, String>? {
+        if (f == null || moods.isEmpty()) return null
+        val heard = fromSound(f)
+        var best: Pair<Double, String>? = null
+        for (m in moods.map { canon(it) }.distinct()) for (other in APART[m].orEmpty()) {
+            if (other == "Bittersweet" || m == "Bittersweet") continue   // happy and sad at once: the sound can't say otherwise
+            val lead = (heard[other] ?: 0.0) - (heard[m] ?: 0.0)
+            if (lead >= CLASH && lead > (best?.first ?: 0.0)) best = lead to "it sounds $other, not $m"
+        }
+        return best
+    }
+    /** How far ahead the opposite mood's sound must be to count as a clash. */
+    const val CLASH = 0.2
+    /** (8.4) A song builds up when its last third is this much livelier than its first (see [SoundFeatures.build]). */
+    const val BUILDS = 0.25
+    fun buildsUp(f: SoundFeatures?): Boolean = f != null && f.build >= BUILDS
+    fun windsDown(f: SoundFeatures?): Boolean = f != null && f.build <= -BUILDS
+
     /** The moods a song should have instead, and why in a few words; null when its sound agrees with them (or isn't known).
      *  Plainly lively but only calm moods: the calm ones give way to Energetic. Plainly soft and slow but only lively moods: they give way to Chill (Calm when it's minor, sad or dark).
      *  Its other moods (Happy, Sad, Romantic…) stay. */

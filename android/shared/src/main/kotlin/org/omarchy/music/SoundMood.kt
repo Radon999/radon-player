@@ -92,7 +92,10 @@ data class SoundFeatures(val loud: Double = -60.0, val range: Double = 0.0, val 
                          val most: Double = 0.0,
                          /** (8.4, whole songs) How much of the song (0–1, by time) sounds calm, and how much lively, each
                           *  part judged on its own; -1: not known (heard before 8.4, or a minute of it). */
-                         val calm: Double = -1.0, val lively: Double = -1.0) {
+                         val calm: Double = -1.0, val lively: Double = -1.0,
+                         /** (8.4, whole songs) How much it builds: how much livelier its last third is than its first
+                          *  (-1 … 1; above [MoodRules.BUILDS] it builds up, below minus that it winds down); 0: even or not known. */
+                         val build: Double = 0.0) {
     /** Heard whole the 8.4 way: how much of it is calm and how much lively is known. */
     val parts: Boolean get() = calm >= 0 && lively >= 0
 }
@@ -249,7 +252,24 @@ object SoundMood {
         val lively = each.filter { it.second >= MoodRules.PART_LIVELY }.sumOf { it.first } / hs
         return SoundFeatures(round(loud, 1), round(range, 1), round(bpm, 1), round(avg { it.beat }, 3), round(avg { it.bright }, 0),
             round(avg { it.onsets }, 2), round(avg { it.major }, 3), round(vary, 1), sections,
-            round(most, 1), round(calm, 2), round(lively, 2))
+            round(most, 1), round(calm, 2), round(lively, 2), round(builds(each), 2))
+    }
+
+    /** (8.4, the owner's) How much a song builds: its last third's liveliness less its first third's, each by time.
+     *  parts: (seconds, liveliness 0–1) in the song's order. */
+    fun builds(parts: List<Pair<Double, Double>>): Double {
+        val total = parts.sumOf { it.first }
+        if (parts.size < 3 || total <= 0) return 0.0
+        fun third(from: Double, to: Double): Double {
+            var at = 0.0; var w = 0.0; var sum = 0.0
+            for ((s, live) in parts) {
+                val a = maxOf(at, from); val b = minOf(at + s, to)
+                if (b > a) { w += b - a; sum += (b - a) * live }
+                at += s
+            }
+            return if (w > 0) sum / w else 0.0
+        }
+        return (third(total * 2 / 3, total) - third(0.0, total / 3)).coerceIn(-1.0, 1.0)
     }
 
     /** The tempo of an onset envelope: the lag (60–200 BPM) where it best repeats itself, tempos near 120 a little

@@ -14,6 +14,13 @@ What's new in each update of Radon Player, the newest at the top, from 4.0 on. E
 - **Calm or Energetic by most of the song:** a song heard whole (Full scan) is now judged part by part, every 20 seconds: how much of it is calm, how much lively, and how loud most of it is. A song calm for three quarters with a loud breakdown at the end is Calm. Many instruments playing softly don't make a song energetic: how busy it is counts only as far as it's loud too. Songs heard whole before are heard again by the next Full scan, to know this.
 - **Your songs change at once, your files when you say:** the app works the new moods out from what it has already heard, so there is nothing to rescan (except Full scan, above). The moods written in your files stay until you press **Overwrite the moods that differ** on the Moods tab. Moods you set yourself in the Tagger stay exactly as you set them (a merged mood among them shows as the one it joined).
 - **The DJ:** eight mood sets instead of twelve; the Calm and Sad sets took on the Chill, Dark and Intense sets' lines, as Energetic did Party's and Hype's, and Bittersweet has its own.
+- **Why these moods?** In the Tagger, for one song: how much of each mood came from the sound, the words and Last.fm's tags, what the sound is (pace, loudness, key, beat, how much is calm or lively, whether it builds up) and its energy from 1 to 10.
+- **One energy number per song,** 1 to 10, the same everywhere (the cover's energy colours use it now too).
+- **Not this mood…** in a song's Options (Now playing, a DJ set, anywhere): one wrong mood off, the rest kept.
+- **Mood quiz** on the Moods tab: one song at a time, a 20-second clip or the whole song, tick the moods that fit.
+- **Check these** puts first the songs whose sound plainly says otherwise (a happy-sounding song in Sad), and says so.
+- **Undo** a scan, an overwrite of the files or a reset for a week (↶ Undo on the Moods tab): the moods and the files go back as they were.
+- **ⓘ explanations:** the Moods tab explains what puts a song in each mood; the DJ tab, everything the DJ looks at and what goes in each set.
 
 ## 8.3.1: A card says which preset, scene or style it is (Android, Windows and Linux)
 
