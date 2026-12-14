@@ -86,8 +86,6 @@ class MoodShapeTest {
         // The same sound with love words isn't Focus: the words count as much as the sound
         val love = MoodRules.judge(loud, "Pop Rock", lyrics = mapOf("Romantic" to 0.9)).moods.map { it.first }
         assertFalse(love.toString(), "Focus" in love)
-        // Study and background music is Calm, not Focus
-        assertEquals("Calm", MoodRules.decide(null, "", mapOf("study" to 1.0)).first().first)
         assertEquals("Focus", MoodRules.decide(null, "", mapOf("workout" to 1.0, "motivational" to 0.8)).first().first)
         // Soundtracks are fantastic for Focus (the owner's)
         assertEquals("Focus", MoodRules.decide(null, "Soundtrack").first().first)
@@ -135,5 +133,18 @@ class MoodShapeTest {
         val happy = MoodRules.judge(between, "", lyrics = mapOf("Happy" to 0.9)).moods.map { it.first }
         assertTrue(sad.toString(), sad.first() == "Sad" && "Happy" !in sad)
         assertTrue(happy.toString(), "Happy" in happy && "Sad" !in happy)
+    }
+
+    /** (8.4, the owner's) Focus words go far past a few examples; study and focus tags count for Focus too. */
+    @Test fun moreFocusWordsAndStudyTags() {
+        for (line in listOf("whatever it takes, we go the distance", "I'll get back up again and again", "eyes on the prize every night",
+                "no days off, we work harder", "rising from the ashes", "this is my time, now or never", "I'm unbreakable",
+                "come back stronger than ever", "one step at a time, don't stop believing", "nothing can hold me back",
+                "prove them wrong", "fire in my eyes and in my heart", "relentless, resilient, undefeated")) {
+            val r = LyricsMood.read(line + "\n" + line)
+            assertTrue(line + ": " + r.scores, r.scores.maxByOrNull { it.value }?.key == "Focus" && (r.scores["Focus"] ?: 0.0) >= 0.2)
+        }
+        assertEquals("Focus", MoodRules.decide(null, "", mapOf("study" to 1.0)).first().first)
+        assertEquals("Focus", MoodRules.decide(null, "", mapOf("concentration" to 1.0, "instrumental" to 0.5)).first().first)
     }
 }

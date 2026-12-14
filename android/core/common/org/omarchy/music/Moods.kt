@@ -377,7 +377,7 @@ object Moods {
         "romantic" to "Romantic", "love" to "Romantic", "date" to "Romantic", "sexy" to "Romantic",
         "angry" to "Energetic", "aggressive" to "Energetic", "intense" to "Sad", "rage" to "Energetic", "heavy" to "Sad",
         "dark" to "Sad", "moody" to "Sad", "heartbreak" to "Sad", "heartbroken" to "Sad", "calm" to "Calm", "mellow" to "Calm", "peaceful" to "Calm", "sleep" to "Calm",
-        "quiet" to "Calm", "soft" to "Calm", "focus" to "Focus", "study" to "Calm", "studying" to "Calm", "concentrate" to "Calm",
+        "quiet" to "Calm", "soft" to "Calm", "focus" to "Focus", "study" to "Focus", "studying" to "Focus", "concentrate" to "Focus",
         "workout" to "Focus", "gym" to "Focus", "motivation" to "Focus", "motivating" to "Focus", "motivational" to "Focus",
         "inspiring" to "Focus", "inspirational" to "Focus", "training" to "Focus",
         "dreamy" to "Dreamy", "ethereal" to "Dreamy", "spacey" to "Dreamy",

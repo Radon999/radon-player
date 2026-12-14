@@ -77,7 +77,10 @@ object MoodRules {
             "epic", "triumphant", "uplifting rock") to mapOf("Focus" to 1.0),
         listOf("soundtrack", "soundtracks", "ost", "film score", "movie score", "cinematic", "orchestral", "trailer music",
             "epic music", "video game music", "game music") to mapOf("Focus" to 0.85),   // (8.4: the owner's)
-        listOf("study", "studying", "concentration", "background", "coding") to mapOf("Calm" to 0.6),
+        // (8.4, the owner's) Music to focus to, by its tags, is Focus too (its quiet, even sound alone says Calm)
+        listOf("focus", "focused", "study", "studying", "study music", "concentration", "concentrate", "background", "coding",
+            "programming", "productivity", "deep work") to mapOf("Focus" to 1.0),
+        listOf("instrumental") to mapOf("Focus" to 0.6),
     ).map { (ws, m) -> ws.map { " $it " } to fold(m) }
 
     /** Genre names (as part of a genre or a tag: “metal” is in “Death Metal” and “metalcore”) and the moods they lean to. */
