@@ -106,6 +106,11 @@ object MoodGuideRules {
         "against your taste first, and what you said no to, songs you skip early and artists whose new songs you keep " +
         "skipping are left out."
 
+    /** (8.4, the owner's) Switching it up from your headphones: nowhere else said. */
+    const val SWITCH = "Switch it up from your headphones: pause the music with your headphones (or the car's buttons, the " +
+        "lock screen or the keyboard's media keys), then press Next. A new kind of set starts at once. While the music is " +
+        "playing, Next skips one song as usual."
+
     /** The whole DJ tab ⓘ text. */
-    fun dj(): String = LOOKS_AT + "\n\nThe sets:\n\n" + SETS.joinToString("\n\n") { (n, text) -> "$n: $text" }
+    fun dj(): String = LOOKS_AT + "\n\n" + SWITCH + "\n\nThe sets:\n\n" + SETS.joinToString("\n\n") { (n, text) -> "$n: $text" }
 }

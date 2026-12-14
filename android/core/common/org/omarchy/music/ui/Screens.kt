@@ -860,6 +860,10 @@ private fun androidx.compose.foundation.lazy.LazyListScope.djView(ui: Ui, ask: S
                     Pill("Stop the DJ", quiet = true) { Music.djStop() }
                 } else Pill("▶  Start the DJ") { Music.djStart() }
             }
+            // (8.4, the owner's) the hidden button: few would ever find it otherwise
+            Text("Tip: switch it up without your phone or the app. Pause with your headphones (or the car, the lock screen, " +
+                "the keyboard's media keys), then press Next: a new kind of set starts at once. While playing, Next skips one song as usual.",
+                style = T.sub)
             Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f).border(1.dp, C.line).background(C.fg.copy(alpha = 0.04f)).padding(horizontal = 10.dp, vertical = 10.dp)) {
                 if (ask.isEmpty()) Text("Ask the DJ: something chill, 2010s, house, Daft Punk…", style = T.body.copy(color = C.muted), maxLines = 1)

@@ -31,6 +31,7 @@ in this repository, so `git log` shows where every feature came from.
 - **Answer the DJ by voice:** after a question, a beep, then just say yes, no or what you want; the app stays where it is (your map stays up). On Windows it uses Windows' speech recognition, on Linux the listening model (once fetched for auto-sync), on the phone the phone's own.
 - **Mood calendar in Wrapped:** each month's top mood, and the month most given to one.
 - **AI reading hears the sound where it matters:** only when a song's sound and words plainly disagree, Claude is told how it sounds too.
+- **Switch it up from your headphones, now said on the DJ tab:** pause with your headphones (or the car, the lock screen, the media keys), then press Next, and a new kind of set starts.
 
 ## 8.3.1: A card says which preset, scene or style it is (Android, Windows and Linux)
 

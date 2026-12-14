@@ -17,7 +17,7 @@ class MoodGuideTest {
 
     @Test fun theDjTextNamesItsSets() {
         val text = MoodGuideRules.dj()
-        for (n in listOf("On repeat", "Mood sets", "Deep cuts", "On this day", "300")) assertTrue(n, text.contains(n))
+        for (n in listOf("On repeat", "Mood sets", "Deep cuts", "On this day", "300", "pause the music with your headphones")) assertTrue(n, text.contains(n))
     }
 }
 
