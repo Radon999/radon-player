@@ -4,10 +4,12 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
-## 8.3.0: Customize what's on screen (Android, Windows and Linux)
+## 8.3.0: Customize what's on screen, and lyrics cards that keep up with you (Android, Windows and Linux)
 
 - **Customize current preset, scene or energy scene (the phone and the PC):** at the top of Personalization, above the drop-downs, a button named for what is on screen right now ("Customize current scene: Eclipse") opens straight into its editor. It is there whenever a preset, a scene or an energy scene is on, however it got there: you picked it, the shuffle or the time of day put it on, or it came with the album's cover. With none on (your own mix of settings, or Glass cover, which has nothing of its own to edit) the button is not shown.
 - **A lyrics card isn't spoiled by the song ending (the phone and the PC):** while you are making a lyrics card of the song that is playing, the song pauses about a second before its end (with Crossfade on, a few seconds before the fade would begin), so the next song doesn't come on and change the card. The card says so ("Paused near the end of the song…") with a **Play on** button; pressing play anywhere does the same, and the music then goes on to the next song as usual. Closing the card ends it. A song on Repeat one is left alone.
+- **Your favourites are in the lyrics card's Style menu too (the phone and the PC):** the presets, scenes and energy scenes you made favourites in Personalization are now under ★ Favourites in a lyrics card's Style menu as well (and a sound clip's, and Settings' card style). A style you star only in the card's menu stays a favourite there alone. Taking the star off a preset or scene in the card's menu takes it off in Personalization too: it is the same favourite.
+- **"Your look" says what it is:** with the card's style on Your look, the Style button now names what the look is right now ("Your look: Eclipse"): the scene on screen, or the preset in use.
 
 ## 8.2.2: Glass cover starts clean (Android, Windows and Linux)
 

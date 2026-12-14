@@ -243,6 +243,14 @@ fun LyricsHelp(t: Track, got: Lyrics.Got, isTimed: Boolean, looking: Boolean, on
 /** The room between a card's lines: 14 at normal sizes, less once the type is small (many lines). */
 private fun cardGap(size: Float) = if (size >= 20f) 14f else 14f * size / 20f
 
+/** 8.3: the Style menu's choices, "Your look" saying what the look is right now (the scene on, else the preset in use). */
+@Composable
+private fun cardStyles(): List<Pair<String, String>> {
+    val scene = CoverScene.now?.takeIf { Music.look == Looks.NOW_PLAYING }?.name
+    val name = scene ?: remember(Music.look, C.bg, C.accent) { runCatching { if (CoverScene.on() || CoverScene.glassOn()) null else MyPresets.current()?.name }.getOrNull() }
+    return LyricsCards.menu().map { if (it.first == LyricsCards.LOOK) it.first to org.omarchy.music.CardFavRules.lookLabel(name) else it }
+}
+
 /** 8.3: the song a lyrics card is being made of ([org.omarchy.music.CardHoldRules]): the player pauses it before its end. */
 object CardHold {
     var forId: String? = null
@@ -390,7 +398,7 @@ fun LyricsCardDialog(ui: Ui, t: Track, got: Lyrics.Got) {
                 // Style: hold one or tap its ⋯ (right-click on the PC) to favourite it; yours can be edited or deleted too
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 4.dp)) {
                     Text("Style", style = T.sub, modifier = Modifier.padding(end = 8.dp))
-                    ChoicePill(Favs.sorted(Favs.CARDS, LyricsCards.menu()), styleKey, group = { MenuGroups.card(it) }, subgroup = { MenuGroups.cardFold(it) }, always = listOf(MenuGroups.COPIED, MenuGroups.YOURS), twice = true, describe = { LyricsCards.describe(it) },
+                    ChoicePill(Favs.sorted(Favs.CARDS, cardStyles()), styleKey, group = { MenuGroups.card(it) }, subgroup = { MenuGroups.cardFold(it) }, always = listOf(MenuGroups.COPIED, MenuGroups.YOURS), twice = true, describe = { LyricsCards.describe(it) },
                         // (8.2.1: made off the screen's thread; made on it, each style the pointer came to held the menu for a moment)
                         preview = { k -> val st = LyricsCards.of(k); val three = lines.toList().take(3)
                             LaterPicture("card|$k|${t.id}|${three.hashCode()}|${Music.look}|${st.hashCode()}", Modifier.size(102.dp, 181.dp)) { lyricsCard(three, t, st, k == LyricsCards.NOW) } },
@@ -447,7 +455,7 @@ fun SongCardDialog(ui: Ui, t: Track) {
             Column(horizontalAlignment = Alignment.End) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 4.dp)) {
                     Text("Style", style = T.sub, modifier = Modifier.padding(end = 8.dp))
-                    ChoicePill(Favs.sorted(Favs.CARDS, LyricsCards.menu()), styleKey, group = { MenuGroups.card(it) }, subgroup = { MenuGroups.cardFold(it) }, always = listOf(MenuGroups.COPIED, MenuGroups.YOURS), twice = true, describe = { LyricsCards.describe(it) },
+                    ChoicePill(Favs.sorted(Favs.CARDS, cardStyles()), styleKey, group = { MenuGroups.card(it) }, subgroup = { MenuGroups.cardFold(it) }, always = listOf(MenuGroups.COPIED, MenuGroups.YOURS), twice = true, describe = { LyricsCards.describe(it) },
                         preview = { k -> val st = LyricsCards.of(k)
                             LaterPicture("card|$k|${t.id}|${lines.hashCode()}|${Music.look}|${st.hashCode()}", Modifier.size(102.dp, 181.dp)) { lyricsCard(lines, t, st, k == LyricsCards.NOW) } },
                         kind = Favs.CARDS, menu = { k, l -> Favs.menu(Favs.CARDS, k, l) }) { styleKey = it; LyricsCards.pick(it) }

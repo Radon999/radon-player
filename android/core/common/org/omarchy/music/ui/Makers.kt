@@ -1780,17 +1780,32 @@ object Favs {
     const val LOOK_COLOURS = "fav_look_colours"; const val BLEND_COLOURS = "fav_blend_colours"
     const val THEMES = "fav_themes"; const val EFFECTS = "fav_effects"; const val WRAPPED = "fav_wrapped"
     const val VIS_COLOURS = "fav_vis_colours"; const val PRESETS = "fav_presets"; const val CARDS = "fav_cards"
-    fun of(kind: String): Set<String> = Prefs.text(kind).split(';').map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+    private fun stored(kind: String): Set<String> = Prefs.text(kind).split(';').map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+    private val CF = org.omarchy.music.CardFavRules
+    /** A kind's favourites. (8.3) The lyrics card styles': their own, and your favourite presets, scenes and energy
+     *  scenes too, as the cards the Style menu lists them as. */
+    fun of(kind: String): Set<String> = if (kind == CARDS) CF.all(stored(kind), stored(PRESETS), runCatching { SceneBook.favs() }.getOrDefault(emptySet())) else stored(kind)
     fun isFav(kind: String, key: String) = key in of(kind)
+    /** Taken off: a card that is a favourite preset or scene is taken off there too (the same favourite). true: one was. */
+    private fun takeOff(kind: String, keys: Collection<String>): Boolean {
+        if (kind != CARDS) { Prefs.setText(kind, (stored(kind) - keys.toSet()).joinToString(";")); return false }
+        val presets = stored(PRESETS); val scenes = runCatching { SceneBook.favs() }.getOrDefault(emptySet())
+        val (own, p, s) = CF.without(keys, stored(CARDS), presets, scenes)
+        Prefs.setText(CARDS, own.joinToString(";"))
+        if (p != presets) Prefs.setText(PRESETS, p.joinToString(";"))
+        if (s != scenes) { Prefs.setText(SceneBook.FAV, org.omarchy.music.SceneBookRules.writeLines(s)); SceneBook.version++ }
+        return p != presets || s != scenes
+    }
     fun toggle(kind: String, key: String) {
         val now = of(kind)
-        Prefs.setText(kind, (if (key in now) now - key else now + key).joinToString(";"))
-        Music.toast(if (key in now) "Taken off your favourites" else "A favourite: it's at the top of the list now")
+        val there = if (key in now) takeOff(kind, listOf(key)) else { Prefs.setText(kind, (stored(kind) + key).joinToString(";")); false }
+        Music.toast(if (key in now) "Taken off your favourites" + (if (there) " (in Personalization too)" else "") else "A favourite: it's at the top of the list now")
     }
     /** Several made favourites (or taken off) at once: Select several in a menu. */
     fun setMany(kind: String, keys: List<String>, on: Boolean) {
-        val now = of(kind); val next = if (on) now + keys else now - keys.toSet()
-        Prefs.setText(kind, next.joinToString(";"))
+        val now = of(kind)
+        if (on) Prefs.setText(kind, (stored(kind) + keys).joinToString(";")) else takeOff(kind, keys)
+        val next = of(kind)
         val n = if (on) (next - now).size else (now - next).size
         Music.toast(if (on) "$n made favourite${if (n != 1) "s" else ""}: at the top of the list now" else "$n taken off your favourites")
     }
