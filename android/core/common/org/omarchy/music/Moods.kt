@@ -148,7 +148,7 @@ object Moods {
 
     /** The rules' version: bumped when they change, so what's remembered is worked out again (from what's stored:
      *  no song needs hearing again). */
-    private const val RULES = 7   // 4: a heard song gets every mood that fits fairly well, not only its main one; 5: the sound check; 6: 8.4; 7: clashes with the sound
+    private const val RULES = 8   // 4: a heard song gets every mood that fits fairly well, not only its main one; 5: the sound check; 6: 8.4; 7: clashes with the sound; 8: Last.fm tags add moods
 
     private class Memo(val stamp: Triple<Int, Int, Int>) {
         val judged = ConcurrentHashMap<String, Judged>()
@@ -195,7 +195,7 @@ object Moods {
             sures.size == 1 -> MoodRules.shape(listOf(sures[0]) + j.moods.map { it.first }).map { it to (if (it == sures[0]) 1.0 else j.scores[it] ?: 0.5) }
             // From a backup, until it's heard here.
             e != null && e.kept.isNotEmpty() ->
-                MoodRules.shape(e.kept).mapIndexed { i, m -> m to (if (i == 0) e.keptSure else e.keptSure * 0.8) }
+                MoodRules.shape(e.kept, MoodRules.MOST_TAGGED).mapIndexed { i, m -> m to (if (i == 0) e.keptSure else e.keptSure * 0.8) }
             else -> null
         }
         if (moods != null) return Judged(moods, if (sures.isNotEmpty()) 1.0 else e?.keptSure ?: 0.0, j.conflict, true, false)
@@ -207,7 +207,10 @@ object Moods {
         // The sound check: worked-out moods the sound plainly says otherwise of (a loud, fast song only Chill; a soft,
         // slow one only Hype) give way to what it says (moods in the file or yours are only suggested: Queued mood edits)
         val fix = MoodRules.soundCheck(j.moods.map { it.first }, e.sound)
-        val heardMoods = fix?.moods?.mapIndexed { i, m -> m to (j.scores[m] ?: 0.0).coerceAtLeast(if (i == 0) 0.7 else 0.5) } ?: j.moods
+        val fixed = fix?.moods?.mapIndexed { i, m -> m to (j.scores[m] ?: 0.0).coerceAtLeast(if (i == 0) 0.7 else 0.5) }
+        // (8.4, the owner's) the moods Last.fm's tags name stay, whatever the sound check says (unless they can't go with it)
+        val heardMoods = if (fixed == null) j.moods else fixed + j.fromTags.filter { m -> fixed.none { it.first == m || MoodRules.apart(it.first, m) } }
+            .map { m -> m to (j.scores[m] ?: 0.5) }
         // (8.4) Check these aimed better: a mood the sound plainly says the opposite of (a happy-sounding song in Sad)
         val clash = MoodRules.clash(heardMoods.map { it.first }, e.sound)
         return Judged(heardMoods, j.confidence, j.conflict, false, doubt || clash != null, clash?.first ?: 0.0, clash?.second.orEmpty())
@@ -680,7 +683,7 @@ object Moods {
      *  was scanned (when it had no moods), and the scan then wrote nothing into its file (the words' reading went in,
      *  the moods didn't). */
     private fun moodsFor(t: Track, e: MoodEntry): String =
-        e.picked.ifEmpty { (pathOf(t)?.let { judge(t, it) } ?: NONE).moods.take(MoodRules.MOST).joinToString(";") { it.first } }
+        e.picked.ifEmpty { (pathOf(t)?.let { judge(t, it) } ?: NONE).moods.take(MoodRules.MOST_TAGGED).joinToString(";") { it.first } }
 
     /** (blocking) Tags match: the moods the app has for this song ("Happy;Sad"; "" none): yours, else what's in its
      *  file, else what was worked out. */
@@ -688,7 +691,7 @@ object Moods {
         load()
         val p = pathOf(t) ?: return@runCatching null
         val e = synchronized(lock) { known[p] } ?: return@runCatching null
-        e.picked.ifEmpty { e.inFile.ifEmpty { e.kept.take(MoodRules.MOST).joinToString(";") } }
+        e.picked.ifEmpty { e.inFile.ifEmpty { e.kept.take(MoodRules.MOST_TAGGED).joinToString(";") } }
     }.getOrNull()
 
     /** (blocking) Tags match: this song's moods made exactly the main device's (any others here taken off; none there:
@@ -1335,7 +1338,7 @@ object Moods {
             if (!e.looked || !(e.heard || e.picked.isNotEmpty() || e.kept.isNotEmpty())) continue
             // Yours (one or several) as you picked them, else every mood worked out (main first, joined with ";"), so
             // the file carries them all: your other device and other apps read the same moods, not just the main one
-            val m = e.picked.ifEmpty { scored(t).take(MoodRules.MOST).joinToString(";") { it.first } }.ifEmpty { null } ?: continue
+            val m = e.picked.ifEmpty { scored(t).take(MoodRules.MOST_TAGGED).joinToString(";") { it.first } }.ifEmpty { null } ?: continue
             if (m == e.inFile || !seen.add(p)) continue
             if (canWrite(p)) out += p to m
         }

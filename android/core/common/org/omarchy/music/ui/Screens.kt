@@ -847,6 +847,11 @@ private fun androidx.compose.foundation.lazy.LazyListScope.djView(ui: Ui, ask: S
             // (8.4, the owner's) after a question, a beep and a few seconds to answer out loud, the app staying where it is
             if (org.omarchy.music.Voice.canSpeak && Music.djVoice) {
                 var answer by remember { mutableStateOf(org.omarchy.music.DjDirector.djAnswer) }
+                // (the phone: the microphone kept ready while the DJ plays, started now, while the app is on screen)
+                LaunchedEffect(d.on, answer) {
+                    org.omarchy.music.DjDirector.djMicSync()
+                    if (answer) runCatching { org.omarchy.music.Voice.prepareListening() }   // Linux: the listening model, fetched ahead
+                }
                 Chip(if (answer) "Answer by voice: on (a beep after a question, then just talk)" else "Answer by voice: off", answer) {
                     answer = !answer; org.omarchy.music.DjDirector.chooseDjAnswer(answer) }
             }

@@ -129,6 +129,8 @@ object DjDirector {
         if (djBusy != null) return
         if (repeat == "all") { repeat = "off"; saveState() }   // the DJ goes on to its next set (Repeat one still works)
         Dj.withNew = djNew
+        // (8.4) the microphone ready for answers (the phone, started now while you're tapping in the app; Linux: the model)
+        if (djVoice && djAnswer) runCatching { Voice.keepListening(true) }
         // Always your whole library, as one group of songs (whatever it was asked to play from before)
         val src = DJ_LIBRARY
         run {
@@ -181,6 +183,7 @@ object DjDirector {
     fun djStop() {
         if (Remote.active) { Remote.cmd("dj", "do" to "stop"); return }
         dj = dj.copy(on = false)
+        djMicSync()
         djSpares.forEach { Dj.discard(it.id) }   // never played: their kinds and facts keep their turn
         djSpares.clear(); djSpareJob++; djSpareBusy = false; djBehind = false; moreRetries = 0; spareRetries = 0; djForced.clear()
         scope.launch(Dispatchers.Main) { delay(3000); runCatching { djWarm() } }   // ready for next time
@@ -567,7 +570,10 @@ object DjDirector {
 
     /** Answer the DJ by voice: after a question, a beep and a few seconds of listening (on unless you turn it off). */
     val djAnswer get() = Prefs.on("dj_answer", true)
-    fun chooseDjAnswer(on: Boolean) = Prefs.set("dj_answer", on)
+    fun chooseDjAnswer(on: Boolean) { Prefs.set("dj_answer", on); djMicSync() }
+    /** The microphone kept ready for answers (the phone: a quiet notification) while the DJ plays with Answer by voice on;
+     *  off otherwise. Best called while the app is on screen (Android only lets it start then). */
+    fun djMicSync() { runCatching { Voice.keepListening(dj.on && djVoice && djAnswer) } }
 
     /** A song of the DJ's played out or skipped. Two skipped in a row, both calm (or both loud): the DJ changes course
      *  and says so, at most every ten minutes. */
@@ -639,7 +645,7 @@ object DjDirector {
         override val musicDucked: Boolean get() = ducked
         override val duckVolume: Float get() = DUCK
         override fun talksBefore(t: Track, next: Track) = dj.on && djVoice && ((next.dj > 0 && next.dj != t.dj) || !djComments[next.id].isNullOrEmpty())
-        override fun otherSongsPicked() { dj = dj.copy(on = false) }
+        override fun otherSongsPicked() { dj = dj.copy(on = false); djMicSync() }
         override fun hush() = djHush()
         // The next set queued as soon as the last one queued begins (not two songs before the end: skipping through a
         // set got there before it was picked, and the old song played on until it was)

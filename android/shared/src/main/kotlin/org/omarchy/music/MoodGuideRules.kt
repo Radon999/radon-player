@@ -21,7 +21,7 @@ object MoodGuideRules {
             "Soundtracks often land here, or in Calm or Energetic, by how they sound.",
         "Focus" to "Inspirational workout music, the kind that pushes you on (Believer by Imagine Dragons). The sound: " +
             "loud, a strong steady beat, a driving pace (best about 120 to 145 BPM) and building up. The words: about " +
-            "300 words and 45 phrases of pushing on (never give up, rise up, whatever it takes, you got this). Last.fm " +
+            "480 words and 45 phrases of pushing on (never give up, rise up, whatever it takes, you got this). Last.fm " +
             "tags like workout, gym, motivation, study and focus count too. Most are Energetic as well. Soundtracks " +
             "aren't put here.",
         "Romantic" to "The words lead: love, together, holding you, kisses. The sound helps: slower, neither loud nor " +
@@ -36,7 +36,8 @@ object MoodGuideRules {
     const val HOW = "Each song gets up to four moods, the strongest first. The app hears the song (how loud, how fast, " +
         "how bright, the key, how steady the beat, and, heard whole, how much of it is calm or lively) and reads what " +
         "its words mean (or Claude reads them, with your own key). Last.fm's tags for the song and its artist help " +
-        "a little but never decide. Your own picks in the Tagger always win, and songs that sound like one you fixed " +
+        "a little; a mood the song's own Last.fm tags plainly name is always one of its moods, even a fifth one (never Happy " +
+        "with Sad or Bittersweet, nor Calm with Energetic). Your own picks in the Tagger always win, and songs that sound like one you fixed " +
         "learn from it. A song's Why these moods? in the Tagger shows how much of each mood came from the sound, the " +
         "words and the tags."
 

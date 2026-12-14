@@ -15,12 +15,14 @@ class MoodRulesTest {
 
     @Test fun everyMoodThatFits() {
         val j = MoodRules.judge(pop, "Pop", mapOf("dance" to 1.0, "summer" to 0.5, "love" to 0.4))
-        assertTrue(j.moods.size in 1..MoodRules.MOST)
-        // (8.4) one mood of its own at most, and Energetic beside it
-        assertTrue(j.moods.count { it.first != "Energetic" } <= 1)
-        assertEquals(j.moods.sortedByDescending { it.second }, j.moods)
+        assertTrue(j.moods.size in 1..MoodRules.MOST_TAGGED)
+        // (8.4) one mood of its own at most, and Energetic beside it; then the ones its tags name ("love": Romantic)
+        val own = j.moods.filter { it.first !in j.fromTags || it.first == j.moods.first().first }
+        assertTrue(own.count { it.first != "Energetic" } <= 1)
+        assertTrue(j.moods.any { it.first == "Romantic" })
+        assertEquals(own.sortedByDescending { it.second }, own)
         val top = j.moods.first().second
-        assertTrue(j.moods.drop(1).all { it.second >= MoodRules.FITS_HEARD && it.second >= MoodRules.NEAR_TOP_HEARD * top })   // heard: the looser line
+        assertTrue(own.drop(1).all { it.second >= MoodRules.FITS_HEARD && it.second >= MoodRules.NEAR_TOP_HEARD * top })   // heard: the looser line
         // Every mood has a score, the ones that fit and the ones that don't.
         assertTrue(j.scores.keys.containsAll(j.moods.map { it.first }))
         assertTrue(j.scores.values.all { it in 0.0..1.0 })

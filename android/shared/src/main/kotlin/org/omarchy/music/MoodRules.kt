@@ -39,9 +39,9 @@ object MoodRules {
     fun apart(a: String, b: String): Boolean = canon(b) in APART[canon(a)].orEmpty()
     /** A song's moods in the shape the rules allow: in order (the first, the one it is most, stands), each one left out
      *  that can't go with one before it; at most [MOST]. Merged moods as the mood they joined. */
-    fun shape(moods: List<String>): List<String> {
+    fun shape(moods: List<String>, most: Int = MOST): List<String> {
         val out = ArrayList<String>()
-        for (m in canonAll(moods)) if (out.size < MOST && out.none { apart(it, m) }) out += m
+        for (m in canonAll(moods)) if (out.size < most && out.none { apart(it, m) }) out += m
         return out
     }
 
@@ -266,6 +266,11 @@ object MoodRules {
     const val NEAR_TOP_HEARD = 0.70
     /** The most moods a song is in (a song in more says little about any of them; 8.4: three, four until then). */
     const val MOST = 4
+    /** (8.4, the owner's) With moods Last.fm's tags for the song plainly name, a song can have more: up to this many (all
+     *  the moods that can go together). */
+    const val MOST_TAGGED = 5
+    /** A tag used by this share of the song's taggers or more (Last.fm's count, top tag 100) names a mood for sure. */
+    const val TAG_SURE = 0.25
     /** (8.4, the owner's rule) A song this sad (its Sad score, and Sad more than Happy) is Sad alone. */
     const val ONLY_SAD = 0.7
 
@@ -386,7 +391,9 @@ object MoodRules {
     data class Judgement(val scores: Map<String, Double>, val moods: List<Pair<String, Double>>, val confidence: Double,
                          val conflict: Double, val clues: Int,
                          /** (8.4) For each mood, where its points came from ("sound", "words", "tags", "artist", "genre"). */
-                         val why: Map<String, Map<String, Double>> = emptyMap()) {
+                         val why: Map<String, Map<String, Double>> = emptyMap(),
+                         /** (8.4) The moods Last.fm's tags for the song plainly name (kept whatever the sound check says). */
+                         val fromTags: List<String> = emptyList()) {
         val main: String? get() = moods.firstOrNull()?.first
     }
 
@@ -520,6 +527,18 @@ object MoodRules {
                 moods += e.key to e.value
             }
         }
+        // (8.4, the owner's) Last.fm's tags for the song are right: a mood they plainly name (a mood word used by a quarter
+        // of its taggers or more) is one of its moods, past the four too, unless it can't go with one it has (Happy, Sad
+        // and Bittersweet never together; nor Calm and Energetic). The artist's tags don't (they aren't about this song).
+        val tagSays = HashMap<String, Double>()
+        for ((t, w) in tags) if (w >= TAG_SURE) fromWords(t, w, tagSays)
+        val fromTags = ArrayList<String>()
+        for ((m, v) in fold(tagSays).entries.sortedByDescending { it.value }) {
+            if (m !in ALL || v < TAG_SURE || moods.size >= MOST_TAGGED) continue
+            if (moods.any { it.first == m }) { fromTags += m; continue }
+            if (moods.any { apart(it.first, m) }) continue
+            moods += m to (fit[m] ?: v.coerceAtMost(1.0)); fromTags += m
+        }
         val second = ranked.getOrNull(1)?.value ?: 0.0
         val lead = (top - second) / top
         val sure = clamp(0.2 + 0.12 * clues + 0.2 * lead + 0.25 * top + 0.15 * agree - 0.3 * conflict)
@@ -530,7 +549,7 @@ object MoodRules {
             for (src in if (m == "Bittersweet") listOf("Happy", "Sad", "Bittersweet") else listOf(m)) why[src]?.forEach { (c, p) -> parts.merge(c, p, Double::plus) }
             whyOut[m] = parts.mapValues { Math.round(it.value * 100) / 100.0 }
         }
-        return Judgement(fit, moods, Math.round(sure * 100) / 100.0, Math.round(conflict * 100) / 100.0, clues, whyOut)
+        return Judgement(fit, moods, Math.round(sure * 100) / 100.0, Math.round(conflict * 100) / 100.0, clues, whyOut, fromTags)
     }
 
     /** (8.4, the owner's) The smaller of Happy and Sad at least this share of the two (and both fitting a fair bit):

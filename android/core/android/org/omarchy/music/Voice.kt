@@ -474,6 +474,12 @@ object Voice {
             main.postDelayed({ end(null) }, ANSWER_MS)
         }
     }
+    /** (8.4) Keep the microphone ready for answers while another app is in front (on: the DJ playing with Answer by
+     *  voice on; best called while the app is on screen, as Android only allows it then). */
+    fun keepListening(on: Boolean) = DjMicService.keep(on)
+    /** The phone hears answers with its own speech recognition: nothing to fetch. */
+    fun prepareListening() {}
+
     /** How long the DJ waits for an answer before carrying on. */
     const val ANSWER_MS = 8000L
 

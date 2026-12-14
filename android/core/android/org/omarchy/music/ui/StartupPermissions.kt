@@ -42,7 +42,8 @@ fun StartupPermissions() {
     fun missing(): List<Pair<String, String>> = buildList {
         if (!has(audio)) add(audio to "Music and audio: to see the songs on this phone")
         if (!has(Manifest.permission.RECORD_AUDIO)) add(Manifest.permission.RECORD_AUDIO to
-            "Microphone: for the visualizer (Android lets an app draw the sound playing only with this; nothing is recorded) and for speaking a search")
+            "Microphone: for the visualizer (Android lets an app draw the sound playing only with this; nothing is recorded), for speaking a search, " +
+            "and so you can answer the DJ out loud, even with another app in front like a map (only for a few seconds after it asks you something, with a beep first)")
         if (Build.VERSION.SDK_INT >= 33 && !has(Perm.NOTIFY)) add(Perm.NOTIFY to "Notifications: the player in your notifications and on the lock screen")
         // Nearby devices (Android 14 on, where it's of use): two permissions, one question
         if (org.omarchy.music.BtActive.there) listOf(Perm.NEARBY, Perm.NEARBY_SCAN).filter { !has(it) }.forEach { add(it to

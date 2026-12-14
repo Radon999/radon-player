@@ -311,6 +311,21 @@ object Voice {
         }, "dj-answer").apply { isDaemon = true }.start()
     }
 
+    /** (8.4) The PC needs nothing kept running to hear an answer; on Linux it fetches the listening model if it's missing. */
+    fun keepListening(on: Boolean) { if (on) prepareListening() }
+
+    @Volatile private var fetching = false
+    /** (8.4, the owner's) Linux: the listening model (the one Lyrics auto-sync uses, about 100 MB) fetched by itself in the
+     *  background if it isn't here, so answering the DJ by voice works without setting up auto-sync first. Windows
+     *  hears with its own speech recognition and needs none. */
+    fun prepareListening() {
+        if (windows || fetching || LyricHearing.ready(Music.ctx)) return
+        fetching = true
+        Thread({
+            try { SpeechHear.get({ false }) { } } catch (e: Throwable) { Crashes.caught(e) } finally { fetching = false }
+        }, "listening-model").apply { isDaemon = true; priority = Thread.MIN_PRIORITY }.start()
+    }
+
     /** A short beep (880 Hz, a fifth of a second): the DJ is listening. */
     fun beep() {
         runCatching {

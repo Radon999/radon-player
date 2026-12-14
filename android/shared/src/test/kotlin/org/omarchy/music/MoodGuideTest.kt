@@ -67,3 +67,28 @@ class SoundWordsDisagreeTest {
         assertFalse(MoodRules.soundWordsDisagree(upbeat, LyricsReading(instrumental = true)))
     }
 }
+
+/** (8.4, the owner's) Last.fm's tags for the song are right: a mood they plainly name is added, past four too, but
+ *  never Happy with Sad or Bittersweet (nor Calm with Energetic). */
+class TagsAddMoodsTest {
+    private val upbeat = SoundFeatures(loud = -6.0, range = 8.0, bpm = 124.0, beat = 0.6, bright = 2400.0, onsets = 5.2, major = 0.5)
+
+    @Test fun aTaggedMoodIsAdded() {
+        val j = MoodRules.judge(upbeat, "", tags = mapOf("dreamy" to 0.6, "romantic" to 0.5))
+        val got = j.moods.map { it.first }
+        assertTrue(got.toString(), "Dreamy" in got && "Romantic" in got)
+        assertTrue(got.size <= MoodRules.MOST_TAGGED)
+    }
+
+    @Test fun neverAgainstHappySadOrBittersweet() {
+        val j = MoodRules.judge(upbeat, "", tags = mapOf("sad" to 0.9))
+        val got = j.moods.map { it.first }
+        assertFalse(got.toString(), "Happy" in got && "Sad" in got)
+        assertFalse(got.toString(), "Bittersweet" in got && ("Happy" in got || "Sad" in got))
+    }
+
+    @Test fun aFewTaggersDontDecide() {
+        val j = MoodRules.judge(upbeat, "", tags = mapOf("dreamy" to 0.1))
+        assertTrue(j.fromTags.isEmpty())
+    }
+}
