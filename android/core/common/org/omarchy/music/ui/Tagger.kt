@@ -295,6 +295,17 @@ private fun TaggerMood(tracks: List<Track>) {
             DropdownMenuItem({ Text("     Done", style = T.body.copy(color = C.accent)) }, { open = false })
         }
     }
+    // (8.4, the owner's) Why this mood? What put each mood there, what the sound is like, and the song's energy (1–10)
+    val single = mine.singleOrNull()
+    if (single != null) {
+        val why = remember(single, v) { runCatching { moods.why(single) }.getOrDefault(emptyList()) }
+        if (why.isNotEmpty()) {
+            var show by remember { mutableStateOf(false) }
+            Text(if (show) "Why these moods?  ▴" else "Why these moods?  ▾", style = T.sub.copy(color = C.accent),
+                modifier = Modifier.clickable { show = !show }.padding(vertical = 4.dp))
+            if (show) for (line in why) Text(line, style = T.sub, modifier = Modifier.padding(start = 8.dp, bottom = 2.dp))
+        }
+    }
 }
 
 /** Tab: which of Albums, EPs and Singles the songs show in, when their tags put them in the wrong one. Automatic: as

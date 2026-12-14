@@ -846,6 +846,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.djView(ui: Ui, ask: S
             }
             // The DJ's voice: the PC's natural voice (Kokoro), the voices to pick, an ElevenLabs key (ui/DjVoice.kt)
             DjVoiceLines(ui)
+            // (8.4, the owner's) everything the DJ looks at, and what puts a song in each set
+            InfoRow("What the DJ looks at", org.omarchy.music.MoodGuideRules.dj())
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (d.on) {
                     Pill("↻  Switch it up") { Music.djSwitch() }

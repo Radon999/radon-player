@@ -486,11 +486,11 @@ fun MoodsTab(ui: Ui) {
     if (all.isEmpty()) {
         Column {
             MoodsReading(ui, reading, counts)
-            Empty("No moods yet", "Each of your songs gets every mood that fits it (Chill, Happy, Sad, Party…; the best fit is its " +
-                "main mood) from how it sounds (its tempo, energy, brightness and key), its genre, its words, " +
-                "and Last.fm's tags when you have a Last.fm key. The sound and the words both always count for every mood: the words " +
-                "weigh more for Sad, Romantic and Dark, the sound more for Energetic, Party, Chill and Focus. Scan moods hears each song whole and reads its " +
-                "words, then writes its moods into its file. The moods you tick in the Tagger are used as they are. No scan starts by itself: each runs only when you tap it.")
+            Empty("No moods yet", "Each of your songs gets up to four of eight moods (Happy, Bittersweet, Energetic, Calm, " +
+                "Dreamy, Focus, Romantic, Sad; the strongest first), mostly from how it sounds and what its words mean, with " +
+                "a little help from Last.fm's tags. Scan moods hears each song whole and reads its words, then writes its moods " +
+                "into its file. The moods you tick in the Tagger are used as they are. No scan starts by itself: each runs only when you tap it.")
+            Box(Modifier.padding(horizontal = 14.dp)) { InfoRow("What puts a song in each mood", org.omarchy.music.MoodGuideRules.moods()) }
         }
         return
     }
@@ -513,9 +513,10 @@ fun MoodsTab(ui: Ui) {
             else Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 10.dp, vertical = 2.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)) { Chip("Select", false) { ui.startPick("mood") }; SortMenu(sortTab, GROUPS_SORTS) }
             // Where to put a wrong mood right
-            if (!picking) Text("Each song is in every mood that fits it (a happy song for a party is in Happy and Party), so a song " +
-                "can be under several moods; its best fit is its main mood. A mood looks wrong? Tick the right ones in the Tagger " +
-                "(Tagger › Tags › Mood): long-press a song (right-click on the PC) › Tagger… Songs that sound like it, and the " +
+            if (!picking) Box(Modifier.padding(horizontal = 14.dp)) { InfoRow("What puts a song in each mood", org.omarchy.music.MoodGuideRules.moods()) }
+            if (!picking) Text("Each song is in up to four moods that fit it (an upbeat workout song can be in Energetic and Focus), " +
+                "the strongest first; some never go together (Happy and Sad, Calm and Energetic). A mood looks wrong? Tick the right ones in the Tagger " +
+                "(Tagger › Tags › Mood): long-press a song (right-click on the PC) › Tagger… Why these moods? there shows where each came from. Songs that sound like it, and the " +
                 "artist's other songs, learn a little from your fix.", style = T.sub, modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp))
             if (!picking) Text("Note: the moods won't always be spot on. From lots of testing, Scan moods, hearing the whole song and " +
                 "reading its lyrics together, gives the best results: about 90% of songs land in the right moods. There " +

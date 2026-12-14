@@ -254,6 +254,38 @@ object Moods {
     /** The song's sound as heard by the mood scan (tempo, loudness…), or null: for autoplay to keep the flow. */
     fun sound(t: Track): SoundFeatures? = pathOf(t)?.let { p -> load(); synchronized(lock) { known[p] }?.sound }
 
+    /** (8.4, the owner's) One energy number for a song, 1 (calmest) to 10 (liveliest): from its sound when heard, else its
+     *  moods. The same number everywhere (song info, energy scenes, the DJ's sets). */
+    fun energy(t: Track): Int = runCatching { EnergySceneRules.step(sound(t), all(t)) }.getOrDefault(EnergySceneRules.UNKNOWN)
+
+    /** (8.4, the owner's) "Why this mood?": each of the song's moods with what put it there, what the sound is like, and
+     *  its energy. Empty when it has no mood yet. */
+    fun why(t: Track): List<String> {
+        val path = pathOf(t) ?: return emptyList()
+        load()
+        val e = synchronized(lock) { known[path] } ?: return emptyList()
+        val shown = all(t)
+        if (shown.isEmpty()) return emptyList()
+        val out = ArrayList<String>()
+        when {
+            e.picked.isNotEmpty() -> out += "You picked these in the Tagger."
+            e.inFile.isNotEmpty() && e.inFile != e.wrote -> out += "From the MOOD tag in the file (set by your other device, another app or by hand)."
+            e.kept.isNotEmpty() && !e.heard -> out += "From a backup, until the song is heard here."
+            else -> {
+                val nudge = synchronized(lock) { bias[path] }.orEmpty()
+                out += MoodWhyRules.lines(shown, worked(t, e, nudge).why)
+                if (nudge.isNotEmpty()) out += "Your fixes to songs that sound like it nudge it a little."
+            }
+        }
+        e.sound?.let { out += "The sound: " + MoodWhyRules.soundWords(it) + (if (e.full) " (the whole song heard)" else " (a minute of it heard)") }
+        LyricsReading.parse(e.lyr)?.let { r ->
+            out += if (r.instrumental) "The words: none (an instrumental)" else "The words: read" + (if (r.by == "ai") " by the AI" else "") +
+                (if (r.meaning.isNotEmpty()) ": " + r.meaning else "") + (if (r.themes.isNotEmpty()) " (" + r.themes.joinToString(", ") + ")" else "")
+        }
+        out += MoodWhyRules.energy(energy(t))
+        return out
+    }
+
     /** Your songs with that mood (their main mood or one of the others that fit): the ones it fits best first. */
     fun songs(mood: String): List<Track> {
         val m = memoNow()

@@ -67,7 +67,7 @@ object CoverScene {
     fun energyOn(): Boolean = Prefs.text(org.omarchy.music.EnergySceneRules.PREF) == org.omarchy.music.EnergySceneRules.ENERGY
     fun setType(k: String) { Prefs.setText(org.omarchy.music.EnergySceneRules.PREF, k); forRgb = null; forAlbum = ""; SceneBook.bump(); Music.applyLook(); MyPresets.applied++ }
     /** How lively the song playing is, 1 to 10: from the Mood scan's reading of its sound, else its mood, else the middle. */
-    fun stepNow(): Int = runCatching { songNow()?.let { t -> org.omarchy.music.EnergySceneRules.step(org.omarchy.music.Moods.sound(t), listOfNotNull(org.omarchy.music.Moods.of(t))) } }.getOrNull()
+    fun stepNow(): Int = runCatching { songNow()?.let { t -> org.omarchy.music.Moods.energy(t) } }.getOrNull()   // (8.4) the one energy score per song
         ?: org.omarchy.music.EnergySceneRules.UNKNOWN
     /** Another album has come along whose cover is so near the last one's colour that the look didn't change: it
      *  still gets a scene of its own (true: put the look on again). */
