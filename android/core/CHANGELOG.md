@@ -2,6 +2,10 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 8.3.1: A card says which preset, scene or style it is (Android, Windows and Linux)
+
+- **The card names the style you picked (the phone and the PC):** a lyrics card, picture card or song clip made with Your look or Now playing already said under the website which scene or preset it shows. A card in a style picked from the Style menu said nothing. Now it does too: "Preset - Default - Aurora", "Scene - Default - Eclipse", "Energy scene - …" or "Card style - Default - Synthwave" ("Custom" for the ones you made).
+
 ## 8.3.0: Customize what's on screen, and lyrics cards that keep up with you (Android, Windows and Linux)
 
 - **Customize current preset, scene or energy scene (the phone and the PC):** at the top of Personalization, above the drop-downs, a button named for what is on screen right now ("Customize current scene: Eclipse") opens straight into its editor. It is there whenever a preset, a scene or an energy scene is on, however it got there: you picked it, the shuffle or the time of day put it on, or it came with the album's cover. With none on (your own mix of settings, or Glass cover, which has nothing of its own to edit) the button is not shown.

@@ -190,7 +190,10 @@ private fun styledCard(pt: Painter, w: Int, h: Int, pad: Float, lines: List<Stri
     val bh = pt.blockHeight(body, size, c.heavy, inner, spacing = cardGap(size))
     val y = cardTop + 110f + maxOf(0f, (room - bh) / 2f)
     pt.block(body, size, c.heavy, ink(c.words, 255), cardLeft + 48f, y, inner, spacing = cardGap(size))
-    pt.text(org.omarchy.music.ShareLink.BRAND, 30f, true, ink(c.brand, 200), pad, h - 72f, w - 2 * pad)
+    // (8.3.1) under the website, as the look's card has it: the preset, scene or card style this one is
+    val made = LyricsCards.shareLabel(c)
+    pt.text(org.omarchy.music.ShareLink.BRAND, 30f, true, ink(c.brand, 200), pad, h - (if (made != null) 88f else 72f), w - 2 * pad)
+    if (made != null) pt.text(made, 24f, false, ink(c.brand, 200), pad, h - 48f, w - 2 * pad)
     return pt.img
 }
 

@@ -9,4 +9,14 @@ object ShareLabelRules {
         !preset.isNullOrBlank() -> "Preset - ${if (presetCustom) "Custom" else "Default"} - ${preset.trim()}"
         else -> null
     }
+    /** (8.3.1) The same line for a card in a style picked from the Style menu: a preset, a scene or an energy scene as a
+     *  card ("from-preset:" / "from-scene:" and its key), or a card style ("Card style - Default - Synthwave"). */
+    fun style(key: String, name: String, energy: Boolean = false): String? {
+        val n = name.trim().ifEmpty { return null }
+        return when {
+            key.startsWith(CardFavRules.FROM_PRESET) -> "Preset - ${if (key.removePrefix(CardFavRules.FROM_PRESET).startsWith("mypreset-")) "Custom" else "Default"} - $n"
+            key.startsWith(CardFavRules.FROM_SCENE) -> "${if (energy) "Energy scene" else "Scene"} - ${if (key.removePrefix(CardFavRules.FROM_SCENE).startsWith("c:")) "Custom" else "Default"} - $n"
+            else -> "Card style - ${if (key.startsWith("card-") || key.startsWith("clip-")) "Default" else "Custom"} - $n"
+        }
+    }
 }
