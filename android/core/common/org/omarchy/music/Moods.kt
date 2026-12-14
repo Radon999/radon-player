@@ -377,7 +377,9 @@ object Moods {
         "romantic" to "Romantic", "love" to "Romantic", "date" to "Romantic", "sexy" to "Romantic",
         "angry" to "Intense", "aggressive" to "Intense", "intense" to "Intense", "rage" to "Intense", "heavy" to "Intense",
         "dark" to "Intense", "moody" to "Intense", "calm" to "Calm", "mellow" to "Calm", "peaceful" to "Calm", "sleep" to "Calm",
-        "quiet" to "Calm", "soft" to "Calm", "focus" to "Focus", "study" to "Focus", "studying" to "Focus", "concentrate" to "Focus",
+        "quiet" to "Calm", "soft" to "Calm", "focus" to "Focus", "study" to "Calm", "studying" to "Calm", "concentrate" to "Calm",
+        "workout" to "Focus", "gym" to "Focus", "motivation" to "Focus", "motivating" to "Focus", "motivational" to "Focus",
+        "inspiring" to "Focus", "inspirational" to "Focus", "training" to "Focus",
         "dreamy" to "Dreamy", "ethereal" to "Dreamy", "spacey" to "Dreamy",
     ) + MoodRules.ALL.associate { it.lowercase() to it }
 
@@ -386,7 +388,7 @@ object Moods {
         Regex("[\\p{L}]+").findAll(text.lowercase()).firstNotNullOfOrNull { WORDS[it.value] }
 
     /** How a mood reads in a sentence: "a chill mood", "a focused mood". */
-    fun adjective(mood: String): String = when (mood) { "Focus" -> "focused"; else -> mood.lowercase() }
+    fun adjective(mood: String): String = when (mood) { "Focus" -> "fired-up"; else -> mood.lowercase() }   // (8.4: Focus is workout music)
 
     // ---- reading songs' moods in the background ----
 
@@ -1166,7 +1168,8 @@ object Moods {
                 "listener: what the singer means, not single words. Mind idioms (\"wash my blues away\" is relief, not sadness), " +
                 "irony, a sad story told cheerfully or a happy one told sadly, and whether the singer is looking back or speaking " +
                 "now. Intense means heavy words: heartbreaking, crushing, dark or angry (darker and heavier than plainly sad). " +
-                "Calm takes in chill and relaxed. Score every one of these moods from 0 (not at all) to 1 (plainly); several can be high: " +
+                "Calm takes in chill and relaxed, and music to study to. Focus means inspirational workout music: songs that push you " +
+                "to work hard and keep moving (\"never give up\", \"I'm stronger\"). Score every one of these moods from 0 (not at all) to 1 (plainly); several can be high: " +
                 MoodRules.ALL.joinToString(", ") + ". Answer with JSON only, no other text: {\"moods\": {" +
                 MoodRules.ALL.joinToString(", ") { "\"$it\": 0.0" } + "}, \"valence\": -1 (gloomy) to 1 (glad), \"energy\": 0 " +
                 "(calm) to 1 (charged), \"themes\": up to 3 one-word themes in lower case, \"confidence\": 0 to 1, \"meaning\": " +

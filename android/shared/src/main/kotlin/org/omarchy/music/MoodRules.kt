@@ -68,8 +68,12 @@ object MoodRules {
         listOf("angry", "aggressive", "rage", "anger", "heavy", "brutal", "intense", "furious", "violent") to mapOf("Intense" to 1.0),
         listOf("dark", "sinister", "haunting", "creepy", "eerie", "noir", "ominous", "evil") to mapOf("Dark" to 1.0),
         listOf("dreamy", "dream", "ethereal", "atmospheric", "spacey", "hazy", "floating", "hypnotic") to mapOf("Dreamy" to 1.0),
-        listOf("focus", "study", "studying", "concentration", "background", "coding", "work") to mapOf("Focus" to 1.0),
-        listOf("instrumental") to mapOf("Focus" to 0.6),
+        // (8.4) Focus is the owner's: inspirational workout music, songs to work hard and keep moving to. Study and
+        // background music is Calm now.
+        listOf("motivation", "motivational", "motivating", "inspirational", "inspiring", "empowering", "workout", "work out",
+            "gym", "training", "running", "pump up", "pump-up", "fitness", "sport", "sports", "victory", "anthem", "anthems",
+            "epic", "triumphant", "uplifting rock") to mapOf("Focus" to 1.0),
+        listOf("study", "studying", "concentration", "background", "coding") to mapOf("Calm" to 0.6),
     ).map { (ws, m) -> ws.map { " $it " } to fold(m) }
 
     /** Genre names (as part of a genre or a tag: “metal” is in “Death Metal” and “metalcore”) and the moods they lean to. */
@@ -96,21 +100,21 @@ object MoodRules {
         listOf("pop", "synthpop", "electropop", "indiepop", "dancepop") to mapOf("Happy" to 0.5, "Party" to 0.2),
         listOf("r&b", "rnb", "r and b", "rhythm and blues", "neo soul") to mapOf("Romantic" to 0.7, "Chill" to 0.4),
         listOf("soul") to mapOf("Romantic" to 0.6, "Chill" to 0.3),
-        listOf("jazz") to mapOf("Chill" to 0.6, "Romantic" to 0.3, "Focus" to 0.2),
+        listOf("jazz") to mapOf("Chill" to 0.6, "Romantic" to 0.3),
         listOf("bossa nova") to mapOf("Chill" to 0.7, "Romantic" to 0.5),
         listOf("blues") to mapOf("Sad" to 0.6, "Romantic" to 0.2),
-        listOf("lofi", "lo fi", "chillhop") to mapOf("Chill" to 0.9, "Focus" to 0.6),
+        listOf("lofi", "lo fi", "chillhop") to mapOf("Chill" to 0.9),
         listOf("chill", "lounge") to mapOf("Chill" to 0.9),
         listOf("downtempo", "trip hop") to mapOf("Chill" to 0.8, "Dreamy" to 0.4, "Dark" to 0.2),
-        listOf("ambient", "drone") to mapOf("Calm" to 0.6, "Focus" to 0.5, "Dreamy" to 0.5),
+        listOf("ambient", "drone") to mapOf("Calm" to 0.6, "Dreamy" to 0.5),
         listOf("new age", "meditation") to mapOf("Calm" to 1.0),
-        listOf("classical", "baroque", "piano", "chamber") to mapOf("Focus" to 0.7, "Calm" to 0.6),
-        listOf("soundtrack", "score", "cinematic", "orchestral") to mapOf("Focus" to 0.5, "Dreamy" to 0.4),
+        listOf("classical", "baroque", "piano", "chamber") to mapOf("Calm" to 0.7),
+        listOf("soundtrack", "score", "cinematic", "orchestral") to mapOf("Dreamy" to 0.4, "Focus" to 0.3),
         listOf("opera") to mapOf("Romantic" to 0.4, "Sad" to 0.3),
         listOf("shoegaze", "dream pop", "dreampop") to mapOf("Dreamy" to 1.0),
         listOf("synthwave", "vaporwave", "chillwave", "retrowave") to mapOf("Dreamy" to 0.7, "Chill" to 0.4),
         listOf("psychedelic", "psych") to mapOf("Dreamy" to 0.7),
-        listOf("post rock") to mapOf("Dreamy" to 0.6, "Focus" to 0.4),
+        listOf("post rock") to mapOf("Dreamy" to 0.6),
         listOf("indie") to mapOf("Dreamy" to 0.3, "Chill" to 0.3),
         listOf("folk", "acoustic", "singer songwriter", "americana") to mapOf("Calm" to 0.6, "Sad" to 0.3),
         listOf("country") to mapOf("Happy" to 0.4, "Sad" to 0.2, "Romantic" to 0.2),
@@ -176,6 +180,7 @@ object MoodRules {
         val up = clamp(f.major); val down = clamp(-f.major)                // major key … minor key
         val mid = clamp(1 - abs(e - 0.4) * 2)                              // neither loud nor quiet
         val dance = if (f.bpm <= 0) 0.0 else clamp(1 - abs(f.bpm - 120) / 30)   // 100–135 BPM: danceable
+        val drive = if (f.bpm <= 0) 0.5 else clamp(1 - abs(f.bpm - 125) / 40)  // 85–165 BPM, best near 125: a pace to move to
         // (8.4) Happy and Sad go by the sound now, the owner's wish (the words led them before, and were most often why
         // a song was wrong). The key, major or minor, is only a rough guess, so they lean on tempo, the beat, how bright
         // and how loud too. Energetic is the liveliest of what was Energetic, Party and Hype.
@@ -187,7 +192,9 @@ object MoodRules {
             "Energetic" to energetic,
             "Calm" to calm,   // (8.4: what was Calm and Chill)
             "Dreamy" to 0.3 * (1 - beat) + 0.25 * (1 - d) + 0.2 * (1 - b) + 0.25 * mid,
-            "Focus" to 0.4 * (1 - r) + 0.3 * mid + 0.3 * (1 - d),
+            // (8.4) Focus, inspirational workout music: loud, a strong steady beat, a driving pace (about 100–150 BPM),
+            // and building up; major or minor alike (Believer is minor)
+            "Focus" to 0.3 * e + 0.3 * beat + 0.25 * drive + 0.15 * r,
             "Romantic" to 0.35 * slow + 0.25 * mid + 0.2 * up + 0.2 * (1 - d),
             "Sad" to 0.3 * down + 0.35 * slow + 0.2 * (1 - e) + 0.15 * (1 - b),
             "Intense" to maxOf(0.4 * e + 0.35 * b + 0.25 * d, 0.4 * down + 0.35 * (1 - b) + 0.25 * e),   // (8.4: and what was Dark)
@@ -199,9 +206,9 @@ object MoodRules {
      *  (the words most often made those wrong); the words lead Romantic and Intense (heavy words: heartbreaking, dark,
      *  angry). Neither is ever left out (no weight below [LEAST_SAY]). */
     private val WORDS_SAY = mapOf("Romantic" to 1.4, "Intense" to 1.4, "Happy" to 0.3, "Sad" to 0.3, "Energetic" to 0.3,
-        "Calm" to 0.3, "Dreamy" to 0.3, "Focus" to 0.3)
+        "Calm" to 0.3, "Dreamy" to 0.3, "Focus" to 1.2)
     private val SOUND_SAYS = mapOf("Happy" to 2.2, "Sad" to 2.2, "Energetic" to 1.6, "Calm" to 1.6, "Dreamy" to 1.6,
-        "Focus" to 1.6, "Romantic" to 0.6, "Intense" to 0.6)
+        "Focus" to 1.0, "Romantic" to 0.6, "Intense" to 0.6)
     /** (8.4) Intense is heavy words: a dark or angry song's, and a heartbreaking one's too. Words this sad (0–1) count
      *  for Intense as well, at [SAD_TO_INTENSE] of it. */
     const val VERY_SAD_WORDS = 0.6
@@ -247,7 +254,7 @@ object MoodRules {
     // ---- The sound check: moods the sound plainly says otherwise of (a loud, fast song only Calm; a soft, slow one Energetic) ----
     /** The calm-sounding moods and the lively one: a song that's plainly loud and lively isn't only calm, and the other
      *  way round. (8.4: Intense is heavy words now, not a loud sound, so it isn't one of the lively ones.) */
-    val CALM = setOf("Calm", "Dreamy", "Focus")
+    val CALM = setOf("Calm", "Dreamy")   // (8.4: Focus is workout music now, not calm)
     val LIVELY = setOf("Energetic")
     /** At or over this, the sound is plainly lively; at or under [CALM_AT], plainly soft and slow. */
     const val LIVELY_AT = 0.68

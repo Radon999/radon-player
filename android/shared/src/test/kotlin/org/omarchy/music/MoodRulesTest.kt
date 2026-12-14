@@ -64,9 +64,11 @@ class MoodRulesTest {
         val with = MoodRules.judge(pop, "", mapOf("sad" to 0.6), lyrics = mapOf("Happy" to 0.3, "Sad" to 0.4)).scores["Sad"] ?: 0.0
         assertTrue(with > without)
         // Every mood weighs both (8.4, the owner's wish): the words more for Romantic, Dark and Intense, the sound more for
-        // Happy, Sad, Energetic, Calm, Dreamy and Focus, and neither is ever 0. Not heard yet, the words count the same for all.
+        // Happy, Sad, Energetic, Calm and Dreamy, and neither is ever 0. Not heard yet, the words count the same for all.
         for (m in listOf("Romantic", "Intense")) assertTrue(MoodRules.wordsWeight(m) > 1.0 && MoodRules.soundWeight(m) < 1.0)
-        for (m in listOf("Happy", "Sad", "Energetic", "Calm", "Dreamy", "Focus")) assertTrue(MoodRules.soundWeight(m) > 1.0 && MoodRules.wordsWeight(m) < MoodRules.wordsWeight("Romantic"))
+        for (m in listOf("Happy", "Sad", "Energetic", "Calm", "Dreamy")) assertTrue(MoodRules.soundWeight(m) > 1.0 && MoodRules.wordsWeight(m) < MoodRules.wordsWeight("Romantic"))
+        // Focus (inspirational workout music) goes by both alike
+        assertTrue(MoodRules.soundWeight("Focus") == 1.0 && MoodRules.wordsWeight("Focus") in 1.0..1.3)
         for (m in MoodRules.ALL) assertTrue(MoodRules.wordsWeight(m) > 0.25 && MoodRules.soundWeight(m) > 0.25 && MoodRules.wordsWeight(m, heard = false) == 1.0)
     }
 

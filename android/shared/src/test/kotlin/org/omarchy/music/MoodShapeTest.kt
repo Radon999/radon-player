@@ -67,4 +67,29 @@ class MoodShapeTest {
         assertEquals(0.8, r.scores["Energetic"]!!, 0.001); assertFalse("Party" in r.scores)
         assertEquals("Energetic;Happy", MoodTag.pickAll("Party; Hype; Happy"))
     }
+
+    /** (8.4) Focus, the owner's: inspirational workout music, songs to work hard and keep moving to. */
+    @Test fun focusIsInspirationalWorkoutMusic() {
+        val push = LyricsMood.read("""
+            I fell down but I get back up
+            Never give up, keep pushing on
+            They said I'd break but I'm stronger now
+            Nothing can stop me, I was born for this
+            I'll prove them wrong, one more round
+        """.trimIndent())
+        assertEquals(push.scores.toString(), "Focus", push.mood)
+        // A loud, driving song with those words: Focus, Energetic beside it
+        val loud = SoundFeatures(loud = -6.0, range = 12.0, bpm = 125.0, beat = 0.65, bright = 2100.0, onsets = 4.8, major = -0.3)
+        val got = MoodRules.judge(loud, "Pop Rock", words = push).moods.map { it.first }
+        assertTrue(got.toString(), "Focus" in got && "Energetic" in got)
+        // The same sound with love words isn't Focus: the words count as much as the sound
+        val love = MoodRules.judge(loud, "Pop Rock", lyrics = mapOf("Romantic" to 0.9)).moods.map { it.first }
+        assertFalse(love.toString(), "Focus" in love)
+        // Study and background music is Calm, not Focus
+        assertEquals("Calm", MoodRules.decide(null, "", mapOf("study" to 1.0)).first().first)
+        assertEquals("Focus", MoodRules.decide(null, "", mapOf("workout" to 1.0, "motivational" to 0.8)).first().first)
+        // and soft, slow, even music isn't
+        val soft = SoundFeatures(loud = -22.0, range = 3.0, bpm = 72.0, beat = 0.15, bright = 1300.0, onsets = 2.0)
+        assertFalse("Focus" in MoodRules.judge(soft, "Classical").moods.map { it.first })
+    }
 }

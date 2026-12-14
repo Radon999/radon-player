@@ -122,7 +122,7 @@ object LyricsMood {
     /** Where each mood sits: (valence -1…1, energy 0…1), for the words' valence and energy. */
     private val PLACE = mapOf(
         "Happy" to (0.8 to 0.65), "Energetic" to (0.3 to 0.9), "Party" to (0.6 to 0.9), "Hype" to (0.3 to 0.95),
-        "Chill" to (0.4 to 0.25), "Calm" to (0.35 to 0.1), "Dreamy" to (0.3 to 0.3), "Focus" to (0.1 to 0.4),
+        "Chill" to (0.4 to 0.25), "Calm" to (0.35 to 0.1), "Dreamy" to (0.3 to 0.3), "Focus" to (0.5 to 0.8),
         "Romantic" to (0.6 to 0.4), "Sad" to (-0.8 to 0.3), "Dark" to (-0.6 to 0.55), "Intense" to (-0.5 to 0.95))
 
     private val GLAD = setOf("Happy", "Party", "Chill", "Calm", "Romantic", "Energetic")
@@ -170,10 +170,15 @@ object LyricsMood {
             "glow" to 0.6, "fantasy" to 0.9, "magic" to 0.7, "wonder" to 0.5, "angel" to 0.4, "universe" to 0.7, "stardust" to 1.0,
             "kaleidoscope" to 1.0, "neon" to 0.4, "wings" to 0.5, "fly" to 0.4, "comet" to 0.8, "planet" to 0.6, "orbit" to 0.8,
             "daydream" to 1.0, "mist" to 0.7, "ethereal" to 1.0, "shimmer" to 0.8, "sparkle" to 0.6, "cosmic" to 0.9),
-        "Focus" to lex("focus" to 1.0, "think" to 0.4, "mind" to 0.4, "work" to 0.4, "learn" to 0.7, "study" to 0.9, "clear" to 0.4,
-            "plan" to 0.6, "build" to 0.5, "steady" to 0.6, "patient" to 0.6, "goal" to 0.8, "concentrate" to 1.0, "wisdom" to 0.7,
-            "path" to 0.4, "thought" to 0.4, "question" to 0.4, "answer" to 0.4, "discipline" to 1.0, "determined" to 0.8,
-            "progress" to 0.8, "patience" to 0.4),
+        // (8.4) Focus, the owner's: inspirational workout music, words that push you to work hard and keep moving
+        "Focus" to lex("believer" to 1.0, "believe" to 0.5, "stronger" to 0.9, "strong" to 0.5, "strength" to 0.8, "rise" to 0.7,
+            "rising" to 0.7, "champion" to 1.0, "champions" to 1.0, "unstoppable" to 1.0, "warrior" to 0.9, "warriors" to 0.9,
+            "conquer" to 1.0, "victory" to 1.0, "glory" to 0.8, "legend" to 0.7, "legends" to 0.7, "hero" to 0.6, "fearless" to 0.9,
+            "determined" to 0.9, "discipline" to 0.9, "goal" to 0.7, "goals" to 0.7, "grind" to 0.8, "hustle" to 0.8, "sweat" to 0.7,
+            "climb" to 0.7, "climbing" to 0.7, "mountain" to 0.4, "summit" to 0.8, "survive" to 0.5, "survivor" to 0.8, "fight" to 0.5,
+            "fighter" to 0.9, "push" to 0.5, "pushing" to 0.6, "power" to 0.5, "powerful" to 0.6, "roar" to 0.9, "comeback" to 0.9,
+            "triumph" to 1.0, "win" to 0.5, "winner" to 0.8, "winning" to 0.6, "focus" to 0.6, "progress" to 0.6, "limit" to 0.4,
+            "limits" to 0.5, "thunder" to 0.4, "courage" to 0.8, "brave" to 0.6, "pain" to 0.15),
         "Romantic" to lex("love" to 1.0, "lover" to 1.0, "kiss" to 1.0, "baby" to 0.5, "babe" to 0.6, "darling" to 0.9,
             "darlin" to 0.9, "honey" to 0.7, "heart" to 0.5, "hold" to 0.5, "touch" to 0.7, "together" to 0.7, "forever" to 0.5,
             "yours" to 0.5, "eyes" to 0.4, "lips" to 0.8, "embrace" to 0.9, "romance" to 1.0, "valentine" to 1.0, "marry" to 0.9,
@@ -318,7 +323,17 @@ object LyricsMood {
         ph("(?:fight|fighting) back|out for blood", "Intense" to 0.9, "Energetic" to 0.3),
         ph("(?:lose|losing|lost) (?:my|your) mind|(?:out of|outta) (?:my|your) mind", "Intense" to 0.6, "Dark" to 0.3),
         ph("(?:count|counting|stack|stacking|make|making) (?:my |the |that |up )?(?:money|bands|racks|paper|bread)", "Hype" to 1.0),
-        ph("(?:keep|keeping|stay|staying) (?:going|focused|moving|on track)", "Focus" to 0.6, "Energetic" to 0.4),
+        ph("(?:keep|keeping|stay|staying|keepin) (?:going|goin|focused|moving|movin|pushing|pushin|fighting|fightin|running|on track)", "Focus" to 1.0, "Energetic" to 0.4),
+        // (8.4) Focus: words to work hard and keep moving to
+        ph("(?:never|don't|won't|ain't gonna|not gonna) (?:give up|back down|quit|stop|surrender|look back)", "Focus" to 1.0),
+        ph("(?:rise|get|stand|step|fired|level|man|power) up\\b", "Focus" to 0.7),
+        ph("(?:can't|cannot|won't|nothing can|no one can|nobody can|nothing's gonna) (?:stop|hold|break|keep) (?:me|us)(?: down| back)?", "Focus" to 1.0, "Energetic" to 0.3),
+        ph("born (?:for|to) (?:this|win|fight|be)", "Focus" to 1.0),
+        ph("(?:on )?top of the world|to the top|sky(?:'s| is) the limit|no limits?|reach (?:for )?the (?:sky|stars|top)", "Focus" to 0.9),
+        ph("where (?:you|i|we) (?:come|came) from", "Focus" to 0.7),
+        ph("(?:fight|fighting) (?:for|till|until|to the)|(?:last|final) round|one more (?:rep|mile|round|step)", "Focus" to 0.9),
+        ph("believe in (?:yourself|myself|ourselves|you|me)|prove (?:them|em|'em|everybody|everyone) wrong", "Focus" to 1.0),
+        ph("pain (?:into|to) (?:power|strength|gold|glory)|what doesn't kill (?:you|me)", "Focus" to 1.0, "Intense" to 0.2),
         // Calm and dreams.
         ph("(?:close|closing|shut) (?:my|your|our) eyes", "Dreamy" to 0.6, "Calm" to 0.5),
         ph("(?:drift|drifting|float|floating) (?:off|away|along)", "Dreamy" to 0.8, "Calm" to 0.5),

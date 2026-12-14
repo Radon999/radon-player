@@ -697,8 +697,9 @@ object Dj {
             "Something unhurried, starting with ${q(s)}.")
         "Dreamy" -> say("moodmix-Dreamy", *switchUp(mood, s), "Let's drift for a while. Something dreamy, starting with ${q(s)}.",
             "Hazy, floating songs now. ${q(s)} first.", "A dreamier set, starting with ${q(s)}.")
-        "Focus" -> say("moodmix-Focus", *switchUp(mood, s), "Music to work to. ${q(s)}, and a few more that stay out of your way.",
-            "A steady set for getting things done, starting with ${q(s)}.", "Nothing to distract you for the next few. ${q(s)} first.")
+        // (8.4: Focus is inspirational workout music now)
+        "Focus" -> say("moodmix-Focus", *switchUp(mood, s), "Time to get to work. ${q(s)}, and a few more to keep you moving.",
+            "Songs to push through to, starting with ${q(s)}.", "Head down, keep going. ${q(s)} first.")
         "Romantic" -> say("moodmix-Romantic", *switchUp(mood, s), "Love songs now, starting with ${q(s)}.",
             "A romantic stretch. ${q(s)} first.", "Lights low. Slow, close songs, starting with ${q(s)}.")
         "Sad" -> say("moodmix-Sad", *switchUp(mood, s), "The sad ones now, starting with ${q(s)}.",

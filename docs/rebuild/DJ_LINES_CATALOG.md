@@ -115,9 +115,9 @@ Generated mechanically from the source: every string literal of three or more wo
 | 669 | moodmix-Dreamy | Let's drift for a while. Something dreamy, starting with ${q(s)}. |  | K |
 | 670 | moodmix-Dreamy | Head in the clouds time. ${q(s)} first. |  | K |
 | 670 | moodmix-Dreamy | A little dreamy detour now, starting with ${q(s)}. |  | K |
-| 671 | moodmix-Focus | Heads down, let's focus. ${q(s)}, and a few more to get you in the zone. |  | K |
-| 672 | moodmix-Focus | Getting things done? I've got you. Focus mode, starting with ${q(s)}. |  | K |
-| 672 | moodmix-Focus | No distractions, just flow. ${q(s)} first. |  | K |
+| 671 | moodmix-Focus | Time to get to work. ${q(s)}, and a few more to keep you moving. (8.4: workout music) |  | K |
+| 672 | moodmix-Focus | Songs to push through to, starting with ${q(s)}. (8.4: workout music) |  | K |
+| 672 | moodmix-Focus | Head down, keep going. ${q(s)} first. (8.4: workout music) |  | K |
 | 673 | moodmix-Romantic | Let's set the mood. Something romantic, starting with ${q(s)}. |  | K |
 | 674 | moodmix-Romantic | A little romantic stretch now. ${q(s)} first. |  | K |
 | 674 | moodmix-Romantic | Candles optional. Romantic songs, starting with ${q(s)}. | CHEESE | R |
