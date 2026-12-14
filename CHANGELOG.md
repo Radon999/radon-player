@@ -4,8 +4,10 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
-## 8.4.2: An honest note on the Moods tab (Android, Windows and Linux)
+## 8.4.2: Moods match keeps the phone's moods, stricter Bittersweet, an honest note on the Moods tab (Android, Windows and Linux)
 
+- **Moods match keeps the main device's moods (the phone and the PC):** with the phone as the main device, the PC took the phone's moods at a sync, but its own Scan moods then threw them away as it heard each song, and a mood saved inside a PC song file came ahead of them. Now the device that follows keeps the main device's moods: hearing a song doesn't replace them, and they come ahead of moods in its files (only moods you picked yourself on that device come first). A song's Why these moods? says "From your phone (Moods match)".
+- **Bittersweet, stricter again:** "sounds glad" now means plainly upbeat (loud and quick), not the song's key, which is no better than a guess; "sounds sad" plainly slow and quiet.
 - **The Moods tab's note (the phone and the PC):** it said about 90% of songs land in the right moods. That isn't what you see on a real library, so it now says plainly that some songs will land in the wrong mood, and how to fix them (Not this mood, the Tagger, the Mood quiz).
 
 ## 8.4.1: Moods that need two clues: Sad, Bittersweet, Focus, Calm and Dreamy fixed up (Android, Windows and Linux)

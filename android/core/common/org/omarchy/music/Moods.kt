@@ -189,6 +189,9 @@ object Moods {
         val moods = when {
             // Yours (Tagger): exactly those, in that order.
             mine -> sures.map { it to 1.0 }
+            // (8.4.2) Moods match, this device following the other: the main device's moods, ahead of any in the file
+            e != null && e.picked.isEmpty() && e.kept.isNotEmpty() && MoodMatch.takes ->
+                MoodRules.shape(e.kept, MoodRules.MOST_TAGGED).mapIndexed { i, m -> m to (if (i == 0) e.keptSure else e.keptSure * 0.8) }
             // Several in the file: those, in the shape every song's moods take now (one of its own, Energetic beside it).
             sures.size > 1 -> MoodRules.shape(sures).map { it to 1.0 }
             // One in the file (from another app, say): that's its main mood; Energetic too if that's worked out.
@@ -292,6 +295,7 @@ object Moods {
         val out = ArrayList<String>()
         when {
             e.picked.isNotEmpty() -> out += "You picked these in the Tagger."
+            e.kept.isNotEmpty() && MoodMatch.takes -> out += "From your ${MoodMatch.mainName} (Moods match, Settings › Remote & sync)."
             e.inFile.isNotEmpty() && e.inFile != e.wrote -> out += "From the MOOD tag in the file (set by your other device, another app or by hand)."
             e.kept.isNotEmpty() && !e.heard -> out += "From a backup, until the song is heard here."
             else -> {
@@ -771,7 +775,9 @@ object Moods {
                     }
                 }
                 if (sound != null) { heardAny = true; fails = 0
-                    e = e.copy(mtime = m, sound = sound, heard = true, full = true, len = t.duration, tags = tags, fm = fm, kept = emptyList(), keptSure = 0.0)
+                    // (8.4.2) With Moods match taking the other device's moods, those stay: hearing the song here doesn't replace them
+                    e = e.copy(mtime = m, sound = sound, heard = true, full = true, len = t.duration, tags = tags, fm = fm,
+                        kept = if (MoodMatch.takes) e.kept else emptyList(), keptSure = if (MoodMatch.takes) e.keptSure else 0.0)
                 } else { fails++; e = e.copy(tags = tags, fm = fm) }
                 synchronized(lock) { known[p] = e }
                 if (!heardAny && fails >= 8) { Music.scope.launch { Music.toast("Couldn't hear your songs to find their moods") }; return false to wrote }
@@ -970,7 +976,8 @@ object Moods {
             // isn't lost when the whole song can't be heard. Nothing heard at all yet (no decoder for it, ffmpeg
             // missing): not marked as read, so it's tried again later.
             val entry = if (reuse) base.copy(mtime = m, tags = tags, fm = fm)
-                else if (sound != null) base.copy(mtime = m, sound = sound, heard = true, full = full, len = t.duration, tags = tags, fm = fm, kept = emptyList())
+                else if (sound != null) base.copy(mtime = m, sound = sound, heard = true, full = full, len = t.duration, tags = tags, fm = fm,
+                    kept = if (MoodMatch.takes) base.kept else emptyList())   // (8.4.2) Moods match: the main device's moods stay
                 else base.copy(mtime = m, heard = base.heard || heardAny, tags = tags, fm = fm)
             synchronized(lock) { known[p] = entry }
             if (!heardAny && fails >= 8) { Music.scope.launch { Music.toast("Couldn't hear your songs to find their moods") }; return false }

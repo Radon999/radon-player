@@ -9,8 +9,8 @@ object MoodGuideRules {
         "Happy" to "Goes by the sound first: a major key, a quicker pace, a bright sound and a clear beat. The words " +
             "count too (glad, hopeful, celebrating words), most of all when the sound is in between. Never with Sad or " +
             "Bittersweet.",
-        "Bittersweet" to "Only when the sound and the words plainly say opposite things: music that clearly sounds glad " +
-            "with clearly sad words, or the other way round. Words that go a bit both ways aren't enough. A Last.fm " +
+        "Bittersweet" to "Only when the sound and the words plainly say opposite things: plainly upbeat music (loud and " +
+            "quick) with clearly sad words, or plainly slow, quiet music with glad words. Words that go a bit both ways aren't enough. A Last.fm " +
             "tag of bittersweet (or nostalgic) counts too. A Bittersweet song is never in Happy or Sad.",
         "Energetic" to "Goes by the sound: loud for most of the song, fast, busy (many notes and hits, played loud) and " +
             "a strong beat, or a danceable pace (about 100 to 135 BPM). Party and Hype are part of it. Many soft " +

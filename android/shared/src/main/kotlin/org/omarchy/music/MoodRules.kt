@@ -539,8 +539,9 @@ object MoodRules {
         // the other way), the words read surely
         val sureWords = if (words != null) !words.instrumental && words.confidence >= 0.45 else wl.isNotEmpty()
         val contrast = cues != null && sureWords &&
-            ((cues.valence >= 0.3 && w("Sad") >= 0.5 && w("Sad") >= 2 * w("Happy")) ||
-             (cues.valence <= -0.3 && w("Happy") >= 0.5 && w("Happy") >= 2 * w("Sad")))
+            // (8.4.2) "sounds glad" is plainly upbeat (loud and quick), not the key, which is no better than a guess
+            ((cues.upbeat >= 0.5 && w("Sad") >= 0.5 && w("Sad") >= 2 * w("Happy")) ||
+             (cues.downbeat >= 0.5 && w("Happy") >= 0.5 && w("Happy") >= 2 * w("Sad")))
         val bitterOk = tagged("Bittersweet") || contrast
         if (!calmOk) fit.remove("Calm")
         if (!dreamyOk) fit.remove("Dreamy")
