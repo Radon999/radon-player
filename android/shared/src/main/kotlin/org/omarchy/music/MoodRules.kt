@@ -53,7 +53,9 @@ object MoodRules {
         listOf("relax", "relaxing", "calm", "peaceful", "soft", "gentle", "soothing", "quiet", "tranquil", "serene") to mapOf("Calm" to 1.0),
         listOf("sleep", "sleepy", "lullaby") to mapOf("Calm" to 1.0, "Dreamy" to 0.4),
         listOf("sad", "melancholic", "melancholy", "melancholia", "depressing", "depressive", "heartbreak", "heartbroken", "sorrow",
-            "crying", "lonely", "grief", "bittersweet") to mapOf("Sad" to 1.0),
+            "crying", "lonely", "grief") to mapOf("Sad" to 1.0),
+        listOf("bittersweet") to mapOf("Bittersweet" to 1.0),
+        listOf("nostalgic", "nostalgia", "wistful") to mapOf("Bittersweet" to 0.6),
         listOf("emotional") to mapOf("Sad" to 0.5, "Romantic" to 0.2),
         listOf("happy", "feel good", "feelgood", "cheerful", "joyful", "joy", "fun", "sunny", "summer", "uplifting", "optimistic",
             "good vibes", "positive") to mapOf("Happy" to 1.0),
@@ -78,7 +80,6 @@ object MoodRules {
         // (8.4, the owner's) Music to focus to, by its tags, is Focus too (its quiet, even sound alone says Calm)
         listOf("focus", "focused", "study", "studying", "study music", "concentration", "concentrate", "background", "coding",
             "programming", "productivity", "deep work") to mapOf("Focus" to 1.0),
-        listOf("instrumental") to mapOf("Focus" to 0.6),
     ).map { (ws, m) -> ws.map { " $it " } to fold(m) }
 
     /** Genre names (as part of a genre or a tag: “metal” is in “Death Metal” and “metalcore”) and the moods they lean to. */
@@ -271,6 +272,11 @@ object MoodRules {
     const val MOST_TAGGED = 5
     /** A tag used by this share of the song's taggers or more (Last.fm's count, top tag 100) names a mood for sure. */
     const val TAG_SURE = 0.25
+    /** (8.4.1) A song's own Last.fm tags say a mood when its mood words add up to this (a tag used by 15% of its
+     *  taggers, say): enough to back a mood up, not to add one ([TAG_SURE]). */
+    const val TAG_SAYS = 0.15
+    /** (8.4.1) Calm only at or under this liveliness (and, heard whole, calm for most of it). */
+    const val CALM_LIVE = 0.45
     /** (8.4, the owner's rule) A song this sad (its Sad score, and Sad more than Happy) is Sad alone. */
     const val ONLY_SAD = 0.7
 
@@ -494,20 +500,61 @@ object MoodRules {
         }
         // (8.4, the owner's) A soundtrack is only rarely Sad (otherwise it goes by its sound, as any song).
         if (st) fit["Sad"]?.let { fit["Sad"] = Math.round(it * SOUNDTRACK_SAD * 100) / 100.0 }
-        // (8.4, the owner's) Bittersweet: happy and sad at once, neither plainly ahead (happy music with sad words, or words
-        // that go both ways). Overwhelmingly one (75 to 25, say) stays that one; closer than [BITTER_SHARE] of the two is
-        // Bittersweet, and then neither Happy nor Sad.
-        // Only from the song itself, its sound or its words (a genre's Happy against a tag's Sad isn't bittersweet).
-        // Happy music with sad words (or the other way round) is bittersweet too, though the sound leads Happy and Sad: the
-        // sound's gladness and the words' each weighed, before the sound outweighs the words.
+        // (8.4.1, the owner's) After the first 8.4 scan nearly every song in Bittersweet, Sad, Focus, Calm and Dreamy was
+        // wrong: one clue alone put songs there (the sound's major or minor key, which is no better than a coin toss for
+        // happy or sad; a few words of a love song; a mid-tempo song with a steady beat). Now each of them needs two
+        // clues that agree, or the song's own Last.fm tags saying it. (Happy, Energetic and Romantic are as they were.)
+        val before = fit.toMap()
         val wl = fold(lyrics)
-        val heardBoth = cues != null && wl.isNotEmpty()
-        val mixed = if (heardBoth) bittersweetOf(cues!!.valence, wl["Happy"] ?: 0.0, wl["Sad"] ?: 0.0) else null
-        val bs = if (cues != null || lyrics.isNotEmpty()) bittersweet(fit) else null
-        if (bs != null || mixed != null) {
-            fit.remove("Happy"); fit.remove("Sad"); fit["Bittersweet"] = maxOf(bs ?: 0.0, mixed ?: 0.0)
+        fun w(m: String) = wl[m] ?: 0.0
+        val tagMood = HashMap<String, Double>().also { into -> for ((t, wt) in tags) if (wt >= 0.1) fromWords(t, wt, into) }.let { fold(it) }
+        fun tagged(m: String) = (tagMood[m] ?: 0.0) >= TAG_SAYS
+        val gm = fold(genrePts)
+        val live = sound?.takeIf { cues != null }?.let { liveliness(it) }
+        val wordsTop = wl.values.maxOrNull() ?: 0.0
+        // Calm: it sounds calm for most of it (or its tags, or a calm genre on a song that isn't lively)
+        val calmOk = tagged("Calm") || when {
+            live == null -> w("Calm") >= 0.4 || (gm["Calm"] ?: 0.0) >= 0.6
+            sound!!.parts -> live <= CALM_LIVE + 0.05 && sound.calm >= 0.6 && sound.lively <= 0.3
+            else -> live <= CALM_LIVE - 0.05
+        } || ((gm["Calm"] ?: 0.0) >= 0.6 && live != null && live <= CALM_LIVE + 0.1)
+        // Dreamy: a dreamy genre or tags (shoegaze, dream pop, ambient, synthwave…), or dreamy words on a song that isn't lively
+        val dreamyOk = tagged("Dreamy") || (gm["Dreamy"] ?: 0.0) >= 0.5 || (w("Dreamy") >= 0.4 && (live == null || live <= 0.55)) ||
+            // or a plainly floating sound: soft, no steady beat (a soft ballad has one)
+            (sound != null && live != null && live <= 0.35 && sound.beat <= 0.25 && (fromSound(sound)["Dreamy"] ?: 0.0) >= 0.7)
+        // Sad: sad words on a sound that isn't glad (sad words about pushing through, more Focus than Sad, aren't sad);
+        // with no words, a plainly slow, quiet, dark sound; or a sad genre (emo, blues…) on a sound that isn't glad
+        val notGlad = cues == null || (cues.valence <= 0.15 && cues.upbeat < 0.4)
+        val wordsSad = w("Sad") >= 0.35 && w("Sad") > w("Happy") && w("Sad") > w("Focus")
+        val sadOk = tagged("Sad") || (notGlad && wordsSad) ||
+            // plainly sad words on a sound that isn't plainly glad
+            (wordsSad && w("Sad") >= STRONG_WORDS && (cues == null || (cues.upbeat < 0.5 && cues.valence < 0.35))) ||
+            // a plainly slow, quiet, dark sound, its words not plainly glad nor pushing on
+            (cues != null && cues.downbeat >= 0.5 && w("Happy") < 0.5 && w("Focus") < 0.5) ||
+            ((gm["Sad"] ?: 0.0) >= 0.5 && notGlad && (wl.isEmpty() || w("Sad") >= w("Happy")))
+        // Focus: words that plainly push you on (the words' main mood, or nearly) on a song with some drive, never a
+        // soundtrack's; or its tags (workout, motivation, study…)
+        val focusOk = tagged("Focus") || (!st && w("Focus") >= 0.5 && w("Focus") >= 0.8 * wordsTop && (live == null || live >= 0.45))
+        // Bittersweet: its tags, or the sound and the words plainly opposite (clearly glad music with clearly sad words, or
+        // the other way), the words read surely
+        val sureWords = if (words != null) !words.instrumental && words.confidence >= 0.45 else wl.isNotEmpty()
+        val contrast = cues != null && sureWords &&
+            ((cues.valence >= 0.3 && w("Sad") >= 0.5 && w("Sad") >= 2 * w("Happy")) ||
+             (cues.valence <= -0.3 && w("Happy") >= 0.5 && w("Happy") >= 2 * w("Sad")))
+        val bitterOk = tagged("Bittersweet") || contrast
+        if (!calmOk) fit.remove("Calm")
+        if (!dreamyOk) fit.remove("Dreamy")
+        if (!sadOk) fit.remove("Sad")
+        if (!focusOk) fit.remove("Focus")
+        if (bitterOk) {
+            val hi = maxOf(before["Happy"] ?: 0.0, before["Sad"] ?: 0.0)
+            fit.remove("Happy"); fit.remove("Sad")
+            fit["Bittersweet"] = Math.round(maxOf(before["Bittersweet"] ?: 0.0, tagMood["Bittersweet"]?.coerceAtMost(1.0) ?: 0.0,
+                clamp(0.4 + 0.5 * hi)) * 100) / 100.0
             why.getOrPut("Bittersweet") { HashMap() }.merge("words", 0.0, Double::plus)
-        }
+        } else fit.remove("Bittersweet")
+        // However unsure, never no mood at all: the best guess stands
+        if (fit.isEmpty()) before.maxByOrNull { it.value }?.let { fit[it.key] = it.value }
         if (fit.isEmpty()) return NOTHING.copy(clues = clues)
         val ranked = fit.entries.sortedWith(compareByDescending<Map.Entry<String, Double>> { it.value }.thenBy { ALL.indexOf(it.key) })
         val top = ranked[0].value
@@ -550,27 +597,5 @@ object MoodRules {
             whyOut[m] = parts.mapValues { Math.round(it.value * 100) / 100.0 }
         }
         return Judgement(fit, moods, Math.round(sure * 100) / 100.0, Math.round(conflict * 100) / 100.0, clues, whyOut, fromTags)
-    }
-
-    /** (8.4, the owner's) The smaller of Happy and Sad at least this share of the two (and both fitting a fair bit):
-     *  Bittersweet. 75 to 25 stays Happy (or Sad); 60 to 40 is Bittersweet. */
-    const val BITTER_SHARE = 0.35
-    const val BITTER_LEAST = 0.3
-    /** Bittersweet from the sound's gladness (-1 … 1) against what the words say (Happy and Sad, 0–1): the glad and the
-     *  sad side each weighed (sound 55%, words 45%); the smaller at least [BITTER_SHARE] of the two: its score, else null. */
-    fun bittersweetOf(valence: Double, wordsHappy: Double, wordsSad: Double): Double? {
-        val h = 0.55 * clamp(valence / 0.5) + 0.45 * wordsHappy
-        val s = 0.55 * clamp(-valence / 0.5) + 0.45 * wordsSad
-        val lo = minOf(h, s); val hi = maxOf(h, s)
-        if (lo < 0.25 || lo / (h + s) < BITTER_SHARE) return null
-        return Math.round(clamp(0.4 + 0.5 * hi) * 100) / 100.0
-    }
-    /** Bittersweet's score from a song's scores, or null when it isn't (Happy or Sad plainly ahead, or not both there). */
-    fun bittersweet(fit: Map<String, Double>): Double? {
-        val h = fit["Happy"] ?: 0.0; val s = fit["Sad"] ?: 0.0; val own = fit["Bittersweet"] ?: 0.0
-        val lo = minOf(h, s); val hi = maxOf(h, s)
-        val mixed = lo >= BITTER_LEAST && lo / (h + s) >= BITTER_SHARE
-        if (!mixed && own < FITS) return null
-        return Math.round(maxOf(own, if (mixed) clamp(hi + 0.25 * lo) else 0.0) * 100) / 100.0
     }
 }

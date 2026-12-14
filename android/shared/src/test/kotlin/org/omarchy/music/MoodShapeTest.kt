@@ -129,18 +129,19 @@ class MoodShapeTest {
     /** (8.4, the owner's) Bittersweet: happy and sad at once. 75 to 25 stays the one; 60 to 40 is Bittersweet, and then
      *  neither Happy nor Sad. */
     @Test fun bittersweet() {
-        assertEquals(null, MoodRules.bittersweet(mapOf("Happy" to 0.75, "Sad" to 0.22)))
-        assertTrue(MoodRules.bittersweet(mapOf("Happy" to 0.6, "Sad" to 0.45)) != null)
-        assertTrue(MoodRules.bittersweet(mapOf("Happy" to 0.45, "Sad" to 0.6)) != null)
-        assertEquals(null, MoodRules.bittersweet(mapOf("Happy" to 0.2, "Sad" to 0.15)))   // neither there to speak of
-        // Happy music (loud, quick, bright, major) with sad words that turn hopeful in places: Bittersweet
+        // Happy music (loud, quick, bright, major) with plainly sad words: Bittersweet
         val upbeat = SoundFeatures(loud = -6.5, range = 8.0, bpm = 120.0, beat = 0.55, bright = 2300.0, onsets = 5.0, major = 0.4)
-        val j = MoodRules.judge(upbeat, "Alternative", lyrics = mapOf("Sad" to 0.9, "Happy" to 0.4))
+        val j = MoodRules.judge(upbeat, "Alternative", lyrics = mapOf("Sad" to 0.9, "Happy" to 0.2))
         val got = j.moods.map { it.first }
         assertTrue(got.toString() + j.scores, "Bittersweet" in got && "Happy" !in got && "Sad" !in got)
         // A plainly happy song with a sad line or two stays Happy
         val h = MoodRules.judge(upbeat, "Pop", lyrics = mapOf("Happy" to 0.9, "Sad" to 0.2)).moods.map { it.first }
         assertTrue(h.toString(), "Happy" in h && "Bittersweet" !in h)
+        // (8.4.1) Words that go both ways on a happy sound aren't enough: Happy
+        val both = MoodRules.judge(upbeat, "Pop", lyrics = mapOf("Sad" to 0.6, "Happy" to 0.5)).moods.map { it.first }
+        assertTrue(both.toString(), "Bittersweet" !in both)
+        // Last.fm's "bittersweet" tag says it
+        assertTrue("Bittersweet" in MoodRules.judge(upbeat, "", tags = mapOf("bittersweet" to 0.6)).moods.map { it.first })
         // A genre's Happy against a tag's Sad isn't bittersweet: only the song's own sound or words make it so
         assertEquals("Sad", MoodRules.decide(null, "Pop", mapOf("sad" to 1.0, "melancholic" to 0.8)).first().first)
         assertTrue(MoodRules.apart("Bittersweet", "Happy") && MoodRules.apart("Sad", "Bittersweet"))

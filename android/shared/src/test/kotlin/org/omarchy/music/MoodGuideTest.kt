@@ -100,3 +100,51 @@ class TagsAddMoodsTest {
         assertTrue(j.fromTags.isEmpty())
     }
 }
+
+/** (8.4.1, the owner's: after the first 8.4 scan Bittersweet, Sad, Focus, Calm and Dreamy were full of wrong songs.) */
+class TwoCluesTest {
+    private val uplifting = SoundFeatures(loud = -6.0, range = 9.0, bpm = 128.0, beat = 0.6, bright = 2300.0, onsets = 5.0, major = -0.3)
+    private val midTempo = SoundFeatures(loud = -9.0, range = 7.0, bpm = 96.0, beat = 0.5, bright = 1900.0, onsets = 4.2, major = 0.1)
+    private val ballad = SoundFeatures(loud = -12.0, range = 8.0, bpm = 72.0, beat = 0.35, bright = 1800.0, onsets = 3.0, major = 0.3)
+
+    @Test fun anUpliftingSongInAMinorKeyIsntSad() {
+        // words about getting through hard times, pushing on more than sad
+        val got = MoodRules.judge(uplifting, "", lyrics = mapOf("Focus" to 0.7, "Sad" to 0.45, "Happy" to 0.3)).moods.map { it.first }
+        assertFalse(got.toString(), "Sad" in got || "Bittersweet" in got)
+    }
+
+    @Test fun aMidTempoSongWithABeatIsntCalm() {
+        val got = MoodRules.judge(midTempo, "", lyrics = mapOf("Romantic" to 0.6)).moods.map { it.first }
+        assertFalse(got.toString(), "Calm" in got)
+    }
+
+    @Test fun aSoftBalladIsntDreamyByItsSoundAlone() {
+        val got = MoodRules.judge(ballad, "", lyrics = mapOf("Romantic" to 0.8)).moods.map { it.first }
+        assertFalse(got.toString(), "Dreamy" in got)
+        // with dream pop as its genre, it is
+        assertTrue("Dreamy" in MoodRules.judge(ballad, "Dream Pop", lyrics = mapOf("Romantic" to 0.8)).moods.map { it.first })
+    }
+
+    @Test fun aLoveSongIsntFocus() {
+        val words = LyricsMood.read("""
+            I won't let go, I won't let go of you
+            Let's go, baby, get up and dance with me
+            It's time to go home, hold me close tonight
+        """.trimIndent())
+        val got = MoodRules.judge(midTempo, "", words = words).moods.map { it.first }
+        assertFalse(got.toString(), "Focus" in got)
+    }
+
+    @Test fun soundtracksArentFocusUnlessTagged() {
+        val big = SoundFeatures(loud = -7.0, range = 14.0, bpm = 132.0, beat = 0.6, bright = 2300.0, onsets = 5.0, major = 0.5)
+        val none = LyricsReading(instrumental = true, confidence = 1.0)
+        assertFalse("Focus" in MoodRules.judge(big, "", words = none, soundtrack = true).moods.map { it.first })
+        assertFalse("Focus" in MoodRules.judge(big, "", tags = mapOf("instrumental" to 1.0), words = none).moods.map { it.first })
+        assertTrue("Focus" in MoodRules.judge(big, "", tags = mapOf("workout" to 0.8), words = none, soundtrack = true).moods.map { it.first })
+    }
+
+    @Test fun wordsThatPushOnAreFocus() {
+        val got = MoodRules.judge(uplifting, "", lyrics = mapOf("Focus" to 0.9, "Energetic" to 0.4)).moods.map { it.first }
+        assertTrue(got.toString(), "Focus" in got)
+    }
+}

@@ -117,7 +117,7 @@ data class LyricsReading(val mood: String = "", val second: String = "", val con
  *  Every mood gets a score (0–1), and the words' valence and energy follow from them. */
 object LyricsMood {
     /** The reader's version, kept in the tag: readings by an older one are read again. */
-    const val VERSION = 2
+    const val VERSION = 3   // 3 (8.4.1): fewer everyday phrases count as Focus
 
     /** Where each mood sits: (valence -1…1, energy 0…1), for the words' valence and energy. */
     private val PLACE = mapOf(
@@ -402,7 +402,7 @@ object LyricsMood {
         ph("(?:keep|keeping|stay|staying|keepin) (?:going|goin|focused|moving|movin|pushing|pushin|fighting|fightin|running|on track)", "Focus" to 1.0, "Energetic" to 0.4),
         // (8.4) Focus: words to work hard and keep moving to
         ph("(?:never|don't|won't|ain't gonna|not gonna) (?:give up|back down|quit|stop|surrender|look back)", "Focus" to 1.0),
-        ph("(?:rise|get|stand|step|fired|level|man|power) up\\b", "Focus" to 0.7),
+        ph("(?:rise|fired|level|power) up\\b", "Focus" to 0.6),
         ph("(?:can't|cannot|won't|nothing can|no one can|nobody can|nothing's gonna) (?:stop|hold|break|keep) (?:me|us)(?: down| back)?", "Focus" to 1.0, "Energetic" to 0.3),
         ph("born (?:for|to) (?:this|win|fight|be)", "Focus" to 1.0),
         ph("(?:on )?top of the world|to the top|sky(?:'s| is) the limit|no limits?|reach (?:for )?the (?:sky|stars|top)", "Focus" to 0.9),
@@ -430,12 +430,12 @@ object LyricsMood {
         ph("(?:get|got|gotta|getting) (?:it|up) (?:done|and go)|(?:run|running|runnin) the (?:race|world|show)|(?:to|cross) the finish line|(?:the )?last (?:mile|lap|rep)", "Focus" to 0.9),
         ph("(?:believe|believed|believing) in (?:yourself|myself|ourselves|what you|what i)|(?:prove|proved|proving) (?:them|em|'em|everybody|everyone|the world|the doubters) wrong", "Focus" to 1.0),
         ph("(?:fire|hunger|fight) in (?:my|your|our) (?:eyes|heart|soul|veins|belly)|(?:heart|eye) of (?:a|the) (?:lion|tiger|champion|warrior)", "Focus" to 1.0),
-        ph("(?:keep|keeping|kept) (?:on )?(?:going|moving|pushing|climbing|running|fighting|grinding|rising) (?:on|strong|forward|higher)?", "Focus" to 0.9),
+        ph("(?:keep|keeping|kept) (?:on )?(?:pushing|climbing|fighting|grinding|rising)", "Focus" to 0.8),
         ph("(?:dig|digging|diggin) deep|(?:give|giving|gave) it (?:all|everything|your all|my all|a hundred|100)|leave it all (?:on the|out there)", "Focus" to 1.0),
         ph("(?:feel|feeling|feelin) the burn|(?:no|without) pain,? no gain|sweat it out|(?:hit|hitting) the gym|(?:pump|pumping) iron", "Focus" to 1.0),
-        ph("(?:let's|lets|let us) (?:go|get it|do this|work|ride|roll)|(?:here we go|game time|it's go time|go time|showtime|game on)", "Focus" to 0.6, "Energetic" to 0.3),
-        ph("(?:time to|gotta|got to|have to|need to) (?:shine|rise|grind|work|win|fight|move|go)", "Focus" to 0.8),
-        ph("(?:won't|will not|wont|refuse to|never gonna) (?:lose|fail|fall|break|bend|give in|let go)|failure (?:is not|isn't|ain't) an option", "Focus" to 1.0),
+        ph("(?:let's|lets|let us) (?:get it|do this|work)|(?:game time|it's go time|go time|game on)", "Focus" to 0.4, "Energetic" to 0.3),
+        ph("(?:time to|gotta|got to|have to|need to) (?:shine|rise|grind|win|fight)", "Focus" to 0.6),
+        ph("(?:won't|will not|wont|refuse to|never gonna) (?:fail|bend|back down)|failure (?:is not|isn't|ain't) an option", "Focus" to 1.0),
         ph("(?:higher|stronger|faster|better)(?:,| and) (?:higher|stronger|faster|better)", "Focus" to 0.9),
         ph("(?:on|at) the (?:top|edge|starting line|frontline|front line)|(?:in|into) the (?:ring|arena|fight|zone)|(?:on|in) a mission", "Focus" to 0.8),
         ph("(?:break|breaking|broke|bust|busting) (?:the|these|my|those|free from the|out of the) (?:chains|walls|ceiling|limits|mold|cage)", "Focus" to 1.0),

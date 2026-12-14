@@ -9,27 +9,31 @@ object MoodGuideRules {
         "Happy" to "Goes by the sound first: a major key, a quicker pace, a bright sound and a clear beat. The words " +
             "count too (glad, hopeful, celebrating words), most of all when the sound is in between. Never with Sad or " +
             "Bittersweet.",
-        "Bittersweet" to "Happy and sad at once, neither plainly ahead: a song that sounds glad with sad words, or sad " +
-            "words that turn hopeful. When one side is plainly ahead (about three quarters of it), the song goes in " +
-            "that mood instead. A Bittersweet song is never in Happy or Sad.",
+        "Bittersweet" to "Only when the sound and the words plainly say opposite things: music that clearly sounds glad " +
+            "with clearly sad words, or the other way round. Words that go a bit both ways aren't enough. A Last.fm " +
+            "tag of bittersweet (or nostalgic) counts too. A Bittersweet song is never in Happy or Sad.",
         "Energetic" to "Goes by the sound: loud for most of the song, fast, busy (many notes and hits, played loud) and " +
             "a strong beat, or a danceable pace (about 100 to 135 BPM). Party and Hype are part of it. Many soft " +
             "instruments don't make a song energetic. Never with Calm.",
-        "Calm" to "Goes by the sound: quiet for most of the song, slow, not busy. Heard whole, the app checks it every " +
-            "20 seconds, so a calm song with one loud part is still Calm. Chill is part of it. Never with Energetic.",
-        "Dreamy" to "Goes by the sound: no hard beat, few notes at a time, a warm, soft sound, neither loud nor quiet. " +
-            "Soundtracks often land here, or in Calm or Energetic, by how they sound.",
-        "Focus" to "Inspirational workout music, the kind that pushes you on (Believer by Imagine Dragons). The sound: " +
-            "loud, a strong steady beat, a driving pace (best about 120 to 145 BPM) and building up. The words: about " +
-            "480 words and 45 phrases of pushing on (never give up, rise up, whatever it takes, you got this). Last.fm " +
-            "tags like workout, gym, motivation, study and focus count too. Most are Energetic as well. Soundtracks " +
-            "aren't put here.",
+        "Calm" to "Goes by the sound, and it has to be plain: quiet for most of the song, slow, not busy. Heard " +
+            "whole, the app checks it every 20 seconds: most of it has to be calm and hardly any of it lively, so a " +
+            "calm song with one loud part is still Calm, and a mid-tempo song with a steady beat isn't. Chill is " +
+            "part of it. Last.fm tags like calm or relaxing count too. Never with Energetic.",
+        "Dreamy" to "Needs more than a soft sound (a soft ballad isn't dreamy): a dreamy genre (dream pop, shoegaze, " +
+            "ambient, synthwave, psychedelic), Last.fm tags like dreamy or ethereal, dreamy words (stars, floating, " +
+            "lost in a dream) on a song that isn't lively, or a plainly floating sound with no steady beat at all.",
+        "Focus" to "Inspirational workout music, the kind that pushes you on (Believer by Imagine Dragons). The words " +
+            "have to plainly be about pushing on (never give up, rise up, whatever it takes, you got this), more than " +
+            "about anything else, on a song with some drive; or Last.fm tags like workout, gym, motivation, study or " +
+            "focus. Everyday phrases (let's go, get up, I won't let go) don't count, and the sound alone never puts a " +
+            "song here. Soundtracks aren't put here unless tagged. Most are Energetic as well.",
         "Romantic" to "The words lead: love, together, holding you, kisses. The sound helps: slower, neither loud nor " +
             "quiet, a major key, not busy. A romantic song can also be Happy or Sad.",
-        "Sad" to "Goes by the sound first: a minor key, quiet, a dark sound and slower, though slow alone doesn't make " +
-            "a song sad. The words count too (loss, heartbreak, loneliness), most of all when the sound is in between. " +
-            "Dark and Intense are part of it. A plainly sad song is Sad alone (Romantic aside). Never with Happy or " +
-            "Bittersweet.",
+        "Sad" to "Needs two things that agree: sad words (loss, heartbreak, loneliness) on a sound that isn't glad, " +
+            "or a plainly slow, quiet, dark sound whose words aren't glad. The key (major or minor) alone never makes a " +
+            "song sad, and a song about getting through hard times, more pushing on than sad, isn't Sad. Last.fm tags " +
+            "like sad or melancholic count too. Dark and Intense are part of it. A plainly sad song is Sad alone " +
+            "(Romantic aside). Never with Happy or Bittersweet.",
     )
 
     /** What goes into every mood, before the moods themselves. */
