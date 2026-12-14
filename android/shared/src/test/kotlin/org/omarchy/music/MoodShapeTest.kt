@@ -109,6 +109,9 @@ class MoodShapeTest {
         }
         assertTrue("Calm" in MoodRules.judge(soft, "Soundtrack", words = none).moods.map { it.first })
         MoodRules.judge(big, "Soundtrack", words = none).let { assertTrue(it.moods.toString() + it.scores, "Energetic" in it.moods.map { m -> m.first }) }
+        // and Dreamy: a floating one, no beat to speak of, sparse and warm
+        val floating = SoundFeatures(loud = -18.0, range = 7.0, bpm = 0.0, beat = 0.05, bright = 1200.0, onsets = 1.5, major = 0.2)
+        MoodRules.judge(floating, "Soundtrack", words = none).let { assertTrue(it.moods.toString() + it.scores, "Dreamy" in it.moods.map { m -> m.first } && "Focus" in it.moods.map { m -> m.first }) }
         // By the album's name or Last.fm's tags too
         assertTrue(MoodRules.soundtrackAlbum("Interstellar (Original Motion Picture Soundtrack)") && MoodRules.soundtrackAlbum("Game OST"))
         assertFalse(MoodRules.soundtrackAlbum("Night Visions")); assertFalse(MoodRules.soundtrack("Rock", mapOf("score" to 0.1)))
