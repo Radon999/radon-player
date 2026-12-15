@@ -404,6 +404,24 @@ object Moods {
         Music.bg({ save(); Unit })
     }
 
+    /** (8.4.4, the owner's) "Let the app choose all of them": every song in Check these keeps the moods the app gave it
+     *  and leaves the list, as if each was said to look right (one save). */
+    fun looksRightAll(ts: List<Track>) {
+        load()
+        val ps = ts.mapNotNull { pathOf(it) }
+        if (ps.isEmpty()) return
+        synchronized(lock) { ok.addAll(ps) }
+        checked++
+        Music.bg({ save(); Unit })
+    }
+
+    private const val APP_CHOOSES_KEY = "moods_app_chooses"
+
+    /** (8.4.4, the owner's) Let the app choose: the app's own moods stand for the songs it isn't sure about, and Check
+     *  these isn't shown (the songs a later scan adds to it too). Off again, Check these comes back with what's left. */
+    val appChooses: Boolean get() { checked; return Prefs.on(APP_CHOOSES_KEY) }
+    fun setAppChooses(on: Boolean) { Prefs.set(APP_CHOOSES_KEY, on); checked++ }
+
     /** Why a song is in Check these, in a few words. */
     fun doubtWhy(j: Judged): String = when {
         j.clashWhy.isNotEmpty() -> j.clashWhy

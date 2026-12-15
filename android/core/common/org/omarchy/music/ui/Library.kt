@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.border
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
@@ -612,8 +613,23 @@ fun MoodsTab(ui: Ui) {
  *  yours, exactly those), open it in the Tagger, or Looks right to leave it as it is (remembered: it isn't listed again). */
 @Composable
 private fun MoodsCheck(ui: Ui, list: List<Pair<Track, org.omarchy.music.Moods.Judged>>) {
-    if (list.isEmpty()) return
     val moods = org.omarchy.music.Moods
+    // (8.4.4, the owner's) Let the app choose: a tick that leaves the unsure songs to the app (Check these hidden)
+    val appChooses = moods.appChooses
+    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp).clip(R.card).background(C.light.copy(alpha = 0.6f))
+        .clickable { moods.setAppChooses(!appChooses) }.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(22.dp).clip(R.card).background(if (appChooses) C.accent else C.light)
+            .border(1.5.dp, if (appChooses) C.accent else C.muted, R.card), contentAlignment = Alignment.Center) {
+            if (appChooses) Icon(Ico.CHECK, C.bg, 16.dp)
+        }
+        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+            Text("Let the app choose", style = T.title)
+            Text(if (appChooses) "On: the app's own moods stand for the songs it isn't sure about" +
+                (if (list.isNotEmpty()) " (%,d now)".format(list.size) else "") + ", so there's nothing to check. Untick to check them yourself."
+                else "Tick to keep the app's own moods for the songs it isn't sure about, instead of checking them yourself", style = T.sub)
+        }
+    }
+    if (list.isEmpty() || appChooses) return
     var open by remember { androidx.compose.runtime.mutableStateOf(false) }
     val edits = remember { androidx.compose.runtime.mutableStateMapOf<String, List<String>>() }
     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp).clip(R.card).background(C.light.copy(alpha = 0.6f))
@@ -626,6 +642,16 @@ private fun MoodsCheck(ui: Ui, list: List<Pair<Track, org.omarchy.music.Moods.Ju
         Icon(if (open) Ico.UP else Ico.DOWN, C.muted, 16.dp)
     }
     if (!open) return
+    // (8.4.4, the owner's) All of them at once: each keeps the moods the app gave it and leaves the list
+    var sure by remember { androidx.compose.runtime.mutableStateOf(false) }
+    Row(Modifier.padding(horizontal = 14.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (!sure) Pill("Let the app choose all of them") { sure = true }
+        else {
+            Text("Keep the app's moods for all %,d?".format(list.size), style = T.body, modifier = Modifier.weight(1f, fill = false))
+            Pill("Yes") { sure = false; edits.clear(); moods.looksRightAll(list.map { it.first }) }
+            Pill("Cancel", quiet = true) { sure = false }
+        }
+    }
     val shown = list.take(CHECK_SHOWN)
     for ((t, j) in shown) {
         val now = edits[t.id] ?: j.moods.map { it.first }
