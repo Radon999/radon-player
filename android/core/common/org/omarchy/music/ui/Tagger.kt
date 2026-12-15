@@ -101,6 +101,7 @@ fun TaggerSheet(ui: Ui, tracks: List<Track>) {
                 Pill(if (playing && !Music.paused) "❚❚ Pause" else if (n == 1) "▶ Play it" else "▶ Play them", quiet = !playing) {
                     if (playing) Music.togglePause() else Music.playFrom(tracks, 0, radio = false)
                 }
+                PreviewSeek(tracks.firstOrNull { it.id == Music.current()?.id })
             }
             when (tab) {
                 "tags" -> TaggerTags(ui, tracks)
@@ -270,6 +271,8 @@ private fun TaggerMood(tracks: List<Track>) {
         yours.singleOrNull()?.takeIf { it.isNotEmpty() }?.split(';')?.filter { it.isNotEmpty() } ?: one.orEmpty()
     }
     val byYou = yours.singleOrNull()?.isNotEmpty() == true
+    // (8.4.3) Kept for good, or until a rescan: what these songs have now when they're yours, else the last choice
+    val good = remember(mine, v) { if (byYou) mine.all { runCatching { moods.forGood(it) }.getOrDefault(false) } else KeepChoice.forGood }
     var open by remember { mutableStateOf(false) }
     Box {
         // Drawn like Field (the same border and background), but a tap opens the list of moods
@@ -281,20 +284,21 @@ private fun TaggerMood(tracks: List<Track>) {
                 now.size > 1 -> "Several (a pick gives them all the same)"
                 else -> "No mood yet: tap to pick"
             }, style = if (one != null || byYou) T.body else T.body.copy(color = C.muted), modifier = Modifier.weight(1f))
-            Text(if (byYou) "picked by you  ▾" else if (one != null) "worked out  ▾" else "▾", style = T.sub)
+            Text(if (byYou) (if (good) "yours for good  ▾" else "yours until a rescan  ▾") else if (one != null) "worked out  ▾" else "▾", style = T.sub)
         }
         // Tick as many moods as fit the song; each tick is saved straight away (the list stays open for more)
         DropdownMenu(open, { open = false }, containerColor = C.light) {
             Text("Tick every mood that fits", style = T.sub, modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp))
             for (m in moods.ALL) DropdownMenuItem({ Text((if (m in ticked) "✓  " else "     ") + m, style = T.body) }, {
                 val next = if (m in ticked) ticked - m else ticked + m
-                moods.pick(mine, next.ifEmpty { null })
+                moods.pick(mine, next.ifEmpty { null }, good)
             })
             if (byYou)
                 DropdownMenuItem({ Text("     Clear (work it out again)", style = T.body) }, { open = false; moods.pick(mine, null as String?) })
             DropdownMenuItem({ Text("     Done", style = T.body.copy(color = C.accent)) }, { open = false })
         }
     }
+    KeepForGood(good) { g -> KeepChoice.forGood = g; if (byYou && g != good) moods.pick(mine, ticked.ifEmpty { null }, g) else moods.version++ }
     // (8.4, the owner's) Why this mood? What put each mood there, what the sound is like, and the song's energy (1–10)
     val single = mine.singleOrNull()
     if (single != null) {

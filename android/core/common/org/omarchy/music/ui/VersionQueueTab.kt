@@ -115,5 +115,6 @@ private fun QueuedVersionRow(i: VersionQueue.Item, want: String) {
             }
             Pill("Take off the list", quiet = true) { VersionQueue.remove(i) }
         }
+        mine?.let { PreviewSeek(it) }
     }
 }

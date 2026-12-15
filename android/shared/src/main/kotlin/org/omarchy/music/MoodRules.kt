@@ -20,6 +20,26 @@ object MoodRules {
      *  at once or across it) or Energetic. Every song that's been heard is one of them. */
     val AXIS = listOf("Calm", "Groovy", "Energetic")
 
+    /** (8.4.3, the owner's) The mixed lists under the moods: not moods of their own, only the songs of these moods
+     *  together, named "Calm + Groovy". */
+    val MIXES: List<List<String>> = listOf(
+        listOf("Happy", "Bittersweet"), listOf("Sad", "Bittersweet"), listOf("Happy", "Bittersweet", "Sad"),
+        listOf("Energetic", "Groovy"), listOf("Calm", "Groovy"), listOf("Calm", "Energetic", "Groovy"))
+
+    fun mixName(moods: List<String>): String = moods.joinToString(" + ")
+
+    /** A mixed list's moods from its name ("Calm + Groovy"), or null when it isn't one. */
+    fun mixOf(name: String): List<String>? = MIXES.firstOrNull { mixName(it) == name }
+
+    /** A mixed list's songs: each mood's songs in turn (its best fits first), every song once. */
+    fun <T> mixSongs(lists: List<List<T>>, id: (T) -> String): List<T> {
+        val seen = HashSet<String>(); val out = ArrayList<T>()
+        val most = lists.maxOfOrNull { it.size } ?: 0
+        // Taken in turn, a song from each, so the start of the list has all its moods in it
+        for (i in 0 until most) for (l in lists) l.getOrNull(i)?.let { if (seen.add(id(it))) out += it }
+        return out
+    }
+
     /** (8.4, the owner's wish) Moods that were the same thing, now one: Party and Hype are Energetic, Chill is Calm, and
      *  Dark and Intense are Sad (Intense was only a higher level of sad). A song that was one of them (in its file, in a backup, set by hand, read in its words) is the
      *  mood it joined. */

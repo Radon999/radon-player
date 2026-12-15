@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -294,8 +295,8 @@ fun GenresTab(ui: Ui) {
 }
 
 /** Each mood's colour, for its tile and row. */
-internal fun moodColor(mood: String): androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color(when (mood) {
-    "Happy" -> 0xFFF6C343; "Energetic" -> 0xFFFF7A30
+internal fun moodColor(mood: String): androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color(when (mood.substringBefore(" + ")) {
+    "Happy" -> 0xFFF6C343; "Energetic" -> 0xFFFF7A30; "Groovy" -> 0xFF26A69A
     "Calm" -> 0xFF66BB6A; "Dreamy" -> 0xFF9575CD; "Focus" -> 0xFF42A5F5
     "Romantic" -> 0xFFF06292; "Sad" -> 0xFF5C7AA8; "Bittersweet" -> 0xFFE8A0A8
     else -> 0xFF8A8A8A
@@ -305,7 +306,10 @@ internal fun moodColor(mood: String): androidx.compose.ui.graphics.Color = andro
 @Composable
 internal fun MoodSwatch(mood: String, modifier: Modifier, iconSize: androidx.compose.ui.unit.Dp) {
     val c = moodColor(mood)
-    Box(modifier.background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(c, c.copy(alpha = 0.45f)))), contentAlignment = Alignment.Center) {
+    // (8.4.3) A mixed list ("Calm + Groovy"): its moods' colours across it
+    val parts = mood.split(" + ").map { moodColor(it) }
+    val fill = if (parts.size > 1) parts else listOf(c, c.copy(alpha = 0.45f))
+    Box(modifier.background(androidx.compose.ui.graphics.Brush.linearGradient(fill)), contentAlignment = Alignment.Center) {
         Icon(Ico.MOOD, androidx.compose.ui.graphics.Color.White.copy(alpha = 0.9f), iconSize)
     }
 }
@@ -326,7 +330,8 @@ private fun moodsLeft(secs: Long): String = when {
 
 /** What the Moods tab shows, worked out from all your songs: kept from one opening of the tab to the next. */
 private class MoodsView(val all: List<Pair<String, List<Track>>>, val counts: org.omarchy.music.Moods.Counts,
-                        val check: List<Pair<Track, org.omarchy.music.Moods.Judged>>)
+                        val check: List<Pair<Track, org.omarchy.music.Moods.Judged>>,
+                        val mixes: List<Pair<String, List<Track>>> = emptyList())
 private var moodsView: Pair<String, MoodsView>? = null
 private class MoodNums(val left: Pair<Int, Long>, val scanned: Int, val toWrite: Int, val toFill: Int, val differ: Int = 0)
 private var moodNums = MoodNums(0 to 0L, 0, 0, 0)
@@ -482,7 +487,11 @@ fun MoodsTab(ui: Ui) {
                 runCatching { org.omarchy.music.Moods.ALL.map { it to org.omarchy.music.Moods.songs(it) }.filter { it.second.isNotEmpty() } }.getOrDefault(emptyList()),
                 runCatching { org.omarchy.music.Moods.counts() }.getOrDefault(org.omarchy.music.Moods.Counts(0, 0, 0)),
                 // Songs whose moods may well be wrong (after the moods above, so they're worked out already: cheap)
-                runCatching { org.omarchy.music.Moods.checkThese() }.getOrDefault(emptyList()))
+                runCatching { org.omarchy.music.Moods.checkThese() }.getOrDefault(emptyList()),
+                // (8.4.3) The mixed lists: the songs of a few moods together
+                runCatching { org.omarchy.music.MoodRules.MIXES.map { ms -> org.omarchy.music.MoodRules.mixName(ms) to
+                    org.omarchy.music.MoodRules.mixSongs(ms.map { org.omarchy.music.Moods.songs(it) }) { it.id } }.filter { it.second.isNotEmpty() } }
+                    .getOrDefault(emptyList()))
         }
         moodsView = key to made
         value = made
@@ -496,9 +505,10 @@ fun MoodsTab(ui: Ui) {
     androidx.compose.runtime.LaunchedEffect(Music.musicVersion) { org.omarchy.music.Moods.lookFiles() }
     if (all.isEmpty()) {
         Column {
+            RescanNotice()
             MoodsReading(ui, reading, counts)
-            Empty("No moods yet", "Each of your songs gets up to four of eight moods (Happy, Bittersweet, Energetic, Calm, " +
-                "Dreamy, Focus, Romantic, Sad; the strongest first), mostly from how it sounds and what its words mean, with " +
+            Empty("No moods yet", "Each of your songs gets up to four of nine moods (Happy, Bittersweet, Energetic, Calm, " +
+                "Groovy, Dreamy, Focus, Romantic, Sad; the strongest first), always one of Calm, Groovy and Energetic, mostly from how it sounds and what its words mean, with " +
                 "a little help from Last.fm's tags. Scan moods hears each song whole and reads its words, then writes its moods " +
                 "into its file. The moods you tick in the Tagger are used as they are. No scan starts by itself: each runs only when you tap it.")
             Box(Modifier.padding(horizontal = 14.dp)) { InfoRow("What puts a song in each mood", org.omarchy.music.MoodGuideRules.moods()) }
@@ -519,6 +529,7 @@ fun MoodsTab(ui: Ui) {
     }
     PlaceColumn(Modifier.fillMaxSize()) {
         item {
+            RescanNotice()   // (8.4.3, the owner's) a full rescan recommended, in red, until one is done
             MoodsReading(ui, reading, counts)
             if (picking) PickBar(ui, "moods")
             else Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 10.dp, vertical = 2.dp),
@@ -548,6 +559,8 @@ fun MoodsTab(ui: Ui) {
                 MoodSwatch(mood, Modifier.size(42.dp).clip(R.card), 22.dp)
                 Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
                     Text(mood, style = T.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    // (8.4.3, the owner's) what the mood is, in a few words
+                    org.omarchy.music.MoodGuideRules.SHORT[mood]?.let { Text(it, style = T.sub, maxLines = 2, overflow = TextOverflow.Ellipsis) }
                 }
                 // Six of the mood's songs (different artists first), laid along the row toward the count
                 val six = remember(songs) { moodSix(songs) }
@@ -564,6 +577,30 @@ fun MoodsTab(ui: Ui) {
             val (mood, songs) = moods[i]
             Tile(null, mood, ShownPlays.songsAndPlays(songs), mod, compact, ico = Ico.MOOD, lit = picking && mood in picked,
                 onLongClick = { menu(mood, songs) }, over = { MoodSwatch(mood, Modifier.fillMaxSize(), if (compact) 26.dp else 40.dp) }) { open(mood, songs) }
+        }
+        // (8.4.3, the owner's) Mixed lists, after a line: the songs of a few moods together (not moods of their own)
+        val mixes = shownView.mixes
+        if (!picking && mixes.isNotEmpty()) {
+            item {
+                androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp).height(1.dp).background(C.line))
+                Section("MIXED LISTS")
+                Text("Not moods of their own: each holds the songs of the moods in its name, together.", style = T.sub,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 2.dp))
+            }
+            items(mixes.size, key = { "mix-" + mixes[it].first }) { i ->
+                val (name, songs) = mixes[i]
+                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp).clip(R.card).background(C.light.copy(alpha = 0.6f))
+                    .pressable(onClick = { ui.pages += Ui.Page.Songs(name, songs, "mix", name) },
+                        onLongClick = { ui.choices = name to listOf("Options…" to { ui.optionsFor(songs) }) })
+                    .padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    MoodSwatch(name, Modifier.size(42.dp).clip(R.card), 22.dp)
+                    Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+                        Text(name, style = T.title, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text("Mixed list", style = T.sub)
+                    }
+                    Text("%,d".format(songs.size), style = T.sub)
+                }
+            }
         }
     }
 }
@@ -605,10 +642,12 @@ private fun MoodsCheck(ui: Ui, list: List<Pair<Track, org.omarchy.music.Moods.Ju
                 Pill(if (playing && !Music.paused) "❚❚ Pause" else "▶ Play", quiet = !playing) {
                     if (playing) Music.togglePause() else Music.playFrom(shown.map { it.first }, shown.indexOfFirst { it.first.id == t.id }, radio = false)
                 }
-                if (edits[t.id] != null) Pill("Save") { val got = edits.remove(t.id).orEmpty(); moods.pick(listOf(t), got.ifEmpty { null }) }
+                if (edits[t.id] != null) Pill("Save") { val got = edits.remove(t.id).orEmpty(); moods.pick(listOf(t), got.ifEmpty { null }, KeepChoice.forGood) }
                 Pill("Tagger…", quiet = true) { ui.taggerFor = listOf(t) }
                 Pill("Looks right", quiet = true) { edits.remove(t.id); moods.looksRight(t) }
             }
+            PreviewSeek(t)
+            if (edits[t.id] != null) KeepForGood(KeepChoice.forGood) { KeepChoice.forGood = it }
         }
     }
     if (list.size > shown.size) Text("…and %,d more: they come up here as you go through these.".format(list.size - shown.size),
@@ -906,7 +945,10 @@ private fun allSongOptions(ui: Ui, one: Track?, picked: List<Track>, place: RowP
                 ui.choices = "Which mood doesn't fit it?" to shownMoods.map { m -> "Not $m" to {
                     val rest = shownMoods - m
                     if (rest.isEmpty()) { Music.toast("$m was its only mood: pick the right one in the Tagger"); ui.taggerFor = listOf(one) }
-                    else org.omarchy.music.Moods.pick(listOf(one), rest)
+                    // (8.4.3, the owner's) kept for good, or until a rescan
+                    else ui.choices = "Keep its moods (${rest.joinToString(", ")}) for good?" to listOf(
+                        "Yes: no scan changes them" to { KeepChoice.forGood = true; org.omarchy.music.Moods.pick(listOf(one), rest, true) },
+                        "No: a rescan may change them" to { KeepChoice.forGood = false; org.omarchy.music.Moods.pick(listOf(one), rest, false) })
                 } }
             })
         }

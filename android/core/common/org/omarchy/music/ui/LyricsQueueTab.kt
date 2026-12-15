@@ -144,6 +144,7 @@ private fun QueuedLyricsRow(ui: Ui, r: LyricsQueue.Shown) {
                 Pill("Take off the list", quiet = true) { LyricsQueue.remove(i) }
             }
         }
+        PreviewSeek(t)
         val editing = text ?: return@Column
         Text((if (mark.isNotEmpty() || org.omarchy.music.Lyrics.parseLrc(editing).isNotEmpty()) "Each line starts with when it's sung ([minutes:seconds]): change the words, or the times. " else "") +
             (if (editing.isBlank()) "It has no lyrics yet: type or paste them. " else "") +

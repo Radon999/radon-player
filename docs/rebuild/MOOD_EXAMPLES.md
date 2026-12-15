@@ -242,7 +242,7 @@ little.
 | Your New Favorite Song | Wallows | Romantic, Sad | loud like Energetic (-6.2), dark like Calm (1,544) |
 | Under the Water | Dirty Heads | Romantic, Energetic, Happy | **like an Energetic song** (-6.8, 2,283) |
 | LOW KEY | Forrest Frank | Happy, Energetic | quiet-ish (-8.1), bright and busy (1,803, 5.1) |
-| It's Ok | Imagine Dragons | Sad, Energetic | (to check) |
+| It's Ok | Imagine Dragons | **Happy**, Energetic (the owner: "a very happy song, not sad") | (to check) |
 
 **What Groovy is in the measurements:** the calm signs and the energetic signs disagree, at once or across the song:
 quiet but bright or busy (first list, LOW KEY); loud but dark (Bambi, Your New Favorite Song); a driving beat on a
@@ -250,7 +250,7 @@ calm sound (Clocks); or a lot of change (builds: Separator, Graveyard Whistling,
 the Water measure exactly like Energetic songs over the whole song: only the part-by-part hearing (8.4) and the
 "relaxed" feel can tell them; the AI reading of the song (it knows many songs) may help there.
 
-## Your own picks (to do in 8.4.3)
+## Your own picks (done in 8.4.3)
 
 The PC shows "You picked these in the Tagger" on songs the owner never touched (e.g. Sliipping Lately: Calm, Happy,
 Sad, Dreamy, which even breaks Happy-with-Sad). They came from Tags match before 8.4.2, which marked file moods as
@@ -259,12 +259,17 @@ yours. A pick is never changed by a scan, so these would freeze wrong moods thro
 - On updating to 8.4.3, every pick so far stops being permanent (one time, both devices): the scan may change all of them.
 - From then on, wherever you choose moods yourself (Tagger, Not this mood, Mood quiz, Check these), the app asks
   whether to keep that choice for good (the scan never changes it) or let the scan change it later.
+- Done: picks not kept for good stay until a rescan, a reset or Moods match (`MoodEntry.soft`); kept for good is
+  `picked`. The choice is "Keep it for good?" beside each place (Not this mood asks right after).
 
-## A seek bar on every preview (to do in 8.4.3)
+## A seek bar on every preview (done in 8.4.3)
 
 Wherever a song can be previewed with a play button (Check these, the Mood quiz, Discovery and every other place),
 a seek bar under it while it plays, to skip through the song (to tell Groovy: calm and energetic parts) without
 hearing all of it. The previews play through the main player, so one shared seek bar fits them all. Phone and PC.
+Done (`PreviewSeek`): Check these, the Mood quiz, the Tagger, the queued edits (moods, lyrics, cuts, colours, clean/
+explicit: your copy), Duplicates. The clean/explicit queue's "Found version" plays in a player of its own: no bar there.
+Discovery has no song previews of its own (its songs play in the main player, with the Now playing seek bar).
 
 ## Earlier labels (December 2026)
 

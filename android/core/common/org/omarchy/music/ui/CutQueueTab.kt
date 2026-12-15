@@ -99,5 +99,6 @@ private fun QueuedCutRow(ui: Ui, r: CutQueue.Shown) {
             }
             Pill("Take off the list", quiet = true) { CutQueue.remove(i) }
         }
+        PreviewSeek(t)
     }
 }

@@ -81,9 +81,9 @@ object MoodQueue {
 
     /** The moods written into the song's file (Moods.pick, as the Tagger does), and it's off the list. t: the song's copy
      *  when already known (the screen has it), so it isn't looked for again. */
-    fun write(i: Item, moods: List<String>, t0: Track? = null) {
+    fun write(i: Item, moods: List<String>, t0: Track? = null, forGood: Boolean = false) {
         val t = t0 ?: song(i) ?: run { Music.toast("“${i.title}” isn't on this device"); return }
-        Moods.pick(listOf(t), moods.ifEmpty { null })
+        Moods.pick(listOf(t), moods.ifEmpty { null }, forGood)
         remove(i)
     }
 

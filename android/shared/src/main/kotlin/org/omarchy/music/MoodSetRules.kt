@@ -18,6 +18,7 @@ object MoodSetRules {
         Journey("Dreamy", "Focus", "from dreamy to fired up"),
         Journey("Bittersweet", "Happy", "from bittersweet to happy"),
         Journey("Sad", "Calm", "from sad to at peace"),
+        Journey("Calm", "Groovy", "from calm to a groove"),
     )
 
     /** What you might say you feel, and where the DJ takes it. The first that matches wins, so the longer ones come
@@ -38,6 +39,7 @@ object MoodSetRules {
         "nostalgi|bittersweet|mixed feelings|both happy and sad|happy and sad" to Journey("Bittersweet", "Bittersweet", "bittersweet songs"),
         "in love|romantic|date night|crush|love\\b" to Journey("Romantic", "Romantic", "love songs"),
         "rain|rainy|cozy|cosy|grey day|gray day|lazy" to Journey("Dreamy", "Calm", "a rainy-day drift"),
+        "groov|vibe|vibing|bob my head|head.?nod" to Journey("Groovy", "Groovy", "groovy songs"),
         "bored|boring|meh\\b" to Journey("Happy", "Energetic", "something to wake things up"),
         "happy|great|amazing|good mood|excited|celebrat|fantastic|awesome|good day" to Journey("Happy", "Energetic", "happy, then a bit louder"),
         "chill|relax|calm|peaceful|mellow" to Journey("Calm", "Calm", "calm songs"),
@@ -69,7 +71,7 @@ object MoodSetRules {
     /** Opposite day: the mood across from the one you've been playing most. */
     fun opposite(mood: String): String = when (MoodRules.canon(mood)) {
         "Happy" -> "Sad"; "Sad" -> "Happy"; "Calm" -> "Energetic"; "Energetic" -> "Calm"
-        "Dreamy" -> "Focus"; "Focus" -> "Dreamy"; "Romantic" -> "Energetic"; "Bittersweet" -> "Happy"
+        "Dreamy" -> "Focus"; "Focus" -> "Dreamy"; "Romantic" -> "Energetic"; "Bittersweet" -> "Happy"; "Groovy" -> "Dreamy"
         else -> "Happy"
     }
 
@@ -77,7 +79,7 @@ object MoodSetRules {
      *  for the dark (not only Happy). */
     fun nightDrive(f: SoundFeatures?, step: Int, moods: List<String>): Boolean =
         f != null && f.bpm in 85.0..130.0 && f.beat >= 0.3 && step in 4..7 &&
-            moods.any { it in setOf("Dreamy", "Calm", "Energetic", "Bittersweet", "Sad", "Romantic", "Focus") }
+            moods.any { it in setOf("Dreamy", "Calm", "Groovy", "Energetic", "Bittersweet", "Sad", "Romantic", "Focus") }
 
     /** Whether bpm is close to seed (within 4%), or half or double it (so a crossfade between them still blends). */
     fun tempoMatch(seed: Double, bpm: Double): Boolean {
@@ -90,9 +92,9 @@ object MoodSetRules {
     fun timeMoods(hour: Int, dayOfWeek: Int): List<String> = when {
         hour in 5..10 && dayOfWeek == 7 -> listOf("Calm", "Dreamy", "Happy")
         hour in 5..10 -> listOf("Happy", "Energetic", "Focus")
-        hour in 11..16 -> listOf("Focus", "Energetic", "Happy")
+        hour in 11..16 -> listOf("Focus", "Energetic", "Happy", "Groovy")
         hour in 17..21 && dayOfWeek in 5..6 -> listOf("Energetic", "Happy", "Romantic")
-        hour in 17..21 -> listOf("Romantic", "Happy", "Dreamy")
+        hour in 17..21 -> listOf("Romantic", "Happy", "Groovy", "Dreamy")
         else -> listOf("Calm", "Dreamy", "Bittersweet", "Sad")
     }
 

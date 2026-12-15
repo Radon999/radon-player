@@ -8,7 +8,7 @@ import kotlin.random.Random
  *  it needs your listening and the services.) */
 object SetRules {
     /** How much energy a mood has (1 calm … 10 hype), for a set's arc. */
-    val ENERGY = mapOf("Calm" to 1, "Sad" to 2, "Dreamy" to 3, "Chill" to 3, "Focus" to 4, "Romantic" to 4, "Dark" to 5,
+    val ENERGY = mapOf("Calm" to 1, "Sad" to 2, "Dreamy" to 3, "Chill" to 3, "Focus" to 4, "Romantic" to 4, "Dark" to 5, "Groovy" to 5,
         "Happy" to 6, "Energetic" to 8, "Intense" to 8, "Party" to 9, "Hype" to 10)
 
     private fun lead(t: Track) = t.artist.split(",")[0].trim()

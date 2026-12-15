@@ -130,5 +130,6 @@ private fun QueuedColourRow(ui: Ui, r: SceneFixQueue.Shown) {
             Pill("Correct…") { ui.sceneFixFor = t }
             Pill("Take off the list", quiet = true) { SceneFixQueue.remove(i) }
         }
+        PreviewSeek(t)
     }
 }

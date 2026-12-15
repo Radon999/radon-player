@@ -740,7 +740,7 @@ private fun DupeGroupHead(first: Track, sure: Boolean, notDupe: () -> Unit) {
 
 /** One copy in a Duplicates group: what it is and where, ▶, Keep and Remove. */
 @Composable
-private fun DupeCopyRow(t: Track, best: Boolean, info: String, where: String, remove: Boolean, pick: (Boolean) -> Unit) {
+private fun DupeCopyRow(t: Track, best: Boolean, info: String, where: String, remove: Boolean, pick: (Boolean) -> Unit) = Column {
     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text("${t.title} · ${t.artist}" + if (t.album.isNotEmpty()) " · ${t.album}" else "", style = T.body, maxLines = 1,
@@ -754,6 +754,7 @@ private fun DupeCopyRow(t: Track, best: Boolean, info: String, where: String, re
         Spacer(Modifier.width(4.dp))
         Chip("Remove", remove) { pick(true) }
     }
+    Column(Modifier.padding(horizontal = 12.dp)) { PreviewSeek(t) }
 }
 
 /** A playlist's Find duplicates: the songs in it more than once, each copy with Keep or Remove; Remove takes a copy
@@ -808,6 +809,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.djView(ui: Ui, ask: S
         val focus = LocalFocusManager.current
         Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("DJ" + (Dj.kindName(d.kind)?.let { " · ${it.uppercase()}" } ?: ""), style = T.section)
+            RescanNotice(inset = false)   // (8.4.3, the owner's) a full mood rescan recommended, in red
             Text(d.line.ifEmpty {
                 "Your own DJ, made from everything you've played: Last.fm, your Spotify, Apple Music, Deezer, YouTube Music " +
                     "and Tidal imports, and the plays here. Sets of a few songs at a time: what you've had on repeat, what " +

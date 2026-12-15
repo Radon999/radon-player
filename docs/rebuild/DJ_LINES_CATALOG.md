@@ -112,6 +112,10 @@ Generated mechanically from the source: every string literal of three or more wo
 | 667 | moodmix-Calm | Let's bring it way down. Calm and easy, starting with ${q(s)}. |  | K |
 | 668 | moodmix-Calm | A quiet one now. ${q(s)}, nice and calm. |  | K |
 | 668 | moodmix-Calm | Let's take a breather. ${q(s)}, and a few more like it. |  | K |
+| 8.4.3 | moodmix-Groovy | Something with a groove now, laid back and lively at once. ${q(s)} first. (8.4.3: Groovy) |  | K |
+| 8.4.3 | moodmix-Groovy | Easy to move to, easy to sit back to. ${q(s)}, and a few more like it. (8.4.3: Groovy) |  | K |
+| 8.4.3 | moodmix-Groovy | A groovy stretch, starting with ${q(s)}. (8.4.3: Groovy) |  | K |
+| 8.4.3 | moodmix-Groovy | Not too loud, not too quiet: right in the pocket. Here's ${q(s)}. (8.4.3: Groovy) |  | K |
 | 669 | moodmix-Dreamy | Let's drift for a while. Something dreamy, starting with ${q(s)}. |  | K |
 | 670 | moodmix-Dreamy | Head in the clouds time. ${q(s)} first. |  | K |
 | 670 | moodmix-Dreamy | A little dreamy detour now, starting with ${q(s)}. |  | K |

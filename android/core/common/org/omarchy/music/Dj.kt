@@ -30,7 +30,7 @@ object Dj {
     // always a happy one, nor a dark one sad, so each is its own set again. Only the high-energy three stay together.)
     // (8.4: Party and Hype are Energetic now, so the high-energy set is Energetic's)
     // (8.4: Chill is Calm, and Dark and Intense are Sad, now too)
-    val MOOD_GROUPS = listOf(listOf("Energetic"), listOf("Happy"), listOf("Calm"), listOf("Dreamy"),
+    val MOOD_GROUPS = listOf(listOf("Energetic"), listOf("Happy"), listOf("Calm"), listOf("Groovy"), listOf("Dreamy"),
         listOf("Focus"), listOf("Romantic"), listOf("Sad"), listOf("Bittersweet"))
     val MOOD_KINDS: List<String> get() = MOOD_GROUPS.map { "mood:" + it.joinToString("+") }
     /** A mood set's name: "Energetic, Party & Hype". */
@@ -700,6 +700,10 @@ object Dj {
             "A quiet one now. Here's ${q(s)}.", "Room to breathe for a few songs. ${q(s)} first.",
             "Let's ease off. ${q(s)}, then a few more to sink into.", "Slowing it down now. ${q(s)} first.",
             "Something unhurried, starting with ${q(s)}.")
+        // (8.4.3, the owner's) Groovy: calm and energetic in one song
+        "Groovy" -> say("moodmix-Groovy", *switchUp(mood, s), "Something with a groove now, laid back and lively at once. ${q(s)} first.",
+            "Easy to move to, easy to sit back to. ${q(s)}, and a few more like it.", "A groovy stretch, starting with ${q(s)}.",
+            "Not too loud, not too quiet: right in the pocket. Here's ${q(s)}.")
         "Dreamy" -> say("moodmix-Dreamy", *switchUp(mood, s), "Let's drift for a while. Something dreamy, starting with ${q(s)}.",
             "Hazy, floating songs now. ${q(s)} first.", "A dreamier set, starting with ${q(s)}.")
         // (8.4: Focus is inspirational workout music now)

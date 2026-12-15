@@ -103,12 +103,14 @@ private fun QueuedMoodRow(r: MoodQueue.Shown) {
                 modifier = Modifier.weight(1f).padding(end = 8.dp))
             Pill("Use it", quiet = true) { picked = i.suggest }
         }
+        if (playing) PreviewSeek(t)
         FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             for (m in MoodRules.ALL) Chip(m, m in picked) { picked = if (m in picked) picked - m else (picked + m).take(MoodRules.MOST) }
         }
+        if (picked != now) KeepForGood(KeepChoice.forGood) { KeepChoice.forGood = it }
         Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             Pill(if (picked == now) "Keep as it is" else "Save to the file") {
-                if (picked == now) MoodQueue.remove(i) else MoodQueue.write(i, picked, t)
+                if (picked == now) MoodQueue.remove(i) else MoodQueue.write(i, picked, t, KeepChoice.forGood)
             }
             Pill("Take off the list", quiet = true) { MoodQueue.remove(i) }
             if (picked.size >= MoodRules.MOST) Text("(at most ${MoodRules.MOST})", style = T.sub)
