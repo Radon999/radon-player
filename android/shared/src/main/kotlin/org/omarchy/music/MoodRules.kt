@@ -682,10 +682,12 @@ object MoodRules {
                 clamp(0.4 + 0.5 * hi)) * 100) / 100.0
             why.getOrPut("Bittersweet") { HashMap() }.merge("words", 0.0, Double::plus)
         } else fit.remove("Bittersweet")
-        // (8.4.4, the owner's) A soundtrack is only ever Calm, Groovy or Energetic: no feeling of its own (Sad, Happy,
-        // Bittersweet, Focus, Dreamy, Romantic), whatever its words or its sound say
+        // (8.4.4, the owner's) A soundtrack is only ever Calm, Groovy or Energetic, and Happy when it sounds plainly glad:
+        // no other feeling (Sad, Bittersweet, Focus, Dreamy, Romantic), whatever its words say
         if (st) {
-            fit.keys.retainAll(AXIS.toSet())
+            // (the owner's World Map by Rémi Gazel) and Happy when the sound itself is glad: lively, bright and colourful
+            val soundGlad = gladSound || (cues != null && cues.upbeat >= 0.5)
+            fit.keys.retainAll(AXIS.toSet() + (if (soundGlad) setOf("Happy") else emptySet()))
             if (fit.isEmpty()) before.filterKeys { it in AXIS && it != "Groovy" }.maxByOrNull { it.value }?.let { fit[it.key] = it.value }
             if (fit.isEmpty()) fit["Calm"] = 0.4
         }
@@ -722,7 +724,7 @@ object MoodRules {
         for ((t, w) in tags) if (w >= TAG_SURE) fromWords(t, w, tagSays)
         val fromTags = ArrayList<String>()
         for ((m, v) in fold(tagSays).entries.sortedByDescending { it.value }) {
-            if (m !in ALL || v < TAG_SURE || moods.size >= MOST_TAGGED || (st && m !in AXIS) || (m == "Dreamy" && !dreamyOk)) continue
+            if (m !in ALL || v < TAG_SURE || moods.size >= MOST_TAGGED || (st && m !in AXIS && m !in fit) || (m == "Dreamy" && !dreamyOk)) continue
             if (moods.any { it.first == m }) { fromTags += m; continue }
             if (moods.any { apart(it.first, m) }) continue
             moods += m to (fit[m] ?: v.coerceAtMost(1.0)); fromTags += m

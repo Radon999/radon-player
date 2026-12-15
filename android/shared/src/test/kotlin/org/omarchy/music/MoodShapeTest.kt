@@ -117,6 +117,10 @@ class MoodShapeTest {
         for (g in listOf(MoodRules.judge(dark, "Soundtrack", lyrics = sad), MoodRules.judge(dark, "Video Game", lyrics = sad),
                 MoodRules.judge(dark, "", artistTags = mapOf("soundtrack" to 0.8), lyrics = sad)))
             assertTrue(g.moods.toString(), g.moods.all { it.first in MoodRules.AXIS })
+        // (8.4.4, the owner's World Map) Happy when it sounds plainly glad
+        val glad = SoundFeatures(loud = -7.0, range = 12.0, bpm = 128.0, beat = 0.6, bright = 2600.0, onsets = 5.0, major = 0.8)
+        val w = MoodRules.judge(glad, "Soundtrack", words = none).moods.map { it.first }
+        assertTrue(w.toString(), w.all { it in MoodRules.AXIS || it == "Happy" })
     }
 
     /** (8.4, the owner's) Focus words go far past a few examples; study and focus tags count for Focus too. */
