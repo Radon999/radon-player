@@ -81,6 +81,31 @@ energetic goes there (Move). The same for Bittersweet: a song overwhelmingly hap
 Bittersweet "happy and sad at once", Groovy "calm and energetic in one song", Focus "workout music and confidence
 boosters".
 
+## Calm (10)
+
+| Song | Artist | Notes |
+|---|---|---|
+| Decks Dark | Radiohead | Calm, very relaxing; sad words. Louder near the end but not Groovy. One of the owner's favourites. |
+| Real Love (iTunes Session) | Beach House | Calm, very relaxing. |
+| Low | Surfaces | Calm, Sad. Nearly Groovy (a bit energetic at times) but just Calm. |
+| Lavaicerink | Cavetown | Calm. |
+| bon iver (acoustic) | mxmtoon | Calm: the perfect example; around 2:10 it slows right down. The original (Bon Iver) leans Groovy. Acoustic songs are often Calm, not always. |
+| Alone | Surfaces | Calm. |
+| The Way | Surfaces | Calm. |
+| Be Alright | Surfaces | Calm. |
+| warm glow | Hippo Campus | Calm. |
+| Drive | Imagine Dragons | Calm: the owner's favourite. Picks up very slightly in places, but calm and slow throughout. |
+
+How the rules did: **Calm on 0 of 10.** Decks Dark came out Energetic and Sad; Drive came out Focus; the rest
+Romantic, Dreamy, Sad or Bittersweet without Calm.
+
+**What tells Calm from Energetic in the measurements** (the 10 Calm + The Porch Song against the 10 Energetic):
+- Brightness: Calm 788 to 1,666; Energetic 1,853 to 3,262. No overlap: the clearest clue.
+- Loudness: Calm -8.6 to -12 dB; Energetic -4.5 to -7.5 (Backbone -10.2 the one exception).
+- Onsets (how busy): Calm mostly 3.1 to 4.7; Energetic 4.4 to 6.4.
+- Tempo and beat strength: no help at all (Calm songs from 75 to 157 BPM, beats 0.13 to 0.65).
+So Calm and Energetic lean on brightness, then loudness and busyness, and hardly on tempo.
+
 ## Earlier labels (December 2026)
 
 - **Bittersweet:** Back to Zero, Good Things Fall Apart, She Calls Me Back, Stung, High Five, Conversations (+Energetic),
