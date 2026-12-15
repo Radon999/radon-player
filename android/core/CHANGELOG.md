@@ -2,6 +2,11 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 8.4.7: Skipping is smooth again (Android, Windows and Linux)
+
+- **Skipping is smooth again:** press Next as fast as you like and the app keeps up, with no freeze. Each song counted as played (halfway through) had the app sort through all your songs again at the next skip, and each skip had every list worked out again a moment later; now only what really changed is worked out, and in the background.
+- **A freeze gets written down:** if the app ever stands still for over a second, Settings › Problems notes what it was busy with (Copy it and send it), so any freeze left can be found and fixed.
+
 ## 8.4.6: The lyrics beside every mood choice (Android, Windows and Linux)
 
 - **Lyrics… wherever you choose moods:** the Tagger, Mood is right / Mood is wrong, Check these, the Mood quiz and Queued mood edits each have a **Lyrics…** button: the song's lyrics in a window of their own, big enough to read (and to copy from), so you can judge its mood by its words as well as its sound.

@@ -6,7 +6,7 @@ package org.omarchy.music
 object YourCopies {
     private val plays get() = Music.plays
     private val lib get() = Music.lib
-    private val musicVersion get() = Music.musicVersion
+    private val musicVersion get() = Music.songsVersion   // (8.4.7: your songs, not the plays counted)
     private fun mySongs() = Music.mySongs()
 
     /** Song key to your copy of it: saved, in your folders, or played here. */

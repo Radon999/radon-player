@@ -118,7 +118,7 @@ object Covers {
     // with a guest and no album artist in its file stays on its album (SongExtraRules.albumOwner).
     @Volatile private var ownersOf: Pair<Any, Map<String, List<Pair<String, Int>>>>? = null
     private fun owners(): Map<String, List<Pair<String, Int>>> {
-        val stamp = runCatching { Triple(Music.musicVersion, Music.lib.items.size, Music.local.files.size) }.getOrNull() ?: return emptyMap()
+        val stamp = runCatching { Triple(Music.songsVersion, Music.lib.items.size, Music.local.files.size) }.getOrNull() ?: return emptyMap()
         ownersOf?.let { if (it.first == stamp) return it.second }
         val m = HashMap<String, HashMap<String, Pair<String, Int>>>()
         for (s in runCatching { Music.mySongs() }.getOrDefault(emptyList())) {

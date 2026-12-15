@@ -98,6 +98,15 @@ object Music {
     var status by mutableStateOf("")
     var liked by mutableStateOf(setOf<String>())
     var musicVersion by mutableStateOf(0)      // bumps when your songs, playlists or plays change
+    /** (8.4.7) Bumps when a skip is counted: only the lists that show skips follow it. A skip used to bump musicVersion,
+     *  and every list, cover and count in the app was worked out again a moment after each skip (the app froze). */
+    var skipsVersion by mutableStateOf(0)
+    /** (8.4.7) How many of musicVersion's bumps were only a play counted. */
+    @Volatile var playBumps = 0
+    /** Your songs themselves changed (added, gone, tagged, moved): musicVersion without the plays counted. The indexes
+     *  of your songs (your copy of a song, its mood, its album's owner…) follow this: a play counted halfway through each
+     *  song had them all made again at the next skip, and the app stood still while they were. */
+    val songsVersion: Int get() = musicVersion - playBumps
     var savedVersion by mutableStateOf(0)      // bumps when downloads change
     var accountsVersion by mutableStateOf(0)   // bumps when a sign-in changes
     var resumed by mutableStateOf(0)           // bumps when the app comes back on screen (from Android's settings, say)

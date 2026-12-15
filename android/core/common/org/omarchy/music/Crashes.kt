@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import java.io.File
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -26,6 +27,45 @@ object Crashes {
             runCatching { write("The app closed (${t.name})", e) }
             before?.uncaughtException(t, e)
         }
+        runCatching { watchForFreezes() }
+    }
+
+    /** (8.4.7) The app standing still: a thread asks the screen's thread to answer every quarter of a second, and when
+     *  it hasn't for over a second, what it was busy with is noted here (Settings › Problems, Copy), so a freeze (at a
+     *  skip, say) can be found and fixed. Startup's first half minute is left out, and only a few are noted a run. */
+    private fun watchForFreezes() {
+        Thread({
+            runCatching { Thread.sleep(30_000) }
+            var main: Thread? = null
+            var noted = 0; var notedAt = 0L
+            while (noted < 5) {
+                val answered = java.util.concurrent.atomic.AtomicBoolean(false)
+                runCatching { Music.scope.launch { main = Thread.currentThread(); answered.set(true) } }.onFailure { return@Thread }
+                val asked = System.nanoTime() / 1_000_000   // (not the clock: a phone asleep isn't the app standing still)
+                val samples = ArrayList<Array<StackTraceElement>>()
+                while (!answered.get()) {
+                    runCatching { Thread.sleep(100) }
+                    val waited = System.nanoTime() / 1_000_000 - asked
+                    if (waited > 600 && samples.size < 60) main?.let { m -> samples += m.stackTrace }
+                    if (waited > 20_000) break
+                }
+                val stood = System.nanoTime() / 1_000_000 - asked
+                if (stood >= 1_000 && samples.isNotEmpty() && System.currentTimeMillis() - notedAt > 120_000) {
+                    // what it was doing most of the time: the app's own line most often on top
+                    val ours = { st: Array<StackTraceElement> -> st.firstOrNull { it.className.startsWith("org.omarchy") }?.toString() ?: st.firstOrNull()?.toString() ?: "" }
+                    val top = samples.groupingBy(ours).eachCount().maxByOrNull { it.value }?.key
+                    val pick = samples.firstOrNull { ours(it) == top } ?: samples.last()
+                    // (waiting for work with nothing to do is no freeze: the phone woke and the answer was on its way)
+                    val idle = pick.take(3).any { "nativePollOnce" in it.methodName || "getNextEvent" in it.methodName }
+                    if (!idle) {
+                        noted++; notedAt = System.currentTimeMillis()
+                        val e = Exception("The app stood still for ${"%.1f".format(stood / 1000.0)} s").apply { stackTrace = pick }
+                        runCatching { write("The app stood still for ${"%.1f".format(stood / 1000.0)} s (a freeze: please copy this to Claude)", e) }
+                    }
+                }
+                runCatching { Thread.sleep(250) }
+            }
+        }, "freeze-watch").apply { isDaemon = true; priority = Thread.MIN_PRIORITY }.start()
     }
 
     /** An error the app caught (it kept going). */

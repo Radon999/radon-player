@@ -193,7 +193,7 @@ object Moods {
     @Volatile private var memo = Memo(Triple(-1, -1, -1))
 
     private fun memoNow(): Memo {
-        val stamp = Triple(version, Music.musicVersion, RULES)
+        val stamp = Triple(version, Music.songsVersion, RULES)
         memo.let { if (it.stamp == stamp) return it }
         return Memo(stamp).also { memo = it }
     }

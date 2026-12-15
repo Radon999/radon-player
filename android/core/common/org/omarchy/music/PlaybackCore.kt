@@ -389,7 +389,7 @@ object PlaybackCore {
             ls.counted = true
             Music.plays.add(ls.track)
             Music.lib.played(ls.id)
-            Music.musicVersion++
+            Music.playBumps++; Music.musicVersion++   // (a play: not a change to your songs, Music.songsVersion)
         }
         if (!ls.sent && PlayRules.scrobbles(ls.played, dur)) {
             ls.sent = true
@@ -418,7 +418,7 @@ object PlaybackCore {
             runCatching { djSide.skipped(ls.track) }
             Music.bg({ Music.songStats.skipped(ls.track); Signals.skipped(ls.track) }) { _, _ ->
                 skipTold?.cancel()
-                skipTold = Music.scope.launch { delay(1200); Music.musicVersion++ }
+                skipTold = Music.scope.launch { delay(1200); Music.skipsVersion++ }
             }
         }
     }

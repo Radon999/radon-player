@@ -63,7 +63,7 @@ object MoodLists {
 
     /** A mood list's songs, in its order; songs no longer in your music are left out. */
     fun songs(mood: String): List<Track> {
-        val stamp = version to Music.musicVersion
+        val stamp = version to Music.songsVersion
         if (memoFor != stamp) {
             load()
             val kept = synchronized(lock) { lists.toMap() }

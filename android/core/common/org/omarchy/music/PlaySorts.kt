@@ -89,10 +89,17 @@ object PlaySorts {
     /** A song as its tags stand today: your own copy of it (the file's or the download's tags as they are now), else
      *  itself. Your songs by their ids are gathered once per change to your music. */
     fun asNow(t: Track): Track {
-        val v = Music.musicVersion
-        if (v != nowVer) { nowById = runCatching { Music.mySongs().associateBy { it.id } }.getOrDefault(emptyMap()); nowVer = v }
-        return nowById[t.id] ?: runCatching { Music.localOf(t) }.getOrDefault(t)
+        val v = Music.songsVersion
+        // (8.4.7) Gathered in the background: at a skip the songs were gathered on the spot, and the app stood still
+        // while they were. Until the new gathering is in, the last one (and the song's own lookup) answers.
+        if (v != nowVer && nowFor != v) {
+            nowFor = v
+            Music.bg({ runCatching { Music.mySongs().associateBy { it.id } }.getOrNull() }) { m, _ -> if (m != null && nowFor == v) { nowById = m; nowVer = v } }
+        }
+        val hit = nowById[t.id]
+        return hit ?: runCatching { Music.localOf(t) }.getOrDefault(t)
     }
+    private var nowFor = -1
 
     /** Smart shuffle (Settings › Playback): each song's weight, more for the ones you love (play a lot) that you haven't
      *  heard in a while; null (plain chance) with it off. */

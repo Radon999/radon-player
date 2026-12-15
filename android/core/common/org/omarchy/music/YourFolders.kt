@@ -217,7 +217,7 @@ object YourFolders {
     private var finder: Pair<Int, (Track) -> Track?>? = null
     /** [MusicFolderRules.copyFinder] over your songs as they are now (made again when your music changes). */
     @Synchronized private fun copyFinder(): (Track) -> Track? {
-        val v = Music.musicVersion * 31 + Music.local.files.size * 7 + lib.items.size
+        val v = Music.songsVersion * 31 + Music.local.files.size * 7 + lib.items.size
         finder?.takeIf { it.first == v }?.let { return it.second }
         return MusicFolderRules.copyFinder(Music.mySongs().filter { it.isFile || lib.has(it.id) }).also { finder = v to it }
     }

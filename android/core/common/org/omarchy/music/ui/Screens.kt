@@ -424,6 +424,7 @@ fun MusicTab(ui: Ui) {
         LazyColumn(Modifier.fillMaxSize(), state = state) {
             TopArt.tick   // (a cover found online: the rows are drawn again with it)
             Music.musicVersion   // read here too: the list is built apart from the screen, and must follow a scan
+            if (ui.musicView == "skips") Music.skipsVersion   // (a skip counted: only Skips is worked out again)
             org.omarchy.music.StatHides.version   // …and something hidden from the stats lists, or shown again
             Music.savedVersion
             if (!granted && ui.musicView == "all") item {

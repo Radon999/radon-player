@@ -83,7 +83,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.phases(ui: Ui) {
 
 /** The skips as the Skips page counts them (the counts since they began again, your imported ones too, less what you hid
  *  from your stats), one row a song of yours. They had been read straight from the file: old skips counted again. */
-private fun skipCounts(): List<Triple<org.omarchy.music.Track, Int, Int>> = runCatching { Music.songStats.rows(0) }.getOrDefault(emptyList())
+private fun skipCounts(): List<Triple<org.omarchy.music.Track, Int, Int>> = Music.skipsVersion.let { _ -> runCatching { Music.songStats.rows(0) }.getOrDefault(emptyList()) }
     .map { (t, k, f) -> Triple(Music.mineOf(t), k, f) }.filter { !org.omarchy.music.StatHides.song(it.first) }
     .groupBy { org.omarchy.music.songKey(it.first) }.values.map { g -> Triple(g.first().first, g.sumOf { it.second }, g.sumOf { it.third }) }
 

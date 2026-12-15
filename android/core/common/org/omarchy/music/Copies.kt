@@ -42,8 +42,8 @@ object Copies {
     /** Your songs on the phone by the first letters of their title (squashed): kept until your songs change. */
     private fun copyPool(t: Track): List<Track> {
         val sig = Triple(lib.items.size, local.files.size, local.scanned)
-        val idx = copyIndex?.takeIf { it.first == sig && copyIndexFor == musicVersion }?.second ?: mySongs().groupBy { squashKey(cleanTitle(it.title)).take(4) }
-            .also { copyIndex = sig to it; copyIndexFor = musicVersion }
+        val idx = copyIndex?.takeIf { it.first == sig && copyIndexFor == Music.songsVersion }?.second ?: mySongs().groupBy { squashKey(cleanTitle(it.title)).take(4) }
+            .also { copyIndex = sig to it; copyIndexFor = Music.songsVersion }
         return idx[squashKey(cleanTitle(t.title)).take(4)] ?: emptyList()
     }
 
