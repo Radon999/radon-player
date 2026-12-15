@@ -150,6 +150,28 @@ Calm + Groovy, Calm + Energetic + Groovy.
 **The line:** a song that is about 75% or more one way goes to that one; Groovy only when the two really share the
 song (a build that ends mostly energetic, like Ride or Die and Separator), or both at once all the way through.
 
+## Romantic (10)
+
+| Song | Artist | Notes |
+|---|---|---|
+| Ride or Die | Hippo Campus | Romantic (and Groovy). Sad themes, too energetic for Sad. |
+| Golden | Hippo Campus | Romantic: wanting to change for someone. The app's lyrics for it are wrong. |
+| Violet | Bad Suns | Romantic: memories of kissing by the shore, "all I want is you". |
+| Basic | Sigrid | Romantic: one of the owner's favourite love songs; nervous, long-distance love. |
+| Sanctuary | Joji | Romantic: "you're the one", sincerity. One of the best lines. |
+| All I Need | Radiohead | Romantic: "you are all I need". |
+| Weird Fishes/Arpeggi | Radiohead | Romantic: crazy not to follow where you lead. |
+| Budapest | George Ezra | Romantic: I'd leave it all for you. |
+| Army of One | Coldplay | Romantic: around the world looking for you, fight for you. |
+| Stay | Surfaces | Romantic (and Groovy): asking someone not to leave. |
+
+How the rules did: **Romantic on 10 of 10.** Other moods to check later: All I Need also got Sad, Energetic and
+Dreamy; Army of One got Focus (wrong, from the old readings).
+
+**Mood guide (to do in 8.4.3):** in the moods' ⓘ text: Energetic still holds songs about 75% energetic and 25% calm
+(calm parts, but mostly energetic); Calm still holds songs with energetic bursts if they're mostly calm (about 75%);
+Groovy takes songs about half and half, or that don't reach 75% either way.
+
 ## Earlier labels (December 2026)
 
 - **Bittersweet:** Back to Zero, Good Things Fall Apart, She Calls Me Back, Stung, High Five, Conversations (+Energetic),
