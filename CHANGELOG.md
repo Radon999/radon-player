@@ -4,6 +4,10 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 8.4.8: Scenes flow straight on when you skip (Android, Windows and Linux)
+
+- **No more pause in the scene at a skip:** two older features that saved work are off again. The still parts of a scene (mountains, a skyline, a moon…) are drawn live at every frame again, instead of being kept as a picture that had to be made again for each new song's colours, and the visualizer no longer rests in the moment between songs when the player counts as paused. A skip now goes straight into the next song's scene without the scene stopping for a moment.
+
 ## 8.4.7: Skipping is smooth again (Android, Windows and Linux)
 
 - **Skipping is smooth again:** press Next as fast as you like and the app keeps up, with no freeze. Each song counted as played (halfway through) had the app sort through all your songs again at the next skip, and each skip had every list worked out again a moment later; now only what really changed is worked out, and in the background.

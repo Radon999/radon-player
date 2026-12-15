@@ -605,6 +605,9 @@ class VisState {
     }
 }
 
+/** Visualizers rest when paused (6.2.3): off since 8.4.8. */
+private const val VIS_RESTS = false
+
 /** The spectrum, eased frame by frame into a VisState for drawing (null: the visualizer isn't allowed, or isn't there). */
 @Composable
 fun rememberVis(on: Boolean, failed: (String) -> Unit = {}): VisState? {
@@ -620,9 +623,9 @@ fun rememberVis(on: Boolean, failed: (String) -> Unit = {}): VisState? {
                 val paused = if (org.omarchy.music.Remote.active) org.omarchy.music.Remote.status.paused else Music.paused
                 if (s.step(target, paused, dt)) s.frame++ else still = paused
             }
-            // Paused and come to rest (6.2.3): no more frames are asked for until the music plays again. It used to ask
-            // for one at every refresh of the screen for as long as it was shown, with nothing to draw.
-            if (still) {
+            // Paused and come to rest (6.2.3) stopped asking for frames until the music played again: off since 8.4.8 (the
+            // owner's), as the player is paused for a moment between songs and the scene stood still at every skip.
+            if (still && VIS_RESTS) {
                 androidx.compose.runtime.snapshotFlow { if (org.omarchy.music.Remote.active) org.omarchy.music.Remote.status.paused else Music.paused }.first { !it }
                 last = 0L
             }

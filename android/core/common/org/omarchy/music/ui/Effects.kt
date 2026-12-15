@@ -202,8 +202,11 @@ fun LookEffects(fx: Set<String> = C.fx, modifier: Modifier = Modifier.fillMaxSiz
     val tints = remember(fx) { LookFx.colors(fx) }
     // With something moving, the still ones are kept as pictures and not drawn again each frame (FxStillRules); with
     // nothing moving the canvas is only drawn when something changes anyway
+    // (8.4.8, the owner's) Off: every effect is drawn live at every frame again, as before 7.0. Keeping the still ones as
+    // pictures had the scene stop for a moment at each new song (its new colours made a new picture), so a skip no
+    // longer flowed straight into the next scene. STILL_PICTURES brings it back.
     val runs = remember(fx, time != null) {
-        if (time == null) null else org.omarchy.music.FxStillRules.runs(keys, { k -> k in LookFx.STILL }).takeIf { r -> r.any { it.kept } }
+        if (time == null || !STILL_PICTURES) null else org.omarchy.music.FxStillRules.runs(keys, { k -> k in LookFx.STILL }).takeIf { r -> r.any { it.kept } }
     }
     val pictures = remember(runs) { HashMap<Int, Pair<FxStamp, androidx.compose.ui.graphics.ImageBitmap>>() }
     val failed = remember(runs) { HashSet<Int>() }
@@ -548,3 +551,6 @@ internal fun DrawScope.drawFx(k: String, t: Float, s: List<FloatArray>, lookAcce
                 drawPath(path, Brush.linearGradient(listOf(m(Color(0xFFFFE6A8)).copy(alpha = 0.14f), Color.Transparent), o, Offset(o.x + cos(a) * r, o.y + sin(a) * r))) } }
     }
 }
+
+/** Still effects kept as pictures (7.0.0): off since 8.4.8 (see the scene drawing above). */
+private const val STILL_PICTURES = false
