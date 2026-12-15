@@ -1,0 +1,4 @@
+v8.4.8
+8.4.8: Scenes flow straight on when you skip (Android, Windows and Linux)
+
+- **No more pause in the scene at a skip:** two older features that saved work are off again. The still parts of a scene (mountains, a skyline, a moon…) are drawn live at every frame again, instead of being kept as a picture that had to be made again for each new song's colours, and the visualizer no longer rests in the moment between songs when the player counts as paused. A skip now goes straight into the next song's scene without the scene stopping for a moment.
