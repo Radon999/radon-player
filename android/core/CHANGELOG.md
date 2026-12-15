@@ -2,6 +2,10 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 8.4.5: Permissions show what's allowed (Android; the PC needs no permissions)
+
+- **Each permission says whether it's allowed:** in Settings › Permissions, an allowed one shows **✓ Allowed** (a tap still opens its page on the phone), a missing one **Allow…**. Before, every one just said Open settings, so you couldn't tell which were on.
+
 ## 8.4.4: Mood examples that teach the app, Remove all moods really removes them, and Focus fixed (Android, Windows and Linux)
 
 - **Removed means removed:** Remove all moods now takes the moods out of every file every way there is (the usual writer, then blanking the tag in place, then the tag library), and reads each file again to check none is left. Before, a file it couldn't change kept its old MOOD tag, and the app read it straight back at the next start: that's why the moods came back after updating.

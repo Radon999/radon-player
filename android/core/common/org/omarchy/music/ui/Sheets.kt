@@ -4014,6 +4014,7 @@ private fun PermissionLines() {
     // (the ⓘ: every feature that needs it, so it's plain why it's asked for)
     for (p in list) Line(p.name, (if (p.has) "Allowed" else "Not allowed") + " · " + p.forWhat, p.has, alert = !p.has,
         more = if (p.features.isEmpty()) "" else "What needs it:\n" + p.features.joinToString("\n") { "•  $it" }) {
-        Pill(if (p.has) "Open settings" else "Allow…", quiet = p.has) { openSystemSettings(p.open) }
+        // (8.4.5, the owner's) Plain on each one whether it's allowed: ✓ Allowed (a tap still opens its page) or Allow…
+        Pill(if (p.has) "✓ Allowed" else "Allow…", quiet = p.has) { openSystemSettings(p.open) }
     }
 }
