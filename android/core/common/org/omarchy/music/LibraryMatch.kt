@@ -92,12 +92,15 @@ object LibraryMatch {
 
     /** (blocking; 8.2.1) Why the two devices' song counts differ while little or nothing is missing: each one's songs
      *  counted as listed and as different songs ("" before the other's list has come). */
-    fun tally(): String {
+    fun tally(): Pair<String, String> {
         val t = loaded()
-        if (t.songs.isEmpty()) return ""
+        if (t.songs.isEmpty()) return "" to ""
         val mine = runCatching { Music.mySongs() }.getOrDefault(emptyList())
         val tl = LibraryMatchRules.tally(t.songs, mine, { it.title }, { it.artist })
-        return LibraryMatchRules.tallyText(tl, if (platformName == "android") "phone" else "PC", t.from.ifEmpty { "Your other device" }, Music.local.files.size, Music.lib.items.size)
+        val me = if (platformName == "android") "phone" else "PC"; val other = t.from.ifEmpty { "Your other device" }
+        // (8.4.3) the short reason said on the line itself, the whole of it (with the songs there twice) in the ⓘ
+        return LibraryMatchRules.tallyShort(tl, me, other) to
+            LibraryMatchRules.tallyText(tl, me, other, Music.local.files.size, Music.lib.items.size)
     }
 
     /** I have these here: the app took a song of yours for another one (named another way on the other device). They

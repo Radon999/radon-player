@@ -3575,14 +3575,16 @@ private fun OtherDeviceSongsLine(ui: Ui) {
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { runCatching { org.omarchy.music.LibraryMatch.missing() }.getOrNull() }
     }
     // (8.2.1) why the two song counts can differ with nothing missing: said in the ⓘ, with each device's numbers
-    val tally by androidx.compose.runtime.produceState("", Music.musicVersion, Music.savedVersion, org.omarchy.music.LibraryMatch.at) {
-        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { runCatching { org.omarchy.music.LibraryMatch.tally() }.getOrDefault("") }
+    val tallied by androidx.compose.runtime.produceState("" to "", Music.musicVersion, Music.savedVersion, org.omarchy.music.LibraryMatch.at) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { runCatching { org.omarchy.music.LibraryMatch.tally() }.getOrDefault("" to "") }
     }
+    val tally = tallied.second
     val count = lacking?.size
     Line("Other device's songs", when {
         dev.isEmpty() -> "Sync once, or tap Compare songs, to start"
         count == null -> "Counting what $dev has that this $DEVICE hasn't…"
-        else -> org.omarchy.music.LibraryMatchRules.heading(count, dev) + ", as of the last Sync or Compare songs"
+        else -> org.omarchy.music.LibraryMatchRules.heading(count, dev) + ", as of the last Sync or Compare songs" +
+            (if (tallied.first.isNotEmpty()) ". " + tallied.first else "")
     }, ok = dev.isNotEmpty() && count == 0, more = tally) {
         // (8.2) Compare songs: the two lists of songs alone, without a whole Sync
         val s = org.omarchy.music.Sync

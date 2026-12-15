@@ -114,12 +114,31 @@ object LibraryMatchRules {
     // ---- (8.2.1) why the two devices' song counts differ while nothing is missing ----
     /** Each device's songs counted both ways: every one it lists ([hereAll], [thereAll]) and the different songs among
      *  them (the same title, lead artist and kind of version counted once), and how many different songs both have. */
-    data class Tally(val hereAll: Int, val hereSongs: Int, val thereAll: Int, val thereSongs: Int, val both: Int)
+    data class Tally(val hereAll: Int, val hereSongs: Int, val thereAll: Int, val thereSongs: Int, val both: Int,
+                     val hereTwice: List<String> = emptyList(), val thereTwice: List<String> = emptyList())
     fun <T> tally(theirs: List<T>, mine: List<T>, title: (T) -> String, artist: (T) -> String): Tally {
         val here = mine.filter { title(it).isNotBlank() }.mapTo(HashSet()) { key(title(it), artist(it)) }
         val there = theirs.filter { title(it).isNotBlank() }.mapTo(HashSet()) { key(title(it), artist(it)) }
-        return Tally(mine.size, here.size, theirs.size, there.size, here.count { it in there })
+        return Tally(mine.size, here.size, theirs.size, there.size, here.count { it in there },
+            twice(mine, title, artist), twice(theirs, title, artist))
     }
+
+    /** (8.4.3) The songs a device lists more than once, by name: "Ruby · Twenty One Pilots (2 copies)", most copies first. */
+    fun <T> twice(songs: List<T>, title: (T) -> String, artist: (T) -> String): List<String> =
+        songs.filter { title(it).isNotBlank() }.groupBy { key(title(it), artist(it)) }.values.filter { it.size > 1 }
+            .sortedWith(compareByDescending<List<T>> { it.size }.thenBy { title(it[0]).lowercase() })
+            .map { g -> "${title(g[0])} · ${artist(g[0]).split(",")[0].trim()} (${g.size} copies)" }
+
+    /** (8.4.3, the owner's) Said right on the line, not only behind the ⓘ: why the counts differ with nothing missing. */
+    fun tallyShort(t: Tally, thisDevice: String, device: String): String {
+        val hereExtra = (t.hereAll - t.hereSongs).coerceAtLeast(0); val thereExtra = (t.thereAll - t.thereSongs).coerceAtLeast(0)
+        if (t.hereAll == t.thereAll) return ""
+        fun n(x: Int) = "%,d".format(x)
+        return "This $thisDevice lists ${n(t.hereAll)} songs and $device ${n(t.thereAll)}. " +
+            "Second copies of a song (the same song in another album, single or file): ${n(hereExtra)} here, ${n(thereExtra)} on $device. " +
+            "ⓘ names them."
+    }
+
     /** That, in words. files and downloads: how this device's songs divide. */
     fun tallyText(t: Tally, thisDevice: String, device: String, files: Int, downloads: Int): String {
         fun n(x: Int) = "%,d".format(x)
@@ -128,6 +147,11 @@ object LibraryMatchRules {
             "•  This $thisDevice lists ${n(t.hereAll)} songs (${n(files)} files found in your folders and ${n(downloads)} downloads). They are ${n(t.hereSongs)} different songs: ${copies(t.hereAll, t.hereSongs)}.\n" +
             "•  $device lists ${n(t.thereAll)} songs. They are ${n(t.thereSongs)} different songs: ${copies(t.thereAll, t.thereSongs)}.\n" +
             "•  ${n(t.both)} different songs are on both.\n" +
-            "Choose folders counts files (and not the app's downloads, which are kept apart), so a song that is a download on one device and a plain file on the other is counted there on one and not on the other. This list goes by the songs themselves: a second copy, or a download against a file, is never \"missing\"."
+            "This list goes by the songs themselves: a second copy, or a song named a little differently on each device, is never \"missing\"." +
+            list("On this $thisDevice, the songs there more than once", t.hereTwice) + list("On $device, the songs there more than once", t.thereTwice)
     }
+
+    private fun list(head: String, names: List<String>): String = if (names.isEmpty()) "" else
+        "\n\n$head (${"%,d".format(names.size)}):\n" + names.take(60).joinToString("\n") { "•  $it" } +
+            (if (names.size > 60) "\n…and %,d more".format(names.size - 60) else "")
 }
