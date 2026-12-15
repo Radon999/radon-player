@@ -1224,7 +1224,7 @@ fun DownloadsTab(ui: Ui) {
     PlaceColumn(Modifier.fillMaxSize()) {
         item {
             ListActions(songs, onDj = { ui.djFrom(Dj.From("songs", name = "Downloads", songs = songs)) })
-            Section("${songs.size} DOWNLOADED SONG${if (songs.size != 1) "S" else ""}")
+            Section("%,d SONG%s".format(songs.size, if (songs.size != 1) "S" else ""))
             Row(Modifier.padding(horizontal = 10.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                 SortMenu("downloads", sorts, names = mapOf("order" to "Newest download first"))
                 Spacer(Modifier.width(6.dp))

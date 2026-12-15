@@ -522,8 +522,8 @@ fun MusicTab(ui: Ui) {
                                     Pill("Shuffle") { Music.playList(tracks, shuffled = true) }
                                     Pill("DJ", quiet = true) { ui.djFrom(org.omarchy.music.Dj.From("mine")) }
                                 }
-                                val dl = Music.lib.items.size
-                                Section("${tracks.size} SONGS · $dl DOWNLOADED · ${fmtTotal(tracks).uppercase()}")
+                                // (8.4.3, the owner's) every song on the device as one number, downloaded or not
+                                Section("%,d SONG%s · %s".format(tracks.size, if (tracks.size != 1) "S" else "", fmtTotal(tracks).uppercase()))
                                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 2.dp),
                                     horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                                     SortMenu(songTab, songOpts, songSort)

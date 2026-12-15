@@ -31,10 +31,9 @@ import org.omarchy.music.Music
 
 private class Folder(val path: String, val songs: Int, val hasSub: Boolean)
 
-/** (8.2.1) "3,348 songs already there · 240 downloaded by the app" (either part left out when it is none; "No songs"). */
-private fun both(there: Int, downloaded: Int): String = listOfNotNull(
-    if (there > 0 || downloaded == 0) "%,d song%s already there".format(there, if (there != 1) "s" else "") else null,
-    if (downloaded > 0) "%,d downloaded by the app".format(downloaded) else null).joinToString("  ·  ")
+/** (8.4.3, the owner's) Every song in a folder, downloaded or not, as one number: "3,588 songs" (the split into
+ *  already there and downloaded by the app confused more than it told). */
+private fun both(there: Int, downloaded: Int): String = (there + downloaded).let { "%,d song%s".format(it, if (it != 1) "s" else "") }
 private fun under(counts: Map<String, Int>, path: String): Int = counts.entries.sumOf { (p, n) -> if (p.startsWith(path)) n else 0 }
 
 /** The folders right inside at, each with every song under it. */
@@ -130,8 +129,8 @@ fun FolderBrowser(onClose: () -> Unit) {
                         val total = counts!!.entries.sumOf { (p, n) -> if (chosen.any { p.startsWith(it) }) n else 0 }
                         val got = downloads.entries.sumOf { (p, n) -> if (chosen.any { p.startsWith(it) }) n else 0 }
                         val elsewhere = downloads.values.sum() - got
-                        Text("${songs(total + got)} in ${chosen.size} folder${if (chosen.size != 1) "s" else ""}: " + both(total, got) +
-                            (if (elsewhere > 0) "\n%,d more downloaded by the app are in other folders: downloads are always in My music".format(elsewhere) else ""), style = T.sub.copy(color = C.accent),
+                        Text("${songs(total + got)} in ${chosen.size} folder${if (chosen.size != 1) "s" else ""}" +
+                            (if (elsewhere > 0) "\n%,d more are in other folders the app keeps its own songs in: they're always in My music".format(elsewhere) else ""), style = T.sub.copy(color = C.accent),
                             modifier = Modifier.padding(top = 8.dp))
                     }
                 }

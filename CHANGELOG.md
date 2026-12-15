@@ -15,6 +15,7 @@ in this repository, so `git log` shows where every feature came from.
 - **A short line under each mood:** the mood list says what each one is ("Happy and sad at once", "Calm and energetic in one song", "Workout music and confidence boosters"…).
 - **Six mixed lists:** under the moods, after a line: Happy + Bittersweet, Sad + Bittersweet, Happy + Bittersweet + Sad, Energetic + Groovy, Calm + Groovy and Calm + Energetic + Groovy. They aren't moods of their own, only those moods' songs together.
 - **A seek bar under every song preview:** Check these, the Mood quiz, the Tagger, the queued edits and Duplicates show where the song is and let you skip through it, to hear its calm and loud parts without playing it all.
+- **One song count:** My music, the Downloads list and Choose folders now show one number, every song on the device whether you downloaded it or not, instead of "songs · downloaded" side by side.
 
 ## 8.4.2: Moods unfrozen on the PC, old lyrics readings read right, loud songs never calm, Moods match keeps the phone's moods (Android, Windows and Linux)
 
