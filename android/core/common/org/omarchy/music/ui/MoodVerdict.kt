@@ -3,6 +3,8 @@ package org.omarchy.music.ui
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -32,37 +34,42 @@ import org.omarchy.music.Moods
 import org.omarchy.music.Music
 import org.omarchy.music.Track
 
-/** (8.4.4, the owner's) Mood is right / Mood is wrong (a song's options, one song or many selected): every song picked,
- *  with all the moods it has now, a Play button and a seek bar to hear it and be sure. Right: Save keeps them as they
- *  are (each kept as an example; a song can be left out). Wrong: tick the moods each should have (untick the wrong
- *  ones), then Save: those changed get their new moods and are kept as examples of what was wrong. The same on the
- *  phone and the PC. */
+/** (8.4.4–8.4.5, the owner's) Mood is right / Mood is wrong (a song's options, one song or many selected): every song
+ *  picked, with all the moods it has now (every mood shown, ticked or not, to change any of them), a Play button and a
+ *  seek bar, Keep it for good?, and a ✓ Right tick on each song (on at first for Mood is right, off for Mood is wrong).
+ *  Save: a song whose moods you changed gets them and is kept as an example of a change (never as "right", so the app
+ *  doesn't think it got it right); one left as it was and ticked Right is kept as an example that the app got it right;
+ *  one neither changed nor ticked is left alone. The same on the phone and the PC. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MoodVerdictSheet(ui: Ui, tracks: List<Track>, right: Boolean) {
     val close = { ui.moodVerdict = null }
     val songs = remember(tracks) { tracks.filter { it.isFile || it.file != null }.distinctBy { it.id } }
     val had = remember(songs) { songs.associate { it.id to runCatching { Moods.all(it) }.getOrDefault(emptyList()) } }
-    val left = remember(songs) { mutableStateMapOf<String, Boolean>() }        // right: songs left out
-    val should = remember(songs) { mutableStateMapOf<String, List<String>>() } // wrong: the moods ticked for a song
+    val ticked = remember(songs) { mutableStateMapOf<String, Boolean>() }      // ✓ Right, by song (default: right)
+    val should = remember(songs) { mutableStateMapOf<String, List<String>>() } // the moods changed to, by song
+    fun changedOf(t: Track) = should[t.id]?.let { it.isNotEmpty() && it.toSet() != had[t.id].orEmpty().toSet() } == true
     val n = songs.size
     FullScreen((if (right) "Mood is right" else "Mood is wrong") + if (n == 1) "" else " · $n songs", close) {
         if (songs.isEmpty()) { Empty("No songs of yours here", "Only songs that are files (yours or downloaded) have moods."); return@FullScreen }
-        val changed = songs.count { s -> should[s.id]?.let { it.isNotEmpty() && it.toSet() != had[s.id].orEmpty().toSet() } == true }
+        val changed = songs.filter { changedOf(it) }
+        val rights = songs.filter { !changedOf(it) && (ticked[it.id] ?: right) }
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(if (right) "Each keeps the moods it has, and is kept as an example the app learns from (and leaves Check these). " +
-                "Play one to be sure; Leave out one that isn't right."
-                else "Tick the moods each song should have and untick the wrong ones. Play one to be sure. Each one you change " +
-                "gets those moods and is kept as an example of what was wrong; one left as it is isn't changed.", style = T.sub)
-            if (!right) KeepForGood(KeepChoice.forGood) { KeepChoice.forGood = it }
+            Text("Change any song's moods (tick the right ones, untick the wrong ones) and Play one to be sure. ✓ Right: the app " +
+                "got that song right, as it is. A song whose moods you change counts as changed, never as right, so the app " +
+                "learns from your change. Each is kept as an example (and leaves Check these).", style = T.sub)
+            KeepForGood(KeepChoice.forGood) { KeepChoice.forGood = it }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (right) {
-                    val keep = songs.filter { left[it.id] != true }
-                    Pill(if (keep.size == 1) "Save: right" else "Save: %,d right".format(keep.size)) {
-                        MoodExamples.markRight(keep); close()
+                val label = listOfNotNull(rights.size.takeIf { it > 0 }?.let { "%,d right".format(it) },
+                    changed.size.takeIf { it > 0 }?.let { "%,d changed".format(it) }).joinToString(", ")
+                Pill(if (label.isEmpty()) "Save" else "Save: $label") {
+                    if (rights.isEmpty() && changed.isEmpty()) { Music.toast("Nothing to save: tick ✓ Right, or change a song's moods"); return@Pill }
+                    if (rights.isNotEmpty()) MoodExamples.markRight(rights)
+                    if (changed.isNotEmpty()) {
+                        MoodExamples.markWrong(changed.map { it to should[it.id].orEmpty() }, KeepChoice.forGood)
+                        Music.toast(if (changed.size == 1) "Its new moods are saved, and kept as an example" else "%,d songs' new moods saved, and kept as examples".format(changed.size))
                     }
-                } else Pill(if (changed == 0) "Save" else "Save %,d changed".format(changed)) {
-                    MoodExamples.markWrong(songs.map { it to (should[it.id] ?: had[it.id].orEmpty()) }, KeepChoice.forGood)
-                    if (changed > 0) { Music.toast(if (changed == 1) "Its new moods are saved, and kept as an example" else "%,d songs' new moods saved, and kept as examples".format(changed)); close() }
+                    close()
                 }
                 Pill("Cancel", quiet = true) { close() }
             }
@@ -70,21 +77,28 @@ fun MoodVerdictSheet(ui: Ui, tracks: List<Track>, right: Boolean) {
         LazyColumn(Modifier.fillMaxWidth().navigationBarsPadding()) {
             items(songs, key = { it.id }) { t ->
                 val now = should[t.id] ?: had[t.id].orEmpty()
-                val out = left[t.id] == true
+                val isChanged = changedOf(t)
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
                     Text("${t.title} · ${t.artist.split(",")[0].trim()}", style = T.body, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text("Its moods: " + had[t.id].orEmpty().joinToString(", ").ifEmpty { "none yet" } +
-                        (MoodExamples.of(t)?.let { if (it.right) " · marked right before" else " · marked wrong before" } ?: ""), style = T.sub)
-                    if (!right) Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        (MoodExamples.of(t)?.let { if (it.right) " · marked right before" else " · changed before" } ?: ""), style = T.sub)
+                    // Every mood, wrapped (none hidden off the edge)
+                    FlowRow(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         for (m in Moods.ALL) Chip(m, m in now) { should[t.id] = if (m in now) now - m else now + m }
                     }
-                    Row(Modifier.padding(vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.padding(vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         val playing = Music.current()?.id == t.id
                         Pill(if (playing && !Music.paused) "❚❚ Pause" else "▶ Play", quiet = !playing) {
                             if (playing) Music.togglePause() else Music.playFrom(songs, songs.indexOfFirst { it.id == t.id }, radio = false)
                         }
-                        if (right) Chip(if (out) "Left out" else "Leave out", out) { left[t.id] = !out }
-                        else if (should[t.id] != null) Pill("Undo", quiet = true) { should.remove(t.id) }
+                        if (isChanged) {
+                            Text("Changed: kept as a change", style = T.sub.copy(color = C.accent))
+                            Pill("Undo", quiet = true) { should.remove(t.id) }
+                        } else {
+                            val on = ticked[t.id] ?: right
+                            Chip(if (on) "✓ Right" else "Right?", on) { ticked[t.id] = !on }
+                        }
                     }
                     PreviewSeek(t)
                 }

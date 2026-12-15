@@ -4,9 +4,10 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
-## 8.4.5: Permissions show what's allowed (Android; the PC needs no permissions)
+## 8.4.5: Mood is right can change moods too, and Permissions show what's allowed (Android, Windows and Linux)
 
-- **Each permission says whether it's allowed:** in Settings › Permissions, an allowed one shows **✓ Allowed** (a tap still opens its page on the phone), a missing one **Allow…**. Before, every one just said Open settings, so you couldn't tell which were on.
+- **Mood is right and Mood is wrong work the same way:** both show every mood of each song (none cut off at the edge any more) to change any of them, and Keep it for good?. Each song has a **✓ Right** tick (on at first for Mood is right): only a song left as it was and ticked counts as the app getting it right. Change a song's moods and it counts as **changed** instead, so the app learns from your fix and never thinks it got that one right.
+- **Each permission says whether it's allowed:** in Settings › Permissions (the phone: the PC needs none), an allowed one shows **✓ Allowed** (a tap still opens its page on the phone), a missing one **Allow…**. Before, every one just said Open settings, so you couldn't tell which were on.
 
 ## 8.4.4: Mood examples that teach the app, Remove all moods really removes them, and Focus fixed (Android, Windows and Linux)
 
