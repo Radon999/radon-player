@@ -211,7 +211,7 @@ What the words are about, in short (the owner gave lines from each).
 | On the Sea | Beach House | Sad (and Dreamy, Groovy): bodies stopped, spirit leaving, only a moment left. |
 | Sparks | Coldplay | Sad, words a little bittersweet: I was wrong, I won't let you down, I cry. |
 | Sharpener | Cavetown | Sad: the most devastating in words and sound (self-harm, shame, pills, being called selfish). |
-| Slipping Lately | Cavetown | Sad, probably Groovy: slipping, condition critical, "attention seeking". (Not in the PC file.) |
+| Slipping Lately | Cavetown | Sad, probably Groovy: slipping, condition critical, "attention seeking". (The file is named "Sliipping Lately", a typo.) |
 | Dear | Cavetown | Sad: everyone has a thing that brings tears; screaming inside, but I don't want to die. |
 
 Out of the list: **Become** (Beach House) is Romantic and Dreamy (the rules got that right). **Hug All Ur Friends**
