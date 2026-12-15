@@ -18,6 +18,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.heightIn
 import org.omarchy.music.Music
 import org.omarchy.music.Track
 import org.omarchy.music.fmtTime
@@ -74,4 +78,36 @@ internal fun RescanNotice(inset: Boolean = true) {
         "your moods are, you can leave them as they are, but for the best results do a complete rescan. This goes away " +
         "once a complete rescan has been done.",
         style = T.sub.copy(color = C.red), modifier = Modifier.padding(horizontal = if (inset) 14.dp else 0.dp, vertical = 6.dp))
+}
+
+/** (8.4.6, the owner's) Lyrics… wherever moods are chosen by hand (the Tagger, Mood is right / wrong, Check these,
+ *  the Mood quiz, Queued mood edits): the song's lyrics in a window of their own, big enough to read, to judge its
+ *  mood by its words. Found as the lyrics are anywhere in the app (the file, then the lyrics sites). */
+@Composable
+internal fun LyricsButton(t: Track) {
+    var open by remember(t.id) { mutableStateOf(false) }
+    Pill("Lyrics…", quiet = true) { open = true }
+    if (open) LyricsWindow(t) { open = false }
+}
+
+@Composable
+internal fun LyricsWindow(t: Track, close: () -> Unit) {
+    var words by remember(t.id) { mutableStateOf<String?>(null) }
+    var done by remember(t.id) { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(t.id) {
+        Music.bg({ org.omarchy.music.LyricsScan.wordsFor(t) }) { r, _ ->
+            words = r?.first ?: if (r?.second == true) "(An instrumental: no words.)" else null
+            done = true
+        }
+    }
+    androidx.compose.material3.AlertDialog(onDismissRequest = close, containerColor = C.light,
+        title = { Text(t.title + " · " + t.artist.split(",")[0].trim(), style = T.head) },
+        text = {
+            androidx.compose.foundation.layout.Box(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState())) {
+                androidx.compose.foundation.text.selection.SelectionContainer {
+                    Text(words ?: if (done) "No lyrics found for this song." else "Finding the lyrics…", style = T.body.copy(lineHeight = 24.sp))
+                }
+            }
+        },
+        confirmButton = { androidx.compose.material3.TextButton(close) { Text("Close", color = C.accent) } })
 }

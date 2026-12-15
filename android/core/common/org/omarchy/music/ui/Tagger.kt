@@ -300,6 +300,7 @@ private fun TaggerMood(tracks: List<Track>) {
         }
     }
     KeepForGood(good) { g -> KeepChoice.forGood = g; if (byYou && g != good) moods.pick(mine, ticked.ifEmpty { null }, g) else moods.version++ }
+    if (mine.size == 1) LyricsButton(mine[0])   // (8.4.6) its words in a window of their own, to judge its mood by
     // (8.4, the owner's) Why this mood? What put each mood there, what the sound is like, and the song's energy (1–10)
     val single = mine.singleOrNull()
     if (single != null) {

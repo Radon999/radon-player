@@ -87,6 +87,7 @@ private fun QueuedMoodRow(r: MoodQueue.Shown) {
         // Listen before deciding: play it (or pause), and jump on to hear its quiet and loud parts
         val playing = Music.current()?.id == t.id
         Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            LyricsButton(t)   // (8.4.6) its words in a window of their own
             if (!playing) Pill("▶ Listen") { Music.playList(listOf(t)) }
             else {
                 Pill(if (Music.paused) "▶ Play" else "⏸ Pause") { Music.togglePause() }

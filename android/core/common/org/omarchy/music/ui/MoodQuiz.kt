@@ -74,7 +74,7 @@ private fun MoodQuiz(ui: Ui, songs: List<Track>, close: () -> Unit) {
                 Text(t.title, style = T.title, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(t.artist.split(",")[0].trim(), style = T.sub, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text("Now: " + shown.joinToString(", ").ifEmpty { "no mood" }, style = T.sub, modifier = Modifier.padding(top = 4.dp))
-                Row(Modifier.padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Pill("▶ Clip (${CLIP_SECS}s)") {
                         clipOf = t.id
                         val from = if (t.duration > 0) t.duration * CLIP_AT else 0.0
@@ -89,6 +89,7 @@ private fun MoodQuiz(ui: Ui, songs: List<Track>, close: () -> Unit) {
                         clipOf = null
                         if (Music.current()?.id == t.id) { if (Music.paused) Music.togglePause() } else Music.playList(listOf(t))
                     }
+                    LyricsButton(t)   // (8.4.6) its words in a window of their own
                 }
                 PreviewSeek(t)
                 Text("Which moods fit it?", style = T.sub)

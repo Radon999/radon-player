@@ -4,6 +4,10 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 8.4.6: The lyrics beside every mood choice (Android, Windows and Linux)
+
+- **Lyrics… wherever you choose moods:** the Tagger, Mood is right / Mood is wrong, Check these, the Mood quiz and Queued mood edits each have a **Lyrics…** button: the song's lyrics in a window of their own, big enough to read (and to copy from), so you can judge its mood by its words as well as its sound.
+
 ## 8.4.5: Mood is right can change moods too, the DJ's mood sets can be turned off, and Permissions show what's allowed (Android, Windows and Linux)
 
 - **The DJ's mood sets can be turned off:** a **Mood sets** switch on the DJ tab (on at first), with an ⓘ: moods are in beta, so if you'd rather not have their sets in the DJ, turn it off. The DJ then leaves out its mood sets, the sets made from a song's mood, and its mood turns (reading the room, asking if you'd like a change); every other set plays as before.
