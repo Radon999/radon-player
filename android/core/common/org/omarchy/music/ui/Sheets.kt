@@ -2406,7 +2406,7 @@ private fun Line(name: String, state: String, ok: Boolean, note: String = "", in
 
 /** The ⓘ of a setting (or the red "!" of one that must be read): a small circle to tap. */
 @Composable
-private fun InfoDot(alert: Boolean, name: String, onClick: () -> Unit) {
+internal fun InfoDot(alert: Boolean, name: String, onClick: () -> Unit) {
     val col = if (alert) C.red else C.muted
     Box(Modifier.padding(start = 6.dp).clip(R.pill).clickable(onClick = onClick).padding(horizontal = 6.dp, vertical = 2.dp)
         .semantics { contentDescription = (if (alert) "Important: about " else "About ") + name }) {

@@ -692,7 +692,7 @@ private fun MoodsCheck(ui: Ui, list: List<Pair<Track, org.omarchy.music.Moods.Ju
 @Composable
 private fun MoodExamplesRow() {
     org.omarchy.music.MoodExamples.version
-    val own = remember(org.omarchy.music.MoodExamples.version) { org.omarchy.music.MoodExamples.own() }
+    val own = remember(org.omarchy.music.MoodExamples.version) { org.omarchy.music.MoodExamples.yours() }
     val (r, w) = org.omarchy.music.MoodExampleRules.counts(own)
     var busy by remember { androidx.compose.runtime.mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp).clip(R.card).background(C.light.copy(alpha = 0.6f))
@@ -720,7 +720,7 @@ private fun MoodExamplesRow() {
 /** (8.4.4, the owner's words) A red ⓘ in the Moods tab: how the moods get better, update by update, from the examples
  *  the app's creator gives it (Mood is right / Mood is wrong), and that yours change your own app. */
 @Composable
-private fun MoodsGetBetterInfo() = InfoRow("How the moods get better", MOODS_GET_BETTER, alert = true)
+private fun MoodsGetBetterInfo() = MoodsGetBetterRow(MOODS_GET_BETTER)
 
 internal const val MOODS_GET_BETTER = "Every once in a while, the creator of the app looks through the moods and selects songs (one or many " +
     "at once), showing the app which ones are in the wrong moods and which are right (a song's options › Mood is right, or Mood is wrong…). " +
@@ -730,7 +730,10 @@ internal const val MOODS_GET_BETTER = "Every once in a while, the creator of the
     "Every time the app updates, the creator's example file comes with it (and the app checks for a newer one every day), so the scan gets " +
     "better and better, update by update, aiming at every song being right.\n\n" +
     "There are always going to be some songs in the wrong mood. Getting the moods right has been very difficult, and mood is partly a matter " +
-    "of taste, so it will never be 100% correct. But the creator is working to make the moods as good as possible, and they get better with every update."
+    "of taste, so it will never be 100% correct. But the creator is working to make the moods as good as possible, and they get better with every update.\n\n" +
+    "Below: Base app mood examples are the ones that come with the app, for everyone; Your mood examples are the ones you put in " +
+    "yourself (synced to your other device and kept in backups). When the creator's own examples are put in the app, they move from " +
+    "Your mood examples to Base app mood examples by themselves."
 
 /** How many songs Check these shows at a time. */
 private const val CHECK_SHOWN = 25

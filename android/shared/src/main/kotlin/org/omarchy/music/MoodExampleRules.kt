@@ -80,4 +80,14 @@ object MoodExampleRules {
         val got = all(fetched)
         return if (got.size >= mine.size) got else mine
     }
+
+    /** (8.4.4, the owner's) Your examples that are in the base app now: the same song marked at the very same moment
+     *  (the owner's own, sent in and put in the app's file as they were). They count as the base app's, not yours. */
+    fun inBase(own: List<Example>, base: List<Example>): Set<Pair<String, String>> {
+        val b = base.filter { it.at > 0 }.map { it.key to it.at }.toSet()
+        return own.filter { (it.key to it.at) in b }.map { it.key }.toSet()
+    }
+
+    /** Your examples without the ones in the base app now. */
+    fun yours(own: List<Example>, base: List<Example>): List<Example> = inBase(own, base).let { gone -> own.filter { it.key !in gone } }
 }

@@ -329,4 +329,5 @@ Silly Girl: right in Calm and in Sad (loud, still right).
 `MoodExamplesShipped.kt`; a test checks they match) and that the app fetches daily from the `radon-player` branch.
 The AI reads them with every words reading. Only the owner's examples go in: when the owner sends a "Copy for
 Claude" export (or the PC's `mood-examples.json`), add its lines here and regenerate the Kotlin copy. Other users'
-examples stay in their own app.
+examples stay in their own app. **Keep each example's `at` (the moment it was made) exactly as in the export:** the
+app moves the owner's own examples from "Your mood examples" to "Base app mood examples" by matching song + `at`.

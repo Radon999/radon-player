@@ -10,7 +10,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.sp
+import org.omarchy.music.MoodExampleRules
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
@@ -82,4 +91,39 @@ fun MoodVerdictSheet(ui: Ui, tracks: List<Track>, right: Boolean) {
             }
         }
     }
+}
+
+/** (8.4.4, the owner's) "How the moods get better", red, with its ⓘ (the Moods tab): the text, how many mood examples
+ *  the base app has and how many are yours, and the two lists: Base app mood examples, Your mood examples. */
+@Composable
+internal fun MoodsGetBetterRow(text: String) {
+    var asked by remember { mutableStateOf(false) }
+    val name = "How the moods get better"
+    Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(name, style = T.body.copy(fontSize = 16.sp, color = C.red), modifier = Modifier.weight(1f, fill = false))
+        InfoDot(true, name) { asked = true }
+    }
+    if (!asked) return
+    val v = MoodExamples.version
+    val base = remember(v) { runCatching { MoodExamples.base() }.getOrDefault(emptyList()) }
+    val yours = remember(v) { runCatching { MoodExamples.yours() }.getOrDefault(emptyList()) }
+    var tab by remember { mutableStateOf("base") }
+    AlertDialog(onDismissRequest = { asked = false }, containerColor = C.light,
+        title = { Text(name, style = T.head) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.heightIn(max = 220.dp).verticalScroll(rememberScrollState())) { Text(text, style = T.body) }
+                Text("Base app mood examples: %,d · Your mood examples: %,d".format(base.size, yours.size), style = T.title)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Chip("Base app mood examples", tab == "base") { tab = "base" }
+                    Chip("Your mood examples", tab == "yours") { tab = "yours" }
+                }
+                val list = if (tab == "base") base else yours
+                if (list.isEmpty()) Text(if (tab == "base") "None yet." else "None yet: select songs › Mood is right, or Mood is wrong…", style = T.sub)
+                else LazyColumn(Modifier.heightIn(max = 260.dp)) {
+                    items(list, key = { it.key.toString() }) { e -> Text(MoodExampleRules.aiLine(e).removePrefix("- "), style = T.sub, modifier = Modifier.padding(vertical = 2.dp)) }
+                }
+            }
+        },
+        confirmButton = { TextButton({ asked = false }) { Text("Close", color = C.accent) } })
 }

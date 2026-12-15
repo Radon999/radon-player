@@ -57,4 +57,17 @@ class MoodExampleRulesTest {
         // a fetched file with fewer lines than the app's own copy (an old one) isn't used
         assertEquals(shipped.size, r.shipped("x\ty\tCalm\tright\t\t1").size)
     }
+
+    @Test fun yoursPutInTheBaseAppMoveThere() {
+        val mine = MoodExampleRules.Example("Fog", "Radiohead", listOf("Happy"), false, listOf("Bittersweet"), 1_800_000_000_123)
+        val other = MoodExampleRules.Example("Bubbly", "Colbie Caillat", listOf("Happy"), true, at = 1_800_000_000_456)
+        // the same song in the base app, but from another moment (someone else's, or an older one): still yours
+        val base = listOf(mine.copy(at = 1_700_000_000_000))
+        assertEquals(listOf(mine, other), r.yours(listOf(mine, other), base))
+        // put in the base app as it was (the owner's own, sent in): it moves out of yours
+        val base2 = listOf(mine)
+        assertEquals(listOf(other), r.yours(listOf(mine, other), base2))
+        // through the file's lines too
+        assertEquals(listOf(other), r.yours(listOf(mine, other), r.all(r.line(mine))))
+    }
 }

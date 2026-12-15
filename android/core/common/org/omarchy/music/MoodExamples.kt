@@ -25,6 +25,12 @@ object MoodExamples {
 
     fun own(): List<MoodExampleRules.Example> = MoodExampleRules.all(Prefs.text(MoodExampleRules.PREF))
 
+    /** The base app's examples: the ones that come with the app, or the newer ones fetched from the published branch. */
+    fun base(): List<MoodExampleRules.Example> = MoodExampleRules.shipped(Prefs.text(LIVE_KEY))
+
+    /** Your examples, without the ones in the base app now (the owner's own, once put in the app as they were). */
+    fun yours(): List<MoodExampleRules.Example> = MoodExampleRules.yours(own(), base())
+
     /** The example of a song, if it has one. */
     fun of(t: Track): MoodExampleRules.Example? = statsKey(t.title, t.artist).let { k -> own().firstOrNull { it.key == k } }
 
@@ -93,12 +99,13 @@ object MoodExamples {
      *  file is), as JSON: what the scan is tuned from. */
     fun forClaude(): String {
         val index = runCatching { Music.songIndex() }.getOrDefault(emptyMap())
-        val items = own().map { e ->
+        val items = yours().map { e ->
             val t = index[e.key]
             val m = LinkedHashMap<String, kotlinx.serialization.json.JsonElement>()
             m["title"] = JsonPrimitive(e.title); m["artist"] = JsonPrimitive(e.artist)
             m["verdict"] = JsonPrimitive(if (e.right) "right" else "wrong")
             m["had"] = JsonArray(e.had.map { JsonPrimitive(it) })
+            m["at"] = JsonPrimitive(e.at)   // kept as it is when put in the base app, so it leaves "Your mood examples" then
             if (!e.right) m["should"] = JsonArray(e.should.map { JsonPrimitive(it) })
             if (t != null) {
                 m["album"] = JsonPrimitive(t.album)
