@@ -283,6 +283,8 @@ private fun AccountsSheet(ui: Ui) {
             PcWidgetLines(ui) { name, state, ok, actions -> Line(name, state, ok, actions = actions) }
             }
             }
+            // (8.4.3, the owner's) every permission any feature needs, allowed or not, with where to allow it
+            Group("Permissions", ui) { PermissionLines() }
             Group("Personalization", ui) {
             PersonalizationLines(ui)
             }
@@ -3989,5 +3991,24 @@ private fun SetlistLines() {
     }
     Row(Modifier.fillMaxWidth().padding(start = 8.dp, bottom = 6.dp)) {
         Field(key, "setlist.fm API key", password = true) { key = it.trim(); P.setText(K.KEY, key) }
+    }
+}
+
+/** (8.4.3, the owner's) Settings › Permissions: each permission a feature of the app needs, whether it's allowed, and
+ *  Allow… to the phone's page for it. Looked at again on coming back from the phone's settings. */
+@Composable
+private fun PermissionLines() {
+    val resumed = Music.resumed
+    val list = remember(resumed) { runCatching { appPermissions() }.getOrDefault(emptyList()) }
+    if (list.isEmpty()) {
+        Line("Permissions", "The PC needs no permissions: every feature works without them", true) {}
+        return
+    }
+    val off = list.count { !it.has }
+    Text(if (off == 0) "Every permission the app's features need is allowed." else
+        "%d of %d not allowed: the features they're for can't work until they are.".format(off, list.size),
+        style = T.sub.copy(color = if (off == 0) C.accent else C.red), modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp))
+    for (p in list) Line(p.name, (if (p.has) "Allowed" else "Not allowed") + " · " + p.forWhat, p.has, alert = !p.has) {
+        Pill(if (p.has) "Open settings" else "Allow…", quiet = p.has) { openSystemSettings(p.open) }
     }
 }

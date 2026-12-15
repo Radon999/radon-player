@@ -106,6 +106,10 @@ fun openSystemSettings(kind: String) {
             android.net.Uri.parse("package:" + c.packageName))
         // Android's Bluetooth devices (Ignore Bluetooth devices: a device's Media audio switched off there)
         "bluetooth" -> android.content.Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)
+        // (8.4.3) Settings › Permissions
+        "fullscreen" -> if (android.os.Build.VERSION.SDK_INT >= 34) android.content.Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+            android.net.Uri.parse("package:" + c.packageName)) else android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:${c.packageName}"))
+        "install" -> android.content.Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:" + c.packageName))
         else -> android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:${c.packageName}"))
     }
     runCatching { c.startActivity(i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
@@ -545,4 +549,26 @@ fun broughtFont(files: List<Pair<String, Boolean>>): androidx.compose.ui.text.fo
     for ((path, _) in files) assets.open(path).close()   // (a file that isn't there: said now, not as a crash when text is drawn)
     return androidx.compose.ui.text.font.FontFamily(files.map { (path, bold) ->
         androidx.compose.ui.text.font.Font(path, assets, if (bold) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Normal) })
+}
+
+/** (8.4.3, the owner's) Settings › Permissions: every permission a feature of the app needs, whether it's allowed, and
+ *  where to allow it. Android's own questions are put as the app starts; these are the same, to see at any time. */
+fun appPermissions(): List<AppPerm> {
+    val c = Music.ctx
+    val sdk = android.os.Build.VERSION.SDK_INT
+    val audio = if (sdk >= 33) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE
+    return buildList {
+        add(AppPerm("Music and audio", "To see the songs on this phone", hasPermission(audio), "app"))
+        add(AppPerm("All files access", "To change your own songs' tags, moods, lyrics and covers (not only the app's downloads), " +
+            "and to show the cover kept in a song's folder", Music.canWriteOwnFiles(), "allfiles"))
+        add(AppPerm("Microphone", "The visualizer (nothing is recorded), speaking a search, and answering the DJ out loud",
+            hasPermission(Perm.MIC), "app"))
+        if (sdk >= 33) add(AppPerm("Notifications", "The player in your notifications and on the lock screen", hasPermission(Perm.NOTIFY), "notifications"))
+        if (org.omarchy.music.BtActive.there) add(AppPerm("Nearby devices", "Ignore Bluetooth devices: giving your headphones the music back " +
+            "when your car takes it", org.omarchy.music.BtActive.can, "app"))
+        if (sdk >= 34) add(AppPerm("Full-screen notifications", "The lock screen player (Now playing over the lock screen)",
+            runCatching { c.getSystemService(android.app.NotificationManager::class.java).canUseFullScreenIntent() }.getOrDefault(false), "fullscreen"))
+        if (sdk >= 26) add(AppPerm("Install unknown apps", "Installing an update of the app from inside it",
+            runCatching { c.packageManager.canRequestPackageInstalls() }.getOrDefault(false), "install"))
+    }
 }

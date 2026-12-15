@@ -246,6 +246,9 @@ fun shareFiles(uris: List<String>, title: String) {
 
 fun openSystemSettings(kind: String) {}
 
+/** (8.4.3) Settings › Permissions: the PC asks for none (every feature works without them). */
+fun appPermissions(): List<AppPerm> = emptyList()
+
 @Composable
 fun currentActivity(): Any? = null
 
