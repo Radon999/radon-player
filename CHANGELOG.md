@@ -4,6 +4,12 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 8.4.4: Remove all moods really removes them, for good (Android, Windows and Linux)
+
+- **Removed means removed:** Remove all moods now takes the moods out of every file every way there is (the usual writer, then blanking the tag in place, then the tag library), and reads each file again to check none is left. Before, a file it couldn't change kept its old MOOD tag, and the app read it straight back at the next start: that's why the moods came back after updating.
+- **The playing song too:** its file is left alone while it plays, then cleaned as soon as it stops.
+- **Nothing brings them back:** a file the device won't let the app change has its old mood ignored everywhere (the Moods tab, the DJ, smart playlists and Tags match to your other device) and is tried again at every start. Only a new Scan moods gives the songs moods again.
+
 ## 8.4.3: Moods overhauled with your own examples: Groovy, energy by sound, picks you choose to keep, a rescan recommended (Android, Windows and Linux)
 
 - **A rescan is recommended (the phone and the PC):** the way the scan decides moods has been greatly overhauled, from more than a hundred of the owner's own songs and what each one should be. Some changes are so big that the moods found before don't match them, so the Moods and DJ tabs say in red that it's best to clear your moods completely (Settings › Scanner › Lyrics & moods › Remove all moods) and run Scan moods again. You can keep the moods you have if you're happy with them. The note goes away once a complete rescan has been done.

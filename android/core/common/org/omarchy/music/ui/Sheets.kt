@@ -1069,10 +1069,12 @@ private fun LyricsMoodsLines(ui: Ui) {
                     "picked yourself is forgotten. Then run Scan moods on the Moods tab to give " +
                     "every song its moods again from its sound and words; that takes as long as the first time. Continue?") to {
                     moods.removeAll { changed, left, stuck ->
-                        if (stuck == 0) Music.toast("All moods removed (%,d files changed%s): run Scan moods on the Moods tab"
-                            .format(changed, if (left > 0) ", %,d this ${DEVICE} may not change or the playing song".format(left) else ""))
-                        else Music.toast("Moods removed from %,d files, but %,d still have one (Settings › Problems says which and why)%s"
-                            .format(changed, stuck, if (left > 0) "; %,d this ${DEVICE} may not change or the playing song".format(left) else "")) } }
+                        // (8.4.4) left: the playing song (and the next), taken out of its file as soon as it isn't playing;
+                        // stuck: files this $DEVICE can't change now, their moods ignored and tried again at every start
+                        val later = if (left > 0) "; the playing song's file follows as soon as it stops playing" else ""
+                        if (stuck == 0) Music.toast("All moods removed (%,d files changed%s): run Scan moods on the Moods tab".format(changed, later))
+                        else Music.toast(("Moods removed from %,d files. %,d this $DEVICE won't let the app change yet: their moods are ignored " +
+                            "and taken out when it can (Settings › Problems says why)%s").format(changed, stuck, later)) } }
             }
         }
     }

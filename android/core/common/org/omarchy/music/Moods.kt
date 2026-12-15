@@ -439,10 +439,10 @@ object Moods {
         load()
         val paths = runCatching { Music.mySongs() }.getOrDefault(emptyList()).mapNotNullTo(HashSet()) { pathOf(it) }
         return synchronized(lock) {
-            Counts(paths.count { p -> known[p]?.let { it.heard || it.confirmed.isNotEmpty() || it.kept.isNotEmpty() || it.inFile.isNotEmpty() } == true },
+            Counts(paths.count { p -> known[p]?.let { it.heard || it.confirmed.isNotEmpty() || it.kept.isNotEmpty() || (it.inFile.isNotEmpty() && !it.wiped) } == true },
                 // Heard whole: only the songs Full scan really heard (a mood in the file isn't counted as heard any more)
                 paths.count { known[it]?.full == true }, paths.size,
-                paths.count { known[it]?.inFile?.isNotEmpty() == true },
+                paths.count { known[it]?.let { e -> e.inFile.isNotEmpty() && !e.wiped } == true },
                 paths.count { known[it]?.looked != true },
                 paths.count { known[it]?.lyr?.isNotEmpty() == true },
                 paths.count { known[it]?.lyrInFile == true },
@@ -501,6 +501,7 @@ object Moods {
      *  lyrics only run when you tap them. */
     fun auto() {
         lookFiles()   // moods already in the files (written on the PC, say) noticed straight away, with no scan
+        wipeLeft()    // (8.4.4) files Remove all moods couldn't change before (playing then): taken out now
         if (!restoreFile.isFile) return
         Thread({
             runCatching { applyRestored() }.onFailure { Crashes.caught(it) }
@@ -601,6 +602,70 @@ object Moods {
     var removing by mutableStateOf<Pair<Int, Int>?>(null)
         private set
 
+    private const val WIPE_LEFT_KEY = "moods_wipe_left_844"   // files Remove all moods couldn't change yet, one a line
+
+    /** (blocking, 8.4.4) The MOOD and MOOD_LYRICS tags taken out of a file every way there is, until none is left in it:
+     *  the usual writer, then blanked in place where they are (every other byte kept: [MoodWipe]), then the tag library.
+     *  The file is read again after each. Whether none is left, and what stood in the way if one is. */
+    private fun takeOut(p: String, names: Set<String>, force: Boolean = false): Pair<Boolean, String?> {
+        fun left() = runCatching { Music.ctx.openIn(p)?.buffered()?.use { MoodTag.readTags(it, names) } }.getOrNull().orEmpty()
+        var err: String? = null
+        var raw = left()
+        if (raw.isEmpty() && !force) return true to null
+        if (!raw[MoodTag.MOOD].isNullOrBlank() || force) runCatching { LyricsTags.writeMood(Music.ctx, p, "") }.onFailure { err = it.message }
+        if (!raw[MoodTag.MOOD_LYRICS].isNullOrBlank()) runCatching { LyricsTags.writeTags(Music.ctx, p, null, mapOf(MoodTag.MOOD_LYRICS to "")) }.onFailure { err = it.message }
+        raw = left(); if (raw.isEmpty()) return true to null
+        // On the phone a song's address isn't its file's path: its real file is found and changed directly
+        runCatching {
+            FileTags.pathOf(p)?.let { File(it) }?.takeIf { it.isFile && it.canWrite() }?.let { f -> SafeWrite.alone(p) { MoodWipe.wipe(f, names) } }
+        }.onFailure { err = it.message }
+        raw = left(); if (raw.isEmpty()) return true to null
+        if (!raw[MoodTag.MOOD].isNullOrBlank()) runCatching { FileTags.write(Music.ctx, p, mapOf("mood" to "")) }.onFailure { err = it.message }
+        return left().isEmpty() to err
+    }
+
+    @Volatile private var wiping = false
+    /** (8.4.4) The files Remove all moods couldn't change (the song playing then, or the one next; one the app may not
+     *  change yet) tried again: at every start, and every half minute while one is playing. A song scanned again since
+     *  (its new moods are wanted) is left alone. */
+    fun wipeLeft() {
+        if (wiping || Prefs.text(WIPE_LEFT_KEY).isBlank()) return
+        wiping = true
+        Music.scope.launch {
+            try {
+                for (round in 0..360) {
+                    // Waited on only while a song of them is playing (one the app may not change waits for the next start)
+                    val busy = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { wipeRound() }.getOrDefault(false) }
+                    version++
+                    if (!busy) break
+                    kotlinx.coroutines.delay(30_000)
+                }
+            } finally { wiping = false }
+        }
+    }
+
+    /** (blocking) One go at [wipeLeft]'s files; whether one of them is still playing. */
+    private fun wipeRound(): Boolean {
+        load()
+        val names = setOf(MoodTag.MOOD, MoodTag.MOOD_LYRICS)
+        val todo = Prefs.text(WIPE_LEFT_KEY).split('\n').filter { it.isNotBlank() }
+        val still = ArrayList<String>(); var busy = false
+        for (p in todo) {
+            val e = synchronized(lock) { known[p] }
+            // scanned again since (or forgotten): its moods now are wanted, left alone
+            if (e == null || !e.wiped || e.heard) continue
+            if (running || writing || Music.inUse(p)) { still += p; busy = true; continue }
+            val (gone, _) = runCatching { takeOut(p, names) }.getOrDefault(false to null)
+            if (gone) synchronized(lock) {
+                val mt = runCatching { AudioTools.modified(p) }.getOrNull() ?: e.mtime
+                known[p] = MoodEntry(mtime = mt, len = e.len, looked = true)
+            } else still += p
+        }
+        if (still.size != todo.size) save()
+        Prefs.setText(WIPE_LEFT_KEY, still.joinToString("\n"))
+        return busy
+    }
+
     /** Remove all moods (Settings), for a completely fresh start: every song's MOOD tag and its words' reading
      *  (MOOD_LYRICS) taken out of its file (only those two tags: artist, album, title and every other tag stay exactly as
      *  they are), and everything the app knew of moods forgotten, the ones you picked and what your fixes taught too.
@@ -623,41 +688,27 @@ object Moods {
             // is forgotten all the same: before, the app read it straight back out of the file, and the moods returned.
             val stays = HashMap<String, String>()
             fun moodIn(p: String) = MoodTag.pickAll(inFile(p)[MoodTag.MOOD])
+            val later = ArrayList<String>()   // (8.4.4) playing, or next: taken out once it isn't ([wipeLeft])
             for ((i, p) in paths.withIndex()) {
                 if (i % 20 == 0) Music.scope.launch { removing = i to paths.size }
-                if (p == playing) { left++; moodIn(p).takeIf { it.isNotEmpty() }?.let { stays[p] = it }; continue }
                 val raw = inFile(p)
-                val mood = raw[MoodTag.MOOD].orEmpty().trim(); val words = raw[MoodTag.MOOD_LYRICS].orEmpty().trim()
-                if (!canWrite(p)) {
-                    if (mood.isNotEmpty() || words.isNotEmpty()) left++
-                    MoodTag.pickAll(mood).takeIf { it.isNotEmpty() }?.let { stays[p] = it }
+                val seen = synchronized(lock) { known[p] }?.let { it.inFile.isNotEmpty() || it.picked.isNotEmpty() } == true
+                if (raw.isEmpty() && !seen) continue
+                // (8.4.4) The song playing (or next) isn't changed under the player: set aside now, taken out after
+                if (p == playing || Music.inUse(p)) {
+                    left++; later += p
+                    stays[p] = moodIn(p)
                     continue
                 }
-                var did = false
-                var err: Throwable? = null
-                // Only the MOOD tag (and the words' reading) changes, never the album, the artist or any other tag
-                // Any mood the file has, or the app saw in it (a format whose tags it reads another way)
-                val had = mood.isNotEmpty() || synchronized(lock) { known[p] }?.let { it.inFile.isNotEmpty() || it.picked.isNotEmpty() } == true
-                if (had) runCatching { LyricsTags.writeMood(Music.ctx, p, "") }.onSuccess { did = it || did }.onFailure { err = it }
-                if (words.isNotEmpty()) runCatching { LyricsTags.writeTags(Music.ctx, p, null, mapOf(MoodTag.MOOD_LYRICS to "")) }
-                    .onSuccess { did = it || did }.onFailure { err = it }
-                // Checked: the file read again, and any mood still in it (a tag the usual writer can't change: an MP3's
-                // tag with an extended header, an M4A's mood under another app's name, a FLAC behind an ID3 tag, a file
-                // the writer couldn't replace) blanked where it is, every other byte of the file kept
-                if (mood.isNotEmpty() || words.isNotEmpty()) {
-                    if (inFile(p).isNotEmpty()) {
-                        if (!p.startsWith("content:")) runCatching {
-                            SafeWrite.alone(p) { MoodWipe.wipe(File(if (p.startsWith("file:")) java.net.URI(p).path else p), names) }
-                        }.onSuccess { if (it > 0) did = true }.onFailure { err = it }
-                        if (inFile(p).isNotEmpty()) {
-                            stuck++
-                            moodIn(p).takeIf { it.isNotEmpty() }?.let { stays[p] = it }
-                            if (why.size < 8) why[p.substringAfterLast('/').substringAfterLast('\\')] = err?.message ?: "its tag couldn't be changed"
-                        }
-                    }
-                }
-                if (did) changed++
+                // Every way there is, each checked by reading the file again (only the MOOD and MOOD_LYRICS tags change,
+                // never the album, the artist or any other tag)
+                val (gone, err) = takeOut(p, names, force = seen)
+                if (gone) { changed++; continue }
+                stuck++; later += p
+                stays[p] = moodIn(p)
+                if (why.size < 8) why[p.substringAfterLast('/').substringAfterLast('\\')] = err ?: FileTags.whyNot(p).ifEmpty { "its tag couldn't be changed" }
             }
+            Prefs.setText(WIPE_LEFT_KEY, later.joinToString("\n"))
             if (why.isNotEmpty()) Crashes.note("Remove all moods: %,d files kept a mood, e.g. ".format(stuck) +
                 why.entries.joinToString("; ") { "${it.key} (${it.value})" })
             // Moods from your other device aren't taken until this one has heard its songs again (a sync before the
@@ -672,6 +723,11 @@ object Moods {
                     known[p] = stays[p]?.let { m -> MoodEntry(mtime = mt, len = e.len, looked = true, inFile = m, wrote = m, wiped = true) }
                         ?: MoodEntry(mtime = mt, len = e.len)
                 }
+                // (8.4.4) and a file that kept one but wasn't known here yet
+                for ((p, m) in stays) if (p !in known) {
+                    val mt = runCatching { AudioTools.modified(p) }.getOrNull() ?: 0L
+                    known[p] = MoodEntry(mtime = mt, looked = true, inFile = m, wrote = m, wiped = true)
+                }
                 artists.clear(); ok.clear(); bias.clear()
             }
             restoreFile.delete()
@@ -680,6 +736,7 @@ object Moods {
             Triple(changed, left, stuck)
         }) { r, _ ->
             removing = null; version++; recount()
+            wipeLeft()
             val (changed, left, stuck) = r ?: Triple(0, 0, 0)
             done(changed, left, stuck)
         }
@@ -752,7 +809,7 @@ object Moods {
         load()
         val p = pathOf(t) ?: return@runCatching null
         val e = synchronized(lock) { known[p] } ?: return@runCatching null
-        e.own.ifEmpty { e.inFile.ifEmpty { e.kept.take(MoodRules.MOST_TAGGED).joinToString(";") } }
+        e.own.ifEmpty { e.inFile.takeUnless { e.wiped }.orEmpty().ifEmpty { e.kept.take(MoodRules.MOST_TAGGED).joinToString(";") } }
     }.getOrNull()
 
     /** (blocking) Tags match: this song's moods made exactly the main device's (any others here taken off; none there:
@@ -975,8 +1032,12 @@ object Moods {
         val kept = base.lyr.takeIf { !base.lyrInFile }.orEmpty()
         val keepOwn = kept.isNotEmpty() && (words.isEmpty() ||
             (LyricsReading.parse(kept)?.rank ?: 0) > (LyricsReading.parse(words)?.rank ?: 0))
-        val now = base.copy(mtime = m, looked = true, inFile = mood,
-            lyr = if (keepOwn) kept else words, lyrInFile = !keepOwn && words.isNotEmpty())
+        // (8.4.4) A mood Remove all moods couldn't take out of the file yet stays set aside, whatever else changed, until
+        // the song is scanned again (only another mood put in the file since is read)
+        // (the words' reading left in it too: it's no more read than the mood)
+        val stillWiped = e != null && e.wiped && !e.heard && mood == e.inFile
+        val now = base.copy(mtime = m, looked = true, inFile = mood, wiped = stillWiped,
+            lyr = if (keepOwn) kept else if (stillWiped) "" else words, lyrInFile = !keepOwn && !stillWiped && words.isNotEmpty())
         synchronized(lock) { known[path] = now }
         return now
     }
@@ -1455,7 +1516,7 @@ object Moods {
         var locked = 0; var unknown = 0
         for ((p, t) in Music.mySongs().mapNotNull { t -> pathOf(t)?.let { it to t } }.distinctBy { it.first }) {
             val e = synchronized(lock) { known[p] }
-            if (e != null && e.inFile.isNotBlank()) continue   // it has moods: kept as they are
+            if (e != null && e.inFile.isNotBlank() && !e.wiped) continue   // it has moods: kept as they are
             val m = if (e == null || !(e.heard || e.full || e.own.isNotEmpty() || e.kept.isNotEmpty())) "" else runCatching { moodsFor(t, e) }.getOrDefault("")
             when {
                 m.isEmpty() -> unknown++
