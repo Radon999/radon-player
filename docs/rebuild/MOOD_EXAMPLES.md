@@ -61,14 +61,18 @@ Most energetic first; 6 to 10 are less wild but still Energetic.
 | Wake Up the President | Carpenter Brut | |
 | Leather Temple | Carpenter Brut | |
 | Alone | Marshmello | |
-| Next Semester | twenty one pilots | |
+| Next Semester | twenty one pilots | Energetic, **Bittersweet** in words and sound: about wanting to end it, then starting fresh and keeping going. |
 | Bleed It Out | half•alive | |
-| Self-Serving Human Being | Last Dinosaurs | |
+| Self-Serving Human Being | Last Dinosaurs | Energetic, **Bittersweet**: sad themes (the world used to seem better), but the sound makes it hard to be sad. |
 | Patience | Bad Suns | |
 | Move | Castlecomer | **Not Groovy**: sounds calm in places but is energetic throughout. |
 
 How the rules did: Energetic on 9 of 10. Missed: Backbone (only Focus). Sad next to Energetic on Next Semester and
 Self-Serving Human Being, which the owner's rule forbids (Sad is never Energetic: such songs are Bittersweet).
+
+**Tempo counted double (to do in 8.4.3):** every song's tempo is checked at scan time: when half the counted tempo
+fits the beat nearly as well, the slower one is taken (The Porch Song: 157 → ~78). Calm and Energetic never hang on
+the tempo alone, nor on how loud the file is mastered.
 
 **Merged moods:** Groovy only when calm and energetic really share the song; a song overwhelmingly calm or
 energetic goes there (Move). The same for Bittersweet: a song overwhelmingly happy or sad goes to Happy or Sad.
