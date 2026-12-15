@@ -1,0 +1,118 @@
+package org.omarchy.music
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import java.io.File
+
+/** (8.4.4, the owner's) Your mood examples: songs you marked "Mood is right" or "Mood is wrong" (a song's options, one
+ *  song or many selected). Each one is kept as an example ([MoodExampleRules], a setting a line each: synced, backed up):
+ *  - right: the song keeps its moods and leaves Check these;
+ *  - wrong: it gets the moods you ticked (yours, as in the Tagger; songs like it learn a little from it).
+ *  The AI reads them (yours, and the owner's that come with the app and are fetched now and then from the published
+ *  branch: [MoodExampleRules.LIVE_URL]) whenever it reads a song's words, so it judges others the same way. And they
+ *  can be copied for Claude (with what the app measured of each song), to tune the scan for everyone. */
+object MoodExamples {
+    /** Bumped when the examples change. */
+    var version by mutableStateOf(0)
+        private set
+
+    private const val LIVE_KEY = "mood_examples_live"        // the published branch's examples, as last fetched
+    private const val LIVE_AT_KEY = "mood_examples_live_at"  // when they were fetched (once a day at most)
+
+    fun own(): List<MoodExampleRules.Example> = MoodExampleRules.all(Prefs.text(MoodExampleRules.PREF))
+
+    /** The example of a song, if it has one. */
+    fun of(t: Track): MoodExampleRules.Example? = statsKey(t.title, t.artist).let { k -> own().firstOrNull { it.key == k } }
+
+    /** Mark songs' moods right: each keeps the moods it has (the app's), is kept as an example, and leaves Check these. */
+    fun markRight(tracks: List<Track>) {
+        val now = System.currentTimeMillis()
+        val list = tracks.filter { it.title.isNotBlank() }.map { t ->
+            MoodExampleRules.Example(t.title, t.artist, runCatching { Moods.all(t) }.getOrDefault(emptyList()), true, at = now)
+        }
+        if (list.isEmpty()) return
+        Prefs.setText(MoodExampleRules.PREF, MoodExampleRules.add(Prefs.text(MoodExampleRules.PREF), list))
+        Moods.looksRightAll(tracks)
+        version++
+        Music.toast(if (list.size == 1) "Kept as an example: “${list[0].title}” is right" else "%,d songs kept as examples: right".format(list.size))
+    }
+
+    /** Mark songs' moods wrong: each gets the moods you ticked for it (song id to its moods) and is kept as an example
+     *  of what it had and what it should be. A song left as it was (nothing changed) isn't marked. */
+    fun markWrong(should: List<Pair<Track, List<String>>>, forGood: Boolean) {
+        val now = System.currentTimeMillis()
+        val changed = should.mapNotNull { (t, moods) ->
+            val had = runCatching { Moods.all(t) }.getOrDefault(emptyList())
+            if (moods.isEmpty() || moods.toSet() == had.toSet() || t.title.isBlank()) null
+            else Triple(t, had, MoodRules.ALL.filter { it in moods })
+        }
+        if (changed.isEmpty()) { Music.toast("Nothing changed: tick the moods each song should have"); return }
+        Prefs.setText(MoodExampleRules.PREF, MoodExampleRules.add(Prefs.text(MoodExampleRules.PREF),
+            changed.map { (t, had, now2) -> MoodExampleRules.Example(t.title, t.artist, had, false, now2, now) }))
+        // The songs given the same moods are set together (one save, one learning pass each)
+        changed.groupBy { it.third }.forEach { (moods, songs) -> Moods.pick(songs.map { it.first }, moods, forGood) }
+        Moods.looksRightAll(changed.map { it.first })
+        version++
+    }
+
+    fun remove(e: MoodExampleRules.Example) {
+        Prefs.setText(MoodExampleRules.PREF, MoodExampleRules.remove(Prefs.text(MoodExampleRules.PREF), e.key))
+        version++
+    }
+
+    // ---- what the AI reads ----
+
+    private var aiFor: Pair<String, String>? = null
+    private var aiText = ""
+
+    /** The examples as the AI reads them (added to what it's told: see [MoodExampleRules.forAi]). */
+    fun forAi(): String {
+        val own = Prefs.text(MoodExampleRules.PREF); val live = Prefs.text(LIVE_KEY)
+        val k = own to live
+        if (aiFor != k) { aiText = MoodExampleRules.forAi(MoodExampleRules.all(own), MoodExampleRules.shipped(live)); aiFor = k }
+        return aiText
+    }
+
+    /** (blocking) Fetches the published branch's examples, once a day at most; quietly does nothing when offline. */
+    fun refresh() {
+        val at = Prefs.text(LIVE_AT_KEY).toLongOrNull() ?: 0L
+        if (System.currentTimeMillis() - at < 24L * 3600 * 1000) return
+        runCatching { http(MoodExampleRules.LIVE_URL) }.getOrNull()?.takeIf { MoodExampleRules.all(it).isNotEmpty() }?.let {
+            Prefs.setText(LIVE_KEY, it)
+            Prefs.setText(LIVE_AT_KEY, System.currentTimeMillis().toString())
+        }
+    }
+
+    // ---- for Claude ----
+
+    /** Your examples with what the app measured of each song (its sound, its words' reading, its tags; never where the
+     *  file is), as JSON: what the scan is tuned from. */
+    fun forClaude(): String {
+        val index = runCatching { Music.songIndex() }.getOrDefault(emptyMap())
+        val items = own().map { e ->
+            val t = index[e.key]
+            val m = LinkedHashMap<String, kotlinx.serialization.json.JsonElement>()
+            m["title"] = JsonPrimitive(e.title); m["artist"] = JsonPrimitive(e.artist)
+            m["verdict"] = JsonPrimitive(if (e.right) "right" else "wrong")
+            m["had"] = JsonArray(e.had.map { JsonPrimitive(it) })
+            if (!e.right) m["should"] = JsonArray(e.should.map { JsonPrimitive(it) })
+            if (t != null) {
+                m["album"] = JsonPrimitive(t.album)
+                runCatching { Moods.trainingJson(t) }.getOrNull()?.let { m["measured"] = it }
+            }
+            JsonObject(m)
+        }
+        return JsonObject(mapOf("app" to JsonPrimitive("Radon Player mood examples"), "count" to JsonPrimitive(items.size),
+            "examples" to JsonArray(items))).toString()
+    }
+
+    /** The file [forClaude] is saved to (on the PC: %APPDATA%\Radon Player\mood-examples.json). */
+    val file: File get() = File(Music.ctx.filesDir, "mood-examples.json")
+
+    /** (blocking) Saves [forClaude] to [file]; returns its text. */
+    fun saveForClaude(): String = forClaude().also { runCatching { writeAtomic(file, it) } }
+}

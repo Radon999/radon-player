@@ -25,6 +25,8 @@ object MenuOptionsRules {
         Option("next", "Play after the current song", "Play after the current song"),
         Option("queue", "Add to the queue", "Add to the queue"),
         Option("playlist", "Add to a playlist…", "Add to a playlist"),
+        Option("mood_right", "Mood is right", "Mood is right"),
+        Option("mood_wrong", "Mood is wrong…", "Mood is wrong"),
         Option("q_mood", "Queue a mood edit", "Queue a mood edit"),
         Option("q_version", "Queue a clean/explicit change", "Queue a clean/explicit"),
         Option("q_lyrics", "Queue a lyrics edit", "Queue a lyrics edit"),

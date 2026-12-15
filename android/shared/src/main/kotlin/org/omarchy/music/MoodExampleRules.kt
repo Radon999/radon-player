@@ -1,0 +1,83 @@
+package org.omarchy.music
+
+/** (8.4.4, the owner's) Your mood examples: songs you marked "Mood is right" or "Mood is wrong" (a song's options, one
+ *  or many), kept as a setting, a line each, so they go across with Sync (merged line by line) and into backups. Each
+ *  line: title, artist, the moods the app gave it, right or wrong, the moods it should have (wrong only), and when. A
+ *  song marked again: the newest line counts. They're what the scan is tuned from (they are copied for Claude to read). */
+object MoodExampleRules {
+    const val PREF = "mood_examples"
+
+    data class Example(val title: String, val artist: String, val had: List<String>, val right: Boolean,
+                       val should: List<String> = emptyList(), val at: Long = 0) {
+        val key get() = statsKey(title, artist)
+        /** The moods it had that it shouldn't (wrong only). */
+        val wrongOnes get() = if (right) emptyList() else had.filter { it !in should }
+        /** The moods it should have that it didn't. */
+        val missing get() = if (right) emptyList() else should.filter { it !in had }
+    }
+
+    private fun clean(s: String) = s.replace('\t', ' ').replace('\n', ' ').trim()
+
+    fun line(e: Example): String = listOf(clean(e.title), clean(e.artist), e.had.joinToString(";"), if (e.right) "right" else "wrong",
+        e.should.joinToString(";"), e.at.toString()).joinToString("\t")
+
+    fun parse(l: String): Example? {
+        val f = l.split("\t")
+        if (f.size < 4 || f[0].isBlank() || f[3] !in setOf("right", "wrong")) return null
+        fun moods(s: String?) = s.orEmpty().split(';').map { it.trim() }.filter { it.isNotEmpty() }
+        return Example(f[0], f[1], moods(f[2]), f[3] == "right", moods(f.getOrNull(4)), f.getOrNull(5)?.toLongOrNull() ?: 0)
+    }
+
+    /** The examples in a setting's text: one per song, the newest (the last of the same time), newest first. */
+    fun all(text: String): List<Example> {
+        val by = LinkedHashMap<Pair<String, String>, Example>()
+        for (e in text.lines().mapNotNull { parse(it) }) {
+            val had = by[e.key]
+            if (had == null || e.at >= had.at) by[e.key] = e
+        }
+        return by.values.sortedByDescending { it.at }
+    }
+
+    /** The text with these examples added (a song already there: replaced by the new one). */
+    fun add(text: String, new: List<Example>): String {
+        val keys = new.map { it.key }.toSet()
+        val kept = all(text).filter { it.key !in keys }
+        return (new.distinctBy { it.key } + kept).sortedByDescending { it.at }.joinToString("\n") { line(it) }
+    }
+
+    fun remove(text: String, key: Pair<String, String>): String = all(text).filter { it.key != key }.joinToString("\n") { line(it) }
+
+    /** "%d right, %d wrong". */
+    fun counts(list: List<Example>): Pair<Int, Int> = list.count { it.right } to list.count { !it.right }
+
+    /** The examples file on the published branch: fetched now and then, so new ones reach everyone without an update. */
+    const val LIVE_URL = "https://raw.githubusercontent.com/Radon999/radon-player/radon-player/docs/mood-examples.tsv"
+
+    /** How many examples the AI is shown at most (the wrong ones first: they teach it most). */
+    const val AI_MAX = 160
+
+    /** One example as the AI reads it: "better by Cavetown: Sad (not Bittersweet)". */
+    fun aiLine(e: Example): String = "- ${e.title} by ${e.artist}: " + when {
+        e.right -> e.had.joinToString(", ") + " (right)"
+        e.should.isEmpty() -> "not " + e.wrongOnes.joinToString(" or ")
+        else -> e.should.joinToString(", ") + (if (e.wrongOnes.isNotEmpty()) " (not " + e.wrongOnes.joinToString(" or ") + ")" else "")
+    }
+
+    /** What the AI is told of the examples: yours first (they win over the shipped ones for the same song), then the
+     *  shipped ones; the wrong ones ahead of the right ones; at most [AI_MAX]. Empty: none. */
+    fun forAi(own: List<Example>, shipped: List<Example>): String {
+        val keys = own.map { it.key }.toSet()
+        val all = own + shipped.filter { it.key !in keys }
+        if (all.isEmpty()) return ""
+        val picked = (all.filter { !it.right } + all.filter { it.right }).take(AI_MAX)
+        return "\n\nSongs the listener checked by ear (the moods each truly has; Calm, Energetic and Groovy come from the " +
+            "sound, the others mostly from the words). Judge other songs the same way:\n" + picked.joinToString("\n") { aiLine(it) }
+    }
+
+    /** The shipped examples: the newer of the app's own copy and the one fetched (by how many lines: the file only grows). */
+    fun shipped(fetched: String): List<Example> {
+        val mine = all(MoodExamplesShipped.TEXT)
+        val got = all(fetched)
+        return if (got.size >= mine.size) got else mine
+    }
+}

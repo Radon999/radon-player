@@ -322,3 +322,11 @@ Silly Girl: right in Calm and in Sad (loud, still right).
 ### Happy (owner, 15 Dec)
 - Right: Cinematic, Cloud Nine, Dreams and Disasters, Adam, Check Please (great example, sound and words) (Owl City), Dance No More (Harry Styles), Shotgun (George Ezra), Bubbly (Colbie Caillat, great example), Big White Bed (AJR), 24/7/365 (Surfaces), AA (Juice WRLD), The Lotto (great example), World Map (Rémi Gazel: a SOUNDTRACK that belongs in Happy: lively, colourful sound)
 - Wrong, Bittersweet: All 4 Nothing (I'm So In Love) (Lauv: Bittersweet + Romantic), Anxiety (Juice WRLD), Black & Blue (Miike Snow), Be Yourself (Audioslave), Church (Coldplay), Fog (Radiohead: not happy, but very energetic -> Bittersweet), Archipelago (Miike Snow)
+
+# The shipped examples (8.4.4 on)
+
+`docs/mood-examples.tsv` is the list of the owner's examples that comes with the app (a copy is in
+`MoodExamplesShipped.kt`; a test checks they match) and that the app fetches daily from the `radon-player` branch.
+The AI reads them with every words reading. Only the owner's examples go in: when the owner sends a "Copy for
+Claude" export (or the PC's `mood-examples.json`), add its lines here and regenerate the Kotlin copy. Other users'
+examples stay in their own app.

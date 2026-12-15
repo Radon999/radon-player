@@ -548,6 +548,7 @@ fun MoodsTab(ui: Ui) {
                 "will land in the wrong mood. Fix one with Not this mood (a song's options) or the Tagger, or go through " +
                 "a few at a time with the Mood quiz.", style = T.sub,
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp))
+            if (!picking) MoodExamplesRow()
             if (!picking) MoodsCheck(ui, check)
             if (!picking) MoodQuizButton(ui, check, remember(all) { all.flatMap { it.second }.distinctBy { it.id } })
             Section("${moods.size} MOOD${if (moods.size != 1) "S" else ""}")
@@ -680,6 +681,38 @@ private fun MoodsCheck(ui: Ui, list: List<Pair<Track, org.omarchy.music.Moods.Ju
     }
     if (list.size > shown.size) Text("…and %,d more: they come up here as you go through these.".format(list.size - shown.size),
         style = T.sub, modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp))
+}
+
+/** (8.4.4, the owner's) Your mood examples (the Moods tab): how many songs you marked Mood is right / Mood is wrong (a
+ *  song's options), and Copy for Claude: them with what the app measured of each song, to send in so the scan is tuned
+ *  from them for everyone (on the PC they're also saved as mood-examples.json beside the app's moods.json). Yours stay
+ *  yours: only the owner's go out with the app. */
+@Composable
+private fun MoodExamplesRow() {
+    org.omarchy.music.MoodExamples.version
+    val own = remember(org.omarchy.music.MoodExamples.version) { org.omarchy.music.MoodExamples.own() }
+    val (r, w) = org.omarchy.music.MoodExampleRules.counts(own)
+    var busy by remember { androidx.compose.runtime.mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp).clip(R.card).background(C.light.copy(alpha = 0.6f))
+        .padding(horizontal = 12.dp, vertical = 10.dp)) {
+        Text(if (own.isEmpty()) "Your mood examples" else "Your mood examples (%,d right, %,d wrong)".format(r, w), style = T.title)
+        Text("Select songs (one or many) › Mood is right, or Mood is wrong… to tick what they should be. Each one is kept as an " +
+            "example: the app and its AI learn from yours, on this device and your synced one; they never change anyone else's app.", style = T.sub)
+        if (own.isNotEmpty()) Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (busy) Text("Getting them ready…", style = T.sub)
+            else Pill("Copy for Claude") {
+                busy = true
+                Music.bg({ org.omarchy.music.MoodExamples.saveForClaude() }) { text, _ ->
+                    busy = false
+                    if (text != null) {
+                        copyText("Radon Player mood examples", text)
+                        Music.toast("Copied: paste it in your message to Claude" +
+                            if (org.omarchy.music.RemoteHost.supported) ". Also saved as " + org.omarchy.music.MoodExamples.file.absolutePath else "")
+                    }
+                }
+            }
+        }
+    }
 }
 
 /** How many songs Check these shows at a time. */
@@ -979,6 +1012,12 @@ private fun allSongOptions(ui: Ui, one: Track?, picked: List<Track>, place: RowP
                         "No: a rescan may change them" to { KeepChoice.forGood = false; org.omarchy.music.Moods.pick(listOf(one), rest, false) })
                 } }
             })
+        }
+        // (8.4.4, the owner's) Mood is right / wrong: each song picked, with its moods, a Play button and a seek bar; kept
+        // as examples the app (and the AI, and the scan's next update) learns from
+        if (picked.any { it.isFile || it.file != null }) {
+            add(Triple(Ico.CHECK, "Mood is right" + if (picked.size > 1) " (all of them)" else "") { ui.moodVerdict = picked to true })
+            add(Triple(Ico.CLOSE, "Mood is wrong…") { ui.moodVerdict = picked to false })
         }
         add(Triple(Ico.MOOD, "Queue a mood edit (look at its moods later)") { org.omarchy.music.MoodQueue.add(picked) })
         add(Triple(Ico.REFRESH, "Queue a clean/explicit change (swap it for the other version)") { org.omarchy.music.VersionQueue.add(picked) })

@@ -127,6 +127,7 @@ fun Sheets(ui: Ui) {
     Convert.asking?.let { ConvertDialog(it) }
     SceneBook.gallery?.let { SceneGallery(it) }
     ui.taggerFor?.let { tracks -> TaggerSheet(ui, tracks) }
+    ui.moodVerdict?.let { (tracks, right) -> MoodVerdictSheet(ui, tracks, right) }
     ToolScreens(ui)
     if (ui.guide) GuideScreen(ui)
     if (ui.changelog) GuideScreen(ui, changelog = true)

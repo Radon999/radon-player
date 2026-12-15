@@ -357,6 +357,22 @@ object Moods {
         return out
     }
 
+    /** (8.4.4) What the app measured of a song, for Claude to tune the scan from (Mood examples › Copy for Claude): its
+     *  entry (sound, the words' reading, Last.fm's tags…), genre, its artist's tags, and the moods worked out now with
+     *  their scores. Never where the file is. null: not read yet. */
+    fun trainingJson(t: Track): JsonObject? {
+        val path = pathOf(t) ?: return null
+        load()
+        val e = synchronized(lock) { known[path] } ?: return null
+        val m = LinkedHashMap<String, kotlinx.serialization.json.JsonElement>()
+        m["entry"] = JSON.encodeToJsonElement(MoodEntry.serializer(), e)
+        m["genre"] = JsonPrimitive(runCatching { Music.genreOf(t) }.getOrDefault(""))
+        m["artistTags"] = JsonObject(synchronized(lock) { artists[lead(t.artist)] }.orEmpty().mapValues { JsonPrimitive(it.value) })
+        m["now"] = JsonObject(scored(t).associate { (k, v) -> k to JsonPrimitive(Math.round(v * 1000) / 1000.0) })
+        m["soundtrack"] = JsonPrimitive(MoodRules.soundtrackAlbum(t.album) || Soundtracks.songIs(t))
+        return JsonObject(m)
+    }
+
     /** Your songs with that mood (their main mood or one of the others that fit): the ones it fits best first. */
     fun songs(mood: String): List<Track> {
         val m = memoNow()
@@ -1386,7 +1402,10 @@ object Moods {
         val body = JsonObject(mapOf(
             "model" to JsonPrimitive(AI_MODEL),
             "max_tokens" to JsonPrimitive(450),
-            "system" to JsonPrimitive(AI_SYSTEM),
+            // (8.4.4) with the mood examples (yours and the owner's): kept in the AI's cache, as it's the same for every song
+            "system" to JsonArray(listOf(JsonObject(mapOf("type" to JsonPrimitive("text"),
+                "text" to JsonPrimitive(AI_SYSTEM + runCatching { MoodExamples.refresh(); MoodExamples.forAi() }.getOrDefault("")),
+                "cache_control" to JsonObject(mapOf("type" to JsonPrimitive("ephemeral"))))))),
             "messages" to JsonArray(listOf(JsonObject(mapOf("role" to JsonPrimitive("user"), "content" to JsonPrimitive(ask))))),
         ))
         val res = httpJson("https://api.anthropic.com/v1/messages",
