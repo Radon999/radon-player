@@ -26,7 +26,7 @@ data class MoodEntry(val mtime: Long = 0, val sound: SoundFeatures? = null, val 
                      val full: Boolean = false, val len: Double = 0.0, val looked: Boolean = false, val inFile: String = "",
                      val wrote: String = "", val picked: String = "", val kept: List<String> = emptyList(), val keptSure: Double = 0.0,
                      val lyr: String = "", val lyrInFile: Boolean = false, val lyrTried: Double = 0.0,
-                     val soft: String = "", val rules: Int = 0) {
+                     val soft: String = "", val rules: Int = 0, val wiped: Boolean = false) {
     /** (8.4.3) Moods you chose that a scan may change: shown as yours until a rescan, a reset or Moods match. */
     val own: String get() = picked.ifEmpty { soft }
     /** The mood that's settled, not worked out: yours, or one in the file that the app didn't put there. */
@@ -217,7 +217,8 @@ object Moods {
         // that stands while there's nothing newer to go by: the song not heard, nor its words read, here.)
         val sure = e?.confirmed.orEmpty().ifEmpty {
             // (the moods your other device found, from a sync, go first: they're newer and have all the moods, not one)
-            if (e != null && e.inFile.isNotEmpty() && !e.heard && !words && e.kept.isEmpty()) e.inFile else ""
+            // ((8.4.3) not a mood Remove all moods couldn't take out of the file: that one is gone, as asked)
+            if (e != null && e.inFile.isNotEmpty() && !e.heard && !words && e.kept.isEmpty() && !e.wiped) e.inFile else ""
         }
         // (8.4: Party and Hype, in files and backups from before, are Energetic)
         val sures = MoodRules.canonAll(sure.split(';'))
@@ -617,12 +618,21 @@ object Moods {
             // As the file has them (any MOOD tag, ours or another app's), read the way the Moods tab counts them
             fun inFile(p: String) = runCatching { Music.ctx.openIn(p)?.buffered()?.use { MoodTag.readTags(it, names) } }.getOrNull().orEmpty()
             val why = LinkedHashMap<String, String>()   // a few of the files that kept a mood, and why
+            // (8.4.3) Files that still hold a mood (ones this device may not change: on the phone, files in your folders
+            // without All files access; the playing song; a tag that couldn't be blanked), by the mood in them. Their mood
+            // is forgotten all the same: before, the app read it straight back out of the file, and the moods returned.
+            val stays = HashMap<String, String>()
+            fun moodIn(p: String) = MoodTag.pickAll(inFile(p)[MoodTag.MOOD])
             for ((i, p) in paths.withIndex()) {
                 if (i % 20 == 0) Music.scope.launch { removing = i to paths.size }
-                if (p == playing) { left++; continue }
+                if (p == playing) { left++; moodIn(p).takeIf { it.isNotEmpty() }?.let { stays[p] = it }; continue }
                 val raw = inFile(p)
                 val mood = raw[MoodTag.MOOD].orEmpty().trim(); val words = raw[MoodTag.MOOD_LYRICS].orEmpty().trim()
-                if (!canWrite(p)) { if (mood.isNotEmpty() || words.isNotEmpty()) left++; continue }
+                if (!canWrite(p)) {
+                    if (mood.isNotEmpty() || words.isNotEmpty()) left++
+                    MoodTag.pickAll(mood).takeIf { it.isNotEmpty() }?.let { stays[p] = it }
+                    continue
+                }
                 var did = false
                 var err: Throwable? = null
                 // Only the MOOD tag (and the words' reading) changes, never the album, the artist or any other tag
@@ -641,6 +651,7 @@ object Moods {
                         }.onSuccess { if (it > 0) did = true }.onFailure { err = it }
                         if (inFile(p).isNotEmpty()) {
                             stuck++
+                            moodIn(p).takeIf { it.isNotEmpty() }?.let { stays[p] = it }
                             if (why.size < 8) why[p.substringAfterLast('/').substringAfterLast('\\')] = err?.message ?: "its tag couldn't be changed"
                         }
                     }
@@ -655,8 +666,11 @@ object Moods {
             synchronized(lock) {
                 for ((p, e) in known.entries.toList()) {
                     val mt = runCatching { AudioTools.modified(p) }.getOrNull() ?: e.mtime
-                    // Blank: not heard, no words read, nothing in the file (read again when it's looked at next)
-                    known[p] = MoodEntry(mtime = mt, len = e.len)
+                    // Blank: not heard, no words read, nothing in the file (read again when it's looked at next). A file
+                    // that kept its mood: looked at now, its mood counted as the app's own and set aside (wiped), so
+                    // it's neither shown nor kept: the next Scan moods hears the song and gives it new moods.
+                    known[p] = stays[p]?.let { m -> MoodEntry(mtime = mt, len = e.len, looked = true, inFile = m, wrote = m, wiped = true) }
+                        ?: MoodEntry(mtime = mt, len = e.len)
                 }
                 artists.clear(); ok.clear(); bias.clear()
             }
