@@ -4,7 +4,7 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
-## 8.4.4: Remove all moods really removes them, and Focus fixed (Android, Windows and Linux)
+## 8.4.4: Mood examples that teach the app, Remove all moods really removes them, and Focus fixed (Android, Windows and Linux)
 
 - **Removed means removed:** Remove all moods now takes the moods out of every file every way there is (the usual writer, then blanking the tag in place, then the tag library), and reads each file again to check none is left. Before, a file it couldn't change kept its old MOOD tag, and the app read it straight back at the next start: that's why the moods came back after updating.
 - **The playing song too:** its file is left alone while it plays, then cleaned as soon as it stops.

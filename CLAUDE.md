@@ -35,7 +35,7 @@ and Linux**, stays Kotlin, and is restructured into separate services with one s
 
 ## Making a release (only when the owner says to)
 
-**From 4.0 on** (the rebuilt app): bump the versions; add the section to `CHANGELOG.md` (here) and to
+**From 4.0 on** (the rebuilt app): **mood examples first:** put the owner's newest mood examples in (see the learned rule below), or warn the owner that they can't be read; then bump the versions; add the section to `CHANGELOG.md` (here) and to
 `android/core/CHANGELOG.md` (the app's Changelog tab, which starts at 4.0), update `android/core/FEATURES.md`, then
 run `android/core/gen-guide.ps1` (or `.py`); the README's feature sections are FEATURES.md's, each `## ` section inside a `<details>` drop-down (its name in `<summary><b>…</b></summary>`). Write `ci/RELEASE` (the release page shows each `- **Title:** text` bullet as a drop-down: `ci/notes-dropdowns.py`, run by the workflow)
 (first line: the tag, `v4.0.1`; second: the title; the rest: the notes) and push: `.github/workflows/candidate.yml`
@@ -77,3 +77,4 @@ are how it was done before 4.0 (the `android-work` patches); the rules in them a
 - Anything that syncs between devices, is a count, or can otherwise be saved goes into backups too: when adding data that syncs or that an uninstall would lose, add it to `Backup.kt` (and its restore) in the same change. Left out on purpose: the songs, sign-ins, the device's own folders, output and size.
 <!-- end claude-reflect -->
 - Before every release, put the owner's newest mood examples in it (`%APPDATA%\Radon Player\mood-examples.json` on the PC, steps in `docs/rebuild/MOOD_EXAMPLES.md`). If this session can't read that file (a cloud session can't reach the PC), **warn the owner before releasing** that the base mood examples won't include their newest ones, and ask them to send the file or update from the PC.
+- At every release, tell the owner how many new mood examples went in since the last release. If there are **fewer than 40** (counting examples newer than the last release), **warn the owner before releasing** and say how many: they want at least 40 new ones per update, so the examples grow every time.
