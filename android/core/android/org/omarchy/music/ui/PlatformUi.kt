@@ -563,7 +563,7 @@ fun appPermissions(): List<AppPerm> {
             "Playing your own files, and your copy of a song first wherever it turns up (playlists, radios, the DJ)",
             "Choose folders, Duplicates and Songs here twice",
             "Scan moods and Find lyrics: hearing and reading your songs",
-            "Other device's songs: telling the PC which songs this phone has")))
+            "Other device's songs: telling the PC which songs this phone has"), listOf(audio)))
         add(AppPerm("All files access", "To change your own songs' files, not only the app's downloads", Music.canWriteOwnFiles(), "allfiles", listOf(
             "The Tagger: a song's title, artist, album, genre, year and cover, written into your own files",
             "Moods in the files: Scan moods and Write moods into the files put them in, Remove all moods takes them out " +
@@ -577,14 +577,14 @@ fun appPermissions(): List<AppPerm> {
             "The visualizers (the Visualizer tab, behind Now playing and around the cover): Android lets an app see the " +
                 "music it is playing only with this permission",
             "Speaking a search",
-            "Answering the DJ out loud, for a few seconds after a beep, even with another app in front (a map, say)")))
+            "Answering the DJ out loud, for a few seconds after a beep, even with another app in front (a map, say)"), listOf(Perm.MIC)))
         if (sdk >= 33) add(AppPerm("Notifications", "The player outside the app", hasPermission(Perm.NOTIFY), "notifications", listOf(
             "The player in your notifications, with its buttons",
-            "The player on the lock screen and in Android's media controls")))
+            "The player on the lock screen and in Android's media controls"), listOf(Perm.NOTIFY)))
         if (org.omarchy.music.BtActive.there) add(AppPerm("Nearby devices", "Only which Bluetooth devices are connected; never where you are",
             org.omarchy.music.BtActive.can, "app", listOf(
             "Ignore Bluetooth devices (Settings): when your car (or another device you picked) takes the sound, the music " +
-                "goes back to your headphones")))
+                "goes back to your headphones"), listOf(Perm.NEARBY, Perm.NEARBY_SCAN)))
         if (sdk >= 34) add(AppPerm("Full-screen notifications", "Only for the lock screen player",
             runCatching { c.getSystemService(android.app.NotificationManager::class.java).canUseFullScreenIntent() }.getOrDefault(false), "fullscreen", listOf(
             "The lock screen player: Now playing over the lock screen when the screen turns on (its switch in Settings)")))
