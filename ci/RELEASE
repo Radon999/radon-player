@@ -1,5 +1,0 @@
-v8.4.7
-8.4.7: Skipping is smooth again (Android, Windows and Linux)
-
-- **Skipping is smooth again:** press Next as fast as you like and the app keeps up, with no freeze. Each song counted as played (halfway through) had the app sort through all your songs again at the next skip, and each skip had every list worked out again a moment later; now only what really changed is worked out, and in the background.
-- **A freeze gets written down:** if the app ever stands still for over a second, Settings › Problems notes what it was busy with (Copy it and send it), so any freeze left can be found and fixed.
