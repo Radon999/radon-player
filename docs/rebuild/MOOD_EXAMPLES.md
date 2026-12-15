@@ -155,14 +155,14 @@ song (a build that ends mostly energetic, like Ride or Die and Separator), or bo
 | Song | Artist | Notes |
 |---|---|---|
 | Ride or Die | Hippo Campus | Romantic (and Groovy). Sad themes, too energetic for Sad. |
-| Golden | Hippo Campus | Romantic: wanting to change for someone. The app's lyrics for it are wrong. |
+| Golden | Hippo Campus | Romantic: wanting to change for someone. The app's lyrics have "Naomi" for "why is it I want to"; the owner leaves it. |
 | Violet | Bad Suns | Romantic: memories of kissing by the shore, "all I want is you". |
 | Basic | Sigrid | Romantic: one of the owner's favourite love songs; nervous, long-distance love. |
 | Sanctuary | Joji | Romantic: "you're the one", sincerity. One of the best lines. |
-| All I Need | Radiohead | Romantic: "you are all I need". |
+| All I Need | Radiohead | Romantic, **Sad, Calm, Dreamy**: about 75% calm, energetic only at the very end, so Calm (and so Sad is allowed). |
 | Weird Fishes/Arpeggi | Radiohead | Romantic: crazy not to follow where you lead. |
 | Budapest | George Ezra | Romantic: I'd leave it all for you. |
-| Army of One | Coldplay | Romantic: around the world looking for you, fight for you. |
+| Army of One | Coldplay | Romantic: around the world looking for you, fight for you. **Not Focus.** |
 | Stay | Surfaces | Romantic (and Groovy): asking someone not to leave. |
 
 How the rules did: **Romantic on 10 of 10.** Other moods to check later: All I Need also got Sad, Energetic and
@@ -171,6 +171,31 @@ Dreamy; Army of One got Focus (wrong, from the old readings).
 **Mood guide (to do in 8.4.3):** in the moods' ⓘ text: Energetic still holds songs about 75% energetic and 25% calm
 (calm parts, but mostly energetic); Calm still holds songs with energetic bursts if they're mostly calm (about 75%);
 Groovy takes songs about half and half, or that don't reach 75% either way.
+
+## Dreamy (11)
+
+Mostly Beach House, the most Dreamy artist.
+
+| Song | Artist | Notes |
+|---|---|---|
+| On the Sea | Beach House | Dreamy (and Groovy): euphoric and dreamy towards the end. |
+| Lemon Glow | Beach House | Dreamy. |
+| Holy Dances | Beach House | Dreamy. |
+| Finale | Beach House | Dreamy. |
+| Wishes | Beach House | Dreamy. |
+| Bubbles | Hippo Campus | Dreamy (and Calm). |
+| On Melancholy Hill | Gorillaz | Dreamy (and Groovy). |
+| Die For You | Joji | Dreamy. |
+| SLOW DANCING IN THE DARK | Joji | Dreamy. |
+| So Good | Forrest (feat. Khai Dreams) | Dreamy. |
+| dream of you | mxmtoon | Dreamy. |
+
+How the rules did: **Dreamy on 4 of 11** (On the Sea, Lemon Glow, Die For You, dream of you). Missed Finale,
+Bubbles (came out Energetic), Wishes (came out Happy only), Holy Dances (Sad), On Melancholy Hill, SLOW DANCING IN THE
+DARK. On Finale, Wishes, Holy Dances and On Melancholy Hill the lyric reading's top score already *was* Dreamy
+(0.7 to 0.8), but the Dreamy gate (8.4.1) threw it out because the songs weren't quiet enough. Dreamy's haze (echo,
+washed-out sound) isn't something the sound measurements capture yet, so the reading's Dreamy, when it's the top
+score, should be trusted.
 
 ## Earlier labels (December 2026)
 
