@@ -148,7 +148,7 @@ object Moods {
 
     /** The rules' version: bumped when they change, so what's remembered is worked out again (from what's stored:
      *  no song needs hearing again). */
-    private const val RULES = 9   // 9 (8.4.1): Sad, Bittersweet, Focus, Calm and Dreamy need two clues that agree. 4: a heard song gets every mood that fits fairly well, not only its main one; 5: the sound check; 6: 8.4; 7: clashes with the sound; 8: Last.fm tags add moods
+    private const val RULES = 10   // 10 (8.4.2): old readings read for what they meant; a loud song never sounds calm. 9 9 (8.4.1): Sad, Bittersweet, Focus, Calm and Dreamy need two clues that agree. 4: a heard song gets every mood that fits fairly well, not only its main one; 5: the sound check; 6: 8.4; 7: clashes with the sound; 8: Last.fm tags add moods
 
     private class Memo(val stamp: Triple<Int, Int, Int>) {
         val judged = ConcurrentHashMap<String, Judged>()
@@ -710,7 +710,9 @@ object Moods {
             val e = known[p] ?: MoodEntry()
             known[p] = if (moods.isEmpty())   // no moods: nothing heard or read for it here, so none is worked out
                 MoodEntry(mtime = m ?: e.mtime, heard = true, looked = true, len = e.len)
-            else e.copy(picked = j, kept = moods, heard = true, inFile = j, wrote = j, mtime = m ?: e.mtime, looked = true)
+            // (8.4.2) kept as the main device's, not as picked here: picked would freeze them (the rules, a reset and Moods
+            // match all leave your picks alone), and nearly every song on the PC was frozen with 8.3's moods that way
+            else e.copy(picked = "", kept = moods, keptSure = 1.0, heard = true, inFile = j, wrote = j, mtime = m ?: e.mtime, looked = true)
         }
         save()
         Music.scope.launch { version++ }
@@ -1472,7 +1474,7 @@ object Moods {
             val s = j.moods
             if (s.isEmpty() && e.lyr.isEmpty()) continue
             out += MoodBackupSong(t.title, t.artist, t.album, t.duration, s.map { it.first }, if (s.isEmpty()) 0.0 else j.confidence, e.full,
-                e.confirmed.isNotEmpty(), e.sound, e.lyr)
+                e.picked.isNotEmpty(), e.sound, e.lyr)   // (8.4.2: only your own picks, not moods found in a file, go as yours)
         }
         return JSON.encodeToString(ListSerializer(MoodBackupSong.serializer()), out)
     }
@@ -1597,8 +1599,10 @@ object Moods {
             // other device is the main one (Tags & covers match). A better reading of the words alone no longer replaces
             // moods heard here: that's what made a sync swap good moods for fewer.
             val notYours = e?.picked.isNullOrEmpty()
-            val better = b.moods.isNotEmpty() && (notYours || b.picked) &&
-                (e == null || (!e.heard && e.confirmed.isEmpty()) || (b.picked && e.picked.isEmpty()) || (fromMain && notYours))
+            // (8.4.2, the owner's: the moods are edited on the main device) From the main device its moods always win,
+            // over this device's own picks too (Tags match used to mark thousands of songs here as picked, freezing them)
+            val better = b.moods.isNotEmpty() && (fromMain || ((notYours || b.picked) &&
+                (e == null || (!e.heard && e.confirmed.isEmpty()) || (b.picked && e.picked.isEmpty()))))
             val words = wordsBetter   // its words' mood, read before
             if (!better && !words) continue
             val m = runCatching { AudioTools.modified(p) }.getOrNull() ?: continue
@@ -1606,7 +1610,7 @@ object Moods {
             synchronized(lock) {
                 known[p] = if (!better) base.copy(mtime = if (e == null) m else base.mtime, looked = e != null && base.looked)
                     else base.copy(mtime = m, sound = b.sound ?: base.sound, heard = true, full = b.full || base.full,
-                    len = t.duration, picked = if (b.picked) b.moods.joinToString(";") else base.picked, kept = b.moods, keptSure = b.sure,
+                    len = t.duration, picked = if (b.picked) b.moods.joinToString(";") else if (fromMain) "" else base.picked, kept = b.moods, keptSure = b.sure,
                     looked = base.looked && base.mtime == m)
             }
             n++

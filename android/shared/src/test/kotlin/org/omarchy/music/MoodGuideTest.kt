@@ -148,3 +148,30 @@ class TwoCluesTest {
         assertTrue(got.toString(), "Focus" in got)
     }
 }
+
+/** (8.4.2) Real songs from the owner's library, with the numbers their scan measured. */
+class OwnerSongsTest {
+    @Test fun clickClickBoomIsntCalm() {
+        val f = SoundFeatures(loud = -7.5, range = 5.5, bpm = 96.2, beat = 0.38, bright = 2894.0, onsets = 4.07, major = 0.033, vary = 0.6, sections = 1)
+        val s = MoodRules.fromSound(f)
+        assertTrue(s.toString(), (s["Energetic"] ?: 0.0) > (s["Calm"] ?: 0.0))
+        assertEquals(null, MoodRules.clash(listOf("Energetic"), f))
+    }
+
+    @Test fun number1ByImagineDragonsIsntSad() {
+        // the AI's reading from before 8.4 (Intense meant charged then; Focus meant study music)
+        val words = LyricsReading.parse("Energetic;0.85;second=Intense;valence=0.35;energy=0.65;themes=self-reliance,resilience,isolation;" +
+            "by=ai;v=2;scores=Happy:0.30,Energetic:0.60,Party:0.10,Hype:0.50,Chill:0.10,Focus:0.20,Sad:0.40,Dark:0.20,Intense:0.60;" +
+            "meaning=Reclaiming personal worth despite others' betrayal and indifference.")!!
+        assertEquals("Energetic", words.mood)
+        val f = SoundFeatures(loud = -6.1, range = 14.0, bpm = 93.1, beat = 0.18, bright = 1877.0, onsets = 4.08, major = -0.292, vary = 7.6, sections = 3)
+        val got = MoodRules.judge(f, "", words = words).moods.map { it.first }
+        assertFalse(got.toString(), "Sad" in got || "Bittersweet" in got)
+        assertTrue(got.toString(), "Focus" in got)
+    }
+
+    @Test fun oldIntenseOnGloomyWordsIsStillSad() {
+        val r = LyricsReading.parse("Intense;0.8;valence=-0.6;energy=0.8;themes=despair;by=ai;v=2;scores=Intense:0.8,Dark:0.6,Sad:0.3")!!
+        assertEquals("Sad", r.mood); assertTrue((r.scores["Sad"] ?: 0.0) >= 0.8)
+    }
+}

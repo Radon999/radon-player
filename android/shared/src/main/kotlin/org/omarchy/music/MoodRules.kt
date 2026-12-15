@@ -195,7 +195,9 @@ object MoodRules {
         // (8.4, the owner's) Many instruments playing softly isn't energetic: busy counts toward Energetic (and against
         // Calm) only as far as it's loud too.
         val busy = d * (0.3 + 0.7 * e)
-        var calm = maxOf(0.35 * (1 - e) + 0.25 * (1 - busy) + 0.25 * slow + 0.15 * (1 - down), 0.3 * mid + 0.3 * slow + 0.2 * (1 - busy) + 0.2 * beat)
+        // (8.4.2, the owner's: Click Click Boom, -7.5 dB, "sounded calm") Calm is scaled by how quiet the song is: a loud
+        // song never sounds calm, however mid-tempo or sparse it is (before, loudness was only a third of it)
+        var calm = Math.pow(1 - e, 0.8) * (0.5 + 0.5 * (0.4 * (1 - busy) + 0.35 * slow + 0.25 * (1 - beat)))
         var energetic = maxOf(0.45 * e + 0.3 * fast + 0.25 * busy, 0.35 * beat + 0.3 * dance + 0.25 * e + 0.1 * up,
             0.35 * e + 0.3 * beat + 0.2 * busy + 0.15 * (1 - b))
         // (8.4) Heard whole: how much of it is calm and how much lively counts too, so a song calm for most of it with a

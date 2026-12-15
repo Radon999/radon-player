@@ -90,15 +90,20 @@ data class LyricsReading(val mood: String = "", val second: String = "", val con
             // (8.4: a reading written when Party and Hype were moods reads them as Energetic)
             fun ours(x: String?) = x?.let { MoodRules.canon(it) }?.let { c -> MoodRules.ALL.firstOrNull { it.equals(c, true) } }
             val mood = ours(first) ?: if (first.equals("None", true)) "" else return null
-            val scores = MoodRules.fold(kv["scores"].orEmpty().split(',').mapNotNull { p ->
-                val m = ours(p.substringBefore(':').trim()) ?: return@mapNotNull null
+            val rawScores = kv["scores"].orEmpty().split(',').mapNotNull { p ->
+                ours(p.substringBefore(':').trim()) ?: return@mapNotNull null
                 val v = p.substringAfter(':', "").trim().toDoubleOrNull() ?: return@mapNotNull null
                 p.substringBefore(':').trim() to v.coerceIn(0.0, 1.0)
-            }.toMap()).filterKeys { it in MoodRules.ALL }
-            return LyricsReading(mood, ours(kv["second"]).orEmpty().takeIf { it != mood }.orEmpty(), sure.coerceIn(0.0, 1.0),
-                kv["valence"]?.toDoubleOrNull()?.coerceIn(-1.0, 1.0) ?: 0.0, kv["energy"]?.toDoubleOrNull()?.coerceIn(0.0, 1.0) ?: 0.5,
-                kv["themes"].orEmpty().split(',').map { it.trim() }.filter { it.isNotEmpty() }, by,
-                scores = scores, version = kv["v"]?.toIntOrNull() ?: 1, meaning = kv["meaning"].orEmpty())
+            }.toMap()
+            val valence = kv["valence"]?.toDoubleOrNull()?.coerceIn(-1.0, 1.0) ?: 0.0
+            val themes = kv["themes"].orEmpty().split(',').map { it.trim() }.filter { it.isNotEmpty() }
+            val old = LyricsOld.isOld(rawScores)
+            val scores = (if (old) LyricsOld.translate(rawScores, valence, themes) else MoodRules.fold(rawScores)).filterKeys { it in MoodRules.ALL }
+            fun said(x: String?): String = if (old) LyricsOld.moodOf(x, valence) else ours(x).orEmpty()
+            val main = if (old && first.isNotEmpty() && !first.equals("None", true)) said(first) else mood
+            return LyricsReading(main, said(kv["second"]).takeIf { it != main }.orEmpty(), sure.coerceIn(0.0, 1.0),
+                valence, kv["energy"]?.toDoubleOrNull()?.coerceIn(0.0, 1.0) ?: 0.5,
+                themes, by, scores = scores, version = kv["v"]?.toIntOrNull() ?: 1, meaning = kv["meaning"].orEmpty())
         }
     }
 }
@@ -632,3 +637,48 @@ object LyricsMood {
         return LyricsReading.fromScores(scores, valence, energy, themes, "words", sure.coerceIn(0.0, 0.95))
     }
 }
+
+/** (8.4.2) Readings made before 8.4 (most of them by the AI) use the twelve moods of then: Intense meant charged and
+ *  powerful (a resilient anthem as much as a dark one), Dark gloomy, Focus music to study to. Folding Intense and Dark
+ *  into Sad, as 8.4 did, made every intense, determined song Sad ("#1" by Imagine Dragons: Intense 0.6, themes
+ *  self-reliance and resilience). Here they're read for what they meant: Intense and Dark are Sad only when the words
+ *  are gloomy (else Intense is Energetic), and Focus, now workout music that pushes you on, comes from the reading's
+ *  themes (resilience, perseverance, determination…), not from the old study-music score. */
+object LyricsOld {
+    private val OLD = setOf("Intense", "Hype", "Party", "Dark", "Chill")
+    /** Themes that say the words push you on (workout Focus). */
+    val PUSH = setOf("resilience", "perseverance", "determination", "triumph", "empowerment", "ambition", "self-reliance",
+        "self-belief", "motivation", "overcoming", "persistence", "endurance", "grit", "victory", "strength", "defiance",
+        "inner strength", "drive", "hustle", "willpower", "courage", "self-empowerment", "comeback", "rising up")
+    fun isOld(raw: Map<String, Double>): Boolean = raw.keys.any { k -> OLD.any { it.equals(k, true) } }
+    fun pushes(themes: List<String>): Int = themes.count { it.lowercase().trim() in PUSH }
+    fun translate(raw: Map<String, Double>, valence: Double, themes: List<String>): Map<String, Double> {
+        val out = LinkedHashMap<String, Double>()
+        fun put(m: String, v: Double) { out.merge(m, v) { a, b -> maxOf(a, b) } }
+        for ((k0, v) in raw) {
+            val k = MoodRules.ALL.firstOrNull { it.equals(k0, true) } ?: OLD.firstOrNull { it.equals(k0, true) } ?: continue
+            when (k) {
+                "Intense" -> if (valence <= -0.2) put("Sad", v) else put("Energetic", 0.8 * v)
+                "Dark" -> if (valence <= -0.1) put("Sad", v)
+                "Hype", "Party" -> put("Energetic", v)
+                "Chill" -> put("Calm", v)
+                "Focus" -> {}   // then: music to study to; now: workout music (from the themes, below)
+                else -> put(k, v)
+            }
+        }
+        val n = pushes(themes)
+        if (n > 0) put("Focus", if (n >= 2) 0.85 else 0.7)
+        return out
+    }
+    /** A mood named in an old reading (its main one, its second), as it's read now. */
+    fun moodOf(m: String?, valence: Double): String {
+        val k = m?.trim().orEmpty()
+        return when {
+            k.equals("Intense", true) -> if (valence <= -0.2) "Sad" else "Energetic"
+            k.equals("Dark", true) -> if (valence <= -0.1) "Sad" else ""
+            k.equals("Focus", true) -> ""
+            else -> MoodRules.ALL.firstOrNull { it.equals(MoodRules.canon(k), true) }.orEmpty()
+        }
+    }
+}
+
