@@ -98,8 +98,8 @@ class MoodShapeTest {
         assertFalse("Focus" in MoodRules.judge(soft, "Classical").moods.map { it.first })
     }
 
-    /** (8.4, the owner's, later) Soundtracks go by their sound: Calm, Dreamy, Energetic, Happy or, rarely, Sad; not Focus
-     *  by being soundtracks (Focus is workout music). */
+    /** (8.4.4, the owner's) Soundtracks go by their sound: Happy, Sad, Bittersweet, Calm, Groovy or Energetic, never
+     *  Focus, Dreamy or Romantic. */
     @Test fun soundtracksGoByTheirSound() {
         val none = LyricsReading(instrumental = true, confidence = 1.0)
         val soft = SoundFeatures(loud = -22.0, range = 9.0, bpm = 70.0, beat = 0.15, bright = 1500.0, onsets = 2.0, major = 0.4)
@@ -107,20 +107,16 @@ class MoodShapeTest {
         val floating = SoundFeatures(loud = -18.0, range = 7.0, bpm = 0.0, beat = 0.05, bright = 1200.0, onsets = 1.5, major = 0.2)
         assertTrue("Calm" in MoodRules.judge(soft, "Soundtrack", words = none).moods.map { it.first })
         assertTrue("Energetic" in MoodRules.judge(big, "Soundtrack", words = none).moods.map { it.first })
-        // (8.4.4, the owner's) only Calm, Groovy or Energetic: a floating score is Calm, not Dreamy
-        assertEquals(listOf("Calm"), MoodRules.judge(floating, "Soundtrack", words = none).moods.map { it.first })
+        // (8.4.4, the owner's) never Dreamy: a floating score is Calm
+        assertTrue("Dreamy" !in MoodRules.judge(floating, "Soundtrack", words = none).moods.map { it.first })
         assertTrue(MoodRules.soundtrackAlbum("Interstellar (Original Motion Picture Soundtrack)") && MoodRules.soundtrackAlbum("Game OST"))
         assertFalse(MoodRules.soundtrackAlbum("Night Visions"))
-        // never Sad (nor any other feeling), even with sad words; by its genre, its artist's tags, or a game's
+        // (8.4.4, the owner's) only the six main moods: never Focus, Dreamy or Romantic, whatever its words, tags or artist
         val dark = SoundFeatures(loud = -16.0, range = 10.0, bpm = 70.0, beat = 0.15, bright = 1300.0, onsets = 2.0, major = -0.6)
-        val sad = mapOf("Sad" to 0.9)
-        for (g in listOf(MoodRules.judge(dark, "Soundtrack", lyrics = sad), MoodRules.judge(dark, "Video Game", lyrics = sad),
-                MoodRules.judge(dark, "", artistTags = mapOf("soundtrack" to 0.8), lyrics = sad)))
-            assertTrue(g.moods.toString(), g.moods.all { it.first in MoodRules.AXIS })
-        // (8.4.4, the owner's World Map) Happy when it sounds plainly glad
-        val glad = SoundFeatures(loud = -7.0, range = 12.0, bpm = 128.0, beat = 0.6, bright = 2600.0, onsets = 5.0, major = 0.8)
-        val w = MoodRules.judge(glad, "Soundtrack", words = none).moods.map { it.first }
-        assertTrue(w.toString(), w.all { it in MoodRules.AXIS || it == "Happy" })
+        val words = mapOf("Romantic" to 0.9, "Dreamy" to 0.8, "Focus" to 0.8)
+        for (g in listOf(MoodRules.judge(dark, "Soundtrack", lyrics = words), MoodRules.judge(floating, "Video Game", lyrics = words),
+                MoodRules.judge(dark, "", artistTags = mapOf("soundtrack" to 0.8), tags = mapOf("dream pop" to 1.0), lyrics = words)))
+            assertTrue(g.moods.toString(), g.moods.all { it.first in MoodRules.SOUNDTRACK_MOODS })
     }
 
     /** (8.4, the owner's) Focus words go far past a few examples; study and focus tags count for Focus too. */

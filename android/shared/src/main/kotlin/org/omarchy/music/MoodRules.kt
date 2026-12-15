@@ -267,6 +267,8 @@ object MoodRules {
     private const val SPREAD = 0.7
     /** (8.4) A soundtrack's Sad counts for this much (soundtracks are only rarely sad). */
     const val SOUNDTRACK_SAD = 0.75
+    /** (8.4.4, the owner's) The only moods a soundtrack can be. */
+    val SOUNDTRACK_MOODS = setOf("Happy", "Sad", "Bittersweet", "Calm", "Groovy", "Energetic")
     private val SOUNDTRACK = listOf("soundtrack", "soundtracks", "ost", "score", "film score", "movie score", "cinematic",
         "orchestral", "trailer music", "epic music", "video game music", "game music", "original motion picture", "musical",
         // (8.4.4) games' music by its genre ("Game", "VGM", "Video Game")
@@ -682,12 +684,10 @@ object MoodRules {
                 clamp(0.4 + 0.5 * hi)) * 100) / 100.0
             why.getOrPut("Bittersweet") { HashMap() }.merge("words", 0.0, Double::plus)
         } else fit.remove("Bittersweet")
-        // (8.4.4, the owner's) A soundtrack is only ever Calm, Groovy or Energetic, and Happy when it sounds plainly glad:
-        // no other feeling (Sad, Bittersweet, Focus, Dreamy, Romantic), whatever its words say
+        // (8.4.4, the owner's) A soundtrack is only ever one of the six main moods (Happy, Sad, Bittersweet, Calm, Groovy,
+        // Energetic), never Focus, Dreamy or Romantic, whatever its words or tags say
         if (st) {
-            // (the owner's World Map by Rémi Gazel) and Happy when the sound itself is glad: lively, bright and colourful
-            val soundGlad = gladSound || (cues != null && cues.upbeat >= 0.5)
-            fit.keys.retainAll(AXIS.toSet() + (if (soundGlad) setOf("Happy") else emptySet()))
+            fit.keys.retainAll(SOUNDTRACK_MOODS)
             if (fit.isEmpty()) before.filterKeys { it in AXIS && it != "Groovy" }.maxByOrNull { it.value }?.let { fit[it.key] = it.value }
             if (fit.isEmpty()) fit["Calm"] = 0.4
         }
@@ -724,7 +724,7 @@ object MoodRules {
         for ((t, w) in tags) if (w >= TAG_SURE) fromWords(t, w, tagSays)
         val fromTags = ArrayList<String>()
         for ((m, v) in fold(tagSays).entries.sortedByDescending { it.value }) {
-            if (m !in ALL || v < TAG_SURE || moods.size >= MOST_TAGGED || (st && m !in AXIS && m !in fit) || (m == "Dreamy" && !dreamyOk)) continue
+            if (m !in ALL || v < TAG_SURE || moods.size >= MOST_TAGGED || (st && m !in SOUNDTRACK_MOODS) || (m == "Dreamy" && !dreamyOk)) continue
             if (moods.any { it.first == m }) { fromTags += m; continue }
             if (moods.any { apart(it.first, m) }) continue
             moods += m to (fit[m] ?: v.coerceAtMost(1.0)); fromTags += m
