@@ -122,8 +122,10 @@ class TwoCluesTest {
     @Test fun aSoftBalladIsntDreamyByItsSoundAlone() {
         val got = MoodRules.judge(ballad, "", lyrics = mapOf("Romantic" to 0.8)).moods.map { it.first }
         assertFalse(got.toString(), "Dreamy" in got)
-        // with dream pop as its genre, it is
-        assertTrue("Dreamy" in MoodRules.judge(ballad, "Dream Pop", lyrics = mapOf("Romantic" to 0.8)).moods.map { it.first })
+        // with dream pop as its genre, it is (its words a little dreamy too)
+        assertTrue("Dreamy" in MoodRules.judge(ballad, "Dream Pop", lyrics = mapOf("Romantic" to 0.8, "Dreamy" to 0.4)).moods.map { it.first })
+        // (8.4.4, the owner's Bandito) but not when the words plainly say otherwise
+        assertFalse("Dreamy" in MoodRules.judge(ballad, "Dream Pop", lyrics = mapOf("Sad" to 0.7, "Focus" to 0.7, "Dreamy" to 0.3)).moods.map { it.first })
     }
 
     @Test fun aLoveSongIsntFocus() {

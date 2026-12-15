@@ -457,6 +457,10 @@ object MoodRules {
 
 
     /** What the sound says in a few plain numbers: energy, fast, major, minor, bright (each 0–1). */
+    /** Words read surely enough to go by (not an instrumental, nor a guess). */
+    private fun sureWordsFor(words: LyricsReading?, wl: Map<String, Double>): Boolean =
+        if (words != null) !words.instrumental && words.confidence >= 0.45 else wl.isNotEmpty()
+
     private class Cues(f: SoundFeatures) {
         // (8.4.3) how much energy it has ([energy]: bright, loud and busy), not how loud it's mastered
         val e = clamp((MoodRules.energy(f) - 0.15) / 0.7)
@@ -604,12 +608,20 @@ object MoodRules {
         }
         val calmOk = axis?.first == "Calm" || (axis == null && (tagged("Calm") || w("Calm") >= 0.4 || (gm["Calm"] ?: 0.0) >= 0.6))
         // Dreamy: a dreamy genre or tags (shoegaze, dream pop, ambient, synthwave…), or dreamy words on a song that isn't lively
-        val dreamyOk = tagged("Dreamy") || (gm["Dreamy"] ?: 0.0) >= 0.5 || (w("Dreamy") >= 0.4 && (live == null || live <= 0.45)) ||
+        // (8.4.4, the owner's: 30 Lives, Come Around, Bandito, The Night Will Always Win weren't Dreamy; Lazuli, Dreamland,
+        // Black Car, Sail to the Moon were) by the words only when Dreamy is their main feeling, not a side one; by tags
+        // or genre ("dream pop") only when the words don't plainly say otherwise
+        val dreamTop = listOf("Happy", "Sad", "Romantic", "Focus", "Bittersweet").maxOf { w(it) }
+        val wordsNotDreamy = sureWordsFor(words, wl) && w("Dreamy") < 0.4
+        val dreamyOk = ((tagged("Dreamy") || (gm["Dreamy"] ?: 0.0) >= 0.5) && !wordsNotDreamy) ||
+            (w("Dreamy") >= 0.5 && w("Dreamy") >= dreamTop && (live == null || live <= 0.45)) ||
             // (8.4.3, the owner's Beach House) the reading's top mood is Dreamy, on a song that isn't Energetic (Dreamy's
             // haze, its echo and washed-out sound, is something the sound's numbers don't catch yet)
-            (w("Dreamy") >= 0.6 && w("Dreamy") >= 0.9 * wordsTop && axis?.first != "Energetic") ||
+            (w("Dreamy") >= 0.6 && w("Dreamy") >= 0.9 * wordsTop && w("Dreamy") >= dreamTop && axis?.first != "Energetic") ||
             // or a plainly floating sound: soft, no steady beat (a soft ballad has one)
-            (sound != null && live != null && live <= 0.3 && sound.beat <= 0.25 && (fromSound(sound)["Dreamy"] ?: 0.0) >= 0.7)
+            (sound != null && live != null && live <= 0.3 && sound.beat <= 0.25 && (fromSound(sound)["Dreamy"] ?: 0.0) >= 0.7 &&
+                // (8.4.4) unless the words plainly have another main feeling (30 Lives: sad)
+                !(sureWordsFor(words, wl) && dreamTop - w("Dreamy") >= 0.15))
         // Sad: sad words on a sound that isn't glad (sad words about pushing through, more Focus than Sad, aren't sad);
         // with no words, a plainly slow, quiet, dark sound; or a sad genre (emo, blues…) on a sound that isn't glad
         val notGlad = cues == null || (cues.valence <= 0.15 && cues.upbeat < 0.4)
@@ -707,7 +719,7 @@ object MoodRules {
         for ((t, w) in tags) if (w >= TAG_SURE) fromWords(t, w, tagSays)
         val fromTags = ArrayList<String>()
         for ((m, v) in fold(tagSays).entries.sortedByDescending { it.value }) {
-            if (m !in ALL || v < TAG_SURE || moods.size >= MOST_TAGGED || (st && m !in AXIS)) continue
+            if (m !in ALL || v < TAG_SURE || moods.size >= MOST_TAGGED || (st && m !in AXIS) || (m == "Dreamy" && !dreamyOk)) continue
             if (moods.any { it.first == m }) { fromTags += m; continue }
             if (moods.any { apart(it.first, m) }) continue
             moods += m to (fit[m] ?: v.coerceAtMost(1.0)); fromTags += m

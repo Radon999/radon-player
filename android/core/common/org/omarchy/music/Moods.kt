@@ -1411,7 +1411,11 @@ object Moods {
         "it can be Bittersweet too, but score Focus high.\n" +
         "- Romantic: love, wanting someone, devotion, longing for a person, even when it's sad (Sanctuary by Joji, Basic by " +
         "Sigrid, Budapest by George Ezra, Violet by Bad Suns). Friendship isn't romantic.\n" +
-        "- Dreamy: poetic, metaphorical, surreal or euphoric imagery (Black Mambo by Glass Animals). Rare from words alone.\n" +
+        "- Dreamy: poetic, metaphorical, surreal or euphoric imagery, hazy and floating (Black Mambo and Dreamland by Glass " +
+        "Animals, Lazuli, Black Car and Become by Beach House, Sail to the Moon by Radiohead, Archipelago by Miike Snow). " +
+        "Score it high only when that haze is the song's main feeling; low for songs that are plainly about something else " +
+        "(30 Lives by Imagine Dragons, Bandito by twenty one pilots, All That You Need by Quinn XCII, Come Around by " +
+        "Surfaces, The Night Will Always Win by Elbow, Judge, Jury and Executioner by Atoms for Peace).\n" +
         "- Focus: workout music and confidence boosters: a song whose whole point is to fire the listener up: self-belief, " +
         "swagger, feeling unstoppable, pushing through to win, never giving up, not a care in the world; something you'd " +
         "put on to lift weights or walk taller. Score it high only when that is what the song is mainly about (Believer, " +
