@@ -308,7 +308,42 @@ object SoundMood {
             if (den < 0) lag += (0.5 * (a - cc) / den).coerceIn(-0.5, 0.5)
         }
         val strength = (ac[best] / ac[0]).coerceIn(0.0, 1.0)
-        return (if (strength < 0.08) 0.0 else 60 * fps / lag) to strength   // too weak to call it a beat: no tempo
+        if (strength < 0.08) return 0.0 to strength   // too weak to call it a beat: no tempo
+        // (8.4.3, the owner's: The Porch Song came out 157 BPM, really about 78) A tempo counted double: every beat at the
+        // slow tempo is a beat at the fast one too, so the two are told apart by the beats in between. Laid on the fast
+        // tempo's grid at its strongest place, every other beat (the in-between ones) much weaker than the rest says the
+        // slow one is the real one.
+        if (60 * fps / lag >= HALF_FROM && halfTime(sm, lag)) lag *= 2
+        return 60 * fps / lag to strength
+    }
+
+    /** (8.4.3) From this tempo up, a song's tempo is checked for being counted double. */
+    const val HALF_FROM = 120.0
+    /** In-between beats this much weaker (or less) than the main ones: the slow tempo is the real one. */
+    const val HALF_WEAK = 0.6
+
+    /** Whether a song counted at [lag] frames a beat is really at twice that: on the grid of every other beat, at its
+     *  strongest place, the beats halfway between are under [HALF_WEAK] of those on it. sm: the onset envelope. */
+    fun halfTime(sm: DoubleArray, lag: Double): Boolean {
+        val period = 2 * lag
+        if (sm.size < 4 * period) return false
+        val m = sm.average()
+        fun along(phase: Double): Double {
+            var sum = 0.0; var n = 0; var t = phase
+            while (t < sm.size - 1) {
+                val i = t.toInt()
+                // the strongest frame near each beat (it seldom falls exactly on one)
+                val near = (maxOf(0, i - 1)..minOf(sm.size - 1, i + 2)).maxOf { sm[it] }
+                sum += maxOf(0.0, near - m); n++; t += period
+            }
+            return if (n > 0) sum / n else 0.0
+        }
+        var bestPhase = 0.0; var strong = -1.0
+        var p = 0.0
+        while (p < period) { val v = along(p); if (v > strong) { strong = v; bestPhase = p }; p += 1.0 }
+        if (strong <= 0) return false
+        val weak = along(bestPhase + lag)
+        return weak < HALF_WEAK * strong
     }
 
     /** A rough key guess: how much of each note (chroma) the sound has, compared with major and minor keys:

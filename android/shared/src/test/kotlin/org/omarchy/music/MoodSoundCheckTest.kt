@@ -18,7 +18,8 @@ class MoodSoundCheckTest {
     }
 
     @Test fun darkAndLoudBecomesEnergeticAndSad() {
-        assertEquals(listOf("Energetic", "Sad"), MoodRules.soundCheck(listOf("Calm", "Dark"), loudFast)!!.moods)   // (8.4: Dark is Sad, Calm gives way to Energetic)
+        // (8.4: Dark is Sad, Calm gives way to Energetic; 8.4.3: and Sad is never Energetic)
+        assertEquals(listOf("Energetic"), MoodRules.soundCheck(listOf("Calm", "Dark"), loudFast)!!.moods)
     }
 
     @Test fun aSoftSlowSongInHypeBecomesCalm() {

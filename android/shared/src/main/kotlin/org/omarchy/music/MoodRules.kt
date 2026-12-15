@@ -14,7 +14,11 @@ import kotlin.math.abs
  *  mood (see [judge]). */
 object MoodRules {
     /** The moods, in the order the Moods tab shows them. */
-    val ALL = listOf("Happy", "Bittersweet", "Energetic", "Calm", "Dreamy", "Focus", "Romantic", "Sad")
+    val ALL = listOf("Happy", "Bittersweet", "Energetic", "Calm", "Groovy", "Dreamy", "Focus", "Romantic", "Sad")
+
+    /** (8.4.3, the owner's) Where a song sits between calm and lively: Calm, Groovy (calm and energetic in one song,
+     *  at once or across it) or Energetic. Every song that's been heard is one of them. */
+    val AXIS = listOf("Calm", "Groovy", "Energetic")
 
     /** (8.4, the owner's wish) Moods that were the same thing, now one: Party and Hype are Energetic, Chill is Calm, and
      *  Dark and Intense are Sad (Intense was only a higher level of sad). A song that was one of them (in its file, in a backup, set by hand, read in its words) is the
@@ -33,8 +37,11 @@ object MoodRules {
     fun canonAll(moods: List<String>): List<String> = moods.map { canon(it) }.filter { it.isNotEmpty() }.distinct()
 
     /** (8.4, the owner's rules) Moods a song can't have both of: a sad song isn't happy, and a calm one isn't
-     *  energetic. The one it is more of stands. Romantic, Dreamy and Focus go with any mood. */
-    private val APART = listOf("Happy" to "Sad", "Calm" to "Energetic", "Bittersweet" to "Happy", "Bittersweet" to "Sad")
+     *  energetic. The one it is more of stands. Romantic, Dreamy and Focus go with any mood. (8.4.3) Groovy is calm and
+     *  energetic at once, so it's neither of them; and a Sad song is never Energetic (sad words on an energetic song
+     *  are Bittersweet). */
+    private val APART = listOf("Happy" to "Sad", "Calm" to "Energetic", "Bittersweet" to "Happy", "Bittersweet" to "Sad",
+        "Groovy" to "Calm", "Groovy" to "Energetic", "Sad" to "Energetic")
         .flatMap { (x, y) -> listOf(x to y, y to x) }.groupBy({ it.first }, { it.second }).mapValues { it.value.toSet() }
     fun apart(a: String, b: String): Boolean = canon(b) in APART[canon(a)].orEmpty()
     /** A song's moods in the shape the rules allow: in order (the first, the one it is most, stands), each one left out
@@ -55,6 +62,7 @@ object MoodRules {
         listOf("sad", "melancholic", "melancholy", "melancholia", "depressing", "depressive", "heartbreak", "heartbroken", "sorrow",
             "crying", "lonely", "grief") to mapOf("Sad" to 1.0),
         listOf("bittersweet") to mapOf("Bittersweet" to 1.0),
+        listOf("groovy", "groove") to mapOf("Groovy" to 1.0),
         listOf("nostalgic", "nostalgia", "wistful") to mapOf("Bittersweet" to 0.6),
         listOf("emotional") to mapOf("Sad" to 0.5, "Romantic" to 0.2),
         listOf("happy", "feel good", "feelgood", "cheerful", "joyful", "joy", "fun", "sunny", "summer", "uplifting", "optimistic",
@@ -177,7 +185,7 @@ object MoodRules {
     /** What the sound alone suggests: each mood's fit (0–1), from simple rules a person can check. */
     fun fromSound(f: SoundFeatures): Map<String, Double> {
         val e = clamp((moodLoud(f) - LOUD_LO) / (LOUD_HI - LOUD_LO))       // energy: quiet … loud (most of the song)
-        val fast = if (f.bpm <= 0) 0.5 else clamp((f.bpm - 85) / 55)       // 85 BPM slow … 140 BPM fast
+        val fast = if (f.bpm <= 0) 0.5 else clamp((pace(f) - 85) / 55)     // 85 BPM slow … 140 BPM fast
         val slow = 1 - fast
         val b = clamp((f.bright - BRIGHT_LO) / (BRIGHT_HI - BRIGHT_LO))    // warm and dark … bright and sharp
         val d = clamp((f.onsets - BUSY_LO) / (BUSY_HI - BUSY_LO))          // sparse … busy (notes and hits a second)
@@ -186,23 +194,19 @@ object MoodRules {
         val r = clamp(maxOf((f.range - 6) / 14, (f.vary - 2) / 6))
         val up = clamp(f.major); val down = clamp(-f.major)                // major key … minor key
         val mid = clamp(1 - abs(e - 0.4) * 2)                              // neither loud nor quiet
-        val dance = if (f.bpm <= 0) 0.0 else clamp(1 - abs(f.bpm - 120) / 30)   // 100–135 BPM: danceable
+        val dance = if (f.bpm <= 0) 0.0 else clamp(1 - abs(pace(f) - 120) / 30)   // 100–135 BPM: danceable
         // a pace to work out to: best near 130 BPM, about 100–160 (studies of workout music: 120–150 most motivating)
-        val drive = if (f.bpm <= 0) 0.4 else clamp(1 - abs(f.bpm - 132) / 32)
+        val drive = if (f.bpm <= 0) 0.4 else clamp(1 - abs(pace(f) - 132) / 32)
         // (8.4) Happy and Sad go by the sound now, the owner's wish (the words led them before, and were most often why
         // a song was wrong). The key, major or minor, is only a rough guess, so they lean on tempo, the beat, how bright
         // and how loud too. Energetic is the liveliest of what was Energetic, Party and Hype.
         // (8.4, the owner's) Many instruments playing softly isn't energetic: busy counts toward Energetic (and against
         // Calm) only as far as it's loud too.
-        val busy = d * (0.3 + 0.7 * e)
-        // (8.4.2, the owner's: Click Click Boom, -7.5 dB, "sounded calm") Calm is scaled by how quiet the song is: a loud
-        // song never sounds calm, however mid-tempo or sparse it is (before, loudness was only a third of it)
-        var calm = Math.pow(1 - e, 0.8) * (0.5 + 0.5 * (0.4 * (1 - busy) + 0.35 * slow + 0.25 * (1 - beat)))
-        var energetic = maxOf(0.45 * e + 0.3 * fast + 0.25 * busy, 0.35 * beat + 0.3 * dance + 0.25 * e + 0.1 * up,
-            0.35 * e + 0.3 * beat + 0.2 * busy + 0.15 * (1 - b))
-        // (8.4) Heard whole: how much of it is calm and how much lively counts too, so a song calm for most of it with a
-        // loud breakdown at the end is Calm, and one lively most of the way with a quiet intro Energetic.
-        if (f.parts) { calm = 0.55 * calm + 0.45 * f.calm; energetic = 0.55 * energetic + 0.45 * f.lively }
+        // (8.4.3, the owner's 60 songs) Calm and Energetic go by the song's energy ([liveliness]: how bright, how loud
+        // and how busy, never the tempo): see [axis], which picks one of Calm, Groovy and Energetic.
+        val s = liveliness(f)
+        val calm = clamp((LIVELY_E - s) / (LIVELY_E - 0.1))
+        val energetic = clamp((s - CALM_E) / (0.9 - CALM_E))
         return mapOf(
             "Happy" to 0.3 * up + 0.25 * fast + 0.2 * b + 0.1 * e + 0.15 * beat,
             "Energetic" to energetic,
@@ -279,7 +283,7 @@ object MoodRules {
     const val TAG_SAYS = 0.15
     /** (8.4.1) Calm only at or under this liveliness (and, heard whole, calm for most of it). */
     const val CALM_LIVE = 0.45
-    /** (8.4, the owner's rule) A song this sad (its Sad score, and Sad more than Happy) is Sad alone. */
+    /** (8.4) A song this sad was Sad alone, until 8.4.3 (now Sad goes with Calm, Groovy, Dreamy and Romantic). */
     const val ONLY_SAD = 0.7
 
     // ---- The sound check: moods the sound plainly says otherwise of (a loud, fast song only Calm; a soft, slow one Energetic) ----
@@ -288,24 +292,76 @@ object MoodRules {
     val CALM = setOf("Calm", "Dreamy")   // (8.4: Focus is workout music now, not calm)
     val LIVELY = setOf("Energetic")
     /** At or over this, the sound is plainly lively; at or under [CALM_AT], plainly soft and slow. */
-    const val LIVELY_AT = 0.68
-    const val CALM_AT = 0.28
+    const val LIVELY_AT = 0.62
+    const val CALM_AT = 0.3
 
-    /** How lively a song sounds, 0 … 1: how loud it is, how loud its loud parts get, its tempo, how busy it is and how
-     *  clear its beat, on the same scales as the moods' own. */
-    fun liveliness(f: SoundFeatures): Double {
+    /** (8.4.3, the owner's) How much energy a song's sound has, 0 … 1: how bright it is (sharp, high sound: cymbals,
+     *  distorted guitars, synths), how loud and how busy (hits a second), three eighths, three eighths and a quarter.
+     *  Set from the owner's 60 labelled songs: brightness alone split their Calm and Energetic ones; the tempo and the
+     *  beat's strength said nothing (their Calm songs ran from 75 to 157 BPM), and loudness little on its own (a modern
+     *  record is loud even when it's gentle: The Porch Song, Joji's). Under [CALM_E] Calm, over [LIVELY_E] Energetic,
+     *  between Groovy (51 of the 64 songs where they should be, from these numbers alone). */
+    fun energy(f: SoundFeatures): Double {
         val e = clamp((moodLoud(f) - LOUD_LO) / (LOUD_HI - LOUD_LO))
-        val peak = clamp((moodLoud(f) + f.range / 2 - LOUD_LO) / (LOUD_HI - LOUD_LO))   // its loud parts
-        val fast = if (f.bpm <= 0) 0.4 else clamp((f.bpm - 85) / 55)
-        val busy = clamp((f.onsets - BUSY_LO) / (BUSY_HI - BUSY_LO)) * (0.3 + 0.7 * e)   // (8.4) busy and soft isn't lively
-        val beat = clamp((f.beat - BEAT_LO) / (BEAT_HI - BEAT_LO))
-        val l = clamp(0.32 * e + 0.2 * peak + 0.2 * fast + 0.18 * busy + 0.1 * beat)
-        // (8.4) Heard whole: as much by how much of it is calm or lively
-        return if (f.parts) clamp(0.55 * l + 0.45 * (0.5 + 0.5 * (f.lively - f.calm))) else l
+        val b = clamp((f.bright - BRIGHT_LO) / (BRIGHT_HI - BRIGHT_LO))
+        val d = clamp((f.onsets - BUSY_LO) / (BUSY_HI - BUSY_LO))
+        // no brightness measured (a few songs heard long ago): by how loud and how busy alone
+        return if (f.bright <= 0) clamp(0.6 * e + 0.4 * d) else clamp(0.375 * e + 0.375 * b + 0.25 * d)
+    }
+    const val CALM_E = 0.38
+    /** (8.4.3) A song this bright (and not calm) sounds glad: sad words on it are Bittersweet, not Sad. */
+    const val GLAD_BRIGHT = 1800.0
+    /** (8.4.3) A song whose loudness moves this much from part to part, in this many parts or more, changes a lot: calm
+     *  and lively in turn, Groovy (Separator, Dust In Your Pocket), unless it's three quarters one way. */
+    const val CHANGES = 5.0
+    const val CHANGES_PARTS = 5
+    const val LIVELY_E = 0.56
+
+    /** How lively a song sounds, 0 … 1 ([energy]); heard whole, as much by how much of it is calm or lively. */
+    fun liveliness(f: SoundFeatures): Double {
+        val l = energy(f)
+        return if (f.parts) clamp(0.6 * l + 0.4 * (0.5 + 0.5 * (f.lively - f.calm))) else l
     }
     /** (8.4) A part of a song (20 seconds of it) at or under this sounds calm; at or over [PART_LIVELY], lively. */
-    const val PART_CALM = 0.4
-    const val PART_LIVELY = 0.6
+    const val PART_CALM = CALM_E
+    const val PART_LIVELY = LIVELY_E
+    /** (8.4.3) A song this much one way (by time) is that one, whatever its bursts of the other: a calm song with a loud
+     *  bit is Calm, an energetic one with soft breaks Energetic (the owner's 75%). */
+    const val MOSTLY = 0.75
+    /** (8.4.3) Calm and lively for at least this much of the song each: it's both, Groovy. */
+    const val BOTH = 0.25
+
+    /** (8.4.3) The song's tempo, a tempo counted double put right: a song over 150 BPM that doesn't sound energetic is
+     *  almost always half that (The Porch Song: 157, really about 78). New scans check every song's tempo as they hear
+     *  it ([SoundMood.tempo]); this catches the ones heard before. */
+    fun pace(f: SoundFeatures): Double = if (f.bpm >= 150 && energy(f) < LIVELY_E) f.bpm / 2 else f.bpm
+
+    /** (8.4.3, the owner's) Calm, Groovy or Energetic, and how plainly (0–1). Heard whole the 8.4 way: a song calm (or
+     *  lively) for three quarters of it is that one; calm and lively for a quarter each, Groovy. Otherwise by its
+     *  [liveliness]. The song's own Last.fm tags: calm ones keep it from Energetic, energetic ones from Calm (Groovy then),
+     *  and a groovy tag makes it Groovy. */
+    fun axis(f: SoundFeatures, calmTag: Boolean = false, livelyTag: Boolean = false, groovyTag: Boolean = false,
+             surelyLively: Boolean = false): Pair<String, Double> {
+        val s = liveliness(f)
+        var m = when {
+            f.parts && f.calm >= MOSTLY -> "Calm"
+            f.parts && f.lively >= MOSTLY -> "Energetic"
+            f.parts && f.calm >= BOTH && f.lively >= BOTH -> "Groovy"
+            f.vary >= CHANGES && f.sections >= CHANGES_PARTS && s >= 0.2 -> "Groovy"
+            s < CALM_E -> "Calm"
+            s > LIVELY_E -> "Energetic"
+            else -> "Groovy"
+        }
+        if (groovyTag || (calmTag && livelyTag) || (m == "Energetic" && calmTag) || (m == "Calm" && livelyTag)) m = "Groovy"
+        // a party or dance song by its tags, plainly (a quarter of its taggers or more): it moves, Energetic
+        else if (m == "Groovy" && surelyLively && !calmTag) m = "Energetic"
+        val how = when (m) {
+            "Calm" -> clamp((CALM_E - s) / 0.25)
+            "Energetic" -> clamp((s - LIVELY_E) / 0.3)
+            else -> clamp(1 - abs(s - (CALM_E + LIVELY_E) / 2) / ((LIVELY_E - CALM_E) / 2))
+        }
+        return m to how
+    }
     /** How loud a song is for its mood: how loud most of it is when it was heard whole, else its average. */
     fun moodLoud(f: SoundFeatures): Double = if (f.most != 0.0) f.most else f.loud
 
@@ -380,8 +436,9 @@ object MoodRules {
 
     /** What the sound says in a few plain numbers: energy, fast, major, minor, bright (each 0–1). */
     private class Cues(f: SoundFeatures) {
-        val e = clamp((moodLoud(f) - LOUD_LO) / (LOUD_HI - LOUD_LO))
-        val fast = if (f.bpm <= 0) 0.5 else clamp((f.bpm - 85) / 55)
+        // (8.4.3) how much energy it has ([energy]: bright, loud and busy), not how loud it's mastered
+        val e = clamp((MoodRules.energy(f) - 0.15) / 0.7)
+        val fast = if (f.bpm <= 0) 0.5 else clamp((pace(f) - 85) / 55)
         val up = clamp(f.major); val down = clamp(-f.major)
         val b = clamp((f.bright - BRIGHT_LO) / (BRIGHT_HI - BRIGHT_LO))
         /** Clearly upbeat (loud, quick, and major or bright): 0 not at all … 1 plainly. */
@@ -390,7 +447,7 @@ object MoodRules {
         val downbeat = clamp((minOf(1 - e, 1 - fast) - 0.35) / 0.3) * clamp((maxOf(down, 1 - b) - 0.3) / 0.4)
         /** How glad the sound is, -1 … 1. */
         val valence = (0.6 * f.major + 0.5 * (b - 0.5) + 0.4 * (fast - 0.5)).coerceIn(-1.0, 1.0)
-        val energy = (0.5 * e + 0.3 * fast + 0.2 * clamp((f.onsets - BUSY_LO) / (BUSY_HI - BUSY_LO))).coerceIn(0.0, 1.0)
+        val energy: Double = (0.5 * e + 0.3 * fast + 0.2 * clamp((f.onsets - BUSY_LO) / (BUSY_HI - BUSY_LO))).coerceIn(0.0, 1.0)
     }
 
     /** A song's moods, worked out: [scores], every mood's fit (0–1); [moods], the ones that fit, best first, each with
@@ -514,16 +571,20 @@ object MoodRules {
         val gm = fold(genrePts)
         val live = sound?.takeIf { cues != null }?.let { liveliness(it) }
         val wordsTop = wl.values.maxOrNull() ?: 0.0
-        // Calm: it sounds calm for most of it (or its tags, or a calm genre on a song that isn't lively)
-        val calmOk = tagged("Calm") || when {
-            live == null -> w("Calm") >= 0.4 || (gm["Calm"] ?: 0.0) >= 0.6
-            sound!!.parts -> live <= CALM_LIVE + 0.05 && sound.calm >= 0.6 && sound.lively <= 0.3
-            else -> live <= CALM_LIVE - 0.05
-        } || ((gm["Calm"] ?: 0.0) >= 0.6 && live != null && live <= CALM_LIVE + 0.1)
+        // (8.4.3, the owner's) Calm, Groovy or Energetic: by the sound when it's been heard (see [axis]); otherwise Calm
+        // from calm words, tags or a calm genre, as before (Groovy needs the sound, or a groovy tag).
+        val axis = sound?.takeIf { cues != null }?.let {
+            axis(it, calmTag = tagged("Calm"), livelyTag = tagged("Energetic"), groovyTag = tagged("Groovy"),
+                surelyLively = (tagMood["Energetic"] ?: 0.0) >= TAG_SURE * 2)
+        }
+        val calmOk = axis?.first == "Calm" || (axis == null && (tagged("Calm") || w("Calm") >= 0.4 || (gm["Calm"] ?: 0.0) >= 0.6))
         // Dreamy: a dreamy genre or tags (shoegaze, dream pop, ambient, synthwave…), or dreamy words on a song that isn't lively
-        val dreamyOk = tagged("Dreamy") || (gm["Dreamy"] ?: 0.0) >= 0.5 || (w("Dreamy") >= 0.4 && (live == null || live <= 0.55)) ||
+        val dreamyOk = tagged("Dreamy") || (gm["Dreamy"] ?: 0.0) >= 0.5 || (w("Dreamy") >= 0.4 && (live == null || live <= 0.45)) ||
+            // (8.4.3, the owner's Beach House) the reading's top mood is Dreamy, on a song that isn't Energetic (Dreamy's
+            // haze, its echo and washed-out sound, is something the sound's numbers don't catch yet)
+            (w("Dreamy") >= 0.6 && w("Dreamy") >= 0.9 * wordsTop && axis?.first != "Energetic") ||
             // or a plainly floating sound: soft, no steady beat (a soft ballad has one)
-            (sound != null && live != null && live <= 0.35 && sound.beat <= 0.25 && (fromSound(sound)["Dreamy"] ?: 0.0) >= 0.7)
+            (sound != null && live != null && live <= 0.3 && sound.beat <= 0.25 && (fromSound(sound)["Dreamy"] ?: 0.0) >= 0.7)
         // Sad: sad words on a sound that isn't glad (sad words about pushing through, more Focus than Sad, aren't sad);
         // with no words, a plainly slow, quiet, dark sound; or a sad genre (emo, blues…) on a sound that isn't glad
         val notGlad = cues == null || (cues.valence <= 0.15 && cues.upbeat < 0.4)
@@ -536,18 +597,38 @@ object MoodRules {
             ((gm["Sad"] ?: 0.0) >= 0.5 && notGlad && (wl.isEmpty() || w("Sad") >= w("Happy")))
         // Focus: words that plainly push you on (the words' main mood, or nearly) on a song with some drive, never a
         // soundtrack's; or its tags (workout, motivation, study…)
-        val focusOk = tagged("Focus") || (!st && w("Focus") >= 0.5 && w("Focus") >= 0.8 * wordsTop && (live == null || live >= 0.45))
+        // (8.4.3, the owner's: "it has to be energetic, confidence boosting and uplifting") only on an Energetic song
+        val focusOk = tagged("Focus") || (!st && w("Focus") >= 0.5 && w("Focus") >= 0.8 * wordsTop && (axis == null || axis.first == "Energetic" ||
+            (axis.first == "Groovy" && (live ?: 0.0) >= 0.5)))
         // Bittersweet: its tags, or the sound and the words plainly opposite (clearly glad music with clearly sad words, or
         // the other way), the words read surely
+        val gladSound = sound != null && cues != null && sound.bright >= GLAD_BRIGHT && (live ?: 0.0) >= 0.4
         val sureWords = if (words != null) !words.instrumental && words.confidence >= 0.45 else wl.isNotEmpty()
         val contrast = cues != null && sureWords &&
             // (8.4.2) "sounds glad" is plainly upbeat (loud and quick), not the key, which is no better than a guess
             // (8.4.2, the owner's: Migraine) the same line as Sad's: sad words on a sound that isn't gloomy enough for Sad are
             // Bittersweet, so a song with plainly sad words is always one or the other, never Happy
-            ((!notGlad && w("Sad") >= 0.5 && w("Sad") >= 2 * w("Happy")) ||
-             (cues.downbeat >= 0.5 && w("Happy") >= 0.5 && w("Happy") >= 2 * w("Sad")))
-        val bitterOk = tagged("Bittersweet") || contrast
+            // (8.4.3) glad-sounding: upbeat, or bright and not calm (Migraine, Morph, Black Star); no longer glad words
+            // on gloomy music, which made the owner's calm, happy songs (The Porch Song) Bittersweet
+            ((!notGlad || gladSound) && w("Sad") >= 0.5 && w("Sad") >= 2 * w("Happy"))
+        // (8.4.3, the owner's) Sad is never Energetic: sad words on an energetic song are Bittersweet (Next Semester,
+        // Self-Serving Human Being); and words that are both sad and hopeful (Hug All Ur Friends), or that the reading
+        // itself calls bittersweet, are too.
+        val energeticSad = axis?.first == "Energetic" && sureWords && wordsSad && w("Sad") >= 0.5 && w("Sad") >= 1.5 * w("Happy")
+        val mixedWords = sureWords && notGlad && !gladSound && w("Sad") >= 0.45 && w("Happy") >= 0.45 && abs(w("Sad") - w("Happy")) <= 0.15
+        val wordsBitter = w("Bittersweet") >= 0.5 && w("Bittersweet") >= 0.8 * maxOf(w("Happy"), w("Sad"))
+        val bitterOk = tagged("Bittersweet") || contrast || energeticSad || mixedWords || wordsBitter
+        if (axis?.first == "Energetic") fit.remove("Sad")
         if (!calmOk) fit.remove("Calm")
+        // (8.4.3) the one of Calm, Groovy and Energetic the sound says, and not the other two
+        if (axis != null) {
+            for (m in AXIS) if (m != axis.first) fit.remove(m)
+            // a lower score than the song's feeling (Happy, Sad…), which comes first when it has one; Energetic keeps the
+            // score its tags and sound gave it
+            val v = Math.round((0.4 + 0.2 * axis.second) * 100) / 100.0
+            fit[axis.first] = maxOf(v, if (axis.first == "Energetic") before["Energetic"] ?: 0.0 else 0.0).coerceAtMost(1.0)
+            why.getOrPut(axis.first) { HashMap() }.merge("sound", fit[axis.first]!!, Double::plus)
+        } else fit.remove("Groovy").also { if (tagged("Groovy")) fit["Groovy"] = 0.6 }
         if (!dreamyOk) fit.remove("Dreamy")
         if (!sadOk) fit.remove("Sad")
         if (!focusOk) fit.remove("Focus")
@@ -565,19 +646,24 @@ object MoodRules {
         val top = ranked[0].value
         // However unsure, the best guess stands (you fix the odd one as you hear it), never no mood at all.
         // (8.4, the owner's rules) The moods it is most, best first, each one left out that can't go with one before it:
-        // a sad or intense song isn't happy, a calm one isn't energetic (whichever it is more stands). A plainly sad song
-        // (Sad over [ONLY_SAD], and more than Happy) is Sad alone.
+        // a sad song isn't happy, a calm one isn't energetic (whichever it is more stands).
         val fits = if (sound != null) FITS_HEARD else FITS; val near = if (sound != null) NEAR_TOP_HEARD else NEAR_TOP
-        val sadV = fit["Sad"] ?: 0.0
         val moods = ArrayList<Pair<String, Double>>()
-        if (sadV >= ONLY_SAD && sadV >= (fit["Happy"] ?: 0.0)) moods += "Sad" to sadV
-        else {
-            moods += ranked[0].key to top
-            for (e in ranked.drop(1)) {
-                if (moods.size == MOST || e.value < fits || e.value < near * top) break
-                if (moods.any { apart(it.first, e.key) }) continue
-                moods += e.key to e.value
-            }
+        moods += ranked[0].key to top
+        for (e in ranked.drop(1)) {
+            if (moods.size == MOST || e.value < fits || e.value < near * top) break
+            if (moods.any { apart(it.first, e.key) }) continue
+            moods += e.key to e.value
+        }
+        // (8.4.3, the owner's) A song that's been heard is always one of Calm, Groovy and Energetic (in place of its
+        // weakest other mood when it already has four). (Until 8.4.3 a plainly sad song was Sad alone; now Sad goes
+        // with Calm, Groovy, Dreamy and Romantic, as the owner's sad songs do.)
+        if (axis != null && moods.none { it.first == axis.first }) {
+            moods.removeAll { apart(it.first, axis.first) }
+            if (moods.size >= MOST) moods.removeAt(moods.size - 1)
+            val v = fit[axis.first] ?: 0.5
+            val at = moods.indexOfFirst { it.second < v }.let { if (it < 0) moods.size else it }
+            moods.add(at, axis.first to v)
         }
         // (8.4, the owner's) Last.fm's tags for the song are right: a mood they plainly name (a mood word used by a quarter
         // of its taggers or more) is one of its moods, past the four too, unless it can't go with one it has (Happy, Sad

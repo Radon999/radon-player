@@ -26,7 +26,8 @@ class MoodShapeTest {
 
     @Test fun moodsThatCantGoTogether() {
         assertEquals(listOf("Happy", "Energetic", "Romantic"), MoodRules.shape(listOf("Happy", "Sad", "Party", "Romantic")))
-        assertEquals(listOf("Energetic", "Sad"), MoodRules.shape(listOf("Hype", "Sad", "Dark", "Intense", "Happy")))
+        // (8.4.3) Sad is never Energetic
+        assertEquals(listOf("Energetic", "Happy"), MoodRules.shape(listOf("Hype", "Sad", "Dark", "Intense", "Happy")))
         assertEquals(listOf("Calm"), MoodRules.shape(listOf("Chill", "Energetic")))
         assertEquals(listOf("Energetic"), MoodRules.shape(listOf("Energetic", "Calm")))
         assertEquals(listOf("Dreamy", "Sad", "Calm"), MoodRules.shape(listOf("Dreamy", "Sad", "Happy", "Calm")))
@@ -39,9 +40,10 @@ class MoodShapeTest {
         }
     }
 
-    @Test fun aPlainlySadSongIsSadAlone() {
+    @Test fun aPlainlySadSlowSongIsSadAndCalm() {
+        // (8.4.3, the owner's: their sad songs are calm, slow ones; until then a plainly sad song was Sad alone)
         val j = MoodRules.judge(slowSad, "", mapOf("sad" to 1.0, "heartbreak" to 0.8), lyrics = mapOf("Sad" to 0.95))
-        assertEquals(listOf("Sad"), j.moods.map { it.first })
+        assertEquals(listOf("Sad", "Calm"), j.moods.map { it.first })
         assertTrue((j.scores["Sad"] ?: 0.0) >= MoodRules.ONLY_SAD)
     }
 

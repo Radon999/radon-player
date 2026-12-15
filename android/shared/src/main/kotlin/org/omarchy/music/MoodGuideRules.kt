@@ -4,50 +4,66 @@ package org.omarchy.music
  *  looks at and what puts a song in each set), in plain words. Kept here, next to the rules they describe
  *  ([MoodRules], [LyricsMood], the DJ's sets), so a change to one is seen beside the other. */
 object MoodGuideRules {
+    /** (8.4.3, the owner's) Each mood in a few words, under its name in the Moods tab's list. */
+    val SHORT: Map<String, String> = mapOf(
+        "Happy" to "Upbeat, feel-good songs with happy words",
+        "Bittersweet" to "Happy and sad at once",
+        "Energetic" to "Loud, lively, heavy or electronic",
+        "Calm" to "Quiet, slow and relaxing",
+        "Groovy" to "Calm and energetic in one song",
+        "Dreamy" to "Hazy, floating, euphoric sound",
+        "Focus" to "Workout music and confidence boosters",
+        "Romantic" to "Love songs, by their words",
+        "Sad" to "Sad words on a calm, slow sound",
+    )
+
     /** Each mood and what puts a song in it, in [MoodRules.ALL]'s order. */
     val MOODS: List<Pair<String, String>> = listOf(
-        "Happy" to "Goes by the sound first: a major key, a quicker pace, a bright sound and a clear beat. The words " +
-            "count too (glad, hopeful, celebrating words), most of all when the sound is in between. Never with Sad or " +
-            "Bittersweet.",
-        "Bittersweet" to "Plainly sad words on music that sounds glad (bright, quick, upbeat), like Migraine by twenty one pilots; " +
-            "or glad words on plainly slow, quiet music. The same sad words on music that doesn't sound glad are Sad instead. Words that go a bit both ways aren't enough. A Last.fm " +
-            "tag of bittersweet (or nostalgic) counts too. A Bittersweet song is never in Happy or Sad.",
-        "Energetic" to "Goes by the sound: loud for most of the song, fast, busy (many notes and hits, played loud) and " +
-            "a strong beat, or a danceable pace (about 100 to 135 BPM). Party and Hype are part of it. Many soft " +
-            "instruments don't make a song energetic. Never with Calm.",
-        "Calm" to "Goes by the sound, and it has to be plain: quiet for most of the song, slow, not busy. Heard " +
-            "whole, the app checks it every 20 seconds: most of it has to be calm and hardly any of it lively, so a " +
-            "calm song with one loud part is still Calm, and a mid-tempo song with a steady beat isn't. Chill is " +
-            "part of it. Last.fm tags like calm or relaxing count too. Never with Energetic.",
-        "Dreamy" to "Needs more than a soft sound (a soft ballad isn't dreamy): a dreamy genre (dream pop, shoegaze, " +
-            "ambient, synthwave, psychedelic), Last.fm tags like dreamy or ethereal, dreamy words (stars, floating, " +
-            "lost in a dream) on a song that isn't lively, or a plainly floating sound with no steady beat at all.",
-        "Focus" to "Inspirational workout music, the kind that pushes you on (Believer by Imagine Dragons). The words " +
-            "have to plainly be about pushing on (never give up, rise up, whatever it takes, you got this), more than " +
-            "about anything else, on a song with some drive; or Last.fm tags like workout, gym, motivation, study or " +
-            "focus. Everyday phrases (let's go, get up, I won't let go) don't count, and the sound alone never puts a " +
-            "song here. Soundtracks aren't put here unless tagged. Most are Energetic as well.",
-        "Romantic" to "The words lead: love, together, holding you, kisses. The sound helps: slower, neither loud nor " +
-            "quiet, a major key, not busy. A romantic song can also be Happy or Sad.",
-        "Sad" to "Needs two things that agree: sad words (loss, heartbreak, loneliness) on a sound that isn't glad, " +
-            "or a plainly slow, quiet, dark sound whose words aren't glad. The key (major or minor) alone never makes a " +
-            "song sad, and a song about getting through hard times, more pushing on than sad, isn't Sad. Last.fm tags " +
-            "like sad or melancholic count too. Dark and Intense are part of it. A plainly sad song is Sad alone " +
-            "(Romantic aside). Never with Happy or Bittersweet.",
+        "Happy" to "An upbeat, happy sound and happy words together (feeling good, sunshine, taking it easy, being " +
+            "yourself, getting past bad times and being fine), like Sunday Best by Surfaces. A happy song can be calm " +
+            "(The Porch Song) or energetic (Shine On Top). Never with Sad or Bittersweet.",
+        "Bittersweet" to "A song that's happy and sad at once: plainly sad words on music that sounds glad (bright and " +
+            "lively), like Migraine by twenty one pilots; sad words on an energetic song (a Sad song is never Energetic); " +
+            "or sad words alongside hopeful, kind ones. A song overwhelmingly happy goes to Happy, overwhelmingly sad to " +
+            "Sad. A Last.fm tag of bittersweet (or nostalgic) counts too. Never in Happy or Sad.",
+        "Energetic" to "Goes by the sound, not the words: bright (cymbals, distorted guitars, synths), loud and busy; " +
+            "upbeat, heavy (metal) or electronic (dubstep). It can have calm parts: a song that's mostly energetic, " +
+            "about 75% or more, goes here (Ghost Story by Coldplay). Never with Calm, Groovy or Sad.",
+        "Calm" to "Goes by the sound, not the words: darker, softer and less busy. It can have energetic bursts: a song " +
+            "that's mostly calm, about 75% or more, goes here (Bubbles by Hippo Campus). The tempo doesn't decide it, " +
+            "nor how loud the record is made. A calm song can be happy, sad or romantic. Never with Energetic or Groovy.",
+        "Groovy" to "Calm and energetic in one song: about half and half, or neither reaching 75%. Either both at once " +
+            "(calming but it makes you move, like On Melancholy Hill by Gorillaz or Infotain Me by Ochre), or in turn: " +
+            "calm verses and a big chorus, an energetic start that settles, or a song that builds until it bursts " +
+            "(Separator by Radiohead). It goes by the sound. Never with Calm or Energetic.",
+        "Dreamy" to "Mostly the sound: hazy, floating, euphoric (most of Beach House). Sometimes the words: poetic, " +
+            "metaphorical lyrics (Black Mambo by Glass Animals). Also a dreamy genre (dream pop, shoegaze, ambient) or " +
+            "Last.fm tags like dreamy or ethereal.",
+        "Focus" to "Workout music and confidence boosters: energetic songs that get you up and moving, with words about " +
+            "pushing forward, feeling unstoppable and confident (Believer, Whatever It Takes by Imagine Dragons). Words " +
+            "alone never make Focus: the song has to be energetic. Most Focus songs are Energetic too. Last.fm tags like " +
+            "workout or motivation count.",
+        "Romantic" to "Goes by the words: love, wanting someone, holding on to them (Sanctuary by Joji, Basic by " +
+            "Sigrid). The sound says nothing about it. A romantic song can also be happy, sad, calm or groovy.",
+        "Sad" to "Mostly the words (loss, heartbreak, loneliness, hurting), and the sound plays a part: sad songs are " +
+            "calm, slow ones, like Exhausted by chloe moriondo. A song with sad words that's energetic is Bittersweet " +
+            "instead; one about pushing past hard times and being fine is Happy. Sad goes with Calm, Groovy, Dreamy and " +
+            "Romantic. Never with Happy, Bittersweet or Energetic.",
     )
 
     /** What goes into every mood, before the moods themselves. */
-    const val HOW = "Each song gets up to four moods, the strongest first. The app hears the song (how loud, how fast, " +
-        "how bright, the key, how steady the beat, and, heard whole, how much of it is calm or lively) and reads what " +
+    const val HOW = "Each song gets up to four moods, the strongest first. The app hears the song (how bright, loud and " +
+        "busy it is, its tempo and key, and, heard whole, how much of it is calm or lively) and reads what " +
         "its words mean (or Claude reads them, with your own key). Last.fm's tags for the song and its artist help " +
         "a little; a mood the song's own Last.fm tags plainly name is always one of its moods, even a fifth one (never Happy " +
-        "with Sad or Bittersweet, nor Calm with Energetic). Your own picks in the Tagger always win, and songs that sound like one you fixed " +
+        "with Sad or Bittersweet, nor Calm with Energetic). Every song that's been heard is one of Calm, Groovy and Energetic. " +
+        "Moods you set yourself and chose to keep for good always win, and songs that sound like one you fixed " +
         "learn from it. A song's Why these moods? in the Tagger shows how much of each mood came from the sound, the " +
         "words and the tags."
 
     /** The whole Moods tab ⓘ text. */
     fun moods(): String = HOW + "\n\n" + MOODS.joinToString("\n\n") { (m, text) -> "$m: $text" } +
-        "\n\nEnergy (1 to 10, in Why these moods?): one number per song from how loud, fast and busy it sounds (from its " +
+        "\n\nEnergy (1 to 10, in Why these moods?): one number per song from how bright, loud and busy it sounds (from its " +
         "moods when it hasn't been heard yet). The same number is used everywhere: the cover's energy colours and the DJ."
 
     /** Each DJ set and what puts a song in it. */
@@ -58,7 +74,7 @@ object MoodGuideRules {
             "top 150 too, so it isn't always the same few.",
         "Throwback" to "One year you played something to death: that year's most played that you haven't heard in two months.",
         "Rediscover" to "Songs you played a lot, all told, but not in three months.",
-        "Mood sets" to "One of the eight moods each time, taking turns: your songs in that mood (from the mood scan or " +
+        "Mood sets" to "One of the nine moods each time, taking turns: your songs in that mood (from the mood scan or " +
             "the file's MOOD tag), the ones not played this week first, and with new songs on a couple you don't know " +
             "in the same mood (radios of the known ones, artists like yours whose Last.fm tags say that mood).",
         "Your genre" to "Your most played genre lately (the files' genre), or, from Last.fm, a style of the artists you " +

@@ -116,11 +116,11 @@ class LyricsMoodTest {
         assertTrue((r.scores["Calm"] ?: 0.0) >= 0.4)
         assertTrue(r.energy < 0.4)
         assertTrue(r.valence < 0)
-        // A slow, quiet, minor sound agrees: Sad (8.4: one mood of its own, so not Calm too), and surer than the sound alone.
+        // A slow, quiet, minor sound agrees: Sad, and Calm (8.4.3, the owner's: Sad goes with Calm), surer than the sound alone.
         val slow = SoundFeatures(loud = -20.0, range = 12.0, bpm = 72.0, beat = 0.15, bright = 1400.0, onsets = 1.5, major = -0.5)
         val j = MoodRules.judge(slow, "", words = r)
         assertEquals("Sad", j.main)
-        assertEquals(listOf("Sad"), j.moods.map { it.first })
+        assertEquals(listOf("Sad", "Calm"), j.moods.map { it.first })
         assertTrue(j.confidence > MoodRules.judge(slow, "").confidence)
         assertTrue(j.conflict < 0.2)
     }

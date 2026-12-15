@@ -17,8 +17,10 @@ class MoodRulesTest {
         val j = MoodRules.judge(pop, "Pop", mapOf("dance" to 1.0, "summer" to 0.5, "love" to 0.4))
         assertTrue(j.moods.size in 1..MoodRules.MOST_TAGGED)
         // (8.4) one mood of its own at most, and Energetic beside it; then the ones its tags name ("love": Romantic)
-        val own = j.moods.filter { it.first !in j.fromTags || it.first == j.moods.first().first }
+        // (8.4.3) and one of Calm, Groovy and Energetic, always, which the sound gives
+        val own = j.moods.filter { (it.first !in j.fromTags || it.first == j.moods.first().first) && it.first !in MoodRules.AXIS }
         assertTrue(own.count { it.first != "Energetic" } <= 1)
+        assertEquals(1, j.moods.count { it.first in MoodRules.AXIS })
         assertTrue(j.moods.any { it.first == "Romantic" })
         assertEquals(own.sortedByDescending { it.second }, own)
         val top = j.moods.first().second
