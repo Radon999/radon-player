@@ -76,3 +76,4 @@ are how it was done before 4.0 (the `android-work` patches); the rules in them a
 - Do not sync font size between phone and PC; keep font size settings local to each device.
 - Anything that syncs between devices, is a count, or can otherwise be saved goes into backups too: when adding data that syncs or that an uninstall would lose, add it to `Backup.kt` (and its restore) in the same change. Left out on purpose: the songs, sign-ins, the device's own folders, output and size.
 <!-- end claude-reflect -->
+- Before every release, put the owner's newest mood examples in it (`%APPDATA%\Radon Player\mood-examples.json` on the PC, steps in `docs/rebuild/MOOD_EXAMPLES.md`). If this session can't read that file (a cloud session can't reach the PC), **warn the owner before releasing** that the base mood examples won't include their newest ones, and ask them to send the file or update from the PC.
