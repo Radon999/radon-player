@@ -562,7 +562,7 @@ fun MoodsTab(ui: Ui) {
                 Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
                     Text(mood, style = T.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     // (8.4.3, the owner's) what the mood is, in a few words
-                    org.omarchy.music.MoodGuideRules.SHORT[mood]?.let { Text(it, style = T.sub, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+                    org.omarchy.music.MoodGuideRules.SHORT[mood]?.let { Text(it, style = T.sub, maxLines = 5, overflow = TextOverflow.Ellipsis) }   // (8.4.4: all of it, Bittersweet's is longer)
                 }
                 // Six of the mood's songs (different artists first), laid along the row toward the count
                 val six = remember(songs) { moodSix(songs) }

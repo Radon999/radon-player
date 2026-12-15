@@ -7,7 +7,8 @@ object MoodGuideRules {
     /** (8.4.3, the owner's) Each mood in a few words, under its name in the Moods tab's list. */
     val SHORT: Map<String, String> = mapOf(
         "Happy" to "Upbeat, feel-good songs with happy words",
-        "Bittersweet" to "Happy and sad at once",
+        // (8.4.4, the owner's) by the sound or the words, and a sad song too energetic to be Sad
+        "Bittersweet" to "Happy and sad at once, in the sound or the words. A sad song too energetic to be Sad is Bittersweet",
         "Energetic" to "Loud, lively, heavy or electronic",
         "Calm" to "Quiet, slow and relaxing",
         "Groovy" to "Calm and energetic in one song",
@@ -22,8 +23,9 @@ object MoodGuideRules {
         "Happy" to "An upbeat, happy sound and happy words together (feeling good, sunshine, taking it easy, being " +
             "yourself, getting past bad times and being fine), like Sunday Best by Surfaces. A happy song can be calm " +
             "(The Porch Song) or energetic (Shine On Top). Never with Sad or Bittersweet.",
-        "Bittersweet" to "A song that's happy and sad at once: plainly sad words on music that sounds glad (bright and " +
-            "lively), like Migraine by twenty one pilots; sad words on an energetic song (a Sad song is never Energetic); " +
+        "Bittersweet" to "A song that's happy and sad at once, through its sound or its words: plainly sad words on music " +
+            "that sounds glad (bright and lively), like Migraine by twenty one pilots; a sad song that's too energetic to be " +
+            "Sad, however sad its words (a Sad song is never Energetic); " +
             "or sad words alongside hopeful, kind ones. A song overwhelmingly happy goes to Happy, overwhelmingly sad to " +
             "Sad. A Last.fm tag of bittersweet (or nostalgic) counts too. Never in Happy or Sad.",
         "Energetic" to "Goes by the sound, not the words: bright (cymbals, distorted guitars, synths), loud and busy; " +
