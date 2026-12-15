@@ -229,6 +229,27 @@ than Turbo Killer at -4.5 in two cases) yet very dark (brightness 838 to 1,183, 
 The rules read the loudness as energy, so Sad was blocked. Brightness again tells the truth; loudness must count for
 little.
 
+## Groovy, second list (10)
+
+| Song | Artist | Rules gave | Measured (whole song) |
+|---|---|---|---|
+| Bambi | Hippo Campus | Energetic, Sad | loud like Energetic (-6.1), dark like Calm (1,644) |
+| Graveyard Whistling | Nothing But Thieves | Focus | calm-like, changes a lot (6.0) |
+| Dust In Your Pocket | Glass Animals | Dreamy, Sad | calm-like, changes a lot (6.6) |
+| Clocks | Coldplay | Energetic, Sad | calm-like brightness, strong driving beat (0.66) |
+| you get so alone sometimes | HOAX | Sad | not heard yet |
+| Shade | Dirty Heads | Energetic, Happy, Romantic | **like an Energetic song** (-6.9, 2,116, 5.3) |
+| Your New Favorite Song | Wallows | Romantic, Sad | loud like Energetic (-6.2), dark like Calm (1,544) |
+| Under the Water | Dirty Heads | Romantic, Energetic, Happy | **like an Energetic song** (-6.8, 2,283) |
+| LOW KEY | Forrest Frank | Happy, Energetic | quiet-ish (-8.1), bright and busy (1,803, 5.1) |
+| It's Ok | Imagine Dragons | Sad, Energetic | (to check) |
+
+**What Groovy is in the measurements:** the calm signs and the energetic signs disagree, at once or across the song:
+quiet but bright or busy (first list, LOW KEY); loud but dark (Bambi, Your New Favorite Song); a driving beat on a
+calm sound (Clocks); or a lot of change (builds: Separator, Graveyard Whistling, Dust In Your Pocket). Shade and Under
+the Water measure exactly like Energetic songs over the whole song: only the part-by-part hearing (8.4) and the
+"relaxed" feel can tell them; the AI reading of the song (it knows many songs) may help there.
+
 ## Your own picks (to do in 8.4.3)
 
 The PC shows "You picked these in the Tagger" on songs the owner never touched (e.g. Sliipping Lately: Calm, Happy,
