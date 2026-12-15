@@ -695,6 +695,8 @@ private fun MoodExamplesRow() {
     val own = remember(org.omarchy.music.MoodExamples.version) { org.omarchy.music.MoodExamples.yours() }
     val (r, w) = org.omarchy.music.MoodExampleRules.counts(own)
     var busy by remember { androidx.compose.runtime.mutableStateOf(false) }
+    // The file for Claude saved again each time the tab opens (examples synced from the other device included)
+    androidx.compose.runtime.LaunchedEffect(Unit) { Music.bg({ org.omarchy.music.MoodExamples.saveForClaude(); Unit }) }
     Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp).clip(R.card).background(C.light.copy(alpha = 0.6f))
         .padding(horizontal = 12.dp, vertical = 10.dp)) {
         Text(if (own.isEmpty()) "Your mood examples" else "Your mood examples (%,d right, %,d wrong)".format(r, w), style = T.title)

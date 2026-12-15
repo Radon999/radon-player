@@ -332,3 +332,15 @@ Claude" export (or the PC's `mood-examples.json`), add its lines here and regene
 examples stay in their own app. **Keep each example's `at` (the moment it was made) exactly as in the export:** the
 app moves the owner's own examples from "Your mood examples" to "Base app mood examples" by matching song + `at`.
 The owner can also move them by hand: the red ⓘ › For the creator… (a password the owner chose; only its SHA-256 is in the app, `MoodExampleRules.CREATOR`). Moved ones still go out with Copy for Claude until they are in the shipped file.
+
+## Putting the owner's examples in the app (a session on the owner's PC)
+
+1. Read `%APPDATA%\Radon Player\mood-examples.json` (the app saves it after every Mood is right / wrong, and each
+   time the Moods tab opens). It holds the owner's examples not yet in the shipped list, each with `at` and what the
+   app measured (`measured`: sound, the words' reading, tags; no file paths).
+2. Add each as a line to `docs/mood-examples.tsv` (title, artist, had, right|wrong, should, at), keeping `at` as it is.
+   Regenerate `android/shared/src/main/kotlin/org/omarchy/music/MoodExamplesShipped.kt` from it (the test checks
+   they match).
+3. Use the `measured` data to tune `MoodRules` against the examples.
+4. Release: everyone's "Base app mood examples" goes up by that many; the owner's "Your mood examples" goes to 0 by
+   itself (matched by song + `at`).

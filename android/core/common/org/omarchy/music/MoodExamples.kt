@@ -38,7 +38,7 @@ object MoodExamples {
         if (!MoodExampleRules.isCreator(password)) return null
         val mine = yours()
         if (mine.isNotEmpty()) Prefs.setText(MoodExampleRules.MOVED, MoodExampleRules.add(Prefs.text(MoodExampleRules.MOVED), mine))
-        version++
+        changed()
         return mine.size
     }
 
@@ -57,7 +57,7 @@ object MoodExamples {
         if (list.isEmpty()) return
         Prefs.setText(MoodExampleRules.PREF, MoodExampleRules.add(Prefs.text(MoodExampleRules.PREF), list))
         Moods.looksRightAll(tracks)
-        version++
+        changed()
         Music.toast(if (list.size == 1) "Kept as an example: “${list[0].title}” is right" else "%,d songs kept as examples: right".format(list.size))
     }
 
@@ -76,12 +76,19 @@ object MoodExamples {
         // The songs given the same moods are set together (one save, one learning pass each)
         changed.groupBy { it.third }.forEach { (moods, songs) -> Moods.pick(songs.map { it.first }, moods, forGood) }
         Moods.looksRightAll(changed.map { it.first })
+        changed()
+    }
+
+    /** After any change: the screens look again, and the file for Claude is saved again (on the PC a Claude Code session
+     *  there reads it straight from %APPDATA%\\Radon Player\\mood-examples.json: nothing to press first). */
+    private fun changed() {
         version++
+        Music.bg({ saveForClaude(); Unit })
     }
 
     fun remove(e: MoodExampleRules.Example) {
         Prefs.setText(MoodExampleRules.PREF, MoodExampleRules.remove(Prefs.text(MoodExampleRules.PREF), e.key))
-        version++
+        changed()
     }
 
     // ---- what the AI reads ----
