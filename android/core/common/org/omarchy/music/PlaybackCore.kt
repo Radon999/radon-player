@@ -96,9 +96,12 @@ object PlaybackCore {
         val newQueue = multiQueue && listName.isNotEmpty() && listName != queueName
         if (multiQueue) startQueue(listName)
         val queued = if (newQueue) emptyList() else queue.drop(index + 1).filter { it.queued }
-        val mine = Music.localsOf(tracks)   // a service's song you have yourself plays from your file or download
-        queue = mine.take(i + 1) + queued + mine.drop(i + 1)
-        index = i
+        val all = Music.localsOf(tracks)   // a service's song you have yourself plays from your file or download
+        // (8.4.9) …and each song once: one in the list twice (often your file and the service's copy of it) came round again
+        val mine = QueueRules.oneEach(all)
+        val at = all.getOrNull(i)?.let { QueueRules.repeatKey(it) }.let { k -> mine.indexOfFirst { QueueRules.repeatKey(it) == k } }.takeIf { it >= 0 } ?: 0
+        queue = mine.take(at + 1) + queued + mine.drop(at + 1)
+        index = at
         radioFrom = null
         shuffled = false
         if (djSide.on) djSide.otherSongsPicked()   // you picked other songs: the DJ stops
@@ -130,8 +133,8 @@ object PlaybackCore {
             // The queue you leave takes the place of the one you go to: the order you put them in stays.
             queues = QueueRules.swap(queues, keep, id)
         } else queues = queues.filter { it.id != id }
-        queue = q.tracks
         index = q.index.coerceIn(0, maxOf(0, q.tracks.size - 1))
+        queue = QueueRules.withoutRepeats(q.tracks, index)   // (8.4.9: a song twice in it, kept from before, once)
         queueName = q.name
         queueId = q.id
         radioFrom = null
@@ -463,6 +466,10 @@ object PlaybackCore {
         if (Remote.active) { Remote.cmd("next"); return }
         skippedOn = byUser
         djSide.hush()
+        // (8.4.9, the owner's) A song already played (or twice further on) never comes round again before the rest of the
+        // list: a song's file moved or swapped for another copy (a FLAC, your own file) made its entries in the queue the
+        // same song, and the queue (unlike your playlists) kept both, so it played twice in one go through the list.
+        if (!djSide.on) runCatching { QueueRules.withoutRepeats(queue, index) }.getOrNull()?.let { if (it.size != queue.size) { queue = it; Music.saveState() } }
         val other = nextQueue()
         step("next: ${QueueRules.after(index, queue.size, djSide.on, repeat, other != null)}")
         when (QueueRules.after(index, queue.size, djSide.on, repeat, other != null)) {
@@ -660,8 +667,8 @@ object PlaybackCore {
 
     /** What was written down, back in place as the app starts (nothing goes into the player yet: [restored]). */
     fun restore(s: Saved) {
-        queue = s.queue
-        index = s.index.coerceAtMost(queue.size - 1)
+        index = s.index.coerceAtMost(s.queue.size - 1)
+        queue = runCatching { QueueRules.withoutRepeats(s.queue, index) }.getOrDefault(s.queue)   // (8.4.9: each song once)
         radioFrom = s.radioFrom
         repeat = s.repeat.takeIf { it in setOf("off", "all", "one") } ?: "off"
         shuffled = s.shuffled

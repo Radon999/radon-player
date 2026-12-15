@@ -46,7 +46,30 @@ object QueueRules {
     fun reshuffled(queue: List<Track>, index: Int, shuffle: (List<Track>) -> List<Track>): List<Track> {
         if (index !in queue.indices) return queue
         val coming = queue.drop(index + 1)
-        return listOf(queue[index]) + coming.filter { it.queued } + shuffle(queue.take(index) + coming.filter { !it.queued })
+        val first = listOf(queue[index]) + coming.filter { it.queued }
+        val seen = first.mapTo(HashSet()) { repeatKey(it) }
+        return first + shuffle(oneEach(queue.take(index) + coming.filter { !it.queued }).filter { repeatKey(it) !in seen })
+    }
+
+    /** (8.4.9, the owner's) One song, one place in a list's queue: the same song twice in a playlist (your file and the
+     *  service's copy of it, which both play your file; a single and its album's copy; a song added twice) came round
+     *  again long before the rest of the list had played. Versions are songs of their own ("Song (Acoustic)" is not
+     *  "Song"). The first of each is kept, in its place. */
+    fun repeatKey(t: Track): Pair<Pair<String, String>, String> = REPEAT_KEYS.of(t.title to t.artist) {
+        statsKey(t.title, t.artist) to SONG_VERSION.findAll(t.title).map { it.value.lowercase() }.toSortedSet().joinToString(",")
+    }
+    private val REPEAT_KEYS = Memo<Pair<String, String>, Pair<Pair<String, String>, String>>(50_000)
+
+    fun oneEach(tracks: List<Track>): List<Track> { val seen = HashSet<Any>(); return tracks.filter { seen.add(repeatKey(it)) } }
+
+    /** A queue kept from before (or come back to): what is still to come without the songs it already has earlier on
+     *  (played, or playing now), or twice further on. What has played and the song playing stay as they are, and so do
+     *  songs you queued by hand. */
+    fun withoutRepeats(queue: List<Track>, index: Int): List<Track> {
+        if (index !in queue.indices) return queue
+        val seen = queue.take(index + 1).mapTo(HashSet<Any>()) { repeatKey(it) }
+        val coming = queue.drop(index + 1).filter { it.queued || seen.add(repeatKey(it)) }
+        return if (coming.size == queue.size - index - 1) queue else queue.take(index + 1) + coming
     }
 
     /** The queue with songs added: right after the one playing (next), or after the songs queued by hand before.

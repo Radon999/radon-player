@@ -2,6 +2,10 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 8.4.9: A song never comes round twice before the whole list has played (Android, Windows and Linux)
+
+- **Each song once per pass through a list:** a song could come back while you were still partway through a big playlist, even though the playlist has it only once. When a song's file was replaced or moved (its tags written, your FLAC taking the place of another copy), your playlists kept it once but the queue could end up with it twice. Now, at every song change, a song that has already played in this pass (or is waiting twice) is taken out of what's still to come. Playing a list, shuffling it again and a queue kept from before also hold each song once (versions such as Acoustic or Live count as their own songs). Songs you queue by hand stay as you put them.
+
 ## 8.4.8: Scenes flow straight on when you skip (Android, Windows and Linux)
 
 - **No more pause in the scene at a skip:** two older features that saved work are off again. The still parts of a scene (mountains, a skyline, a moon…) are drawn live at every frame again, instead of being kept as a picture that had to be made again for each new song's colours, and the visualizer no longer rests in the moment between songs when the player counts as paused. A skip now goes straight into the next song's scene without the scene stopping for a moment.
