@@ -268,7 +268,9 @@ object MoodRules {
     /** (8.4) A soundtrack's Sad counts for this much (soundtracks are only rarely sad). */
     const val SOUNDTRACK_SAD = 0.75
     private val SOUNDTRACK = listOf("soundtrack", "soundtracks", "ost", "score", "film score", "movie score", "cinematic",
-        "orchestral", "trailer music", "epic music", "video game music", "game music", "original motion picture", "musical")
+        "orchestral", "trailer music", "epic music", "video game music", "game music", "original motion picture", "musical",
+        // (8.4.4) games' music by its genre ("Game", "VGM", "Video Game")
+        "game", "games", "vgm", "video game", "videogame", "video games", "game soundtrack")
     /** A soundtrack, by its genre or the Last.fm tags that say it plainly (0.3 or more). */
     fun soundtrack(genre: String, tags: Map<String, Double> = emptyMap()): Boolean {
         fun says(s: String): Boolean { val t = " " + s.lowercase().replace(Regex("[^a-z0-9]+"), " ").trim() + " "; return SOUNDTRACK.any { " $it " in t } }
@@ -509,7 +511,8 @@ object MoodRules {
         // (8.4) Where each mood's points came from, for "Why this mood?": mood -> clue ("tags", "artist", "genre", "sound", "words") -> points
         val why = HashMap<String, HashMap<String, Double>>()
         fun add(clue: String, m: String, p: Double) { score.merge(m, p, Double::plus); why.getOrPut(m) { HashMap() }.merge(clue, p, Double::plus) }
-        val st = soundtrack || soundtrack(genre, tags)
+        // (8.4.4) or its artist's Last.fm tags plainly say so (a composer of scores)
+        val st = soundtrack || soundtrack(genre, tags) || artistTags.any { (k, w) -> w >= 0.5 && soundtrack(k) }
         var clues = 0
         // Tags: mood words count most; genre names in tags a bit less. (8.4, the owner's) Last.fm's tags help, but they
         // don't decide: a mood gets at most 1.1 from the song's tags, and its artist's tags count for less (they're on
@@ -664,6 +667,13 @@ object MoodRules {
                 clamp(0.4 + 0.5 * hi)) * 100) / 100.0
             why.getOrPut("Bittersweet") { HashMap() }.merge("words", 0.0, Double::plus)
         } else fit.remove("Bittersweet")
+        // (8.4.4, the owner's) A soundtrack is only ever Calm, Groovy or Energetic: no feeling of its own (Sad, Happy,
+        // Bittersweet, Focus, Dreamy, Romantic), whatever its words or its sound say
+        if (st) {
+            fit.keys.retainAll(AXIS.toSet())
+            if (fit.isEmpty()) before.filterKeys { it in AXIS && it != "Groovy" }.maxByOrNull { it.value }?.let { fit[it.key] = it.value }
+            if (fit.isEmpty()) fit["Calm"] = 0.4
+        }
         // However unsure, never no mood at all: the best guess stands
         if (fit.isEmpty()) before.maxByOrNull { it.value }?.let { fit[it.key] = it.value }
         if (fit.isEmpty()) return NOTHING.copy(clues = clues)
@@ -697,7 +707,7 @@ object MoodRules {
         for ((t, w) in tags) if (w >= TAG_SURE) fromWords(t, w, tagSays)
         val fromTags = ArrayList<String>()
         for ((m, v) in fold(tagSays).entries.sortedByDescending { it.value }) {
-            if (m !in ALL || v < TAG_SURE || moods.size >= MOST_TAGGED) continue
+            if (m !in ALL || v < TAG_SURE || moods.size >= MOST_TAGGED || (st && m !in AXIS)) continue
             if (moods.any { it.first == m }) { fromTags += m; continue }
             if (moods.any { apart(it.first, m) }) continue
             moods += m to (fit[m] ?: v.coerceAtMost(1.0)); fromTags += m

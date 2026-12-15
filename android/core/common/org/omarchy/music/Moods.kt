@@ -205,7 +205,9 @@ object Moods {
         val fromArtist = synchronized(lock) { artists[lead(t.artist)] }.orEmpty()
         val words = e?.lyr?.takeIf { it.isNotEmpty() }?.let { LyricsReading.parse(it) }
         return MoodRules.judge(e?.sound, genre, e?.tags.orEmpty().mapValues { it.value / 100.0 }, fromArtist.mapValues { it.value / 100.0 },
-            words = words, bias = nudge, soundtrack = MoodRules.soundtrackAlbum(t.album))
+            // (8.4.4) or by its folder's name ("… OST", "… Soundtrack")
+            words = words, bias = nudge, soundtrack = MoodRules.soundtrackAlbum(t.album) ||
+                (pathOf(t)?.replace('\\', '/')?.substringBeforeLast('/')?.substringAfterLast('/')?.let { MoodRules.soundtrackAlbum(it) } == true))
     }
 
     private fun judge(t: Track, path: String): Judged {

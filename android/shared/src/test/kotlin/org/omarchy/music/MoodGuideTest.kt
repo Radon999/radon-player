@@ -141,7 +141,8 @@ class TwoCluesTest {
         val none = LyricsReading(instrumental = true, confidence = 1.0)
         assertFalse("Focus" in MoodRules.judge(big, "", words = none, soundtrack = true).moods.map { it.first })
         assertFalse("Focus" in MoodRules.judge(big, "", tags = mapOf("instrumental" to 1.0), words = none).moods.map { it.first })
-        assertTrue("Focus" in MoodRules.judge(big, "", tags = mapOf("workout" to 0.8), words = none, soundtrack = true).moods.map { it.first })
+        // (8.4.4, the owner's) a soundtrack is only Calm, Groovy or Energetic: not Focus, even tagged workout
+        assertFalse("Focus" in MoodRules.judge(big, "", tags = mapOf("workout" to 0.8), words = none, soundtrack = true).moods.map { it.first })
     }
 
     @Test fun wordsThatPushOnAreFocus() {
