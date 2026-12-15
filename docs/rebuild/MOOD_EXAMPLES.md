@@ -85,7 +85,7 @@ boosters".
 
 | Song | Artist | Notes |
 |---|---|---|
-| Decks Dark | Radiohead | Calm, very relaxing; sad words. Louder near the end but not Groovy. One of the owner's favourites. |
+| Decks Dark | Radiohead | Calm and **Sad** (that part was right), very relaxing; sad words. Louder near the end but not Groovy. One of the owner's favourites. |
 | Real Love (iTunes Session) | Beach House | Calm, very relaxing. |
 | Low | Surfaces | Calm, Sad. Nearly Groovy (a bit energetic at times) but just Calm. |
 | Lavaicerink | Cavetown | Calm. |
@@ -105,6 +105,35 @@ Romantic, Dreamy, Sad or Bittersweet without Calm.
 - Onsets (how busy): Calm mostly 3.1 to 4.7; Energetic 4.4 to 6.4.
 - Tempo and beat strength: no help at all (Calm songs from 75 to 157 BPM, beats 0.13 to 0.65).
 So Calm and Energetic lean on brightness, then loudness and busyness, and hardly on tempo.
+
+## Groovy (10)
+
+| Song | Artist | Notes |
+|---|---|---|
+| Ride or Die | Hippo Campus | Builds: calm, then drums, then mostly energetic by the end. |
+| Separator | Radiohead | Builds: keeps adding sounds, louder and livelier until it bursts at the end. Songs that build like this are often Groovy (not always). |
+| On the Sea | Beach House | Builds and explodes, then calm again. Also Dreamy. |
+| Daisies | Guardin | Both at once, perfectly half and half all the way through: chill with a bump. |
+| Cough Syrup | Young the Giant | Both at once: very calming and very energetic throughout. |
+| On Melancholy Hill | Gorillaz | Both at once: extremely calming, makes you want to move. One of the best examples. |
+| Infotain Me | Ochre | Both at once, instrumental electronic: the best example of all. |
+| Stay | Surfaces | Both at once: bumping bass, but calm, like a beach. |
+| Summer | Imagine Dragons | Both at once: lots of movement, still calming. |
+| Danny's Den | Castlecomer | Both at once: very calming and very energetic. A top-10 favourite. |
+
+How the rules did: no Groovy mood yet. They gave Romantic, Energetic, Focus, Sad, Bittersweet, Dreamy.
+
+**What the measurements show** (8 of these have sound data in the PC file; Daisies and Danny's Den don't):
+Groovy songs are **quiet like Calm** (-8.1 to -11.5 dB) **but move like Energetic**: bright like an energetic song
+(Ride or Die 2,010, On Melancholy Hill 2,181, Cough Syrup 1,835, Summer 1,857, Stay 1,712) or busy like one
+(Infotain Me 6.2 hits a second, Separator 5.4). No Calm example has either (brightness at most 1,666, busyness at most
+4.7). The builders (On the Sea, Separator, Ride or Die) show it over time, which the 8.4 part-by-part hearing measures.
+A first rule: quiet like Calm, and bright or busy like Energetic, or calm parts and energetic parts in one song.
+The one Energetic example it would catch wrongly is Backbone (quiet for an energetic song, -10.2 dB).
+
+**Mixed mood lists (to do in 8.4.3):** under the moods, after a line, six lists that only put moods' songs together
+(not new moods): Happy + Bittersweet, Sad + Bittersweet, Happy + Bittersweet + Sad, Energetic + Groovy,
+Calm + Groovy, Calm + Energetic + Groovy.
 
 ## Earlier labels (December 2026)
 
