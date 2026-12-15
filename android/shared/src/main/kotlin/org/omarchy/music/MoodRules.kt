@@ -656,7 +656,10 @@ object MoodRules {
         // itself calls bittersweet, are too.
         val energeticSad = axis?.first == "Energetic" && sureWords && wordsSad && w("Sad") >= 0.5 && w("Sad") >= 1.5 * w("Happy")
         val mixedWords = sureWords && notGlad && !gladSound && w("Sad") >= 0.45 && w("Happy") >= 0.45 && abs(w("Sad") - w("Happy")) <= 0.15
-        val wordsBitter = w("Bittersweet") >= 0.5 && w("Bittersweet") >= 0.8 * maxOf(w("Happy"), w("Sad"))
+        // (8.4.4, the owner's: better and Banana Bread by Cavetown are Sad) on a calm-sounding song, the words' Bittersweet
+        // has to be at least as strong as their sadness or gladness: a quiet sad song with a hopeful line stays Sad
+        val wordsBitter = w("Bittersweet") >= 0.5 &&
+            w("Bittersweet") >= (if (axis?.first == "Calm") 1.0 else 0.8) * maxOf(w("Happy"), w("Sad"))
         val bitterOk = tagged("Bittersweet") || contrast || energeticSad || mixedWords || wordsBitter
         if (axis?.first == "Energetic") fit.remove("Sad")
         if (!calmOk) fit.remove("Calm")

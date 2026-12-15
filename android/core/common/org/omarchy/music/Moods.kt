@@ -1403,9 +1403,11 @@ object Moods {
         "by Surfaces, It's Ok by Imagine Dragons). Examples: Sunday Best and Shine On Top by Surfaces.\n" +
         "- Sad: loss, heartbreak, loneliness, hurting, despair, self-harm, someone who doesn't want you (Exhausted by chloe " +
         "moriondo, Sharpener and Dear by Cavetown, Die For You and SLOW DANCING IN THE DARK by Joji). Gentle, soft words " +
-        "can be deeply sad.\n" +
+        "can be deeply sad, and a quiet sad song with a small hopeful line is still Sad, not Bittersweet (better and Banana " +
+        "Bread by Cavetown).\n" +
         "- Bittersweet: happy and sad at once: sad themes that turn hopeful, sad words with a good meaning, looking back " +
-        "fondly at something lost (Migraine and Next Semester by twenty one pilots, Hug All Ur Friends by Cavetown). When a " +
+        "fondly at something lost (Migraine and Next Semester by twenty one pilots, Hug All Ur Friends by Cavetown, Clouds " +
+        "by Imagine Dragons, Another Round by K.Flay, First by mxmtoon, Cigarette Daydreams by Cage the Elephant). When a " +
         "song is overwhelmingly happy or overwhelmingly sad, score that one high and Bittersweet low. A song about pushing " +
         "through hard times, struggle and resilience to keep going and win is Focus first (Don't Forget Where You Came From); " +
         "it can be Bittersweet too, but score Focus high.\n" +
