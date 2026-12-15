@@ -35,6 +35,9 @@ Off (as it starts): a sync only carries the tag changes you make by hand.
 """, phone = """
 On the phone, the app can always change the songs it downloaded. To change your own files as well it needs All files access, which the Tagger asks for.
 """),
+        "Permissions" to Info("""
+Every permission the app can use, whether it has it now, and what needs it (the ⓘ beside each one lists the features). Allow… asks for one that's missing, or opens Android's own page for it when Android won't ask again. At launch the app also asks for each missing one, one at a time, saying why; Not now skips it until the next start.
+""", pc = "The PC needs no permissions, so this only lists that."),
         "Moods match" to Info("""
 Like Tags match, but only for the moods. At each sync the songs on the other device get the moods the main device has for them, and the moods are written into the files there. Nothing has to be scanned again, so a mood scan done on one device (the PC with the AI, say) doesn't need repeating on the other.
 
