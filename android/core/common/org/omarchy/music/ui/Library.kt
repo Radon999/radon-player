@@ -515,6 +515,7 @@ fun MoodsTab(ui: Ui) {
                 "a little help from Last.fm's tags. Scan moods hears each song whole and reads its words, then writes its moods " +
                 "into its file. The moods you tick in the Tagger are used as they are. No scan starts by itself: each runs only when you tap it.")
             Box(Modifier.padding(horizontal = 14.dp)) { InfoRow("What puts a song in each mood", org.omarchy.music.MoodGuideRules.moods()) }
+            Box(Modifier.padding(horizontal = 14.dp)) { MoodsGetBetterInfo() }
         }
         return
     }
@@ -539,6 +540,7 @@ fun MoodsTab(ui: Ui) {
                 horizontalArrangement = Arrangement.spacedBy(6.dp)) { Chip("Select", false) { ui.startPick("mood") }; SortMenu(sortTab, GROUPS_SORTS) }
             // Where to put a wrong mood right
             if (!picking) Box(Modifier.padding(horizontal = 14.dp)) { InfoRow("What puts a song in each mood", org.omarchy.music.MoodGuideRules.moods()) }
+            if (!picking) Box(Modifier.padding(horizontal = 14.dp)) { MoodsGetBetterInfo() }
             if (!picking) Text("Each song is in up to four moods that fit it (an upbeat workout song can be in Energetic and Focus), " +
                 "the strongest first; some never go together (Happy and Sad, Calm and Energetic). A mood looks wrong? Tick the right ones in the Tagger " +
                 "(Tagger › Tags › Mood): long-press a song (right-click on the PC) › Tagger… Why these moods? there shows where each came from. Songs that sound like it, and the " +
@@ -714,6 +716,21 @@ private fun MoodExamplesRow() {
         }
     }
 }
+
+/** (8.4.4, the owner's words) A red ⓘ in the Moods tab: how the moods get better, update by update, from the examples
+ *  the app's creator gives it (Mood is right / Mood is wrong), and that yours change your own app. */
+@Composable
+private fun MoodsGetBetterInfo() = InfoRow("How the moods get better", MOODS_GET_BETTER, alert = true)
+
+internal const val MOODS_GET_BETTER = "Every once in a while, the creator of the app looks through the moods and selects songs (one or many " +
+    "at once), showing the app which ones are in the wrong moods and which are right (a song's options › Mood is right, or Mood is wrong…). " +
+    "These go into the app's example file.\n\n" +
+    "Your own examples work the same way, on your own: mark songs with Mood is right or Mood is wrong… and the app learns from them for you " +
+    "(your app only: they never change anyone else's).\n\n" +
+    "Every time the app updates, the creator's example file comes with it (and the app checks for a newer one every day), so the scan gets " +
+    "better and better, update by update, aiming at every song being right.\n\n" +
+    "There are always going to be some songs in the wrong mood. Getting the moods right has been very difficult, and mood is partly a matter " +
+    "of taste, so it will never be 100% correct. But the creator is working to make the moods as good as possible, and they get better with every update."
 
 /** How many songs Check these shows at a time. */
 private const val CHECK_SHOWN = 25
