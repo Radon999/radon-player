@@ -206,7 +206,8 @@ object Moods {
         val words = e?.lyr?.takeIf { it.isNotEmpty() }?.let { LyricsReading.parse(it) }
         return MoodRules.judge(e?.sound, genre, e?.tags.orEmpty().mapValues { it.value / 100.0 }, fromArtist.mapValues { it.value / 100.0 },
             // (8.4.4) or by its folder's name ("… OST", "… Soundtrack")
-            words = words, bias = nudge, soundtrack = MoodRules.soundtrackAlbum(t.album) ||
+            // (8.4.4) or one you marked in the Soundtracks tab (a whole folder, Rayman Origins, at once)
+            words = words, bias = nudge, soundtrack = MoodRules.soundtrackAlbum(t.album) || Soundtracks.songIs(t) ||
                 (pathOf(t)?.replace('\\', '/')?.substringBeforeLast('/')?.substringAfterLast('/')?.let { MoodRules.soundtrackAlbum(it) } == true))
     }
 

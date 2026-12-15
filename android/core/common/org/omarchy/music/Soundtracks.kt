@@ -11,6 +11,21 @@ object Soundtracks {
 
     fun has(al: Album, songs: List<Track>): Boolean = SoundtrackRules.isSoundtrack(al.title, lead(songs, al), lines(YES), lines(NO))
 
+    @Volatile private var markedTitles: Pair<String, Set<String>> = "" to emptySet()
+    /** (8.4.4) Whether a song is from one of your soundtracks (for its moods): its album named like one, or an album of
+     *  that name you marked (Soundtracks tab, or a whole folder in Utilities › Folders), and not one you said isn't. */
+    fun songIs(t: Track): Boolean = runCatching {
+        if (t.album.isBlank()) return@runCatching false
+        val title = SoundtrackRules.key(t.album, "").substringBefore('\u0000')
+        val lead = splitArtists(t.artist).firstOrNull() ?: t.artist
+        if (SoundtrackRules.key(t.album, lead) in lines(NO)) return@runCatching false
+        if (SoundtrackRules.named(t.album)) return@runCatching true
+        val text = Prefs.text(YES)
+        val got = markedTitles.takeIf { it.first == text }?.second
+            ?: text.split('\n').filter { it.isNotBlank() }.map { it.substringBefore('\u0000') }.toSet().also { markedTitles = text to it }
+        title in got
+    }.getOrDefault(false)
+
     fun mark(albums: List<Pair<Album, List<Track>>>, on: Boolean) {
         var yes = lines(YES); var no = lines(NO)
         for ((al, songs) in albums) SoundtrackRules.mark(al.title, lead(songs, al), on, yes, no).let { yes = it.first; no = it.second }
