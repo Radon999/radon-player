@@ -36,7 +36,7 @@ these. Lyrics are described, not copied.
 | Shine On Top | Surfaces | Happy, Energetic. Upbeat, dance-worthy, uplifting words (cruising, keep your shine). The owner's favourite Happy song. |
 | Sunday Best | Surfaces | Happy. Classic feel-good song. |
 | Good Day | Surfaces | Happy. Lazy sunny day outside, love. |
-| The Porch Song | Surfaces | Happy, **Calm**. Living at your own pace. |
+| The Porch Song | Surfaces | Happy, **Calm**: one of the owner's calmest songs. Living at your own pace. The app measured it as loud (-8.7 dB, a modern master) and fast (157 bpm, likely the tempo counted double, ~78), so it came out Energetic: Calm must not lean on loudness and a doubled tempo. |
 | Livin Alright | Surfaces (& Kota the Friend) | Happy. Lists troubles, yet still living all right. |
 | It Comes Back to You | Imagine Dragons | Happy, Calm. Relaxing beat, humming chorus; a touch bittersweet in a verse but Happy overall. |
 | No Faker | mxmtoon | Happy, upbeat. Sounds sad on paper (people who don't care) but it's about moving past them: never Sad or Bittersweet. |
