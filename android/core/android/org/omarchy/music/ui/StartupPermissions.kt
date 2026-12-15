@@ -63,26 +63,29 @@ fun StartupPermissions() {
     }
     val resumed = Music.resumed   // back from Android's settings: looked at again
     val left = remember(resumed, asked) { missing() }
-    val files = remember(resumed, asked) { runCatching { !Music.canWriteOwnFiles() }.getOrDefault(false) }
-    if (!asked || later || (left.isEmpty() && !files)) return
+    // (8.4.3, the owner's) The ones Android puts on a page of its own (no question it can ask): All files access, and
+    // the lock screen player's full-screen notifications and installing updates, asked here too: every permission the
+    // app needs, at the start, whatever it is
+    val pages = remember(resumed, asked) {
+        runCatching { appPermissions().filter { !it.has && it.open in setOf("allfiles", "fullscreen", "install") } }.getOrDefault(emptyList()) }
+    if (!asked || later || (left.isEmpty() && pages.isEmpty())) return
     AlertDialog(onDismissRequest = { later = true }, containerColor = C.light,
         title = { Text("Radon Player still needs your leave", style = T.head) },
         text = {
             Column {
                 Text("So that everything works from the start, turn these on:", style = T.body, modifier = Modifier.padding(bottom = 6.dp))
                 left.map { it.second }.distinct().forEach { why -> Text("• $why", style = T.sub, modifier = Modifier.padding(vertical = 2.dp)) }
-                if (files) Text("• All files access: to change your own songs' tags and covers, and to show the cover kept in a song's folder",
-                    style = T.sub, modifier = Modifier.padding(vertical = 2.dp))
-                Text(if (left.isNotEmpty()) "${TAP.cap()} Allow, open Permissions, and turn them on. Your music plays without them; you'll be asked again next time the app starts."
-                    else "${TAP.cap()} Allow and turn it on for Radon Player. Your music plays without it; you'll be asked again next time the app starts.",
-                    style = T.sub, modifier = Modifier.padding(top = 8.dp))
+                if (left.isNotEmpty()) TextButton({ runCatching { ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:${ctx.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }) {
+                    Text("Allow these (open Permissions)", color = C.accent) }
+                for (p in pages) {
+                    Text("• ${p.name}: ${p.forWhat.replaceFirstChar { it.lowercase() }}", style = T.sub, modifier = Modifier.padding(top = 6.dp))
+                    TextButton({ openSystemSettings(p.open) }) { Text("Allow ${p.name}", color = C.accent) }
+                }
+                Text("Settings › Permissions says what each one is for. Your music plays without them; you'll be asked again " +
+                    "next time the app starts.", style = T.sub, modifier = Modifier.padding(top = 8.dp))
             }
         },
-        confirmButton = { TextButton({
-            later = true
-            if (left.isNotEmpty()) runCatching { ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}"))
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-            else openSystemSettings("allfiles")
-        }) { Text("Allow", color = C.accent) } },
+        confirmButton = { TextButton({ later = true }) { Text("Done", color = C.accent) } },
         dismissButton = { TextButton({ later = true }) { Text("Not now", color = C.muted) } })
 }

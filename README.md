@@ -283,7 +283,7 @@ Settings › Personalization (or the palette on Now playing). Every menu shows e
 <details>
 <summary><b>Phone only</b></summary>
 
-- **Settings › Permissions:** every permission a feature needs, allowed or not, what it's for (its ⓘ lists every feature that needs it), and **Allow…** to the phone's page for it. The app also asks for the ones missing as it starts.
+- **Settings › Permissions:** every permission a feature needs, allowed or not, what it's for (its ⓘ lists every feature that needs it), and **Allow…** to the phone's page for it. The app asks for every one that's missing as it starts, those on a page of their own (All files access, full-screen notifications, installing updates) too.
 - **Show on Discord** (Settings › Remote & sync, off at first): the song you're playing on your Discord profile with no computer, through the Discord app on the phone. Install or update Discord, sign in, turn on sharing your activity (Discord › Activity Privacy), then turn the switch on; the steps are under it. Radon Player never asks for your Discord sign-in.
 - **Android Auto** with covers, Favorite and Shuffle, and the car's own EQ.
 - **Lock screen player, notification and home screen widget** in the song's colours, and a picture-in-picture mini player. With **Shuffle button in the notification** off, a Download button takes its place on a streamed song.
