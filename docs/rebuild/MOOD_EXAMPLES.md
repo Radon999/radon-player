@@ -229,6 +229,16 @@ than Turbo Killer at -4.5 in two cases) yet very dark (brightness 838 to 1,183, 
 The rules read the loudness as energy, so Sad was blocked. Brightness again tells the truth; loudness must count for
 little.
 
+## Your own picks (to do in 8.4.3)
+
+The PC shows "You picked these in the Tagger" on songs the owner never touched (e.g. Sliipping Lately: Calm, Happy,
+Sad, Dreamy, which even breaks Happy-with-Sad). They came from Tags match before 8.4.2, which marked file moods as
+yours. A pick is never changed by a scan, so these would freeze wrong moods through the rescan.
+
+- On updating to 8.4.3, every pick so far stops being permanent (one time, both devices): the scan may change all of them.
+- From then on, wherever you choose moods yourself (Tagger, Not this mood, Mood quiz, Check these), the app asks
+  whether to keep that choice for good (the scan never changes it) or let the scan change it later.
+
 ## Earlier labels (December 2026)
 
 - **Bittersweet:** Back to Zero, Good Things Fall Apart, She Calls Me Back, Stung, High Five, Conversations (+Energetic),
