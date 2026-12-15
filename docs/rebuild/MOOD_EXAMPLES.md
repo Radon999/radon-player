@@ -24,7 +24,7 @@ these. Lyrics are described, not copied.
 - **Bittersweet:** sad words on a fuller, livelier, glad-sounding song, or a song both ways at once. Best example:
   Migraine (twenty one pilots); All Alone a perfect one.
 - **Groovy:** sound only. Calm and energetic in one song: calm verses and a big chorus, energetic then calm, builds
-  (Bending Hectic by The Smile: calm 80%, energetic at the end), or both at once.
+  or both at once. A song mostly one way with a short burst of the other stays in that one: **Bending Hectic (The Smile) is Calm**, not Groovy (a little energy near the end), and Backbone is Energetic (a few soft breaks).
 - **Focus:** workout music: gets you up and moving, energetic, confident, uplifting, picks you up even in a bad mood,
   and words about pushing forward, feeling unstoppable. Words alone never make Focus: it must sound energetic.
   Focus songs are usually Energetic too, and that's fine.
@@ -152,6 +152,6 @@ Calm + Groovy, Calm + Energetic + Groovy.
 - **Calm:** Beautifully Human (+Romantic), 1, 2 acoustic (+Dreamy, Romantic; the other version is Energetic instead).
 - **Dreamy:** Gooey, Some Things Last a Long Time (+Calm, Sad, Romantic), 1, 2, Black Mambo (sound and poetic words).
   Not Dreamy: Your Needs My Needs, Netflix Trip, The Karate Kid.
-- **Groovy (candidates):** Bending Hectic (The Smile), Death and All His Friends, Gooey, Black Mambo, Your Needs My
+- **Groovy (candidates):** Death and All His Friends, Gooey, Black Mambo, Your Needs My
   Needs, Monoco (+Happy), Funk Odyssey (+Happy), A Fifth of Beethoven (+Happy), Daydream - Wetdream - Nightmare,
   Netflix Trip.
