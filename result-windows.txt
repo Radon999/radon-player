@@ -1,7 +1,7 @@
-commit 88544ab0156b646dfab8a6063cb6d9d2de3ae89e · run 49554889041 · Tue Dec 15 14:20:13 UTC 2026
+commit 48e9c441c959086bdf564d92a958000f1fa33a00 · run 49563335088 · Tue Dec 15 14:51:22 UTC 2026
 PC TESTS ON WINDOWS: 52 suites, tests 210, failed 0
-THE DJ'S VOICE ON WINDOWS: POCKET VOICE: first line 2.1 s of speech in 8.9 s (with loading the voice); then 4.5 s of speech in 1.4 s (3.1x real time)
-WINDOWS INSTALLER: Radon Player-8.4.4.msi, 103M
+THE DJ'S VOICE ON WINDOWS: POCKET VOICE: first line 2.4 s of speech in 3.0 s (with loading the voice); then 4.7 s of speech in 2.4 s (1.9x real time)
+WINDOWS INSTALLER: Radon Player-8.4.5.msi, 103M
 --- errors
 e: The daemon has terminated unexpectedly on startup attempt #1 with error code: 0. The daemon process output:
     1. Kotlin compile daemon is ready
@@ -19,7 +19,7 @@ w: file:///D:/a/radon-player/radon-player/android/core/desktop/org/omarchy/music
 > Task :desktop:jar
 > Task :desktop:compileTestKotlin
 > Task :desktop:packageMsi
-The distribution is written to D:\a\radon-player\radon-player\android\desktop\build\compose\binaries\main\msi\Radon Player-8.4.4.msi
+The distribution is written to D:\a\radon-player\radon-player\android\desktop\build\compose\binaries\main\msi\Radon Player-8.4.5.msi
 
 > Task :desktop:compileTestJava NO-SOURCE
 > Task :desktop:testClasses
@@ -34,5 +34,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 6m 48s
+BUILD SUCCESSFUL in 6m 19s
 21 actionable tasks: 21 executed
