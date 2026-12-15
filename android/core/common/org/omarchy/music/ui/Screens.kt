@@ -894,6 +894,15 @@ private fun androidx.compose.foundation.lazy.LazyListScope.djView(ui: Ui, ask: S
                 Chip(if (answer) "Answer by voice: on (a beep after a question, then just talk)" else "Answer by voice: off", answer) {
                     answer = !answer; org.omarchy.music.DjDirector.chooseDjAnswer(answer) }
             }
+            // (8.4.5, the owner's) Mood sets: a tick to leave them out of the DJ (moods are in beta), with its ⓘ
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                var moodSets by remember { mutableStateOf(org.omarchy.music.Dj.moodSetsOn) }
+                var about by remember { mutableStateOf(false) }
+                Chip(if (moodSets) "✓ Mood sets: on" else "Mood sets: off", moodSets) {
+                    moodSets = !moodSets; org.omarchy.music.Prefs.set(org.omarchy.music.Dj.MOOD_SETS_KEY, moodSets) }
+                InfoDot(false, "Mood sets") { about = true }
+                if (about) InfoDialog("Mood sets", MOOD_SETS_INFO, "") { about = false }
+            }
             // The DJ's voice: the PC's natural voice (Kokoro), the voices to pick, an ElevenLabs key (ui/DjVoice.kt)
             DjVoiceLines(ui)
             // (8.4, the owner's) everything the DJ looks at, and what puts a song in each set
@@ -3129,3 +3138,9 @@ internal fun releaseWhere(r: org.omarchy.music.NewReleases.Release): String {
     org.omarchy.music.ReleaseLookup.version
     return org.omarchy.music.ReleaseLookup.whereLabel(r).let { if (it.isEmpty()) "" else " · $it" }
 }
+
+/** (8.4.5, the owner's) The ⓘ beside the DJ's Mood sets switch. */
+internal const val MOOD_SETS_INFO = "Moods are in beta. Want their sets in the DJ? If not, turn this off.\n\n" +
+    "Off, the DJ leaves out its mood sets (Happy songs, Calm songs…), the sets made from a song's mood (more of the same mood, " +
+    "the opposite mood, the mood you played a year ago), and its mood turns (reading the room, asking if you'd like a change). " +
+    "Every other set plays as before. Turn it on again whenever the moods suit you."

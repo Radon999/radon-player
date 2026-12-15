@@ -2419,7 +2419,7 @@ internal fun InfoDot(alert: Boolean, name: String, onClick: () -> Unit) {
 
 /** What an ⓘ opens: what the setting does, then what it is doing right now; it scrolls when it is long. */
 @Composable
-private fun InfoDialog(name: String, about: String, now: String, ok: Boolean = false, more: String = "", close: () -> Unit) {
+internal fun InfoDialog(name: String, about: String, now: String, ok: Boolean = false, more: String = "", close: () -> Unit) {
     AlertDialog(onDismissRequest = close, containerColor = C.light,
         title = { Text(name, style = T.head) },
         text = {

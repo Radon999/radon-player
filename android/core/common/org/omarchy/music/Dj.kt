@@ -38,7 +38,14 @@ object Dj {
     val ORDER: List<String> get() = listOf("repeat", "fresh", "hour", "throwback", "discover", "spotlight", "deep", "rediscover", "yearago",
         "mostplayed", "album", "genre", "decade", "like", "neverskip", "streak", "onehit", "second", "unreleased",
         "loops", "loopsmonth", "loopsthen", "likeloops",
-        "journey", "nightdrive", "samemood", "opposite", "tempo", "about", "moodyearago") + MOOD_KINDS
+        "journey", "nightdrive", "samemood", "opposite", "tempo", "about", "moodyearago").filter { moodSetsOn || it !in MOOD_BASED } +
+        (if (moodSetsOn) MOOD_KINDS else emptyList())
+    /** (8.4.5, the owner's) Mood sets on (the DJ tab's switch; on at first): moods are in beta, so they can be left out
+     *  of the DJ: its mood sets, the sets made from a song's mood, and its mood turns (read the room, "a change?"). */
+    const val MOOD_SETS_KEY = "dj_mood_sets"
+    val moodSetsOn: Boolean get() = Prefs.on(MOOD_SETS_KEY, true)
+    /** The sets that go by moods (left out with the mood sets). */
+    private val MOOD_BASED = setOf("samemood", "opposite", "moodyearago")
     /** The kinds made for songs you picked (a playlist, a folder, an album), from only those songs. */
     private val FROM_KINDS = listOf("mostplayed", "unplayed", "hour", "artist", "throwback", "mix")
     /** The kinds that bring songs new to you (not from what the DJ plays from). */

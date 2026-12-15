@@ -134,6 +134,7 @@ Nine moods: Happy, Bittersweet, Energetic, Calm, Groovy, Dreamy, Focus, Romantic
 
 Short sets from your own listening, with a voice like a radio host's.
 
+- **Mood sets** (the DJ tab, on at first; moods are in beta): off, the DJ leaves out its mood sets, the sets made from a song's mood and its mood turns; every other set plays as before.
 - **Sets of one kind each:** on repeat, this time of day, most played, throwbacks, loved and forgotten, ten mood sets, a genre, new music like yours, deep cuts, an artist spotlight, an album moment, on this day, a decade trip, one-hit wonders, second chances, your unreleased songs, streaks, and four from the songs you repeat.
 - **From your whole library,** files, downloads and playlists. **Include new songs** brings in new music like yours; off, only what you have.
 - **New music picked from your taste:** new songs start from the songs you love most (heard to the end, favourites, More like this, repeats, artists you've just fallen for) as well as recent ones; artists suggested by several of your favourites come first, and ones you've drifted from don't lead anywhere. What you said no to, songs you skip early and artists whose new songs you keep skipping are left out, and the rest is ranked against your taste before the set is picked.

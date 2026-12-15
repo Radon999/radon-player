@@ -578,7 +578,7 @@ object DjDirector {
     /** A song of the DJ's played out or skipped. Two skipped in a row, both calm (or both loud): the DJ changes course
      *  and says so, at most every ten minutes. */
     private fun roomNote(t: Track, skipped: Boolean) {
-        if (!dj.on || t.dj <= 0) return
+        if (!dj.on || t.dj <= 0 || !Dj.moodSetsOn) return
         room += runCatching { Moods.energy(t) }.getOrDefault(EnergySceneRules.UNKNOWN) to skipped
         while (room.size > 6) room.removeAt(0)
         if (!skipped) return
@@ -602,7 +602,7 @@ object DjDirector {
     /** The same mood three songs running or more (sad, calm, or loud ones): the DJ asks if you'd like a change, at most
      *  every half hour. */
     private fun djMoodQuestion() {
-        if (!djVoice || !Voice.canSpeak || Remote.active || djTalking || now() - askedAt < 1800) return
+        if (!djVoice || !Voice.canSpeak || Remote.active || djTalking || now() - askedAt < 1800 || !Dj.moodSetsOn) return
         val (mood, n) = MoodSetRules.run(queue.take(index + 1).takeLast(5).map { runCatching { Moods.of(it) }.getOrNull() }) ?: return
         val other = when (mood) { "Sad", "Bittersweet", "Calm", "Dreamy" -> "mood:Happy"; "Energetic", "Focus" -> "mood:Calm"; else -> return }
         askedAt = now()
