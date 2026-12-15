@@ -3598,6 +3598,9 @@ private fun OtherDeviceSongsLine(ui: Ui) {
             ui.sheet = null
             goTo(ui, "music", "theirs")
         }
+        // (8.4.3, the owner's) this device's second copies, each to play (with a seek bar) and keep or remove
+        Spacer(Modifier.width(6.dp))
+        Pill("Songs here twice…", quiet = true) { ui.sheet = null; goTo(ui, "music", "twice") }
     }
     // The first few of them, right here (Review… has them all, to tick and copy)
     val some = lacking.orEmpty()

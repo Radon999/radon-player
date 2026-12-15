@@ -443,6 +443,7 @@ fun MusicTab(ui: Ui) {
                 "moodlists" -> moodLists(ui)
                 "dj" -> djView(ui, ask) { ask = it }
                 "dupes" -> dupesView(ui)
+                "twice" -> twiceView(ui)
                 "pinned" -> pinnedView(ui)
                 "followed" -> followedView(ui)
                 "newreleases" -> newReleasesView(ui)
@@ -718,6 +719,42 @@ private fun androidx.compose.foundation.lazy.LazyListScope.dupesView(ui: Ui) {
                         val rm = ui.dupeRemove[t.id] ?: (sure && i != 0)
                         DupeCopyRow(t, best = i == 0, info = Music.copyInfo(t), where = Music.whereIs(t), remove = rm) { ui.dupeRemove[t.id] = it }
                     }
+                }
+            }
+        }
+    }
+}
+
+/** (8.4.3, the owner's) Songs here twice: the second copies the song count tells of (Settings › Remote & sync › Other
+ *  device's songs), each copy to play (with a seek bar) and to keep or remove, so a broken copy or the worse one goes. */
+private fun androidx.compose.foundation.lazy.LazyListScope.twiceView(ui: Ui) {
+    item {
+        val groups by androidx.compose.runtime.produceState<List<List<Track>>?>(null, Music.musicVersion, Music.savedVersion) {
+            value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                runCatching { org.omarchy.music.LibraryMatch.twiceHere() }.getOrDefault(emptyList()) }
+        }
+        val g0 = groups
+        Column {
+            if (g0 == null) { Section("LOOKING FOR SONGS HERE TWICE…"); return@Column }
+            if (g0.isEmpty()) { Empty("No song is here twice", "Every song on this $DEVICE is here once."); return@Column }
+            Section("SONGS HERE TWICE · ${g0.size} SONG${if (g0.size != 1) "S" else ""} · ${g0.sumOf { it.size - 1 }} SECOND COP${if (g0.sumOf { it.size - 1 } != 1) "IES" else "Y"}")
+            Text("Each song this $DEVICE has more than once (the same title and artist in another album, single or file), the copy " +
+                "most worth keeping first. ▶ plays a copy (with a seek bar to skip through it), so you can tell a real copy from a " +
+                "broken file. Mark the ones to remove; nothing is removed until you tap Remove. Only this $DEVICE's copies are here: " +
+                "the other device shows its own the same way.", style = T.sub, modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
+            val picks = g0.map { g -> g to g.filter { ui.dupeRemove["twice:" + it.id] == true }.map { it.id }.toSet() }
+            val n = picks.sumOf { (g, rm) -> if (rm.size >= g.size) g.size - 1 else rm.size }
+            if (n > 0) ActionRow("Remove the $n cop${if (n != 1) "ies" else "y"} marked Remove  ›") {
+                ui.confirm = ("Remove $n cop${if (n != 1) "ies" else "y"}? The copies marked Keep stay, and your playlists get them in " +
+                    "place of the ones removed (a song with every copy marked keeps one)." +
+                    if (onPhone) " Android asks you once more, and the files go to its trash." else " Files go to the Recycle Bin.") to {
+                    Music.removeDupes(picks); picks.forEach { (g, _) -> g.forEach { ui.dupeRemove.remove("twice:" + it.id) } } }
+            }
+            for (g in g0) {
+                Section(g[0].title.uppercase() + " · " + g[0].artist.split(",")[0].trim().uppercase() + " · ${g.size} COPIES")
+                g.forEachIndexed { i, t ->
+                    DupeCopyRow(t, best = i == 0, info = Music.copyInfo(t), where = Music.whereIs(t),
+                        remove = ui.dupeRemove["twice:" + t.id] == true) { ui.dupeRemove["twice:" + t.id] = it }
                 }
             }
         }

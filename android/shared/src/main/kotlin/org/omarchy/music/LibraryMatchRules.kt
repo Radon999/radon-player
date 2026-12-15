@@ -136,7 +136,7 @@ object LibraryMatchRules {
         fun n(x: Int) = "%,d".format(x)
         return "This $thisDevice lists ${n(t.hereAll)} songs and $device ${n(t.thereAll)}. " +
             "Second copies of a song (the same song in another album, single or file): ${n(hereExtra)} here, ${n(thereExtra)} on $device. " +
-            "ⓘ names them."
+            "Songs here twice… plays them."
     }
 
     /** That, in words. files and downloads: how this device's songs divide. */

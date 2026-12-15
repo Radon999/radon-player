@@ -101,7 +101,7 @@ class LibraryMatchRulesTest {
         val text = LibraryMatchRules.tallyText(t, "phone", "The PC", 3, 0)
         assertTrue(text.contains("1 is a second copy")); assertTrue(text.contains("no song is there twice")); assertTrue(text.contains("2 different songs are on both"))
         assertTrue(text.contains("•  Ruby · Twenty One Pilots (2 copies)"))
-        assertEquals("This phone lists 3 songs and The PC 2. Second copies of a song (the same song in another album, single or file): 1 here, 0 on The PC. ⓘ names them.",
+        assertEquals("This phone lists 3 songs and The PC 2. Second copies of a song (the same song in another album, single or file): 1 here, 0 on The PC. Songs here twice… plays them.",
             LibraryMatchRules.tallyShort(t, "phone", "The PC"))
     }
 }

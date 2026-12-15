@@ -14,7 +14,7 @@ What's new in each update of Radon Player, the newest at the top, from 4.0 on. E
 - **Six mixed lists:** under the moods, after a line: Happy + Bittersweet, Sad + Bittersweet, Happy + Bittersweet + Sad, Energetic + Groovy, Calm + Groovy and Calm + Energetic + Groovy. They aren't moods of their own, only those moods' songs together.
 - **A seek bar under every song preview:** Check these, the Mood quiz, the Tagger, the queued edits and Duplicates show where the song is and let you skip through it, to hear its calm and loud parts without playing it all.
 - **One song count:** My music, the Downloads list and Choose folders now show one number, every song on the device whether you downloaded it or not, instead of "songs · downloaded" side by side.
-- **Why the phone and the PC show different song counts:** Settings › Remote & sync › Other device's songs now says it right on the line (how many songs each device lists, and how many of them are second copies of a song, the same song in another album, single or file), and its ⓘ names every song that is there more than once on each device.
+- **Why the phone and the PC show different song counts:** Settings › Remote & sync › Other device's songs now says it right on the line (how many songs each device lists, and how many of them are second copies of a song, the same song in another album, single or file), its ⓘ names every song that is there more than once on each device, and **Songs here twice…** lists this device's copies to play (with a seek bar) and keep or remove, to tell a real copy from a broken file.
 
 ## 8.4.2: Moods unfrozen on the PC, old lyrics readings read right, loud songs never calm, Moods match keeps the phone's moods (Android, Windows and Linux)
 

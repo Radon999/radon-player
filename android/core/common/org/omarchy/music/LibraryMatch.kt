@@ -92,6 +92,13 @@ object LibraryMatch {
 
     /** (blocking; 8.2.1) Why the two devices' song counts differ while little or nothing is missing: each one's songs
      *  counted as listed and as different songs ("" before the other's list has come). */
+    /** (blocking; 8.4.3, the owner's) The songs this device lists more than once, as the song count tells them (the
+     *  same title, lead artist and kind of version): each group's best copy first, to play and keep the right one. */
+    fun twiceHere(): List<List<Track>> = runCatching { Music.mySongs() }.getOrDefault(emptyList())
+        .filter { it.title.isNotBlank() }.groupBy { LibraryMatchRules.key(it.title, it.artist) }.values
+        .filter { it.size > 1 }.map { g -> g.sortedByDescending { Music.copyRank(it) } }
+        .sortedBy { it[0].title.lowercase() }
+
     fun tally(): Pair<String, String> {
         val t = loaded()
         if (t.songs.isEmpty()) return "" to ""
