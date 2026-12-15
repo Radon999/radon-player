@@ -35,7 +35,7 @@ object MoodExamples {
      *  update), so Your mood examples goes back to 0. The password is checked first; returns how many were moved,
      *  or null when the password is wrong. They're still sent with Copy for Claude until they really are in the app. */
     fun moveToBase(password: String): Int? {
-        if (!MoodExampleRules.isCreator(password)) return null
+        if (!unlock(password)) return null
         val mine = yours()
         if (mine.isNotEmpty()) Prefs.setText(MoodExampleRules.MOVED, MoodExampleRules.add(Prefs.text(MoodExampleRules.MOVED), mine))
         changed()
@@ -44,6 +44,34 @@ object MoodExamples {
 
     /** Your examples, without the ones in the base app now (the owner's own, once put in the app as they were). */
     fun yours(): List<MoodExampleRules.Example> = MoodExampleRules.yours(own(), base())
+
+    private const val CREATOR_KEY = "mood_examples_creator"   // the creator's password was given on this account (synced, backed up)
+
+    /** (8.4.4, the owner's) The creator's account: the password was given once (For the creator…). Then the base app's
+     *  examples are marked as the creator's own too (they're the ones the creator gave). */
+    val isCreator: Boolean get() { version; return Prefs.on(CREATOR_KEY) }
+
+    /** (blocking) The creator's password given: true when it's right (this account is then the creator's, for good). */
+    fun unlock(password: String): Boolean {
+        if (!MoodExampleRules.isCreator(password)) return false
+        if (!Prefs.on(CREATOR_KEY)) { Prefs.set(CREATOR_KEY, true); version++ }
+        return true
+    }
+
+    private var markedFor: Triple<String, String, Boolean>? = null
+    private var markedSet: Set<Pair<String, String>> = emptySet()
+
+    /** (8.4.4, the owner's) Whether a song already has an example (a 🙂 on its row): every one you marked, kept after
+     *  they move to the base app; on the creator's account the base app's too. Quick: a set kept until they change. */
+    fun marked(t: Track): Boolean {
+        version
+        val k = Triple(Prefs.text(MoodExampleRules.PREF), Prefs.text(MoodExampleRules.MOVED), Prefs.on(CREATOR_KEY))
+        if (k != markedFor) {
+            markedSet = (MoodExampleRules.all(k.first) + MoodExampleRules.all(k.second) + (if (k.third) base() else emptyList())).map { it.key }.toSet()
+            markedFor = k
+        }
+        return markedSet.isNotEmpty() && statsKey(t.title, t.artist) in markedSet
+    }
 
     /** The example of a song, if it has one. */
     fun of(t: Track): MoodExampleRules.Example? = statsKey(t.title, t.artist).let { k -> own().firstOrNull { it.key == k } }

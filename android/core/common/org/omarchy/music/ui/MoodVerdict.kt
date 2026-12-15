@@ -143,6 +143,8 @@ private fun CreatorMoveDialog(count: Int, close: () -> Unit) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Move your %,d mood example%s to the base app's (once they're in an update). Your mood examples goes back to 0."
                     .format(count, if (count != 1) "s" else ""), style = T.body)
+                Text("The password also marks this account as the creator's (once, kept with Sync and backups): the base app's " +
+                    "examples, the ones the creator gave, show the mood face on their songs too.", style = T.sub)
                 Field(pass, "Password", password = true) { pass = it; wrong = false }
                 if (wrong) Text("That's not the password.", style = T.sub.copy(color = C.red))
             }
@@ -151,6 +153,6 @@ private fun CreatorMoveDialog(count: Int, close: () -> Unit) {
         confirmButton = { TextButton({
             val moved = MoodExamples.moveToBase(pass)
             if (moved == null) wrong = true
-            else { Music.toast(if (moved == 0) "Nothing to move: Your mood examples is 0" else "%,d moved to Base app mood examples".format(moved)); close() }
+            else { Music.toast(if (moved == 0) "Nothing to move: Your mood examples is 0. This account is marked as the creator's" else "%,d moved to Base app mood examples".format(moved)); close() }
         }) { Text("Move to base", color = C.accent) } })
 }
