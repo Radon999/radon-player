@@ -197,6 +197,32 @@ DARK. On Finale, Wishes, Holy Dances and On Melancholy Hill the lyric reading's 
 washed-out sound) isn't something the sound measurements capture yet, so the reading's Dreamy, when it's the top
 score, should be trusted.
 
+## Sad (10)
+
+| Song | Artist | Notes |
+|---|---|---|
+| SLOW DANCING IN THE DARK | Joji | Sad: a very good example. More calm than energetic (livelier near the end), so Sad. |
+| Die For You | Joji | Sad. |
+| YEAH RIGHT | Joji | Sad: some bump, but under 75% energetic; maybe Groovy. |
+| XNXX | Joji | Sad; maybe Groovy. |
+| Afterthought | Joji (& BENEE) | Sad, more on the Calm side. |
+| On the Sea | Beach House | Sad. |
+| Become | Beach House | Sad. |
+| Hug All Ur Friends | Cavetown | Sad. |
+| Sharpener | Cavetown | Sad. |
+| Slipping Lately | Cavetown | Sad; probably Groovy. (Not in the PC file.) |
+
+**Sad and Groovy may go together** (the owner is fine with it); Sad is only never Energetic.
+
+How the rules did: **Sad on 3 of 9** (SLOW DANCING IN THE DARK, On the Sea, Sharpener). Afterthought, XNXX and YEAH RIGHT
+came out Energetic, Die For You and Become Romantic/Dreamy, Hug All Ur Friends **Happy**.
+
+Why the Joji songs failed: they're mastered extremely loud (XNXX -2.7 dB, YEAH RIGHT -5.5, Afterthought -5.7, louder
+than Turbo Killer at -4.5 in two cases) yet very dark (brightness 838 to 1,183, darker than every Energetic example).
+The rules read the loudness as energy, so Sad was blocked. Brightness again tells the truth; loudness must count for
+little. Hug All Ur Friends: the words read as caring and gentle (Happy 0.6 to 0.7); the AI re-read with the owner's
+definitions should catch that it's sad.
+
 ## Earlier labels (December 2026)
 
 - **Bittersweet:** Back to Zero, Good Things Fall Apart, She Calls Me Back, Stung, High Five, Conversations (+Energetic),
