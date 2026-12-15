@@ -4,6 +4,18 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 8.4.3: Moods overhauled with your own examples: Groovy, energy by sound, picks you choose to keep, a rescan recommended (Android, Windows and Linux)
+
+- **A rescan is recommended (the phone and the PC):** the way the scan decides moods has been greatly overhauled, from more than a hundred of the owner's own songs and what each one should be. Some changes are so big that the moods found before don't match them, so the Moods and DJ tabs say in red that it's best to clear your moods completely (Settings › Scanner › Lyrics & moods › Remove all moods) and run Scan moods again. You can keep the moods you have if you're happy with them. The note goes away once a complete rescan has been done.
+- **Groovy, a ninth mood:** calm and energetic in one song, about half and half: calm verses with a big chorus, a song that goes from loud to quiet, or a calm sound with a driving beat. Every song is now exactly one of Calm, Groovy and Energetic. Energetic and Calm hold songs that are mostly that way (about 75% or more): an Energetic song can still be a quarter calm. The DJ has a Groovy set.
+- **Energy by how a song sounds, not its tempo:** how energetic a song is now comes from how bright, loud and busy it sounds. The tempo no longer counts, and a tempo counted double (The Porch Song read as 157 instead of about 78) is halved. Tested on the owner's songs, Calm went from 5 of 24 right to 20 of 24, and Groovy from 0 of 25 to 21 of 25.
+- **Sad is never Energetic:** sad words on a loud, lively song are Bittersweet. A calm, happy song is Happy, not Bittersweet.
+- **The AI reads with the owner's own definitions:** with your Anthropic key on, Claude is given what each mood means and the owner's examples, and songs read by the AI before are read again by the next scan.
+- **Your picks: for good, or until a rescan:** every mood picked before this update stops being permanent (some had come from Tags match, not from you), so the rescan can put them right. From now on, wherever you choose moods yourself (the Tagger, Not this mood, the Mood quiz, Check these, Queued mood edits) you're asked **Keep it for good?**: Yes, and no scan ever changes them; No, and a later rescan may.
+- **A short line under each mood:** the mood list says what each one is ("Happy and sad at once", "Calm and energetic in one song", "Workout music and confidence boosters"…).
+- **Six mixed lists:** under the moods, after a line: Happy + Bittersweet, Sad + Bittersweet, Happy + Bittersweet + Sad, Energetic + Groovy, Calm + Groovy and Calm + Energetic + Groovy. They aren't moods of their own, only those moods' songs together.
+- **A seek bar under every song preview:** Check these, the Mood quiz, the Tagger, the queued edits and Duplicates show where the song is and let you skip through it, to hear its calm and loud parts without playing it all.
+
 ## 8.4.2: Moods unfrozen on the PC, old lyrics readings read right, loud songs never calm, Moods match keeps the phone's moods (Android, Windows and Linux)
 
 - **Moods no longer frozen on the PC:** Tags match put the main device's moods on each song here as if you had picked them yourself, and moods you pick are never touched by the rules, Reset moods or Moods match. On the owner's PC that froze 3,582 of 4,479 songs with 8.3's moods (2,000 still said Intense). Now they're kept as the main device's moods, not yours, and at the next sync the main device's moods replace them. A sync also no longer sends moods found in a file as moods you picked.
