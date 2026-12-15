@@ -108,6 +108,7 @@ internal fun MoodsGetBetterRow(text: String) {
     val base = remember(v) { runCatching { MoodExamples.base() }.getOrDefault(emptyList()) }
     val yours = remember(v) { runCatching { MoodExamples.yours() }.getOrDefault(emptyList()) }
     var tab by remember { mutableStateOf("base") }
+    var creator by remember { mutableStateOf(false) }
     AlertDialog(onDismissRequest = { asked = false }, containerColor = C.light,
         title = { Text(name, style = T.head) },
         text = {
@@ -125,5 +126,31 @@ internal fun MoodsGetBetterRow(text: String) {
                 }
             }
         },
+        dismissButton = { TextButton({ creator = true }) { Text("For the creator…", color = C.muted) } },
         confirmButton = { TextButton({ asked = false }) { Text("Close", color = C.accent) } })
+    if (creator) CreatorMoveDialog(yours.size) { creator = false }
+}
+
+/** (8.4.4, the owner's) For the creator: with the creator's password, Your mood examples are moved to Base app mood
+ *  examples (after the creator put them in an update), so yours goes back to 0. */
+@Composable
+private fun CreatorMoveDialog(count: Int, close: () -> Unit) {
+    var pass by remember { mutableStateOf("") }
+    var wrong by remember { mutableStateOf(false) }
+    AlertDialog(onDismissRequest = close, containerColor = C.light,
+        title = { Text("For the creator", style = T.head) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Move your %,d mood example%s to the base app's (once they're in an update). Your mood examples goes back to 0."
+                    .format(count, if (count != 1) "s" else ""), style = T.body)
+                Field(pass, "Password", password = true) { pass = it; wrong = false }
+                if (wrong) Text("That's not the password.", style = T.sub.copy(color = C.red))
+            }
+        },
+        dismissButton = { TextButton(close) { Text("Cancel", color = C.muted) } },
+        confirmButton = { TextButton({
+            val moved = MoodExamples.moveToBase(pass)
+            if (moved == null) wrong = true
+            else { Music.toast(if (moved == 0) "Nothing to move: Your mood examples is 0" else "%,d moved to Base app mood examples".format(moved)); close() }
+        }) { Text("Move to base", color = C.accent) } })
 }

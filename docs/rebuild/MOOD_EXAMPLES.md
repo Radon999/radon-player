@@ -331,3 +331,4 @@ The AI reads them with every words reading. Only the owner's examples go in: whe
 Claude" export (or the PC's `mood-examples.json`), add its lines here and regenerate the Kotlin copy. Other users'
 examples stay in their own app. **Keep each example's `at` (the moment it was made) exactly as in the export:** the
 app moves the owner's own examples from "Your mood examples" to "Base app mood examples" by matching song + `at`.
+The owner can also move them by hand: the red ⓘ › For the creator… (a password the owner chose; only its SHA-256 is in the app, `MoodExampleRules.CREATOR`). Moved ones still go out with Copy for Claude until they are in the shipped file.

@@ -70,4 +70,18 @@ class MoodExampleRulesTest {
         // through the file's lines too
         assertEquals(listOf(other), r.yours(listOf(mine, other), r.all(r.line(mine))))
     }
+
+    @Test fun theCreatorMovesThemByHand() {
+        assertTrue(!r.isCreator("")); assertTrue(!r.isCreator("password"))
+        val mine = MoodExampleRules.Example("Fog", "Radiohead", listOf("Happy"), false, listOf("Bittersweet"), 1_800_000_000_123)
+        val shipped = r.all(MoodExamplesShipped.TEXT)
+        val other = MoodExampleRules.Example("Some New Song", "Someone", listOf("Calm"), true, at = 1_800_000_000_789)
+        // Fog is in the shipped ones already (marked at another moment): moved by hand, it still leaves yours
+        val base = r.baseWith(shipped, r.add("", listOf(mine, other)))
+        assertEquals(shipped.size + 2, base.size)
+        assertEquals(emptyList<MoodExampleRules.Example>(), r.yours(listOf(mine, other), base))
+        // moved again (twice pressed): counted once
+        assertEquals(base.size, r.baseWith(shipped, r.add(r.add("", listOf(mine, other)), listOf(mine, other))).size)
+        assertTrue(MoodExampleRules.MOVED in SyncRules.LINE_SWITCHES)
+    }
 }

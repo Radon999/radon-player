@@ -26,7 +26,21 @@ object MoodExamples {
     fun own(): List<MoodExampleRules.Example> = MoodExampleRules.all(Prefs.text(MoodExampleRules.PREF))
 
     /** The base app's examples: the ones that come with the app, or the newer ones fetched from the published branch. */
-    fun base(): List<MoodExampleRules.Example> = MoodExampleRules.shipped(Prefs.text(LIVE_KEY))
+    fun base(): List<MoodExampleRules.Example> = MoodExampleRules.baseWith(shipped(), Prefs.text(MoodExampleRules.MOVED))
+
+    /** The examples that really come with the app (shipped or fetched), without the ones moved by hand. */
+    private fun shipped(): List<MoodExampleRules.Example> = MoodExampleRules.shipped(Prefs.text(LIVE_KEY))
+
+    /** (8.4.4, the owner's) For the creator: your examples moved to the base app's count (after putting them in an
+     *  update), so Your mood examples goes back to 0. The password is checked first; returns how many were moved,
+     *  or null when the password is wrong. They're still sent with Copy for Claude until they really are in the app. */
+    fun moveToBase(password: String): Int? {
+        if (!MoodExampleRules.isCreator(password)) return null
+        val mine = yours()
+        if (mine.isNotEmpty()) Prefs.setText(MoodExampleRules.MOVED, MoodExampleRules.add(Prefs.text(MoodExampleRules.MOVED), mine))
+        version++
+        return mine.size
+    }
 
     /** Your examples, without the ones in the base app now (the owner's own, once put in the app as they were). */
     fun yours(): List<MoodExampleRules.Example> = MoodExampleRules.yours(own(), base())
@@ -99,7 +113,8 @@ object MoodExamples {
      *  file is), as JSON: what the scan is tuned from. */
     fun forClaude(): String {
         val index = runCatching { Music.songIndex() }.getOrDefault(emptyMap())
-        val items = yours().map { e ->
+        // (all of yours not in the app's own file yet: ones moved by hand too, until they really are in it)
+        val items = MoodExampleRules.yours(own(), shipped()).map { e ->
             val t = index[e.key]
             val m = LinkedHashMap<String, kotlinx.serialization.json.JsonElement>()
             m["title"] = JsonPrimitive(e.title); m["artist"] = JsonPrimitive(e.artist)

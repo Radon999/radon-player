@@ -90,4 +90,22 @@ object MoodExampleRules {
 
     /** Your examples without the ones in the base app now. */
     fun yours(own: List<Example>, base: List<Example>): List<Example> = inBase(own, base).let { gone -> own.filter { it.key !in gone } }
+
+    /** (8.4.4, the owner's) Your examples the creator moved to the base app by hand ("For the creator", with the
+     *  creator's password): a line each, as [line]; synced line by line. They count as the base app's on this device. */
+    const val MOVED = "mood_examples_moved"
+
+    /** The fingerprint (SHA-256) of the creator's password: the password itself isn't in the app. */
+    private const val CREATOR = "0e0699a946ee70de7771f88a8e08492a1aed5afe9df082af6bdadad974cea8de"
+
+    fun isCreator(password: String): Boolean = runCatching {
+        java.security.MessageDigest.getInstance("SHA-256").digest(password.trim().toByteArray()).joinToString("") { "%02x".format(it) } == CREATOR
+    }.getOrDefault(false)
+
+    /** The base app's examples as this device counts them: the shipped ones, and the ones the creator moved there. */
+    fun baseWith(shipped: List<Example>, movedText: String): List<Example> {
+        // (the same song can be in both, marked at different moments: both count, so a moved one always leaves yours)
+        val have = shipped.map { it.key to it.at }.toSet()
+        return shipped + all(movedText).filter { (it.key to it.at) !in have }
+    }
 }
