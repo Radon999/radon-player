@@ -56,7 +56,7 @@ Most energetic first; 6 to 10 are less wild but still Energetic.
 
 | Song | Artist | Notes |
 |---|---|---|
-| Backbone | DROELOE (& Nevve) | |
+| Backbone | DROELOE (& Nevve) | Energetic **and Focus**: grow a backbone, respect yourself; a confidence-boosting electronic song with few words. |
 | Turbo Killer | Carpenter Brut | Nearly all Carpenter Brut is Energetic. |
 | Wake Up the President | Carpenter Brut | |
 | Leather Temple | Carpenter Brut | |
