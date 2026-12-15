@@ -135,6 +135,21 @@ The one Energetic example it would catch wrongly is Backbone (quiet for an energ
 (not new moods): Happy + Bittersweet, Sad + Bittersweet, Happy + Bittersweet + Sad, Energetic + Groovy,
 Calm + Groovy, Calm + Energetic + Groovy.
 
+## Mostly one way, with a burst of the other (not Groovy)
+
+| Song | Artist | Mood | Share |
+|---|---|---|---|
+| Bending Hectic | The Smile | Calm | Calm about 80%, a little energy near the end. |
+| Backbone | DROELOE | Energetic | A few soft breaks. |
+| Ghost Story | Coldplay | Energetic | About 80% energetic: calm parts that burst. |
+| Let Down | Radiohead | Calm | About 75% calm; energetic near the end, then slows again. |
+| Breakfast | half•alive | Calm | About 90% calm; builds from about 2:20, not enough to be Energetic. |
+| Champion of the World | Coldplay | Calm (and Bittersweet, from earlier) | About 75% calm; livelier from about 2:46. |
+| Bubbles | Hippo Campus | Calm | One of the calmest; a 20-second burst at about 1:23, then calm again. |
+
+**The line:** a song that is about 75% or more one way goes to that one; Groovy only when the two really share the
+song (a build that ends mostly energetic, like Ride or Die and Separator), or both at once all the way through.
+
 ## Earlier labels (December 2026)
 
 - **Bittersweet:** Back to Zero, Good Things Fall Apart, She Calls Me Back, Stung, High Five, Conversations (+Energetic),
