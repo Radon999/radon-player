@@ -655,6 +655,8 @@ private fun MoodsCheck(ui: Ui, list: List<Pair<Track, org.omarchy.music.Moods.Ju
             Pill("Cancel", quiet = true) { sure = false }
         }
     }
+    // (8.4.4, the owner's) Keep the changes for good, as in the Tagger: asked once here, for every song saved below
+    Box(Modifier.padding(horizontal = 14.dp)) { KeepForGood(KeepChoice.forGood) { KeepChoice.forGood = it } }
     val shown = list.take(CHECK_SHOWN)
     for ((t, j) in shown) {
         val now = edits[t.id] ?: j.moods.map { it.first }
@@ -673,12 +675,11 @@ private fun MoodsCheck(ui: Ui, list: List<Pair<Track, org.omarchy.music.Moods.Ju
                 Pill(if (playing && !Music.paused) "❚❚ Pause" else "▶ Play", quiet = !playing) {
                     if (playing) Music.togglePause() else Music.playFrom(shown.map { it.first }, shown.indexOfFirst { it.first.id == t.id }, radio = false)
                 }
-                if (edits[t.id] != null) Pill("Save") { val got = edits.remove(t.id).orEmpty(); moods.pick(listOf(t), got.ifEmpty { null }, KeepChoice.forGood) }
+                if (edits[t.id] != null) Pill("Save") { val got = edits.remove(t.id).orEmpty(); org.omarchy.music.MoodExamples.learnFrom(listOf(t), got); moods.pick(listOf(t), got.ifEmpty { null }, KeepChoice.forGood) }
                 Pill("Tagger…", quiet = true) { ui.taggerFor = listOf(t) }
                 Pill("Looks right", quiet = true) { edits.remove(t.id); moods.looksRight(t) }
             }
             PreviewSeek(t)
-            if (edits[t.id] != null) KeepForGood(KeepChoice.forGood) { KeepChoice.forGood = it }
         }
     }
     if (list.size > shown.size) Text("…and %,d more: they come up here as you go through these.".format(list.size - shown.size),
@@ -1030,8 +1031,8 @@ private fun allSongOptions(ui: Ui, one: Track?, picked: List<Track>, place: RowP
                     if (rest.isEmpty()) { Music.toast("$m was its only mood: pick the right one in the Tagger"); ui.taggerFor = listOf(one) }
                     // (8.4.3, the owner's) kept for good, or until a rescan
                     else ui.choices = "Keep its moods (${rest.joinToString(", ")}) for good?" to listOf(
-                        "Yes: no scan changes them" to { KeepChoice.forGood = true; org.omarchy.music.Moods.pick(listOf(one), rest, true) },
-                        "No: a rescan may change them" to { KeepChoice.forGood = false; org.omarchy.music.Moods.pick(listOf(one), rest, false) })
+                        "Yes: no scan changes them" to { KeepChoice.forGood = true; org.omarchy.music.MoodExamples.learnFrom(listOf(one), rest); org.omarchy.music.Moods.pick(listOf(one), rest, true) },
+                        "No: a rescan may change them" to { KeepChoice.forGood = false; org.omarchy.music.MoodExamples.learnFrom(listOf(one), rest); org.omarchy.music.Moods.pick(listOf(one), rest, false) })
                 } }
             })
         }

@@ -83,6 +83,7 @@ object MoodQueue {
      *  when already known (the screen has it), so it isn't looked for again. */
     fun write(i: Item, moods: List<String>, t0: Track? = null, forGood: Boolean = false) {
         val t = t0 ?: song(i) ?: run { Music.toast("“${i.title}” isn't on this device"); return }
+        MoodExamples.learnFrom(listOf(t), moods)   // (8.4.4) kept as an example too
         Moods.pick(listOf(t), moods.ifEmpty { null }, forGood)
         remove(i)
     }

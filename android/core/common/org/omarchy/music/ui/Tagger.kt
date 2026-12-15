@@ -291,6 +291,7 @@ private fun TaggerMood(tracks: List<Track>) {
             Text("Tick every mood that fits", style = T.sub, modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp))
             for (m in moods.ALL) DropdownMenuItem({ Text((if (m in ticked) "✓  " else "     ") + m, style = T.body) }, {
                 val next = if (m in ticked) ticked - m else ticked + m
+                org.omarchy.music.MoodExamples.learnFrom(mine, next)   // (8.4.4) every change is an example the app learns from
                 moods.pick(mine, next.ifEmpty { null }, good)
             })
             if (byYou)

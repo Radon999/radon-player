@@ -114,6 +114,25 @@ object MoodExamples {
         Music.bg({ saveForClaude(); Unit })
     }
 
+    /** (8.4.4, the owner's) Moods set by hand anywhere (the Tagger, Queued mood edits, Check these, Not this mood, the
+     *  Mood quiz) are kept as examples too, so the app always learns from any change. Call it before the change is made:
+     *  what the app had is read now. A song changed again keeps what the app first had (the Tagger saves each tick). */
+    fun learnFrom(tracks: List<Track>, moods: List<String>?) {
+        val should = MoodRules.ALL.filter { it in moods.orEmpty() }
+        if (should.isEmpty()) return
+        val now = System.currentTimeMillis()
+        val ownNow = own().associateBy { it.key }
+        val list = tracks.filter { it.title.isNotBlank() && (it.isFile || it.file != null) }.distinctBy { it.id }.map { t ->
+            val before = ownNow[statsKey(t.title, t.artist)]
+            val had = before?.takeIf { !it.right }?.had ?: runCatching { Moods.all(t) }.getOrDefault(emptyList())
+            if (had.toSet() == should.toSet()) MoodExampleRules.Example(t.title, t.artist, had, true, at = now)
+            else MoodExampleRules.Example(t.title, t.artist, had, false, should, now)
+        }
+        if (list.isEmpty()) return
+        Prefs.setText(MoodExampleRules.PREF, MoodExampleRules.add(Prefs.text(MoodExampleRules.PREF), list))
+        changed()
+    }
+
     fun remove(e: MoodExampleRules.Example) {
         Prefs.setText(MoodExampleRules.PREF, MoodExampleRules.remove(Prefs.text(MoodExampleRules.PREF), e.key))
         changed()
