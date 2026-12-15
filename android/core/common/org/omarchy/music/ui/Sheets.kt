@@ -4008,7 +4008,9 @@ private fun PermissionLines() {
     Text(if (off == 0) "Every permission the app's features need is allowed." else
         "%d of %d not allowed: the features they're for can't work until they are.".format(off, list.size),
         style = T.sub.copy(color = if (off == 0) C.accent else C.red), modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp))
-    for (p in list) Line(p.name, (if (p.has) "Allowed" else "Not allowed") + " · " + p.forWhat, p.has, alert = !p.has) {
+    // (the ⓘ: every feature that needs it, so it's plain why it's asked for)
+    for (p in list) Line(p.name, (if (p.has) "Allowed" else "Not allowed") + " · " + p.forWhat, p.has, alert = !p.has,
+        more = if (p.features.isEmpty()) "" else "What needs it:\n" + p.features.joinToString("\n") { "•  $it" }) {
         Pill(if (p.has) "Open settings" else "Allow…", quiet = p.has) { openSystemSettings(p.open) }
     }
 }

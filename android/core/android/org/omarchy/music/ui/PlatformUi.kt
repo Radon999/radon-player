@@ -558,17 +558,38 @@ fun appPermissions(): List<AppPerm> {
     val sdk = android.os.Build.VERSION.SDK_INT
     val audio = if (sdk >= 33) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE
     return buildList {
-        add(AppPerm("Music and audio", "To see the songs on this phone", hasPermission(audio), "app"))
-        add(AppPerm("All files access", "To change your own songs' tags, moods, lyrics and covers (not only the app's downloads), " +
-            "and to show the cover kept in a song's folder", Music.canWriteOwnFiles(), "allfiles"))
-        add(AppPerm("Microphone", "The visualizer (nothing is recorded), speaking a search, and answering the DJ out loud",
-            hasPermission(Perm.MIC), "app"))
-        if (sdk >= 33) add(AppPerm("Notifications", "The player in your notifications and on the lock screen", hasPermission(Perm.NOTIFY), "notifications"))
-        if (org.omarchy.music.BtActive.there) add(AppPerm("Nearby devices", "Ignore Bluetooth devices: giving your headphones the music back " +
-            "when your car takes it", org.omarchy.music.BtActive.can, "app"))
-        if (sdk >= 34) add(AppPerm("Full-screen notifications", "The lock screen player (Now playing over the lock screen)",
-            runCatching { c.getSystemService(android.app.NotificationManager::class.java).canUseFullScreenIntent() }.getOrDefault(false), "fullscreen"))
-        if (sdk >= 26) add(AppPerm("Install unknown apps", "Installing an update of the app from inside it",
-            runCatching { c.packageManager.canRequestPackageInstalls() }.getOrDefault(false), "install"))
+        add(AppPerm("Music and audio", "To see the songs on this phone", hasPermission(audio), "app", listOf(
+            "My music, Albums, EPs, Singles, Artists, Genres and Folders: finding the songs in your music folders",
+            "Playing your own files, and your copy of a song first wherever it turns up (playlists, radios, the DJ)",
+            "Choose folders, Duplicates and Songs here twice",
+            "Scan moods and Find lyrics: hearing and reading your songs",
+            "Other device's songs: telling the PC which songs this phone has")))
+        add(AppPerm("All files access", "To change your own songs' files, not only the app's downloads", Music.canWriteOwnFiles(), "allfiles", listOf(
+            "The Tagger: a song's title, artist, album, genre, year and cover, written into your own files",
+            "Moods in the files: Scan moods and Write moods into the files put them in, Remove all moods takes them out " +
+                "(without it, only the app's downloads can be changed, and moods in your other files stay in them)",
+            "Find lyrics and the lyrics editor: lyrics saved into your own files",
+            "Covers in a song's folder (cover.jpg): shown, and put into the files",
+            "Cut/Separate and Correct the length, on your own files",
+            "The tidying tools: genres spelt more than one way, and the other fix-ups",
+            "Queued edits (moods, lyrics, cuts): saved into your own files")))
+        add(AppPerm("Microphone", "Nothing is ever recorded or kept", hasPermission(Perm.MIC), "app", listOf(
+            "The visualizers (the Visualizer tab, behind Now playing and around the cover): Android lets an app see the " +
+                "music it is playing only with this permission",
+            "Speaking a search",
+            "Answering the DJ out loud, for a few seconds after a beep, even with another app in front (a map, say)")))
+        if (sdk >= 33) add(AppPerm("Notifications", "The player outside the app", hasPermission(Perm.NOTIFY), "notifications", listOf(
+            "The player in your notifications, with its buttons",
+            "The player on the lock screen and in Android's media controls")))
+        if (org.omarchy.music.BtActive.there) add(AppPerm("Nearby devices", "Only which Bluetooth devices are connected; never where you are",
+            org.omarchy.music.BtActive.can, "app", listOf(
+            "Ignore Bluetooth devices (Settings): when your car (or another device you picked) takes the sound, the music " +
+                "goes back to your headphones")))
+        if (sdk >= 34) add(AppPerm("Full-screen notifications", "Only for the lock screen player",
+            runCatching { c.getSystemService(android.app.NotificationManager::class.java).canUseFullScreenIntent() }.getOrDefault(false), "fullscreen", listOf(
+            "The lock screen player: Now playing over the lock screen when the screen turns on (its switch in Settings)")))
+        if (sdk >= 26) add(AppPerm("Install unknown apps", "Only for the app's own updates",
+            runCatching { c.packageManager.canRequestPackageInstalls() }.getOrDefault(false), "install", listOf(
+            "Updates: installing a new version of Radon Player from inside the app (Settings › General › Update), without a browser")))
     }
 }
