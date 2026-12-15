@@ -239,6 +239,12 @@ yours. A pick is never changed by a scan, so these would freeze wrong moods thro
 - From then on, wherever you choose moods yourself (Tagger, Not this mood, Mood quiz, Check these), the app asks
   whether to keep that choice for good (the scan never changes it) or let the scan change it later.
 
+## A seek bar on every preview (to do in 8.4.3)
+
+Wherever a song can be previewed with a play button (Check these, the Mood quiz, Discovery and every other place),
+a seek bar under it while it plays, to skip through the song (to tell Groovy: calm and energetic parts) without
+hearing all of it. The previews play through the main player, so one shared seek bar fits them all. Phone and PC.
+
 ## Earlier labels (December 2026)
 
 - **Bittersweet:** Back to Zero, Good Things Fall Apart, She Calls Me Back, Stung, High Five, Conversations (+Energetic),
