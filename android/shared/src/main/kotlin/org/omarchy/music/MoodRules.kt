@@ -542,7 +542,9 @@ object MoodRules {
         val sureWords = if (words != null) !words.instrumental && words.confidence >= 0.45 else wl.isNotEmpty()
         val contrast = cues != null && sureWords &&
             // (8.4.2) "sounds glad" is plainly upbeat (loud and quick), not the key, which is no better than a guess
-            ((cues.upbeat >= 0.5 && w("Sad") >= 0.5 && w("Sad") >= 2 * w("Happy")) ||
+            // (8.4.2, the owner's: Migraine) the same line as Sad's: sad words on a sound that isn't gloomy enough for Sad are
+            // Bittersweet, so a song with plainly sad words is always one or the other, never Happy
+            ((!notGlad && w("Sad") >= 0.5 && w("Sad") >= 2 * w("Happy")) ||
              (cues.downbeat >= 0.5 && w("Happy") >= 0.5 && w("Happy") >= 2 * w("Sad")))
         val bitterOk = tagged("Bittersweet") || contrast
         if (!calmOk) fit.remove("Calm")

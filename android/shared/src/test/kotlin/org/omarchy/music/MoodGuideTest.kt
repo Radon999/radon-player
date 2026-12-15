@@ -170,6 +170,16 @@ class OwnerSongsTest {
         assertTrue(got.toString(), "Focus" in got)
     }
 
+    @Test fun migraineIsBittersweet() {
+        // the owner's best example: plainly sad words, a bright, quick sound that isn't loud
+        val words = LyricsReading.parse("Dark;0.92;second=Intense;valence=-0.65;energy=0.65;themes=mental struggle,isolation,perseverance;" +
+            "by=ai;v=2;scores=Energetic:0.30,Dreamy:0.20,Focus:0.40,Sad:0.80,Dark:0.90,Intense:0.85;" +
+            "meaning=A person battles internal pain and dark thoughts while seeking connection and hope.")!!
+        val f = SoundFeatures(loud = -10.8, range = 16.5, bpm = 173.5, beat = 0.425, bright = 2414.0, onsets = 4.36, major = 0.204, vary = 2.3, sections = 5)
+        val got = MoodRules.judge(f, "", words = words).moods.map { it.first }
+        assertTrue(got.toString(), "Bittersweet" in got && "Happy" !in got)
+    }
+
     @Test fun oldIntenseOnGloomyWordsIsStillSad() {
         val r = LyricsReading.parse("Intense;0.8;valence=-0.6;energy=0.8;themes=despair;by=ai;v=2;scores=Intense:0.8,Dark:0.6,Sad:0.3")!!
         assertEquals("Sad", r.mood); assertTrue((r.scores["Sad"] ?: 0.0) >= 0.8)
