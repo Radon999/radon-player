@@ -458,6 +458,8 @@ private fun MoodsWords(ui: Ui, counts: org.omarchy.music.Moods.Counts) {
     Column(Modifier.padding(horizontal = 14.dp)) {
         if (words != null && moods.wordsNow.isNotEmpty()) Text(moods.wordsNow, style = T.sub, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (found != null && lyrics.nowSong.isNotEmpty()) Text(lyrics.nowSong, style = T.sub, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // (8.4.4) the sound's part of Scan moods shown too, beside the words'
+        if (counts.total > 0) Text("Sound heard for %,d of %,d songs (each one whole)".format(counts.full, counts.total), style = T.sub)
         if (counts.total > 0) Text(("Words read for %,d of %,d songs (%,d in their files)" +
             (if (counts.noWords > 0) " · %,d with no lyrics found" else "")).format(counts.words, counts.total, counts.wordsInFiles, counts.noWords) +
             (if (moods.aiOn()) " · AI reading on" else ""), style = T.sub)

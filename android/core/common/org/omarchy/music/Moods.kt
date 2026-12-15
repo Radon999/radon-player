@@ -1404,13 +1404,23 @@ object Moods {
         "can be deeply sad.\n" +
         "- Bittersweet: happy and sad at once: sad themes that turn hopeful, sad words with a good meaning, looking back " +
         "fondly at something lost (Migraine and Next Semester by twenty one pilots, Hug All Ur Friends by Cavetown). When a " +
-        "song is overwhelmingly happy or overwhelmingly sad, score that one high and Bittersweet low.\n" +
+        "song is overwhelmingly happy or overwhelmingly sad, score that one high and Bittersweet low. A song about pushing " +
+        "through hard times, struggle and resilience to keep going and win is Focus first (Don't Forget Where You Came From); " +
+        "it can be Bittersweet too, but score Focus high.\n" +
         "- Romantic: love, wanting someone, devotion, longing for a person, even when it's sad (Sanctuary by Joji, Basic by " +
         "Sigrid, Budapest by George Ezra, Violet by Bad Suns). Friendship isn't romantic.\n" +
         "- Dreamy: poetic, metaphorical, surreal or euphoric imagery (Black Mambo by Glass Animals). Rare from words alone.\n" +
-        "- Focus: workout music and confidence boosters: words about pushing forward, pushing limits, feeling unstoppable " +
-        "and confident, never giving up (Believer and Whatever It Takes by Imagine Dragons, Power by Ren). Not everyday " +
-        "phrases, and not a quiet song about getting through sadness.\n" +
+        "- Focus: workout music and confidence boosters: a song whose whole point is to fire the listener up: self-belief, " +
+        "swagger, feeling unstoppable, pushing through to win, never giving up, not a care in the world; something you'd " +
+        "put on to lift weights or walk taller. Score it high only when that is what the song is mainly about (Believer, " +
+        "Whatever It Takes, #1 and Kings by Imagine Dragons, Power by Ren, Collide by Jarren Benton, BAM by JAY-Z, I Ain't " +
+        "Worried by OneRepublic, Don't Forget Where You Came From, I'm Gonna Be by Post Malone, still feel by half•alive). " +
+        "Score it low (0.2 or less) for: a defiant breakup or standing up to an ex (Plot Twist by Sigrid); loss, " +
+        "exhaustion, emptiness or breaking down, even with a line about pushing on (Rocks by Imagine Dragons, Lost It All " +
+        "by Avenged Sevenfold); dark or cold songs about power, ambition or being above others (Gods Don't Pray by Imagine " +
+        "Dragons); thoughtful songs about life, wisdom or growing up (Two Kinds of Happiness by The Strokes, TIME 2 by " +
+        "half•alive); faith, hope or love songs (Higher Ground by Imagine Dragons, Champion of the World by Coldplay, " +
+        "Number One by Balu Brigada). Never from everyday phrases.\n" +
         "- Calm and Energetic: how calm or charged the words themselves feel (the sound decides these, so score them lightly).\n" +
         "Happy and Sad are never both high. Score every one of these moods from 0 (not at all) to 1 (plainly); several can " +
         "be high: " + AI_MOODS.joinToString(", ") + ". Answer with JSON only, no other text: {\"moods\": {" +

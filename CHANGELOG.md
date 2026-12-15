@@ -4,11 +4,13 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
-## 8.4.4: Remove all moods really removes them, for good (Android, Windows and Linux)
+## 8.4.4: Remove all moods really removes them, and Focus fixed (Android, Windows and Linux)
 
 - **Removed means removed:** Remove all moods now takes the moods out of every file every way there is (the usual writer, then blanking the tag in place, then the tag library), and reads each file again to check none is left. Before, a file it couldn't change kept its old MOOD tag, and the app read it straight back at the next start: that's why the moods came back after updating.
 - **The playing song too:** its file is left alone while it plays, then cleaned as soon as it stops.
 - **Nothing brings them back:** a file the device won't let the app change has its old mood ignored everywhere (the Moods tab, the DJ, smart playlists and Tags match to your other device) and is tried again at every start. Only a new Scan moods gives the songs moods again.
+- **Focus is stricter, with your songs as the guide:** the AI is told Focus is for songs whose whole point is to fire you up (Believer, Collide, BAM, I Ain't Worried, Don't Forget Where You Came From), and not for a defiant breakup (Plot Twist), loss or breaking down (Rocks, Lost It All), cold songs about power (Gods Don't Pray), thoughtful songs about life (Two Kinds of Happiness, TIME 2) or faith and love songs. Pushing through hard times to win is Focus first, even when it's Bittersweet too. Songs the AI read before are read again by the next Scan moods (only their words: the sound isn't heard again), and a song whose words are sadder than they are fired up is never Focus.
+- **The sound shows on the Moods tab:** under the scan, "Sound heard for N of M songs" sits beside "Words read for…", so you can see Scan moods does both.
 
 ## 8.4.3: Moods overhauled with your own examples: Groovy, energy by sound, picks you choose to keep, a rescan recommended (Android, Windows and Linux)
 

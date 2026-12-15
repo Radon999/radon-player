@@ -591,6 +591,8 @@ object MoodRules {
         val gm = fold(genrePts)
         val live = sound?.takeIf { cues != null }?.let { liveliness(it) }
         val wordsTop = wl.values.maxOrNull() ?: 0.0
+        // (8.4.4, the owner's Don't Forget Where You Came From: Bittersweet and Focus at once) Bittersweet doesn't crowd Focus out
+        val feelTop = wl.filterKeys { it != "Energetic" && it != "Calm" && it != "Bittersweet" }.values.maxOrNull() ?: 0.0
         // (8.4.3, the owner's) Calm, Groovy or Energetic: by the sound when it's been heard (see [axis]); otherwise Calm
         // from calm words, tags or a calm genre, as before (Groovy needs the sound, or a groovy tag).
         val axis = sound?.takeIf { cues != null }?.let {
@@ -618,7 +620,10 @@ object MoodRules {
         // Focus: words that plainly push you on (the words' main mood, or nearly) on a song with some drive, never a
         // soundtrack's; or its tags (workout, motivation, study…)
         // (8.4.3, the owner's: "it has to be energetic, confidence boosting and uplifting") only on an Energetic song
-        val focusOk = tagged("Focus") || (!st && w("Focus") >= 0.5 && w("Focus") >= 0.8 * wordsTop && (axis == null || axis.first == "Energetic" ||
+        // (8.4.4, the owner's: Rocks, Plot Twist, Gods Don't Pray weren't Focus) the words' Focus plain (0.6 and up), nearly
+        // their top feeling (the words' Energetic and Calm aside: the sound decides those), and more than their sadness: a song about breaking down with a line about pushing on isn't Focus
+        val focusOk = tagged("Focus") || (!st && w("Focus") >= 0.6 && w("Focus") >= 0.9 * feelTop && w("Focus") > w("Sad") &&
+            (axis == null || axis.first == "Energetic" ||
             (axis.first == "Groovy" && (live ?: 0.0) >= 0.5)))
         // Bittersweet: its tags, or the sound and the words plainly opposite (clearly glad music with clearly sad words, or
         // the other way), the words read surely

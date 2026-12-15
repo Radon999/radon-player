@@ -126,8 +126,9 @@ data class LyricsReading(val mood: String = "", val second: String = "", val con
 object LyricsMood {
     /** The reader's version, kept in the tag: readings by an older one are read again. */
     const val VERSION = 3   // 3 (8.4.1): fewer everyday phrases count as Focus
-    /** (8.4.3) The AI reading's version: 4, with the owner's definitions of every mood and their examples. */
-    const val AI_VERSION = 4
+    /** (8.4.3) The AI reading's version: 4, with the owner's definitions of every mood and their examples. 5 (8.4.4):
+     *  Focus only for songs made to fire you up, with the owner's songs that are and aren't. */
+    const val AI_VERSION = 5
 
     /** Where each mood sits: (valence -1…1, energy 0…1), for the words' valence and energy. */
     private val PLACE = mapOf(
