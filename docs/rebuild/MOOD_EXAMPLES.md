@@ -291,3 +291,34 @@ Discovery has no song previews of its own (its songs play in the main player, wi
 - **Groovy (candidates):** Death and All His Friends, Gooey, Black Mambo, Your Needs My
   Needs, Monoco (+Happy), Funk Odyssey (+Happy), A Fifth of Beethoven (+Happy), Daydream - Wetdream - Nightmare,
   Netflix Trip.
+
+# 8.4.4 review of the 8.4.3 scan (15 December 2026, the owner)
+
+Read from the PC's scan in progress. Dreamy, Focus, soundtracks and the Cavetown Bittersweet ones are done in 8.4.4.
+**Still to do:** Sad, Calm, Groovy, Energetic and Happy need the new whole-song sound measurements: tune them on the
+PC's moods.json (`%APPDATA%\Radon Player\moods.json`; it holds file paths, never commit it) against these lists.
+Soundtracks: only Happy, Sad, Bittersweet, Calm, Groovy or Energetic (never Focus, Dreamy, Romantic); a calm one labelled Sad is acceptable.
+Silly Girl: right in Calm and in Sad (loud, still right).
+
+### Groovy (owner, 15 Dec, from the 8.4.3 scan in progress)
+- Right: Beautiful Day (Surfaces), Listerine (Hippo Campus), 5 (HOAX)
+- Wrong, Energetic: Backdrifts (Radiohead), All Alone (fun.), Girl (Jukebox the Ghost), Thunder (Imagine Dragons), Bullet in a Gun (Imagine Dragons), 777 (Joji), Broken Machine
+- Wrong, Calm: Afterthought (Joji)
+### Sad (owner)
+- Right: SAD! (XXXTentacion), Silly Girl (loud, still right), They Don't Know You Like I Do, Meta Commentary 2023, Black Car, Wellness
+- Wrong (sad words, lively/upbeat sound): Mama's Gun (Glass Animals), 2Young (Stop Light Observations, very upbeat), Nitrous (Joji), A Thousand Bad Times (Post Malone), 10 Feet (Juice WRLD), Alien Boy (Oliver Tree, upbeat sound and words)
+- Soundtracks (Rayman, Christophe Héral) never Sad
+### Dreamy, Focus: done in 8.4.4 (see CHANGELOG)
+### Calm (owner, 15 Dec)
+- Right: World Map / Sea of Serendipity, The Gallery / Fiesta de los Muertos, The Amazing Maze / Stealth (Rayman, soundtracks: Calm is right), Ban All the Music 2 (Nothing But Thieves), Sail to the Moon, Become, Call Me Back (The Strokes), Right Down the Line (Gerry Rafferty), Silly Girl (Chloe Moriondo), Bleach (HOAX), Call It Fate, Call It Karma (The Strokes), 23 (Noah Kahan), Astronaut (Beach House), Back and Forth (Juice WRLD & Lil Yachty: borderline, still Calm)
+- Wrong, Energetic: Blood, Sweat, Tears V2 (Juice WRLD), A Fifth of Beethoven, Just Like You (Jarren Benton), 2Young (Stop Light Observations)
+- Wrong, Groovy: Blue (Jon Bellion), Burn (Juice WRLD)
+### Energetic (owner, 15 Dec: "overall not so bad, a lot correct")
+- Right: Beast and the Harlot (Avenged Sevenfold), Click Click Boom (Saliva), Breaking the Habit (Linkin Park), Can't Stop (Red Hot Chili Peppers), Money Bag (Jarren Benton), Wish Me Well (Juice WRLD)
+- Wrong, Groovy: Borrowed Time (Guardin), Be Yourself (Audioslave)
+### Bittersweet (owner, 15 Dec; 441 songs in it so far)
+- Right: Clouds (Imagine Dragons), Another Round (K.Flay), Daisies (Guardin), All Alright (fun.), First (mxmtoon), Backbone (Droeloe), Cigarette Daydreams (Cage the Elephant), Don't Forget Where You Came From (Bittersweet AND Focus)
+- Wrong, Sad: Better (Cavetown), Banana Bread (Cavetown)
+### Happy (owner, 15 Dec)
+- Right: Cinematic, Cloud Nine, Dreams and Disasters, Adam, Check Please (great example, sound and words) (Owl City), Dance No More (Harry Styles), Shotgun (George Ezra), Bubbly (Colbie Caillat, great example), Big White Bed (AJR), 24/7/365 (Surfaces), AA (Juice WRLD), The Lotto (great example), World Map (Rémi Gazel: a SOUNDTRACK that belongs in Happy: lively, colourful sound)
+- Wrong, Bittersweet: All 4 Nothing (I'm So In Love) (Lauv: Bittersweet + Romantic), Anxiety (Juice WRLD), Black & Blue (Miike Snow), Be Yourself (Audioslave), Church (Coldplay), Fog (Radiohead: not happy, but very energetic -> Bittersweet), Archipelago (Miike Snow)
