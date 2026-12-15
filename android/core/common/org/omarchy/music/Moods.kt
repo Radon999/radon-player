@@ -666,7 +666,8 @@ object Moods {
     /** Whether a song's words still need reading: none read and none looked for lately, or read by an older word reader. */
     private fun wordsNeeded(e: MoodEntry): Boolean {
         val r = LyricsReading.parse(e.lyr)
-        if (r != null) return !r.instrumental && r.by != "ai" && r.outdated
+        // (8.4.3) an AI reading from before the owner's definitions: read again by the AI, when it's on
+        if (r != null) return !r.instrumental && ((r.by != "ai" && r.outdated) || (r.aiOutdated && aiOn()))
         return e.lyr.isEmpty() && !(e.lyrTried > 0 && now() - e.lyrTried < 30 * 86400)
     }
 
@@ -1128,7 +1129,9 @@ object Moods {
             val e = fresh(p, t, m)
             // Read before, by an older word reader (or on the device, and Read again with AI): read again. Never one the AI read.
             val before = LyricsReading.parse(e.lyr)
-            if (before != null && !before.instrumental && before.by != "ai" && (before.outdated || redoAll)) { todo += Triple(p, t, m); continue }
+            if (before != null && !before.instrumental && ((before.by != "ai" && (before.outdated || redoAll)) || (ai && before.aiOutdated))) {
+                todo += Triple(p, t, m); continue
+            }
             if (e.lyrInFile) continue   // in its file: read for good
             if (e.lyr.isNotEmpty()) {   // read before (kept in the app): into the file now, if it can take it
                 if (p != playing && writeWords(p, e)) wrote++
@@ -1241,17 +1244,7 @@ object Moods {
         val body = JsonObject(mapOf(
             "model" to JsonPrimitive(AI_MODEL),
             "max_tokens" to JsonPrimitive(450),
-            "system" to JsonPrimitive("You read a song's lyrics (with its title and artist) and judge the mood it carries for a " +
-                "listener: what the singer means, not single words. Mind idioms (\"wash my blues away\" is relief, not sadness), " +
-                "irony, a sad story told cheerfully or a happy one told sadly, and whether the singer is looking back or speaking " +
-                "now. Sad takes in heartbreaking, crushing and dark songs too. Bittersweet is happy and sad at once: glad words about " +
-                "something sad, or sad words that turn hopeful, neither plainly ahead. " +
-                "Calm takes in chill and relaxed, and music to study to. Focus means inspirational workout music: songs that push you " +
-                "to work hard and keep moving (\"never give up\", \"I'm stronger\"). Score every one of these moods from 0 (not at all) to 1 (plainly); several can be high: " +
-                MoodRules.ALL.joinToString(", ") + ". Answer with JSON only, no other text: {\"moods\": {" +
-                MoodRules.ALL.joinToString(", ") { "\"$it\": 0.0" } + "}, \"valence\": -1 (gloomy) to 1 (glad), \"energy\": 0 " +
-                "(calm) to 1 (charged), \"themes\": up to 3 one-word themes in lower case, \"confidence\": 0 to 1, \"meaning\": " +
-                "one short line (under 15 words) on what the song is about, without quoting it}."),
+            "system" to JsonPrimitive(AI_SYSTEM),
             "messages" to JsonArray(listOf(JsonObject(mapOf("role" to JsonPrimitive("user"), "content" to JsonPrimitive(ask))))),
         ))
         val res = httpJson("https://api.anthropic.com/v1/messages",
@@ -1271,8 +1264,38 @@ object Moods {
         if (scores.isEmpty() && sure == null) error("no answer")
         return LyricsReading.fromScores(scores, (j["valence"].dbl ?: 0.0).coerceIn(-1.0, 1.0), (j["energy"].dbl ?: 0.5).coerceIn(0.0, 1.0),
             j["themes"].list.mapNotNull { it.str?.lowercase()?.replace(Regex("[^\\p{L}\\p{N} -]"), "")?.trim()?.takeIf { s -> s.isNotEmpty() } }.take(3),
-            "ai", sure, j["meaning"].str.orEmpty())
+            "ai", sure, j["meaning"].str.orEmpty(), version = LyricsMood.AI_VERSION)
     }
+
+    /** The moods the AI scores from the words: all but Groovy, which only the sound can tell. */
+    private val AI_MOODS = MoodRules.ALL.filter { it != "Groovy" }
+
+    /** (8.4.3, the owner's) What the AI is told: the owner's own definitions of the moods, with songs of theirs as
+     *  examples. The words lead Sad and Romantic, and Happy with the sound; Calm and Energetic are the sound's. */
+    private val AI_SYSTEM = "You read a song's lyrics (with its title and artist) and judge the mood it carries for a " +
+        "listener: what the singer means as a whole, not single words. Mind idioms, irony, a sad story told cheerfully or a " +
+        "happy one told sadly, and whether the singer is looking back or speaking now. The moods, as the listener means them:\n" +
+        "- Happy: happy themes: feeling good, sunshine, taking it easy, enjoying the moment, being yourself, hope. A song that " +
+        "lists troubles but is about getting past them and being fine is Happy, not Sad (No Faker by mxmtoon, Livin Alright " +
+        "by Surfaces, It's Ok by Imagine Dragons). Examples: Sunday Best and Shine On Top by Surfaces.\n" +
+        "- Sad: loss, heartbreak, loneliness, hurting, despair, self-harm, someone who doesn't want you (Exhausted by chloe " +
+        "moriondo, Sharpener and Dear by Cavetown, Die For You and SLOW DANCING IN THE DARK by Joji). Gentle, soft words " +
+        "can be deeply sad.\n" +
+        "- Bittersweet: happy and sad at once: sad themes that turn hopeful, sad words with a good meaning, looking back " +
+        "fondly at something lost (Migraine and Next Semester by twenty one pilots, Hug All Ur Friends by Cavetown). When a " +
+        "song is overwhelmingly happy or overwhelmingly sad, score that one high and Bittersweet low.\n" +
+        "- Romantic: love, wanting someone, devotion, longing for a person, even when it's sad (Sanctuary by Joji, Basic by " +
+        "Sigrid, Budapest by George Ezra, Violet by Bad Suns). Friendship isn't romantic.\n" +
+        "- Dreamy: poetic, metaphorical, surreal or euphoric imagery (Black Mambo by Glass Animals). Rare from words alone.\n" +
+        "- Focus: workout music and confidence boosters: words about pushing forward, pushing limits, feeling unstoppable " +
+        "and confident, never giving up (Believer and Whatever It Takes by Imagine Dragons, Power by Ren). Not everyday " +
+        "phrases, and not a quiet song about getting through sadness.\n" +
+        "- Calm and Energetic: how calm or charged the words themselves feel (the sound decides these, so score them lightly).\n" +
+        "Happy and Sad are never both high. Score every one of these moods from 0 (not at all) to 1 (plainly); several can " +
+        "be high: " + AI_MOODS.joinToString(", ") + ". Answer with JSON only, no other text: {\"moods\": {" +
+        AI_MOODS.joinToString(", ") { "\"$it\": 0.0" } + "}, \"valence\": -1 (gloomy) to 1 (glad), \"energy\": 0 " +
+        "(calm) to 1 (charged), \"themes\": up to 3 one-word themes in lower case, \"confidence\": 0 to 1, \"meaning\": " +
+        "one short line (under 15 words) on what the song is about, without quoting it}."
 
     // ---- your own mood for a song (Tagger) ----
 

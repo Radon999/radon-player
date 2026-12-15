@@ -16,8 +16,11 @@ data class LyricsReading(val mood: String = "", val second: String = "", val con
                          val scores: Map<String, Double> = emptyMap(), val version: Int = LyricsMood.VERSION,
                          val meaning: String = "") {
 
-    /** Read by an older word reader: worth reading again (an AI reading never is). */
+    /** Read by an older word reader: worth reading again. */
     val outdated: Boolean get() = by == "words" && !instrumental && version < LyricsMood.VERSION
+    /** (8.4.3) Read by the AI before it had the owner's definitions of the moods (and before Groovy): read again, by the
+     *  AI, when it's on. */
+    val aiOutdated: Boolean get() = by == "ai" && !instrumental && version < LyricsMood.AI_VERSION
 
     /** Which of two readings of the same song to keep: the AI's, then the current reader's, then an old one's. */
     val rank: Int get() = when { by == "ai" -> 3; instrumental || version >= LyricsMood.VERSION -> 2; else -> 1 }
@@ -69,14 +72,14 @@ data class LyricsReading(val mood: String = "", val second: String = "", val con
          *  enough (0.3), its second the next when that's close (0.6 of it). confidence: as given, else from how high the
          *  top score is. */
         fun fromScores(raw: Map<String, Double>, valence: Double, energy: Double, themes: List<String>, by: String,
-                       confidence: Double? = null, meaning: String = ""): LyricsReading {
+                       confidence: Double? = null, meaning: String = "", version: Int = LyricsMood.VERSION): LyricsReading {
             val scores = MoodRules.fold(raw).filterKeys { it in MoodRules.ALL }.mapValues { round(it.value.coerceIn(0.0, 1.0)) }.filterValues { it >= MIN_SCORE }
             val ranked = scores.entries.sortedWith(compareByDescending<Map.Entry<String, Double>> { it.value }.thenBy { MoodRules.ALL.indexOf(it.key) })
             val top = ranked.getOrNull(0)?.takeIf { it.value >= 0.3 }
             val second = ranked.getOrNull(1)?.takeIf { top != null && it.value >= 0.3 && it.value >= 0.6 * top.value }
             val sure = (confidence ?: (0.3 + 0.6 * (top?.value ?: 0.0))).coerceIn(0.0, 1.0)
             return LyricsReading(top?.key.orEmpty(), second?.key.orEmpty(), round(sure), round(valence.coerceIn(-1.0, 1.0)),
-                round(energy.coerceIn(0.0, 1.0)), themes, by, scores = scores, meaning = cleanMeaning(meaning))
+                round(energy.coerceIn(0.0, 1.0)), themes, by, scores = scores, version = version, meaning = cleanMeaning(meaning))
         }
 
         /** A MOOD_LYRICS tag read back (see [tag]); null if it isn't one. A tag without "v=" is the first reader's (version 1). */
@@ -123,6 +126,8 @@ data class LyricsReading(val mood: String = "", val second: String = "", val con
 object LyricsMood {
     /** The reader's version, kept in the tag: readings by an older one are read again. */
     const val VERSION = 3   // 3 (8.4.1): fewer everyday phrases count as Focus
+    /** (8.4.3) The AI reading's version: 4, with the owner's definitions of every mood and their examples. */
+    const val AI_VERSION = 4
 
     /** Where each mood sits: (valence -1…1, energy 0…1), for the words' valence and energy. */
     private val PLACE = mapOf(
