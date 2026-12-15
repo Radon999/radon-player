@@ -50,6 +50,33 @@ How the rules did (PC data, December rules before 8.4.3): Happy on 8 of 10. Miss
 Find My Way (only Focus). Wrongly added: Focus on 5 (Shine On Top, Sunday Best, Livin Alright, You Can Be You,
 Find My Way), Energetic on The Porch Song (should be Calm).
 
+## Energetic (10)
+
+Most energetic first; 6 to 10 are less wild but still Energetic.
+
+| Song | Artist | Notes |
+|---|---|---|
+| Backbone | DROELOE (& Nevve) | |
+| Turbo Killer | Carpenter Brut | Nearly all Carpenter Brut is Energetic. |
+| Wake Up the President | Carpenter Brut | |
+| Leather Temple | Carpenter Brut | |
+| Alone | Marshmello | |
+| Next Semester | twenty one pilots | |
+| Bleed It Out | half•alive | |
+| Self-Serving Human Being | Last Dinosaurs | |
+| Patience | Bad Suns | |
+| Move | Castlecomer | **Not Groovy**: sounds calm in places but is energetic throughout. |
+
+How the rules did: Energetic on 9 of 10. Missed: Backbone (only Focus). Sad next to Energetic on Next Semester and
+Self-Serving Human Being, which the owner's rule forbids (Sad is never Energetic: such songs are Bittersweet).
+
+**Merged moods:** Groovy only when calm and energetic really share the song; a song overwhelmingly calm or
+energetic goes there (Move). The same for Bittersweet: a song overwhelmingly happy or sad goes to Happy or Sad.
+
+**Mood list (to do in 8.4.3):** a short line under each mood's name saying what puts a song there, e.g.
+Bittersweet "happy and sad at once", Groovy "calm and energetic in one song", Focus "workout music and confidence
+boosters".
+
 ## Earlier labels (December 2026)
 
 - **Bittersweet:** Back to Zero, Good Things Fall Apart, She Calls Me Back, Stung, High Five, Conversations (+Energetic),
