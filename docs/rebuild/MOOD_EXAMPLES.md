@@ -1,0 +1,72 @@
+# The owner's mood examples (for tuning the mood rules)
+
+The owner's own labels, given in December 2026 to make the moods right. Each song lists every mood the owner says
+it has. The rules (`MoodRules.kt`, the AI prompt in `Moods.kt`, `LyricsMood.kt`) are tuned and tested against
+these. Lyrics are described, not copied.
+
+## What each mood is (the owner's words, shortened)
+
+- **Never together:** Happy and Sad. Bittersweet is never Happy or Sad. Calm and Energetic never. Groovy is never
+  Calm or Energetic (it replaces both). Everything else can mix: a Happy song can also be Calm, Energetic, Dreamy,
+  Focus or Romantic. A label in one mood never rules out the others.
+- **Most important** (they can't merge): Happy, Sad, Energetic, Calm, Bittersweet, Groovy. The rest (Dreamy,
+  Focus, Romantic) are added on top by the rules.
+- **Happy:** mostly sound, lyrics matter too. Upbeat, happy sound and happy themes (feeling good, sunshine, taking
+  it easy, being yourself, pushing past bad times and being fine). Lyrics that mention troubles can still be Happy
+  when the song is about getting past them on an upbeat sound (No Faker, Livin Alright): not Sad, not Bittersweet.
+  Happy songs are often Calm (they "thrive when calm") and often Energetic.
+- **Energetic:** sound only; lyrics almost don't matter. Upbeat, loud or heavy (metal), electronic, dubstep.
+- **Calm:** sound only. A calm song can be happy, sad, romantic: the words say little.
+- **Romantic:** lyrics only. The sound says nothing about it. Judge the words' meaning, not keywords.
+- **Dreamy:** mostly sound (floating, hazy; most Beach House). Rarely the words: poetic, metaphorical lyrics.
+- **Sad:** mostly lyrics, sound plays a part. **Never Energetic**: sad words on an energetic sound are Bittersweet.
+  People playing Sad want calm, slow, sad songs. Best example: Exhausted.
+- **Bittersweet:** sad words on a fuller, livelier, glad-sounding song, or a song both ways at once. Best example:
+  Migraine (twenty one pilots); All Alone a perfect one.
+- **Groovy:** sound only. Calm and energetic in one song: calm verses and a big chorus, energetic then calm, builds
+  (Bending Hectic by The Smile: calm 80%, energetic at the end), or both at once.
+- **Focus:** workout music: gets you up and moving, energetic, confident, uplifting, picks you up even in a bad mood,
+  and words about pushing forward, feeling unstoppable. Words alone never make Focus: it must sound energetic.
+  Focus songs are usually Energetic too, and that's fine.
+
+## Happy (10)
+
+| Song | Artist | Moods / notes |
+|---|---|---|
+| Shine On Top | Surfaces | Happy, Energetic. Upbeat, dance-worthy, uplifting words (cruising, keep your shine). The owner's favourite Happy song. |
+| Sunday Best | Surfaces | Happy. Classic feel-good song. |
+| Good Day | Surfaces | Happy. Lazy sunny day outside, love. |
+| The Porch Song | Surfaces | Happy, **Calm**. Living at your own pace. |
+| Livin Alright | Surfaces (& Kota the Friend) | Happy. Lists troubles, yet still living all right. |
+| It Comes Back to You | Imagine Dragons | Happy, Calm. Relaxing beat, humming chorus; a touch bittersweet in a verse but Happy overall. |
+| No Faker | mxmtoon | Happy, upbeat. Sounds sad on paper (people who don't care) but it's about moving past them: never Sad or Bittersweet. |
+| You Can Be You | Saint Motel | Happy, upbeat. Hold on to hope, be anything. |
+| GOOD TIME | Niko Moon | Happy. Campfire, problems disappear. |
+| Find My Way | khai dreams (& Atwood) | Happy. Hope, faith, reinvented, sunsets. |
+
+Cut by the owner: Bon Iver (mxmtoon) is more Bittersweet than Happy.
+
+How the rules did (PC data, December rules before 8.4.3): Happy on 8 of 10. Missed: It Comes Back to You (Sad),
+Find My Way (only Focus). Wrongly added: Focus on 5 (Shine On Top, Sunday Best, Livin Alright, You Can Be You,
+Find My Way), Energetic on The Porch Song (should be Calm).
+
+## Earlier labels (December 2026)
+
+- **Bittersweet:** Back to Zero, Good Things Fall Apart, She Calls Me Back, Stung, High Five, Conversations (+Energetic),
+  Worry, Only Friend, Migraine, Adam's Song, Addict With A Pen, The Run and Go, Vanilla Twilight, Shirtsleeves, Mess,
+  All Alone, The World's Not Out To Get Me, Ghost Adventure Spirit Orb, Black Star, Miracle Man; from the Sad
+  review: Zero, Morph, Leave Me Alone (+Energetic), Slipping Away, Lucid Dreams; from the Focus review: Living In
+  Another World, Blood On The Hospital Floor (+Energetic), Champion of the World, Higher Ground, Yellow Brick Road (+Calm).
+- **Sad:** Exhausted (best), I Need a Doctor, Feel Alone, Growing Sideways (+Calm), Taking Care of Things (+Calm),
+  It's U (+Calm), The Karate Kid (+Calm; friendship, not Romantic).
+- **Focus:** Don't Forget Where You Came From, Eyes Closed, Kings, Whatever It Takes, #1, Wake Up (Imagine Dragons),
+  Believer, Power (Ren), Can't Sleep (K.Flay), Still Feel (half•alive), Do You Feel Me (Oliver Tree; the sound
+  matters), I'm Gonna Be (Post Malone), Lone Wolf Hysteria ($uicideboy$; the sound matters).
+- **Not Focus:** The Outside (more Happy), Nothing Left To Say / Rocks (Sad / Happy medley), Number One (Romantic,
+  Happy, Energetic), and the Bittersweet ones above.
+- **Calm:** Beautifully Human (+Romantic), 1, 2 acoustic (+Dreamy, Romantic; the other version is Energetic instead).
+- **Dreamy:** Gooey, Some Things Last a Long Time (+Calm, Sad, Romantic), 1, 2, Black Mambo (sound and poetic words).
+  Not Dreamy: Your Needs My Needs, Netflix Trip, The Karate Kid.
+- **Groovy (candidates):** Bending Hectic (The Smile), Death and All His Friends, Gooey, Black Mambo, Your Needs My
+  Needs, Monoco (+Happy), Funk Odyssey (+Happy), A Fifth of Beethoven (+Happy), Daydream - Wetdream - Nightmare,
+  Netflix Trip.
