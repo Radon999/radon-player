@@ -199,29 +199,35 @@ score, should be trusted.
 
 ## Sad (10)
 
+What the words are about, in short (the owner gave lines from each).
+
 | Song | Artist | Notes |
 |---|---|---|
-| SLOW DANCING IN THE DARK | Joji | Sad: a very good example. More calm than energetic (livelier near the end), so Sad. |
-| Die For You | Joji | Sad. |
-| YEAH RIGHT | Joji | Sad: some bump, but under 75% energetic; maybe Groovy. |
-| XNXX | Joji | Sad; maybe Groovy. |
-| Afterthought | Joji (& BENEE) | Sad, more on the Calm side. |
-| On the Sea | Beach House | Sad. |
-| Become | Beach House | Sad. |
-| Hug All Ur Friends | Cavetown | Sad. |
-| Sharpener | Cavetown | Sad. |
-| Slipping Lately | Cavetown | Sad; probably Groovy. (Not in the PC file.) |
+| SLOW DANCING IN THE DARK | Joji | Sad: can't compete, she should be with him. More calm than energetic (livelier near the end). |
+| Die For You | Joji | Sad, Romantic, Dreamy: can't sleep without her, she's happy without me, I'd die for you. |
+| YEAH RIGHT | Joji | Sad: partying, she doesn't care if I die, never gonna be together. Some bump, under 75% energetic; maybe Groovy. |
+| XNXX | Joji | Sad: can't hear her voice, won't be around her, alone. Maybe Groovy. |
+| Afterthought | Joji (& BENEE) | Sad, more Calm: wishing I'd been different, a year apart, you don't want me. |
+| On the Sea | Beach House | Sad (and Dreamy, Groovy): bodies stopped, spirit leaving, only a moment left. |
+| Sparks | Coldplay | Sad, words a little bittersweet: I was wrong, I won't let you down, I cry. |
+| Sharpener | Cavetown | Sad: the most devastating in words and sound (self-harm, shame, pills, being called selfish). |
+| Slipping Lately | Cavetown | Sad, probably Groovy: slipping, condition critical, "attention seeking". (Not in the PC file.) |
+| Dear | Cavetown | Sad: everyone has a thing that brings tears; screaming inside, but I don't want to die. |
+
+Out of the list: **Become** (Beach House) is Romantic and Dreamy (the rules got that right). **Hug All Ur Friends**
+(Cavetown) is **Bittersweet**, not Sad: sad words alongside good ones (be kinder, spend time with your friends),
+on a sound that is sad. So Bittersweet also covers sad-sounding songs with hopeful, kind words, not only sad words
+on glad music.
 
 **Sad and Groovy may go together** (the owner is fine with it); Sad is only never Energetic.
 
-How the rules did: **Sad on 3 of 9** (SLOW DANCING IN THE DARK, On the Sea, Sharpener). Afterthought, XNXX and YEAH RIGHT
-came out Energetic, Die For You and Become Romantic/Dreamy, Hug All Ur Friends **Happy**.
+How the rules did: **Sad on 4 of 10 listed in the file** (SLOW DANCING IN THE DARK, On the Sea, Sharpener, Dear).
+Afterthought, XNXX and YEAH RIGHT came out Energetic; Die For You Romantic/Dreamy without Sad; Sparks Romantic/Energetic.
 
 Why the Joji songs failed: they're mastered extremely loud (XNXX -2.7 dB, YEAH RIGHT -5.5, Afterthought -5.7, louder
 than Turbo Killer at -4.5 in two cases) yet very dark (brightness 838 to 1,183, darker than every Energetic example).
 The rules read the loudness as energy, so Sad was blocked. Brightness again tells the truth; loudness must count for
-little. Hug All Ur Friends: the words read as caring and gentle (Happy 0.6 to 0.7); the AI re-read with the owner's
-definitions should catch that it's sad.
+little.
 
 ## Earlier labels (December 2026)
 
