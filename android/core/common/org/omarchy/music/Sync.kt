@@ -143,7 +143,9 @@ object Sync {
         stuckFreed()
         if (!begin()) { if (!auto && !fromPc) Music.toast("A sync is already going: it finishes, or is let go after ${STUCK_MS / 60_000} minutes"); return }
         val with = Remote.name.ifEmpty { "the PC" }
-        busy = if (round > 0) "Syncing covers with $with (part ${round + 1})…" else "Syncing with $with…"
+        busy = if (round > 0) "Syncing covers with $with (part ${round + 1})…" else SyncRules.stepReady(with)
+        // (8.4.12, the owner's) the PC's Sync now found this phone: said here too
+        if (fromPc && round == 0) Music.toast("$with asked to sync: syncing now")
         // Tags match: covers left over that didn't fit in this sync (either way): it goes on by itself, round after round
         var moreCovers = false
         var answer = ""   // the PC's answer (its "made"), noted once it's in place here
@@ -162,7 +164,7 @@ object Sync {
             val mine = files(songs).apply { put(SyncRules.STATE, st.toString()); put(SyncRules.SWITCHES, sw.toString()) }
             val moods = runCatching { Moods.backup() }.getOrNull()
             val diary = runCatching { ListenLog.syncText() }.getOrDefault("")
-            val (back, theirs) = post(host, headers, head(if (fromPc) "pc" else "phone", songs, auto),
+            val (back, theirs) = post(host, headers, head(if (fromPc) "pc" else "phone", songs, auto), steps = round == 0, files =
                 mine + listOfNotNull(moods?.let { SyncRules.MOODS to it }) + (DIARY to diary) + (DOWNLOADS to DownloadSync.mine()) +
                     (SONGS_HERE to runCatching { LibraryMatch.mine() }.getOrDefault("")) + (TAGS to TagSync.outgoing()) + (TagMatch.FILE to runCatching { TagMatch.outgoing(null) }.getOrDefault("")))
             pcWork = back["work"]?.toString()?.toLongOrNull() ?: -1L
@@ -289,16 +291,32 @@ object Sync {
     private val client by lazy { HTTP.newBuilder().readTimeout(10, TimeUnit.MINUTES).writeTimeout(10, TimeUnit.MINUTES).build() }
 
     /** (blocking) This side to the PC, streamed from a file; its answer read as it comes. */
-    private fun post(host: String, headers: Map<String, String>, head: JsonObject, files: Map<String, String>): Pair<JsonObject, Map<String, String>> {
+    private fun post(host: String, headers: Map<String, String>, head: JsonObject, files: Map<String, String>,
+                     steps: Boolean = false): Pair<JsonObject, Map<String, String>> {
         val tmp = File((ctx ?: Music.ctx).cacheDir, "sync-out.zip")
         FileOutputStream(tmp).use { writeZip(it, head, files) }
         sentBytes = tmp.length()
+        val pc = Remote.name.ifEmpty { "the PC" }
         try {
             val url = "http://$host/sync"
+            if (steps) step(SyncRules.stepLooking(pc))
+            val file = tmp.asRequestBody("application/zip".toMediaType())
+            // (8.4.12, the owner's: say when it's waiting, and when it has found the other) the body is written once the
+            // PC has been reached: found it, sending; once sent, the PC works on both sides
+            val body = if (!steps) file else object : okhttp3.RequestBody() {
+                override fun contentType() = file.contentType()
+                override fun contentLength() = file.contentLength()
+                override fun writeTo(sink: okio.BufferedSink) {
+                    step(SyncRules.stepSending(pc, sentBytes))
+                    file.writeTo(sink)
+                    step(SyncRules.stepWorking(pc))
+                }
+            }
             val req = Request.Builder().url(url).header("User-Agent", APP_UA).apply { headers.forEach { (k, v) -> header(k, v) } }
-                .post(tmp.asRequestBody("application/zip".toMediaType())).build()
+                .post(body).build()
             client.newCall(req).execute().use { r ->
                 if (!r.isSuccessful) throw HttpError(r.code, r.body?.string() ?: "", url)
+                if (steps) step(SyncRules.stepBack(pc))
                 return readZip(r.body!!.byteStream())
             }
         } finally { tmp.delete() }
@@ -307,6 +325,8 @@ object Sync {
     /** (8.4.12, the owner's: syncing took a long time) How big this phone's side was, how long the whole sync took and
      *  how much of it the PC spent working: said after a long sync, so it shows whether the network or the work is slow. */
     @Volatile private var sentBytes = 0L
+    /** (8.4.12) What the sync going now is doing, under Sync now (only while it runs). */
+    private fun step(text: String) { Music.scope.launch { if (running.get()) busy = text } }
     private fun took(startMs: Long, pcWorkMs: Long = -1L): String {
         val all = System.currentTimeMillis() - startMs
         if (all < SyncRules.SLOW_MS) return ""
@@ -533,7 +553,8 @@ object Sync {
                 val out = merged.mapValues { it.value.toString() }
                 return { os -> writeZip(os, back, out) }
             }
-            onMain { if (!only) { busy = "Syncing with $peerName…"; wantedAt = 0L } }
+            // (8.4.12, the owner's: say when it has found the other) the wait for the phone is over
+            onMain { if (!only) { if (waiting) Music.toast("Found $peerName: syncing"); busy = SyncRules.stepPcWorking(peerName); wantedAt = 0L } }
             val songs = asked["songs"].bool == true && songsOn && !only
             val (st, sw) = onMain { stateJson() to switchesJson() }
             val mine = if (only) playlistFiles() else files(songs).apply { put(SyncRules.STATE, st.toString()); put(SyncRules.SWITCHES, sw.toString()) }

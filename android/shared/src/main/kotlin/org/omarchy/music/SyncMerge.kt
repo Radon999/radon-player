@@ -21,11 +21,20 @@ object SyncRules {
     /** (8.4.12, the owner's: a sync took a long time) A sync this long or longer says how long it took and where the time
      *  went: how much the phone sent, and how long the PC worked on it (the rest: the network both ways, and this side). */
     const val SLOW_MS = 30_000L
+    /** (8.4.12, the owner's: say when it's waiting for the other device, and when it has found it) What a sync is doing,
+     *  step by step, under Sync now. pc: the other device's name. */
+    fun stepReady(pc: String) = "Getting this phone's side ready to sync with $pc…"
+    fun stepLooking(pc: String) = "Looking for $pc: Radon Player has to be open on it, on the same network…"
+    fun stepSending(pc: String, bytes: Long) = "Found $pc: sending this phone's side" + (if (bytes > 0) " (${sizeText(bytes)})" else "") + "…"
+    fun stepWorking(pc: String) = "Sent. Waiting for $pc to put the two sides together (a big sync can take a few minutes)…"
+    fun stepBack(pc: String) = "$pc is done: bringing its side back…"
+    /** The PC, once the phone came */
+    fun stepPcWorking(phone: String) = "Found $phone: putting the two sides together…"
+    fun sizeText(b: Long) = if (b >= 1_000_000) "%.1f MB".format(java.util.Locale.ROOT, b / 1_000_000.0) else "${maxOf(1, b / 1000)} KB"
     /** "took 6 min 10 s: 4.1 MB sent, the PC worked 5 min of it" (sentBytes or pcWorkMs under 0: not known, left out). */
     fun tookText(allMs: Long, sentBytes: Long, pcWorkMs: Long): String {
         fun time(ms: Long): String { val s = ms / 1000; return if (s < 60) "$s s" else if (s % 60 == 0L) "${s / 60} min" else "${s / 60} min ${s % 60} s" }
-        fun size(b: Long) = if (b >= 1_000_000) "%.1f MB".format(java.util.Locale.ROOT, b / 1_000_000.0) else "${maxOf(1, b / 1000)} KB"
-        val parts = listOfNotNull(if (sentBytes >= 0) "${size(sentBytes)} sent" else null,
+        val parts = listOfNotNull(if (sentBytes >= 0) "${sizeText(sentBytes)} sent" else null,
             if (pcWorkMs >= 0) "the PC worked ${time(pcWorkMs)} of it" else null)
         return if (sentBytes < 0 && pcWorkMs < 0) "the PC worked ${time(allMs)} on it"
             else "took ${time(allMs)}" + if (parts.isEmpty()) "" else ": " + parts.joinToString(", ")

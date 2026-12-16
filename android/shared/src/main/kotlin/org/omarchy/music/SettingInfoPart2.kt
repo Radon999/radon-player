@@ -364,7 +364,9 @@ For each thing the newest change wins, something only one device has is kept, an
 
 What stays put: your music folders and download folder, the queue and what is playing, sign-ins, sizes, and settings that belong to one device (battery saver, Discord, start-up, sound card settings). Imported histories and Last.fm are not sent: import them on each device.
 
-The line under the name says when the last sync was and what it did, and the button below it lists what changed here. Undo last sync appears after a sync.""",
+The line under the name says when the last sync was and what it did, and the button below it lists what changed here. Undo last sync appears after a sync.
+
+While a sync runs, the line says what it is doing: looking for the other device, found it and sending, waiting for it to put the two sides together, bringing its side back. A sync that took longer than half a minute says how long, how much was sent and how long the PC worked on it. A sync that didn't go through says why, here and in Settings › Problems. Moods the other device sends are given to your songs in the background after the sync is done, so they can take a minute or two to show.""",
             phone = """Tapped on the phone, the sync starts at once, as long as the PC's app is running and reachable.""",
             pc = """Tapped on the PC, the sync waits for the phone, which looks for a waiting sync every 20 seconds while its app is on the screen and about every two minutes otherwise. Open Radon Player on the phone, on the same network, and it starts. The PC waits five minutes, then gives up; Cancel stops waiting."""),
 

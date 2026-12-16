@@ -60,3 +60,13 @@ class SyncTookTest {
         org.junit.Assert.assertEquals("the PC worked 2 min on it", SyncRules.tookText(120_000, -1, -1))
     }
 }
+
+/** (8.4.12) A sync says each step: looking for the other device, found it, waiting for it, done. */
+class SyncStepsTest {
+    @Test fun saysEachStep() {
+        org.junit.Assert.assertTrue(SyncRules.stepLooking("Desktop").startsWith("Looking for Desktop"))
+        org.junit.Assert.assertEquals("Found Desktop: sending this phone's side (2.5 MB)…", SyncRules.stepSending("Desktop", 2_500_000))
+        org.junit.Assert.assertTrue(SyncRules.stepWorking("Desktop").contains("Waiting for Desktop"))
+        org.junit.Assert.assertTrue(SyncRules.stepPcWorking("Pixel").startsWith("Found Pixel"))
+    }
+}
