@@ -67,7 +67,7 @@ object BtActive {
 
     /** Ask Android to play on your headphones ([prefer]: the ones the music was on, when they're there) and not on the
      *  ignored device that has it. The name asked for; null when there are none, it can't be done, or it has been asked
-     *  enough (see [gaveUp]). The outputs change when Android has done it, and BtRoute looks again. */
+     *  enough ([MOST] times within the minute). The outputs change when Android has done it, and BtRoute looks again. */
     fun handBack(prefer: String?, ignored: Set<String>): String? {
         val r = start() ?: return null
         if (Build.VERSION.SDK_INT < 34) return null
