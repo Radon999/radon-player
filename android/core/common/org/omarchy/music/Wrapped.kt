@@ -52,7 +52,7 @@ object Wrapped {
         "Singles and EPs" to "Plays of your songs that sit in Singles or EPs: by their album tag, their folder, or where you put " +
             "them with Tagger › Tab.",
         "Soundtracks" to "Plays of your songs from the albums in the Soundtracks tab (named as a soundtrack or OST, or ones you " +
-            "marked), the $TOP you played most. They stay in Top albums, EPs and singles as well, as they do in the tabs.",
+            "marked), the $TOP you played most. A soundtrack is only here: it's left out of Top albums, EPs and singles.",
         "When you listen" to "The time of every play: your top hour and weekday, your biggest day and month, your longest run of " +
             "days in a row, your first song of the period, the song you replayed most in one day, and each month's top artist.",
         "Discoveries" to "Songs and artists whose very first play in all your history (Last.fm, imports and plays here) falls " +
@@ -190,6 +190,7 @@ object Wrapped {
         val genreScore: Double = 0.0, val moodScore: Double = 0.0,
         val singles: List<AlbumPlays> = emptyList(), val eps: List<AlbumPlays> = emptyList(),
         val soundtracks: List<AlbumPlays> = emptyList(),   // (8.4.13) only albums in the Soundtracks tab
+        val ostTitles: Set<String> = emptySet(),           // …every one of those albums' names ([ostTitle]), kept out of Top albums
         // Firsts: songs and artists first played in it (known: there's history from before it to tell by)
         val discovered: List<Song> = emptyList(), val discoveredCount: Int = 0,
         val newArtists: List<Pair<String, Int>> = emptyList(), val newArtistCount: Int = 0, val firstsKnown: Boolean = false,
@@ -221,7 +222,7 @@ object Wrapped {
         // Top albums: albums only. A single or an EP (one of yours tagged so, or one Deezer or Apple Music says is one,
         // as the Top singles and EPs are made; or named "… - Single"/"… - EP") is left to its own list
         val notAlbums = (d.singles + d.eps).map { releaseKey(it.name, it.artist) }.toSet()
-        val albumsOnly = d.albums.filter { a -> releaseKey(a.name, a.artist) !in notAlbums && !Regex("(?i)[-–(\\[]\\s*(single|ep)\\s*[)\\]]?\\s*$").containsMatchIn(a.name) }
+        val albumsOnly = d.albums.filter { a -> releaseKey(a.name, a.artist) !in notAlbums && ostTitle(a.name) !in d.ostTitles && !Regex("(?i)[-–(\\[]\\s*(single|ep)\\s*[)\\]]?\\s*$").containsMatchIn(a.name) }
         if (!StatHides.any) return d.copy(songs = d.songs.take(TOP), albums = albumsOnly.take(TOP), singles = d.singles.take(TOP),
             soundtracks = d.soundtracks.take(TOP),
             milestones = d.milestones.take(MILESTONES_SHOWN),
@@ -273,6 +274,10 @@ object Wrapped {
     private data class Saved(val rows: List<Row> = emptyList(), val until: Long = 0)
 
     /** A release by its name and lead artist, as the top lists compare them ("Yesterday - Single" is "Yesterday"). */
+    /** (8.4.13) A soundtrack's name as Top albums is checked against: a soundtrack is only in Top soundtracks. By its
+     *  name alone, as a soundtrack's plays can be under its album artist or each song's own artist. */
+    private fun ostTitle(name: String) = norm(cleanTitle(bareRelease(name)))
+
     private fun releaseKey(name: String, artist: String) =
         norm(cleanTitle(bareRelease(name))) + "|" + norm(splitArtists(artist).firstOrNull()?.ifEmpty { null } ?: artist)
 
@@ -852,6 +857,7 @@ object Wrapped {
             ostOf[t.id]?.let { (name, lead) ->
                 soundtracks.getOrPut(norm(cleanTitle(name)) + "|" + norm(lead)) { Rel(name, lead, t) }.n++
             }
+            if (t.id in ostOf) continue   // a soundtrack's song: only in Top soundtracks, not in Top singles or EPs
             val kind = tabCache.getOrPut(t.id) { runCatching { Music.tabOf(t) }.getOrNull() ?: "" }
             if (kind == "single" || kind == "ep") {
                 val lead = splitArtists(t.artist).firstOrNull()?.ifEmpty { null } ?: t.artist
@@ -878,7 +884,8 @@ object Wrapped {
             moods = moods.entries.sortedByDescending { it.value }.take(TOP).map { it.key to it.value },
             genreScore = Listening.diversity(genres.values), moodScore = Listening.diversity(moods.values),
             monthMoods = MoodTally.monthMoods(byMonth), moodiestMonth = MoodTally.moodiestMonth(byMonth),
-            singles = top(singles), eps = top(eps), soundtracks = top(soundtracks))
+            singles = top(singles), eps = top(eps), soundtracks = top(soundtracks),
+            ostTitles = ostOf.values.map { ostTitle(it.first) }.toSet())
     }
 
     /** Songs and artists first played in the period (from start): every play in your history (Last.fm's kept here,

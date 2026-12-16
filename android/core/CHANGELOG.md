@@ -2,6 +2,12 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 8.4.13: Top soundtracks in Wrapped, and shuffle checked (Android, Windows and Linux)
+
+- **Top soundtracks in Wrapped:** a new slide after Top EPs, your 15 most played soundtracks. Only the albums in your Soundtracks tab count (named as a soundtrack or OST, or ones you marked; not ones you said aren't). Covers are found as Top albums, singles and EPs find theirs, long-press a wrong one to pick another, and what you hid from stats isn't in it. A soundtrack is only on this slide now: it's left out of Top albums, Top singles and Top EPs.
+- **Shuffle checked:** with Shuffle set to Random, every song is equally likely in every place, from the system's secure random source; nothing about a song (plays, album, artist, mood) moves it. New tests shuffle a list tens of thousands of times and check it: every song lands in every place equally often, and songs of one album sit next to each other only as often as chance puts them there. Two things still set a song's place, both your own: songs you queue by hand stay next, and a transition pair keeps its second song after its first. The only other rule: when a shuffled list goes round again, the song that just played doesn't start the new round.
+- **Tidier code:** one more thing nothing used was taken out.
+
 ## 8.4.12: Syncs that finish and say what they're doing, and the DJ goes by every mood (Android, Windows and Linux)
 
 - **A big sync finishes:** when the PC's answer came back, the phone read all of the PC's moods (thousands of songs) on the screen's own thread before counting the sync as done. That could freeze the app long enough for Android to close it, so the sync never finished: nothing moved over, no error showed, and the line still said "last synced yesterday". Now the sync counts as done as soon as its data is in place, and the other device's moods are given to your songs in the background, so they can take a minute or two to show. The PC reads the phone's moods off its screen's thread too.
