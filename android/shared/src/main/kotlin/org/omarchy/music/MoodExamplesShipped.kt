@@ -91,5 +91,54 @@ object MoodExamplesShipped {
         "Two Kinds of Happiness\tThe Strokes\tFocus\twrong\t\t1797292800000\n" +
         "Lost It All\tAvenged Sevenfold\tFocus\twrong\t\t1797292800000\n" +
         "Gods Don't Pray\tImagine Dragons\tFocus\twrong\t\t1797292800000\n" +
+        "Beautiful Times (feat Lindsey Stirling)\tOwl City\tFocus;Happy;Energetic;Romantic\twrong\tBittersweet;Energetic;Focus\t1797406976302\n" +
+        "Patience\tBad Suns\tFocus;Romantic;Energetic\twrong\tEnergetic;Focus\t1797406976302\n" +
+        "Day by Day\tDirty Heads\tFocus;Groovy\twrong\tHappy;Groovy\t1797406976302\n" +
+        "Glorious (feat Skylar Grey)\tMacklemore\tFocus;Energetic\twrong\tHappy;Energetic;Focus\t1797406976302\n" +
+        "Shadows\tJon Bellion\tFocus;Bittersweet;Romantic;Energetic\twrong\tHappy;Groovy\t1797406976302\n" +
+        "100 Shots\tYoung Dolph\tEnergetic;Focus;Happy\twrong\tEnergetic;Focus\t1797406976302\n" +
+        "Doubting Me\tJuice WRLD\tFocus;Energetic\twrong\tEnergetic\t1797406976302\n" +
+        "Roaring 20s\tPanic! At the Disco\tEnergetic;Focus\twrong\tEnergetic\t1797406976302\n" +
+        "Speed Of Light\tImagine Dragons\tFocus;Happy;Groovy\twrong\tHappy;Energetic;Focus\t1797406976302\n" +
+        "Lemon to a Knife Fight\tThe Wombats\tFocus;Energetic\twrong\tEnergetic;Romantic\t1797406976302\n" +
+        "iAAM\tColdplay\tFocus;Romantic;Groovy\twrong\tHappy;Energetic;Focus\t1797406976302\n" +
+        "500 Carats\tJuice WRLD\tEnergetic;Focus\twrong\tEnergetic\t1797406976302\n" +
+        "Anything But Normal\tJuice WRLD\tEnergetic;Focus\twrong\tEnergetic;Focus;Romantic\t1797406976302\n" +
+        "Number One\tBalu Brigada\tFocus;Romantic;Energetic;Happy\twrong\tHappy;Energetic;Romantic\t1797406976302\n" +
+        "All That\tOliver Tree\tFocus;Groovy\twrong\tEnergetic;Focus\t1797406976302\n" +
+        "Flood\tHippo Campus\tFocus;Groovy\twrong\tGroovy;Sad\t1797406976302\n" +
+        "High Again\tJuice WRLD\tFocus;Groovy\twrong\tEnergetic;Focus\t1797406976302\n" +
+        "Ain't Nothing To It\tJuice WRLD\tEnergetic;Focus;Happy\twrong\tEnergetic;Focus\t1797406976302\n" +
+        "1993 (feat Little Ricky ZR3)\tOliver Tree\tFocus;Energetic;Happy\twrong\tEnergetic;Focus\t1797406976302\n" +
+        "Astray\tJuice WRLD\tEnergetic;Focus\twrong\tEnergetic\t1797406976302\n" +
+        "No Jumper\tJuice WRLD\tEnergetic;Focus\twrong\tEnergetic\t1797406976302\n" +
+        "San Francisco\tImagine Dragons\tFocus;Energetic\twrong\tEnergetic\t1797406976302\n" +
+        "Something to Believe In\tYoung the Giant\tFocus;Energetic;Bittersweet\twrong\tBittersweet;Energetic\t1797406976302\n" +
+        "Miracles (Someone Special)\tColdplay\tFocus;Groovy\twrong\tHappy;Energetic;Focus\t1797406976302\n" +
+        "63 (with MadeInTYO)\tJuice WRLD\tFocus;Energetic\twrong\tEnergetic\t1797406976302\n" +
+        "Winners Never Quit\tOwl City\tFocus;Energetic\twrong\tHappy;Energetic;Focus\t1797406976302\n" +
+        "Born\tImagine Dragons\tFocus;Energetic\tright\t\t1797406976295\n" +
+        "A2Z\tBabyTron\tEnergetic;Focus\tright\t\t1797406976295\n" +
+        "Carry On\tAvenged Sevenfold\tEnergetic;Focus\tright\t\t1797406976295\n" +
+        "Power\tRen\tFocus;Energetic\tright\t\t1797406976295\n" +
+        "Whatever It Takes\tImagine Dragons\tEnergetic;Focus\tright\t\t1797406976295\n" +
+        "Attachments (with Young Thug)\tJuice WRLD\tEnergetic;Focus\tright\t\t1797406976295\n" +
+        "autograph (on my line)\tJuice WRLD\tEnergetic;Focus\tright\t\t1797406976295\n" +
+        "Adrenaline Rush\tTwista\tEnergetic;Focus\tright\t\t1797406976295\n" +
+        "Grinding All My Life\tNipsey Hussle\tEnergetic;Focus\tright\t\t1797406976295\n" +
+        "Astronaut In The Ocean\tMasked Wolf\tEnergetic;Focus\tright\t\t1797406976295\n" +
+        "Last Time That I Checc’d (feat YG)\tNipsey Hussle\tEnergetic;Focus\tright\t\t1797406976295\n" +
+        "Aspen\tYoung Dolph\tEnergetic;Focus;Happy\tright\t\t1797406976295\n" +
+        "Warriors\tImagine Dragons\tFocus;Energetic\tright\t\t1797406976295\n" +
+        "92 Explorer\tPost Malone\tFocus;Energetic\tright\t\t1797406976295\n" +
+        "ALL IN\tKFlay, 2XT & K.Flay\tEnergetic;Focus\tright\t\t1797406976295\n" +
+        "wav bury me alive\tJuice WRLD\tEnergetic;Focus\tright\t\t1797406976295\n" +
+        "#1\tImagine Dragons\tFocus;Energetic\tright\t\t1797406976295\n" +
+        "The Creator\tImagine Dragons\tEnergetic;Focus\tright\t\t1797406976295\n" +
+        "24 Hours\tJuice WRLD\tEnergetic;Focus\tright\t\t1797406976295\n" +
+        "100 Bars & Gunnin\tRamirez\tEnergetic;Focus\tright\t\t1797406976295\n" +
+        "Not An Option\tJuice WRLD\tEnergetic;Focus\tright\t\t1797406976295\n" +
+        "Brave\tSara Bareilles\tFocus;Energetic\twrong\tHappy;Energetic\t1797404677358\n" +
+        "Underdog\tImagine Dragons\tFocus;Romantic;Energetic\twrong\tHappy;Energetic\t1797403807927\n" +
         ""
 }
