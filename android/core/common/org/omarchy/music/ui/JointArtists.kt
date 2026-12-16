@@ -413,7 +413,7 @@ fun TransitionPairsScreen(ui: Ui) {
         Column(Modifier.fillMaxSize().padding(horizontal = 14.dp).navigationBarsPadding()) {
             Text("Whenever the first song of a pair plays, the second is put next in the queue, shuffled or not. " +
                 "Each pair has its own crossfade choice. No crossfade: the two run straight on, for songs that transition into each other. " +
-                "Crossfade: they fade like any other songs (when Song crossfade is on), for two songs you just want to hear together every time; " +
+                "Crossfade: they fade like any other songs (when Between songs is set to Crossfade, in Settings › Playback), for two songs you just want to hear together every time; " +
                 "leave crossfade on if they don't transition well. (Songs of one album aren't crossfaded anyway with Smart transitions on.) " +
                 "A song leads into one song only; pairs can follow on (A into B, B into C). " +
                 "Vice versa: the pair works from either song, so when the second plays the first is put next too (then the queue carries on; the two don't go round and round). " +
@@ -472,7 +472,7 @@ internal fun PairAdder(start: org.omarchy.music.Track?, done: () -> Unit) {
         androidx.compose.material3.AlertDialog(onDismissRequest = done, containerColor = C.light,
             title = { Text("Crossfade between these two?", style = T.head) },
             text = { Text("“${f.title}” → “${s2.title}”.\n\nNo crossfade: the second starts as the first ends, nothing faded. For songs that transition into each other.\n\n" +
-                "Keep crossfade: they fade into each other like any other songs (when Song crossfade is on). For two songs you just want to hear together every time; " +
+                "Keep crossfade: they fade into each other like any other songs (when Between songs is set to Crossfade, in Settings › Playback). For two songs you just want to hear together every time; " +
                 "recommended if they don't transition well. For songs you stream, crossfade needs Fetch the next song ahead on (Settings › Playback).\n\nYou can change it later in Settings › Playback › Transition pairs, where Vice versa makes the pair work from either song.", style = T.sub) },
             confirmButton = { androidx.compose.material3.TextButton({ made(false) }) { Text("No crossfade", color = C.accent) } },
             dismissButton = { androidx.compose.material3.TextButton({ made(true) }) { Text("Keep crossfade", color = C.accent) } })

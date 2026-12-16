@@ -223,10 +223,20 @@ For songs you stream, crossfade needs Fetch the next song ahead on (below). The 
 
 Smart transitions (next) does the same for whole albums without any pairs.
 """),
+        "Between songs" to Info("""
+What happens as one song ends and the next begins. Three ways, one at a time:
+• Normal: the next song is loaded once the song playing has ended, so there's a moment's gap between them.
+• Gapless: the next song is made ready a few seconds before the end and starts the moment the last sound of the song playing is out, with no gap added. For albums that run straight on (live albums, mixes, concept albums). Silence that's in the song files themselves stays: gapless adds none, it takes none away.
+• Crossfade: the end of the song playing fades out while the next fades in, over the length you set with Crossfade length (1 to 12 seconds). A song shorter than three times that length doesn't fade. Smart transitions (below) keeps songs of one album from fading, and each Transition pair has its own choice.
+
+Gapless and Crossfade work with your files and downloads, and with streamed songs while Fetch the next song ahead is on (both need the whole song at hand). Neither works while bit-perfect is on (the music goes out untouched), with Repeat one, while casting, or while this device is the remote for your other one; then songs change the Normal way. With Repeat all, the last song of a list that isn't shuffled runs into the first. A song shorter than 15 seconds changes the Normal way with Gapless.
+
+Normal to begin with. It was in the Equalizer before 8.4.13.
+"""),
         "Smart transitions" to Info("""
 Skips the crossfade between two songs from the same album, so albums whose tracks flow into each other (live albums, mixes, concept albums) stay seamless, while songs from different albums still crossfade.
 
-It only matters while Song crossfade is on (in the Equalizer, under Between songs). With crossfade off, nothing fades anyway. It is on to begin with; turn it off if you want album songs crossfaded like any others.
+It only matters while Between songs (just above) is set to Crossfade. With Normal or Gapless, nothing fades anyway. It is on to begin with; turn it off if you want album songs crossfaded like any others.
 
 It goes well with Transition pairs, which are for two songs that flow together but aren't side by side on one album.
 """),
@@ -249,7 +259,7 @@ Nothing is kept: only the last few fetched songs stay in the app's cache, and th
 
 It uses the same data as playing the song would. The only extra is when you skip a song that was already fetched: that one's data was spent for nothing. Switch it off on a small data plan.
 
-It must be on for Song crossfade to work with songs you stream, since a crossfade needs the whole song at hand. Songs you have as files never need it.
+It must be on for Crossfade and Gapless (Between songs) to work with songs you stream, since both need the whole song at hand. Songs you have as files never need it.
 
 On to begin with. It rests while this device is only being the remote for your other one.
 """),

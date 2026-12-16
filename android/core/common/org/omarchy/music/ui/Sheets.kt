@@ -1595,6 +1595,39 @@ private fun PlaybackLines(ui: Ui) {
     if (onPhone) CarFirstLine()
     if (onPhone) CarMarkLine()
     }
+    // (8.4.13, the owner's) Between songs: Normal, Gapless or Crossfade (crossfade was in the Equalizer, hard to find),
+    // with crossfade's length, Smart transitions and Transition pairs beside it
+    SubGroup("Between songs", ui) {
+    var way by remember { mutableStateOf(org.omarchy.music.BetweenSongs.mode(P.on(P.CROSSFADE), P.on(P.GAPLESS))) }
+    Line("Between songs", when {
+        way != org.omarchy.music.BetweenSongs.NORMAL && Music.bitPerfect -> "Not while bit-perfect is on: the music goes out untouched"
+        else -> ""
+    }, way != org.omarchy.music.BetweenSongs.NORMAL) {
+        ChoicePill(org.omarchy.music.BetweenSongs.MODES, way) {
+            way = it
+            val (cross, gapless) = org.omarchy.music.BetweenSongs.switches(it)
+            Music.setOpt(P.CROSSFADE, cross); Music.setOpt(P.GAPLESS, gapless)
+        }
+    }
+    if (way == org.omarchy.music.BetweenSongs.CROSSFADE) {
+        var secs by remember { mutableStateOf(P.num(P.CROSSFADE_SECS, 6f)) }
+        Row(Modifier.padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Crossfade length", style = T.sub, modifier = Modifier.width(110.dp))
+            Slider(secs, { secs = it.roundToInt().toFloat(); P.setNum(P.CROSSFADE_SECS, secs) }, valueRange = 1f..12f, steps = 10,
+                colors = SliderDefaults.colors(thumbColor = C.accent, activeTrackColor = C.accent, inactiveTrackColor = C.fg.copy(alpha = 0.1f)),
+                modifier = Modifier.weight(1f))
+            Text("${secs.roundToInt()} s", style = T.time, modifier = Modifier.width(44.dp))
+        }
+    }
+    // Transition pairs: a song that is always followed by another
+    run {
+        val n = org.omarchy.music.TransitionPairs.all().size
+        Line("Transition pairs", org.omarchy.music.TransitionPairRules.count(n), n > 0) { Pill(if (n > 0) "Edit…" else "Add…", quiet = n > 0) { ui.transitionPairs = true } }
+    }
+    Line("Smart transitions", "", P.on(P.SMART_TRANSITIONS)) {
+        Switch(P.on(P.SMART_TRANSITIONS), { Music.setOpt(P.SMART_TRANSITIONS, it) }, colors = swColors())
+    }
+    }
     SubGroup("Queue and shuffle", ui) {
     // How Shuffle picks: three ways (until 4.0.17 a Smart shuffle switch: on is Smart, off is Random)
     var shuffleWay by remember { mutableStateOf(org.omarchy.music.Neglected.mode()) }
@@ -1604,14 +1637,6 @@ private fun PlaybackLines(ui: Ui) {
     }
     Line("Move, don't duplicate", "", P.on(P.QUEUE_MOVE)) {
         Switch(P.on(P.QUEUE_MOVE), { P.set(P.QUEUE_MOVE, it) }, colors = swColors())
-    }
-    // Transition pairs: a song that is always followed by another
-    run {
-        val n = org.omarchy.music.TransitionPairs.all().size
-        Line("Transition pairs", org.omarchy.music.TransitionPairRules.count(n), n > 0) { Pill(if (n > 0) "Edit…" else "Add…", quiet = n > 0) { ui.transitionPairs = true } }
-    }
-    Line("Smart transitions", "", P.on(P.SMART_TRANSITIONS)) {
-        Switch(P.on(P.SMART_TRANSITIONS), { Music.setOpt(P.SMART_TRANSITIONS, it) }, colors = swColors())
     }
     // Swipe a song (the phone): what a swipe to each side of a song's row does
     if (onPhone) {
@@ -2196,7 +2221,8 @@ private fun NewestBtLine() {
     }
 }
 
-/** The Equalizer's crossfeed, crossfade (and its length) and smart transitions: each off until you turn it on. */
+/** The Equalizer's crossfeed (off until you turn it on). Crossfade and gapless are in Settings › Playback › Between songs
+ *  since 8.4.13 (the owner couldn't find crossfade here); a line says so. */
 @Composable
 fun TransitionSwitches() {
     val P = org.omarchy.music.Prefs
@@ -2218,21 +2244,8 @@ fun TransitionSwitches() {
             Chip(l, kotlin.math.abs(k - v) < 0.01f) { Music.setSoundNum(P.CROSSFEED_K, v) }
         }
     }
-    row("Song crossfade", "Each song fades out as the next fades in, with no gap, over the length you set (1 to 12 " +
-        "seconds)" + (if (Music.bitPerfect) ". It can't while bit-perfect is on" else "") +
-        ". For songs you stream, Fetch the next song ahead must be on (Settings › Playback): crossfade needs a streamed song fetched whole, and that " +
-        "setting is what fetches it. With it off, streamed songs don't crossfade. The first streamed song you start is fetched while it plays, which uses its data twice", P.CROSSFADE)
-    if (P.on(P.CROSSFADE)) {
-        val secs = P.num(P.CROSSFADE_SECS, 6f)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Length", style = T.sub, modifier = Modifier.width(60.dp))
-            Slider(secs, { P.setNum(P.CROSSFADE_SECS, it.roundToInt().toFloat()) }, valueRange = 1f..12f, steps = 10,
-                colors = SliderDefaults.colors(thumbColor = C.accent, activeTrackColor = C.accent, inactiveTrackColor = C.fg.copy(alpha = 0.1f)),
-                modifier = Modifier.weight(1f))
-            Text("${secs.roundToInt()} s", style = T.time, modifier = Modifier.width(44.dp))
-        }
-    }
-    // (Smart transitions: in Settings › Playback › Queue and shuffle since 6.1, beside Transition pairs)
+    Text("Crossfade and gapless (what happens between songs) are in Settings › Playback › Between songs.", style = T.sub,
+        modifier = Modifier.padding(vertical = 6.dp))
 }
 
 /** Bit-perfect to a USB DAC, and ReplayGain. */
@@ -2680,7 +2693,7 @@ private fun EqSheet(ui: Ui) {
             Text("Headphones correction", style = T.section, modifier = Modifier.padding(top = 14.dp, bottom = 4.dp))
             ChipRow(Eq.headphones(eq).map { (k, v) -> k to v.first }, eq.headphones) { Music.setEqHeadphones(it) }
             AutoEqFinder()
-            Text("Between songs, and on headphones", style = T.section, modifier = Modifier.padding(top = 14.dp, bottom = 4.dp))
+            Text("On headphones, and between songs", style = T.section, modifier = Modifier.padding(top = 14.dp, bottom = 4.dp))
             TransitionSwitches()
             // Settings › Sound quality's switches too, so every sound option is here as well (Now playing's speaker opens this)
             Text("Sound quality", style = T.section, modifier = Modifier.padding(top = 14.dp, bottom = 4.dp))

@@ -39,6 +39,7 @@ object Prefs {
     // The keys.
     const val CROSSFADE = "crossfade"            // song crossfade
     const val CROSSFADE_SECS = "crossfade_secs"  // its length
+    const val GAPLESS = "gapless"                // (8.4.13) gapless: the next song starts as this one ends
     const val SMART_TRANSITIONS = "smart_transitions"
     const val CROSSFEED = "crossfeed"
     const val MONO = "mono"                      // Now playing's Mono: both sides in each ear

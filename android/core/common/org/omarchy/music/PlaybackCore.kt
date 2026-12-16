@@ -812,8 +812,11 @@ object PlaybackCore {
                     val stop = if (hold != null && hold == current()?.id && repeat != "one") CardHoldRules.stopAt(duration, Prefs.on(Prefs.CROSSFADE), Prefs.num(Prefs.CROSSFADE_SECS, 6f).toDouble()) else null
                     val held = stop != null && CardHoldRules.step(now, stop, org.omarchy.music.ui.CardHold.armed).let { org.omarchy.music.ui.CardHold.armed = it.second; it.first }
                     if (held) { p.pause(); org.omarchy.music.ui.CardHold.held = true }
-                    else { if (org.omarchy.music.ui.CardHold.held) org.omarchy.music.ui.CardHold.held = false; maybeCrossfade(p) }   // (playing again: the note goes)
+                    else { if (org.omarchy.music.ui.CardHold.held) org.omarchy.music.ui.CardHold.held = false; maybeCrossfade(p); maybeGapless(p) }   // (playing again: the note goes)
                 }
+                // (8.4.13) Paused during a crossfade: the ending song fading out in its own player stops too (it played on
+                // to its end while the music was paused)
+                if (p != null && !p.playWhenReady && fadingOut != null) fadingOut = null
                 if (p != null) keepPlace(p.isPlaying)   // your place in the song, for the next start
                 if (p != null) endWatch(p)
                 if (p != null) volumeWatch(p)
@@ -943,7 +946,11 @@ object PlaybackCore {
         tail = null; tailFor = null
     }
 
-    /** Crossfade (Equalizer › Crossfade): the last seconds of a song fade out while the next fades in. A few seconds
+    /** The song coming after this one: the next in the queue, or (Repeat all, not shuffled) the first again. */
+    private fun upNext(): Track? = queue.getOrNull(index + 1)
+        ?: if (CrossfadeRules.roundsTo(QueueRules.after(index, queue.size, djSide.on, repeat, nextQueue() != null), shuffled, queue.size)) queue.firstOrNull() else null
+
+    /** Crossfade (Settings › Playback › Between songs): the last seconds of a song fade out while the next fades in. A few seconds
      *  before, a second player gets the song ending ready, paused at the same place; at the fade it takes over from
      *  the same moment (only once it's really playing does this one move on), so there's no gap: the ending song
      *  gets quieter while the next one comes up from quiet, both at once. Not with bit-perfect, Repeat one, streams,
@@ -969,7 +976,7 @@ object PlaybackCore {
         if (tailFor != null && tailFor != t.id) dropTail()   // moved on (skipped) before it faded
         val n = Prefs.num(Prefs.CROSSFADE_SECS, 6f).toDouble()
         val fadeAt = CrossfadeRules.fadeAt(duration, n) ?: return
-        val nxt = queue.getOrNull(index + 1) ?: return
+        val nxt = upNext() ?: return   // (8.4.13: with Repeat all, the last song fades into the first too)
         // A new DJ set next (the DJ talks between them), or the DJ says a word before the next song: no fade
         val djTalks = djSide.talksBefore(t, nxt)
         if (CrossfadeRules.keptApart(Music.sameAlbum(t, nxt), Prefs.on(Prefs.SMART_TRANSITIONS), djTalks, TransitionPairs.unfaded(t, nxt))) return
@@ -1021,7 +1028,7 @@ object PlaybackCore {
                 x.volume = from
                 Music.player?.volume = 0f   // the second player has it now
                 fadeIn = -1.0   // the next song comes in silent; this fade brings it up, in step with the ending
-                crossTo = queue.getOrNull(index + 1)?.id
+                crossTo = upNext()?.id
                 fadingOut = x
                 val mark = System.currentTimeMillis()
                 endHow = "crossfade"
@@ -1086,6 +1093,132 @@ object PlaybackCore {
         val p = Music.player ?: return null
         if (!p.isPlaying) return null
         val ds = (1..5).map { delay(20); p.positionMs - x.positionMs }.sorted()
+        return ds[2]
+    }
+
+    // ---- (8.4.13, the owner's) gapless ----
+    // Settings › Playback › Between songs › Gapless. Normally the next song is loaded once this one has ended, a moment's
+    // gap. Gapless: a few seconds before the end the next song is got ready in a second player, paused at its start;
+    // the end is watched closely, and the moment this song's last sound is out the second player starts. Then the main
+    // player loads that song too, silent, lines itself up with it and takes over (the same sound, so nothing is heard),
+    // and the second player goes. Only songs that can be opened twice (files, downloads, streamed songs fetched whole).
+    private var gapNext: Engine? = null     // the next song, ready and paused at its start
+    private var gapFor: String? = null      // …while this song plays
+    private var gapNextId: String? = null
+    private var gapUri: Pair<String, String>? = null   // the next song's address (its id, the address), looked up once
+    private var gapAsked: String? = null
+    private var gapping: String? = null     // the song whose end gapless is seeing to
+
+    private fun dropGap() {
+        gapNext?.let { runCatching { it.release() } }
+        gapNext = null; gapFor = null; gapNextId = null
+    }
+
+    private fun maybeGapless(p: Engine) {
+        val t = current()
+        if (t == null || GaplessRules.unavailable(Prefs.on(Prefs.GAPLESS), Prefs.on(Prefs.CROSSFADE), Music.bitPerfectNow(), repeat == "one", Remote.active, Music.cast != null, djSide.musicDucked)) {
+            if (gapping == null) dropGap()
+            return
+        }
+        if (gapping != null) return
+        val nxt = upNext()
+        if (gapFor != null && (gapFor != t.id || gapNextId != nxt?.id)) dropGap()   // skipped, or the queue changed
+        if (nxt == null || nxt.id == t.id || djSide.talksBefore(t, nxt) || duration < GaplessRules.MIN_S) return
+        val left = duration - position
+        if (left > GaplessRules.READY_S) return
+        if (gapNext == null) {
+            val uri = gapUri?.takeIf { it.first == nxt.id }?.second
+            if (uri == null) {
+                if (gapAsked != nxt.id) {
+                    gapAsked = nxt.id
+                    Music.bg({
+                        val n = Music.localOf(nxt)
+                        GaplessRules.usable(if (n.isFile) n.file?.takeIf { Music.fileHere(n) } else Music.lib.items[n.id]?.file ?: Music.dl.fetchedFile(n.id))
+                    }) { got, _ -> if (got != null) gapUri = nxt.id to got }
+                }
+                return
+            }
+            if (left <= GaplessRules.WATCH_S) return   // too late to get it ready: the usual change this once
+            runCatching { p.tail(uri, 0)?.let { gapNext = it; gapFor = t.id; gapNextId = nxt.id } }
+            return
+        }
+        val x = gapNext ?: return
+        if (left > GaplessRules.WATCH_S || x.state != Engine.READY) return
+        gapping = t.id
+        gapNext = null; gapFor = null; gapNextId = null
+        Music.scope.launch {
+            try { gapHandOver(x, t, nxt) }
+            finally { runCatching { x.release() }; if (gapping == t.id) gapping = null }
+        }
+    }
+
+    private suspend fun gapHandOver(x: Engine, t: Track, nxt: Track) {
+        // 1. The very end of this song, watched closely
+        while (true) {
+            val p = Music.player ?: return
+            if (gapping != t.id || current()?.id != t.id) return   // skipped, or the song changed another way: as usual
+            if (!p.playWhenReady) { delay(100); continue }        // paused near the end: it waits
+            val remain = if (p.durationMs > 0) p.durationMs - p.positionMs else Long.MAX_VALUE
+            if (GaplessRules.startNext(remain, p.audioEnded || p.state == Engine.ENDED)) break
+            if (remain > (GaplessRules.WATCH_S * 2000).toLong()) return   // you went back in the song
+            delay(if (remain > 400) 40 else 4)
+        }
+        // 2. The next song sounds at once from the second player; the main one moves on to it, silent
+        x.volume = 1f
+        x.play()
+        crossTo = nxt.id
+        fadeIn = -1.0
+        resumeAt = 0.4   // where the main player starts it (lined up exactly below)
+        endHow = "gapless"
+        trackEnded()
+        fun pausedNow() = Music.player?.playWhenReady == false
+        var waited = 0
+        while (current()?.id == nxt.id && !(loadedFor == nxt.id && Music.player?.isPlaying == true) && waited < 5000 && !pausedNow()) { delay(20); waited += 20 }
+        val p = Music.player
+        if (p == null || current()?.id != nxt.id) return
+        // 3. Line the main player up with the second, still silent, then hand over in a third of a second
+        val lined = !pausedNow() && waited < 5000 && lineUp(p, x, nxt.id)
+        if (!lined || pausedNow()) {   // couldn't (or you paused): the main one goes on from where the second got to
+            runCatching { x.pause() }
+            if (x.positionMs > 0) p.seekTo(x.positionMs)
+            p.volume = 1f
+            return
+        }
+        val swap = 7
+        for (k in 1..swap) {
+            delay(45)
+            val a = Math.PI / 2 * k / swap
+            p.volume = kotlin.math.sin(a).toFloat()
+            x.volume = kotlin.math.cos(a).toFloat()
+        }
+        p.volume = 1f
+    }
+
+    /** Seeks the main player to where the second is sounding, until they're within a few hundredths of a second. */
+    private suspend fun lineUp(p: Engine, x: Engine, id: String): Boolean {
+        var est = -1L
+        repeat(6) {
+            val d = mainLag(p, x, id) ?: return false
+            if (kotlin.math.abs(d) <= 40) return true
+            est = if (est < 0) d.coerceIn(0L, 1500L) else (est + d).coerceIn(0L, 1500L)
+            p.seekTo(x.positionMs + est)
+        }
+        return (mainLag(p, x, id) ?: return false).let { kotlin.math.abs(it) <= 40 }
+    }
+
+    /** How far the main player is behind the second (ms; less than 0: ahead), once it's really moving. */
+    private suspend fun mainLag(p: Engine, x: Engine, id: String): Long? {
+        var waited = 0
+        while (true) {
+            if (current()?.id != id || Music.player !== p || !p.playWhenReady) return null
+            val a = p.positionMs
+            delay(150); waited += 150
+            val b = p.positionMs
+            if (p.isPlaying && b - a in 90L..260L) break
+            if (waited > 2500) return null
+        }
+        if (!x.isPlaying) return null
+        val ds = (1..5).map { delay(20); x.positionMs - p.positionMs }.sorted()
         return ds[2]
     }
 }
