@@ -58,7 +58,8 @@ fun AlbumsTab(ui: Ui, kind: String = "albums") {
     // EPs and Singles: by the album tag ("Title - EP", "Title - Single"); songs with no album are singles; the rest are albums
     val eps = kind == "eps"; val singles = kind == "singles"
     // Soundtracks: a game's, a film's or a show's, whatever kind of release: the ones named so ("soundtrack", "OST") and
-    // the ones you marked (hold an album › Mark as a soundtrack). They stay in Albums, EPs or Singles as well.
+    // the ones you marked (hold an album › Mark as a soundtrack), and songs you marked one by one (a song's options), each
+    // under its own album with only those songs. They stay in Albums, EPs or Singles as well.
     val ost = kind == "soundtracks"
     val noun = if (eps) "EPs" else if (singles) "singles" else if (ost) "soundtracks" else "albums"
     // Each one's plays: its songs' plays added up, as the Artists tab counts them (Last.fm and your imports; the plays here
@@ -81,20 +82,22 @@ fun AlbumsTab(ui: Ui, kind: String = "albums") {
                 songs.map { t -> Album("single:" + (t.file ?: t.id), t.title, t.artist.split(",")[0].trim(), count = "1") to listOf(t) }
             else listOf(al to songs)
         }
+        // Soundtracks: a whole release when it's one, else only its songs you marked one by one (8.4.13)
+        .mapNotNull { (al, songs) -> if (ost) org.omarchy.music.Soundtracks.tabEntry(al, songs) else al to songs }
         .filter { (al, songs) ->
             // Each release is in exactly one of the three tabs: an EP is only in EPs; a single (named one, or an album
             // of one song) only in Singles; everything else only in Albums
             // (by the album tag: "… - EP" an EP, "… - Single" a single, else an album however few of its songs you have)
             val k = Music.releaseKind(al.title, songs, al.id.startsWith("single:"))
             when (kind) {
-                "soundtracks" -> !al.id.startsWith("single:") && org.omarchy.music.Soundtracks.has(al, songs)
+                "soundtracks" -> true
                 "eps" -> k == "ep"
                 "singles" -> k == "single"
                 else -> k == "album"
             }
         }.sortedBy { org.omarchy.music.norm(it.first.title) } }
     if (all.isEmpty() && ost) { Empty("No soundtracks yet", "Albums with “soundtrack” or “OST” in their name show up here. " +
-        "For one named otherwise: ${LONG_PRESS} it in Albums and pick Mark as a soundtrack."); return }
+        "For one named otherwise: ${LONG_PRESS} it in Albums and pick Mark as a soundtrack. For a song on its own: its options › Mark as a soundtrack."); return }
     if (all.isEmpty()) { Empty(if (eps) "No EPs yet" else if (singles) "No singles yet" else "No albums yet",
         if (eps) "Your EPs (\"- EP\" at the end of their album name) show up here." else if (singles) "Your singles (\"- Single\" at the end of their album name, or no album) show up here." else "Your songs, by album, show up here."); return }
     // Albums: the ones you have five songs or more of, or the ones you have only a few (one to four) of; while you search
@@ -121,11 +124,12 @@ fun AlbumsTab(ui: Ui, kind: String = "albums") {
     val picked = ui.albumsPicked
     fun menu(al: Album, songs: List<Track>) {
         if (picking) { picked[al.id] = songs; ui.optionsFor(picked.values.flatten()); return }   // picking: Options for them
-        val isOst = org.omarchy.music.Soundtracks.has(al, songs)
+        // (in the Soundtracks tab everything is in it: Not a soundtrack takes the album, or its songs marked one by one, out)
+        val isOst = ost || org.omarchy.music.Soundtracks.has(al, songs)
         ui.choices = al.title to listOfNotNull(pinChoice(pin(al)), "Options…" to { ui.optionsFor(songs) },
             "Select" to { ui.startPick(kind, al.id, songs) },
             // Soundtracks: in or out of that tab, whatever its name says (not a song with no album)
-            if (al.id.startsWith("single:")) null else (if (isOst) "Not a soundtrack" else "Mark as a soundtrack") to {
+            if (al.id.startsWith("single:") && !ost) null else (if (isOst) "Not a soundtrack" else "Mark as a soundtrack") to {
                 org.omarchy.music.Soundtracks.mark(listOf(al to songs), !isOst) })
     }
     fun tap(al: Album, songs: List<Track>) {
@@ -135,7 +139,7 @@ fun AlbumsTab(ui: Ui, kind: String = "albums") {
     PlaceColumn(Modifier.fillMaxSize()) {
         item {
             if (picking) PickBar(ui, noun, extra = listOf((if (ost) "Not soundtracks" else "Mark as soundtracks") to {
-                val them = all.filter { it.first.id in picked && !it.first.id.startsWith("single:") }
+                val them = all.filter { it.first.id in picked && (ost || !it.first.id.startsWith("single:")) }
                 if (them.isNotEmpty()) org.omarchy.music.Soundtracks.mark(them, !ost)
                 ui.pickingAlbums = false; picked.clear()
             }))   // Select: tap albums, then Options for all their songs
@@ -1042,6 +1046,11 @@ private fun allSongOptions(ui: Ui, one: Track?, picked: List<Track>, place: RowP
         // (8.4.11, the owner's: some songs didn't offer it) a song listed as a stream or from your plays (Recently played,
         // Most played, the queue, a service's list) is your own file's when you have one: its own copy is what's marked
         val ownPicked = picked.map { runCatching { Music.localOf(it) }.getOrDefault(it) }.filter { it.isFile || it.file != null }.distinctBy { it.id }
+        // (8.4.13, the owner's) a song from a soundtrack that sits in its own artist's album: into Soundtracks on its own
+        if (ownPicked.isNotEmpty()) {
+            val allMarked = ownPicked.all { org.omarchy.music.Soundtracks.songMarked(it) }
+            add(Triple(Ico.DISC, org.omarchy.music.SoundtrackRules.songLabel(ownPicked.size, allMarked)) { org.omarchy.music.Soundtracks.markSongs(ownPicked, !allMarked) })
+        }
         if (ownPicked.isNotEmpty()) {
             add(Triple(Ico.CHECK, "Mood is right" + if (ownPicked.size > 1) " (all of them)" else "") { ui.moodVerdict = ownPicked to true })
             add(Triple(Ico.CLOSE, "Mood is wrong…") { ui.moodVerdict = ownPicked to false })

@@ -51,8 +51,8 @@ object Wrapped {
             "for every play of it.",
         "Singles and EPs" to "Plays of your songs that sit in Singles or EPs: by their album tag, their folder, or where you put " +
             "them with Tagger › Tab.",
-        "Soundtracks" to "Plays of your songs from the albums in the Soundtracks tab (named as a soundtrack or OST, or ones you " +
-            "marked), the $TOP you played most. A soundtrack is only here: it's left out of Top albums, EPs and singles.",
+        "Soundtracks" to "Plays of your songs in the Soundtracks tab (albums named as a soundtrack or OST, ones you marked, " +
+            "and songs you marked one by one), the $TOP you played most. A soundtrack is only here: it's left out of Top albums, EPs and singles.",
         "When you listen" to "The time of every play: your top hour and weekday, your biggest day and month, your longest run of " +
             "days in a row, your first song of the period, the song you replayed most in one day, and each month's top artist.",
         "Discoveries" to "Songs and artists whose very first play in all your history (Last.fm, imports and plays here) falls " +
@@ -833,15 +833,16 @@ object Wrapped {
         val zone = java.time.ZoneId.systemDefault()
         class Rel(val name: String, val artist: String, val t: Track) { var n = 0 }
         val singles = LinkedHashMap<String, Rel>(); val eps = LinkedHashMap<String, Rel>()
-        // (8.4.13) Top soundtracks: only the albums in the Soundtracks tab, picked out as that tab does (an album with
-        // a name, named as a soundtrack or marked one, and not one you said isn't): each of their songs to its album
+        // (8.4.13) Top soundtracks: only what's in the Soundtracks tab, as that tab has it (an album named as a
+        // soundtrack or marked one and not one you said isn't, or songs you marked one by one): each song to its release.
+        // Only the whole soundtracks' names are kept out of Top albums (an album with one song marked stays there).
         val ostOf = HashMap<String, Pair<String, String>>(); val soundtracks = LinkedHashMap<String, Rel>()
+        val wholeOst = HashSet<String>()
         runCatching {
-            for ((al, songs) in Music.albums()) {
-                if (songs.isEmpty() || (songs.first().album.isEmpty() && songs.none { folderKind(Music.folderOf(it)) != null })) continue
-                if (!Soundtracks.has(al, songs)) continue
+            for ((al, songs) in Soundtracks.tab()) {
                 val lead = songs.first().artist.let { splitArtists(it).firstOrNull()?.ifEmpty { null } ?: it }
                 for (s in songs) ostOf[s.id] = al.title to lead
+                if (Soundtracks.whole(al, songs)) wholeOst += ostTitle(al.title)
             }
         }
         val genreCache = HashMap<String, List<String>>(); val moodCache = HashMap<String, String>(); val tabCache = HashMap<String, String>()
@@ -885,7 +886,7 @@ object Wrapped {
             genreScore = Listening.diversity(genres.values), moodScore = Listening.diversity(moods.values),
             monthMoods = MoodTally.monthMoods(byMonth), moodiestMonth = MoodTally.moodiestMonth(byMonth),
             singles = top(singles), eps = top(eps), soundtracks = top(soundtracks),
-            ostTitles = ostOf.values.map { ostTitle(it.first) }.toSet())
+            ostTitles = wholeOst)
     }
 
     /** Songs and artists first played in the period (from start): every play in your history (Last.fm's kept here,
