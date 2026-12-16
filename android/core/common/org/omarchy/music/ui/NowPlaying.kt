@@ -960,6 +960,8 @@ private fun QueueSong(t: Track, j: Int, ui: Ui, remote: Boolean) {
                 Text(if (kind.isNotEmpty()) "${t.artist}  ·  $kind" else t.artist, style = T.sub.copy(shadow = LIFT, color = SOFT), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (!remote) FavStar(t, 14.dp, Modifier.padding(end = 6.dp), WHITE.copy(alpha = 0.85f))
+            // (8.4.11, the owner's) a mood example's face here too, as on every list and grid
+            if (!remote) MoodMark(Music.localOf(t), 14.dp, Modifier.padding(end = 8.dp))
             if (streams) Text(STREAMING, style = T.time.copy(shadow = LIFT, color = SOFT, fontSize = 10.sp))
             if (!remote) Box(Modifier.size(44.dp).then(dragHandle(j, start = { dy = 0f }, add = { dy += it },
                 end = {

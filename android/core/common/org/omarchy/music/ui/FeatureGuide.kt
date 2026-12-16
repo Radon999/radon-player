@@ -320,7 +320,7 @@ val CHANGELOG: String = listOf(
     "",
     "## 8.4.11: Mood examples you can see and filter (Android, Windows and Linux)",
     "",
-    "- **The mood face shows on covers too:** a song whose moods you set or marked shows a small mood face, but only on list rows: on a grid of covers it wasn't there at all. Now it's under the cover, beside the plays, never over the picture.",
+    "- **The mood face shows on covers too:** a song whose moods you set or marked shows a small mood face, but only on list rows: on a grid of covers it wasn't there at all. Now it's under the cover, beside the plays, never over the picture. The queue in Now playing shows it too.",
     "- **Changed or right at a glance:** the face alone means you changed the song's moods (they were wrong); the face with a green tick means they were right already (Mood is right).",
     "- **Show only examples, or only the rest:** the Show menu on every list (a mood's list included) has **Mood examples only** and **Not a mood example yet**, so you can go through a mood until every song in it is done.",
     "- **Mood is right / wrong on every song you have:** some songs didn't offer it when selected: ones listed from your plays or a service (Recently played, Most played, the queue, a stream of a song you own). It now marks your own copy of the song. A song you only stream, with no file of yours, still can't be marked: its moods live in your file.",
