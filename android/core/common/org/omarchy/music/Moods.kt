@@ -184,7 +184,7 @@ object Moods {
 
     /** The rules' version: bumped when they change, so what's remembered is worked out again (from what's stored:
      *  no song needs hearing again). */
-    private const val RULES = 10   // 10 (8.4.2): old readings read for what they meant; a loud song never sounds calm. 9 9 (8.4.1): Sad, Bittersweet, Focus, Calm and Dreamy need two clues that agree. 4: a heard song gets every mood that fits fairly well, not only its main one; 5: the sound check; 6: 8.4; 7: clashes with the sound; 8: Last.fm tags add moods
+    private const val RULES = 11   // 11 (8.4.12): Groovy only when a song rests about as much as it moves; energetic rap without read words is Focus. 10 (8.4.2): old readings read for what they meant; a loud song never sounds calm. 9 9 (8.4.1): Sad, Bittersweet, Focus, Calm and Dreamy need two clues that agree. 4: a heard song gets every mood that fits fairly well, not only its main one; 5: the sound check; 6: 8.4; 7: clashes with the sound; 8: Last.fm tags add moods
 
     private class Memo(val stamp: Triple<Int, Int, Pair<Int, Int>>) {
         val judged = ConcurrentHashMap<String, Judged>()

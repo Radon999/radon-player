@@ -17,6 +17,19 @@ object SyncRules {
     val SONG_FILES = listOf("song-volume.json", "song-volume-outputs.json", "song-eq.json")
 
     const val STATE = "state.json"         // the app's own settings out of state.json: only STATE_KEYS
+
+    /** (8.4.12, the owner's: a sync took a long time) A sync this long or longer says how long it took and where the time
+     *  went: how much the phone sent, and how long the PC worked on it (the rest: the network both ways, and this side). */
+    const val SLOW_MS = 30_000L
+    /** "took 6 min 10 s: 4.1 MB sent, the PC worked 5 min of it" (sentBytes or pcWorkMs under 0: not known, left out). */
+    fun tookText(allMs: Long, sentBytes: Long, pcWorkMs: Long): String {
+        fun time(ms: Long): String { val s = ms / 1000; return if (s < 60) "$s s" else if (s % 60 == 0L) "${s / 60} min" else "${s / 60} min ${s % 60} s" }
+        fun size(b: Long) = if (b >= 1_000_000) "%.1f MB".format(java.util.Locale.ROOT, b / 1_000_000.0) else "${maxOf(1, b / 1000)} KB"
+        val parts = listOfNotNull(if (sentBytes >= 0) "${size(sentBytes)} sent" else null,
+            if (pcWorkMs >= 0) "the PC worked ${time(pcWorkMs)} of it" else null)
+        return if (sentBytes < 0 && pcWorkMs < 0) "the PC worked ${time(allMs)} on it"
+            else "took ${time(allMs)}" + if (parts.isEmpty()) "" else ": " + parts.joinToString(", ")
+    }
     /** (the PC) Whether its answer to the last sync never reached the phone: the phone says which answer it last put in
      *  place (got: as it sends it, null from a phone app from before this was kept, which is taken at its word), and
      *  it isn't the one the PC last gave (last: null when it gave none). */

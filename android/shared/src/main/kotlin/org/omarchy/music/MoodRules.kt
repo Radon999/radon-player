@@ -342,6 +342,10 @@ object MoodRules {
     const val LIVELY_E = 0.56
     /** (8.4.10) A middling song heard whole is Groovy only with this much of it calm; otherwise Energetic. */
     const val GROOVY_CALM = 0.22
+    /** (8.4.12) Artist tags that make an Energetic song without read words Focus (see judge). */
+    val RAP = setOf("rap", "hip hop", "hiphop", "trap", "gangsta rap", "underground rap", "trap rap")
+    /** (8.4.12) ...and lively by less than this much more of it than calm: a song lively far more than it's calm moves throughout. */
+    const val GROOVY_LEAN = 0.2
     /** (8.4.10, the owner's Anxiety and All 4 Nothing) The words' Bittersweet makes a song Bittersweet at this much, and at
      *  this share of their gladness or sadness (on a song that doesn't sound Calm). */
     const val BITTER_WORDS = 0.38
@@ -360,6 +364,8 @@ object MoodRules {
     const val MOSTLY = 0.75
     /** (8.4.3) Calm and lively for at least this much of the song each: it's both, Groovy. */
     const val BOTH = 0.25
+    /** (8.4.12, the owner's examples: High Again, 24 Hours are Energetic) calm for this much at least, for "both" */
+    const val BOTH_CALM = 0.3
 
     /** (8.4.3) The song's tempo, a tempo counted double put right: a song over 150 BPM that doesn't sound energetic is
      *  almost always half that (The Porch Song: 157, really about 78). New scans check every song's tempo as they hear
@@ -376,13 +382,14 @@ object MoodRules {
         var m = when {
             f.parts && f.calm >= MOSTLY -> "Calm"
             f.parts && f.lively >= MOSTLY -> "Energetic"
-            f.parts && f.calm >= BOTH && f.lively >= BOTH -> "Groovy"
-            f.vary >= CHANGES && f.sections >= CHANGES_PARTS && s >= 0.2 -> "Groovy"
+            f.parts && f.calm >= BOTH_CALM && f.lively >= BOTH -> "Groovy"
+            f.vary >= CHANGES && f.sections >= CHANGES_PARTS && s >= 0.2 && (!f.parts || (f.calm >= GROOVY_CALM && f.lively - f.calm < 2 * GROOVY_LEAN)) -> "Groovy"
             s < CALM_E -> "Calm"
             s > LIVELY_E -> "Energetic"
             // (8.4.10, the owner's lists: Backdrifts, All Alone, Girl, Bullet in a Gun are Energetic) in the middle, Groovy
             // only when some of it is calm (it rests and moves in turn); a song that never rests is Energetic
-            !f.parts || f.calm >= GROOVY_CALM -> "Groovy"
+            // (8.4.12, the owner's examples: All That is Energetic) and not lively by much more than it is calm
+            !f.parts || (f.calm >= GROOVY_CALM && f.lively - f.calm < GROOVY_LEAN) -> "Groovy"
             else -> "Energetic"
         }
         if (groovyTag || (calmTag && livelyTag) || (m == "Energetic" && calmTag) || (m == "Calm" && livelyTag)) m = "Groovy"
@@ -663,9 +670,14 @@ object MoodRules {
         // (8.4.3, the owner's: "it has to be energetic, confidence boosting and uplifting") only on an Energetic song
         // (8.4.4, the owner's: Rocks, Plot Twist, Gods Don't Pray weren't Focus) the words' Focus plain (0.6 and up), nearly
         // their top feeling (the words' Energetic and Calm aside: the sound decides those), and more than their sadness: a song about breaking down with a line about pushing on isn't Focus
+        // (8.4.12, the owner's examples: Glorious, 100 Shots, All That, 1993: nearly all their energetic rap is Focus) an
+        // Energetic rap song whose words weren't read: confident, driving, workout music
+        val rapFocus = !st && wl.isEmpty() && axis?.first == "Energetic" && artistTags.any { (k, v) -> v >= 0.5 && norm(k) in RAP }
+        if (rapFocus) fit["Focus"] = maxOf(fit["Focus"] ?: 0.0, 0.8 * (fit["Energetic"] ?: before["Energetic"] ?: 0.5), FITS_HEARD)
         val focusOk = tagged("Focus") || (!st && w("Focus") >= 0.6 && w("Focus") >= 0.9 * feelTop && w("Focus") > w("Sad") &&
             (axis == null || axis.first == "Energetic" ||
-            (axis.first == "Groovy" && (live ?: 0.0) >= 0.5)))
+            (axis.first == "Groovy" && (live ?: 0.0) >= 0.5))) ||
+            rapFocus
         // Bittersweet: its tags, or the sound and the words plainly opposite (clearly glad music with clearly sad words, or
         // the other way), the words read surely
         val gladSound = sound != null && cues != null && sound.bright >= GLAD_BRIGHT && (live ?: 0.0) >= 0.4

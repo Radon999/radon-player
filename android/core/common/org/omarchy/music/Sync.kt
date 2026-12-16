@@ -157,6 +157,7 @@ object Sync {
             Music.toast("Couldn't sync: ${e.message?.take(80) ?: "this phone's settings couldn't be read"} (Settings › Problems)"); return
         }
         val host = Remote.host; val headers = Remote.headers()
+        val startMs = System.currentTimeMillis(); var pcWork = -1L
         Music.bg({
             val mine = files(songs).apply { put(SyncRules.STATE, st.toString()); put(SyncRules.SWITCHES, sw.toString()) }
             val moods = runCatching { Moods.backup() }.getOrNull()
@@ -164,6 +165,7 @@ object Sync {
             val (back, theirs) = post(host, headers, head(if (fromPc) "pc" else "phone", songs, auto),
                 mine + listOfNotNull(moods?.let { SyncRules.MOODS to it }) + (DIARY to diary) + (DOWNLOADS to DownloadSync.mine()) +
                     (SONGS_HERE to runCatching { LibraryMatch.mine() }.getOrDefault("")) + (TAGS to TagSync.outgoing()) + (TagMatch.FILE to runCatching { TagMatch.outgoing(null) }.getOrDefault("")))
+            pcWork = back["work"]?.toString()?.toLongOrNull() ?: -1L
             answer = back["made"]?.toString().orEmpty()
             // The PC's result, on top of what was sent: anything changed here meanwhile (a play counted) stays too.
             val sent = parse(mine)
@@ -181,7 +183,7 @@ object Sync {
                 theirs[SyncRules.MOODS], sum.changed == 0 && tagged == 0, theirs[DOWNLOADS], tagged, theirs[SONGS_HERE])
         }) { d, err ->
             running.set(false); busy = null
-            if (d == null) { val why = failed(err); if (!auto) Music.toast(why); failedNow(why, err); return@bg }
+            if (d == null) { val why = failed(err) + took(startMs).let { if (it.isEmpty()) "" else " ($it)" }; if (!auto) Music.toast(why); failedNow(why, err); return@bg }
             runCatching { putInPlace(d.files, d.changed); if (answer.isNotEmpty()) Prefs.setText(GOT, answer) }
                 .onFailure { Crashes.caught(it, "Sync"); Music.toast("Synced, but couldn't put everything in place: ${it.message?.take(80)}") }
             d.moods?.let { runCatching { Moods.restoreLater(it, fromSync = true); Moods.auto() } }
@@ -189,7 +191,7 @@ object Sync {
             if (d.tagged > 0) Music.rescan()   // your songs read again with their new tags
             TagMatch.refreshSoon()
             markSynced()
-            finished(d.summary, with, quiet = (auto && d.nothing && got == 0) || moreCovers)
+            finished(d.summary + took(startMs, pcWork).let { if (it.isEmpty()) "" else " · $it" }, with, quiet = (auto && d.nothing && got == 0) || moreCovers)
             // More covers to go across: the next round, by itself (a few hundred covers a round; stops when none are left)
             if (moreCovers && round < 400) Music.scope.launch { kotlinx.coroutines.delay(1500); now(fromPc, auto = true, round = round + 1, pcCovers = pcCovers) }
             else if (round > 0) Music.toast("Tags match: every cover has gone across")
@@ -285,6 +287,7 @@ object Sync {
     private fun post(host: String, headers: Map<String, String>, head: JsonObject, files: Map<String, String>): Pair<JsonObject, Map<String, String>> {
         val tmp = File((ctx ?: Music.ctx).cacheDir, "sync-out.zip")
         FileOutputStream(tmp).use { writeZip(it, head, files) }
+        sentBytes = tmp.length()
         try {
             val url = "http://$host/sync"
             val req = Request.Builder().url(url).header("User-Agent", APP_UA).apply { headers.forEach { (k, v) -> header(k, v) } }
@@ -294,6 +297,15 @@ object Sync {
                 return readZip(r.body!!.byteStream())
             }
         } finally { tmp.delete() }
+    }
+
+    /** (8.4.12, the owner's: syncing took a long time) How big this phone's side was, how long the whole sync took and
+     *  how much of it the PC spent working: said after a long sync, so it shows whether the network or the work is slow. */
+    @Volatile private var sentBytes = 0L
+    private fun took(startMs: Long, pcWorkMs: Long = -1L): String {
+        val all = System.currentTimeMillis() - startMs
+        if (all < SyncRules.SLOW_MS) return ""
+        return SyncRules.tookText(all, sentBytes, pcWorkMs)
     }
 
     private fun failed(err: Throwable?): String = when {
@@ -479,6 +491,7 @@ object Sync {
     fun serve(peer: String, peerName: String, ins: InputStream): (OutputStream) -> Unit {
         stuckFreed()
         if (!begin()) throw IllegalStateException("the PC is already syncing")
+        val workFrom = System.currentTimeMillis()
         try {
             val (asked, theirs) = readZip(ins)
             if (asked["app"].str != "radon-player") throw IllegalArgumentException("that isn't a Radon Player sync")
@@ -565,16 +578,19 @@ object Sync {
                 onMain { autoAt = secs(); if (changed) Music.toast("Playlists and favorites synced with $peerName") }
                 return { os -> writeZip(os, back, out) }
             }
+            val workMs = System.currentTimeMillis() - workFrom
+            val back2 = JsonObject(back + ("work" to JsonPrimitive(workMs)))
             writeZipFile(baseFile, back, out)   // what these two agreed on: next time, what's gone from one side is deleted
             // …and what the phone had, should this answer never reach it (see above)
             runCatching { writeZipFile(lostFile, back, remote.mapValues { it.value.toString() }); writeAtomic(idFile, back["made"].toString()) }
-            onMain { finished(summary + (if (tagged > 0) " · tags changed on $tagged song${if (tagged != 1) "s" else ""}" else ""), peerName,
+            onMain { finished(summary + (if (tagged > 0) " · tags changed on $tagged song${if (tagged != 1) "s" else ""}" else "") +
+                (if (workMs >= SyncRules.SLOW_MS) " · " + SyncRules.tookText(workMs, -1L, -1L) else ""), peerName,
                 quiet = asked["auto"].bool == true && sum.changed == 0 && tagged == 0) }
             val reply = out + listOfNotNull(myMoods?.let { SyncRules.MOODS to it }) + (DIARY to runCatching { ListenLog.syncText() }.getOrDefault("")) +
                 (DOWNLOADS to DownloadSync.mine()) + (SONGS_HERE to runCatching { LibraryMatch.mine() }.getOrDefault("")) + (TAGS to TagSync.outgoing()) +
                 (TagMatch.FILE to runCatching { TagMatch.outgoing(theirs[TagMatch.FILE]) }.getOrDefault(""))
             TagMatch.refreshSoon()
-            return { os -> writeZip(os, back, reply) }
+            return { os -> writeZip(os, back2, reply) }
         } catch (e: Throwable) {
             // (8.4.11) kept under Sync now and in Settings › Problems (it used to end without a word on the PC)
             runCatching { failedNow("the PC couldn't take the phone's side: ${e.message?.take(120) ?: e.javaClass.simpleName}", e) }

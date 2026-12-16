@@ -51,3 +51,12 @@ class MoodExamplesAnyCopyTest {
         org.junit.Assert.assertEquals(listOf("Bittersweet", "Calm"), m[statsKey("Song", "Masked Wolf")])
     }
 }
+
+/** (8.4.12) A long sync says how long it took and where the time went. */
+class SyncTookTest {
+    @Test fun saysWhereTheTimeWent() {
+        org.junit.Assert.assertEquals("took 6 min 10 s: 4.1 MB sent, the PC worked 5 min of it", SyncRules.tookText(370_000, 4_100_000, 300_000))
+        org.junit.Assert.assertEquals("took 45 s: 800 KB sent", SyncRules.tookText(45_000, 800_000, -1))
+        org.junit.Assert.assertEquals("the PC worked 2 min on it", SyncRules.tookText(120_000, -1, -1))
+    }
+}
