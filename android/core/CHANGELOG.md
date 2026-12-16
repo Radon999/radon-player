@@ -2,6 +2,11 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 8.4.10: Scan moods only writes the songs whose moods really change (Android, Windows and Linux)
+
+- **No more writing your whole library again:** Scan moods put a song's moods into its file again whenever the text differed at all: the same moods in another order, or under an old name (Party for Energetic), counted as a change, so nearly every song was written again. It now writes a file only when its main mood or its moods would really be different.
+- **A device that follows the other's moods leaves them alone:** with Tags match (or Moods match) taking the moods from your other device, the scan here no longer decides those songs' moods for itself and writes them over the main device's. Songs not heard yet, or whose words aren't read yet, are still scanned as before.
+
 ## 8.4.9: A song never comes round twice before the whole list has played (Android, Windows and Linux)
 
 - **Each song once per pass through a list:** a song could come back while you were still partway through a big playlist, even though the playlist has it only once. When a song's file was replaced or moved (its tags written, your FLAC taking the place of another copy), your playlists kept it once but the queue could end up with it twice. Now, at every song change, a song that has already played in this pass (or is waiting twice) is taken out of what's still to come. Playing a list, shuffling it again and a queue kept from before also hold each song once (versions such as Acoustic or Live count as their own songs). Songs you queue by hand stay as you put them.

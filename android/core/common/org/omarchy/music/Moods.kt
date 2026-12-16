@@ -881,7 +881,7 @@ object Moods {
         load()
         Music.mySongs().mapNotNull { t -> pathOf(t)?.let { it to t } }.distinctBy { it.first }.count { (p, t) ->
             val e = synchronized(lock) { known[p] } ?: return@count false
-            e.picked.isEmpty() && scanned(e) && canWrite(p) && moodsFor(t, e).let { it.isNotEmpty() && it != e.inFile }
+            e.picked.isEmpty() && scanned(e) && canWrite(p) && MoodRules.shouldWrite(MoodMatch.takes, e.kept.isNotEmpty(), moodsFor(t, e), e.inFile)
         }
     }.getOrDefault(0)
 
@@ -901,7 +901,10 @@ object Moods {
             val e = fresh(p, t, m)
             if (e.picked.isNotEmpty()) continue   // yours: as you set it
             if (settled(e)) continue              // its file has its moods already: kept as they are
-            val write = canWrite(p) && (moodsFor(t, e.copy(wrote = e.inFile)) != e.inFile || (e.lyr.isNotEmpty() && !e.lyrInFile))
+            // (8.4.10) only a file whose moods would really change (not the same moods in another order or under an old
+            // name), and never the main device's moods on a device that follows them: a whole library was written again
+            val write = canWrite(p) && (MoodRules.shouldWrite(MoodMatch.takes, e.kept.isNotEmpty(), moodsFor(t, e.copy(wrote = e.inFile)), e.inFile) ||
+                (e.lyr.isNotEmpty() && !e.lyrInFile))
             if (!scanned(e) || write) todo += Triple(p, t, m)
         }
         Music.scope.launch { version++; readingNow = "" }
@@ -969,7 +972,7 @@ object Moods {
                     runCatching { LyricsTags.writeTags(Music.ctx, p, null, mapOf(MoodTag.MOOD_LYRICS to e.lyr)) }.getOrDefault(false)) {
                     e = e.copy(lyrInFile = true); did = true
                 }
-                if (want != e.inFile && runCatching { LyricsTags.writeMood(Music.ctx, p, want) }.getOrDefault(false)) {
+                if (MoodRules.shouldWrite(MoodMatch.takes, e.kept.isNotEmpty(), want, e.inFile) && runCatching { LyricsTags.writeMood(Music.ctx, p, want) }.getOrDefault(false)) {
                     e = e.copy(inFile = want, wrote = want); did = true
                 }
                 if (did) { wrote++; e = e.copy(mtime = runCatching { AudioTools.modified(p) }.getOrNull() ?: e.mtime) }

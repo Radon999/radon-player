@@ -452,6 +452,20 @@ object MoodRules {
      *  itself ([wrote]), and none you picked here ([picked], which go their own way). Such a song isn't waiting for
      *  Scan moods and the scan leaves it alone (moods written on your other device, then the files copied over). A
      *  reset makes the file's moods the app's own (wrote = inFile), so those songs are scanned again then. */
+    /** (8.4.10) Two songs' mood texts ("Happy;Energetic") that say the same: the same main mood and the same moods
+     *  (old names read as today's: Party is Energetic). A scan writes a file's moods only when they would really change. */
+    fun sameMoods(a: String, b: String): Boolean {
+        val x = canonAll(a.split(';').map { it.trim() }.filter { it.isNotEmpty() })
+        val y = canonAll(b.split(';').map { it.trim() }.filter { it.isNotEmpty() })
+        return x.firstOrNull() == y.firstOrNull() && x.toSet() == y.toSet()
+    }
+
+    /** (8.4.10) Whether a scan should write its own moods into this file: never on a device that follows the other's
+     *  moods (Moods match / Tags match) for a song that has them, since the main device's moods are what go in its file;
+     *  else only when they'd really differ ([sameMoods]). */
+    fun shouldWrite(follows: Boolean, hasMains: Boolean, now: String, inFile: String): Boolean =
+        !(follows && hasMains) && now.isNotEmpty() && !sameMoods(now, inFile)
+
     fun settledInFile(picked: String, inFile: String, wrote: String): Boolean =
         picked.isEmpty() && inFile.isNotBlank() && inFile != wrote
     /** Words that say a mood at least this much (0–1) count even against a sound that says otherwise. */
