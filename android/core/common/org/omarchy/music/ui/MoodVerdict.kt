@@ -49,11 +49,22 @@ fun MoodVerdictSheet(ui: Ui, tracks: List<Track>, right: Boolean) {
     val ticked = remember(songs) { mutableStateMapOf<String, Boolean>() }      // ✓ Right, by song (default: right)
     val should = remember(songs) { mutableStateMapOf<String, List<String>>() } // the moods changed to, by song
     fun changedOf(t: Track) = should[t.id]?.let { it.isNotEmpty() && it.toSet() != had[t.id].orEmpty().toSet() } == true
+    // (8.4.11, the owner's) songs saved one at a time: done, out of the Save at the top (Back leaves the rest unsaved)
+    val saved = remember(songs) { mutableStateMapOf<String, Boolean>() }
+    fun saveOne(t: Track) {
+        when {
+            changedOf(t) -> { MoodExamples.markWrong(listOf(t to should[t.id].orEmpty()), KeepChoice.forGood); Music.toast("“${t.title}”: its new moods are saved") }
+            ticked[t.id] ?: right -> MoodExamples.markRight(listOf(t))
+            else -> { Music.toast("Tick ✓ Right, or change its moods, then Save"); return }
+        }
+        saved[t.id] = true
+    }
     val n = songs.size
     FullScreen((if (right) "Mood is right" else "Mood is wrong") + if (n == 1) "" else " · $n songs", close) {
         if (songs.isEmpty()) { Empty("No songs of yours here", "Only songs that are files (yours or downloaded) have moods."); return@FullScreen }
-        val changed = songs.filter { changedOf(it) }
-        val rights = songs.filter { !changedOf(it) && (ticked[it.id] ?: right) }
+        val left = songs.filter { saved[it.id] != true }
+        val changed = left.filter { changedOf(it) }
+        val rights = left.filter { !changedOf(it) && (ticked[it.id] ?: right) }
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("Change any song's moods (tick the right ones, untick the wrong ones) and Play one to be sure. ✓ Right: the app " +
                 "got that song right, as it is. A song whose moods you change counts as changed, never as right, so the app " +
@@ -63,7 +74,7 @@ fun MoodVerdictSheet(ui: Ui, tracks: List<Track>, right: Boolean) {
                 val label = listOfNotNull(rights.size.takeIf { it > 0 }?.let { "%,d right".format(it) },
                     changed.size.takeIf { it > 0 }?.let { "%,d changed".format(it) }).joinToString(", ")
                 Pill(if (label.isEmpty()) "Save" else "Save: $label") {
-                    if (rights.isEmpty() && changed.isEmpty()) { Music.toast("Nothing to save: tick ✓ Right, or change a song's moods"); return@Pill }
+                    if (rights.isEmpty() && changed.isEmpty()) { Music.toast(if (left.isEmpty()) "Every song here is saved" else "Nothing to save: tick ✓ Right, or change a song's moods"); return@Pill }
                     if (rights.isNotEmpty()) MoodExamples.markRight(rights)
                     if (changed.isNotEmpty()) {
                         MoodExamples.markWrong(changed.map { it to should[it.id].orEmpty() }, KeepChoice.forGood)
@@ -72,6 +83,7 @@ fun MoodVerdictSheet(ui: Ui, tracks: List<Track>, right: Boolean) {
                     close()
                 }
                 Pill("Cancel", quiet = true) { close() }
+                if (saved.isNotEmpty()) Text("%,d saved".format(saved.size), style = T.sub.copy(color = C.accent))
             }
         }
         LazyColumn(Modifier.fillMaxWidth().navigationBarsPadding()) {
@@ -85,7 +97,7 @@ fun MoodVerdictSheet(ui: Ui, tracks: List<Track>, right: Boolean) {
                     // Every mood, wrapped (none hidden off the edge)
                     FlowRow(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        for (m in Moods.ALL) Chip(m, m in now) { should[t.id] = if (m in now) now - m else now + m }
+                        for (m in Moods.ALL) Chip(m, m in now) { saved.remove(t.id); should[t.id] = if (m in now) now - m else now + m }
                     }
                     Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         val playing = Music.current()?.id == t.id
@@ -93,12 +105,18 @@ fun MoodVerdictSheet(ui: Ui, tracks: List<Track>, right: Boolean) {
                             if (playing) Music.togglePause() else Music.playFrom(songs, songs.indexOfFirst { it.id == t.id }, radio = false)
                         }
                         LyricsButton(t)
-                        if (isChanged) {
+                        if (saved[t.id] == true) {
+                            // saved on its own: done (the Save at the top leaves it out)
+                            MoodMark(t, 16.dp)
+                            Text("Saved", style = T.sub.copy(color = C.accent))
+                        } else if (isChanged) {
                             Text("Changed: kept as a change", style = T.sub.copy(color = C.accent))
                             Pill("Undo", quiet = true) { should.remove(t.id) }
+                            Pill("Save") { saveOne(t) }
                         } else {
                             val on = ticked[t.id] ?: right
                             Chip(if (on) "✓ Right" else "Right?", on) { ticked[t.id] = !on }
+                            if (on) Pill("Save") { saveOne(t) }
                         }
                     }
                     PreviewSeek(t)
