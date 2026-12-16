@@ -741,7 +741,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.twiceView(ui: Ui) {
             Section("SONGS HERE TWICE · ${g0.size} SONG${if (g0.size != 1) "S" else ""} · ${g0.sumOf { it.size - 1 }} SECOND COP${if (g0.sumOf { it.size - 1 } != 1) "IES" else "Y"}")
             Text("Each song this $DEVICE has more than once (the same title and artist in another album, single or file), the copy " +
                 "most worth keeping first. ▶ plays a copy (with a seek bar to skip through it), so you can tell a real copy from a " +
-                "broken file. Mark the ones to remove; nothing is removed until you tap Remove. Only this $DEVICE's copies are here: " +
+                "broken file. Mark the ones to remove; nothing is removed until you tap Remove. Versions of one song, not copies (a " +
+                "remix, a live take, another feature): Not a copy, and they aren't listed again. Only this $DEVICE's copies are here: " +
                 "the other device shows its own the same way.", style = T.sub, modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
             val picks = g0.map { g -> g to g.filter { ui.dupeRemove["twice:" + it.id] == true }.map { it.id }.toSet() }
             val n = picks.sumOf { (g, rm) -> if (rm.size >= g.size) g.size - 1 else rm.size }
@@ -752,7 +753,12 @@ private fun androidx.compose.foundation.lazy.LazyListScope.twiceView(ui: Ui) {
                     Music.removeDupes(picks); picks.forEach { (g, _) -> g.forEach { ui.dupeRemove.remove("twice:" + it.id) } } }
             }
             for (g in g0) {
-                Section(g[0].title.uppercase() + " · " + g[0].artist.split(",")[0].trim().uppercase() + " · ${g.size} COPIES")
+                // (8.4.13, the owner's) Not a copy: versions of one song (a remix, a live take, a feature) leave the list
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) { Section(g[0].title.uppercase() + " · " + g[0].artist.split(",")[0].trim().uppercase() + " · ${g.size} COPIES") }
+                    Pill("Not a copy", quiet = true) { g.forEach { ui.dupeRemove.remove("twice:" + it.id) }; org.omarchy.music.LibraryMatch.notACopy(g) }
+                    Spacer(Modifier.width(10.dp))
+                }
                 g.forEachIndexed { i, t ->
                     DupeCopyRow(t, best = i == 0, info = Music.copyInfo(t), where = Music.whereIs(t),
                         remove = ui.dupeRemove["twice:" + t.id] == true) { ui.dupeRemove["twice:" + t.id] = it }

@@ -97,7 +97,17 @@ object LibraryMatch {
     fun twiceHere(): List<List<Track>> = runCatching { Music.mySongs() }.getOrDefault(emptyList())
         .filter { it.title.isNotBlank() }.groupBy { LibraryMatchRules.key(it.title, it.artist) }.values
         .filter { it.size > 1 }.map { g -> g.sortedByDescending { Music.copyRank(it) } }
+        .let { gs -> val no = Music.notDupes; if (no.isEmpty()) gs else gs.filter { Music.dupeKey(it) !in no } }   // (8.4.13) Not a copy
         .sortedBy { it[0].title.lowercase() }
+
+    /** (8.4.13, the owner's) Songs here twice › Not a copy: they're versions of one song (a remix, a live take, a feature),
+     *  not copies, and aren't listed again. Kept with Duplicates' "Not a duplicate" (it syncs and is in backups); a new
+     *  copy of the song found later lists it again. */
+    fun notACopy(g: List<Track>) {
+        Music.notDupes = Music.notDupes + Music.dupeKey(g); Music.saveState()
+        Music.musicVersion++
+        Music.toast("“${g[0].title}”: not a copy, so it isn't listed here again")
+    }
 
     fun tally(): Pair<String, String> {
         val t = loaded()

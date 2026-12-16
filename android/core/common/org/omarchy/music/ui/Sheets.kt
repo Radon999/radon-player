@@ -2393,8 +2393,11 @@ private fun Line(name: String, state: String, ok: Boolean, note: String = "", in
     var asked by remember(name) { mutableStateOf(false) }
     val seenKey = "info_seen_$name"
     val unseen = seen.isNotEmpty() && org.omarchy.music.Prefs.text(seenKey) != seen.hashCode().toString()
-    Row((if (favOnly) Modifier.layoutId("favline") else Modifier).fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-        Row(Modifier.weight(1f).padding(end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+    // (8.4.13, the owner's) Its name and its buttons side by side; when the buttons need more than about half the width
+    // (Other device's songs: Comparing…, Review…, Songs here twice…) they go on a line of their own under the name, which
+    // before was squeezed to one letter a line
+    NameThenActions((if (favOnly) Modifier.layoutId("favline") else Modifier).fillMaxWidth().padding(vertical = 3.dp), {
+        Row(Modifier.padding(end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f, fill = false)) {
                 Text(name, style = T.body.copy(fontSize = 16.sp))
                 if (query != null && where.isNotEmpty()) Text(where, style = T.sub.copy(color = C.muted, fontSize = 12.sp))
@@ -2406,6 +2409,7 @@ private fun Line(name: String, state: String, ok: Boolean, note: String = "", in
                 if (unseen) org.omarchy.music.Prefs.setText(seenKey, seen.hashCode().toString())
             }
         }
+    }) {
         // (switches without the 48 dp of room Material gives each: rows sit close together now their text is behind ⓘ)
         androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalMinimumInteractiveComponentSize provides 36.dp) {
             Row(verticalAlignment = Alignment.CenterVertically) { actions() }
@@ -2417,6 +2421,28 @@ private fun Line(name: String, state: String, ok: Boolean, note: String = "", in
         InfoDialog(name, about, now, ok, more) { asked = false }
     }
 }
+
+/** A setting's row: [name] on the left, [actions] on the right, both centred on one line; when the actions would take
+ *  more than [ACTIONS_SHARE] of the width, they go under the name instead, at the right, so the name always has room. */
+@Composable
+private fun NameThenActions(modifier: Modifier, name: @Composable () -> Unit, actions: @Composable () -> Unit) {
+    androidx.compose.ui.layout.Layout(content = { Box { name() }; Box { actions() } }, modifier = modifier) { ms, c ->
+        val w = if (c.hasBoundedWidth) c.maxWidth else c.minWidth.coerceAtLeast(1)
+        // how wide the actions would be, given all the room (some can't say: then measured as they are)
+        val want = try { ms[1].maxIntrinsicWidth(c.maxHeight) } catch (_: Exception) { -1 }
+        val stack = want > w * ACTIONS_SHARE
+        val loose = androidx.compose.ui.unit.Constraints(maxWidth = w)
+        val a = ms[1].measure(if (stack || want < 0) loose else androidx.compose.ui.unit.Constraints(maxWidth = minOf(want, w)))
+        val stacked = stack || a.width > w * ACTIONS_SHARE
+        val n = ms[0].measure(androidx.compose.ui.unit.Constraints(maxWidth = if (stacked) w else (w - a.width).coerceAtLeast(0)))
+        if (stacked) layout(w, n.height + a.height) { n.place(0, 0); a.place(w - a.width, n.height) }
+        else {
+            val h = maxOf(n.height, a.height)
+            layout(w, h) { n.place(0, (h - n.height) / 2); a.place(w - a.width, (h - a.height) / 2) }
+        }
+    }
+}
+private const val ACTIONS_SHARE = 0.55f
 
 /** The ⓘ of a setting (or the red "!" of one that must be read): a small circle to tap. */
 @Composable
