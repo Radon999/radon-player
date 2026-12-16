@@ -28,3 +28,26 @@ class MoodExamplesKeptTest {
         assertTrue(MoodExampleRules.all(mine).size == 1 && MoodExampleRules.all(moved).size == 1)
     }
 }
+
+class MoodExamplesAnyCopyTest {
+    private fun ex(title: String, had: List<String>, right: Boolean, should: List<String> = emptyList(), at: Long = 1) =
+        MoodExampleRules.Example(title, "Masked Wolf", had, right, should, at)
+
+    /** (8.4.11, the owner's Astronaut in the Ocean) the clean copy's moods are the explicit copy's, and the other way round. */
+    @Test fun cleanAndExplicitAreOneSong() {
+        val m = MoodExampleRules.moodsBySong(listOf(ex("Astronaut in the Ocean (Clean)", listOf("Energetic", "Sad"), true)))
+        org.junit.Assert.assertEquals(listOf("Energetic", "Sad"), m[statsKey("Astronaut in the Ocean", "Masked Wolf")])
+        org.junit.Assert.assertEquals(listOf("Energetic", "Sad"), m[statsKey("Astronaut in the Ocean [Explicit]", "Masked Wolf")])
+        org.junit.Assert.assertEquals(listOf("Energetic", "Sad"), m[statsKey("Astronaut in the Ocean (Edited)", "Masked Wolf")])
+        // an acoustic version is a song of its own
+        org.junit.Assert.assertEquals(null, m[statsKey("Astronaut in the Ocean (Acoustic)", "Masked Wolf")])
+    }
+
+    /** A wrong one gives the moods you set; the newest example of a song wins. */
+    @Test fun wrongGivesWhatYouSetAndNewestWins() {
+        val m = MoodExampleRules.moodsBySong(listOf(
+            ex("Song", listOf("Happy"), false, listOf("Sad", "Calm"), at = 1),
+            ex("Song (Clean)", listOf("Sad", "Calm"), false, listOf("Bittersweet", "Calm"), at = 2)))
+        org.junit.Assert.assertEquals(listOf("Bittersweet", "Calm"), m[statsKey("Song", "Masked Wolf")])
+    }
+}

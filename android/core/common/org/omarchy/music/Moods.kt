@@ -186,14 +186,14 @@ object Moods {
      *  no song needs hearing again). */
     private const val RULES = 10   // 10 (8.4.2): old readings read for what they meant; a loud song never sounds calm. 9 9 (8.4.1): Sad, Bittersweet, Focus, Calm and Dreamy need two clues that agree. 4: a heard song gets every mood that fits fairly well, not only its main one; 5: the sound check; 6: 8.4; 7: clashes with the sound; 8: Last.fm tags add moods
 
-    private class Memo(val stamp: Triple<Int, Int, Int>) {
+    private class Memo(val stamp: Triple<Int, Int, Pair<Int, Int>>) {
         val judged = ConcurrentHashMap<String, Judged>()
         @Volatile var index: Map<String, List<Track>>? = null
     }
-    @Volatile private var memo = Memo(Triple(-1, -1, -1))
+    @Volatile private var memo = Memo(Triple(-1, -1, -1 to -1))
 
     private fun memoNow(): Memo {
-        val stamp = Triple(version, Music.songsVersion, RULES)
+        val stamp = Triple(version, Music.songsVersion, RULES to MoodExamples.version)
         memo.let { if (it.stamp == stamp) return it }
         return Memo(stamp).also { memo = it }
     }
@@ -226,9 +226,13 @@ object Moods {
         // (8.4: Party and Hype, in files and backups from before, are Energetic)
         val sures = MoodRules.canonAll(sure.split(';'))
         val mine = e != null && e.own.isNotEmpty() && sures.isNotEmpty()
+        // (8.4.11, the owner's) moods you marked right or set on this song, on any copy of it: a clean copy's for the
+        // explicit one you download later (and the other way round), no scan needed
+        val fromExample = if (mine) null else runCatching { MoodExamples.moodsOf(t) }.getOrNull()
         val moods = when {
             // Yours (Tagger): exactly those, in that order.
             mine -> sures.map { it to 1.0 }
+            fromExample != null -> fromExample.map { it to 1.0 }
             // (8.4.2) Moods match, this device following the other: the main device's moods, ahead of any in the file
             e != null && e.own.isEmpty() && e.kept.isNotEmpty() && MoodMatch.takes ->
                 MoodRules.shape(e.kept, MoodRules.MOST_TAGGED).mapIndexed { i, m -> m to (if (i == 0) e.keptSure else e.keptSure * 0.8) }
@@ -900,6 +904,7 @@ object Moods {
             val m = runCatching { AudioTools.modified(p) }.getOrNull() ?: continue   // gone
             val e = fresh(p, t, m)
             if (e.picked.isNotEmpty()) continue   // yours: as you set it
+            if (e.own.isEmpty() && runCatching { MoodExamples.moodsOf(t) }.getOrNull() != null) continue   // (8.4.11) an example of yours: as you said
             if (settled(e)) continue              // its file has its moods already: kept as they are
             // (8.4.10) only a file whose moods would really change (not the same moods in another order or under an old
             // name), and never the main device's moods on a device that follows them: a whole library was written again
@@ -1001,6 +1006,7 @@ object Moods {
             val p = pathOf(t) ?: continue
             val e = synchronized(lock) { known[p] }
             if (e?.picked?.isNotEmpty() == true || settled(e)) continue
+            if (e?.own.isNullOrEmpty() && runCatching { MoodExamples.moodsOf(t) }.getOrNull() != null) continue   // (8.4.11) an example of yours
             if (!scanned(e)) { n++; if (e?.full != true) audio += t.duration.takeIf { it > 0 } ?: 200.0; if (e == null || wordsNeeded(e)) words++ }
         }
         n to (estimate("full", 0, audio) + estimate("words", words))

@@ -85,6 +85,20 @@ object MoodExamples {
         return when (markedSet[statsKey(t.title, t.artist)]) { null -> NOT_MARKED; true -> RIGHT; false -> CHANGED }
     }
 
+    @Volatile private var moodsFor: Pair<Triple<String, String, Boolean>, Map<Pair<String, String>, List<String>>>? = null
+
+    /** (8.4.11, the owner's) The moods your examples give a song, on any copy of it (clean or explicit, a new download of
+     *  it): what you marked right, or what you set it to. Null when it has none. Safe off the screen's thread. */
+    fun moodsOf(t: Track): List<String>? {
+        val k = Triple(Prefs.text(MoodExampleRules.PREF), Prefs.text(MoodExampleRules.MOVED), Prefs.on(CREATOR_KEY))
+        val got = moodsFor?.takeIf { it.first == k }?.second ?: run {
+            val all = (if (k.third) base() else emptyList()) + MoodExampleRules.all(k.second) + MoodExampleRules.all(k.first)
+            MoodExampleRules.moodsBySong(all).also { moodsFor = k to it }
+        }
+        if (got.isEmpty() || t.title.isBlank()) return null
+        return got[statsKey(t.title, t.artist)]
+    }
+
     /** The example of a song, if it has one. */
     fun of(t: Track): MoodExampleRules.Example? = statsKey(t.title, t.artist).let { k -> own().firstOrNull { it.key == k } }
 

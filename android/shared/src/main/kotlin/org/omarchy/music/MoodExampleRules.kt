@@ -47,6 +47,16 @@ object MoodExampleRules {
 
     fun remove(text: String, key: Pair<String, String>): String = all(text).filter { it.key != key }.joinToString("\n") { line(it) }
 
+    /** (8.4.11, the owner's) The moods an example says a song has: the ones it had when they were right, else the ones it
+     *  should have (empty: none said). */
+    fun moodsOf(e: Example): List<String> = MoodRules.canonAll(if (e.right) e.had else e.should).filter { it in MoodRules.ALL }
+
+    /** (8.4.11) Each song's moods by its examples, the newest of a song winning, keyed as songs are across their copies
+     *  ([statsKey]: a clean and an explicit copy, "(Edited)", a censored title, are one song; an acoustic or live
+     *  version isn't). Songs whose example names no mood are left out. */
+    fun moodsBySong(examples: List<Example>): Map<Pair<String, String>, List<String>> =
+        examples.sortedBy { it.at }.associate { it.key to moodsOf(it) }.filterValues { it.isNotEmpty() }
+
     /** "%d right, %d wrong". */
     fun counts(list: List<Example>): Pair<Int, Int> = list.count { it.right } to list.count { !it.right }
 
