@@ -16,7 +16,7 @@ class TasteRulesTest {
     private fun at(y: Int, mo: Int, d: Int, h: Int = 12, mi: Int = 0) = LocalDateTime.of(y, mo, d, h, mi).toEpochSecond(zone)
     private val now = at(2026, 11, 14)
     private fun count(vararg plays: Heard, hour: Int = 12, moodOf: (Pair<String, String>) -> String? = { null }) =
-        TasteRules.count(plays.toList(), now, hour, today, zone, moodOf)
+        TasteRules.count(plays.toList(), now, hour, today, zone) { k -> listOfNotNull(moodOf(k)) }
     private val song = statsKey("Yellow", "Coldplay")
 
     @Test fun aSongsPlaysItsFirstAndItsLast() {
@@ -93,5 +93,12 @@ class TasteRulesTest {
         assertEquals("${song.first}\t${song.second}", c.moodPlays[0].song)
         assertEquals(mapOf("Happy" to 1), c.moodMonth)
         assertEquals(mapOf("Happy" to 1), c.moodHour)
+    }
+
+    /** (8.4.12, the owner's) every mood of a song counts, not only its main one */
+    @Test fun everyMoodOfASongCounts() {
+        val c = TasteRules.count(listOf(Heard(at(2026, 11, 10), "Coldplay", "Yellow")), now, 12, today, zone) { listOf("Energetic", "Focus") }
+        assertEquals(1, c.moodMonth["Energetic"]); assertEquals(1, c.moodMonth["Focus"])
+        assertEquals(2, c.moodPlays.size)
     }
 }

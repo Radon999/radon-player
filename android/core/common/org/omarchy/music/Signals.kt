@@ -122,7 +122,8 @@ object Signals {
         val all = (offered + extra).distinctBy { SignalRules.songKey(it.title, it.artist) }
         val sigs = all()
         val seedSound = seed?.let { soundOf(it) }
-        val seedMood = seed?.let { runCatching { Moods.of(Music.localOf(it)) }.getOrNull() }
+        // (8.4.12, the owner's) every mood of the song counts: a song shares the mood when any of their moods are the same
+        val seedMood = seed?.let { runCatching { Moods.all(Music.localOf(it)).toSet() }.getOrNull() }?.takeIf { it.isNotEmpty() }
         val hourSlot = (java.time.LocalTime.now().hour / 4).coerceIn(0, 5)
         val bad = introSuccess().filterValues { it < 0.25 }.keys
         val places = placeShares()
@@ -142,7 +143,7 @@ object Signals {
                 artistPlays = artistPlays(taste?.facts?.artistAll, lead),
                 near = near[lead] ?: 0.0, after = after[key] ?: 0,
                 sound = if (seedSound != null && snd != null) AutoplayRules.soundClose(seedSound.bpm, seedSound.loud, snd.bpm, snd.loud) else null,
-                sameMood = seedMood != null && runCatching { Moods.of(local) }.getOrNull() == seedMood,
+                sameMood = seedMood != null && runCatching { Moods.all(local).any { it in seedMood } }.getOrDefault(false),
                 hourFit = habits?.hours?.get(lead)?.get(hourSlot) ?: 0.0,
                 artistDown = a != null && (a.noAuto > 0 || SignalRules.thumb(a) < 0), artistUp = SignalRules.thumb(a) > 0,
                 introFail = lead in bad,

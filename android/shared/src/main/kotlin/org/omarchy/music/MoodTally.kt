@@ -14,6 +14,11 @@ object MoodTally {
         return out
     }
 
+    /** (8.4.12, the owner's: a song counts in every one of its moods) How many plays from fromEpoch to toEpoch, each
+     *  once however many moods its song has: what a mood's percent is of. */
+    fun plays(plays: List<MoodPlay>, fromEpoch: Long, toEpoch: Long): Int =
+        plays.asSequence().filter { it.t >= fromEpoch && it.t < toEpoch }.map { it.t to it.song }.toSet().size
+
     /** The mood played most in counts, with its plays; null when counts has fewer than minPlays in all. */
     fun top(counts: Map<String, Int>, minPlays: Int = 1): Pair<String, Int>? {
         if (counts.values.sum() < minPlays) return null
@@ -21,16 +26,17 @@ object MoodTally {
     }
 
     /** Percent (0–100, rounded down) of counts that mood is; 0 when counts is empty. */
-    fun percent(counts: Map<String, Int>, mood: String): Int {
-        val all = counts.values.sum()
+    fun percent(counts: Map<String, Int>, mood: String, total: Int = counts.values.sum()): Int {
+        val all = total
         return if (all == 0) 0 else (counts[mood] ?: 0) * 100 / all
     }
 
     /** The mood that grew most between before and now, as a share of each span's plays: (mood, percent before,
      *  percent now). Only when both spans have at least minPlays, the mood is up by at least minPoints percentage
      *  points and to at least 1.5 times its old share. Null when nothing shifted that much. */
-    fun shift(now: Map<String, Int>, before: Map<String, Int>, minPlays: Int = 20, minPoints: Int = 8): Triple<String, Int, Int>? {
-        val a = now.values.sum(); val b = before.values.sum()
+    fun shift(now: Map<String, Int>, before: Map<String, Int>, minPlays: Int = 20, minPoints: Int = 8,
+              nowTotal: Int = now.values.sum(), beforeTotal: Int = before.values.sum()): Triple<String, Int, Int>? {
+        val a = nowTotal; val b = beforeTotal
         if (a < minPlays || b < minPlays) return null
         return now.keys.mapNotNull { m ->
             val p = (now[m] ?: 0) * 100.0 / a
@@ -67,8 +73,9 @@ object MoodTally {
 
     /** A mood you used to play (at least minShare percent of allTime, and minPlays of it) that's down to under a third
      *  of that share lately (recent has at least minRecent plays). The most fallen first; null if none. */
-    fun neglected(allTime: Map<String, Int>, recent: Map<String, Int>, minShare: Int = 6, minPlays: Int = 30, minRecent: Int = 30): String? {
-        val a = allTime.values.sum(); val r = recent.values.sum()
+    fun neglected(allTime: Map<String, Int>, recent: Map<String, Int>, minShare: Int = 6, minPlays: Int = 30, minRecent: Int = 30,
+                  allTotal: Int = allTime.values.sum(), recentTotal: Int = recent.values.sum()): String? {
+        val a = allTotal; val r = recentTotal
         if (a == 0 || r < minRecent) return null
         return allTime.entries.filter { (m, n) ->
             n >= minPlays && n * 100.0 / a >= minShare && (recent[m] ?: 0) * 100.0 / r < n * 100.0 / a / 3
@@ -100,14 +107,14 @@ object MoodTally {
     /** The month most given to one mood, compared with the year as a whole ("December was your most Calm month"):
      *  the month, the mood and its share there (percent), when it's at least 1.3 times its share over the year and the
      *  month has minPlays plays of moods or more; null otherwise. */
-    fun moodiestMonth(byMonth: Map<Int, Map<String, Int>>, minPlays: Int = 20): Triple<Int, String, Int>? {
+    fun moodiestMonth(byMonth: Map<Int, Map<String, Int>>, minPlays: Int = 20, playsIn: Map<Int, Int> = emptyMap()): Triple<Int, String, Int>? {
         val year = HashMap<String, Int>()
         for (c in byMonth.values) for ((k, v) in c) year.merge(k, v, Int::plus)
         val total = year.values.sum().toDouble()
         if (total <= 0) return null
         var best: Triple<Int, String, Int>? = null; var lift = 1.3
         for ((m, c) in byMonth) {
-            val n = c.values.sum()
+            val n = playsIn[m] ?: c.values.sum()   // (8.4.12) its plays, each once, when known
             if (n < minPlays) continue
             for ((mood, v) in c) {
                 val share = v.toDouble() / n; val usual = (year[mood] ?: 0) / total

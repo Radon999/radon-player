@@ -56,12 +56,12 @@ object TasteRules {
     /** Within an hour either side of hour, round midnight too. */
     fun aroundHour(at: Int, hour: Int) = Math.floorMod(at - hour + 12, 24) - 12 in -1..1
 
-    /** Adds up plays as of nowS (seconds), the hour and the day it is in zone. moodOf: the mood of a song of yours
-     *  by its stats key, or null (asked once per song). A play with no time is left out. */
+    /** Adds up plays as of nowS (seconds), the hour and the day it is in zone. moodOf: the moods of a song of yours
+     *  by its stats key, every one of them (8.4.12, the owner's: not only its main one), empty for none (asked once per song). A play with no time is left out. */
     fun count(plays: Iterable<Heard>, nowS: Long, hour: Int, today: LocalDate, zone: ZoneId,
-              moodOf: (Pair<String, String>) -> String?): TasteCounts {
+              moodOf: (Pair<String, String>) -> List<String>): TasteCounts {
         val c = TasteCounts()
-        val moods = HashMap<Pair<String, String>, String?>()
+        val moods = HashMap<Pair<String, String>, List<String>>()
         for (p in plays) {
             if (p.t <= 0) continue
             c.total++
@@ -90,8 +90,7 @@ object TasteRules {
             val thisMonth = d.year == today.year && d.month == today.month
             if (thisMonth) { c.monthPlays++; c.calSongs.merge(k, 1, Int::plus); if (lead.isNotEmpty()) c.calArtist.merge(lead, 1, Int::plus) }
             // A song with no mood is asked about once too (before: at every one of its plays)
-            val mood = if (moods.containsKey(k)) moods[k] else moodOf(k).also { moods[k] = it }
-            if (mood != null) {
+            for (mood in moods.getOrPut(k) { moodOf(k) }) {
                 c.moodPlays += MoodPlay(p.t, mood, "${k.first}\t${k.second}")
                 if (age < 30 * DAY) c.moodMonth.merge(mood, 1, Int::plus)
                 if (thisMonth) c.calMood.merge(mood, 1, Int::plus)

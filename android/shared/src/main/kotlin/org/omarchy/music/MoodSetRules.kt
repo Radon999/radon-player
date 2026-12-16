@@ -128,11 +128,12 @@ object MoodSetRules {
         }
     }
 
-    /** The same main mood several songs running (newest last): the mood and how many, when three or more. */
-    fun run(moods: List<String?>): Pair<String, Int>? {
+    /** (8.4.12, the owner's: every mood counts, not only the main one) One mood several songs running share (each song
+     *  with all its moods, newest last): the mood and how many, when three or more; the longest run wins. */
+    fun runAny(moods: List<List<String>>): Pair<String, Int>? {
         val last = moods.lastOrNull() ?: return null
-        val n = moods.reversed().takeWhile { it == last }.size
-        return if (n >= 3) last to n else null
+        return last.map { m -> m to moods.reversed().takeWhile { m in it }.size }
+            .filter { it.second >= 3 }.maxByOrNull { it.second }
     }
 
     /** An answer said back to the DJ: "yes", "no", or anything else (asked for as a request). */

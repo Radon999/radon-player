@@ -19,8 +19,8 @@ object FactRules {
 
     /** "Lately it's been mostly … songs": the month's top mood and its percent, when the month has twenty plays with
      *  a mood and that mood is a quarter of them or more. */
-    fun moodShare(moodMonth: Map<String, Int>): Pair<String, Int>? {
-        val plays = moodMonth.values.sum()
+    fun moodShare(moodMonth: Map<String, Int>, total: Int = moodMonth.values.sum()): Pair<String, Int>? {
+        val plays = total   // (8.4.12) the month's plays, each once (a song counts in every one of its moods)
         return moodMonth.maxByOrNull { it.value }?.takeIf { plays >= 20 && it.value * 4 >= plays }?.let { it.key to it.value * 100 / plays }
     }
 

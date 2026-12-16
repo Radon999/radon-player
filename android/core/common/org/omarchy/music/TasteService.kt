@@ -92,7 +92,7 @@ object TasteService {
         val h = java.time.LocalTime.now().hour
         val heard = history()
         val habits = runCatching { HabitRules.count(heard, nowS) { t -> java.time.Instant.ofEpochSecond(t).atZone(zone).hour } }.getOrNull()
-        val c = TasteRules.count(heard, nowS, h, java.time.LocalDate.now(zone), zone) { k -> mine[k]?.let { runCatching { Moods.of(it) }.getOrNull() } }
+        val c = TasteRules.count(heard, nowS, h, java.time.LocalDate.now(zone), zone) { k -> mine[k]?.let { runCatching { Moods.all(it) }.getOrNull() }.orEmpty() }
         val names = c.names; val last = c.last; val recent = c.recent; val hour = c.hour; val years = c.years; val artists = c.artists
         val count = c.count; val first = c.first; val artistAll = c.artistAll; val artistMonth = c.artistMonth; val hours = c.hours
         val total = c.total; val since = c.since; val moodPlays = c.moodPlays; val moodMonth = c.moodMonth; val moodHour = c.moodHour

@@ -1010,7 +1010,7 @@ object Dj {
             val n = saidPlays(taste, s)
             streakDays[songKey(s)]?.let { d -> out["streak:$id"] = say("v-streak", "You've played ${q(s)} on $d of the last seven days. It's in this set too.", "${q(s)} has been on $d of your last seven days. It's here again.", "$d days out of the last seven, you've played ${q(s)}. It's in this set.") }
             if (songKey(s) in yearAgo) out["year-ago:$id"] = say("v-year-ago", "A year ago this week you were playing ${q(s)} as well.", "This week last year, ${q(s)} was in your rotation too.", "${q(s)} was on for you a year ago this week.")
-            if (topMood != null && runCatching { Moods.of(s) }.getOrNull() == topMood)
+            if (topMood != null && topMood in runCatching { Moods.all(s) }.getOrDefault(emptyList()))
                 out["mood-next:$id"] = say("v-mood-next", "${q(s)} is ${withArticle(Moods.adjective(topMood))} one, the mood you've played most this month.", "The mood you've played most this month is ${Moods.adjective(topMood)}, and ${q(s)} fits it.")
             WholeArtists.lead(s.artist).takeIf { it.isNotEmpty() }?.let { a ->
                 f.artistFirst[a]?.let { t ->
@@ -1055,7 +1055,8 @@ object Dj {
             }
         }
         // Your moods
-        FactRules.moodShare(f.calMood)?.let { (m, percent) ->
+        FactRules.moodShare(f.calMood, MoodTally.plays(taste.moodPlays,
+            TasteRules.monthStarts(java.time.LocalDate.now(), java.time.ZoneId.systemDefault()).first, Long.MAX_VALUE))?.let { (m, percent) ->
             out["mood-month"] = say("v-mood-month", "Lately it's been mostly ${Moods.adjective(m)} songs, $percent percent of what you played from your collection this month.", "$percent percent of what you played from your collection this month was ${Moods.adjective(m)}.")
         }
         taste.moodHour.maxByOrNull { it.value }?.takeIf { it.value >= 10 }?.let { (m, _) ->
@@ -1196,11 +1197,14 @@ object Dj {
         val month = MoodTally.counts(plays, monthStart, nowS + 1)
         val before = MoodTally.counts(plays, lastStart, monthStart)
         val all = MoodTally.counts(plays, Long.MIN_VALUE, Long.MAX_VALUE)
+        // (8.4.12) each span's plays, each once: a song counts in every one of its moods, so the moods add up to more
+        val weekN = MoodTally.plays(plays, nowS - 7 * day, nowS + 1); val monthN = MoodTally.plays(plays, monthStart, nowS + 1)
+        val beforeN = MoodTally.plays(plays, lastStart, monthStart); val allN = MoodTally.plays(plays, Long.MIN_VALUE, Long.MAX_VALUE)
         fun adj(m: String) = Moods.adjective(m)
         MoodTally.top(week, minPlays = 15)?.let { (m, n) ->
             out["mood-week"] = say("fact-mood-week",
                 "This week it's been mostly ${adj(m)} songs. ${num(n)} plays of them.",
-                "The mood of your week is ${m}. ${MoodTally.percent(week, m)} percent of what you played from your collection.",
+                "The mood of your week is ${m}. ${MoodTally.percent(week, m, weekN)} percent of what you played from your collection.",
                 "If this week had a mood, it'd be $m. You played ${num(n)} ${adj(m)} songs.")
         }
         // Now and then a mood other than your top one: any mood you've played enough of, picked at random each time
@@ -1209,16 +1213,16 @@ object Dj {
             val n = all.getValue(m)
             val mo = month[m] ?: 0
             out["mood-any:$m"] = say("fact-mood-any",
-                "${MoodTally.percent(all, m)} percent of what you play from your collection is ${adj(m)}. That's ${num(n)} plays.",
+                "${MoodTally.percent(all, m, allN)} percent of what you play from your collection is ${adj(m)}. That's ${num(n)} plays.",
                 "${m.replaceFirstChar { it.uppercase() }} songs: ${num(n)} plays all told" + (if (mo > 0) ", and ${num(mo)} this month." else ", but none this month."),
-                "You've played ${num(n)} ${adj(m)} songs, ${MoodTally.percent(all, m)} percent of your listening.",
-                if (mo > 0) "This month you've played ${num(mo)} ${adj(m)} songs, ${MoodTally.percent(month, m)} percent of the month."
+                "You've played ${num(n)} ${adj(m)} songs, ${MoodTally.percent(all, m, allN)} percent of your listening.",
+                if (mo > 0) "This month you've played ${num(mo)} ${adj(m)} songs, ${MoodTally.percent(month, m, monthN)} percent of the month."
                     else "${m.replaceFirstChar { it.uppercase() }} songs: ${num(n)} plays all told, though none this month.")
         }
         MoodTally.top(all, minPlays = 100)?.let { (m, n) ->
-            out["mood-all"] = say("v-mood-all", "All time, the mood you play most is $m. ${num(n)} plays, ${MoodTally.percent(all, m)} percent of your music.", "$m is your most played mood of all. ${num(n)} plays, ${MoodTally.percent(all, m)} percent of your music.")
+            out["mood-all"] = say("v-mood-all", "All time, the mood you play most is $m. ${num(n)} plays, ${MoodTally.percent(all, m, allN)} percent of your music.", "$m is your most played mood of all. ${num(n)} plays, ${MoodTally.percent(all, m, allN)} percent of your music.")
         }
-        MoodTally.shift(month, before)?.let { (m, was, pct) ->
+        MoodTally.shift(month, before, nowTotal = monthN, beforeTotal = beforeN)?.let { (m, was, pct) ->
             out["mood-shift:$m"] = say("fact-mood-shift",
                 "You've been going for more $m than usual. Up from $was percent last month to $pct percent now.",
                 "Your $m songs went from $was percent of your plays to $pct percent this month.",
@@ -1249,7 +1253,9 @@ object Dj {
             val byMonth = HashMap<Int, HashMap<String, Int>>()
             for (p in plays) if (p.t >= since && p.mood.isNotBlank())
                 byMonth.getOrPut(java.time.Instant.ofEpochSecond(p.t).atZone(zone).monthValue - 1) { HashMap() }.merge(MoodRules.canon(p.mood), 1, Int::plus)
-            MoodTally.moodiestMonth(byMonth, minPlays = 40)?.let { (m, mood, pct) ->
+            val playsIn = plays.filter { it.t >= since && it.mood.isNotBlank() }.map { it.t to it.song }.toSet()
+                .groupingBy { java.time.Instant.ofEpochSecond(it.first).atZone(zone).monthValue - 1 }.eachCount()
+            MoodTally.moodiestMonth(byMonth, minPlays = 40, playsIn = playsIn)?.let { (m, mood, pct) ->
                 val month = Wrapped.MONTH_NAMES[m]
                 out["mood-month:$mood"] = say("fact-mood-month",
                     "$month was your most ${Moods.adjective(mood)} month this year. $pct percent of what you played was $mood.",
@@ -1258,11 +1264,11 @@ object Dj {
             }
         }
         // Energetic's share (8.4: Hype's until Party and Hype became Energetic)
-        val hype = MoodTally.percent(all, "Energetic")
-        if (all.values.sum() >= 100 && hype >= 5) out["mood-hype"] = if (hype >= 25) say("v-mood-hype-lots", "About $hype percent of your listening is high energy. You like it loud.", "Energetic songs make up about $hype percent of your listening. That's a lot of it.")
+        val hype = MoodTally.percent(all, "Energetic", allN)
+        if (allN >= 100 && hype >= 5) out["mood-hype"] = if (hype >= 25) say("v-mood-hype-lots", "About $hype percent of your listening is high energy. You like it loud.", "Energetic songs make up about $hype percent of your listening. That's a lot of it.")
             else say("v-mood-hype", "About $hype percent of your music is Energetic.", "Energetic songs account for about $hype percent of your music.")
         // A mood you've drifted away from
-        MoodTally.neglected(all, month)?.let { m ->
+        MoodTally.neglected(all, month, allTotal = allN, recentTotal = monthN)?.let { m ->
             out["mood-neglected:$m"] = say("v-mood-neglected", "You used to play a lot of ${adj(m)} songs, but hardly any lately. One might turn up soon.", "Your ${adj(m)} songs got a lot of plays once. Not so much lately.")
         }
     }
@@ -1744,10 +1750,13 @@ object Dj {
     /** Same mood, new artist: the mood of what's playing, from artists of yours you hardly play. */
     private fun setSameMood(taste: Taste): Pair<List<Track>, String>? {
         val seed = runCatching { Music.current() }.getOrNull()?.takeIf { Moods.of(it) != null } ?: taste.recent.firstOrNull { Moods.of(it) != null } ?: return null
-        val mood = Moods.of(seed) ?: return null
         val lots = taste.artists.take(25).map { norm(it) }.toSet() + norm(WholeArtists.lead(seed.artist))
-        val pool = moodSongs(taste, mood).filter { norm(WholeArtists.lead(it.artist)) !in lots }
-        val songs = pick(pool.take(80), SET, used)
+        // (8.4.12, the owner's: every mood counts, not only the main one) any of the song's moods, a different one each time
+        var mood = ""; var songs = emptyList<Track>()
+        for (m in Moods.all(seed).shuffled()) {
+            songs = pick(moodSongs(taste, m).filter { norm(WholeArtists.lead(it.artist)) !in lots }.take(80), SET, used)
+            if (songs.size >= 3) { mood = m; break }
+        }
         if (songs.size < 3) return null
         val s = songs[0]
         return songs to say("samemood",
@@ -1758,7 +1767,7 @@ object Dj {
 
     /** Opposite day: the mood across from the one you've played most lately (sad lately: happy songs). */
     private fun setOpposite(taste: Taste): Pair<List<Track>, String>? {
-        val lately = taste.recent.take(40).mapNotNull { runCatching { Moods.of(it) }.getOrNull() }
+        val lately = taste.recent.take(40).flatMap { runCatching { Moods.all(it) }.getOrDefault(emptyList()) }
         val usual = lately.groupingBy { it }.eachCount().maxByOrNull { it.value }?.takeIf { it.value >= 5 }?.key ?: return null
         val flip = MoodSetRules.opposite(usual)
         val songs = pick(moodSongs(taste, flip).take(60), SET, used)
@@ -1809,10 +1818,10 @@ object Dj {
     /** Your mood a year ago: the mood you played most around this week a year ago, and songs in it. */
     private fun setMoodYearAgo(taste: Taste): Pair<List<Track>, String>? {
         val then = taste.dayAgo[1] ?: return null
-        val mood = then.mapNotNull { runCatching { Moods.of(it) }.getOrNull() }.groupingBy { it }.eachCount()
+        val mood = then.flatMap { runCatching { Moods.all(it) }.getOrDefault(emptyList()) }.groupingBy { it }.eachCount()
             .maxByOrNull { it.value }?.takeIf { it.value >= 3 }?.key ?: return null
         val thenKeys = then.map { songKey(it) }.toSet()
-        val pool = ok(taste, then).filter { Moods.of(it) == mood } + moodSongs(taste, mood).filter { songKey(it) !in thenKeys }
+        val pool = ok(taste, then).filter { mood in Moods.all(it) } + moodSongs(taste, mood).filter { songKey(it) !in thenKeys }
         val songs = pick(pool.take(60), SET, used)
         if (songs.size < 3) return null
         val s = songs[0]

@@ -67,8 +67,10 @@ class MoodSetRulesTest {
         assertEquals("ease", MoodSetRules.readRoom(listOf(8 to true, 9 to true)))
         assertNull(MoodSetRules.readRoom(listOf(3 to true, 3 to false)))
         assertNull(MoodSetRules.readRoom(listOf(3 to true, 8 to true)))
-        assertEquals("Sad" to 3, MoodSetRules.run(listOf("Happy", "Sad", "Sad", "Sad")))
-        assertNull(MoodSetRules.run(listOf("Sad", "Sad")))
+        assertEquals("Sad" to 3, MoodSetRules.runAny(listOf(listOf("Happy"), listOf("Sad"), listOf("Sad"), listOf("Sad"))))
+        assertNull(MoodSetRules.runAny(listOf(listOf("Sad"), listOf("Sad"))))
+        // (8.4.12) a mood that isn't the songs' main one counts too: three songs in a row that are all Focus
+        assertEquals("Focus" to 3, MoodSetRules.runAny(listOf(listOf("Energetic", "Focus"), listOf("Happy", "Focus"), listOf("Focus", "Energetic"))))
     }
 
     @Test fun anAnswerSaidBack() {
@@ -92,5 +94,14 @@ class MoodCalendarTest {
         val (m, mood, pct) = MoodTally.moodiestMonth(byMonth)!!
         assertEquals(0, m); assertEquals("Happy", mood); assertEquals(80, pct)   // 80% Happy stands out a little more than 73% Calm
         assertNull(MoodTally.moodiestMonth(mapOf(0 to mapOf("Happy" to 30))))   // one month: nothing stands out
+    }
+}
+
+/** (8.4.12, the owner's: every mood of a song counts) a mood's percent is of the plays, each once. */
+class MoodTallyPlaysTest {
+    @Test fun percentIsOfPlays() {
+        val plays = listOf(MoodPlay(1, "Energetic", "a"), MoodPlay(1, "Focus", "a"), MoodPlay(2, "Calm", "b"))
+        org.junit.Assert.assertEquals(2, MoodTally.plays(plays, 0, 10))
+        org.junit.Assert.assertEquals(50, MoodTally.percent(MoodTally.counts(plays, 0, 10), "Focus", MoodTally.plays(plays, 0, 10)))
     }
 }

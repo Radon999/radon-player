@@ -603,7 +603,7 @@ object DjDirector {
      *  every half hour. */
     private fun djMoodQuestion() {
         if (!djVoice || !Voice.canSpeak || Remote.active || djTalking || now() - askedAt < 1800 || !Dj.moodSetsOn) return
-        val (mood, n) = MoodSetRules.run(queue.take(index + 1).takeLast(5).map { runCatching { Moods.of(it) }.getOrNull() }) ?: return
+        val (mood, n) = MoodSetRules.runAny(queue.take(index + 1).takeLast(5).map { runCatching { Moods.all(it) }.getOrDefault(emptyList()) }) ?: return
         val other = when (mood) { "Sad", "Bittersweet", "Calm", "Dreamy" -> "mood:Happy"; "Energetic", "Focus" -> "mood:Calm"; else -> return }
         askedAt = now()
         djAsk(Dj.runQuestion(mood, n, other.removePrefix("mood:")), other)
