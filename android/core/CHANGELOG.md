@@ -2,6 +2,12 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 8.4.11: Mood examples you can see and filter (Android, Windows and Linux)
+
+- **The mood face shows on covers too:** a song whose moods you set or marked shows a small mood face, but only on list rows: on a grid of covers it wasn't there at all. Now it's under the cover, beside the plays, never over the picture.
+- **Changed or right at a glance:** the face alone means you changed the song's moods (they were wrong); the face with a green tick means they were right already (Mood is right).
+- **Show only examples, or only the rest:** the Show menu on every list (a mood's list included) has **Mood examples only** and **Not a mood example yet**, so you can go through a mood until every song in it is done.
+
 ## 8.4.10: Scan moods only writes the songs whose moods really change, and moods tuned to your lists (Android, Windows and Linux)
 
 - **No more writing your whole library again:** Scan moods put a song's moods into its file again whenever the text differed at all: the same moods in another order, or under an old name (Party for Energetic), counted as a change, so nearly every song was written again. It now writes a file only when its main mood or its moods would really be different.

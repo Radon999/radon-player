@@ -72,3 +72,14 @@ class FavShownRulesTest {
         for (m in R.MODES.drop(1)) { assertTrue(m, R.none(m).isNotEmpty()); assertTrue(m, R.name(m) != "All songs") }
     }
 }
+
+class FavShownExamplesTest {
+    /** (8.4.11) Show › Mood examples only / Not a mood example yet. */
+    @Test fun moodExamplesOrNot() {
+        val songs = listOf("a", "b", "c")
+        val ex = setOf("b")
+        org.junit.Assert.assertEquals(listOf("b"), FavShownRules.only(songs, FavShownRules.EXAMPLE) { f, s -> f == "example" && s in ex })
+        org.junit.Assert.assertEquals(listOf("a", "c"), FavShownRules.only(songs, FavShownRules.NO_EXAMPLE) { f, s -> f == "example" && s in ex })
+        org.junit.Assert.assertEquals("Show: Mood examples only ▾", FavShownRules.chip(FavShownRules.EXAMPLE))
+    }
+}

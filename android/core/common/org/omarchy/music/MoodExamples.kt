@@ -59,18 +59,30 @@ object MoodExamples {
     }
 
     private var markedFor: Triple<String, String, Boolean>? = null
-    private var markedSet: Set<Pair<String, String>> = emptySet()
+    private var markedSet: Map<Pair<String, String>, Boolean> = emptyMap()
 
     /** (8.4.4, the owner's) Whether a song already has an example (a 🙂 on its row): every one you marked, kept after
      *  they move to the base app; on the creator's account the base app's too. Quick: a set kept until they change. */
-    fun marked(t: Track): Boolean {
+    fun marked(t: Track): Boolean = markOf(t) != NOT_MARKED
+
+    const val NOT_MARKED = 0
+    /** Its moods were wrong and you changed them: the face. */
+    const val CHANGED = 1
+    /** Its moods were right already (Mood is right, or set to what it had): the face with a green tick. */
+    const val RIGHT = 2
+
+    /** (8.4.11, the owner's) Which example a song is: [NOT_MARKED], [CHANGED] or [RIGHT] (the newest example of it counts). */
+    fun markOf(t: Track): Int {
         version
         val k = Triple(Prefs.text(MoodExampleRules.PREF), Prefs.text(MoodExampleRules.MOVED), Prefs.on(CREATOR_KEY))
         if (k != markedFor) {
-            markedSet = (MoodExampleRules.all(k.first) + MoodExampleRules.all(k.second) + (if (k.third) base() else emptyList())).map { it.key }.toSet()
+            // the base app's first, then the moved ones, then yours: a later one of the same song wins
+            val all = (if (k.third) base() else emptyList()) + MoodExampleRules.all(k.second) + MoodExampleRules.all(k.first)
+            markedSet = all.sortedBy { it.at }.associate { it.key to it.right }
             markedFor = k
         }
-        return markedSet.isNotEmpty() && statsKey(t.title, t.artist) in markedSet
+        if (markedSet.isEmpty()) return NOT_MARKED
+        return when (markedSet[statsKey(t.title, t.artist)]) { null -> NOT_MARKED; true -> RIGHT; false -> CHANGED }
     }
 
     /** The example of a song, if it has one. */

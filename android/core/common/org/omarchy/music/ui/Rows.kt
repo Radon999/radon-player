@@ -372,7 +372,8 @@ fun TrackRow(t: Track, place: RowPlace, ui: Ui, extra: String = "", onPlay: () -
             // A favorite: its star, by the length and the format, on every list
             if (!remoteQueue) FavStar(own, 14.dp, Modifier.padding(end = 6.dp))
             // (8.4.4, the owner's) A song that's a mood example already (Mood is right / wrong): the mood face
-            if (!remoteQueue && org.omarchy.music.MoodExamples.marked(own)) Icon(Ico.MOOD, C.accent, 14.dp, Modifier.padding(end = 6.dp))
+            // (8.4.11) the face with a green tick when its moods were right already
+            if (!remoteQueue) MoodMark(own, 14.dp, Modifier.padding(end = 8.dp))
             if (C.apple && own.duration > 0) Text(fmtTime(own.duration), style = T.time, modifier = Modifier.padding(end = 6.dp))
             // The file's format on every song of yours ("FLAC 24", "MP3"), and ⤓ on the ones downloaded from a service
             org.omarchy.music.FlacDepths.version

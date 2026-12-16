@@ -1,6 +1,9 @@
 package org.omarchy.music.ui
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
@@ -67,6 +70,7 @@ object FavShown {
         if (m == org.omarchy.music.FavShownRules.ALL) return list
         Music.musicVersion; Music.savedVersion   // a star given or taken, a song downloaded: looked at again
         org.omarchy.music.LyricsScan.version; org.omarchy.music.FlacDepths.version; org.omarchy.music.SongYears.version
+        org.omarchy.music.MoodExamples.version
         val now = System.currentTimeMillis() / 1000.0
         // The songs in your playlists (not the smart ones, which fill themselves), worked out once a look
         val listed by lazy { Music.lists.all().filter { it.smart == null }.flatMapTo(HashSet()) { p -> p.tracks.map { org.omarchy.music.songKey(it) } } }
@@ -109,6 +113,7 @@ object FavShown {
             "lossless" -> ((Music.lib.items[own.id]?.let { formatBadge(it.format, it.quality) } ?: org.omarchy.music.FlacDepths.badge(own.file)) ?: "")
                 .substringBefore(' ').lowercase() in setOf("flac", "wav", "aiff", "aif", "alac")
             "mood" -> org.omarchy.music.Moods.of(own) != null
+            "example" -> org.omarchy.music.MoodExamples.marked(own)
             "recent" -> F.recent(maxOf(own.added, t.added), now)
             else -> true
         }
@@ -121,7 +126,7 @@ fun favShown(tab: String, list: List<org.omarchy.music.Track>): List<org.omarchy
     val m = FavShown.of(tab)
     if (m == org.omarchy.music.FavShownRules.ALL) return list
     return remember(list, m, Music.musicVersion, Music.savedVersion, ShownPlays.stamp, org.omarchy.music.LyricsScan.version, org.omarchy.music.Moods.version,
-        FavShown.stamp, org.omarchy.music.SongYears.version) { FavShown.only(tab, list) }
+        org.omarchy.music.MoodExamples.version, FavShown.stamp, org.omarchy.music.SongYears.version) { FavShown.only(tab, list) }
 }
 
 /** "Show: All ▾" beside Sort: a tap asks which to show, all songs, favorites only or non-favorites only. Lit while
@@ -162,6 +167,22 @@ fun FavStar(t: org.omarchy.music.Track, size: androidx.compose.ui.unit.Dp, modif
     Music.musicVersion
     if (FavShown.starred(t)) Icon(Ico.STAR, color, size, modifier)
 }
+
+/** (8.4.11, the owner's) A song that's a mood example: the mood face when you changed its moods, the face with a green
+ *  tick when they were right already (Mood is right). Nothing when it isn't one. */
+@Composable
+fun MoodMark(t: org.omarchy.music.Track, size: androidx.compose.ui.unit.Dp, modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier) {
+    val ex = org.omarchy.music.MoodExamples
+    val k = ex.markOf(t)
+    if (k == ex.NOT_MARKED) return
+    androidx.compose.foundation.layout.Box(modifier) {
+        Icon(Ico.MOOD, C.accent, size)
+        if (k == ex.RIGHT) androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.align(androidx.compose.ui.Alignment.BottomEnd)
+            .offset(x = size * 0.3f, y = size * 0.2f).clip(androidx.compose.foundation.shape.CircleShape)
+            .background(MOOD_RIGHT_GREEN)) { Icon(Ico.CHECK, androidx.compose.ui.graphics.Color.White, size * 0.6f) }
+    }
+}
+private val MOOD_RIGHT_GREEN = androidx.compose.ui.graphics.Color(0xFF2EAD4B)
 
 /** items sorted by work, given what the sort needs; sorts by your plays are worked out away from the screen
  *  (the list stays as it was until they're ready). */

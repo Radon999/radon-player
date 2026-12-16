@@ -3,7 +3,7 @@ package org.omarchy.music
 /** Show (the menu beside Sort on every list of songs): every song, or only one kind of them. Each kind is a fact
  *  about a song and whether it's wanted true or false: a favorite or not, on this device or streamed, played or
  *  never, with lyrics or without, lossless or not, with a mood or without, added lately, not played in a year, often
- *  skipped, in no playlist, missing tags, or of one decade ("decade:1990": the fact is the key itself). */
+ *  skipped, in no playlist, missing tags, a mood example or not, or of one decade ("decade:1990": the fact is the key itself). */
 object FavShownRules {
     const val ALL = "all"
     const val FAV = "fav"
@@ -18,6 +18,8 @@ object FavShownRules {
     const val LOSSY = "lossy"
     const val MOOD = "mood"
     const val NO_MOOD = "nomood"
+    const val EXAMPLE = "example"
+    const val NO_EXAMPLE = "noexample"
     const val RECENT = "recent"
     const val STALE = "stale"
     const val SKIPPED = "skipped"
@@ -42,6 +44,9 @@ object FavShownRules {
         Kind(LOSSY, "Not lossless only", "lossless", false, "Every song here is lossless"),
         Kind(MOOD, "With a mood only", "mood", true, "No song here has a mood yet"),
         Kind(NO_MOOD, "No mood yet only", "mood", false, "Every song here has a mood"),
+        // (8.4.11, the owner's) the songs whose moods you've set or marked (a mood example: the face on its row), or not yet
+        Kind(EXAMPLE, "Mood examples only", "example", true, "No song here is a mood example yet"),
+        Kind(NO_EXAMPLE, "Not a mood example yet", "example", false, "Every song here is a mood example"),
         Kind(RECENT, "Added in the last $RECENT_DAYS days", "recent", true, "Nothing here was added in the last $RECENT_DAYS days"),
         Kind(STALE, "Not played in the last year", "stale", true, "You've played every song here in the last year"),
         Kind(SKIPPED, "Often skipped", "skipped", true, "No song here that you often skip"),

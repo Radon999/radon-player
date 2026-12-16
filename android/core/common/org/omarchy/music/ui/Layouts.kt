@@ -134,7 +134,7 @@ fun <T> LazyListScope.laidOutItems(list: List<T>, ui: Ui, key: (Int) -> String, 
 @Composable
 fun Tile(art: Any?, title: String, sub: String, modifier: Modifier, compact: Boolean, extra: String = "", round: Boolean = false,
          ico: Ico = Ico.NOTE, lit: Boolean = false, onLongClick: (() -> Unit)? = null, over: @Composable BoxScope.() -> Unit = {},
-         onClick: () -> Unit) {
+         mark: (@Composable () -> Unit)? = null, onClick: () -> Unit) {
     val shape = if (round) CircleShape else R.card
     val big = when (LocalTileLayout.current) { "huge" -> 2; "large" -> 1; else -> 0 }   // bigger covers, bigger names
     Column(modifier.padding(Themes.gap(if (compact) 3.dp else 5.dp)).themeCard(R.card).clip(R.card)
@@ -150,7 +150,11 @@ fun Tile(art: Any?, title: String, sub: String, modifier: Modifier, compact: Boo
         Text(title, style = T.title.copy(fontSize = Themes.sp(if (compact) 12f else 13.5f + big * 1.5f, title = true), color = if (lit) C.accent else C.fg), maxLines = 1,
             overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 5.dp))
         if (sub.isNotEmpty()) Text(sub, style = T.sub.copy(fontSize = Themes.sp(if (compact) 11f else 12f + big)), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        if (extra.isNotEmpty()) Text(extra, style = T.time.copy(fontSize = Themes.sp(if (compact) 10f else 11f)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // (8.4.11, the owner's) a small mark before the count (a mood example's face), never over the cover
+        if (extra.isNotEmpty() || mark != null) Row(verticalAlignment = Alignment.CenterVertically) {
+            if (mark != null) Box(Modifier.padding(end = 6.dp)) { mark() }
+            if (extra.isNotEmpty()) Text(extra, style = T.time.copy(fontSize = Themes.sp(if (compact) 10f else 11f)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 
@@ -187,7 +191,9 @@ fun TrackTile(t: Track, place: RowPlace, ui: Ui, extra: String, modifier: Modifi
                     Icon(Ico.STAR, C.accent, if (compact) 11.dp else 14.dp) }
                 if (ui.selecting) Checkbox(checked, { ui.toggle(t, place) }, Modifier.align(Alignment.TopStart),
                     colors = CheckboxDefaults.colors(checkedColor = C.accent, checkmarkColor = C.darker, uncheckedColor = Color.White))
-            }) {
+            },
+            // (8.4.11, the owner's) a song that's a mood example: the mood face, beside its plays
+            mark = if (org.omarchy.music.MoodExamples.marked(own)) ({ MoodMark(own, if (compact) 11.dp else 13.dp) }) else null) {
                 when {
                     !ui.selecting && (HeldKeys.ctrl || HeldKeys.shift) -> ui.startSelecting(place.group, place, t)
                     ui.selecting && HeldKeys.shift -> { ui.pick(t, place); ui.selectBetween() }
