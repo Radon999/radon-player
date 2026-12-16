@@ -1039,9 +1039,12 @@ private fun allSongOptions(ui: Ui, one: Track?, picked: List<Track>, place: RowP
         }
         // (8.4.4, the owner's) Mood is right / wrong: each song picked, with its moods, a Play button and a seek bar; kept
         // as examples the app (and the AI, and the scan's next update) learns from
-        if (picked.any { it.isFile || it.file != null }) {
-            add(Triple(Ico.CHECK, "Mood is right" + if (picked.size > 1) " (all of them)" else "") { ui.moodVerdict = picked to true })
-            add(Triple(Ico.CLOSE, "Mood is wrong…") { ui.moodVerdict = picked to false })
+        // (8.4.11, the owner's: some songs didn't offer it) a song listed as a stream or from your plays (Recently played,
+        // Most played, the queue, a service's list) is your own file's when you have one: its own copy is what's marked
+        val ownPicked = picked.map { runCatching { Music.localOf(it) }.getOrDefault(it) }.filter { it.isFile || it.file != null }.distinctBy { it.id }
+        if (ownPicked.isNotEmpty()) {
+            add(Triple(Ico.CHECK, "Mood is right" + if (ownPicked.size > 1) " (all of them)" else "") { ui.moodVerdict = ownPicked to true })
+            add(Triple(Ico.CLOSE, "Mood is wrong…") { ui.moodVerdict = ownPicked to false })
         }
         add(Triple(Ico.MOOD, "Queue a mood edit (look at its moods later)") { org.omarchy.music.MoodQueue.add(picked) })
         add(Triple(Ico.REFRESH, "Queue a clean/explicit change (swap it for the other version)") { org.omarchy.music.VersionQueue.add(picked) })
