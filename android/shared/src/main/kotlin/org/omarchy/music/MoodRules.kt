@@ -340,6 +340,12 @@ object MoodRules {
     const val CHANGES = 5.0
     const val CHANGES_PARTS = 5
     const val LIVELY_E = 0.56
+    /** (8.4.10) A middling song heard whole is Groovy only with this much of it calm; otherwise Energetic. */
+    const val GROOVY_CALM = 0.22
+    /** (8.4.10, the owner's Anxiety and All 4 Nothing) The words' Bittersweet makes a song Bittersweet at this much, and at
+     *  this share of their gladness or sadness (on a song that doesn't sound Calm). */
+    const val BITTER_WORDS = 0.38
+    const val BITTER_SHARE = 0.55
 
     /** How lively a song sounds, 0 … 1 ([energy]); heard whole, as much by how much of it is calm or lively. */
     fun liveliness(f: SoundFeatures): Double {
@@ -374,7 +380,10 @@ object MoodRules {
             f.vary >= CHANGES && f.sections >= CHANGES_PARTS && s >= 0.2 -> "Groovy"
             s < CALM_E -> "Calm"
             s > LIVELY_E -> "Energetic"
-            else -> "Groovy"
+            // (8.4.10, the owner's lists: Backdrifts, All Alone, Girl, Bullet in a Gun are Energetic) in the middle, Groovy
+            // only when some of it is calm (it rests and moves in turn); a song that never rests is Energetic
+            !f.parts || f.calm >= GROOVY_CALM -> "Groovy"
+            else -> "Energetic"
         }
         if (groovyTag || (calmTag && livelyTag) || (m == "Energetic" && calmTag) || (m == "Calm" && livelyTag)) m = "Groovy"
         // a party or dance song by its tags, plainly (a quarter of its taggers or more): it moves, Energetic
@@ -646,7 +655,8 @@ object MoodRules {
             // plainly sad words on a sound that isn't plainly glad
             (wordsSad && w("Sad") >= STRONG_WORDS && (cues == null || (cues.upbeat < 0.5 && cues.valence < 0.35))) ||
             // a plainly slow, quiet, dark sound, its words not plainly glad nor pushing on
-            (cues != null && cues.downbeat >= 0.5 && w("Happy") < 0.5 && w("Focus") < 0.5) ||
+            // (8.4.10, the owner's A Thousand Bad Times: not Sad) only on a song that sounds Calm: a dark song that moves isn't sad
+            (cues != null && cues.downbeat >= 0.5 && w("Happy") < 0.5 && w("Focus") < 0.5 && (axis == null || axis.first == "Calm")) ||
             ((gm["Sad"] ?: 0.0) >= 0.5 && notGlad && (wl.isEmpty() || w("Sad") >= w("Happy")))
         // Focus: words that plainly push you on (the words' main mood, or nearly) on a song with some drive, never a
         // soundtrack's; or its tags (workout, motivation, study…)
@@ -674,8 +684,8 @@ object MoodRules {
         val mixedWords = sureWords && notGlad && !gladSound && w("Sad") >= 0.45 && w("Happy") >= 0.45 && abs(w("Sad") - w("Happy")) <= 0.15
         // (8.4.4, the owner's: better and Banana Bread by Cavetown are Sad) on a calm-sounding song, the words' Bittersweet
         // has to be at least as strong as their sadness or gladness: a quiet sad song with a hopeful line stays Sad
-        val wordsBitter = w("Bittersweet") >= 0.5 &&
-            w("Bittersweet") >= (if (axis?.first == "Calm") 1.0 else 0.8) * maxOf(w("Happy"), w("Sad"))
+        val wordsBitter = w("Bittersweet") >= BITTER_WORDS &&
+            w("Bittersweet") >= (if (axis?.first == "Calm") 1.0 else BITTER_SHARE) * maxOf(w("Happy"), w("Sad"))
         val bitterOk = tagged("Bittersweet") || contrast || energeticSad || mixedWords || wordsBitter
         if (axis?.first == "Energetic") fit.remove("Sad")
         if (!calmOk) fit.remove("Calm")

@@ -4,10 +4,11 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
-## 8.4.10: Scan moods only writes the songs whose moods really change (Android, Windows and Linux)
+## 8.4.10: Scan moods only writes the songs whose moods really change, and moods tuned to your lists (Android, Windows and Linux)
 
 - **No more writing your whole library again:** Scan moods put a song's moods into its file again whenever the text differed at all: the same moods in another order, or under an old name (Party for Energetic), counted as a change, so nearly every song was written again. It now writes a file only when its main mood or its moods would really be different.
 - **A device that follows the other's moods leaves them alone:** with Tags match (or Moods match) taking the moods from your other device, the scan here no longer decides those songs' moods for itself and writes them over the main device's. Songs not heard yet, or whose words aren't read yet, are still scanned as before.
+- **Moods tuned to your December lists:** checked against your PC's scan, 79 of your 106 examples now land where you hear them (72 before). A middling song that never rests is now **Energetic**, not Groovy: Groovy needs some calm parts (Backdrifts, All Alone, Girl, Bullet in a Gun); about 250 songs move from Groovy to Energetic. Happy words with a real share of bittersweet in them are **Bittersweet**, not Happy (Anxiety, All 4 Nothing). A dark sound alone no longer makes a song **Sad** unless it also sounds Calm (A Thousand Bad Times); about 55 songs leave Sad. No rescan is needed: the moods update by themselves, and Scan moods writes only the songs that changed.
 
 ## 8.4.9: A song never comes round twice before the whole list has played (Android, Windows and Linux)
 
