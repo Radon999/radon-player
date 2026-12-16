@@ -186,12 +186,17 @@ object Sync {
             if (d == null) { val why = failed(err) + took(startMs).let { if (it.isEmpty()) "" else " ($it)" }; if (!auto) Music.toast(why); failedNow(why, err); return@bg }
             runCatching { putInPlace(d.files, d.changed); if (answer.isNotEmpty()) Prefs.setText(GOT, answer) }
                 .onFailure { Crashes.caught(it, "Sync"); Music.toast("Synced, but couldn't put everything in place: ${it.message?.take(80)}") }
-            d.moods?.let { runCatching { Moods.restoreLater(it, fromSync = true); Moods.auto() } }
             val got = d.downloads?.let { runCatching { DownloadSync.take(it, with) }.getOrDefault(0) } ?: 0
-            if (d.tagged > 0) Music.rescan()   // your songs read again with their new tags
-            TagMatch.refreshSoon()
-            markSynced()
+            runCatching { markSynced() }
+            // (8.4.12, the owner's: the sync went on, then "last synced yesterday" and no moods) done first: the other
+            // device's moods (thousands of songs) were read here on the screen's thread before this, and the phone froze
+            // long enough to be closed, so the sync never counted as done
             finished(d.summary + took(startMs, pcWork).let { if (it.isEmpty()) "" else " · $it" }, with, quiet = (auto && d.nothing && got == 0) || moreCovers)
+            // the other device's moods, in the background (read, then given to the songs here)
+            d.moods?.let { text -> Music.bg({ Moods.restoreLater(text, fromSync = true) }) { _, err ->
+                if (err != null) Crashes.caught(err, "Sync: the moods") else runCatching { Moods.auto() }.onFailure { Crashes.caught(it, "Sync: the moods") } } }
+            runCatching { if (d.tagged > 0) Music.rescan() }   // your songs read again with their new tags
+            runCatching { TagMatch.refreshSoon() }
             // More covers to go across: the next round, by itself (a few hundred covers a round; stops when none are left)
             if (moreCovers && round < 400) Music.scope.launch { kotlinx.coroutines.delay(1500); now(fromPc, auto = true, round = round + 1, pcCovers = pcCovers) }
             else if (round > 0) Music.toast("Tags match: every cover has gone across")
@@ -558,9 +563,11 @@ object Sync {
             if (!only) saveUndo(mine, peerName)
             val before = playlistsAt()
             val differs = merged.filter { (n, v) -> local[n] != v }.keys
+            // (8.4.12) the phone's moods read here, on the server's thread, not the screen's
+            if (!only) theirs[SyncRules.MOODS]?.let { runCatching { Moods.restoreLater(it, fromSync = true) }.onFailure { Crashes.caught(it, "Sync: the moods") } }
             if (!only || differs.isNotEmpty()) onMain {
                 runCatching { putInPlace(out, differs) }.onFailure { Crashes.caught(it, "Sync") }
-                theirs[SyncRules.MOODS]?.let { runCatching { Moods.restoreLater(it, fromSync = true); Moods.auto() } }
+                if (!only && theirs[SyncRules.MOODS] != null) runCatching { Moods.auto() }
                 theirs[DOWNLOADS]?.let { runCatching { DownloadSync.take(it, peerName) } }
                 if (tagged > 0) Music.rescan()
             }
