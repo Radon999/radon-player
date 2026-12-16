@@ -403,7 +403,7 @@ private fun sectionsBuilt(): List<Triple<String, String, List<Entry>>> = listOf(
         add(Entry("DJ", Ico.DISC, "music", "dj"))
     }),
     // Your songs by what they are
-    Triple("categories", "Categories", listOf(Entry("Genres", Ico.GENRE, "genres"), Entry("Moods", Ico.MOOD, "moods"))),
+    Triple("categories", "Categories", listOf(Entry("Genres", Ico.GENRE, "genres"), Entry("Moods (beta)", Ico.MOOD, "moods"))),
     // The library of the streaming service picked (none while you browse your own music)
     Triple("streaming", "Streaming", buildList {
         if (!Music.browseLocal) add(Entry("${SOURCES[Music.source] ?: "Service"} library", Ico.CLOUD, "library"))
@@ -729,7 +729,7 @@ private fun titleOf(ui: Ui, page: Ui.Page?): String = when (page) {
         "singles" -> "Singles"
         "soundtracks" -> "Soundtracks"
         "genres" -> "Genres"
-        "moods" -> "Moods"
+        "moods" -> "Moods (beta)"
         "folders" -> "Folders"
         "unreleased" -> "Unreleased"
         "downloads" -> "Downloads"

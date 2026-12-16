@@ -136,7 +136,7 @@ object UiLayouts {
         Slot("albums", "Albums", Ico.DISC, { it.tab == "albums" }) { goTo(it, "albums") },
         Slot("artists", "Artists", Ico.PERSON, { it.tab == "artists" }) { goTo(it, "artists") },
         Slot("playlists", "Playlists", Ico.PLAYLIST, { it.tab == "music" && it.musicView == "playlists" }) { goTo(it, "music", "playlists") },
-        Slot("moods", "Moods", Ico.MOOD, { it.tab == "moods" }) { goTo(it, "moods") },
+        Slot("moods", "Moods (beta)", Ico.MOOD, { it.tab == "moods" }) { goTo(it, "moods") },
         Slot("genres", "Genres", Ico.GENRE, { it.tab == "genres" }) { goTo(it, "genres") },
         Slot("favorites", "Favorites", Ico.STAR, { it.tab == "music" && it.musicView == "favorites" }) { goTo(it, "music", "favorites") },
         Slot("top", "Most played", Ico.CHART, { it.tab == "music" && it.musicView == "top" }) { goTo(it, "music", "top") },
