@@ -10,6 +10,7 @@ in this repository, so `git log` shows where every feature came from.
 - **Changed or right at a glance:** the face alone means you changed the song's moods (they were wrong); the face with a green tick means they were right already (Mood is right).
 - **Show only examples, or only the rest:** the Show menu on every list (a mood's list included) has **Mood examples only** and **Not a mood example yet**, so you can go through a mood until every song in it is done.
 - **Mood is right / wrong on every song you have:** some songs didn't offer it when selected: ones listed from your plays or a service (Recently played, Most played, the queue, a stream of a song you own). It now marks your own copy of the song. A song you only stream, with no file of yours, still can't be marked: its moods live in your file.
+- **Every example kept for good, on both devices:** each song you mark right or change stays an example for good, and keeps its face, also after the creator moves them into the base app (Your mood examples back to 0). They sync between the phone and the PC song by song (both devices' kept, the newest of a song winning) and are in every backup. (This was already so; it's now checked by the app's tests at every build.)
 
 ## 8.4.10: Scan moods only writes the songs whose moods really change, and moods tuned to your lists (Android, Windows and Linux)
 
