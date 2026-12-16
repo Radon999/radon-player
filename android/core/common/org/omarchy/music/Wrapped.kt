@@ -51,6 +51,8 @@ object Wrapped {
             "for every play of it.",
         "Singles and EPs" to "Plays of your songs that sit in Singles or EPs: by their album tag, their folder, or where you put " +
             "them with Tagger › Tab.",
+        "Soundtracks" to "Plays of your songs from the albums in the Soundtracks tab (named as a soundtrack or OST, or ones you " +
+            "marked), the $TOP you played most. They stay in Top albums, EPs and singles as well, as they do in the tabs.",
         "When you listen" to "The time of every play: your top hour and weekday, your biggest day and month, your longest run of " +
             "days in a row, your first song of the period, the song you replayed most in one day, and each month's top artist.",
         "Discoveries" to "Songs and artists whose very first play in all your history (Last.fm, imports and plays here) falls " +
@@ -187,6 +189,7 @@ object Wrapped {
         val fileGenres: List<Pair<String, Int>> = emptyList(), val moods: List<Pair<String, Int>> = emptyList(),
         val genreScore: Double = 0.0, val moodScore: Double = 0.0,
         val singles: List<AlbumPlays> = emptyList(), val eps: List<AlbumPlays> = emptyList(),
+        val soundtracks: List<AlbumPlays> = emptyList(),   // (8.4.13) only albums in the Soundtracks tab
         // Firsts: songs and artists first played in it (known: there's history from before it to tell by)
         val discovered: List<Song> = emptyList(), val discoveredCount: Int = 0,
         val newArtists: List<Pair<String, Int>> = emptyList(), val newArtistCount: Int = 0, val firstsKnown: Boolean = false,
@@ -220,6 +223,7 @@ object Wrapped {
         val notAlbums = (d.singles + d.eps).map { releaseKey(it.name, it.artist) }.toSet()
         val albumsOnly = d.albums.filter { a -> releaseKey(a.name, a.artist) !in notAlbums && !Regex("(?i)[-–(\\[]\\s*(single|ep)\\s*[)\\]]?\\s*$").containsMatchIn(a.name) }
         if (!StatHides.any) return d.copy(songs = d.songs.take(TOP), albums = albumsOnly.take(TOP), singles = d.singles.take(TOP),
+            soundtracks = d.soundtracks.take(TOP),
             milestones = d.milestones.take(MILESTONES_SHOWN),
             eps = d.eps.take(TOP), discovered = d.discovered.take(TOP), newArtists = d.newArtists.take(TOP),
             log = d.log.copy(searched = d.log.searched.take(TOP)), loops = loops)
@@ -230,6 +234,7 @@ object Wrapped {
             albums = albumsOnly.filter { !album(it.name, it.artist) }.take(TOP),
             singles = d.singles.filter { !album(it.name, it.artist) && !song(it.name, it.artist) }.take(TOP),
             eps = d.eps.filter { !album(it.name, it.artist) }.take(TOP),
+            soundtracks = d.soundtracks.filter { !album(it.name, it.artist) }.take(TOP),
             discovered = d.discovered.filter { !song(it.title, it.artist) }.take(TOP),
             newArtists = d.newArtists.filter { !artist(it.first) }.take(TOP),
             milestones = d.milestones.filter { if (it.what == "artist") !artist(it.name) else !song(it.name, it.artist) }.take(MILESTONES_SHOWN),
@@ -794,6 +799,7 @@ object Wrapped {
             albums = data.albums.mapIndexed { i, a -> runCatching { album(a, i == 0) }.getOrDefault(a) },
             singles = data.singles.mapIndexed { i, a -> runCatching { album(a, i == 0) }.getOrDefault(a) },
             eps = data.eps.mapIndexed { i, a -> runCatching { album(a, i == 0) }.getOrDefault(a) },
+            soundtracks = data.soundtracks.mapIndexed { i, a -> runCatching { album(a, i == 0) }.getOrDefault(a) },
             discovered = data.discovered.map { s -> runCatching { song(s, false) }.getOrDefault(s) },
             log = data.log.copy(searched = data.log.searched.mapIndexed { i, s -> runCatching { song(s, i == 0) }.getOrDefault(s) }),
         )
@@ -822,6 +828,17 @@ object Wrapped {
         val zone = java.time.ZoneId.systemDefault()
         class Rel(val name: String, val artist: String, val t: Track) { var n = 0 }
         val singles = LinkedHashMap<String, Rel>(); val eps = LinkedHashMap<String, Rel>()
+        // (8.4.13) Top soundtracks: only the albums in the Soundtracks tab, picked out as that tab does (an album with
+        // a name, named as a soundtrack or marked one, and not one you said isn't): each of their songs to its album
+        val ostOf = HashMap<String, Pair<String, String>>(); val soundtracks = LinkedHashMap<String, Rel>()
+        runCatching {
+            for ((al, songs) in Music.albums()) {
+                if (songs.isEmpty() || (songs.first().album.isEmpty() && songs.none { folderKind(Music.folderOf(it)) != null })) continue
+                if (!Soundtracks.has(al, songs)) continue
+                val lead = songs.first().artist.let { splitArtists(it).firstOrNull()?.ifEmpty { null } ?: it }
+                for (s in songs) ostOf[s.id] = al.title to lead
+            }
+        }
         val genreCache = HashMap<String, List<String>>(); val moodCache = HashMap<String, String>(); val tabCache = HashMap<String, String>()
         for (r in rows) {
             val t = mine[Stats.statsKey(r.title, r.artist)] ?: continue
@@ -831,6 +848,9 @@ object Wrapped {
             moodCache.getOrPut(t.id) { moodOf(t) ?: "" }.takeIf { it.isNotEmpty() }?.let { m ->
                 moods.merge(m, 1, Int::plus)
                 if (r.t > 0) byMonth.getOrPut(java.time.Instant.ofEpochSecond(r.t).atZone(zone).monthValue - 1) { HashMap() }.merge(m, 1, Int::plus)
+            }
+            ostOf[t.id]?.let { (name, lead) ->
+                soundtracks.getOrPut(norm(cleanTitle(name)) + "|" + norm(lead)) { Rel(name, lead, t) }.n++
             }
             val kind = tabCache.getOrPut(t.id) { runCatching { Music.tabOf(t) }.getOrNull() ?: "" }
             if (kind == "single" || kind == "ep") {
@@ -858,7 +878,7 @@ object Wrapped {
             moods = moods.entries.sortedByDescending { it.value }.take(TOP).map { it.key to it.value },
             genreScore = Listening.diversity(genres.values), moodScore = Listening.diversity(moods.values),
             monthMoods = MoodTally.monthMoods(byMonth), moodiestMonth = MoodTally.moodiestMonth(byMonth),
-            singles = top(singles), eps = top(eps))
+            singles = top(singles), eps = top(eps), soundtracks = top(soundtracks))
     }
 
     /** Songs and artists first played in the period (from start): every play in your history (Last.fm's kept here,

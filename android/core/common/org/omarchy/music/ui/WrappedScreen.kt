@@ -1298,10 +1298,10 @@ private fun moodSlides(d: Wrapped.Data): List<Slide> {
     })
 }
 
-/** Your top singles and EPs (your own songs that sit in Singles and EPs). */
+/** Your top singles, EPs and soundtracks (your own songs that sit in Singles, EPs and Soundtracks). */
 private fun releaseSlides(d: Wrapped.Data): List<Slide> {
     val out = ArrayList<Slide>()
-    listOf(Triple("YOUR TOP SINGLES", d.singles, 3), Triple("YOUR TOP EPS", d.eps, 5)).forEach { (head, list, color) ->
+    listOf(Triple("YOUR TOP SINGLES", d.singles, 3), Triple("YOUR TOP EPS", d.eps, 5), Triple("YOUR TOP SOUNDTRACKS", d.soundtracks, 6)).forEach { (head, list, color) ->
         if (list.isNotEmpty()) out += Slide(color) {
             Text(head, style = W.kicker)
             if (list.size <= 6) {   // a few: the top one big
