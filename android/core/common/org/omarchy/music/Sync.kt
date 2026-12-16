@@ -43,6 +43,7 @@ object Sync {
     private const val LAST = "sync_last"       // when this device last synced (seconds)
     private const val LAST_WITH = "sync_with"  // with which device
     private const val SUMMARY = "sync_summary" // what it did, in words
+    private const val FAIL = "sync_fail"       // (8.4.11) the last try that didn't sync: "seconds\twhy" ("" after a sync)
     private const val FRESH = "sync_fresh"     // the last sync was undone here: the next one is as a first one
     /** (the phone) The PC's last answer that was put in place here (its "made"): sent with the next sync, so the PC
      *  knows whether its answer ever arrived ([SyncRules.answerLost]). This device's own ("sync_"). */
@@ -72,6 +73,16 @@ object Sync {
         private set
     var undoAt by mutableStateOf(0L)            // when the copy "Undo last sync" puts back was made (0: none)
         private set
+    /** (8.4.11, the owner's: a sync went on a long time, then nothing, and still "last synced yesterday") the last try
+     *  that failed since the last sync, in words with when ("" none): shown under Sync now, and kept in Settings › Problems. */
+    var lastFail by mutableStateOf("")
+        private set
+    private fun failedNow(why: String, err: Throwable? = null) {
+        val t = secs()
+        Prefs.setText(FAIL, "$t\t$why")
+        Music.scope.launch { lastFail = "Last try ${ago(t)} didn't sync: ${why.removePrefix("Couldn't sync: ")}" }
+        Crashes.caught(err ?: IllegalStateException(why), "Sync didn't finish")
+    }
     var wantedAt by mutableStateOf(0L)          // the PC: when Sync now asked the phone (0: not waiting)
         private set
 
@@ -80,7 +91,7 @@ object Sync {
     @Volatile private var runningSince = 0L
     private fun begin(): Boolean = running.compareAndSet(false, true).also { if (it) runningSince = System.currentTimeMillis() }
     /** Longer than a sync can take: the upload and the answer each have 3 minutes, and putting it in place a little. */
-    private const val STUCK_MS = 8 * 60_000L
+    private const val STUCK_MS = 25 * 60_000L   // (8.4.11: 8 before; the upload and the answer have 10 minutes each now)
 
     /** (the phone) A sync that never finished (the network gone mid-way, the app put away while it worked) held the
      *  phone's syncing for good: the PC's Sync now then waited for ever, with nothing said. Let go after STUCK_MS,
@@ -89,7 +100,7 @@ object Sync {
         if (!running.get() || System.currentTimeMillis() - runningSince < STUCK_MS) return false
         running.set(false)
         Music.scope.launch { busy = null }
-        Crashes.caught(IllegalStateException("a sync that had gone on for over ${STUCK_MS / 60_000} minutes was let go"), "Sync")
+        failedNow("it went on for over ${STUCK_MS / 60_000} minutes and was let go (the network dropped, or the app was put away while it worked)")
         return true
     }
     private var ctx: Ctx? = null
@@ -103,6 +114,8 @@ object Sync {
         lastWith = Prefs.text(LAST_WITH)
         lastText = Prefs.text(SUMMARY)
         undoAt = if (undoFile.isFile) undoFile.lastModified() / 1000 else 0L
+        Prefs.text(FAIL).split('\t', limit = 2).takeIf { it.size == 2 }?.let { (at, why) ->
+            at.toLongOrNull()?.let { if (it > lastAt) lastFail = "Last try ${ago(it)} didn't sync: ${why.removePrefix("Couldn't sync: ")}" } }
     }
 
     val songsOn get() = Prefs.on(SONGS)
@@ -168,7 +181,7 @@ object Sync {
                 theirs[SyncRules.MOODS], sum.changed == 0 && tagged == 0, theirs[DOWNLOADS], tagged, theirs[SONGS_HERE])
         }) { d, err ->
             running.set(false); busy = null
-            if (d == null) { if (!auto) Music.toast(failed(err)); return@bg }
+            if (d == null) { val why = failed(err); if (!auto) Music.toast(why); failedNow(why, err); return@bg }
             runCatching { putInPlace(d.files, d.changed); if (answer.isNotEmpty()) Prefs.setText(GOT, answer) }
                 .onFailure { Crashes.caught(it, "Sync"); Music.toast("Synced, but couldn't put everything in place: ${it.message?.take(80)}") }
             d.moods?.let { runCatching { Moods.restoreLater(it, fromSync = true); Moods.auto() } }
@@ -266,7 +279,7 @@ object Sync {
     private class Done(val files: Map<String, String>, val changed: Set<String>, val summary: String, val moods: String?, val nothing: Boolean,
                        val downloads: String?, val tagged: Int = 0, val songsThere: String? = null)
 
-    private val client by lazy { HTTP.newBuilder().readTimeout(3, TimeUnit.MINUTES).writeTimeout(3, TimeUnit.MINUTES).build() }
+    private val client by lazy { HTTP.newBuilder().readTimeout(10, TimeUnit.MINUTES).writeTimeout(10, TimeUnit.MINUTES).build() }
 
     /** (blocking) This side to the PC, streamed from a file; its answer read as it comes. */
     private fun post(host: String, headers: Map<String, String>, head: JsonObject, files: Map<String, String>): Pair<JsonObject, Map<String, String>> {
@@ -340,7 +353,18 @@ object Sync {
 
     /** (the PC) Sync now: the phone can't be called, so it's asked to sync next time it checks (within 20 seconds
      *  while the app is open on it). */
-    fun ask() { wantedAt = secs() }
+    fun ask() {
+        val at = secs(); wantedAt = at
+        // (8.4.11, the owner's) the phone never came: said, and kept under Sync now (the wait used to end without a word)
+        Music.scope.launch {
+            kotlinx.coroutines.delay(WAIT * 1000 + 500)
+            if (wantedAt == at) {
+                wantedAt = 0L
+                val why = "the phone never came for it within ${WAIT / 60} minutes. Open Radon Player on the phone (on the screen, on the same network), or tap Sync now on the phone"
+                Music.toast("Didn't sync: $why"); failedNow(why)
+            }
+        }
+    }
 
     // ---- Preview: what a Sync now would change on each device, with nothing changed ----
     /** What a sync would change here and on the other device (each a line a change), and who the other is. */
@@ -551,6 +575,10 @@ object Sync {
                 (TagMatch.FILE to runCatching { TagMatch.outgoing(theirs[TagMatch.FILE]) }.getOrDefault(""))
             TagMatch.refreshSoon()
             return { os -> writeZip(os, back, reply) }
+        } catch (e: Throwable) {
+            // (8.4.11) kept under Sync now and in Settings › Problems (it used to end without a word on the PC)
+            runCatching { failedNow("the PC couldn't take the phone's side: ${e.message?.take(120) ?: e.javaClass.simpleName}", e) }
+            throw e
         } finally {
             running.set(false)
             runCatching { onMain { busy = null } }
@@ -593,6 +621,7 @@ object Sync {
         lastAt = t; lastWith = with; lastText = text; undoAt = t
         Prefs.set(FRESH, false)
         Prefs.setText(LAST, "$t"); Prefs.setText(LAST_WITH, with); Prefs.setText(SUMMARY, text)
+        Prefs.setText(FAIL, ""); lastFail = ""
         if (!quiet) Music.toast(text)
     }
 

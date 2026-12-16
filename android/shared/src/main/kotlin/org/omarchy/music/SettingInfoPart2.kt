@@ -357,7 +357,7 @@ What goes across:
 • Synced playlists (⇄, chosen in Playlists that sync below) are kept exactly the same on both. Other playlists stay on their device.
 • Playlist folders, favorites, pins, songs' playback speeds, the lists of things you said never to show again, sorts and tabs, the DJ's settings and most other settings.
 • Sound presets, headphone corrections, and each Bluetooth, USB or car output's EQ.
-• Moods, when Moods match (below) is on.
+• Moods, when Moods match (below) is on: the main device's moods go to the other, and the main device takes the other's for the songs it has no moods for yet (not scanned or set there), so a scan on either one is used.
 • Songs downloaded on one device are downloaded on the other (each once), and tag changes you make on one are made to the same songs on the other.
 
 For each thing the newest change wins, something only one device has is kept, and something deleted on one is deleted on the other.

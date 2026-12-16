@@ -1701,10 +1701,17 @@ object Moods {
             // Moods only come across with Moods match on (Settings › Remote & sync), and only to the device that isn't
             // its main one. It is apart from Tags match: the tags can follow one device and the moods the other. (Asked
             // for outright, so it also brings moods back to a device where Remove all moods was used.)
-            if (!MoodMatch.takes) return
+            if (!MoodMatch.takes) {
+                // (8.4.11, the owner's: the PC's scan never reached the phone, the main device) the main device takes the
+                // other's moods only for songs that have none here yet (not heard, nor read, nor set here): its own lead
+                if (!MoodMatch.on) return
+                snapshot(); mainFile.delete(); fillFile.writeText("1")
+                writeAtomic(restoreFile, text)
+                return
+            }
             snapshot()   // what the moods were, so Undo last sync can put them back
-            mainFile.writeText("1")
-        } else mainFile.delete()
+            mainFile.writeText("1"); fillFile.delete()
+        } else { mainFile.delete(); fillFile.delete() }
         writeAtomic(restoreFile, text)
     }
 
@@ -1766,6 +1773,7 @@ object Moods {
         }) { r, _ -> version++; done(r ?: -1) }
     }
     private val mainFile get() = File(Music.ctx.filesDir, "moods-restore-main")
+    private val fillFile get() = File(Music.ctx.filesDir, "moods-restore-fill")   // (8.4.11) only songs with no moods here
     private val beforeSync get() = File(Music.ctx.filesDir, "moods-before-sync.json")
 
     /** (blocking) The moods as they are, kept aside before a sync changes them. */
@@ -1779,7 +1787,7 @@ object Moods {
         if (!beforeSync.isFile) return false
         synchronized(saving) {
             beforeSync.copyTo(file, overwrite = true)
-            restoreFile.delete(); mainFile.delete()
+            restoreFile.delete(); mainFile.delete(); fillFile.delete()
             synchronized(lock) { known.clear(); artists.clear(); bias.clear(); ok.clear(); loaded = false }
         }
         load()
@@ -1794,6 +1802,7 @@ object Moods {
         val saved = runCatching { JSON.decodeFromString(ListSerializer(MoodBackupSong.serializer()), readText(restoreFile) ?: return) }.getOrNull()
         if (saved == null) { restoreFile.delete(); return }
         val fromMain = mainFile.isFile
+        val fillOnly = !fromMain && fillFile.isFile
         load()
         val songs = runCatching { Music.mySongs() }.getOrDefault(emptyList()).mapNotNull { t -> pathOf(t)?.let { it to t } }.distinctBy { it.first }
         if (songs.isEmpty()) return   // your music isn't read yet: next time
@@ -1808,6 +1817,9 @@ object Moods {
             // reader's): a scan with the AI on the PC doesn't have to be done again on the phone
             val theirs = LyricsReading.parse(b.lyrics)
             val mine = e?.lyr?.takeIf { it.isNotEmpty() }?.let { LyricsReading.parse(it) }
+            // (8.4.11) on the main device, only a song with nothing of its own here yet
+            val empty = e == null || (!e.heard && e.confirmed.isEmpty() && e.picked.isEmpty() && e.own.isEmpty() && e.lyr.isEmpty())
+            if (fillOnly && !empty) continue
             val wordsBetter = theirs != null && (mine == null || theirs.rank > mine.rank)
             // A song's moods here are only replaced when it has none of its own yet (or the other device's are yours), or the
             // other device is the main one (Tags & covers match). A better reading of the words alone no longer replaces
@@ -1833,7 +1845,7 @@ object Moods {
         }
         val used = got.values.toHashSet()
         val left = saved.filter { it !in used }
-        if (left.isEmpty()) { restoreFile.delete(); mainFile.delete() } else writeAtomic(restoreFile, JSON.encodeToString(ListSerializer(MoodBackupSong.serializer()), left))
+        if (left.isEmpty()) { restoreFile.delete(); mainFile.delete(); fillFile.delete() } else writeAtomic(restoreFile, JSON.encodeToString(ListSerializer(MoodBackupSong.serializer()), left))
         // Moods match: the main device's moods go into the files here too, straight away (no scan to tap)
         val wrote = if (fromMain && taken.isNotEmpty()) runCatching { writeTaken(taken) }.getOrDefault(0) else 0
         if (n > 0) {
