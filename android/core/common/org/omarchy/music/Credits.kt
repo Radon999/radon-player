@@ -29,7 +29,6 @@ object Credits {
     var waiting by mutableStateOf(false)
         private set
 
-    private const val MB_UA = "RadonPlayer/4.0 ( https://github.com/Radon999/radon-player )"
     private val lock = Any()
     private var known: HashMap<String, Saved>? = null
     private val file get() = File(Music.ctx.filesDir, "credits.json")

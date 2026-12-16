@@ -2,6 +2,15 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 8.4.12: Syncs that finish and say what they're doing, and the DJ goes by every mood (Android, Windows and Linux)
+
+- **A big sync finishes:** when the PC's answer came back, the phone read all of the PC's moods (thousands of songs) on the screen's own thread before counting the sync as done. That could freeze the app long enough for Android to close it, so the sync never finished: nothing moved over, no error showed, and the line still said "last synced yesterday". Now the sync counts as done as soon as its data is in place, and the other device's moods are given to your songs in the background, so they can take a minute or two to show. The PC reads the phone's moods off its screen's thread too.
+- **Sync says each step:** while a sync runs, the line under Sync now says what it's doing: looking for the PC (Radon Player has to be open on it, on the same network), found it and sending (with the size), waiting for the PC to put the two sides together, then bringing its side back. On the PC, a sync started there says it's waiting for the phone, and says "Found the phone: syncing" the moment the phone comes. The phone says when the PC asked it to sync.
+- **A slow sync says where the time went:** a sync that takes over half a minute ends with how long it took, how much was sent and how long the PC worked on it ("took 6 min: 4.1 MB sent, the PC worked 5 min of it"), so it's clear whether the network or the work is slow.
+- **The DJ goes by every mood of a song:** a song's moods all count, not only its first (main) one. Keeping the mood going takes any mood of the song playing (a different one each time), a run of songs is noticed when they share any mood (three Focus songs in a row, whatever their main mood), and the mood of your month, autoplay's "same mood", "opposite day" and "your mood a year ago" count every mood. The DJ's percents ("40 percent of what you played this month") are of your plays, each counted once.
+- **Moods tuned to your 49 new examples:** a song is Groovy only when it rests about as much as it moves: songs lively far more of the time than they're calm (All That, High Again, 24 Hours, Miracles) are Energetic now, while Day by Day and Flood stay Groovy. An energetic rap song whose words haven't been read is Focus, as nearly all of yours are (Glorious, 100 Shots, 1993). Your 49 examples are in the base app's examples too.
+- **Tidier code:** a few things nothing used any more were taken out.
+
 ## 8.4.11: Mood examples you can see and filter (Android, Windows and Linux)
 
 - **The mood face shows on covers too:** a song whose moods you set or marked shows a small mood face, but only on list rows: on a grid of covers it wasn't there at all. Now it's under the cover, beside the plays, never over the picture. The queue in Now playing shows it too.

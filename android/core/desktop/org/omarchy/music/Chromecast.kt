@@ -274,11 +274,6 @@ object CastShare {
         java.net.DatagramSocket().use { it.connect(java.net.InetAddress.getByName("192.168.0.1"), 9); it.localAddress }
     }.getOrNull()?.takeIf { !it.isAnyLocalAddress } ?: runCatching { java.net.InetAddress.getLocalHost() }.getOrNull()
 
-    /** This PC's address as the device sees it (the way out to it). */
-    private fun addressFor(host: String): String? = runCatching {
-        java.net.DatagramSocket().use { it.connect(java.net.InetAddress.getByName(host), 8009); it.localAddress.hostAddress }
-    }.getOrNull() ?: lanAddress()?.hostAddress
-
     @Synchronized private fun start(): Boolean {
         if (server != null) return true
         val s = runCatching { com.sun.net.httpserver.HttpServer.create(InetSocketAddress("0.0.0.0", PORT), 8) }.getOrNull() ?: return false

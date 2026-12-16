@@ -84,7 +84,4 @@ object BtActive {
         h.postDelayed(again, EVERY_MS + 200)   // still on the ignored device then: asked again, or given up
         return name
     }
-
-    /** Asked [MOST] times within the minute and the ignored device still has it. */
-    val gaveUp: Boolean get() = asks.size >= MOST && android.os.SystemClock.elapsedRealtime() - asks.last() < 60_000
 }
