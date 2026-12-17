@@ -1268,7 +1268,8 @@ private fun SyncLines(ui: Ui) {
     }
     Line("Sync with $other", "", false, note = note, infoKey = "Sync with phone or PC") {
         when {
-            s.busy != null -> Unit
+            // (8.4.15, the owner's) a sync going now can be stopped, on either device
+            s.busy != null -> Pill("Cancel", quiet = true) { s.cancel() }
             pc && s.waiting -> Pill("Cancel", quiet = true) { s.cancelAsk() }
             pc && s.previewWaiting -> Text("Waiting for the phone…", style = T.sub)
             else -> {

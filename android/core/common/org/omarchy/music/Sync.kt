@@ -90,6 +90,21 @@ object Sync {
     /** When the sync going now started (ms): one that has gone on longer than any sync can is let go ([stuckFreed]). */
     @Volatile private var runningSince = 0L
     private fun begin(): Boolean = running.compareAndSet(false, true).also { if (it) runningSince = System.currentTimeMillis() }
+
+    // ---- (8.4.15, the owner's) Cancel: a sync going now stopped, on either device ----
+    /** Bumped by [cancel]: a sync that began under another number was cancelled, and stops at its next step. */
+    @Volatile private var gen = 0
+    @Volatile private var call: okhttp3.Call? = null
+    private class Cancelled : java.io.IOException("it was cancelled on the PC")
+    /** Stop the sync going now: this device can sync again at once. Nothing it would have changed is changed (one
+     *  cancelled in its last moment, while the result was being put in place, finishes that). */
+    fun cancel() {
+        if (!running.get()) { busy = null; return }
+        gen++
+        runCatching { call?.cancel() }
+        running.set(false); busy = null; answerNone()
+        failedNow("you cancelled it")
+    }
     /** Longer than a sync can take: the upload and the answer each have 3 minutes, and putting it in place a little. */
     private const val STUCK_MS = 25 * 60_000L   // (8.4.11: 8 before; the upload and the answer have 10 minutes each now)
 
@@ -160,6 +175,7 @@ object Sync {
         }
         val host = Remote.host; val headers = Remote.headers()
         val startMs = System.currentTimeMillis(); var pcWork = -1L
+        val myGen = gen
         Music.bg({
             val mine = files(songs).apply { put(SyncRules.STATE, st.toString()); put(SyncRules.SWITCHES, sw.toString()) }
             val moods = runCatching { Moods.backup() }.getOrNull()
@@ -184,6 +200,7 @@ object Sync {
                 sum.text() + (if (tagged > 0) " · tags changed on $tagged song${if (tagged != 1) "s" else ""}" else ""),
                 theirs[SyncRules.MOODS], sum.changed == 0 && tagged == 0, theirs[DOWNLOADS], tagged, theirs[SONGS_HERE])
         }) { d, err ->
+            if (myGen != gen) return@bg   // cancelled: said already, and another sync may be going now
             running.set(false); busy = null
             if (d == null) { val why = failed(err) + took(startMs).let { if (it.isEmpty()) "" else " ($it)" }; if (!auto) Music.toast(why); failedNow(why, err); return@bg }
             runCatching { putInPlace(d.files, d.changed); if (answer.isNotEmpty()) Prefs.setText(GOT, answer) }
@@ -303,23 +320,61 @@ object Sync {
             val file = tmp.asRequestBody("application/zip".toMediaType())
             // (8.4.12, the owner's: say when it's waiting, and when it has found the other) the body is written once the
             // PC has been reached: found it, sending; once sent, the PC works on both sides
-            val body = if (!steps) file else object : okhttp3.RequestBody() {
+            var sent = false
+            val body = object : okhttp3.RequestBody() {
                 override fun contentType() = file.contentType()
                 override fun contentLength() = file.contentLength()
                 override fun writeTo(sink: okio.BufferedSink) {
-                    step(SyncRules.stepSending(pc, sentBytes))
+                    if (steps) step(SyncRules.stepSending(pc, sentBytes))
                     file.writeTo(sink)
-                    step(SyncRules.stepWorking(pc))
+                    sent = true
+                    if (steps) step(SyncRules.stepWorking(pc))
                 }
             }
             val req = Request.Builder().url(url).header("User-Agent", APP_UA).apply { headers.forEach { (k, v) -> header(k, v) } }
                 .post(body).build()
-            client.newCall(req).execute().use { r ->
-                if (!r.isSuccessful) throw HttpError(r.code, r.body?.string() ?: "", url)
-                if (steps) step(SyncRules.stepBack(pc))
-                return readZip(r.body!!.byteStream())
+            val myGen = gen
+            try {
+                client.newCall(req).also { call = it }.execute().use { r ->
+                    if (!r.isSuccessful) throw HttpError(r.code, r.body?.string() ?: "", url)
+                    if (steps) step(SyncRules.stepBack(pc))
+                    return readZip(r.body!!.byteStream())
+                }
+            } catch (e: java.io.IOException) {
+                // (8.4.15, the owner's: "Connection reset" while the PC worked, and the sync was lost though the PC
+                // finished it) the PC had the whole side: it carries on and keeps its answer, so it's picked up
+                if (!sent || e is HttpError || myGen != gen) throw e
+                return pickUp(host, headers, head["made"].toString(), pc, e)
             }
         } finally { tmp.delete() }
+    }
+
+    /** (blocking, 8.4.15) The PC's answer to a sync whose connection dropped after this phone's side was sent: asked for
+     *  every few seconds while the PC works (it says so), for up to [SyncRules.PICK_UP_MS]. Gives up, with the first
+     *  error, when the PC knows nothing of this sync (it was closed, or the sync failed there). */
+    private fun pickUp(host: String, headers: Map<String, String>, made: String, pc: String, first: java.io.IOException): Pair<JsonObject, Map<String, String>> {
+        val from = System.currentTimeMillis()
+        val url = "http://$host/sync/result?made=" + java.net.URLEncoder.encode(made, "UTF-8")
+        val ask = HTTP.newBuilder().connectTimeout(10, TimeUnit.SECONDS).readTimeout(5, TimeUnit.MINUTES).build()
+        val myGen = gen
+        while (System.currentTimeMillis() - from < SyncRules.PICK_UP_MS) {
+            if (myGen != gen) throw Cancelled()
+            step(SyncRules.stepStillWaiting(pc, System.currentTimeMillis() - from))
+            Thread.sleep(SyncRules.PICK_UP_EVERY_MS)
+            if (myGen != gen) throw Cancelled()
+            val req = Request.Builder().url(url).header("User-Agent", APP_UA).apply { headers.forEach { (k, v) -> header(k, v) } }.get().build()
+            val got = try {
+                ask.newCall(req).execute().use { r ->
+                    when (SyncRules.pickUp(r.code)) {
+                        SyncRules.PickUp.GOT -> { step(SyncRules.stepBack(pc)); readZip(r.body!!.byteStream()) }
+                        SyncRules.PickUp.WAIT -> null
+                        SyncRules.PickUp.GIVE_UP -> throw first
+                    }
+                }
+            } catch (e: java.io.IOException) { if (e === first) throw e; null }   // the PC out of reach a moment: asked again
+            if (got != null) return got
+        }
+        throw first
     }
 
     /** (8.4.12, the owner's: syncing took a long time) How big this phone's side was, how long the whole sync took and
@@ -517,8 +572,17 @@ object Sync {
         stuckFreed()
         if (!begin()) throw IllegalStateException("the PC is already syncing")
         val workFrom = System.currentTimeMillis()
+        // (8.4.15) where a slow sync's time went, step by step: noted in Settings › Problems when it took half a minute or more
+        val steps = ArrayList<Pair<String, Long>>(); var stepFrom = workFrom
+        val myGen = gen
+        fun mark(what: String) {
+            val t = System.currentTimeMillis(); steps += what to (t - stepFrom); stepFrom = t
+            if (myGen != gen) throw Cancelled()   // Cancel, on this PC: stopped here, nothing more changed
+        }
         try {
             val (asked, theirs) = readZip(ins)
+            servingFor = peer; servingMade = asked["made"].toString()
+            mark("reading the phone's side")
             if (asked["app"].str != "radon-player") throw IllegalArgumentException("that isn't a Radon Player sync")
             // Auto playlist sync: the synced playlists alone are merged; everything else here is left exactly as it is
             // (and a Sync now that is waiting for the phone goes on waiting)
@@ -557,12 +621,17 @@ object Sync {
             onMain { if (!only) { if (waiting) Music.toast("Found $peerName: syncing"); busy = SyncRules.stepPcWorking(peerName); wantedAt = 0L } }
             val songs = asked["songs"].bool == true && songsOn && !only
             val (st, sw) = onMain { stateJson() to switchesJson() }
+            mark("this PC's settings (waiting for its window)")
             val mine = if (only) playlistFiles() else files(songs).apply { put(SyncRules.STATE, st.toString()); put(SyncRules.SWITCHES, sw.toString()) }
+            mark("this PC's files")
             val myMoods = if (only) null else runCatching { Moods.backup() }.getOrNull()
+            mark("this PC's moods")
             theirs[DIARY]?.let { runCatching { ListenLog.mergeIn(it) } }   // the phone's stretches (each one once)
+            mark("the listening diary")
             TagMatch.coversNow = TagMatch.coversIn(theirs[TagMatch.FILE])   // Sync album covers, as the phone goes by for this sync
             val tagged = if (only) 0 else (theirs[TAGS]?.let { runCatching { TagSync.take(it) }.getOrDefault(0) } ?: 0) +   // the phone's tag changes
                 runCatching { TagMatch.take(theirs[TagMatch.FILE]) }.getOrDefault(0)   // Tags & covers match: the phone's, when it's the main one
+            mark("tags and covers")
             val local = parse(mine)
             val remote = parse(theirs).filterKeys { songs || it !in SyncRules.SONG_FILES }
             val baseFile = File(dir, "sync-base-${sha1(peer).take(12)}.zip")
@@ -581,19 +650,23 @@ object Sync {
             val sum = SyncMerge.summary(merged, local); val summary = sum.text()
             changesFound = runCatching { SyncChangesRules.lines(local, merged) }.getOrDefault(emptyList()) + TagMatch.leftLines()
             val out = merged.mapValues { it.value.toString() }
+            mark("putting the two sides together")
             if (!only) saveUndo(mine, peerName)
             val before = playlistsAt()
             val differs = merged.filter { (n, v) -> local[n] != v }.keys
             // (8.4.12) the phone's moods read here, on the server's thread, not the screen's
             if (!only) theirs[SyncRules.MOODS]?.let { runCatching { Moods.restoreLater(it, fromSync = true) }.onFailure { Crashes.caught(it, "Sync: the moods") } }
+            mark("the phone's moods")
             if (!only || differs.isNotEmpty()) onMain {
                 runCatching { putInPlace(out, differs) }.onFailure { Crashes.caught(it, "Sync") }
                 if (!only && theirs[SyncRules.MOODS] != null) runCatching { Moods.auto() }
                 theirs[DOWNLOADS]?.let { runCatching { DownloadSync.take(it, peerName) } }
                 if (tagged > 0) Music.rescan()
             }
+            mark("putting the result in place (waiting for the window)")
             // The phone's songs this PC hasn't got (kept for Settings › Remote & sync › Other device's songs)
             if (!only) runCatching { LibraryMatch.take(theirs[SONGS_HERE], peerName) }
+            mark("the phone's song list")
             runCatching { onMain { Music.musicVersion++ } }
             markSynced()
             val back = head("pc", songs)
@@ -606,7 +679,9 @@ object Sync {
                 onMain { autoAt = secs(); if (changed) Music.toast("Playlists and favorites synced with $peerName") }
                 return { os -> writeZip(os, back, out) }
             }
+            if (myGen != gen) throw Cancelled()
             val workMs = System.currentTimeMillis() - workFrom
+            if (workMs >= SyncRules.SLOW_MS) runCatching { Crashes.note("Sync with $peerName took ${SyncRules.tookText(workMs, -1L, -1L).removePrefix("the PC worked ").removeSuffix(" on it")}: " + SyncRules.stepsText(steps)) }
             val back2 = JsonObject(back + ("work" to JsonPrimitive(workMs)))
             writeZipFile(baseFile, back, out)   // what these two agreed on: next time, what's gone from one side is deleted
             // …and what the phone had, should this answer never reach it (see above)
@@ -620,13 +695,33 @@ object Sync {
             TagMatch.refreshSoon()
             return { os -> writeZip(os, back2, reply) }
         } catch (e: Throwable) {
+            if (e is Cancelled) throw e
             // (8.4.11) kept under Sync now and in Settings › Problems (it used to end without a word on the PC)
             runCatching { failedNow("the PC couldn't take the phone's side: ${e.message?.take(120) ?: e.javaClass.simpleName}", e) }
             throw e
         } finally {
-            running.set(false)
-            runCatching { onMain { busy = null } }
+            if (myGen == gen) {   // (a cancelled one: another sync may be going now)
+                running.set(false)
+                runCatching { onMain { busy = null } }
+            }
         }
+    }
+
+    // ---- (8.4.15) the PC's answer kept, for a phone whose connection dropped while the PC worked (GET /sync/result) ----
+    /** The sync the PC is working on now, or whose answer it's still writing: the phone's token and its "made". */
+    @Volatile var servingFor = ""; private set
+    @Volatile var servingMade = ""; private set
+    fun answerFile(peer: String) = File(dir, "sync-answer-${sha1(peer).take(12)}.zip")
+    private fun answerIdFile(peer: String) = File(dir, "sync-answer-${sha1(peer).take(12)}.id")
+    /** (the PC) The answer is in its file: the phone can pick it up from now on. */
+    fun answerKept(peer: String) { runCatching { writeAtomic(answerIdFile(peer), servingMade) }; servingFor = ""; servingMade = "" }
+    /** (the PC) The sync failed: nothing to pick up. */
+    fun answerNone() { servingFor = ""; servingMade = "" }
+    /** (the PC) For GET /sync/result: 200 the kept answer is this sync's, 202 still working on it, 404 nothing known of it. */
+    fun answerState(peer: String, made: String): Int = when {
+        made.isNotEmpty() && readText(answerIdFile(peer))?.trim() == made && answerFile(peer).isFile -> 200
+        made.isNotEmpty() && servingFor == peer && servingMade == made -> 202
+        else -> 404
     }
 
     private fun sha1(s: String) = java.security.MessageDigest.getInstance("SHA-1").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }

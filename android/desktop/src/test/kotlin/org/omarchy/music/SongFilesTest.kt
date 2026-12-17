@@ -167,6 +167,14 @@ class SongFilesTest {
         Harness.until("off the list") { LibraryMatch.missing().none { it.title == "Wanted Song" } }
     }
 
+    // (8.4.15) a phone whose connection dropped while the PC worked asks for the answer: an unknown sync is answered
+    // "nothing here" (404), so the phone stops asking at once instead of waiting 20 minutes
+    @Test fun aSyncThePcKnowsNothingOfIsNotWaitedFor() {
+        val r = call("GET", "/sync/result?made=12345")
+        assertEquals(r.text, 404, r.code)
+        assertEquals("not paired: refused", 401, call("GET", "/sync/result?made=12345", key = "wrong").code)
+    }
+
     @Test fun aSongWithoutAFileOverThereIsNeverDownloaded() {
         val theirs = "{\"songs\":[{\"id\":\"\",\"source\":\"file\",\"title\":\"Fileless Song\",\"artist\":\"Nofile Band\",\"album\":\"Gone\"}]}"
         LibraryMatch.take(theirs, "Test phone")

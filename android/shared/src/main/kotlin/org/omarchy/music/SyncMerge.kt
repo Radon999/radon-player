@@ -28,6 +28,20 @@ object SyncRules {
     fun stepSending(pc: String, bytes: Long) = "Found $pc: sending this phone's side" + (if (bytes > 0) " (${sizeText(bytes)})" else "") + "…"
     fun stepWorking(pc: String) = "Sent. Waiting for $pc to put the two sides together (a big sync can take a few minutes)…"
     fun stepBack(pc: String) = "$pc is done: bringing its side back…"
+    /** (8.4.15, the owner's: the connection dropped while the PC worked, and the sync was lost) The phone's side was sent
+     *  and the connection went while the PC worked: the phone asks the PC for its answer every few seconds instead
+     *  (GET /sync/result), for up to [PICK_UP_MS]. */
+    fun stepStillWaiting(pc: String, waitedMs: Long) = "Still waiting for $pc to put the two sides together (" +
+        (waitedMs / 60_000).let { if (it < 1) "under a minute" else "$it min" } + " so far): it carries on even when the connection drops…"
+    const val PICK_UP_EVERY_MS = 4000L
+    const val PICK_UP_MS = 20 * 60_000L
+    /** What the phone does with the PC's answer to "is it ready?": the answer (200), wait on (202: still working), or give up
+     *  (anything else: the PC knows nothing of this sync, it was closed or failed). */
+    enum class PickUp { GOT, WAIT, GIVE_UP }
+    fun pickUp(code: Int): PickUp = when (code) { 200 -> PickUp.GOT; 202 -> PickUp.WAIT; else -> PickUp.GIVE_UP }
+    /** The PC's note of where a slow sync's time went ("read the phone's side 3 s, its own moods 41 s…"), steps of a second or more. */
+    fun stepsText(steps: List<Pair<String, Long>>): String =
+        steps.filter { it.second >= 1000 }.joinToString(", ") { (n, ms) -> "$n ${ms / 1000} s" }.ifEmpty { "no step took a second or more" }
     /** The PC, once the phone came */
     fun stepPcWorking(phone: String) = "Found $phone: putting the two sides together…"
     fun sizeText(b: Long) = if (b >= 1_000_000) "%.1f MB".format(java.util.Locale.ROOT, b / 1_000_000.0) else "${maxOf(1, b / 1000)} KB"

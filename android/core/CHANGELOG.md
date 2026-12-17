@@ -2,6 +2,12 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 8.4.15: Syncs that survive a dropped connection, and a Cancel button for syncs (Android, Windows and Linux)
+
+- **A sync survives a dropped connection:** after the phone sent its side, it kept one connection open and waited while the PC put the two sides together. When that took the PC a few minutes, the connection could drop ("Connection reset" in Settings › Problems): the phone gave up, the PC carried on and finished with nobody to hand its answer to, and "last synced" stayed days old. Now the PC keeps its answer, and when the connection drops the phone asks it "is it ready?" every few seconds (for up to 20 minutes), saying how long it has waited, and takes the answer when it's done.
+- **Cancel a sync:** while a sync runs, **Cancel** is beside it (Settings › Remote & sync, on the phone and the PC). It stops that device's sync: nothing it would have changed is changed, and you can sync again at once. Before, a sync the PC was stuck on showed "putting the two sides together" for up to 25 minutes with no way to stop it.
+- **Where a slow sync's time goes:** a sync the PC takes half a minute or more on is noted in the PC's Settings › Problems with how long each step took (its own moods, the phone's moods, putting the result in place…), so a slow step can be found and fixed.
+
 ## 8.4.14: The PC app opens straight away (Windows and Linux)
 
 - **The PC app opens straight away:** while it was starting, the app asked Windows which speakers or headphones were on, and waited for the answer on the thread that draws the window and the tray's menu. Windows' tool for that can take up to a minute to answer right after you open the app, so the icon showed in the tray, but the window didn't come, right-clicking the tray did nothing, and every right-click made while waiting popped up at once afterwards. Now it asks in the background: the window and the tray's menu answer at once, and the EQ for your headphones switches in a moment later. The phone wasn't affected.

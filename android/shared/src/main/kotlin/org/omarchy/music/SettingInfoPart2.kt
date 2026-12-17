@@ -366,7 +366,9 @@ What stays put: your music folders and download folder, the queue and what is pl
 
 The line under the name says when the last sync was and what it did, and the button below it lists what changed here. Undo last sync appears after a sync.
 
-While a sync runs, the line says what it is doing: looking for the other device, found it and sending, waiting for it to put the two sides together, bringing its side back. A sync that took longer than half a minute says how long, how much was sent and how long the PC worked on it. A sync that didn't go through says why, here and in Settings › Problems. Moods the other device sends are given to your songs in the background after the sync is done, so they can take a minute or two to show.""",
+While a sync runs, the line says what it is doing: looking for the other device, found it and sending, waiting for it to put the two sides together, bringing its side back. A sync that took longer than half a minute says how long, how much was sent and how long the PC worked on it. A sync that didn't go through says why, here and in Settings › Problems. Moods the other device sends are given to your songs in the background after the sync is done, so they can take a minute or two to show.
+
+If the connection drops while the PC is putting the two sides together, the PC finishes anyway and keeps its answer, and the phone asks for it every few seconds (for up to 20 minutes) and takes it when it's ready. Cancel, beside the line while a sync runs, stops it on that device: nothing it would have changed is changed, and you can sync again at once. A sync the PC took half a minute or more on is noted in the PC's Settings › Problems with how long each step took.""",
             phone = """Tapped on the phone, the sync starts at once, as long as the PC's app is running and reachable.""",
             pc = """Tapped on the PC, the sync waits for the phone, which looks for a waiting sync every 20 seconds while its app is on the screen and about every two minutes otherwise. Open Radon Player on the phone, on the same network, and it starts. The PC waits five minutes, then gives up; Cancel stops waiting."""),
 

@@ -151,6 +151,7 @@ object RemoteHost {
                     put("filesSent", SongCopy.offeredCount())   // (and song files sent from here that wait for the phone: Send to the phone)
                     put("copyWanted", SongCopy.wantedCount())
                     put("personal", PersonalSend.wanted()) })   // (and a Personalization transfer tapped here: Settings › Personalization)   // (and song files asked of the phone: Other device's songs)
+                "/sync/result" -> syncResult(ex, q["made"] ?: "")
                 "/playlist/outbox" -> answer(ex, 200, PlaylistSend.handOver())
                 // Other device's songs: one of this PC's song files for the phone (only those), how much of a file the
                 // phone is sending has come, and the files asked of the phone
@@ -206,10 +207,35 @@ object RemoteHost {
     private fun sync(ex: HttpExchange) {
         val tok = tokenOf(ex) ?: return answer(ex, 401, err("pair this phone first"))
         val write = runCatching { ex.requestBody.use { Sync.serve(tok, phones[tok] ?: "Phone", it) } }
-            .getOrElse { return answer(ex, 409, err("couldn't sync: ${it.message ?: it.javaClass.simpleName}")) }
+            .getOrElse { Sync.answerNone(); return answer(ex, 409, err("couldn't sync: ${it.message ?: it.javaClass.simpleName}")) }
+        // (8.4.15, the owner's: the phone's connection dropped while the PC worked, and the sync was lost) the answer is
+        // written into a file first: a phone that lost the connection asks for it (GET /sync/result) and takes it then
+        val f = Sync.answerFile(tok)
+        if (runCatching { java.io.FileOutputStream(f).use { write(it) } }.isFailure) {
+            Sync.answerNone()
+            ex.responseHeaders.add("Content-Type", "application/zip")
+            ex.sendResponseHeaders(200, 0)
+            ex.responseBody.use { write(it) }
+            return
+        }
+        Sync.answerKept(tok)
+        sendAnswer(ex, f)
+    }
+
+    private fun sendAnswer(ex: HttpExchange, f: java.io.File) {
         ex.responseHeaders.add("Content-Type", "application/zip")
-        ex.sendResponseHeaders(200, 0)   // 0: sent in chunks, however long it is
-        ex.responseBody.use { write(it) }
+        ex.sendResponseHeaders(200, f.length())
+        ex.responseBody.use { out -> java.io.FileInputStream(f).use { it.copyTo(out) } }
+    }
+
+    /** GET /sync/result?made=…: the answer of a sync whose connection dropped (200), still being worked on (202), or none (404). */
+    private fun syncResult(ex: HttpExchange, made: String) {
+        val tok = tokenOf(ex) ?: return answer(ex, 401, err("pair this phone first"))
+        when (Sync.answerState(tok, made)) {
+            200 -> sendAnswer(ex, Sync.answerFile(tok))
+            202 -> answer(ex, 202, buildJsonObject { put("working", true) })
+            else -> answer(ex, 404, err("no such sync here"))
+        }
     }
 
     private fun pair(c: String, name: String): Pair<Int, JsonObject> {
