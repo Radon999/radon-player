@@ -72,7 +72,9 @@ object RemoteHost {
             Music.toast("Couldn't start the phone remote: ${it.message}"); return
         }
         s.createContext("/") { ex -> runCatching { handle(ex) }.onFailure { runCatching { answer(ex, 500, err(it.message ?: "error")) } } }
-        s.executor = java.util.concurrent.Executors.newFixedThreadPool(4) { r -> Thread(r, "remote").apply { isDaemon = true } }
+        // (8.4.16) room for a sync, its check-ins and the remote's own requests at once: with 4, a few requests waiting on
+        // a busy window (Now playing's) could hold them all, and the phone's sync check-ins went unanswered
+        s.executor = java.util.concurrent.Executors.newFixedThreadPool(16) { r -> Thread(r, "remote").apply { isDaemon = true } }
         s.start()
         server = s; running = true
         Thread({ announce() }, "remote-mdns").apply { isDaemon = true }.start()
