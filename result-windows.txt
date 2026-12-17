@@ -1,6 +1,6 @@
-commit 6e122c52e2b4ae52ba48c89468be781b8e6210c6 · run 50055363506 · Thu Dec 17 13:03:47 UTC 2026
+commit d26f2906b086a278bc31d4f037ed73dc116d8d81 · run 50060966367 · Thu Dec 17 13:34:53 UTC 2026
 PC TESTS ON WINDOWS: 53 suites, tests 216, failed 0
-THE DJ'S VOICE ON WINDOWS: POCKET VOICE: first line 2.3 s of speech in 2.7 s (with loading the voice); then 5.0 s of speech in 2.3 s (2.2x real time)
+THE DJ'S VOICE ON WINDOWS: POCKET VOICE: first line 2.3 s of speech in 2.1 s (with loading the voice); then 5.1 s of speech in 1.4 s (3.7x real time)
 WINDOWS INSTALLER: Radon Player-8.4.16.msi, 103M
 --- errors
 --- the end of the log
