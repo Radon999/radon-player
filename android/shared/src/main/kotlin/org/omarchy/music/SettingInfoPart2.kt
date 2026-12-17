@@ -370,7 +370,9 @@ While a sync runs, the line says what it is doing: looking for the other device,
 
 If the connection drops while the PC is putting the two sides together, the PC finishes anyway and keeps its answer, and the phone asks for it every few seconds (for up to 20 minutes) and takes it when it's ready. Cancel, beside the line while a sync runs, stops it on that device (on the phone, the PC stops too): nothing it would have changed is changed, and you can sync again at once. A sync the PC took half a minute or more on is noted in the PC's Settings › Problems with how long each step took.
 
-Once the phone's side has reached the PC, both say "Connected to" the other, and what the PC is doing right then and for how long. A sync usually takes well under a minute, two at most for a big one: past 5 minutes both say so, and to Cancel and copy the PC's Settings › Problems (a step that goes on a minute or more is noted there with exactly where it was).""",
+Once the phone's side has reached the PC, both say "Connected to" the other, and what the PC is doing right then and for how long. A sync usually takes well under a minute, two at most for a big one: past 5 minutes both say so, and to Cancel and copy the PC's Settings › Problems (a step that goes on a minute or more is noted there with exactly where it was).
+
+On the phone, a sync goes on with another app in front (a map, say) or the screen off: a quiet "Syncing with your PC" notification shows while it runs (Android keeps an app working out of sight only with one) and goes the moment it's done.""",
             phone = """Tapped on the phone, the sync starts at once, as long as the PC's app is running and reachable.""",
             pc = """Tapped on the PC, the sync waits for the phone, which looks for a waiting sync every 20 seconds while its app is on the screen and about every two minutes otherwise. Open Radon Player on the phone, on the same network, and it starts. The PC waits five minutes, then gives up; Cancel stops waiting."""),
 

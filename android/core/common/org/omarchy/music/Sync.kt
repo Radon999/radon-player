@@ -63,8 +63,12 @@ object Sync {
      *  device's songs never had anything to show. */
     fun takes(name: String): Boolean = name in KNOWN
 
-    var busy by mutableStateOf<String?>(null)   // "Syncing with …" while it runs
-        private set
+    private var busyNow by mutableStateOf<String?>(null)
+    /** "Syncing with …" while it runs. (8.4.17) The phone keeps itself awake for it while it's set ([SyncService]),
+     *  so a sync goes on with another app in front (a map, say). */
+    var busy: String?
+        get() = busyNow
+        private set(v) { busyNow = v; runCatching { SyncService.keep(if (RemoteHost.supported) null else v) } }
     var lastAt by mutableStateOf(0L)
         private set
     var lastWith by mutableStateOf("")

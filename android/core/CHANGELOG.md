@@ -2,9 +2,10 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
-## 8.4.17: Gapless cuts the silence between songs (Android, Windows and Linux)
+## 8.4.17: Gapless cuts the silence between songs, and syncs go on in the background (Android, Windows and Linux)
 
 - **Gapless cuts the silence between songs:** with Settings › Playback › Between songs set to Gapless, songs still left long silences between them, because many song files end with seconds of silence after the last note (and some start with a moment of it), and gapless played all of it. Now, with Gapless on, the app listens to the first and last seconds of each song as it starts playing (once per song, nothing else), finds where its sound really ends, and the moment that last sound is out the player goes straight to the next song, which starts at its own first sound. Only the silence at the two ends of a song is skipped, never a quiet part inside one, and your files aren't changed. A song with no silence at its ends plays to its end as before; a hidden song after a long silence is kept (a minute of silence or more isn't cut); with Gapless off nothing is cut. New tests play it through on the PC: a song with 8 seconds of silence at its end moves on at its last sound, and the next starts past the 2 seconds of silence at its start.
+- **A sync goes on with another app in front:** Android pauses an app you're not looking at, and a sync started on the phone stopped with it (unless music was playing). Now, while a sync runs, the phone shows a quiet **Syncing with your PC** notification saying what it's doing, which tells Android to keep the app working, so you can go to your map or turn the screen off and the sync finishes. The notification goes the moment the sync is done, cancelled or failed. The PC app already went on working in the background, so nothing changes there.
 
 ## 8.4.16: Gapless done by the player itself, syncs that show what the PC is doing, and cave spikes that grow out of the rock (Android, Windows and Linux)
 

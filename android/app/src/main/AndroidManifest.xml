@@ -19,6 +19,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <!-- (8.4) answering the DJ by voice with another app in front: DjMicService -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <!-- (8.4.17) a sync going on with another app in front: SyncService -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- The lock screen player: Now playing over the lock screen when the screen turns on (Settings switch). -->
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
@@ -182,5 +184,9 @@
             android:name="org.omarchy.music.DjMicService"
             android:exported="false"
             android:foregroundServiceType="microphone" />
+        <service
+            android:name="org.omarchy.music.SyncService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
     </application>
 </manifest>
