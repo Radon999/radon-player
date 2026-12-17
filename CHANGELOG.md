@@ -4,6 +4,11 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 8.4.14: The PC app opens straight away (Windows and Linux)
+
+- **The PC app opens straight away:** while it was starting, the app asked Windows which speakers or headphones were on, and waited for the answer on the thread that draws the window and the tray's menu. Windows' tool for that can take up to a minute to answer right after you open the app, so the icon showed in the tray, but the window didn't come, right-clicking the tray did nothing, and every right-click made while waiting popped up at once afterwards. Now it asks in the background: the window and the tray's menu answer at once, and the EQ for your headphones switches in a moment later. The phone wasn't affected.
+- **A smaller log:** the PC's log.txt no longer gets a line for every part of every song file the app reads (thousands at each start), only real problems, so the notes on what the app was doing when it froze stay in it.
+
 ## 8.4.13: Mood backups and safer mood scans, gapless playback, Top soundtracks in Wrapped, and songs marked as soundtracks (Android, Windows and Linux)
 
 - **Top soundtracks in Wrapped:** a new slide after Top EPs, your 15 most played soundtracks. Only what's in your Soundtracks tab counts (albums named as a soundtrack or OST, ones you marked, and songs you marked one by one; not ones you said aren't). Covers are found as Top albums, singles and EPs find theirs, long-press a wrong one to pick another, and what you hid from stats isn't in it. A soundtrack is only on this slide now: it's left out of Top albums, Top singles and Top EPs.

@@ -39,7 +39,12 @@ object PcApp {
 
     /** On Windows the app has no console: what it would print goes to log.txt in its folder (the last runs, kept
      *  small), with a note of everything it's doing whenever the window stops answering for 10 seconds. */
+    /** (8.4.14) The tag library's notes (a line for every block of every file it reads: thousands at each start) left
+     *  out of log.txt; only its warnings go in. Kept here so the setting isn't forgotten. */
+    private val tagLibraryLog: java.util.logging.Logger = java.util.logging.Logger.getLogger("org.jaudiotagger")
+
     private fun log(c: Ctx) {
+        runCatching { tagLibraryLog.level = java.util.logging.Level.WARNING }
         if (!System.getProperty("os.name").lowercase().contains("win")) return
         runCatching {
             val f = java.io.File(c.filesDir, "log.txt")

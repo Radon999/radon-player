@@ -52,8 +52,17 @@ object Outputs {
     /** The PC's own default output, even while Ignore Bluetooth devices keeps the music elsewhere ([now] is where it plays). */
     fun system(ctx: Ctx): Out = if (lastAt == 0L) refresh() else last
 
-    /** (blocking) Ask the PC again. */
+    @Volatile private var asking = false
+
+    /** (blocking) Ask the PC again. (8.4.14) Never on the screen's thread: asking Windows starts a program that can take
+     *  a minute at the PC's start, and the window and the tray's menu froze till it answered (the app was slow to open).
+     *  Asked there, the last answer is given at once and the PC is asked in the background. */
     fun refresh(): Out {
+        if (java.awt.EventQueue.isDispatchThread()) {
+            if (!asking) { asking = true
+                Thread({ try { refresh() } finally { asking = false } }, "outputs-ask").apply { isDaemon = true }.start() }
+            return last
+        }
         last = runCatching { if (windows) windowsOutput() else linuxOutput() }.getOrNull() ?: last
         lastAt = System.currentTimeMillis()
         return last
