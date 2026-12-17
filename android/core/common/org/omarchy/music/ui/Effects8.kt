@@ -111,7 +111,7 @@ internal fun DrawScope.drawFx8(k: String, t: Float, s: List<FloatArray>, accent:
         // (where each goes: CaveSpikeRules, by the edge of the roof and the floor)
         // (worked out once for the window's size, not each frame)
         val key = listOf(cx, cy, rx, ry, u, System.identityHashCode(s).toFloat())
-        val spikes = caveSpikes.takeIf { it.first == key }?.second ?: run {
+        val spikes = caveSpikes?.takeIf { it.first == key }?.second ?: run {
             val roof = (0..400).map { val o = mouth(cx, cy, rx, ry, pi + pi * it / 400f); o.x to o.y }
             val floor = (0..400).map { val o = mouth(cx, cy, rx, ry, pi * it / 400f); o.x to o.y }
             (org.omarchy.music.CaveSpikeRules.place(roof, (0 until 11).map { s[it + 60] }, true, cx, rx, 0.85f, 22f..82f, 8f..18f, u).map { it to true } +
