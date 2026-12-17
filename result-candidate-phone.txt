@@ -1,10 +1,17 @@
-commit 4bf7076c200af13606f44a933088a51b8a11ffdc · run 50083912972 · Thu Dec 17 15:13:03 UTC 2026
-PHONE INSTALL-OVER: made, Radon Player Next 8.4.17, the test key: it installs over the app on the phone
-package: name='org.omarchy.music.next' versionCode='80417' versionName='8.4.17' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
+commit dc347a5f9b1652d349f73dd6c3beab3de7c45f83 · run 50089984772 · Thu Dec 17 15:43:46 UTC 2026
+PHONE INSTALL-OVER: made, Radon Player Next 6.2.5, the test key: it installs over the app on the phone
+package: name='org.omarchy.music.next' versionCode='60205' versionName='6.2.5' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
 /home/runner/work/_temp/badging.txt:application-label:'Radon Player Next'
 /home/runner/work/_temp/certs.txt:V2 Signer: certificate SHA-256 digest: ecb1d00a5af31235763dd087351edecf9237999628ad09002c481e1e152a76f9
-DOWNLOAD: https://github.com/Radon999/radon-player/actions/runs/50083912972/artifacts/17128909195
+DOWNLOAD: https://github.com/Radon999/radon-player/actions/runs/50089984772/artifacts/17133768125
 --- errors
+e: The daemon has terminated unexpectedly on startup attempt #1 with error code: 0. The daemon process output:
+    1. Kotlin compile daemon is ready
+
+> Task :app:generateReleaseBuildConfig
+> Task :ui-common:preBuild UP-TO-DATE
+> Task :ui-common:preReleaseBuild UP-TO-DATE
+> Task :app:generateReleaseResValues
 --- packaging (D8) errors, if any
 downloads refused (too many requests): 0
 --- the end of the log
@@ -18,5 +25,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 5m 15s
+BUILD SUCCESSFUL in 7m 28s
 96 actionable tasks: 96 executed
