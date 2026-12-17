@@ -1,4 +1,4 @@
-commit a2361538db0c34c42fb702f3dbdaa6a440599acf · run 50018664162 · Thu Dec 17 09:25:26 UTC 2026
+commit 9dbd79df3ad658df4692e405b944d7c2012c81fd · run 50018929410 · Thu Dec 17 09:36:49 UTC 2026
 PC TESTS ON WINDOWS: 0 suites, tests 0, failed 0
 THE DJ'S VOICE ON WINDOWS: not made (skipped or failed)
 WINDOWS INSTALLER: not built
@@ -17,7 +17,7 @@ Execution failed for task ':desktop:compileKotlin'.
 * Try:
 > Run with --stacktrace option to get the stack trace.
 --
-BUILD FAILED in 3m 42s
+BUILD FAILED in 5m 3s
 17 actionable tasks: 17 executed
 --- the end of the log
 e: file:///D:/a/radon-player/radon-player/android/core/common/org/omarchy/music/ui/Effects8.kt:114:44 Only safe (?.) or non-null asserted (!!.) calls are allowed on a nullable receiver of type 'kotlin.Pair<kotlin.collections.List<kotlin.Float>, kotlin.collections.List<kotlin.Pair<org.omarchy.music.CaveSpikeRules.Spike, kotlin.Boolean>>>?'.
@@ -43,5 +43,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 3m 42s
+BUILD FAILED in 5m 3s
 17 actionable tasks: 17 executed
