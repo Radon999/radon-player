@@ -28,7 +28,24 @@ class KeepPlaying(ctx: Context, private val exo: ExoPlayer) {
         .build()
 
     private val on get() = Prefs.on(Prefs.KEEP_PLAYING, true)
-    private fun inCall() = KeepPlayingRules.inCall(am.mode)
+    private var claimNoted = false
+    private fun inCall(): Boolean {
+        val mode = am.mode
+        if (mode != 3) { claimNoted = false; return KeepPlayingRules.inCall(mode) }
+        val live = voiceLive()
+        if (KeepPlayingRules.falseClaim(mode, live)) {
+            if (!claimNoted) { claimNoted = true; SoundLog.note("an app says a voice call is on, but no call sound is going (it hung up and didn't say so): the music isn't paused for it") }
+        } else claimNoted = false
+        return KeepPlayingRules.inCall(mode, live)
+    }
+
+    /** (8.4.19) A call's sound is really going: an app is using the microphone, or playing call sound. Android says
+     *  which (not whose) without any permission. If it can't be told: yes (a call is never missed). */
+    private fun voiceLive(): Boolean = runCatching {
+        am.activeRecordingConfigurations.isNotEmpty() ||
+            (android.os.Build.VERSION.SDK_INT >= 26 && am.activePlaybackConfigurations.any {
+                it.audioAttributes.usage == android.media.AudioAttributes.USAGE_VOICE_COMMUNICATION })
+    }.getOrDefault(true)
 
     /** The switch as it is now: who handles the sound, the player (Android's way) or this. */
     fun apply() {
@@ -56,7 +73,10 @@ class KeepPlaying(ctx: Context, private val exo: ExoPlayer) {
         held = false
         Music.eqProcessor.focusTarget = 1.0
         // Nothing to watch for while it's paused (not for a call): told of the phone's mode again once it plays
-        if (!pausedForCall && android.os.Build.VERSION.SDK_INT >= 31) modes?.let { runCatching { am.removeOnModeChangedListener(it) }; modes = null }
+        if (!pausedForCall && android.os.Build.VERSION.SDK_INT >= 31) {
+            modes?.let { runCatching { am.removeOnModeChangedListener(it) }; modes = null }
+            recs?.let { runCatching { am.unregisterAudioRecordingCallback(it) }; recs = null }
+        }
     }
 
     private fun changed(c: Int) {
@@ -119,6 +139,7 @@ class KeepPlaying(ctx: Context, private val exo: ExoPlayer) {
     }
 
     private var modes: AudioManager.OnModeChangedListener? = null
+    private var recs: AudioManager.AudioRecordingCallback? = null
 
     /** (Android 12 on) Told of each change of the phone's mode, from now; false if Android won't. */
     @androidx.annotation.RequiresApi(31)
@@ -127,6 +148,13 @@ class KeepPlaying(ctx: Context, private val exo: ExoPlayer) {
         val l = AudioManager.OnModeChangedListener { modeChanged() }
         if (runCatching { am.addOnModeChangedListener({ h.post(it) }, l) }.isFailure) return false
         modes = l
+        // (8.4.19) a voice call's sound starting or stopping: looked at again (an app can hang up and leave the mode as it was)
+        if (recs == null) runCatching {
+            val r = object : AudioManager.AudioRecordingCallback() {
+                override fun onRecordingConfigChanged(configs: MutableList<android.media.AudioRecordingConfiguration>?) { modeChanged() }
+            }
+            am.registerAudioRecordingCallback(r, h); recs = r
+        }
         return true
     }
 

@@ -27,6 +27,13 @@ object KeepPlayingRules {
         Change.LOSS_TRANSIENT_CAN_DUCK -> if (inCall && playing) Act.PAUSE_FOR_CALL else Act.DUCK
     }
 
-    /** Android's audio mode: ringing (1), on a call (2), a voice or video chat (3). */
-    fun inCall(mode: Int): Boolean = mode in 1..3
+    /** Android's audio mode: ringing (1), on a call (2), a voice or video chat (3). voiceLive: a call's sound is really
+     *  going now (an app is using the microphone, or playing call sound). (8.4.19, the owner's: after a Slack huddle
+     *  Slack left the phone saying "voice chat" for good, and the music paused every time it was played, until Slack was
+     *  force-closed) A voice or video chat counts only while its sound is live: an app that hung up but still claims
+     *  the call is ignored. Ringing and phone calls always count. */
+    fun inCall(mode: Int, voiceLive: Boolean = true): Boolean = mode == 1 || mode == 2 || (mode == 3 && voiceLive)
+
+    /** A voice chat the phone claims with no call sound going: the false claim (noted once, for Settings' sound log). */
+    fun falseClaim(mode: Int, voiceLive: Boolean): Boolean = mode == 3 && !voiceLive
 }

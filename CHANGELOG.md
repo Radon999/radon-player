@@ -4,9 +4,10 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
-## 8.4.19: Smart transitions keep Gapless out of albums too (Android, Windows and Linux)
+## 8.4.19: Smart transitions keep Gapless out of albums too, and no more pausing after a Slack huddle (Android, Windows and Linux)
 
 - **Smart transitions keep Gapless out of albums too:** with Smart transitions on, two songs from the same album already changed the Normal way with Crossfade and Gapless crossfade (no fade), but Gapless still put the next song in line and cut the silence between them, which could spoil the album's own transition. Now Gapless goes the Normal way there too, so the album plays as it was made; songs from different albums still go gapless. A new test on the PC checks it.
+- **No more music pausing after a Slack huddle:** after a huddle, Slack sometimes keeps telling the phone it's still in a voice call. With Keep playing on, the app believed it and paused the music every time you played it, until Slack was force-closed. Now a voice or video chat only counts while its sound is really going (an app using the microphone, or playing call sound); a call an app claims with nothing going is ignored (and noted in the sound log), and music paused for a real call plays again as soon as the call's sound stops, even if the app never says the call is over. Phone calls and ringing work as before. (The phone only: the PC has no calls to pause for.)
 
 ## 8.4.18: Syncs that don't get stuck on tags, the PC's problems on the phone, and Gapless crossfade (Android, Windows and Linux)
 

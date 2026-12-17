@@ -23,5 +23,10 @@ class KeepPlayingRulesTest {
         assertEquals("paused by you before the call: stays paused", Act.DUCK, KeepPlayingRules.act(Change.LOSS_TRANSIENT, true, playing = false, pausedForCall = false))
         assertTrue(KeepPlayingRules.inCall(1)); assertTrue(KeepPlayingRules.inCall(2)); assertTrue(KeepPlayingRules.inCall(3))
         assertFalse("normal", KeepPlayingRules.inCall(0))
+        // (8.4.19) Slack left "voice chat" on after the huddle: no call sound going, so no call
+        assertFalse("a hung-up app's false claim", KeepPlayingRules.inCall(3, voiceLive = false))
+        assertTrue(KeepPlayingRules.falseClaim(3, false)); assertFalse(KeepPlayingRules.falseClaim(3, true))
+        assertTrue("a phone call always counts", KeepPlayingRules.inCall(2, voiceLive = false))
+        assertTrue("ringing always counts", KeepPlayingRules.inCall(1, voiceLive = false))
     }
 }
