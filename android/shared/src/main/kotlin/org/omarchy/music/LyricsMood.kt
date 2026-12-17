@@ -688,3 +688,17 @@ object LyricsOld {
     }
 }
 
+
+/** (8.4.13) A song's words' reading after its file is looked at again: the file's, unless the app has one of its own
+ *  that is better, or the file shows none. A reading the app has is never dropped because the file doesn't show it
+ *  (it is kept and written into the file again); only Remove all moods (wiped) clears it. Returns the reading and
+ *  whether it is in the file. */
+object WordsAfterLook {
+    fun pick(appLyr: String, appInFile: Boolean, fileWords: String, wiped: Boolean): Pair<String, Boolean> {
+        if (wiped) return "" to false
+        val kept = appLyr.takeIf { !appInFile || fileWords.isEmpty() }.orEmpty()
+        val keepOwn = kept.isNotEmpty() && (fileWords.isEmpty() ||
+            (LyricsReading.parse(kept)?.rank ?: 0) > (LyricsReading.parse(fileWords)?.rank ?: 0))
+        return if (keepOwn) kept to false else fileWords to fileWords.isNotEmpty()
+    }
+}

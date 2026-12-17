@@ -413,6 +413,23 @@ private fun MoodsReading(ui: Ui, reading: Pair<Int, Int>?, counts: org.omarchy.m
             }
         }
     }
+    // (8.4.13, the owner's) Back up moods / Restore backup: every song's moods and words' readings kept aside, and put back
+    Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 10.dp, vertical = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        moods.version
+        val last = moods.lastBackup()
+        if (moods.backupNow.isNotEmpty()) Text(moods.backupNow, style = T.sub.copy(color = C.accent))
+        else {
+            Chip("Back up moods", false) {
+                if (last == null) moods.backUpMoods()
+                else ui.confirm = ("Back up every song's moods and words' readings as they are now? This replaces the last backup " +
+                    "(%,d songs, %s).").format(last.first, org.omarchy.music.Sync.ago(last.second)) to { moods.backUpMoods() } }
+            if (last != null && reading == null && !moods.writing) Chip("Restore backup (%s)…".format(org.omarchy.music.Sync.ago(last.second)), false) {
+                ui.confirm = ("Put back the moods and words' readings of the backup from %s (%,d songs), into the songs' files and the app? " +
+                    "An AI reading is never replaced by an older one, and Undo puts things back as they are now.").format(
+                    org.omarchy.music.Sync.ago(last.second), last.first) to { moods.restoreMoodsBackup() } }
+        }
+    }
     Column(Modifier.padding(horizontal = 14.dp)) {
         if (moods.writing) Text("Writing moods into the files… %,d of %,d".format(moods.writeProgress.first, moods.writeProgress.second), style = T.sub.copy(color = C.accent))
         if (looking != null) Text("Looking at your files for moods already in them… %,d of %,d".format(looking.first, looking.second), style = T.sub)

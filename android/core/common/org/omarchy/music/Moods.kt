@@ -109,6 +109,7 @@ object Moods {
     private const val FULL_DONE_KEY = "moods_full_done"  // a Full scan went through every song once
     private const val CLEARED_KEY = "moods_cleared"      // Remove all moods was used and no Full scan has finished since
     private const val PICKS_SOFT_KEY = "moods_picks_soft_843"   // (8.4.3) the moods picked before stopped being for good, once
+    private const val RELOOK_KEY = "moods_relook_8413"
     /** (8.4.3) The rules a song was heard by (its entry's rules): songs heard before this want a rescan. */
     const val RULES_NOW = 843
     private const val RESCANNED_KEY = "moods_rescanned_843"   // a whole scan went through with 8.4.3's rules: the red notice is gone
@@ -148,6 +149,14 @@ object Moods {
                     known[p] = e.copy(soft = e.picked, picked = "", wrote = e.inFile); moved++
                 }
                 Prefs.set(PICKS_SOFT_KEY, true)
+            }
+            // (8.4.13, once) Every song without a words' reading has its file looked at again: a file that couldn't be
+            // read for a moment was taken for one without moods, and its reading (still in the file) was forgotten
+            if (!Prefs.on(RELOOK_KEY)) {
+                for ((p, e) in known.entries.toList()) if ((e.lyr.isEmpty() || e.inFile.isEmpty()) && !e.wiped && e.looked) {
+                    known[p] = e.copy(looked = false); moved++
+                }
+                Prefs.set(RELOOK_KEY, true)
             }
             loaded = true
         }
@@ -820,9 +829,11 @@ object Moods {
     /** Whether a song's words still need reading: none read and none looked for lately, or read by an older word reader. */
     private fun wordsNeeded(e: MoodEntry): Boolean {
         val r = LyricsReading.parse(e.lyr)
-        // (8.4.3) an AI reading from before the owner's definitions: read again by the AI, when it's on
-        if (r != null) return !r.instrumental && ((r.by != "ai" && r.outdated) || (r.aiOutdated && aiOn()))
-        return e.lyr.isEmpty() && !(e.lyrTried > 0 && now() - e.lyrTried < 30 * 86400)
+        // (8.4.13, the owner's) A song is read once: an AI reading is never read again by itself (that costs money; an
+        // older one stays until you reset), and words looked for and not found aren't looked for again until the file
+        // changes (lyrics put in it: see [fresh]). Scan moods does only the songs that really need it, never the library again.
+        if (r != null) return !r.instrumental && r.by != "ai" && r.outdated
+        return e.lyr.isEmpty() && e.lyrTried <= 0
     }
 
     /** Scanned: heard whole and its words read (or looked for), or its moods are settled in its file. */
@@ -946,7 +957,11 @@ object Moods {
                 if (!heardAny && fails >= 8) { Music.scope.launch { Music.toast("Couldn't hear your songs to find their moods") }; return false to wrote }
             }
             // 2. The words
-            if (wordsNeeded(e)) {
+            // (8.4.13, the owner's) an AI reading is never replaced by this device's: with the AI off or out of credit,
+            // a song read by the AI keeps that reading (only the AI reads it again)
+            val hadAi = LyricsReading.parse(e.lyr)?.by == "ai"
+            var aiGone = false
+            if (wordsNeeded(e) && !(hadAi && !ai)) {
                 val (text, instrumental) = runCatching { LyricsScan.wordsFor(t) }.getOrDefault(null to false); val offline = text == null && LyricsScan.wordsUnreached.get()   // (no site answered: not "tried and none")
                 val rd: LyricsReading? = when {
                     instrumental -> LyricsReading(instrumental = true, confidence = 1.0, by = "words")
@@ -955,12 +970,19 @@ object Moods {
                         val why = aiWhy(err)
                         Music.scope.launch { aiStatus = why }
                         if (err.code == 401 || err.code == 403 || (err.code == 400 && "credit" in err.body.lowercase())) {
-                            ai = false
-                            Music.scope.launch { Music.toast("AI reading stopped: $why. The words are read on this ${org.omarchy.music.ui.DEVICE} instead") }
+                            ai = false; aiGone = true
                         }
-                        LyricsMood.read(text)
-                    } catch (err: Exception) { Music.scope.launch { aiStatus = "couldn't reach Anthropic: ${hideKey(err.message.orEmpty()).take(100)}" }; LyricsMood.read(text) }
+                        if (hadAi || aiGone) null else LyricsMood.read(text)
+                    } catch (err: Exception) { Music.scope.launch { aiStatus = "couldn't reach Anthropic: ${hideKey(err.message.orEmpty()).take(100)}" }; if (hadAi) null else LyricsMood.read(text) }
                     else -> LyricsMood.read(text)
+                }
+                // (8.4.13, the owner's) the AI said no (no credit, or the key): the scan stops here, nothing changed for this
+                // song or any after it, so no song gets this device's reading in place of the AI's it was waiting for
+                if (aiGone) {
+                    save()
+                    Music.scope.launch { Music.toast("AI reading stopped: ${aiStatus.ifEmpty { "Anthropic said no" }}. The scan stopped, and nothing was changed: " +
+                        "every AI reading is kept. Scan moods carries on from here once the AI works again (or turn AI reading off to read the rest on this ${org.omarchy.music.ui.DEVICE}, free)") }
+                    return false to wrote
                 }
                 e = synchronized(lock) { known[p] } ?: e
                 e = if (rd != null) e.copy(lyr = rd.tag(), lyrInFile = false, lyrTried = 0.0)
@@ -1056,8 +1078,10 @@ object Moods {
 
     /** The file's own MOOD tag, as one of the moods ("" none or none of ours), and its MOOD_LYRICS line ("" none).
      *  Read straight from the file (no tag library), so it works for every file the app can open, on the phone too. */
-    private fun fileMoods(path: String): Pair<String, String> {
-        val tags = runCatching { Music.ctx.openIn(path)?.buffered()?.use { MoodTag.readTags(it, setOf(MoodTag.MOOD, MoodTag.MOOD_LYRICS)) } }.getOrNull().orEmpty()
+    /*  null: the file couldn't be read just now (busy, a slow or unplugged drive): that says nothing about its tags. */
+    private fun fileMoods(path: String): Pair<String, String>? {
+        val tags = runCatching { Music.ctx.openIn(path)?.buffered()?.use { MoodTag.readTags(it, setOf(MoodTag.MOOD, MoodTag.MOOD_LYRICS)) } }.getOrNull()
+            ?: return null
         return MoodTag.pickAll(tags[MoodTag.MOOD]) to tags[MoodTag.MOOD_LYRICS]?.takeIf { LyricsReading.parse(it) != null }.orEmpty()
     }
 
@@ -1072,18 +1096,19 @@ object Moods {
             sameSound -> e
             else -> MoodEntry(tags = e.tags, fm = e.fm, picked = e.picked, wrote = e.wrote)   // another sound: heard again
         }
-        val (mood, words) = fileMoods(path)
+        // (8.4.13) A file that couldn't be read just now keeps everything the app knows about it (looked at again next
+        // time): an unreadable file is not one without moods. Taking it for one threw away songs' words' readings.
+        val (mood, words) = fileMoods(path) ?: return e ?: MoodEntry(mtime = 0L)
         // The words' reading: the file's, unless the app has a better one of its own (the AI's, or a newer reader's,
-        // that couldn't be written into the file yet).
-        val kept = base.lyr.takeIf { !base.lyrInFile }.orEmpty()
-        val keepOwn = kept.isNotEmpty() && (words.isEmpty() ||
-            (LyricsReading.parse(kept)?.rank ?: 0) > (LyricsReading.parse(words)?.rank ?: 0))
+        // that couldn't be written into the file yet), or the file doesn't show it: never dropped ([WordsAfterLook]).
         // (8.4.4) A mood Remove all moods couldn't take out of the file yet stays set aside, whatever else changed, until
         // the song is scanned again (only another mood put in the file since is read)
         // (the words' reading left in it too: it's no more read than the mood)
         val stillWiped = e != null && e.wiped && !e.heard && mood == e.inFile
+        val (lyr, lyrInFile) = WordsAfterLook.pick(base.lyr, base.lyrInFile, words, stillWiped)
+        // (8.4.13) the file changed (lyrics put in it, say) and its words found none before: they're looked for again
         val now = base.copy(mtime = m, looked = true, inFile = mood, wiped = stillWiped,
-            lyr = if (keepOwn) kept else if (stillWiped) "" else words, lyrInFile = !keepOwn && !stillWiped && words.isNotEmpty())
+            lyr = lyr, lyrInFile = lyrInFile, lyrTried = if (lyr.isEmpty() && e != null && e.mtime != m) 0.0 else base.lyrTried)
         synchronized(lock) { known[path] = now }
         return now
     }
@@ -1296,7 +1321,7 @@ object Moods {
             val e = fresh(p, t, m)
             // Read before, by an older word reader (or on the device, and Read again with AI): read again. Never one the AI read.
             val before = LyricsReading.parse(e.lyr)
-            if (before != null && !before.instrumental && ((before.by != "ai" && (before.outdated || redoAll)) || (ai && before.aiOutdated))) {
+            if (before != null && !before.instrumental && ((before.by != "ai" && (before.outdated || redoAll)) || (redoAll && before.aiOutdated))) {
                 todo += Triple(p, t, m); continue
             }
             if (e.lyrInFile) continue   // in its file: read for good
@@ -1304,7 +1329,7 @@ object Moods {
                 if (p != playing && writeWords(p, e)) wrote++
                 continue
             }
-            if (e.lyrTried > 0 && now() - e.lyrTried < 30 * 86400) continue   // no words a little while ago
+            if (e.lyrTried > 0 && !again) continue   // no words found before: not looked for again till the file changes (or Read again)
             todo += Triple(p, t, m)
         }
         Music.scope.launch { wordsReading = 0 to todo.size; wordsLeft = null; version++ }
@@ -1315,6 +1340,10 @@ object Moods {
             val (p, t, m) = x
             Music.scope.launch { wordsNow = "${t.title} · ${t.artist.split(",")[0].trim()}" }
             val (text, instrumental) = runCatching { LyricsScan.wordsFor(t) }.getOrDefault(null to false); val offline = text == null && LyricsScan.wordsUnreached.get()   // (no site answered: not "tried and none")
+            // (8.4.13, the owner's) an AI reading is never replaced by this device's; the AI saying no stops the reading here
+            val hadAi = LyricsReading.parse(synchronized(lock) { known[p] }?.lyr.orEmpty())?.by == "ai"
+            if (hadAi && !ai) continue
+            var aiGone = false
             val reading: LyricsReading? = when {
                 instrumental -> LyricsReading(instrumental = true, confidence = 1.0, by = "words")
                 text == null -> null
@@ -1322,13 +1351,16 @@ object Moods {
                     val why = aiWhy(e)
                     Music.scope.launch { aiStatus = why }
                     // A key that doesn't work, or no credits: stop asking (each song would fail the same way)
-                    if (e.code == 401 || e.code == 403 || (e.code == 400 && "credit" in e.body.lowercase())) {
-                        ai = false
-                        Music.scope.launch { Music.toast("AI reading stopped: $why. The words are read on this ${org.omarchy.music.ui.DEVICE} instead") }
-                    }
-                    LyricsMood.read(text)
-                } catch (e: Exception) { Music.scope.launch { aiStatus = "couldn't reach Anthropic: ${hideKey(e.message.orEmpty()).take(100)}" }; LyricsMood.read(text) }
+                    if (e.code == 401 || e.code == 403 || (e.code == 400 && "credit" in e.body.lowercase())) { ai = false; aiGone = true }
+                    if (hadAi || aiGone) null else LyricsMood.read(text)
+                } catch (e: Exception) { Music.scope.launch { aiStatus = "couldn't reach Anthropic: ${hideKey(e.message.orEmpty()).take(100)}" }; if (hadAi) null else LyricsMood.read(text) }
                 else -> LyricsMood.read(text)
+            }
+            if (aiGone) {
+                Music.scope.launch { Music.toast("AI reading stopped: ${aiStatus.ifEmpty { "Anthropic said no" }}. Nothing was changed: every AI reading is kept. " +
+                    "It carries on from here once the AI works again (or turn AI reading off to read the rest on this ${org.omarchy.music.ui.DEVICE}, free)") }
+                save()
+                return WordsDone(read, none, wrote, false)
             }
             val e = synchronized(lock) { known[p] } ?: MoodEntry(mtime = m, looked = true)
             if (reading == null && e.lyr.isNotEmpty()) {
@@ -1772,6 +1804,127 @@ object Moods {
             }
         }) { r, _ -> version++; done(r ?: -1) }
     }
+    // ---- (8.4.13, the owner's) Back up moods / Restore backup: the moods and words' readings of every song, kept aside ----
+
+    /** One song in the moods backup: found again by its file, else by title, artist, length and album. mood: its MOOD tag
+     *  (one or more joined with ";"), lyr: its words' reading (MOOD_LYRICS), appOwn: that mood was the app's own (a scan
+     *  put it there), so a later scan may still change it; otherwise it stays as it is, like any mood in a file. */
+    @Serializable
+    internal data class BackedUp(val path: String, val title: String, val artist: String, val album: String = "", val duration: Double = 0.0,
+                                 val mood: String = "", val lyr: String = "", val appOwn: Boolean = false)
+
+    private val moodBackup get() = File(Music.ctx.filesDir, "moods-backup.json")
+    private const val BACKUP_AT = "moods_backup_at"
+    private const val BACKUP_N = "moods_backup_n"
+
+    /** What Back up moods or Restore backup is doing ("" nothing). */
+    var backupNow by mutableStateOf("")
+        private set
+
+    /** The last moods backup: how many songs and when (seconds), or null when there's none. */
+    fun lastBackup(): Pair<Int, Long>? = runCatching {
+        if (!moodBackup.isFile) null else (Prefs.text(BACKUP_N).toIntOrNull() ?: 0) to (Prefs.text(BACKUP_AT).toLongOrNull() ?: moodBackup.lastModified() / 1000)
+    }.getOrNull()
+
+    /** The better of two words' readings: the AI's, then the newest reader's ([LyricsReading.rank]); a tie goes to [a]. */
+    private fun betterWords(a: String, b: String): String {
+        if (a.isEmpty()) return b
+        if (b.isEmpty()) return a
+        return if ((LyricsReading.parse(b)?.rank ?: 0) > (LyricsReading.parse(a)?.rank ?: 0)) b else a
+    }
+
+    /** Back up moods: every song's moods and words' reading as they are in its file now (the app's own where the file
+     *  holds none, or couldn't be read), kept on this device. Replaces the last backup. */
+    fun backUpMoods() {
+        if (backupNow.isNotEmpty()) return
+        backupNow = "Backing up moods…"
+        Music.bg({
+            load()
+            val songs = Music.mySongs().mapNotNull { t -> pathOf(t)?.let { it to t } }.distinctBy { it.first }
+            val out = ArrayList<BackedUp>()
+            for ((i, pt) in songs.withIndex()) {
+                val (p, t) = pt
+                if (i % 50 == 0) Music.scope.launch { backupNow = "Backing up moods… %,d of %,d".format(i, songs.size) }
+                val e = synchronized(lock) { known[p] }
+                val (fm, fw) = fileMoods(p) ?: ("" to "")
+                val mood = fm.ifEmpty { e?.inFile.orEmpty() }
+                val lyr = betterWords(fw, e?.lyr.orEmpty())
+                if (mood.isEmpty() && lyr.isEmpty()) continue
+                out += BackedUp(p, t.title, t.artist, t.album, t.duration, mood, lyr, appOwn = e != null && e.wrote.isNotEmpty() && e.wrote == mood)
+            }
+            if (out.isEmpty()) -1 else {
+                writeAtomic(moodBackup, JSON.encodeToString(ListSerializer(BackedUp.serializer()), out))
+                Prefs.setText(BACKUP_N, out.size.toString()); Prefs.setText(BACKUP_AT, (System.currentTimeMillis() / 1000).toString())
+                out.size
+            }
+        }) { n, err ->
+            backupNow = ""; version++
+            Music.toast(when {
+                err != null || n == null -> "Couldn't back up the moods: ${err?.message ?: "something went wrong"}"
+                n < 0 -> "Nothing to back up: no song has moods yet"
+                else -> "Moods backed up: %,d song%s (their moods and words' readings)".format(n, if (n != 1) "s" else "")
+            })
+        }
+    }
+
+    /** Restore backup: the last backup's moods and words' readings put back, into the songs' files (where the app may
+     *  change them; not the song playing) and into the app. A file that holds no mood in the backup keeps its own, and
+     *  an AI reading is never replaced by an older reader's. Undo puts things back as they were before. */
+    fun restoreMoodsBackup() {
+        if (backupNow.isNotEmpty() || running || wordsRunning || writing) { Music.toast("Wait for the scan that's running to finish first"); return }
+        backupNow = "Restoring the moods backup…"
+        Music.bg({
+            val saved = readText(moodBackup)?.let { runCatching { JSON.decodeFromString(ListSerializer(BackedUp.serializer()), it) }.getOrNull() }
+            if (saved == null) Triple(-1, 0, 0) else {
+                load()
+                keepBefore("Restore the moods backup")
+                val songs = Music.mySongs().mapNotNull { t -> pathOf(t)?.let { it to t } }.distinctBy { it.first }
+                val byPath = saved.associateBy { it.path }
+                // songs whose file moved or was renamed: found by title, artist, length and album
+                val rest = songs.filter { it.first !in byPath }
+                val asBackup = saved.map { MoodBackupSong(it.title, it.artist, it.album, it.duration, listOf(it.path), lyrics = it.lyr) }
+                val other = MoodBackup.match(asBackup, rest.map { (p, t) -> MoodSongHere(p, t.title, t.artist, t.album, t.duration) })
+                    .mapValues { (_, b) -> byPath[b.moods[0]] }
+                val playing = runCatching { Music.current()?.let { pathOf(it) } }.getOrNull()
+                var done = 0; var skipped = 0; var files = 0
+                for ((i, pt) in songs.withIndex()) {
+                    val (p, t) = pt
+                    if (i % 25 == 0) Music.scope.launch { backupNow = "Restoring the moods backup… %,d of %,d".format(i, songs.size) }
+                    val b = byPath[p] ?: other[p] ?: continue
+                    val cur = fileMoods(p)
+                    val e = synchronized(lock) { known[p] } ?: MoodEntry()
+                    val mood = b.mood.ifEmpty { cur?.first ?: e.inFile }
+                    val lyr = betterWords(b.lyr, e.lyr)
+                    var moodIn = cur?.first ?: e.inFile
+                    var lyrIn = cur != null && cur.second.isNotEmpty() && cur.second == lyr
+                    if (cur != null && p != playing && canWrite(p)) {
+                        if (mood.isNotEmpty() && mood != cur.first && runCatching { LyricsTags.writeMood(Music.ctx, p, mood) }.getOrDefault(false)) { moodIn = mood; files++ }
+                        if (lyr.isNotEmpty() && !lyrIn && runCatching { LyricsTags.writeTags(Music.ctx, p, null, mapOf(MoodTag.MOOD_LYRICS to lyr)) }.getOrDefault(false)) lyrIn = true
+                    } else if (p == playing || cur == null) skipped++
+                    val mt = runCatching { AudioTools.modified(p) }.getOrNull() ?: e.mtime
+                    synchronized(lock) {
+                        known[p] = e.copy(mtime = mt, looked = cur != null || e.looked, inFile = moodIn,
+                            wrote = if (b.appOwn && moodIn == mood) mood else if (moodIn == e.inFile) e.wrote else "",
+                            lyr = lyr, lyrInFile = lyrIn, lyrTried = if (lyr.isNotEmpty()) 0.0 else e.lyrTried, wiped = false)
+                    }
+                    done++
+                    if (done % 100 == 0) save()
+                }
+                save()
+                Triple(done, files, skipped)
+            }
+        }) { r, err ->
+            backupNow = ""; version++
+            val (done, files, skipped) = r ?: Triple(-1, 0, 0)
+            Music.toast(when {
+                err != null -> "Couldn't restore the moods backup: ${err.message}"
+                done < 0 -> "There's no moods backup to restore"
+                else -> "Moods backup restored: %,d song%s (%,d file%s changed)".format(done, if (done != 1) "s" else "", files, if (files != 1) "s" else "") +
+                    (if (skipped > 0) ". %,d couldn't be changed now (playing, or couldn't be opened): restore again later for those".format(skipped) else "")
+            })
+        }
+    }
+
     private val mainFile get() = File(Music.ctx.filesDir, "moods-restore-main")
     private val fillFile get() = File(Music.ctx.filesDir, "moods-restore-fill")   // (8.4.11) only songs with no moods here
     private val beforeSync get() = File(Music.ctx.filesDir, "moods-before-sync.json")
