@@ -204,6 +204,33 @@ class PlaybackBehaviourTest {
         ui { Music.repeat = "off" }
     }
 
+    /** (8.4.15, the owner's: gapless did nothing) Gapless: the next song is got ready in a second player, paused at its
+     *  start, and it's that player that sounds when this song ends, even when the player says the song is over before
+     *  the length it gave (a file a little shorter than it says): before, the usual change went first and the next song
+     *  was loaded again, with its gap, and the one gapless had ready was thrown away. */
+    @Test fun gaplessStartsTheNextSongFromItsSecondPlayerWhenThePlayerSaysTheSongEnded() {
+        val songs = start("gapless")
+        try {
+            ui { Prefs.set(Prefs.CROSSFADE, false); Prefs.set(Prefs.GAPLESS, true) }
+            engine.durationMs = 60_000
+            engine.positionMs = 54_000   // six seconds before the end
+            until("a second player got the next song ready") { engine.tails.size == 1 }
+            val next = engine.tails[0]
+            assertEquals(songs[1].file, next.currentUri)
+            assertEquals("ready at its very start", 0L, next.startedAt)
+            assertFalse("paused till this song ends", next.isPlaying)
+            // the player says it's over half a second before the length it gave
+            until("near the end", 10_000) { engine.positionMs >= 59_500 }
+            engine.end(); ui { Music.engineEnded() }
+            until("the next song sounds from the second player") { next.isPlaying && next.loudest == 1f }
+            until("the main player moved on to it", 10_000) { engine.loads.lastOrNull()?.id == songs[1].id }
+            assertEquals(1, Music.index)
+            assertEquals("the next song loaded once (not again the usual way)", 1, engine.loads.count { it.id == songs[1].id })
+            until("the second player let go, the main one at full volume", 15_000) { next.released && engine.volume == 1f }
+            assertEquals("one second player, no more", 1, engine.tails.size)
+        } finally { ui { Prefs.set(Prefs.GAPLESS, false) } }
+    }
+
     /** A song that reaches its end but whose player never says so (it sits there, "playing", not moving): after a
      *  few seconds the app moves on by itself. */
     @Test fun aSongStuckAtItsEndMovesOnByItself() {

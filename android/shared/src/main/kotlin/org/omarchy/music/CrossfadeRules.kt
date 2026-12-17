@@ -74,4 +74,10 @@ object GaplessRules {
     /** Time to start the next song: this one says it's over, or it's within [LEAD_MS] of its end (not a file running
      *  on past the length it says, more than a moment: that one is waited for to say it's over). */
     fun startNext(remainMs: Long, over: Boolean): Boolean = over || remainMs in -200L..LEAD_MS
+
+    /** (8.4.15) How long is left of the song now, ms: the player says where it is only now and then (a jump every so
+     *  often), so between two of its words the time since the last one is counted on (at the song's speed). Gapless
+     *  missed its moment going by the last word alone, and the song ended the usual way, with its gap. */
+    fun remainNow(durationMs: Long, lastPosMs: Long, sinceLastMs: Long, speed: Float = 1f): Long =
+        durationMs - (lastPosMs + (sinceLastMs.coerceIn(0L, 1000L) * speed.coerceIn(0.25f, 4f)).toLong())
 }

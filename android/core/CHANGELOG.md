@@ -2,10 +2,11 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
-## 8.4.15: Syncs that survive a dropped connection, and a Cancel button for syncs (Android, Windows and Linux)
+## 8.4.15: Gapless that works, syncs that survive a dropped connection, and a Cancel button for syncs (Android, Windows and Linux)
 
 - **A sync survives a dropped connection:** after the phone sent its side, it kept one connection open and waited while the PC put the two sides together. When that took the PC a few minutes, the connection could drop ("Connection reset" in Settings › Problems): the phone gave up, the PC carried on and finished with nobody to hand its answer to, and "last synced" stayed days old. Now the PC keeps its answer, and when the connection drops the phone asks it "is it ready?" every few seconds (for up to 20 minutes), saying how long it has waited, and takes the answer when it's done.
 - **Cancel a sync:** while a sync runs, **Cancel** is beside it (Settings › Remote & sync, on the phone and the PC). It stops that device's sync: nothing it would have changed is changed, and you can sync again at once. Before, a sync the PC was stuck on showed "putting the two sides together" for up to 25 minutes with no way to stop it.
+- **Gapless works:** with Settings › Playback › Between songs set to Gapless, the next song was got ready in time, but at the very end the player's "this song is over" went first: the next song was loaded again the usual way, with its gap, and the one gapless had ready was thrown away. Gapless also judged the end by where the player last said it was, which it says only now and then, so it often missed its moment. Now gapless starts the next song itself when the player says the song is over, and it counts on the time between the player's words, so the next song starts as the last one's sound runs out. A new test plays it through on the PC: the next song comes from the player gapless had ready, and is loaded only once.
 - **Where a slow sync's time goes:** a sync the PC takes half a minute or more on is noted in the PC's Settings › Problems with how long each step took (its own moods, the phone's moods, putting the result in place…), so a slow step can be found and fixed.
 
 ## 8.4.14: The PC app opens straight away (Windows and Linux)

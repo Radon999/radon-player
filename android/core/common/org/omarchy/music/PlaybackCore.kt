@@ -527,6 +527,9 @@ object PlaybackCore {
      *  ending one plays on silently in the player while the next loads, and its end skipped the next song unheard). */
     fun engineEnded() {
         if (advancing && loadedFor != null && loadedFor != current()?.id) { step("the player's ENDED left alone (moving on already)"); return }
+        // (8.4.15) gapless is seeing to this song's end: it starts the next song itself, now (before, this went first,
+        // loaded the next song the usual way, with its gap, and threw away the one gapless had ready)
+        if (gapping != null && gapping == current()?.id) { gapEnded = true; step("the player's ENDED: gapless starts the next song"); return }
         endHow = "the player said ENDED"
         trackEnded()
     }
@@ -1108,6 +1111,7 @@ object PlaybackCore {
     private var gapUri: Pair<String, String>? = null   // the next song's address (its id, the address), looked up once
     private var gapAsked: String? = null
     private var gapping: String? = null     // the song whose end gapless is seeing to
+    private var gapEnded = false            // …and the player has said it's over (gapless goes on from there)
 
     private fun dropGap() {
         gapNext?.let { runCatching { it.release() } }
@@ -1144,25 +1148,40 @@ object PlaybackCore {
         }
         val x = gapNext ?: return
         if (left > GaplessRules.WATCH_S || x.state != Engine.READY) return
-        gapping = t.id
+        gapping = t.id; gapEnded = false
         gapNext = null; gapFor = null; gapNextId = null
         Music.scope.launch {
             try { gapHandOver(x, t, nxt) }
-            finally { runCatching { x.release() }; if (gapping == t.id) gapping = null }
+            finally {
+                runCatching { x.release() }
+                if (gapping == t.id) {
+                    gapping = null
+                    // the player said it was over, but gapless couldn't go on: the usual change, so the music never stops
+                    if (gapEnded && current()?.id == t.id) { gapEnded = false; endHow = "the player said ENDED"; trackEnded() }
+                }
+                gapEnded = false
+            }
         }
     }
 
+    /** The speed the song playing goes at (its own playback speed, 1 normally). */
+    private fun speedNow(): Float = runCatching { current()?.let { Music.playbackOf(it).first } }.getOrNull() ?: 1f
+
     private suspend fun gapHandOver(x: Engine, t: Track, nxt: Track) {
-        // 1. The very end of this song, watched closely
+        // 1. The very end of this song, watched closely (the time since the player last said where it is counted on)
+        var lastPos = -1L; var lastAt = 0L
         while (true) {
             val p = Music.player ?: return
             if (gapping != t.id || current()?.id != t.id) return   // skipped, or the song changed another way: as usual
-            if (!p.playWhenReady) { delay(100); continue }        // paused near the end: it waits
-            val remain = if (p.durationMs > 0) p.durationMs - p.positionMs else Long.MAX_VALUE
-            if (GaplessRules.startNext(remain, p.audioEnded || p.state == Engine.ENDED)) break
-            if (remain > (GaplessRules.WATCH_S * 2000).toLong()) return   // you went back in the song
+            if (!p.playWhenReady) { delay(100); lastPos = -1L; continue }   // paused near the end: it waits
+            val pos = p.positionMs; val nowMs = System.currentTimeMillis()
+            if (pos != lastPos) { lastPos = pos; lastAt = nowMs }
+            val remain = if (p.durationMs > 0) GaplessRules.remainNow(p.durationMs, lastPos, nowMs - lastAt, speedNow()) else Long.MAX_VALUE
+            if (GaplessRules.startNext(remain, gapEnded || p.audioEnded || p.state == Engine.ENDED)) break
+            if (p.durationMs > 0 && p.durationMs - pos > (GaplessRules.WATCH_S * 2000).toLong()) return   // you went back in the song
             delay(if (remain > 400) 40 else 4)
         }
+        gapEnded = false
         // 2. The next song sounds at once from the second player; the main one moves on to it, silent
         x.volume = 1f
         x.play()
