@@ -65,8 +65,26 @@ class SyncTookTest {
 class SyncStepsTest {
     @Test fun saysEachStep() {
         org.junit.Assert.assertTrue(SyncRules.stepLooking("Desktop").startsWith("Looking for Desktop"))
-        org.junit.Assert.assertEquals("Found Desktop: sending this phone's side (2.5 MB)…", SyncRules.stepSending("Desktop", 2_500_000))
-        org.junit.Assert.assertTrue(SyncRules.stepWorking("Desktop").contains("Waiting for Desktop"))
-        org.junit.Assert.assertTrue(SyncRules.stepPcWorking("Pixel").startsWith("Found Pixel"))
+        org.junit.Assert.assertEquals("Connected to Desktop: sending this phone's side (2.5 MB)…", SyncRules.stepSending("Desktop", 2_500_000))
+        org.junit.Assert.assertTrue(SyncRules.stepWorking("Desktop").startsWith("Connected to Desktop"))
+        org.junit.Assert.assertTrue(SyncRules.stepPcWorking("Pixel").startsWith("Connected to Pixel"))
+    }
+
+    // (8.4.16, the owner's: the PC said it had found the phone while the phone said it was searching) once the phone's side
+    // is in, both say "Connected to", and both say the PC's step, from the same numbers
+    @Test fun bothSidesSayTheSameStep() {
+        val pc = SyncRules.stepPcAt("Pixel", "tags and covers", 80_000, 200_000)
+        val phone = SyncRules.stepPcSays("Desktop", "tags and covers", 80_000, 200_000)
+        org.junit.Assert.assertEquals("Connected to Pixel: putting the two sides together. Now: tags and covers (1 min 20 s), 3 min 20 s in all…", pc)
+        org.junit.Assert.assertEquals("Connected to Desktop: it's putting the two sides together. Now: tags and covers (1 min 20 s), 3 min 20 s in all…", phone)
+        org.junit.Assert.assertEquals("the first seconds: no step said", SyncRules.stepWorking("Desktop"), SyncRules.stepPcSays("Desktop", "the PC's files", 2000, 3000))
+        org.junit.Assert.assertEquals("an older PC says no step", SyncRules.stepWorking("Desktop"), SyncRules.stepPcSays("Desktop", "", 0, 90_000))
+    }
+
+    // (8.4.16, the owner's: "how long should a sync take? give me a time so I know when to cancel") past 5 minutes it says so
+    @Test fun tooLongSaysToCancel() {
+        org.junit.Assert.assertFalse(SyncRules.stepPcSays("Desktop", "the PC's moods", 60_000, 4 * 60_000).contains("Cancel"))
+        org.junit.Assert.assertTrue(SyncRules.stepPcSays("Desktop", "the PC's moods", 60_000, 5 * 60_000).contains("Cancel, then copy Settings › Problems"))
+        org.junit.Assert.assertTrue(SyncRules.stepPcAt("Pixel", "the PC's moods", 60_000, 6 * 60_000).contains("Cancel"))
     }
 }

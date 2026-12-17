@@ -98,12 +98,31 @@ object Sync {
     private class Cancelled : java.io.IOException("it was cancelled on the PC")
     /** Stop the sync going now: this device can sync again at once. Nothing it would have changed is changed (one
      *  cancelled in its last moment, while the result was being put in place, finishes that). */
-    fun cancel() {
+    fun cancel(fromPhone: Boolean = false) {
         if (!running.get()) { busy = null; return }
+        // (8.4.16) Cancel on the phone stops the PC too: it no longer works on for minutes after the phone has let go
+        val tellPc = if (!RemoteHost.supported && Remote.paired) Triple(Remote.host, Remote.headers(), madeNow) else null
+        // (8.4.16) cancelled on the PC: where its work was, kept with the note (what made it slow)
+        serving?.let { s -> workingOn()?.let { (step, stepMs, allMs) -> if (allMs >= 20_000) runCatching { noteSlow(s.name, s, step, stepMs, allMs, cancelled = true) } } }
+        serving = null
         gen++
         runCatching { call?.cancel() }
         running.set(false); busy = null; answerNone()
-        failedNow("you cancelled it")
+        failedNow(if (fromPhone) "it was cancelled on the phone" else "you cancelled it")
+        tellPc?.let { (host, headers, made) -> Thread({ runCatching {
+            val req = Request.Builder().url("http://$host/sync/cancel?made=" + java.net.URLEncoder.encode(made, "UTF-8")).header("User-Agent", APP_UA)
+                .apply { headers.forEach { (k, v) -> header(k, v) } }.get().build()
+            checkClient.newCall(req).execute().close()
+        } }, "sync-cancel").apply { isDaemon = true }.start() }
+    }
+    /** (the phone) The "made" of the sync it's waiting on now (for Cancel to name it to the PC). */
+    @Volatile private var madeNow = ""
+    /** (the PC, 8.4.16) Cancel tapped on the phone: the sync it's working on for that phone stopped here too (not
+     *  another phone's, nor a later one). Whether one was. */
+    fun cancelFor(peer: String, made: String): Boolean {
+        if (peer.isEmpty() || servingFor != peer || (made.isNotEmpty() && servingMade != made)) return false
+        Music.scope.launch { cancel(fromPhone = true) }
+        return true
     }
     /** Longer than a sync can take: the upload and the answer each have 3 minutes, and putting it in place a little. */
     private const val STUCK_MS = 25 * 60_000L   // (8.4.11: 8 before; the upload and the answer have 10 minutes each now)
@@ -338,15 +357,18 @@ object Sync {
             // still there (and says so); a PC that stops answering is said to be quiet here
             val waitingDone = java.util.concurrent.atomic.AtomicBoolean(false)
             val madeNow = head["made"].toString()
+            this.madeNow = madeNow
             Thread({
                 var heardPc = System.currentTimeMillis()
                 while (!waitingDone.get() && myGen == gen) {
                     Thread.sleep(SyncRules.CHECK_IN_MS)
                     if (waitingDone.get() || myGen != gen || !sent) continue
-                    val ok = runCatching { checkIn(host, headers, madeNow) }.getOrDefault(false)
-                    if (ok) heardPc = System.currentTimeMillis()
+                    val said = runCatching { checkIn(host, headers, madeNow) }.getOrNull()
+                    if (said != null) heardPc = System.currentTimeMillis()
                     val q = System.currentTimeMillis() - heardPc
-                    if (steps && !waitingDone.get()) step(if (SyncRules.quiet(q)) SyncRules.stepPcGone(pc, q) else SyncRules.stepWorking(pc))
+                    // (8.4.16) what the PC says it's doing, the same words as its own line
+                    if (steps && !waitingDone.get()) step(if (SyncRules.quiet(q)) SyncRules.stepPcGone(pc, q)
+                        else SyncRules.stepPcSays(pc, said?.first.orEmpty(), said?.second ?: 0L, said?.third ?: 0L))
                 }
             }, "sync-check-in").apply { isDaemon = true }.start()
             try {
@@ -366,12 +388,24 @@ object Sync {
         } finally { tmp.delete() }
     }
 
-    /** (blocking) One check-in with the PC while waiting: true if it answered (still working on it, or done). */
-    private fun checkIn(host: String, headers: Map<String, String>, made: String): Boolean {
+    /** (blocking) One check-in with the PC while waiting: what it says it's doing (its step, ms on it, ms in all: "" and
+     *  0 from a PC from before 8.4.16), or null if it didn't answer as working on it or done. */
+    private fun checkIn(host: String, headers: Map<String, String>, made: String): Triple<String, Long, Long>? {
         val req = Request.Builder().url("http://$host/sync/result?made=" + java.net.URLEncoder.encode(made, "UTF-8")).header("User-Agent", APP_UA)
             .apply { headers.forEach { (k, v) -> header(k, v) } }.get().build()
-        return checkClient.newCall(req).execute().use { it.code == 200 || it.code == 202 }
+        return checkClient.newCall(req).execute().use { r ->
+            when (r.code) {
+                202 -> working(r.body?.string().orEmpty())
+                200 -> Triple("", 0L, 0L)   // (done: it's sending its side back)
+                else -> null
+            }
+        }
     }
+    /** The PC's step, from its "still working on it" answer. */
+    private fun working(text: String): Triple<String, Long, Long> = runCatching {
+        val o = JSON.parseToJsonElement(text) as JsonObject
+        Triple(o["step"]?.str.orEmpty(), o["stepMs"]?.toString()?.toLongOrNull() ?: 0L, o["workMs"]?.toString()?.toLongOrNull() ?: 0L)
+    }.getOrDefault(Triple("", 0L, 0L))
     private val checkClient by lazy { HTTP.newBuilder().connectTimeout(5, TimeUnit.SECONDS).readTimeout(8, TimeUnit.SECONDS).build() }
 
     /** (blocking, 8.4.15) The PC's answer to a sync whose connection dropped after this phone's side was sent: asked for
@@ -383,10 +417,13 @@ object Sync {
         val ask = HTTP.newBuilder().connectTimeout(10, TimeUnit.SECONDS).readTimeout(5, TimeUnit.MINUTES).build()
         val myGen = gen
         var heardPc = System.currentTimeMillis()
+        var said: Triple<String, Long, Long>? = null
         while (System.currentTimeMillis() - from < SyncRules.PICK_UP_MS) {
             if (myGen != gen) throw Cancelled()
             val q = System.currentTimeMillis() - heardPc
-            step(if (SyncRules.quiet(q)) SyncRules.stepPcGone(pc, q) else SyncRules.stepStillWaiting(pc, System.currentTimeMillis() - from))
+            step(if (SyncRules.quiet(q)) SyncRules.stepPcGone(pc, q)
+                else said?.takeIf { it.first.isNotEmpty() }?.let { (st, ms, all) -> SyncRules.stepPcSays(pc, st, ms, all) }
+                    ?: SyncRules.stepStillWaiting(pc, System.currentTimeMillis() - from))
             Thread.sleep(SyncRules.PICK_UP_EVERY_MS)
             if (myGen != gen) throw Cancelled()
             val req = Request.Builder().url(url).header("User-Agent", APP_UA).apply { headers.forEach { (k, v) -> header(k, v) } }.get().build()
@@ -395,7 +432,7 @@ object Sync {
                     heardPc = System.currentTimeMillis()
                     when (SyncRules.pickUp(r.code)) {
                         SyncRules.PickUp.GOT -> { step(SyncRules.stepBack(pc)); readZip(r.body!!.byteStream()) }
-                        SyncRules.PickUp.WAIT -> null
+                        SyncRules.PickUp.WAIT -> { said = working(r.body?.string().orEmpty()); null }
                         SyncRules.PickUp.GIVE_UP -> throw first
                     }
                 }
@@ -603,14 +640,19 @@ object Sync {
         // (8.4.15) where a slow sync's time went, step by step: noted in Settings › Problems when it took half a minute or more
         val steps = ArrayList<Pair<String, Long>>(); var stepFrom = workFrom
         val myGen = gen
-        fun mark(what: String) {
-            val t = System.currentTimeMillis(); steps += what to (t - stepFrom); stepFrom = t
+        // (8.4.16, the owner's: syncs still took over ten minutes, with nothing to show where) the step going on now, for
+        // this PC's line, the phone (it hears it when it checks in) and the note of a slow step
+        var stepNow = "reading the phone's side"
+        serving = Serving(Thread.currentThread(), workFrom, stepNow, workFrom, steps, peerName)
+        fun doing(next: String) {
+            val t = System.currentTimeMillis(); synchronized(steps) { steps += stepNow to (t - stepFrom) }; stepFrom = t
+            stepNow = next; serving = serving?.copy(step = next, stepFrom = t)
             if (myGen != gen) throw Cancelled()   // Cancel, on this PC: stopped here, nothing more changed
         }
         try {
             val (asked, theirs) = readZip(ins)
             servingFor = peer; servingMade = asked["made"].toString()
-            mark("reading the phone's side")
+            doing("the PC's settings (waiting for its window)")
             if (asked["app"].str != "radon-player") throw IllegalArgumentException("that isn't a Radon Player sync")
             // Auto playlist sync: the synced playlists alone are merged; everything else here is left exactly as it is
             // (and a Sync now that is waiting for the phone goes on waiting)
@@ -653,28 +695,20 @@ object Sync {
             onMain { if (!only) { if (waiting) Music.toast("Found $peerName: syncing"); busy = SyncRules.stepPcWorking(peerName); wantedAt = 0L } }
             // (8.4.15) "found the phone" only while the phone is heard from: it checks in while it waits
             heard(peer)
-            if (!only) Thread({
-                while (running.get() && myGen == gen) {
-                    Thread.sleep(5000)
-                    if (!running.get() || myGen != gen) break
-                    val q = sinceHeard(peer)
-                    val text = if (SyncRules.quiet(q)) SyncRules.stepPcPhoneQuiet(peerName, q) else SyncRules.stepPcWorking(peerName)
-                    Music.scope.launch { if (running.get() && myGen == gen) busy = text }
-                }
-            }, "sync-heard").apply { isDaemon = true }.start()
+            if (!only) watch(peer, peerName, myGen)
             val songs = asked["songs"].bool == true && songsOn && !only
             val (st, sw) = onMain { stateJson() to switchesJson() }
-            mark("this PC's settings (waiting for its window)")
+            doing("the PC's files")
             val mine = if (only) playlistFiles() else files(songs).apply { put(SyncRules.STATE, st.toString()); put(SyncRules.SWITCHES, sw.toString()) }
-            mark("this PC's files")
+            doing("the PC's moods")
             val myMoods = if (only) null else runCatching { Moods.backup() }.getOrNull()
-            mark("this PC's moods")
+            doing("the listening diary")
             theirs[DIARY]?.let { runCatching { ListenLog.mergeIn(it) } }   // the phone's stretches (each one once)
-            mark("the listening diary")
+            doing("tags and covers")
             TagMatch.coversNow = TagMatch.coversIn(theirs[TagMatch.FILE])   // Sync album covers, as the phone goes by for this sync
             val tagged = if (only) 0 else (theirs[TAGS]?.let { runCatching { TagSync.take(it) }.getOrDefault(0) } ?: 0) +   // the phone's tag changes
                 runCatching { TagMatch.take(theirs[TagMatch.FILE]) }.getOrDefault(0)   // Tags & covers match: the phone's, when it's the main one
-            mark("tags and covers")
+            doing("merging the two sides")
             val local = parse(mine)
             val remote = parse(theirs).filterKeys { songs || it !in SyncRules.SONG_FILES }
             val baseFile = File(dir, "sync-base-${sha1(peer).take(12)}.zip")
@@ -693,23 +727,23 @@ object Sync {
             val sum = SyncMerge.summary(merged, local); val summary = sum.text()
             changesFound = runCatching { SyncChangesRules.lines(local, merged) }.getOrDefault(emptyList()) + TagMatch.leftLines()
             val out = merged.mapValues { it.value.toString() }
-            mark("putting the two sides together")
             if (!only) saveUndo(mine, peerName)
             val before = playlistsAt()
             val differs = merged.filter { (n, v) -> local[n] != v }.keys
+            doing("the phone's moods")
             // (8.4.12) the phone's moods read here, on the server's thread, not the screen's
             if (!only) theirs[SyncRules.MOODS]?.let { runCatching { Moods.restoreLater(it, fromSync = true) }.onFailure { Crashes.caught(it, "Sync: the moods") } }
-            mark("the phone's moods")
+            doing("putting the result in place (waiting for the window)")
             if (!only || differs.isNotEmpty()) onMain {
                 runCatching { putInPlace(out, differs) }.onFailure { Crashes.caught(it, "Sync") }
                 if (!only && theirs[SyncRules.MOODS] != null) runCatching { Moods.auto() }
                 theirs[DOWNLOADS]?.let { runCatching { DownloadSync.take(it, peerName) } }
                 if (tagged > 0) Music.rescan()
             }
-            mark("putting the result in place (waiting for the window)")
+            doing("the phone's song list")
             // The phone's songs this PC hasn't got (kept for Settings › Remote & sync › Other device's songs)
             if (!only) runCatching { LibraryMatch.take(theirs[SONGS_HERE], peerName) }
-            mark("the phone's song list")
+            doing("the answer for the phone")
             runCatching { onMain { Music.musicVersion++ } }
             markSynced()
             val back = head("pc", songs)
@@ -723,18 +757,19 @@ object Sync {
                 return { os -> writeZip(os, back, out) }
             }
             if (myGen != gen) throw Cancelled()
-            val workMs = System.currentTimeMillis() - workFrom
-            if (workMs >= SyncRules.SLOW_MS) runCatching { Crashes.note("Sync with $peerName took ${SyncRules.tookText(workMs, -1L, -1L).removePrefix("the PC worked ").removeSuffix(" on it")}: " + SyncRules.stepsText(steps)) }
-            val back2 = JsonObject(back + ("work" to JsonPrimitive(workMs)))
             writeZipFile(baseFile, back, out)   // what these two agreed on: next time, what's gone from one side is deleted
             // …and what the phone had, should this answer never reach it (see above)
             runCatching { writeZipFile(lostFile, back, remote.mapValues { it.value.toString() }); writeAtomic(idFile, back["made"].toString()) }
-            onMain { finished(summary + (if (tagged > 0) " · tags changed on $tagged song${if (tagged != 1) "s" else ""}" else "") +
-                (if (workMs >= SyncRules.SLOW_MS) " · " + SyncRules.tookText(workMs, -1L, -1L) else ""), peerName,
-                quiet = asked["auto"].bool == true && sum.changed == 0 && tagged == 0) }
             val reply = out + listOfNotNull(myMoods?.let { SyncRules.MOODS to it }) + (DIARY to runCatching { ListenLog.syncText() }.getOrDefault("")) +
                 (DOWNLOADS to DownloadSync.mine()) + (SONGS_HERE to runCatching { LibraryMatch.mine() }.getOrDefault("")) + (TAGS to TagSync.outgoing()) +
                 (TagMatch.FILE to runCatching { TagMatch.outgoing(theirs[TagMatch.FILE]) }.getOrDefault(""))
+            doing("done")
+            val workMs = System.currentTimeMillis() - workFrom
+            if (workMs >= SyncRules.SLOW_MS) runCatching { Crashes.note("Sync with $peerName took ${SyncRules.tookText(workMs, -1L, -1L).removePrefix("the PC worked ").removeSuffix(" on it")}: " + SyncRules.stepsText(steps)) }
+            val back2 = JsonObject(back + ("work" to JsonPrimitive(workMs)))
+            onMain { finished(summary + (if (tagged > 0) " · tags changed on $tagged song${if (tagged != 1) "s" else ""}" else "") +
+                (if (workMs >= SyncRules.SLOW_MS) " · " + SyncRules.tookText(workMs, -1L, -1L) else ""), peerName,
+                quiet = asked["auto"].bool == true && sum.changed == 0 && tagged == 0) }
             TagMatch.refreshSoon()
             return { os -> writeZip(os, back2, reply) }
         } catch (e: Throwable) {
@@ -744,10 +779,52 @@ object Sync {
             throw e
         } finally {
             if (myGen == gen) {   // (a cancelled one: another sync may be going now)
+                serving = null
                 running.set(false)
                 runCatching { onMain { busy = null } }
             }
         }
+    }
+
+    // ---- (8.4.16, the owner's: "the sync is still taking forever… give me a time so I can know when to cancel") ----
+    /** The PC's sync going now: its thread, when it began, its step and since when, the steps done (ms each). */
+    private data class Serving(val thread: Thread, val from: Long, val step: String, val stepFrom: Long, val steps: List<Pair<String, Long>>, val name: String)
+    @Volatile private var serving: Serving? = null
+    /** (the PC) What it's doing for the phone: its step, ms on it, ms in all; null when no sync is going. For the phone,
+     *  which shows it too (GET /sync/result), so the two sides say the same. */
+    fun workingOn(): Triple<String, Long, Long>? = serving?.let { val t = System.currentTimeMillis(); Triple(it.step, t - it.stepFrom, t - it.from) }
+
+    /** (the PC) While it works on a phone's sync, every few seconds: its line says the step and how long it's been on it
+     *  (or that the phone has gone quiet), and a step that goes on for a minute (and again at four) is noted in Settings ›
+     *  Problems with where the work was at that moment, and where the window was: so a slow sync shows what to fix. */
+    private fun watch(peer: String, peerName: String, myGen: Int) = Thread({
+        val noted = HashSet<String>()
+        while (running.get() && myGen == gen) {
+            Thread.sleep(3000)
+            if (!running.get() || myGen != gen) break
+            val s = serving ?: break
+            val (step, stepMs, allMs) = workingOn() ?: break
+            val q = sinceHeard(peer)
+            val text = if (SyncRules.quiet(q)) SyncRules.stepPcPhoneQuiet(peerName, q) else SyncRules.stepPcAt(peerName, step, stepMs, allMs)
+            Music.scope.launch { if (running.get() && myGen == gen) busy = text }
+            for (at in listOf(SyncRules.SLOW_STEP_MS, SyncRules.SLOW_STEP_AGAIN_MS)) {
+                if (stepMs < at || !noted.add("$step|$at")) continue
+                runCatching { noteSlow(peerName, s, step, stepMs, allMs) }
+            }
+        }
+    }, "sync-watch").apply { isDaemon = true }.start()
+
+    /** A slow step, noted: where the sync's work was right then (its thread's stack), the steps before it, and the
+     *  window's thread when the step waits for it. */
+    private fun noteSlow(peerName: String, s: Serving, step: String, stepMs: Long, allMs: Long, cancelled: Boolean = false) {
+        val done = synchronized(s.steps) { SyncRules.stepsText(s.steps.toList()) }
+        val e = Exception("Sync with $peerName: \"$step\" ${if (cancelled) "was cancelled after" else "has taken"} ${SyncRules.ago(stepMs)}${if (cancelled) "" else " so far"} (${SyncRules.ago(allMs)} in all; " +
+            "before it: $done). A slow sync: please copy this to Claude")
+        e.stackTrace = s.thread.stackTrace
+        val window = Thread.getAllStackTraces().entries.firstOrNull { it.key.name.startsWith("AWT-EventQueue") || it.key.name == "main" && platformName == "android" }
+        if (window != null && window.key !== s.thread) e.addSuppressed(Exception("The window's thread at that moment (${window.key.name})").apply { stackTrace = window.value })
+        Crashes.caught(e, if (cancelled) "A sync you cancelled: where it was (please copy this to Claude)" else "A slow sync step (please copy this to Claude)")
+        logWarn("Sync: \"$step\" has taken ${SyncRules.ago(stepMs)} so far")
     }
 
     // ---- (8.4.15, the owner's) each side says it has the other only while it hears from it ----

@@ -153,6 +153,8 @@ object RemoteHost {
                     put("copyWanted", SongCopy.wantedCount())
                     put("personal", PersonalSend.wanted()) })   // (and a Personalization transfer tapped here: Settings › Personalization)   // (and song files asked of the phone: Other device's songs)
                 "/sync/result" -> syncResult(ex, q["made"] ?: "")
+                // (8.4.16) Cancel tapped on the phone: this PC stops the sync too (only that phone's, only that one)
+                "/sync/cancel" -> answer(ex, 200, buildJsonObject { put("stopped", Sync.cancelFor(tokenOf(ex) ?: "", q["made"] ?: "")) })
                 "/playlist/outbox" -> answer(ex, 200, PlaylistSend.handOver())
                 // Other device's songs: one of this PC's song files for the phone (only those), how much of a file the
                 // phone is sending has come, and the files asked of the phone
@@ -234,7 +236,11 @@ object RemoteHost {
         val tok = tokenOf(ex) ?: return answer(ex, 401, err("pair this phone first"))
         when (Sync.answerState(tok, made)) {
             200 -> sendAnswer(ex, Sync.answerFile(tok))
-            202 -> answer(ex, 202, buildJsonObject { put("working", true) })
+            // (8.4.16) and what it's doing: the phone says the same as this PC's line
+            202 -> answer(ex, 202, buildJsonObject {
+                put("working", true)
+                Sync.workingOn()?.let { (step, stepMs, allMs) -> put("step", step); put("stepMs", stepMs); put("workMs", allMs) }
+            })
             else -> answer(ex, 404, err("no such sync here"))
         }
     }

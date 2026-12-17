@@ -39,6 +39,12 @@ interface Engine {
     /** There's still music coming out (the player is still handing it over, or its last sound is still playing out):
      *  a song whose file runs longer than its length says is still playing, not run on. null: can't be told (mpv). */
     val audioPlaying: Boolean? get() = null
+    /** (8.4.16, the owner's: "gapless is still not working") The player's own gapless: the next song put in line inside
+     *  this very player, so it follows this one with no gap at all (the player itself goes from the last sample of one
+     *  to the first of the next). null: nothing in line. Whether this player can (false: gapless goes the old way). */
+    fun queueNext(item: PlayItem?): Boolean = false
+    /** Run (on the screen's thread) when the player has moved on by itself to the song [queueNext] put in line. */
+    fun onQueuedStarted(run: (() -> Unit)?) {}
     /** Run once when this one starts sounding. */
     fun onceSounding(run: () -> Unit)
     /** Done with it (a tail). */

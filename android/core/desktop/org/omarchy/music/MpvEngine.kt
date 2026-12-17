@@ -57,7 +57,8 @@ class MpvEngine(private val main: Boolean = true) : Engine {
     private fun start() {
         val p = try {
             ProcessBuilder(mpvPath(), "--idle=yes", "--no-video", "--really-quiet", "--audio-display=no", "--keep-open=no",
-                "--input-ipc-server=$pipe", "--volume=${(level * 100).toInt()}", "--replaygain=no")
+                "--input-ipc-server=$pipe", "--volume=${(level * 100).toInt()}", "--replaygain=no",
+                "--gapless-audio=weak", "--prefetch-playlist=yes")
                 .redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start()
         } catch (e: java.io.IOException) {
             // No mpv on this PC: the app stays open and says so, instead of closing
@@ -135,7 +136,12 @@ class MpvEngine(private val main: Boolean = true) : Engine {
                     "audio-device-list" -> (d as? kotlinx.serialization.json.JsonArray)?.let { list -> devicesNow(list) }
                 }
             }
-            "end-file" -> if (main && e["reason"]?.jsonPrimitive?.content == "eof") {
+            // (8.4.16) the song put in line (gapless) follows by itself: the app moves on to it without loading it again
+            "end-file" -> if (main && e["reason"]?.jsonPrimitive?.content == "eof" && queued != null) {
+                queued = null
+                val run = queuedStarted
+                Music.scope.launch(Dispatchers.Main) { if (Music.player === this@MpvEngine) run?.invoke() }
+            } else if (main && e["reason"]?.jsonPrimitive?.content == "eof") {
                 eof = true
                 Music.scope.launch(Dispatchers.Main) { if (Music.player === this@MpvEngine) Music.engineEnded() }
             } else if (main && e["reason"]?.jsonPrimitive?.content == "error") {
@@ -215,8 +221,24 @@ class MpvEngine(private val main: Boolean = true) : Engine {
     override fun pause() { playWhenReady = false }
     override fun seekTo(ms: Long) { pos = ms / 1000.0; send("seek", ms / 1000.0, "absolute") }
 
+    // ---- (8.4.16) mpv's own gapless: the next song in line in its playlist ----
+    @Volatile private var queued: String? = null
+    @Volatile private var queuedStarted: (() -> Unit)? = null
+    override fun queueNext(item: PlayItem?): Boolean {
+        if (missing || !main) return false
+        send("playlist-clear")   // (everything but the song playing)
+        queued = null
+        if (item == null) return true
+        send("set_property", "start", "none")   // (the next song from its start, whatever this one started at)
+        send("loadfile", playable(item.uri), "append")
+        queued = item.id
+        return true
+    }
+    override fun onQueuedStarted(run: (() -> Unit)?) { queuedStarted = run }
+
     override fun load(item: PlayItem, startMs: Long) {
         if (missing) { if (main) Music.toast(MISSING); return }
+        queued = null
         eof = false; pos = startMs / 1000.0; path = item.uri
         send("set_property", "start", if (startMs > 0) "+${startMs / 1000.0}" else "none")
         send("loadfile", playable(item.uri), "replace")

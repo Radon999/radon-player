@@ -59,6 +59,20 @@ class FakeEngine : Engine {
     override fun release() { released = true; playing = false }
     /** The song ran out, as a real player says it. */
     fun end() { state = Engine.ENDED }
+
+    // (8.4.16) the player's own gapless, as ExoPlayer's and mpv's playlists do it (only when [native] is on)
+    @Volatile var native = false
+    @Volatile var queued: PlayItem? = null
+    private var queuedStarted: (() -> Unit)? = null
+    override fun queueNext(item: PlayItem?): Boolean { if (!native) return false; queued = item; return true }
+    override fun onQueuedStarted(run: (() -> Unit)?) { queuedStarted = run }
+    /** This song ran out and the player went straight on to the one in line, by itself (no load, no ENDED). */
+    fun moveOnByItself() {
+        val q = queued ?: return
+        queued = null; uri = q.uri; durationMs = 0; positionMs = 0
+        val run = queuedStarted
+        java.awt.EventQueue.invokeLater { run?.invoke() }
+    }
 }
 
 /** How the queue and the player behave today, pinned before they're taken out of Music into a service of their own
@@ -228,6 +242,48 @@ class PlaybackBehaviourTest {
             assertEquals("the next song loaded once (not again the usual way)", 1, engine.loads.count { it.id == songs[1].id })
             until("the second player let go, the main one at full volume", 15_000) { next.released && engine.volume == 1f }
             assertEquals("one second player, no more", 1, engine.tails.size)
+        } finally { ui { Prefs.set(Prefs.GAPLESS, false) } }
+    }
+
+    /** (8.4.16, the owner's: "gapless is still not working") Gapless with a player that can put the next song in line
+     *  (the phone's ExoPlayer and the PC's mpv both can): near the end the next song goes in line in the player itself,
+     *  the player goes on to it with no gap, and the app moves on with it without loading it again (a load is the gap). */
+    @Test fun gaplessPutsTheNextSongInLineInThePlayerAndNeverLoadsItAgain() {
+        val songs = start("native gapless")
+        try {
+            engine.native = true
+            ui { Prefs.set(Prefs.CROSSFADE, false); Prefs.set(Prefs.GAPLESS, true) }
+            engine.durationMs = 60_000
+            engine.positionMs = 50_000   // ten seconds before the end: nothing in line yet
+            Thread.sleep(1500)
+            assertEquals("not yet: only near the end", null, engine.queued)
+            engine.positionMs = 54_000   // six seconds before the end
+            until("the next song in line in the player") { engine.queued?.id == songs[1].id }
+            assertEquals(songs[1].file, engine.queued?.uri)
+            assertTrue("no second player", engine.tails.isEmpty())
+            val loadsBefore = engine.loads.size
+            engine.moveOnByItself()
+            until("the app moved on with the player", 10_000) { Music.index == 1 }
+            Thread.sleep(1500)
+            assertEquals("the next song never loaded (that would be the gap)", loadsBefore, engine.loads.size)
+            assertEquals(songs[1].id, Music.current()?.id)
+            assertTrue("still playing", engine.playWhenReady)
+        } finally { ui { Prefs.set(Prefs.GAPLESS, false) } }
+    }
+
+    /** Skipping after the next song went in line: it's taken out of the player's line, and the song you skipped to plays. */
+    @Test fun gaplessTakesTheSongOutOfLineWhenYouSkip() {
+        val songs = start("native gapless skip")
+        try {
+            engine.native = true
+            ui { Prefs.set(Prefs.CROSSFADE, false); Prefs.set(Prefs.GAPLESS, true) }
+            engine.durationMs = 60_000
+            engine.positionMs = 54_000
+            until("the next song in line in the player") { engine.queued?.id == songs[1].id }
+            ui { Music.playIndex(2) }
+            until("the song skipped to loaded") { engine.loads.lastOrNull()?.id == songs[2].id }
+            engine.durationMs = 60_000; engine.positionMs = 10_000
+            until("out of line again") { engine.queued == null }
         } finally { ui { Prefs.set(Prefs.GAPLESS, false) } }
     }
 

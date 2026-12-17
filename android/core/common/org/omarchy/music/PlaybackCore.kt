@@ -734,8 +734,11 @@ object PlaybackCore {
         val item = PlayItem(uri, t.id, if (ready.isDash) "application/dash+xml" else if (t.source == SoundCloud.KEY) "application/x-mpegURL"
             else if (Music.cast != null) Music.castMime(t, uri) else null,
             t.title, t.artist, t.album, art)
-        step("into the player (at ${startAt.toInt()} s, play=$autoplay, state before ${p.state})")
-        p.load(item, (startAt * 1000).toLong())
+        // (8.4.16) gapless: the player is already playing it (it went on to it by itself): not loaded again
+        val already = nativeLoaded == t.id && startAt <= 0.0 && p.hasItem
+        nativeLoaded = null
+        step(if (already) "already in the player (gapless)" else "into the player (at ${startAt.toInt()} s, play=$autoplay, state before ${p.state})")
+        if (!already) p.load(item, (startAt * 1000).toLong())
         loadedFor = t.id
         Music.playbackOf(t).let { (sp, pi) -> p.setSpeed(sp, pi) }
         Music.eqProcessor.songGain = Music.gainOf(t)
@@ -1122,9 +1125,11 @@ object PlaybackCore {
         val t = current()
         if (t == null || GaplessRules.unavailable(Prefs.on(Prefs.GAPLESS), Prefs.on(Prefs.CROSSFADE), Music.bitPerfectNow(), repeat == "one", Remote.active, Music.cast != null, djSide.musicDucked)) {
             if (gapping == null) dropGap()
+            unqueue(p)
             return
         }
         if (gapping != null) return
+        if (nativeNo !== p && gapNative(p, t)) return
         val nxt = upNext()
         if (gapFor != null && (gapFor != t.id || gapNextId != nxt?.id)) dropGap()   // skipped, or the queue changed
         if (nxt == null || nxt.id == t.id || djSide.talksBefore(t, nxt) || duration < GaplessRules.MIN_S) return
@@ -1162,6 +1167,64 @@ object PlaybackCore {
                 gapEnded = false
             }
         }
+    }
+
+    // ---- (8.4.16, the owner's: "gapless is still not working") the player's own gapless ----
+    // The second player started at the very end of the song (above) missed its moment as often as not. Now the next
+    // song is put in line inside the player itself (ExoPlayer's playlist on the phone, mpv's on the PC), which goes from
+    // the last sample of one song to the first of the next with nothing between, as an album is meant to play. When
+    // it has moved on, the app moves on with it, without loading the song again. (A player that can't: the old way.)
+    private var nativeFor: String? = null     // the song playing, whose next is in line in the player
+    private var nativeNext: String? = null    // …and that next song
+    private var nativeLoaded: String? = null  // the song the player moved on to by itself: already playing, not loaded again
+    private var nativeNo: Engine? = null      // a player that can't put a song in line
+
+    private fun unqueue(p: Engine) {
+        if (nativeFor == null) return
+        nativeFor = null; nativeNext = null
+        runCatching { p.queueNext(null); p.onQueuedStarted(null) }
+    }
+
+    /** Puts the next song in line in the player near the end of this one (and takes it out again when you skip or the
+     *  queue changes). false: the player can't, so gapless goes the old way. */
+    private fun gapNative(p: Engine, t: Track): Boolean {
+        val nxt = upNext()
+        if (nativeFor != null && (nativeFor != t.id || nativeNext != nxt?.id)) unqueue(p)   // skipped, or the queue changed
+        if (nativeFor != null) return true
+        if (nxt == null || nxt.id == t.id || djSide.talksBefore(t, nxt) || duration < GaplessRules.MIN_S) return true
+        if (duration - position > GaplessRules.READY_S) return true
+        val uri = gapUri?.takeIf { it.first == nxt.id }?.second
+        if (uri == null) {
+            if (gapAsked != nxt.id) {
+                gapAsked = nxt.id
+                Music.bg({
+                    val n = Music.localOf(nxt)
+                    GaplessRules.usable(if (n.isFile) n.file?.takeIf { Music.fileHere(n) } else Music.lib.items[n.id]?.file ?: Music.dl.fetchedFile(n.id))
+                }) { got, _ -> if (got != null) gapUri = nxt.id to got }
+            }
+            return true
+        }
+        val art = runCatching { Music.nowArt(nxt) }.getOrNull()
+        if (!runCatching { p.queueNext(PlayItem(uri, nxt.id, null, nxt.title, nxt.artist, nxt.album, art)) }.getOrDefault(false)) { nativeNo = p; return false }
+        nativeFor = t.id; nativeNext = nxt.id
+        val was = t.id; val nextId = nxt.id
+        p.onQueuedStarted { queuedStarted(was, nextId) }
+        step("gapless: “${nxt.title.take(30)}” in line in the player")
+        return true
+    }
+
+    /** The player went on by itself to the song in line: the app moves on with it (counted, shown, the DJ told), and the
+     *  song isn't loaded again ([play] sees [nativeLoaded]). */
+    private fun queuedStarted(was: String, nextId: String) {
+        if (nativeFor != was) return
+        nativeFor = null; nativeNext = null
+        Music.player?.onQueuedStarted(null)
+        if (current()?.id != was) return
+        nativeLoaded = nextId
+        endHow = "gapless (the player's own)"
+        trackEnded()
+        // (moved on to another song than the one in line, after all: that one is loaded as usual, over it)
+        if (current()?.id != nextId) nativeLoaded = null
     }
 
     /** The speed the song playing goes at (its own playback speed, 1 normally). */

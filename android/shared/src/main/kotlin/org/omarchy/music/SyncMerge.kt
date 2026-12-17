@@ -25,8 +25,25 @@ object SyncRules {
      *  step by step, under Sync now. pc: the other device's name. */
     fun stepReady(pc: String) = "Getting this phone's side ready to sync with $pc…"
     fun stepLooking(pc: String) = "Looking for $pc: Radon Player has to be open on it, on the same network…"
-    fun stepSending(pc: String, bytes: Long) = "Found $pc: sending this phone's side" + (if (bytes > 0) " (${sizeText(bytes)})" else "") + "…"
-    fun stepWorking(pc: String) = "Sent. Waiting for $pc to put the two sides together (a big sync can take a few minutes)…"
+    fun stepSending(pc: String, bytes: Long) = "Connected to $pc: sending this phone's side" + (if (bytes > 0) " (${sizeText(bytes)})" else "") + "…"
+    /** (8.4.16, the owner's: "the PC says it found the phone, the phone says it's still searching") the two sides say
+     *  the same words once the phone's side has reached the PC: "Connected to …", then what the PC is doing. */
+    fun stepWorking(pc: String) = "Connected to $pc: it's putting the two sides together…"
+    /** (8.4.16, the owner's: "how long should a sync take?") A sync usually takes under a minute or two; past
+     *  [TOO_LONG_MS] each side says it's taking too long, and to cancel and send Settings › Problems. */
+    const val TOO_LONG_MS = 5 * 60_000L
+    /** A step of the PC's this long is noted in the PC's Settings › Problems with where it was (again at [SLOW_STEP_AGAIN_MS]). */
+    const val SLOW_STEP_MS = 60_000L
+    const val SLOW_STEP_AGAIN_MS = 4 * 60_000L
+    private fun tooLong(allMs: Long) = if (allMs >= TOO_LONG_MS) ". That's far longer than a sync should take: Cancel, then copy Settings › Problems on the PC to Claude" else "…"
+    /** What the PC is doing, as both sides say it (the phone hears it each time it checks in): its step, how long it has
+     *  been on it, and how long it has worked in all. step "": not said (before 8.4.16, or not known). */
+    fun stepPcAt(phone: String, step: String, stepMs: Long, allMs: Long) =
+        if (step.isEmpty() || allMs < 10_000) stepPcWorking(phone)
+        else "Connected to $phone: putting the two sides together. Now: $step (${ago(stepMs)}), ${ago(allMs)} in all" + tooLong(allMs)
+    fun stepPcSays(pc: String, step: String, stepMs: Long, allMs: Long) =
+        if (step.isEmpty() || allMs < 10_000) stepWorking(pc)
+        else "Connected to $pc: it's putting the two sides together. Now: $step (${ago(stepMs)}), ${ago(allMs)} in all" + tooLong(allMs)
     fun stepBack(pc: String) = "$pc is done: bringing its side back…"
     /** (8.4.15, the owner's: the connection dropped while the PC worked, and the sync was lost) The phone's side was sent
      *  and the connection went while the PC worked: the phone asks the PC for its answer every few seconds instead
@@ -48,12 +65,12 @@ object SyncRules {
     const val CHECK_IN_MS = 10_000L
     const val QUIET_MS = 35_000L
     fun quiet(sinceMs: Long): Boolean = sinceMs > QUIET_MS
-    private fun ago(ms: Long) = (ms / 1000).let { if (it < 60) "$it s" else "${it / 60} min" }
+    fun ago(ms: Long) = (ms / 1000).let { if (it < 60) "$it s" else if (it % 60 == 0L || it >= 600) "${it / 60} min" else "${it / 60} min ${it % 60} s" }
     fun stepPcPhoneQuiet(phone: String, sinceMs: Long) = "Putting the two sides together, but $phone hasn't been heard from for ${ago(sinceMs)}: " +
         "it may have stopped waiting. Cancel, then sync again from the phone"
     fun stepPcGone(pc: String, sinceMs: Long) = "$pc hasn't answered for ${ago(sinceMs)}: still trying. Is Radon Player open on it, on the same network? Cancel stops"
     /** The PC, once the phone came */
-    fun stepPcWorking(phone: String) = "Found $phone: putting the two sides together…"
+    fun stepPcWorking(phone: String) = "Connected to $phone: putting the two sides together…"
     fun sizeText(b: Long) = if (b >= 1_000_000) "%.1f MB".format(java.util.Locale.ROOT, b / 1_000_000.0) else "${maxOf(1, b / 1000)} KB"
     /** "took 6 min 10 s: 4.1 MB sent, the PC worked 5 min of it" (sentBytes or pcWorkMs under 0: not known, left out). */
     fun tookText(allMs: Long, sentBytes: Long, pcWorkMs: Long): String {

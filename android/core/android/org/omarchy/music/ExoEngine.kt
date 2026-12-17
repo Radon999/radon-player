@@ -72,14 +72,42 @@ class ExoEngine(val p: Player, private val ctx: Ctx, private val eq: EqProcessor
     override fun seekTo(ms: Long) = p.seekTo(ms)
 
     override fun load(item: PlayItem, startMs: Long) {
+        queuedId = null
+        p.setMediaItem(mediaItem(item), startMs)
+        p.prepare()
+    }
+
+    private fun mediaItem(item: PlayItem): MediaItem {
         val art = ArtProvider.uri(ctx, item.art)   // content:// so Android Auto can show it (it can't open file://)
-        val mi = MediaItem.Builder().setUri(item.uri).setMediaId(item.id)
+        return MediaItem.Builder().setUri(item.uri).setMediaId(item.id)
             .apply { item.mime?.let { setMimeType(it) } }
             .setMediaMetadata(MediaMetadata.Builder().setTitle(item.title).setArtist(item.artist).setAlbumTitle(item.album)
                 .setArtworkUri(art).build())
             .build()
-        p.setMediaItem(mi, startMs)
-        p.prepare()
+    }
+
+    // ---- (8.4.16) ExoPlayer's own gapless: the next song as a second item in this player ----
+    @Volatile private var queuedId: String? = null
+    private var queuedStarted: (() -> Unit)? = null
+    override fun queueNext(item: PlayItem?): Boolean {
+        if (p !is ExoPlayer) return false
+        runCatching { while (p.mediaItemCount > p.currentMediaItemIndex + 1) p.removeMediaItem(p.mediaItemCount - 1) }
+        queuedId = null
+        if (item == null) return true
+        return runCatching { p.addMediaItem(mediaItem(item)); queuedId = item.id; true }.getOrDefault(false)
+    }
+    override fun onQueuedStarted(run: (() -> Unit)?) { queuedStarted = run }
+    init {
+        p.addListener(object : Player.Listener {
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                val q = queuedId ?: return
+                if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_AUTO || mediaItem?.mediaId != q) return
+                queuedId = null
+                // the song that ended out of the player (it holds one song again, as the rest of the app expects)
+                runCatching { while (p.currentMediaItemIndex > 0) p.removeMediaItem(0) }
+                queuedStarted?.invoke()
+            }
+        })
     }
 
     override fun setSpeed(speed: Float, pitch: Float) { p.playbackParameters = PlaybackParameters(speed, pitch) }

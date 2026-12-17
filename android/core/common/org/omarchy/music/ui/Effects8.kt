@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.lerp
@@ -70,6 +71,9 @@ internal fun sunHorizon(together: Set<String>): Float = when {
     else -> 0.6f
 }
 
+/** The cave effects' spikes, as last placed (for the window's size and the effect's seeds). */
+@Volatile private var caveSpikes: Pair<List<Float>, List<Pair<org.omarchy.music.CaveSpikeRules.Spike, Boolean>>>? = null
+
 /** Draws k if it is one of [VISTA_FX] (true), else nothing (false). */
 internal fun DrawScope.drawFx8(k: String, t: Float, s: List<FloatArray>, accent: Color, fg: Color, bg: Color, tint: Color?, together: Set<String>): Boolean {
     if (k !in FX8_KEYS) return false
@@ -96,17 +100,51 @@ internal fun DrawScope.drawFx8(k: String, t: Float, s: List<FloatArray>, accent:
         for (i in 0..96) { val o = mouth(cx, cy, rx, ry, i / 96f * tau)
             if (i == 0) { p.moveTo(o.x, o.y); edge.moveTo(o.x, o.y) } else { p.lineTo(o.x, o.y); edge.lineTo(o.x, o.y) } }
         p.close(); edge.close()
-        drawPath(p, Brush.radialGradient(listOf(lerp(rock, fg, 0.2f), rock, lerp(rock, Color.Black, 0.65f)), Offset(cx, cy), maxOf(W, H) * 0.8f))
-        drawPath(edge, lerp(rock, fg, 0.45f).copy(alpha = 0.35f), style = Stroke(2f * u))
-        // stalactites from the top of the mouth and stalagmites from its floor
-        for (i in 0 until 11) { val q = s[i + 60]; val a = pi * (1.12f + (i + q[0] * 0.6f) / 11f * 0.76f); val o = mouth(cx, cy, rx, ry, a)
-            val len = (18f + q[1] * 60f) * u; val wd = (6f + q[2] * 10f) * u
-            val tp = Path(); tp.moveTo(o.x - wd, o.y - 3f * u); tp.lineTo(o.x + wd, o.y - 3f * u); tp.lineTo(o.x + (q[3] - 0.5f) * wd * 0.6f, o.y + len); tp.close()
-            drawPath(tp, lerp(rock, Color.Black, 0.15f + q[3] * 0.3f)) }
-        for (i in 0 until 7) { val q = s[i + 80]; val a = pi * (0.16f + (i + q[0] * 0.6f) / 7f * 0.68f); val o = mouth(cx, cy, rx, ry, a)
-            val len = (14f + q[1] * 40f) * u; val wd = (7f + q[2] * 12f) * u
-            val tp = Path(); tp.moveTo(o.x - wd, o.y + 3f * u); tp.lineTo(o.x + wd, o.y + 3f * u); tp.lineTo(o.x + (q[3] - 0.5f) * wd * 0.6f, o.y - len); tp.close()
-            drawPath(tp, lerp(rock, Color.Black, 0.2f + q[3] * 0.3f)) }
+        val stone = Brush.radialGradient(listOf(lerp(rock, fg, 0.2f), rock, lerp(rock, Color.Black, 0.65f)), Offset(cx, cy), maxOf(W, H) * 0.8f)
+        drawPath(p, stone)
+        drawPath(edge, lerp(rock, fg, 0.45f).copy(alpha = 0.35f), style = Stroke(2f * u))   // (under the spikes: it runs on down them)
+        // (8.4.16, the owner's: the spikes looked like they were floating, "like the castle not fully in the ground") the
+        // stalactites and stalagmites grow out of the rock: each one's root runs along the mouth's own edge and on into
+        // the rock (in the rock's own stone, so that part isn't seen and no corner hangs in the air), it hangs (or stands)
+        // straight, tapering to its point on curved sides, with a lit side and a shadow side; none on a steep wall.
+        val rim = lerp(rock, fg, 0.45f).copy(alpha = 0.35f)
+        // (where each goes: CaveSpikeRules, by the edge of the roof and the floor)
+        // (worked out once for the window's size, not each frame)
+        val key = listOf(cx, cy, rx, ry, u, System.identityHashCode(s).toFloat())
+        val spikes = caveSpikes.takeIf { it.first == key }?.second ?: run {
+            val roof = (0..400).map { val o = mouth(cx, cy, rx, ry, pi + pi * it / 400f); o.x to o.y }
+            val floor = (0..400).map { val o = mouth(cx, cy, rx, ry, pi * it / 400f); o.x to o.y }
+            (org.omarchy.music.CaveSpikeRules.place(roof, (0 until 11).map { s[it + 60] }, true, cx, rx, 0.85f, 22f..82f, 8f..18f, u).map { it to true } +
+                org.omarchy.music.CaveSpikeRules.place(floor, (0 until 7).map { s[it + 80] }, false, cx, rx, 0.8f, 16f..54f, 9f..21f, u).map { it to false })
+                .also { caveSpikes = key to it }
+        }
+        val looks = ArrayList<Triple<Path, Path, Path>>()   // each one's shadow side, lit edge and far edge
+        for ((sp, down) in spikes) {
+            val dir = if (down) 1f else -1f; val sink = org.omarchy.music.CaveSpikeRules.SINK * u
+            val x = sp.x; val w = sp.wd
+            val tip = Offset(x + sp.lean * w, sp.inner + dir * sp.len)
+            val l0 = Offset(x - w, sp.left); val r0 = Offset(x + w, sp.right)
+            val cl = Offset(x - w * 0.55f + sp.lean * w * 0.3f, sp.inner + dir * sp.len * 0.45f)
+            val cr = Offset(x + w * 0.55f + sp.lean * w * 0.3f, sp.inner + dir * sp.len * 0.45f)
+            val rootY = sp.outer - dir * sink   // (inside the rock, in the rock's own stone: not seen)
+            val body = Path(); body.moveTo(x - w, rootY); body.lineTo(l0.x, l0.y); body.quadraticTo(cl.x, cl.y, tip.x, tip.y)
+            body.quadraticTo(cr.x, cr.y, r0.x, r0.y); body.lineTo(x + w, rootY); body.close()
+            drawPath(body, stone)
+            val shade = Path(); shade.moveTo(x + sp.lean * w * 0.2f, rootY); shade.lineTo(x, sp.inner)
+            shade.quadraticTo((x + tip.x) / 2f + w * 0.08f, (sp.inner + tip.y) / 2f, tip.x, tip.y)
+            shade.quadraticTo(cr.x, cr.y, r0.x, r0.y); shade.lineTo(x + w, rootY); shade.close()
+            val lit = Path(); lit.moveTo(l0.x, l0.y); lit.quadraticTo(cl.x, cl.y, tip.x, tip.y)
+            val far = Path(); far.moveTo(tip.x, tip.y); far.quadraticTo(cr.x, cr.y, r0.x, r0.y)
+            looks += Triple(shade, lit, far)
+        }
+        // their shading only where they hang in the opening (inside the rock they are the rock)
+        clipPath(edge) {
+            for ((shade, lit, far) in looks) {
+                drawPath(shade, Color.Black.copy(alpha = 0.2f))
+                drawPath(lit, rim, style = Stroke(1.6f * u, cap = StrokeCap.Round))
+                drawPath(far, rim.copy(alpha = rim.alpha * 0.4f), style = Stroke(1.2f * u, cap = StrokeCap.Round))
+            }
+        }
     }
     when (k) {
         "sunset" -> {
