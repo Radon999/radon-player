@@ -2,6 +2,10 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 8.4.20: Gapless never skips a pause in the middle of a song (Android, Windows and Linux)
+
+- **Gapless never skips a pause in the middle of a song:** gapless sometimes skipped a quiet stretch in the middle of a song, with sound still to come after it. It listened only to the song's last minute and placed the cut by the length the player gave, and that length can be off (some MP3s only have a guessed length), so the cut could land inside the song. Now the whole song is listened to once, in the background as it plays, so its true length and the true place of its last sound are known, and only silence that runs all the way to the end of the song is skipped. Any sound after a pause (an outro, a hidden song) is kept, however long the pause. If the player's length and the song's own don't agree, nothing is cut. A very quiet passage also counts as music now (only near-total silence is skipped). New tests check that a pause with an outro after it is never cut, and that a song whose length doesn't agree isn't cut either.
+
 ## 8.4.19: Smart transitions keep Gapless out of albums too, and no more pausing after a Slack huddle (Android, Windows and Linux)
 
 - **Smart transitions keep Gapless out of albums too:** with Smart transitions on, two songs from the same album already changed the Normal way with Crossfade and Gapless crossfade (no fade), but Gapless still put the next song in line and cut the silence between them, which could spoil the album's own transition. Now Gapless goes the Normal way there too, so the album plays as it was made; songs from different albums still go gapless. A new test on the PC checks it.

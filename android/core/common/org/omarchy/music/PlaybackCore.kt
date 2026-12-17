@@ -1260,7 +1260,7 @@ object PlaybackCore {
     /** Where the song playing is left for the next, seconds: just after its last sound. null: it plays to its end. */
     private fun cutPoint(t: Track): Double? {
         val path = gapCur?.takeIf { it.first == t.id }?.second ?: return null
-        return GapTrimRules.cutAt(duration, gapEnds[path]?.trail)
+        return GapTrimRules.cutAt(duration, gapEnds[path])
     }
 
     /** Listens to the ends of the song playing and the next, and near the cut watches the song to the moment. */

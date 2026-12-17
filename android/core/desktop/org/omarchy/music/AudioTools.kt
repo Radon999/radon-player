@@ -104,18 +104,18 @@ object AudioTools {
         return song.result()
     }
 
-    /** (blocking) (8.4.17) Gapless's silence cut: seconds of silence before the song's first sound and after its last
-     *  ([GapTrimRules]). ffmpeg reads only the song's first [GapTrimRules.HEAD_S] and last [GapTrimRules.TAIL_S]
-     *  seconds (-sseof jumps straight to the end), in both channels (at 44.1 kHz), and only the loudest
-     *  sample of each hundredth of a second is kept. */
+    /** (blocking) (8.4.17) Gapless's silence cut: seconds of silence before the song's first sound and after its last,
+     *  and its length ([GapTrimRules]). (8.4.20) The whole song, start to end, so only silence that runs to the very end
+     *  counts: ffmpeg decodes it (both channels, 44.1 kHz) and only the loudest sample of each hundredth of a second is
+     *  kept. A song over [GapTrimRules.LONGEST_S] isn't cut. */
     fun silentEnds(path: String): GapTrimRules.Ends {
-        fun peaks(vararg where: String): FloatArray? = runCatching {
-            val rate = 44100
-            val p = ProcessBuilder(ffmpeg(), "-v", "error", "-nostdin", *where, "-i", path, "-vn", "-ac", "2", "-ar", rate.toString(),
-                "-f", "f32le", "-acodec", "pcm_f32le", "-")
+        val rate = 44100
+        val w = PeakWindows(rate, 2)
+        val ok = runCatching {
+            val p = ProcessBuilder(ffmpeg(), "-v", "error", "-nostdin", "-i", path, "-vn", "-ac", "2", "-ar", rate.toString(),
+                "-t", (GapTrimRules.LONGEST_S + 1).toString(), "-f", "f32le", "-acodec", "pcm_f32le", "-")
                 .redirectInput(ProcessBuilder.Redirect.from(File(if (windows) "NUL" else "/dev/null")))
                 .redirectError(ProcessBuilder.Redirect.DISCARD).start()
-            val w = PeakWindows(rate, 2)
             try {
                 val bytes = ByteArray(1 shl 16); val f = FloatArray(bytes.size / 4); var held = 0
                 val bb = java.nio.ByteBuffer.wrap(bytes).order(java.nio.ByteOrder.LITTLE_ENDIAN)
@@ -128,12 +128,14 @@ object AudioTools {
                     val rest = held - whole * 4
                     System.arraycopy(bytes, whole * 4, bytes, 0, rest); held = rest
                 }
-            } finally { p.destroy(); p.waitFor(5, java.util.concurrent.TimeUnit.SECONDS) }
-            w.result().takeIf { it.isNotEmpty() }
-        }.getOrNull()
-        val head = peaks("-t", GapTrimRules.HEAD_S.toString())
-        val tail = peaks("-sseof", "-${GapTrimRules.TAIL_S}")
-        return GapTrimRules.Ends(head?.let { GapTrimRules.leading(it) }, tail?.let { GapTrimRules.trailing(it) })
+                p.waitFor(30, java.util.concurrent.TimeUnit.SECONDS) && p.exitValue() == 0
+            } finally { p.destroy() }
+        }.getOrDefault(false)
+        val peaks = w.result()
+        if (!ok || peaks.isEmpty()) return GapTrimRules.Ends(null, null)
+        val lead = GapTrimRules.leading(peaks)
+        if (w.seconds > GapTrimRules.LONGEST_S) return GapTrimRules.Ends(lead, null)
+        return GapTrimRules.Ends(lead, GapTrimRules.trailing(peaks), w.seconds)
     }
 
     /** (blocking) The whole song in one channel at [rate] samples a second, for auto-sync to listen to (LyricsAutoSync):

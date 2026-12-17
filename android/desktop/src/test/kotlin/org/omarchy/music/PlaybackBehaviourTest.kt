@@ -282,7 +282,7 @@ class PlaybackBehaviourTest {
         val songs = start("gapless silence cut")
         val was = GapEnds.of
         try {
-            GapEnds.of = { path -> if (path == songs[1].file) GapTrimRules.Ends(2.0, 0.0) else GapTrimRules.Ends(0.0, 8.0) }
+            GapEnds.of = { path -> if (path == songs[1].file) GapTrimRules.Ends(2.0, 0.0, 60.0) else GapTrimRules.Ends(0.0, 8.0, 60.0) }
             engine.native = true
             ui { Prefs.set(Prefs.CROSSFADE, false); Prefs.set(Prefs.GAPLESS, true) }
             engine.durationMs = 60_000
@@ -306,7 +306,7 @@ class PlaybackBehaviourTest {
         val songs = start("album flows", album = "One album")
         val was = GapEnds.of
         try {
-            GapEnds.of = { GapTrimRules.Ends(2.0, 8.0) }
+            GapEnds.of = { GapTrimRules.Ends(2.0, 8.0, 60.0) }
             engine.native = true
             ui { Prefs.set(Prefs.CROSSFADE, false); Prefs.set(Prefs.GAPLESS, true); Prefs.set(Prefs.SMART_TRANSITIONS, true) }
             engine.durationMs = 60_000
@@ -323,7 +323,7 @@ class PlaybackBehaviourTest {
         val songs = start("no silence cut")
         val was = GapEnds.of
         try {
-            GapEnds.of = { GapTrimRules.Ends(2.0, 8.0) }
+            GapEnds.of = { GapTrimRules.Ends(2.0, 8.0, 60.0) }
             engine.native = true
             ui { Prefs.set(Prefs.CROSSFADE, false); Prefs.set(Prefs.GAPLESS, false) }
             engine.durationMs = 60_000

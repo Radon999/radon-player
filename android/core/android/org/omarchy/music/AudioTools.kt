@@ -169,20 +169,23 @@ object AudioTools {
         return down?.result() ?: error("couldn't hear the song")
     }
 
-    /** (blocking) (8.4.17) Gapless's silence cut: seconds of silence before the song's first sound and after its last
-     *  ([GapTrimRules]). Only the song's first [GapTrimRules.HEAD_S] and last [GapTrimRules.TAIL_S] seconds are
-     *  decoded (the reader jumps to the end), and only the loudest sample of each hundredth of a second is kept. */
+    /** (blocking) (8.4.17) Gapless's silence cut: seconds of silence before the song's first sound and after its last,
+     *  and its length ([GapTrimRules]). (8.4.20) The whole song, start to end, so only silence that runs to the very end
+     *  counts: decoded a block at a time, only the loudest sample of each hundredth of a second kept. A song over
+     *  [GapTrimRules.LONGEST_S] isn't cut. */
     fun silentEnds(path: String): GapTrimRules.Ends {
-        fun peaks(head: Boolean): FloatArray? = runCatching {
-            var w: PeakWindows? = null
-            decode(path, if (head) GapTrimRules.HEAD_S else 0, lastSecs = if (head) 0 else GapTrimRules.TAIL_S) { buf, count, r, ch ->
+        var w: PeakWindows? = null
+        val ok = runCatching {
+            decode(path, GapTrimRules.LONGEST_S + 1) { buf, count, r, ch ->
                 (w ?: PeakWindows(r, ch).also { w = it }).feed(buf, count)
             }
-            w?.result()?.takeIf { it.isNotEmpty() }
-        }.getOrNull()
-        val head = peaks(true)
-        val tail = peaks(false)
-        return GapTrimRules.Ends(head?.let { GapTrimRules.leading(it) }, tail?.let { GapTrimRules.trailing(it) })
+        }.isSuccess
+        val win = w ?: return GapTrimRules.Ends(null, null)
+        val peaks = win.result()
+        if (!ok || peaks.isEmpty()) return GapTrimRules.Ends(null, null)
+        val lead = GapTrimRules.leading(peaks)
+        if (win.seconds > GapTrimRules.LONGEST_S) return GapTrimRules.Ends(lead, null)
+        return GapTrimRules.Ends(lead, GapTrimRules.trailing(peaks), win.seconds)
     }
 
     private class Stopped : RuntimeException()
