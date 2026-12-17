@@ -1,45 +1,77 @@
-commit 7ebd550b2a161b92cfb8761391e2764a09dc77e7 · run 50147840255 · Thu Dec 17 20:17:06 UTC 2026
-SHARED TESTS: no results (it didn't get that far)
-APP TESTS: no results (it didn't get that far)
+commit e55aecf1927bd8da218e74c0f557bf85cb67875f · run 50153665189 · Thu Dec 17 21:00:43 UTC 2026
+SHARED TESTS: 259 suites, 1258 tests, 0 failed
+APP TESTS: 19 suites, 57 tests, 1 failed
+  FAILED org.omarchy.music.YouTubeAudioTest.findsAudio
 PC TESTS (the app's logic, started without a window): no results (it didn't get that far)
 THE DJ'S VOICE (Pocket TTS, made for real): 
-PC COMPILES: no
-LINUX PACKAGE: not built
-LINUX START: no package to start
+PC COMPILES: yes
+LINUX PACKAGE: radon-player_8.4.18_amd64.deb, 97M
+LINUX PACKAGE NEEDS: libasound2t64, libbrotli1, libbz2-1.0, libc6, libexpat1, libfontconfig1, libfreetype6, libgl1, libglvnd0, libglx0, libpng16-16t64, libx11-6, libxau6, libxcb1, libxdmcp6, libxext6, libxi6, libxrender1, libxtst6, xdg-utils, zlib1g, mpv, ffmpeg
+LINUX MPV: mpv v0.41.0 Copyright © 2000-2025 mpv/MPlayer/mplayer2 projects
+LINUX START: the installed app started and was still running after 45 s
+LINUX PLAY: asked to play a 40 s tone. After 8 s: Playing: Linux test tone · Radon checks (0:07 of 0:40). After 14 s: Playing: Linux test tone · Radon checks (0:14 of 0:40)
+LINUX MEDIA KEYS: the app is on the bus as a media player: (true,) 
+LINUX MEDIA KEYS: it says it is: (<'Playing'>,) 
+LINUX MEDIA KEYS: the song it shows: (<{'mpris:trackid': <objectpath '/org/radonplayer/track/f368e577e'>, 'mpris:length': <int64 40000000>, 'xesam:title': <'Linux test tone'>, 'xesam:artist': <['Radon checks']>}>,) 
+LINUX MEDIA KEYS: after the Pause key: (<'Paused'>,)  · the app: Paused: Linux test tone · Radon checks (0:14 of 0:40)
+LINUX MEDIA KEYS: after the Play/Pause key: (<'Playing'>,)  · the app: Playing: Linux test tone · Radon checks (0:17 of 0:40)
+LINUX MEDIA KEYS: the player's name: (<'Radon Player'>,) 
+LINUX START: a picture of its window was taken (linux-start.jpg)
+LINUX SCREENS: pictures of 12 tabs on one sheet (linux-screens.jpg): music albums singles artists folders unreleased downloads playlists top skips queue settings
+LINUX SCREENS: Settings' 10 sections pictured on one sheet (linux-settings.jpg)
+LINUX SCREENS: the 32 new presets pictured on one sheet (linux-presets.jpg)
+LINUX LINKS: Tidal's sign-in was asked for, and the desktop's opener was handed: https://login.tidal.com/authorize
 --- errors
-* What went wrong:
-A problem occurred configuring project ':app'.
-> com.android.builder.sdk.InstallFailedException: Failed to install the following SDK components:
+org.omarchy.music.YouTubeAudioTest > findsAudio FAILED
+    org.schabi.newpipe.extractor.exceptions.ParsingException at YouTubeAudioTest.kt:14
+
 --
-BUILD FAILED in 1m 9s
---- the end of the log
-	at org.gradle.launcher.daemon.server.DaemonStateCoordinator$1.run(DaemonStateCoordinator.java:297)
-	at org.gradle.internal.concurrent.ExecutorPolicy$CatchAndRecordFailures.onExecute(ExecutorPolicy.java:64)
-	at org.gradle.internal.concurrent.AbstractManagedExecutor$1.run(AbstractManagedExecutor.java:47)
-	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
-	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
-	at java.base/java.lang.Thread.run(Thread.java:1583)
-Caused by: java.util.zip.ZipException: Archive is not a ZIP archive
-	at org.apache.commons.compress.archivers.zip.ZipFile.positionAtEndOfCentralDirectoryRecord(ZipFile.java:1221)
-	at org.apache.commons.compress.archivers.zip.ZipFile.positionAtCentralDirectory(ZipFile.java:1097)
-	at org.apache.commons.compress.archivers.zip.ZipFile.populateFromCentralDirectory(ZipFile.java:713)
-	at org.apache.commons.compress.archivers.zip.ZipFile.<init>(ZipFile.java:376)
-	... 205 more
-"Install NDK (Side by side) 27.2.12479018 v.27.2.12479018" failed.
+> Task :app:testDebugUnitTest FAILED
+> Task :desktop:compileTestJava NO-SOURCE
+> Task :desktop:testClasses
+--
+> Task :desktop:test FAILED
 
-FAILURE: Build failed with an exception.
-
+FAILURE: Build completed with 2 failures.
+--
 * What went wrong:
-A problem occurred configuring project ':app'.
-> com.android.builder.sdk.InstallFailedException: Failed to install the following SDK components:
-      ndk;27.2.12479018 NDK (Side by side) 27.2.12479018
-  Install the missing components using the SDK manager in Android Studio.
+Execution failed for task ':app:testDebugUnitTest'.
+> There were failing tests. See the report at: file:///home/runner/work/radon-player/radon-player/android/app/build/reports/tests/testDebugUnitTest/index.html
+--
+* What went wrong:
+Execution failed for task ':desktop:test'.
+> Process 'Gradle Test Executor 3' finished with non-zero exit value 134
+--
+BUILD FAILED in 7m 17s
+60 actionable tasks: 60 executed
+--- the end of the log
+Execution failed for task ':app:testDebugUnitTest'.
+> There were failing tests. See the report at: file:///home/runner/work/radon-player/radon-player/android/app/build/reports/tests/testDebugUnitTest/index.html
 
+* Try:
+> Run with --scan to get full insights.
+==============================================================================
+
+2: Task failed with an exception.
+-----------
+* What went wrong:
+Execution failed for task ':desktop:test'.
+> Process 'Gradle Test Executor 3' finished with non-zero exit value 134
+  This problem might be caused by incorrect test process configuration.
+  For more on test execution, please refer to https://docs.gradle.org/8.7/userguide/java_testing.html#sec:test_execution in the Gradle documentation.
 
 * Try:
 > Run with --stacktrace option to get the stack trace.
 > Run with --info or --debug option to get more log output.
 > Run with --scan to get full insights.
 > Get more help at https://help.gradle.org.
+==============================================================================
 
-BUILD FAILED in 1m 9s
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD FAILED in 7m 17s
+60 actionable tasks: 60 executed
