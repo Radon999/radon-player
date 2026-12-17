@@ -2,6 +2,10 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 8.4.19: Smart transitions keep Gapless out of albums too (Android, Windows and Linux)
+
+- **Smart transitions keep Gapless out of albums too:** with Smart transitions on, two songs from the same album already changed the Normal way with Crossfade and Gapless crossfade (no fade), but Gapless still put the next song in line and cut the silence between them, which could spoil the album's own transition. Now Gapless goes the Normal way there too, so the album plays as it was made; songs from different albums still go gapless. A new test on the PC checks it.
+
 ## 8.4.18: Syncs that don't get stuck on tags, the PC's problems on the phone, and Gapless crossfade (Android, Windows and Linux)
 
 - **Syncs no longer get stuck on "tags and covers":** the PC was writing the phone's tag changes into your song files one file at a time while the phone waited, and it only noted what it had done at the very end. With many changes this took longer than a sync can wait (15 minutes and more), so the sync was cancelled, nothing was noted, and the next sync started the same work over: it could never finish. Now the sync is done without waiting on them, and the tag changes go into the files afterwards in the background, noting what's done as it goes, so nothing is redone. When they're all in, it says so ("Tags from … put in 120 songs"). The same on the phone for the PC's tag changes. A new test on the PC holds the tag writing for half a minute and checks that the sync is done in seconds anyway.

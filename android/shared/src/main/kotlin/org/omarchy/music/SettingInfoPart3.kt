@@ -235,9 +235,9 @@ Gapless, Crossfade and Gapless crossfade work with your files and downloads, and
 Normal to begin with. It was in the Equalizer before 8.4.13.
 """),
         "Smart transitions" to Info("""
-Skips the crossfade between two songs from the same album, so albums whose tracks flow into each other (live albums, mixes, concept albums) stay seamless, while songs from different albums still crossfade.
+Two songs from the same album change the Normal way, whatever Between songs is set to: no crossfade, and with Gapless or Gapless crossfade no silence cut between them, so the album's own transition is kept as it is. Songs from different albums still go the way you set.
 
-It only matters while Between songs (just above) is set to Crossfade. With Normal or Gapless, nothing fades anyway. It is on to begin with; turn it off if you want album songs crossfaded like any others.
+It only matters while Between songs (just above) is set to Gapless, Crossfade or Gapless crossfade. It is on to begin with; turn it off if you want album songs treated like any others.
 
 It goes well with Transition pairs, which are for two songs that flow together but aren't side by side on one album.
 """),

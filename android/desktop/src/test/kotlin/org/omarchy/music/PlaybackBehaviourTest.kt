@@ -93,18 +93,18 @@ class PlaybackBehaviourTest {
         throw AssertionError("waited ${ms / 1000} s for: $what (loaded: ${engine.loads.map { it.id }}, index ${Music.index}, at ${engine.positionMs} ms)")
     }
 
-    private fun files(tag: String, n: Int = 3): List<Track> {
+    private fun files(tag: String, n: Int = 3, album: String = ""): List<Track> {
         val dir = java.io.File(Harness.ctx.filesDir, "songs-$tag").apply { mkdirs() }
         return (1..n).map { i ->
             val f = java.io.File(dir, "$tag-$i.flac").apply { writeBytes(ByteArray(0)) }
-            Track("file-$tag-$i", "file", "Played $tag $i", "Band $tag", file = f.path)
+            Track("file-$tag-$i", "file", "Played $tag $i", "Band $tag", album = album, file = f.path)
         }
     }
 
-    private fun start(tag: String, at: Int = 0): List<Track> {
+    private fun start(tag: String, at: Int = 0, album: String = ""): List<Track> {
         Harness.ctx
         engine   // the player, once
-        val songs = files(tag)
+        val songs = files(tag, album = album)
         ui {
             Music.lyricsToFiles = false   // no lyrics looked up for a test's songs
             Music.autoplay = false        // nor a radio at the end of the queue
@@ -297,6 +297,24 @@ class PlaybackBehaviourTest {
             until("the player went straight on at the last sound", 10_000) { Music.index == 1 }
             assertEquals(1, engine.skips)
             assertTrue("well before the song's own end", engine.positionMs < 10_000)
+        } finally { GapEnds.of = was; ui { Prefs.set(Prefs.GAPLESS, false) } }
+    }
+
+    /** (8.4.19, the owner's) Smart transitions on and the next song from the same album: Gapless goes the Normal way,
+     *  nothing put in line and no silence cut, so the album's own transition is kept. */
+    @Test fun smartTransitionsKeepGaplessOffInsideAnAlbum() {
+        val songs = start("album flows", album = "One album")
+        val was = GapEnds.of
+        try {
+            GapEnds.of = { GapTrimRules.Ends(2.0, 8.0) }
+            engine.native = true
+            ui { Prefs.set(Prefs.CROSSFADE, false); Prefs.set(Prefs.GAPLESS, true); Prefs.set(Prefs.SMART_TRANSITIONS, true) }
+            engine.durationMs = 60_000
+            engine.positionMs = 50_000
+            Thread.sleep(3500)
+            assertEquals("nothing in line", null, engine.queued)
+            assertEquals("nothing cut", 0, engine.skips)
+            assertEquals(songs[0].id, Music.current()?.id)
         } finally { GapEnds.of = was; ui { Prefs.set(Prefs.GAPLESS, false) } }
     }
 

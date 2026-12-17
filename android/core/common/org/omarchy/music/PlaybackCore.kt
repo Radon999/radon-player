@@ -1129,7 +1129,11 @@ object PlaybackCore {
 
     private fun maybeGapless(p: Engine) {
         val t = current()
-        if (t == null || GaplessRules.unavailable(Prefs.on(Prefs.GAPLESS), Prefs.on(Prefs.CROSSFADE), Music.bitPerfectNow(), repeat == "one", Remote.active, Music.cast != null, djSide.musicDucked)) {
+        // (8.4.19, the owner's) Smart transitions: two songs of one album change the Normal way with Gapless too (as they
+        // do with Crossfade and Gapless crossfade), nothing cut between them: the album's own transition is kept
+        val nx = upNext()
+        val albumFlows = t != null && nx != null && nx.id != t.id && Prefs.on(Prefs.SMART_TRANSITIONS) && Music.sameAlbum(t, nx)
+        if (t == null || albumFlows || GaplessRules.unavailable(Prefs.on(Prefs.GAPLESS), Prefs.on(Prefs.CROSSFADE), Music.bitPerfectNow(), repeat == "one", Remote.active, Music.cast != null, djSide.musicDucked)) {
             if (gapping == null) dropGap()
             unqueue(p)
             return
