@@ -45,7 +45,7 @@ class SyncSpeedTest {
     private fun q(s: String) = "\"" + s.replace("\"", "'") + "\""
 
     /** The phone's side, as Sync.post sends it. */
-    private fun bigSide(made: Long, songs: Int = 6000): ByteArray {
+    private fun bigSide(made: Long, songs: Int = 6000, extra: Map<String, String> = emptyMap()): ByteArray {
         val bo = ByteArrayOutputStream()
         ZipOutputStream(bo).use { z ->
             fun put(n: String, t: String) { z.putNextEntry(ZipEntry(n)); z.write(t.toByteArray()); z.closeEntry() }
@@ -64,6 +64,7 @@ class SyncSpeedTest {
             put("other-device-songs.json", "{\"from\":\"\",\"at\":1,\"songs\":[" + (0 until songs).joinToString(",") { track(it) } + "]}")
             put("listen-log.jsonl", (0 until 20000).joinToString("") { "{\"t\":${1700000000 + it * 200},\"title\":${q(title(it % songs))},\"artist\":${q(artist(it % songs))},\"secs\":${30 + it % 200},\"out\":\"phone\"}\n" })
             put("downloads.json", "[]")
+            for ((n, t) in extra) put(n, t)
         }
         return bo.toByteArray()
     }
@@ -79,6 +80,30 @@ class SyncSpeedTest {
         println("SYNC SPEED: a ${body.size / 1000} KB phone side took ${took} ms on the PC")
         assertEquals(text, 200, code)
         assertTrue("a big sync took ${took / 1000} s (over a minute)", took < 60_000)
+    }
+
+    /** (8.4.18, the owner's: stuck on "tags and covers" for 15 minutes) The phone's tag changes are put into the files
+     *  here after the sync, never while the phone waits: with their writing held for half a minute, the sync is still
+     *  done in seconds, and the tags are put in afterwards. */
+    @Test fun tagChangesNeverHoldTheSyncUp() {
+        val made = System.currentTimeMillis() / 1000 + 7
+        val changes = TagChangesSent((0 until 3000).map { TagChange("c$it", 1.7e9 + it, "Song number $it (Remix)", "Artist $it", mapOf("genre" to "Pop")) })
+        val gate = java.util.concurrent.CountDownLatch(1)
+        TagJob.before = { gate.await(30, TimeUnit.SECONDS) }
+        try {
+            val body = bigSide(made, songs = 500, extra = mapOf("tag-changes.json" to JSON.encodeToString(TagChangesSent.serializer(), changes)))
+            val from = System.currentTimeMillis()
+            val req = Request.Builder().url("http://127.0.0.1:$port/sync").header("Authorization", "Bearer $KEY")
+                .post(body.toRequestBody("application/zip".toMediaType())).build()
+            val code = http.newCall(req).execute().use { it.code }
+            val took = System.currentTimeMillis() - from
+            assertEquals(200, code)
+            assertTrue("the sync waited ${took / 1000} s on the tags", took < 20_000)
+            assertTrue("the tags are put in after the sync", TagJob.busy)
+        } finally { gate.countDown(); TagJob.before = null }
+        val end = System.currentTimeMillis() + 30_000
+        while (TagJob.busy && System.currentTimeMillis() < end) Thread.sleep(50)
+        assertTrue("…and that finishes", !TagJob.busy)
     }
 
     @Test fun cancelFromThePhoneOnlyStopsItsOwnSync() {

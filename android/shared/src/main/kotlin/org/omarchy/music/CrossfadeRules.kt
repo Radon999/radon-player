@@ -41,13 +41,21 @@ object CrossfadeRules {
  *  album, a mix) runs on. Crossfade: the two overlap, one fading out as the other fades in. One at a time. */
 object BetweenSongs {
     const val NORMAL = "normal"; const val GAPLESS = "gapless"; const val CROSSFADE = "crossfade"
-    val MODES = listOf(NORMAL to "Normal", GAPLESS to "Gapless", CROSSFADE to "Crossfade")
+    /** (8.4.18, the owner's: "a mix of gapless and crossfade… the crossfade would just start sooner, before the sound
+     *  even ends") A crossfade timed to the songs' sound, not their files: it ends at this song's last sound (the
+     *  silence after it skipped) and the next comes in from its first sound. Both switches on. */
+    const val BLEND = "blend"
+    val MODES = listOf(NORMAL to "Normal", GAPLESS to "Gapless", CROSSFADE to "Crossfade", BLEND to "Gapless crossfade")
 
-    /** The way set, from the two switches (crossfade first: it was there before gapless). */
-    fun mode(crossfade: Boolean, gapless: Boolean): String = if (crossfade) CROSSFADE else if (gapless) GAPLESS else NORMAL
+    /** The way set, from the two switches (crossfade first: it was there before gapless; both: Gapless crossfade). */
+    fun mode(crossfade: Boolean, gapless: Boolean): String =
+        if (crossfade && gapless) BLEND else if (crossfade) CROSSFADE else if (gapless) GAPLESS else NORMAL
 
     /** The two switches for a way: (crossfade, gapless). */
-    fun switches(mode: String): Pair<Boolean, Boolean> = (mode == CROSSFADE) to (mode == GAPLESS)
+    fun switches(mode: String): Pair<Boolean, Boolean> = (mode == CROSSFADE || mode == BLEND) to (mode == GAPLESS || mode == BLEND)
+
+    /** Whether the way has a crossfade (and its length slider). */
+    fun fades(mode: String): Boolean = mode == CROSSFADE || mode == BLEND
 }
 
 /** Gapless's rules (the doing of it is the playback's). Seconds, except where it says milliseconds. */

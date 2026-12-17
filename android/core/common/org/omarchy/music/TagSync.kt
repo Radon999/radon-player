@@ -114,7 +114,18 @@ object TagSync {
         val playing = runCatching { Music.current() }.getOrNull()?.let { Music.lib.items[it.id]?.file ?: it.file }
         var changed = 0
         val took = ArrayList<String>()
+        // (8.4.18) what's done is noted as it goes, so a batch cut short carries on next time instead of starting over
+        var savedAt = System.currentTimeMillis(); var saved = 0
+        fun save() {
+            if (took.size == saved) return
+            synchronized(lock) {
+                val all = applied(); all += took
+                writeAtomic(appliedFile, JSON.encodeToString(setSer, all.toList().takeLast(4000).toSet()))
+            }
+            saved = took.size; savedAt = System.currentTimeMillis()
+        }
         for ((c, files) in TagChanges.plan(got.pending, index, done)) {
+            if (took.size - saved >= 25 || System.currentTimeMillis() - savedAt > 5_000) save()
             var ok = true
             // A cover picked on the other device: the same picture into your copies here (your own choice, made there,
             // so it goes in as one picked by hand does). A picture that didn't come across: at the next sync.
@@ -139,10 +150,7 @@ object TagSync {
             }
             if (ok) took += c.id   // (a song you haven't got here: nothing to do, taken all the same)
         }
-        synchronized(lock) {
-            val all = applied(); all += took
-            writeAtomic(appliedFile, JSON.encodeToString(setSer, all.toList().takeLast(4000).toSet()))
-        }
+        save()
         return changed
     }
 

@@ -981,7 +981,12 @@ object PlaybackCore {
         if (fadingId == t.id) return
         if (tailFor != null && tailFor != t.id) dropTail()   // moved on (skipped) before it faded
         val n = Prefs.num(Prefs.CROSSFADE_SECS, 6f).toDouble()
-        val fadeAt = CrossfadeRules.fadeAt(duration, n) ?: return
+        // (8.4.18, the owner's) Gapless crossfade: the fade ends at the song's last sound, not at the end of its file
+        // (the silence after it skipped), and the next song comes in from its first sound
+        val blend = Prefs.on(Prefs.GAPLESS)
+        if (blend) warmEnds(t)
+        val endAt = (if (blend) cutPoint(t) else null) ?: duration
+        val fadeAt = CrossfadeRules.fadeAt(endAt, n) ?: return
         val nxt = upNext() ?: return   // (8.4.13: with Repeat all, the last song fades into the first too)
         // A new DJ set next (the DJ talks between them), or the DJ says a word before the next song: no fade
         val djTalks = djSide.talksBefore(t, nxt)
@@ -1037,7 +1042,8 @@ object PlaybackCore {
                 crossTo = upNext()?.id
                 fadingOut = x
                 val mark = System.currentTimeMillis()
-                endHow = "crossfade"
+                endHow = if (blend) "gapless crossfade" else "crossfade"
+                if (blend) resumeAt = nextLeadS()   // (the next song from its first sound)
                 trackEnded()
                 // The ending plays on at full until the next song is really sounding (it takes a moment to load): before,
                 // the ending began fading at once while the next only came up once it had loaded, so for that moment
@@ -1254,16 +1260,29 @@ object PlaybackCore {
     }
 
     /** Listens to the ends of the song playing and the next, and near the cut watches the song to the moment. */
-    private fun trimWatch(p: Engine, t: Track) {
+    /** The song playing's two ends, listened to once (and the next song's, ahead). null: not known yet. */
+    private fun warmEnds(t: Track): GapTrimRules.Ends? {
         val cur = gapCur?.takeIf { it.first == t.id }
         if (cur == null) {
             if (gapCurAsked != t.id) { gapCurAsked = t.id; Music.bg({ gapPathOf(t) }) { got, _ -> gapCur = t.id to got } }
-            return
+            return null
         }
         val nxt = upNext()
-        nxt?.let { n -> gapUri?.takeIf { it.first == n.id }?.second?.let { endsOf(it) } }   // (the next one's start, ahead)
-        val path = cur.second ?: return
-        endsOf(path) ?: return
+        if (nxt != null && nxt.id != t.id) {
+            val u = gapUri?.takeIf { it.first == nxt.id }?.second
+            if (u != null) endsOf(u)
+            else if (gapAsked != nxt.id) { gapAsked = nxt.id; Music.bg({ gapPathOf(nxt) }) { got, _ -> if (got != null) gapUri = nxt.id to got } }
+        }
+        return cur.second?.let { endsOf(it) }
+    }
+
+    /** Where the next song starts, seconds: past the silence at its start (0: none, or not known). */
+    private fun nextLeadS(): Double = upNext()?.let { n -> gapUri?.takeIf { it.first == n.id }?.second }
+        ?.let { GapTrimRules.startMs(gapEnds[it]?.lead) / 1000.0 } ?: 0.0
+
+    private fun trimWatch(p: Engine, t: Track) {
+        warmEnds(t) ?: return
+        val nxt = upNext()
         val cut = cutPoint(t) ?: return
         if (cutting == t.id && position < cut - GapTrimRules.WATCH_S - 3) cutting = null   // (the song again, from its start)
         if (cutting == t.id || nxt == null || nxt.id == t.id) return

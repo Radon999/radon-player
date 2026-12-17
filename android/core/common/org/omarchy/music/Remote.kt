@@ -126,6 +126,13 @@ object Remote {
 
     internal fun headers() = mapOf("Authorization" to "Bearer $token")   // (Sync too)
 
+    /** (blocking, 8.4.18, the owner's: away from home, the PC's Problems couldn't be copied) The PC's Settings ›
+     *  Problems, as it has them ("": none). Throws when the PC can't be reached, or is too old to say. */
+    fun pcProblems(): String {
+        val r = httpJson("http://$host/problems", headers()) as? kotlinx.serialization.json.JsonObject ?: error("the PC didn't say")
+        return r["text"].str ?: error("the PC didn't say")
+    }
+
     /** (blocking) The PC's visualizer levels now (its sound's bands, 0..1), for the visualizer here; null if it
      *  can't be asked (a PC app too old to have them). */
     fun levels(): FloatArray? = runCatching {

@@ -157,6 +157,8 @@ object RemoteHost {
                 "/sync/result" -> syncResult(ex, q["made"] ?: "")
                 // (8.4.16) Cancel tapped on the phone: this PC stops the sync too (only that phone's, only that one)
                 "/sync/cancel" -> answer(ex, 200, buildJsonObject { put("stopped", Sync.cancelFor(tokenOf(ex) ?: "", q["made"] ?: "")) })
+                // (8.4.18, the owner's) this PC's Settings › Problems, for the paired phone to show and copy (away from home)
+                "/problems" -> answer(ex, 200, buildJsonObject { put("text", Crashes.last) })
                 "/playlist/outbox" -> answer(ex, 200, PlaylistSend.handOver())
                 // Other device's songs: one of this PC's song files for the phone (only those), how much of a file the
                 // phone is sending has come, and the files asked of the phone

@@ -11,10 +11,13 @@ class BetweenSongsTest {
     @Test fun oneWayAtATime() {
         assertEquals(BetweenSongs.NORMAL, BetweenSongs.mode(crossfade = false, gapless = false))
         assertEquals(BetweenSongs.GAPLESS, BetweenSongs.mode(crossfade = false, gapless = true))
-        assertEquals("crossfade, on from before, wins", BetweenSongs.CROSSFADE, BetweenSongs.mode(crossfade = true, gapless = true))
+        assertEquals(BetweenSongs.CROSSFADE, BetweenSongs.mode(crossfade = true, gapless = false))
+        assertEquals("both: Gapless crossfade", BetweenSongs.BLEND, BetweenSongs.mode(crossfade = true, gapless = true))
+        assertEquals(true to true, BetweenSongs.switches(BetweenSongs.BLEND))
+        assertTrue(BetweenSongs.fades(BetweenSongs.BLEND)); assertTrue(!BetweenSongs.fades(BetweenSongs.GAPLESS))
         for ((k, _) in BetweenSongs.MODES) {
             val (c, g) = BetweenSongs.switches(k)
-            assertFalse("never both", c && g)
+            assertFalse("never both but for Gapless crossfade", c && g && k != BetweenSongs.BLEND)
             assertEquals(k, BetweenSongs.mode(c, g))
         }
     }

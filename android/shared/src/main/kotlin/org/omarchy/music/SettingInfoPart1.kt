@@ -75,6 +75,7 @@ Only files that have not been touched for an hour are taken, so nothing being do
 Everything else stays: your songs and downloads, settings, playlists, favourites, plays and stats, equalizers and presets, lyrics, moods, sign-ins, backups, pictures you picked, the DJ's voice, and the caches that make the app fast (covers, artist photos, lyrics found online).""",
             phone = """On the phone it also clears an app update that was already installed (or not wanted) and the web cache of the sign-in pages. The sign-ins themselves are not in that cache and stay."""),
 
+        "The PC's problems" to Info("""(The phone, paired with the PC.) The PC's own Settings › Problems, fetched from it over the paired connection (at home, or from anywhere with Tailscale) and copied here, so you can send them on without being at the PC. The PC's app must be running, and 8.4.18 or newer. Only this way round: the PC can't fetch the phone's."""),
         "Problems" to Info("""What went wrong lately, kept so that it can be fixed. The row only appears when there is something to show.
 
 Two kinds of thing are noted: the app closing by itself (a crash), and errors the app ran into but carried on from. Each has the date and time, the app's version and technical details of where it happened. The newest is first, and only the most recent ones are kept. The row shows what the latest one was and when.

@@ -214,8 +214,10 @@ object Sync {
             val result = SyncMerge.mergeAll(sent, here, parse(theirs), preferLocal = false)
             saveUndo(mine, with)
             theirs[DIARY]?.let { runCatching { ListenLog.mergeIn(it) } }   // the PC's stretches (each one once)
-            val tagged = (theirs[TAGS]?.let { runCatching { TagSync.take(it) }.getOrDefault(0) } ?: 0) +   // the PC's tag changes
-                runCatching { TagMatch.take(theirs[TagMatch.FILE]) }.getOrDefault(0)   // Tags & covers match: the PC's, when it's the main one
+            // (8.4.18) the PC's tag changes and Tags & covers match: put into the files after the sync (TagJob), not
+            // waited on (with many, a sync waited minutes on them)
+            TagJob.later(theirs[TAGS], theirs[TagMatch.FILE], with)
+            val tagged = 0
             moreCovers = TagMatch.on && ((TagMatch.isMain && TagMatch.lastMore) || TagMatch.moreIn(theirs[TagMatch.FILE]))
             val sum = SyncMerge.summary(result, here)
             changesFound = runCatching { SyncChangesRules.lines(here, result) }.getOrDefault(emptyList()) + TagMatch.leftLines()
@@ -710,8 +712,10 @@ object Sync {
             theirs[DIARY]?.let { runCatching { ListenLog.mergeIn(it) } }   // the phone's stretches (each one once)
             doing("tags and covers")
             TagMatch.coversNow = TagMatch.coversIn(theirs[TagMatch.FILE])   // Sync album covers, as the phone goes by for this sync
-            val tagged = if (only) 0 else (theirs[TAGS]?.let { runCatching { TagSync.take(it) }.getOrDefault(0) } ?: 0) +   // the phone's tag changes
-                runCatching { TagMatch.take(theirs[TagMatch.FILE]) }.getOrDefault(0)   // Tags & covers match: the phone's, when it's the main one
+            // (8.4.18, the owner's: stuck on "tags and covers" for 15 minutes) the phone's tag changes and Tags & covers
+            // match go into the files here after the sync (TagJob), not while the phone waits
+            if (!only) TagJob.later(theirs[TAGS], theirs[TagMatch.FILE], peerName)
+            val tagged = 0
             doing("merging the two sides")
             val local = parse(mine)
             val remote = parse(theirs).filterKeys { songs || it !in SyncRules.SONG_FILES }

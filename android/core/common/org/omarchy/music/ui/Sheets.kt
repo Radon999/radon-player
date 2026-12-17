@@ -273,6 +273,21 @@ private fun AccountsSheet(ui: Ui) {
                     Pill("Clear", quiet = true) { ui.confirm = "Clear the crash reports?" to { org.omarchy.music.Crashes.clear() } }
                 }
             }
+            // (8.4.18, the owner's) the PC's own Problems, fetched over the paired connection (Tailscale too), to copy from here
+            if (onPhone && org.omarchy.music.Remote.paired) {
+                Line("The PC's problems", "Its Settings › Problems, fetched from the PC to copy here", false) {
+                    Pill("Copy", quiet = true) {
+                        Music.toast("Asking the PC…")
+                        Music.bg({ org.omarchy.music.Remote.pcProblems() }) { text, err ->
+                            when {
+                                err != null -> Music.toast("Couldn't reach the PC: ${err.message?.take(80) ?: "no answer"} (its app must be running and up to date)")
+                                text.isNullOrBlank() -> Music.toast("The PC has no problems noted")
+                                else -> { copyText("Radon Player problems (the PC)", text); Music.toast("Copied the PC's problems") }
+                            }
+                        }
+                    }
+                }
+            }
             SlowFramesLine()
             }
             SubGroup("This $DEVICE", ui) {
@@ -1610,7 +1625,7 @@ private fun PlaybackLines(ui: Ui) {
             Music.setOpt(P.CROSSFADE, cross); Music.setOpt(P.GAPLESS, gapless)
         }
     }
-    if (way == org.omarchy.music.BetweenSongs.CROSSFADE) {
+    if (org.omarchy.music.BetweenSongs.fades(way)) {
         var secs by remember { mutableStateOf(P.num(P.CROSSFADE_SECS, 6f)) }
         Row(Modifier.padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Crossfade length", style = T.sub, modifier = Modifier.width(110.dp))
