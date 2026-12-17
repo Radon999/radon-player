@@ -2,7 +2,7 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
-## 8.4.13: Gapless playback, Top soundtracks in Wrapped, songs marked as soundtracks, and shuffle checked (Android, Windows and Linux)
+## 8.4.13: Mood backups and safer mood scans, gapless playback, Top soundtracks in Wrapped, and songs marked as soundtracks (Android, Windows and Linux)
 
 - **Top soundtracks in Wrapped:** a new slide after Top EPs, your 15 most played soundtracks. Only what's in your Soundtracks tab counts (albums named as a soundtrack or OST, ones you marked, and songs you marked one by one; not ones you said aren't). Covers are found as Top albums, singles and EPs find theirs, long-press a wrong one to pick another, and what you hid from stats isn't in it. A soundtrack is only on this slide now: it's left out of Top albums, Top singles and Top EPs.
 - **Mark songs as soundtracks:** a song's options (or several songs selected) have **Mark as a soundtrack**, for a song from a game's or film's soundtrack that sits in its own artist's folder and album (Infotain Me, from LittleBigPlanet). Only that song goes into the Soundtracks tab, under its album; **Not a soundtrack** takes it out again. Marked songs count in Top soundtracks, a mood scan from then on knows they're soundtrack songs, and the marks sync between the phone and the PC and are in backups.
