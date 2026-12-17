@@ -1,0 +1,4 @@
+v8.4.14
+8.4.14: The PC app opens straight away (Windows and Linux)
+- **The PC app opens straight away:** while it was starting, the app asked Windows which speakers or headphones were on, and waited for the answer on the thread that draws the window and the tray's menu. Windows' tool for that can take up to a minute to answer right after you open the app, so the icon showed in the tray, but the window didn't come, right-clicking the tray did nothing, and every right-click made while waiting popped up at once afterwards. Now it asks in the background: the window and the tray's menu answer at once, and the EQ for your headphones switches in a moment later. The phone wasn't affected.
+- **A smaller log:** the PC's log.txt no longer gets a line for every part of every song file the app reads (thousands at each start), only real problems, so the notes on what the app was doing when it froze stay in it.
