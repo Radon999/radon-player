@@ -1,4 +1,4 @@
-commit a2361538db0c34c42fb702f3dbdaa6a440599acf · run 50018664162 · Thu Dec 17 09:19:58 UTC 2026
+commit 9dbd79df3ad658df4692e405b944d7c2012c81fd · run 50018929410 · Thu Dec 17 09:29:18 UTC 2026
 SHARED TESTS: 258 suites, 1253 tests, 0 failed
 APP TESTS: no results (it didn't get that far)
 PC TESTS (the app's logic, started without a window): no results (it didn't get that far)
@@ -7,13 +7,8 @@ PC COMPILES: yes
 LINUX PACKAGE: not built
 LINUX START: no package to start
 --- errors
-e: The daemon has terminated unexpectedly on startup attempt #1 with error code: 0. The daemon process output:
-    1. Kotlin compile daemon is ready
-
---
-e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/ui/Effects8.kt:114:44 Only safe (?.) or non-null asserted (!!.) calls are allowed on a nullable receiver of type 'kotlin.Pair<kotlin.collections.List<kotlin.Float>, kotlin.collections.List<kotlin.Pair<org.omarchy.music.CaveSpikeRules.Spike, kotlin.Boolean>>>?'.
-
 > Task :desktop:compileKotlin FAILED
+e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/ui/Effects8.kt:114:44 Only safe (?.) or non-null asserted (!!.) calls are allowed on a nullable receiver of type 'kotlin.Pair<kotlin.collections.List<kotlin.Float>, kotlin.collections.List<kotlin.Pair<org.omarchy.music.CaveSpikeRules.Spike, kotlin.Boolean>>>?'.
 
 > Task :app:compileDebugKotlin FAILED
 e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/ui/Effects8.kt:114:44 Only safe (?.) or non-null asserted (!!.) calls are allowed on a nullable receiver of type 'kotlin.Pair<kotlin.collections.List<kotlin.Float>, kotlin.collections.List<kotlin.Pair<org.omarchy.music.CaveSpikeRules.Spike, kotlin.Boolean>>>?'.
@@ -28,7 +23,7 @@ Execution failed for task ':desktop:compileKotlin'.
 Execution failed for task ':app:compileDebugKotlin'.
 > A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
 --
-BUILD FAILED in 3m 16s
+BUILD FAILED in 2m 31s
 49 actionable tasks: 49 executed
 --- the end of the log
 
@@ -59,5 +54,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 3m 16s
+BUILD FAILED in 2m 31s
 49 actionable tasks: 49 executed
