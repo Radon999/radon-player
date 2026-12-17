@@ -134,6 +134,7 @@ object RemoteHost {
 
     internal fun handle(ex: HttpExchange) {
         val path = ex.requestURI.path
+        tokenOf(ex)?.let { Sync.heard(it) }   // (8.4.15) the phone heard from: a sync says it has the phone only while it is
         val q = (ex.requestURI.rawQuery ?: "").split('&').filter { '=' in it }
             .associate { java.net.URLDecoder.decode(it.substringBefore('='), "UTF-8") to java.net.URLDecoder.decode(it.substringAfter('='), "UTF-8") }
         if (ex.requestMethod == "GET") {

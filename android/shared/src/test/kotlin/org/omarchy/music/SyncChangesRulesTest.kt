@@ -24,4 +24,20 @@ class SyncChangesRulesTest {
         assertTrue(SyncChangesRules.lines(same, same).isEmpty())
         assertTrue("a file the sync didn't carry", SyncChangesRules.lines(same, emptyMap()).isEmpty())
     }
+
+    // (8.4.15, the owner's) the same songs, each device with its own ids for them: nothing added or taken out; only a
+    // song that's really new counts
+    @Test fun theSameSongsUnderTheOtherDevicesIdsAreNotAChange() {
+        val pc = mapOf("playlists.json" to j("""[{"id":"a","name":"Juice WRLD","synced":true,"tracks":[{"id":"C:/m/1.flac","title":"Lucid Dreams","artist":"Juice WRLD"},{"id":"C:/m/2.flac","title":"Robbery","artist":"Juice WRLD"}]}]"""))
+        val phone = mapOf("playlists.json" to j("""[{"id":"a","name":"Juice WRLD","synced":true,"tracks":[{"id":"content://9","title":"Lucid Dreams","artist":"Juice WRLD"},{"id":"content://8","title":"Robbery","artist":"Juice WRLD, Other"}]}]"""))
+        assertTrue(SyncChangesRules.lines(phone, pc).isEmpty())
+        val more = mapOf("playlists.json" to j("""[{"id":"a","name":"Juice WRLD","synced":true,"tracks":[{"id":"C:/m/1.flac","title":"Lucid Dreams","artist":"Juice WRLD"},{"id":"C:/m/2.flac","title":"Robbery","artist":"Juice WRLD"},{"id":"C:/m/3.flac","title":"Wishing Well","artist":"Juice WRLD"}]}]"""))
+        assertEquals(listOf("“Juice WRLD”: 1 song added"), SyncChangesRules.lines(phone, more))
+    }
+
+    @Test fun thePreviewSaysWhatHappensToTheMoods() {
+        assertTrue(SyncChangesRules.moodsLine(false, false, "the PC").contains("not synced"))
+        assertTrue(SyncChangesRules.moodsLine(true, true, "the PC").contains("the PC is the main device"))
+        assertTrue(SyncChangesRules.moodsLine(true, false, "the PC").contains("only to songs with no moods"))
+    }
 }

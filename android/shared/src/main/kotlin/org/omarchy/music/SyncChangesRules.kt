@@ -14,7 +14,17 @@ object SyncChangesRules {
 
     private fun songs(n: Int) = "%,d song%s".format(n, if (n != 1) "s" else "")
     private fun lists(e: JsonElement?) = (e as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }.filter { it["id"].str != null }
-    private fun ids(p: JsonObject) = (p["tracks"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.get("id").str }.toSet()
+    // (8.4.15, the owner's: "370 songs added, 370 taken out" for playlists the same on both) a song is the same song on
+    // both devices by its title and lead artist, as the sync itself matches them: each device has its own id for it
+    private fun ids(p: JsonObject) = (p["tracks"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.let(SyncMerge::playlistSong) }.toSet()
+
+    /** (8.4.15, the owner's: the preview never said anything about moods) What a sync does with the moods on the device
+     *  the line is for. on: Moods match; takes: that device takes the other's moods (the other is the main one). */
+    fun moodsLine(on: Boolean, takes: Boolean, other: String): String = when {
+        !on -> "Moods: not synced (Moods match is off, Settings › Remote & sync)"
+        takes -> "Moods: $other's moods given to the songs (Moods match: $other is the main device)"
+        else -> "Moods: $other's moods given only to songs with no moods yet (this is the main device for moods)"
+    }
 
     /** before, after: each data file's content by its name. The lines, playlists first; empty: nothing changed. */
     fun lines(before: Map<String, JsonElement>, after: Map<String, JsonElement>): List<String> {

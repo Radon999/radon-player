@@ -42,6 +42,16 @@ object SyncRules {
     /** The PC's note of where a slow sync's time went ("read the phone's side 3 s, its own moods 41 s…"), steps of a second or more. */
     fun stepsText(steps: List<Pair<String, Long>>): String =
         steps.filter { it.second >= 1000 }.joinToString(", ") { (n, ms) -> "$n ${ms / 1000} s" }.ifEmpty { "no step took a second or more" }
+    /** (8.4.15, the owner's: the PC said it had found the phone while the phone was still looking) Each side says it
+     *  has the other only while it hears from it: the waiting phone checks in every [CHECK_IN_MS], and a side not heard
+     *  from for [QUIET_MS] is said to be quiet, with Cancel as the way out. */
+    const val CHECK_IN_MS = 10_000L
+    const val QUIET_MS = 35_000L
+    fun quiet(sinceMs: Long): Boolean = sinceMs > QUIET_MS
+    private fun ago(ms: Long) = (ms / 1000).let { if (it < 60) "$it s" else "${it / 60} min" }
+    fun stepPcPhoneQuiet(phone: String, sinceMs: Long) = "Putting the two sides together, but $phone hasn't been heard from for ${ago(sinceMs)}: " +
+        "it may have stopped waiting. Cancel, then sync again from the phone"
+    fun stepPcGone(pc: String, sinceMs: Long) = "$pc hasn't answered for ${ago(sinceMs)}: still trying. Is Radon Player open on it, on the same network? Cancel stops"
     /** The PC, once the phone came */
     fun stepPcWorking(phone: String) = "Found $phone: putting the two sides together…"
     fun sizeText(b: Long) = if (b >= 1_000_000) "%.1f MB".format(java.util.Locale.ROOT, b / 1_000_000.0) else "${maxOf(1, b / 1000)} KB"
@@ -178,7 +188,8 @@ sealed class Rule {
 
 /** Bringing two devices' data together, newest change wins per item, nothing lost that only one side has. */
 object SyncMerge {
-    private fun playlistSong(o: JsonObject): String {
+    /** A playlist's song, the same on both devices (title and lead artist): each device has its own id for one song. */
+    fun playlistSong(o: JsonObject): String {
         val title = o["title"].str ?: ""
         if (title.isBlank()) return "id:" + (o["id"].str ?: "")
         return norm(cleanTitle(title)) + "|" + norm((o["artist"].str ?: "").split(",")[0])

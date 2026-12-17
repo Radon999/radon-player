@@ -334,13 +334,30 @@ object Sync {
             val req = Request.Builder().url(url).header("User-Agent", APP_UA).apply { headers.forEach { (k, v) -> header(k, v) } }
                 .post(body).build()
             val myGen = gen
+            // (8.4.15) once sent, this phone checks in with the PC every few seconds while it waits, so the PC knows it's
+            // still there (and says so); a PC that stops answering is said to be quiet here
+            val waitingDone = java.util.concurrent.atomic.AtomicBoolean(false)
+            val madeNow = head["made"].toString()
+            Thread({
+                var heardPc = System.currentTimeMillis()
+                while (!waitingDone.get() && myGen == gen) {
+                    Thread.sleep(SyncRules.CHECK_IN_MS)
+                    if (waitingDone.get() || myGen != gen || !sent) continue
+                    val ok = runCatching { checkIn(host, headers, madeNow) }.getOrDefault(false)
+                    if (ok) heardPc = System.currentTimeMillis()
+                    val q = System.currentTimeMillis() - heardPc
+                    if (steps && !waitingDone.get()) step(if (SyncRules.quiet(q)) SyncRules.stepPcGone(pc, q) else SyncRules.stepWorking(pc))
+                }
+            }, "sync-check-in").apply { isDaemon = true }.start()
             try {
                 client.newCall(req).also { call = it }.execute().use { r ->
+                    waitingDone.set(true)
                     if (!r.isSuccessful) throw HttpError(r.code, r.body?.string() ?: "", url)
                     if (steps) step(SyncRules.stepBack(pc))
                     return readZip(r.body!!.byteStream())
                 }
             } catch (e: java.io.IOException) {
+                waitingDone.set(true)
                 // (8.4.15, the owner's: "Connection reset" while the PC worked, and the sync was lost though the PC
                 // finished it) the PC had the whole side: it carries on and keeps its answer, so it's picked up
                 if (!sent || e is HttpError || myGen != gen) throw e
@@ -348,6 +365,14 @@ object Sync {
             }
         } finally { tmp.delete() }
     }
+
+    /** (blocking) One check-in with the PC while waiting: true if it answered (still working on it, or done). */
+    private fun checkIn(host: String, headers: Map<String, String>, made: String): Boolean {
+        val req = Request.Builder().url("http://$host/sync/result?made=" + java.net.URLEncoder.encode(made, "UTF-8")).header("User-Agent", APP_UA)
+            .apply { headers.forEach { (k, v) -> header(k, v) } }.get().build()
+        return checkClient.newCall(req).execute().use { it.code == 200 || it.code == 202 }
+    }
+    private val checkClient by lazy { HTTP.newBuilder().connectTimeout(5, TimeUnit.SECONDS).readTimeout(8, TimeUnit.SECONDS).build() }
 
     /** (blocking, 8.4.15) The PC's answer to a sync whose connection dropped after this phone's side was sent: asked for
      *  every few seconds while the PC works (it says so), for up to [SyncRules.PICK_UP_MS]. Gives up, with the first
@@ -357,14 +382,17 @@ object Sync {
         val url = "http://$host/sync/result?made=" + java.net.URLEncoder.encode(made, "UTF-8")
         val ask = HTTP.newBuilder().connectTimeout(10, TimeUnit.SECONDS).readTimeout(5, TimeUnit.MINUTES).build()
         val myGen = gen
+        var heardPc = System.currentTimeMillis()
         while (System.currentTimeMillis() - from < SyncRules.PICK_UP_MS) {
             if (myGen != gen) throw Cancelled()
-            step(SyncRules.stepStillWaiting(pc, System.currentTimeMillis() - from))
+            val q = System.currentTimeMillis() - heardPc
+            step(if (SyncRules.quiet(q)) SyncRules.stepPcGone(pc, q) else SyncRules.stepStillWaiting(pc, System.currentTimeMillis() - from))
             Thread.sleep(SyncRules.PICK_UP_EVERY_MS)
             if (myGen != gen) throw Cancelled()
             val req = Request.Builder().url(url).header("User-Agent", APP_UA).apply { headers.forEach { (k, v) -> header(k, v) } }.get().build()
             val got = try {
                 ask.newCall(req).execute().use { r ->
+                    heardPc = System.currentTimeMillis()
                     when (SyncRules.pickUp(r.code)) {
                         SyncRules.PickUp.GOT -> { step(SyncRules.stepBack(pc)); readZip(r.body!!.byteStream()) }
                         SyncRules.PickUp.WAIT -> null
@@ -605,9 +633,13 @@ object Sync {
                 val baseFile = File(dir, "sync-base-${sha1(peer).take(12)}.zip")
                 val base = if (baseFile.isFile && asked["fresh"].bool != true) runCatching { parse(FileInputStream(baseFile).use { readZip(it) }.second) }.getOrNull() else null
                 val merged = SyncMerge.mergeAll(base, local, remote, preferLocal = look == "pc")
-                val mine = runCatching { SyncChangesRules.lines(local, merged) }.getOrDefault(emptyList())
+                // (8.4.15, the owner's) what happens to the moods said too (each side's own line)
+                val moodsOn = MoodMatch.on; val pcTakes = MoodMatch.takes
+                val mine = runCatching { SyncChangesRules.lines(local, merged) }.getOrDefault(emptyList()) +
+                    SyncChangesRules.moodsLine(moodsOn, pcTakes, peerName)
                 if (look == "pc") {
-                    val phones = runCatching { SyncChangesRules.lines(remote, merged.filterKeys { it in remote }) }.getOrDefault(emptyList())
+                    val phones = runCatching { SyncChangesRules.lines(remote, merged.filterKeys { it in remote }) }.getOrDefault(emptyList()) +
+                        SyncChangesRules.moodsLine(moodsOn, moodsOn && !pcTakes, "this PC")
                     onMain { previewAskedAt = 0L; preview = Preview(mine, phones, peerName) }
                 }
                 val back = buildJsonObject {
@@ -619,6 +651,17 @@ object Sync {
             }
             // (8.4.12, the owner's: say when it has found the other) the wait for the phone is over
             onMain { if (!only) { if (waiting) Music.toast("Found $peerName: syncing"); busy = SyncRules.stepPcWorking(peerName); wantedAt = 0L } }
+            // (8.4.15) "found the phone" only while the phone is heard from: it checks in while it waits
+            heard(peer)
+            if (!only) Thread({
+                while (running.get() && myGen == gen) {
+                    Thread.sleep(5000)
+                    if (!running.get() || myGen != gen) break
+                    val q = sinceHeard(peer)
+                    val text = if (SyncRules.quiet(q)) SyncRules.stepPcPhoneQuiet(peerName, q) else SyncRules.stepPcWorking(peerName)
+                    Music.scope.launch { if (running.get() && myGen == gen) busy = text }
+                }
+            }, "sync-heard").apply { isDaemon = true }.start()
             val songs = asked["songs"].bool == true && songsOn && !only
             val (st, sw) = onMain { stateJson() to switchesJson() }
             mark("this PC's settings (waiting for its window)")
@@ -706,6 +749,12 @@ object Sync {
             }
         }
     }
+
+    // ---- (8.4.15, the owner's) each side says it has the other only while it hears from it ----
+    @Volatile private var heardAt = HashMap<String, Long>()
+    /** (the PC) A phone was heard from (any request with its pairing). */
+    fun heard(peer: String) { heardAt = HashMap(heardAt).apply { put(peer, System.currentTimeMillis()) } }
+    private fun sinceHeard(peer: String) = System.currentTimeMillis() - (heardAt[peer] ?: 0L)
 
     // ---- (8.4.15) the PC's answer kept, for a phone whose connection dropped while the PC worked (GET /sync/result) ----
     /** The sync the PC is working on now, or whose answer it's still writing: the phone's token and its "made". */
