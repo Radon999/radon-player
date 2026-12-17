@@ -72,7 +72,7 @@ class ExoEngine(val p: Player, private val ctx: Ctx, private val eq: EqProcessor
     override fun seekTo(ms: Long) = p.seekTo(ms)
 
     override fun load(item: PlayItem, startMs: Long) {
-        queuedId = null
+        queuedId = null; skipping = false
         p.setMediaItem(mediaItem(item), startMs)
         p.prepare()
     }
@@ -88,21 +88,32 @@ class ExoEngine(val p: Player, private val ctx: Ctx, private val eq: EqProcessor
 
     // ---- (8.4.16) ExoPlayer's own gapless: the next song as a second item in this player ----
     @Volatile private var queuedId: String? = null
+    private var queuedStart = 0L        // (8.4.17) where the song in line starts: past the silence at its start
+    private var skipping = false        // (8.4.17) gone to it early, the silence at this one's end skipped
     private var queuedStarted: (() -> Unit)? = null
-    override fun queueNext(item: PlayItem?): Boolean {
+    override fun queueNext(item: PlayItem?, startMs: Long): Boolean {
         if (p !is ExoPlayer) return false
         runCatching { while (p.mediaItemCount > p.currentMediaItemIndex + 1) p.removeMediaItem(p.mediaItemCount - 1) }
-        queuedId = null
+        queuedId = null; queuedStart = 0L; skipping = false
         if (item == null) return true
-        return runCatching { p.addMediaItem(mediaItem(item)); queuedId = item.id; true }.getOrDefault(false)
+        return runCatching { p.addMediaItem(mediaItem(item)); queuedId = item.id; queuedStart = startMs.coerceAtLeast(0L); true }.getOrDefault(false)
+    }
+    override fun skipToQueued(): Boolean {
+        if (p !is ExoPlayer || queuedId == null || p.mediaItemCount <= p.currentMediaItemIndex + 1) return false
+        skipping = true
+        return runCatching { p.seekTo(p.currentMediaItemIndex + 1, queuedStart); true }.getOrElse { skipping = false; false }
     }
     override fun onQueuedStarted(run: (() -> Unit)?) { queuedStarted = run }
     init {
         p.addListener(object : Player.Listener {
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 val q = queuedId ?: return
-                if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_AUTO || mediaItem?.mediaId != q) return
-                queuedId = null
+                val auto = reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO
+                if (!(auto || (skipping && reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK)) || mediaItem?.mediaId != q) return
+                queuedId = null; skipping = false
+                // (8.4.17) moved on by itself: past the silence at the new song's start (a skip went straight there)
+                if (auto && queuedStart > 0) runCatching { p.seekTo(queuedStart) }
+                queuedStart = 0L
                 // the song that ended out of the player (it holds one song again, as the rest of the app expects)
                 runCatching { while (p.currentMediaItemIndex > 0) p.removeMediaItem(0) }
                 queuedStarted?.invoke()

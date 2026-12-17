@@ -1129,6 +1129,7 @@ object PlaybackCore {
             return
         }
         if (gapping != null) return
+        trimWatch(p, t)
         if (nativeNo !== p && gapNative(p, t)) return
         val nxt = upNext()
         if (gapFor != null && (gapFor != t.id || gapNextId != nxt?.id)) dropGap()   // skipped, or the queue changed
@@ -1192,25 +1193,99 @@ object PlaybackCore {
         if (nativeFor != null && (nativeFor != t.id || nativeNext != nxt?.id)) unqueue(p)   // skipped, or the queue changed
         if (nativeFor != null) return true
         if (nxt == null || nxt.id == t.id || djSide.talksBefore(t, nxt) || duration < GaplessRules.MIN_S) return true
-        if (duration - position > GaplessRules.READY_S) return true
+        // (8.4.17) "the end" is where this song's sound ends, when the silence after it is cut
+        val endAt = cutPoint(t) ?: duration
+        if (endAt - position > GaplessRules.READY_S) return true
         val uri = gapUri?.takeIf { it.first == nxt.id }?.second
         if (uri == null) {
             if (gapAsked != nxt.id) {
                 gapAsked = nxt.id
-                Music.bg({
-                    val n = Music.localOf(nxt)
-                    GaplessRules.usable(if (n.isFile) n.file?.takeIf { Music.fileHere(n) } else Music.lib.items[n.id]?.file ?: Music.dl.fetchedFile(n.id))
-                }) { got, _ -> if (got != null) gapUri = nxt.id to got }
+                Music.bg({ gapPathOf(nxt) }) { got, _ -> if (got != null) gapUri = nxt.id to got }
             }
             return true
         }
+        // (8.4.17) the next song starts past the silence at its start: waited for while there's time to find it
+        val ends = endsOf(uri)
+        if (ends == null && endAt - position > 3.0) return true
+        val from = GapTrimRules.startMs(ends?.lead)
         val art = runCatching { Music.nowArt(nxt) }.getOrNull()
-        if (!runCatching { p.queueNext(PlayItem(uri, nxt.id, null, nxt.title, nxt.artist, nxt.album, art)) }.getOrDefault(false)) { nativeNo = p; return false }
+        if (!runCatching { p.queueNext(PlayItem(uri, nxt.id, null, nxt.title, nxt.artist, nxt.album, art), from) }.getOrDefault(false)) { nativeNo = p; return false }
+        if (from > 0) step("gapless: “${nxt.title.take(30)}” starts ${"%.2f".format(java.util.Locale.ROOT, from / 1000.0)} s in, past the silence at its start")
         nativeFor = t.id; nativeNext = nxt.id
         val was = t.id; val nextId = nxt.id
         p.onQueuedStarted { queuedStarted(was, nextId) }
         step("gapless: “${nxt.title.take(30)}” in line in the player")
         return true
+    }
+
+    // ---- (8.4.17, the owner's: "it should be detecting silence in songs and cutting those seconds off… only when
+    // gapless is on… to where there's truly no gap") gapless's silence cut ----
+    // Many song files end with seconds of silence after the last note (and some start with a moment of it); the
+    // player's own gapless played all of it. Now, with gapless on, the song's two ends are listened to as it starts
+    // (AudioTools.silentEnds: only its first and last seconds, once per file), and the moment its last sound is out the
+    // player goes straight to the next song in line, which starts at its first sound. The files aren't changed.
+    private val gapEnds = java.util.concurrent.ConcurrentHashMap<String, GapTrimRules.Ends>()
+    private val gapEndsAsked = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    private var gapCur: Pair<String, String?>? = null   // the song playing's file (its id, the file; null: none here)
+    private var gapCurAsked: String? = null
+    private var cutting: String? = null                 // the song whose end is being cut (watched to the moment)
+
+    /** (blocking) The file of a song gapless can open: yours, a download, a streamed song fetched whole. */
+    private fun gapPathOf(t: Track): String? {
+        val n = Music.localOf(t)
+        return GaplessRules.usable(if (n.isFile) n.file?.takeIf { Music.fileHere(n) } else Music.lib.items[n.id]?.file ?: Music.dl.fetchedFile(n.id))
+    }
+
+    /** What's silent at the two ends of the file at [path]; null: not known yet (it's listened to now, once). */
+    private fun endsOf(path: String): GapTrimRules.Ends? {
+        gapEnds[path]?.let { return it }
+        if (gapEndsAsked.add(path)) Music.bg({ GapEnds.of(path) }) { got, _ ->
+            if (gapEnds.size > 200) gapEnds.clear()
+            gapEnds[path] = got ?: GapTrimRules.Ends(null, null)
+            if (got != null && (got.lead != null || got.trail != null)) step("gapless: ${path.substringAfterLast('/').substringAfterLast('\\').take(40)}: ${GapTrimRules.note(got)}")
+        }
+        return null
+    }
+
+    /** Where the song playing is left for the next, seconds: just after its last sound. null: it plays to its end. */
+    private fun cutPoint(t: Track): Double? {
+        val path = gapCur?.takeIf { it.first == t.id }?.second ?: return null
+        return GapTrimRules.cutAt(duration, gapEnds[path]?.trail)
+    }
+
+    /** Listens to the ends of the song playing and the next, and near the cut watches the song to the moment. */
+    private fun trimWatch(p: Engine, t: Track) {
+        val cur = gapCur?.takeIf { it.first == t.id }
+        if (cur == null) {
+            if (gapCurAsked != t.id) { gapCurAsked = t.id; Music.bg({ gapPathOf(t) }) { got, _ -> gapCur = t.id to got } }
+            return
+        }
+        val nxt = upNext()
+        nxt?.let { n -> gapUri?.takeIf { it.first == n.id }?.second?.let { endsOf(it) } }   // (the next one's start, ahead)
+        val path = cur.second ?: return
+        endsOf(path) ?: return
+        val cut = cutPoint(t) ?: return
+        if (cutting == t.id && position < cut - GapTrimRules.WATCH_S - 3) cutting = null   // (the song again, from its start)
+        if (cutting == t.id || nxt == null || nxt.id == t.id) return
+        if (cut - position > GapTrimRules.WATCH_S || position > cut + 1.0) return
+        cutting = t.id
+        Music.scope.launch {
+            var done = false
+            try {
+                while (true) {
+                    if (Music.player !== p || current()?.id != t.id) return@launch
+                    if (!p.playWhenReady) { kotlinx.coroutines.delay(100); continue }
+                    val left = Math.round(cut * 1000) - p.positionMs
+                    if (left > (GapTrimRules.WATCH_S + 1.0) * 1000) return@launch   // gone back in the song: watched again later
+                    if (left <= GaplessRules.LEAD_MS) break
+                    kotlinx.coroutines.delay((left - GaplessRules.LEAD_MS).coerceIn(5L, 20L))
+                }
+                done = true
+                step("gapless: ${"%.1f".format(java.util.Locale.ROOT, duration - cut)} s of silence at the end of “${t.title.take(30)}” skipped")
+                if (nativeFor == t.id && runCatching { p.skipToQueued() }.getOrDefault(false)) return@launch   // the player goes on: queuedStarted
+                if (current()?.id == t.id) { endHow = "gapless: the silence at its end skipped"; trackEnded() }
+            } finally { if (!done && cutting == t.id) cutting = null }
+        }
     }
 
     /** The player went on by itself to the song in line: the app moves on with it (counted, shown, the DJ told), and the
@@ -1303,4 +1378,9 @@ object PlaybackCore {
         val ds = (1..5).map { delay(20); x.positionMs - p.positionMs }.sorted()
         return ds[2]
     }
+}
+
+/** (8.4.17) How gapless's silence cut listens to a song's two ends (the tests put their own in). */
+object GapEnds {
+    @Volatile var of: (String) -> GapTrimRules.Ends = { AudioTools.silentEnds(it) }
 }

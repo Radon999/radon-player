@@ -42,9 +42,13 @@ interface Engine {
     /** (8.4.16, the owner's: "gapless is still not working") The player's own gapless: the next song put in line inside
      *  this very player, so it follows this one with no gap at all (the player itself goes from the last sample of one
      *  to the first of the next). null: nothing in line. Whether this player can (false: gapless goes the old way). */
-    fun queueNext(item: PlayItem?): Boolean = false
+    fun queueNext(item: PlayItem?, startMs: Long = 0): Boolean = false
     /** Run (on the screen's thread) when the player has moved on by itself to the song [queueNext] put in line. */
     fun onQueuedStarted(run: (() -> Unit)?) {}
+    /** (8.4.17) Gapless's silence cut: go now to the song [queueNext] put in line (at the place it was to start), the
+     *  silence left at the end of this one skipped. Seen as the player moving on by itself ([onQueuedStarted]). false:
+     *  nothing in line, or this player can't. */
+    fun skipToQueued(): Boolean = false
     /** Run once when this one starts sounding. */
     fun onceSounding(run: () -> Unit)
     /** Done with it (a tail). */

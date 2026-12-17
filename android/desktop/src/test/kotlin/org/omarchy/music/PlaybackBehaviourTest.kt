@@ -64,12 +64,15 @@ class FakeEngine : Engine {
     @Volatile var native = false
     @Volatile var queued: PlayItem? = null
     private var queuedStarted: (() -> Unit)? = null
-    override fun queueNext(item: PlayItem?): Boolean { if (!native) return false; queued = item; return true }
+    @Volatile var queuedStartMs = 0L
+    @Volatile var skips = 0
+    override fun queueNext(item: PlayItem?, startMs: Long): Boolean { if (!native) return false; queued = item; queuedStartMs = startMs; return true }
+    override fun skipToQueued(): Boolean { if (queued == null) return false; skips++; moveOnByItself(); return true }
     override fun onQueuedStarted(run: (() -> Unit)?) { queuedStarted = run }
     /** This song ran out and the player went straight on to the one in line, by itself (no load, no ENDED). */
     fun moveOnByItself() {
         val q = queued ?: return
-        queued = null; uri = q.uri; durationMs = 0; positionMs = 0
+        queued = null; uri = q.uri; durationMs = 0; positionMs = queuedStartMs; queuedStartMs = 0
         val run = queuedStarted
         java.awt.EventQueue.invokeLater { run?.invoke() }
     }
@@ -269,6 +272,48 @@ class PlaybackBehaviourTest {
             assertEquals(songs[1].id, Music.current()?.id)
             assertTrue("still playing", engine.playWhenReady)
         } finally { ui { Prefs.set(Prefs.GAPLESS, false) } }
+    }
+
+    /** (8.4.17, the owner's: "it should be detecting silence in songs and cutting those seconds off… to where there's
+     *  truly no gap") A song with 8 seconds of silence after its last note, and a next one with 2 before its first: with
+     *  gapless on, the next goes in line to start at its first sound, and the moment this one's last sound is out the
+     *  player goes straight to it, the 8 seconds never played. */
+    @Test fun gaplessCutsTheSilenceAtTheEndAndTheStart() {
+        val songs = start("gapless silence cut")
+        val was = GapEnds.of
+        try {
+            GapEnds.of = { path -> if (path == songs[1].file) GapTrimRules.Ends(2.0, 0.0) else GapTrimRules.Ends(0.0, 8.0) }
+            engine.native = true
+            ui { Prefs.set(Prefs.CROSSFADE, false); Prefs.set(Prefs.GAPLESS, true) }
+            engine.durationMs = 60_000
+            engine.positionMs = 40_000   // the sound ends at 52.1 s: the next goes in line from 44.1 s
+            Thread.sleep(1500)
+            assertEquals("not yet", null, engine.queued)
+            engine.positionMs = 46_000
+            until("the next song in line, from its first sound") { engine.queued?.id == songs[1].id }
+            assertEquals(2000L, engine.queuedStartMs)
+            assertEquals("the player hasn't been told to go on yet", 0, engine.skips)
+            engine.positionMs = 51_000
+            until("the player went straight on at the last sound", 10_000) { Music.index == 1 }
+            assertEquals(1, engine.skips)
+            assertTrue("well before the song's own end", engine.positionMs < 10_000)
+        } finally { GapEnds.of = was; ui { Prefs.set(Prefs.GAPLESS, false) } }
+    }
+
+    /** With gapless off, the silence is played as it is in the file: nothing is cut. */
+    @Test fun noSilenceCutWithGaplessOff() {
+        val songs = start("no silence cut")
+        val was = GapEnds.of
+        try {
+            GapEnds.of = { GapTrimRules.Ends(2.0, 8.0) }
+            engine.native = true
+            ui { Prefs.set(Prefs.CROSSFADE, false); Prefs.set(Prefs.GAPLESS, false) }
+            engine.durationMs = 60_000
+            engine.positionMs = 51_000
+            Thread.sleep(3000)
+            assertEquals(0, engine.skips)
+            assertEquals(songs[0].id, Music.current()?.id)
+        } finally { GapEnds.of = was }
     }
 
     /** Skipping after the next song went in line: it's taken out of the player's line, and the song you skipped to plays. */

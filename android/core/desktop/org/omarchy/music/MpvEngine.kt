@@ -137,8 +137,8 @@ class MpvEngine(private val main: Boolean = true) : Engine {
                 }
             }
             // (8.4.16) the song put in line (gapless) follows by itself: the app moves on to it without loading it again
-            "end-file" -> if (main && e["reason"]?.jsonPrimitive?.content == "eof" && queued != null) {
-                queued = null
+            "end-file" -> if (main && queued != null && e["reason"]?.jsonPrimitive?.content.let { it == "eof" || (skipping && it == "stop") }) {
+                queued = null; skipping = false
                 val run = queuedStarted
                 Music.scope.launch(Dispatchers.Main) { if (Music.player === this@MpvEngine) run?.invoke() }
             } else if (main && e["reason"]?.jsonPrimitive?.content == "eof") {
@@ -224,21 +224,29 @@ class MpvEngine(private val main: Boolean = true) : Engine {
     // ---- (8.4.16) mpv's own gapless: the next song in line in its playlist ----
     @Volatile private var queued: String? = null
     @Volatile private var queuedStarted: (() -> Unit)? = null
-    override fun queueNext(item: PlayItem?): Boolean {
+    @Volatile private var skipping = false   // (8.4.17) gone to it early, the silence at this one's end skipped
+    override fun queueNext(item: PlayItem?, startMs: Long): Boolean {
         if (missing || !main) return false
         send("playlist-clear")   // (everything but the song playing)
-        queued = null
+        queued = null; skipping = false
         if (item == null) return true
-        send("set_property", "start", "none")   // (the next song from its start, whatever this one started at)
+        // the next song from its start, whatever this one started at; (8.4.17) or past the silence at its start
+        send("set_property", "start", if (startMs > 0) "+${startMs / 1000.0}" else "none")
         send("loadfile", playable(item.uri), "append")
         queued = item.id
         return true
     }
     override fun onQueuedStarted(run: (() -> Unit)?) { queuedStarted = run }
+    override fun skipToQueued(): Boolean {
+        if (missing || !main || queued == null) return false
+        skipping = true
+        send("playlist-next", "force")
+        return true
+    }
 
     override fun load(item: PlayItem, startMs: Long) {
         if (missing) { if (main) Music.toast(MISSING); return }
-        queued = null
+        queued = null; skipping = false
         eof = false; pos = startMs / 1000.0; path = item.uri
         send("set_property", "start", if (startMs > 0) "+${startMs / 1000.0}" else "none")
         send("loadfile", playable(item.uri), "replace")

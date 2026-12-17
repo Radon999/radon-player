@@ -33,7 +33,7 @@ object AudioTools {
     /** Decode [path] to floats (-1..1), interleaved, a block at a time; stop after [maxSecs] (0: the whole song).
      *  [block] gets (samples, count, sampleRate, channels). [middle]: the [maxSecs] around the song's middle instead of
      *  its start (for Moods), when the file says how long it is. */
-    private fun decode(path: String, maxSecs: Int, middle: Boolean = false, block: (FloatArray, Int, Int, Int) -> Unit) {
+    private fun decode(path: String, maxSecs: Int, middle: Boolean = false, lastSecs: Int = 0, block: (FloatArray, Int, Int, Int) -> Unit) {
         val ex = MediaExtractor()
         try {
             ex.setDataSource(Music.ctx, android.net.Uri.parse(path), null)
@@ -43,6 +43,11 @@ object AudioTools {
             val inFmt = ex.getTrackFormat(track)
             if (middle && maxSecs > 0 && inFmt.containsKey(MediaFormat.KEY_DURATION)) {
                 val from = inFmt.getLong(MediaFormat.KEY_DURATION) / 2 - maxSecs * 500_000L
+                if (from > 0) ex.seekTo(from, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+            }
+            // (8.4.17) only the song's last [lastSecs] seconds (gapless's silence cut)
+            if (lastSecs > 0 && inFmt.containsKey(MediaFormat.KEY_DURATION)) {
+                val from = inFmt.getLong(MediaFormat.KEY_DURATION) - lastSecs * 1_000_000L
                 if (from > 0) ex.seekTo(from, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
             }
             // FLAC and WAV are unpacked by Android's own reader: the track is plain sound already (audio/raw) in the
@@ -162,6 +167,22 @@ object AudioTools {
             if (!d.full) d.feed(buf, count)
         }
         return down?.result() ?: error("couldn't hear the song")
+    }
+
+    /** (blocking) (8.4.17) Gapless's silence cut: seconds of silence before the song's first sound and after its last
+     *  ([GapTrimRules]). Only the song's first [GapTrimRules.HEAD_S] and last [GapTrimRules.TAIL_S] seconds are
+     *  decoded (the reader jumps to the end), and only the loudest sample of each hundredth of a second is kept. */
+    fun silentEnds(path: String): GapTrimRules.Ends {
+        fun peaks(head: Boolean): FloatArray? = runCatching {
+            var w: PeakWindows? = null
+            decode(path, if (head) GapTrimRules.HEAD_S else 0, lastSecs = if (head) 0 else GapTrimRules.TAIL_S) { buf, count, r, ch ->
+                (w ?: PeakWindows(r, ch).also { w = it }).feed(buf, count)
+            }
+            w?.result()?.takeIf { it.isNotEmpty() }
+        }.getOrNull()
+        val head = peaks(true)
+        val tail = peaks(false)
+        return GapTrimRules.Ends(head?.let { GapTrimRules.leading(it) }, tail?.let { GapTrimRules.trailing(it) })
     }
 
     private class Stopped : RuntimeException()

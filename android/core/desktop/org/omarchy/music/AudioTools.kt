@@ -104,6 +104,38 @@ object AudioTools {
         return song.result()
     }
 
+    /** (blocking) (8.4.17) Gapless's silence cut: seconds of silence before the song's first sound and after its last
+     *  ([GapTrimRules]). ffmpeg reads only the song's first [GapTrimRules.HEAD_S] and last [GapTrimRules.TAIL_S]
+     *  seconds (-sseof jumps straight to the end), in both channels (at 44.1 kHz), and only the loudest
+     *  sample of each hundredth of a second is kept. */
+    fun silentEnds(path: String): GapTrimRules.Ends {
+        fun peaks(vararg where: String): FloatArray? = runCatching {
+            val rate = 44100
+            val p = ProcessBuilder(ffmpeg(), "-v", "error", "-nostdin", *where, "-i", path, "-vn", "-ac", "2", "-ar", rate.toString(),
+                "-f", "f32le", "-acodec", "pcm_f32le", "-")
+                .redirectInput(ProcessBuilder.Redirect.from(File(if (windows) "NUL" else "/dev/null")))
+                .redirectError(ProcessBuilder.Redirect.DISCARD).start()
+            val w = PeakWindows(rate, 2)
+            try {
+                val bytes = ByteArray(1 shl 16); val f = FloatArray(bytes.size / 4); var held = 0
+                val bb = java.nio.ByteBuffer.wrap(bytes).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+                while (true) {
+                    val n = p.inputStream.read(bytes, held, bytes.size - held); if (n <= 0) break
+                    held += n
+                    val whole = held / 4
+                    for (i in 0 until whole) f[i] = bb.getFloat(i * 4)
+                    w.feed(f, whole)
+                    val rest = held - whole * 4
+                    System.arraycopy(bytes, whole * 4, bytes, 0, rest); held = rest
+                }
+            } finally { p.destroy(); p.waitFor(5, java.util.concurrent.TimeUnit.SECONDS) }
+            w.result().takeIf { it.isNotEmpty() }
+        }.getOrNull()
+        val head = peaks("-t", GapTrimRules.HEAD_S.toString())
+        val tail = peaks("-sseof", "-${GapTrimRules.TAIL_S}")
+        return GapTrimRules.Ends(head?.let { GapTrimRules.leading(it) }, tail?.let { GapTrimRules.trailing(it) })
+    }
+
     /** (blocking) The whole song in one channel at [rate] samples a second, for auto-sync to listen to (LyricsAutoSync):
      *  ffmpeg decodes and resamples it (properly filtered). null: [stop] said to stop, or the song runs over [maxSecs]. */
     fun songPcm(path: String, rate: Int, maxSecs: Int, stop: () -> Boolean): Pcm? {
