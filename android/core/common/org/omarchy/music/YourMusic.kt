@@ -12,9 +12,11 @@ object YourMusic {
 
     /** Every song you have: downloaded here (once each) and in your folders. */
     fun songs(): List<Track> {
+        // (8.4.23) one file however its path is written ([FileKeys]): a download and the folder scan named the same
+        // file two ways and it was two songs (Songs here twice)
         val seen = HashSet<String>()
-        val saved = lib.items.values.sortedByDescending { it.added }.filter { seen.add(it.file) }.map { it.track() }
-        return saved + local.files.filter { it.file !in seen }
+        val saved = lib.items.values.sortedByDescending { it.added }.filter { seen.add(FileKeys.key(it.file)) }.map { it.track() }
+        return saved + local.files.filter { f -> f.file?.let { FileKeys.key(it) !in seen } != false }
     }
 
     /** Your songs by album, the albums in name order (each with its songs in their order). */

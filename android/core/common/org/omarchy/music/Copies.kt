@@ -243,9 +243,14 @@ object Copies {
         var skipped = false
         for ((g, rm) in picks) {
             val keep = g.firstOrNull { it.id !in rm } ?: g.first()
+            // (8.4.23, the owner's: removing a "copy" deleted the only file) the files the kept copies play from
+            val kept = g.filter { it.id !in rm || it.id == keep.id }.mapNotNull { k -> (lib.items[k.id]?.file ?: k.file)?.takeIf { it.isNotEmpty() }?.let { FileKeys.key(it) } }.toSet()
             for (t in g) {
                 if (t.id !in rm || t.id == keep.id) continue
                 if (t.id == playing) { skipped = true; continue }
+                val sameFile = (lib.items[t.id]?.file ?: t.file)?.takeIf { it.isNotEmpty() }?.let { FileKeys.key(it) in kept } == true
+                // one file named twice: only the second name goes, never the file the kept copy plays
+                if (sameFile) { if (lib.has(t.id)) lib.forget(t.id); retarget(listOf(t.id), keep); gone += t.id; continue }
                 if (lib.has(t.id)) { lib.remove(t.id); retarget(listOf(t.id), keep); gone += t.id }
                 else { files += t; to[t.id] = keep }
             }

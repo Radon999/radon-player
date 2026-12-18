@@ -67,10 +67,11 @@ class LocalFiles(private val ctx: Ctx) {
         val where = HashMap<String, String>()
         val genre = HashMap<String, String>()
         val extra = HashMap<String, SongExtra>()
+        val savedKeys = saved.mapTo(HashSet()) { FileKeys.key(it) }   // (8.4.23) one file however its path is written
         for (folder in roots(folders)) {
             folder.walkTopDown().filter { it.isFile && it.extension.lowercase() in AUDIO }.forEach { f ->
                 val path = f.path
-                if (path in saved || path in keep) return@forEach   // (a file is one song, however it was come by)
+                if (path in saved || FileKeys.key(path) in savedKeys || path in keep) return@forEach   // (a file is one song, however it was come by)
                 val mod = f.lastModified()
                 val old = seen[path]
                 val s = if (old != null && old.modified == mod && !again) old else read(f, mod, old?.added ?: if (first) mod / 1000.0 else now())
