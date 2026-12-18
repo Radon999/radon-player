@@ -1963,6 +1963,10 @@ object Moods {
         if (saved == null) { restoreFile.delete(); return }
         val fromMain = mainFile.isFile
         val fillOnly = !fromMain && fillFile.isFile
+        // (8.4.21) the look at the files (started by the same auto()) finished first: it reads each song's entry and
+        // writes it back, and done alongside it could put back a song's entry from before its moods were given here
+        val waitFrom = System.currentTimeMillis()
+        while ((lookRunning || running) && System.currentTimeMillis() - waitFrom < 10 * 60_000L) Thread.sleep(250)
         load()
         val songs = runCatching { Music.mySongs() }.getOrDefault(emptyList()).mapNotNull { t -> pathOf(t)?.let { it to t } }.distinctBy { it.first }
         if (songs.isEmpty()) return   // your music isn't read yet: next time
