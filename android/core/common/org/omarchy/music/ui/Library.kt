@@ -362,27 +362,12 @@ private fun MoodsReading(ui: Ui, reading: Pair<Int, Int>?, counts: org.omarchy.m
     val scanned = nums.scanned
     val toWrite = nums.toWrite
     val toFill = nums.toFill   // what the Write moods into the files button fills in: scanned songs whose files have no moods at all
-    val prevented = moods.prevented
     Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 10.dp, vertical = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         if (reading != null) {
             Chip("Stop", false) { moods.stop() }
             Text("Scanning moods… " + "%,d of %,d".format(reading.first, reading.second) + " · " +
                 (moods.readingLeft?.let { moodsLeft(it) } ?: "working out the time left…"), style = T.sub.copy(color = C.accent))
-        } else if (prevented) {
-            // Writing by hand is still yours to ask for: the switch stops what the app does by itself. The button is
-            // always there; with nothing to write it says why when tapped.
-            if (!moods.writing && !moods.wordsBusy && moods.removing == null)
-                Chip("Write moods into the files" + (if (toFill > 0) " (%,d song%s)".format(toFill, if (toFill != 1) "s" else "") else ""), false) { moods.writeFiles(scannedOnly = true) }
-            // The files that hold other moods than the app worked out since: counted, and yours to overwrite (asked first:
-            // the moods in those files now are replaced)
-            if (nums.differ > 0 && !moods.writing) Chip("Overwrite the moods that differ (%,d song%s)…".format(nums.differ, if (nums.differ != 1) "s" else ""), false) {
-                ui.confirm = ("%,d song%s: the file%s other moods than the app has worked out since. Replace them with the app's? " +
-                    "The moods in %s now are written over. Files with no moods, and files whose moods match, aren't touched.").format(
-                    nums.differ, if (nums.differ != 1) "s" else "", if (nums.differ != 1) "s hold" else " holds", if (nums.differ != 1) "those files" else "that file") to {
-                    moods.writeFiles(differingOnly = true) } }
-            Text("Prevent auto mood scans is on (Settings › Scanner): the moods in your files stay as they are and no song is scanned",
-                style = T.sub.copy(color = C.accent))
         } else if (looking == null && !moods.wordsBusy && moods.removing == null) {
             // With about how long it will take (from how fast the last scan went on this device)
             if (left.first > 0) Chip("Scan moods (%,d song%s, %s)".format(left.first, if (left.first != 1) "s" else "", moodsTime(left.second)) +
@@ -451,10 +436,6 @@ private fun MoodsReading(ui: Ui, reading: Pair<Int, Int>?, counts: org.omarchy.m
             if (differ > 0) Text("%,d scanned song%s: the file%s other moods than the app worked out. %s".format(
                 differ, if (differ != 1) "s" else "", if (differ != 1) "s hold" else " holds",
                 "They are left as they are unless you tap Overwrite the moods that differ"), style = T.sub)
-            if (toFill == 0 && prevented) Text("Write moods into the files has nothing to fill in: no scanned song's file is without moods" +
-                (if (counts.total > scanned) " (%,d song%s not scanned yet: turn Prevent auto mood scans off to scan %s)".format(
-                    counts.total - scanned, if (counts.total - scanned != 1) "s are" else " is", if (counts.total - scanned != 1) "them" else "it") else ""),
-                style = T.sub)
             if (toWrite == 0 && left.first == 0 && scanned >= counts.total) Text("Every song is scanned", style = T.sub.copy(color = C.accent))
         }
     }

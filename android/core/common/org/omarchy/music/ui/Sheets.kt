@@ -938,14 +938,11 @@ private fun OwnHistoryLine() {
 }
 
 
-/** Settings › Scanner, at the top: Prevent auto mood scans and Prevent album cover changes. */
+/** Settings › Scanner, at the top: Prevent album cover changes. ((8.4.22, the owner's) Prevent auto mood scans is gone:
+ *  no mood scan ever starts by itself, and Scan moods only does new songs.) */
 @Composable
 private fun ProtectLines() {
     val P = org.omarchy.music.Prefs
-    var moods by remember { mutableStateOf(P.on(org.omarchy.music.Moods.PREVENT)) }
-    Line("Prevent auto mood scans", "", moods) {
-        Switch(moods, { moods = it; P.set(org.omarchy.music.Moods.PREVENT, it); org.omarchy.music.Moods.version++ }, colors = swColors())
-    }
     var covers by remember { mutableStateOf(P.on(org.omarchy.music.CoverGuard.PREVENT)) }
     Line("Prevent album cover changes", "", covers) {
         Switch(covers, { covers = it; P.set(org.omarchy.music.CoverGuard.PREVENT, it) }, colors = swColors())

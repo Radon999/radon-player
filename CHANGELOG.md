@@ -4,9 +4,9 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
-## 8.4.22: A sync brings the moods even with Prevent auto mood scans on, Scan moods only does new songs, and Not a copy can be undone (Android, Windows and Linux)
+## 8.4.22: A sync always brings the moods (Prevent auto mood scans gone), Scan moods only does new songs, and Not a copy can be undone (Android, Windows and Linux)
 
-- **Prevent auto mood scans no longer stops a sync's moods:** with Tags match (or Moods match) on, a sync took no moods from the main device while Prevent auto mood scans was on, and 8.4.21's message showed that was why. That switch is for the mood scans; a sync you tap is you asking for the other device's moods. Now a sync brings them and writes them into the files with it on or off. It still stops every mood scan.
+- **Prevent auto mood scans is gone:** no mood scan ever starts by itself, and Scan moods only does new songs, so the switch had nothing left to stop. It had also stopped a sync from bringing the main device's moods (Tags match or Moods match), which 8.4.21's message showed was why the moods never came across. Now a sync always brings them.
 - **Not a copy can be undone:** a song marked Not a copy in Songs here twice by mistake had no way back. Now **Marked Not a copy ›**, at the top of Songs here twice, lists every song you marked, each copy with ▶ to play it, and **Unmark** puts the song back in Songs here twice.
 - **Scan moods only does new songs, never the whole library again:** tapping Scan moods went through every song again. It heard again every song heard before 8.4, and read the words again of every song read by an older version of the word reader, which after an update was nearly every song. Now a song heard or read once is never heard or read again by Scan moods (only Settings › Reset mood and lyrics scans does that), and songs that follow the main device's moods (Tags match or Moods match) are never scanned there. Before it starts, the scan says what it will do: how many new songs to hear, how many songs' words to read, and how many files only have their moods written. It never starts by itself.
 

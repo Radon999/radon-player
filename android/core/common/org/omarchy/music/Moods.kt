@@ -802,7 +802,6 @@ object Moods {
      *  moods from your other device) just has them written. Moods you picked yourself (Tagger) are left as they are.
      *  Stopped, it carries on from the song it stopped at. Nothing writes moods into the files but this scan. */
     fun scan() {
-        if (prevented) { Music.toast("Prevent auto mood scans is on (Settings › Scanner): turn it off to scan"); return }
         if (running || wordsRunning || writing || removing != null) return
         val list = runCatching { Music.mySongs() }.getOrDefault(emptyList()).mapNotNull { t -> pathOf(t)?.let { it to t } }.distinctBy { it.first }
         if (list.isEmpty()) return
@@ -888,10 +887,6 @@ object Moods {
         Music.scope.launch { version++ }
     }
 
-    /** Settings › Prevent auto mood scans: on, the moods stop being edited: the ones in the files stay (and show) as they
-     *  are, no song is scanned (a new one waits), nothing more is written into the files' moods or taken from a sync. */
-    const val PREVENT = "prevent_mood_scans"
-    val prevented: Boolean get() = Prefs.on(PREVENT)
 
     /** Songs scanned whose moods aren't in their files yet (that the app may write): Scan moods writes them. */
     fun toWrite(): Int = runCatching {
@@ -1287,7 +1282,6 @@ object Moods {
      *  Readings by an older word reader are read again (by the new one, or the AI when it's on). again: also read again
      *  by the AI the songs read on the device (Read again with AI); a song the AI has read is never read again. */
     fun readWords(again: Boolean = false) {
-        if (prevented) return
         if (wordsRunning || BatterySaver.holdsScan("reading your songs' words")) return
         wordsRunning = true; wordsStop = false
         wordsReading = 0 to 0; wordsNow = ""
@@ -1399,7 +1393,7 @@ object Moods {
 
     /** A song's words' reading written into its file's MOOD_LYRICS tag, if the app may change the file; true if it did. */
     private fun writeWords(p: String, e: MoodEntry): Boolean {
-        if (!canWrite(p) || running || prevented) return false   // not while songs are being heard
+        if (!canWrite(p) || running) return false   // not while songs are being heard
         val ok = runCatching { LyricsTags.writeTags(Music.ctx, p, null, mapOf(MoodTag.MOOD_LYRICS to e.lyr)) }.getOrDefault(false)
         if (ok) {
             val mt = runCatching { AudioTools.modified(p) }.getOrNull()
@@ -1665,8 +1659,7 @@ object Moods {
 
     /** Write the songs' moods into their files' MOOD tags, in the background (the playing song's waits till next time).
      *  scannedOnly: the Moods tab's own button, pressed by hand: just the scanned songs whose files have no moods in
-     *  them yet (a file that has moods keeps them), nothing scanned. It works with Prevent auto mood scans on too: that stops what the app does by
-     *  itself, not what you ask for. */
+     *  them yet (a file that has moods keeps them), nothing scanned. */
     fun writeFiles(scannedOnly: Boolean = false, differingOnly: Boolean = false) {
         if (writing || running) return   // not while songs are being heard (a file isn't rewritten while it's read)
         writing = true
@@ -1745,7 +1738,6 @@ object Moods {
     fun restoreLater(text: String, fromSync: Boolean = false) {
         // (8.4.21) a sync's moods turned away are said why (it used to be silent)
         fun no(why: String) { lastOutcome = why; runCatching { Crashes.note(why) }; Music.scope.launch { Music.toast(why) } }
-        // (8.4.22, the owner's) Prevent auto mood scans stops the scans only: a sync you ask for still brings the moods
         val list = runCatching { JSON.decodeFromString(ListSerializer(MoodBackupSong.serializer()), text) }.getOrNull() ?: return
         if (fromSync && list.isEmpty()) { no(MoodMatchRules.NONE_SENT); return }
         if (fromSync) {

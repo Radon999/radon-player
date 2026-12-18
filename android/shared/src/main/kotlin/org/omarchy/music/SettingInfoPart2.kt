@@ -99,16 +99,6 @@ Not in the file: your Spotify, Apple Music and other imported histories (import 
 
 If your phone and PC are paired, Sync already sends all of this across, so you only need this for a device you can't pair, or to keep a copy."""),
 
-        "Prevent auto mood scans" to Info("""A lock on your songs' moods. Off to begin with.
-
-While it is on, the moods stop being edited. Every mood already in your files stays exactly as it is and still shows on the Moods tab, but:
-• No song is scanned. Scan moods says this switch is on and does nothing, and a new song you add waits.
-• Nothing more is written into any file's moods.
-
-It doesn't stop a sync: with Tags match or Moods match on, the moods from your main device still come across and are written into the files when you sync, because you asked for that sync.
-
-Turn it on once your moods are the way you want them, or to be sure nothing rewrites your files. Turn it off to scan again; the scan carries on from where it was."""),
-
         "Prevent album cover changes" to Info("""A lock on the cover pictures inside your songs' files. Off to begin with.
 
 While it is on, nothing changes a cover by itself: no sync (Tags & covers match), no scan (Covers from folders, the cover Fix albums and artists gives a single) and no automatic tagging puts a cover in, replaces one or takes one off. A scan that could change covers shows a note saying so while this is on.
@@ -228,7 +218,7 @@ Both the sound and the words always count for every mood, only weighed different
 
 A song's moods are written into its file only once its sound and its words are both done. Stop keeps what has been read, and the next scan carries on from there.
 
-Scan moods only ever does new songs: one never heard on this device, or whose words were never read. A song heard or read once is never heard or read again by it, after an update too (only Settings › Reset mood and lyrics scans does that). It never starts by itself: only when you tap it. Before it starts it says what it will do (how many new songs to hear, how many songs' words to read, how many files only get their moods written, with nothing heard again). The songs whose moods come from your main device (Tags match or Moods match) are never scanned on the other one. The scan does nothing while Prevent auto mood scans is on, and with Battery saver on it waits until the device is plugged in.
+Scan moods only ever does new songs: one never heard on this device, or whose words were never read. A song heard or read once is never heard or read again by it, after an update too (only Settings › Reset mood and lyrics scans does that). It never starts by itself: only when you tap it. Before it starts it says what it will do (how many new songs to hear, how many songs' words to read, how many files only get their moods written, with nothing heard again). The songs whose moods come from your main device (Tags match or Moods match) are never scanned on the other one. With Battery saver on it waits until the device is plugged in.
 
 Songs need lyrics for this to help: run the Lyrics scanner first. A song with no lyrics, or an instrumental, gets its moods from its sound alone."""),
 
