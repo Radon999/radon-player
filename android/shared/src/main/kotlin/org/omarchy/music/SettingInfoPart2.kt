@@ -104,7 +104,8 @@ If your phone and PC are paired, Sync already sends all of this across, so you o
 While it is on, the moods stop being edited. Every mood already in your files stays exactly as it is and still shows on the Moods tab, but:
 • No song is scanned. Scan moods says this switch is on and does nothing, and a new song you add waits.
 • Nothing more is written into any file's moods.
-• Moods are not taken from your other device in a sync.
+
+It doesn't stop a sync: with Tags match or Moods match on, the moods from your main device still come across and are written into the files when you sync, because you asked for that sync.
 
 Turn it on once your moods are the way you want them, or to be sure nothing rewrites your files. Turn it off to scan again; the scan carries on from where it was."""),
 

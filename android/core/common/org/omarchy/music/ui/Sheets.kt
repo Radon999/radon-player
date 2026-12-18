@@ -1388,7 +1388,7 @@ private fun MoodMatchLine(other: String) {
     val receiver = if (m.main == "pc") "the phone" else "the PC"
     Line("Moods match", "", on,
         note = if (org.omarchy.music.TagMatch.on) "Tags match is on: the moods follow its main device, the ${if (m.main == "pc") "PC" else "phone"}"
-            else org.omarchy.music.MoodMatchRules.note(on, m.main, m.here, DEVICE, other, org.omarchy.music.Moods.prevented)) {
+            else org.omarchy.music.MoodMatchRules.note(on, m.main, m.here, DEVICE, other)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (!org.omarchy.music.TagMatch.on) {
                 if (on) Pill("Main: ${if (m.main == "pc") "PC" else "phone"}", quiet = true) { asking = true }

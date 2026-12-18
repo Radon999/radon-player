@@ -22,11 +22,12 @@ class MoodMatchRulesTest {
     }
 
     @Test fun settingsSaysWhichWayTheyGo() {
-        assertEquals("", MoodMatchRules.note(false, "pc", "phone", "phone", "PC", false))
-        assertTrue(MoodMatchRules.note(true, "pc", "phone", "phone", "PC", false).contains("put on this phone's songs"))
-        assertTrue(MoodMatchRules.note(true, "pc", "pc", "PC", "phone", false).contains("go to the phone"))
-        assertTrue("frozen moods take nothing, and it says so", MoodMatchRules.note(true, "pc", "phone", "phone", "PC", true).contains("Prevent auto mood scans"))
-        assertFalse("the main device isn't told about a freeze that doesn't stop it sending", MoodMatchRules.note(true, "pc", "pc", "PC", "phone", true).contains("Prevent"))
+        assertEquals("", MoodMatchRules.note(false, "pc", "phone", "phone", "PC"))
+        assertTrue(MoodMatchRules.note(true, "pc", "phone", "phone", "PC").contains("put on this phone's songs"))
+        assertTrue(MoodMatchRules.note(true, "pc", "pc", "PC", "phone").contains("go to the phone"))
+        // (8.4.22, the owner's) Prevent auto mood scans stops scans only: a sync still brings the moods
+        assertFalse(MoodMatchRules.note(true, "pc", "phone", "phone", "PC").contains("Prevent auto mood scans"))
+        assertFalse("the main device isn't told about a freeze that doesn't stop it sending", MoodMatchRules.note(true, "pc", "pc", "PC", "phone").contains("Prevent"))
     }
 
     @Test fun whatIsSaidAfterwards() {

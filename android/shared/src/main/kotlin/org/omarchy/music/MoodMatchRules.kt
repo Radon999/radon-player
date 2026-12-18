@@ -12,9 +12,8 @@ object MoodMatchRules {
     fun leads(on: Boolean, main: String, here: String): Boolean = on && main == here
 
     /** What Settings says under the switch. */
-    fun note(on: Boolean, main: String, here: String, thisDevice: String, other: String, prevented: Boolean): String = when {
+    fun note(on: Boolean, main: String, here: String, thisDevice: String, other: String): String = when {
         !on -> ""
-        takes(on, main, here) && prevented -> "Main device: the $other. Prevent auto mood scans is on, so nothing is taken: turn it off (Settings › Scanner) for its moods to come across"
         leads(on, main, here) -> "Main device: this $thisDevice. Its moods go to the $other at each sync"
         else -> "Main device: the $other. Its moods are put on this $thisDevice's songs at each sync"
     }
@@ -25,7 +24,6 @@ object MoodMatchRules {
             (if (files > 0) String.format(java.util.Locale.ENGLISH, ", written into %,d file%s", files, if (files != 1) "s" else "") else "")
 
     const val OFF = "Moods: not synced (Moods match is off, Settings › Remote & sync)"
-    const val PREVENTED = "Moods: none taken from your other device (Prevent auto mood scans is on, Settings › Scanner)"
     const val NONE_SENT = "Moods: your other device sent none (no song there has a mood yet)"
 
     /** (8.4.21) What became of the other device's moods at a sync: given (and written), or why none were. sent: how

@@ -26,7 +26,7 @@ Things worth knowing:
 • A song is matched by its recording code (ISRC), else its title and artist, else its file's name, and only when the two lengths agree to within two seconds. A nearly identical name is accepted only when exactly one song fits. Anything less certain is left alone, never guessed.
 • Tag edits and covers you pick by hand on either device still go to both, and an edit that hasn't gone across yet wins over the main device.
 • The song that is playing is skipped until the next sync.
-• Covers are only changed while Sync album covers is on and Prevent album cover changes is off. Moods are not taken while Prevent auto mood scans is on.
+• Covers are only changed while Sync album covers is on and Prevent album cover changes is off. Moods still come across with Prevent auto mood scans on (it only stops the scans).
 • Songs in Folders sync leaves alone are left out.
 
 The first sync after turning it on can take a while. Covers go across in parts (about 24 MB at a time), and one Sync carries on by itself, part after part, until every cover has gone across.
@@ -47,13 +47,13 @@ A mood you picked yourself for a song always stays. Other moods on the receiving
 
 The main device takes the other's moods too, but only for songs that have no mood on it yet (even songs it has already listened to). Songs that have moods there keep their own.
 
-After each sync a message says what became of the moods: how many songs were given them, or why none were (this switch off, Prevent auto mood scans on, none sent, none matched, or all have moods already). The same line shows under Sync with PC/phone, and in Settings › Problems.
+After each sync a message says what became of the moods: how many songs were given them, or why none were (this switch off, none sent, none matched, or all have moods already). The same line shows under Sync with PC/phone, and in Settings › Problems.
 
 A song is matched by its title and artist, its length and its album.
 
 Off (as it starts): a sync leaves each device's moods as they are, neither sending nor taking them.
 
-While Tags match is on, this switch is hidden: the moods then follow Tags match's main device. If Prevent auto mood scans (Settings › Scanner) is on for the receiving device, nothing is taken until you turn that off. Undo last sync puts the moods back as they were before the sync.
+While Tags match is on, this switch is hidden: the moods then follow Tags match's main device. Prevent auto mood scans (Settings › Scanner) doesn't stop it: it only stops the scans. Undo last sync puts the moods back as they were before the sync.
 """, phone = """
 On the phone, moods are written into the files the app may change: the songs it downloaded, and all of yours once it has All files access.
 """),

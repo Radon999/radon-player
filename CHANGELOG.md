@@ -4,6 +4,10 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 8.4.22: A sync brings the moods even with Prevent auto mood scans on (Android, Windows and Linux)
+
+- **Prevent auto mood scans no longer stops a sync's moods:** with Tags match (or Moods match) on, a sync took no moods from the main device while Prevent auto mood scans was on, and 8.4.21's message showed that was why. That switch is for the mood scans; a sync you tap is you asking for the other device's moods. Now a sync brings them and writes them into the files with it on or off. It still stops every mood scan.
+
 ## 8.4.21: The PC's moods reach the phone at a sync, and every sync says what became of the moods (Android, Windows and Linux)
 
 - **The other device's moods come across:** a sync went through, but the PC's moods never showed on the phone. With the phone as the main device for moods (Moods match or Tags match), it only took the PC's moods for songs it had never listened to itself. A song the phone had heard but given no mood counted as having moods of its own, so most songs got nothing. Now any song with no mood on the main device takes the other device's moods; songs that already have moods there keep their own. And on the device that follows (the phone, with the PC as the main device), the main device's moods are now given only after the phone has finished checking its song files after the sync: the two ran side by side, and the check could put a song back the way it was before it was given its moods.

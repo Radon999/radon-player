@@ -867,7 +867,6 @@ object Moods {
     /** (blocking) Tags match: this song's moods made exactly the main device's (any others here taken off; none there:
      *  none here), kept as settled so no scan here changes them. Call after its file's MOOD was written. */
     fun takeExact(t: Track, moods: List<String>) {
-        if (prevented) return
         load()
         val p = pathOf(t) ?: return
         val j = moods.joinToString(";")
@@ -1733,7 +1732,7 @@ object Moods {
     fun restoreLater(text: String, fromSync: Boolean = false) {
         // (8.4.21) a sync's moods turned away are said why (it used to be silent)
         fun no(why: String) { lastOutcome = why; runCatching { Crashes.note(why) }; Music.scope.launch { Music.toast(why) } }
-        if (fromSync && prevented) { no(MoodMatchRules.PREVENTED); return }   // Prevent auto mood scans: your moods stay as they are
+        // (8.4.22, the owner's) Prevent auto mood scans stops the scans only: a sync you ask for still brings the moods
         val list = runCatching { JSON.decodeFromString(ListSerializer(MoodBackupSong.serializer()), text) }.getOrNull() ?: return
         if (fromSync && list.isEmpty()) { no(MoodMatchRules.NONE_SENT); return }
         if (fromSync) {
@@ -2034,7 +2033,6 @@ object Moods {
      *  the app may change; not the song playing, and not while a scan is hearing songs: Scan moods writes the rest).
      *  How many files. */
     private fun writeTaken(songs: List<Pair<String, Track>>): Int {
-        if (prevented) return 0
         val playing = runCatching { Music.current()?.let { pathOf(it) } }.getOrNull()
         var wrote = 0
         for ((p, t) in songs) {

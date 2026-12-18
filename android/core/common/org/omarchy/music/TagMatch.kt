@@ -371,7 +371,8 @@ object TagMatch {
                 // Left alone when they are the same already, and when the main device has none for the song yet.
                 // (none on the main device: taken off here too)
                 val wantMoods = moodsOf(e.mood.orEmpty())
-                if (e.mood != null && !Moods.prevented) {   // (null: the main device couldn't tell its moods: left as they are)
+                if (e.mood != null) {   // (8.4.22) Prevent auto mood scans doesn't stop a sync's moods
+                      // (null: the main device couldn't tell its moods: left as they are)
                     if (moodsOf(now.tags[FILE_MOOD].orEmpty()) != wantMoods) TagSync.quietly {
                         if (runCatching { LyricsTags.writeMood(Music.ctx, f, wantMoods.joinToString(";")) }.getOrDefault(false)) did = true
                     }
