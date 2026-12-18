@@ -116,4 +116,11 @@ class MoodRulesTest {
         assertTrue(chill < MoodRules.FITS && chill + MoodLearn.CAP >= MoodRules.FITS)
         assertTrue((MoodRules.judge(null, "", mapOf("chill" to 0.19, "happy" to 1.0), bias = mapOf("Calm" to MoodLearn.CAP)).scores["Calm"] ?: 0.0) >= MoodRules.FITS)
     }
+
+    // (8.4.22, the owner's: Scan moods went through the whole library again) the scan says what it will do first
+    @Test fun scanSaysItDoesOnlyNewSongs() {
+        assertEquals("12 new songs to hear, 12 songs' words to read", MoodRules.scanPlanText(12, 12, 12))
+        assertEquals("1 new song to hear, 1 song's words to read, 30 files to write the moods into (nothing heard again)", MoodRules.scanPlanText(1, 1, 31))
+        assertEquals("nothing to do", MoodRules.scanPlanText(0, 0, 0))
+    }
 }

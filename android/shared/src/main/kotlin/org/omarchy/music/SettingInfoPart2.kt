@@ -226,7 +226,9 @@ The words are read on this device, as whole lines and sayings and not single wor
 
 Both the sound and the words always count for every mood, only weighed differently. The sound decides Happy and Sad, Energetic, Calm and Dreamy; the words count more for Romantic; Focus (inspirational workout music) goes by both alike. Happy and sad at once, neither plainly ahead, is Bittersweet. Neither is ever left out. A song that sounds happy is happy, whatever its words say, and the other way round, and one that sounds in between goes by its words; a song not heard yet goes by its words.
 
-A song's moods are written into its file only once its sound and its words are both done. Stop keeps what has been read, and the next scan carries on from there. The scan does nothing while Prevent auto mood scans is on, and with Battery saver on it waits until the device is plugged in.
+A song's moods are written into its file only once its sound and its words are both done. Stop keeps what has been read, and the next scan carries on from there.
+
+Scan moods only ever does new songs: one never heard on this device, or whose words were never read. A song heard or read once is never heard or read again by it, after an update too (only Settings › Reset mood and lyrics scans does that). It never starts by itself: only when you tap it. Before it starts it says what it will do (how many new songs to hear, how many songs' words to read, how many files only get their moods written, with nothing heard again). The songs whose moods come from your main device (Tags match or Moods match) are never scanned on the other one. The scan does nothing while Prevent auto mood scans is on, and with Battery saver on it waits until the device is plugged in.
 
 Songs need lyrics for this to help: run the Lyrics scanner first. A song with no lyrics, or an instrumental, gets its moods from its sound alone."""),
 

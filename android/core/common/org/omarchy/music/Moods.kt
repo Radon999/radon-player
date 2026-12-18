@@ -832,15 +832,18 @@ object Moods {
         // (8.4.13, the owner's) A song is read once: an AI reading is never read again by itself (that costs money; an
         // older one stays until you reset), and words looked for and not found aren't looked for again until the file
         // changes (lyrics put in it: see [fresh]). Scan moods does only the songs that really need it, never the library again.
-        if (r != null) return !r.instrumental && r.by != "ai" && r.outdated
+        // (8.4.22, the owner's: "If I hit scan, it only scans new songs. It should never rescan every single one again.
+        // Never.") a song with a reading is never read again by Scan moods, an older reader's included (a new reader
+        // version had every song's words read again): only Settings › Reset mood and lyrics scans does that now
+        if (r != null) return false
         return e.lyr.isEmpty() && e.lyrTried <= 0
     }
 
     /** Scanned: heard whole and its words read (or looked for), or its moods are settled in its file. */
-    private fun scanned(e: MoodEntry?): Boolean = e != null && ((heardWhole(e) && !wordsNeeded(e)) || settled(e))
-    /** Heard whole the 8.4 way (how much of it is calm and how much lively known); one heard whole before is heard again
-     *  by the next Full scan. */
-    private fun heardWhole(e: MoodEntry): Boolean = e.full && e.sound?.parts == true
+    private fun scanned(e: MoodEntry?): Boolean = e != null && ((heardHere(e) && !wordsNeeded(e)) || settled(e))
+    /** (8.4.22, the owner's) Heard here once, whichever way (a minute of it before 8.4, or whole): Scan moods never hears
+     *  it again. (It used to hear again every song heard before 8.4, which was most of a library.) */
+    private fun heardHere(e: MoodEntry): Boolean = e.heard && e.sound != null
 
     /** A song whose file already holds moods this device didn't put there (written on your other device, by another
      *  app, or by hand, then copied over) has its moods: it isn't counted as waiting for Scan moods, the scan doesn't
@@ -915,6 +918,7 @@ object Moods {
             val e = fresh(p, t, m)
             if (e.picked.isNotEmpty()) continue   // yours: as you set it
             if (e.own.isEmpty() && runCatching { MoodExamples.moodsOf(t) }.getOrNull() != null) continue   // (8.4.11) an example of yours: as you said
+            if (MoodMatch.takes && e.kept.isNotEmpty()) continue   // (8.4.22) the main device's moods: this device follows them, never scans them
             if (settled(e)) continue              // its file has its moods already: kept as they are
             // (8.4.10) only a file whose moods would really change (not the same moods in another order or under an old
             // name), and never the main device's moods on a device that follows them: a whole library was written again
@@ -924,6 +928,14 @@ object Moods {
         }
         Music.scope.launch { version++; readingNow = "" }
         if (todo.isEmpty()) { Music.scope.launch { Music.toast("Every song is scanned already") }; return true to 0 }
+        // (8.4.22) what this scan will do, said before it starts (and in Settings › Problems): only new songs are heard
+        run {
+            val hear = todo.count { (p, _, _) -> synchronized(lock) { known[p] }?.let { !heardHere(it) } != false }
+            val read = todo.count { (p, _, _) -> synchronized(lock) { known[p] }?.let { wordsNeeded(it) } != false }
+            val said = MoodRules.scanPlanText(hear, read, todo.size)
+            runCatching { Crashes.note("Scan moods: $said") }
+            Music.scope.launch { Music.toast("Scan moods: $said") }
+        }
         Music.scope.launch { reading = 0 to todo.size }
         var wrote = 0; var fails = 0; var heardAny = false
         val began = System.currentTimeMillis()
@@ -934,7 +946,7 @@ object Moods {
             Music.scope.launch { readingNow = "${t.title} · ${t.artist.split(",")[0].trim()}" }
             var e = synchronized(lock) { known[p] } ?: MoodEntry(mtime = m, looked = true)
             // 1. The sound: the whole song (again for one heard whole before 8.4)
-            if (!heardWhole(e)) {
+            if (!heardHere(e)) {
                 val sound = runCatching { AudioTools.moodWhole(p, RATE) { stopAsked } }.getOrNull()
                 if (stopAsked) return false to wrote   // stopped in the middle of a song: it's heard again next time
                 var tags = e.tags; var fm = e.fm
@@ -989,7 +1001,7 @@ object Moods {
                 synchronized(lock) { known[p] = e }
             }
             // 3. Both done: the moods (and the words' reading) into the file, the scan's own from now on
-            if (e.full && p != playing && canWrite(p)) {
+            if (heardHere(e) && p != playing && canWrite(p)) {
                 e = e.copy(wrote = e.inFile)   // whatever was in the file is the scan's to replace now
                 synchronized(lock) { known[p] = e }
                 val want = moodsFor(t, e)
@@ -1028,7 +1040,8 @@ object Moods {
             val e = synchronized(lock) { known[p] }
             if (e?.picked?.isNotEmpty() == true || settled(e)) continue
             if (e?.own.isNullOrEmpty() && runCatching { MoodExamples.moodsOf(t) }.getOrNull() != null) continue   // (8.4.11) an example of yours
-            if (!scanned(e)) { n++; if (e?.full != true) audio += t.duration.takeIf { it > 0 } ?: 200.0; if (e == null || wordsNeeded(e)) words++ }
+            if (MoodMatch.takes && e?.kept?.isNotEmpty() == true) continue   // (8.4.22) the main device's moods
+            if (!scanned(e)) { n++; if (e == null || !heardHere(e)) audio += t.duration.takeIf { it > 0 } ?: 200.0; if (e == null || wordsNeeded(e)) words++ }
         }
         n to (estimate("full", 0, audio) + estimate("words", words))
     }.getOrDefault(0 to 0L)

@@ -13,6 +13,19 @@ import kotlin.math.abs
  *  Each mood's points become its score (0–1); the song is in every mood that scores high enough, the top one its main
  *  mood (see [judge]). */
 object MoodRules {
+    /** (8.4.22, the owner's) What Scan moods is about to do: the new songs it hears, the songs whose words it reads (never
+     *  read before), and the rest only have their moods written into their files. */
+    fun scanPlanText(hear: Int, read: Int, all: Int): String {
+        val f = java.util.Locale.ENGLISH
+        fun n(x: Int, one: String, many: String) = String.format(f, "%,d %s", x, if (x == 1) one else many)
+        val write = (all - maxOf(hear, read)).coerceAtLeast(0)
+        val parts = listOfNotNull(
+            if (hear > 0) n(hear, "new song", "new songs") + " to hear" else null,
+            if (read > 0) n(read, "song's words", "songs' words") + " to read" else null,
+            if (write > 0) n(write, "file", "files") + " to write the moods into (nothing heard again)" else null)
+        return if (parts.isEmpty()) "nothing to do" else parts.joinToString(", ")
+    }
+
     /** The moods, in the order the Moods tab shows them. */
     val ALL = listOf("Happy", "Bittersweet", "Energetic", "Calm", "Groovy", "Dreamy", "Focus", "Romantic", "Sad")
 
