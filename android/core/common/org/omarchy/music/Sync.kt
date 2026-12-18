@@ -201,7 +201,7 @@ object Sync {
         val myGen = gen
         Music.bg({
             val mine = files(songs).apply { put(SyncRules.STATE, st.toString()); put(SyncRules.SWITCHES, sw.toString()) }
-            val moods = runCatching { Moods.backup() }.getOrNull()
+            val moods = runCatching { Moods.backup() }.onFailure { Crashes.caught(it, "Sync: this phone's moods") }.getOrNull()
             val diary = runCatching { ListenLog.syncText() }.getOrDefault("")
             val (back, theirs) = post(host, headers, head(if (fromPc) "pc" else "phone", songs, auto), steps = round == 0, files =
                 mine + listOfNotNull(moods?.let { SyncRules.MOODS to it }) + (DIARY to diary) + (DOWNLOADS to DownloadSync.mine()) +
@@ -239,6 +239,9 @@ object Sync {
             // the other device's moods, in the background (read, then given to the songs here)
             d.moods?.let { text -> Music.bg({ Moods.restoreLater(text, fromSync = true) }) { _, err ->
                 if (err != null) Crashes.caught(err, "Sync: the moods") else runCatching { Moods.auto() }.onFailure { Crashes.caught(it, "Sync: the moods") } } }
+                // (8.4.21) none came at all (the other device couldn't read its own): said, not silent
+                ?: run { if (MoodMatch.on) { Moods.lastOutcome = "Moods: $with sent none (its moods couldn't be read there: its Settings › Problems says why)"
+                    runCatching { Crashes.note(Moods.lastOutcome) } } }
             runCatching { if (d.tagged > 0) Music.rescan() }   // your songs read again with their new tags
             runCatching { TagMatch.refreshSoon() }
             // More covers to go across: the next round, by itself (a few hundred covers a round; stops when none are left)
@@ -707,7 +710,7 @@ object Sync {
             doing("the PC's files")
             val mine = if (only) playlistFiles() else files(songs).apply { put(SyncRules.STATE, st.toString()); put(SyncRules.SWITCHES, sw.toString()) }
             doing("the PC's moods")
-            val myMoods = if (only) null else runCatching { Moods.backup() }.getOrNull()
+            val myMoods = if (only) null else runCatching { Moods.backup() }.onFailure { Crashes.caught(it, "Sync: this PC's moods") }.getOrNull()
             doing("the listening diary")
             theirs[DIARY]?.let { runCatching { ListenLog.mergeIn(it) } }   // the phone's stretches (each one once)
             doing("tags and covers")
