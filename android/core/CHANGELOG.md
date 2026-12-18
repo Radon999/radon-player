@@ -2,9 +2,10 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
-## 8.4.20: Gapless never skips a pause in the middle of a song (Android, Windows and Linux)
+## 8.4.20: Gapless never skips a pause in the middle of a song, and music heard in the car after a call (Android, Windows and Linux)
 
 - **Gapless never skips a pause in the middle of a song:** gapless sometimes skipped a quiet stretch in the middle of a song, with sound still to come after it. It listened only to the song's last minute and placed the cut by the length the player gave, and that length can be off (some MP3s only have a guessed length), so the cut could land inside the song. Now the whole song is listened to once, in the background as it plays, so its true length and the true place of its last sound are known, and only silence that runs all the way to the end of the song is skipped. Any sound after a pause (an outro, a hidden song) is kept, however long the pause. If the player's length and the song's own don't agree, nothing is cut. A very quiet passage also counts as music now (only near-total silence is skipped). New tests check that a pause with an outro after it is never cut, and that a song whose length doesn't agree isn't cut either.
+- **Music heard in the car again after a call:** after a Discord call in the car, the music came back on (the bar moving) but nothing was heard. The app that hung up can leave the phone set for a call, and Android then sends the music the call's way, to the car's hands-free side, which is closed; the car's stereo can also stay on the call. Now, when the music plays again after a call, and whenever an app claims a call that isn't going, the music is sent to the car's (or headphones') music side, and the car gets one quick pause and play, as it does when it connects, so its stereo turns back to the music. Nothing to touch while driving. (The phone only: the PC has no calls.)
 
 ## 8.4.19: Smart transitions keep Gapless out of albums too, and no more pausing after a Slack huddle (Android, Windows and Linux)
 

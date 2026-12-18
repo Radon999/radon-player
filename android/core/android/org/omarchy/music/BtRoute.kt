@@ -95,7 +95,7 @@ object BtRoute {
     /** One of the app's players (the main one, crossfade's second): it plays where the music's kept too. */
     fun attach(p: ExoPlayer) {
         players[p] = p !in noFocus
-        device?.let { d -> runCatching { p.setPreferredAudioDevice(d) } }
+        (device ?: afterCall)?.let { d -> runCatching { p.setPreferredAudioDevice(d) } }
         if (hidden) attrs(p, true)
     }
 
@@ -357,5 +357,46 @@ object BtRoute {
         asked = true
         if (!holding) { holding = true; h.postDelayed(secondLook, HOLD_MS) }
         return true
+    }
+
+    // ---- (8.4.20, the owner's: after a Discord call in the car the music played on, its bar moving, with no sound) ----
+    // A voice app that hung up can leave the phone set for a call (Slack, Discord): Android then sends the music the
+    // call's way (the car's hands-free side, closed), and nothing is heard though it plays. While an app claims a call
+    // with no call sound going (KeepPlaying), the music is asked onto the car's (or headphones') music side; and when
+    // the music comes back after a call, or the claim is seen, the car gets one pause and play (as when it connects), so
+    // its stereo turns back to the music.
+    private var afterCall: AudioDeviceInfo? = null
+
+    /** An app claims a call that isn't going (on), or the phone is back to normal (off). */
+    fun callLeftOver(on: Boolean) {
+        if (!on) {
+            if (afterCall == null) return
+            afterCall = null
+            if (device == null) players.keys.toList().forEach { p -> runCatching { p.setPreferredAudioDevice(null) } }
+            SoundLog.note("the phone isn't set for a call any more: the music goes where Android puts it again")
+            return
+        }
+        if (device != null || afterCall != null) return   // (kept on a chosen output already: Ignore Bluetooth devices)
+        val music = musicSide() ?: return
+        afterCall = music
+        players.keys.toList().forEach { p -> runCatching { p.setPreferredAudioDevice(music) } }
+        SoundLog.note("an app left the phone set for a call: the music is asked onto ${out(music).label}'s music side")
+    }
+
+    /** The Bluetooth output music plays on (not a call's), if one is connected and not ignored. */
+    private fun musicSide(): AudioDeviceInfo? {
+        val am = Music.ctx.getSystemService(AudioManager::class.java) ?: return null
+        val ignored = runCatching { if (IgnoreBt.on) IgnoreBt.ignored().toSet() else emptySet() }.getOrDefault(emptySet())
+        return runCatching { am.getDevices(AudioManager.GET_DEVICES_OUTPUTS).toList() }.getOrDefault(emptyList())
+            .filter { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP }.firstOrNull { d -> key(d)?.let { it !in ignored } ?: true }
+    }
+
+    /** The car (or headphones) given one pause and play a moment from now, for its sound to start again: only with a
+     *  Bluetooth music output connected and music playing. */
+    fun nudgeSoon(why: String) {
+        if (nudgePending || musicSide() == null) return
+        nudgePending = true
+        SoundLog.note(why)
+        h.postDelayed(nudge, 1_500)
     }
 }

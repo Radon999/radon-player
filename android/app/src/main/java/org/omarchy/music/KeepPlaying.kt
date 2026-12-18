@@ -31,10 +31,19 @@ class KeepPlaying(ctx: Context, private val exo: ExoPlayer) {
     private var claimNoted = false
     private fun inCall(): Boolean {
         val mode = am.mode
-        if (mode != 3) { claimNoted = false; return KeepPlayingRules.inCall(mode) }
+        if (mode != 3) {
+            if (claimNoted) runCatching { BtRoute.callLeftOver(false) }
+            claimNoted = false; return KeepPlayingRules.inCall(mode)
+        }
         val live = voiceLive()
         if (KeepPlayingRules.falseClaim(mode, live)) {
-            if (!claimNoted) { claimNoted = true; SoundLog.note("an app says a voice call is on, but no call sound is going (it hung up and didn't say so): the music isn't paused for it") }
+            if (!claimNoted) {
+                claimNoted = true
+                SoundLog.note("an app says a voice call is on, but no call sound is going (it hung up and didn't say so): the music isn't paused for it")
+                // (8.4.20) and the music is sent to the car's music side, not the call's, and the car told to play it
+                runCatching { BtRoute.callLeftOver(true) }
+                if (exo.playWhenReady) runCatching { BtRoute.nudgeSoon("the music after a call: paused and played once, for the car's sound to start again") }
+            }
         } else claimNoted = false
         return KeepPlayingRules.inCall(mode, live)
     }
@@ -112,6 +121,10 @@ class KeepPlaying(ctx: Context, private val exo: ExoPlayer) {
         Music.eqProcessor.focusTarget = 1.0
         SoundLog.note("the call is over: the music plays again")
         exo.play()
+        // (8.4.20, the owner's: after a Discord call the car stayed silent with the music playing) the car's stereo is
+        // still on the call: one pause and play turns it back to the music, as when it connects
+        runCatching { inCall() }   // (a call an app left behind: the music onto the car's music side)
+        runCatching { BtRoute.nudgeSoon("the music after a call: paused and played once, for the car's sound to start again") }
     }
 
     /** A call starting pauses the music (even when another app has the sound, so nothing is told), and a second after

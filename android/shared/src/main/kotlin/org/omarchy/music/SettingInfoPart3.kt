@@ -151,7 +151,7 @@ Off (as it starts): the lock screen shows Android's usual small player, if Notif
         "Keep playing" to Info("""
 Stops other apps from pausing your music. On (as it starts):
 • An app that takes the sound for a moment (voice typing, the assistant, a spoken direction) turns the music down instead of pausing it, and it comes back up after.
-• A phone call, or a voice or video chat, pauses the music, and it plays again by itself when the call is over. A voice or video chat counts only while its sound is really going (an app using the microphone or playing call sound): an app that hung up but still tells the phone it's in a call (Slack after a huddle) is ignored, so you don't have to force-close it.
+• A phone call, or a voice or video chat, pauses the music, and it plays again by itself when the call is over. A voice or video chat counts only while its sound is really going (an app using the microphone or playing call sound): an app that hung up but still tells the phone it's in a call (Slack after a huddle) is ignored, so you don't have to force-close it. After a call, the music is sent back to the car's (or headphones') music side and the car is given one quick pause and play, so its stereo turns back to the music instead of staying silent on the call.
 • Another app you start playing plays alongside the music: pause the music yourself if you want only the other one.
 
 Off: Android's own way. The music pauses whenever another app takes the sound, even an app that then plays nothing (a car connecting nearby, say).
