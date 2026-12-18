@@ -1,26 +1,17 @@
-commit 1821d884bdc3a26c04fb0b0a556b4ab4175ea7b8 · run 50208434618 · Fri Dec 18 02:20:43 UTC 2026
-LINUX INSTALL-OVER: not made
-DOWNLOAD: 
+commit a7fd4d1c5388ce4330afbfb414e2e580e0437622 · run 50223706270 · Fri Dec 18 04:23:23 UTC 2026
+LINUX INSTALL-OVER: made, radon-player_8.4.22_amd64.deb, 97M, needs: libasound2t64, libbrotli1, libbz2-1.0, libc6, libexpat1, libfontconfig1, libfreetype6, libgl1, libglvnd0, libglx0, libpng16-16t64, libx11-6, libxau6, libxcb1, libxdmcp6, libxext6, libxi6, libxrender1, libxtst6, xdg-utils, zlib1g, mpv, ffmpeg
+DOWNLOAD: https://github.com/Radon999/radon-player/actions/runs/50223706270/artifacts/17193498879
 --- errors
-* What went wrong:
-A problem occurred configuring project ':app'.
-> com.android.builder.sdk.InstallFailedException: Failed to install the following SDK components:
-      ndk;27.2.12479018 NDK (Side by side) 27.2.12479018
-  Install the missing components using the SDK manager in Android Studio.
-
-
---
-BUILD FAILED in 1m 3s
 --- the end of the log
-> com.android.builder.sdk.InstallFailedException: Failed to install the following SDK components:
-      ndk;27.2.12479018 NDK (Side by side) 27.2.12479018
-  Install the missing components using the SDK manager in Android Studio.
+> Task :desktop:jar
+> Task :desktop:packageDeb
+The distribution is written to /home/runner/work/radon-player/radon-player/android/desktop/build/compose/binaries/main/deb/radon-player_8.4.22_amd64.deb
 
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
 
-* Try:
-> Run with --stacktrace option to get the stack trace.
-> Run with --info or --debug option to get more log output.
-> Run with --scan to get full insights.
-> Get more help at https://help.gradle.org.
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
 
-BUILD FAILED in 1m 3s
+For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 3m 41s
+15 actionable tasks: 15 executed
