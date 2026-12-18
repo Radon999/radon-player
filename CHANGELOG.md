@@ -4,9 +4,10 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
-## 8.4.23: Songs here twice no longer lists one file as two songs (Android, Windows and Linux)
+## 8.4.23: Songs here twice no longer lists one file as two songs, and the phone shows exactly the main device's moods (Android, Windows and Linux)
 
 - **One file is one song:** on the PC, Songs here twice (and Duplicates) listed songs you have once as two copies: the app's record of a download and the folder scan named the same file with other slashes or capitals, so it was counted twice. Removing the "copy" then took away the only file. Now a file is one song however its path is written, and Remove never deletes the file the copy you keep plays from (only the second name for it goes).
+- **The phone shows exactly the main device's moods:** after a sync with the PC as the main device (Tags match or Moods match), a few songs on the phone still showed slightly different moods. Three things here went ahead of the PC's: a mood picked on the phone until a rescan (the Mood quiz, Not this mood), the phone's own mood examples, and the moods being put in shape again (which could drop one). Now the main device's moods win over all three, and songs the PC only had a guess for (from Last.fm's tags, not heard yet) are sent too. Any song that still shows other moods after a sync is listed in Settings › Problems, with why.
 
 ## 8.4.22: A sync always brings the moods (Prevent auto mood scans gone), Scan moods only does new songs, and Not a copy can be undone (Android, Windows and Linux)
 

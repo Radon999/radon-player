@@ -201,7 +201,7 @@ object Sync {
         val myGen = gen
         Music.bg({
             val mine = files(songs).apply { put(SyncRules.STATE, st.toString()); put(SyncRules.SWITCHES, sw.toString()) }
-            val moods = runCatching { Moods.backup() }.onFailure { Crashes.caught(it, "Sync: this phone's moods") }.getOrNull()
+            val moods = runCatching { Moods.backup(forSync = true) }.onFailure { Crashes.caught(it, "Sync: this phone's moods") }.getOrNull()
             val diary = runCatching { ListenLog.syncText() }.getOrDefault("")
             val (back, theirs) = post(host, headers, head(if (fromPc) "pc" else "phone", songs, auto), steps = round == 0, files =
                 mine + listOfNotNull(moods?.let { SyncRules.MOODS to it }) + (DIARY to diary) + (DOWNLOADS to DownloadSync.mine()) +
@@ -710,7 +710,7 @@ object Sync {
             doing("the PC's files")
             val mine = if (only) playlistFiles() else files(songs).apply { put(SyncRules.STATE, st.toString()); put(SyncRules.SWITCHES, sw.toString()) }
             doing("the PC's moods")
-            val myMoods = if (only) null else runCatching { Moods.backup() }.onFailure { Crashes.caught(it, "Sync: this PC's moods") }.getOrNull()
+            val myMoods = if (only) null else runCatching { Moods.backup(forSync = true) }.onFailure { Crashes.caught(it, "Sync: this PC's moods") }.getOrNull()
             doing("the listening diary")
             theirs[DIARY]?.let { runCatching { ListenLog.mergeIn(it) } }   // the phone's stretches (each one once)
             doing("tags and covers")

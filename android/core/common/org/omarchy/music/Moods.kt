@@ -237,10 +237,15 @@ object Moods {
         val mine = e != null && e.own.isNotEmpty() && sures.isNotEmpty()
         // (8.4.11, the owner's) moods you marked right or set on this song, on any copy of it: a clean copy's for the
         // explicit one you download later (and the other way round), no scan needed
-        val fromExample = if (mine) null else runCatching { MoodExamples.moodsOf(t) }.getOrNull()
+        // (8.4.23, the owner's) a device that follows the main one shows exactly the main device's moods: they already
+        // hold the main device's examples, so this device's own examples don't go ahead of them, and they aren't
+        // shaped again (that could drop one)
+        val follows = !mine && e != null && e.own.isEmpty() && e.kept.isNotEmpty() && MoodMatch.takes
+        val fromExample = if (mine || follows) null else runCatching { MoodExamples.moodsOf(t) }.getOrNull()
         val moods = when {
             // Yours (Tagger): exactly those, in that order.
             mine -> sures.map { it to 1.0 }
+            follows -> MoodRules.canonAll(e!!.kept).distinct().take(MoodRules.MOST_TAGGED).mapIndexed { i, m -> m to (if (i == 0) e.keptSure else e.keptSure * 0.8) }
             fromExample != null -> fromExample.map { it to 1.0 }
             // (8.4.2) Moods match, this device following the other: the main device's moods, ahead of any in the file
             e != null && e.own.isEmpty() && e.kept.isNotEmpty() && MoodMatch.takes ->
@@ -1712,7 +1717,7 @@ object Moods {
     // ---- backups ----
 
     /** (blocking) Every song's moods for a backup, by song (title, artist, album, length), not by file. */
-    fun backup(): String {
+    fun backup(forSync: Boolean = false): String {
         load()
         val out = ArrayList<MoodBackupSong>()
         val seen = HashSet<String>()
@@ -1720,7 +1725,9 @@ object Moods {
             val p = pathOf(t) ?: continue
             if (!seen.add(p)) continue
             val e = synchronized(lock) { known[p] } ?: continue
-            if (!(e.heard || e.confirmed.isNotEmpty() || e.kept.isNotEmpty() || e.lyr.isNotEmpty())) continue   // only a guess from the genre: nothing to keep
+            // only a guess from the genre: nothing to keep ((8.4.23) a sync sends it too: the other device then shows
+            // exactly the moods this one does)
+            if (!forSync && !(e.heard || e.confirmed.isNotEmpty() || e.kept.isNotEmpty() || e.lyr.isNotEmpty())) continue
             val j = judged(t)
             val s = j.moods
             if (s.isEmpty() && e.lyr.isEmpty()) continue
@@ -2009,6 +2016,9 @@ object Moods {
                 known[p] = if (!better) base.copy(mtime = if (e == null) m else base.mtime, looked = e != null && base.looked)
                     else base.copy(mtime = m, sound = b.sound ?: base.sound, heard = true, full = b.full || base.full,
                     len = t.duration, picked = if (b.picked) b.moods.joinToString(";") else if (fromMain) "" else base.picked, kept = b.moods, keptSure = b.sure,
+                    // (8.4.23, the owner's: "shouldn't the moods be the exact same") a mood picked here until a rescan
+                    // (the quiz, Not this mood) went ahead of the main device's: from the main device, its moods win
+                    soft = if (fromMain) "" else base.soft,
                     rules = if (fromMain) RULES_NOW else base.rules,
                     looked = base.looked && base.mtime == m)
             }
@@ -2020,6 +2030,26 @@ object Moods {
         if (left.isEmpty()) { restoreFile.delete(); mainFile.delete(); fillFile.delete() } else writeAtomic(restoreFile, JSON.encodeToString(ListSerializer(MoodBackupSong.serializer()), left))
         // Moods match: the main device's moods go into the files here too, straight away (no scan to tap)
         val wrote = if (fromMain && taken.isNotEmpty()) runCatching { writeTaken(taken) }.getOrDefault(0) else 0
+        // (8.4.23, the owner's: "shouldn't the moods be the exact same") the songs that still show other moods than the
+        // main device sent, and why, in Settings › Problems
+        if (fromMain && justSynced) runCatching {
+            val off = ArrayList<String>()
+            for ((p, b) in got) {
+                val t = byPath[p] ?: continue
+                val shown = judge(t, p).moods.map { it.first }
+                val sent = MoodRules.canonAll(b.moods).take(MoodRules.MOST_TAGGED)
+                if (b.moods.isEmpty() || shown == sent) continue
+                val e = synchronized(lock) { known[p] }
+                val why = when {
+                    e?.picked?.isNotEmpty() == true -> "picked here for good"
+                    e?.own?.isNotEmpty() == true -> "picked here"
+                    else -> "other"
+                }
+                off += "${t.title} · ${t.artist}: here ${shown.joinToString("/").ifEmpty { "none" }}, sent ${sent.joinToString("/")} ($why)"
+            }
+            if (off.isNotEmpty()) Crashes.note("Moods match: %,d song%s show other moods than the %s's: ".format(off.size, if (off.size != 1) "s" else "", MoodMatch.mainName) +
+                off.take(15).joinToString("; "))
+        }.onFailure { Crashes.caught(it, "Moods match: the check") }
         if (n > 0) save()
         // (8.4.21) what became of the other device's moods, always said (a sync that gave none used to say nothing)
         val other = if (MoodMatch.here == "phone") "PC" else "phone"
