@@ -1272,7 +1272,8 @@ private fun SyncLines(ui: Ui) {
     val other = if (pc) "phone" else "PC"
     if (if (pc) !(host.running && host.phones.isNotEmpty()) else !Remote.paired) return
     val last = if (s.lastAt > 0) "Last synced ${s.ago(s.lastAt)}" + (if (s.lastWith.isNotEmpty()) " with ${s.lastWith}" else "") +
-        ": " + s.lastText.removePrefix("Synced: ") + (if (s.lastFail.isNotEmpty()) "\n" + s.lastFail else "")
+        ": " + s.lastText.removePrefix("Synced: ") + (if (s.lastFail.isNotEmpty()) "\n" + s.lastFail else "") +
+        org.omarchy.music.Moods.lastOutcome.let { if (it.isEmpty()) "" else "\n" + it }   // (8.4.21) what became of the moods
         else if (s.lastFail.isNotEmpty()) "Not synced yet\n" + s.lastFail else "Not synced yet"
     val note = s.busy ?: if (pc && s.waiting) "Waiting for the phone: open Radon Player on it (on the same network) and it syncs " +
         "within 20 seconds" else last

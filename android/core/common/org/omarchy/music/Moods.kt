@@ -1725,10 +1725,17 @@ object Moods {
         return JSON.encodeToString(ListSerializer(MoodBackupSong.serializer()), out)
     }
 
+    /** (8.4.21) What became of the other device's moods at the last sync, in words ("" none yet). */
+    @Volatile var lastOutcome: String = ""
+    @Volatile private var justSynced = false
+
     /** A backup's moods, kept to be given to the songs here once they're read (after the app starts again). */
     fun restoreLater(text: String, fromSync: Boolean = false) {
-        if (fromSync && prevented) return   // Prevent auto mood scans: your moods stay as they are
-        runCatching { JSON.decodeFromString(ListSerializer(MoodBackupSong.serializer()), text) }.getOrNull() ?: return
+        // (8.4.21) a sync's moods turned away are said why (it used to be silent)
+        fun no(why: String) { lastOutcome = why; runCatching { Crashes.note(why) }; Music.scope.launch { Music.toast(why) } }
+        if (fromSync && prevented) { no(MoodMatchRules.PREVENTED); return }   // Prevent auto mood scans: your moods stay as they are
+        val list = runCatching { JSON.decodeFromString(ListSerializer(MoodBackupSong.serializer()), text) }.getOrNull() ?: return
+        if (fromSync && list.isEmpty()) { no(MoodMatchRules.NONE_SENT); return }
         if (fromSync) {
             // Moods only come across with Moods match on (Settings › Remote & sync), and only to the device that isn't
             // its main one. It is apart from Tags match: the tags can follow one device and the moods the other. (Asked
@@ -1736,13 +1743,13 @@ object Moods {
             if (!MoodMatch.takes) {
                 // (8.4.11, the owner's: the PC's scan never reached the phone, the main device) the main device takes the
                 // other's moods only for songs that have none here yet (not heard, nor read, nor set here): its own lead
-                if (!MoodMatch.on) return
-                snapshot(); mainFile.delete(); fillFile.writeText("1")
+                if (!MoodMatch.on) { lastOutcome = MoodMatchRules.OFF; return }
+                snapshot(); mainFile.delete(); fillFile.writeText("1"); justSynced = true
                 writeAtomic(restoreFile, text)
                 return
             }
             snapshot()   // what the moods were, so Undo last sync can put them back
-            mainFile.writeText("1"); fillFile.delete()
+            mainFile.writeText("1"); fillFile.delete(); justSynced = true
         } else { mainFile.delete(); fillFile.delete() }
         writeAtomic(restoreFile, text)
     }
@@ -1962,6 +1969,7 @@ object Moods {
         val byPath = songs.toMap()
         val got = MoodBackup.match(saved, songs.map { (p, t) -> MoodSongHere(p, t.title, t.artist, t.album, t.duration) })
         var n = 0
+        var mine0 = 0   // (8.4.21) songs left alone: they have moods of their own here (the main device)
         val taken = ArrayList<Pair<String, Track>>()   // Moods match: the songs given the main device's moods
         for ((p, b) in got) {
             val t = byPath[p] ?: continue
@@ -1971,8 +1979,11 @@ object Moods {
             val theirs = LyricsReading.parse(b.lyrics)
             val mine = e?.lyr?.takeIf { it.isNotEmpty() }?.let { LyricsReading.parse(it) }
             // (8.4.11) on the main device, only a song with nothing of its own here yet
-            val empty = e == null || (!e.heard && e.confirmed.isEmpty() && e.picked.isEmpty() && e.own.isEmpty() && e.lyr.isEmpty())
-            if (fillOnly && !empty) continue
+            // (8.4.21, the owner's: the sync went through, but the PC's moods never showed on the phone) "nothing of its
+            // own" was "never heard here": a song heard here that the rules gave no mood counted as having its own, so
+            // the main device took nothing for most songs. Now it's a song with no mood here (none shown, none yours).
+            val empty = e == null || (e.own.isEmpty() && e.confirmed.isEmpty() && judged(t).moods.isEmpty())
+            if (fillOnly && !empty) { mine0++; continue }
             val wordsBetter = theirs != null && (mine == null || theirs.rank > mine.rank)
             // A song's moods here are only replaced when it has none of its own yet (or the other device's are yours), or the
             // other device is the main one (Tags & covers match). A better reading of the words alone no longer replaces
@@ -1980,7 +1991,7 @@ object Moods {
             val notYours = e?.picked.isNullOrEmpty()
             // (8.4.2, the owner's: the moods are edited on the main device) From the main device its moods always win,
             // over this device's own picks too (Tags match used to mark thousands of songs here as picked, freezing them)
-            val better = b.moods.isNotEmpty() && (fromMain || ((notYours || b.picked) &&
+            val better = b.moods.isNotEmpty() && (fromMain || (fillOnly && empty) || ((notYours || b.picked) &&
                 (e == null || (!e.heard && e.confirmed.isEmpty()) || (b.picked && e.picked.isEmpty()))))
             val words = wordsBetter   // its words' mood, read before
             if (!better && !words) continue
@@ -2001,12 +2012,18 @@ object Moods {
         if (left.isEmpty()) { restoreFile.delete(); mainFile.delete(); fillFile.delete() } else writeAtomic(restoreFile, JSON.encodeToString(ListSerializer(MoodBackupSong.serializer()), left))
         // Moods match: the main device's moods go into the files here too, straight away (no scan to tap)
         val wrote = if (fromMain && taken.isNotEmpty()) runCatching { writeTaken(taken) }.getOrDefault(0) else 0
-        if (n > 0) {
-            save()
-            val said = if (fromMain) MoodMatchRules.takenText(n, wrote, MoodMatch.mainName)
-                else "Moods from your backup given to ${"%,d".format(n)} song${if (n != 1) "s" else ""}"
-            Music.scope.launch { version++; Music.toast(said) }
-        }
+        if (n > 0) save()
+        // (8.4.21) what became of the other device's moods, always said (a sync that gave none used to say nothing)
+        val other = if (MoodMatch.here == "phone") "PC" else "phone"
+        val said = if (fromMain || fillOnly) MoodMatchRules.outcome(n, wrote, other, saved.size, got.size, mine0, fillOnly)
+            else if (n > 0) "Moods from your backup given to ${"%,d".format(n)} song${if (n != 1) "s" else ""}" else ""
+        // said once, right after the sync that brought them (songs not matched wait in the file for later scans: not said again)
+        if (justSynced) {
+            justSynced = false
+            lastOutcome = said
+            if (fromMain || fillOnly) runCatching { Crashes.note(said) }
+            if (said.isNotEmpty()) Music.scope.launch { version++; Music.toast(said) }
+        } else if (n > 0) Music.scope.launch { version++; Music.toast(said) }
     }
 
     /** (blocking) Moods match: the moods just taken from the main device written into these songs' files (the ones

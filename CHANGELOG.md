@@ -4,6 +4,11 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 8.4.21: The PC's moods reach the phone at a sync, and every sync says what became of the moods (Android, Windows and Linux)
+
+- **The other device's moods come across:** a sync went through, but the PC's moods never showed on the phone. With the phone as the main device for moods (Moods match or Tags match), it only took the PC's moods for songs it had never listened to itself. A song the phone had heard but given no mood counted as having moods of its own, so most songs got nothing. Now any song with no mood on the main device takes the other device's moods; songs that already have moods there keep their own.
+- **Every sync says what became of the moods:** after a sync, a message (and the line under Sync with PC/phone) says how many songs were given the other device's moods, or why none were: Moods match off, Prevent auto mood scans on, the other device sent none, no songs matched, or every song already has moods. The same line goes in Settings › Problems.
+
 ## 8.4.20: Gapless never skips a pause in the middle of a song, and music heard in the car after a call (Android, Windows and Linux)
 
 - **Gapless never skips a pause in the middle of a song:** gapless sometimes skipped a quiet stretch in the middle of a song, with sound still to come after it. It listened only to the song's last minute and placed the cut by the length the player gave, and that length can be off (some MP3s only have a guessed length), so the cut could land inside the song. Now the whole song is listened to once, in the background as it plays, so its true length and the true place of its last sound are known, and only silence that runs all the way to the end of the song is skipped. Any sound after a pause (an outro, a hidden song) is kept, however long the pause. If the player's length and the song's own don't agree, nothing is cut. A very quiet passage also counts as music now (only near-total silence is skipped). New tests check that a pause with an outro after it is never cut, and that a song whose length doesn't agree isn't cut either.

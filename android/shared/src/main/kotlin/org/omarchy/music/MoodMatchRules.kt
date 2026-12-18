@@ -23,4 +23,23 @@ object MoodMatchRules {
     fun takenText(songs: Int, files: Int, from: String): String =
         String.format(java.util.Locale.ENGLISH, "Moods from the $from given to %,d song%s", songs, if (songs != 1) "s" else "") +
             (if (files > 0) String.format(java.util.Locale.ENGLISH, ", written into %,d file%s", files, if (files != 1) "s" else "") else "")
+
+    const val OFF = "Moods: not synced (Moods match is off, Settings › Remote & sync)"
+    const val PREVENTED = "Moods: none taken from your other device (Prevent auto mood scans is on, Settings › Scanner)"
+    const val NONE_SENT = "Moods: your other device sent none (no song there has a mood yet)"
+
+    /** (8.4.21) What became of the other device's moods at a sync: given (and written), or why none were. sent: how
+     *  many songs it sent moods for; matched: how many of those are here; theirs: songs left alone because they have
+     *  moods here (fill: this is the main device, so its own moods stay). */
+    fun outcome(given: Int, files: Int, from: String, sent: Int, matched: Int, theirs: Int, fill: Boolean): String {
+        val f = java.util.Locale.ENGLISH
+        if (given > 0) return takenText(given, files, from) + (if (fill && theirs > 0)
+            String.format(f, " (%,d kept their own: this is the main device)", theirs) else "")
+        return when {
+            sent == 0 -> NONE_SENT
+            matched == 0 -> String.format(f, "Moods from the $from: none of its %,d songs with moods matched a song here (title, artist and length)", sent)
+            fill && theirs > 0 -> String.format(f, "Moods from the $from: none needed (%,d matching songs have moods here already, and this is the main device)", theirs)
+            else -> String.format(f, "Moods from the $from: %,d songs matched, and all have the same or better moods here", matched)
+        }
+    }
 }

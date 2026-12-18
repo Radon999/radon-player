@@ -45,6 +45,10 @@ It has its own main device, so the tags can follow one device and the moods the 
 
 A mood you picked yourself for a song always stays. Other moods on the receiving device are replaced by the main device's.
 
+The main device takes the other's moods too, but only for songs that have no mood on it yet (even songs it has already listened to). Songs that have moods there keep their own.
+
+After each sync a message says what became of the moods: how many songs were given them, or why none were (this switch off, Prevent auto mood scans on, none sent, none matched, or all have moods already). The same line shows under Sync with PC/phone, and in Settings › Problems.
+
 A song is matched by its title and artist, its length and its album.
 
 Off (as it starts): a sync leaves each device's moods as they are, neither sending nor taking them.

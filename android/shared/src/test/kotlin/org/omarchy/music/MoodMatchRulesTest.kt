@@ -33,4 +33,14 @@ class MoodMatchRulesTest {
         assertEquals("Moods from the PC given to 1,200 songs, written into 1,150 files", MoodMatchRules.takenText(1200, 1150, "PC"))
         assertEquals("Moods from the phone given to 1 song", MoodMatchRules.takenText(1, 0, "phone"))
     }
+
+    // (8.4.21, the owner's: the sync went through, but no moods came) every sync says what became of the moods
+    @Test fun aSyncSaysWhatBecameOfTheMoods() {
+        assertEquals("Moods from the PC given to 1,200 songs, written into 30 files", MoodMatchRules.outcome(1200, 30, "PC", 4000, 3900, 0, false))
+        assertTrue(MoodMatchRules.outcome(800, 0, "PC", 4000, 3900, 3100, true).contains("3,100 kept their own"))
+        assertEquals(MoodMatchRules.NONE_SENT, MoodMatchRules.outcome(0, 0, "PC", 0, 0, 0, false))
+        assertTrue(MoodMatchRules.outcome(0, 0, "PC", 4000, 0, 0, false).contains("none of its 4,000 songs"))
+        assertTrue(MoodMatchRules.outcome(0, 0, "PC", 4000, 3900, 3900, true).contains("main device"))
+        assertTrue(MoodMatchRules.outcome(0, 0, "phone", 4000, 3900, 0, false).contains("3,900 songs matched"))
+    }
 }
