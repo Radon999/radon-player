@@ -2,9 +2,10 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
-## 8.4.22: A sync brings the moods even with Prevent auto mood scans on (Android, Windows and Linux)
+## 8.4.22: A sync brings the moods even with Prevent auto mood scans on, and Not a copy can be undone (Android, Windows and Linux)
 
 - **Prevent auto mood scans no longer stops a sync's moods:** with Tags match (or Moods match) on, a sync took no moods from the main device while Prevent auto mood scans was on, and 8.4.21's message showed that was why. That switch is for the mood scans; a sync you tap is you asking for the other device's moods. Now a sync brings them and writes them into the files with it on or off. It still stops every mood scan.
+- **Not a copy can be undone:** a song marked Not a copy in Songs here twice by mistake had no way back. Now **Marked Not a copy ›**, at the top of Songs here twice, lists every song you marked, each copy with ▶ to play it, and **Unmark** puts the song back in Songs here twice.
 
 ## 8.4.21: The PC's moods reach the phone at a sync, and every sync says what became of the moods (Android, Windows and Linux)
 

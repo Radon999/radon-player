@@ -445,6 +445,7 @@ fun MusicTab(ui: Ui) {
                 "dj" -> djView(ui, ask) { ask = it }
                 "dupes" -> dupesView(ui)
                 "twice" -> twiceView(ui)
+                "notcopy" -> notCopyView(ui)
                 "pinned" -> pinnedView(ui)
                 "followed" -> followedView(ui)
                 "newreleases" -> newReleasesView(ui)
@@ -737,6 +738,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.twiceView(ui: Ui) {
         val g0 = groups
         Column {
             if (g0 == null) { Section("LOOKING FOR SONGS HERE TWICE…"); return@Column }
+            // (8.4.22, the owner's) the ones marked Not a copy, to look over and unmark
+            ActionRow("Marked Not a copy  ›") { goTo(ui, "music", "notcopy") }
             if (g0.isEmpty()) { Empty("No song is here twice", "Every song on this $DEVICE is here once."); return@Column }
             Section("SONGS HERE TWICE · ${g0.size} SONG${if (g0.size != 1) "S" else ""} · ${g0.sumOf { it.size - 1 }} SECOND COP${if (g0.sumOf { it.size - 1 } != 1) "IES" else "Y"}")
             Text("Each song this $DEVICE has more than once (the same title and artist in another album, single or file), the copy " +
@@ -762,6 +765,44 @@ private fun androidx.compose.foundation.lazy.LazyListScope.twiceView(ui: Ui) {
                 g.forEachIndexed { i, t ->
                     DupeCopyRow(t, best = i == 0, info = Music.copyInfo(t), where = Music.whereIs(t),
                         remove = ui.dupeRemove["twice:" + t.id] == true) { ui.dupeRemove["twice:" + t.id] = it }
+                }
+            }
+        }
+    }
+}
+
+/** (8.4.22, the owner's) Marked Not a copy: the songs here twice you said weren't copies, each copy to play, and
+ *  Unmark to put the song back in Songs here twice (a tap by mistake undone). */
+private fun androidx.compose.foundation.lazy.LazyListScope.notCopyView(ui: Ui) {
+    item {
+        val groups by androidx.compose.runtime.produceState<List<List<Track>>?>(null, Music.musicVersion, Music.savedVersion) {
+            value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                runCatching { org.omarchy.music.LibraryMatch.markedNotACopy() }.getOrDefault(emptyList()) }
+        }
+        val g0 = groups
+        Column {
+            ActionRow("‹  Songs here twice") { goTo(ui, "music", "twice") }
+            if (g0 == null) { Section("LOOKING…"); return@Column }
+            if (g0.isEmpty()) { Empty("Nothing marked Not a copy", "Songs you mark Not a copy in Songs here twice are listed here, to unmark."); return@Column }
+            Section("MARKED NOT A COPY · ${g0.size} SONG${if (g0.size != 1) "S" else ""}")
+            Text("The songs you marked Not a copy in Songs here twice. ▶ plays a copy; Unmark puts the song back in Songs here " +
+                "twice, to keep or remove its copies there.", style = T.sub, modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
+            for (g in g0) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) { Section(g[0].title.uppercase() + " · " + g[0].artist.split(",")[0].trim().uppercase() + " · ${g.size} COPIES") }
+                    Pill("Unmark", quiet = true) { org.omarchy.music.LibraryMatch.unmarkNotACopy(g) }
+                    Spacer(Modifier.width(10.dp))
+                }
+                g.forEach { t ->
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("${t.title} · ${t.artist}" + if (t.album.isNotEmpty()) " · ${t.album}" else "", style = T.body, maxLines = 1,
+                                overflow = TextOverflow.Ellipsis)
+                            Text(listOf(Music.copyInfo(t), org.omarchy.music.fmtTime(t.duration)).filter { it.isNotEmpty() }.joinToString(" · "), style = T.sub)
+                            Text(Music.whereIs(t), style = T.time, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        Text("▶", style = T.title.copy(color = C.accent), modifier = Modifier.clickable { Music.playFrom(listOf(t), 0, false) }.padding(8.dp))
+                    }
                 }
             }
         }

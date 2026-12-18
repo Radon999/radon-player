@@ -109,6 +109,24 @@ object LibraryMatch {
         Music.toast("“${g[0].title}”: not a copy, so it isn't listed here again")
     }
 
+    /** (blocking; 8.4.22, the owner's) The songs here twice you marked Not a copy, to look over and unmark: each group's
+     *  best copy first. */
+    fun markedNotACopy(): List<List<Track>> {
+        val no = Music.notDupes
+        if (no.isEmpty()) return emptyList()
+        return runCatching { Music.mySongs() }.getOrDefault(emptyList())
+            .filter { it.title.isNotBlank() }.groupBy { LibraryMatchRules.key(it.title, it.artist) }.values
+            .filter { it.size > 1 && Music.dupeKey(it) in no }.map { g -> g.sortedByDescending { Music.copyRank(it) } }
+            .sortedBy { it[0].title.lowercase() }
+    }
+
+    /** (8.4.22, the owner's) Not a copy taken back: the song is listed in Songs here twice again. */
+    fun unmarkNotACopy(g: List<Track>) {
+        Music.notDupes = Music.notDupes - Music.dupeKey(g); Music.saveState()
+        Music.musicVersion++
+        Music.toast("“${g[0].title}”: back in Songs here twice")
+    }
+
     fun tally(): Pair<String, String> {
         val t = loaded()
         if (t.songs.isEmpty()) return "" to ""
