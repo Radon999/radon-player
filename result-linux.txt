@@ -1,7 +1,6 @@
-commit 3e20d3f23f481c6b058d9992b7f7a0116c5f6183 · run 50197282356 · Fri Dec 18 01:14:39 UTC 2026
+commit 6837fd18022f922fd75719917acb2465213199b8 · run 50199122315 · Fri Dec 18 01:40:06 UTC 2026
 SHARED TESTS: 259 suites, 1260 tests, 0 failed
-APP TESTS: 19 suites, 57 tests, 1 failed
-  FAILED org.omarchy.music.YouTubeAudioTest.findsAudio
+APP TESTS: 19 suites, 57 tests, 0 failed
 PC TESTS (the app's logic, started without a window): no results (it didn't get that far)
 THE DJ'S VOICE (Pocket TTS, made for real): 
 PC COMPILES: yes
@@ -22,38 +21,31 @@ LINUX SCREENS: Settings' 10 sections pictured on one sheet (linux-settings.jpg)
 LINUX SCREENS: the 32 new presets pictured on one sheet (linux-presets.jpg)
 LINUX LINKS: Tidal's sign-in was asked for, and the desktop's opener was handed: https://login.tidal.com/authorize
 --- errors
-org.omarchy.music.YouTubeAudioTest > findsAudio FAILED
-    org.schabi.newpipe.extractor.exceptions.ParsingException at YouTubeAudioTest.kt:14
+e: The daemon has terminated unexpectedly on startup attempt #1 with error code: 0. The daemon process output:
+    1. Kotlin compile daemon is ready
 
---
-> Task :app:testDebugUnitTest FAILED
-> Task :desktop:compileTestJava NO-SOURCE
-> Task :desktop:testClasses
 --
 > Task :desktop:test FAILED
 
-FAILURE: Build completed with 2 failures.
---
-* What went wrong:
-Execution failed for task ':app:testDebugUnitTest'.
-> There were failing tests. See the report at: file:///home/runner/work/radon-player/radon-player/android/app/build/reports/tests/testDebugUnitTest/index.html
+FAILURE: Build failed with an exception.
 --
 * What went wrong:
 Execution failed for task ':desktop:test'.
 > Process 'Gradle Test Executor 3' finished with non-zero exit value 134
 --
-BUILD FAILED in 7m 14s
+BUILD FAILED in 7m 48s
 60 actionable tasks: 60 executed
 --- the end of the log
-Execution failed for task ':app:testDebugUnitTest'.
-> There were failing tests. See the report at: file:///home/runner/work/radon-player/radon-player/android/app/build/reports/tests/testDebugUnitTest/index.html
+# If you would like to submit a bug report, please visit:
+#   https://github.com/adoptium/adoptium-support/issues
+# The crash happened outside the Java Virtual Machine in native code.
+# See problematic frame for where to report the bug.
+#
 
-* Try:
-> Run with --scan to get full insights.
-==============================================================================
+> Task :desktop:test FAILED
 
-2: Task failed with an exception.
------------
+FAILURE: Build failed with an exception.
+
 * What went wrong:
 Execution failed for task ':desktop:test'.
 > Process 'Gradle Test Executor 3' finished with non-zero exit value 134
@@ -65,7 +57,6 @@ Execution failed for task ':desktop:test'.
 > Run with --info or --debug option to get more log output.
 > Run with --scan to get full insights.
 > Get more help at https://help.gradle.org.
-==============================================================================
 
 Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
 
@@ -73,5 +64,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 7m 14s
+BUILD FAILED in 7m 48s
 60 actionable tasks: 60 executed
