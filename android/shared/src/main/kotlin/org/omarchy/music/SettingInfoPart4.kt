@@ -214,6 +214,21 @@ Off: it is treated as headphones or a speaker. Turn it off if you marked earbuds
 
 Android Auto is always known to be the car, so this is for the car's own Bluetooth.
 """),
+        "Android Auto setup" to Info("""
+Radon Player is installed from GitHub, not the Play Store, and Android Auto only lists apps like that when its Unknown sources setting is on. Without it, Radon Player isn't in the car's apps or in Android Auto's Customize launcher, and the car's music card shows Android Auto's own suggestions (news) instead of your music.
+
+To turn it on, once, parked:
+1. Open the Android Auto settings on the phone (Settings › Connected devices › Android Auto).
+2. Scroll to the bottom and tap Version about 10 times, until it asks to allow developer settings, then OK.
+3. Tap ⋮ (top right) › Developer settings, and tick Unknown sources.
+4. Disconnect from the car and connect again. Radon Player is back in the car's apps: open it there once.
+
+Resetting Android Auto (or the car's screen, or clearing Android Auto's storage) turns Unknown sources off again, so do it again after a reset.
+
+If Android Auto starts while your music plays and doesn't reach Radon Player within a minute, the phone shows a notification with these steps (once each drive), and Settings › Problems notes it.
+
+The news card itself is Android Auto's, not Radon Player's: the app can't turn it off. It fills the music card's place only when no music app is linked, so once Radon Player is listed and playing, your music shows there.
+""", phone = """Phone only: the PC has no Android Auto."""),
         "Car always wins" to Info("""
 On: whenever your car is connected, by its own Bluetooth or by Android Auto, the car has the music and the car's equalizer, even when headphones are connected too. It is a failsafe for an earbud left in a pocket or on the seat taking the music away from the car. This setting is on the phone only.
 

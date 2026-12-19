@@ -138,11 +138,12 @@ fun watchOutputs(ctx: Ctx, changed0: () -> Unit) {
     }
     // Android Auto coming and going (wired or wireless): it says so with a broadcast, and its state is asked for
     Outputs.carProjecting = Outputs.projecting(ctx)
+    runCatching { AutoHint.projecting(Outputs.carProjecting) }   // (8.4.24) Android Auto not listing the app: said
     runCatching { BtRoute.check() }
     androidx.core.content.ContextCompat.registerReceiver(ctx, object : android.content.BroadcastReceiver() {
         override fun onReceive(c: android.content.Context, i: android.content.Intent) {
             val now = Outputs.projecting(ctx)
-            if (now != Outputs.carProjecting) { Outputs.carProjecting = now; changed() }
+            if (now != Outputs.carProjecting) { Outputs.carProjecting = now; changed(); runCatching { AutoHint.projecting(now) } }
         }
     }, android.content.IntentFilter("androidx.car.app.connection.action.CAR_CONNECTION_UPDATED"),
         androidx.core.content.ContextCompat.RECEIVER_EXPORTED)

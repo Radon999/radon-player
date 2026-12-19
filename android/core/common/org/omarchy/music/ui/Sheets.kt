@@ -1608,6 +1608,8 @@ private fun PlaybackLines(ui: Ui) {
     NewestBtLine()
     if (onPhone) CarFirstLine()
     if (onPhone) CarMarkLine()
+    // (8.4.24, the owner's) Android Auto only lists the app with its Unknown sources setting on: the steps, in the ⓘ
+    if (onPhone) Line("Android Auto setup", "", false) {}
     }
     // (8.4.13, the owner's) Between songs: Normal, Gapless or Crossfade (crossfade was in the Equalizer, hard to find),
     // with crossfade's length, Smart transitions and Transition pairs beside it

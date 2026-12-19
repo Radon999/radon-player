@@ -103,7 +103,7 @@ object Car {
 
     val callback = object : MediaLibrarySession.Callback {
         override fun onConnect(session: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult {
-            if (controller.packageName == GEARHEAD) { Outputs.carProjecting = true; runCatching { BtRoute.check() }; Music.outputChanged() }
+            if (controller.packageName == GEARHEAD) { Outputs.carProjecting = true; runCatching { AutoHint.reachedNow() }; runCatching { BtRoute.check() }; Music.outputChanged() }
             val base = super.onConnect(session, controller)
             return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
                 .setAvailableSessionCommands(base.availableSessionCommands.buildUpon().add(FAVORITE).add(SHUFFLE).add(REPEAT).add(DOWNLOAD).build())
