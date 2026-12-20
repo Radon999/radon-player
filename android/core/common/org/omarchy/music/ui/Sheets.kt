@@ -1105,9 +1105,9 @@ private fun LyricsMoodsLines(ui: Ui) {
                     "Only the ones the scan found (keep the moods I chose and my mood examples)" to {
                         go(M.REMOVE_SCANNED, "This forgets every mood the scans found. Moods you chose yourself (kept for good or until a rescan) and your mood examples stay, in the app and in their files.") },
                     "The scan's and the ones I chose (keep my mood examples; mine are backed up first)" to {
-                        go(M.REMOVE_WITH_MINE, "This forgets every mood the scans found and every mood you chose yourself. Your mood examples stay, and their songs keep the moods you gave them. The moods you chose are backed up first: Restore moods (the Moods tab, and here) puts them back whenever you like.") },
+                        go(M.REMOVE_WITH_MINE, "This forgets every mood the scans found and every mood you chose yourself. Your mood examples stay, and their songs keep the moods you gave them. The moods you chose are backed up first: Restore removed moods (the Moods tab, and here) puts them back whenever you like.") },
                     "Every mood, my mood examples too (mine and the examples are backed up first)" to {
-                        go(M.REMOVE_EVERYTHING, "This forgets every mood on every song: the scans', the ones you chose yourself, and all your mood examples (Mood is right / wrong), for a completely fresh scan. Your mood examples and the moods you chose are backed up first: Restore moods (the Moods tab, and here) puts them back whenever you like. The backup is kept until you restore it, or until you remove newer ones in its place.") })
+                        go(M.REMOVE_EVERYTHING, "This forgets every mood on every song: the scans', the ones you chose yourself, and all your mood examples (Mood is right / wrong), for a completely fresh scan. Your mood examples and the moods you chose are backed up first: Restore removed moods (the Moods tab, and here) puts them back whenever you like. The backup is kept until you restore it, or until you remove newer ones in its place.") })
             }
         }
     }

@@ -730,7 +730,7 @@ private fun MoodExamplesRow() {
     }
 }
 
-/** (8.4.27, the owner's) Restore moods: the mood examples and your own (Tagger) moods Remove all moods took away (kept until put back, or
+/** (8.4.27, the owner's) Restore removed moods (a backup of its own, apart from Back up moods): the mood examples and your own (Tagger) moods Remove all moods took away (kept until put back, or
  *  until newer ones are removed in their place). Nothing when none are kept. */
 @Composable
 internal fun RestoreRemovedExamples() {
@@ -738,11 +738,11 @@ internal fun RestoreRemovedExamples() {
     if (n == 0) return
     val day = if (at > 0) java.time.Instant.ofEpochSecond(at).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString() else ""
     Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("%,d mood example%s and mood%s you chose, removed%s, %s backed up".format(n, if (n != 1) "s" else "", if (n != 1) "s" else "",
-            if (day.isNotEmpty()) " $day" else "", if (n != 1) "are" else "is"), style = T.sub, modifier = Modifier.weight(1f))
-        Pill("Restore moods") {
+        Text("Removed moods kept: %,d of yours (mood examples and moods you chose) that Remove all moods took%s".format(n,
+            if (day.isNotEmpty()) " on $day" else ""), style = T.sub, modifier = Modifier.weight(1f))
+        Pill("Restore removed moods") {
             Ui.current?.confirm = ("Put back the %,d mood example%s and mood%s you chose that Remove all moods took away? A song you've given a new " +
-                "example or mood since keeps the new one. Their songs get the moods you gave them again, with no scan.").format(n, if (n != 1) "s" else "", if (n != 1) "s" else "") to {
+                "example or mood since keeps the new one. Their songs get the moods you gave them again, with no scan. (This is not Back up moods' backup: that one stays as it is.)").format(n, if (n != 1) "s" else "", if (n != 1) "s" else "") to {
                 Music.bg({ org.omarchy.music.MoodExamples.restoreRemoved() }) { got, _ ->
                     org.omarchy.music.MoodExamples.version++
                     Music.toast(if ((got ?: 0) > 0) "%,d restored".format(got) else "Every one of those songs has a newer example or mood already")
