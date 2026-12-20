@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.height
+import kotlinx.coroutines.launch
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
@@ -82,32 +84,65 @@ internal fun RescanNotice(inset: Boolean = true) {
 
 /** (8.4.6, the owner's) Lyrics… wherever moods are chosen by hand (the Tagger, Mood is right / wrong, Check these,
  *  the Mood quiz, Queued mood edits): the song's lyrics in a window of their own, big enough to read, to judge its
- *  mood by its words. Found as the lyrics are anywhere in the app (the file, then the lyrics sites). */
+ *  mood by its words. Found as the lyrics are anywhere in the app (the file, then the lyrics sites).
+ *  (8.4.25, the owner's) Timed when they can be: the line being sung lit up and kept in view as the song plays, with the
+ *  song's own Play and seek bar in the window, so you see where you are in the song and in its words together; a tap
+ *  on a line plays it from there. [play] starts the song as the screen behind would (its own list). */
 @Composable
-internal fun LyricsButton(t: Track) {
+internal fun LyricsButton(t: Track, play: (() -> Unit)? = null) {
     var open by remember(t.id) { mutableStateOf(false) }
     Pill("Lyrics…", quiet = true) { open = true }
-    if (open) LyricsWindow(t) { open = false }
+    if (open) LyricsWindow(t, play) { open = false }
 }
 
 @Composable
-internal fun LyricsWindow(t: Track, close: () -> Unit) {
+internal fun LyricsWindow(t: Track, play: (() -> Unit)? = null, close: () -> Unit) {
     var words by remember(t.id) { mutableStateOf<String?>(null) }
+    var timed by remember(t.id) { mutableStateOf<List<Pair<Double, String>>>(emptyList()) }
     var done by remember(t.id) { mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(t.id) {
-        Music.bg({ org.omarchy.music.LyricsScan.wordsFor(t) }) { r, _ ->
-            words = r?.first ?: if (r?.second == true) "(An instrumental: no words.)" else null
+        Music.bg({
+            val g = runCatching { org.omarchy.music.Lyrics.get(Music.ctx, t) }.getOrNull()
+            var lines = org.omarchy.music.Lyrics.parseLrc(g?.synced)
+            // Only the words here (the file's): their timing looked up as the Lyrics tab does
+            if (lines.isEmpty() && g?.instrumental != true)
+                lines = org.omarchy.music.Lyrics.parseLrc(runCatching { org.omarchy.music.Lyrics.timed(Music.ctx, t) }.getOrNull())
+            Triple(lines, g?.let { org.omarchy.music.LyricsTags.words(it) }, g?.instrumental == true)
+        }) { r, _ ->
+            timed = r?.first.orEmpty()
+            words = r?.second ?: if (r?.third == true) "(An instrumental: no words.)" else null
             done = true
         }
     }
+    val start = play ?: { Music.playList(listOf(t)) }
+    val here = Music.current()?.id == t.id
     androidx.compose.material3.AlertDialog(onDismissRequest = close, containerColor = C.light,
         title = { Text(t.title + " · " + t.artist.split(",")[0].trim(), style = T.head) },
         text = {
-            androidx.compose.foundation.layout.Box(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState())) {
-                androidx.compose.foundation.text.selection.SelectionContainer {
-                    Text(words ?: if (done) "No lyrics found for this song." else "Finding the lyrics…", style = T.body.copy(lineHeight = 24.sp))
+            androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Pill(if (here && !Music.paused) "❚❚ Pause" else "▶ Play", quiet = !here) { if (here) Music.togglePause() else start() }
+                    Text(if (timed.isNotEmpty()) (if (here) "The line being sung is lit: tap a line to play from there" else "Play it to follow along")
+                        else if (done && words != null) "These lyrics have no timing: the words only" else "", style = T.sub)
+                }
+                PreviewSeek(t)
+                if (timed.isNotEmpty())
+                    androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(420.dp)) {
+                        Synced(timed, ink = C.fg, size = 17.sp, follow = here) { at ->
+                            if (Music.current()?.id == t.id) { Music.seek(at); if (Music.paused) Music.togglePause() }
+                            else {
+                                start()
+                                Music.scope.launch { kotlinx.coroutines.delay(900); if (Music.current()?.id == t.id) Music.seek(at) }
+                            }
+                        }
+                    }
+                else androidx.compose.foundation.layout.Box(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                    androidx.compose.foundation.text.selection.SelectionContainer {
+                        Text(words ?: if (done) "No lyrics found for this song." else "Finding the lyrics…", style = T.body.copy(lineHeight = 24.sp))
+                    }
                 }
             }
         },
         confirmButton = { androidx.compose.material3.TextButton(close) { Text("Close", color = C.accent) } })
 }
+

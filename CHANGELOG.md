@@ -4,6 +4,10 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 8.4.25: Lyrics that follow the song in Mood is right / wrong (Android, Windows and Linux)
+
+- **Lyrics… follows the song:** the Lyrics window in Mood is right / Mood is wrong (and wherever moods are chosen by hand: the Tagger, Check these, the Mood quiz, Queued mood edits) now shows timed lyrics when the song has them: the line being sung is lit up and kept in view as the song plays, the song's own Play and seek bar are in the window so you see where you are in the song and in its words together, and a tap on a line plays it from there. Lyrics with no timing show the words, as before. The same on the phone and the PC.
+
 ## 8.4.24: Android Auto's Unknown sources step, in the app (Android)
 
 - **Android Auto setup:** after resetting Android Auto, Radon Player wasn't in the car's apps any more and the car showed news instead of the music. Radon Player comes from GitHub, not the Play Store, and Android Auto only lists apps like that with its Unknown sources setting on, which a reset turns off. A new row, Settings › Playback › Bluetooth and outputs › **Android Auto setup**, has the steps in its ⓘ (Android Auto's settings › tap Version about 10 times › ⋮ › Developer settings › Unknown sources). And when Android Auto starts while your music plays but never reaches Radon Player, the phone shows a notification with the same steps (once each drive). The news card is Android Auto's own: the app can't turn it off, but it only shows when no music app is linked. Phone only: the PC has no Android Auto.

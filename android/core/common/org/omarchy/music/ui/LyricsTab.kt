@@ -232,7 +232,8 @@ private fun NoteCard(n: Lyrics.Noted, page: String?, modifier: Modifier, close: 
  *  and smaller on the cover's colour. */
 @Composable
 internal fun Synced(lines: List<Pair<Double, String>>, ink: androidx.compose.ui.graphics.Color = LOOK_ACCENT,
-                    size: androidx.compose.ui.unit.TextUnit = 19.sp) {
+                    size: androidx.compose.ui.unit.TextUnit = 19.sp, follow: Boolean = true,
+                    tap: (Double) -> Unit = { Music.seek(it) }) {
     var pos by remember { mutableDoubleStateOf(Music.livePosition()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -249,7 +250,8 @@ internal fun Synced(lines: List<Pair<Double, String>>, ink: androidx.compose.ui.
     }
     val times = remember(lines) { lines.map { it.first } }
     // The line being sung: a quarter second early, as you read ahead.
-    val cur = times.indexOfLast { it <= pos + 0.25 }
+    // (follow off: another song is playing, so nothing is lit)
+    val cur = if (follow) times.indexOfLast { it <= pos + 0.25 } else -1
     val list = rememberLazyListState()
     val dragged by list.interactionSource.collectIsDraggedAsState()
     var touched by remember { mutableLongStateOf(0L) }
@@ -271,7 +273,7 @@ internal fun Synced(lines: List<Pair<Double, String>>, ink: androidx.compose.ui.
                     // all in the look's colour: the line being sung full and glowing in a neon look, the rest fainter
                     color = when { i == cur -> ink; i < cur -> ink.copy(alpha = 0.4f); else -> ink.copy(alpha = 0.62f) },
                     shadow = if (i == cur) C.shadow else null),
-                modifier = Modifier.fillMaxWidth().clickable { Music.seek(at) }.padding(vertical = 7.dp))
+                modifier = Modifier.fillMaxWidth().clickable { tap(at) }.padding(vertical = 7.dp))
         }
     }
 }

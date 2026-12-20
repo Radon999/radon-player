@@ -104,7 +104,7 @@ fun MoodVerdictSheet(ui: Ui, tracks: List<Track>, right: Boolean) {
                         Pill(if (playing && !Music.paused) "❚❚ Pause" else "▶ Play", quiet = !playing) {
                             if (playing) Music.togglePause() else Music.playFrom(songs, songs.indexOfFirst { it.id == t.id }, radio = false)
                         }
-                        LyricsButton(t)
+                        LyricsButton(t) { Music.playFrom(songs, songs.indexOfFirst { it.id == t.id }, radio = false) }
                         if (saved[t.id] == true) {
                             // saved on its own: done (the Save at the top leaves it out)
                             MoodMark(t, 16.dp)
