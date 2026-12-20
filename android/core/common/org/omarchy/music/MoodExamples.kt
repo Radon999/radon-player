@@ -60,7 +60,7 @@ object MoodExamples {
         return true
     }
 
-    private var markedFor: Triple<String, String, Boolean>? = null
+    private var markedFor: Triple<String, String, String>? = null
     private var markedSet: Map<Pair<String, String>, Boolean> = emptyMap()
 
     /** (8.4.4, the owner's) Whether a song already has an example (a 🙂 on its row): every one you marked, kept after
@@ -73,13 +73,15 @@ object MoodExamples {
     /** Its moods were right already (Mood is right, or set to what it had): the face with a green tick. */
     const val RIGHT = 2
 
-    /** (8.4.11, the owner's) Which example a song is: [NOT_MARKED], [CHANGED] or [RIGHT] (the newest example of it counts). */
+    /** (8.4.11, the owner's) Which example a song is: [NOT_MARKED], [CHANGED] or [RIGHT] (the newest example of it counts).
+     *  (8.4.27, the owner's) The base app's examples count for everyone, not only on the creator's account: a song the
+     *  app already has an example of shows its face, and isn't one to make an example of again. */
     fun markOf(t: Track): Int {
         version
-        val k = Triple(Prefs.text(MoodExampleRules.PREF), Prefs.text(MoodExampleRules.MOVED), Prefs.on(CREATOR_KEY))
+        val k = Triple(Prefs.text(MoodExampleRules.PREF), Prefs.text(MoodExampleRules.MOVED), Prefs.text(LIVE_KEY))
         if (k != markedFor) {
             // the base app's first, then the moved ones, then yours: a later one of the same song wins
-            val all = (if (k.third) base() else emptyList()) + MoodExampleRules.all(k.second) + MoodExampleRules.all(k.first)
+            val all = base() + MoodExampleRules.all(k.second) + MoodExampleRules.all(k.first)
             markedSet = all.sortedBy { it.at }.associate { it.key to it.right }
             markedFor = k
         }
@@ -87,14 +89,14 @@ object MoodExamples {
         return when (markedSet[statsKey(t.title, t.artist)]) { null -> NOT_MARKED; true -> RIGHT; false -> CHANGED }
     }
 
-    @Volatile private var moodsFor: Pair<Triple<String, String, Boolean>, Map<Pair<String, String>, List<String>>>? = null
+    @Volatile private var moodsFor: Pair<Triple<String, String, String>, Map<Pair<String, String>, List<String>>>? = null
 
     /** (8.4.11, the owner's) The moods your examples give a song, on any copy of it (clean or explicit, a new download of
      *  it): what you marked right, or what you set it to. Null when it has none. Safe off the screen's thread. */
     fun moodsOf(t: Track): List<String>? {
-        val k = Triple(Prefs.text(MoodExampleRules.PREF), Prefs.text(MoodExampleRules.MOVED), Prefs.on(CREATOR_KEY))
+        val k = Triple(Prefs.text(MoodExampleRules.PREF), Prefs.text(MoodExampleRules.MOVED), Prefs.text(LIVE_KEY))
         val got = moodsFor?.takeIf { it.first == k }?.second ?: run {
-            val all = (if (k.third) base() else emptyList()) + MoodExampleRules.all(k.second) + MoodExampleRules.all(k.first)
+            val all = base() + MoodExampleRules.all(k.second) + MoodExampleRules.all(k.first)
             MoodExampleRules.moodsBySong(all).also { moodsFor = k to it }
         }
         if (got.isEmpty() || t.title.isBlank()) return null
