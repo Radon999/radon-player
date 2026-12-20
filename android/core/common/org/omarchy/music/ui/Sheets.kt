@@ -1104,13 +1104,14 @@ private fun LyricsMoodsLines(ui: Ui) {
                 Ui.current?.choices = "Remove which moods? Even the ones you chose yourself?" to listOf(
                     "Only the ones the scan found (keep the moods I chose and my mood examples)" to {
                         go(M.REMOVE_SCANNED, "This forgets every mood the scans found. Moods you chose yourself (kept for good or until a rescan) and your mood examples stay, in the app and in their files.") },
-                    "The scan's and the ones I chose (keep my mood examples)" to {
-                        go(M.REMOVE_WITH_MINE, "This forgets every mood the scans found and every mood you chose yourself. Your mood examples stay, and their songs keep the moods you gave them.") },
-                    "Every mood, my mood examples too" to {
-                        go(M.REMOVE_EVERYTHING, "This forgets every mood on every song: the scans', the ones you chose yourself, and all your mood examples (Mood is right / wrong), for a completely fresh scan. Your examples can't be brought back afterwards (unless you have a backup).") })
+                    "The scan's and the ones I chose (keep my mood examples; mine are backed up first)" to {
+                        go(M.REMOVE_WITH_MINE, "This forgets every mood the scans found and every mood you chose yourself. Your mood examples stay, and their songs keep the moods you gave them. The moods you chose are backed up first: Restore moods (the Moods tab, and here) puts them back whenever you like.") },
+                    "Every mood, my mood examples too (mine and the examples are backed up first)" to {
+                        go(M.REMOVE_EVERYTHING, "This forgets every mood on every song: the scans', the ones you chose yourself, and all your mood examples (Mood is right / wrong), for a completely fresh scan. Your mood examples and the moods you chose are backed up first: Restore moods (the Moods tab, and here) puts them back whenever you like. The backup is kept until you restore it, or until you remove newer ones in its place.") })
             }
         }
     }
+    RestoreRemovedExamples()   // (8.4.27) the mood examples Remove all moods › Every mood took away, kept to put back
     var on by remember { mutableStateOf(org.omarchy.music.Moods.aiSwitch()) }
     var key by remember { mutableStateOf(org.omarchy.music.Prefs.text(org.omarchy.music.Moods.AI_KEY)) }
     Line("AI reading of lyrics (optional)", if (on && key.isNotBlank()) "Lyrics are read by Claude, with your key" else if (on) "No key saved yet: lyrics are read on this $DEVICE" else "",

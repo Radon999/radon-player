@@ -233,7 +233,8 @@ Songs need lyrics for this to help: run the Lyrics scanner first. A song with no
 • Remove all moods: takes moods out of the files and forgets what the scans heard and read, so Scan moods starts those songs from the very beginning. It asks which moods go:
   – Only the ones the scan found: the moods you chose yourself and your mood examples stay, in the app and in their files.
   – The scan's and the ones you chose: only your mood examples stay (their songs keep the moods you gave them).
-  – Every mood, your mood examples too: a completely fresh start, as if no mood had ever been given. Your examples can't be brought back afterwards unless you have a backup.
+  – Every mood, your mood examples too: a completely fresh start, as if no mood had ever been given.
+The moods you chose yourself and the mood examples it takes are backed up first: Restore moods (here, and on the Moods tab) puts them back, with no scan (a song you've given a new mood or example since keeps the new one). The backup is kept until you restore it, or until Remove all moods takes newer ones in its place.
 Streamed songs in your library are cleared the same way as your files.
 
 The first two keep the moods you picked yourself. None of them can run while a scan is running: wait for it, or stop it, first. If Remove all moods can't change some files, it says how many, and Settings › Problems says which and why."""),

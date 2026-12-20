@@ -163,9 +163,45 @@ object MoodExamples {
     /** (8.4.27, the owner's) Remove all moods › Everything: every mood example of yours forgotten (the ones that come
      *  with the app stay in it). */
     fun removeAllOwn() {
+        val own = Prefs.text(MoodExampleRules.PREF); val moved = Prefs.text(MoodExampleRules.MOVED)
+        // (8.4.27, the owner's) kept first, until they're put back or newer examples are removed in their place (with
+        // none to keep, the last ones kept stay kept)
+        if (MoodExampleRules.all(own).isNotEmpty() || MoodExampleRules.all(moved).isNotEmpty()) {
+            Prefs.setText(REMOVED_KEY, own); Prefs.setText(REMOVED_MOVED_KEY, moved)
+            Prefs.setText(REMOVED_AT, (System.currentTimeMillis() / 1000).toString())
+        }
         Prefs.setText(MoodExampleRules.PREF, "")
         Prefs.setText(MoodExampleRules.MOVED, "")
         changed()
+    }
+
+    /** (8.4.27, the owner's) The mood examples Remove all moods › Every mood took away, kept to put back. */
+    private const val REMOVED_KEY = "mood_examples_removed"
+    private const val REMOVED_MOVED_KEY = "mood_examples_removed_moved"
+    internal const val REMOVED_AT = "mood_examples_removed_at"
+
+    /** How many removed examples are kept to put back (0: none), and when they were removed (seconds). */
+    fun removedKept(): Pair<Int, Long> {
+        version
+        val n = MoodExampleRules.all(Prefs.text(REMOVED_KEY)).size + MoodExampleRules.all(Prefs.text(REMOVED_MOVED_KEY)).size +
+            MineBackupRules.parse(Prefs.text(MineBackupRules.PREF)).size   // (8.4.27) and the moods you chose yourself
+        return n to (Prefs.text(REMOVED_AT).toLongOrNull() ?: 0L)
+    }
+
+    /** Put the removed examples back (with any made since: for a song with both, the newer counts). How many came back. */
+    fun restoreRemoved(): Int {
+        val mine = runCatching { Moods.restoreMine() }.onFailure { Crashes.caught(it) }.getOrDefault(0)   // (8.4.27) your own moods too
+        // (a song given a new example since keeps the new one)
+        val now = (MoodExampleRules.all(Prefs.text(MoodExampleRules.PREF)) + MoodExampleRules.all(Prefs.text(MoodExampleRules.MOVED))).mapTo(HashSet()) { it.key }
+        val own = MoodExampleRules.all(Prefs.text(REMOVED_KEY)).filter { it.key !in now }
+        val moved = MoodExampleRules.all(Prefs.text(REMOVED_MOVED_KEY)).filter { it.key !in now }
+        if (own.isEmpty() && moved.isEmpty()) { Prefs.setText(REMOVED_KEY, ""); Prefs.setText(REMOVED_MOVED_KEY, ""); Prefs.setText(REMOVED_AT, ""); changed(); return mine }
+        if (own.isNotEmpty()) Prefs.setText(MoodExampleRules.PREF, MoodExampleRules.add(Prefs.text(MoodExampleRules.PREF), own))
+        if (moved.isNotEmpty()) Prefs.setText(MoodExampleRules.MOVED, MoodExampleRules.add(Prefs.text(MoodExampleRules.MOVED), moved))
+        Prefs.setText(REMOVED_KEY, ""); Prefs.setText(REMOVED_MOVED_KEY, ""); Prefs.setText(REMOVED_AT, "")
+        changed()
+        Moods.keepNow()   // every song's moods worked out again with them
+        return own.size + moved.size + mine
     }
 
     fun remove(e: MoodExampleRules.Example) {

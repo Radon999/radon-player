@@ -837,6 +837,17 @@ object Moods {
                     runCatching { MoodExamples.moodsOf(t) }.getOrNull() != null
             }.mapTo(HashSet()) { it.first }
             val paths = songs.map { it.first }.filter { it !in keep }
+            // (8.4.27, the owner's) The moods you gave songs yourself that go now are kept, to put back with Restore
+            if (mode != REMOVE_SCANNED) runCatching {
+                val mine = synchronized(lock) { known.entries.filter { (p, e) -> p !in keep && e.own.isNotEmpty() }.map { it.key to it.value } }
+                    .map { (p, e) -> MineBackupRules.Mine(e.song.ifEmpty { songs.firstOrNull { it.first == p }?.second?.let { StreamLibraryRules.key(it) }.orEmpty() },
+                        if (isStream(p)) "" else p, e.picked, e.soft) }
+                if (mine.isNotEmpty()) {
+                    Prefs.setText(MineBackupRules.PREF, MineBackupRules.keep(Prefs.text(MineBackupRules.PREF), mine))
+                    Prefs.setText(MoodExamples.REMOVED_AT, (System.currentTimeMillis() / 1000).toString())
+                    Music.scope.launch { MoodExamples.version++ }
+                }
+            }.onFailure { Crashes.caught(it) }
             var changed = 0; var left = 0; var stuck = 0
             val names = setOf(MoodTag.MOOD, MoodTag.MOOD_LYRICS)
             // As the file has them (any MOOD tag, ours or another app's), read the way the Moods tab counts them
@@ -1642,6 +1653,34 @@ object Moods {
         AI_MOODS.joinToString(", ") { "\"$it\": 0.0" } + "}, \"valence\": -1 (gloomy) to 1 (glad), \"energy\": 0 " +
         "(calm) to 1 (charged), \"themes\": up to 3 one-word themes in lower case, \"confidence\": 0 to 1, \"meaning\": " +
         "one short line (under 15 words) on what the song is about, without quoting it}."
+
+    /** (8.4.27, the owner's) Put back the moods you chose yourself that Remove all moods took away: each song found by
+     *  name and artist (wherever its file is now; else where it was, else its stream), unless it has a mood of yours
+     *  again. Written into the file as a pick would be. How many came back. */
+    fun restoreMine(): Int {
+        val list = MineBackupRules.parse(Prefs.text(MineBackupRules.PREF))
+        Prefs.setText(MineBackupRules.PREF, "")
+        if (list.isEmpty()) return 0
+        load()
+        val bySong = runCatching { moodSongs() }.getOrDefault(emptyList()).associateBy { StreamLibraryRules.key(it) }
+        var n = 0
+        for (m in list) {
+            val t = bySong[m.song]
+            val p = t?.let { pathOf(it) } ?: m.path.takeIf { it.isNotEmpty() && synchronized(lock) { known.containsKey(it) } }
+                ?: m.song.takeIf { it.isNotEmpty() }?.let { StreamLibraryRules.MOOD_KEY + it } ?: continue
+            val e = synchronized(lock) { known[p] } ?: MoodEntry(mtime = if (isStream(p)) 1L else 0L, song = m.song)
+            if (e.own.isNotEmpty()) continue
+            var now = e.copy(picked = m.picked, soft = m.soft, song = e.song.ifEmpty { m.song })
+            val mood = m.picked.ifEmpty { m.soft }
+            if (mood != e.inFile && canWrite(p) && !Music.inUse(p) && runCatching { writeMoodTo(p, mood) }.getOrDefault(false))
+                now = now.copy(mtime = modifiedOf(p) ?: now.mtime, inFile = mood, wrote = if (m.picked.isNotEmpty()) now.wrote else mood)
+            synchronized(lock) { known[p] = now }
+            n++
+        }
+        runCatching { save() }
+        Music.scope.launch { version++ }
+        return n
+    }
 
     // ---- your own mood for a song (Tagger) ----
 

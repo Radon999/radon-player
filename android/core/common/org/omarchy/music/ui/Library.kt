@@ -711,6 +711,8 @@ private fun MoodExamplesRow() {
         Text(if (own.isEmpty()) "Your mood examples" else "Your mood examples (%,d right, %,d wrong)".format(r, w), style = T.title)
         Text("Select songs (one or many) › Mood is right, or Mood is wrong… to tick what they should be. Each one is kept as an " +
             "example: the app and its AI learn from yours, on this device and your synced one; they never change anyone else's app.", style = T.sub)
+        // (8.4.27, the owner's) the examples Remove all moods › Every mood took away, kept to put back
+        RestoreRemovedExamples()
         if (own.isNotEmpty()) Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             if (busy) Text("Getting them ready…", style = T.sub)
             else Pill("Copy for Claude") {
@@ -722,6 +724,28 @@ private fun MoodExamplesRow() {
                         Music.toast("Copied: paste it in your message to Claude" +
                             if (org.omarchy.music.RemoteHost.supported) ". Also saved as " + org.omarchy.music.MoodExamples.file.absolutePath else "")
                     }
+                }
+            }
+        }
+    }
+}
+
+/** (8.4.27, the owner's) Restore moods: the mood examples and your own (Tagger) moods Remove all moods took away (kept until put back, or
+ *  until newer ones are removed in their place). Nothing when none are kept. */
+@Composable
+internal fun RestoreRemovedExamples() {
+    val (n, at) = org.omarchy.music.MoodExamples.removedKept()
+    if (n == 0) return
+    val day = if (at > 0) java.time.Instant.ofEpochSecond(at).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString() else ""
+    Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("%,d mood example%s and mood%s you chose, removed%s, %s backed up".format(n, if (n != 1) "s" else "", if (n != 1) "s" else "",
+            if (day.isNotEmpty()) " $day" else "", if (n != 1) "are" else "is"), style = T.sub, modifier = Modifier.weight(1f))
+        Pill("Restore moods") {
+            Ui.current?.confirm = ("Put back the %,d mood example%s and mood%s you chose that Remove all moods took away? A song you've given a new " +
+                "example or mood since keeps the new one. Their songs get the moods you gave them again, with no scan.").format(n, if (n != 1) "s" else "", if (n != 1) "s" else "") to {
+                Music.bg({ org.omarchy.music.MoodExamples.restoreRemoved() }) { got, _ ->
+                    org.omarchy.music.MoodExamples.version++
+                    Music.toast(if ((got ?: 0) > 0) "%,d restored".format(got) else "Every one of those songs has a newer example or mood already")
                 }
             }
         }
