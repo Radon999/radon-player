@@ -140,5 +140,86 @@ object MoodExamplesShipped {
         "Not An Option\tJuice WRLD\tEnergetic;Focus\tright\t\t1797406976295\n" +
         "Brave\tSara Bareilles\tFocus;Energetic\twrong\tHappy;Energetic\t1797404677358\n" +
         "Underdog\tImagine Dragons\tFocus;Romantic;Energetic\twrong\tHappy;Energetic\t1797403807927\n" +
+        "On Time\tWallows\tSad;Romantic;Groovy\tright\t\t1797795626407\n" +
+        "Hold It Down\tNoah Kahan\tSad;Calm\tright\t\t1797795382945\n" +
+        "Something, in General\tRitt Momney\tSad;Calm\tright\t\t1797795324726\n" +
+        "is your bedroom ceiling bored\tCavetown\tRomantic;Sad;Groovy\tright\t\t1797795078428\n" +
+        "better\tCavetown\tSad;Calm\tright\t\t1797795055427\n" +
+        "True Love Waits\tRadiohead\tRomantic;Sad;Calm\tright\t\t1797795021455\n" +
+        "My Head Is Not My Friend\tThe Wombats\tSad;Calm\tright\t\t1797794891712\n" +
+        "Jdnt\tGlass Animals\tDreamy;Sad;Calm\tright\t\t1797794457961\n" +
+        "Everlasting Love\tJuice WRLD\tRomantic;Sad;Groovy\tright\t\t1797794374893\n" +
+        "Anxious\tHippo Campus\tSad;Groovy\tright\t\t1797794350836\n" +
+        "The Way\tJuice WRLD\tSad;Calm\tright\t\t1797794216679\n" +
+        "Are You Serious\tKFlay\tSad;Groovy\tright\t\t1797793948920\n" +
+        "Burn\tJuice WRLD\tSad;Calm\tright\t\t1797793914020\n" +
+        "Excuse Me (II)\tNothing But Thieves\tSad;Calm\tright\t\t1797793883671\n" +
+        "Dear\tCavetown\tSad;Calm\tright\t\t1797793839625\n" +
+        "Souls\tHippo Campus\tBittersweet;Friendship;Groovy\twrong\tHappy;Groovy;Friendship\t1797792201153\n" +
+        "Best Friend\tImagine Dragons\tFriendship;Calm\twrong\tGroovy;Romantic\t1797792001492\n" +
+        "At The Risk Of Feeling Dumb\ttwenty one pilots\tFriendship;Bittersweet;Groovy\twrong\tBittersweet;Energetic;Friendship\t1797791845087\n" +
+        "Come Hang Out\tAJR\tFriendship;Bittersweet;Energetic\tright\t\t1797791607481\n" +
+        "Lemon Boy\tCavetown\tFriendship;Bittersweet;Energetic\twrong\tBittersweet;Groovy;Friendship\t1797791578036\n" +
+        "Z Nation\tJuice WRLD\tEnergetic;Focus;Friendship\twrong\tGroovy;Friendship\t1797791530938\n" +
+        "Backwards\tForrest\tFriendship;Happy;Groovy\tright\t\t1797791440479\n" +
+        "OTT\tBENEE\tBittersweet;Friendship;Energetic\twrong\tBittersweet;Groovy;Friendship\t1797791165627\n" +
+        "Hands\tCavetown\tBittersweet;Friendship;Energetic\twrong\tBittersweet;Groovy;Friendship\t1797790888359\n" +
+        "MIDDLE CHILD\tJ Cole\tFocus;Energetic;Friendship\tright\t\t1797790844873\n" +
+        "Compromised (v2)\tJuice WRLD\tFriendship;Calm\twrong\tGroovy;Friendship\t1797790433255\n" +
+        "Killing Lies\tThe Strokes\tFriendship;Energetic;Bittersweet\twrong\tBittersweet;Groovy;Friendship\t1797790384063\n" +
+        "GOOD TIME\tNiko Moon\tHappy;Friendship;Energetic\twrong\tHappy;Groovy;Friendship\t1797790287169\n" +
+        "All My Friends\tOwl City\tHappy;Friendship;Energetic\tright\t\t1797790237152\n" +
+        "Bounce Man\ttwenty one pilots\tBittersweet;Calm;Groovy;Friendship\twrong\tBittersweet;Groovy;Friendship\t1797790190138\n" +
+        "Take Some Time\tSurfaces\tFriendship;Happy;Energetic\twrong\tHappy;Calm;Romantic\t1797790031471\n" +
+        "Old Friends\tColdplay\tFriendship;Bittersweet;Calm\tright\t\t1797789965510\n" +
+        "Everything I Need\tQuinn XCII\tFriendship;Calm\twrong\tHappy;Groovy;Friendship\t1797789942437\n" +
+        "Relocate\tJuice WRLD\tEnergetic;Focus;Friendship\twrong\tEnergetic;Focus\t1797789793657\n" +
+        "Sophie's House\thalf•alive\tBittersweet;Friendship;Groovy\tright\t\t1797789593797\n" +
+        "Only Friend\tWallows\tBittersweet;Friendship;Energetic\tright\t\t1797789512114\n" +
+        "Punch Bowl\tPusha T\tEnergetic;Friendship\twrong\tEnergetic;Focus;Friendship\t1797789268830\n" +
+        "So Glad You Made It (feat Nick Hexum)\tDirty Heads\tHappy;Friendship;Energetic\twrong\tHappy;Groovy;Friendship\t1797789080064\n" +
+        "Ginger Lemonade\tGood Kid\tEnergetic;Friendship;Happy\tright\t\t1797788879619\n" +
+        "Sister\tKFlay\tFriendship;Happy;Energetic\tright\t\t1797788731203\n" +
+        "wav Good Days\tJuice WRLD\tEnergetic;Bittersweet;Friendship\twrong\tBittersweet;Groovy;Friendship\t1797788716635\n" +
+        "I FEEL IT (feat Burna Boy)\tJon Bellion\tFriendship;Bittersweet;Calm\twrong\tBittersweet;Groovy;Friendship\t1797788647313\n" +
+        "NLMB What I Claim\tJuice WRLD\tEnergetic;Focus;Friendship\tright\t\t1797788606213\n" +
+        "Thicker Than Dust\tKFlay\tFriendship;Bittersweet;Energetic\twrong\tBittersweet;Energetic;Focus;Friendship\t1797788436326\n" +
+        "Firebird (Alt Version)\tOwl City\tFriendship;Bittersweet;Calm\tright\t\t1797788330137\n" +
+        "Dan\tNoah Kahan\tFriendship;Bittersweet;Calm\tright\t\t1797788314563\n" +
+        "Bud Like You\tAJR\tHappy;Friendship;Energetic\tright\t\t1797788227875\n" +
+        "1997\tSaint Motel\tFriendship;Bittersweet;Groovy\tright\t\t1797788207870\n" +
+        "My Blood\ttwenty one pilots\tFocus;Friendship;Groovy\twrong\tGroovy;Friendship\t1797788120555\n" +
+        "Firebird\tOwl City\tBittersweet;Friendship;Energetic\tright\t\t1797788081773\n" +
+        "Slide\tJuice WRLD\tEnergetic;Focus;Friendship\twrong\tGroovy;Romantic\t1797788014855\n" +
+        "Joe\tAJR\tFriendship;Bittersweet;Groovy\twrong\tBittersweet;Energetic;Friendship\t1797787962491\n" +
+        "Together (with G Herbo) [v1]\tJuice WRLD\tEnergetic;Focus;Happy;Friendship\tright\t\t1797787645192\n" +
+        "Brooklyn Bridge To Chorus\tThe Strokes\tBittersweet;Energetic\tright\t\t1797787617280\n" +
+        "Hate The Other Side\tJuice WRLD\tEnergetic;Focus\tright\t\t1797787604601\n" +
+        "I Hate You\tOliver Tree\tEnergetic;Friendship;Bittersweet\tright\t\t1797787552878\n" +
+        "wav slide\tJuice WRLD\tFocus;Friendship;Energetic\twrong\tGroovy;Romantic\t1797787166039\n" +
+        "Take It Easy\tSurfaces\tHappy;Friendship;Energetic\twrong\tHappy;Energetic;Romantic\t1797786876713\n" +
+        "Kelly Time\tOwl City\tBittersweet;Friendship;Energetic\twrong\tHappy;Energetic;Friendship\t1797786839937\n" +
+        "He Is the Same\tJon Bellion\tFriendship;Groovy\twrong\tGroovy;Focus\t1797786792440\n" +
+        "Tribe (feat. Juice WRLD) [v5]\tJuice WRLD\tEnergetic;Focus;Friendship\tright\t\t1797786617182\n" +
+        "Thankfully\tJuice WRLD\tEnergetic;Focus;Happy;Friendship\twrong\tEnergetic;Focus;Friendship\t1797786369952\n" +
+        "16 - 04 - 16 (Jack’s Song)\tCavetown\tBittersweet;Friendship;Calm\twrong\tCalm;Friendship;Sad\t1797786281457\n" +
+        "No Hook\tJuice WRLD\tFocus;Groovy\tright\t\t1797732636126\n" +
+        "Godzilla\tEminem\tEnergetic;Focus\tright\t\t1797732501230\n" +
+        "Overcompensate\ttwenty one pilots\tFocus;Groovy\twrong\tEnergetic;Focus\t1797732491681\n" +
+        "Candy Paint\tPost Malone\tFocus;Energetic\tright\t\t1797732404521\n" +
+        "Whatever\tJuice WRLD\tEnergetic;Focus\twrong\tBittersweet;Romantic\t1797732034909\n" +
+        "Nightmare\tJuice WRLD\tFocus;Groovy\twrong\tEnergetic;Focus\t1797731983891\n" +
+        "F  k\tOliver Tree\tFocus;Energetic\tright\t\t1797731947286\n" +
+        "Rotten\tImagine Dragons\tFocus;Energetic\tright\t\t1797731619815\n" +
+        "I've Just Begun\tImagine Dragons\tFocus;Groovy\twrong\tGroovy\t1797730190693\n" +
+        "PAINKILL\tKFlay, 2XT & K.Flay\tEnergetic;Focus;Bittersweet\tright\t\t1797730115477\n" +
+        "Mr Regular\tOliver Tree\tEnergetic;Focus\tright\t\t1797730087601\n" +
+        "Scissor\tJuice WRLD\tEnergetic;Focus\tright\t\t1797730071489\n" +
+        "wav BIRDS EYE VIEW\tJuice WRLD\tFocus;Energetic\tright\t\t1797729968314\n" +
+        "Double R\tJuice WRLD\tEnergetic;Focus\tright\t\t1797729940131\n" +
+        "wav Blade\tJuice WRLD\tEnergetic;Focus\twrong\tEnergetic;Romantic\t1797729932754\n" +
+        "Time\tJuice WRLD\tFocus;Energetic\tright\t\t1797729905080\n" +
+        "Death Before Dishonor\tTwista\tEnergetic;Focus\tright\t\t1797729876692\n" +
+        "Yo-yo\tJuice WRLD\tEnergetic;Focus\twrong\tEnergetic\t1797729693705\n" +
         ""
 }
