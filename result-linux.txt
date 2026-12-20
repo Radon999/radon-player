@@ -1,5 +1,5 @@
-commit bede4792b229ea3b8cf31b7eaf6c74a13f6a38a8 · run 50665280045 · Sun Dec 20 19:02:27 UTC 2026
-SHARED TESTS: 263 suites, 1275 tests, 0 failed
+commit bb4e75d07a80dee83f6b9bda0314e78746db0ca5 · run 50667862221 · Sun Dec 20 19:26:09 UTC 2026
+SHARED TESTS: 264 suites, 1284 tests, 0 failed
 APP TESTS: 19 suites, 57 tests, 0 failed
 PC TESTS (the app's logic, started without a window): no results (it didn't get that far)
 THE DJ'S VOICE (Pocket TTS, made for real): 
@@ -22,29 +22,29 @@ LINUX SCREENS: the 32 new presets pictured on one sheet (linux-presets.jpg)
 LINUX LINKS: Tidal's sign-in was asked for, and the desktop's opener was handed: https://login.tidal.com/authorize
 --- errors
 > Task :desktop:test FAILED
-
-FAILURE: Build failed with an exception.
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes
 --
 * What went wrong:
 Execution failed for task ':desktop:test'.
-> Process 'Gradle Test Executor 3' finished with non-zero exit value 134
+> Process 'Gradle Test Executor 2' finished with non-zero exit value 134
 --
-BUILD FAILED in 7m 35s
+BUILD FAILED in 7m 3s
 60 actionable tasks: 60 executed
 --- the end of the log
-# If you would like to submit a bug report, please visit:
-#   https://github.com/adoptium/adoptium-support/issues
-# The crash happened outside the Java Virtual Machine in native code.
 # See problematic frame for where to report the bug.
 #
 
 > Task :desktop:test FAILED
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes
+> Task :app:testDebugUnitTest
 
 FAILURE: Build failed with an exception.
 
 * What went wrong:
 Execution failed for task ':desktop:test'.
-> Process 'Gradle Test Executor 3' finished with non-zero exit value 134
+> Process 'Gradle Test Executor 2' finished with non-zero exit value 134
   This problem might be caused by incorrect test process configuration.
   For more on test execution, please refer to https://docs.gradle.org/8.7/userguide/java_testing.html#sec:test_execution in the Gradle documentation.
 
@@ -60,5 +60,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 7m 35s
+BUILD FAILED in 7m 3s
 60 actionable tasks: 60 executed
