@@ -707,7 +707,7 @@ object Moods {
                 else if (what == RESET_SOUND) e.copy(sound = null, heard = false, full = false, kept = emptyList(), keptSure = 0.0, soft = "",
                     wrote = if (e.picked.isEmpty()) e.inFile else e.wrote)
                 else MoodEntry(mtime = e.mtime, looked = e.looked, picked = e.picked, len = e.len,
-                    inFile = e.inFile, wrote = if (e.picked.isEmpty()) e.inFile else e.wrote, lyrTried = 0.0)
+                    inFile = e.inFile, wrote = if (e.picked.isEmpty()) e.inFile else e.wrote, lyrTried = 0.0, song = e.song)
                 if (!keepScans) { artists.clear(); ok.clear() }
                 known.size
             }
@@ -865,8 +865,8 @@ object Moods {
                     // Blank: not heard, no words read, nothing in the file (read again when it's looked at next). A file
                     // that kept its mood: looked at now, its mood counted as the app's own and set aside (wiped), so
                     // it's neither shown nor kept: the next Scan moods hears the song and gives it new moods.
-                    known[p] = stays[p]?.let { m -> MoodEntry(mtime = mt, len = e.len, looked = true, inFile = m, wrote = m, wiped = true) }
-                        ?: MoodEntry(mtime = mt, len = e.len)
+                    known[p] = stays[p]?.let { m -> MoodEntry(mtime = mt, len = e.len, looked = true, inFile = m, wrote = m, wiped = true, song = e.song) }
+                        ?: MoodEntry(mtime = mt, len = e.len, song = e.song)
                 }
                 // (8.4.4) and a file that kept one but wasn't known here yet
                 for ((p, m) in stays) if (p !in known) {
@@ -1881,8 +1881,9 @@ object Moods {
     private fun keepBefore(what: String) {
         runCatching {
             load(); save()
-            if (!file.isFile) return
-            file.copyTo(beforeChange, overwrite = true)
+            // (8.4.27) every song's moods as they are, the streamed library songs' too (they're in a file of their own)
+            val all = synchronized(lock) { MoodStore(known.toMap(), artists.toMap(), bias.toMap(), ok.toList()) }
+            writeAtomic(beforeChange, JSON.encodeToString(MoodStore.serializer(), all))
             Prefs.setText(UNDO_WHAT, what); Prefs.setText(UNDO_AT, (System.currentTimeMillis() / 1000).toString())
         }.onFailure { Crashes.caught(it) }
     }
@@ -2053,13 +2054,17 @@ object Moods {
     fun snapshot() {
         load(); save()
         runCatching { file.takeIf { it.isFile }?.copyTo(beforeSync, overwrite = true) }
+        // (8.4.27) the streamed library songs' moods too (none: none to put back)
+        runCatching { if (streamFile.isFile) streamFile.copyTo(beforeSyncStreams, overwrite = true) else beforeSyncStreams.delete() }
     }
+    private val beforeSyncStreams get() = File(Music.ctx.filesDir, "stream-moods-before-sync.json")
 
     /** (blocking) Undo last sync: the moods put back as they were before it (and the ones it brought dropped). */
     fun undoSync(): Boolean {
         if (!beforeSync.isFile) return false
         synchronized(saving) {
             beforeSync.copyTo(file, overwrite = true)
+            runCatching { if (beforeSyncStreams.isFile) beforeSyncStreams.copyTo(streamFile, overwrite = true) else streamFile.delete() }
             restoreFile.delete(); mainFile.delete(); fillFile.delete()
             synchronized(lock) { known.clear(); artists.clear(); bias.clear(); ok.clear(); loaded = false }
         }
