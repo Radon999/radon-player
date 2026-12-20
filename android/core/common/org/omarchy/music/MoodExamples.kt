@@ -160,6 +160,14 @@ object MoodExamples {
         changed()
     }
 
+    /** (8.4.27, the owner's) Remove all moods › Everything: every mood example of yours forgotten (the ones that come
+     *  with the app stay in it). */
+    fun removeAllOwn() {
+        Prefs.setText(MoodExampleRules.PREF, "")
+        Prefs.setText(MoodExampleRules.MOVED, "")
+        changed()
+    }
+
     fun remove(e: MoodExampleRules.Example) {
         Prefs.setText(MoodExampleRules.PREF, MoodExampleRules.remove(Prefs.text(MoodExampleRules.PREF), e.key))
         changed()

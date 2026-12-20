@@ -816,13 +816,27 @@ object Moods {
      *  they are), and everything the app knew of moods forgotten, the ones you picked and what your fixes taught too.
      *  Then Full scan and Read moods from lyrics decide every mood again from the sound and the words alone. done: files
      *  changed, files the app may not change (left as they are). */
-    fun removeAll(done: (Int, Int, Int) -> Unit) {
+    /** (8.4.27, the owner's) What Remove all moods takes away: only what the scans found (the moods you chose and your
+     *  examples stay), that and the moods you chose (your examples stay), or every mood, your examples too. */
+    const val REMOVE_SCANNED = 0
+    const val REMOVE_WITH_MINE = 1
+    const val REMOVE_EVERYTHING = 2
+
+    fun removeAll(mode: Int = REMOVE_WITH_MINE, done: (Int, Int, Int) -> Unit) {
         if (running || wordsRunning || writing || removing != null) { Music.toast("Wait for the scan that's running to finish first"); return }
         removing = 0 to 0
+        if (mode == REMOVE_EVERYTHING) MoodExamples.removeAllOwn()   // (8.4.27) your examples too
         Music.bg({
             load()
             val playing = runCatching { Music.current()?.let { pathOf(it) } }.getOrNull()
-            val paths = runCatching { moodSongs() }.getOrDefault(emptyList()).mapNotNull { pathOf(it) }.distinct()
+            val songs = runCatching { moodSongs() }.getOrDefault(emptyList()).mapNotNull { t -> pathOf(t)?.let { it to t } }.distinctBy { it.first }
+            // (8.4.27) the songs whose moods stay, in the app and in their files: yours (unless those go too), and your
+            // mood examples' (unless everything goes)
+            val keep = if (mode == REMOVE_EVERYTHING) emptySet() else songs.filter { (p, t) ->
+                (mode == REMOVE_SCANNED && synchronized(lock) { known[p] }?.own?.isNotEmpty() == true) ||
+                    runCatching { MoodExamples.moodsOf(t) }.getOrNull() != null
+            }.mapTo(HashSet()) { it.first }
+            val paths = songs.map { it.first }.filter { it !in keep }
             var changed = 0; var left = 0; var stuck = 0
             val names = setOf(MoodTag.MOOD, MoodTag.MOOD_LYRICS)
             // As the file has them (any MOOD tag, ours or another app's), read the way the Moods tab counts them
@@ -861,6 +875,7 @@ object Moods {
             Prefs.set(CLEARED_KEY, true)
             synchronized(lock) {
                 for ((p, e) in known.entries.toList()) {
+                    if (p in keep) continue   // (8.4.27) yours, or an example's: as it was
                     val mt = runCatching { modifiedOf(p) }.getOrNull() ?: e.mtime
                     // Blank: not heard, no words read, nothing in the file (read again when it's looked at next). A file
                     // that kept its mood: looked at now, its mood counted as the app's own and set aside (wiped), so
@@ -873,7 +888,7 @@ object Moods {
                     val mt = runCatching { modifiedOf(p) }.getOrNull() ?: 0L
                     known[p] = MoodEntry(mtime = mt, looked = true, inFile = m, wrote = m, wiped = true)
                 }
-                artists.clear(); ok.clear(); bias.clear()
+                artists.clear(); ok.retainAll(keep); bias.clear()
             }
             restoreFile.delete()
             Prefs.set(FULL_DONE_KEY, false)

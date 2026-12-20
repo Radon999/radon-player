@@ -230,7 +230,11 @@ Songs need lyrics for this to help: run the Lyrics scanner first. A song with no
 
 • Clear my moods: forgets the moods you picked yourself in the Tagger, and what your fixes taught the scans. Those songs' moods are then worked out from their sound and words like the rest.
 
-• Remove all moods: takes every mood out of every file and forgets everything: what the scans heard, the lyrics readings and the moods you picked. Scan moods then starts from the very beginning.
+• Remove all moods: takes moods out of the files and forgets what the scans heard and read, so Scan moods starts those songs from the very beginning. It asks which moods go:
+  – Only the ones the scan found: the moods you chose yourself and your mood examples stay, in the app and in their files.
+  – The scan's and the ones you chose: only your mood examples stay (their songs keep the moods you gave them).
+  – Every mood, your mood examples too: a completely fresh start, as if no mood had ever been given. Your examples can't be brought back afterwards unless you have a backup.
+Streamed songs in your library are cleared the same way as your files.
 
 The first two keep the moods you picked yourself. None of them can run while a scan is running: wait for it, or stop it, first. If Remove all moods can't change some files, it says how many, and Settings › Problems says which and why."""),
 

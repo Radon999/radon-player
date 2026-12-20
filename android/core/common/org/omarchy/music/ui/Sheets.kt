@@ -1085,18 +1085,29 @@ private fun LyricsMoodsLines(ui: Ui) {
                     moods.clearPicked { n -> Music.toast("Your moods cleared from %,d songs".format(n)) } }
             }
             Pill("Remove all moods", quiet = true) {
-                Ui.current?.confirm = ("Are you sure? This takes every mood off every song, for a completely fresh start: the MOOD " +
-                    "tag and the words' reading (MOOD_LYRICS) are removed from all your files (only those two: the artist, album, " +
-                    "title and every other tag stay exactly as they are), and everything the scans found and every mood you " +
-                    "picked yourself is forgotten. Then run Scan moods on the Moods tab to give " +
-                    "every song its moods again from its sound and words; that takes as long as the first time. Continue?") to {
-                    moods.removeAll { changed, left, stuck ->
-                        // (8.4.4) left: the playing song (and the next), taken out of its file as soon as it isn't playing;
-                        // stuck: files this $DEVICE can't change now, their moods ignored and tried again at every start
-                        val later = if (left > 0) "; the playing song's file follows as soon as it stops playing" else ""
-                        if (stuck == 0) Music.toast("All moods removed (%,d files changed%s): run Scan moods on the Moods tab".format(changed, later))
-                        else Music.toast(("Moods removed from %,d files. %,d this $DEVICE won't let the app change yet: their moods are ignored " +
-                            "and taken out when it can (Settings › Problems says why)%s").format(changed, stuck, later)) } }
+                // (8.4.27, the owner's) which moods go: only what the scans found, that and the moods you chose, or every
+                // mood, your mood examples too. Each asks once more before anything changes.
+                val M = org.omarchy.music.Moods
+                fun go(mode: Int, what: String) {
+                    Ui.current?.confirm = ("Are you sure? $what The MOOD tag and the words' reading (MOOD_LYRICS) are taken out of " +
+                        "those songs' files (only those two: the artist, album, title and every other tag stay exactly as they are). " +
+                        "Then run Scan moods on the Moods tab to give them their moods again from their sound and words; that takes " +
+                        "as long as the first time. Continue?") to {
+                        moods.removeAll(mode) { changed, left, stuck ->
+                            // (8.4.4) left: the playing song (and the next), taken out of its file as soon as it isn't playing;
+                            // stuck: files this $DEVICE can't change now, their moods ignored and tried again at every start
+                            val later = if (left > 0) "; the playing song's file follows as soon as it stops playing" else ""
+                            if (stuck == 0) Music.toast("Moods removed (%,d files changed%s): run Scan moods on the Moods tab".format(changed, later))
+                            else Music.toast(("Moods removed from %,d files. %,d this $DEVICE won't let the app change yet: their moods are ignored " +
+                                "and taken out when it can (Settings › Problems says why)%s").format(changed, stuck, later)) } }
+                }
+                Ui.current?.choices = "Remove which moods? Even the ones you chose yourself?" to listOf(
+                    "Only the ones the scan found (keep the moods I chose and my mood examples)" to {
+                        go(M.REMOVE_SCANNED, "This forgets every mood the scans found. Moods you chose yourself (kept for good or until a rescan) and your mood examples stay, in the app and in their files.") },
+                    "The scan's and the ones I chose (keep my mood examples)" to {
+                        go(M.REMOVE_WITH_MINE, "This forgets every mood the scans found and every mood you chose yourself. Your mood examples stay, and their songs keep the moods you gave them.") },
+                    "Every mood, my mood examples too" to {
+                        go(M.REMOVE_EVERYTHING, "This forgets every mood on every song: the scans', the ones you chose yourself, and all your mood examples (Mood is right / wrong), for a completely fresh scan. Your examples can't be brought back afterwards (unless you have a backup).") })
             }
         }
     }
