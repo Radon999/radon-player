@@ -83,7 +83,7 @@ class DjBehaviourTest {
     @Test fun theKindsOfSetAreAllThere() {
         // Every mood is a set of its own (the owner, 2026-11-14; 8.4: Party and Hype are Energetic, Chill is Calm, Dark and Intense are Sad; 8.4.3: Groovy)
         assertEquals(listOf("mood:Energetic", "mood:Happy", "mood:Calm", "mood:Groovy", "mood:Dreamy", "mood:Focus",
-            "mood:Romantic", "mood:Sad", "mood:Bittersweet"), Dj.MOOD_KINDS)
+            "mood:Romantic", "mood:Friendship", "mood:Sad", "mood:Bittersweet"), Dj.MOOD_KINDS)
         // 23 kinds that aren't moods, the 9 mood sets, and the 3 made only from songs you picked
         assertEquals("the kinds there are", 30 + 9 + 3, (Dj.ORDER + listOf("unplayed", "artist", "mix")).distinct().size)
     }
