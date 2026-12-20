@@ -1,4 +1,4 @@
-commit ab788d5f249567f60522b8d0028efad457b2f456 · run 50669889287 · Sun Dec 20 19:37:53 UTC 2026
+commit e742528c6c8f7e0535c655836230b7f8003293e5 · run 50670438956 · Sun Dec 20 19:45:56 UTC 2026
 SHARED TESTS: 265 suites, 1287 tests, 0 failed
 APP TESTS: no results (it didn't get that far)
 PC TESTS (the app's logic, started without a window): no results (it didn't get that far)
@@ -11,13 +11,11 @@ LINUX START: no package to start
 e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/Moods.kt:848:55 Cannot access 'version': it is private in 'org/omarchy/music/MoodExamples'.
 e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/ui/Library.kt:747:52 Cannot access 'version': it is private in 'org/omarchy/music/MoodExamples'.
 
-> Task :desktop:checkRuntime
---
 > Task :desktop:compileKotlin FAILED
 e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/Moods.kt:848:55 Cannot access 'version': it is private in 'org/omarchy/music/MoodExamples'.
 e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/ui/Library.kt:747:52 Cannot access 'version': it is private in 'org/omarchy/music/MoodExamples'.
 
-> Task :desktop:createRuntimeImage
+FAILURE: Build completed with 2 failures.
 --
 * What went wrong:
 Execution failed for task ':app:compileDebugKotlin'.
@@ -27,7 +25,7 @@ Execution failed for task ':app:compileDebugKotlin'.
 Execution failed for task ':desktop:compileKotlin'.
 > A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
 --
-BUILD FAILED in 2m 24s
+BUILD FAILED in 2m 53s
 49 actionable tasks: 49 executed
 --- the end of the log
 
@@ -58,5 +56,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 2m 24s
+BUILD FAILED in 2m 53s
 49 actionable tasks: 49 executed
