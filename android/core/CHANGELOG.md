@@ -2,6 +2,11 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 8.4.27: YouTube Music plays again, and Mood is right / wrong on downloaded songs (Android, Windows and Linux)
+
+- **YouTube Music plays again:** YouTube changed its pages and the app could no longer find a song's audio there, so songs from YouTube Music (and downloads from it) failed. The part that reads YouTube is updated to a version that handles the change.
+- **Mood is right / wrong on downloaded songs:** a song the app downloaded (from Tidal or YouTube Music, in Downloads) had no Mood is right or Mood is wrong in its options, so it stayed in a mood's **Not a mood example yet** after you'd marked the rest (Close to Gold by Hippo Campus). Downloads have both now, and Into Soundtracks too, like your own files.
+
 ## 8.4.26: Synced downloads, Compare songs brings downloads too, and Left out in Settings (Android, Windows and Linux)
 
 - **Synced downloads** (Settings › Remote & sync, above Other device's songs): a Sync brings each device's downloads to the other (downloaded there from the streaming service) without a word, so after a Sync Other device's songs said nothing was missing and it looked like nothing had happened. This row now says what the last Sync or Compare songs brought: how many songs, from which device to which, and when; its ⓘ lists them. Each new one puts it back to what that one did (0 when nothing came over).

@@ -44,7 +44,7 @@ import org.omarchy.music.Track
 @Composable
 fun MoodVerdictSheet(ui: Ui, tracks: List<Track>, right: Boolean) {
     val close = { ui.moodVerdict = null }
-    val songs = remember(tracks) { tracks.filter { it.isFile || it.file != null }.distinctBy { it.id } }
+    val songs = remember(tracks) { tracks.mapNotNull { org.omarchy.music.YourCopies.ownFile(it) }.distinctBy { it.id } }   // (8.4.27) downloads too
     val had = remember(songs) { songs.associate { it.id to runCatching { Moods.all(it) }.getOrDefault(emptyList()) } }
     val ticked = remember(songs) { mutableStateMapOf<String, Boolean>() }      // ✓ Right, by song (default: right)
     val should = remember(songs) { mutableStateMapOf<String, List<String>>() } // the moods changed to, by song

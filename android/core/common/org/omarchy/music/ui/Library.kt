@@ -1043,7 +1043,7 @@ private fun allSongOptions(ui: Ui, one: Track?, picked: List<Track>, place: RowP
         // as examples the app (and the AI, and the scan's next update) learns from
         // (8.4.11, the owner's: some songs didn't offer it) a song listed as a stream or from your plays (Recently played,
         // Most played, the queue, a service's list) is your own file's when you have one: its own copy is what's marked
-        val ownPicked = picked.map { runCatching { Music.localOf(it) }.getOrDefault(it) }.filter { it.isFile || it.file != null }.distinctBy { it.id }
+        val ownPicked = picked.mapNotNull { org.omarchy.music.YourCopies.ownFile(it) }.distinctBy { it.id }   // (8.4.27) downloads too
         // (8.4.13, the owner's) a song from a soundtrack that sits in its own artist's album: into Soundtracks on its own
         if (ownPicked.isNotEmpty()) {
             val allMarked = ownPicked.all { org.omarchy.music.Soundtracks.songMarked(it) }

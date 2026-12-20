@@ -119,6 +119,16 @@ object YourCopies {
         return m.copy(queued = t.queued, dj = t.dj, plays = t.plays)
     }
 
+    /** (8.4.27, the owner's: Close to Gold had no Mood is right / wrong) Your own copy of a song with its file filled
+     *  in: [localOf], and a song the app downloaded (Tidal, YouTube Music: in Downloads, listed under its service with no
+     *  file of its own) gets its download's file, as its moods are kept by it. Null when it isn't yours. */
+    fun ownFile(t: Track): Track? {
+        val l = runCatching { localOf(t) }.getOrDefault(t)
+        if (l.isFile || !l.file.isNullOrEmpty()) return l
+        val f = runCatching { lib.file(l.id) }.getOrNull()?.takeIf { it.isNotEmpty() } ?: return null
+        return l.copy(file = f)
+    }
+
     /** [localOf] for each song of a list (the queue, a DJ set, a radio). */
     fun localsOf(tracks: List<Track>): List<Track> = if (tracks.isEmpty()) tracks else tracks.map { localOf(it) }
 
