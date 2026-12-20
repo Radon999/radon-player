@@ -1,66 +1,58 @@
-commit fffded8e78a919fcdb0b388bbfd493d6ce523d73 · run 50660723741 · Sun Dec 20 18:12:39 UTC 2026
+commit 4470842dca78605f89419481b6f1077818a800ea · run 50662417317 · Sun Dec 20 18:35:24 UTC 2026
 SHARED TESTS: 263 suites, 1275 tests, 0 failed
-APP TESTS: no results (it didn't get that far)
+APP TESTS: 19 suites, 57 tests, 0 failed
 PC TESTS (the app's logic, started without a window): no results (it didn't get that far)
 THE DJ'S VOICE (Pocket TTS, made for real): 
 PC COMPILES: yes
-LINUX PACKAGE: not built
-LINUX START: no package to start
+LINUX PACKAGE: radon-player_8.4.26_amd64.deb, 97M
+LINUX PACKAGE NEEDS: libasound2t64, libbrotli1, libbz2-1.0, libc6, libexpat1, libfontconfig1, libfreetype6, libgl1, libglvnd0, libglx0, libpng16-16t64, libx11-6, libxau6, libxcb1, libxdmcp6, libxext6, libxi6, libxrender1, libxtst6, xdg-utils, zlib1g, mpv, ffmpeg
+LINUX MPV: mpv v0.41.0 Copyright © 2000-2025 mpv/MPlayer/mplayer2 projects
+LINUX START: the installed app started and was still running after 45 s
+LINUX PLAY: asked to play a 40 s tone. After 8 s: Playing: Linux test tone · Radon checks (0:08 of 0:40). After 14 s: Playing: Linux test tone · Radon checks (0:14 of 0:40)
+LINUX MEDIA KEYS: the app is on the bus as a media player: (true,) 
+LINUX MEDIA KEYS: it says it is: (<'Playing'>,) 
+LINUX MEDIA KEYS: the song it shows: (<{'mpris:trackid': <objectpath '/org/radonplayer/track/f368e577e'>, 'mpris:length': <int64 40000000>, 'xesam:title': <'Linux test tone'>, 'xesam:artist': <['Radon checks']>}>,) 
+LINUX MEDIA KEYS: after the Pause key: (<'Paused'>,)  · the app: Paused: Linux test tone · Radon checks (0:14 of 0:40)
+LINUX MEDIA KEYS: after the Play/Pause key: (<'Playing'>,)  · the app: Playing: Linux test tone · Radon checks (0:17 of 0:40)
+LINUX MEDIA KEYS: the player's name: (<'Radon Player'>,) 
+LINUX START: a picture of its window was taken (linux-start.jpg)
+LINUX SCREENS: pictures of 12 tabs on one sheet (linux-screens.jpg): music albums singles artists folders unreleased downloads playlists top skips queue settings
+LINUX SCREENS: Settings' 10 sections pictured on one sheet (linux-settings.jpg)
+LINUX SCREENS: the 32 new presets pictured on one sheet (linux-presets.jpg)
+LINUX LINKS: Tidal's sign-in was asked for, and the desktop's opener was handed: https://login.tidal.com/authorize
 --- errors
-> Task :desktop:compileKotlin FAILED
-e: org.jetbrains.kotlin.util.FileAnalysisException: While analysing /home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/DeezerHistory.kt:52:30: java.lang.AssertionError: Instead use FirErrorTypeRef for ERROR CLASS: Unresolved name: HashMap
-	at org.jetbrains.kotlin.util.AnalysisExceptionsKt.wrapIntoFileAnalysisExceptionIfNeeded(AnalysisExceptions.kt:56)
-	at org.jetbrains.kotlin.fir.FirCliExceptionHandler.handleExceptionOnFileAnalysis(Utils.kt:180)
---
-e: file:///home/runner/.gradle/caches/modules-2/files-2.1/com.github.teamnewpipe/NewPipeExtractor/v0.27.2/500663e694ac682af6114dfe5e13fab19c84ecc1/NewPipeExtractor-v0.27.2.jar!/META-INF/com.github.teamnewpipe_extractor.kotlin_module Module was compiled with an incompatible version of Kotlin. The binary version of its metadata is 2.5.0, expected version is 2.0.0.
-e: file:///home/runner/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.5.0/79dede92923d18faac0c7e49539cdbde2691f6c8/kotlin-stdlib-2.5.0.jar!/META-INF/kotlin-stdlib-jdk7.kotlin_module Module was compiled with an incompatible version of Kotlin. The binary version of its metadata is 2.5.0, expected version is 2.0.0.
-e: file:///home/runner/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.5.0/79dede92923d18faac0c7e49539cdbde2691f6c8/kotlin-stdlib-2.5.0.jar!/META-INF/kotlin-stdlib-jdk8.kotlin_module Module was compiled with an incompatible version of Kotlin. The binary version of its metadata is 2.5.0, expected version is 2.0.0.
-e: file:///home/runner/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.5.0/79dede92923d18faac0c7e49539cdbde2691f6c8/kotlin-stdlib-2.5.0.jar!/META-INF/kotlin-stdlib.kotlin_module Module was compiled with an incompatible version of Kotlin. The binary version of its metadata is 2.5.0, expected version is 2.0.0.
+> Task :desktop:test FAILED
 
-> Task :app:compileDebugKotlin FAILED
-e: org.jetbrains.kotlin.util.FileAnalysisException: While analysing /home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/DeezerHistory.kt:52:30: java.lang.AssertionError: Instead use FirErrorTypeRef for ERROR CLASS: Unresolved name: HashMap
-	at org.jetbrains.kotlin.util.AnalysisExceptionsKt.wrapIntoFileAnalysisExceptionIfNeeded(AnalysisExceptions.kt:56)
-	at org.jetbrains.kotlin.fir.FirCliExceptionHandler.handleExceptionOnFileAnalysis(Utils.kt:180)
---
-e: file:///home/runner/.gradle/caches/modules-2/files-2.1/com.github.teamnewpipe/NewPipeExtractor/v0.27.2/500663e694ac682af6114dfe5e13fab19c84ecc1/NewPipeExtractor-v0.27.2.jar!/META-INF/com.github.teamnewpipe_extractor.kotlin_module Module was compiled with an incompatible version of Kotlin. The binary version of its metadata is 2.5.0, expected version is 2.0.0.
-e: file:///home/runner/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.5.0/79dede92923d18faac0c7e49539cdbde2691f6c8/kotlin-stdlib-2.5.0.jar!/META-INF/kotlin-stdlib-jdk7.kotlin_module Module was compiled with an incompatible version of Kotlin. The binary version of its metadata is 2.5.0, expected version is 2.0.0.
-e: file:///home/runner/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.5.0/79dede92923d18faac0c7e49539cdbde2691f6c8/kotlin-stdlib-2.5.0.jar!/META-INF/kotlin-stdlib-jdk8.kotlin_module Module was compiled with an incompatible version of Kotlin. The binary version of its metadata is 2.5.0, expected version is 2.0.0.
-e: file:///home/runner/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.5.0/79dede92923d18faac0c7e49539cdbde2691f6c8/kotlin-stdlib-2.5.0.jar!/META-INF/kotlin-stdlib.kotlin_module Module was compiled with an incompatible version of Kotlin. The binary version of its metadata is 2.5.0, expected version is 2.0.0.
-
-FAILURE: Build completed with 2 failures.
+FAILURE: Build failed with an exception.
 --
 * What went wrong:
-Execution failed for task ':desktop:compileKotlin'.
-> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
+Execution failed for task ':desktop:test'.
+> Process 'Gradle Test Executor 3' finished with non-zero exit value 134
 --
-* What went wrong:
-Execution failed for task ':app:compileDebugKotlin'.
-> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
---
-BUILD FAILED in 3m 24s
-49 actionable tasks: 49 executed
+BUILD FAILED in 7m 10s
+60 actionable tasks: 60 executed
 --- the end of the log
+# If you would like to submit a bug report, please visit:
+#   https://github.com/adoptium/adoptium-support/issues
+# The crash happened outside the Java Virtual Machine in native code.
+# See problematic frame for where to report the bug.
+#
 
-* Try:
-> Run with --stacktrace option to get the stack trace.
-> Run with --info or --debug option to get more log output.
-> Run with --scan to get full insights.
-> Get more help at https://help.gradle.org.
-==============================================================================
+> Task :desktop:test FAILED
 
-2: Task failed with an exception.
------------
+FAILURE: Build failed with an exception.
+
 * What went wrong:
-Execution failed for task ':app:compileDebugKotlin'.
-> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
-   > Internal compiler error. See log for more details
+Execution failed for task ':desktop:test'.
+> Process 'Gradle Test Executor 3' finished with non-zero exit value 134
+  This problem might be caused by incorrect test process configuration.
+  For more on test execution, please refer to https://docs.gradle.org/8.7/userguide/java_testing.html#sec:test_execution in the Gradle documentation.
 
 * Try:
 > Run with --stacktrace option to get the stack trace.
 > Run with --info or --debug option to get more log output.
 > Run with --scan to get full insights.
 > Get more help at https://help.gradle.org.
-==============================================================================
 
 Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
 
@@ -68,5 +60,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 3m 24s
-49 actionable tasks: 49 executed
+BUILD FAILED in 7m 10s
+60 actionable tasks: 60 executed
