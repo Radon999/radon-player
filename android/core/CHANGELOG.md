@@ -2,8 +2,9 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
-## 8.4.25: Lyrics that follow the song in Mood is right / wrong (Android, Windows and Linux)
+## 8.4.25: A new mood, Friendship, and lyrics that follow the song in Mood is right / wrong (Android, Windows and Linux)
 
+- **Friendship, a new mood:** songs about friends, a brother or sister, the people who have your back (My Blood by twenty one pilots) were often put in Romantic. Now they have a mood of their own. It goes by the words (friends, "I got your back", "my blood", a brother), the song's Last.fm tags and, with your own key, Claude's reading; a song is never both Friendship and Romantic (whichever its words say more stands), and a love song stays Romantic. Songs already scanned get it from what was found when they were scanned, with no rescan. Friendship and love songs share a lot of words, so your mood examples matter most here: mark the ones it misses with Mood is wrong. The DJ has a Friendship set too.
 - **Lyrics… follows the song:** the Lyrics window in Mood is right / Mood is wrong (and wherever moods are chosen by hand: the Tagger, Check these, the Mood quiz, Queued mood edits) now shows timed lyrics when the song has them: the line being sung is lit up and kept in view as the song plays, the song's own Play and seek bar are in the window so you see where you are in the song and in its words together, and a tap on a line plays it from there. Lyrics with no timing show the words, as before. The same on the phone and the PC.
 
 ## 8.4.24: Android Auto's Unknown sources step, in the app (Android)

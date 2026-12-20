@@ -27,7 +27,12 @@ object MoodRules {
     }
 
     /** The moods, in the order the Moods tab shows them. */
-    val ALL = listOf("Happy", "Bittersweet", "Energetic", "Calm", "Groovy", "Dreamy", "Focus", "Romantic", "Sad")
+    val ALL = listOf("Happy", "Bittersweet", "Energetic", "Calm", "Groovy", "Dreamy", "Focus", "Romantic", "Friendship", "Sad")
+
+    /** (8.4.25, the owner's) Friendship: songs about friends, a brother or sister, the people who have your back (My Blood
+     *  by Twenty One Pilots), which the words made Romantic before. Like Romantic it goes by the words, and a song is never
+     *  both: whichever its words say more stands. */
+    const val FRIENDSHIP = "Friendship"
 
     /** (8.4.3, the owner's) Where a song sits between calm and lively: Calm, Groovy (calm and energetic in one song,
      *  at once or across it) or Energetic. Every song that's been heard is one of them. */
@@ -74,7 +79,7 @@ object MoodRules {
      *  energetic at once, so it's neither of them; and a Sad song is never Energetic (sad words on an energetic song
      *  are Bittersweet). */
     private val APART = listOf("Happy" to "Sad", "Calm" to "Energetic", "Bittersweet" to "Happy", "Bittersweet" to "Sad",
-        "Groovy" to "Calm", "Groovy" to "Energetic", "Sad" to "Energetic")
+        "Groovy" to "Calm", "Groovy" to "Energetic", "Sad" to "Energetic", "Friendship" to "Romantic")
         .flatMap { (x, y) -> listOf(x to y, y to x) }.groupBy({ it.first }, { it.second }).mapValues { it.value.toSet() }
     fun apart(a: String, b: String): Boolean = canon(b) in APART[canon(a)].orEmpty()
     /** A song's moods in the shape the rules allow: in order (the first, the one it is most, stands), each one left out
@@ -106,6 +111,8 @@ object MoodRules {
         listOf("party", "dance", "club", "dancefloor", "clubbing", "danceable") to mapOf("Party" to 1.0),
         listOf("hype", "banger", "bangers", "turn up", "pump up", "hard hitting") to mapOf("Hype" to 1.0),
         listOf("epic", "anthem", "anthemic") to mapOf("Energetic" to 0.5, "Hype" to 0.4),
+        // (8.4.25) Friendship
+        listOf("friendship", "friends", "friend", "best friends", "best friend", "brotherhood", "bromance", "loyalty") to mapOf("Friendship" to 1.0),
         listOf("romantic", "love", "love songs", "love song", "sensual", "sexy", "seductive", "slow jams", "slow jam") to mapOf("Romantic" to 1.0),
         listOf("ballad", "ballads") to mapOf("Romantic" to 0.6, "Sad" to 0.3),
         // (8.4: Intense is Sad now; an angry, aggressive song is a charged one, Energetic)
@@ -259,10 +266,10 @@ object MoodRules {
      *  only weighed differently (8.4, the owner's wish): the sound leads Happy, Sad, Energetic, Calm, Dreamy and Focus
      *  (the words most often made those wrong); the words lead Romantic (8.4: Intense, which they led too, is
      *  Sad now). Neither is ever left out (no weight below [LEAST_SAY]). */
-    private val WORDS_SAY = mapOf("Romantic" to 1.4, "Happy" to 0.7, "Sad" to 0.7, "Energetic" to 0.3,
+    private val WORDS_SAY = mapOf("Romantic" to 1.4, "Friendship" to 1.4, "Happy" to 0.7, "Sad" to 0.7, "Energetic" to 0.3,
         "Calm" to 0.3, "Dreamy" to 0.3, "Focus" to 1.2)
     private val SOUND_SAYS = mapOf("Happy" to 2.2, "Sad" to 2.2, "Energetic" to 1.6, "Calm" to 1.6, "Dreamy" to 1.6,
-        "Focus" to 1.0, "Romantic" to 0.6)
+        "Focus" to 1.0, "Romantic" to 0.6, "Friendship" to 0.6)
     /** The least either the words or the sound ever counts for a mood (as a share of its full weight). */
     const val LEAST_SAY = 0.2
 
@@ -297,6 +304,10 @@ object MoodRules {
         return listOf(" soundtrack ", " original score ", " ost ", " motion picture ", " music from the ", " original game ",
             " film score ", " music from and inspired by ").any { it in a }
     }
+    /** (8.4.25) The least the words must say Friendship for it, and how much of their love-song side they must reach. */
+    const val FRIEND_WORDS = 0.35
+    const val FRIEND_OVER_LOVE = 0.8
+
     /** How much the sound counts: how far each mood stands out from the song's average sound, times this. */
     private const val SOUND_K = 1.1
     /** A mood fits the song when its score is at least this… */
@@ -654,7 +665,7 @@ object MoodRules {
         // (8.4.4, the owner's: 30 Lives, Come Around, Bandito, The Night Will Always Win weren't Dreamy; Lazuli, Dreamland,
         // Black Car, Sail to the Moon were) by the words only when Dreamy is their main feeling, not a side one; by tags
         // or genre ("dream pop") only when the words don't plainly say otherwise
-        val dreamTop = listOf("Happy", "Sad", "Romantic", "Focus", "Bittersweet").maxOf { w(it) }
+        val dreamTop = listOf("Happy", "Sad", "Romantic", "Friendship", "Focus", "Bittersweet").maxOf { w(it) }
         val wordsNotDreamy = sureWordsFor(words, wl) && w("Dreamy") < 0.4
         val dreamyOk = ((tagged("Dreamy") || (gm["Dreamy"] ?: 0.0) >= 0.5) && !wordsNotDreamy) ||
             (w("Dreamy") >= 0.5 && w("Dreamy") >= dreamTop && (live == null || live <= 0.45)) ||
@@ -722,6 +733,15 @@ object MoodRules {
             why.getOrPut(axis.first) { HashMap() }.merge("sound", fit[axis.first]!!, Double::plus)
         } else fit.remove("Groovy").also { if (tagged("Groovy")) fit["Groovy"] = 0.6 }
         if (!dreamyOk) fit.remove("Dreamy")
+        // (8.4.25, the owner's) Friendship: words plainly about friends (or the song's tags), as much as or more than about
+        // love; then it's not Romantic (a love word or two in a song about a brother isn't a love song). Otherwise none.
+        val friendOk = tagged(FRIENDSHIP) || (w(FRIENDSHIP) >= FRIEND_WORDS && w(FRIENDSHIP) >= FRIEND_OVER_LOVE * w("Romantic"))
+        if (friendOk) {
+            if (w(FRIENDSHIP) >= w("Romantic") || tagged(FRIENDSHIP) && !tagged("Romantic")) {
+                fit[FRIENDSHIP] = Math.round(maxOf(fit[FRIENDSHIP] ?: 0.0, before["Romantic"] ?: 0.0, 0.3 + 0.6 * w(FRIENDSHIP)).coerceAtMost(1.0) * 100) / 100.0
+                fit.remove("Romantic")
+            }
+        } else fit.remove(FRIENDSHIP)
         if (!sadOk) fit.remove("Sad")
         if (!focusOk) fit.remove("Focus")
         if (bitterOk) {

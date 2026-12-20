@@ -303,7 +303,7 @@ fun GenresTab(ui: Ui) {
 internal fun moodColor(mood: String): androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color(when (mood.substringBefore(" + ")) {
     "Happy" -> 0xFFF6C343; "Energetic" -> 0xFFFF7A30; "Groovy" -> 0xFF26A69A
     "Calm" -> 0xFF66BB6A; "Dreamy" -> 0xFF9575CD; "Focus" -> 0xFF42A5F5
-    "Romantic" -> 0xFFF06292; "Sad" -> 0xFF5C7AA8; "Bittersweet" -> 0xFFE8A0A8
+    "Romantic" -> 0xFFF06292; "Friendship" -> 0xFFFFA726; "Sad" -> 0xFF5C7AA8; "Bittersweet" -> 0xFFE8A0A8
     else -> 0xFF8A8A8A
 })
 
@@ -513,7 +513,7 @@ fun MoodsTab(ui: Ui) {
             RescanNotice()
             MoodsReading(ui, reading, counts)
             Empty("No moods yet", "Each of your songs gets up to four of nine moods (Happy, Bittersweet, Energetic, Calm, " +
-                "Groovy, Dreamy, Focus, Romantic, Sad; the strongest first), always one of Calm, Groovy and Energetic, mostly from how it sounds and what its words mean, with " +
+                "Groovy, Dreamy, Focus, Romantic, Friendship, Sad; the strongest first), always one of Calm, Groovy and Energetic, mostly from how it sounds and what its words mean, with " +
                 "a little help from Last.fm's tags. Scan moods hears each song whole and reads its words, then writes its moods " +
                 "into its file. The moods you tick in the Tagger are used as they are. No scan starts by itself: each runs only when you tap it.")
             Box(Modifier.padding(horizontal = 14.dp)) { InfoRow("What puts a song in each mood", org.omarchy.music.MoodGuideRules.moods()) }

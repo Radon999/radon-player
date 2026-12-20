@@ -31,7 +31,7 @@ object Dj {
     // (8.4: Party and Hype are Energetic now, so the high-energy set is Energetic's)
     // (8.4: Chill is Calm, and Dark and Intense are Sad, now too)
     val MOOD_GROUPS = listOf(listOf("Energetic"), listOf("Happy"), listOf("Calm"), listOf("Groovy"), listOf("Dreamy"),
-        listOf("Focus"), listOf("Romantic"), listOf("Sad"), listOf("Bittersweet"))
+        listOf("Focus"), listOf("Romantic"), listOf("Friendship"), listOf("Sad"), listOf("Bittersweet"))
     val MOOD_KINDS: List<String> get() = MOOD_GROUPS.map { "mood:" + it.joinToString("+") }
     /** A mood set's name: "Energetic, Party & Hype". */
     private fun groupName(g: List<String>) = if (g.size == 1) g[0] else g.dropLast(1).joinToString(", ") + " & " + g.last()
@@ -722,6 +722,10 @@ object Dj {
             "The kind you dance to and feel anyway. ${q(s)} opens.")
         "Romantic" -> say("moodmix-Romantic", *switchUp(mood, s), "Love songs now, starting with ${q(s)}.",
             "A romantic stretch. ${q(s)} first.", "Lights low. Slow, close songs, starting with ${q(s)}.")
+        // (8.4.25, the owner's) Friendship: songs about friends and the people who have your back
+        "Friendship" -> say("moodmix-Friendship", *switchUp(mood, s), "Songs about friends now, starting with ${q(s)}.",
+            "For the people who've got your back. ${q(s)} first.", "A few for your friends, starting with ${q(s)}.",
+            "Ride or die for the next few. Here's ${q(s)}.")
         // (8.4: Dark and Intense are Sad now, and their lines with it)
         "Sad" -> say("moodmix-Sad", *switchUp(mood, s), "The sad ones now, starting with ${q(s)}.",
             "Sometimes only a sad song will do. Here's ${q(s)}.", "A few to feel something to, ${q(s)} first.",

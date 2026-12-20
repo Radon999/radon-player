@@ -193,7 +193,7 @@ object Moods {
 
     /** The rules' version: bumped when they change, so what's remembered is worked out again (from what's stored:
      *  no song needs hearing again). */
-    private const val RULES = 11   // 11 (8.4.12): Groovy only when a song rests about as much as it moves; energetic rap without read words is Focus. 10 (8.4.2): old readings read for what they meant; a loud song never sounds calm. 9 9 (8.4.1): Sad, Bittersweet, Focus, Calm and Dreamy need two clues that agree. 4: a heard song gets every mood that fits fairly well, not only its main one; 5: the sound check; 6: 8.4; 7: clashes with the sound; 8: Last.fm tags add moods
+    private const val RULES = 12   // 12 (8.4.25): Friendship, from the words, their themes and tags. 11 (8.4.12): Groovy only when a song rests about as much as it moves; energetic rap without read words is Focus. 10 (8.4.2): old readings read for what they meant; a loud song never sounds calm. 9 9 (8.4.1): Sad, Bittersweet, Focus, Calm and Dreamy need two clues that agree. 4: a heard song gets every mood that fits fairly well, not only its main one; 5: the sound check; 6: 8.4; 7: clashes with the sound; 8: Last.fm tags add moods
 
     private class Memo(val stamp: Triple<Int, Int, Pair<Int, Int>>) {
         val judged = ConcurrentHashMap<String, Judged>()
@@ -534,6 +534,7 @@ object Moods {
         "energetic" to "Energetic", "energy" to "Energetic", "workout" to "Energetic", "gym" to "Energetic", "running" to "Energetic",
         "party" to "Energetic", "dance" to "Energetic", "dancing" to "Energetic", "hype" to "Energetic", "pumped" to "Energetic", "bangers" to "Energetic",
         "romantic" to "Romantic", "love" to "Romantic", "date" to "Romantic", "sexy" to "Romantic",
+        "friendship" to "Friendship", "friends" to "Friendship", "friend" to "Friendship", "buddies" to "Friendship", "homies" to "Friendship",
         "angry" to "Energetic", "aggressive" to "Energetic", "intense" to "Sad", "rage" to "Energetic", "heavy" to "Sad",
         "dark" to "Sad", "moody" to "Sad", "heartbreak" to "Sad", "heartbroken" to "Sad", "calm" to "Calm", "mellow" to "Calm", "peaceful" to "Calm", "sleep" to "Calm",
         "quiet" to "Calm", "soft" to "Calm", "focus" to "Focus", "study" to "Focus", "studying" to "Focus", "concentrate" to "Focus",
@@ -547,7 +548,7 @@ object Moods {
         Regex("[\\p{L}]+").findAll(text.lowercase()).firstNotNullOfOrNull { WORDS[it.value] }
 
     /** How a mood reads in a sentence: "a chill mood", "a focused mood". */
-    fun adjective(mood: String): String = when (mood) { "Focus" -> "fired-up"; else -> mood.lowercase() }   // (8.4: Focus is workout music)
+    fun adjective(mood: String): String = when (mood) { "Focus" -> "fired-up"; "Friendship" -> "friendship"; else -> mood.lowercase() }   // (8.4: Focus is workout music)
 
     // ---- reading songs' moods in the background ----
 
@@ -1502,7 +1503,11 @@ object Moods {
         "through hard times, struggle and resilience to keep going and win is Focus first (Don't Forget Where You Came From); " +
         "it can be Bittersweet too, but score Focus high.\n" +
         "- Romantic: love, wanting someone, devotion, longing for a person, even when it's sad (Sanctuary by Joji, Basic by " +
-        "Sigrid, Budapest by George Ezra, Violet by Bad Suns). Friendship isn't romantic.\n" +
+        "Sigrid, Budapest by George Ezra, Violet by Bad Suns). Friendship isn't romantic: score Romantic low for songs about " +
+        "friends or family.\n" +
+        "- Friendship: songs about friends, a brother or sister, the people who stand by you and have your back, loyalty " +
+        "and going through things together, not a romantic or sexual relationship (My Blood by twenty one pilots). Words " +
+        "like love or holding on can be about a friend: score Friendship high and Romantic low then.\n" +
         "- Dreamy: poetic, metaphorical, surreal or euphoric imagery, hazy and floating (Black Mambo and Dreamland by Glass " +
         "Animals, Lazuli, Black Car and Become by Beach House, Sail to the Moon by Radiohead, Archipelago by Miike Snow). " +
         "Score it high only when that haze is the song's main feeling; low for songs that are plainly about something else " +

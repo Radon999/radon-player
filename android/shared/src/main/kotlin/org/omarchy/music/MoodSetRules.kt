@@ -37,6 +37,7 @@ object MoodSetRules {
         "heartbr|broke up|break ?up|dumped|lonely|alone|miss (?:him|her|them|you)|sad|down\\b|depress|upset|crying|blue\\b|low\\b|gloomy" to
             Journey("Sad", "Bittersweet", "sad songs that get a little brighter"),
         "nostalgi|bittersweet|mixed feelings|both happy and sad|happy and sad" to Journey("Bittersweet", "Bittersweet", "bittersweet songs"),
+        "friend|buddies|homies|my crew|my boys|my girls|squad" to Journey("Friendship", "Friendship", "songs about friends"),
         "in love|romantic|date night|crush|love\\b" to Journey("Romantic", "Romantic", "love songs"),
         "rain|rainy|cozy|cosy|grey day|gray day|lazy" to Journey("Dreamy", "Calm", "a rainy-day drift"),
         "groov|vibe|vibing|bob my head|head.?nod" to Journey("Groovy", "Groovy", "groovy songs"),
@@ -71,7 +72,7 @@ object MoodSetRules {
     /** Opposite day: the mood across from the one you've been playing most. */
     fun opposite(mood: String): String = when (MoodRules.canon(mood)) {
         "Happy" -> "Sad"; "Sad" -> "Happy"; "Calm" -> "Energetic"; "Energetic" -> "Calm"
-        "Dreamy" -> "Focus"; "Focus" -> "Dreamy"; "Romantic" -> "Energetic"; "Bittersweet" -> "Happy"; "Groovy" -> "Dreamy"
+        "Dreamy" -> "Focus"; "Focus" -> "Dreamy"; "Romantic" -> "Energetic"; "Friendship" -> "Happy"; "Bittersweet" -> "Happy"; "Groovy" -> "Dreamy"
         else -> "Happy"
     }
 
@@ -79,7 +80,7 @@ object MoodSetRules {
      *  for the dark (not only Happy). */
     fun nightDrive(f: SoundFeatures?, step: Int, moods: List<String>): Boolean =
         f != null && f.bpm in 85.0..130.0 && f.beat >= 0.3 && step in 4..7 &&
-            moods.any { it in setOf("Dreamy", "Calm", "Groovy", "Energetic", "Bittersweet", "Sad", "Romantic", "Focus") }
+            moods.any { it in setOf("Dreamy", "Calm", "Groovy", "Energetic", "Bittersweet", "Sad", "Romantic", "Friendship", "Focus") }
 
     /** Whether bpm is close to seed (within 4%), or half or double it (so a crossfade between them still blends). */
     fun tempoMatch(seed: Double, bpm: Double): Boolean {

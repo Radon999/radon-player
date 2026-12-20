@@ -15,6 +15,7 @@ object MoodGuideRules {
         "Dreamy" to "Hazy, floating, euphoric sound",
         "Focus" to "Workout music and confidence boosters",
         "Romantic" to "Love songs, by their words",
+        "Friendship" to "Songs about friends and the people who have your back",
         "Sad" to "Sad words on a calm, slow sound",
     )
 
@@ -46,11 +47,16 @@ object MoodGuideRules {
             "alone never make Focus: the song has to be energetic. Most Focus songs are Energetic too. Last.fm tags like " +
             "workout or motivation count.",
         "Romantic" to "Goes by the words: love, wanting someone, holding on to them (Sanctuary by Joji, Basic by " +
-            "Sigrid). The sound says nothing about it. A romantic song can also be happy, sad, calm or groovy.",
+            "Sigrid). The sound says nothing about it. A romantic song can also be happy, sad, calm or groovy. A song " +
+            "about a friend or family isn't Romantic: it's Friendship.",
+        "Friendship" to "Goes by the words: friends, a brother or sister, the people who stand by you and have your back, " +
+            "going through things together, not a romantic relationship (My Blood by twenty one pilots). A Last.fm tag of " +
+            "friendship counts too. It can also be happy, sad, calm, groovy or energetic. Never with Romantic: whichever " +
+            "the words say more stands.",
         "Sad" to "Mostly the words (loss, heartbreak, loneliness, hurting), and the sound plays a part: sad songs are " +
             "calm, slow ones, like Exhausted by chloe moriondo. A song with sad words that's energetic is Bittersweet " +
-            "instead; one about pushing past hard times and being fine is Happy. Sad goes with Calm, Groovy, Dreamy and " +
-            "Romantic. Never with Happy, Bittersweet or Energetic.",
+            "instead; one about pushing past hard times and being fine is Happy. Sad goes with Calm, Groovy, Dreamy, " +
+            "Romantic and Friendship. Never with Happy, Bittersweet or Energetic.",
     )
 
     /** What goes into every mood, before the moods themselves. */

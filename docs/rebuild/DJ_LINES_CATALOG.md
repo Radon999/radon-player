@@ -125,6 +125,10 @@ Generated mechanically from the source: every string literal of three or more wo
 | 673 | moodmix-Romantic | Let's set the mood. Something romantic, starting with ${q(s)}. |  | K |
 | 674 | moodmix-Romantic | A little romantic stretch now. ${q(s)} first. |  | K |
 | 674 | moodmix-Romantic | Candles optional. Romantic songs, starting with ${q(s)}. | CHEESE | R |
+| 674 | moodmix-Friendship | Songs about friends now, starting with ${q(s)}. |  | K |
+| 674 | moodmix-Friendship | For the people who've got your back. ${q(s)} first. |  | K |
+| 674 | moodmix-Friendship | A few for your friends, starting with ${q(s)}. |  | K |
+| 674 | moodmix-Friendship | Ride or die for the next few. Here's ${q(s)}. |  | K |
 | 675 | moodmix-Sad | Let's sit with our feelings for a bit. Something sad, starting with ${q(s)}. |  | K |
 | 676 | moodmix-Sad | Sometimes you just need a sad song. Here's ${q(s)}. |  | K |
 | 676 | moodmix-Sad | Okay, tissues ready? A few sad ones, ${q(s)} first. | CHEESE | R |

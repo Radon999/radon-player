@@ -50,7 +50,8 @@ data class LyricsReading(val mood: String = "", val second: String = "", val con
         if (instrumental || confidence <= 0) return emptyMap()
         if (scores.isNotEmpty()) {
             val k = 0.6 + 0.4 * confidence.coerceIn(0.0, 1.0)
-            return MoodRules.fold(scores).filter { it.key in MoodRules.ALL && it.value >= 0.1 }.mapValues { it.value.coerceIn(0.0, 1.0) * k }
+            val out = MoodRules.fold(scores).filter { it.key in MoodRules.ALL && it.value >= 0.1 }.mapValues { it.value.coerceIn(0.0, 1.0) * k }
+            return withFriendship(out)
         }
         if (mood !in MoodRules.ALL) return emptyMap()
         val out = linkedMapOf(mood to confidence)
@@ -58,7 +59,25 @@ data class LyricsReading(val mood: String = "", val second: String = "", val con
         return out
     }
 
+    /** (8.4.25) A reading made before Friendship was a mood has no score for it, only its themes (the word reader's
+     *  "friends", the AI's "friendship", "loyalty", "brotherhood"…): those give it, so songs already read get Friendship
+     *  without reading their words again (a theme on top counts more than one further down). */
+    private fun withFriendship(p: Map<String, Double>): Map<String, Double> {
+        if (MoodRules.FRIENDSHIP in scores) return p
+        val at = themes.indexOfFirst { friendTheme(it) }
+        if (at < 0) return p
+        val v = (if (at == 0) 0.6 else 0.45) * (0.6 + 0.4 * confidence.coerceIn(0.0, 1.0))
+        return p + (MoodRules.FRIENDSHIP to maxOf(v, p[MoodRules.FRIENDSHIP] ?: 0.0))
+    }
+
     companion object {
+        /** (8.4.25) A theme about friendship (the word reader's or the AI's own words for it). */
+        fun friendTheme(t: String): Boolean {
+            val x = t.lowercase().replace("girlfriend", "").replace("boyfriend", "").replace("friends with benefits", "")
+            return listOf("friend", "brotherhood", "sisterhood", "loyalty", "camaraderie", "companionship", "solidarity",
+                "sibling", "brother", "sister", "standing by", "having someone's back").any { it in x }
+        }
+
         /** Scores under this are left out of the tag (and of readings): they say nothing. */
         const val MIN_SCORE = 0.05
 
@@ -134,9 +153,9 @@ object LyricsMood {
     private val PLACE = mapOf(
         "Happy" to (0.8 to 0.65), "Energetic" to (0.3 to 0.9), "Party" to (0.6 to 0.9), "Hype" to (0.3 to 0.95),
         "Chill" to (0.4 to 0.25), "Calm" to (0.35 to 0.1), "Dreamy" to (0.3 to 0.3), "Focus" to (0.5 to 0.8), "Bittersweet" to (0.0 to 0.4),
-        "Romantic" to (0.6 to 0.4), "Sad" to (-0.8 to 0.3), "Dark" to (-0.6 to 0.55), "Intense" to (-0.5 to 0.95))
+        "Romantic" to (0.6 to 0.4), "Friendship" to (0.6 to 0.5), "Sad" to (-0.8 to 0.3), "Dark" to (-0.6 to 0.55), "Intense" to (-0.5 to 0.95))
 
-    private val GLAD = setOf("Happy", "Party", "Chill", "Calm", "Romantic", "Energetic")
+    private val GLAD = setOf("Happy", "Party", "Chill", "Calm", "Romantic", "Friendship", "Energetic")
     private val GLOOMY = setOf("Sad", "Dark", "Intense")
 
     /** Our own word lists: word to how much it leans to the mood (1: plainly; less: a hint). Whole words, lower case,
@@ -270,8 +289,13 @@ object LyricsMood {
             "darlin" to 0.9, "honey" to 0.7, "heart" to 0.5, "hold" to 0.5, "touch" to 0.7, "together" to 0.7, "forever" to 0.5,
             "yours" to 0.5, "eyes" to 0.4, "lips" to 0.8, "embrace" to 0.9, "romance" to 1.0, "valentine" to 1.0, "marry" to 0.9,
             "wedding" to 0.8, "sweetheart" to 1.0, "desire" to 0.7, "skin" to 0.5, "bed" to 0.4, "crush" to 0.7, "adore" to 1.0,
-            "cherish" to 1.0, "beloved" to 1.0, "soulmate" to 1.0, "hug" to 0.8, "cuddle" to 1.0, "dear" to 0.5, "mine" to 0.3,
+            "cherish" to 1.0, "beloved" to 1.0, "soulmate" to 1.0, "girlfriend" to 0.8, "boyfriend" to 0.8, "hug" to 0.8, "cuddle" to 1.0, "dear" to 0.5, "mine" to 0.3,
             "close" to 0.3, "body" to 0.4, "flower" to 0.4, "roses" to 0.6, "candlelight" to 0.9),
+        // (8.4.25, the owner's) Friendship: friends, a brother or sister, the people who stand by you
+        "Friendship" to lex("friend" to 1.0, "friends" to 1.0, "friendship" to 1.0, "buddy" to 0.8, "buddies" to 0.8, "pal" to 0.6,
+            "pals" to 0.6, "brother" to 0.8, "brothers" to 0.8, "bro" to 0.7, "sister" to 0.6, "sisters" to 0.6, "homie" to 0.8,
+            "homies" to 0.8, "comrade" to 0.8, "comrades" to 0.8, "companion" to 0.6, "crew" to 0.4, "loyal" to 0.6, "loyalty" to 0.7,
+            "brotherhood" to 1.0, "sisterhood" to 1.0, "sibling" to 0.7, "siblings" to 0.7, "bestie" to 1.0, "besties" to 1.0),
         "Sad" to lex("sad" to 1.0, "sadness" to 1.0, "cry" to 1.0, "tears" to 1.0, "tear" to 0.5, "alone" to 0.9, "lonely" to 1.0,
             "loneliness" to 1.0, "hurt" to 0.8, "pain" to 0.8, "broken" to 1.0, "heartbreak" to 1.0, "heartache" to 1.0,
             "heartbroken" to 1.0, "goodbye" to 0.9, "gone" to 0.6, "lost" to 0.6, "lose" to 0.5, "miss" to 0.7, "sorry" to 0.6,
@@ -376,6 +400,14 @@ object LyricsMood {
         ph("(?:get|got|run|ran|sail|sailing|fly|flying|drive|driving|break|breaking|getting|running) away from (?:it all|the city|the world|everything)", "Happy" to 0.5, "Chill" to 0.5),
         ph("blue (?:sky|skies|water|waters|ocean|sea|lagoon|horizon)", "Happy" to 0.5, "Chill" to 0.5),
         ph("blue (?:eyes|jeans|dress|suede|car|light|lights)", "Romantic" to 0.1),
+        // (8.4.25, the owner's) Friendship: standing by someone as a friend or family (My Blood: "I'll go with you", "you're
+        // my blood"), before the love phrases that share their words
+        ph("(?:my|your|our|a|the) (?:best|oldest|closest|true|real|dearest) friends?|best friends?|friends? (?:forever|for life|till the end|til the end)", "Friendship" to 1.3),
+        ph("(?:my|our|your) (?:own )?blood|(?:blood|thicker) than water|brothers? (?:in|of) arms|ride or die|band of brothers", "Friendship" to 1.1),
+        ph("(?:i ?ve|i have|i ?ll have|i ?m got|i got|we got|we ?ve got|got) (?:your|ya|my|our) backs?", "Friendship" to 1.1),
+        ph("(?:i ?ll|i will|ill) (?:go|come|be|stand|fight|walk|ride) (?:with|by|beside|next to) you|(?:i ?ll|i will|ill) be there for you", "Friendship" to 0.8),
+        ph("(?:you ?re|you are|youre) (?:not|never) alone|(?:never|wont|won ?t|not gonna) leave you behind|through thick and thin", "Friendship" to 0.8),
+        ph("(?:my|the|our) (?:friends|crew|squad|people|homies|boys|girls) and (?:me|i)|(?:me|i) and (?:my|the) (?:friends|crew|boys|girls|homies)", "Friendship" to 0.9),
         // Love.
         ph("(?:fall|falling|fell|fallen) in love", "Romantic" to 1.2, "Happy" to 0.3),
         ph("(?:hold|holding|held) (?:me|you|us) (?:close|tight|closer)", "Romantic" to 1.0),
