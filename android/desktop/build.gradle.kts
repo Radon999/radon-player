@@ -66,7 +66,7 @@ dependencies {
     implementation("net.sf.kxml:kxml2:2.3.0")
     implementation("org.jmdns:jmdns:3.5.9")   
     implementation("net.java.dev.jna:jna-platform:5.14.0")   // Windows: the media keys (RegisterHotKey), as the Python app   // the phone finds the PC on the network (the phone remote)
-    implementation("com.github.teamnewpipe:NewPipeExtractor:v0.26.5")   // YouTube's audio, for songs Tidal doesn't have   // XML (the history imports), as Android has it
+    implementation("com.github.teamnewpipe:NewPipeExtractor:v0.27.2")   // YouTube's audio, for songs Tidal doesn't have   // XML (the history imports), as Android has it
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.8.1")
     // Linux: the media keys and the desktop's "now playing" (MPRIS) are spoken over D-Bus. dbus-java (MIT), with the
     // transport that uses Java's own Unix sockets (nothing native to bring); slf4j-nop keeps its logging quiet.
