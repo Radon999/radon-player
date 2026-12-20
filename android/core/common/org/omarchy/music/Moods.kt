@@ -26,7 +26,10 @@ data class MoodEntry(val mtime: Long = 0, val sound: SoundFeatures? = null, val 
                      val full: Boolean = false, val len: Double = 0.0, val looked: Boolean = false, val inFile: String = "",
                      val wrote: String = "", val picked: String = "", val kept: List<String> = emptyList(), val keptSure: Double = 0.0,
                      val lyr: String = "", val lyrInFile: Boolean = false, val lyrTried: Double = 0.0,
-                     val soft: String = "", val rules: Int = 0, val wiped: Boolean = false) {
+                     val soft: String = "", val rules: Int = 0, val wiped: Boolean = false,
+                     /** (8.4.27) the song it is (name and lead artist, [StreamLibraryRules.key]): so its moods go on to the
+                     *  song's stream when the file is deleted, and back into a file when it's downloaded again */
+                     val song: String = "") {
     /** (8.4.3) Moods you chose that a scan may change: shown as yours until a rescan, a reset or Moods match. */
     val own: String get() = picked.ifEmpty { soft }
     /** The mood that's settled, not worked out: yours, or one in the file that the app didn't put there. */
@@ -103,6 +106,8 @@ object Moods {
     @Volatile private var running = false
     @Volatile private var stopAsked = false
     private val file get() = File(Music.ctx.filesDir, "moods.json")
+    /** (8.4.27, the owner's) The streamed library songs' moods, in a file of their own (by song, not by file). */
+    private val streamFile get() = File(Music.ctx.filesDir, StreamLibraryRules.MOODS_FILE)
     /** Moods from a restored backup, waiting for their songs to turn up here. */
     private val restoreFile get() = File(Music.ctx.filesDir, "moods-restore.json")
 
@@ -142,6 +147,9 @@ object Moods {
             runCatching { readText(file)?.let { JSON.decodeFromString(MoodStore.serializer(), it) } }.getOrNull()?.let {
                 known.putAll(it.songs); artists.putAll(it.artists); bias.putAll(it.bias); ok.addAll(it.ok)
             }
+            runCatching { readText(streamFile)?.let { JSON.decodeFromString(MoodStore.serializer(), it) } }.getOrNull()?.let {
+                known.putAll(it.songs.filterKeys { k -> isStream(k) }); ok.addAll(it.ok.filter { k -> isStream(k) })
+            }
             // (8.4.3, once) Every mood picked before stops being for good: still shown, but the next scan may change it,
             // and the file's MOOD tag counts as the app's own so a rescan can replace it
             if (!Prefs.on(PICKS_SOFT_KEY)) {
@@ -169,15 +177,95 @@ object Moods {
         synchronized(saving) {
             // Copied under the lock (quick), turned into text outside it: the text of every song's moods takes a while,
             // and anything showing a mood on screen waited for the lock that long, each time the scan saved
-            val store = synchronized(lock) { MoodStore(known.toMap(), artists.toMap(), bias.toMap(), ok.toList()) }
+            val (store, streams) = synchronized(lock) {
+                val (st, files) = known.entries.partition { isStream(it.key) }
+                MoodStore(files.associate { it.key to it.value }, artists.toMap(), bias.toMap(), ok.filterNot { isStream(it) }) to
+                    MoodStore(st.associate { it.key to it.value }, ok = ok.filter { isStream(it) })
+            }
             val text = JSON.encodeToString(MoodStore.serializer(), store)
             writeAtomic(file, text)
+            // (8.4.27) the streamed songs' moods apart; no file while there are none
+            if (streams.songs.isNotEmpty() || streamFile.exists()) writeAtomic(streamFile, JSON.encodeToString(MoodStore.serializer(), streams))
         }
     }
 
     /** A song's file (its own, or its download's), or null when it has none. */
     private fun pathOf(t: Track): String? = t.file?.takeIf { it.isNotEmpty() }
         ?: runCatching { Music.lib.items[t.id]?.file }.getOrNull()?.takeIf { it.isNotEmpty() }
+        ?: StreamLibrary.moodKey(t)   // (8.4.27) a streamed song in your library: its moods by the song, in stream-moods.json
+
+    // ---- (8.4.27, the owner's) streamed songs in your library: moods with no file ----
+
+    /** Whether a key is a streamed library song's (no file: nothing is read from or written into one). */
+    private fun isStream(p: String) = StreamLibraryRules.isMoodKey(p)
+    /** The songs that get moods: yours (files and downloads) and the streamed songs of your library. */
+    private fun moodSongs(): List<Track> = Music.mySongs() + StreamLibrary.songs()
+    /** When a song's file last changed; a streamed song has none (always the same, so it's never read again for that). */
+    private fun modifiedOf(p: String): Long? = if (isStream(p)) 1L else AudioTools.modified(p)
+    private fun writeMoodTo(p: String, mood: String): Boolean = !isStream(p) && LyricsTags.writeMood(Music.ctx, p, mood)
+    private fun writeTagsTo(p: String, lyrics: String?, named: Map<String, String>): Boolean = !isStream(p) && LyricsTags.writeTags(Music.ctx, p, lyrics, named)
+    private fun fileTagsTo(p: String, changes: Map<String, String>): Boolean = !isStream(p) && FileTags.write(Music.ctx, p, changes)
+    /** Where a song's sound is heard from: its file, or a streamed song's stream (Tidal's, else YouTube's), whole. */
+    private fun soundFrom(p: String, t: Track): String = if (isStream(p)) Music.dl.clipSource(t.copy(file = null)) else p
+    /** Streamed songs left for later (on the phone's mobile data with that not allowed): said once a scan. */
+    @Volatile private var streamsWaiting = 0
+    private fun streamWaits(p: String): Boolean = isStream(p) && !StreamLibrary.mayFetch()
+
+    /** (8.4.27, the owner's) A streamed song of your library that's now yours as a file (downloaded, or copied in): its
+     *  moods (what was heard, its words' reading, yours) go with it, into the file too, and out of stream-moods.json. */
+    fun adopt() = runCatching {
+        load()
+        var moved = 0
+        val here = HashSet<String>()
+        for (t in Music.mySongs()) {
+            val p = t.file?.takeIf { it.isNotEmpty() } ?: runCatching { Music.lib.items[t.id]?.file }.getOrNull()?.takeIf { it.isNotEmpty() } ?: continue
+            here += p
+            // which song each file is, kept with its moods (for when the file goes: see below)
+            synchronized(lock) { known[p]?.let { e -> if (e.song.isEmpty()) { known[p] = e.copy(song = StreamLibraryRules.key(t)); moved++ } } }
+            val k = StreamLibraryRules.moodKey(t)
+            val se = synchronized(lock) { known[k] } ?: continue
+            val had = synchronized(lock) { known[p] }
+            synchronized(lock) {
+                known.remove(k)
+                if (ok.remove(k)) ok += p
+            }
+            moved++
+            // the file's own moods (heard here already, or yours) stay as they are
+            if (had != null && (had.heard || had.own.isNotEmpty() || had.confirmed.isNotEmpty())) continue
+            val m = modifiedOf(p) ?: continue
+            var e = se.copy(mtime = m, looked = true, inFile = "", wrote = "", lyrInFile = false, wiped = false, song = StreamLibraryRules.key(t))
+            synchronized(lock) { known[p] = e }
+            if (canWrite(p)) {
+                val want = moodsFor(t, e)
+                var did = false
+                if (e.lyr.isNotEmpty() && runCatching { writeTagsTo(p, null, mapOf(MoodTag.MOOD_LYRICS to e.lyr)) }.getOrDefault(false)) { e = e.copy(lyrInFile = true); did = true }
+                if (want.isNotEmpty() && runCatching { writeMoodTo(p, want) }.getOrDefault(false)) { e = e.copy(inFile = want, wrote = if (e.own.isNotEmpty()) "" else want); did = true }
+                if (did) e = e.copy(mtime = modifiedOf(p) ?: e.mtime)
+                synchronized(lock) { known[p] = e }
+            }
+        }
+        // (8.4.27, the owner's) A file that's surely gone (deleted, to stream it instead): its moods (what was heard, its
+        // words' reading, yours) are kept for the song, in stream-moods.json, so its stream has them, and a download of
+        // it later gets them back. A file only out of reach for now (a drive unplugged) is left as it is.
+        val gone = synchronized(lock) { known.entries.filter { (p, e) -> !isStream(p) && p !in here && e.song.isNotEmpty() &&
+            (e.heard || e.own.isNotEmpty() || e.lyr.isNotEmpty() || e.kept.isNotEmpty() || e.confirmed.isNotEmpty()) }.map { it.key to it.value } }
+        for ((p, e) in gone) {
+            if (!runCatching { Music.ctx.uriMissing(p) }.getOrDefault(false)) continue
+            val k = StreamLibraryRules.MOOD_KEY + e.song
+            synchronized(lock) {
+                known.remove(p)
+                val had = known[k]
+                if (had == null || (!had.heard && had.own.isEmpty() && had.lyr.isEmpty()))
+                    known[k] = e.copy(mtime = 1L, looked = true, inFile = "", wrote = "", lyrInFile = false, wiped = false,
+                        // moods that were only in the file (put there on your other device or by another app) stay its moods
+                        kept = if (e.kept.isEmpty() && e.own.isEmpty() && e.confirmed.isNotEmpty()) MoodRules.canonAll(e.confirmed.split(';')) else e.kept,
+                        keptSure = if (e.kept.isEmpty() && e.own.isEmpty() && e.confirmed.isNotEmpty()) 1.0 else e.keptSure)
+                if (ok.remove(p)) ok += k
+            }
+            moved++
+        }
+        if (moved > 0) { save(); Music.scope.launch { version++ } }
+    }.onFailure { Crashes.caught(it) }
 
     private fun lead(artist: String) = norm(artist.split(",")[0].trim())
 
@@ -309,8 +397,9 @@ object Moods {
         load()
         val p = pathOf(t) ?: return null
         synchronized(lock) { known[p] }?.sound?.let { return it }
-        val m = runCatching { AudioTools.modified(p) }.getOrNull() ?: return null
-        val sound = runCatching { SoundMood.features(AudioTools.moodPcm(p, t.duration, SECS, RATE)) }.getOrNull() ?: return null
+        if (streamWaits(p)) return null
+        val m = runCatching { modifiedOf(p) }.getOrNull() ?: return null
+        val sound = runCatching { SoundMood.features(AudioTools.moodPcm(soundFrom(p, t), t.duration, SECS, RATE)) }.getOrNull() ?: return null
         synchronized(lock) { val e = known[p] ?: fresh(p, t, m); known[p] = e.copy(sound = sound) }
         if (++heardForCheck % 25 == 0) save()
         // Gentle, as the scan is: a pause between songs, longer while music plays, so playback never stutters
@@ -396,7 +485,7 @@ object Moods {
         val m = memoNow()
         val idx = m.index ?: run {
             val by = HashMap<String, MutableList<Pair<Track, Double>>>()
-            for (t in runCatching { Music.mySongs() }.getOrDefault(emptyList())) {
+            for (t in runCatching { moodSongs() }.getOrDefault(emptyList())) {
                 // The songs it fits best first; a song whose main mood it is a little ahead of one that only also fits.
                 scored(t).forEachIndexed { i, (name, fit) -> by.getOrPut(name) { ArrayList() } += t to (if (i == 0) fit + 0.15 else fit) }
             }
@@ -418,7 +507,7 @@ object Moods {
         val fine = synchronized(lock) { HashSet(ok) }
         val seen = HashSet<String>()
         val out = ArrayList<Pair<Track, Judged>>()
-        for (t in runCatching { Music.mySongs() }.getOrDefault(emptyList())) {
+        for (t in runCatching { moodSongs() }.getOrDefault(emptyList())) {
             val p = pathOf(t) ?: continue
             if (p in fine || !seen.add(p)) continue
             val j = judged(t)
@@ -470,7 +559,7 @@ object Moods {
      *  your fixes each time, so taking a fix off takes its nudges off too. */
     private fun learn() {
         load()
-        val songs = runCatching { Music.mySongs() }.getOrDefault(emptyList()).mapNotNull { t -> pathOf(t)?.let { it to t } }.distinctBy { it.first }
+        val songs = runCatching { moodSongs() }.getOrDefault(emptyList()).mapNotNull { t -> pathOf(t)?.let { it to t } }.distinctBy { it.first }
         val snap = synchronized(lock) { HashMap(known) }
         val fixes = songs.mapNotNull { (p, t) ->
             val e = snap[p]?.takeIf { it.picked.isNotEmpty() } ?: return@mapNotNull null
@@ -492,7 +581,7 @@ object Moods {
 
     fun counts(): Counts {
         load()
-        val paths = runCatching { Music.mySongs() }.getOrDefault(emptyList()).mapNotNullTo(HashSet()) { pathOf(it) }
+        val paths = runCatching { moodSongs() }.getOrDefault(emptyList()).mapNotNullTo(HashSet()) { pathOf(it) }
         return synchronized(lock) {
             Counts(paths.count { p -> known[p]?.let { it.heard || it.confirmed.isNotEmpty() || it.kept.isNotEmpty() || (it.inFile.isNotEmpty() && !it.wiped) } == true },
                 // Heard whole: only the songs Full scan really heard (a mood in the file isn't counted as heard any more)
@@ -668,15 +757,15 @@ object Moods {
         var err: String? = null
         var raw = left()
         if (raw.isEmpty() && !force) return true to null
-        if (!raw[MoodTag.MOOD].isNullOrBlank() || force) runCatching { LyricsTags.writeMood(Music.ctx, p, "") }.onFailure { err = it.message }
-        if (!raw[MoodTag.MOOD_LYRICS].isNullOrBlank()) runCatching { LyricsTags.writeTags(Music.ctx, p, null, mapOf(MoodTag.MOOD_LYRICS to "")) }.onFailure { err = it.message }
+        if (!raw[MoodTag.MOOD].isNullOrBlank() || force) runCatching { writeMoodTo(p, "") }.onFailure { err = it.message }
+        if (!raw[MoodTag.MOOD_LYRICS].isNullOrBlank()) runCatching { writeTagsTo(p, null, mapOf(MoodTag.MOOD_LYRICS to "")) }.onFailure { err = it.message }
         raw = left(); if (raw.isEmpty()) return true to null
         // On the phone a song's address isn't its file's path: its real file is found and changed directly
         runCatching {
             FileTags.pathOf(p)?.let { File(it) }?.takeIf { it.isFile && it.canWrite() }?.let { f -> SafeWrite.alone(p) { MoodWipe.wipe(f, names) } }
         }.onFailure { err = it.message }
         raw = left(); if (raw.isEmpty()) return true to null
-        if (!raw[MoodTag.MOOD].isNullOrBlank()) runCatching { FileTags.write(Music.ctx, p, mapOf("mood" to "")) }.onFailure { err = it.message }
+        if (!raw[MoodTag.MOOD].isNullOrBlank()) runCatching { fileTagsTo(p, mapOf("mood" to "")) }.onFailure { err = it.message }
         return left().isEmpty() to err
     }
 
@@ -713,7 +802,7 @@ object Moods {
             if (running || writing || Music.inUse(p)) { still += p; busy = true; continue }
             val (gone, _) = runCatching { takeOut(p, names) }.getOrDefault(false to null)
             if (gone) synchronized(lock) {
-                val mt = runCatching { AudioTools.modified(p) }.getOrNull() ?: e.mtime
+                val mt = runCatching { modifiedOf(p) }.getOrNull() ?: e.mtime
                 known[p] = MoodEntry(mtime = mt, len = e.len, looked = true)
             } else still += p
         }
@@ -733,7 +822,7 @@ object Moods {
         Music.bg({
             load()
             val playing = runCatching { Music.current()?.let { pathOf(it) } }.getOrNull()
-            val paths = runCatching { Music.mySongs() }.getOrDefault(emptyList()).mapNotNull { pathOf(it) }.distinct()
+            val paths = runCatching { moodSongs() }.getOrDefault(emptyList()).mapNotNull { pathOf(it) }.distinct()
             var changed = 0; var left = 0; var stuck = 0
             val names = setOf(MoodTag.MOOD, MoodTag.MOOD_LYRICS)
             // As the file has them (any MOOD tag, ours or another app's), read the way the Moods tab counts them
@@ -772,7 +861,7 @@ object Moods {
             Prefs.set(CLEARED_KEY, true)
             synchronized(lock) {
                 for ((p, e) in known.entries.toList()) {
-                    val mt = runCatching { AudioTools.modified(p) }.getOrNull() ?: e.mtime
+                    val mt = runCatching { modifiedOf(p) }.getOrNull() ?: e.mtime
                     // Blank: not heard, no words read, nothing in the file (read again when it's looked at next). A file
                     // that kept its mood: looked at now, its mood counted as the app's own and set aside (wiped), so
                     // it's neither shown nor kept: the next Scan moods hears the song and gives it new moods.
@@ -781,7 +870,7 @@ object Moods {
                 }
                 // (8.4.4) and a file that kept one but wasn't known here yet
                 for ((p, m) in stays) if (p !in known) {
-                    val mt = runCatching { AudioTools.modified(p) }.getOrNull() ?: 0L
+                    val mt = runCatching { modifiedOf(p) }.getOrNull() ?: 0L
                     known[p] = MoodEntry(mtime = mt, looked = true, inFile = m, wrote = m, wiped = true)
                 }
                 artists.clear(); ok.clear(); bias.clear()
@@ -809,14 +898,14 @@ object Moods {
      *  Stopped, it carries on from the song it stopped at. Nothing writes moods into the files but this scan. */
     fun scan() {
         if (running || wordsRunning || writing || removing != null) return
-        val list = runCatching { Music.mySongs() }.getOrDefault(emptyList()).mapNotNull { t -> pathOf(t)?.let { it to t } }.distinctBy { it.first }
+        val list = runCatching { moodSongs() }.getOrDefault(emptyList()).mapNotNull { t -> pathOf(t)?.let { it to t } }.distinctBy { it.first }
         if (list.isEmpty()) return
         running = true; stopAsked = false
         reading = 0 to list.size; readingFull = true; readingNow = ""; readingLeft = null
         Thread({
             var finished = false
             var wrote = 0
-            try { val r = scanWork(list); finished = r.first; wrote = r.second } catch (e: Throwable) { Crashes.caught(e) }
+            try { adopt(); val r = scanWork(list); finished = r.first; wrote = r.second } catch (e: Throwable) { Crashes.caught(e) }
             finally {
                 running = false
                 runCatching { if (synchronized(lock) { known.values.any { it.picked.isNotEmpty() } }) learn() }.onFailure { Crashes.caught(it) }
@@ -878,7 +967,7 @@ object Moods {
         load()
         val p = pathOf(t) ?: return
         val j = moods.joinToString(";")
-        val m = runCatching { AudioTools.modified(p) }.getOrNull()
+        val m = runCatching { modifiedOf(p) }.getOrNull()
         synchronized(lock) {
             val e = known[p] ?: MoodEntry()
             known[p] = if (moods.isEmpty())   // no moods: nothing heard or read for it here, so none is worked out
@@ -897,7 +986,7 @@ object Moods {
     /** Songs scanned whose moods aren't in their files yet (that the app may write): Scan moods writes them. */
     fun toWrite(): Int = runCatching {
         load()
-        Music.mySongs().mapNotNull { t -> pathOf(t)?.let { it to t } }.distinctBy { it.first }.count { (p, t) ->
+        moodSongs().mapNotNull { t -> pathOf(t)?.let { it to t } }.distinctBy { it.first }.count { (p, t) ->
             val e = synchronized(lock) { known[p] } ?: return@count false
             e.picked.isEmpty() && scanned(e) && canWrite(p) && MoodRules.shouldWrite(MoodMatch.takes, e.kept.isNotEmpty(), moodsFor(t, e), e.inFile)
         }
@@ -911,11 +1000,13 @@ object Moods {
         val playing = runCatching { Music.current()?.let { pathOf(it) } }.getOrNull()
         // What each song still needs: hearing, its words read, or only its moods written
         val todo = ArrayList<Triple<String, Track, Long>>()
+        streamsWaiting = 0
         for ((i, pt) in list.withIndex()) {
             if (stopAsked) return false to 0
             val (p, t) = pt
+            if (streamWaits(p)) { if (synchronized(lock) { known[p] }?.let { scanned(it) } != true) streamsWaiting++; continue }   // (8.4.27) on Wi-Fi
             if (i % 50 == 0) Music.scope.launch { readingNow = "Looking at your songs… %,d of %,d".format(i, list.size) }
-            val m = runCatching { AudioTools.modified(p) }.getOrNull() ?: continue   // gone
+            val m = runCatching { modifiedOf(p) }.getOrNull() ?: continue   // gone
             val e = fresh(p, t, m)
             if (e.picked.isNotEmpty()) continue   // yours: as you set it
             if (e.own.isEmpty() && runCatching { MoodExamples.moodsOf(t) }.getOrNull() != null) continue   // (8.4.11) an example of yours: as you said
@@ -928,7 +1019,9 @@ object Moods {
             if (!scanned(e) || write) todo += Triple(p, t, m)
         }
         Music.scope.launch { version++; readingNow = "" }
-        if (todo.isEmpty()) { Music.scope.launch { Music.toast("Every song is scanned already") }; return true to 0 }
+        val waiting = streamsWaiting
+        if (waiting > 0) Music.scope.launch { Music.toast(StreamMoodsText.waiting(waiting)) }
+        if (todo.isEmpty()) { if (waiting == 0) Music.scope.launch { Music.toast("Every song is scanned already") }; return true to 0 }
         // (8.4.22) what this scan will do, said before it starts (and in Settings › Problems): only new songs are heard
         run {
             val hear = todo.count { (p, _, _) -> synchronized(lock) { known[p] }?.let { !heardHere(it) } != false }
@@ -948,7 +1041,7 @@ object Moods {
             var e = synchronized(lock) { known[p] } ?: MoodEntry(mtime = m, looked = true)
             // 1. The sound: the whole song (again for one heard whole before 8.4)
             if (!heardHere(e)) {
-                val sound = runCatching { AudioTools.moodWhole(p, RATE) { stopAsked } }.getOrNull()
+                val sound = runCatching { AudioTools.moodWhole(soundFrom(p, t), RATE) { stopAsked } }.getOrNull()
                 if (stopAsked) return false to wrote   // stopped in the middle of a song: it's heard again next time
                 var tags = e.tags; var fm = e.fm
                 if (fmKey && !fm) {
@@ -1008,13 +1101,13 @@ object Moods {
                 val want = moodsFor(t, e)
                 var did = false
                 if (e.lyr.isNotEmpty() && !e.lyrInFile &&
-                    runCatching { LyricsTags.writeTags(Music.ctx, p, null, mapOf(MoodTag.MOOD_LYRICS to e.lyr)) }.getOrDefault(false)) {
+                    runCatching { writeTagsTo(p, null, mapOf(MoodTag.MOOD_LYRICS to e.lyr)) }.getOrDefault(false)) {
                     e = e.copy(lyrInFile = true); did = true
                 }
-                if (MoodRules.shouldWrite(MoodMatch.takes, e.kept.isNotEmpty(), want, e.inFile) && runCatching { LyricsTags.writeMood(Music.ctx, p, want) }.getOrDefault(false)) {
+                if (MoodRules.shouldWrite(MoodMatch.takes, e.kept.isNotEmpty(), want, e.inFile) && runCatching { writeMoodTo(p, want) }.getOrDefault(false)) {
                     e = e.copy(inFile = want, wrote = want); did = true
                 }
-                if (did) { wrote++; e = e.copy(mtime = runCatching { AudioTools.modified(p) }.getOrNull() ?: e.mtime) }
+                if (did) { wrote++; e = e.copy(mtime = runCatching { modifiedOf(p) }.getOrNull() ?: e.mtime) }
                 synchronized(lock) { known[p] = e }
             }
             val done = i + 1
@@ -1036,7 +1129,7 @@ object Moods {
     fun scanLeft(): Pair<Int, Long> = runCatching {
         load()
         var n = 0; var audio = 0.0; var words = 0
-        for (t in Music.mySongs()) {
+        for (t in moodSongs()) {
             val p = pathOf(t) ?: continue
             val e = synchronized(lock) { known[p] }
             if (e?.picked?.isNotEmpty() == true || settled(e)) continue
@@ -1049,7 +1142,7 @@ object Moods {
 
     /** How many songs the one scan has done (heard whole and words read). */
     fun scannedCount(): Int = runCatching {
-        load(); Music.mySongs().mapNotNull { pathOf(it) }.distinct().count { p -> scanned(synchronized(lock) { known[p] }) }
+        load(); moodSongs().mapNotNull { pathOf(it) }.distinct().count { p -> scanned(synchronized(lock) { known[p] }) }
     }.getOrDefault(0)
 
     /** Stop reading (what's been read is kept; the scan carries on from there next time). */
@@ -1059,14 +1152,14 @@ object Moods {
 
     private fun start(auto: Boolean, full: Boolean) {
         if (running || BatterySaver.holdsScan("the mood scan", quiet = auto)) return
-        val list = runCatching { Music.mySongs() }.getOrDefault(emptyList()).mapNotNull { t -> pathOf(t)?.let { it to t } }.distinctBy { it.first }
+        val list = runCatching { moodSongs() }.getOrDefault(emptyList()).mapNotNull { t -> pathOf(t)?.let { it to t } }.distinctBy { it.first }
         if (list.isEmpty()) return
         running = true; stopAsked = false
         if (!auto) { reading = 0 to list.size; readingFull = full; readingNow = ""; readingLeft = null }
         Thread({
             var finished = false
             if (!auto) keepBefore(if (full) "Full scan" else "Scan moods")
-            try { finished = work(list, auto, full) } catch (e: Throwable) { Crashes.caught(e) }
+            try { adopt(); finished = work(list, auto, full) } catch (e: Throwable) { Crashes.caught(e) }
             finally {
                 running = false
                 // Newly heard songs can be nudged by your fixes too.
@@ -1102,6 +1195,8 @@ object Moods {
      *  kept when only its tags changed (the same length), forgotten when it's another song now. */
     private fun fresh(path: String, t: Track, m: Long): MoodEntry {
         val e = synchronized(lock) { known[path] }
+        // (8.4.27) a streamed song: no file to look at, its entry is all there is
+        if (isStream(path)) return e ?: MoodEntry(mtime = m, looked = true).also { n -> synchronized(lock) { known[path] = n } }
         if (e != null && e.mtime == m && e.looked) return e
         val sameSound = e != null && (e.mtime == m || (e.len > 0 && t.duration > 0 && kotlin.math.abs(e.len - t.duration) < 1.5))
         val base = when {
@@ -1134,7 +1229,8 @@ object Moods {
         val todo = ArrayList<Triple<String, Track, Long>>()
         for ((p, t) in list) {
             if (stopAsked || (auto && !AudioTools.canRunNow())) return false
-            val m = runCatching { AudioTools.modified(p) }.getOrNull() ?: continue   // gone
+            if (streamWaits(p)) continue   // (8.4.27) a streamed song on the phone's mobile data: on Wi-Fi
+            val m = runCatching { modifiedOf(p) }.getOrNull() ?: continue   // gone
             val e = fresh(p, t, m)
             // A song whose file already has a MOOD tag has its mood: neither scan hears it again.
             // (Unless the app put it there itself: a reset makes the file's moods the app's own, so they're heard again.)
@@ -1161,9 +1257,9 @@ object Moods {
             val old = synchronized(lock) { known[p] }
             val reuse = !full && old != null && old.heard && old.sound != null   // only Last.fm's tags needed
             val sound = when {
-                full -> runCatching { AudioTools.moodWhole(p, RATE) { stopAsked } }.getOrNull()
+                full -> runCatching { AudioTools.moodWhole(soundFrom(p, t), RATE) { stopAsked } }.getOrNull()
                 reuse -> old?.sound
-                else -> runCatching { SoundMood.features(AudioTools.moodPcm(p, t.duration, SECS, RATE)) }.getOrNull()
+                else -> runCatching { SoundMood.features(AudioTools.moodPcm(soundFrom(p, t), t.duration, SECS, RATE)) }.getOrNull()
             }
             if (stopAsked) return false   // stopped in the middle of a song: it's heard again next time
             var tags = old?.tags.orEmpty()
@@ -1233,7 +1329,8 @@ object Moods {
             var any = false
             try {
                 load()
-                val list = runCatching { Music.mySongs() }.getOrDefault(emptyList()).mapNotNull { t -> pathOf(t)?.let { it to t } }.distinctBy { it.first }
+                adopt()   // (8.4.27) streamed library songs downloaded since: their moods to their files
+                val list = runCatching { moodSongs() }.getOrDefault(emptyList()).mapNotNull { t -> pathOf(t)?.let { it to t } }.distinctBy { it.first }
                 val todo = list.filter { (p, _) -> synchronized(lock) { known[p] }?.looked != true }
                 if (todo.isNotEmpty()) {
                     any = true
@@ -1241,7 +1338,7 @@ object Moods {
                     for ((i, x) in todo.withIndex()) {
                         if (running) break   // a scan looks at them itself
                         val (p, t) = x
-                        val m = runCatching { AudioTools.modified(p) }.getOrNull() ?: continue   // gone
+                        val m = runCatching { modifiedOf(p) }.getOrNull() ?: continue   // gone
                         fresh(p, t, m)
                         if (i % 25 == 24) { val d = i + 1; Music.scope.launch { looking = d to todo.size; version++ } }
                     }
@@ -1321,7 +1418,7 @@ object Moods {
     /** (read, none found, written into files, went through them all). */
     private fun wordsWork(again: Boolean): WordsDone {
         load()
-        val list = runCatching { Music.mySongs() }.getOrDefault(emptyList()).mapNotNull { t -> pathOf(t)?.let { it to t } }.distinctBy { it.first }
+        val list = runCatching { moodSongs() }.getOrDefault(emptyList()).mapNotNull { t -> pathOf(t)?.let { it to t } }.distinctBy { it.first }
         val playing = runCatching { Music.current()?.let { pathOf(it) } }.getOrNull()
         val todo = ArrayList<Triple<String, Track, Long>>()
         var wrote = 0
@@ -1329,7 +1426,7 @@ object Moods {
         val redoAll = again && ai
         for ((p, t) in list) {
             if (wordsStop) return WordsDone(0, 0, wrote, false)
-            val m = runCatching { AudioTools.modified(p) }.getOrNull() ?: continue
+            val m = runCatching { modifiedOf(p) }.getOrNull() ?: continue
             val e = fresh(p, t, m)
             // Read before, by an older word reader (or on the device, and Read again with AI): read again. Never one the AI read.
             val before = LyricsReading.parse(e.lyr)
@@ -1400,9 +1497,9 @@ object Moods {
     /** A song's words' reading written into its file's MOOD_LYRICS tag, if the app may change the file; true if it did. */
     private fun writeWords(p: String, e: MoodEntry): Boolean {
         if (!canWrite(p) || running) return false   // not while songs are being heard
-        val ok = runCatching { LyricsTags.writeTags(Music.ctx, p, null, mapOf(MoodTag.MOOD_LYRICS to e.lyr)) }.getOrDefault(false)
+        val ok = runCatching { writeTagsTo(p, null, mapOf(MoodTag.MOOD_LYRICS to e.lyr)) }.getOrDefault(false)
         if (ok) {
-            val mt = runCatching { AudioTools.modified(p) }.getOrNull()
+            val mt = runCatching { modifiedOf(p) }.getOrNull()
             synchronized(lock) { known[p] = (known[p] ?: e).copy(mtime = mt ?: e.mtime, lyrInFile = true) }
         }
         return ok
@@ -1544,12 +1641,12 @@ object Moods {
     fun pick(tracks: List<Track>, mood: String?, forGood: Boolean = false) {
         load()
         val paths = tracks.mapNotNull { t -> pathOf(t)?.let { it to t } }.distinctBy { it.first }
-        if (paths.isEmpty()) { Music.toast("Only songs that are files (yours or downloaded) can have a mood"); return }
+        if (paths.isEmpty()) { Music.toast("Only songs in your library can have a mood: your files, downloads, favorites, playlists and songs you put in with Add to My Library"); return }
         val playing = runCatching { Music.current()?.let { pathOf(it) } }.getOrNull()
         Music.bg({
             var wrote = 0; var skipped = 0
             for ((p, t) in paths) {
-                val m = runCatching { AudioTools.modified(p) }.getOrNull() ?: continue
+                val m = runCatching { modifiedOf(p) }.getOrNull() ?: continue
                 val e = fresh(p, t, m)
                 var now = if (forGood) e.copy(picked = mood.orEmpty(), soft = "") else e.copy(picked = "", soft = mood.orEmpty())
                 // Into the file: the new mood, or (taken off) the file's MOOD if it was this one, so it's worked out again.
@@ -1560,10 +1657,10 @@ object Moods {
                 }
                 if (change != null && canWrite(p)) {
                     if (p == playing) skipped++
-                    else if (runCatching { LyricsTags.writeMood(Music.ctx, p, change) }.getOrDefault(false)) {   // only the mood changes
+                    else if (runCatching { writeMoodTo(p, change) }.getOrDefault(false)) {   // only the mood changes
                         wrote++
                         // Not for good: what's in the file counts as the app's own, so a rescan can replace it
-                        now = now.copy(mtime = AudioTools.modified(p) ?: m, inFile = change,
+                        now = now.copy(mtime = modifiedOf(p) ?: m, inFile = change,
                             wrote = if (mood == null) "" else if (forGood) now.wrote else change)
                     }
                 }
@@ -1595,7 +1692,7 @@ object Moods {
     }
 
     /** Whether the app may change the file: on the PC any of yours; on the phone only its own downloads. */
-    private fun canWrite(path: String) = runCatching { FileTags.canWrite(path) }.getOrDefault(false)
+    private fun canWrite(path: String) = !isStream(path) && runCatching { FileTags.canWrite(path) }.getOrDefault(false)
 
     /** (blocking) The songs whose mood should go into their file: a mood that's read (not only a guess from the
      *  genre), not what the file says already, and a file the app may change. */
@@ -1603,7 +1700,7 @@ object Moods {
         load()
         val out = ArrayList<Pair<String, String>>()
         val seen = HashSet<String>()
-        for (t in runCatching { Music.mySongs() }.getOrDefault(emptyList())) {
+        for (t in runCatching { moodSongs() }.getOrDefault(emptyList())) {
             val p = pathOf(t) ?: continue
             val e = synchronized(lock) { known[p] } ?: continue
             if (!e.looked || !(e.heard || e.own.isNotEmpty() || e.kept.isNotEmpty())) continue
@@ -1627,7 +1724,7 @@ object Moods {
         load()
         val ready = ArrayList<Pair<String, String>>()
         var locked = 0; var unknown = 0
-        for ((p, t) in Music.mySongs().mapNotNull { t -> pathOf(t)?.let { it to t } }.distinctBy { it.first }) {
+        for ((p, t) in moodSongs().mapNotNull { t -> pathOf(t)?.let { it to t } }.distinctBy { it.first }) {
             val e = synchronized(lock) { known[p] }
             if (e != null && e.inFile.isNotBlank() && !e.wiped) continue   // it has moods: kept as they are
             val m = if (e == null || !(e.heard || e.full || e.own.isNotEmpty() || e.kept.isNotEmpty())) "" else runCatching { moodsFor(t, e) }.getOrDefault("")
@@ -1646,7 +1743,7 @@ object Moods {
     fun differing(): List<Pair<String, String>> {
         load()
         val out = ArrayList<Pair<String, String>>()
-        for ((p, t) in Music.mySongs().mapNotNull { t -> pathOf(t)?.let { it to t } }.distinctBy { it.first }) {
+        for ((p, t) in moodSongs().mapNotNull { t -> pathOf(t)?.let { it to t } }.distinctBy { it.first }) {
             val e = synchronized(lock) { known[p] } ?: continue
             if (e.inFile.isBlank() || !(e.heard || e.full || e.picked.isNotEmpty() || e.kept.isNotEmpty())) continue
             val m = runCatching { moodsFor(t, e) }.getOrDefault("")
@@ -1694,7 +1791,7 @@ object Moods {
                     val wl = if (d < 10) null else ((list.size - d) * spent / d).toLong()
                     if (d >= 10) rate(RATE_WRITE, spent / d)
                     Music.scope.launch { writeProgress = d to list.size; writeLeft = wl } }
-                val wrote = runCatching { LyricsTags.writeMood(Music.ctx, p, m) }
+                val wrote = runCatching { writeMoodTo(p, m) }
                 if (wrote.isFailure || wrote.getOrNull() != true) {
                     val why = MoodWriteRules.why(wrote.exceptionOrNull()?.message, p)
                     whys[why] = (whys[why] ?: 0) + 1
@@ -1703,7 +1800,7 @@ object Moods {
                 if (wrote.getOrDefault(false)) {   // only the mood changes, never the album or artist
                     done++
                     // The file changed because of us: remember its new time, so it isn't read again for it.
-                    val mt = runCatching { AudioTools.modified(p) }.getOrNull()
+                    val mt = runCatching { modifiedOf(p) }.getOrNull()
                     synchronized(lock) { known[p]?.let { e -> known[p] = e.copy(mtime = mt ?: e.mtime, inFile = m, wrote = m) } }
                 } else failed++
                 if (done > 0 && done % 50 == 0) save()
@@ -1726,7 +1823,7 @@ object Moods {
         load()
         val out = ArrayList<MoodBackupSong>()
         val seen = HashSet<String>()
-        for (t in runCatching { Music.mySongs() }.getOrDefault(emptyList())) {
+        for (t in runCatching { moodSongs() }.getOrDefault(emptyList())) {
             val p = pathOf(t) ?: continue
             if (!seen.add(p)) continue
             val e = synchronized(lock) { known[p] } ?: continue
@@ -1810,9 +1907,9 @@ object Moods {
                 for ((p, old) in before.songs) {
                     val now = synchronized(lock) { known[p] } ?: continue
                     if (now.inFile == old.inFile || p == playing || !canWrite(p)) continue
-                    if (runCatching { LyricsTags.writeMood(Music.ctx, p, old.inFile) }.getOrDefault(false)) {
+                    if (runCatching { writeMoodTo(p, old.inFile) }.getOrDefault(false)) {
                         files++
-                        songs[p] = old.copy(mtime = runCatching { AudioTools.modified(p) }.getOrNull() ?: old.mtime)
+                        songs[p] = old.copy(mtime = runCatching { modifiedOf(p) }.getOrNull() ?: old.mtime)
                     }
                 }
                 synchronized(saving) {
@@ -1863,7 +1960,7 @@ object Moods {
         backupNow = "Backing up moods…"
         Music.bg({
             load()
-            val songs = Music.mySongs().mapNotNull { t -> pathOf(t)?.let { it to t } }.distinctBy { it.first }
+            val songs = moodSongs().mapNotNull { t -> pathOf(t)?.let { it to t } }.distinctBy { it.first }
             val out = ArrayList<BackedUp>()
             for ((i, pt) in songs.withIndex()) {
                 val (p, t) = pt
@@ -1901,7 +1998,7 @@ object Moods {
             if (saved == null) Triple(-1, 0, 0) else {
                 load()
                 keepBefore("Restore the moods backup")
-                val songs = Music.mySongs().mapNotNull { t -> pathOf(t)?.let { it to t } }.distinctBy { it.first }
+                val songs = moodSongs().mapNotNull { t -> pathOf(t)?.let { it to t } }.distinctBy { it.first }
                 val byPath = saved.associateBy { it.path }
                 // songs whose file moved or was renamed: found by title, artist, length and album
                 val rest = songs.filter { it.first !in byPath }
@@ -1921,10 +2018,10 @@ object Moods {
                     var moodIn = cur?.first ?: e.inFile
                     var lyrIn = cur != null && cur.second.isNotEmpty() && cur.second == lyr
                     if (cur != null && p != playing && canWrite(p)) {
-                        if (mood.isNotEmpty() && mood != cur.first && runCatching { LyricsTags.writeMood(Music.ctx, p, mood) }.getOrDefault(false)) { moodIn = mood; files++ }
-                        if (lyr.isNotEmpty() && !lyrIn && runCatching { LyricsTags.writeTags(Music.ctx, p, null, mapOf(MoodTag.MOOD_LYRICS to lyr)) }.getOrDefault(false)) lyrIn = true
+                        if (mood.isNotEmpty() && mood != cur.first && runCatching { writeMoodTo(p, mood) }.getOrDefault(false)) { moodIn = mood; files++ }
+                        if (lyr.isNotEmpty() && !lyrIn && runCatching { writeTagsTo(p, null, mapOf(MoodTag.MOOD_LYRICS to lyr)) }.getOrDefault(false)) lyrIn = true
                     } else if (p == playing || cur == null) skipped++
-                    val mt = runCatching { AudioTools.modified(p) }.getOrNull() ?: e.mtime
+                    val mt = runCatching { modifiedOf(p) }.getOrNull() ?: e.mtime
                     synchronized(lock) {
                         known[p] = e.copy(mtime = mt, looked = cur != null || e.looked, inFile = moodIn,
                             wrote = if (b.appOwn && moodIn == mood) mood else if (moodIn == e.inFile) e.wrote else "",
@@ -1984,7 +2081,7 @@ object Moods {
         val waitFrom = System.currentTimeMillis()
         while ((lookRunning || running) && System.currentTimeMillis() - waitFrom < 10 * 60_000L) Thread.sleep(250)
         load()
-        val songs = runCatching { Music.mySongs() }.getOrDefault(emptyList()).mapNotNull { t -> pathOf(t)?.let { it to t } }.distinctBy { it.first }
+        val songs = runCatching { moodSongs() }.getOrDefault(emptyList()).mapNotNull { t -> pathOf(t)?.let { it to t } }.distinctBy { it.first }
         if (songs.isEmpty()) return   // your music isn't read yet: next time
         val byPath = songs.toMap()
         val got = MoodBackup.match(saved, songs.map { (p, t) -> MoodSongHere(p, t.title, t.artist, t.album, t.duration) })
@@ -2015,7 +2112,7 @@ object Moods {
                 (e == null || (!e.heard && e.confirmed.isEmpty()) || (b.picked && e.picked.isEmpty()))))
             val words = wordsBetter   // its words' mood, read before
             if (!better && !words) continue
-            val m = runCatching { AudioTools.modified(p) }.getOrNull() ?: continue
+            val m = runCatching { modifiedOf(p) }.getOrNull() ?: continue
             val base = (e ?: MoodEntry()).let { if (words) it.copy(lyr = b.lyrics, lyrInFile = false) else it }
             synchronized(lock) {
                 known[p] = if (!better) base.copy(mtime = if (e == null) m else base.mtime, looked = e != null && base.looked)
@@ -2083,8 +2180,8 @@ object Moods {
             synchronized(lock) { known[p] = e }
             val want = moodsFor(t, e)
             if (want.isEmpty() || want == e.inFile) continue
-            if (runCatching { LyricsTags.writeMood(Music.ctx, p, want) }.getOrDefault(false)) {
-                e = e.copy(inFile = want, wrote = want, mtime = runCatching { AudioTools.modified(p) }.getOrNull() ?: e.mtime)
+            if (runCatching { writeMoodTo(p, want) }.getOrDefault(false)) {
+                e = e.copy(inFile = want, wrote = want, mtime = runCatching { modifiedOf(p) }.getOrNull() ?: e.mtime)
                 synchronized(lock) { known[p] = e }
                 wrote++
             }

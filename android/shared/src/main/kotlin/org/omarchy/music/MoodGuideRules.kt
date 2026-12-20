@@ -70,7 +70,7 @@ object MoodGuideRules {
         "words and the tags."
 
     /** The whole Moods tab ⓘ text. */
-    fun moods(): String = HOW + "\n\n" + MOODS.joinToString("\n\n") { (m, text) -> "$m: $text" } +
+    fun moods(): String = HOW + "\n\n" + StreamLibraryRules.INFO + "\n\n" + MOODS.joinToString("\n\n") { (m, text) -> "$m: $text" } +
         "\n\nEnergy (1 to 10, in Why these moods?): one number per song from how bright, loud and busy it sounds (from its " +
         "moods when it hasn't been heard yet). The same number is used everywhere: the cover's energy colours and the DJ."
 
@@ -131,7 +131,7 @@ object MoodGuideRules {
         "follows a jump away (no Calm straight after a loud song), and the moods that suit the time of day come first " +
         "(a wake-up in the morning, calm late at night, a party on Friday night). Skip two calm songs in a row and the DJ " +
         "lifts it (two loud ones: it calms down), and says so. Three songs of one mood running and it may ask if you'd " +
-        "like a change; with Answer by voice on, a beep follows and you just say yes, no or what you want. With Only my songs, sets use just your songs; with new songs too, new music is checked " +
+        "like a change; with Answer by voice on, a beep follows and you just say yes, no or what you want. With Only my library, sets use just your library (your files and downloads, and streamed songs in your favorites, playlists or added with Add to My Library); with new songs too, new music is checked " +
         "against your taste first, and what you said no to, songs you skip early and artists whose new songs you keep " +
         "skipping are left out."
 
@@ -141,5 +141,5 @@ object MoodGuideRules {
         "playing, Next skips one song as usual."
 
     /** The whole DJ tab ⓘ text. */
-    fun dj(): String = LOOKS_AT + "\n\n" + SWITCH + "\n\nThe sets:\n\n" + SETS.joinToString("\n\n") { (n, text) -> "$n: $text" }
+    fun dj(): String = LOOKS_AT + "\n\n" + StreamLibraryRules.INFO + "\n\n" + SWITCH + "\n\nThe sets:\n\n" + SETS.joinToString("\n\n") { (n, text) -> "$n: $text" }
 }

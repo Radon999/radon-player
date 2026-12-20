@@ -1052,6 +1052,14 @@ private fun LyricsMoodsLines(ui: Ui) {
     Line("Moods from lyrics", moods.reading?.let { (d, n) -> "Scanning: %,d of %,d".format(d, n) } ?: "", moods.reading != null) {
         if (moods.reading != null) Pill("Stop", quiet = true) { moods.stop() } else Pill("Scan moods", quiet = true) { moods.scan() }
     }
+    // (8.4.27, the owner's) streamed songs in your library are heard from their stream: on the phone, on Wi-Fi only
+    // unless this is on (the PC is never on mobile data, so it has no such switch)
+    if (onPhone) {
+        var mobile by remember { mutableStateOf(org.omarchy.music.Prefs.on(org.omarchy.music.StreamLibraryRules.MOBILE_DATA)) }
+        Line("Scan streamed songs on mobile data", "", mobile) {
+            Switch(mobile, { mobile = it; org.omarchy.music.Prefs.set(org.omarchy.music.StreamLibraryRules.MOBILE_DATA, it) }, colors = swColors())
+        }
+    }
     // Starting again: the moods worked out afresh from what was heard (quick), or everything forgotten to scan again
     Line("Reset mood and lyrics scans", "", false) {}
     // The buttons under it, not beside it (beside, they squeezed the words into a thin column)

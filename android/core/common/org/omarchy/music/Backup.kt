@@ -20,7 +20,9 @@ object Backup {
         // tag changes still waiting for your other device (TagSync), and the ones taken from it already
         "tag-changes.json", "tag-changes-applied.json",
         // (8.4.25) Synced downloads: what the last Sync or Compare songs brought over
-        "sync-downloads-last.json")
+        "sync-downloads-last.json",
+        // (8.4.27) the moods of the streamed songs in your library (Add to My Library itself is a switch: in switches.json)
+        StreamLibraryRules.MOODS_FILE)
     /** Everything that goes across in a Sync is in a backup too (the owner's rule): checked by BackupHoldsTest. */
     internal val HELD: List<String> get() = FILES + "switches.json" + MOODS
     // The device's own half of a sync: put back only onto the kind of device it was made on

@@ -402,7 +402,9 @@ object Music {
         val seen = HashSet<Pair<String, String>>()
         val mine = mySongs().filter { seen.add(songKey(it)) }
         val listed = runCatching { lists.all().flatMap { it.tracks } }.getOrDefault(emptyList()).filter { seen.add(songKey(it)) }
-        return mine + localsOf(listed)
+        // (8.4.27, the owner's) and the streamed songs of your library: favorites and Add to My Library too
+        val streamed = runCatching { StreamLibrary.songs() }.getOrDefault(emptyList()).filter { seen.add(songKey(it)) }
+        return mine + localsOf(listed) + streamed
     }
 
     /** Start the DJ: a first set of what you've had on repeat (or whatever it can make). */

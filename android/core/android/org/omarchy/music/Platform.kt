@@ -30,6 +30,11 @@ fun Ctx.uriMissing(uri: String): Boolean = try {
     false
 }
 
+/** (8.4.27) On mobile data (or another network that counts the data used): mood scans of streamed songs wait for Wi-Fi. */
+fun Ctx.onMeteredNetwork(): Boolean = runCatching {
+    (getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager).isActiveNetworkMetered
+}.getOrDefault(false)
+
 /** A file deleted, by path or content:// address. */
 fun Ctx.deleteUri(uri: String) {
     if (uri.startsWith("/")) java.io.File(uri).delete() else contentResolver.delete(android.net.Uri.parse(uri), null, null)

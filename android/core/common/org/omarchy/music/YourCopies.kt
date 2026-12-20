@@ -129,6 +129,10 @@ object YourCopies {
         return l.copy(file = f)
     }
 
+    /** (8.4.27, the owner's) A song that can have moods (and Mood is right / wrong): your own copy ([ownFile]), else a
+     *  streamed song in your library (favorites, playlists, Add to My Library) as it is. Null for any other. */
+    fun moodSong(t: Track): Track? = ownFile(t) ?: t.takeIf { runCatching { StreamLibrary.inLibrary(it) }.getOrDefault(false) }
+
     /** [localOf] for each song of a list (the queue, a DJ set, a radio). */
     fun localsOf(tracks: List<Track>): List<Track> = if (tracks.isEmpty()) tracks else tracks.map { localOf(it) }
 

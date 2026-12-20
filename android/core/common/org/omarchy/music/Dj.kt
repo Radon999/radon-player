@@ -1361,7 +1361,10 @@ object Dj {
 
     // ---- more kinds of set (3.2.15) ----
     private fun leadOf(t: Track) = WholeArtists.lead(t.artist)
-    private fun mySongs(): List<Track> = only.get()?.let { scope?.second } ?: runCatching { Music.mySongs() }.getOrDefault(emptyList())
+    private fun mySongs(): List<Track> = only.get()?.let { scope?.second } ?: runCatching { Music.mySongs() + streamedOk() }.getOrDefault(emptyList())
+    /** (8.4.27, the owner's) The streamed songs of your library (they have moods too), for the sets made from your songs;
+     *  none when the set may only have what [playable] lets in and that says no to them. */
+    private fun streamedOk(): List<Track> = runCatching { StreamLibrary.songs() }.getOrDefault(emptyList()).filter { playable(it) }
 
     // A song file's release year and track number, read from its tags once and kept (dj-tags.txt): for Decade trip and
     // Album moment. A file read once is never read again.

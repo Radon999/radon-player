@@ -32,7 +32,7 @@ object DjDirector {
     /** Which songs a set may have when it's queued: with new music off, only yours (a file, or a download); else any.
      *  Set building uses the same rule (Dj.playable), before the line is written, so the DJ never names a song the
      *  queue then leaves out. */
-    private fun queueable(t: Track) = djNew || t.isFile || lib.has(t.id)
+    private fun queueable(t: Track) = djNew || t.isFile || lib.has(t.id) || org.omarchy.music.StreamLibrary.inLibrary(t)   // (8.4.27) Only my library: streamed songs in it too
     init { Dj.playable = { queueable(it) } }
 
     // ---- what it asks of the app ([Music]) ----
@@ -109,7 +109,7 @@ object DjDirector {
      *  the start: before, a set was made from them all, its line written, and the streams only then left out (djTag),
      *  so the DJ could name a song that wasn't in its set. */
     private fun djLibrary(): Pair<String, List<Track>>? = djSource(DJ_LIBRARY)?.let { (name, songs) ->
-        name to if (djNew) songs else songs.filter { it.isFile || lib.has(it.id) } }
+        name to if (djNew) songs else songs.filter { queueable(it) } }
 
     private fun coming() = queue.drop(maxOf(0, index)).map { songKey(it) }.toSet()
 

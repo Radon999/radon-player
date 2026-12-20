@@ -390,7 +390,8 @@ fun MusicTab(ui: Ui) {
     val songOpts = org.omarchy.music.songSorts(withOrder = ui.musicView != "all")
     val songSort = sortNow(songTab, songOpts, if (ui.musicView == "all") Music.musicSort.takeIf { it in songOpts } ?: "title" else "order")
     val songBase = if (!songView) emptyList() else runCatching { when (ui.musicView) {
-        "all" -> Music.mySongs()
+        // (8.4.27, the owner's) with the streamed songs you put in with Add to My Library
+        "all" -> Music.mySongs() + org.omarchy.music.StreamLibrary.addedStreams()
         "recent" -> Music.plays.recent().map { TopArt.withCover(Music.mineOf(it)) }   // your own files first
         "favorites" -> Music.favorites.tracks()
         "later" -> org.omarchy.music.ListenLater.tracks().map { TopArt.withCover(Music.mineOf(it)) }   // (your own copy of each one you have since got)
@@ -921,9 +922,9 @@ private fun androidx.compose.foundation.lazy.LazyListScope.djView(ui: Ui, ask: S
             Text("From your library", style = T.sub)
             Box {
                 var menu by remember { mutableStateOf(false) }
-                Pill((if (Music.djNew) "Include new songs" else "Only my songs") + "  ▾", quiet = true) { menu = true }
+                Pill((if (Music.djNew) "Include new songs" else "Only my library") + "  ▾", quiet = true) { menu = true }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    listOf(false to "Only my songs", true to "Include new songs").forEach { (on, label) ->
+                    listOf(false to "Only my library", true to "Include new songs").forEach { (on, label) ->
                         DropdownMenuItem(text = { Text((if (Music.djNew == on) "✓  " else "     ") + label, style = T.body) },
                             onClick = { menu = false; Music.chooseDjNew(on) })
                     }

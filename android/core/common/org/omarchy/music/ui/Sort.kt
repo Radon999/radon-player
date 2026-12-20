@@ -175,9 +175,27 @@ fun MoodMark(t: org.omarchy.music.Track, size: androidx.compose.ui.unit.Dp, modi
     val ex = org.omarchy.music.MoodExamples
     val k = ex.markOf(t)
     if (k == ex.NOT_MARKED) return
+    MoodFace(k == ex.RIGHT, size, modifier)
+}
+
+/** (8.4.27, the owner's) A mood (the Moods tab) every song of which is a mood example: the face, with the green tick
+ *  when every one was marked right. Nothing while a song in it isn't an example yet (a scan put a new one in). */
+@Composable
+fun MoodSetMark(songs: List<org.omarchy.music.Track>, size: androidx.compose.ui.unit.Dp, modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier) {
+    val ex = org.omarchy.music.MoodExamples
+    val face = androidx.compose.runtime.remember(songs, ex.version) {
+        runCatching { org.omarchy.music.StreamLibraryRules.moodFace(songs.map { when (ex.markOf(it)) { ex.RIGHT -> true; ex.CHANGED -> false; else -> null } }) }.getOrDefault("")
+    }
+    if (face.isEmpty()) return
+    MoodFace(face == "right", size, modifier)
+}
+
+/** The mood face, with a green tick when right. */
+@Composable
+fun MoodFace(right: Boolean, size: androidx.compose.ui.unit.Dp, modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier) {
     androidx.compose.foundation.layout.Box(modifier) {
         Icon(Ico.MOOD, C.accent, size)
-        if (k == ex.RIGHT) androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.align(androidx.compose.ui.Alignment.BottomEnd)
+        if (right) androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.align(androidx.compose.ui.Alignment.BottomEnd)
             .offset(x = size * 0.3f, y = size * 0.2f).clip(androidx.compose.foundation.shape.CircleShape)
             .background(MOOD_RIGHT_GREEN)) { Icon(Ico.CHECK, androidx.compose.ui.graphics.Color.White, size * 0.6f) }
     }

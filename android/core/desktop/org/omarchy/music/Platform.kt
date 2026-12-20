@@ -42,6 +42,9 @@ fun Ctx.uriMissing(uri: String): Boolean = !File(pathOf(uri)).exists()
 
 fun Ctx.deleteUri(uri: String) { File(pathOf(uri)).delete() }
 
+/** (8.4.27) The PC is never on mobile data (mood scans of streamed songs go ahead). */
+@Suppress("UnusedReceiverParameter") fun Ctx.onMeteredNetwork(): Boolean = false
+
 fun logWarn(what: String, e: Throwable? = null) { System.err.println("radon-player: $what${e?.let { ": $it" } ?: ""}") }
 
 /** What the build put in (desktop/build.gradle.kts): the version and Tidal's app keys. */

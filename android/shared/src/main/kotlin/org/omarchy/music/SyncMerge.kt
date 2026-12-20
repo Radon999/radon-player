@@ -99,7 +99,9 @@ object SyncRules {
         // (8.2) your playlists of presets and scenes, and what you copied from another kind: a line each, both devices' kept
         LookListRules.PREF, CopiedRules.PREF,   // Plays not in your music › Duplicates: Not the same, each device's kept
         // (8.4.4) your mood examples (Mood is right / wrong), a line a song: both devices' kept
-        MoodExampleRules.PREF, MoodExampleRules.MOVED)
+        MoodExampleRules.PREF, MoodExampleRules.MOVED,
+        // (8.4.27) the streamed songs put in your library with Add to My Library, a line a song: both devices' kept
+        StreamLibraryRules.PREF)
     const val MOODS = "moods-backup.json"  // songs' moods, by song (Moods.backup): given to the same songs on the other device
 
     /** Never synced (kept for reference, and checked by the tests): your songs and where they are, sign-ins, the other

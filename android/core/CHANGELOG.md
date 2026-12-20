@@ -2,8 +2,12 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
-## 8.4.27: YouTube Music plays again, and Mood is right / wrong on downloaded songs (Android, Windows and Linux)
+## 8.4.27: Streaming songs in your library get moods and play in the DJ, YouTube Music plays again (Android, Windows and Linux)
 
+- **Streaming songs get moods and play in the DJ:** for anyone who streams rather than downloads. The streamed songs in your library get moods like your files: the ones in your favorites, in playlists you made, and ones you put in with the new **Add to My Library** (a song's options, for a streamed song; **Remove from My Library** takes it out; added songs show in My music). Scan moods hears them from their stream (on the phone on Wi-Fi only, unless Settings › Scanner › Lyrics & moods › **Scan streamed songs on mobile data** is on), they show in the mood lists, can have Mood is right / wrong, and their moods are kept in a file of their own, synced between your devices and in backups. Streamed songs outside your library (search results, radios) still get no moods.
+- **Moods follow the song, not the file:** download a streamed library song and its moods go into its file, with no scan. Delete a downloaded song (to stream it instead and save space) and everything it had (what was heard, its words' reading, your examples) moves to its stream, so it keeps its moods and is never scanned again.
+- **Only my library:** the DJ's Only my songs is now Only my library: your files and downloads, and the streamed songs of your library. The Moods and DJ tabs' ⓘ say which streamed songs count.
+- **A face for a mood that's all examples:** on the Moods tab, a mood every song of which is a mood example shows the mood face beside its count, with a green tick when every one was marked right. A new song the scan adds that isn't an example yet takes it away.
 - **YouTube Music plays again:** YouTube changed its pages and the app could no longer find a song's audio there, so songs from YouTube Music (and downloads from it) failed. The part that reads YouTube is updated to a version that handles the change.
 - **Mood is right / wrong on downloaded songs:** a song the app downloaded (from Tidal or YouTube Music, in Downloads) had no Mood is right or Mood is wrong in its options, so it stayed in a mood's **Not a mood example yet** after you'd marked the rest (Close to Gold by Hippo Campus). Downloads have both now, and Into Soundtracks too, like your own files.
 

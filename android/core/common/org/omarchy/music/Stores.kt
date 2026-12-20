@@ -79,6 +79,8 @@ class Library(private val ctx: Ctx) {
             plays = old?.plays ?: 0, last = old?.last ?: 0.0, tagged = extra?.tagged ?: 0, genre = extra?.genre ?: "",
         )
         save()
+        // (8.4.27, the owner's) a streamed library song downloaded: its moods go with it, into its file
+        runCatching { Music.bg({ Moods.adopt(); Unit }) }
     }
 
     @Synchronized

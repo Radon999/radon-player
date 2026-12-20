@@ -914,7 +914,7 @@ private fun ColumnScope.DjWidget() {
         if (dj.on) WPill("Switch it up") { Music.djSwitch() }
     }
     Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        WChip("Only my songs", !Music.djNew) { Music.chooseDjNew(false) }
+        WChip("Only my library", !Music.djNew) { Music.chooseDjNew(false) }
         WChip("New songs too", Music.djNew) { Music.chooseDjNew(true) }
     }
 }

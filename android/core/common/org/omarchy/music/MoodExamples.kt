@@ -148,7 +148,7 @@ object MoodExamples {
         if (should.isEmpty()) return
         val now = System.currentTimeMillis()
         val ownNow = own().associateBy { it.key }
-        val list = tracks.mapNotNull { YourCopies.ownFile(it) }   // (8.4.11) your own copy of a listed stream; (8.4.27) a download too
+        val list = tracks.mapNotNull { YourCopies.moodSong(it) }   // (8.4.11) your own copy of a listed stream; (8.4.27) a download too
             .filter { it.title.isNotBlank() }.distinctBy { it.id }.map { t ->
             val before = ownNow[statsKey(t.title, t.artist)]
             val had = before?.takeIf { !it.right }?.had ?: runCatching { Moods.all(t) }.getOrDefault(emptyList())

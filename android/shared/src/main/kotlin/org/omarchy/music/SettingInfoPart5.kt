@@ -233,5 +233,14 @@ This only changes Auto mono. If you turn Mono on by hand (the Mono switch above,
 All songs you put in this list are synced between your devices and are backed up if you back up your data.
 """,
             pc = """Auto mono is the phone's (it goes by the Bluetooth earbuds connected to the phone), so the list acts on the phone. You can still see and edit it here, and Sync carries it across."""),
+        "Scan streamed songs on mobile data" to Info("""
+Streamed songs in your library (your favorites, the songs in your playlists, and songs you put in with Add to My Library) get moods too. A song on this device is heard from its file; a streamed song is heard from its stream, so the mood scan has to fetch it, about as much data as playing the song once.
+
+Off (the default): Scan moods only does streamed songs while the phone is on Wi-Fi. On mobile data it leaves them for later and says how many are waiting; your files and downloads are scanned as usual.
+
+On: streamed songs are scanned on mobile data too.
+
+The PC is never on mobile data, so it scans them whenever you scan.
+"""),
     )
 }

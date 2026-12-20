@@ -25,6 +25,7 @@ object MenuOptionsRules {
         Option("next", "Play after the current song", "Play after the current song"),
         Option("queue", "Add to the queue", "Add to the queue"),
         Option("playlist", "Add to a playlist…", "Add to a playlist"),
+        Option("my_library", "Add to / Remove from My Library", "Add to My Library", "Remove from My Library"),   // (8.4.27) streamed songs
         Option("mood_right", "Mood is right", "Mood is right"),
         Option("mood_wrong", "Mood is wrong…", "Mood is wrong"),
         Option("soundtrack", "Mark as a soundtrack / Not a soundtrack", "Mark as a soundtrack", "Mark as soundtracks", "Not a soundtrack", "Not soundtracks"),

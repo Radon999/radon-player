@@ -578,13 +578,18 @@ fun MoodsTab(ui: Ui) {
                         repeat(3 - line.size) { androidx.compose.foundation.layout.Spacer(Modifier.weight(1f)) }
                     }
                 }
+                // (8.4.27, the owner's) every song of the mood a mood example: its face beside the count
+                MoodSetMark(songs, 18.dp, Modifier.padding(end = 8.dp))
                 Text("%,d".format(songs.size) + ShownPlays.allText(songs).let { if (it.isEmpty()) "" else "\n$it" }, style = T.sub,
                     textAlign = androidx.compose.ui.text.style.TextAlign.End)
             }
         }) { i, mod, compact ->
             val (mood, songs) = moods[i]
             Tile(null, mood, ShownPlays.songsAndPlays(songs), mod, compact, ico = Ico.MOOD, lit = picking && mood in picked,
-                onLongClick = { menu(mood, songs) }, over = { MoodSwatch(mood, Modifier.fillMaxSize(), if (compact) 26.dp else 40.dp) }) { open(mood, songs) }
+                onLongClick = { menu(mood, songs) }, over = { Box(Modifier.fillMaxSize()) {
+                    MoodSwatch(mood, Modifier.fillMaxSize(), if (compact) 26.dp else 40.dp)
+                    MoodSetMark(songs, if (compact) 14.dp else 18.dp, Modifier.align(Alignment.TopEnd).padding(6.dp))   // (8.4.27)
+                } }) { open(mood, songs) }
         }
         // (8.4.3, the owner's) Mixed lists, after a line: the songs of a few moods together (not moods of their own)
         val mixes = shownView.mixes
@@ -1049,9 +1054,20 @@ private fun allSongOptions(ui: Ui, one: Track?, picked: List<Track>, place: RowP
             val allMarked = ownPicked.all { org.omarchy.music.Soundtracks.songMarked(it) }
             add(Triple(Ico.DISC, org.omarchy.music.SoundtrackRules.songLabel(ownPicked.size, allMarked)) { org.omarchy.music.Soundtracks.markSongs(ownPicked, !allMarked) })
         }
-        if (ownPicked.isNotEmpty()) {
-            add(Triple(Ico.CHECK, "Mood is right" + if (ownPicked.size > 1) " (all of them)" else "") { ui.moodVerdict = ownPicked to true })
-            add(Triple(Ico.CLOSE, "Mood is wrong…") { ui.moodVerdict = ownPicked to false })
+        // (8.4.27, the owner's) and a streamed song in your library: it has moods too
+        val moodPicked = picked.mapNotNull { org.omarchy.music.YourCopies.moodSong(it) }.distinctBy { it.id }
+        if (moodPicked.isNotEmpty()) {
+            add(Triple(Ico.CHECK, "Mood is right" + if (moodPicked.size > 1) " (all of them)" else "") { ui.moodVerdict = moodPicked to true })
+            add(Triple(Ico.CLOSE, "Mood is wrong…") { ui.moodVerdict = moodPicked to false })
+        }
+        // (8.4.27, the owner's) Add to My Library: a streamed song (not one you have as a file or download) put in your
+        // library without a playlist or a favorite, so it gets moods and the DJ's Only my library plays it
+        val streamedPicked = org.omarchy.music.StreamLibrary.notYours(picked)
+        if (streamedPicked.isNotEmpty()) {
+            val notIn = streamedPicked.filter { !org.omarchy.music.StreamLibrary.isAdded(it) }
+            val isIn = streamedPicked.filter { org.omarchy.music.StreamLibrary.isAdded(it) }
+            if (notIn.isNotEmpty()) add(Triple(Ico.PLUS, "Add to My Library" + if (notIn.size > 1) " (${notIn.size} songs)" else "") { org.omarchy.music.StreamLibrary.add(notIn) })
+            if (isIn.isNotEmpty()) add(Triple(Ico.CLOSE, "Remove from My Library" + if (isIn.size > 1) " (${isIn.size} songs)" else "") { org.omarchy.music.StreamLibrary.remove(isIn) })
         }
         add(Triple(Ico.MOOD, "Queue a mood edit (look at its moods later)") { org.omarchy.music.MoodQueue.add(picked) })
         add(Triple(Ico.REFRESH, "Queue a clean/explicit change (swap it for the other version)") { org.omarchy.music.VersionQueue.add(picked) })
