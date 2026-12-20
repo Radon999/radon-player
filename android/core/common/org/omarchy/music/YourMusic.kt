@@ -15,7 +15,7 @@ object YourMusic {
         // (8.4.23) one file however its path is written ([FileKeys]): a download and the folder scan named the same
         // file two ways and it was two songs (Songs here twice)
         val seen = HashSet<String>()
-        val saved = lib.items.values.sortedByDescending { it.added }.filter { it.file.isBlank() || seen.add(FileKeys.key(it.file)) }   // (no file yet: each its own song).map { it.track() }
+        val saved = lib.items.values.sortedByDescending { it.added }.filter { it.file.isBlank() || seen.add(FileKeys.key(it.file)) }.map { it.track() }   // (no file yet: each its own song)
         return saved + local.files.filter { f -> f.file?.let { FileKeys.key(it) !in seen } != false }
     }
 
