@@ -1,5 +1,5 @@
-commit 4930edc3e7b186ad13df8218a373b282d858d061 · run 50564876178 · Sun Dec 20 01:39:40 UTC 2026
-SHARED TESTS: 261 suites, 1266 tests, 0 failed
+commit d0a85ee4627d851ca88803c7d48eeda2e23e50bb · run 50570338588 · Sun Dec 20 02:39:36 UTC 2026
+SHARED TESTS: 262 suites, 1273 tests, 0 failed
 APP TESTS: 19 suites, 57 tests, 0 failed
 PC TESTS (the app's logic, started without a window): no results (it didn't get that far)
 THE DJ'S VOICE (Pocket TTS, made for real): 
@@ -21,24 +21,28 @@ LINUX SCREENS: Settings' 10 sections pictured on one sheet (linux-settings.jpg)
 LINUX SCREENS: the 32 new presets pictured on one sheet (linux-presets.jpg)
 LINUX LINKS: Tidal's sign-in was asked for, and the desktop's opener was handed: https://login.tidal.com/authorize
 --- errors
+org.omarchy.music.DjBehaviourTest > theKindsOfSetAreAllThere FAILED
+    java.lang.AssertionError: expected:<[mood:Energetic, mood:Happy, mood:Calm, mood:Groovy, mood:Dreamy, mood:Focus, mood:Romantic, mood:Sad, mood:Bittersweet]> but was:<[mood:Energetic, mood:Happy, mood:Calm, mood:Groovy, mood:Dreamy, mood:Focus, mood:Romantic, mood:Friendship, mood:Sad, mood:Bittersweet]>
+        at org.junit.Assert.fail(Assert.java:89)
+--
 > Task :desktop:test FAILED
 
-FAILURE: Build failed with an exception.
+153 tests completed, 1 failed, 1 skipped
 --
 * What went wrong:
 Execution failed for task ':desktop:test'.
 > Process 'Gradle Test Executor 3' finished with non-zero exit value 134
 --
-BUILD FAILED in 5m 47s
+BUILD FAILED in 5m 40s
 60 actionable tasks: 60 executed
 --- the end of the log
-# If you would like to submit a bug report, please visit:
-#   https://github.com/adoptium/adoptium-support/issues
 # The crash happened outside the Java Virtual Machine in native code.
 # See problematic frame for where to report the bug.
 #
 
 > Task :desktop:test FAILED
+
+153 tests completed, 1 failed, 1 skipped
 
 FAILURE: Build failed with an exception.
 
@@ -60,5 +64,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 5m 47s
+BUILD FAILED in 5m 40s
 60 actionable tasks: 60 executed
