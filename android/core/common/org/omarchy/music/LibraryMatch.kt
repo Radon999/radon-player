@@ -150,6 +150,25 @@ object LibraryMatch {
 
     val leftOutCount: Int get() = left().size
 
+    /** (blocking; 8.4.25, the owner's) The songs you left out ("I have this here"), to look over: each as the other
+     *  device lists it, once; and how many left out aren't on its list any more (only their name was kept). */
+    fun leftOutSongs(): Pair<List<Track>, Int> {
+        val out = left()
+        if (out.isEmpty()) return emptyList<Track>() to 0
+        val songs = loaded().songs.filter { it.title.isNotBlank() }.map { LibraryMatchRules.key(it.title, it.artist) to it }
+            .filter { it.first in out }.distinctBy { it.first }
+        return songs.map { it.second }.sortedBy { it.title.lowercase() } to (out.size - songs.size).coerceAtLeast(0)
+    }
+
+    /** (8.4.25) One song left out, offered again. */
+    fun bringBackOne(t: Track) {
+        val now = left() - LibraryMatchRules.key(t.title, t.artist)
+        leftOut = now
+        runCatching { writeAtomic(leftOutFile, JSON.encodeToString(setSer, now)) }
+        Music.toast("“${t.title}” is offered again")
+        Music.musicVersion++
+    }
+
     fun bringBack() {
         leftOut = emptySet()
         runCatching { leftOutFile.delete() }

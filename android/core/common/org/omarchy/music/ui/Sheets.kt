@@ -3645,6 +3645,7 @@ private fun OtherDeviceSongsLine(ui: Ui) {
         dev.isEmpty() -> "Sync once, or tap Compare songs, to start"
         count == null -> "Counting what $dev has that this $DEVICE hasn't…"
         else -> org.omarchy.music.LibraryMatchRules.heading(count, dev) + ", as of the last Sync or Compare songs" +
+            org.omarchy.music.LibraryMatch.at.let { a -> if (a > 0) " (" + org.omarchy.music.Sync.ago(a) + ")" else "" } +
             (if (tallied.first.isNotEmpty()) ". " + tallied.first else "")
     }, ok = dev.isNotEmpty() && count == 0, more = tally) {
         // (8.2) Compare songs: the two lists of songs alone, without a whole Sync

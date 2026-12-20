@@ -509,7 +509,8 @@ fun MusicTab(ui: Ui) {
                             "unfavorited" -> "Every song is a favorite" to "Your songs you haven't starred show up here."
                             "theirs" -> org.omarchy.music.LibraryMatch.from.let { dev ->
                                 if (dev.isEmpty()) "Sync with your other device first" to "At a Sync (Settings › Remote & sync) your phone and PC tell each other every song they have. The songs the other has that this one hasn't are listed here, to tick and download or to leave out. Both need this version of the app."
-                                else org.omarchy.music.LibraryMatchRules.heading(0, dev) to "Counted at the last Sync. Sync again after adding music on $dev." +
+                                else org.omarchy.music.LibraryMatchRules.heading(0, dev) to "Counted at the last Sync" + org.omarchy.music.LibraryMatch.at.let { a -> if (a > 0) ", from $dev's list of " + org.omarchy.music.Sync.ago(a) else "" } +
+                                    ": songs added on $dev since then aren't in it. Sync (or Compare songs on $dev) again after adding music there." +
                                     (if (org.omarchy.music.LibraryMatch.leftOutCount > 0) " %,d left out by you aren't shown.".format(org.omarchy.music.LibraryMatch.leftOutCount) else "") }
                             "later" -> "Nothing on Listen later yet" to "For music you want to hear but can't right now. Pick songs, albums or EPs (${LONG_PRESS} one), open Options and choose “Add to Listen later playlist”: they wait here until you have time for them."
                             "skips" -> "No skips counted yet" to "Go on to the next song with more than ${org.omarchy.music.SongStats.SKIP_LEFT} seconds left and it counts as a skip; hear it to the end and it counts as heard out. Last.fm keeps no skips, so this starts now."
@@ -586,6 +587,8 @@ fun MusicTab(ui: Ui) {
                                     Pill("Tick them all") { ui.startSelecting(tracks, RowPlace(tracks, 0, "theirs"), null); ui.selectAllHere() }
                                     Pill("Copy all %,d".format(tracks.size), quiet = true) {
                                         ui.confirm = "Copy all %,d song%s from ${copy.other} to this $DEVICE?".format(tracks.size, if (tracks.size != 1) "s" else "") to { copy.get(tracks) } }
+                                    // (8.4.25, the owner's) the songs left out, to look over and bring one back
+                                    if (org.omarchy.music.LibraryMatch.leftOutCount > 0) LeftOutButton()
                                     if (org.omarchy.music.LibraryMatch.leftOutCount > 0) Pill("Bring back the %,d left out".format(org.omarchy.music.LibraryMatch.leftOutCount), quiet = true) {
                                         org.omarchy.music.LibraryMatch.bringBack() }
                                     SortMenu(songTab, songOpts, songSort, names = mapOf("order" to "As on the other device"))
@@ -3192,3 +3195,46 @@ internal const val MOOD_SETS_INFO = "Moods are in beta. Want their sets in the D
     "Off, the DJ leaves out its mood sets (Happy songs, Calm songs…), the sets made from a song's mood (more of the same mood, " +
     "the opposite mood, the mood you played a year ago), and its mood turns (reading the room, asking if you'd like a change). " +
     "Every other set plays as before. Turn it on again whenever the moods suit you."
+
+
+/** (8.4.25, the owner's) Other device's songs › Left out: the songs you marked “I have this here”, to see which they are
+ *  and bring any back (one left out by mistake, or one you want after all). */
+@Composable
+private fun LeftOutButton() {
+    var open by remember { mutableStateOf(false) }
+    Pill("Left out (%,d)".format(org.omarchy.music.LibraryMatch.leftOutCount), quiet = true) { open = true }
+    if (!open) return
+    val v = Music.musicVersion
+    val got by androidx.compose.runtime.produceState<Pair<List<org.omarchy.music.Track>, Int>?>(null, v) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            runCatching { org.omarchy.music.LibraryMatch.leftOutSongs() }.getOrDefault(emptyList<org.omarchy.music.Track>() to 0)
+        }
+    }
+    androidx.compose.material3.AlertDialog(onDismissRequest = { open = false }, containerColor = C.light,
+        title = { Text("Left out", style = T.head) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Songs you marked “I have this here”: they aren't listed in Other device's songs. Bring one back and it's " +
+                    "listed again (if this $DEVICE still hasn't got it).", style = T.sub)
+                val g = got
+                if (g == null) Text("Looking…", style = T.sub)
+                else {
+                    if (g.first.isEmpty() && g.second == 0) Text("Nothing left out.", style = T.body)
+                    LazyColumn(Modifier.heightIn(max = 380.dp)) {
+                        items(g.first.size) { i ->
+                            val t = g.first[i]
+                            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(t.title, style = T.body, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(listOf(t.artist, t.album).filter { it.isNotBlank() }.joinToString(" · "), style = T.sub, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                                Pill("Bring back", quiet = true) { org.omarchy.music.LibraryMatch.bringBackOne(t) }
+                            }
+                        }
+                    }
+                    if (g.second > 0) Text("%,d more left out that the other device no longer lists (Bring back the left out offers them again).".format(g.second), style = T.sub)
+                }
+            }
+        },
+        confirmButton = { androidx.compose.material3.TextButton({ open = false }) { Text("Close", color = C.accent) } })
+}
