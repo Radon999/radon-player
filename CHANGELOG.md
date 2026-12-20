@@ -4,6 +4,13 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 8.4.26: Synced downloads, Compare songs brings downloads too, and Left out in Settings (Android, Windows and Linux)
+
+- **Synced downloads** (Settings › Remote & sync, above Other device's songs): a Sync brings each device's downloads to the other (downloaded there from the streaming service) without a word, so after a Sync Other device's songs said nothing was missing and it looked like nothing had happened. This row now says what the last Sync or Compare songs brought: how many songs, from which device to which, and when; its ⓘ lists them. Each new one puts it back to what that one did (0 when nothing came over).
+- **Compare songs brings the downloads too:** as a Sync does, without syncing anything else. Its message says how many are coming down.
+- **Left out… in Settings:** the Left out button is now on the Other device's songs row too (next to Compare songs, Review and Songs here twice), not only on the list's own screen, which it was hidden behind when nothing was missing.
+- **Not a copy is kept out of the song counts:** songs you marked Not a copy (an acoustic version, an early take) were still listed in Other device's songs' ⓘ as songs there more than once. They count as different songs now, on both devices: the mark now goes by the song as well as by the file, so a mark made on the PC holds on the phone after a Sync (the phone names its files differently).
+
 ## 8.4.25: A new mood, Friendship, and lyrics that follow the song in Mood is right / wrong (Android, Windows and Linux)
 
 - **Friendship, a new mood:** songs about friends, a brother or sister, the people who have your back (My Blood by twenty one pilots) were often put in Romantic. Now they have a mood of their own. It goes by the words (friends, "I got your back", "my blood", a brother), the song's Last.fm tags and, with your own key, Claude's reading; a song is never both Friendship and Romantic (whichever its words say more stands), and a love song stays Romantic. Songs already scanned get it from what was found when they were scanned, with no rescan. Friendship and love songs share a lot of words, so your mood examples matter most here: mark the ones it misses with Mood is wrong. The DJ has a Friendship set too.

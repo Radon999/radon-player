@@ -4,6 +4,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.SetSerializer
 import kotlinx.serialization.builtins.serializer
 import java.io.File
+import kotlinx.coroutines.launch
 
 /** The songs your other device has that this one hasn't ([LibraryMatchRules]). At each Sync the phone and the PC send
  *  each other every song they have (names only: no files cross). What the other sent is kept here; Settings › Remote & sync › Other
@@ -97,14 +98,14 @@ object LibraryMatch {
     fun twiceHere(): List<List<Track>> = runCatching { Music.mySongs() }.getOrDefault(emptyList())
         .filter { it.title.isNotBlank() }.groupBy { LibraryMatchRules.key(it.title, it.artist) }.values
         .filter { it.size > 1 }.map { g -> g.sortedByDescending { Music.copyRank(it) } }
-        .let { gs -> val no = Music.notDupes; if (no.isEmpty()) gs else gs.filter { Music.dupeKey(it) !in no } }   // (8.4.13) Not a copy
+        .let { gs -> val no = Music.notDupes; if (no.isEmpty()) gs else gs.filter { !notCopy(it, no) } }   // (8.4.13) Not a copy
         .sortedBy { it[0].title.lowercase() }
 
     /** (8.4.13, the owner's) Songs here twice › Not a copy: they're versions of one song (a remix, a live take, a feature),
      *  not copies, and aren't listed again. Kept with Duplicates' "Not a duplicate" (it syncs and is in backups); a new
      *  copy of the song found later lists it again. */
     fun notACopy(g: List<Track>) {
-        Music.notDupes = Music.notDupes + Music.dupeKey(g); Music.saveState()
+        Music.notDupes = Music.notDupes + Music.dupeKey(g) + songMark(g); Music.saveState()
         Music.musicVersion++
         Music.toast("“${g[0].title}”: not a copy, so it isn't listed here again")
     }
@@ -116,22 +117,41 @@ object LibraryMatch {
         if (no.isEmpty()) return emptyList()
         return runCatching { Music.mySongs() }.getOrDefault(emptyList())
             .filter { it.title.isNotBlank() }.groupBy { LibraryMatchRules.key(it.title, it.artist) }.values
-            .filter { it.size > 1 && Music.dupeKey(it) in no }.map { g -> g.sortedByDescending { Music.copyRank(it) } }
+            .filter { it.size > 1 && notCopy(it, no) }.map { g -> g.sortedByDescending { Music.copyRank(it) } }
             .sortedBy { it[0].title.lowercase() }
     }
 
     /** (8.4.22, the owner's) Not a copy taken back: the song is listed in Songs here twice again. */
     fun unmarkNotACopy(g: List<Track>) {
-        Music.notDupes = Music.notDupes - Music.dupeKey(g); Music.saveState()
+        Music.notDupes = Music.notDupes - Music.dupeKey(g) - songMark(g); Music.saveState()
         Music.musicVersion++
         Music.toast("“${g[0].title}”: back in Songs here twice")
     }
+
+    /** (8.4.25, the owner's) The songs ([LibraryMatchRules.key]) whose copies here you marked Not a copy: versions of one
+     *  song (acoustic, an early take), counted as different songs on both devices' counts. */
+    private fun notCopySongs(mine: List<Track>): Set<String> {
+        val no = Music.notDupes
+        if (no.isEmpty()) return emptySet()
+        val byPath = mine.filter { it.title.isNotBlank() }.groupBy { LibraryMatchRules.key(it.title, it.artist) }
+            .filter { (_, g) -> g.size > 1 && Music.dupeKey(g) in no }.keys
+        // marks made before 8.4.25 named only this device's files: the song is marked too now, so the other device
+        // (whose files are named otherwise, content:// on the phone) knows it at the next Sync
+        val add = byPath.map { SONG + it }.filter { it !in no }
+        if (add.isNotEmpty()) Music.scope.launch { Music.notDupes = Music.notDupes + add; Music.saveState() }
+        return byPath + no.filter { it.startsWith(SONG) }.map { it.removePrefix(SONG) }
+    }
+
+    /** (8.4.25) Not a copy, by the song as well as by this device's files: "song:" + its [LibraryMatchRules.key]. */
+    private const val SONG = "song:"
+    private fun songMark(g: List<Track>): String = SONG + LibraryMatchRules.key(g[0].title, g[0].artist)
+    private fun notCopy(g: List<Track>, no: Set<String>): Boolean = Music.dupeKey(g) in no || songMark(g) in no
 
     fun tally(): Pair<String, String> {
         val t = loaded()
         if (t.songs.isEmpty()) return "" to ""
         val mine = runCatching { Music.mySongs() }.getOrDefault(emptyList())
-        val tl = LibraryMatchRules.tally(t.songs, mine, { it.title }, { it.artist })
+        val tl = LibraryMatchRules.tally(t.songs, mine, { it.title }, { it.artist }, notCopySongs(mine))
         val me = if (platformName == "android") "phone" else "PC"; val other = t.from.ifEmpty { "Your other device" }
         // (8.4.3) the short reason said on the line itself, the whole of it (with the songs there twice) in the ⓘ
         return LibraryMatchRules.tallyShort(tl, me, other) to

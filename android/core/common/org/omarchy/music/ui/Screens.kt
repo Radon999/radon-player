@@ -3200,7 +3200,7 @@ internal const val MOOD_SETS_INFO = "Moods are in beta. Want their sets in the D
 /** (8.4.25, the owner's) Other device's songs › Left out: the songs you marked “I have this here”, to see which they are
  *  and bring any back (one left out by mistake, or one you want after all). */
 @Composable
-private fun LeftOutButton() {
+internal fun LeftOutButton() {
     var open by remember { mutableStateOf(false) }
     Pill("Left out (%,d)".format(org.omarchy.music.LibraryMatch.leftOutCount), quiet = true) { open = true }
     if (!open) return

@@ -198,6 +198,7 @@ object Sync {
         }
         val host = Remote.host; val headers = Remote.headers()
         val startMs = System.currentTimeMillis(); var pcWork = -1L
+        var pcTook: Pair<Int, List<String>>? = null   // (8.4.25) how many of this phone's downloads the PC started
         val myGen = gen
         Music.bg({
             val mine = files(songs).apply { put(SyncRules.STATE, st.toString()); put(SyncRules.SWITCHES, sw.toString()) }
@@ -207,6 +208,7 @@ object Sync {
                 mine + listOfNotNull(moods?.let { SyncRules.MOODS to it }) + (DIARY to diary) + (DOWNLOADS to DownloadSync.mine()) +
                     (SONGS_HERE to runCatching { LibraryMatch.mine() }.getOrDefault("")) + (TAGS to TagSync.outgoing()) + (TagMatch.FILE to runCatching { TagMatch.outgoing(null) }.getOrDefault("")))
             pcWork = back["work"]?.toString()?.toLongOrNull() ?: -1L
+            pcTook = back["downloadsTaken"]?.toString()?.toIntOrNull()?.let { n -> n to (back["downloadsTitles"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { it.str }.orEmpty() }
             answer = back["made"]?.toString().orEmpty()
             // The PC's result, on top of what was sent: anything changed here meanwhile (a play counted) stays too.
             val sent = parse(mine)
@@ -230,7 +232,8 @@ object Sync {
             if (d == null) { val why = failed(err) + took(startMs).let { if (it.isEmpty()) "" else " ($it)" }; if (!auto) Music.toast(why); failedNow(why, err); return@bg }
             runCatching { putInPlace(d.files, d.changed); if (answer.isNotEmpty()) Prefs.setText(GOT, answer) }
                 .onFailure { Crashes.caught(it, "Sync"); Music.toast("Synced, but couldn't put everything in place: ${it.message?.take(80)}") }
-            val got = d.downloads?.let { runCatching { DownloadSync.take(it, with) }.getOrDefault(0) } ?: 0
+            val got = d.downloads?.let { runCatching { DownloadSync.take(it, with) }.getOrDefault(0) } ?: 0.also { DownloadSync.noneCame(with) }
+            pcTook?.let { (n, titles) -> DownloadSync.wentToOther(n, titles) }
             runCatching { markSynced() }
             // (8.4.12, the owner's: the sync went on, then "last synced yesterday" and no moods) done first: the other
             // device's moods (thousands of songs) were read here on the screen's thread before this, and the phone froze
@@ -616,16 +619,24 @@ object Sync {
         val with = Remote.name.ifEmpty { "the PC" }
         busy = "Comparing songs with $with…"
         val host = Remote.host; val headers = Remote.headers()
+        var pcTookC: Pair<Int, List<String>>? = null; var downloadsC: String? = null
         Music.bg({
             // (sent as a preview, so a PC on an older version looks and keeps nothing: it never takes this for a whole sync)
-            val (back, theirs) = post(host, headers, head("phone", false, preview = "songs"), mapOf(SONGS_HERE to LibraryMatch.mine()))
+            val (back, theirs) = post(host, headers, head("phone", false, preview = "songs"),
+                mapOf(SONGS_HERE to LibraryMatch.mine(), DOWNLOADS to DownloadSync.mine()))
             if (back["songsOnly"].bool != true) throw OldPc()
+            pcTookC = back["downloadsTaken"]?.toString()?.toIntOrNull()?.let { k -> k to (back["downloadsTitles"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { it.str }.orEmpty() }
+            downloadsC = theirs[DOWNLOADS]
             LibraryMatch.take(theirs[SONGS_HERE], with)
         }) { n, err ->
             running.set(false); busy = null
             if (n == null) { Music.toast(if (err is OldPc) "Couldn't compare songs: the PC's Radon Player is an older version. Update it first (☰ → Update there)" else failed(err).replace("Couldn't sync", "Couldn't compare songs")); return@bg }
             Music.musicVersion++
-            Music.toast(LibraryMatchRules.afterCompare(n, with))
+            // (8.4.25, the owner's) the PC's downloads come over too, as at a Sync
+            val came = downloadsC?.let { runCatching { DownloadSync.take(it, with) }.getOrDefault(0) } ?: 0.also { DownloadSync.noneCame(with) }
+            pcTookC?.let { (k, titles) -> DownloadSync.wentToOther(k, titles) }
+            Music.toast(LibraryMatchRules.afterCompare(n, with) + DownloadSyncRules.cameText(came, with) +
+                (pcTookC?.first?.let { DownloadSyncRules.wentText(it, with) } ?: ""))
         }
     }
     fun cancelAsk() { wantedAt = 0L }
@@ -670,11 +681,15 @@ object Sync {
             val look = asked["preview"].str.orEmpty()
             // (8.2) Compare songs: the two lists of songs alone cross; nothing else is read, merged or kept
             if (look == "songs") {
+                // (8.4.25, the owner's) the phone's downloads come over too, as at a Sync: Compare songs is a Sync of the songs alone
+                val took = onMain { theirs[DOWNLOADS]?.let { runCatching { DownloadSync.takeTitles(it, peerName) }.getOrNull() }
+                    ?: emptyList<String>().also { DownloadSync.noneCame(peerName) } }
                 val n = LibraryMatch.take(theirs[SONGS_HERE], peerName)
-                onMain { songsAskedAt = 0L; Music.musicVersion++; Music.toast(LibraryMatchRules.afterCompare(n, peerName)) }
-                val back = buildJsonObject { put("app", "radon-player"); put("preview", look); put("songsOnly", true) }
+                onMain { songsAskedAt = 0L; Music.musicVersion++; Music.toast(LibraryMatchRules.afterCompare(n, peerName) + DownloadSyncRules.cameText(took.size, peerName)) }
+                val back = buildJsonObject { put("app", "radon-player"); put("preview", look); put("songsOnly", true)
+                    put("downloadsTaken", took.size); put("downloadsTitles", kotlinx.serialization.json.JsonArray(took.take(100).map { JsonPrimitive(it) })) }
                 val mine = runCatching { LibraryMatch.mine() }.getOrDefault("")
-                return { os -> writeZip(os, back, mapOf(SONGS_HERE to mine)) }
+                return { os -> writeZip(os, back, mapOf(SONGS_HERE to mine, DOWNLOADS to DownloadSync.mine())) }
             }
             if (look.isNotEmpty()) {
                 val songs = asked["songs"].bool == true && songsOn
@@ -741,6 +756,7 @@ object Sync {
             if (!only) saveUndo(mine, peerName)
             val before = playlistsAt()
             val differs = merged.filter { (n, v) -> local[n] != v }.keys
+            var pcTook: List<String> = emptyList()
             doing("the phone's moods")
             // (8.4.12) the phone's moods read here, on the server's thread, not the screen's
             if (!only) theirs[SyncRules.MOODS]?.let { runCatching { Moods.restoreLater(it, fromSync = true) }.onFailure { Crashes.caught(it, "Sync: the moods") } }
@@ -748,7 +764,8 @@ object Sync {
             if (!only || differs.isNotEmpty()) onMain {
                 runCatching { putInPlace(out, differs) }.onFailure { Crashes.caught(it, "Sync") }
                 if (!only && theirs[SyncRules.MOODS] != null) runCatching { Moods.auto() }
-                theirs[DOWNLOADS]?.let { runCatching { DownloadSync.take(it, peerName) } }
+                if (!only) pcTook = theirs[DOWNLOADS]?.let { runCatching { DownloadSync.takeTitles(it, peerName) }.getOrNull() }
+                    ?: emptyList<String>().also { DownloadSync.noneCame(peerName) }
                 if (tagged > 0) Music.rescan()
             }
             doing("the phone's song list")
@@ -777,7 +794,8 @@ object Sync {
             doing("done")
             val workMs = System.currentTimeMillis() - workFrom
             if (workMs >= SyncRules.SLOW_MS) runCatching { Crashes.note("Sync with $peerName took ${SyncRules.tookText(workMs, -1L, -1L).removePrefix("the PC worked ").removeSuffix(" on it")}: " + SyncRules.stepsText(steps)) }
-            val back2 = JsonObject(back + ("work" to JsonPrimitive(workMs)))
+            val back2 = JsonObject(back + ("work" to JsonPrimitive(workMs)) + ("downloadsTaken" to JsonPrimitive(pcTook.size)) +
+                ("downloadsTitles" to kotlinx.serialization.json.JsonArray(pcTook.take(100).map { JsonPrimitive(it) })))
             onMain { finished(summary + (if (tagged > 0) " · tags changed on $tagged song${if (tagged != 1) "s" else ""}" else "") +
                 (if (workMs >= SyncRules.SLOW_MS) " · " + SyncRules.tookText(workMs, -1L, -1L) else ""), peerName,
                 quiet = asked["auto"].bool == true && sum.changed == 0 && tagged == 0) }

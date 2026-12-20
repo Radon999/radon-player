@@ -12,9 +12,14 @@ Off: a song with its own volume plays at just that volume, without the Boost. Ev
 
 It only matters while the Boost is above zero and a song has a volume of its own for the output that is playing; otherwise nothing changes. The change is heard at once, in the middle of a song too. When it is off and the song playing has its own volume, the row says the Boost is being left out."""),
 
+        "Synced downloads" to Info("""Shows what the last Sync, or Compare songs, brought over between your phone and your PC. Each one sends the other the songs it has downloaded, and the other downloads the ones it hasn't got, from the streaming service (tagged, with its cover, into My music), by itself. So a song you download on the phone ends up on the PC after the next Sync, and the other way round.
+
+The row says how many came to this device, from which device, and when; on the phone it also says how many of the phone's went to the PC. The ⓘ lists the songs themselves. Each new Sync or Compare songs puts it back to what that one did: 0 when nothing came over. Only the most recent one is shown.
+
+Because those songs are downloaded here, Other device's songs then counts them as songs this device has: that's why it can say nothing is missing right after a Sync."""),
         "Other device's songs" to Info("""Helps you keep the same music on your phone and your PC. At each Sync the two tell each other every song they have. Only the list crosses: no file moves until you ask. From that list this device works out which songs the other one has that it hasn't, and shows how many, as of the last Sync, with the first few named under the row.
 
-Compare songs does just that part without a whole Sync: the two lists of songs cross, each device works out what the other has that it hasn't, and nothing else is touched: no settings, playlists, plays, tags or covers. On the phone it happens at once. On the PC the phone is asked, and answers within about twenty seconds while Radon Player is open on it on the same network.
+Compare songs does just that part without a whole Sync: the two lists of songs cross, each device works out what the other has that it hasn't, and (8.4.25) each one's downloads come over to the other, as at a Sync (see Synced downloads); nothing else is touched: no settings, playlists, plays, tags or covers. On the phone it happens at once. On the PC the phone is asked, and answers within about twenty seconds while Radon Player is open on it on the same network.
 
 Review… opens the whole list. Tick the songs you want and copy them here, or pick “I have this here (don't list it)” for the ones you already have or don't want: those aren't listed again (the list has a way to bring them back). Nothing ever comes by itself.
 

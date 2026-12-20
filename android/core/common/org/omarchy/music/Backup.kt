@@ -18,7 +18,9 @@ object Backup {
         // you told the damage check and Other device's songs to leave out, and where Smart shuffle's rounds are
         "stat-hides.json", "apple-plays-exact.json", "apple-skips.json", "damaged-left-out.json", "other-library-left-out.json", "rested-shuffle.json",
         // tag changes still waiting for your other device (TagSync), and the ones taken from it already
-        "tag-changes.json", "tag-changes-applied.json")
+        "tag-changes.json", "tag-changes-applied.json",
+        // (8.4.25) Synced downloads: what the last Sync or Compare songs brought over
+        "sync-downloads-last.json")
     /** Everything that goes across in a Sync is in a backup too (the owner's rule): checked by BackupHoldsTest. */
     internal val HELD: List<String> get() = FILES + "switches.json" + MOODS
     // The device's own half of a sync: put back only onto the kind of device it was made on

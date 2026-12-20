@@ -116,16 +116,21 @@ object LibraryMatchRules {
      *  them (the same title, lead artist and kind of version counted once), and how many different songs both have. */
     data class Tally(val hereAll: Int, val hereSongs: Int, val thereAll: Int, val thereSongs: Int, val both: Int,
                      val hereTwice: List<String> = emptyList(), val thereTwice: List<String> = emptyList())
-    fun <T> tally(theirs: List<T>, mine: List<T>, title: (T) -> String, artist: (T) -> String): Tally {
+    /** versions: (8.4.25, the owner's) the songs ([key]) you marked Not a copy: their versions are different songs, so
+     *  they're counted as such and never listed as there more than once. */
+    fun <T> tally(theirs: List<T>, mine: List<T>, title: (T) -> String, artist: (T) -> String, versions: Set<String> = emptySet()): Tally {
+        fun songs(l: List<T>): Int = l.filter { title(it).isNotBlank() }.groupBy { key(title(it), artist(it)) }
+            .entries.sumOf { (k, g) -> if (k in versions) g.size else 1 }
         val here = mine.filter { title(it).isNotBlank() }.mapTo(HashSet()) { key(title(it), artist(it)) }
         val there = theirs.filter { title(it).isNotBlank() }.mapTo(HashSet()) { key(title(it), artist(it)) }
-        return Tally(mine.size, here.size, theirs.size, there.size, here.count { it in there },
-            twice(mine, title, artist), twice(theirs, title, artist))
+        return Tally(mine.size, songs(mine), theirs.size, songs(theirs), here.count { it in there },
+            twice(mine, title, artist, versions), twice(theirs, title, artist, versions))
     }
 
-    /** (8.4.3) The songs a device lists more than once, by name: "Ruby · Twenty One Pilots (2 copies)", most copies first. */
-    fun <T> twice(songs: List<T>, title: (T) -> String, artist: (T) -> String): List<String> =
-        songs.filter { title(it).isNotBlank() }.groupBy { key(title(it), artist(it)) }.values.filter { it.size > 1 }
+    /** (8.4.3) The songs a device lists more than once, by name: "Ruby · Twenty One Pilots (2 copies)", most copies first.
+     *  (8.4.25) Not the ones marked Not a copy ([versions]). */
+    fun <T> twice(songs: List<T>, title: (T) -> String, artist: (T) -> String, versions: Set<String> = emptySet()): List<String> =
+        songs.filter { title(it).isNotBlank() }.groupBy { key(title(it), artist(it)) }.filter { it.key !in versions }.values.filter { it.size > 1 }
             .sortedWith(compareByDescending<List<T>> { it.size }.thenBy { title(it[0]).lowercase() })
             .map { g -> "${title(g[0])} · ${artist(g[0]).split(",")[0].trim()} (${g.size} copies)" }
 

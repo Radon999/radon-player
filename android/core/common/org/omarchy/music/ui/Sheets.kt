@@ -312,6 +312,7 @@ private fun AccountsSheet(ui: Ui) {
             }
             Group("Remote & sync", ui) {
             SubGroup("Play on your other device", ui) {
+            SyncedDownloadsLine()
             OtherDeviceSongsLine(ui)
             CopyFromOtherLine()
             if (org.omarchy.music.RemoteHost.supported) PhoneRemoteLines()
@@ -3627,6 +3628,23 @@ private fun NameDialog(title: String, start: String, dismiss: () -> Unit, done: 
         dismissButton = { TextButton(dismiss) { Text("Cancel", color = C.muted) } })
 }
 
+/** (8.4.25, the owner's) Settings › Remote & sync › Synced downloads: what the last Sync or Compare songs brought over
+ *  (each device's downloads, which the other downloads from the streaming service), from where to where, and when; the
+ *  songs themselves in the ⓘ. Each new Sync puts it back to what that one did (0 when nothing came). */
+@Composable
+private fun SyncedDownloadsLine() {
+    val v = org.omarchy.music.DownloadSync.version
+    val l = remember(v) { runCatching { org.omarchy.music.DownloadSync.last() }.getOrNull() }
+    val here = "this $DEVICE"
+    val text = org.omarchy.music.DownloadSyncRules.line(l?.came ?: 0, l?.from.orEmpty(),
+        l?.at?.takeIf { it > 0 }?.let { org.omarchy.music.Sync.ago(it) } ?: "", l?.went ?: -1, here)
+    val more = listOfNotNull(
+        l?.titles?.takeIf { it.isNotEmpty() }?.let { "Came to $here from ${l.from}:\n" + it.joinToString("\n") { t -> "•  $t" } },
+        l?.wentTitles?.takeIf { it.isNotEmpty() }?.let { "Went from $here to ${l.from}:\n" + it.joinToString("\n") { t -> "•  $t" } }
+    ).joinToString("\n\n")
+    Line("Synced downloads", text, ok = true, more = more) {}
+}
+
 /** Settings › Remote & sync: the songs your other device has that this one hasn't (counted at the last Sync), and the
  *  way to the checklist of them. */
 @Composable
@@ -3663,6 +3681,8 @@ private fun OtherDeviceSongsLine(ui: Ui) {
         // (8.4.3, the owner's) this device's second copies, each to play (with a seek bar) and keep or remove
         Spacer(Modifier.width(6.dp))
         Pill("Songs here twice…", quiet = true) { ui.sheet = null; goTo(ui, "music", "twice") }
+        // (8.4.25, the owner's) the songs you left out, to see and bring back
+        if (org.omarchy.music.LibraryMatch.leftOutCount > 0) { Spacer(Modifier.width(6.dp)); LeftOutButton() }
     }
     // The first few of them, right here (Review… has them all, to tick and copy)
     val some = lacking.orEmpty()
