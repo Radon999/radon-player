@@ -845,7 +845,7 @@ object Moods {
                 if (mine.isNotEmpty()) {
                     Prefs.setText(MineBackupRules.PREF, MineBackupRules.keep(Prefs.text(MineBackupRules.PREF), mine))
                     Prefs.setText(MoodExamples.REMOVED_AT, (System.currentTimeMillis() / 1000).toString())
-                    Music.scope.launch { MoodExamples.version++ }
+                    Music.scope.launch { MoodExamples.touched() }
                 }
             }.onFailure { Crashes.caught(it) }
             var changed = 0; var left = 0; var stuck = 0

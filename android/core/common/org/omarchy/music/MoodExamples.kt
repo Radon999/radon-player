@@ -19,6 +19,8 @@ object MoodExamples {
     /** Bumped when the examples change. */
     var version by mutableStateOf(0)
         private set
+    /** (8.4.27) The screens look again (the removed moods kept changed). */
+    fun touched() { version++ }
 
     private const val LIVE_KEY = "mood_examples_live"        // the published branch's examples, as last fetched
     private const val LIVE_AT_KEY = "mood_examples_live_at"  // when they were fetched (once a day at most)

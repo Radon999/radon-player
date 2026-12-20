@@ -744,7 +744,7 @@ internal fun RestoreRemovedExamples() {
             Ui.current?.confirm = ("Put back the %,d mood example%s and mood%s you chose that Remove all moods took away? A song you've given a new " +
                 "example or mood since keeps the new one. Their songs get the moods you gave them again, with no scan. (This is not Back up moods' backup: that one stays as it is.)").format(n, if (n != 1) "s" else "", if (n != 1) "s" else "") to {
                 Music.bg({ org.omarchy.music.MoodExamples.restoreRemoved() }) { got, _ ->
-                    org.omarchy.music.MoodExamples.version++
+                    org.omarchy.music.MoodExamples.touched()
                     Music.toast(if ((got ?: 0) > 0) "%,d restored".format(got) else "Every one of those songs has a newer example or mood already")
                 }
             }
