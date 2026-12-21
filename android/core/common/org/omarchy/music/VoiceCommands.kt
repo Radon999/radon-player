@@ -35,7 +35,7 @@ object VoiceCommands {
             return
         }
         if (m != null) { multiHeard(m, said); return }
-        if (said.isNullOrBlank()) return
+        if (said.isNullOrBlank()) { PlaybackCore.step("hands-free: nothing heard after the beep"); return }
         // "multi-queue (play Drew by Hoax…)": song after song, until "stop listening"
         MultiQueueRules.start(said)?.let { rest ->
             PlaybackCore.step("hands-free: multi-queue")

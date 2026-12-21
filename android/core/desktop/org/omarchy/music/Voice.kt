@@ -310,7 +310,14 @@ object Voice {
         Thread({
             val text = runCatching {
                 beep()
-                if (windows) listen() else hearOffline()
+                // (8.4.36, the owner's: on the PC "it hears me saying hey dj listen loud and clear but anytime i try to
+                // give it a command… it says sorry i didn't catch that") Windows' dictation started a program after the
+                // beep (a second or two, so your first words were lost) and hears poorly untrained: the listening model
+                // (the one Lyrics auto-sync uses) hears it instead, from the moment the beep ends, as on Linux. Windows'
+                // dictation only until the model is here.
+                if (LyricHearing.ready(Music.ctx)) hearOffline().also { PlaybackCore.step("the PC heard (listening model): " + (it?.let { "\"${it.take(80)}\"" } ?: "nothing")) }
+                else if (windows) listen().also { PlaybackCore.step("the PC heard (Windows' dictation, the listening model not here yet): " + (it?.let { "\"${it.take(80)}\"" } ?: "nothing")) }
+                else null
             }.getOrNull()
             done(text?.takeIf { it.isNotBlank() })
         }, "dj-answer").apply { isDaemon = true }.start()
@@ -320,11 +327,11 @@ object Voice {
     fun keepListening(on: Boolean) { if (on) prepareListening() }
 
     @Volatile private var fetching = false
-    /** (8.4, the owner's) Linux: the listening model (the one Lyrics auto-sync uses, about 100 MB) fetched by itself in the
-     *  background if it isn't here, so answering the DJ by voice works without setting up auto-sync first. Windows
-     *  hears with its own speech recognition and needs none. */
+    /** (8.4, the owner's) The listening model (the one Lyrics auto-sync uses, about 100 MB) fetched by itself in the
+     *  background if it isn't here, so answering the DJ by voice works without setting up auto-sync first. (8.4.36)
+     *  Windows too: its own dictation heard commands poorly. */
     fun prepareListening() {
-        if (windows || fetching || LyricHearing.ready(Music.ctx)) return
+        if (fetching || LyricHearing.ready(Music.ctx)) return
         fetching = true
         Thread({
             try { SpeechHear.get({ false }) { } } catch (e: Throwable) { Crashes.caught(e) } finally { fetching = false }
@@ -397,7 +404,7 @@ object Voice {
                 val rms = Math.sqrt(sum / (got / 2).coerceAtLeast(1))
                 // the room's own noise, from the first moments; talking is well above it
                 if (n <= 3) { floor = if (floor < 0) rms else minOf(floor, rms); continue }
-                val loud = rms > maxOf(floor * 3.0, 0.01)
+                val loud = rms > maxOf(floor * 3.0, 0.006)
                 if (loud) { spoke = true; quiet = 0 } else quiet++
                 if (!spoke && n >= Voice.WAIT_TENTHS) break
                 if (spoke && quiet >= 12) break
@@ -406,6 +413,9 @@ object Voice {
         } finally { runCatching { line.stop(); line.close() } }
         val bytes = all.toByteArray()
         val samples = FloatArray(bytes.size / 2) { k -> ((bytes[2 * k + 1].toInt() shl 8) or (bytes[2 * k].toInt() and 0xff)).toShort() / 32768f }
+        // (8.4.36) a quiet microphone brought up (its loudest to about half, at most 20 times)
+        val peak = samples.maxOfOrNull { kotlin.math.abs(it) } ?: 0f
+        if (peak > 0.001f) { val g = (0.5f / peak).coerceIn(1f, 20f); for (k in samples.indices) samples[k] *= g }
         val words = SpeechHear.hear(samples).first.joinToString("").replace("\u2581", " ").trim().lowercase()
         return words.ifEmpty { null }
     }
