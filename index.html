@@ -106,6 +106,20 @@
   .scenes { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; margin-top: 12px; }
   .scenes figure img { aspect-ratio: 1 / 1; border-radius: 14px; }
   .scenes figcaption { text-align: center; }
+  /* Hands-free: the steps as .how cards, then the commands as one fold-out box per group */
+  .how li strong { color: var(--fg); font-weight: 600; }
+  .how .say, .cmds .say { display: block; color: var(--fg); margin-top: 8px; }
+  .how .say { margin-top: 12px; }
+  .how li.two { border-color: var(--accent); }
+  .how.four { grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); }
+  .cmds { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 12px; margin-top: 18px; align-items: start; }
+  .cmds details { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 18px; min-width: 0; }
+  .cmds summary { cursor: pointer; font-family: var(--display); font-weight: 700; font-size: 1.1rem; }
+  .cmds summary small { color: var(--muted); font-family: var(--body); font-weight: 400; font-size: .85rem; }
+  .cmds ul { margin: 12px 0 0; padding-left: 18px; display: grid; gap: 10px; }
+  .cmds li { color: var(--muted); }
+  .cmds li b { color: var(--fg); font-weight: 600; }
+  .cmds p { color: var(--muted); margin-top: 10px; font-size: .95rem; }
 </style>
 </head>
 <body>
@@ -114,12 +128,13 @@
   <header class="top">
     <span class="badge">ANDROID · WINDOWS · LINUX</span>
     <h1>Radon Player</h1>
-    <p class="lead">A music player for your own files and your streaming, with a DJ that knows your listening, your stats any day of the year, and a look you can change down to the last detail.</p>
+    <p class="lead">A music player for your own files and your streaming, with a DJ that knows your listening and answers when you talk to it, your stats any day of the year, and a look you can change down to the last detail.</p>
     <div class="actions">
       <a class="btn" href="https://github.com/Radon999/radon-player/releases/latest">Download from GitHub</a>
       <a class="btn quiet" href="https://github.com/Radon999/radon-player">See the project</a>
       <a class="btn quiet" href="stats.html">See the project activity</a>
       <a class="btn quiet" href="gallery.html">Preview personalization: presets and scenes</a>
+      <a class="btn quiet" href="#handsfree">Hands-free: talk to the DJ</a>
     </div>
     <p class="platforms">Free and open source, always. The same features and the same look on the phone and the computer.</p>
   </header>
@@ -139,8 +154,8 @@
       <div class="count"><b>140+</b><span>looks (colours)</span></div>
       <div class="count"><b>65</b><span>themes (shapes)</span></div>
       <div class="count"><b>65</b><span>layouts</span></div>
-      <div class="count"><b>190+</b><span>effects</span></div>
-      <div class="count"><b>115</b><span>visualizers</span></div>
+      <div class="count"><b>200+</b><span>effects</span></div>
+      <div class="count"><b>113</b><span>visualizers</span></div>
       <div class="count"><b>150+</b><span>colours and blends</span></div>
     </div>
 
@@ -155,12 +170,13 @@
       <li><b>Mix and match.</b> Any look goes with any theme, layout, effect and visualizer.</li>
       <li><b>See it before you pick it.</b> Every choice shows live screens to swipe through.</li>
       <li><b>Edit the ready-made ones.</b> Take an effect or a visualizer off a preset, or change their colours, and keep the rest. Edit a ready-made look, theme, layout, visualizer, lyrics card or Wrapped style and your version takes its place; delete yours and the original is back.</li>
+      <li><b>Customize what's on screen.</b> At the top of Personalization, a button named for the preset or scene showing right now opens straight into its editor, however it got there.</li>
       <li><b>The colour library.</b> Forty colours and over a hundred blends, the same wherever a colour is picked. A small paintbrush above each colour opens it, or saves the colour you mixed for later.</li>
       <li><b>Copy to any other kind.</b> A preset becomes a scene, a scene a lyrics card, a lyrics card a Wrapped style or a sound clip's style. Every kind goes to every other.</li>
-      <li><b>Hide what you don't use.</b> Shorten any list of choices, several at once if you like; nothing is ever deleted.</li>
+      <li><b>Every menu the same way.</b> Each has ★ Favourites, Not favourites, Yours, Copied from other sources and Hidden from the list. Select several to favourite or hide many at once; nothing is ever deleted.</li>
       <li><b>Find it fast.</b> Every long menu of choices has a search box at its top.</li>
       <li><b>Share it.</b> Copy a code for anything you made or picked, and someone else pastes it in.</li>
-      <li><b>Change by itself, if you like.</b> A different favourite preset every few minutes, or one for each part of the day. Both are off until you turn them on.</li>
+      <li><b>Change by itself, if you like.</b> Personalization shuffle puts on another preset, scene or energy scene every 5 to 30 minutes or with every song, from your favourites or from playlists of looks you make. Or pick one (or a playlist of them) for each part of the day. Both are off until you turn them on.</li>
       <li><b>Keep your visualizers.</b> Two switches make presets leave your own visualizers alone, so a preset brings only its looks.</li>
     </ul>
 
@@ -193,14 +209,176 @@
       <li><b>It picks a scene</b>Each kind has up to twenty scenes. The scene comes from the main colour, and the sub-colours are mixed in, so a pink cover with pale and sky blue in it gets a pink scene in all three colours. One is picked by chance when an album starts, never the one that was just on, and it stays for the whole album. The next album brings another.</li>
       <li><b>Every screen follows</b>The colours of the whole app come from the cover too, so the library, the queue and the lyrics match what you're hearing.</li>
       <li><b>Preview all of them</b>A menu lists every scene, folded by colour. Tap one to see it moving; with a song playing it goes on at once, whatever colour the cover is.</li>
-      <li><b>Keep the ones you like</b>Favourite a scene, take one out of the rotation (it's never deleted), or copy it to your presets to use any time, with scenes switched off.</li>
+      <li><b>Keep the ones you like</b>Favourite a scene, take one out of the rotation (it moves to its own list, never deleted), put it in a playlist of looks for the shuffle, or copy it to your presets to use any time, with scenes switched off.</li>
       <li><b>Correct a colour</b>If the app takes a cover for the wrong colour, Scene colour correction lets you say which of the 17 it really is, with up to two sub-colours. It holds for the song and the rest of its album, and songs can be queued to correct later.</li>
       <li><b>Change them, or make your own</b>Edit any scene right in the menu: its name, effects, two visualizers and their colours. Or make new ones for a colour, starting from any scene of that colour, and they come up with the ready-made ones.</li>
       <li><b>Or go by energy</b>Change scene type switches from the cover's colour to how lively the song is, on a scale of 1 (a quiet shore, a sunset, still water) to 10 (a party, a disco, a rave). There are 46 energy scenes, up to five for each step, still drawn in the cover's own colours. You can make your own for any step, and in those even the background's colours are yours to set.</li>
     </ul>
-    <p class="sub">The scenes are made from the app's 190-odd effects, many of them drawn for the scenes: an eclipse, the Milky Way, jellyfish, koi, bamboo, hot-air balloons, crystals, pyramids, icebergs, butterflies and neon rain, and now places and nights out: a beach with waves, a waterfall, a volcano, a harbour, a Ferris wheel, a mirror ball, a laser show, a crowd and fireworks. Every one is also in the Effects menu to use with any look.</p>
+    <p class="sub">The scenes are made from the app's 200-odd effects, many of them drawn for the scenes: an eclipse, the Milky Way, jellyfish, koi, bamboo, hot-air balloons, crystals, pyramids, icebergs, butterflies and neon rain; places and nights out: a beach with waves, a waterfall, a volcano, a harbour, a Ferris wheel, a mirror ball, a laser show, a crowd and fireworks; and now a sunset and a sunrise, the moon over the sea, a lighthouse with its beam going round, a jungle, a cave and molten lava that bubbles on the beat. Every one is also in the Effects menu to use with any look.</p>
     <p><a class="btn quiet" href="gallery.html">See scenes in pictures, on the computer and the phone</a></p>
   </section>
+
+  <section aria-labelledby="handsfree">
+    <h2 id="handsfree">Hands-free: talk to the DJ</h2>
+    <p class="sub">Say <b>"Hey DJ, listen"</b> and ask for what you want: a song, an album, a set, louder, skip, a sleep timer. Made for driving, cooking or a phone in your pocket. On the phone and the computer; off until you switch it on.</p>
+    <ul class="how four">
+      <li><b>1. Switch it on</b>In the DJ tab, turn on <strong>Hands-free</strong>. It then works anywhere in the app, not only in the DJ: My music, a playlist, any queue, even with another app in front, like a map while you drive.</li>
+      <li><b>2. Wake it</b>Say <strong>"Hey DJ, listen"</strong> or <strong>"Hey Radon"</strong>. A plain "Hey DJ" doesn't wake it, so a song that says it won't either.</li>
+      <li><b>3. Beep, then speak</b>The music pauses and you hear a beep. Then say what you want, naturally. You have at least 6 seconds, and the music plays again once you've spoken.</li>
+      <li><b>4. The DJ answers</b>In the DJ's own voice ("Okay, it's up next", "Added to your favorites"). If it couldn't find something or didn't catch you, it says so. When the DJ asks <em>you</em> something, the music waits for your answer.</li>
+    </ul>
+    <p class="half"><b>Private by design.</b> The wake words are heard on the device itself, by a small model (about 18 MB, fetched once). Nothing is recorded or sent anywhere. The microphone stays ready while Hands-free is on, so on the phone a quiet notification says so.</p>
+
+    <h3 class="own">No need to speak to wake it</h3>
+    <ul class="points">
+      <li><b>Pause, then Next.</b> Pause the music with your headphones, the car's buttons, the lock screen or the keyboard's media keys, then press Next: a beep, and the DJ listens. Works with Hands-free on or off. In a loud car this is the surest way: the music stops, so you're heard easily.</li>
+      <li><b>Next, then Previous</b> (the phone only). Press them within 2 seconds on your headphones, the steering wheel or the lock screen. Nothing is skipped: the song you were on comes back where it was, and the DJ listens. Not with the app's own buttons, and not on the PC.</li>
+      <li><b>The Hey DJ button in the car</b> (the phone only). Android Auto's player screen has a microphone button beside Shuffle, Repeat and Favorite: one tap and the DJ listens, no pausing first.</li>
+    </ul>
+
+    <h3 class="own">Your headphones' or the car's microphone</h3>
+    <ul class="points">
+      <li><b>Heard where you are.</b> On the phone, with Bluetooth headphones or a car that has a microphone, what you say after the beep is heard through their microphone, not the phone's in your pocket. The wake words are still heard by the phone's own microphone, so say them clearly.</li>
+      <li><b>It waits for the music.</b> Android lends an app a Bluetooth microphone only the way a phone call does, so the car or headphones switch to a call for those few seconds. The DJ waits until they're back on music before answering, so you hear the whole reply. Rather not? Hands-free has a choice to use the phone's own microphone instead.</li>
+      <li><b>On the PC,</b> the computer's default microphone, whatever it is.</li>
+    </ul>
+
+    <h3 class="own">Command behaviors: add next, or play now</h3>
+    <p class="sub">A drop-down beside Hands-free decides what happens to what you ask for (a song, an album, a playlist, a set, your favorites).</p>
+    <ul class="points">
+      <li><b>Add next in the queue</b> (as it comes). It plays after the song that's on; nothing in your queue is replaced or cut off. In the DJ, a set you ask for is its next set.</li>
+      <li><b>Play now.</b> It plays straight away, and the queue you were in carries on where it was once it's over. In the DJ, the set starts at once and the DJ's own list goes on after.</li>
+      <li><b>Either way,</b> "add … next", "add … to the end" and "skip set" do just what they say.</li>
+    </ul>
+    <p class="half"><b>Only your songs.</b> A song or an album asked for by voice comes from yours: the songs on the device and in your library. Other songs on your streaming service are never brought in. Names are matched the way they sound ("Hooks" finds Hoax), numbers either way ("5" or "five"), and if several of your artists have a song of that name, the DJ asks which.</p>
+
+    <h3 class="own">Say more than one thing</h3>
+    <p class="sub">These two come first because they work differently from every other command. Normally the DJ does one thing, answers and stops listening, and you wake it again for the next. These keep it listening.</p>
+    <ul class="how">
+      <li class="two"><b>"…and keep listening"</b>Works after <strong>any</strong> command below. Put "and keep listening" at the end: the DJ does it and answers, then you hear another beep and it listens again, with no need to say "Hey DJ, listen". Say it each time you want to go on. To end, say <strong>"stop listening"</strong>, or just say nothing after the beep. Handy in the car: queue five songs one by one.
+        <span class="say">"Hey DJ, listen, play Soju by Hoax and keep listening" · "skip, keep listening" · "turn it up and continue" · "stop listening"</span></li>
+      <li class="two"><b>"Multi-queue"</b>The quickest way to queue lots of songs. Say "multi-queue", then name the songs, in one go or a few at a time, with a beep after each. It <strong>does not stop listening until you say "stop listening"</strong> (or say nothing twice in a row), so take your time. Nothing is added while you're naming them: once you say "stop listening", they all go into the queue together, in the order you said them, after the song that's on. It always adds them, never plays them at once, whatever Command behaviors says. Only songs, and only yours; it tells you any it couldn't find.
+        <span class="say">"Hey DJ, listen, multi-queue" · "play Drew by Hoax, play Soju by Hoax, play 5 by Hoax, play I'm in the Band" · "stop listening"</span></li>
+    </ul>
+
+    <h3 class="own">Everything you can say</h3>
+    <p class="sub">Every command can be said many ways, so just say it naturally: these are examples. Tap a group to open it. The full list is under the ⓘ beside Hands-free in the DJ tab.</p>
+    <div class="cmds">
+      <details>
+        <summary>Only in the DJ</summary>
+        <ul>
+          <li><b>Skip this set, now</b> (the only command that skips one) <span class="say">"skip set" · "skip to the next set"</span></li>
+          <li><b>A new set next,</b> after the song that's on <span class="say">"new set" · "switch it up" · "I'm done with this set"</span></li>
+          <li><b>A set of your choice next</b> <span class="say">"switch it up to something like focus" · "give me a happy set" · "make the next set chill"</span></li>
+          <li><b>What set this is</b> <span class="say">"what set is this?" · "what are we listening to?"</span></li>
+          <li><b>The DJ stops talking</b> <span class="say">"be quiet" · "skip the talk"</span></li>
+          <li><b>Stop the DJ</b> (the song keeps playing) <span class="say">"stop the DJ" · "exit DJ mode"</span></li>
+        </ul>
+      </details>
+      <details>
+        <summary>The DJ, from anywhere</summary>
+        <ul>
+          <li><b>Start the DJ,</b> after the song that's on <span class="say">"start the DJ" · "be my DJ" · "take over"</span></li>
+        </ul>
+      </details>
+      <details>
+        <summary>Playing</summary>
+        <ul>
+          <li><b>Pause and play</b> <span class="say">"pause" · "hold up" · "play" · "keep going"</span></li>
+          <li><b>Skip this song</b> <span class="say">"skip" · "next song" · "not feeling this one"</span></li>
+          <li><b>Skip several</b> <span class="say">"skip two songs" · "skip 3 songs"</span></li>
+          <li><b>Take the next song out</b> <span class="say">"skip the next song" · "don't play the next song"</span></li>
+          <li><b>The song before</b> <span class="say">"go back" · "previous song"</span></li>
+          <li><b>This song from the start</b> <span class="say">"restart" · "from the top" · "run it back"</span></li>
+          <li><b>Jump ahead or back</b> <span class="say">"skip ahead 30 seconds" · "rewind 20 seconds"</span></li>
+        </ul>
+      </details>
+      <details>
+        <summary>Volume and sleep</summary>
+        <ul>
+          <li><b>Louder or quieter</b> <span class="say">"turn it up" · "I can't hear it" · "turn it down" · "too loud"</span></li>
+          <li><b>A set volume</b> <span class="say">"volume 50" · "turn it up to 80"</span></li>
+          <li><b>Mute and unmute</b> <span class="say">"mute" · "unmute"</span></li>
+          <li><b>Sleep timer</b> <span class="say">"stop in 30 minutes" · "sleep timer for an hour" · "cancel the sleep timer"</span></li>
+        </ul>
+      </details>
+      <details>
+        <summary>Shuffle and repeat</summary>
+        <ul>
+          <li><b>Shuffle again</b> (what's still to come) <span class="say">"reshuffle" · "mix it up"</span></li>
+          <li><b>Shuffle on or off</b> <span class="say">"shuffle on" · "stop shuffling"</span></li>
+          <li><b>Repeat everything, this song, or nothing</b> <span class="say">"repeat all" · "repeat this song" · "turn repeat off"</span></li>
+        </ul>
+      </details>
+      <details>
+        <summary>Songs</summary>
+        <ul>
+          <li><b>Play a song,</b> right after the one that's on (at once with Play now) <span class="say">"play Separator by Radiohead" · "play Creep"</span></li>
+          <li><b>A song after this one</b> <span class="say">"add Ashtray by Hippo Campus next" · "queue up <i>song</i>"</span></li>
+          <li><b>A song at the end of the queue</b> <span class="say">"add <i>song</i> to the end of the queue"</span></li>
+        </ul>
+        <p>With just a song's name, if several of your artists have one, the DJ names them and you say which: the artist, "the first one" or "the last one".</p>
+      </details>
+      <details>
+        <summary>Albums, artists, playlists</summary>
+        <ul>
+          <li><b>An album</b> <span class="say">"play the album Bloom" · "put on the <i>album</i> album"</span></li>
+          <li><b>The rest of this song's album</b> <span class="say">"play this album" · "play the whole album"</span></li>
+          <li><b>An artist, or more by this one</b> <span class="say">"play songs by <i>artist</i>" · "more from this artist"</span></li>
+          <li><b>Songs like this one</b> <span class="say">"song radio" · "songs like this"</span></li>
+          <li><b>A playlist of yours</b> <span class="say">"play my <i>name</i> playlist" · "shuffle my <i>name</i> playlist"</span></li>
+          <li><b>Your favorites or Listen later</b> <span class="say">"play my favorites" · "play my listen later"</span></li>
+          <li><b>Anything the DJ picks</b> <span class="say">"surprise me" · "you choose"</span></li>
+        </ul>
+      </details>
+      <details>
+        <summary>Sets</summary>
+        <ul>
+          <li><b>A mood</b> (any of the ten) <span class="say">"give me a focus set" · "play something happy" · "something to relax to"</span></li>
+          <li><b>Exactly your top 5, 10 or 15 by an artist</b> <span class="say">"play my top 10 from <i>artist</i>"</span></li>
+          <li><b>Your most played, or most replayed, by an artist</b> <span class="say">"my most played songs by <i>artist</i>" · "my most replayed songs by <i>artist</i>"</span></li>
+          <li><b>What you've been into lately</b> <span class="say">"my recent favorites" · "on repeat"</span></li>
+          <li><b>Back in time</b> <span class="say">"throwbacks" · "a year ago today"</span></li>
+          <li><b>Something new</b> <span class="say">"discover new artists" · "deep cuts" · "artist spotlight"</span></li>
+          <li><b>Sets that follow the music</b> <span class="say">"night drive" · "build it up" · "wind it down"</span></li>
+          <li><b>Anything else</b> <span class="say">"play the 80s" · "some indie" · "songs about summer"</span></li>
+        </ul>
+        <p>Sets leave out the songs played in your last 300 (not your top 5, 10 or 15). Outside the DJ, it says how many songs it added and tells you when the set is over.</p>
+      </details>
+      <details>
+        <summary>This song</summary>
+        <ul>
+          <li><b>Favorite, or not any more</b> <span class="say">"love it" · "this slaps" · "remove this from my favorites"</span></li>
+          <li><b>Save for later</b> <span class="say">"save this for later"</span></li>
+          <li><b>Into your library, or downloaded</b> <span class="say">"add this to my library" · "download this"</span></li>
+          <li><b>Follow the artist</b> <span class="say">"follow this artist"</span></li>
+          <li><b>Into a playlist</b> (it asks which, if you don't say) <span class="say">"add this to my <i>name</i> playlist"</span></li>
+          <li><b>More or less like it</b> <span class="say">"more like this" · "less like this"</span></li>
+          <li><b>Never again</b> <span class="say">"never play this again"</span></li>
+        </ul>
+      </details>
+      <details>
+        <summary>Moods and corrections</summary>
+        <ul>
+          <li><b>The mood is right or wrong</b> <span class="say">"the mood is right" · "wrong mood"</span></li>
+          <li><b>Not this mood</b> <span class="say">"this isn't a happy song"</span></li>
+          <li><b>Into a correction queue</b> <span class="say">"queue a mood edit" · "queue a lyrics edit" · "I want the clean version" · "queue a cut"</span></li>
+          <li><b>Soundtracks</b> <span class="say">"mark this as a soundtrack"</span></li>
+        </ul>
+      </details>
+      <details>
+        <summary>Asking</summary>
+        <ul>
+          <li><b>This song</b> <span class="say">"what's this?" · "who's the artist?"</span></li>
+          <li><b>What's next</b> <span class="say">"what's next?"</span></li>
+          <li><b>About the song</b> <span class="say">"what's this song about?" · "what mood is this?" · "when did this come out?"</span></li>
+          <li><b>Time and plays</b> <span class="say">"how much time is left?" · "how many times have I played this?"</span></li>
+        </ul>
+      </details>
+    </div>
+    <p class="sub">Never by voice: deleting anything, and what needs the screen (the Tagger, the EQ, sharing).</p>
+  </section>
+
 
   <section aria-labelledby="rest">
     <h2 id="rest">Everything else it does</h2>
@@ -213,7 +391,8 @@
           <li><b>Now playing by touch:</b> swipe the cover for the next or previous song, swipe up for the queue, tap it for lyrics, double-tap to pause.</li>
           <li><b>Quality badge:</b> says exactly what you're hearing, such as "FLAC 24-bit/96 kHz" or a stream's quality.</li>
           <li><b>Your own copy first.</b> Wherever a song turns up, if you have the file, that is what plays, with its cover and tags.</li>
-          <li><b>Shuffle, three ways.</b> Random is pure chance. Smart favours songs you love but haven't heard in a while. Unheard and neglected plays only what you've never played, or not for a long time.</li>
+          <li><b>Shuffle, three ways.</b> Random is pure chance. Smart favours songs you love but haven't heard in a while. Unheard and neglected plays only what you've never played, or not for a long time. Whichever way, no song comes round again before the rest of the list has played.</li>
+          <li><b>Between songs, your way:</b> Normal, <b>Gapless</b> (straight from the last sound of one song to the first of the next, the silence at their ends skipped, never a pause inside a song), Crossfade (1 to 12 seconds) or Gapless crossfade. Smart transitions keeps an album's own transitions as they were made.</li>
           <li><b>Repeat</b> a song or the whole list. <b>Autoplay</b> keeps similar songs coming when the queue ends; off, the music stops there.</li>
           <li><b>Per song, if you want it:</b> its own volume, EQ and speed, remembered.</li>
           <li><b>It remembers</b> the queue, your place in the song and every setting when you come back.</li>
@@ -258,9 +437,9 @@
           <li><b>My music, Albums, EPs, Singles, Artists, Genres, Folders,</b> each as a list, a grid or a compact grid, with its own search and sort, remembered.</li>
           <li><b>Artist pages:</b> their albums and singles, your songs, every song of theirs, and songs they feature on. Show everything, only your music or only streaming. Sort, pin or hide releases, change the picture, and merge an artist written two ways.</li>
           <li><b>Playlists:</b> make, sort, fold into folders, give a cover, import and export. <b>Smart playlists</b> fill themselves by rules (genre, mood, plays, format, skips, length), with ready-made ones.</li>
-          <li><b>Show:</b> beside Sort on every song list: favorites or not, on this device or streamed, played or never, not in any playlist, not played in a year, often skipped, missing tags, or a decade.</li>
+          <li><b>Show:</b> beside Sort on every song list: favorites or not, on this device or streamed, played or never, with lyrics or not, lossless or not, added lately, not in any playlist, not played in a year, often skipped, missing tags, or a decade.</li>
           <li><b>Select all</b> on every song list, an album's page and each part of an artist's page. It picks what is listed, so it follows Show.</li>
-          <li><b>Soundtracks:</b> a tab for your game, film and show soundtracks. Mark an album yourself, or a whole folder at once when one soundtrack is spread over many albums and artists.</li>
+          <li><b>Soundtracks:</b> a tab for your game, film and show soundtracks. Mark an album yourself, a whole folder at once when one soundtrack is spread over many albums and artists, or a single song from a game or film that sits in its artist's own album.</li>
           <li><b>More lists:</b> Favorites, Recently played, Downloads, Skips, Duplicates, Unreleased, and whatever you pin. <b>File type</b> has a tab for each kind of file you have (FLAC, 24-bit and 32-bit FLAC, MP3, M4A and more).</li>
           <li><b>What you have of an album:</b> each album says how many of its songs are on the device, and lists the missing ones to play, set aside or download. A compilation by many artists stays one album.</li>
           <li><b>Pick several</b> songs, albums, playlists or folders, then play, queue, tag or delete them together.</li>
@@ -269,6 +448,7 @@
           <li><b>Covers looked after:</b> found for songs without one, or taken from the folder's picture.</li>
           <li><b>Moved files are followed,</b> and nothing is deleted without asking.</li>
           <li><b>Your songs, streaming or both</b> on every list that holds both kinds.</li>
+          <li><b>A ★ on every favorite</b> wherever songs are listed: rows, grids of covers, the queue and the widgets.</li>
           <li><b>Favorite and followed artists,</b> and playlists you can rearrange by dragging, each with its own sort.</li>
           <li><b>Duplicates</b> found in every playlist, even when one song is tagged two ways.</li>
           <li><b>Recent searches,</b> and results with the best fit first.</li>
@@ -296,6 +476,7 @@
           <li><b>You pick the quality:</b> FLAC 24-bit, FLAC 16-bit or 320 kbps, and clean or explicit versions where Tidal has both.</li>
           <li><b>Tidal first.</b> A song only falls back to YouTube's audio when Tidal doesn't have it, and Tidal is tried again next time.</li>
           <li><b>Bring your library over</b> from Spotify, Apple Music, Deezer or YouTube Music; their songs then play from Tidal or YouTube.</li>
+          <li><b>Add to My Library:</b> a streamed song can join your library without being downloaded (a song's options). Then, like the streamed songs in your favorites and your own playlists, it gets moods, shows in My music and plays in the DJ.</li>
           <li><b>SoundCloud</b> with your own sign-in: search, likes, playlists, artists and radio.</li>
           <li><b>Search any of them,</b> or paste a link from another app. Genius finds artists and releases no service lists.</li>
           <li><b>Explicit or Clean</b> is a button in the search bar, and a song a service lists several times shows once.</li>
@@ -318,14 +499,18 @@
         <h3>The DJ</h3>
         <ul>
           <li><b>Short sets from your own listening,</b> each of one kind, with a line to introduce it.</li>
-          <li><b>Over twenty kinds:</b> on repeat, this time of day, most played, throwbacks, loved and forgotten, ten mood sets, a genre, deep cuts, an artist spotlight, an album moment, on this day years ago, a decade trip, one-hit wonders, second chances, streaks, and four built from the songs you repeat.</li>
-          <li><b>From everything, or from what you pick:</b> a playlist, a folder or an album. New songs like yours can be included or left out.</li>
+          <li><b>Many kinds:</b> on repeat, this time of day, most played, throwbacks, loved and forgotten, mood sets (Groovy and Friendship among them), a genre, deep cuts, an artist spotlight, an album moment, on this day years ago, a decade trip, one-hit wonders, second chances, your unreleased songs, streaks, four built from the songs you repeat, and mood journeys, night drive, same mood new artist, opposite day, tempo matched, songs about… and your mood a year ago.</li>
+          <li><b>Only my library, or new songs too:</b> keep its sets to your files, downloads and the streamed songs in your library, or bring in new music picked from your taste (the songs you love most lead, and what you skip is left out).</li>
+          <li><b>From everything, or from what you pick:</b> a playlist, a folder or an album.</li>
           <li><b>It takes turns.</b> Every kind gets its turn before one comes back, no song returns until 300 others have played, and no artist plays twice in a row.</li>
-          <li><b>A voice like a radio host's,</b> over the start of the song with the music turned down, never paused. The same natural voice on phone and computer, the phone's own voice if you prefer, or no voice at all.</li>
-          <li><b>It tells you things:</b> a song's 100th play, when you first heard it, your top artists, the hours you listen, how many times you've had a song on repeat.</li>
-          <li><b>Instant.</b> The first set is ready before you tap DJ. Switch it up jumps to another kind, from your headphones too.</li>
-          <li><b>Ask for something:</b> an artist, a genre, a decade, a mood, "workout".</li>
-          <li><b>Its own volume</b> for the voice, and new music picked from your taste.</li>
+          <li><b>It flows by energy:</b> each song's energy (1 to 10) shapes a set: up from a calm start, down from a lively one, then a soft landing. The moods that suit the time come first, and if you skip two calm songs in a row it lifts things (and says so).</li>
+          <li><b>A voice like a radio host's,</b> over the start of the song with the music turned down. The same natural voice on phone and computer, the phone's own voice if you prefer, or no voice at all, at a volume from 25% to 200%.</li>
+          <li><b>It tells you things:</b> a song's 100th play, when you first heard it, your top artists, the hours you listen, how many times you've had a song on repeat, what a song is about, a song that sounds happy but is sad underneath.</li>
+          <li><b>Instant.</b> The first set is ready before you tap DJ, and the next lines up as each set starts. Switch it up (✦) jumps to another kind.</li>
+          <li><b>Ask for something:</b> an artist, a genre, a decade, a mood, "workout". Or say how you feel ("I'm stressed", "pump me up") and it becomes a journey through your songs.</li>
+          <li><b>Answer it out loud:</b> as a set's last song begins it asks what you'd like next. After a beep, say an artist, a mood or "no"; the music waits while it listens. You choose how often it asks.</li>
+          <li><b>Talk to it any time:</b> with <a href="#handsfree">Hands-free</a>, say "Hey DJ, listen" and ask for anything, from anywhere in the app.</li>
+          <li><b>Mood sets can be switched off,</b> while moods are in beta; every other set plays as before.</li>
         </ul>
         <p class="pv-label">Preview photos</p>
         <div class="pv">
@@ -336,12 +521,12 @@
       <article class="card">
         <h3>Stats, Wrapped and Repeats</h3>
         <ul>
-          <li><b>Wrapped any time:</b> a week, a month, a year or all time. Top 15 songs, artists, albums, singles, EPs, genres and moods, minutes, streaks, discoveries, your listener type and a summary card.</li>
+          <li><b>Wrapped any time:</b> a week, a month, a year or all time. Top 15 songs, artists, albums, singles, EPs, soundtracks, genres and moods, a mood calendar (each month's top mood), minutes, streaks, discoveries, your listener type and a summary card.</li>
           <li><b>Every slide saves or shares</b> as a picture, in one of 55 styles or one you made.</li>
           <li><b>Most played</b> songs, albums, artists and moods, by plays or by time, for any period, with charts of when you listen. Plus On repeat, Milestones, Skips and On this day.</li>
           <li><b>Repeats:</b> every time a song starts over on Repeat one is counted, with its longest run, for all time, a year, 30 days or 7. Wrapped shows your biggest obsession, your repeat day and more.</li>
           <li><b>Three play lists:</b> Most played (your songs), <b>Plays not in your music</b> (songs you played and never saved) and <b>All plays</b> (everything, nothing left out), each with its own sort, periods, collage and share card.</li>
-          <li><b>Duplicates:</b> finds a song's plays counted apart on another edition or under another name, for you to merge. Merges are remembered, sync, and survive a re-import. <a href="#true-counts">More above.</a></li>
+          <li><b>Duplicates:</b> finds a song's plays counted apart on another edition or under another name, for you to merge. Merges are remembered, sync, and survive a re-import. <a href="#true-counts">More below.</a></li>
           <li><b>Tidy stats:</b> merge an artist or a song counted under two names, and keep look-alike artists apart.</li>
           <li><b>Collages</b> of your top covers, from 5×5 to 25×25, and share cards of your top 15.</li>
           <li><b>Taste:</b> your phases (new loves, rising, long-time favourites, faded), the artists you skip most and the songs you always hear to the end.</li>
@@ -367,7 +552,7 @@
         </div>
       </article>
 
-      <article class="card">
+      <article class="card" id="true-counts">
         <h3>Your true play counts: find the plays that got split</h3>
         <ul>
           <li><b>Duplicates</b> (in Most played, Plays not in your music and All plays) looks through every play from Last.fm, the app and your imported Spotify and Apple Music histories.</li>
@@ -408,7 +593,7 @@
         <h3>Lyrics, cards and clips</h3>
         <ul>
           <li><b>Synced lyrics</b> light up line by line; tap a line to jump there. Or switch to the words as written, with annotations.</li>
-          <li><b>Lyrics cards:</b> tick as many lines as you like, pick one of 85 styles or your own, and share or save the picture.</li>
+          <li><b>Lyrics cards:</b> tick as many lines as you like, pick one of 85 styles, the look of any preset or scene, or your own, and share or save the picture. While you make a card of the song playing, it pauses just before its end so the next song doesn't change the card.</li>
           <li><b>Full-screen for stories:</b> lyrics cards and song clips are the shape of a whole phone screen, so a story shows them edge to edge.</li>
           <li><b>Lyrics with sound:</b> the card as a short video with the song playing, timed to the lines you ticked, or to wherever you set it yourself. Untick it for a plain picture. The card's effects move in the video as they do in the app (snow falls, rain comes down), unless you untick Moving effects.</li>
           <li><b>Clips with sound:</b> a short video of the song's cover and a seek bar that fills, with the song playing. You set where it starts and ends, as long as you like, the whole song if you want. Works for streamed songs too.</li>
@@ -441,19 +626,24 @@
       <article class="card">
         <h3>Moods</h3>
         <ul>
-          <li><b>Every song gets its moods,</b> up to four from twelve: Happy, Energetic, Party, Hype, Chill, Calm, Dreamy, Focus, Romantic, Sad, Dark and Intense.</li>
-          <li><b>It listens and reads:</b> the song's energy, tempo and key, and what its words mean.</li>
-          <li><b>Only when you ask.</b> A scan runs when you tap it, shows the time left and can be stopped. One switch freezes every mood as it is.</li>
-          <li><b>Optional AI reading</b> of the lyrics with your own key. Without one it works on its own.</li>
-          <li><b>Fix one</b> and songs that sound like it learn from your fix.</li>
-          <li><b>Used everywhere:</b> the Moods tab, smart playlists, the DJ, Most played and Wrapped.</li>
-          <li><b>Checked against the sound:</b> the app can list songs whose moods plainly don't fit how they sound (a loud, fast song marked only Chill), each with a suggestion to take or leave.</li>
+          <li><b>Every song gets its moods,</b> up to four from ten: Happy, Bittersweet, Energetic, Calm, Groovy, Dreamy, Focus, Romantic, Friendship and Sad. Moods are in beta and get better with every update.</li>
+          <li><b>Calm, Groovy or Energetic, always one:</b> by how the song sounds (bright, loud, busy), not its tempo. Groovy is calm and lively in one song: quiet verses and a big chorus.</li>
+          <li><b>It listens and reads:</b> it hears each song whole and reads what its words mean. Focus is workout music and confidence boosters; Friendship is songs about the people who have your back.</li>
+          <li><b>Energy from 1 to 10</b> for every song, the same number the DJ and the energy scenes go by. <b>Why these moods?</b> shows how much came from the sound, the words and Last.fm's tags.</li>
+          <li><b>Only when you ask.</b> Scan moods runs when you tap it, only on new songs, says what it will do first, shows the time left and can be stopped. Nothing scans by itself. Undo works for a week, and Back up moods keeps them aside any time.</li>
+          <li><b>Optional AI reading</b> of the lyrics with your own Anthropic key: pick Cheapest, Balanced or Best, each with about what it costs (a song is read once). Without a key it works on its own.</li>
+          <li><b>Streamed songs too:</b> the streamed songs in your library (favorites, your playlists, Add to My Library) get moods like your files.</li>
+          <li><b>Put it right in a tap:</b> Not this mood… takes one wrong mood off; Mood is right / Mood is wrong (one song or many, with the lyrics beside them) and the Mood quiz let you fix or confirm, and keep it for good if you like.</li>
+          <li><b>It learns from you:</b> every fix becomes a mood example the app learns from (a small mood face marks those songs), and the creator's examples come with every update.</li>
+          <li><b>Used everywhere:</b> the Moods tab (with mixed lists like Happy + Bittersweet), smart playlists, the DJ, Most played and Wrapped.</li>
+          <li><b>Checked against the sound:</b> the app can list songs whose moods plainly don't fit how they sound (a loud, fast song marked only Calm), each with a suggestion to take or leave.</li>
         </ul>
         <p class="pv-label">Preview photos</p>
         <div class="pv">
           <a href="shots/moods-1.jpg" target="_blank" rel="noopener"><img src="shots/moods-1-t.jpg" width="300" height="650" loading="lazy" alt="The Moods tab: the twelve moods, each with some of its songs, how many songs and how many plays"></a>
           <a href="shots/moods-2.jpg" target="_blank" rel="noopener"><img src="shots/moods-2-t.jpg" width="300" height="650" loading="lazy" alt="Settings: Moods from lyrics, Reset mood and lyrics scans, and the optional AI reading of lyrics with its steps"></a>
         </div>
+        <p class="pv-note">These photos are from before 8.4, when there were twelve moods; new ones are on their way.</p>
       </article>
 
       <article class="card">
@@ -461,14 +651,14 @@
         <ul>
           <li><b>An equalizer for each output:</b> speaker, wired headphones, each Bluetooth device, a USB DAC, the car. It switches by itself. 3 to 31 bands, ready-made presets or your own.</li>
           <li><b>Auto EQ</b> headphone correction by name.</li>
-          <li><b>Boost, Crossfeed and Crossfade.</b> Crossfade is off until you turn it on, as long as you set it, and never inside an album that flows. Streamed songs crossfade too.</li>
-          <li><b>Bit-perfect</b> to a USB DAC or the computer's sound card, as a switch. On, each song arrives untouched at its own sample rate and bit depth; off, the EQ and the rest are back. Bass and Treble can stay on with it.</li>
+          <li><b>Boost and Crossfeed,</b> off until you set them. Crossfade is now in Playback, under Between songs, beside Gapless.</li>
+          <li><b>Bit-perfect</b> to a USB DAC or the computer's sound card, as a switch. On, each song arrives untouched at its own sample rate and bit depth; off, the EQ and the rest are back. Bass and Treble can stay on with it, and Now playing says Bit-perfect and your DAC's name while a song goes out that way.</li>
           <li><b>Sound polish you control:</b> clip guard, smoothing of harsh masters, dither and resampling, each with its own switch, and loudness compensation if you want it.</li>
           <li><b>Bluetooth rules, all optional:</b> ignore a device, let the newest one win, or let the car always win.</li>
           <li><b>Presets for each output:</b> save an output's whole EQ under a name, and make one its default.</li>
           <li><b>Bit-perfect by itself:</b> on when the sound goes to a USB DAC, off anywhere else.</li>
           <li><b>Reset sound to defaults</b> flattens the playing output's EQ and keeps your saved presets.</li>
-          <li><b>Keep playing:</b> on the phone the music no longer pauses because another app touched the sound; only a call pauses it.</li>
+          <li><b>Keep playing:</b> on the phone no other app pauses the music; one that speaks for a moment turns it down, and only a real call pauses it. After a call the music finds its way back to the car's speakers by itself.</li>
         </ul>
         <p class="pv-label">Preview photos</p>
         <div class="pv">
@@ -498,17 +688,17 @@
       <article class="card">
         <h3>Phone and computer together</h3>
         <ul>
-          <li><b>Sync when you tap it:</b> plays, skips, favorites, EQs, tag changes and synced playlists come together, nothing counted twice, with Undo.</li>
+          <li><b>Sync when you tap it:</b> plays, skips, favorites, EQs, downloads, tag changes, moods and synced playlists come together, nothing counted twice, with Undo. It says what it's doing, has Cancel, and on the phone carries on with another app in front or the screen off.</li>
           <li><b>Playlists that sync:</b> a switch for each playlist, smart playlists and Listen later included. Two with the same name become one. Each is marked synced, changes waiting, or this device only.</li>
           <li><b>By themselves, if you like:</b> one switch has synced playlists and favorites sync whenever both apps are open.</li>
           <li><b>Send a playlist or a few songs</b> to the other device once, without syncing it.</li>
           <li><b>Transfer your personalization:</b> your presets, scenes and everything you made go to the other device on their own, without a sync.</li>
           <li><b>Phone remote:</b> play, queue, skip and set the volume on the computer from the phone.</li>
-          <li><b>Tags match and Moods match:</b> pick a main device for each, and the other device's songs follow it.</li>
+          <li><b>Tags match and Moods match:</b> pick a main device for each, and the other device's songs follow it, showing exactly its moods.</li>
           <li><b>Continue where you left off</b> on the other device.</li>
           <li><b>Back up and restore</b> everything in one file: playlists, favorites, your plays and skips, imported histories, every merge from Duplicates, what you hid from the stats, moods, lyrics you typed in, pictures you picked, your looks and settings. Move to a new phone and it is as you left it. Before it saves, the app lists what the backup keeps and what it doesn't (your songs themselves and your sign-ins).</li>
           <li><b>Preview a sync:</b> see what would change on each device before anything does.</li>
-          <li><b>Copy songs across:</b> a song the other device has comes over as its own file, tags and all, without a cable.</li>
+          <li><b>Copy songs across:</b> a song the other device has comes over as its own file, tags and all, without a cable. Compare songs checks what each has without a whole sync, and Synced downloads says what the last sync brought.</li>
           <li><b>Album covers sync too,</b> with a switch.</li>
         </ul>
       </article>
@@ -544,7 +734,7 @@
         <ul>
           <li><b>New releases</b> from the artists you already have: last week, month or year. It can check by itself once a day and show a count on its bell, if you switch that on.</li>
           <li><b>Discovery playlists</b> of artists that are new to you.</li>
-          <li><b>Listen later:</b> put a song, album or EP aside to hear another time.</li>
+          <li><b>Listen later:</b> put a song, album or EP aside to hear another time. Review sends each on to a download, a playlist or your library.</li>
           <li><b>Concert dates</b> on an artist's page, with a free Ticketmaster key of your own. Add your city to see only shows near you.</li>
           <li><b>Song radio</b> from any song.</li>
           <li><b>Follow artists:</b> New releases looks for the artists you follow, by themselves or picked by hand.</li>
@@ -575,7 +765,7 @@
           <li><b>Details for support:</b> one button copies everything someone helping you would ask for. No sign-ins or song names are in it.</li>
           <li><b>Battery saver:</b> the heavy scans wait until the device is plugged in.</li>
           <li><b>Downloads carry on</b> after a restart, and the ones that failed are listed with why.</li>
-          <li><b>Problems:</b> Settings lists anything that went wrong lately, and can record slow frames when something stutters.</li>
+          <li><b>Problems:</b> Settings lists anything that went wrong lately (a freeze too, with what the app was busy with), and can record slow frames when something stutters. The phone can also fetch the PC's list to copy.</li>
           <li><b>One player at a time:</b> opening the app while it's running brings up the one that's open.</li>
           <li><b>Features and Changelog</b> are in the app's own menu.</li>
         </ul>
@@ -584,7 +774,8 @@
       <article class="card">
         <h3>On the phone</h3>
         <ul>
-          <li><b>Android Auto</b> with covers, Favorite and Shuffle, and the car's own EQ.</li>
+          <li><b>Android Auto</b> with covers, Favorite and Shuffle, the car's own EQ, and a <a href="#handsfree">Hey DJ</a> microphone button. Settings has the one step Android Auto needs for an app from GitHub (Unknown sources), and the phone shows it again if the car can't find the app.</li>
+          <li><b>Permissions in one place:</b> Settings › Permissions shows each one, allowed or not, and which features need it.</li>
           <li><b>Lock screen player, notification and home screen widget</b> in the song's colours.</li>
           <li><b>Picture-in-picture</b> mini player.</li>
           <li><b>Swipe a song</b> to queue or favorite it; you choose what each side does.</li>
