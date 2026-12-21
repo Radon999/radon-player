@@ -77,6 +77,14 @@ object MoodExampleRules {
         else -> e.should.joinToString(", ") + (if (e.wrongOnes.isNotEmpty()) " (not " + e.wrongOnes.joinToString(" or ") + ")" else "")
     } + (if (e.words.isNotBlank()) ". Words: " + e.words.trim().take(WORDS_MAX) else "")
 
+    /** (8.4.31) The moods an example teaches about: the ones it has (right), should have (wrong), or, wrong with none
+     *  given, the ones it shouldn't have. */
+    fun moodsTaught(e: Example): List<String> = when {
+        e.right -> e.had
+        e.should.isNotEmpty() -> e.should
+        else -> e.wrongOnes
+    }.filter { it.isNotBlank() }
+
     /** (8.4.31) How much of an example's words line the AI is told (characters). */
     const val WORDS_MAX = 160
 
@@ -84,9 +92,11 @@ object MoodExampleRules {
     fun withWords(l: List<Example>, words: (Example) -> String): List<Example> =
         l.map { if (it.words.isNotBlank()) it else runCatching { words(it) }.getOrDefault("").let { w -> if (w.isBlank()) it else it.copy(words = w.trim()) } }
 
-    /** What the AI is told of the examples: yours first (they win over the shipped ones for the same song), then the
-     *  shipped ones; each the newest first, wrong and right ones taken in turn (8.4.30: with over [AI_MAX] wrong ones
-     *  shipped, wrong-first left the AI no right ones); at most [AI_MAX]. Empty: none. */
+    /** What the AI is told of the examples, at most [AI_MAX]: (8.4.31, the owner's) a fair share of every mood: each
+     *  next song is for the mood with the fewest so far (a song with two moods counts for both), so the newest ones being all one mood never leaves the
+     *  AI without the others. Each mood's own are yours first (they win over the shipped ones for the same song), then
+     *  the shipped ones, the newest first, wrong and right ones in turn. A song with two moods counts for both, once.
+     *  Empty: none. */
     fun forAi(own: List<Example>, shipped: List<Example>): String {
         val keys = own.map { it.key }.toSet()
         val all = own + shipped.filter { it.key !in keys }
@@ -95,9 +105,22 @@ object MoodExampleRules {
             val w = l.filter { !it.right }.sortedByDescending { it.at }; val r = l.filter { it.right }.sortedByDescending { it.at }
             return (0 until maxOf(w.size, r.size)).flatMap { listOfNotNull(w.getOrNull(it), r.getOrNull(it)) }
         }
-        val picked = (turns(own) + turns(shipped.filter { it.key !in keys })).distinctBy { it.key }.take(AI_MAX)
+        val theirs = shipped.filter { it.key !in keys }
+        val queues = all.flatMap { moodsTaught(it) }.distinct().sorted().associateWith { m ->
+            ArrayDeque(turns(own.filter { m in moodsTaught(it) }) + turns(theirs.filter { m in moodsTaught(it) }))
+        }
+        // each time, the next song for the mood with the fewest so far (a song with two moods counts for both)
+        val picked = LinkedHashMap<Any, Example>()
+        val count = HashMap<String, Int>()
+        while (picked.size < AI_MAX) {
+            for (q in queues.values) while (q.isNotEmpty() && q.first().key in picked) q.removeFirst()
+            val m = queues.filterValues { it.isNotEmpty() }.keys.minByOrNull { count[it] ?: 0 } ?: break
+            val e = queues.getValue(m).removeFirst()
+            picked[e.key] = e
+            for (x in moodsTaught(e).distinct()) count[x] = (count[x] ?: 0) + 1
+        }
         return "\n\nSongs the listener checked by ear (the moods each truly has; Calm, Energetic and Groovy come from the " +
-            "sound, the others mostly from the words; \"Words:\" says what a song's words are about). Judge other songs the same way:\n" + picked.joinToString("\n") { aiLine(it) }
+            "sound, the others mostly from the words; \"Words:\" says what a song's words are about). Judge other songs the same way:\n" + picked.values.joinToString("\n") { aiLine(it) }
     }
 
     /** The shipped examples: the newer of the app's own copy and the one fetched (by how many lines: the file only grows). */

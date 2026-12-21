@@ -8,11 +8,12 @@ in this repository, so `git log` shows where every feature came from.
 
 - **Examples with what their words are about:** each mood example the AI is shown now comes with a sentence on what the song's words are about (the app's reading of them), e.g. "The Porch Song by Surfaces: Happy, Calm (right). Words: living at your own pace." The AI then sees why each song has its moods, not only which, so it can learn from songs it doesn't know. The base app's examples carry theirs; yours get theirs from the words the app has read. Songs the AI already read keep their reading until their words are read again.
 - **Read the words again (review):** in Settings › Moods, under AI model. The AI reads again the words of the songs it read before, with your mood examples as they are now; it says first how many songs and about what it costs. Songs that are mood examples, or have moods you set, are left out (their moods are yours already). Nothing changes while it reads: on the Moods tab, **Review changed moods** lists the songs whose moods came out different, each as before → after, and you tick which take the new moods. Those are written into their files right away, with no scan; the rest keep theirs. Undo last change puts them back. Stop reading words stops it.
+- **A fair share of every mood:** the up to 160 examples the AI is shown are now spread over the moods (each next one for the mood with the fewest so far), not just the newest: so if the newest examples were all Happy, the AI still sees Sad, Calm, Romantic and the rest. With the app's examples it sees about 42 to 48 songs for each mood.
 
 ## 8.4.30: Tempos checked with Tidal (Android, Windows and Linux)
 
 - **Tempos checked with Tidal:** when you're signed in to Tidal, Scan moods first asks Tidal the tempo of each song it has heard (once a song). Where the app measured about twice or half of Tidal's tempo (a slow song counted at double speed, like The Porch Song at 157 instead of about 78), Tidal's is used, so its moods, Why this mood and the DJ's tempo sets go by the real speed. Where they agree, or Tidal has another version, the measured tempo stays. Stop works during it, and it carries on next time. Why this mood says when the tempo is Tidal's.
-- **202 more mood examples:** the owner's newest examples come with the app (414 songs in all), so everyone's moods are worked out with them. The AI reading the words is told the newest of them (up to 160), wrong and right ones in turn, so it sees both kinds.
+- **202 more mood examples:** the owner's newest examples come with the app (414 songs in all), so everyone's moods are worked out with them.
 
 ## 8.4.29: Why not all songs? (Android, Windows and Linux)
 

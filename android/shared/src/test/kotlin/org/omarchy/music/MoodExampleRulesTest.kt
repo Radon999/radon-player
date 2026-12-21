@@ -50,13 +50,11 @@ class MoodExampleRulesTest {
         assertTrue("- better by Cavetown: Sad (right)" in text)
         // the shipped one for the same song gives way
         assertTrue(!text.contains("better by Cavetown: Sad (not Bittersweet)"))
-        // the newest shipped ones go in, wrong and right ones in turn
-        val newestWrong = shipped.filter { !it.right && it.key != mine[0].key }.maxBy { it.at }
-        val newestRight = shipped.filter { it.right && it.key != mine[0].key }.maxBy { it.at }
-        assertTrue(r.aiLine(newestWrong) in text)
-        assertTrue(r.aiLine(newestRight) in text)
+        // every mood gets its share: each mood the shipped ones teach is there
+        val lines = text.lines().filter { it.startsWith("- ") }
+        val taught = shipped.flatMap { r.moodsTaught(it) }.toSet()
+        for (m in taught) assertTrue("$m missing", shipped.any { e -> m in r.moodsTaught(e) && r.aiLine(e) in lines })
         assertTrue(text.contains("(right)") && text.contains("(not "))
-        assertTrue(text.lines().indexOf("- better by Cavetown: Sad (right)") < text.lines().indexOf(r.aiLine(newestWrong)))
         assertEquals("", r.forAi(emptyList(), emptyList()))
         assertTrue(text.lines().count { it.startsWith("- ") } <= MoodExampleRules.AI_MAX)
         // a fetched file with fewer lines than the app's own copy (an old one) isn't used
@@ -103,5 +101,20 @@ class MoodExampleRulesTest {
         assertEquals(listOf("From the app.", "Feeling good."), got.map { it.words })
         // the base app's carry theirs
         assertTrue(r.all(MoodExamplesShipped.TEXT).count { it.words.isNotBlank() } >= 300)
+    }
+
+    @Test fun theNewestAllOneMoodDontCrowdOutTheRest() {
+        val happy = (1..300).map { MoodExampleRules.Example("Happy $it", "A", listOf("Happy"), true, at = 1000L + it) }
+        val sad = (1..20).map { MoodExampleRules.Example("Sad $it", "B", listOf("Sad"), true, at = it.toLong()) }
+        val calm = (1..20).map { MoodExampleRules.Example("Calm $it", "C", listOf("Calm"), true, at = it.toLong()) }
+        val lines = r.forAi(emptyList(), happy + sad + calm).lines().filter { it.startsWith("- ") }
+        assertEquals(MoodExampleRules.AI_MAX, lines.size)
+        assertEquals(20, lines.count { it.startsWith("- Sad ") })
+        assertEquals(20, lines.count { it.startsWith("- Calm ") })
+        // the newest Happy ones first
+        assertTrue("- Happy 300 by A: Happy (right)" in lines)
+        // each song once, even with two moods
+        val both = MoodExampleRules.Example("Both", "D", listOf("Happy", "Calm"), true, at = 5000)
+        assertEquals(1, r.forAi(emptyList(), listOf(both)).lines().count { it.startsWith("- Both") })
     }
 }
