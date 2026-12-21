@@ -1112,35 +1112,20 @@ private fun LyricsMoodsLines(ui: Ui) {
         }
     }
     RestoreRemovedExamples()   // (8.4.27) the mood examples Remove all moods › Every mood took away, kept to put back
-    // (8.4.32, the owner's) Claude or Gemini: each with its own key, kept apart
-    var service by remember { mutableStateOf(org.omarchy.music.Moods.aiService()) }
-    val gem = service == org.omarchy.music.AiServiceRules.GEMINI
     var on by remember { mutableStateOf(org.omarchy.music.Moods.aiSwitch()) }
-    var key by remember(service) { mutableStateOf(org.omarchy.music.Prefs.text(org.omarchy.music.Moods.keyPref())) }
-    Line("AI reading of lyrics (optional)", if (on && key.isNotBlank()) "Lyrics are read by ${if (gem) "Gemini" else "Claude"}, with your key" else if (on) "No key saved yet: lyrics are read on this $DEVICE" else "",
+    var key by remember { mutableStateOf(org.omarchy.music.Prefs.text(org.omarchy.music.Moods.AI_KEY)) }
+    Line("AI reading of lyrics (optional)", if (on && key.isNotBlank()) "Lyrics are read by Claude, with your key" else if (on) "No key saved yet: lyrics are read on this $DEVICE" else "",
         on && key.isNotBlank(), alert = true) {
         Switch(on, { on = it; org.omarchy.music.Prefs.set(org.omarchy.music.Moods.AI_ON, it) }, colors = swColors())
     }
     if (on) {
         var testing by remember { mutableStateOf(false) }
         var tested by remember { mutableStateOf("") }
-        Line("AI service", org.omarchy.music.AiServiceRules.name(service), true) {
-            Pill("Change…", quiet = true) {
-                Ui.current?.choices = "Which AI reads your lyrics? (each with its own key and account)" to
-                    listOf(org.omarchy.music.AiServiceRules.CLAUDE, org.omarchy.music.AiServiceRules.GEMINI).map { v ->
-                        ((if (v == service) "✓ " else "") + org.omarchy.music.AiServiceRules.name(v)) to {
-                            org.omarchy.music.Prefs.setText(org.omarchy.music.AiServiceRules.PREF, v); service = v; tested = ""
-                            Music.toast("Lyrics are read by ${org.omarchy.music.AiServiceRules.name(v)} from now on" +
-                                if (org.omarchy.music.Prefs.text(org.omarchy.music.Moods.keyPref()).isBlank()) ": save its key below" else "")
-                        }
-                    }
-            }
-        }
-        Field(key, if (gem) "Google Gemini API key" else "Anthropic API key", password = true) { key = it }
+        Field(key, "Anthropic API key", password = true) { key = it }
         Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
-            Pill("Get a key", quiet = true) { Services.open(if (gem) org.omarchy.music.AiServiceRules.GEMINI_KEYS_URL else "https://platform.claude.com/settings/keys") }
+            Pill("Get a key", quiet = true) { Services.open("https://platform.claude.com/settings/keys") }
             Pill("Save") {
-                org.omarchy.music.Prefs.setText(org.omarchy.music.Moods.keyPref(), org.omarchy.music.Moods.cleanKey(key))
+                org.omarchy.music.Prefs.setText(org.omarchy.music.Moods.AI_KEY, org.omarchy.music.Moods.cleanKey(key))
                 // A key saved: the AI reading is on (the switch shows it); you can still turn it off.
                 if (key.isNotBlank()) { org.omarchy.music.Prefs.set(org.omarchy.music.Moods.AI_ON, true); on = true }
                 Music.toast(if (key.isBlank()) "Key taken off" else "Key saved: lyrics are read by the AI from now on")
@@ -1148,8 +1133,8 @@ private fun LyricsMoodsLines(ui: Ui) {
             // One tiny request (a fraction of a cent): says whether the key and the account's credits work
             Pill(if (testing) "Testing…" else "Test the key", quiet = true) {
                 if (!testing) {
-                    if (org.omarchy.music.Moods.cleanKey(key) != org.omarchy.music.Moods.cleanKey(org.omarchy.music.Prefs.text(org.omarchy.music.Moods.keyPref())))
-                        org.omarchy.music.Prefs.setText(org.omarchy.music.Moods.keyPref(), org.omarchy.music.Moods.cleanKey(key))  // tests the key in the box
+                    if (org.omarchy.music.Moods.cleanKey(key) != org.omarchy.music.Moods.cleanKey(org.omarchy.music.Prefs.text(org.omarchy.music.Moods.AI_KEY)))
+                        org.omarchy.music.Prefs.setText(org.omarchy.music.Moods.AI_KEY, org.omarchy.music.Moods.cleanKey(key))  // tests the key in the box
                     testing = true; tested = ""
                     org.omarchy.music.Moods.testAi { why ->
                         testing = false
@@ -1159,31 +1144,9 @@ private fun LyricsMoodsLines(ui: Ui) {
                 }
             }
         }
-        // (8.4.32) Gemini's models: Google's own list, fetched with your key; its prices are on Google's page
-        var gModel by remember { mutableStateOf(org.omarchy.music.Prefs.text(org.omarchy.music.AiServiceRules.GEMINI_MODEL)) }
-        var fetching by remember { mutableStateOf(false) }
-        if (gem) {
-            Line("Gemini model", gModel.ifEmpty { "the newest Flash-Lite, chosen when it first reads" }, true) {
-                Pill(if (fetching) "Asking Google…" else "Change…", quiet = true) {
-                    if (!fetching) { fetching = true
-                        Music.bg({ org.omarchy.music.Moods.geminiModels() }) { list, err -> fetching = false
-                            if (list.isNullOrEmpty()) Music.toast("Couldn't get Google's list: " + org.omarchy.music.Moods.hideKey(err?.message ?: "no models for this key"))
-                            else Ui.current?.choices = "Which Gemini model reads your lyrics? (Google's prices: on its prices page)" to list.map { id ->
-                                ((if (id == gModel) "✓ " else "") + id) to {
-                                    org.omarchy.music.Prefs.setText(org.omarchy.music.AiServiceRules.GEMINI_MODEL, id); gModel = id
-                                    Music.toast("Lyrics are read by $id from now on")
-                                }
-                            }
-                        }
-                    }
-                }
-                Pill("Google's prices", quiet = true) { Services.open(org.omarchy.music.AiServiceRules.GEMINI_PRICES_URL) }
-            }
-            Text(org.omarchy.music.AiServiceRules.MODEL_INFO, style = T.sub, modifier = Modifier.padding(top = 4.dp, bottom = 4.dp))
-        }
         // (8.4.28, the owner's) Which Claude reads the lyrics, with about what each costs, per song and for 4,000 songs
         var model by remember { mutableStateOf(org.omarchy.music.Moods.aiChoice()) }
-        if (!gem) Line("AI model", model.label + ": " + model.name, true) {
+        Line("AI model", model.label + ": " + model.name, true) {
             Pill("Change…", quiet = true) {
                 Ui.current?.choices = "Which Claude reads your lyrics? (about what it costs your Anthropic account)" to
                     org.omarchy.music.AiModelRules.ALL.map { c ->
@@ -1194,10 +1157,10 @@ private fun LyricsMoodsLines(ui: Ui) {
                     }
             }
         }
-        if (!gem) for (c in org.omarchy.music.AiModelRules.ALL)
+        for (c in org.omarchy.music.AiModelRules.ALL)
             Text((if (c.id == model.id) "● " else "○ ") + org.omarchy.music.AiModelRules.line(c),
                 style = if (c.id == model.id) T.sub.copy(color = C.accent) else T.sub)
-        if (!gem) Text(org.omarchy.music.AiModelRules.NOTE, style = T.sub, modifier = Modifier.padding(top = 4.dp, bottom = 4.dp))
+        Text(org.omarchy.music.AiModelRules.NOTE, style = T.sub, modifier = Modifier.padding(top = 4.dp, bottom = 4.dp))
         // (8.4.31, the owner's) the songs the AI read before, read again with the examples as they are now: you choose
         var counting by remember { mutableStateOf(false) }
         Line("Read the words again (review)", "Songs the AI read before: read again, nothing changes until you choose", true) {
@@ -1206,10 +1169,8 @@ private fun LyricsMoodsLines(ui: Ui) {
                     Music.bg({ org.omarchy.music.Moods.rereadSongs().size }) { n, _ -> counting = false
                         val songs = n ?: 0
                         if (songs == 0) Music.toast("No songs to read again: none the AI read that aren't mood examples or set by you")
-                        else Ui.current?.confirm = (if (gem) org.omarchy.music.WordsReviewRules.ask(songs, gModel.ifEmpty { "Gemini" },
-                                "Google's price for that many songs (see Google's prices)", "your Google account")
-                            else org.omarchy.music.WordsReviewRules.ask(songs, model.name,
-                                org.omarchy.music.AiModelRules.cost(model, songs))) to { org.omarchy.music.Moods.rereadForReview() }
+                        else Ui.current?.confirm = org.omarchy.music.WordsReviewRules.ask(songs, model.name,
+                            org.omarchy.music.AiModelRules.cost(model, songs)) to { org.omarchy.music.Moods.rereadForReview() }
                     }
                 }
             }

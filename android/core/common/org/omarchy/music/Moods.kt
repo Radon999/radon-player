@@ -1250,18 +1250,18 @@ object Moods {
                     ai -> try { aiRead(t, text).also { if (aiStatus.isNotEmpty()) Music.scope.launch { aiStatus = "" } } } catch (err: HttpError) {
                         val why = aiWhy(err)
                         Music.scope.launch { aiStatus = why }
-                        if (aiStops(err)) {
+                        if (err.code == 401 || err.code == 403 || (err.code == 400 && "credit" in err.body.lowercase())) {
                             ai = false; aiGone = true
                         }
                         if (hadAi || aiGone) null else LyricsMood.read(text)
-                    } catch (err: Exception) { Music.scope.launch { aiStatus = "couldn't read with ${if (gemini()) "Gemini" else "Claude"}: ${hideKey(err.message.orEmpty()).take(100)}" }; if (hadAi) null else LyricsMood.read(text) }
+                    } catch (err: Exception) { Music.scope.launch { aiStatus = "couldn't reach Anthropic: ${hideKey(err.message.orEmpty()).take(100)}" }; if (hadAi) null else LyricsMood.read(text) }
                     else -> LyricsMood.read(text)
                 }
                 // (8.4.13, the owner's) the AI said no (no credit, or the key): the scan stops here, nothing changed for this
                 // song or any after it, so no song gets this device's reading in place of the AI's it was waiting for
                 if (aiGone) {
                     save()
-                    Music.scope.launch { Music.toast("AI reading stopped: ${aiStatus.ifEmpty { (if (gemini()) "Google" else "Anthropic") + " said no" }}. The scan stopped, and nothing was changed: " +
+                    Music.scope.launch { Music.toast("AI reading stopped: ${aiStatus.ifEmpty { "Anthropic said no" }}. The scan stopped, and nothing was changed: " +
                         "every AI reading is kept. Scan moods carries on from here once the AI works again (or turn AI reading off to read the rest on this ${org.omarchy.music.ui.DEVICE}, free)") }
                     return false to wrote
                 }
@@ -1550,7 +1550,7 @@ object Moods {
     /** The key as pasted, without spaces or line breaks (a key copied from a wrapped line had one in the middle). */
     fun cleanKey(k: String): String = k.filterNot { it.isWhitespace() }
     /** A message with any key in it hidden, so it's never shown or logged. */
-    fun hideKey(msg: String): String = msg.replace(Regex("sk-ant-[A-Za-z0-9_\\-]+"), "sk-ant-…").replace(Regex("AIza[A-Za-z0-9_\\-]{20,}"), "AIza…")
+    fun hideKey(msg: String): String = msg.replace(Regex("sk-ant-[A-Za-z0-9_\\-]+"), "sk-ant-…")
     const val AI_ON = "moods_ai"
     /** Set once "Read again with AI" has gone through the songs read on the device (or you chose to keep them). */
     const val AI_AGAIN_DONE = "moods_ai_again_done"
@@ -1569,49 +1569,9 @@ object Moods {
         return JsonObject(m) to head
     }
     /** The AI reading's switch: as you set it; until you do, on once a key is saved. */
-    fun aiSwitch(): Boolean = Prefs.on(AI_ON, Prefs.text(keyPref()).isNotBlank())
+    fun aiSwitch(): Boolean = Prefs.on(AI_ON, Prefs.text(AI_KEY).isNotBlank())
     /** Whether songs' words are read by the AI (the switch on, and a key). */
-    fun aiOn(): Boolean = aiSwitch() && Prefs.text(keyPref()).isNotBlank()
-
-    /** (8.4.32, the owner's) Which AI reads the lyrics: Claude or Gemini ([AiServiceRules]). */
-    fun aiService(): String = AiServiceRules.of(Prefs.text(AiServiceRules.PREF))
-    fun gemini(): Boolean = aiService() == AiServiceRules.GEMINI
-    /** Where the chosen AI's key is kept. */
-    fun keyPref(): String = if (gemini()) AiServiceRules.GEMINI_KEY else AI_KEY
-
-    /** (blocking) The Gemini models your key can use for this, the newest first. */
-    fun geminiModels(): List<String> {
-        val key = cleanKey(Prefs.text(AiServiceRules.GEMINI_KEY))
-        if (key.isEmpty()) error("no Gemini key saved yet")
-        val res = try { httpJson(AiServiceRules.GEMINI_API + "models?pageSize=200", mapOf("x-goog-api-key" to key)) }
-            catch (e: HttpError) { error(aiWhy(e)) }
-        return AiServiceRules.usable(res["models"].list.mapNotNull { m ->
-            m["name"].str?.removePrefix("models/")?.let { it to m["supportedGenerationMethods"].list.mapNotNull { x -> x.str } } })
-    }
-
-    /** The Gemini model to use: yours, else the one the app picks from your key's list (kept once found). */
-    private fun geminiModel(): String {
-        Prefs.text(AiServiceRules.GEMINI_MODEL).takeIf { it.isNotBlank() }?.let { return it }
-        val m = AiServiceRules.pick(geminiModels()) ?: error("your Google key can't use any Gemini model for this")
-        Prefs.setText(AiServiceRules.GEMINI_MODEL, m)
-        return m
-    }
-
-    /** (blocking) Gemini's answer's text to one request (the thinking set low, or left out where the model refuses it). */
-    private fun geminiAsk(system: String, ask: String, maxTokens: Int): String {
-        val key = cleanKey(Prefs.text(AiServiceRules.GEMINI_KEY))
-        val url = AiServiceRules.GEMINI_API + "models/" + geminiModel() + ":generateContent"
-        val head = mapOf("x-goog-api-key" to key)
-        val res = try { httpJson(url, head, jsonBody(AiServiceRules.body(system, ask, maxTokens))) } catch (e: HttpError) {
-            if (!AiServiceRules.thinkingRefused(e.code, e.body)) throw e
-            httpJson(url, head, jsonBody(AiServiceRules.body(system, ask, maxTokens, thinking = false)))
-        }
-        return AiServiceRules.answer(res).getOrThrow()
-    }
-
-    /** The AI's error means every song would fail the same way (the key, no credit, the allowance): the reading stops. */
-    private fun aiStops(e: HttpError): Boolean = if (gemini()) AiServiceRules.stops(e.code, e.body)
-        else e.code == 401 || e.code == 403 || (e.code == 400 && "credit" in e.body.lowercase())
+    fun aiOn(): Boolean = aiSwitch() && Prefs.text(AI_KEY).isNotBlank()
 
     /** Read moods from lyrics (the Moods tab): each song's words (from its file, kept in the app, or found online as the
      *  Lyrics tab finds them) read for their mood, on the device (or by the AI, when it's on), and the result written
@@ -1695,13 +1655,13 @@ object Moods {
                     val why = aiWhy(e)
                     Music.scope.launch { aiStatus = why }
                     // A key that doesn't work, or no credits: stop asking (each song would fail the same way)
-                    if (aiStops(e)) { ai = false; aiGone = true }
+                    if (e.code == 401 || e.code == 403 || (e.code == 400 && "credit" in e.body.lowercase())) { ai = false; aiGone = true }
                     if (hadAi || aiGone) null else LyricsMood.read(text)
-                } catch (e: Exception) { Music.scope.launch { aiStatus = "couldn't read with ${if (gemini()) "Gemini" else "Claude"}: ${hideKey(e.message.orEmpty()).take(100)}" }; if (hadAi) null else LyricsMood.read(text) }
+                } catch (e: Exception) { Music.scope.launch { aiStatus = "couldn't reach Anthropic: ${hideKey(e.message.orEmpty()).take(100)}" }; if (hadAi) null else LyricsMood.read(text) }
                 else -> LyricsMood.read(text)
             }
             if (aiGone) {
-                Music.scope.launch { Music.toast("AI reading stopped: ${aiStatus.ifEmpty { (if (gemini()) "Google" else "Anthropic") + " said no" }}. Nothing was changed: every AI reading is kept. " +
+                Music.scope.launch { Music.toast("AI reading stopped: ${aiStatus.ifEmpty { "Anthropic said no" }}. Nothing was changed: every AI reading is kept. " +
                     "It carries on from here once the AI works again (or turn AI reading off to read the rest on this ${org.omarchy.music.ui.DEVICE}, free)") }
                 save()
                 return WordsDone(read, none, wrote, false)
@@ -1775,7 +1735,7 @@ object Moods {
                     val text = runCatching { LyricsScan.wordsFor(t) }.getOrDefault(null to false).first
                     if (text != null) {
                         val rd = try { aiRead(t, text) } catch (err: HttpError) {
-                            if (aiStops(err)) { why = aiWhy(err); break }
+                            if (err.code == 401 || err.code == 403 || (err.code == 400 && "credit" in err.body.lowercase())) { why = aiWhy(err); break }
                             null
                         } catch (err: Exception) { null }
                         if (rd != null) {
@@ -1862,7 +1822,6 @@ object Moods {
     /** A failed request in plain words. */
     private fun aiWhy(e: HttpError): String {
         val msg = runCatching { JSON.parseToJsonElement(e.body)["error"]["message"].str }.getOrNull().orEmpty().let(::hideKey).take(160)
-        if (gemini()) return AiServiceRules.why(e.code, msg)
         return when {
             e.code == 401 -> "Anthropic says the key isn't valid (check it was copied whole)"
             e.code == 403 -> "the key isn't allowed to do this" + if (msg.isNotEmpty()) " ($msg)" else ""
@@ -1874,21 +1833,12 @@ object Moods {
 
     /** Test the key (Settings): one tiny request; done gets "" if it works, else why not. Costs a fraction of a cent. */
     fun testAi(done: (String) -> Unit) {
-        val key = cleanKey(Prefs.text(keyPref()))
+        val key = cleanKey(Prefs.text(AI_KEY))
         if (key.isEmpty()) { done("no key saved yet"); return }
         // Always an answer: whichever comes first, Anthropic's or "no answer in 25 seconds"
         val answered = java.util.concurrent.atomic.AtomicBoolean(false)
         Music.bg({ Thread.sleep(25_000) }) { _, _ ->
-            if (answered.compareAndSet(false, true)) { val why = (if (gemini()) "Google" else "Anthropic") + " didn't answer within 25 seconds (no internet, or it's busy): try again"; aiStatus = why; done(why) }
-        }
-        if (gemini()) {
-            Music.bg({
-                try { geminiAsk("", "Say ok", 64); "" }
-                catch (e: HttpError) { aiWhy(e) }
-                catch (e: Exception) { "couldn't reach Google: ${hideKey(e.message.orEmpty()).take(100)}" }
-            }) { r, err -> if (answered.compareAndSet(false, true)) {
-                val why = r ?: "something went wrong (${err?.message?.let { hideKey(it).take(80) } ?: "no answer"})"; aiStatus = why; done(why) } }
-            return
+            if (answered.compareAndSet(false, true)) { val why = "Anthropic didn't answer within 25 seconds (no internet, or it's busy): try again"; aiStatus = why; done(why) }
         }
         Music.bg({
             val (body, head) = aiBody(aiChoice(), 64, mapOf(
@@ -1911,18 +1861,16 @@ object Moods {
             "\n\nHow it sounds (measured from the audio; the words seem to say otherwise, so weigh both): " + MoodWhyRules.soundWords(heard) else ""
         val ask = "Song: ${t.title} by ${t.artist}" + soundNote + "\n\nLyrics:\n" + words.take(8000) +
             MoodExamples.forSong(t, words)   // (8.4.31) a few examples most like it, after the lyrics
-        // (8.4.4) with the mood examples (yours and the owner's): kept in the AI's cache, as it's the same for every song
-        val system = AI_SYSTEM + runCatching { MoodExamples.refresh(); MoodExamples.forAi() }.getOrDefault("")
-        val text = if (gemini()) geminiAsk(system, ask, 4000) else {   // (8.4.32) Gemini, when it's the one chosen
-            val (body, head) = aiBody(aiChoice(), 4000, mapOf(
-                "system" to JsonArray(listOf(JsonObject(mapOf("type" to JsonPrimitive("text"), "text" to JsonPrimitive(system),
-                    "cache_control" to JsonObject(mapOf("type" to JsonPrimitive("ephemeral"))))))),
-                "messages" to JsonArray(listOf(JsonObject(mapOf("role" to JsonPrimitive("user"), "content" to JsonPrimitive(ask))))),
-            ))
-            val res = httpJson("https://api.anthropic.com/v1/messages", head + ("x-api-key" to key), jsonBody(body))
-            if (res["stop_reason"].str == "refusal") error("the model declined to read this song")
-            res["content"].list.firstOrNull { it["type"].str == "text" }["text"].str ?: error("no answer")
-        }
+        val (body, head) = aiBody(aiChoice(), 4000, mapOf(
+            // (8.4.4) with the mood examples (yours and the owner's): kept in the AI's cache, as it's the same for every song
+            "system" to JsonArray(listOf(JsonObject(mapOf("type" to JsonPrimitive("text"),
+                "text" to JsonPrimitive(AI_SYSTEM + runCatching { MoodExamples.refresh(); MoodExamples.forAi() }.getOrDefault("")),
+                "cache_control" to JsonObject(mapOf("type" to JsonPrimitive("ephemeral"))))))),
+            "messages" to JsonArray(listOf(JsonObject(mapOf("role" to JsonPrimitive("user"), "content" to JsonPrimitive(ask))))),
+        ))
+        val res = httpJson("https://api.anthropic.com/v1/messages", head + ("x-api-key" to key), jsonBody(body))
+        if (res["stop_reason"].str == "refusal") error("the model declined to read this song")
+        val text = res["content"].list.firstOrNull { it["type"].str == "text" }["text"].str ?: error("no answer")
         val from = text.indexOf('{'); val to = text.lastIndexOf('}')
         if (from < 0 || to <= from) error("no answer")
         val j = JSON.parseToJsonElement(text.substring(from, to + 1))

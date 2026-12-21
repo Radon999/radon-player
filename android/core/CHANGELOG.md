@@ -2,12 +2,6 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
-## 8.4.32: Gemini can read your lyrics too (Android, Windows and Linux)
-
-- **Choose Claude or Gemini:** Settings › AI reading of lyrics › **AI service** now offers Gemini (Google) as well as Claude (Anthropic). Each has its own key box, kept apart, so you can switch back and forth without typing a key again; Get a key opens Google AI Studio for Gemini. Everything else works the same with either: your mood examples, the songs most like each one, Read the words again and Review changed moods.
-- **Gemini model:** with Gemini, **Gemini model** › Change… asks Google which models your key can use and lists them; until you choose, the app picks the newest Flash-Lite (Google's cheapest). The app doesn't show Gemini prices, because they change and couldn't be checked: **Google's prices** opens Google's own page. Like Claude, each song is read once.
-- **Your keys stay on this device:** neither key is put in backups or synced between your devices.
-
 ## 8.4.31: Mood examples tell the AI what the words are about, and Review changed moods (Android, Windows and Linux)
 
 - **Examples with what their words are about:** each mood example the AI is shown now comes with a sentence on what the song's words are about (the app's reading of them), e.g. "The Porch Song by Surfaces: Happy, Calm (right). Words: living at your own pace." The AI then sees why each song has its moods, not only which, so it can learn from songs it doesn't know. The base app's examples carry theirs; yours get theirs from the words the app has read. Songs the AI already read keep their reading until their words are read again.

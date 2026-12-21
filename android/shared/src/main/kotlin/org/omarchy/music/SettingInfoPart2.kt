@@ -240,8 +240,6 @@ Streamed songs in your library are cleared the same way as your files.
 The first two keep the moods you picked yourself. None of them can run while a scan is running: wait for it, or stop it, first. If Remove all moods can't change some files, it says how many, and Settings › Problems says which and why."""),
 
         "Read the words again (review)" to Info(WordsReviewRules.INFO),
-        "AI service" to Info(AiServiceRules.INFO),
-        "Gemini model" to Info(AiServiceRules.MODEL_INFO),
         "AI model" to Info("""Which Claude reads your lyrics, once you've saved an Anthropic key. Each costs about this on your Anthropic account:
 • Cheapest (Claude Haiku 5.5): under 0.05¢ a song, about $1.50 for 4,000 songs. Fast and nearly free; good on plain lyrics, more likely to take words at face value.
 • Balanced (Claude Sonnet 5.5): about 0.65¢ a song, about $26 for 4,000 songs. Much better at reading between the lines.
