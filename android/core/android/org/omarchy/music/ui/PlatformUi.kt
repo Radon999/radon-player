@@ -399,7 +399,12 @@ fun rememberFolderPick(done: (String?) -> Unit): (() -> Unit)? = null
 @Composable
 fun rememberVoiceInput(onText: (String) -> Unit): (() -> Unit)? {
     val cb = androidx.compose.runtime.rememberUpdatedState(onText)
+    // (8.4.33, the owner's: "anything that uses the mic, including voice searches… my headphones' mic as well")
+    // Bluetooth headphones with a microphone: theirs is used while you speak (the music paused meanwhile, as the
+    // headphones switch to the call link for it), then back as it was.
+    val after = remember { arrayOfNulls<() -> Unit>(1) }
     val l = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        after[0]?.invoke(); after[0] = null
         r.data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.takeIf { it.isNotBlank() }?.let { cb.value(it) }
     }
     return remember(l) {
@@ -407,7 +412,16 @@ fun rememberVoiceInput(onText: (String) -> Unit): (() -> Unit)? {
             val i = android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                 .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                 .putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Say it")
-            runCatching { l.launch(i) }.onFailure { Music.toast("This phone has no speech recognition (Google's app gives it)") }
+            val launch = { runCatching { l.launch(i) }.onFailure { after[0]?.invoke(); after[0] = null; Music.toast("This phone has no speech recognition (Google's app gives it)") } }
+            val undo = org.omarchy.music.Voice.headsetMicOn()
+            if (undo == null) launch()
+            else {
+                val p = Music.player
+                val wasPlaying = p != null && (p.isPlaying || p.playWhenReady)
+                if (wasPlaying) p?.pause()
+                after[0] = { undo(); if (wasPlaying) android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ Music.player?.play() }, 600) }
+                android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ launch() }, org.omarchy.music.Voice.SCO_MS)
+            }
         }
     }
 }

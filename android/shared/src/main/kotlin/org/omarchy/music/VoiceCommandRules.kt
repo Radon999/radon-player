@@ -240,7 +240,7 @@ object VoiceCommandRules {
         append("any queue), even with another app in front. The music pauses and you hear a beep: THEN say what you want ")
         append("(you have at least 6 seconds; the music goes on once you've answered). The DJ answers in the voice chosen ")
         append("here, in the DJ and everywhere else. When the DJ asks YOU something, the music pauses too until you answer.\n\n")
-        append("Bluetooth headphones (or a car) with a microphone: on the phone, your answer is heard through their ")
+        append("Bluetooth headphones (or a car) with a microphone: on the phone, your answer (and voice search) is heard through their ")
         append("microphone. The wake words themselves are heard by the phone's own microphone.\n\n")
         append("The wake words are heard on this device itself: nothing is recorded or sent anywhere. Say them clearly, a ")
         append("little louder than the music: with loud music right next to the microphone they're heard less often.\n\n")

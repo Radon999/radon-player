@@ -458,11 +458,11 @@ object Voice {
     }
 
     /** How long Bluetooth headphones take to switch to their microphone. */
-    private const val SCO_MS = 1300L
+    const val SCO_MS = 1300L
 
     /** Bluetooth headphones or a car with a microphone, connected: their microphone used for listening. Returns how to
      *  switch back, or null (none connected, or Android wouldn't). */
-    private fun headsetMicOn(): (() -> Unit)? = runCatching {
+    fun headsetMicOn(): (() -> Unit)? = runCatching {
         val am = Music.ctx.getSystemService(android.media.AudioManager::class.java) ?: return@runCatching null
         if (android.os.Build.VERSION.SDK_INT >= 31) {
             val d = am.availableCommunicationDevices.firstOrNull {
