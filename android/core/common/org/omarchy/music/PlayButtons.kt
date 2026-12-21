@@ -31,6 +31,12 @@ object PlayButtons {
      *  headphones, then double tap. Playing, Next skips one song as always. (Two double taps in a row were meant to do
      *  it before, but earbuds wait after each tap to see if more are coming, so the two came too far apart.) */
     fun next() {
+        // (8.4.34, the owner's) with Hands-free on, Pause then Next is "Hey DJ" (for headphones, where the phone in a
+        // pocket can't hear the wake word well)
+        if (PlayButtonRules.nextWakes(WakeWord.on, Remote.active, Music.paused, Music.djTalking, Music.current() != null)) {
+            WakeWord.wokeByButton()
+            return
+        }
         if (PlayButtonRules.nextSwitchesSet(Music.dj.on, Remote.active, Music.paused, Music.djTalking, Music.current() != null)) {
             Music.djSwitch()
             return

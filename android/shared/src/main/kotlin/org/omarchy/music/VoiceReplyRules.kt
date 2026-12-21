@@ -103,6 +103,10 @@ object VoiceReplyRules {
         "no_mood" to listOf("It doesn't have a mood yet.", "No mood for this one yet."),
         "no_info" to listOf("I don't know that one.", "I'm not sure about that one."),
         // ---- when it doesn't work ----
+        // (8.4.34, the owner's) a song asked for by name, several artists having one: the DJ asks whose
+        "which_artist" to listOf("There's more than one {song}. Do you mean the one by {name}?", "I found a few songs called {song}, by {name}. Which one?",
+            "Which {song}? There's one by {name}.", "{song} by {name}? Which one would you like?"),
+        "which_unclear" to listOf("Sorry, I didn't catch which one. Ask me again with the artist's name.", "I didn't get which one. Try saying it with the artist too."),
         "not_found" to listOf("Sorry, I couldn't find {name}.", "I looked, but {name} isn't anywhere I can play it.", "Hmm, no {name} that I can find."),
         "no_playlist" to listOf("I couldn't find a playlist called {name}.", "There's no playlist called {name}."),
         "nothing_playing" to listOf("Nothing's playing right now.", "There's no song on right now."),

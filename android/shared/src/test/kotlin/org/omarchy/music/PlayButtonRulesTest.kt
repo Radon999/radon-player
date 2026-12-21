@@ -38,4 +38,12 @@ class PlayButtonRulesTest {
         assertFalse(RadioRules.skips("tidal", signedIn = true))
         assertFalse(RadioRules.skips("ytm", signedIn = false))
     }
+
+    @Test fun pauseThenNextIsTheWakeWordWithHandsFreeOn() {
+        assertTrue(PlayButtonRules.nextWakes(handsFree = true, remote = false, paused = true, djTalking = false, hasSong = true))
+        assertFalse("playing: Next skips", PlayButtonRules.nextWakes(true, false, paused = false, djTalking = false, hasSong = true))
+        assertFalse("hands-free off", PlayButtonRules.nextWakes(false, false, true, false, true))
+        assertFalse("as the PC's remote", PlayButtonRules.nextWakes(true, true, true, false, true))
+        assertFalse("the DJ talking", PlayButtonRules.nextWakes(true, false, true, true, true))
+    }
 }

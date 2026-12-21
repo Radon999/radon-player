@@ -139,7 +139,8 @@ object MoodGuideRules {
     /** (8.4, the owner's) Switching it up from your headphones: nowhere else said. */
     const val SWITCH = "Switch it up from your headphones: pause the music with your headphones (or the car's buttons, the " +
         "lock screen or the keyboard's media keys), then press Next. A new kind of set starts at once. While the music is " +
-        "playing, Next skips one song as usual."
+        "playing, Next skips one song as usual. With Hands-free on, Pause then Next is \"Hey DJ\" instead: a beep, and the " +
+        "DJ listens (through your headphones' microphone if they have one); say \"skip set\" or \"switch it up\" to change sets."
 
     /** The whole DJ tab ⓘ text. */
     fun dj(): String = LOOKS_AT + "\n\n" + StreamLibraryRules.INFO + "\n\n" + SWITCH + "\n\nThe sets:\n\n" + SETS.joinToString("\n\n") { (n, text) -> "$n: $text" }

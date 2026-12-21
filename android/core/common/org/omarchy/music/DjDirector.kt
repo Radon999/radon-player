@@ -717,8 +717,10 @@ object DjDirector {
 
     /** (8.4.33) After a wake word: the music paused, a beep, and a few seconds of listening (at least 5), then the
      *  music on again. done(what was heard). */
-    fun voiceListen(done: (String?) -> Unit) {
+    fun voiceListen(resume: Boolean = false, done: (String?) -> Unit) {
         val hold = askPause()
+        // (8.4.34) woken by Pause then Next: the music you paused for it plays again after
+        if (resume && pausedForAsk == 0L && player != null) pausedForAsk = hold
         Voice.answer { heard -> scope.launch(Dispatchers.Main) { askResume(hold); done(heard) } }
     }
 
@@ -807,12 +809,26 @@ object DjDirector {
         if (yesKind == OPEN) when {
             said == "no" -> djSay(Spoken.humanize(Dj.openNoLine(), filler = 0.0))
             said == "yes" && text.trim().split(Regex("\\s+")).size <= 2 -> djAsk(Dj.openWhat(), OPEN + "2")
-            else -> djAskNext(text)
-        } else if (yesKind == OPEN + "2") { if (said != "no") djAskNext(text) else djSay(Spoken.humanize(Dj.openNoLine(), filler = 0.0)) }
+            else -> djWants(text)
+        } else if (yesKind == OPEN + "2") { if (said != "no") djWants(text) else djSay(Spoken.humanize(Dj.openNoLine(), filler = 0.0)) }
         else when (said) {
             "yes" -> djChangeCourse(yesKind, Dj.answerLine(true))
             "no" -> djSay(Spoken.humanize(Dj.answerLine(false), filler = 0.0))
-            else -> djSwitch(ask = text)
+            else -> djWants(text)   // (8.4.34) what you asked for comes next, not in place of the song that's on
+        }
+    }
+
+    /** (8.4.34, the owner's: "give me a happy set… it would then make the next set that plays a happy one… it wouldn't
+     *  skip to it immediately") An answer that asks for something: a set ("something like focus", "a happy set") or a
+     *  song by name, read as the hands-free commands are, as the next set (after the song that's on); anything else
+     *  asked of the DJ as its next set. */
+    private fun djWants(text: String) {
+        val c = VoiceCommandRules.parse(text)
+        when {
+            c.kind == "set" || c.kind == "surprise" || c.kind == "switch" -> VoiceCommands.run(c)
+            c.kind == "ask" && c.b == "title" -> VoiceCommands.run(c)
+            c.kind == "ask" -> djAskNext(c.a)
+            else -> djAskNext(text)
         }
     }
 

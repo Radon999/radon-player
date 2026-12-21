@@ -177,4 +177,72 @@ class VoiceCommandRulesTest {
         assertTrue(VoiceCommandRules.parse("hey dj skip set").djOnly)
         assertEquals("repeat_one", VoiceCommandRules.parse("hey dj repeat this song").kind)
     }
+
+    // ---- (8.4.34, the owner's) ----
+    private fun set(s: String) = p(s).let { assertEquals("“$s”", "set", it.kind); it.a }
+
+    @Test fun setsAskedForInOtherWords() {
+        assertEquals("mood:Focus", set("Hey DJ, switch it up to something like focus"))
+        assertEquals("mood:Happy", set("give me a happy set with the DJ"))
+        assertEquals("mood:Happy", set("hey dj give me a happy set"))
+        assertEquals("mood:Calm", set("change it to something chill"))
+        assertEquals("mood:Calm", set("make the next set calm"))
+        assertEquals("mood:Sad", set("the next set should be sad songs"))
+        assertEquals("mood:Energetic", set("let's do a party set next"))
+        assertEquals("mood:Happy", set("I'm in the mood for something happy"))
+        assertEquals("mood:Romantic", set("how about some love songs"))
+        assertEquals("mood:Dreamy", set("switch to dreamy"))
+        assertEquals("mood:Focus", set("can the next set be a workout one"))
+        assertEquals("throwback", set("switch it up to throwbacks"))
+        assertEquals("mood:Groovy", set("I'm feeling groovy"))
+        assertEquals("ask", kind("switch it up to some indie rock"))
+        assertEquals("indie rock", p("switch it up to some indie rock").a)
+        // the plain ones stay as they were
+        all("switch", "switch it up", "change it up", "something different", "shake things up")
+        all("volume", "turn it up to 80", "set the volume at 40")
+    }
+
+    @Test fun aSongByNameAlone() {
+        assertEquals("title", p("play Creep").b)
+        assertEquals("creep", p("play Creep").a)
+        assertEquals("", p("play some indie rock").b)
+        assertEquals("", p("play songs by Radiohead").b.let { if (kind("play songs by Radiohead") == "ask") it else "" })
+        assertEquals("add_title", kind("add Ashtray to the queue"))
+        assertEquals("add_title", kind("queue up Ashtray"))
+        assertEquals(1, p("add Ashtray to the end of the queue").n)
+        assertEquals("ashtray", p("add Ashtray next").a)
+        assertEquals("again_later", kind("add this to the queue"))
+        assertEquals("play_song", kind("play Creep by Radiohead"))
+    }
+
+    @Test fun whichArtistIsAnswered() {
+        val names = listOf("Beach House", "Radiohead", "Imagine Dragons")
+        assertEquals(1, VoiceCommandRules.whichOne("Radiohead", names))
+        assertEquals(1, VoiceCommandRules.whichOne("the one by Radiohead", names))
+        assertEquals(2, VoiceCommandRules.whichOne("imagine dragons please", names))
+        assertEquals(0, VoiceCommandRules.whichOne("the first one", names))
+        assertEquals(1, VoiceCommandRules.whichOne("the second one", names))
+        assertEquals(2, VoiceCommandRules.whichOne("the last one", names))
+        assertEquals(0, VoiceCommandRules.whichOne("beach house", names))
+        assertNull(VoiceCommandRules.whichOne("Taylor Swift", names))
+    }
+
+    @Test fun moreWaysToSayThings() {
+        all("pause", "hold up", "give me a second", "pause it for a sec")
+        all("play", "carry on", "hit play", "go ahead", "start it back up")
+        all("next", "change the song", "another song", "not feeling this one", "I'm not feeling this")
+        all("prev", "back one", "play the previous one", "the song before")
+        all("restart", "start over", "take it from the top", "replay this")
+        all("volume_up", "a little louder", "I can't hear it", "bump it up", "too quiet")
+        all("volume_down", "tone it down", "bring it down", "not so loud", "a little bit quieter")
+        all("like", "this slaps", "love it", "great song", "this song is fire")
+        all("what_playing", "what's this", "what song is playing", "who's the artist")
+        all("whats_next", "what comes next", "what's playing next")
+        all("skip_set", "I'm done with this set", "move on to the next set", "ditch this set", "give me a new set")
+        all("quiet", "hush", "no more talking", "zip it")
+        all("dj_start", "be my DJ", "switch to the DJ", "I want the DJ")
+        all("dj_stop", "I'm done with the DJ", "exit DJ mode")
+        all("surprise", "you choose", "up to you", "your call")
+        all("never", "I never want to hear this again", "get rid of this song")
+    }
 }

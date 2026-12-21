@@ -175,6 +175,7 @@ object VoiceCommands {
             "to_playlist" -> toPlaylist(t!!, c.a)
             // ---- songs, albums, playlists ----
             "play_song", "add_next", "add_end" -> song(c)
+            "add_title" -> byTitle(c.a, if (c.n == 1) "end" else "next", orAsk = false)
             "again_later" -> { Music.enqueue(listOf(t!!), "queue"); reply("again_later") }
             "this_album" -> thisAlbum(t!!)
             "this_artist" -> thisArtist(t!!)
@@ -193,7 +194,7 @@ object VoiceCommands {
             }
             // ---- sets ----
             "set" -> set(c.a, null)
-            "ask" -> set(null, c.a)
+            "ask" -> if (c.b == "title") byTitle(c.a, "play", orAsk = true) else set(null, c.a)
             "surprise" -> set(null, null, "surprise")
             else -> reply("unknown")
         }
@@ -277,18 +278,64 @@ object VoiceCommands {
     private fun song(c: Cmd) {
         bg({ DjDirector.findSong(DjCommandRules.AddNext(c.a, c.b)) }) { s ->
             if (s == null) { reply("not_found", name = c.a + if (c.b.isNotBlank()) " by " + c.b else ""); return@bg }
-            when (c.kind) {
-                "add_end" -> { Music.enqueue(listOf(s), "queue"); reply("add_end", s) }
-                "add_next" -> { addNext(listOf(s)); reply("add_next", s) }
-                else -> {   // play it: added next, and skipped to
-                    val had = Music.current()
-                    addNext(listOf(s))
-                    if (had != null) Music.next()
-                    reply("play_song", s)
+            place(s, when (c.kind) { "add_end" -> "end"; "add_next" -> "next"; else -> "play" })
+        }
+    }
+
+    /** A song found, put where asked: "end" (the end of the queue), "next" (after the song that's on), "play" (added
+     *  next and skipped to: the queue kept). */
+    private fun place(s: Track, how: String) {
+        when (how) {
+            "end" -> { Music.enqueue(listOf(s), "queue"); reply("add_end", s) }
+            "next" -> { addNext(listOf(s)); reply("add_next", s) }
+            else -> {
+                val had = Music.current()
+                addNext(listOf(s))
+                if (had != null) Music.next()
+                reply("play_song", s)
+            }
+        }
+    }
+
+    /** (8.4.34, the owner's: "if I ask you to play a song but don't give you an artist name… if there are multiple
+     *  artists that have the same song name, which artist? It will name them out… if there is only one artist… it would
+     *  just play the song") A song by its name alone: every song of that name (yours, then your streaming service's),
+     *  one per artist. One: placed as asked. Several: the DJ names their artists and asks which, then listens. None:
+     *  with orAsk ("play Radiohead", "play indie rock"), the words are asked of the DJ as a set; else not found. A name
+     *  that's one of your artists' is taken as the artist (orAsk). */
+    private fun byTitle(title: String, how: String, orAsk: Boolean) {
+        bg({ songsTitled(title, orAsk) }) { found ->
+            val songs = found.orEmpty()
+            when {
+                songs.isEmpty() -> if (orAsk) set(null, title) else reply("not_found", name = title)
+                songs.size == 1 -> place(songs[0], how)
+                else -> {
+                    val names = songs.map { WholeArtists.lead(it.artist) }
+                    DjDirector.voiceAsk(line("which_artist", song = songs[0].title, name = orList(names))) { heard ->
+                        val i = heard?.let { VoiceCommandRules.whichOne(it, names) }
+                        if (i == null) reply("which_unclear") else place(songs[i], how)
+                    }
                 }
             }
         }
     }
+
+    /** (blocking) The songs called title, one per artist (at most 5): your own first, then your streaming service's
+     *  (as your copy when you have it). Empty when title is one of your artists (with artistToo). */
+    private fun songsTitled(title: String, artistToo: Boolean): List<Track> {
+        val want = norm(cleanTitle(title))
+        if (want.isEmpty()) return emptyList()
+        fun same(t: Track) = norm(cleanTitle(t.title)) == want
+        val mine = runCatching { Music.mySongs() }.getOrDefault(emptyList())
+        if (artistToo && mine.any { norm(WholeArtists.lead(it.artist)) == want }) return emptyList()
+        val own = mine.filter { same(it) }
+        val key = if (Music.sources["tidal"]?.signedIn == true) "tidal" else "ytm"
+        val found = runCatching { Music.sources[key]?.search(title) }.getOrNull().orEmpty().filter { same(it) }
+        val theirs = runCatching { Music.localsOf(found) }.getOrDefault(found)
+        return (own + theirs).distinctBy { norm(WholeArtists.lead(it.artist)) }.take(5)
+    }
+
+    private fun orList(xs: List<String>) = if (xs.size <= 1) xs.joinToString() else xs.dropLast(1).joinToString(", ") + " or " + xs.last()
 
     /** The rest of this song's album (your copy of it), after this song. */
     private fun thisAlbum(t: Track) {

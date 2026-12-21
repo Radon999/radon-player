@@ -2206,13 +2206,25 @@ object Dj {
         return splitArtists(t.artist).any { a -> norm(a) == want } || norm(WholeArtists.lead(t.artist)) == want
     }
 
-    /** (8.4.33, the owner's) Your most played songs by one artist: from their top 40 by plays (none the DJ played in
-     *  your last 300), at random, so a second one brings others. */
+    /** (8.4.34, the owner's: "it should always choose the most played ones first, unless those are songs that you have
+     *  heard within the last 300 songs… if there are no other options… it would then allow the other ones") Songs in
+     *  order of how much you play them, most first, leaving out those played in your last 300 (in the DJ or added
+     *  hands-free); only when too few are left do those come back, the most played of them first. Before, it picked at
+     *  random among the top 40, so songs you rarely play came up. */
+    /** The songs the DJ may play (in scope, not "never in the DJ"), the ones played lately kept. */
+    private fun allowed(pool: List<Track>): List<Track> = pool.filter { inScope(it) && Signals.djMay(it) }
+
+    private fun mostFirst(ranked: List<Track>): List<Track> {
+        val all = ranked.distinctBy { songKey(it) }
+        val (fresh, lately) = all.partition { !isUsed(it, used) }
+        return (fresh + lately).take(SET)
+    }
+
+    /** (8.4.33, the owner's) Your most played songs by one artist, most played first (see [mostFirst]). */
     private fun setMostPlayedBy(taste: Taste, artist: String): Pair<List<Track>, String>? {
-        val pool = ok(taste, taste.all.filter { byArtist(it, artist) && playsOf(taste, it) > 0 })
-            .sortedByDescending { playsOf(taste, it) }.filter { !isUsed(it, used) }.take(40)
-        if (pool.size < 3) return null
-        val songs = pool.shuffled().take(SET)
+        val ranked = allowed(taste.all.filter { byArtist(it, artist) && playsOf(taste, it) > 0 }).sortedByDescending { playsOf(taste, it) }
+        val songs = mostFirst(ranked)
+        if (songs.size < 3) return null
         val who = WholeArtists.lead(songs[0].artist)
         return songs to say("mostplayedby",
             "Your most played $who, starting with ${q(songs[0])}.",
@@ -2220,10 +2232,11 @@ object Dj {
             "A run of your favourite $who songs, opening with ${q(songs[0])}.")
     }
 
-    /** (8.4.33, the owner's) The songs by one artist you've let play again most (Repeat one). */
+    /** (8.4.33, the owner's) The songs by one artist you've let play again most (Repeat one), most replayed first (see
+     *  [mostFirst]). */
     private fun setLoopsBy(taste: Taste, artist: String): Pair<List<Track>, String>? {
         val counts = loopTracks().filter { byArtist(it.first, artist) }
-        val songs = pick(ok(taste, counts.take(40).map { it.first }), SET, used)
+        val songs = mostFirst(allowed(counts.map { it.first }))
         if (songs.size < 3) return null
         val who = WholeArtists.lead(songs[0].artist)
         return songs to say("loopsby",
