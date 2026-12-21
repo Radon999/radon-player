@@ -1,13 +1,15 @@
-# Hands-free: "Hey <name>" (plan, 21 Dec 2026)
+# Hands-free: "Hey DJ" and "Hey Radon" (plan, 21 Dec 2026)
 
-The owner's idea: give the DJ a name; saying "Hey <name>" anywhere in the app (My Music, a playlist, any queue,
+The owner's idea: saying "Hey DJ" or "Hey Radon" anywhere in the app (My Music, a playlist, any queue,
 the DJ) makes it listen for a command, so the app can be used while driving without touching the phone. Same on the
 phone and the PC. Nothing here is built yet: this is the plan to agree on first.
 
 ## How it works
 
-1. **Settings (DJ tab):** a switch, **Hey <name>** (off until you turn it on), and a box for the name.
-2. While music plays, the app listens for just that name. It understands no other words, sends nothing anywhere,
+1. **Settings (DJ tab):** a switch, **Hey DJ / Hey Radon** (off until you turn it on). The owner's choice: two
+   wake words, both always heard: **"Hey DJ"** and **"Hey Radon"**. Whatever the DJ says back is in the voice chosen in
+   the DJ tab.
+2. While music plays, the app listens for just those two. It understands no other words, sends nothing anywhere,
    and keeps nothing.
 3. It hears the name: the music turns down, a beep, then about 8 seconds to say the command. Those few seconds are
    heard as the DJ's answers are now: on the phone by its own speech recognition, on Windows by Windows', on Linux by
@@ -148,8 +150,8 @@ Never deleting, and nothing that needs the screen (the tagger, the EQ, sharing, 
   uses the microphone (Google Assistant, Maps voice), and listens again after.
 - **Loud music in the car** can drown out your voice. Speak up when you say the name. Once it hears the name, the
   music turns down for the command.
-- **The name matters:** a name of two or three syllables that isn't an everyday word is heard best. Something like
-  "Hey Radon" works better than "Hey Music".
+- **"Hey DJ" is short:** two-syllable wake words are heard a little less surely than longer ones, so if "Hey DJ"
+  is sometimes missed, "Hey Radon" is the surer one.
 - **Linux** hears the command with the listening model (about 100 MB, the one auto-sync uses), as the DJ's answers
   do now.
 
