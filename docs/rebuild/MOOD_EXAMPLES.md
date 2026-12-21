@@ -348,7 +348,11 @@ The owner can also move them by hand: the red ⓘ › For the creator… (a pass
 ## Plan for testing the AI against the owner's examples (21 Dec 2026, waiting on the owner)
 
 1. The owner makes an example for every song in their library (days of work).
-2. Then, only when the owner asks: a **test build** that leaves the base examples out, so the songs are read by the AI
-   again. Never in a release, never permanent (ci/CANDIDATE-style, not ci/RELEASE).
-3. The owner scans with it and compares the AI's moods with their own examples (Review changed moods shows before → after).
+2. Then, only when the owner asks: a blind test (the owner's idea, corrected 21 Dec: NOT removing the base examples,
+   which would leave the scan nothing to learn from). Hold out a share of the examples (e.g. 1 in 5) as test songs;
+   everything the scan uses (the AI's 160 examples, Songs most like this one, and the app's own learning from examples
+   for Calm/Energetic/Groovy) comes only from the rest. Each test song is scanned as if it had no example and its result
+   compared with the owner's moods (exact / close / wrong, per mood). Nothing is changed or written. Never in a release
+   unless the owner asks; never permanent.
+3. The owner reads the score and the songs it got wrong.
 Do not remind the owner about this.
