@@ -2,6 +2,10 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 8.4.30: Tempos checked with Tidal (Android, Windows and Linux)
+
+- **Tempos checked with Tidal:** when you're signed in to Tidal, Scan moods first asks Tidal the tempo of each song it has heard (once a song). Where the app measured about twice or half of Tidal's tempo (a slow song counted at double speed, like The Porch Song at 157 instead of about 78), Tidal's is used, so its moods, Why this mood and the DJ's tempo sets go by the real speed. Where they agree, or Tidal has another version, the measured tempo stays. Stop works during it, and it carries on next time. Why this mood says when the tempo is Tidal's.
+
 ## 8.4.29: Why not all songs? (Android, Windows and Linux)
 
 - **Why not all songs?:** on the Moods tab, under Sound heard and Words read, a button lists every song whose sound isn't heard whole or whose words aren't read, each with why in plain words: no lyrics found for it (an instrumental, or none online), it couldn't be heard (and when, and what went wrong), heard before 8.4 from a minute of it, its moods are yours or a mood example's, its file has moods from elsewhere, or it's a stream waiting for Wi-Fi. **Copy** copies the list.

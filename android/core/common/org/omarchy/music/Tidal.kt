@@ -228,6 +228,13 @@ class Tidal(ctx: Ctx) : Source {
         return best
     }
 
+    /** (8.4.30) Tidal's tempo for song t (beats a minute), or null when Tidal doesn't know it or has no such song:
+     *  its own track's when it's a Tidal song, else the closest match's. */
+    fun bpmOf(t: Track): Double? {
+        val j = t.tidal?.takeIf { it > 0 }?.let { runCatching { trackJson(it) }.getOrNull() } ?: match(t, lossy = true)
+        return j?.get("bpm").dbl?.takeIf { it > 0 }
+    }
+
     // ---- clean and explicit (the search bar's Explicit/Clean button; Utilities › Queued clean/explicit changes) ----
 
     /** Every version Tidal has of song t, clean and explicit alike (its name, artist and length agree; not a live

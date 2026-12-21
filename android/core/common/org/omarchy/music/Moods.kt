@@ -36,7 +36,10 @@ data class MoodEntry(val mtime: Long = 0, val sound: SoundFeatures? = null, val 
                       *  can't be read) */
                      val noSound: Long = 0,
                      /** (8.4.29) why it couldn't be heard, in a few words (Why not all songs?) */
-                     val noSoundWhy: String = "") {
+                     val noSoundWhy: String = "",
+                     /** (8.4.30) Tidal's tempo for it (0: none known), when it was looked up (seconds; 0: not yet), and
+                      *  the tempo the app measured when Tidal's replaced it ([TempoRules]; 0: not replaced) */
+                     val tidalBpm: Double = 0.0, val tempoAt: Long = 0, val bpmHeard: Double = 0.0) {
     /** (8.4.3) Moods you chose that a scan may change: shown as yours until a rescan, a reset or Moods match. */
     val own: String get() = picked.ifEmpty { soft }
     /** The mood that's settled, not worked out: yours, or one in the file that the app didn't put there. */
@@ -463,6 +466,7 @@ object Moods {
             }
         }
         e.sound?.let { out += "The sound: " + MoodWhyRules.soundWords(it) + (if (e.full) " (the whole song heard)" else " (a minute of it heard)") }
+        if (e.bpmHeard > 0) out += "The tempo is Tidal's (${Math.round(e.tidalBpm)} BPM): the app measured ${Math.round(e.bpmHeard)}, twice or half of it"
         LyricsReading.parse(e.lyr)?.let { r ->
             out += if (r.instrumental) "The words: none (an instrumental)" else "The words: read" + (if (r.by == "ai") " by the AI" else "") +
                 (if (r.meaning.isNotEmpty()) ": " + r.meaning else "") + (if (r.themes.isNotEmpty()) " (" + r.themes.joinToString(", ") + ")" else "")
@@ -1074,6 +1078,59 @@ object Moods {
         }
     }.getOrDefault(0)
 
+    /** (8.4.30) Entry e with its new sound, the tempo corrected by Tidal's when Tidal's is known ([TempoRules]). */
+    private fun withTidalTempo(e: MoodEntry, sound: SoundFeatures): MoodEntry {
+        val fixed = TempoRules.fix(sound.bpm, e.tidalBpm)
+        return if (fixed == sound.bpm) e.copy(sound = sound, bpmHeard = 0.0) else e.copy(sound = sound.copy(bpm = fixed), bpmHeard = sound.bpm)
+    }
+
+    /** (8.4.30) Songs heard whose tempo Tidal hasn't been asked about yet (Scan moods asks, signed in to Tidal). */
+    @Volatile var temposLeft = 0
+        private set
+
+    /** (8.4.30) Asks Tidal the tempo of every song heard that it hasn't been asked about (once a song; songs Tidal
+     *  doesn't have are asked again in a month), and uses it where the measured one is about twice or half of it.
+     *  False when stopped. Tidal not answering (offline, signed out) just ends this part: the scan goes on. */
+    private fun checkTempos(list: List<Pair<String, Track>>): Boolean {
+        val tidal = runCatching { Music.tidal }.getOrNull() ?: return true
+        if (!tidal.signedIn) return true
+        val nowS = System.currentTimeMillis() / 1000
+        val ask = list.filter { (p, _) -> synchronized(lock) { known[p] }?.let { e ->
+            e.sound != null && e.sound.bpm > 0 && (e.tempoAt == 0L || (e.tidalBpm <= 0 && nowS - e.tempoAt > 30 * 24 * 3600L)) } == true }
+            .distinctBy { it.first }
+        temposLeft = ask.size
+        if (ask.isEmpty()) return true
+        var changed = 0; var errors = 0
+        for ((i, pt) in ask.withIndex()) {
+            if (stopAsked) { save(); return false }
+            val (p, t) = pt
+            if (i % 5 == 0) Music.scope.launch { readingNow = "Checking tempos with Tidal… %,d of %,d".format(i, ask.size) }
+            val got = runCatching { tidal.bpmOf(t) }
+            if (got.isFailure) { if (++errors >= 5) break; continue }   // Tidal not answering: next time
+            errors = 0
+            val bpm = got.getOrNull() ?: 0.0
+            synchronized(lock) {
+                val e = known[p] ?: return@synchronized
+                val heard = if (e.bpmHeard > 0) e.bpmHeard else e.sound?.bpm ?: 0.0
+                var n = e.copy(tidalBpm = if (TempoRules.believable(bpm)) bpm else 0.0, tempoAt = System.currentTimeMillis() / 1000)
+                e.sound?.let { s -> n = withTidalTempo(n, s.copy(bpm = heard)) }
+                if (n.sound?.bpm != e.sound?.bpm) changed++
+                known[p] = n
+            }
+            temposLeft = ask.size - i - 1
+            if (i % 20 == 19) save()
+            Thread.sleep(if (Music.paused) 150 else 300)
+        }
+        temposLeft = 0
+        save()
+        Music.scope.launch { version++; readingNow = "" }
+        if (changed > 0) {
+            runCatching { Crashes.note("Scan moods: Tidal's tempo used for %,d song%s (the measured one was twice or half of it)".format(changed, if (changed != 1) "s" else "")) }
+            Music.scope.launch { Music.toast("Tempos checked with Tidal: %,d song%s had twice or half the real speed, fixed".format(changed, if (changed != 1) "s" else "")) }
+        }
+        return true
+    }
+
     /** The one scan's work: (went through them all, files written). */
     /** (8.4.28) How many songs the last Scan moods couldn't hear (said when it ends). */
     @Volatile private var lastNotHeard = 0
@@ -1083,6 +1140,9 @@ object Moods {
         val fmKey = LastFm.key.isNotEmpty()
         var ai = aiOn()
         val playing = runCatching { Music.current()?.let { pathOf(it) } }.getOrNull()
+        // (8.4.30) First, the tempos heard checked against Tidal's (signed in to Tidal only): a slow song counted at
+        // twice its speed got moods and DJ sets for a fast one
+        if (!checkTempos(list)) return false to 0
         // What each song still needs: hearing, its words read, or only its moods written
         val todo = ArrayList<Triple<String, Track, Long>>()
         streamsWaiting = 0
@@ -1153,6 +1213,7 @@ object Moods {
                     // (8.4.2) With Moods match taking the other device's moods, those stay: hearing the song here doesn't replace them
                     e = e.copy(mtime = m, sound = sound, heard = true, full = true, len = t.duration, tags = tags, fm = fm, rules = RULES_NOW,
                         kept = if (MoodMatch.takes) e.kept else emptyList(), keptSure = if (MoodMatch.takes) e.keptSure else 0.0)
+                    e = withTidalTempo(e, sound)   // (8.4.30) a tempo Tidal knew already
                 } else {
                     // (8.4.28) only files count toward stopping: a stream that can't be heard is just skipped (before, 8
                     // of them in a row stopped the whole scan, every time)
