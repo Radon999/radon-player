@@ -1133,9 +1133,9 @@ object Moods {
 
     /** (8.4.31, blocking) What each song's words are about (its words' reading's one sentence), by song
      *  ([MoodExampleRules.Example.key]): for your own mood examples, as the AI is told them. Songs with none left out. */
-    fun wordsMeanings(): Map<String, String> {
+    fun wordsMeanings(): Map<Pair<String, String>, String> {
         load()
-        val out = HashMap<String, String>()
+        val out = HashMap<Pair<String, String>, String>()
         for (t in moodSongs()) {
             val p = pathOf(t) ?: continue
             val m = synchronized(lock) { known[p] }?.lyr?.let { LyricsReading.parse(it)?.meaning }.orEmpty()

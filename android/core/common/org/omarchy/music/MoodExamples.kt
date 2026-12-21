@@ -224,7 +224,7 @@ object MoodExamples {
         val k = own to live
         if (aiFor != k) {
             // (8.4.31) your own examples with what their words are about (the app's reading of them), as the base app's have
-            val words = runCatching { Moods.wordsMeanings() }.getOrDefault(emptyMap())
+            val words = runCatching { Moods.wordsMeanings() }.getOrDefault(emptyMap<Pair<String, String>, String>())
             aiText = MoodExampleRules.forAi(MoodExampleRules.withWords(MoodExampleRules.all(own)) { words[it.key].orEmpty() },
                 MoodExampleRules.shipped(live))
             aiFor = k
