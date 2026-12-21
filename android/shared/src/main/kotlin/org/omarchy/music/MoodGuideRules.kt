@@ -16,7 +16,7 @@ object MoodGuideRules {
         "Focus" to "Workout music and confidence boosters",
         "Romantic" to "Love songs, by their words",
         "Friendship" to "Songs about friends and the people who have your back",
-        "Sad" to "Sad words on a calm, slow sound",
+        "Sad" to "Sad words on a calm or groovy sound, never an energetic one",
     )
 
     /** Each mood and what puts a song in it, in [MoodRules.ALL]'s order. */
@@ -54,7 +54,8 @@ object MoodGuideRules {
             "friendship counts too. It can also be happy, sad, calm, groovy or energetic. Never with Romantic: whichever " +
             "the words say more stands.",
         "Sad" to "Mostly the words (loss, heartbreak, loneliness, hurting), and the sound plays a part: sad songs are " +
-            "calm, slow ones, like Exhausted by chloe moriondo. A song with sad words that's energetic is Bittersweet " +
+            "calm, slow ones, like Exhausted by chloe moriondo, or groovy ones (calm and energetic in one song). A song with " +
+            "sad words that's energetic all through is Bittersweet " +
             "instead; one about pushing past hard times and being fine is Happy. Sad goes with Calm, Groovy, Dreamy, " +
             "Romantic and Friendship. Never with Happy, Bittersweet or Energetic.",
     )

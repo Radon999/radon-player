@@ -5,6 +5,7 @@ What's new in each update of Radon Player, the newest at the top, from 4.0 on. E
 ## 8.4.29: Why not all songs? (Android, Windows and Linux)
 
 - **Why not all songs?:** on the Moods tab, under Sound heard and Words read, a button lists every song whose sound isn't heard whole or whose words aren't read, each with why in plain words: no lyrics found for it (an instrumental, or none online), it couldn't be heard (and when, and what went wrong), heard before 8.4 from a minute of it, its moods are yours or a mood example's, its file has moods from elsewhere, or it's a stream waiting for Wi-Fi. **Copy** copies the list.
+- **Sad's line in the mood lists:** it now says sad words on a calm or groovy sound, never an energetic one (it said calm and slow only, but groovy songs can be Sad too).
 
 ## 8.4.28: Choose which Claude reads your lyrics (Android, Windows and Linux)
 
