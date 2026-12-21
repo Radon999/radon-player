@@ -7,15 +7,6 @@ import org.junit.Test
 
 /** The small rules behind the play buttons, casting and a song's radio. */
 class PlayButtonRulesTest {
-    @Test fun nextSwitchesTheSetOnlyPausedWithTheDjOn() {
-        assertTrue(PlayButtonRules.nextSwitchesSet(djOn = true, remote = false, paused = true, djTalking = false, hasSong = true))
-        assertFalse("playing: Next skips a song", PlayButtonRules.nextSwitchesSet(true, false, paused = false, djTalking = false, hasSong = true))
-        assertFalse("the DJ off", PlayButtonRules.nextSwitchesSet(false, false, true, false, true))
-        assertFalse("the desktop's remote", PlayButtonRules.nextSwitchesSet(true, remote = true, paused = true, djTalking = false, hasSong = true))
-        assertFalse("the DJ talking", PlayButtonRules.nextSwitchesSet(true, false, true, djTalking = true, hasSong = true))
-        assertFalse("nothing there", PlayButtonRules.nextSwitchesSet(true, false, true, false, hasSong = false))
-    }
-
     @Test fun aCastDeviceIsToldTheKindOfFile() {
         assertEquals("audio/mpeg", CastRules.mime("/music/Song.MP3"))
         assertEquals("audio/mp4", CastRules.mime("http://192.168.1.2:8080/a.m4a?token=x.flac"))
@@ -39,11 +30,12 @@ class PlayButtonRulesTest {
         assertFalse(RadioRules.skips("ytm", signedIn = false))
     }
 
-    @Test fun pauseThenNextIsTheWakeWordWithHandsFreeOn() {
-        assertTrue(PlayButtonRules.nextWakes(handsFree = true, remote = false, paused = true, djTalking = false, hasSong = true))
-        assertFalse("playing: Next skips", PlayButtonRules.nextWakes(true, false, paused = false, djTalking = false, hasSong = true))
-        assertFalse("hands-free off", PlayButtonRules.nextWakes(false, false, true, false, true))
-        assertFalse("as the PC's remote", PlayButtonRules.nextWakes(true, true, true, false, true))
-        assertFalse("the DJ talking", PlayButtonRules.nextWakes(true, false, true, true, true))
+
+    @Test fun pauseThenNextIsTheWakeWord() {
+        assertTrue(PlayButtonRules.nextWakes(remote = false, paused = true, djTalking = false, hasSong = true))
+        assertFalse("playing: Next skips a song", PlayButtonRules.nextWakes(false, paused = false, djTalking = false, hasSong = true))
+        assertFalse("the desktop's remote", PlayButtonRules.nextWakes(remote = true, paused = true, djTalking = false, hasSong = true))
+        assertFalse("the DJ talking", PlayButtonRules.nextWakes(false, true, djTalking = true, hasSong = true))
+        assertFalse("nothing there", PlayButtonRules.nextWakes(false, true, false, hasSong = false))
     }
 }

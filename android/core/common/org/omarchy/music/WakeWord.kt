@@ -70,10 +70,13 @@ object WakeWord {
 
     fun stop() { stopping = true; running = null }
 
-    /** (8.4.34, the owner's) Pause then Next (headphones, the car, the lock screen) with Hands-free on: as if "Hey DJ"
-     *  was said. The music, paused for it, plays again once you've spoken (unless you said to pause). */
+    /** (8.4.34, the owner's) Pause then Next (headphones, the car, the lock screen): as if "Hey DJ" was said (Hands-free
+     *  on or not). The music, paused for it, plays again once you've spoken (unless you said to pause). */
     fun wokeByButton() {
         PlaybackCore.step("hands-free: pause then Next")
+        if (!runCatching { WakeListen.allowed() }.getOrDefault(false)) {
+            Music.toast("To talk to the DJ, allow the microphone: DJ tab › Hands-free"); return
+        }
         DjDirector.voiceListen(resume = true) { heard ->
             if (heard.isNullOrBlank()) return@voiceListen
             VoiceCommands.heard(heard)

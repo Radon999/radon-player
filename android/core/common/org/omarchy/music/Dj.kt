@@ -2194,6 +2194,7 @@ object Dj {
         // (8.4.33, the owner's: hands-free) one artist's songs you play most, or put on repeat most
         else -> when {
             k.startsWith("mostplayedby:") -> setMostPlayedBy(taste, k.substringAfter(':'))
+            k.startsWith("topby:") -> k.removePrefix("topby:").let { r -> setTopBy(taste, r.substringAfter(':'), r.substringBefore(':').toIntOrNull() ?: 10) }
             k.startsWith("loopsby:") -> setLoopsBy(taste, k.substringAfter(':'))
             else -> null
         }
@@ -2230,6 +2231,20 @@ object Dj {
             "Your most played $who, starting with ${q(songs[0])}.",
             "All $who, all songs you keep coming back to. ${q(songs[0])} first.",
             "A run of your favourite $who songs, opening with ${q(songs[0])}.")
+    }
+
+    /** (8.4.34, the owner's: "play my top 5 / 10 / 15 from <artist>… they don't want to have that rule of the 300 songs…
+     *  it would always be the top 5, top 15, or top 10 songs… from all time") Exactly your top n songs by the artist,
+     *  by all-time plays, most played first, whether or not they've played lately. */
+    private fun setTopBy(taste: Taste, artist: String, n: Int): Pair<List<Track>, String>? {
+        val songs = allowed(taste.all.filter { byArtist(it, artist) && playsOf(taste, it) > 0 })
+            .sortedByDescending { playsOf(taste, it) }.distinctBy { songKey(it) }.take(n.coerceIn(1, 50))
+        if (songs.isEmpty()) return null
+        val who = WholeArtists.lead(songs[0].artist)
+        return songs to say("topby",
+            "Your top ${songs.size} $who, all time. Number one is ${q(songs[0])}.",
+            "The $who songs you've played most, ever. ${q(songs[0])} leads.",
+            "Your all-time top ${songs.size} $who, starting at the top with ${q(songs[0])}.")
     }
 
     /** (8.4.33, the owner's) The songs by one artist you've let play again most (Repeat one), most replayed first (see
@@ -2295,7 +2310,11 @@ object Dj {
             } else regularSet(k, taste)
             // Never a song the DJ played in its last 300 (or one still to come), whatever the kind: the kinds made for the
             // songs picked keep to that themselves (letting the longest-ago back in when there are few)
-            val got0 = if (built == null || (sc != null && k in FROM_KINDS)) built else {
+            // (8.4.34) an artist's top songs, most played or most replayed keep to their own rule (see mostFirst, setTopBy)
+            val ownRule = k.startsWith("topby:") || k.startsWith("mostplayedby:") || k.startsWith("loopsby:")
+            val got0 = if (built == null || (sc != null && k in FROM_KINDS)) built
+            else if (ownRule) without(built.first, built.second) { songKey(it) in coming }?.let { it to built.second } ?: built
+            else {
                 // (A last look: the sets keep these out themselves now. One that still has such a song loses it only if
                 // its line doesn't name it; else the set is left for another time.)
                 val avoidNow = used
@@ -2320,7 +2339,7 @@ object Dj {
             // no artist comes twice in a row (nor more than twice in a set, but for an artist's own set); an album moment
             // stays in the album's order
             // …and the song the line names first is the one that plays first ("leads", "gets us going", "we start with")
-            val songs = if (k in KEEP_ORDER) got.first
+            val songs = if (k in KEEP_ORDER || ownRule) got.first
                 else LeadRules.leadFirst(spread(flow(arc(got.first), taste), cap = k !in setOf("spotlight", "deep", "artist", "discover")), got.second,
                     { leadOf(it) }) { it.title }
             lastSetEnergy = songs.lastOrNull()?.let { runCatching { Moods.energy(it) }.getOrNull() }   // (8.4) for the next set's mood

@@ -702,6 +702,7 @@ object DjDirector {
     fun djWhatSet(): String? = current()?.dj?.takeIf { it > 0 }?.let { dj.sets[it.toString()]?.kind }?.let { k ->
         when {
             k.startsWith("mostplayedby:") -> "your most played " + k.substringAfter(':')
+            k.startsWith("topby:") -> k.removePrefix("topby:").let { "your top " + it.substringBefore(':') + " " + it.substringAfter(':') }
             k.startsWith("loopsby:") -> "your most replayed " + k.substringAfter(':')
             else -> Dj.kindName(k)
         }

@@ -245,4 +245,13 @@ class VoiceCommandRulesTest {
         all("surprise", "you choose", "up to you", "your call")
         all("never", "I never want to hear this again", "get rid of this song")
     }
+
+    @Test fun yourTopSongsByAnArtist() {
+        assertEquals("topby:5:hooks", set("play my top 5 from Hooks"))
+        assertEquals("topby:10:hippo campus", set("Hey DJ, play my top ten from Hippo Campus"))
+        assertEquals("topby:15:radiohead", set("play my top 15 songs by Radiohead"))
+        assertEquals("topby:10:radiohead", set("my top 10 Radiohead songs"))
+        assertEquals("topby:5:1975", set("give me my top five by The 1975"))
+        assertEquals("mostplayedby:hippo campus", set("my most played songs by Hippo Campus"))
+    }
 }

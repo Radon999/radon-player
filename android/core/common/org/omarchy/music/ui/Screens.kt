@@ -1003,13 +1003,10 @@ private fun androidx.compose.foundation.lazy.LazyListScope.djView(ui: Ui, ask: S
                 } else Pill("▶  Start the DJ") { Music.djStart() }
             }
             // (8.4, the owner's) the hidden button: few would ever find it otherwise
-            // (8.4.34, the owner's) with Hands-free on, Pause then Next is "Hey DJ"
-            Text(if (org.omarchy.music.WakeWord.on) "Tip: no need to say \"Hey DJ\". Pause with your headphones (or the car, the lock screen, the keyboard's " +
-                "media keys), then press Next: a beep, and the DJ listens, through your headphones' microphone if they have one. " +
-                "The music plays again once you've spoken. While playing, Next skips one song as usual."
-            else "Tip: switch it up without your phone or the app. Pause with your headphones (or the car, the lock screen, " +
-                "the keyboard's media keys), then press Next: a new kind of set starts at once. While playing, Next skips one song as usual. " +
-                "With Hands-free on, this is \"Hey DJ\" instead.",
+            // (8.4.34, the owner's) Pause then Next is "Hey DJ"
+            Text("Tip: no need to say \"Hey DJ\". Pause the music (with your headphones, the car's buttons, the lock screen or " +
+                "the keyboard's media keys), then press Next: a beep, and the DJ listens, through your headphones' microphone if " +
+                "they have one. Say \"skip set\", \"give me a happy set\" or anything else. While playing, Next skips one song as usual.",
                 style = T.sub)
             Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f).border(1.dp, C.line).background(C.fg.copy(alpha = 0.04f)).padding(horizontal = 10.dp, vertical = 10.dp)) {

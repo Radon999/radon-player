@@ -765,10 +765,8 @@ object Music {
 
     fun playIndex(i: Int) = PlaybackCore.playIndex(i)
 
-    /** Next from your headphones, the car, the lock screen or the PC's media keys. With the DJ on and the music paused
-     *  (not while the DJ is talking), it switches it up: a new kind of set, which starts playing at once. Pause with your
-     *  headphones, then double tap. Playing, Next skips one song as always. (Two double taps in a row were meant to do
-     *  it before, but earbuds wait after each tap to see if more are coming, so the two came too far apart.) */
+    /** Next from your headphones, the car, the lock screen or the PC's media keys: paused, it's "Hey DJ"; playing, it
+     *  skips one song ([PlayButtons.next]). */
     fun sessionNext() = PlayButtons.next()
 
 

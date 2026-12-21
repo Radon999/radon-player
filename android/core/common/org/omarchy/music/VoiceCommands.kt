@@ -269,6 +269,7 @@ object VoiceCommands {
         ask != null -> ask.trim()
         kind == null -> "something new"
         kind.startsWith("mostplayedby:") -> "your most played " + kind.substringAfter(':')
+        kind.startsWith("topby:") -> kind.removePrefix("topby:").let { "your top " + it.substringBefore(':') + " " + it.substringAfter(':') }
         kind.startsWith("loopsby:") -> "your most replayed " + kind.substringAfter(':')
         kind == "repeat" -> "what you've been listening to lately"
         else -> Dj.kindName(kind) ?: "that set"
@@ -361,26 +362,61 @@ object VoiceCommands {
         }
     }
 
-    /** An album by name (yours first, else your streaming service's), after this song. */
+    /** An album by name (yours first, else your streaming service's), after this song. (8.4.34, the owner's: "the same
+     *  for if you ask it to play an album… if you don't give the name of the artist, it would ask you which one. Or if
+     *  there was no duplicate, it would play the only album under that name.") With no artist said, every album of that
+     *  name, one per artist: one is played; several, the DJ names their artists and asks which. */
     private fun album(title: String, artist: String) {
-        bg({
-            val words = searchWords(title)
-            val aw = searchWords(artist)
-            val mine = runCatching { Music.albums() }.getOrDefault(emptyList()).firstOrNull { (a, ts) ->
-                val tw = searchWords(a.title)
-                words.isNotEmpty() && words.all { it in tw } && (aw.isEmpty() || ts.any { s -> aw.all { it in searchWords(s.artist) } })
+        bg({ albumsCalled(title, artist) }) { found ->
+            val all = found.orEmpty()
+            when {
+                all.isEmpty() -> reply("not_found", name = title)
+                all.size == 1 || artist.isNotBlank() -> queueAlbum(all[0])
+                else -> {
+                    val names = all.map { it.artist }
+                    DjDirector.voiceAsk(line("which_album", song = all[0].title, name = orList(names))) { heard ->
+                        val i = heard?.let { VoiceCommandRules.whichOne(it, names) }
+                        if (i == null) reply("which_unclear") else queueAlbum(all[i])
+                    }
+                }
             }
-            if (mine != null) mine.first.title to mine.second
-            else {
-                val key = if (Music.sources["tidal"]?.signedIn == true) "tidal" else "ytm"
-                val src = Music.sources[key]
-                val found = src?.let { runCatching { it.find(("$title $artist").trim()) }.getOrNull() }
-                val a = found?.albums?.firstOrNull { searchWords(it.title).containsAll(words) } ?: found?.albums?.firstOrNull()
-                if (a == null || src == null) null else a.title to (found?.albumTracks?.get(a.id) ?: runCatching { src.album(a.id) }.getOrDefault(emptyList()))
+        }
+    }
+
+    /** An album found: its name, its artist, and (blocking) its songs. */
+    private class FoundAlbum(val title: String, val artist: String, val songs: () -> List<Track>)
+
+    /** (blocking) The albums called title (by artist, when said): yours first, then your streaming service's, one per
+     *  artist, at most 5. */
+    private fun albumsCalled(title: String, artist: String): List<FoundAlbum> {
+        val words = searchWords(title)
+        if (words.isEmpty()) return emptyList()
+        val want = norm(cleanTitle(title))
+        val aw = searchWords(artist)
+        fun byArtist(name: String) = aw.isEmpty() || aw.all { it in searchWords(name) }
+        val out = ArrayList<FoundAlbum>()
+        // yours: the same name exactly first, else one holding every word said
+        val mine = runCatching { Music.albums() }.getOrDefault(emptyList()).filter { (a, ts) -> ts.isNotEmpty() && byArtist(ts[0].artist) }
+        val exact = mine.filter { (a, _) -> norm(cleanTitle(a.title)) == want }
+        for ((a, ts) in exact.ifEmpty { mine.filter { (a, _) -> searchWords(a.title).containsAll(words) } })
+            out += FoundAlbum(a.title, WholeArtists.lead(ts[0].artist)) { ts }
+        val key = if (Music.sources["tidal"]?.signedIn == true) "tidal" else "ytm"
+        val src = Music.sources[key]
+        if (src != null) {
+            val found = runCatching { src.find(("$title $artist").trim()) }.getOrNull()
+            val albums = found?.albums.orEmpty().filter { searchWords(it.title).containsAll(words) && byArtist(it.sub) }
+            val same = albums.filter { norm(cleanTitle(it.title)) == want }.ifEmpty { albums }
+            for (a in same) out += FoundAlbum(a.title, WholeArtists.lead(a.sub.substringBefore(" · ").ifBlank { a.sub })) {
+                found?.albumTracks?.get(a.id) ?: runCatching { src.album(a.id) }.getOrDefault(emptyList())
             }
-        }) { got ->
-            if (got == null || got.second.isEmpty()) reply("not_found", name = title)
-            else { addNext(got.second); reply("album", name = got.first) }
+        }
+        return out.filter { it.artist.isNotBlank() || out.size == 1 }.distinctBy { norm(it.artist) }.take(5)
+    }
+
+    private fun queueAlbum(a: FoundAlbum) {
+        bg({ val got = a.songs(); runCatching { Music.localsOf(got) }.getOrDefault(got) }) { songs ->
+            if (songs.isNullOrEmpty()) reply("not_found", name = a.title)
+            else { addNext(songs); reply("album", name = a.title) }
         }
     }
 

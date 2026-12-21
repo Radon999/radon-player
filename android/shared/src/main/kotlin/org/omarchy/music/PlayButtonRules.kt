@@ -2,18 +2,13 @@ package org.omarchy.music
 
 /** The small rules behind the play buttons, casting and a song's radio. */
 object PlayButtonRules {
-    /** Next (from the headphones, the car, the lock screen) switches the DJ's set up instead of skipping a song: only
-     *  with the DJ on here (not as the desktop's remote), a song there, the music paused, and the DJ not talking. */
-    fun nextSwitchesSet(djOn: Boolean, remote: Boolean, paused: Boolean, djTalking: Boolean, hasSong: Boolean): Boolean =
-        djOn && !remote && paused && !djTalking && hasSong
-
-    /** (8.4.34, the owner's: "pausing and skipping would cause the hey DJ wake word… so that when I'm using my
-     *  headphones, there is a way to do it") With Hands-free on, Pause then Next is "Hey DJ": a beep, and the DJ listens
-     *  (through the headphones' microphone when they have one), in the DJ or any other queue. It takes the place of
-     *  Next switching the DJ's set up (say "skip set" or "switch it up" for that). Not as the desktop's remote, nor while
-     *  the DJ talks, and only with a song there. */
-    fun nextWakes(handsFree: Boolean, remote: Boolean, paused: Boolean, djTalking: Boolean, hasSong: Boolean): Boolean =
-        handsFree && !remote && paused && !djTalking && hasSong
+    /** (8.4.34, the owner's: "pausing and skipping would cause the hey DJ wake word… that feature [switching the set]
+     *  is pointless now, as they can just use the hands-free after pausing and skipping to skip the set") Pause then Next
+     *  (headphones, the car, the lock screen, the media keys) is "Hey DJ": a beep, and the DJ listens (through the
+     *  headphones' microphone when they have one), in the DJ or any other queue. Not as the desktop's remote, nor while
+     *  the DJ talks, and only with a song there. Playing, Next skips one song as always. */
+    fun nextWakes(remote: Boolean, paused: Boolean, djTalking: Boolean, hasSong: Boolean): Boolean =
+        !remote && paused && !djTalking && hasSong
 }
 
 object CastRules {
