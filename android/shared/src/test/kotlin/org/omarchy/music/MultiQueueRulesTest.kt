@@ -33,6 +33,13 @@ class MultiQueueRulesTest {
         assertFalse(MultiQueueRules.stop("play Done for Me by Charlie Puth").second)
     }
 
+    @Test fun cancelling() {
+        for (s in listOf("cancel", "Cancel.", "never mind", "nevermind", "cancel that", "forget it", "oh wait, cancel", "hey dj listen cancel", "cancel multi-queue"))
+            assertTrue(s, MultiQueueRules.cancel(s))
+        for (s in listOf("play Cancel by Someone", "cancel the sleep timer", "play nothing compares", "stop listening"))
+            assertFalse(s, MultiQueueRules.cancel(s))
+    }
+
     @Test fun theSongsNamed() {
         val got = MultiQueueRules.songs("play Drew by Hoax play Soju by Hoax play 5 by Hoax play I'm in the Band")
         assertEquals(listOf(MultiQueueRules.Ask("Drew", "Hoax"), MultiQueueRules.Ask("Soju", "Hoax"),

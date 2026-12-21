@@ -5,7 +5,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.omarchy.music.VoiceCommandRules.Cmd
 
-/** (8.4.33, the owner's) Hands-free: a command said after "Hey DJ" or "Hey Radon" (VoiceCommandRules reads it), carried
+/** (8.4.33, the owner's) Hands-free: a command said after "Hey DJ, listen" (VoiceCommandRules reads it), carried
  *  out, and answered in the DJ's voice ("Okay, it's up next"; VoiceReplyRules has the replies).
  *
  *  The owner's rules:
@@ -28,6 +28,12 @@ object VoiceCommands {
     /** What was heard (the wake word and all), done. null: nothing heard. */
     fun heard(said: String?) {
         val m = multi
+        // (8.4.36, the owner's) "cancel": nothing done; in multi-queue, the list dropped
+        if (!said.isNullOrBlank() && MultiQueueRules.cancel(said)) {
+            PlaybackCore.step("hands-free: cancelled")
+            if (m != null) { multi = null; reply("multi_cancelled") } else reply("cancelled")
+            return
+        }
         if (m != null) { multiHeard(m, said); return }
         if (said.isNullOrBlank()) return
         // "multi-queue (play Drew by Hoax…)": song after song, until "stop listening"
@@ -117,7 +123,11 @@ object VoiceCommands {
         val text = line(k, song, artist, name, n)
         replies++
         if (text.isBlank()) return
-        if (!DjDirector.voiceSay(text)) Music.toast(text)
+        // (8.4.36, the owner's: "It should always give an answer after a command, so I know that the command worked and
+        // that it got the correct song") said in the DJ's voice; when it can't be (the voice off, or not ready), a "done"
+        // sound and the words on screen; either way noted in Settings › Problems
+        if (DjDirector.voiceSay(text)) PlaybackCore.step("hands-free answer: \"${text.take(80)}\"")
+        else { PlaybackCore.step("hands-free answer (the voice can't say it: a sound): \"${text.take(80)}\""); Voice.confirm(); Music.toast(text) }
     }
     private fun reply(key: String, t: Track, name: String = "", n: Int = 0) =
         reply(key, t.title, WholeArtists.lead(t.artist), name, n)
@@ -403,6 +413,7 @@ object VoiceCommands {
                 else -> {
                     val names = songs.map { WholeArtists.lead(it.artist) }
                     DjDirector.voiceAsk(line("which_artist", song = songs[0].title, name = orList(names))) { heard ->
+                        if (heard != null && MultiQueueRules.cancel(heard)) { reply("cancelled"); return@voiceAsk }
                         val i = heard?.let { VoiceCommandRules.whichOne(it, names) }
                         if (i == null) reply("which_unclear") else place(songs[i], how)
                     }

@@ -133,6 +133,8 @@ object VoiceReplyRules {
         "multi_one" to listOf("Added {song} to the queue.", "Okay, {song} is in the queue."),
         "multi_none" to listOf("I didn't catch any songs to add.", "No songs were added, I didn't find any of them."),
         "multi_missed" to listOf("I couldn't find {name}.", "{name} wasn't in your songs."),
+        "cancelled" to listOf("Okay, cancelled.", "Never mind, then.", "Alright, nothing done."),
+        "multi_cancelled" to listOf("Okay, cancelled. Nothing was added.", "Alright, the list is dropped. Nothing added."),
         "stop_listening" to listOf("Okay.", "Alright.", "Sure."),
         "not_found" to listOf("Sorry, I couldn't find {name}.", "I looked, but {name} isn't anywhere I can play it.", "Hmm, no {name} that I can find."),
         "no_playlist" to listOf("I couldn't find a playlist called {name}.", "There's no playlist called {name}."),

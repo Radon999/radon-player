@@ -5,7 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.launch
 
-/** (8.4.33, the owner's) Hands-free: "Hey DJ" or "Hey Radon", anywhere in the app (the DJ, My Music, a playlist, any
+/** (8.4.33, the owner's) Hands-free: "Hey DJ, listen" (8.4.36: "Hey Radon" no more), anywhere in the app (the DJ, My Music, a playlist, any
  *  queue), even with another app in front. The microphone stays on while it's switched on (DJ tab › Hands-free; off at
  *  first), heard by a small model on the device itself (WakeRules: nothing is sent anywhere, nothing is kept). On a wake
  *  word: the music turned down, a beep, a few seconds to say what you want (as the DJ's questions are answered), and
@@ -51,7 +51,7 @@ object WakeWord {
         stopping = false
         val dir = modelDir()
         val words = java.io.File(home(), WakeRules.KEYWORDS_FILE).apply { writeText(WakeRules.keywordsText()) }
-        status = "Listening for “Hey DJ, listen” and “Hey Radon”"
+        status = "Listening for “Hey DJ, listen”"
         running = Thread({
             try {
                 WakeListen.run(dir, words, stop = { stopping || !on }, paused = { holds.get() > 0 || DjDirector.djTalking }) { keyword ->

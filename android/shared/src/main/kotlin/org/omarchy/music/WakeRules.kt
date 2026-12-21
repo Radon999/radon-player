@@ -1,12 +1,12 @@
 package org.omarchy.music
 
-/** (8.4.33, the owner's) Hands-free: the two wake words, "Hey DJ, listen" (8.4.35; "Hey DJ" before) and "Hey Radon", both always listened for (DJ tab ›
+/** (8.4.33, the owner's) Hands-free: the wake word "Hey DJ, listen" (8.4.35; "Hey DJ" before), always listened for (DJ tab ›
  *  Hands-free). A small model (about 18 MB, fetched once) runs on the device itself and only listens for these: nothing
  *  is sent anywhere. Once it hears one: a beep, and the command is heard as the DJ's answers are (VoiceCommands does it).
  *
  *  The phrases are written in the model's own word pieces (its bpe.model, worked out once with sentencepiece). Besides the
  *  plain spellings there are the ones the model actually hears for them in natural speech ("why raid on" for "hey
- *  Radon"): tested on clips of two natural voices, 7 of 8 wake phrases were heard and none of 12 look-alikes ("the
+ *  Radon", dropped in 8.4.36: the owner had it wake by itself once): tested on clips of two natural voices, 7 of 8 wake phrases were heard and none of 12 look-alikes ("the
  *  radio is on today", "hey, did you see Jay?", "hey Ray, done?"). */
 object WakeRules {
     const val URL = "https://github.com/k2-fsa/sherpa-onnx/releases/download/kws-models/sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01.tar.bz2"
@@ -65,13 +65,6 @@ object WakeRules {
         "▁WHY ▁ D ▁ J ▁LI S T EN" to "hey dj listen",
         "▁WHY ▁DE E ▁JA Y ▁LI S T EN" to "hey dj listen",
         "▁HE Y ▁ D ▁ J ▁LI S S EN" to "hey dj listen",
-        "▁HE Y ▁RA D ON" to "hey radon",
-        "▁HE Y ▁RA Y D ON" to "hey radon",
-        "▁HE Y ▁RA ID ▁ON" to "hey radon",
-        "▁HE Y ▁RE AD ▁ON" to "hey radon",
-        "▁WHY ▁RA ID ▁ON" to "hey radon",
-        "▁WHY ▁RE AD ▁ON" to "hey radon",
-        "▁WHY ▁RA D ON" to "hey radon",
     )
 
     /** The keywords file the spotter reads: one phrase a line, with the wake word it means after @. */

@@ -31,6 +31,12 @@ object MultiQueueRules {
         return t.substring(0, m.range.first).trim() to true
     }
 
+    private val CANCEL = Regex("^(?:(?:hey|hi|okay|ok) )?(?:(?:dj|d j|deejay|radon)\\b[ ,.]*)?(?:listen\\b[ ,.]*)?(?:(?:no|oh|um|uh|wait|sorry|actually)[ ,.]+)*(?:cancel(?: that| it| this| the list| everything| multi[ -]?queue)?|never ?mind|forget (?:it|that|about it)|scratch that|nothing|no thanks)(?: please)?[ .!?]*$", RegexOption.IGNORE_CASE)
+
+    /** (8.4.36, the owner's: "I also want a cancel command") "cancel", "never mind": nothing done (in multi-queue, the
+     *  list dropped). */
+    fun cancel(said: String): Boolean = CANCEL.matches(said.trim())
+
     /** A song asked for: its title and (if said) its artist. */
     data class Ask(val title: String, val artist: String)
 

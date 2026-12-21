@@ -1,6 +1,6 @@
 package org.omarchy.music
 
-/** (8.4.33, the owner's) Hands-free: what was said after "Hey DJ" or "Hey Radon" (or after the DJ's beep), as a
+/** (8.4.33, the owner's) Hands-free: what was said after "Hey DJ, listen" (or after the DJ's beep), as a
  *  command. Each command can be said several ways; docs/rebuild/HANDS_FREE_PLAN.md lists them, and [HELP] (the DJ tab's
  *  ⓘ) tells the listener. Nothing here does anything: the app carries the command out (VoiceCommands). */
 object VoiceCommandRules {
@@ -15,7 +15,8 @@ object VoiceCommandRules {
 
     /** The two wake words (the owner's): both always listened for. */
     // (8.4.35, the owner's: "There is one song I have that does say hey DJ… I want the first command to be hey DJ listen")
-    val WAKE = listOf("hey dj listen", "hey radon")
+    // (8.4.36, the owner's: "get rid of the hey Radon command and just keep it at hey DJ listen": it once woke by itself)
+    val WAKE = listOf("hey dj listen")
 
     /** The ten moods, and the other words that mean them. */
     private val MOOD_WORDS = linkedMapOf(
@@ -336,11 +337,13 @@ object VoiceCommandRules {
 
         head("HOW IT WORKS")
         note("1. Switch Hands-free on (here in the DJ tab).")
-        note("2. Say \"Hey DJ, listen\" or \"Hey Radon\", anywhere in the app: the DJ, My Music, a playlist, any queue, even with another app in front.")
-        note("   OR: pause the music (with your headphones, the car's buttons or the lock screen), then press Next. That's the same as saying \"Hey DJ, listen\" or \"Hey Radon\", Hands-free on or not. Best when your phone is in your pocket.")
+        note("2. Say \"Hey DJ, listen\", anywhere in the app: the DJ, My Music, a playlist, any queue, even with another app in front.")
+        note("   OR: pause the music (with your headphones, the car's buttons or the lock screen), then press Next. That's the same as saying \"Hey DJ, listen\", Hands-free on or not. Best when your phone is in your pocket.")
         note("   OR (the phone, playing): press Next, then Previous within 2 seconds, on your headphones or the car's steering wheel. Nothing is skipped: the song you were on comes back where it was, and the DJ listens. Not with the app's own buttons, nor on the PC.")
         note("   OR (the car): tap the microphone button on Android Auto's player screen.")
-        note("3. The music pauses and you hear a beep. THEN say what you want. You have at least 6 seconds, and the music plays again once you've spoken.")
+        note("3. The music pauses and you hear a beep. THEN say what you want. You have 10 seconds to begin; once you've begun, take as long as you need: it waits until you stop talking, then does it straight away. Said nothing in those 10 seconds? It's taken as nothing, and the music plays again.")
+        note("4. The DJ always answers, saying what it did (\"Okay, Soju by Hoax comes on next\"), so you know it got it right. With the DJ's voice off, you hear a short two-note sound instead and see the answer on screen.")
+        note("Changed your mind, or it misheard you? Say \"cancel\" (or \"never mind\"): nothing is done. In multi-queue, \"cancel\" drops the whole list.")
         note("The DJ answers in the voice chosen here. When the DJ asks YOU something, the music pauses until you answer.")
         note("Every command can be said in many ways: just say it naturally. The ways below are examples, not the only ones.")
 

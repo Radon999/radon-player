@@ -290,8 +290,8 @@ object Voice {
         val p = ps("[Console]::OutputEncoding = [Text.Encoding]::UTF8; try { Add-Type -AssemblyName System.Speech; " +
             "\$r = New-Object System.Speech.Recognition.SpeechRecognitionEngine; \$r.SetInputToDefaultAudioDevice(); " +
             "\$r.LoadGrammar((New-Object System.Speech.Recognition.DictationGrammar)); " +
-            "\$r.InitialSilenceTimeout = [TimeSpan]::FromSeconds(6); \$r.EndSilenceTimeout = [TimeSpan]::FromSeconds(0.8); " +
-            "\$res = \$r.Recognize([TimeSpan]::FromSeconds(12)); if (\$res) { 'TEXT:' + \$res.Text } } catch { 'ERR:' + \$_.Exception.Message }")
+            "\$r.InitialSilenceTimeout = [TimeSpan]::FromSeconds(10); \$r.BabbleTimeout = [TimeSpan]::FromSeconds(60); \$r.EndSilenceTimeout = [TimeSpan]::FromSeconds(1.2); \$r.EndSilenceTimeoutAmbiguous = [TimeSpan]::FromSeconds(1.5); " +
+            "\$res = \$r.Recognize([TimeSpan]::FromSeconds(70)); if (\$res) { 'TEXT:' + \$res.Text } } catch { 'ERR:' + \$_.Exception.Message }")
         val out = p.inputStream.bufferedReader(Charsets.UTF_8).readText().also { p.waitFor() }.lines()
         out.firstOrNull { it.startsWith("ERR:") }?.let { error(it.removePrefix("ERR:").trim().ifEmpty { "Windows speech recognition isn't set up" }) }
         return out.firstOrNull { it.startsWith("TEXT:") }?.removePrefix("TEXT:")?.trim()?.ifEmpty { null }
@@ -331,6 +331,9 @@ object Voice {
         }, "listening-model").apply { isDaemon = true; priority = Thread.MIN_PRIORITY }.start()
     }
 
+    /** (8.4.36) After the beep, tenths of a second to begin talking before it's taken that nothing was said. */
+    const val WAIT_TENTHS = 100
+
     /** A short beep (880 Hz, a fifth of a second): the DJ is listening. */
     fun beep() {
         runCatching {
@@ -348,18 +351,60 @@ object Voice {
         }
     }
 
-    /** (blocking) Linux: six seconds from the microphone heard by the listening model, as words; null without it. */
+    /** (8.4.36, the owner's: "I want to make sure I always get a response on any command… some sort of confirmation
+     *  sound") Two rising notes: done, for when the DJ's voice can't say so. */
+    fun confirm() {
+        Thread({
+            runCatching {
+                val rate = 44100f
+                val pcm = java.io.ByteArrayOutputStream()
+                for (f in listOf(660.0, 990.0)) {
+                    val n = (rate * 0.14).toInt()
+                    for (k in 0 until n) {
+                        val fade = minOf(1.0, minOf(k, n - k) / (rate * 0.01))
+                        val v = (Math.sin(2 * Math.PI * f * k / rate) * 0.6 * fade * Short.MAX_VALUE).toInt()
+                        pcm.write(v and 0xff); pcm.write(v shr 8)
+                    }
+                }
+                val b = pcm.toByteArray()
+                val fmt = javax.sound.sampled.AudioFormat(rate, 16, 1, true, false)
+                val line = javax.sound.sampled.AudioSystem.getSourceDataLine(fmt)
+                line.open(fmt); line.start(); line.write(b, 0, b.size); line.drain(); line.close()
+            }
+        }, "confirm").apply { isDaemon = true }.start()
+    }
+
+    /** (blocking) Linux: what's said into the microphone, heard by the listening model, as words; null without it.
+     *  (8.4.36, the owner's) Up to 10 seconds to begin talking; once you have, as long as you go on (up to a minute), done
+     *  1.2 seconds after you stop. */
     private fun hearOffline(): String? {
         if (!LyricHearing.ready(Music.ctx)) return null
         val rate = LyricHearing.RATE.toFloat()
         val fmt = javax.sound.sampled.AudioFormat(rate, 16, 1, true, false)
         val line = javax.sound.sampled.AudioSystem.getTargetDataLine(fmt)
-        val bytes = ByteArray((rate * 6).toInt() * 2)
+        val chunk = ByteArray((rate / 10).toInt() * 2)   // a tenth of a second
+        val all = java.io.ByteArrayOutputStream()
         try {
             line.open(fmt); line.start()
-            var got = 0
-            while (got < bytes.size) { val r = line.read(bytes, got, bytes.size - got); if (r <= 0) break; got += r }
+            var floor = -1.0; var spoke = false; var quiet = 0; var n = 0
+            while (true) {
+                var got = 0
+                while (got < chunk.size) { val r = line.read(chunk, got, chunk.size - got); if (r <= 0) break; got += r }
+                if (got <= 0) break
+                all.write(chunk, 0, got); n++
+                var sum = 0.0
+                for (k in 0 until got / 2) { val v = ((chunk[2 * k + 1].toInt() shl 8) or (chunk[2 * k].toInt() and 0xff)).toShort() / 32768.0; sum += v * v }
+                val rms = Math.sqrt(sum / (got / 2).coerceAtLeast(1))
+                // the room's own noise, from the first moments; talking is well above it
+                if (n <= 3) { floor = if (floor < 0) rms else minOf(floor, rms); continue }
+                val loud = rms > maxOf(floor * 3.0, 0.01)
+                if (loud) { spoke = true; quiet = 0 } else quiet++
+                if (!spoke && n >= Voice.WAIT_TENTHS) break
+                if (spoke && quiet >= 12) break
+                if (n >= 600) break
+            }
         } finally { runCatching { line.stop(); line.close() } }
+        val bytes = all.toByteArray()
         val samples = FloatArray(bytes.size / 2) { k -> ((bytes[2 * k + 1].toInt() shl 8) or (bytes[2 * k].toInt() and 0xff)).toShort() / 32768f }
         val words = SpeechHear.hear(samples).first.joinToString("").replace("\u2581", " ").trim().lowercase()
         return words.ifEmpty { null }

@@ -462,7 +462,7 @@ object Voice {
             // (8.4.36, the owner's, in the car: "sometimes… the AI doesn't respond… or it takes a while… then finally says
             // something") the reply waited until the car was back from the call link to music: said while it was still
             // switching, it was lost, or came seconds late
-            else { undo(); whenBack { done(t); musicKick() } }
+            else { undo(); whenBack { musicKick { done(t) } } }
         } }
         if (undo == null) start() else main.postDelayed(start, SCO_MS)
     }
@@ -498,21 +498,16 @@ object Voice {
      *  and play… once one of the Hey Radon or Hey DJ chats is done, it will then pause and play the music") After the
      *  headphones' or car's microphone (the call link): once the music is on again, it's paused and played, as you
      *  would, so it's heard again if the headphones or the car came back silent. */
-    fun musicKick() {
+    fun musicKick(then: () -> Unit = {}) {
         val main = android.os.Handler(android.os.Looper.getMainLooper())
-        // (8.4.36) never while the DJ is answering: that waits for her to finish (pausing under her cut her off in the car)
-        var tries = 0
-        val kick = object : Runnable {
-            override fun run() {
-                val p = Music.player ?: return
-                if (Music.djTalking && tries++ < 40) { main.postDelayed(this, 500); return }
-                if (!p.isPlaying && !p.playWhenReady) return
-                SoundLog.note("after the headphones' microphone: music paused and played, so it's heard")
-                p.pause()
-                main.postDelayed({ Music.player?.play() }, 250)
-            }
-        }
-        main.postDelayed(kick, 1500)
+        // (8.4.36, the owner's, in the car: "it wouldn't confirm that it added them. It would just end the call and then
+        // play the song") The kick came 1.5 s after you'd spoken, just as the DJ's answer was being made: its pause cut
+        // the answer off before a word was heard. Now the kick comes first, at once, and then (then) the answer.
+        val p = Music.player
+        if (p == null || (!p.isPlaying && !p.playWhenReady) || Music.djTalking) { then(); return }
+        SoundLog.note("after the headphones' microphone: music paused and played, so it's heard")
+        p.pause()
+        main.postDelayed({ Music.player?.play(); main.postDelayed({ then() }, 400) }, 250)
     }
 
     /** How long Bluetooth headphones take to switch to their microphone. */
@@ -544,9 +539,11 @@ object Voice {
         }
     }.onFailure { Crashes.caught(it) }.getOrNull()
 
-    /** (8.4.33, the owner's: "make sure that it gives you 5 seconds") Listening lasts at least LISTEN_MS after the beep:
-     *  Android's speech recognition often gives up after a second or two of quiet, so it's started again until then;
-     *  once you've begun talking it waits for you to finish (up to ANSWER_MS, plus a little while you're still talking). */
+    /** (8.4.36, the owner's: "I want it to give me a full… 10 seconds before it assumes that nothing was said. If I
+     *  start talking within the… seconds, it then gives me as much time as it needs until it stops hearing me… Once it
+     *  hears my command, it will automatically do things… It won't wait until the full 10 seconds runs out") After the
+     *  beep: up to WAIT_MS for you to begin (Android's speech recognition gives up after a second or two of quiet, so it's
+     *  started again until then); once you've begun, no limit but SAY_MOST_MS, and it's done as soon as you stop. */
     private fun answerNow(done: (String?) -> Unit) {
         val ctx = Music.ctx
         val main = android.os.Handler(android.os.Looper.getMainLooper())
@@ -559,18 +556,22 @@ object Voice {
         var finished = false
         var speaking = false
         var began = 0L
+        var spokeAt = 0L
+        var partial = ""
         var r: android.speech.SpeechRecognizer? = null
         val intent: android.content.Intent = android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
             .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             .putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS, 1)
-            .putExtra(android.speech.RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, Voice.LISTEN_MS)
+            .putExtra(android.speech.RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+            // (8.4.36) done once you've stopped talking for a moment, not held to a minimum length
+            .putExtra(android.speech.RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1500L)
             .putExtra(android.speech.RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1500L)
 
         fun begin() {
             Voice.beep()
             began = System.currentTimeMillis() + 300
             main.postDelayed({ listen() }, 300)
-            main.postDelayed({ deadline() }, Voice.ANSWER_MS)
+            main.postDelayed({ deadline() }, Voice.WAIT_MS + 300)
         }
         fun end(t: String?) {
             if (finished) return
@@ -593,25 +594,31 @@ object Voice {
                     if (error == android.speech.SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) end(null) else again()
                 }
                 override fun onReadyForSpeech(p: android.os.Bundle?) {}
-                override fun onBeginningOfSpeech() { speaking = true }
+                override fun onBeginningOfSpeech() { speaking = true; spokeAt = System.currentTimeMillis() }
                 override fun onRmsChanged(v: Float) {}
                 override fun onBufferReceived(b: ByteArray?) {}
                 override fun onEndOfSpeech() {}
-                override fun onPartialResults(b: android.os.Bundle?) {}
+                override fun onPartialResults(b: android.os.Bundle?) {
+                    val t = b?.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
+                    if (!t.isNullOrBlank()) { partial = t; speaking = true; spokeAt = System.currentTimeMillis() }
+                }
                 override fun onEvent(t: Int, b: android.os.Bundle?) {}
             })
             runCatching { rec.startListening(intent) }.onFailure { again() }
         }
-        /** Gave up with nothing heard: again, while there's still time. */
+        /** Stopped with no words: what was half-heard if anything (it's done), else again while there's still time. */
         fun again() {
             if (finished) return
+            if (partial.isNotBlank()) return end(partial)
             speaking = false
-            if (System.currentTimeMillis() - began < Voice.LISTEN_MS - 700) main.postDelayed({ listen() }, 200) else end(null)
+            if (System.currentTimeMillis() - began < Voice.WAIT_MS - 500) main.postDelayed({ listen() }, 150) else end(null)
         }
-        /** Time's up, unless you're talking then (a few more seconds to finish). */
+        /** WAIT_MS gone: nothing said, it's over; you're talking: as long as you need (up to SAY_MOST_MS). */
         fun deadline() {
             if (finished) return
-            if (speaking && System.currentTimeMillis() - began < Voice.ANSWER_MS + 5000) main.postDelayed({ deadline() }, 500) else end(null)
+            val now = System.currentTimeMillis()
+            if (speaking && now - began < Voice.SAY_MOST_MS) main.postDelayed({ deadline() }, 500)
+            else end(partial.ifBlank { null })
         }
     }
 
@@ -621,10 +628,10 @@ object Voice {
     /** The phone hears answers with its own speech recognition: nothing to fetch. */
     fun prepareListening() {}
 
-    /** How long the DJ waits for an answer before carrying on. */
-    const val ANSWER_MS = 8000L
-    /** (8.4.33, the owner's) At least this long to answer, after the beep. */
-    const val LISTEN_MS = 6000L
+    /** (8.4.36, the owner's) After the beep, this long to begin talking before it's taken that nothing was said. */
+    const val WAIT_MS = 10_000L
+    /** Once you've begun, at most this long (it's done as soon as you stop). */
+    const val SAY_MOST_MS = 60_000L
 
     /** The headphones' or car's microphone in use (they're on the call link). */
     @Volatile private var callLink = false
@@ -640,6 +647,16 @@ object Voice {
             val g = android.media.ToneGenerator(stream, android.media.ToneGenerator.MAX_VOLUME)
             g.startTone(android.media.ToneGenerator.TONE_PROP_BEEP, 250)
             android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ runCatching { g.release() } }, 500)
+        }
+    }
+
+    /** (8.4.36, the owner's: "I want to make sure I always get a response on any command… some sort of confirmation
+     *  sound") A two-note "done", for when the DJ's voice can't say so. */
+    fun confirm() {
+        runCatching {
+            val g = android.media.ToneGenerator(android.media.AudioManager.STREAM_MUSIC, android.media.ToneGenerator.MAX_VOLUME)
+            g.startTone(android.media.ToneGenerator.TONE_PROP_ACK, 300)
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ runCatching { g.release() } }, 600)
         }
     }
 

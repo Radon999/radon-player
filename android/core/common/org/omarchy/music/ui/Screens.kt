@@ -991,7 +991,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.djView(ui: Ui, ask: S
                 var about by remember { mutableStateOf(false) }
                 val askMic = rememberPermission { ok -> if (ok) { free = true; org.omarchy.music.WakeWord.choose(true) } }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Chip(if (free) "✓ Hands-free: say “Hey DJ, listen” or “Hey Radon”" else "Hands-free: off", free) {
+                    Chip(if (free) "✓ Hands-free: say “Hey DJ, listen”" else "Hands-free: off", free) {
                         if (!free && !hasPermission(Perm.MIC)) askMic.launch(Perm.MIC)
                         else { free = !free; org.omarchy.music.WakeWord.choose(free) }
                     }
@@ -3262,7 +3262,7 @@ internal fun releaseWhere(r: org.omarchy.music.NewReleases.Release): String {
 
 /** (8.4.5, the owner's) The ⓘ beside the DJ's Mood sets switch. */
 // (8.4.35, the owner's) the two command behaviors
-internal const val COMMAND_BEHAVIOR_INFO = "What happens when you ask for something by voice (\"Hey DJ, listen\", \"Hey Radon\", or the buttons): a song, an album, " +
+internal const val COMMAND_BEHAVIOR_INFO = "What happens when you ask for something by voice (\"Hey DJ, listen\", or the buttons): a song, an album, " +
     "a playlist, a set, more by an artist.\n\n" +
     "Add next in the queue: it plays after the song that's on. Nothing is cut off.\n\n" +
     "Play now: it plays straight away. You stay in the queue you were in: once what you asked for is over, the queue " +
@@ -3274,7 +3274,7 @@ internal const val HEADSET_MIC_INFO = "On: with Bluetooth headphones or a car co
     "(the same goes for Google's voice typing), so the car or headphones switch to a call for those few seconds and back. " +
     "The music is paused meanwhile, and paused and played once more after, so it never comes back silent.\n\n" +
     "Off: the phone's own microphone, no call. Fine when the phone is near you (in a holder, in your hand).\n\n" +
-    "\"Hey DJ, listen\" and \"Hey Radon\" are always heard by the phone's own microphone. In a loud car, pause and press Next " +
+    "\"Hey DJ, listen\" is always heard by the phone's own microphone. In a loud car, pause and press Next " +
     "instead: the music stops, so you're heard easily."
 internal const val MOOD_SETS_INFO = "Moods are in beta. Want their sets in the DJ? If not, turn this off.\n\n" +
     "Off, the DJ leaves out its mood sets (Happy songs, Calm songs…), the sets made from a song's mood (more of the same mood, " +
