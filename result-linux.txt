@@ -1,5 +1,5 @@
-commit 54f9c1e2eee0d9fbec57b3e5fbfab029ebbb1613 · run 50767319368 · Mon Dec 21 09:15:25 UTC 2026
-SHARED TESTS: 267 suites, 1297 tests, 0 failed
+commit 3f8b8a84d3c7f65455f5e3a50803ddf12915e846 · run 50768978633 · Mon Dec 21 09:25:56 UTC 2026
+SHARED TESTS: 268 suites, 1302 tests, 0 failed
 APP TESTS: no results (it didn't get that far)
 PC TESTS (the app's logic, started without a window): no results (it didn't get that far)
 THE DJ'S VOICE (Pocket TTS, made for real): 
@@ -25,7 +25,7 @@ Execution failed for task ':desktop:compileKotlin'.
 Execution failed for task ':app:compileDebugKotlin'.
 > A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
 --
-BUILD FAILED in 2m 39s
+BUILD FAILED in 3m 16s
 49 actionable tasks: 49 executed
 --- the end of the log
 
@@ -56,5 +56,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 2m 39s
+BUILD FAILED in 3m 16s
 49 actionable tasks: 49 executed
