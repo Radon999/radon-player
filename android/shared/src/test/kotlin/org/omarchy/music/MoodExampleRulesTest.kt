@@ -117,4 +117,30 @@ class MoodExampleRulesTest {
         val both = MoodExampleRules.Example("Both", "D", listOf("Happy", "Calm"), true, at = 5000)
         assertEquals(1, r.forAi(emptyList(), listOf(both)).lines().count { it.startsWith("- Both") })
     }
+
+    @Test fun sixteenForEachOfTenMoods() {
+        val moods = listOf("Happy", "Sad", "Energetic", "Calm", "Bittersweet", "Groovy", "Dreamy", "Focus", "Romantic", "Friendship")
+        val all = moods.flatMap { m -> (1..30).map { MoodExampleRules.Example("$m $it", "Artist $it", listOf(m), true, at = it.toLong(), words = "$m theme number$it") } }
+        val lines = r.forAi(emptyList(), all).lines().filter { it.startsWith("- ") }
+        assertEquals(160, lines.size)
+        for (m in moods) assertEquals(m, 16, lines.count { it.startsWith("- $m ") })
+    }
+
+    @Test fun aMoodsSongsAreAboutDifferentThings() {
+        val moods = listOf("Happy", "Sad", "Energetic", "Calm", "Bittersweet", "Groovy", "Dreamy", "Focus", "Romantic", "Friendship")
+        val others = moods.drop(1).flatMap { m -> (1..20).map { MoodExampleRules.Example("$m $it", "X$it", listOf(m), true, at = it.toLong()) } }
+        // the 20 newest Happy ones all about living at your own pace; 10 older ones each about something else
+        val same = (1..20).map { MoodExampleRules.Example("Pace $it", "Surfaces", listOf("Happy"), true, at = 1000L + it, words = "Living at your own pace.") }
+        val themes = listOf("Summer road trip with friends", "Dancing all night at a party", "Falling in love on a sunny day",
+            "Getting past hard times and feeling fine", "Being yourself whatever people say", "A lazy Sunday morning",
+            "Hope and faith after a breakup", "Cruising downtown keeping your shine", "Campfire where problems disappear",
+            "Celebrating a big win with family")
+        val varied = themes.mapIndexed { i, w -> MoodExampleRules.Example("Varied $i", "Band $i", listOf("Happy"), true, at = 100L + i, words = w) }
+        val lines = r.forAi(emptyList(), others + same + varied).lines().filter { it.startsWith("- ") }
+        val happy = lines.filter { it.startsWith("- Pace ") || it.startsWith("- Varied ") }
+        assertEquals(16, happy.size)
+        // every song about something else is in, and only a few of the ones all about the same thing
+        assertEquals(10, happy.count { it.startsWith("- Varied ") })
+        assertEquals(6, happy.count { it.startsWith("- Pace ") })
+    }
 }

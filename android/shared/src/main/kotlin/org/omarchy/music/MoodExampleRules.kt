@@ -77,6 +77,26 @@ object MoodExampleRules {
         else -> e.should.joinToString(", ") + (if (e.wrongOnes.isNotEmpty()) " (not " + e.wrongOnes.joinToString(" or ") + ")" else "")
     } + (if (e.words.isNotBlank()) ". Words: " + e.words.trim().take(WORDS_MAX) else "")
 
+    private val COMMON = setOf("the", "a", "an", "and", "or", "of", "to", "in", "on", "for", "with", "about", "is", "are", "it",
+        "its", "his", "her", "their", "your", "you", "i", "my", "me", "we", "our", "they", "he", "she", "that", "this", "from",
+        "by", "at", "as", "be", "being", "but", "not", "no", "so", "who", "while", "through", "into", "despite", "song",
+        "singer", "someone", "one", "own", "still", "even", "after", "before", "over")
+
+    private fun bag(words: String) = words.lowercase().split(Regex("[^a-z']+")).filter { it.length > 2 && it !in COMMON }
+        .map { it.removeSuffix("'s").removeSuffix("s") }.toSet()
+
+    /** (8.4.31) How different song c is from the songs already picked for a mood (0 the same … 1 nothing alike): its
+     *  words' theme against theirs (the words they share), and a little for another artist. */
+    fun variety(c: Example, had: List<Example>): Double {
+        if (had.isEmpty()) return 1.0
+        val b = bag(c.words)
+        val words = if (b.isEmpty()) 0.5 else 1.0 - had.maxOf { h ->
+            val o = bag(h.words); if (o.isEmpty()) 0.0 else (b intersect o).size.toDouble() / (b union o).size
+        }
+        val artist = if (had.any { statsKey("", it.artist) == statsKey("", c.artist) }) 0.0 else 0.2
+        return words + artist
+    }
+
     /** (8.4.31) The moods an example teaches about: the ones it has (right), should have (wrong), or, wrong with none
      *  given, the ones it shouldn't have. */
     fun moodsTaught(e: Example): List<String> = when {
@@ -92,8 +112,8 @@ object MoodExampleRules {
     fun withWords(l: List<Example>, words: (Example) -> String): List<Example> =
         l.map { if (it.words.isNotBlank()) it else runCatching { words(it) }.getOrDefault("").let { w -> if (w.isBlank()) it else it.copy(words = w.trim()) } }
 
-    /** What the AI is told of the examples, at most [AI_MAX]: (8.4.31, the owner's) a fair share of every mood: each
-     *  next song is for the mood with the fewest so far (a song with two moods counts for both), so the newest ones being all one mood never leaves the
+    /** What the AI is told of the examples, at most [AI_MAX]: (8.4.31, the owner's) the same share for every mood (16
+     *  songs each with 10 moods), and within a mood songs whose words are about different things, so the newest ones being all one mood never leaves the
      *  AI without the others. Each mood's own are yours first (they win over the shipped ones for the same song), then
      *  the shipped ones, the newest first, wrong and right ones in turn. A song with two moods counts for both, once.
      *  Empty: none. */
@@ -109,16 +129,23 @@ object MoodExampleRules {
         val queues = all.flatMap { moodsTaught(it) }.distinct().sorted().associateWith { m ->
             ArrayDeque(turns(own.filter { m in moodsTaught(it) }) + turns(theirs.filter { m in moodsTaught(it) }))
         }
-        // each time, the next song for the mood with the fewest so far (a song with two moods counts for both)
+        // (8.4.31, the owner's) the same share for every mood: 160 / 10 moods = 16 songs picked for each (a mood with
+        // fewer gives its places to the others), taken in turn; within a mood, each next song is the one whose words are
+        // the least like those of the songs picked for it already (and by another artist), the newest first among equals
         val picked = LinkedHashMap<Any, Example>()
-        val count = HashMap<String, Int>()
-        while (picked.size < AI_MAX) {
-            for (q in queues.values) while (q.isNotEmpty() && q.first().key in picked) q.removeFirst()
-            val m = queues.filterValues { it.isNotEmpty() }.keys.minByOrNull { count[it] ?: 0 } ?: break
-            val e = queues.getValue(m).removeFirst()
-            picked[e.key] = e
-            for (x in moodsTaught(e).distinct()) count[x] = (count[x] ?: 0) + 1
+        val forMood = HashMap<String, MutableList<Example>>()
+        val share = AI_MAX / maxOf(1, queues.size)
+        fun next(m: String): Boolean {
+            val q = queues.getValue(m)
+            q.removeAll { it.key in picked }
+            if (q.isEmpty()) return false
+            val had = forMood.getOrPut(m) { mutableListOf() }
+            val e = q.withIndex().maxBy { (i, c) -> variety(c, had) - i * 0.001 }.value
+            q.remove(e); picked[e.key] = e; had += e
+            return true
         }
+        for (round in 0 until share) for (m in queues.keys) if (picked.size < AI_MAX) next(m)
+        while (picked.size < AI_MAX && queues.keys.any { next(it) && picked.size < AI_MAX }) { }
         return "\n\nSongs the listener checked by ear (the moods each truly has; Calm, Energetic and Groovy come from the " +
             "sound, the others mostly from the words; \"Words:\" says what a song's words are about). Judge other songs the same way:\n" + picked.values.joinToString("\n") { aiLine(it) }
     }
