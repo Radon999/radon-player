@@ -37,8 +37,8 @@ object WordsReviewRules {
         c.now.split(';').filter { it.isNotBlank() }.joinToString(", ").ifEmpty { "no mood" }
 
     /** What the button says before it starts. */
-    fun ask(songs: Int, model: String, cost: String): String =
-        "Read the words of %,d song%s again with %s, with your mood examples as they are now? About %s on your Anthropic account. ".format(songs, if (songs != 1) "s" else "", model, cost.removePrefix("about ")) +
+    fun ask(songs: Int, model: String, cost: String, account: String = "your Anthropic account"): String =
+        "Read the words of %,d song%s again with %s, with your mood examples as they are now? About %s on %s. ".format(songs, if (songs != 1) "s" else "", model, cost.removePrefix("about "), account) +
             "Nothing changes in your songs or files: the songs whose moods come out different are listed for you to choose which take the new moods. " +
             "Songs that are mood examples, or have moods you set, are left out (their moods are yours already)."
 
