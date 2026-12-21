@@ -1858,6 +1858,15 @@ object Dj {
             "We've been ${Moods.adjective(mood)} for a while. Fancy something ${Moods.adjective(other)}?")
     }
 
+    /** (8.4.32) As a set's last song begins: what you'd like next (said back after a beep), and the lines after it. */
+    fun openQuestion(): String = say("open-question",
+        "Anything you'd like to hear next? Just say it after the beep.",
+        "What should come next? Tell me after the beep, or I'll pick.",
+        "Got a request for the next one? Say it after the beep.",
+        "Any requests? After the beep, or I'll keep picking.")
+    fun openWhat(): String = say("open-what", "Sure, what would you like?", "Go ahead, what should I play?", "Okay, what are you in the mood for?")
+    fun openNoLine(): String = say("open-no", "Okay, I'll keep picking.", "Alright, leave it to me.", "No problem, I've got the next one.")
+
     /** After your answer: yes (a new set coming), or no (on as before). */
     fun answerLine(yes: Boolean): String = if (yes) say("answer-yes", "You got it.", "On it.", "Sure thing.")
         else say("answer-no", "Fair enough, we'll stay here.", "Okay, staying with it.", "No problem, carrying on.")

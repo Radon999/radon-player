@@ -450,7 +450,7 @@ object DjDirector {
         if (n == dj.shown) {   // a song in the middle of the set: now and then a word about it, once a set at most
             val c = djComments.remove(t.id)
             if (!c.isNullOrEmpty() && djCommented.add(n)) { djSay(c); Dj.commentSaid(t) }
-            else djMoodQuestion()
+            else if (!djMoodQuestion()) djOpenQuestion(t, n)
             djCommentAhead()
             return
         }
@@ -601,13 +601,29 @@ object DjDirector {
 
     /** The same mood three songs running or more (sad, calm, or loud ones): the DJ asks if you'd like a change, at most
      *  every half hour. */
-    private fun djMoodQuestion() {
-        if (!djVoice || !Voice.canSpeak || Remote.active || djTalking || now() - askedAt < 1800 || !Dj.moodSetsOn) return
-        val (mood, n) = MoodSetRules.runAny(queue.take(index + 1).takeLast(5).map { runCatching { Moods.all(it) }.getOrDefault(emptyList()) }) ?: return
-        val other = when (mood) { "Sad", "Bittersweet", "Calm", "Dreamy" -> "mood:Happy"; "Energetic", "Focus" -> "mood:Calm"; else -> return }
+    private fun djMoodQuestion(): Boolean {
+        if (!djVoice || !Voice.canSpeak || Remote.active || djTalking || now() - askedAt < 1800 || !Dj.moodSetsOn) return false
+        val (mood, n) = MoodSetRules.runAny(queue.take(index + 1).takeLast(5).map { runCatching { Moods.all(it) }.getOrDefault(emptyList()) }) ?: return false
+        val other = when (mood) { "Sad", "Bittersweet", "Calm", "Dreamy" -> "mood:Happy"; "Energetic", "Focus" -> "mood:Calm"; else -> return false }
         askedAt = now()
         djAsk(Dj.runQuestion(mood, n, other.removePrefix("mood:")), other)
+        return true
     }
+
+    private val askedSets = HashSet<String>()
+    /** (8.4.32, the owner's: "I haven't heard a beep that allows me to ask it something") As each set's last song
+     *  begins, the DJ asks what you'd like next: a beep, and you just say it (an artist, a mood, anything you'd ask
+     *  for). No, or nothing heard: the next set as planned. Only with Answer by voice on, once a set. */
+    private fun djOpenQuestion(t: Track, set: String) {
+        if (!djVoice || !djAnswer || !Voice.canSpeak || Remote.active || djTalking) return
+        if (queue.getOrNull(index + 1)?.dj == t.dj) return   // not the set's last song yet
+        if (!askedSets.add(set)) return
+        askedAt = now()   // (no mood question straight after)
+        step("the DJ asks what you'd like next")
+        djAsk(Dj.openQuestion(), OPEN)
+    }
+    /** What an open question's yes brings: nothing of its own (the DJ asks what, then). */
+    private const val OPEN = "open"
 
     /** The DJ asks something; with Answer by voice on, once she's done, a beep and a few seconds of listening (the music
      *  turned down meanwhile), without bringing the app to the front. Yes: a set of yesKind; no: on as before; anything
@@ -629,7 +645,14 @@ object DjDirector {
     private fun djHeard(text: String?, yesKind: String) {
         if (text == null || !dj.on) return
         step("the DJ heard an answer (${text.length} letters)")
-        when (MoodSetRules.answer(text)) {
+        val said = MoodSetRules.answer(text)
+        // (8.4.32) the open question: what you said is what you asked for; a bare yes, and the DJ asks what
+        if (yesKind == OPEN) when {
+            said == "no" -> djSay(Spoken.humanize(Dj.openNoLine(), filler = 0.0))
+            said == "yes" && text.trim().split(Regex("\\s+")).size <= 2 -> djAsk(Dj.openWhat(), OPEN + "2")
+            else -> djSwitch(ask = text)
+        } else if (yesKind == OPEN + "2") { if (said != "no") djSwitch(ask = text) else djSay(Spoken.humanize(Dj.openNoLine(), filler = 0.0)) }
+        else when (said) {
             "yes" -> djChangeCourse(yesKind, Dj.answerLine(true))
             "no" -> djSay(Spoken.humanize(Dj.answerLine(false), filler = 0.0))
             else -> djSwitch(ask = text)

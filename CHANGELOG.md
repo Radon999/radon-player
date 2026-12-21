@@ -4,9 +4,10 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
-## 8.4.32: Tidal's tempos sync between phone and PC (Android, Windows and Linux)
+## 8.4.32: Tidal's tempos sync between devices, and the DJ asks what you'd like next (Android, Windows and Linux)
 
 - **Tempos checked with Tidal, on both devices:** the tempos Tidal gave for your songs now go along when the phone and PC sync moods (and into backups), so a song checked on one device isn't asked about again on the other: its tempo is corrected the same way there straight away, without a scan. Songs Tidal didn't know aren't asked again either, unless the other device found a tempo for them.
+- **The DJ asks what you'd like next:** with Answer by voice on (the DJ tab), as each set's last song begins the DJ now asks if you'd like anything next, then beeps: just say an artist, a mood or anything you'd ask it for, and that's the next set. Say no, or nothing, and it picks as planned. Before, the DJ only asked (and beeped) when three songs running shared a mood like Sad, Calm or Energetic, and then at most every half hour, so the beep could go a long while without coming. On the phone, answering needs the Microphone permission (Settings › Permissions).
 
 ## 8.4.31: Mood examples tell the AI what the words are about, and Review changed moods (Android, Windows and Linux)
 

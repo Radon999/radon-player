@@ -655,6 +655,16 @@ calendar fact, and the DJ talking about a song's mood.
 | run-question | That's your $th ${Moods.adjective(mood)} song in a row. Want something ${Moods.adjective(other)}? |
 | run-question | $n ${Moods.adjective(mood)} songs running now. Should I switch to something ${Moods.adjective(other)}? |
 | run-question | We've been ${Moods.adjective(mood)} for a while. Fancy something ${Moods.adjective(other)}? |
+| open-question | Anything you'd like to hear next? Just say it after the beep. |
+| open-question | What should come next? Tell me after the beep, or I'll pick. |
+| open-question | Got a request for the next one? Say it after the beep. |
+| open-question | Any requests? After the beep, or I'll keep picking. |
+| open-what | Sure, what would you like? |
+| open-what | Go ahead, what should I play? |
+| open-what | Okay, what are you in the mood for? |
+| open-no | Okay, I'll keep picking. |
+| open-no | Alright, leave it to me. |
+| open-no | No problem, I've got the next one. |
 | answer-yes | You got it. |
 | answer-yes | On it. |
 | answer-yes | Sure thing. |
