@@ -15,7 +15,7 @@ object MultiQueueRules {
         return said.substring(0, m.range.first).trim() to true
     }
 
-    private val START = Regex("^(?:(?:hey|hi|okay|ok) )?(?:(?:dj|d j|deejay|radon|raydon)\\b[ ,.]*)?(?:listen\\b[ ,.]*)?(?:start |do |let's do |let me |go |begin |into )?(?:a )?(?:multi|multiple|multy|molty|mult)[ -]?(?:queue|q|cue|queuing|queueing|cueing)\\b(?: mode)?[ ,.:]*", RegexOption.IGNORE_CASE)
+    private val START = Regex("^(?:(?:hey|hi|okay|ok) )?(?:(?:dj|d j|deejay|radon|raydon)\\b[ ,.]*)?(?:listen\\b[ ,.]*)?(?:start |do |let's do |let me |go |begin |into )?(?:a )?(?:multi|multiple|multy|molty|mult)[ -]?(?:queue|q|cue|queuing|queueing|cueing|here|kew|cute)\\b(?: mode)?[ ,.:]*", RegexOption.IGNORE_CASE)
 
     /** Whether multi-queue was asked for; with the rest said after it ("multi-queue, play Drew by Hoax…": "play Drew by
      *  Hoax…"), or null. */

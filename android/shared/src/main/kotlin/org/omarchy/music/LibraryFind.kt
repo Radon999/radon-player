@@ -44,6 +44,8 @@ object LibraryFind {
         if (artist.isNotBlank()) {
             val theirs = songs.indices.filter { byArtist(artist, songs[it].artist) }
             SoundAlike.best(title, theirs.map { songs[it].title })?.let { return theirs[it] }
+            // (8.4.36) looser, among that artist's songs only ("Sagu", "Sardu" by Hoax: Soju, as the PC heard it)
+            SoundAlike.bestLoose(title, theirs.map { cleanTitle(songs[it].title) })?.let { return theirs[it] }
         }
         return null
     }

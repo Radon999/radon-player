@@ -20,6 +20,10 @@ class MultiQueueRulesTest {
         assertEquals("", MultiQueueRules.start("hey dj listen multiqueue"))
         assertEquals("play Drew by Hoax", MultiQueueRules.start("multi queue, play Drew by Hoax"))
         assertEquals("", MultiQueueRules.start("start a multi queue"))
+        // (8.4.36) as the PC's listening model heard it
+        assertEquals("", MultiQueueRules.start("MultiQ."))
+        assertEquals("", MultiQueueRules.start("Multi here."))
+        assertEquals("", MultiQueueRules.start("multi-cue"))
         assertNull(MultiQueueRules.start("play Soju by Hoax"))
         assertNull(MultiQueueRules.start("add this to my queue"))
     }
