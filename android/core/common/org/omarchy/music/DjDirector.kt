@@ -342,6 +342,15 @@ object DjDirector {
         loadCurrent()
     }
 
+    /** (8.4.34) What you type or say in the DJ tab's ask box: with the DJ on, its next set (after the song that's on);
+     *  with it off, the DJ starts with it. */
+    fun djAskBox(ask: String) {
+        if (dj.on && !Remote.active) djSetAfter(null, ask) { res ->
+            toast(if (res == null) "The DJ found nothing for “${ask.trim()}”. Try an artist, a genre, a decade or a vibe."
+                  else "“${ask.trim()}”: the DJ's next set, after this song.")
+        } else djSwitch(ask)
+    }
+
     /** Switch it up (or play what you asked for): a new set now, in place of the rest of this one. */
     fun djSwitch(ask: String? = null) {
         if (Remote.active) { if (ask != null) Remote.cmd("dj", "do" to "ask", "text" to ask) else Remote.cmd("dj", "do" to "switch"); return }
@@ -658,6 +667,36 @@ object DjDirector {
     /** (blocking) The song asked for: your own copy when the name and artist fit it, else the best fit on Tidal (or
      *  YouTube Music without Tidal), as your own copy if you have one. */
     fun findSong(a: DjCommandRules.AddNext): Track? {
+        // (8.4.34, the owner's: "play 5 by Hoax" didn't find "Five") a number heard either way: as said, as digits, as words
+        for (t in SpokenNumbers.variants(a.title)) for (r in SpokenNumbers.variants(a.artist))
+            findSongAs(DjCommandRules.AddNext(t, r), strict = true)?.let { return it }
+        soundsLike(a)?.let { return it }
+        return findSongAs(a, strict = false)
+    }
+
+    /** (blocking; 8.4.34, the owner's: "if it's a different spelling of Hoax, but it's a similar wording… detect that
+     *  what I'm trying to say is Hoax… for all artists") The song when a name was heard the way it sounds ("Drew by
+     *  Hooks"): the artist of yours whose name sounds like it, then their song whose title sounds like the one said;
+     *  else your streaming service's songs, both names sounding alike. */
+    private fun soundsLike(a: DjCommandRules.AddNext): Track? {
+        val mine = runCatching { mySongs() }.getOrDefault(emptyList())
+        val artists = mine.map { WholeArtists.lead(it.artist) }.filter { it.isNotBlank() }.distinct()
+        if (a.artist.isNotBlank()) SoundAlike.best(a.artist, artists)?.let { i ->
+            val who = artists[i]
+            val theirs = mine.filter { WholeArtists.lead(it.artist) == who || runCatching { Music.creditsArtist(it, who) }.getOrDefault(false) }
+                .distinctBy { songKey(it) }
+            SoundAlike.best(a.title, theirs.map { cleanTitle(it.title) })?.let { return theirs[it] }
+            if (who != a.artist)
+                findSongAs(DjCommandRules.AddNext(a.title, who), strict = true)?.let { return it }
+        }
+        val key = if (Music.sources["tidal"]?.signedIn == true) "tidal" else "ytm"
+        val found = listOf(a.title + " " + a.artist, a.title).distinct().flatMap { q -> runCatching { Music.sources[key]?.search(q) }.getOrNull().orEmpty() }
+        val best = found.firstOrNull { SoundAlike.close(a.title, cleanTitle(it.title)) && (a.artist.isBlank() || SoundAlike.close(a.artist, WholeArtists.lead(it.artist))) }
+            ?: return null
+        return localsOf(listOf(best)).firstOrNull() ?: best
+    }
+
+    private fun findSongAs(a: DjCommandRules.AddNext, strict: Boolean): Track? {
         val q = a.title + " " + a.artist
         val words = searchWords(q)
         val artistWords = searchWords(a.artist)
@@ -666,7 +705,7 @@ object DjDirector {
         runCatching { mySongs().firstOrNull { fits(it) } }.getOrNull()?.let { return it }
         val key = if (Music.sources["tidal"]?.signedIn == true) "tidal" else "ytm"
         val found = runCatching { Music.sources[key]?.search(q) }.getOrNull().orEmpty()
-        val best = found.firstOrNull { fits(it) } ?: SearchRank.best(found, q).firstOrNull() ?: return null
+        val best = found.firstOrNull { fits(it) } ?: (if (strict) null else SearchRank.best(found, q).firstOrNull()) ?: return null
         return localsOf(listOf(best)).firstOrNull() ?: best
     }
 
@@ -679,14 +718,15 @@ object DjDirector {
     /** (8.4.33, the owner's: hands-free) A set of kind, or of what was asked (ask), or one of the DJ's choosing (both
      *  null), as the DJ's next set: after the song that's on and any you queued, never cutting it (that's its load
      *  time too). done(the set, or null: nothing found, or the DJ off or busy). */
-    fun djSetAfter(kind: String?, ask: String?, done: (Dj.Built?) -> Unit) {
+    fun djSetAfter(kind: String?, ask: String?, lead: String? = null, done: (Dj.Built?) -> Unit) {
         if (djBusy != null || !dj.on || Remote.active) { done(null); return }
         djBusy = if (ask != null) "Looking for ${ask.trim()}…" else "Picking your next set…"
         val coming = coming()
         val avoid = current()?.dj?.let { dj.sets[it.toString()]?.kind }
-        bg({ if (ask != null) Dj.ask(ask) else Dj.build(kind = kind, avoid = if (kind == null) avoid else null, coming = coming) }) { res, _ ->
+        bg({ if (ask != null) Dj.ask(ask) else Dj.build(kind = kind, avoid = if (kind == null) avoid else null, coming = coming) }) { res0, _ ->
             djBusy = null
-            if (!dj.on || res == null) { done(null); return@bg }
+            if (!dj.on || res0 == null) { done(null); return@bg }
+            val res = if (lead != null) res0.copy(line = lead + " " + res0.line) else res0
             val keep = queue.take(index + 1)
             val queued = queue.drop(index + 1).filter { it.queued }
             val stays = Dj.keysOf(keep.takeLast(1) + queued)
@@ -813,7 +853,9 @@ object DjDirector {
             else -> djWants(text)
         } else if (yesKind == OPEN + "2") { if (said != "no") djWants(text) else djSay(Spoken.humanize(Dj.openNoLine(), filler = 0.0)) }
         else when (said) {
-            "yes" -> djChangeCourse(yesKind, Dj.answerLine(true))
+            // (8.4.34, the owner's: "in the DJ it also just puts those things next") a yes: that set next, not now
+            "yes" -> djSetAfter(yesKind, null, lead = Dj.answerLine(true)) { res ->
+                djSay(Spoken.humanize(if (res == null) Dj.answerLine(false) else Dj.askQueued(), filler = 0.0)) }
             "no" -> djSay(Spoken.humanize(Dj.answerLine(false), filler = 0.0))
             else -> djWants(text)   // (8.4.34) what you asked for comes next, not in place of the song that's on
         }

@@ -569,8 +569,9 @@ object Voice {
     /** A short beep: the DJ is listening. */
     fun beep() {
         runCatching {
-            val g = android.media.ToneGenerator(android.media.AudioManager.STREAM_MUSIC, 80)
-            g.startTone(android.media.ToneGenerator.TONE_PROP_BEEP, 180)
+            // (8.4.34, the owner's: "a little bit louder") full volume (80 before), a little longer
+            val g = android.media.ToneGenerator(android.media.AudioManager.STREAM_MUSIC, android.media.ToneGenerator.MAX_VOLUME)
+            g.startTone(android.media.ToneGenerator.TONE_PROP_BEEP, 250)
             android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ runCatching { g.release() } }, 500)
         }
     }

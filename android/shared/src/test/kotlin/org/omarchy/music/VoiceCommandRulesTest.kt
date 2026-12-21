@@ -17,7 +17,8 @@ class VoiceCommandRulesTest {
     }
 
     @Test fun onlyInTheDj() {
-        all("skip_set", "skip set", "skip this set", "next set", "new set", "skip the set", "skip to the next set", "change the set")
+        all("skip_set", "skip set", "skip this set", "skip the set", "skip to the next set", "skip the whole set")
+        all("switch", "next set", "new set", "change the set", "give me a new set", "another set please")
         all("switch", "switch it up", "something else", "play something else")
         all("what_set", "what set is this", "what kind of set is this")
         all("quiet", "be quiet", "skip the talk", "stop talking")
@@ -238,7 +239,7 @@ class VoiceCommandRulesTest {
         all("like", "this slaps", "love it", "great song", "this song is fire")
         all("what_playing", "what's this", "what song is playing", "who's the artist")
         all("whats_next", "what comes next", "what's playing next")
-        all("skip_set", "I'm done with this set", "move on to the next set", "ditch this set", "give me a new set")
+        all("switch", "I'm done with this set", "move on to the next set", "ditch this set", "give me a new set")
         all("quiet", "hush", "no more talking", "zip it")
         all("dj_start", "be my DJ", "switch to the DJ", "I want the DJ")
         all("dj_stop", "I'm done with the DJ", "exit DJ mode")
@@ -253,5 +254,12 @@ class VoiceCommandRulesTest {
         assertEquals("topby:10:radiohead", set("my top 10 Radiohead songs"))
         assertEquals("topby:5:1975", set("give me my top five by The 1975"))
         assertEquals("mostplayedby:hippo campus", set("my most played songs by Hippo Campus"))
+    }
+
+    @Test fun numbersInNames() {
+        assertEquals(VoiceCommandRules.Cmd("play_song", "5", "hoax"), p("play 5 by Hoax"))
+        assertEquals(VoiceCommandRules.Cmd("play_song", "five", "hoax"), p("Hey DJ, play five by Hoax"))
+        assertEquals(1, VoiceCommandRules.whichOne("Maroon five", listOf("Hoax", "Maroon 5")))
+        assertEquals(0, VoiceCommandRules.whichOne("twenty one pilots", listOf("21 Pilots", "Hoax")))
     }
 }

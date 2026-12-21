@@ -335,11 +335,11 @@ object Voice {
     fun beep() {
         runCatching {
             val rate = 44100f
-            val n = (rate * 0.18).toInt()
+            val n = (rate * 0.25).toInt()   // (8.4.34, the owner's) louder and a little longer
             val pcm = ByteArray(n * 2)
             for (k in 0 until n) {
                 val fade = minOf(1.0, minOf(k, n - k) / (rate * 0.01))   // no click at either end
-                val v = (Math.sin(2 * Math.PI * 880 * k / rate) * 0.35 * fade * Short.MAX_VALUE).toInt()
+                val v = (Math.sin(2 * Math.PI * 880 * k / rate) * 0.7 * fade * Short.MAX_VALUE).toInt()
                 pcm[2 * k] = (v and 0xff).toByte(); pcm[2 * k + 1] = (v shr 8).toByte()
             }
             val fmt = javax.sound.sampled.AudioFormat(rate, 16, 1, true, false)

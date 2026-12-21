@@ -70,8 +70,10 @@ object VoiceCommandRules {
 
     private val RULES: List<Rule> = listOf(
         // ---- only in the DJ ----
-        r("(?:skip|next|new|change|another|different|switch|change the|skip the|skip this|next|go to the next|move on to the next|on to the next|jump to the next|go to another|start a new|start another|give me a new|give me another|give me a different) set|skip (?:this|the) (?:whole )?set|skip to the next set|(?:i'm |i am )?(?:done|bored|tired|over) with this set|end (?:this|the) set|this set is (?:boring|bad|not it|not working)|move on(?: from this set)?|next set please|i don't like this set|lose this set|ditch this set|drop this set", "skip_set"),
-        r("switch it up|switch things up|change it up|change things up|mix things up|shake it up|shake things up|something else|something different|play something else|play something different|give me something else|give me something different|i'm bored of this|i'm bored|change the vibe|change the mood|switch the vibe|switch the mood|new vibe|different vibe|switch it|change it|something new please|surprise me with something else", "switch"),
+        // (8.4.34, the owner's: "If I want it to skip the set, I will specifically say skip the set") only "skip" skips
+        r("skip (?:this |the |to the next |to another |over this |past this )?(?:whole |entire |current )?set(?: please)?|skip sets?|skip ahead to the next set", "skip_set"),
+        // everything else a new set is asked with: the DJ's next set, after the song that's on
+        r("(?:next|new|change|another|different|switch|change the|the next|go to the next|move on to the next|on to the next|jump to the next|go to another|start a new|start another|give me a new|give me another|give me a different|play a new|play another|play a different) set(?: please)?|(?:i'm |i am )?(?:done|bored|tired|over) with this set|end (?:this|the) set|this set is (?:boring|bad|not it|not working)|move on(?: from this set)?|i don't like this set|lose this set|ditch this set|drop this set|switch it up|switch things up|change it up|change things up|mix things up|shake it up|shake things up|something else|something different|play something else|play something different|give me something else|give me something different|i'm bored of this|i'm bored|change the vibe|change the mood|switch the vibe|switch the mood|new vibe|different vibe|switch it|change it|something new please|surprise me with something else", "switch"),
         r("what set is this|what (?:kind of )?set (?:is this|are we on|is playing|is on|are we in|am i on|am i listening to)|what's this set(?: called)?|which set is this|what are we listening to|what's the set|what is the set|what set are we on|what's the theme(?: of this set)?|what's this set about|what kind of set is playing|name this set|what's playing in the dj", "what_set"),
         r("be quiet|quiet|stop talking|skip the talk(?:ing)?|shut up|enough talking|less talking|no talking|hush|quiet down|keep it down|don't talk|zip it|just play(?: the music)?|no more talking|cut the talking|skip the intro|stop the talking|that's enough", "quiet"),
         r("stop the dj|turn off the dj|turn the dj off|dj off|end the dj|stop dj|exit the dj|leave the dj|quit the dj|close the dj|i'm done with the dj|no more dj|get out of the dj|switch off the dj|turn dj off|stop dj mode|end dj mode|exit dj mode", "dj_stop"),
@@ -234,7 +236,7 @@ object VoiceCommandRules {
             "three" to 2, "fourth" to 3, "4th" to 3, "four" to 3, "fifth" to 4, "five" to 4)
         ord.firstOrNull { (w, _) -> t == w || t == "the $w" }?.let { (_, i) -> return i.takeIf { it < artists.size } }
         if (t == "last" || t == "the last" || t == "last one") return artists.size - 1
-        fun words(x: String) = x.lowercase().replace(Regex("[^\\p{L}\\p{N} ]"), " ").split(' ').filter { it.isNotBlank() && it != "the" }
+        fun words(x: String) = SpokenNumbers.digits(x.lowercase()).replace(Regex("[^\\p{L}\\p{N} ]"), " ").split(' ').filter { it.isNotBlank() && it != "the" }
         val w = words(t)
         artists.indexOfFirst { words(it) == w }.takeIf { it >= 0 }?.let { return it }
         artists.indexOfFirst { a -> words(a).isNotEmpty() && words(a).all { it in w } }.takeIf { it >= 0 }?.let { return it }
@@ -341,15 +343,15 @@ object VoiceCommandRules {
 
         head("GOOD TO KNOW")
         note("Outside the DJ, nothing is ever replaced: whatever you ask for is ADDED after the song that's on, and the rest of your queue follows.")
-        note("In the DJ, a set you ask for is the DJ's NEXT set, after the song that's on. It never cuts in.")
+        note("In the DJ, a set you ask for (a new one, a happy one, anything) is the DJ's NEXT set, after the song that's on. It never cuts in. Only \"skip set\" skips one.")
         note("When a set is added outside the DJ, the DJ says how many songs it added, and tells you when the set is over.")
         note("No repeats: every set leaves out the songs played in your last 300.")
         note("Bluetooth headphones (or a car) with a microphone: on the phone, what you say after the beep (and voice search) is heard through their microphone. The wake words are heard by the phone's own microphone, so say them clearly.")
         note("Everything is heard on this device: nothing is recorded or sent anywhere.")
 
         head("ONLY IN THE DJ")
-        cmd("Skip to the next set", "skip set", "next set", "new set", "I'm done with this set", "ditch this set")
-        cmd("A new kind of set next", "switch it up", "something else", "change it up", "shake things up")
+        cmd("Skip this set, now (the only command that skips one)", "skip set", "skip this set", "skip the set", "skip to the next set")
+        cmd("A new set next (after the song that's on)", "new set", "next set", "give me a new set", "I'm done with this set", "switch it up", "something else", "shake things up")
         cmd("A set of your choice next", "switch it up to something like focus", "give me a happy set", "make the next set chill", "I'm in the mood for something sad")
         cmd("What set this is", "what set is this?", "what kind of set is this?", "what are we listening to?")
         cmd("The DJ stops talking", "be quiet", "skip the talk", "hush", "no more talking")
@@ -384,7 +386,7 @@ object VoiceCommandRules {
         cmd("No repeat", "turn repeat off", "stop repeating", "no repeat")
 
         head("SONGS")
-        cmd("Play a song now (added next and skipped to)", "play <song> by <artist>", "play <song>")
+        cmd("Play a song (right after the song that's on, never cutting it off)", "play <song> by <artist>", "play <song>")
         cmd("A song after this one", "add <song> by <artist> next", "add <song>", "queue up <song>")
         cmd("A song at the end of the queue", "add <song> by <artist> to the end", "add <song> to the end of the queue")
         note("With just a song's name: if several artists have one, the DJ names them (\"Radiohead, Kings of Leon or Stone Temple Pilots?\") and you say which: the artist, \"the first one\", \"the second one\" or \"the last one\".")

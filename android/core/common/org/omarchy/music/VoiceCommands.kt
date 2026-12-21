@@ -11,7 +11,7 @@ import org.omarchy.music.VoiceCommandRules.Cmd
  *  The owner's rules:
  *  - In the DJ, a set asked for comes after the song that's on, never cutting it (that's its load time too).
  *  - Anywhere else, everything is ADDED to the queue, right after the song that's on: the queue is never replaced.
- *    "Play <song> by <artist>" adds it next and skips to it.
+ *    "Play <song> by <artist>" puts it right after the song that's on (8.4.34: it skipped to it before).
  *  - A set never has a song played in the last 300 (the DJ's own rule), in the DJ and in any other queue.
  *  - Nothing is ever deleted, and nothing needs the screen.
  *  - "Skip set", "switch it up", "what set is this", "be quiet" and "stop the DJ" are only for the DJ. */
@@ -283,17 +283,16 @@ object VoiceCommands {
         }
     }
 
-    /** A song found, put where asked: "end" (the end of the queue), "next" (after the song that's on), "play" (added
-     *  next and skipped to: the queue kept). */
+    /** A song found, put where asked: "end" (the end of the queue), else (8.4.34, the owner's: "make sure that it does
+     *  not skip the current playing song… it puts it next… and the DJ says… playing it after this song") right after the
+     *  song that's on, "play" included; with nothing on, it plays. */
     private fun place(s: Track, how: String) {
         when (how) {
             "end" -> { Music.enqueue(listOf(s), "queue"); reply("add_end", s) }
-            "next" -> { addNext(listOf(s)); reply("add_next", s) }
             else -> {
                 val had = Music.current()
                 addNext(listOf(s))
-                if (had != null) Music.next()
-                reply("play_song", s)
+                if (had == null) reply("play_song", s) else reply(if (how == "play") "play_after" else "add_next", s)
             }
         }
     }
@@ -324,14 +323,16 @@ object VoiceCommands {
     /** (blocking) The songs called title, one per artist (at most 5): your own first, then your streaming service's
      *  (as your copy when you have it). Empty when title is one of your artists (with artistToo). */
     private fun songsTitled(title: String, artistToo: Boolean): List<Track> {
-        val want = norm(cleanTitle(title))
+        // (8.4.34, the owner's) numbers either way: "5" is "Five"
+        val want = SpokenNumbers.key(cleanTitle(title))
         if (want.isEmpty()) return emptyList()
-        fun same(t: Track) = norm(cleanTitle(t.title)) == want
+        fun same(t: Track) = SpokenNumbers.key(cleanTitle(t.title)) == want
         val mine = runCatching { Music.mySongs() }.getOrDefault(emptyList())
-        if (artistToo && mine.any { norm(WholeArtists.lead(it.artist)) == want }) return emptyList()
+        if (artistToo && mine.any { SpokenNumbers.key(WholeArtists.lead(it.artist)) == want }) return emptyList()
         val own = mine.filter { same(it) }
         val key = if (Music.sources["tidal"]?.signedIn == true) "tidal" else "ytm"
-        val found = runCatching { Music.sources[key]?.search(title) }.getOrNull().orEmpty().filter { same(it) }
+        val found = SpokenNumbers.variants(title).flatMap { q -> runCatching { Music.sources[key]?.search(q) }.getOrNull().orEmpty() }
+            .filter { same(it) }.distinctBy { it.id }
         val theirs = runCatching { Music.localsOf(found) }.getOrDefault(found)
         return (own + theirs).distinctBy { norm(WholeArtists.lead(it.artist)) }.take(5)
     }
@@ -389,23 +390,25 @@ object VoiceCommands {
     /** (blocking) The albums called title (by artist, when said): yours first, then your streaming service's, one per
      *  artist, at most 5. */
     private fun albumsCalled(title: String, artist: String): List<FoundAlbum> {
-        val words = searchWords(title)
+        // (8.4.34, the owner's) numbers either way: words compared as digits
+        fun sw(x: String) = searchWords(SpokenNumbers.digits(x))
+        val words = sw(title)
         if (words.isEmpty()) return emptyList()
-        val want = norm(cleanTitle(title))
-        val aw = searchWords(artist)
-        fun byArtist(name: String) = aw.isEmpty() || aw.all { it in searchWords(name) }
+        val want = SpokenNumbers.key(cleanTitle(title))
+        val aw = sw(artist)
+        fun byArtist(name: String) = aw.isEmpty() || aw.all { it in sw(name) }
         val out = ArrayList<FoundAlbum>()
         // yours: the same name exactly first, else one holding every word said
         val mine = runCatching { Music.albums() }.getOrDefault(emptyList()).filter { (a, ts) -> ts.isNotEmpty() && byArtist(ts[0].artist) }
-        val exact = mine.filter { (a, _) -> norm(cleanTitle(a.title)) == want }
-        for ((a, ts) in exact.ifEmpty { mine.filter { (a, _) -> searchWords(a.title).containsAll(words) } })
+        val exact = mine.filter { (a, _) -> SpokenNumbers.key(cleanTitle(a.title)) == want }
+        for ((a, ts) in exact.ifEmpty { mine.filter { (a, _) -> sw(a.title).containsAll(words) } })
             out += FoundAlbum(a.title, WholeArtists.lead(ts[0].artist)) { ts }
         val key = if (Music.sources["tidal"]?.signedIn == true) "tidal" else "ytm"
         val src = Music.sources[key]
         if (src != null) {
             val found = runCatching { src.find(("$title $artist").trim()) }.getOrNull()
-            val albums = found?.albums.orEmpty().filter { searchWords(it.title).containsAll(words) && byArtist(it.sub) }
-            val same = albums.filter { norm(cleanTitle(it.title)) == want }.ifEmpty { albums }
+            val albums = found?.albums.orEmpty().filter { sw(it.title).containsAll(words) && byArtist(it.sub) }
+            val same = albums.filter { SpokenNumbers.key(cleanTitle(it.title)) == want }.ifEmpty { albums }
             for (a in same) out += FoundAlbum(a.title, WholeArtists.lead(a.sub.substringBefore(" · ").ifBlank { a.sub })) {
                 found?.albumTracks?.get(a.id) ?: runCatching { src.album(a.id) }.getOrDefault(emptyList())
             }

@@ -1014,11 +1014,11 @@ private fun androidx.compose.foundation.lazy.LazyListScope.djView(ui: Ui, ask: S
                 BasicTextField(ask, setAsk, singleLine = true, textStyle = T.body, cursorBrush = SolidColor(C.accent),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                     keyboardActions = KeyboardActions(onSend = {
-                        if (ask.isNotBlank()) { focus.clearFocus(); Music.djSwitch(ask); setAsk("") }
+                        if (ask.isNotBlank()) { focus.clearFocus(); Music.djAskBox(ask); setAsk("") }
                     }),
                     modifier = Modifier.fillMaxWidth().typing())
             }
-            MicButton { said -> focus.clearFocus(); Music.djSwitch(said); setAsk("") }   // ask out loud, like Spotify's DJ
+            MicButton { said -> focus.clearFocus(); Music.djAskBox(said); setAsk("") }   // ask out loud, like Spotify's DJ
             }
         }
     }

@@ -2193,18 +2193,29 @@ object Dj {
         "moodyearago" -> setMoodYearAgo(taste)
         // (8.4.33, the owner's: hands-free) one artist's songs you play most, or put on repeat most
         else -> when {
-            k.startsWith("mostplayedby:") -> setMostPlayedBy(taste, k.substringAfter(':'))
-            k.startsWith("topby:") -> k.removePrefix("topby:").let { r -> setTopBy(taste, r.substringAfter(':'), r.substringBefore(':').toIntOrNull() ?: 10) }
-            k.startsWith("loopsby:") -> setLoopsBy(taste, k.substringAfter(':'))
+            // (8.4.34) an artist heard the way it sounds ("Hooks"): the one of yours it sounds like (Hoax)
+            k.startsWith("mostplayedby:") || k.startsWith("loopsby:") || k.startsWith("topby:") -> {
+                val said = k.substringAfterLast(':')
+                val who = if (taste.all.any { byArtist(it, said) }) said
+                    else taste.all.map { WholeArtists.lead(it.artist) }.filter { it.isNotBlank() }.distinct()
+                        .let { names -> SoundAlike.best(said, names)?.let { names[it] } } ?: said
+                val k2 = k.substringBeforeLast(':') + ":" + who
+                when {
+                    k2.startsWith("mostplayedby:") -> setMostPlayedBy(taste, who)
+                    k2.startsWith("topby:") -> setTopBy(taste, who, k2.removePrefix("topby:").substringBefore(':').toIntOrNull() ?: 10)
+                    else -> setLoopsBy(taste, who)
+                }
+            }
             else -> null
         }
     }
 
     /** (8.4.33) Whether t is by the artist said ("hippo campus"): its lead artist, or one it credits. */
     private fun byArtist(t: Track, said: String): Boolean {
-        val want = norm(said)
+        // (8.4.34) numbers either way: "maroon five" is Maroon 5
+        val want = SpokenNumbers.key(said)
         if (want.isEmpty()) return false
-        return splitArtists(t.artist).any { a -> norm(a) == want } || norm(WholeArtists.lead(t.artist)) == want
+        return splitArtists(t.artist).any { a -> SpokenNumbers.key(a) == want } || SpokenNumbers.key(WholeArtists.lead(t.artist)) == want
     }
 
     /** (8.4.34, the owner's: "it should always choose the most played ones first, unless those are songs that you have

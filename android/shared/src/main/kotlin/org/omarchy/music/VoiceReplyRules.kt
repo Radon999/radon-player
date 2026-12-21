@@ -7,7 +7,7 @@ object VoiceReplyRules {
     val LINES: Map<String, List<String>> = mapOf(
         // ---- only in the DJ ----
         "skip_set" to listOf("Okay, new set.", "Skipping this set.", "Fair enough, something different.", "On to the next set.", "Got it, moving on."),
-        "switch" to listOf("Switching it up.", "Something else, coming up.", "Okay, let's change it up.", "You got it, a new kind of set."),
+        "switch" to listOf("Okay, a new set after this song.", "Something else, right after this one.", "You got it, a new kind of set once this song's done.", "Sure, something different is next."),
         "quiet" to listOf("Okay.", "Sure, I'll keep it down.", "Got it."),
         "dj_stop" to listOf("Okay, the DJ is off. This song keeps playing.", "DJ off. I'll leave you with this one.", "Alright, signing off."),
         "what_set" to listOf("This is {name}.", "You're in {name}.", "Right now it's {name}."),
@@ -40,6 +40,7 @@ object VoiceReplyRules {
         "repeat_off" to listOf("Repeat off.", "Okay, no more repeats."),
         // ---- songs, albums, playlists, sets ----
         "play_song" to listOf("Here's {song} by {artist}.", "Okay, {song}.", "Playing {song} by {artist} now.", "You got it, {song}."),
+        "play_after" to listOf("Okay, {song} plays right after this song.", "{song} by {artist}, coming on after this one.", "Got it, {song} plays next.", "Sure, {song} is next, after this song."),
         "add_next" to listOf("Okay, {song} comes on next.", "{song} by {artist}, right after this one.", "Got it, {song} comes next.", "Added. {song} is next."),
         "add_end" to listOf("Added {song} to the end of the queue.", "Okay, {song} is at the end.", "{song} is in, at the back of the queue."),
         "again_later" to listOf("Okay, this one comes back at the end of the queue.", "Added it to the end again.", "I'll play this one again later."),

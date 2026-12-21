@@ -432,6 +432,7 @@ object Music {
 
     /** Switch it up (or play what you asked for): a new set now, in place of the rest of this one. */
     fun djSwitch(ask: String? = null) = DjDirector.djSwitch(ask)
+    fun djAskBox(ask: String) = DjDirector.djAskBox(ask)
 
     // ---- importing an .m3u8 playlist ----
     // Reading an .m3u8, finding its songs and making the playlist are PlaylistImport's own: these hand on.

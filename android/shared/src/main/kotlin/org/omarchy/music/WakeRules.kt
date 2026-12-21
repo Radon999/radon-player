@@ -20,8 +20,10 @@ object WakeRules {
     const val RATE = 16000
     /** How sure it must be (lower: hears more), and how much the phrases are favoured: the most sensitive of the settings
      *  tried, which still heard no look-alike, and heard 5 of 8 with noise 10 dB under the voice (the default: 3). */
-    const val THRESHOLD = 0.08f
-    const val SCORE = 2.5f
+    // (8.4.34, the owner's: "a little more sensitive") 0.08 / 2.5 before. Tried on the same spoken clips with loud noise
+    // under them (5 dB): 5 of 8 heard, not 2; with no noise 7 of 8 either way; one false wake in 36 tries.
+    const val THRESHOLD = 0.05f
+    const val SCORE = 3.0f
     /** Settings key: Hands-free on (off at first: the microphone stays on while it is). */
     const val PREF = "hands_free"
     /** After a wake word, none again for this long (the same "Hey DJ" heard twice, or the command's own words). */
