@@ -1,5 +1,5 @@
-commit 4c73f60b2f0ef2f37f64bc3c5fbbb590640da2b0 · run 50846003021 · Mon Dec 21 16:46:45 UTC 2026
-SHARED TESTS: 269 suites, 1310 tests, 0 failed
+commit 96e9cc4d07bda256e7962e8171a9fef9c03bf407 · run 50851109073 · Mon Dec 21 17:11:07 UTC 2026
+SHARED TESTS: 271 suites, 1323 tests, 0 failed
 APP TESTS: 19 suites, 57 tests, 0 failed
 PC TESTS (the app's logic, started without a window): no results (it didn't get that far)
 THE DJ'S VOICE (Pocket TTS, made for real): 
@@ -31,24 +31,24 @@ org.omarchy.music.DjLinesTest > everyLineKeepsToTheRulesForHowTheDjTalks FAILED
 --
 * What went wrong:
 Execution failed for task ':desktop:test'.
-> Process 'Gradle Test Executor 2' finished with non-zero exit value 134
+> Process 'Gradle Test Executor 3' finished with non-zero exit value 134
 --
-BUILD FAILED in 7m 45s
+BUILD FAILED in 7m 40s
 60 actionable tasks: 60 executed
 --- the end of the log
+# The crash happened outside the Java Virtual Machine in native code.
+# See problematic frame for where to report the bug.
+#
+
 > Task :desktop:test FAILED
 
 153 tests completed, 1 failed, 1 skipped
-
-> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
-> Task :app:processDebugUnitTestJavaRes
-> Task :app:testDebugUnitTest
 
 FAILURE: Build failed with an exception.
 
 * What went wrong:
 Execution failed for task ':desktop:test'.
-> Process 'Gradle Test Executor 2' finished with non-zero exit value 134
+> Process 'Gradle Test Executor 3' finished with non-zero exit value 134
   This problem might be caused by incorrect test process configuration.
   For more on test execution, please refer to https://docs.gradle.org/8.7/userguide/java_testing.html#sec:test_execution in the Gradle documentation.
 
@@ -64,5 +64,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 7m 45s
+BUILD FAILED in 7m 40s
 60 actionable tasks: 60 executed
