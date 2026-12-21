@@ -1,0 +1,160 @@
+package org.omarchy.music
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class VoiceCommandRulesTest {
+    private fun p(s: String) = VoiceCommandRules.parse(s)
+    private fun kind(s: String) = p(s).kind
+    private fun all(kind: String, vararg said: String) = said.forEach { assertEquals("“$it”", kind, kind(it)) }
+
+    @Test fun theWakeWordAndPoliteWordsAreDropped() {
+        assertEquals("pause", kind("Hey DJ, pause"))
+        assertEquals("pause", kind("hey radon can you please pause the music for me"))
+        assertEquals("next", kind("Radon, skip this song please."))
+    }
+
+    @Test fun onlyInTheDj() {
+        all("skip_set", "skip set", "skip this set", "next set", "new set", "skip the set", "skip to the next set", "change the set")
+        all("switch", "switch it up", "something else", "play something else")
+        all("what_set", "what set is this", "what kind of set is this")
+        all("quiet", "be quiet", "skip the talk", "stop talking")
+        all("dj_stop", "stop the DJ", "turn off the DJ")
+        assertTrue(p("skip set").djOnly)
+        assertTrue(!p("pause").djOnly)
+        all("dj_start", "start the DJ", "DJ, take over", "take over")
+    }
+
+    @Test fun playing() {
+        all("pause", "pause", "stop", "stop the music", "hold on")
+        all("play", "play", "resume", "keep going", "unpause")
+        all("next", "skip", "next", "next song", "skip this")
+        all("prev", "go back", "previous", "last song", "play that again")
+        all("restart", "restart", "start this song over", "from the top", "run it back")
+        assertEquals(30, p("skip ahead 30 seconds").n)
+        assertEquals(-10, p("go back 10 seconds").n)
+        assertEquals(-15, p("rewind fifteen seconds").n)
+        all("volume_up", "louder", "turn it up", "volume up")
+        all("volume_down", "quieter", "turn it down", "volume down", "too loud")
+        assertEquals(VoiceCommandRules.Cmd("volume", n = 50), p("volume 50"))
+        assertEquals(VoiceCommandRules.Cmd("volume", n = 40), p("set the volume to 40 percent"))
+        assertEquals(VoiceCommandRules.Cmd("sleep", n = 30), p("stop in 30 minutes"))
+        assertEquals(VoiceCommandRules.Cmd("sleep", n = 60), p("sleep timer one hour"))
+        assertEquals(VoiceCommandRules.Cmd("sleep", n = 20), p("set a sleep timer for 20 minutes"))
+        all("sleep_off", "cancel the sleep timer", "turn off the sleep timer")
+    }
+
+    @Test fun theQueue() {
+        all("reshuffle", "reshuffle", "shuffle again", "mix it up")
+        all("shuffle_on", "shuffle on", "turn shuffle on", "turn on shuffle", "shuffle")
+        all("shuffle_off", "shuffle off", "turn shuffle off", "turn off shuffle", "stop shuffling")
+        all("repeat_all", "set repeat", "repeat on", "repeat all", "turn repeat on")
+        all("repeat_one", "set repeat one", "repeat one", "repeat this song", "repeat 1")
+        all("repeat_off", "turn repeat off", "repeat off", "stop repeating")
+    }
+
+    @Test fun asking() {
+        all("what_playing", "what's playing", "what song is this", "who sings this")
+        all("whats_next", "what's next", "what's coming up")
+        all("about", "what's this song about", "what does this song mean")
+        all("play_count", "how many times have I played this")
+    }
+
+    @Test fun thisSong() {
+        all("to_playlist", "add this song to a playlist", "add this to a playlist", "add the playing song to a playlist", "add the current song to a playlist")
+        assertEquals(VoiceCommandRules.Cmd("to_playlist", a = "road trip"), p("add this to my road trip playlist"))
+        assertEquals(VoiceCommandRules.Cmd("to_playlist", a = "gym"), p("put this song in the playlist gym"))
+        all("like", "like this song", "add this to my favorites", "favorite this", "I love this song")
+        all("unlike", "unfavorite this", "remove this from my favorites")
+        all("later", "save this for later", "add this to listen later")
+        all("library", "add this to my library", "keep this one")
+        all("download", "download this song")
+        all("follow", "follow this artist")
+        assertEquals(VoiceCommandRules.Cmd("follow", a = "hippo campus"), p("follow Hippo Campus"))
+        all("more_like", "more like this")
+        all("less_like", "less like this")
+        all("never", "never play this again", "I don't like this", "don't play this in the DJ")
+        all("mood_right", "the mood is right", "that mood is right", "right mood")
+        all("mood_wrong", "the mood is wrong", "wrong mood")
+        assertEquals(VoiceCommandRules.Cmd("not_mood", a = "Happy"), p("this isn't a happy song"))
+        assertEquals(VoiceCommandRules.Cmd("not_mood", a = "Calm"), p("this is not chill"))
+        assertEquals(VoiceCommandRules.Cmd("not_mood", a = "Sad"), p("not sad"))
+        all("queue_mood", "queue a mood edit", "add this to the mood correction queue", "fix this song's mood later")
+        all("queue_lyrics", "queue a lyrics edit", "the lyrics are wrong", "add the current song to the lyrics edit queue")
+        all("queue_clean", "queue a clean version", "I want the clean version", "swap this for the explicit version", "queue an explicit change")
+        all("queue_cut", "queue a cut", "this song needs cutting", "there's a hidden track in this")
+        all("queue_colour", "queue a colour correction", "queue a color correction", "the colours are wrong on this")
+        all("soundtrack", "mark this as a soundtrack", "mark this song as soundtrack", "this is a soundtrack")
+        all("not_soundtrack", "this isn't a soundtrack", "not a soundtrack")
+        all("this_album", "play this album", "play the album this song is from")
+        all("radio", "start a radio from this song", "song radio", "play songs like this")
+    }
+
+    @Test fun songsAlbumsPlaylists() {
+        assertEquals(VoiceCommandRules.Cmd("play_song", "ashtray", "hippo campus"), p("play Ashtray by Hippo Campus"))
+        assertEquals(VoiceCommandRules.Cmd("add_next", "ashtray", "hippo campus"), p("add Ashtray by Hippo Campus next"))
+        assertEquals(VoiceCommandRules.Cmd("add_next", "ashtray", "hippo campus"), p("can you play Ashtray by Hippo Campus next"))
+        assertEquals(VoiceCommandRules.Cmd("add_end", "ashtray", "hippo campus"), p("add Ashtray by Hippo Campus to the end of the queue"))
+        assertEquals(VoiceCommandRules.Cmd("album", "bambi", "hippo campus"), p("play the album Bambi by Hippo Campus"))
+        assertEquals(VoiceCommandRules.Cmd("album", "bambi", ""), p("play the Bambi album"))
+        assertEquals(VoiceCommandRules.Cmd("playlist", a = "road trip"), p("play my road trip playlist"))
+        assertEquals(VoiceCommandRules.Cmd("playlist", a = "road trip", n = 1), p("shuffle my road trip playlist"))
+        all("favorites", "play my favorites", "play my liked songs")
+        all("play_later", "play my listen later")
+        assertEquals(VoiceCommandRules.Cmd("ask", a = "songs by daft punk"), p("play songs by Daft Punk"))
+        assertEquals(VoiceCommandRules.Cmd("ask", a = "the 80s"), p("play the 80s"))
+        assertEquals(VoiceCommandRules.Cmd("ask", a = "indie"), p("put on some indie"))
+    }
+
+    @Test fun sets() {
+        fun set(s: String) = p(s).let { assertEquals("“$s”", "set", it.kind); it.a }
+        assertEquals("mood:Focus", set("give me a focus set"))
+        assertEquals("mood:Focus", set("something to work out to"))
+        assertEquals("mood:Happy", set("play something happy"))
+        assertEquals("mood:Calm", set("I want something calm"))
+        assertEquals("mood:Calm", set("something to relax to"))
+        assertEquals("mood:Energetic", set("put on some energetic music"))
+        assertEquals("mood:Romantic", set("give me some romantic songs"))
+        assertEquals("mood:Bittersweet", set("a bittersweet set"))
+        assertEquals("mostplayedby:hippo campus", set("give me a set of my most played songs by Hippo Campus"))
+        assertEquals("mostplayedby:hippo campus", set("my top Hippo Campus songs"))
+        assertEquals("mostplayedby:surfaces", set("play my most played Surfaces"))
+        assertEquals("loopsby:cavetown", set("give me a set of my most replayed songs by Cavetown"))
+        assertEquals("loopsby:cavetown", set("the Cavetown songs I put on repeat"))
+        assertEquals("repeat", set("give me a set based on what I've been listening to recently"))
+        assertEquals("repeat", set("play what I've been into lately"))
+        assertEquals("repeat", set("my recent favorites"))
+        assertEquals("mostplayed", set("my most played songs"))
+        assertEquals("loops", set("can't let go"))
+        assertEquals("throwback", set("throwbacks"))
+        assertEquals("rediscover", set("songs I haven't heard in a while"))
+        assertEquals("yearago", set("what was I listening to a year ago"))
+        assertEquals("fresh", set("something new"))
+        assertEquals("discover", set("discover new music"))
+        assertEquals("deep", set("deep cuts"))
+        assertEquals("nightdrive", set("night drive"))
+        assertEquals("samemood", set("more of this mood"))
+        assertEquals("journey", set("build it up"))
+    }
+
+    @Test fun more() {
+        assertEquals(VoiceCommandRules.Cmd("skip_n", n = 2), p("skip two songs"))
+        assertEquals(VoiceCommandRules.Cmd("skip_n", n = 3), p("skip 3 songs"))
+        all("remove_next", "skip the next song", "remove the next song")
+        all("mute", "mute"); all("unmute", "unmute")
+        all("what_mood", "what mood is this", "why is this happy")
+        all("what_album", "what album is this from"); all("what_year", "when did this come out")
+        all("what_tempo", "what's the tempo", "what's the bpm")
+        all("time_left", "how much time is left", "how long is this song")
+        all("queue_left", "how many songs are left")
+        all("this_artist", "more from this artist", "play more by them", "play this artist")
+        all("again_later", "play this again later", "add this to the end of the queue", "queue this again")
+        all("surprise", "surprise me", "play something random", "you pick")
+    }
+
+    @Test fun nothingUnderstood() {
+        assertEquals("unknown", kind("the weather is nice"))
+        assertEquals("unknown", kind(""))
+    }
+}
