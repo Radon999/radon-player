@@ -344,13 +344,16 @@ object VoiceCommandRules {
         note("The DJ answers in the voice chosen here. When the DJ asks YOU something, the music pauses until you answer.")
         note("Every command can be said in many ways: just say it naturally. The ways below are examples, not the only ones.")
 
-        note("No need to say \"Hey DJ, listen\": pause the music and press Next. Or, on the phone, with your headphones' or the car's buttons (not the app's own, nor the PC), press Next and then Previous within 2 seconds, without pausing: the song you were on comes back where it was, and the DJ listens. Just the steering wheel's buttons are enough. In the car, Android Auto's player screen also has a Hey DJ button.")
+        // (8.4.36, the owner's: "because keep listening can be used with any command, it should be at the top of the
+        // command list… so people know that they can do multiple commands") These two work differently from the rest.
+        head("MORE THAN ONE COMMAND (works with every command below)")
+        note("Normally the DJ does one command, answers, and stops listening: to say another, you wake it again. These two are different: they keep the DJ listening, so you can say several things in a row.")
+        cmd("KEEP LISTENING: put \"and keep listening\" at the end of ANY command below. The DJ does it and answers, then you hear another beep and it listens again, with no need to say \"Hey DJ, listen\" again. Say \"and keep listening\" each time you want to go on. To end, say \"stop listening\", or just say nothing after the beep. Handy in the car: queue five songs one by one.",
+            "play Soju by Hoax and keep listening", "skip, keep listening", "turn it up and continue", "add Drew by Hoax and keep going", "stop listening")
+        cmd("MULTI-QUEUE: a quicker way to queue many songs. Say \"multi-queue\", then name the songs, all in one go or a few at a time (a beep after each). It does NOT stop listening until you say \"stop listening\" (or say nothing twice in a row), so take your time. Nothing is added while you're naming them: once you say \"stop listening\", all of them go into the queue together, in the order you said them, after the song that's on. Multi-queue always ADDS them, it never plays them at once, whatever Command behaviors is set to. Only your songs (on the device and in your library); any it can't find, it tells you. Only songs: other commands aren't carried out during multi-queue.",
+            "multi-queue", "multi-queue, play Drew by Hoax, play Soju by Hoax, play 5 by Hoax, play I'm in the Band", "Separator by Radiohead, Creep by Radiohead", "stop listening")
 
-        head("SAYING MORE THAN ONE THING")
-        cmd("After any command, keep going: it's done, then another beep, and the DJ listens again. Say \"and keep listening\" each time to go on; say \"stop listening\" (or nothing) to end. Queue 5 songs one by one this way.",
-            "play Soju by Hoax and keep listening", "skip, keep listening", "turn it up and continue", "stop listening")
-        cmd("MULTI-QUEUE: name as many songs as you like, then say \"stop listening\". The DJ keeps listening, beep after beep, and does NOT stop until you say \"stop listening\" (or say nothing twice). Then all the songs are added to the queue, in the order you said them. They're always added after the song that's on, never played at once, whatever Command behaviors says. Only your songs (the device and your library); any it can't find, it tells you.",
-            "multi-queue", "multi-queue, play Drew by Hoax, play Soju by Hoax, play 5 by Hoax, play I'm in the Band", "(then) stop listening")
+        note("No need to say \"Hey DJ, listen\": pause the music and press Next. Or, on the phone, with your headphones' or the car's buttons (not the app's own, nor the PC), press Next and then Previous within 2 seconds, without pausing: the song you were on comes back where it was, and the DJ listens. Just the steering wheel's buttons are enough. In the car, Android Auto's player screen also has a Hey DJ button.")
 
         head("GOOD TO KNOW")
         note("Outside the DJ, nothing is ever replaced: whatever you ask for is ADDED after the song that's on, and the rest of your queue follows.")
