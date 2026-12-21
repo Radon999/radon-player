@@ -35,6 +35,8 @@ It is downloaded once (about 15 MB) when you turn the switch on.
 
 ## The commands (each can be said several ways)
 
+Each command works anywhere unless it's under **Only in the DJ**.
+
 `<song>`, `<artist>`, `<album>` and `<playlist>` are names you say.
 
 ### Playing and skipping
@@ -82,9 +84,18 @@ It is downloaded once (about 15 MB) when you turn the switch on.
 - Mood journeys: "take me from calm to energetic", "build it up", "wind it down"
 - The same mood as this: "more of this mood", "same mood, other artists"; the opposite: "the opposite of this"
 
-### The DJ itself
-- "start the DJ", "DJ, take over", "stop the DJ", "switch it up", "something else", "what set is this", "be quiet"
-  (skip the talk)
+### Only in the DJ (the ⓘ lists these apart from the rest)
+- **Skip the set** (the owner's): "skip set", "skip this set", "next set", "new set". The rest of this set is left out
+  and the next one starts now (the hands-free way to do what pausing and then pressing Next does).
+- "switch it up", "something else" (a new kind of set now)
+- "what set is this"
+- "be quiet", "skip the talk"
+- "stop the DJ" (the song that's on keeps playing)
+
+### Anywhere
+Everything else in this list works in the DJ and in any other queue (My Music, playlists, albums), each in the way
+"The rules" above say: in the DJ, sets come after the song that's on; anywhere else, everything is added to your queue.
+- "start the DJ", "DJ, take over" (the DJ starts after the song that's on)
 
 ### Asking about the music (spoken answer; in the DJ by the DJ, elsewhere in a short voice line, as you'll only use
 these while listening)
