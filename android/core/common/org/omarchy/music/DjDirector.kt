@@ -667,56 +667,14 @@ object DjDirector {
     /** (blocking) The song asked for: your own copy when the name and artist fit it, else the best fit on Tidal (or
      *  YouTube Music without Tidal), as your own copy if you have one. */
     fun findSong(a: DjCommandRules.AddNext): Track? {
-        // (8.4.34, the owner's: "play 5 by Hoax" didn't find "Five") a number heard either way: as said, as digits, as words
-        for (t in SpokenNumbers.variants(a.title)) for (r in SpokenNumbers.variants(a.artist))
-            findSongAs(DjCommandRules.AddNext(t, r), strict = true)?.let { return it }
-        soundsLike(a)?.let { return it }
-        return findSongAs(a, strict = false)
-    }
-
-    /** (blocking; 8.4.34, the owner's: "if it's a different spelling of Hoax, but it's a similar wording… detect that
-     *  what I'm trying to say is Hoax… for all artists") The song when a name was heard the way it sounds ("Drew by
-     *  Hooks"): the artist of yours whose name sounds like it, then their song whose title sounds like the one said;
-     *  else your streaming service's songs, both names sounding alike. */
-    private fun soundsLike(a: DjCommandRules.AddNext): Track? {
-        val mine = runCatching { mySongs() }.getOrDefault(emptyList())
-        // (8.4.36, the owner's: "play 5 by Hopes"… "it said that Hopes didn't exist") the title first: your songs of
-        // the title said (as said, or with its number either way), then of their artists the one whose name sounds most
-        // like the one heard
-        if (a.artist.isNotBlank() && a.title.isNotBlank()) {
-            val titled = mine.filter { SpokenNumbers.same(cleanTitle(it.title), a.title) }.distinctBy { songKey(it) }
-            val who = titled.map { WholeArtists.lead(it.artist) }
-            SoundAlike.bestLoose(a.artist, who)?.let { step("\"${a.artist}\" taken for ${who[it]}: they have the song"); return titled[it] }
-        }
-        val artists = mine.map { WholeArtists.lead(it.artist) }.filter { it.isNotBlank() }.distinct()
-        if (a.artist.isNotBlank()) SoundAlike.best(a.artist, artists)?.let { i ->
-            val who = artists[i]
-            val theirs = mine.filter { WholeArtists.lead(it.artist) == who || runCatching { Music.creditsArtist(it, who) }.getOrDefault(false) }
-                .distinctBy { songKey(it) }
-            SoundAlike.best(a.title, theirs.map { cleanTitle(it.title) })?.let { return theirs[it] }
-            if (who != a.artist)
-                findSongAs(DjCommandRules.AddNext(a.title, who), strict = true)?.let { return it }
-        }
-        val key = if (Music.sources["tidal"]?.signedIn == true) "tidal" else "ytm"
-        val found = listOf(a.title + " " + a.artist, a.title).distinct().flatMap { q -> runCatching { Music.sources[key]?.search(q) }.getOrNull().orEmpty() }
-        val best = found.firstOrNull { SoundAlike.close(a.title, cleanTitle(it.title)) && (a.artist.isBlank() || SoundAlike.close(a.artist, WholeArtists.lead(it.artist))) }
-            ?: found.filter { SpokenNumbers.same(cleanTitle(it.title), a.title) }.let { t ->   // (8.4.36) the title, then the artist most like it
-                SoundAlike.bestLoose(a.artist, t.map { WholeArtists.lead(it.artist) })?.let { t[it] } }
-            ?: return null
-        return localsOf(listOf(best)).firstOrNull() ?: best
-    }
-
-    private fun findSongAs(a: DjCommandRules.AddNext, strict: Boolean): Track? {
-        val q = a.title + " " + a.artist
-        val words = searchWords(q)
-        val artistWords = searchWords(a.artist)
-        fun fits(t: Track) = SearchRank.score(words, t.title, t.artist, t.album) == SearchRank.EXACT &&
-            artistWords.all { w -> w in searchWords(t.artist) }
-        runCatching { mySongs().firstOrNull { fits(it) } }.getOrNull()?.let { return it }
-        val key = if (Music.sources["tidal"]?.signedIn == true) "tidal" else "ytm"
-        val found = runCatching { Music.sources[key]?.search(q) }.getOrNull().orEmpty()
-        val best = found.firstOrNull { fits(it) } ?: (if (strict) null else SearchRank.best(found, q).firstOrNull()) ?: return null
-        return localsOf(listOf(best)).firstOrNull() ?: best
+        // (8.4.35, the owner's: "songs that you ask for it to play… should only be getting gathered from songs that are
+        // in your library or on the device, never random streaming songs") yours only: on the device and in your
+        // library; the title as said (numbers either way), then the artist said or the one sounding most like it
+        val mine = (runCatching { mySongs() }.getOrDefault(emptyList()) + runCatching { StreamLibrary.songs() }.getOrDefault(emptyList()))
+            .distinctBy { it.id }
+        val i = LibraryFind.best(a.title, a.artist, mine.map { LibraryFind.Song(it.title, it.artist) })
+        step("looked for \"${a.title.take(40)}\" by \"${a.artist.take(40)}\" in ${mine.size} songs of yours: " + (i?.let { "${mine[it].title} by ${mine[it].artist}" } ?: "none"))
+        return i?.let { mine[it] }
     }
 
     /** (8.4.32) What you asked for after a question, as the next set: after the song that's on (and any you queued),

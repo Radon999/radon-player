@@ -290,7 +290,7 @@ object VoiceCommands {
         else -> Dj.kindName(kind) ?: "that set"
     }
 
-    /** "Play / add <song> by <artist> (next / at the end)": found (yours first, else your streaming service's). */
+    /** "Play / add <song> by <artist> (next / at the end)": found among yours only (the device and your library). */
     private fun song(c: Cmd) {
         bg({ DjDirector.findSong(DjCommandRules.AddNext(c.a, c.b)) }) { s ->
             if (s == null) { reply("not_found", name = c.a + if (c.b.isNotBlank()) " by " + c.b else ""); return@bg }
@@ -314,7 +314,7 @@ object VoiceCommands {
 
     /** (8.4.34, the owner's: "if I ask you to play a song but don't give you an artist name… if there are multiple
      *  artists that have the same song name, which artist? It will name them out… if there is only one artist… it would
-     *  just play the song") A song by its name alone: every song of that name (yours, then your streaming service's),
+     *  just play the song") A song by its name alone: every song of that name of yours (the device and your library),
      *  one per artist. One: placed as asked. Several: the DJ names their artists and asks which, then listens. None:
      *  with orAsk ("play Radiohead", "play indie rock"), the words are asked of the DJ as a set; else not found. A name
      *  that's one of your artists' is taken as the artist (orAsk). */
@@ -335,21 +335,20 @@ object VoiceCommands {
         }
     }
 
-    /** (blocking) The songs called title, one per artist (at most 5): your own first, then your streaming service's
+    /** (blocking) The songs of yours called title, one per artist (at most 5)
      *  (as your copy when you have it). Empty when title is one of your artists (with artistToo). */
     private fun songsTitled(title: String, artistToo: Boolean): List<Track> {
         // (8.4.34, the owner's) numbers either way: "5" is "Five"
         val want = SpokenNumbers.key(cleanTitle(title))
         if (want.isEmpty()) return emptyList()
         fun same(t: Track) = SpokenNumbers.key(cleanTitle(t.title)) == want
-        val mine = runCatching { Music.mySongs() }.getOrDefault(emptyList())
+        // (8.4.35, the owner's) yours only (on the device and in your library), never your streaming service's others
+        val mine = (runCatching { Music.mySongs() }.getOrDefault(emptyList()) + runCatching { StreamLibrary.songs() }.getOrDefault(emptyList()))
+            .distinctBy { it.id }
         if (artistToo && mine.any { SpokenNumbers.key(WholeArtists.lead(it.artist)) == want }) return emptyList()
-        val own = mine.filter { same(it) }
-        val key = if (Music.sources["tidal"]?.signedIn == true) "tidal" else "ytm"
-        val found = SpokenNumbers.variants(title).flatMap { q -> runCatching { Music.sources[key]?.search(q) }.getOrNull().orEmpty() }
-            .filter { same(it) }.distinctBy { it.id }
-        val theirs = runCatching { Music.localsOf(found) }.getOrDefault(found)
-        return (own + theirs).distinctBy { norm(WholeArtists.lead(it.artist)) }.take(5)
+        val own = mine.filter { same(it) || LibraryFind.titleKey(it.title) == LibraryFind.titleKey(title) }
+        PlaybackCore.step("songs of yours called \"${title.take(40)}\": ${own.size}")
+        return own.distinctBy { norm(WholeArtists.lead(it.artist)) }.take(5)
     }
 
     private fun orList(xs: List<String>) = if (xs.size <= 1) xs.joinToString() else xs.dropLast(1).joinToString(", ") + " or " + xs.last()
@@ -378,7 +377,7 @@ object VoiceCommands {
         }
     }
 
-    /** An album by name (yours first, else your streaming service's), after this song. (8.4.34, the owner's: "the same
+    /** An album of yours by name, after this song. (8.4.34, the owner's: "the same
      *  for if you ask it to play an album… if you don't give the name of the artist, it would ask you which one. Or if
      *  there was no duplicate, it would play the only album under that name.") With no artist said, every album of that
      *  name, one per artist: one is played; several, the DJ names their artists and asks which. */
@@ -402,7 +401,7 @@ object VoiceCommands {
     /** An album found: its name, its artist, and (blocking) its songs. */
     private class FoundAlbum(val title: String, val artist: String, val songs: () -> List<Track>)
 
-    /** (blocking) The albums called title (by artist, when said): yours first, then your streaming service's, one per
+    /** (blocking) The albums of yours called title (by artist, when said), one per
      *  artist, at most 5. */
     private fun albumsCalled(title: String, artist: String): List<FoundAlbum> {
         // (8.4.34, the owner's) numbers either way: words compared as digits
@@ -418,16 +417,7 @@ object VoiceCommands {
         val exact = mine.filter { (a, _) -> SpokenNumbers.key(cleanTitle(a.title)) == want }
         for ((a, ts) in exact.ifEmpty { mine.filter { (a, _) -> sw(a.title).containsAll(words) } })
             out += FoundAlbum(a.title, WholeArtists.lead(ts[0].artist)) { ts }
-        val key = if (Music.sources["tidal"]?.signedIn == true) "tidal" else "ytm"
-        val src = Music.sources[key]
-        if (src != null) {
-            val found = runCatching { src.find(("$title $artist").trim()) }.getOrNull()
-            val albums = found?.albums.orEmpty().filter { sw(it.title).containsAll(words) && byArtist(it.sub) }
-            val same = albums.filter { SpokenNumbers.key(cleanTitle(it.title)) == want }.ifEmpty { albums }
-            for (a in same) out += FoundAlbum(a.title, WholeArtists.lead(a.sub.substringBefore(" · ").ifBlank { a.sub })) {
-                found?.albumTracks?.get(a.id) ?: runCatching { src.album(a.id) }.getOrDefault(emptyList())
-            }
-        }
+        // (8.4.35, the owner's) yours only: never an album of your streaming service's you haven't got
         return out.filter { it.artist.isNotBlank() || out.size == 1 }.distinctBy { norm(it.artist) }.take(5)
     }
 

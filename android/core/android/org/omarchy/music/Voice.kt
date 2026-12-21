@@ -453,9 +453,11 @@ object Voice {
         // the room. Android lends an app a Bluetooth microphone only over the call link, so the headphones switch to it
         // while the DJ listens (the music is paused then) and back after.
         val undo = headsetMicOn()
+        callLink = undo != null
         val main = android.os.Handler(android.os.Looper.getMainLooper())
         val start = { answerNow { t ->
             WakeWord.hold(false)
+            callLink = false
             if (undo == null) done(t)
             // (8.4.36, the owner's, in the car: "sometimes… the AI doesn't respond… or it takes a while… then finally says
             // something") the reply waited until the car was back from the call link to music: said while it was still
@@ -624,11 +626,18 @@ object Voice {
     /** (8.4.33, the owner's) At least this long to answer, after the beep. */
     const val LISTEN_MS = 6000L
 
+    /** The headphones' or car's microphone in use (they're on the call link). */
+    @Volatile private var callLink = false
+
     /** A short beep: the DJ is listening. */
     fun beep() {
         runCatching {
+            // (8.4.35, the owner's: "the beep is not playing in the car") with the car's or headphones' microphone in
+            // use, they're on the call link and the music's sound isn't heard there: the beep goes out as the call's
+            // sound then
+            val stream = if (callLink) android.media.AudioManager.STREAM_VOICE_CALL else android.media.AudioManager.STREAM_MUSIC
             // (8.4.34, the owner's: "a little bit louder") full volume (80 before), a little longer
-            val g = android.media.ToneGenerator(android.media.AudioManager.STREAM_MUSIC, android.media.ToneGenerator.MAX_VOLUME)
+            val g = android.media.ToneGenerator(stream, android.media.ToneGenerator.MAX_VOLUME)
             g.startTone(android.media.ToneGenerator.TONE_PROP_BEEP, 250)
             android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ runCatching { g.release() } }, 500)
         }
