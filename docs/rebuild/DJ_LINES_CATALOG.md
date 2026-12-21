@@ -662,6 +662,16 @@ calendar fact, and the DJ talking about a song's mood.
 | open-what | Sure, what would you like? |
 | open-what | Go ahead, what should I play? |
 | open-what | Okay, what are you in the mood for? |
+| add-next | ${t.title} by ${names(listOf(t))} is up next. Anything else? |
+| add-next | Done, ${t.title} comes next. Anything else? |
+| add-next | Got it, ${t.title} after this one. Anything else? |
+| add-none | Sorry, I couldn't find $title by $artist. |
+| add-none | I looked, but $title by $artist isn't anywhere I can play it. |
+| ask-next | You got it, that's coming up after this one. |
+| ask-next | Okay, that's next. |
+| ask-next | On it, right after this song. |
+| ask-none | I couldn't find anything for $asked. I'll keep picking. |
+| ask-none | Nothing came up for $asked, so I'll carry on. |
 | open-no | Okay, I'll keep picking. |
 | open-no | Alright, leave it to me. |
 | open-no | No problem, I've got the next one. |
@@ -674,6 +684,9 @@ calendar fact, and the DJ talking about a song's mood.
 | fact-mood-month | $month was your most ${Moods.adjective(mood)} month this year. $pct percent of what you played was $mood. |
 | fact-mood-month | Of all your months this year, $month leaned $mood the most. About $pct percent. |
 | fact-mood-month | Your most $mood month this year? $month, at $pct percent of your plays. |
+| v-c-bittersweet | This one's bittersweet. Happy and sad, both at once. |
+| v-c-bittersweet | A bittersweet one: a little happy, a little sad. |
+| v-c-bittersweet | Happy and sad at the same time, this one. |
 | v-c-moodclash | This one sounds happy, but listen to the words. It's a sad song. |
 | v-c-moodclash | Don't let the bright sound fool you. This one's sad underneath. |
 | v-c-moodclash-up | It sounds sad, but the words are hopeful. |

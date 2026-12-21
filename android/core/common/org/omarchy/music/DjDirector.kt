@@ -611,6 +611,7 @@ object DjDirector {
     }
 
     private val askedSets = HashSet<String>()
+    private var setsUnasked = 0
     /** (8.4.32, the owner's: "I haven't heard a beep that allows me to ask it something") As each set's last song
      *  begins, the DJ asks what you'd like next: a beep, and you just say it (an artist, a mood, anything you'd ask
      *  for). No, or nothing heard: the next set as planned. Only with Answer by voice on, once a set. */
@@ -618,10 +619,61 @@ object DjDirector {
         if (!djVoice || !djAnswer || !Voice.canSpeak || Remote.active || djTalking) return
         if (queue.getOrNull(index + 1)?.dj == t.dj) return   // not the set's last song yet
         if (!askedSets.add(set)) return
+        // (8.4.32, the owner's) every set, every 2 or every 3 (DJ tab)
+        setsUnasked++
+        if (setsUnasked < Prefs.text(DjCommandRules.EVERY_KEY).toIntOrNull()?.coerceIn(1, 3).let { it ?: 1 }) return
+        setsUnasked = 0
         askedAt = now()   // (no mood question straight after)
         step("the DJ asks what you'd like next")
         djAsk(Dj.openQuestion(), OPEN)
     }
+    /** (8.4.32) The song you named, found (yours first, else your streaming service's) and put next; the DJ says so and
+     *  asks "Anything else?" (or says it couldn't find it). */
+    private fun djAddNext(a: DjCommandRules.AddNext) {
+        step("the DJ was asked to add a song next")
+        bg({ djFindSong(a) }) { t, _ ->
+            if (!dj.on) return@bg
+            if (t == null) { djSay(Spoken.humanize(Dj.addNotFound(a.title, a.artist), filler = 0.0)); return@bg }
+            Music.enqueue(listOf(t), "next")
+            djAsk(Dj.addedNext(t), OPEN + "2")
+        }
+    }
+
+    /** (blocking) The song asked for: your own copy when the name and artist fit it, else the best fit on Tidal (or
+     *  YouTube Music without Tidal), as your own copy if you have one. */
+    private fun djFindSong(a: DjCommandRules.AddNext): Track? {
+        val q = a.title + " " + a.artist
+        val words = searchWords(q)
+        val artistWords = searchWords(a.artist)
+        fun fits(t: Track) = SearchRank.score(words, t.title, t.artist, t.album) == SearchRank.EXACT &&
+            artistWords.all { w -> w in searchWords(t.artist) }
+        runCatching { mySongs().firstOrNull { fits(it) } }.getOrNull()?.let { return it }
+        val key = if (Music.sources["tidal"]?.signedIn == true) "tidal" else "ytm"
+        val found = runCatching { Music.sources[key]?.search(q) }.getOrNull().orEmpty()
+        val best = found.firstOrNull { fits(it) } ?: SearchRank.best(found, q).firstOrNull() ?: return null
+        return localsOf(listOf(best)).firstOrNull() ?: best
+    }
+
+    /** (8.4.32) What you asked for after a question, as the next set: after the song that's on (and any you queued),
+     *  not in place of it. */
+    private fun djAskNext(text: String) {
+        if (djBusy != null || !dj.on || Remote.active) return
+        djBusy = "Looking for ${text.trim()}…"
+        bg({ Dj.ask(text) }) { res, _ ->
+            djBusy = null
+            if (!dj.on) return@bg
+            if (res == null) { djSay(Spoken.humanize(Dj.askNothing(text.trim()), filler = 0.0)); return@bg }
+            val keep = queue.take(index + 1)
+            val queued = queue.drop(index + 1).filter { it.queued }
+            val stays = Dj.keysOf(keep.takeLast(1) + queued)
+            val songs = djTag(res, after = (keep + queued).lastOrNull()).filter { t -> TrackKey.of(t).let { it.song !in stays && it.stats !in stays } }
+            if (songs.isEmpty()) return@bg
+            queue = keep + queued + songs
+            afterQueueChange()
+            djSay(Spoken.humanize(Dj.askQueued(), filler = 0.0))
+        }
+    }
+
     /** What an open question's yes brings: nothing of its own (the DJ asks what, then). */
     private const val OPEN = "open"
 
@@ -645,13 +697,15 @@ object DjDirector {
     private fun djHeard(text: String?, yesKind: String) {
         if (text == null || !dj.on) return
         step("the DJ heard an answer (${text.length} letters)")
+        // (8.4.32, the owner's) "Add Ashtray by Hippo Campus next": that song next, then "Anything else?"
+        DjCommandRules.addNext(text)?.let { djAddNext(it); return }
         val said = MoodSetRules.answer(text)
         // (8.4.32) the open question: what you said is what you asked for; a bare yes, and the DJ asks what
         if (yesKind == OPEN) when {
             said == "no" -> djSay(Spoken.humanize(Dj.openNoLine(), filler = 0.0))
             said == "yes" && text.trim().split(Regex("\\s+")).size <= 2 -> djAsk(Dj.openWhat(), OPEN + "2")
-            else -> djSwitch(ask = text)
-        } else if (yesKind == OPEN + "2") { if (said != "no") djSwitch(ask = text) else djSay(Spoken.humanize(Dj.openNoLine(), filler = 0.0)) }
+            else -> djAskNext(text)
+        } else if (yesKind == OPEN + "2") { if (said != "no") djAskNext(text) else djSay(Spoken.humanize(Dj.openNoLine(), filler = 0.0)) }
         else when (said) {
             "yes" -> djChangeCourse(yesKind, Dj.answerLine(true))
             "no" -> djSay(Spoken.humanize(Dj.answerLine(false), filler = 0.0))

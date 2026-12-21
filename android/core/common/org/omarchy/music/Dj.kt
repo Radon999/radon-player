@@ -1865,6 +1865,13 @@ object Dj {
         "Got a request for the next one? Say it after the beep.",
         "Any requests? After the beep, or I'll keep picking.")
     fun openWhat(): String = say("open-what", "Sure, what would you like?", "Go ahead, what should I play?", "Okay, what are you in the mood for?")
+    fun addedNext(t: Track): String = say("add-next", "${t.title} by ${names(listOf(t))} is up next. Anything else?",
+        "Done, ${t.title} comes next. Anything else?", "Got it, ${t.title} after this one. Anything else?")
+    fun addNotFound(title: String, artist: String): String = say("add-none", "Sorry, I couldn't find $title by $artist.",
+        "I looked, but $title by $artist isn't anywhere I can play it.")
+    fun askQueued(): String = say("ask-next", "You got it, that's coming up after this one.", "Okay, that's next.", "On it, right after this song.")
+    fun askNothing(asked: String): String = say("ask-none", "I couldn't find anything for $asked. I'll keep picking.",
+        "Nothing came up for $asked, so I'll carry on.")
     fun openNoLine(): String = say("open-no", "Okay, I'll keep picking.", "Alright, leave it to me.", "No problem, I've got the next one.")
 
     /** After your answer: yes (a new set coming), or no (on as before). */
@@ -1940,7 +1947,12 @@ object Dj {
         }
         // (8.4, the owner's) The DJ talks about moods: a song that sounds one way and says another, what it's about, its energy
         val (sounds, words, meaning) = Moods.soundAndWords(t)
-        if (sounds == "Happy" && words == "Sad") out["c-moodclash:$id"] = say("v-c-moodclash",
+        // (8.4.32, the owner's) a Bittersweet song is just happy and sad at once: which part is the sound and which the
+        // words isn't sure enough to say
+        if ("Bittersweet" in runCatching { Moods.all(t) }.getOrDefault(emptyList())) out["c-moodclash:$id"] = say("v-c-bittersweet",
+            "This one's bittersweet. Happy and sad, both at once.", "A bittersweet one: a little happy, a little sad.",
+            "Happy and sad at the same time, this one.")
+        else if (sounds == "Happy" && words == "Sad") out["c-moodclash:$id"] = say("v-c-moodclash",
             "This one sounds happy, but listen to the words. It's a sad song.", "Don't let the bright sound fool you. This one's sad underneath.")
         else if (sounds == "Sad" && words == "Happy") out["c-moodclash:$id"] = say("v-c-moodclash-up",
             "It sounds sad, but the words are hopeful.", "A sad sound, but happy words. Listen closely.")

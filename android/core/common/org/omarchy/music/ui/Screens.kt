@@ -943,8 +943,30 @@ private fun androidx.compose.foundation.lazy.LazyListScope.djView(ui: Ui, ask: S
                     org.omarchy.music.DjDirector.djMicSync()
                     if (answer) runCatching { org.omarchy.music.Voice.prepareListening() }   // Linux: the listening model, fetched ahead
                 }
-                Chip(if (answer) "Answer by voice: on (a beep after a question, then just talk)" else "Answer by voice: off", answer) {
-                    answer = !answer; org.omarchy.music.DjDirector.chooseDjAnswer(answer) }
+                var sayAbout by remember { mutableStateOf(false) }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Chip(if (answer) "Answer by voice: on (a beep after a question, then just talk)" else "Answer by voice: off", answer) {
+                        answer = !answer; org.omarchy.music.DjDirector.chooseDjAnswer(answer) }
+                    // (8.4.32, the owner's) everything you can say after the beep
+                    InfoDot(false, "What you can say to the DJ") { sayAbout = true }
+                }
+                if (sayAbout) InfoDialog("What you can say to the DJ", org.omarchy.music.DjCommandRules.HELP, "") { sayAbout = false }
+                // (8.4.32, the owner's) how often it asks what you'd like next
+                if (answer) {
+                    var every by remember { mutableStateOf(org.omarchy.music.Prefs.text(org.omarchy.music.DjCommandRules.EVERY_KEY).toIntOrNull()?.coerceIn(1, 3) ?: 1) }
+                    var open by remember { mutableStateOf(false) }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Asks what you'd like next: ", style = T.sub)
+                        Box {
+                            Chip(org.omarchy.music.DjCommandRules.everyName(every) + "  ▾", false) { open = true }
+                            androidx.compose.material3.DropdownMenu(open, { open = false }, containerColor = C.light) {
+                                for (n in org.omarchy.music.DjCommandRules.EVERY) androidx.compose.material3.DropdownMenuItem(
+                                    text = { Text((if (n == every) "✓ " else "") + org.omarchy.music.DjCommandRules.everyName(n), style = T.body) },
+                                    onClick = { every = n; open = false; org.omarchy.music.Prefs.setText(org.omarchy.music.DjCommandRules.EVERY_KEY, n.toString()) })
+                            }
+                        }
+                    }
+                }
             }
             // (8.4.5, the owner's) Mood sets: a tick to leave them out of the DJ (moods are in beta), with its ⓘ
             Row(verticalAlignment = Alignment.CenterVertically) {
