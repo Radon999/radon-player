@@ -2,6 +2,7 @@ package org.omarchy.music
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class VoiceReplyRulesTest {
@@ -17,11 +18,20 @@ class VoiceReplyRulesTest {
             "what_tempo", "time_left", "queue_left", "play_count", "what_mood", "not_found", "unknown", "nothing_playing")
         for (k in kinds) assertTrue(k, (VoiceReplyRules.LINES[k]?.size ?: 0) >= 2 || k in setOf("quiet"))
     }
-    @Test fun namesFilledIn() = assertEquals("Okay, Ashtray is up next.",
+    @Test fun namesFilledIn() = assertEquals("Okay, Ashtray comes on next.",
         VoiceReplyRules.fill(VoiceReplyRules.LINES.getValue("add_next")[0], song = "Ashtray", artist = "Hippo Campus"))
     @Test fun timeLeftSaid() {
         assertEquals("3 minutes and 20 seconds", VoiceReplyRules.duration(200))
         assertEquals("1 minute", VoiceReplyRules.duration(60))
         assertEquals("45 seconds", VoiceReplyRules.duration(45))
+    }
+
+    @Test fun repliesKeepToTheDjsRules() {
+        // as DjLinesTest holds the DJ's own lines: no playlist-machine phrases, no shouting, no dots
+        val machine = Regex("next up|up next|here is a playlist|as an ai|based on your listening", RegexOption.IGNORE_CASE)
+        for ((k, lines) in VoiceReplyRules.LINES) for (l in lines) {
+            assertFalse("$k: $l", machine.containsMatchIn(l))
+            assertFalse("$k: $l", '!' in l || ".." in l || '…' in l)
+        }
     }
 }

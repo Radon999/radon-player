@@ -662,7 +662,7 @@ calendar fact, and the DJ talking about a song's mood.
 | open-what | Sure, what would you like? |
 | open-what | Go ahead, what should I play? |
 | open-what | Okay, what are you in the mood for? |
-| add-next | ${t.title} by ${names(listOf(t))} is up next. Anything else? |
+| add-next | ${t.title} by ${names(listOf(t))} comes on right after this one. Anything else? |
 | add-next | Done, ${t.title} comes next. Anything else? |
 | add-next | Got it, ${t.title} after this one. Anything else? |
 | add-none | Sorry, I couldn't find $title by $artist. |

@@ -1865,7 +1865,7 @@ object Dj {
         "Got a request for the next one? Say it after the beep.",
         "Any requests? After the beep, or I'll keep picking.")
     fun openWhat(): String = say("open-what", "Sure, what would you like?", "Go ahead, what should I play?", "Okay, what are you in the mood for?")
-    fun addedNext(t: Track): String = say("add-next", "${t.title} by ${names(listOf(t))} is up next. Anything else?",
+    fun addedNext(t: Track): String = say("add-next", "${t.title} by ${names(listOf(t))} comes on right after this one. Anything else?",
         "Done, ${t.title} comes next. Anything else?", "Got it, ${t.title} after this one. Anything else?")
     fun addNotFound(title: String, artist: String): String = say("add-none", "Sorry, I couldn't find $title by $artist.",
         "I looked, but $title by $artist isn't anywhere I can play it.")
