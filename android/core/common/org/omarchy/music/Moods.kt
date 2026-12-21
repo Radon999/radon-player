@@ -7,6 +7,7 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import java.io.File
@@ -1398,7 +1399,20 @@ object Moods {
     const val AI_ON = "moods_ai"
     /** Set once "Read again with AI" has gone through the songs read on the device (or you chose to keep them). */
     const val AI_AGAIN_DONE = "moods_ai_again_done"
-    private const val AI_MODEL = "claude-haiku-4-5"
+    /** (8.4.28, the owner's) The model chosen in Settings (Cheapest, Balanced, Best: [AiModelRules]). */
+    fun aiChoice(): AiModelRules.Choice = AiModelRules.of(Prefs.text(AiModelRules.PREF))
+    /** A request to the chosen model: its thinking kept short (effort low; these models always think a little, and that
+     *  counts in max_tokens), and on Opus and Sonnet a declined reading handed to another model by Anthropic itself. */
+    private fun aiBody(c: AiModelRules.Choice, maxTokens: Int, rest: Map<String, JsonElement>): Pair<JsonObject, Map<String, String>> {
+        val m = LinkedHashMap<String, JsonElement>()
+        m["model"] = JsonPrimitive(c.model); m["max_tokens"] = JsonPrimitive(maxTokens)
+        m["output_config"] = JsonObject(mapOf("effort" to JsonPrimitive("low")))
+        if (AiModelRules.fallbacks(c)) m["fallbacks"] = JsonPrimitive("default")
+        m.putAll(rest)
+        val head = LinkedHashMap<String, String>(); head["anthropic-version"] = "2023-06-01"
+        if (AiModelRules.fallbacks(c)) head["anthropic-beta"] = "server-side-fallback-2026-07-01"
+        return JsonObject(m) to head
+    }
     /** The AI reading's switch: as you set it; until you do, on once a key is saved. */
     fun aiSwitch(): Boolean = Prefs.on(AI_ON, Prefs.text(AI_KEY).isNotBlank())
     /** Whether songs' words are read by the AI (the switch on, and a key). */
@@ -1556,9 +1570,9 @@ object Moods {
             if (answered.compareAndSet(false, true)) { val why = "Anthropic didn't answer within 25 seconds (no internet, or it's busy): try again"; aiStatus = why; done(why) }
         }
         Music.bg({
-            val body = JsonObject(mapOf("model" to JsonPrimitive(AI_MODEL), "max_tokens" to JsonPrimitive(5),
+            val (body, head) = aiBody(aiChoice(), 64, mapOf(
                 "messages" to JsonArray(listOf(JsonObject(mapOf("role" to JsonPrimitive("user"), "content" to JsonPrimitive("Say ok")))))))
-            try { httpJson("https://api.anthropic.com/v1/messages", mapOf("x-api-key" to key, "anthropic-version" to "2023-06-01"), jsonBody(body)); "" }
+            try { httpJson("https://api.anthropic.com/v1/messages", head + ("x-api-key" to key), jsonBody(body)); "" }
             catch (e: HttpError) { aiWhy(e) }
             catch (e: Exception) { "couldn't reach Anthropic: ${hideKey(e.message.orEmpty()).take(100)}" }
         }) { r, err -> if (answered.compareAndSet(false, true)) {
@@ -1575,17 +1589,15 @@ object Moods {
         val soundNote = if (runCatching { MoodRules.soundWordsDisagree(heard, LyricsMood.read(words)) }.getOrDefault(false) && heard != null)
             "\n\nHow it sounds (measured from the audio; the words seem to say otherwise, so weigh both): " + MoodWhyRules.soundWords(heard) else ""
         val ask = "Song: ${t.title} by ${t.artist}" + soundNote + "\n\nLyrics:\n" + words.take(8000)
-        val body = JsonObject(mapOf(
-            "model" to JsonPrimitive(AI_MODEL),
-            "max_tokens" to JsonPrimitive(450),
+        val (body, head) = aiBody(aiChoice(), 4000, mapOf(
             // (8.4.4) with the mood examples (yours and the owner's): kept in the AI's cache, as it's the same for every song
             "system" to JsonArray(listOf(JsonObject(mapOf("type" to JsonPrimitive("text"),
                 "text" to JsonPrimitive(AI_SYSTEM + runCatching { MoodExamples.refresh(); MoodExamples.forAi() }.getOrDefault("")),
                 "cache_control" to JsonObject(mapOf("type" to JsonPrimitive("ephemeral"))))))),
             "messages" to JsonArray(listOf(JsonObject(mapOf("role" to JsonPrimitive("user"), "content" to JsonPrimitive(ask))))),
         ))
-        val res = httpJson("https://api.anthropic.com/v1/messages",
-            mapOf("x-api-key" to key, "anthropic-version" to "2023-06-01"), jsonBody(body))
+        val res = httpJson("https://api.anthropic.com/v1/messages", head + ("x-api-key" to key), jsonBody(body))
+        if (res["stop_reason"].str == "refusal") error("the model declined to read this song")
         val text = res["content"].list.firstOrNull { it["type"].str == "text" }["text"].str ?: error("no answer")
         val from = text.indexOf('{'); val to = text.lastIndexOf('}')
         if (from < 0 || to <= from) error("no answer")

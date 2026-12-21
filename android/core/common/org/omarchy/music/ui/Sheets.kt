@@ -1144,6 +1144,23 @@ private fun LyricsMoodsLines(ui: Ui) {
                 }
             }
         }
+        // (8.4.28, the owner's) Which Claude reads the lyrics, with about what each costs, per song and for 4,000 songs
+        var model by remember { mutableStateOf(org.omarchy.music.Moods.aiChoice()) }
+        Line("AI model", model.label + ": " + model.name, true) {
+            Pill("Change…", quiet = true) {
+                Ui.current?.choices = "Which Claude reads your lyrics? (about what it costs your Anthropic account)" to
+                    org.omarchy.music.AiModelRules.ALL.map { c ->
+                        ((if (c.id == model.id) "✓ " else "") + org.omarchy.music.AiModelRules.line(c) + ": " + c.about) to {
+                            org.omarchy.music.Prefs.setText(org.omarchy.music.AiModelRules.PREF, c.id); model = c
+                            Music.toast("Lyrics are read by ${c.name} from now on")
+                        }
+                    }
+            }
+        }
+        for (c in org.omarchy.music.AiModelRules.ALL)
+            Text((if (c.id == model.id) "● " else "○ ") + org.omarchy.music.AiModelRules.line(c),
+                style = if (c.id == model.id) T.sub.copy(color = C.accent) else T.sub)
+        Text(org.omarchy.music.AiModelRules.NOTE, style = T.sub, modifier = Modifier.padding(top = 4.dp, bottom = 4.dp))
         // The answer right here (a toast can hide behind this sheet)
         if (testing) Text("Testing the key with Anthropic…", style = T.sub)
         else if (tested.isNotEmpty()) Text(org.omarchy.music.Moods.hideKey(tested),

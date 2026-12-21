@@ -2,6 +2,10 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 8.4.28: Choose which Claude reads your lyrics (Android, Windows and Linux)
+
+- **Choose the AI model:** with your own Anthropic key, Settings › AI reading of lyrics › AI model picks which Claude reads your songs' lyrics, and shows about what each costs, per song and for a library of 4,000 songs: **Cheapest** (Claude Haiku 5.5, under 0.05¢ a song, about $1), **Balanced** (Claude Sonnet 5.5, about 0.6¢, about $25) or **Best** (Claude Opus 5.5, about 1.2¢, about $45). Every song is read once, so a library is paid for once. Cheapest is the starting choice, and it's newer and cheaper than the model used before (Claude Haiku 4.5). Songs read already keep their reading.
+
 ## 8.4.27: Streaming songs in your library get moods and play in the DJ, YouTube Music plays again (Android, Windows and Linux)
 
 - **Streaming songs get moods and play in the DJ:** for anyone who streams rather than downloads. The streamed songs in your library get moods like your files: the ones in your favorites, in playlists you made, and ones you put in with the new **Add to My Library** (a song's options, for a streamed song; **Remove from My Library** takes it out; added songs show in My music). Scan moods hears them from their stream (on the phone on Wi-Fi only, unless Settings › Scanner › Lyrics & moods › **Scan streamed songs on mobile data** is on), they show in the mood lists, can have Mood is right / wrong, and their moods are kept in a file of their own, synced between your devices and in backups. Streamed songs outside your library (search results, radios) still get no moods.
