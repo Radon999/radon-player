@@ -26,6 +26,8 @@
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <!-- The Visualizer tab: Android's Visualizer reads the app's own sound only, but asks for this. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- (8.4.33) Bluetooth headphones' microphone for answering the DJ -->
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Lyrics into your own files (not the app's downloads): Android 11 and up ask for All files access -->
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:ignore="ScopedStorage" />

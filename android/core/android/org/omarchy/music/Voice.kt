@@ -448,37 +448,113 @@ object Voice {
     fun answer(done: (String?) -> Unit) {
         // (8.4.33) hands-free's microphone let go while this listens
         WakeWord.hold(true)
-        answerNow { t -> WakeWord.hold(false); done(t) }
+        // (8.4.33, the owner's: "it's important that the hands-free works with headphones") Bluetooth headphones (or a
+        // car) with a microphone: the answer is heard through theirs, not the phone's, which may be in a pocket or across
+        // the room. Android lends an app a Bluetooth microphone only over the call link, so the headphones switch to it
+        // while the DJ listens (the music is paused then) and back after.
+        val undo = headsetMicOn()
+        val start = { answerNow { t -> undo?.invoke(); WakeWord.hold(false); done(t) } }
+        if (undo == null) start() else android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(start, SCO_MS)
     }
+
+    /** How long Bluetooth headphones take to switch to their microphone. */
+    private const val SCO_MS = 1300L
+
+    /** Bluetooth headphones or a car with a microphone, connected: their microphone used for listening. Returns how to
+     *  switch back, or null (none connected, or Android wouldn't). */
+    private fun headsetMicOn(): (() -> Unit)? = runCatching {
+        val am = Music.ctx.getSystemService(android.media.AudioManager::class.java) ?: return@runCatching null
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            val d = am.availableCommunicationDevices.firstOrNull {
+                it.type == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO || it.type == android.media.AudioDeviceInfo.TYPE_BLE_HEADSET
+            } ?: return@runCatching null
+            if (!am.setCommunicationDevice(d)) { SoundLog.note("couldn't listen through ${d.productName}'s microphone: the phone's instead"); return@runCatching null }
+            SoundLog.note("listening through ${d.productName}'s microphone")
+            val undo: () -> Unit = { runCatching { am.clearCommunicationDevice() } }
+            undo
+        } else {
+            val bt = am.getDevices(android.media.AudioManager.GET_DEVICES_INPUTS).firstOrNull { it.type == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO }
+                ?: return@runCatching null
+            if (!am.isBluetoothScoAvailableOffCall) return@runCatching null
+            @Suppress("DEPRECATION") am.startBluetoothSco()
+            @Suppress("DEPRECATION") am.isBluetoothScoOn = true
+            SoundLog.note("listening through ${bt.productName}'s microphone")
+            val undo: () -> Unit = { runCatching { @Suppress("DEPRECATION") am.isBluetoothScoOn = false; @Suppress("DEPRECATION") am.stopBluetoothSco() } }
+            undo
+        }
+    }.onFailure { Crashes.caught(it) }.getOrNull()
+
+    /** (8.4.33, the owner's: "make sure that it gives you 5 seconds") Listening lasts at least LISTEN_MS after the beep:
+     *  Android's speech recognition often gives up after a second or two of quiet, so it's started again until then;
+     *  once you've begun talking it waits for you to finish (up to ANSWER_MS, plus a little while you're still talking). */
     private fun answerNow(done: (String?) -> Unit) {
         val ctx = Music.ctx
         val main = android.os.Handler(android.os.Looper.getMainLooper())
         val allowed = ctx.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED
         if (!allowed || !runCatching { android.speech.SpeechRecognizer.isRecognitionAvailable(ctx) }.getOrDefault(false)) { main.post { done(null) }; return }
-        main.post {
-            var finished = false
-            val r = runCatching { android.speech.SpeechRecognizer.createSpeechRecognizer(ctx) }.getOrNull()
-            if (r == null) { done(null); return@post }
-            fun end(t: String?) { if (finished) return; finished = true; runCatching { r.destroy() }; done(t?.takeIf { it.isNotBlank() }) }
-            r.setRecognitionListener(object : android.speech.RecognitionListener {
-                override fun onResults(b: android.os.Bundle?) = end(b?.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull())
-                override fun onError(error: Int) = end(null)
+        main.post { Listening(main, done).begin() }
+    }
+
+    private class Listening(val main: android.os.Handler, val done: (String?) -> Unit) {
+        var finished = false
+        var speaking = false
+        var began = 0L
+        var r: android.speech.SpeechRecognizer? = null
+        val intent: android.content.Intent = android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            .putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            .putExtra(android.speech.RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, Voice.LISTEN_MS)
+            .putExtra(android.speech.RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1500L)
+
+        fun begin() {
+            Voice.beep()
+            began = System.currentTimeMillis() + 300
+            main.postDelayed({ listen() }, 300)
+            main.postDelayed({ deadline() }, Voice.ANSWER_MS)
+        }
+        fun end(t: String?) {
+            if (finished) return
+            finished = true
+            runCatching { r?.destroy() }; r = null
+            done(t?.takeIf { it.isNotBlank() })
+        }
+        fun listen() {
+            if (finished) return
+            runCatching { r?.destroy() }
+            val rec = runCatching { android.speech.SpeechRecognizer.createSpeechRecognizer(Music.ctx) }.getOrNull() ?: return end(null)
+            r = rec
+            rec.setRecognitionListener(object : android.speech.RecognitionListener {
+                override fun onResults(b: android.os.Bundle?) {
+                    val t = b?.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
+                    if (!t.isNullOrBlank()) end(t) else again()
+                }
+                override fun onError(error: Int) {
+                    // no permission, or the recognizer can't be had: trying again won't help
+                    if (error == android.speech.SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) end(null) else again()
+                }
                 override fun onReadyForSpeech(p: android.os.Bundle?) {}
-                override fun onBeginningOfSpeech() {}
+                override fun onBeginningOfSpeech() { speaking = true }
                 override fun onRmsChanged(v: Float) {}
                 override fun onBufferReceived(b: ByteArray?) {}
                 override fun onEndOfSpeech() {}
                 override fun onPartialResults(b: android.os.Bundle?) {}
                 override fun onEvent(t: Int, b: android.os.Bundle?) {}
             })
-            val i = android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-                .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                .putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS, 1)
-            beep()
-            main.postDelayed({ if (!finished) runCatching { r.startListening(i) }.onFailure { end(null) } }, 300)
-            main.postDelayed({ end(null) }, ANSWER_MS)
+            runCatching { rec.startListening(intent) }.onFailure { again() }
+        }
+        /** Gave up with nothing heard: again, while there's still time. */
+        fun again() {
+            if (finished) return
+            speaking = false
+            if (System.currentTimeMillis() - began < Voice.LISTEN_MS - 700) main.postDelayed({ listen() }, 200) else end(null)
+        }
+        /** Time's up, unless you're talking then (a few more seconds to finish). */
+        fun deadline() {
+            if (finished) return
+            if (speaking && System.currentTimeMillis() - began < Voice.ANSWER_MS + 5000) main.postDelayed({ deadline() }, 500) else end(null)
         }
     }
+
     /** (8.4) Keep the microphone ready for answers while another app is in front (on: the DJ playing with Answer by
      *  voice on; best called while the app is on screen, as Android only allows it then). */
     fun keepListening(on: Boolean) = DjMicService.keep(on)
@@ -487,6 +563,8 @@ object Voice {
 
     /** How long the DJ waits for an answer before carrying on. */
     const val ANSWER_MS = 8000L
+    /** (8.4.33, the owner's) At least this long to answer, after the beep. */
+    const val LISTEN_MS = 6000L
 
     /** A short beep: the DJ is listening. */
     fun beep() {

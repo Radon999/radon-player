@@ -715,15 +715,49 @@ object DjDirector {
         return true
     }
 
-    /** (8.4.33) A question said (or shown, without the voice), then a beep and a few seconds of listening, the music
-     *  turned down meanwhile. done(what was heard, or null). */
-    /** (8.4.33) After a wake word: the music turned down, a beep, and a few seconds of listening. done(what was heard). */
+    /** (8.4.33) After a wake word: the music paused, a beep, and a few seconds of listening (at least 5), then the
+     *  music on again. done(what was heard). */
     fun voiceListen(done: (String?) -> Unit) {
-        djDuck(true)
-        Voice.answer { heard -> scope.launch(Dispatchers.Main) { if (!djTalking) djDuck(false); done(heard) } }
+        val hold = askPause()
+        Voice.answer { heard -> scope.launch(Dispatchers.Main) { askResume(hold); done(heard) } }
     }
 
+    // (8.4.33, the owner's: "when it is waiting for a response from the user, I want to make sure that music is paused…
+    // and played again once the response is given") The DJ asking you something, or listening after "Hey DJ": the music
+    // is paused from the question until you've answered (or the listening is over), then goes on from where it was.
+    // Lines that aren't questions (a set's line, a reply) are still said over the music, turned down.
+    private var askHolds = 0L
+    private var pausedForAsk = 0L   // the hold that paused the music (0: none)
+
+    /** The music paused for a question (only if it's playing: music you paused stays paused). Returns this hold. */
+    private fun askPause(): Long {
+        val mine = ++askHolds
+        val p = player ?: return mine
+        if (pausedForAsk == 0L && (p.isPlaying || p.playWhenReady)) {
+            pausedForAsk = mine
+            duckJob?.cancel()
+            p.pause()
+            step("the DJ asks you: music paused")
+            // never left paused: back on after a minute, whatever happened to the question
+            scope.launch(Dispatchers.Main) { delay(60_000); if (pausedForAsk == mine) askResume(mine) }
+        }
+        return mine
+    }
+
+    /** The music back on after the question it was paused for (as loud as it was: up unless the DJ is talking). */
+    private fun askResume(hold: Long) {
+        if (pausedForAsk == 0L || pausedForAsk != hold) return
+        pausedForAsk = 0L
+        val p = player ?: return
+        if (!djTalking) { ducked = false; if (!bitPerfectNow()) p.volume = 1f }
+        if (!p.isPlaying) p.play()
+        step("the DJ heard you: music on")
+    }
+
+    /** (8.4.33) A question said (or shown, without the voice), then a beep and a few seconds of listening, the music
+     *  paused meanwhile. done(what was heard, or null). */
     fun voiceAsk(question: String, done: (String?) -> Unit) {
+        val hold = askPause()   // (the owner's) paused while the DJ asks you, and until you answer
         val spoke = voiceSay(question)
         if (!spoke) toast(question)
         val mine = djTurn
@@ -731,9 +765,8 @@ object DjDirector {
             delay(if (spoke) 800 else 300)
             var waited = 0
             while (djTalking && waited < 25_000) { delay(200); waited += 200 }
-            if (djTurn != mine) { done(null); return@launch }
-            djDuck(true)
-            Voice.answer { heard -> scope.launch(Dispatchers.Main) { if (!djTalking) djDuck(false); done(heard) } }
+            if (djTurn != mine) { askResume(hold); done(null); return@launch }
+            Voice.answer { heard -> scope.launch(Dispatchers.Main) { askResume(hold); done(heard) } }
         }
     }
 
@@ -744,6 +777,9 @@ object DjDirector {
      *  turned down meanwhile), without bringing the app to the front. Yes: a set of yesKind; no: on as before; anything
      *  else: asked for as a request. Nothing heard: on as before. */
     private fun djAsk(question: String, yesKind: String) {
+        // (8.4.33, the owner's) with Answer by voice on, the music is paused from the question until you've answered
+        // (it played on under the question and the next song began before "yes" could be said)
+        val hold = if (djAnswer && djVoice && Voice.canSpeak && !Remote.active) askPause() else 0L
         djSay(Spoken.humanize(question, filler = 0.0))
         if (!djAnswer) return
         val mine = djTurn
@@ -751,9 +787,8 @@ object DjDirector {
             delay(800)
             var waited = 0
             while (djTalking && waited < 25_000) { delay(200); waited += 200 }
-            if (djTurn != mine || !dj.on) return@launch   // something else was said since
-            djDuck(true)
-            Voice.answer { heard -> scope.launch(Dispatchers.Main) { if (djTurn == mine && !djTalking) djDuck(false); djHeard(heard, yesKind) } }
+            if (djTurn != mine || !dj.on) { askResume(hold); return@launch }   // something else was said since
+            Voice.answer { heard -> scope.launch(Dispatchers.Main) { askResume(hold); djHeard(heard, yesKind) } }
         }
     }
 
