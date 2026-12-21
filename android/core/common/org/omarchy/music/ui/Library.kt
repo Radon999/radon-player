@@ -469,6 +469,47 @@ private fun MoodsWords(ui: Ui, counts: org.omarchy.music.Moods.Counts) {
         lyrics.counts?.let { c ->
             Text("Lyrics in files: %,d · kept in the app: %,d · still to find: %,d".format(c.inFiles, c.inApp, c.toFind), style = T.sub)
         }
+        // (8.4.29, the owner's) the songs left out of those counts, each with why
+        if (counts.total > 0 && (counts.full < counts.total || counts.words < counts.total)) WhyNotAll()
+    }
+}
+
+/** (8.4.29, the owner's) Why not all songs?: every song whose sound isn't heard whole or whose words aren't read, and why. */
+@Composable
+private fun WhyNotAll() {
+    var list by remember { mutableStateOf<List<Triple<Track, String, String>>?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    Pill(if (busy) "Looking…" else "Why not all songs?…", quiet = true) {
+        if (!busy) { busy = true
+            Music.bg({ org.omarchy.music.Moods.notDone() }) { r, _ -> busy = false; list = r.orEmpty()
+                if (r.isNullOrEmpty()) Music.toast("Every song is heard and read") }
+        }
+    }
+    val l = list
+    if (!l.isNullOrEmpty()) {
+        fun line(x: Triple<Track, String, String>) = "${x.first.title} · ${x.first.artist.split(",")[0].trim()}"
+        val sound = l.count { it.second == "Sound" }; val words = l.count { it.second == "Words" }
+        AlertDialog(onDismissRequest = { list = null }, containerColor = C.light,
+            title = { Text("Why not all songs?", style = T.head) },
+            text = {
+                Column {
+                    Text("Sound not heard whole: %,d · words not read: %,d. Each song, and why:".format(sound, words), style = T.sub)
+                    LazyColumn(Modifier.heightIn(max = 420.dp).padding(top = 6.dp)) {
+                        items(l.size) { i ->
+                            val x = l[i]
+                            Column(Modifier.padding(vertical = 5.dp)) {
+                                Text(line(x), style = T.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text((if (x.second == "Sound") "Sound: " else "Words: ") + x.third, style = T.sub)
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton({ list = null }) { Text("Close", color = C.accent) } },
+            dismissButton = { TextButton({
+                copyText("Why not all songs", l.joinToString("\n") { x -> line(x) + " — " + x.second + ": " + x.third })
+                Music.toast("Copied")
+            }) { Text("Copy", color = C.muted) } })
     }
 }
 

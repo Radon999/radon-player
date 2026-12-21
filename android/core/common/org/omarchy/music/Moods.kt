@@ -34,7 +34,9 @@ data class MoodEntry(val mtime: Long = 0, val sound: SoundFeatures? = null, val 
                      /** (8.4.28) when the song last couldn't be heard (seconds; 0: never): it waits a week before the
                       *  next try, and isn't counted by Scan moods meanwhile (a stream that comes in pieces, a file that
                       *  can't be read) */
-                     val noSound: Long = 0) {
+                     val noSound: Long = 0,
+                     /** (8.4.29) why it couldn't be heard, in a few words (Why not all songs?) */
+                     val noSoundWhy: String = "") {
     /** (8.4.3) Moods you chose that a scan may change: shown as yours until a rescan, a reset or Moods match. */
     val own: String get() = picked.ifEmpty { soft }
     /** The mood that's settled, not worked out: yours, or one in the file that the app didn't put there. */
@@ -600,6 +602,51 @@ object Moods {
         }
     }
 
+    /** (8.4.29, the owner's) The songs whose sound isn't heard whole or whose words aren't read, each with why, in plain
+     *  words (Why not all songs?): (song, "Sound" or "Words", why). Blocking. */
+    fun notDone(): List<Triple<Track, String, String>> {
+        load()
+        val out = ArrayList<Triple<Track, String, String>>()
+        val seen = HashSet<String>()
+        fun day(sec: Long) = if (sec <= 0) "" else java.time.Instant.ofEpochSecond(sec).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString()
+        for (t in runCatching { moodSongs() }.getOrDefault(emptyList())) {
+            val p = pathOf(t) ?: continue
+            if (!seen.add(p)) continue
+            val e = synchronized(lock) { known[p] }
+            val example = e?.own.isNullOrEmpty() && runCatching { MoodExamples.moodsOf(t) }.getOrNull() != null
+            // Why Scan moods leaves it as it is (the same for its sound and its words)
+            val left = when {
+                e?.picked?.isNotEmpty() == true -> "you gave it its moods yourself (Tagger, kept for good), so Scan moods leaves it as it is"
+                example -> "it's a mood example, so it has the moods you said and needs no scan"
+                MoodMatch.takes && e?.kept?.isNotEmpty() == true -> "it follows the moods your main device gave it (Moods match)"
+                settled(e) -> "its file already holds moods put there elsewhere (your other device, another app or by hand), so Scan moods doesn't change them"
+                else -> null
+            }
+            if (e == null || e.full != true) {
+                val why = left ?: when {
+                    e == null -> "not looked at yet: the next Scan moods hears it"
+                    streamWaits(p) -> "a streamed song: on the phone it waits for Wi-Fi (or turn on Scan streamed songs on mobile data)"
+                    soundWaits(e) -> "it couldn't be heard on ${day(e.noSound)}" + (if (e.noSoundWhy.isNotEmpty()) " (${e.noSoundWhy})" else "") + ": tried again a week later"
+                    heardHere(e) -> "heard before 8.4, a minute from its middle rather than whole: Scan moods never hears a song twice (Settings › Reset mood and lyrics scans hears it whole)"
+                    e.noSound > 0 -> "it couldn't be heard on ${day(e.noSound)}" + (if (e.noSoundWhy.isNotEmpty()) " (${e.noSoundWhy})" else "") + ": the next Scan moods tries again"
+                    else -> "waiting for Scan moods"
+                }
+                out += Triple(t, "Sound", why)
+            }
+            if (e == null || e.lyr.isEmpty()) {
+                val why = left ?: when {
+                    e == null -> "not looked at yet: the next Scan moods reads its words"
+                    e.lyrTried > 0 -> "no lyrics were found for it" + (day(e.lyrTried.toLong()).let { if (it.isNotEmpty() && e.lyrTried > 1e9) " (looked on $it)" else "" }) +
+                        ": an instrumental, or lyrics nowhere online. Put lyrics in its file (Lyrics tab) and they're read"
+                    streamWaits(p) -> "a streamed song: on the phone it waits for Wi-Fi"
+                    else -> "waiting for Scan moods"
+                }
+                out += Triple(t, "Words", why)
+            }
+        }
+        return out
+    }
+
     /** Where a song's mood came from, in a few words ("in the file", "sound + words", "you"…); "" when it has none. */
     fun sources(t: Track): String {
         val path = pathOf(t) ?: return ""
@@ -1110,7 +1157,8 @@ object Moods {
                     // (8.4.28) only files count toward stopping: a stream that can't be heard is just skipped (before, 8
                     // of them in a row stopped the whole scan, every time)
                     if (!isStream(p)) fails++
-                    e = e.copy(tags = tags, fm = fm, noSound = System.currentTimeMillis() / 1000)
+                    e = e.copy(tags = tags, fm = fm, noSound = System.currentTimeMillis() / 1000,
+                        noSoundWhy = heard.exceptionOrNull()?.message?.take(120) ?: "no sound came")
                 }
                 synchronized(lock) { known[p] = e }
                 if (!heardAny && fails >= 8) { Music.scope.launch { Music.toast("Couldn't hear your songs to find their moods") }; return false to wrote }

@@ -2,6 +2,10 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 8.4.29: Why not all songs? (Android, Windows and Linux)
+
+- **Why not all songs?:** on the Moods tab, under Sound heard and Words read, a button lists every song whose sound isn't heard whole or whose words aren't read, each with why in plain words: no lyrics found for it (an instrumental, or none online), it couldn't be heard (and when, and what went wrong), heard before 8.4 from a minute of it, its moods are yours or a mood example's, its file has moods from elsewhere, or it's a stream waiting for Wi-Fi. **Copy** copies the list.
+
 ## 8.4.28: Choose which Claude reads your lyrics (Android, Windows and Linux)
 
 - **Choose the AI model:** with your own Anthropic key, Settings › AI reading of lyrics › AI model picks which Claude reads your songs' lyrics, and shows about what each costs, per song and for a library of 4,000 songs: **Cheapest** (Claude Haiku 5.5, under 0.05¢ a song, about $1), **Balanced** (Claude Sonnet 5.5, about 0.6¢, about $25) or **Best** (Claude Opus 5.5, about 1.2¢, about $45). Every song is read once, so a library is paid for once. Cheapest is the starting choice, and it's newer and cheaper than the model used before (Claude Haiku 4.5). Songs read already keep their reading.
