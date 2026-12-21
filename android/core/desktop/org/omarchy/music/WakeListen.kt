@@ -31,6 +31,7 @@ object WakeListen {
         val n = WakeRules.RATE / 10
         val bytes = ByteArray(n * 2)
         var line: javax.sound.sampled.TargetDataLine? = null
+        val boost = WakeRules.Boost()   // (8.4.34) a far-away voice brought up
         fun close() { runCatching { line?.stop() }; runCatching { line?.close() }; line = null }
         try {
             while (!stop()) {
@@ -45,6 +46,7 @@ object WakeListen {
                 if (k <= 0) { close(); Thread.sleep(500); continue }
                 val m = k / 2
                 val f = FloatArray(m) { i -> ((bytes[2 * i].toInt() and 0xff) or (bytes[2 * i + 1].toInt() shl 8)).toShort() / 32768f }
+                boost.apply(f)
                 stream.acceptWaveform(f, WakeRules.RATE)
                 while (ks.isReady(stream)) {
                     ks.decode(stream)

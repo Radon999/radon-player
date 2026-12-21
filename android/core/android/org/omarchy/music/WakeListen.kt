@@ -38,6 +38,7 @@ object WakeListen {
         val buf = ShortArray(n)
         val f = FloatArray(n)
         var rec: android.media.AudioRecord? = null
+        val boost = WakeRules.Boost()   // (8.4.34) a far-away voice brought up
         fun close() { runCatching { rec?.stop() }; runCatching { rec?.release() }; rec = null }
         try {
             while (!stop()) {
@@ -54,6 +55,7 @@ object WakeListen {
                 val k = rec!!.read(buf, 0, n)
                 if (k <= 0) { close(); Thread.sleep(500); continue }   // (another app took the microphone: tried again)
                 for (i in 0 until k) f[i] = buf[i] / 32768f
+                boost.apply(f, k)
                 stream.acceptWaveform(if (k == n) f else f.copyOf(k), WakeRules.RATE)
                 while (ks.isReady(stream)) {
                     ks.decode(stream)

@@ -419,7 +419,7 @@ fun rememberVoiceInput(onText: (String) -> Unit): (() -> Unit)? {
                 val p = Music.player
                 val wasPlaying = p != null && (p.isPlaying || p.playWhenReady)
                 if (wasPlaying) p?.pause()
-                after[0] = { undo(); if (wasPlaying) android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ Music.player?.play() }, 600) }
+                after[0] = { undo(); if (wasPlaying) { android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ Music.player?.play() }, org.omarchy.music.Voice.BACK_MS); org.omarchy.music.Voice.musicKick() } }
                 android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ launch() }, org.omarchy.music.Voice.SCO_MS)
             }
         }

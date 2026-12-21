@@ -981,6 +981,18 @@ private fun androidx.compose.foundation.lazy.LazyListScope.djView(ui: Ui, ask: S
                     InfoDot(false, "Hands-free: everything you can say") { about = true }
                 }
                 if (free && org.omarchy.music.WakeWord.status.isNotEmpty()) Text(org.omarchy.music.WakeWord.status, style = T.sub)
+                // (8.4.34, the owner's: "Is it possible to make it to where it doesn't make things a call?") the phone only:
+                // Android lends an app a Bluetooth microphone only over the call link, so this chooses between them
+                if (onPhone) {
+                    var headset by remember { mutableStateOf(org.omarchy.music.Prefs.on(org.omarchy.music.WakeRules.HEADSET_MIC, true)) }
+                    var aboutMic by remember { mutableStateOf(false) }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Chip(if (headset) "✓ Hear me through the headphones' or car's mic" else "Hear me through the phone's mic", headset) {
+                            headset = !headset; org.omarchy.music.Prefs.set(org.omarchy.music.WakeRules.HEADSET_MIC, headset) }
+                        InfoDot(false, "Which microphone") { aboutMic = true }
+                    }
+                    if (aboutMic) InfoDialog("Which microphone", HEADSET_MIC_INFO, "") { aboutMic = false }
+                }
                 if (about) InfoDialog("Hands-free: everything you can say", org.omarchy.music.VoiceCommandRules.HELP, "") { about = false }
             }
             // (8.4.5, the owner's) Mood sets: a tick to leave them out of the DJ (moods are in beta), with its ⓘ
@@ -3231,6 +3243,14 @@ internal fun releaseWhere(r: org.omarchy.music.NewReleases.Release): String {
 }
 
 /** (8.4.5, the owner's) The ⓘ beside the DJ's Mood sets switch. */
+// (8.4.34, the owner's) why the headphones' or car's microphone is a call, and what the other choice is
+internal const val HEADSET_MIC_INFO = "On: with Bluetooth headphones or a car connected, what you say after the beep (and voice search) " +
+    "is heard through their microphone, which hears you best. Android lets an app use a Bluetooth microphone only as a call " +
+    "(the same goes for Google's voice typing), so the car or headphones switch to a call for those few seconds and back. " +
+    "The music is paused meanwhile, and paused and played once more after, so it never comes back silent.\n\n" +
+    "Off: the phone's own microphone, no call. Fine when the phone is near you (in a holder, in your hand).\n\n" +
+    "\"Hey DJ\" and \"Hey Radon\" are always heard by the phone's own microphone. In a loud car, pause and press Next " +
+    "instead: the music stops, so you're heard easily."
 internal const val MOOD_SETS_INFO = "Moods are in beta. Want their sets in the DJ? If not, turn this off.\n\n" +
     "Off, the DJ leaves out its mood sets (Happy songs, Calm songs…), the sets made from a song's mood (more of the same mood, " +
     "the opposite mood, the mood you played a year ago), and its mood turns (reading the room, asking if you'd like a change). " +

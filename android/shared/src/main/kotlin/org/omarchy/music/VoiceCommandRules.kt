@@ -346,7 +346,7 @@ object VoiceCommandRules {
         note("In the DJ, a set you ask for (a new one, a happy one, anything) is the DJ's NEXT set, after the song that's on. It never cuts in. Only \"skip set\" skips one.")
         note("When a set is added outside the DJ, the DJ says how many songs it added, and tells you when the set is over.")
         note("No repeats: every set leaves out the songs played in your last 300.")
-        note("Bluetooth headphones (or a car) with a microphone: on the phone, what you say after the beep (and voice search) is heard through their microphone. The wake words are heard by the phone's own microphone, so say them clearly.")
+        note("Bluetooth headphones (or a car) with a microphone: on the phone, what you say after the beep (and voice search) is heard through their microphone. The wake words are heard by the phone's own microphone, so say them clearly. Android uses a Bluetooth microphone only as a call, so the car switches to a call for those seconds (DJ tab › Hands-free: the phone's mic instead). In a loud car, pause and press Next: the music stops and you're heard easily.")
         note("Everything is heard on this device: nothing is recorded or sent anywhere.")
 
         head("ONLY IN THE DJ")

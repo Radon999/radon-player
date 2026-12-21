@@ -453,8 +453,31 @@ object Voice {
         // the room. Android lends an app a Bluetooth microphone only over the call link, so the headphones switch to it
         // while the DJ listens (the music is paused then) and back after.
         val undo = headsetMicOn()
-        val start = { answerNow { t -> undo?.invoke(); WakeWord.hold(false); done(t) } }
-        if (undo == null) start() else android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(start, SCO_MS)
+        val main = android.os.Handler(android.os.Looper.getMainLooper())
+        val start = { answerNow { t ->
+            WakeWord.hold(false)
+            if (undo == null) done(t)
+            else { undo(); main.postDelayed({ done(t) }, BACK_MS); musicKick() }   // the music on once they're back
+        } }
+        if (undo == null) start() else main.postDelayed(start, SCO_MS)
+    }
+
+    /** How long Bluetooth headphones (or a car) take to go back from the call link to music. */
+    const val BACK_MS = 1000L
+
+    /** (8.4.34, the owner's: "when the music would come back, it would come back with no sound… I would have to pause
+     *  and play… once one of the Hey Radon or Hey DJ chats is done, it will then pause and play the music") After the
+     *  headphones' or car's microphone (the call link): once the music is on again, it's paused and played, as you
+     *  would, so it's heard again if the headphones or the car came back silent. */
+    fun musicKick() {
+        val main = android.os.Handler(android.os.Looper.getMainLooper())
+        main.postDelayed({
+            val p = Music.player ?: return@postDelayed
+            if (!p.isPlaying && !p.playWhenReady) return@postDelayed
+            SoundLog.note("after the headphones' microphone: music paused and played, so it's heard")
+            p.pause()
+            main.postDelayed({ Music.player?.play() }, 250)
+        }, BACK_MS + 1500)
     }
 
     /** How long Bluetooth headphones take to switch to their microphone. */
@@ -463,6 +486,8 @@ object Voice {
     /** Bluetooth headphones or a car with a microphone, connected: their microphone used for listening. Returns how to
      *  switch back, or null (none connected, or Android wouldn't). */
     fun headsetMicOn(): (() -> Unit)? = runCatching {
+        // (8.4.34) DJ tab › Hands-free: "Answer through the headphones' or car's microphone" off: the phone's, no call link
+        if (!Prefs.on(WakeRules.HEADSET_MIC, true)) return@runCatching null
         val am = Music.ctx.getSystemService(android.media.AudioManager::class.java) ?: return@runCatching null
         if (android.os.Build.VERSION.SDK_INT >= 31) {
             val d = am.availableCommunicationDevices.firstOrNull {
