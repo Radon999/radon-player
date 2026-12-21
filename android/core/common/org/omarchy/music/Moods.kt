@@ -2172,7 +2172,7 @@ object Moods {
             val s = j.moods
             if (s.isEmpty() && e.lyr.isEmpty()) continue
             out += MoodBackupSong(t.title, t.artist, t.album, t.duration, s.map { it.first }, if (s.isEmpty()) 0.0 else j.confidence, e.full,
-                e.picked.isNotEmpty(), e.sound, e.lyr)   // (8.4.2: only your own picks, not moods found in a file, go as yours)
+                e.picked.isNotEmpty(), e.sound, e.lyr, e.tidalBpm, e.tempoAt, e.bpmHeard)   // (8.4.2: only your own picks, not moods found in a file, go as yours)
         }
         return JSON.encodeToString(ListSerializer(MoodBackupSong.serializer()), out)
     }
@@ -2429,6 +2429,7 @@ object Moods {
         val byPath = songs.toMap()
         val got = MoodBackup.match(saved, songs.map { (p, t) -> MoodSongHere(p, t.title, t.artist, t.album, t.duration) })
         var n = 0
+        var tempos = 0   // (8.4.32) songs given the other device's look-up of Tidal's tempo (or moods)
         var mine0 = 0   // (8.4.21) songs left alone: they have moods of their own here (the main device)
         val taken = ArrayList<Pair<String, Track>>()   // Moods match: the songs given the main device's moods
         for ((p, b) in got) {
@@ -2454,19 +2455,28 @@ object Moods {
             val better = b.moods.isNotEmpty() && (fromMain || (fillOnly && empty) || ((notYours || b.picked) &&
                 (e == null || (!e.heard && e.confirmed.isEmpty()) || (b.picked && e.picked.isEmpty()))))
             val words = wordsBetter   // its words' mood, read before
-            if (!better && !words) continue
+            // (8.4.32, the owner's) Tidal's tempo, looked up on the other device: not asked again here
+            val tempo = e != null && TempoRules.takeOther(e.tempoAt, e.tidalBpm, b.tempoAt, b.tidalBpm)
+            if (!better && !words && !tempo) continue
             val m = runCatching { modifiedOf(p) }.getOrNull() ?: continue
             val base = (e ?: MoodEntry()).let { if (words) it.copy(lyr = b.lyrics, lyrInFile = false) else it }
             synchronized(lock) {
-                known[p] = if (!better) base.copy(mtime = if (e == null) m else base.mtime, looked = e != null && base.looked)
+                known[p] = (if (!better) base.copy(mtime = if (e == null) m else base.mtime, looked = e != null && base.looked)
                     else base.copy(mtime = m, sound = b.sound ?: base.sound, heard = true, full = b.full || base.full,
                     len = t.duration, picked = if (b.picked) b.moods.joinToString(";") else if (fromMain) "" else base.picked, kept = b.moods, keptSure = b.sure,
                     // (8.4.23, the owner's: "shouldn't the moods be the exact same") a mood picked here until a rescan
                     // (the quiz, Not this mood) went ahead of the main device's: from the main device, its moods win
                     soft = if (fromMain) "" else base.soft,
                     rules = if (fromMain) RULES_NOW else base.rules,
-                    looked = base.looked && base.mtime == m)
+                    looked = base.looked && base.mtime == m,
+                    bpmHeard = if (b.sound != null) b.bpmHeard else base.bpmHeard)).let { x0 ->
+                    // the other device's tempo look-up, and the tempo then checked against it (from the tempo as measured)
+                    val x = if (tempo) x0.copy(tidalBpm = b.tidalBpm, tempoAt = b.tempoAt) else x0
+                    if (!better && !tempo) x else x.sound?.let { s -> withTidalTempo(x, if (x.bpmHeard > 0) s.copy(bpm = x.bpmHeard) else s) } ?: x
+                }
             }
+            tempos++
+            if (!better && !words) continue   // only the tempo: not counted as moods brought
             n++
             if (better && fromMain) taken += p to t
         }
@@ -2495,7 +2505,7 @@ object Moods {
             if (off.isNotEmpty()) Crashes.note("Moods match: %,d song%s show other moods than the %s's: ".format(off.size, if (off.size != 1) "s" else "", MoodMatch.mainName) +
                 off.take(15).joinToString("; "))
         }.onFailure { Crashes.caught(it, "Moods match: the check") }
-        if (n > 0) save()
+        if (n > 0 || tempos > 0) save()
         // (8.4.21) what became of the other device's moods, always said (a sync that gave none used to say nothing)
         val other = if (MoodMatch.here == "phone") "PC" else "phone"
         val said = if (fromMain || fillOnly) MoodMatchRules.outcome(n, wrote, other, saved.size, got.size, mine0, fillOnly)

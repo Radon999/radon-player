@@ -20,5 +20,10 @@ object TempoRules {
     /** Whether Tidal's tempo changed the measured one. */
     fun changed(measured: Double, tidal: Double): Boolean = fix(measured, tidal) != measured
 
+    /** (8.4.32, the owner's) A sync or backup brings the other device's look-up of Tidal's tempo: it's taken when this
+     *  device hasn't asked Tidal about the song yet, or asked and got nothing where the other device got a tempo. */
+    fun takeOther(mineAt: Long, mine: Double, theirsAt: Long, theirs: Double): Boolean =
+        theirsAt > 0 && (mineAt == 0L || (mine <= 0 && theirs > 0))
+
     private fun near(r: Double, to: Double) = abs(r - to) / to <= 0.06
 }

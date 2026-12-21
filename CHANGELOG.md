@@ -4,6 +4,10 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 8.4.32: Tidal's tempos sync between phone and PC (Android, Windows and Linux)
+
+- **Tempos checked with Tidal, on both devices:** the tempos Tidal gave for your songs now go along when the phone and PC sync moods (and into backups), so a song checked on one device isn't asked about again on the other: its tempo is corrected the same way there straight away, without a scan. Songs Tidal didn't know aren't asked again either, unless the other device found a tempo for them.
+
 ## 8.4.31: Mood examples tell the AI what the words are about, and Review changed moods (Android, Windows and Linux)
 
 - **Examples with what their words are about:** each mood example the AI is shown now comes with a sentence on what the song's words are about (the app's reading of them), e.g. "The Porch Song by Surfaces: Happy, Calm (right). Words: living at your own pace." The AI then sees why each song has its moods, not only which, so it can learn from songs it doesn't know. The base app's examples carry theirs; yours get theirs from the words the app has read. Songs the AI already read keep their reading until their words are read again.

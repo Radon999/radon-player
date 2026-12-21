@@ -2,6 +2,10 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 8.4.32: Tidal's tempos sync between phone and PC (Android, Windows and Linux)
+
+- **Tempos checked with Tidal, on both devices:** the tempos Tidal gave for your songs now go along when the phone and PC sync moods (and into backups), so a song checked on one device isn't asked about again on the other: its tempo is corrected the same way there straight away, without a scan. Songs Tidal didn't know aren't asked again either, unless the other device found a tempo for them.
+
 ## 8.4.31: Mood examples tell the AI what the words are about, and Review changed moods (Android, Windows and Linux)
 
 - **Examples with what their words are about:** each mood example the AI is shown now comes with a sentence on what the song's words are about (the app's reading of them), e.g. "The Porch Song by Surfaces: Happy, Calm (right). Words: living at your own pace." The AI then sees why each song has its moods, not only which, so it can learn from songs it doesn't know. The base app's examples carry theirs; yours get theirs from the words the app has read. Songs the AI already read keep their reading until their words are read again.

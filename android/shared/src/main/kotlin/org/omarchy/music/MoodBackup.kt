@@ -9,7 +9,9 @@ import kotlinx.serialization.Serializable
 data class MoodBackupSong(val title: String, val artist: String, val album: String = "", val duration: Double = 0.0,
                           val moods: List<String> = emptyList(), val sure: Double = 0.0, val full: Boolean = false,
                           val picked: Boolean = false, val sound: SoundFeatures? = null,
-                          val lyrics: String = "")   // what its words say: the MOOD_LYRICS line (LyricsReading.tag), "" none
+                          val lyrics: String = "",   // what its words say: the MOOD_LYRICS line (LyricsReading.tag), "" none
+                          // (8.4.32) Tidal's tempo for it, when it was looked up, and the tempo measured before Tidal's replaced it
+                          val tidalBpm: Double = 0.0, val tempoAt: Long = 0, val bpmHeard: Double = 0.0)
 
 /** A song on this device, for matching a backup's moods to it: [key] is how the caller finds it again (its file). */
 data class MoodSongHere(val key: String, val title: String, val artist: String, val album: String = "", val duration: Double = 0.0)
