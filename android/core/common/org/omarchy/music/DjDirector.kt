@@ -168,6 +168,7 @@ object DjDirector {
         // days, the early sets of each session went silent)
         djCommented.clear(); djComments.clear()
         dj = Dj.State(from = src)
+        offByYou(false)
         val cur = current()
         if (afterSong && cur != null && !PlaybackCore.ended) {
             val keep = queue.take(index + 1) + queue.drop(index + 1).filter { it.queued }
@@ -189,8 +190,13 @@ object DjDirector {
     private var djBehind = false
     private var spareRetries = 0
 
+    /** (8.4.33) The DJ stopped by you (Stop the DJ, or other songs picked), as against off by something else. */
+    private const val OFF_BY_YOU = "dj_off_by_you"
+    private fun offByYou(on: Boolean) { val v = if (on) "yes" else "no"; if (Prefs.text(OFF_BY_YOU) != v) Prefs.setText(OFF_BY_YOU, v) }
+
     fun djStop() {
         if (Remote.active) { Remote.cmd("dj", "do" to "stop"); return }
+        step("the DJ stopped: Stop the DJ"); offByYou(true)
         dj = dj.copy(on = false)
         djMicSync()
         djSpares.forEach { Dj.discard(it.id) }   // never played: their kinds and facts keep their turn
@@ -367,6 +373,7 @@ object DjDirector {
     /** A new set now, in place of the rest of this one. */
     private fun djSwitchTo(res: Dj.Built) {
         if (!dj.on) dj = Dj.State(on = true, from = dj.from)
+        offByYou(false)
         val queued = queue.drop(index + 1).filter { it.queued }
         val keep = if (current() != null) queue.take(index + 1) else emptyList()
         // (never the song playing or one you queued yourself, a second time: an ask can find those)
@@ -783,7 +790,13 @@ object DjDirector {
         override val musicDucked: Boolean get() = ducked
         override val duckVolume: Float get() = DUCK
         override fun talksBefore(t: Track, next: Track) = dj.on && djVoice && ((next.dj > 0 && next.dj != t.dj) || !djComments[next.id].isNullOrEmpty())
-        override fun otherSongsPicked() { dj = dj.copy(on = false); djMicSync() }
+        override fun otherSongsPicked() { step("the DJ stopped: other songs were picked"); offByYou(true); dj = dj.copy(on = false); djMicSync() }
+        override fun backOnIfDropped(): Boolean {
+            if (dj.on || Remote.active || Prefs.text(OFF_BY_YOU) != "no" || (current()?.dj ?: 0) <= 0) return false
+            step("the DJ was off without being stopped: back on, its queue goes on")
+            dj = dj.copy(on = true); djMicSync()
+            return true
+        }
         override fun hush() = djHush()
         // The next set queued as soon as the last one queued begins (not two songs before the end: skipping through a
         // set got there before it was picked, and the old song played on until it was)

@@ -62,6 +62,9 @@ object PlaybackCore {
         fun songLoading(t: Track)
         /** The DJ's queue has no song after this one: on to its next set, as soon as there is one. */
         fun queueRanOut()
+        /** (8.4.33, the owner's) The DJ's queue with the DJ off though you never stopped it (something outside the app
+         *  turned it off): it's back on (true), so its queue never runs on into another one. */
+        fun backOnIfDropped(): Boolean = false
         /** A song ran out by itself: the DJ sees to it that the music goes on. */
         fun songEnded()
     }
@@ -470,6 +473,8 @@ object PlaybackCore {
         // list: a song's file moved or swapped for another copy (a FLAC, your own file) made its entries in the queue the
         // same song, and the queue (unlike your playlists) kept both, so it played twice in one go through the list.
         if (!djSide.on) runCatching { QueueRules.withoutRepeats(queue, index) }.getOrNull()?.let { if (it.size != queue.size) { queue = it; Music.saveState() } }
+        // (8.4.33, the owner's: "when you are in the DJ, it never switches queues") a DJ that went off by itself is put back
+        if (!djSide.on) djSide.backOnIfDropped()
         val other = nextQueue()
         step("next: ${QueueRules.after(index, queue.size, djSide.on, repeat, other != null)}")
         when (QueueRules.after(index, queue.size, djSide.on, repeat, other != null)) {

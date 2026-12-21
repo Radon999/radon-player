@@ -69,6 +69,13 @@ object Car {
         val ts = tracks(list)
         if (ts.isEmpty()) return
         if (list == "queue") { Music.playIndex(i.coerceIn(0, ts.size - 1)); return }
+        // (8.4.33, the owner's: the DJ went to the Only Bangers playlist by itself) just after the DJ listened (through the
+        // car's microphone, its Bluetooth dropping and coming back), the car asks again for what was last picked on its
+        // screen: not a pick of yours, so the DJ goes on
+        if (Music.dj.on && System.currentTimeMillis() - WakeWord.listenedAt < 120_000L) {
+            SoundLog.note("the car asked to play its last pick ($list) just after the DJ listened: left alone, the DJ goes on")
+            return
+        }
         // The queue it starts is named after the list picked in the car, as a list picked in the app names its own (it
         // took the name of whatever screen the phone last showed, and with Queues on went into that one's queue)
         Music.listName = when {

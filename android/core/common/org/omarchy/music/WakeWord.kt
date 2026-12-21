@@ -35,7 +35,10 @@ object WakeWord {
     @Volatile private var lastWake = 0L
 
     /** While the DJ listens (Voice.answer): the wake words' microphone let go (the phone can't share it). */
-    fun hold(on: Boolean) { if (on) holds.incrementAndGet() else if (holds.decrementAndGet() < 0) holds.set(0) }
+    fun hold(on: Boolean) { listenedAt = System.currentTimeMillis(); if (on) holds.incrementAndGet() else if (holds.decrementAndGet() < 0) holds.set(0) }
+    /** (8.4.33) When the DJ last listened (an answer, a command). In a car, the microphone is the car's: its Bluetooth
+     *  can drop and come back, and the car then asks to play what was last picked on its screen (Car.play). */
+    @Volatile var listenedAt = 0L
 
     /** Listening when it should be (switched on, the model here, the microphone allowed), stopped when not. Called at
      *  the start, when the app comes to the front and when the switch changes. */
