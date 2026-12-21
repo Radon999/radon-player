@@ -175,6 +175,9 @@ class VoiceCommandRulesTest {
         assertEquals("mostplayedby:hippo campus", VoiceCommandRules.parse("Hey DJ, play my most played Hippo Campus").a)
         assertEquals("to_playlist", VoiceCommandRules.parse("hey radon add this song to a playlist").kind)
         assertEquals("skip_set", VoiceCommandRules.parse("hey dj skip set").kind)
+        // (8.4.35) "Hey DJ, listen" before the command
+        assertEquals("skip_set", VoiceCommandRules.parse("hey dj listen skip set").kind)
+        assertEquals("skip_set", VoiceCommandRules.parse("Hey DJ, listen. Skip set.").kind)
         assertTrue(VoiceCommandRules.parse("hey dj skip set").djOnly)
         assertEquals("repeat_one", VoiceCommandRules.parse("hey dj repeat this song").kind)
     }

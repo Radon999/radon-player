@@ -138,7 +138,7 @@ object MoodGuideRules {
 
     /** (8.4, the owner's) Switching it up from your headphones: nowhere else said. */
     const val SWITCH = "Talk to the DJ from your headphones (8.4.34): pause the music with your headphones (or the car's " +
-        "buttons, the lock screen or the keyboard's media keys), then press Next. That's the same as saying \"Hey DJ\": a " +
+        "buttons, the lock screen or the keyboard's media keys), then press Next. That's the same as saying \"Hey DJ, listen\": a " +
         "beep, then say what you want (\"skip set\", \"switch it up\", \"give me a happy set\"). While the music is playing, " +
         "Next skips one song as usual."
 

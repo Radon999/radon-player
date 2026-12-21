@@ -1,6 +1,6 @@
 package org.omarchy.music
 
-/** (8.4.33, the owner's) Hands-free: the two wake words, "Hey DJ" and "Hey Radon", both always listened for (DJ tab ›
+/** (8.4.33, the owner's) Hands-free: the two wake words, "Hey DJ, listen" (8.4.35; "Hey DJ" before) and "Hey Radon", both always listened for (DJ tab ›
  *  Hands-free). A small model (about 18 MB, fetched once) runs on the device itself and only listens for these: nothing
  *  is sent anywhere. Once it hears one: a beep, and the command is heard as the DJ's answers are (VoiceCommands does it).
  *
@@ -22,12 +22,13 @@ object WakeRules {
      *  tried, which still heard no look-alike, and heard 5 of 8 with noise 10 dB under the voice (the default: 3). */
     // (8.4.34, the owner's: "a little more sensitive") 0.08 / 2.5 before. Tried on the same spoken clips with loud noise
     // under them (5 dB): 5 of 8 heard, not 2; with no noise 7 of 8 either way; one false wake in 36 tries.
-    // (8.4.34, the owner's, from the car: "I had to be very loud and move the phone to my face") 0.035 / 3.5, with the
-    // voice brought up to a steady level first ([Boost]). Tried with the voice far away (quiet) and noise as loud as
-    // the voice or close to it: 6 of 8 heard with the noise 5 dB under the voice (4 before), 3 of 8 with it as loud
-    // (2 before); no false wake in two minutes of noise, one of the 12 look-alikes, as before.
-    const val THRESHOLD = 0.035f
-    const val SCORE = 3.5f
+    // (8.4.35, the owner's: "make it as sensitive as possible… even in loud noise", and "Hey DJ" became "Hey DJ,
+    // listen", since a song of theirs says "hey DJ") the most sensitive tried: 0.005 / 6.0 (0.035 / 3.5 before). On 36
+    // spoken wake phrases (two voices, three speeds) and 60 look-alikes: clean, 34 heard; the voice quiet with noise 5 dB
+    // under it, 28 heard (23 before); noise as loud as the voice, 13 (10). False wakes: 5 of the 60 look-alikes at the
+    // noisiest, none in three minutes of noise alone, and a plain "Hey DJ" never.
+    const val THRESHOLD = 0.005f
+    const val SCORE = 6.0f
     /** Settings key (phone): answers heard through Bluetooth headphones' or a car's microphone (on at first). */
     const val HEADSET_MIC = "hands_free_headset_mic"
     /** Settings key: Hands-free on (off at first: the microphone stays on while it is). */
@@ -57,12 +58,13 @@ object WakeRules {
 
     /** (word pieces, the wake word they mean) */
     val PHRASES: List<Pair<String, String>> = listOf(
-        "▁HE Y ▁ D ▁ J" to "hey dj",
-        "▁HE Y ▁ D J" to "hey dj",
-        "▁HE Y ▁DE E J A Y" to "hey dj",
-        "▁HE Y ▁DE E ▁JA Y" to "hey dj",
-        "▁WHY ▁ D ▁ J" to "hey dj",
-        "▁WHY ▁DE E ▁JA Y" to "hey dj",
+        "▁HE Y ▁ D ▁ J ▁LI S T EN" to "hey dj listen",
+        "▁HE Y ▁ D J ▁LI S T EN" to "hey dj listen",
+        "▁HE Y ▁DE E J A Y ▁LI S T EN" to "hey dj listen",
+        "▁HE Y ▁DE E ▁JA Y ▁LI S T EN" to "hey dj listen",
+        "▁WHY ▁ D ▁ J ▁LI S T EN" to "hey dj listen",
+        "▁WHY ▁DE E ▁JA Y ▁LI S T EN" to "hey dj listen",
+        "▁HE Y ▁ D ▁ J ▁LI S S EN" to "hey dj listen",
         "▁HE Y ▁RA D ON" to "hey radon",
         "▁HE Y ▁RA Y D ON" to "hey radon",
         "▁HE Y ▁RA ID ▁ON" to "hey radon",

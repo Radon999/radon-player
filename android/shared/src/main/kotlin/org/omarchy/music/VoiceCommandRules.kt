@@ -14,7 +14,8 @@ object VoiceCommandRules {
     val DJ_ONLY = setOf("skip_set", "switch", "what_set", "quiet", "dj_stop")
 
     /** The two wake words (the owner's): both always listened for. */
-    val WAKE = listOf("hey dj", "hey radon")
+    // (8.4.35, the owner's: "There is one song I have that does say hey DJ… I want the first command to be hey DJ listen")
+    val WAKE = listOf("hey dj listen", "hey radon")
 
     /** The ten moods, and the other words that mean them. */
     private val MOOD_WORDS = linkedMapOf(
@@ -46,7 +47,7 @@ object VoiceCommandRules {
     /** What was said, tidied: lower case, no punctuation, no wake word, no "please" or "can you". */
     fun clean(said: String): String {
         var t = said.lowercase().replace('’', '\'').replace(Regex("[^\\p{L}\\p{N}' %-]"), " ").replace(Regex("\\s+"), " ").trim()
-        t = t.replace(Regex("^(?:(?:hey|hi|okay|ok) )?(?:dj|d j|deejay|radon|raydon|radio)\\b[ ,]*"), "")
+        t = t.replace(Regex("^(?:(?:hey|hi|okay|ok) )?(?:dj|d j|deejay|radon|raydon|radio)\\b[ ,]*(?:listen\\b[ ,.]*)?"), "")
         repeat(3) {
             t = t.replace(Regex("^(?:please|so|um|uh|umm|er|okay|ok|now|hey|and|alright|all right|yo|well|oh|actually|also|hmm) "), "")
             t = t.replace(Regex("^(?:can|could|would|will) you (?:please )?"), "")
@@ -335,13 +336,15 @@ object VoiceCommandRules {
 
         head("HOW IT WORKS")
         note("1. Switch Hands-free on (here in the DJ tab).")
-        note("2. Say \"Hey DJ\" or \"Hey Radon\", anywhere in the app: the DJ, My Music, a playlist, any queue, even with another app in front.")
-        note("   OR: pause the music (with your headphones, the car's buttons or the lock screen), then press Next. That's the same as saying \"Hey DJ\" or \"Hey Radon\", Hands-free on or not. Best when your phone is in your pocket.")
+        note("2. Say \"Hey DJ, listen\" or \"Hey Radon\", anywhere in the app: the DJ, My Music, a playlist, any queue, even with another app in front.")
+        note("   OR: pause the music (with your headphones, the car's buttons or the lock screen), then press Next. That's the same as saying \"Hey DJ, listen\" or \"Hey Radon\", Hands-free on or not. Best when your phone is in your pocket.")
+        note("   OR (the phone, playing): press Next, then Previous within 2 seconds, on your headphones or the car's steering wheel. Nothing is skipped: the song you were on comes back where it was, and the DJ listens. Not with the app's own buttons, nor on the PC.")
+        note("   OR (the car): tap the microphone button on Android Auto's player screen.")
         note("3. The music pauses and you hear a beep. THEN say what you want. You have at least 6 seconds, and the music plays again once you've spoken.")
         note("The DJ answers in the voice chosen here. When the DJ asks YOU something, the music pauses until you answer.")
         note("Every command can be said in many ways: just say it naturally. The ways below are examples, not the only ones.")
 
-        note("No need to say \"Hey DJ\": pause the music and press Next, or press Next and then Previous within 2 seconds (the steering wheel's buttons are enough; the song you were on comes back). In the car, Android Auto's player screen also has a Hey DJ button.")
+        note("No need to say \"Hey DJ, listen\": pause the music and press Next. Or, on the phone, with your headphones' or the car's buttons (not the app's own, nor the PC), press Next and then Previous within 2 seconds, without pausing: the song you were on comes back where it was, and the DJ listens. Just the steering wheel's buttons are enough. In the car, Android Auto's player screen also has a Hey DJ button.")
 
         head("GOOD TO KNOW")
         note("Outside the DJ, nothing is ever replaced: whatever you ask for is ADDED after the song that's on, and the rest of your queue follows.")

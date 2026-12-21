@@ -43,7 +43,8 @@ object PlayButtons {
     private var fromId: String? = null
     private var fromAt = 0.0
 
-    /** Previous from your headphones, the car, the lock screen or the PC's media keys. Just after Next (8.4.35, the
+    /** Previous from the phone's headphones, the car or the lock screen (not the app's own buttons, nor the PC's media
+     *  keys: the owner's, "on PC… there's no need to really be hands-free"). Just after Next (8.4.35, the
      *  owner's: "using only buttons on the car's steering wheel"): the song you were on comes back where it was, and the
      *  DJ listens, as after "Hey DJ". Otherwise Previous as always. */
     fun previous() {

@@ -8,14 +8,17 @@ import org.junit.Test
 class WakeRulesTest {
     @Test fun bothWakeWordsAreListenedFor() {
         val text = WakeRules.keywordsText()
-        assertTrue(text.contains("▁HE Y ▁ D ▁ J @hey_dj\n"))
+        assertTrue(text.contains("▁HE Y ▁ D ▁ J ▁LI S T EN @hey_dj_listen\n"))
         assertTrue(text.contains("▁HE Y ▁RA D ON @hey_radon\n"))
         assertEquals(WakeRules.PHRASES.size, text.lines().count { it.isNotBlank() })
-        assertEquals(setOf("hey dj", "hey radon"), WakeRules.PHRASES.map { it.second }.toSet())
+        assertEquals(setOf("hey dj listen", "hey radon"), WakeRules.PHRASES.map { it.second }.toSet())
+        // (8.4.35, the owner's) a song of theirs says "hey DJ": "Hey DJ" alone wakes nothing
+        assertTrue(WakeRules.PHRASES.filter { it.second == "hey dj listen" }.all { "▁LI" in it.first })
     }
 
     @Test fun aSpottedKeywordIsAWakeWord() {
-        assertEquals("hey dj", WakeRules.wakeOf("hey_dj"))
+        assertEquals("hey dj listen", WakeRules.wakeOf("hey_dj_listen"))
+        assertNull(WakeRules.wakeOf("hey_dj"))
         assertEquals("hey radon", WakeRules.wakeOf("HEY_RADON"))
         assertNull(WakeRules.wakeOf(""))
         assertNull(WakeRules.wakeOf("light_up"))

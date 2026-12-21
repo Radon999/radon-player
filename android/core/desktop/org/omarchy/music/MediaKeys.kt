@@ -26,7 +26,7 @@ object MediaKeys {
                     when (act) {
                         "toggle" -> Music.togglePause()
                         "next" -> Music.sessionNext()
-                        "previous" -> Music.sessionPrevious()
+                        "previous" -> Music.previous()
                         "stop" -> if (!Music.paused) Music.togglePause()
                     }
                 }

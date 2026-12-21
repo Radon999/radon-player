@@ -51,7 +51,7 @@ object WakeWord {
         stopping = false
         val dir = modelDir()
         val words = java.io.File(home(), WakeRules.KEYWORDS_FILE).apply { writeText(WakeRules.keywordsText()) }
-        status = "Listening for “Hey DJ” and “Hey Radon”"
+        status = "Listening for “Hey DJ, listen” and “Hey Radon”"
         running = Thread({
             try {
                 WakeListen.run(dir, words, stop = { stopping || !on }, paused = { holds.get() > 0 || DjDirector.djTalking }) { keyword ->

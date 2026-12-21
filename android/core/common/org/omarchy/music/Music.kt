@@ -769,7 +769,8 @@ object Music {
     /** Next from your headphones, the car, the lock screen or the PC's media keys: paused, it's "Hey DJ"; playing, it
      *  skips one song ([PlayButtons.next]). */
     fun sessionNext() = PlayButtons.next()
-    /** Previous from the same: just after Next, "Hey DJ" ([PlayButtons.previous]). */
+    /** Previous from the phone's headphones, the car and the lock screen: just after Next, "Hey DJ" ([PlayButtons.previous]).
+     *  (8.4.35, the owner's) Not the app's own buttons, nor the PC: there's no need to be hands-free there. */
     fun sessionPrevious() = PlayButtons.previous()
 
 
