@@ -15,7 +15,7 @@ Mama's Gun	Glass Animals	Sad	wrong	Energetic	1797292800000
 Nitrous	Joji	Sad	wrong	Energetic	1797292800000
 A Thousand Bad Times	Post Malone	Sad	wrong	Energetic	1797292800000
 10 Feet	Juice WRLD	Sad	wrong	Energetic	1797292800000
-Alien Boy	Oliver Tree	Sad	wrong	Happy;Energetic	1797292800000
+Alien Boy	Oliver Tree	Happy;Energetic	wrong	Happy;Energetic;Focus	1797839704047
 Ban All the Music 2	Nothing But Thieves	Calm	right		1797292800000
 Sail to the Moon	Radiohead	Calm	right		1797292800000
 Call Me Back	The Strokes	Calm	right		1797292800000
@@ -52,7 +52,7 @@ Cloud Nine	Owl City	Happy	right		1797292800000
 Dreams and Disasters	Owl City	Happy	right		1797292800000
 Adam, Check Please	Owl City	Happy	right		1797292800000
 Dance No More	Harry Styles	Happy	right		1797292800000
-Shotgun	George Ezra	Happy	right		1797292800000
+Shotgun	George Ezra	Happy	wrong	Happy;Energetic;Focus	1797839735986
 Bubbly	Colbie Caillat	Happy	right		1797292800000
 Big White Bed	AJR	Happy	right		1797292800000
 24/7/365	Surfaces	Happy	right		1797292800000
@@ -73,11 +73,11 @@ Black Car	Beach House	Dreamy	right		1797292800000
 Bandito	twenty one pilots	Dreamy	wrong		1797292800000
 The Night Will Always Win	Manchester Orchestra	Dreamy	wrong		1797292800000
 Judge, Jury and Executioner	Atoms for Peace	Dreamy	wrong		1797292800000
-Believer	Imagine Dragons	Focus	right		1797292800000
+Believer	Imagine Dragons	Focus	wrong	Energetic;Focus	1797839957904
 Whatever It Takes	Imagine Dragons	Focus	right		1797292800000
 Collide	Jarren Benton	Focus	right		1797292800000
 BAM	JAY-Z	Focus	right		1797292800000
-I Ain't Worried	OneRepublic	Focus	right		1797292800000
+I Ain't Worried	OneRepublic	Focus	wrong	Happy;Energetic;Focus	1797839873866
 TIME 2	half•alive	Focus	wrong		1797292800000
 Plot Twist	Sigrid	Focus	wrong		1797292800000
 Rocks	Imagine Dragons	Focus	wrong		1797292800000
@@ -110,7 +110,7 @@ Something to Believe In	Young the Giant	Focus;Energetic;Bittersweet	wrong	Bitter
 Miracles (Someone Special)	Coldplay	Focus;Groovy	wrong	Happy;Energetic;Focus	1797406976302
 63 (with MadeInTYO)	Juice WRLD	Focus;Energetic	wrong	Energetic	1797406976302
 Winners Never Quit	Owl City	Focus;Energetic	wrong	Happy;Energetic;Focus	1797406976302
-Born	Imagine Dragons	Focus;Energetic	right		1797406976295
+Born	Imagine Dragons	Focus;Energetic	wrong	Happy;Energetic;Focus	1797839987345
 A2Z	BabyTron	Energetic;Focus	right		1797406976295
 Carry On	Avenged Sevenfold	Energetic;Focus	right		1797406976295
 Power	Ren	Focus;Energetic	right		1797406976295
@@ -214,3 +214,205 @@ wav Blade	Juice WRLD	Energetic;Focus	wrong	Energetic;Romantic	1797729932754
 Time	Juice WRLD	Focus;Energetic	right		1797729905080
 Death Before Dishonor	Twista	Energetic;Focus	right		1797729876692
 Yo-yo	Juice WRLD	Energetic;Focus	wrong	Energetic	1797729693705
+Take My Heart Away	Imagine Dragons	Sad;Calm	wrong	Bittersweet;Groovy	1797813984736
+Bugbear	chloe moriondo	Sad;Groovy	wrong	Bittersweet;Groovy	1797814164965
+Morning In America	Jon Bellion	Sad;Groovy	wrong	Bittersweet;Groovy	1797814217074
+Infernal Pursuit	Christophe Héral	Sad;Calm	wrong	Energetic	1797814257787
+It’s All So Incredibly Loud	Glass Animals	Sad;Calm	wrong	Groovy;Sad	1797814556778
+LEMONS (feat Cavetown)	Brye	Sad;Calm	wrong	Calm;Romantic;Sad	1797815022678
+Already Dead	Juice WRLD	Sad;Groovy	right		1797815254040
+A Punch Up at a Wedding	Radiohead	Sad;Calm	wrong	Bittersweet;Groovy	1797815316066
+wav IT AINT SO	Juice WRLD	Sad;Romantic;Calm	wrong	Groovy;Romantic;Sad	1797815822405
+Sewers	Lewis Del Mar	Sad;Groovy	wrong	Calm;Sad	1797816223745
+I'm Done	Imagine Dragons	Romantic;Sad;Calm	right		1797816231209
+Soda	Nothing But Thieves	Sad;Groovy	right		1797816250708
+Crying In The Bathroom	June	Sad;Calm	right		1797816261857
+Guess Again!	Thom Yorke	Sad;Groovy	right		1797816336880
+Let Me Down	Quinn XCII	Romantic;Sad;Groovy	right		1797816439917
+Release	Imagine Dragons	Sad;Calm	right		1797816463777
+Lavaicerink	Cavetown	Sad;Calm	wrong	Calm;Dreamy;Sad	1797816488048
+Wyrd	Glass Animals	Dreamy;Sad;Groovy	right		1797816661092
+City Walls	twenty one pilots	Sad;Groovy	wrong	Bittersweet;Energetic	1797816902971
+Intruxx	Glass Animals	Dreamy;Groovy	right		1797818270459
+Levitation	Beach House	Dreamy;Romantic;Happy;Energetic	wrong	Groovy;Dreamy;Romantic;Sad	1797818449264
+Identikit	Radiohead	Sad;Dreamy;Romantic;Calm	wrong	Groovy;Romantic;Sad	1797818657114
+How to Disappear Completely	Radiohead	Sad;Calm;Dreamy	wrong	Calm;Sad	1797818736306
+Zebra	Beach House	Dreamy;Romantic;Calm	wrong	Groovy;Dreamy;Romantic	1797818907436
+Gods Don’t Pray	Imagine Dragons	Energetic;Happy	wrong	Bittersweet;Energetic	1797819095862
+Pay No Mind	Beach House	Romantic;Dreamy;Calm	wrong	Calm;Dreamy;Romantic;Sad	1797819329662
+You Came to Me	Beach House	Dreamy;Romantic;Bittersweet;Calm	wrong	Calm;Dreamy;Romantic;Sad	1797820080951
+Drunk In LA	Beach House	Dreamy;Bittersweet;Groovy	wrong	Groovy;Dreamy;Sad	1797820271925
+Not From Here	Last Dinosaurs	Dreamy;Calm	right		1797820293991
+D.A.R.L.I.N.G.	Beach House	Dreamy;Romantic;Bittersweet;Calm	wrong	Calm;Dreamy;Romantic;Sad	1797820486140
+Epitaph	Hippo Campus	Romantic;Dreamy;Bittersweet;Calm	wrong	Groovy;Dreamy;Romantic;Sad	1797820569768
+Take a Slice	Glass Animals	Romantic;Dreamy;Groovy	wrong	Energetic;Romantic	1797820736820
+Equal Mind	Beach House	Romantic;Dreamy;Energetic	right		1797820833094
+All the Years	Beach House	Romantic;Bittersweet;Dreamy;Calm	right		1797820985943
+Infotain Me	Ochre	Dreamy;Groovy	wrong	Happy;Groovy;Dreamy	1797821021995
+ESP	Beach House	Bittersweet;Dreamy;Romantic;Energetic	wrong	Bittersweet;Calm;Dreamy	1797821266807
+Codex	Radiohead	Bittersweet;Calm;Dreamy	right		1797821447541
+Once Twice Melody	Beach House	Romantic;Dreamy;Groovy	wrong	Groovy;Dreamy	1797821591630
+Èkó	Coldplay	Romantic;Dreamy;Happy;Calm	wrong	Happy;Calm;Dreamy	1797821687721
+Girl Of The Year	Beach House	Dreamy;Groovy	wrong	Groovy;Dreamy;Sad	1797821717333
+Take Care	Beach House	Romantic;Dreamy;Groovy	wrong	Bittersweet;Groovy;Dreamy;Romantic	1797821815666
+Real Love	Beach House	Romantic;Dreamy;Sad;Calm	wrong	Bittersweet;Calm;Dreamy;Romantic	1797821860795
+Toes	Glass Animals	Sad;Dreamy;Calm	right		1797821943571
+Ocean Breeze	Surfaces	Romantic;Dreamy;Calm	right		1797821961346
+Space Song	Beach House	Dreamy;Romantic;Calm	wrong	Calm;Dreamy;Sad	1797821991770
+Pyramid Song	Radiohead	Dreamy;Bittersweet;Romantic;Calm	wrong	Bittersweet;Calm;Dreamy	1797822140327
+Pana-vision	The Smile	Dreamy;Calm;Romantic	wrong	Calm;Dreamy;Romantic;Sad	1797822586121
+Where The Sunset Goes	Saint Motel	Dreamy;Bittersweet;Groovy	wrong	Bittersweet;Groovy	1797822647959
+Troublemaker	Beach House	Romantic;Dreamy;Sad;Groovy	right		1797822984609
+The Lovely View	Imagine Dragons	Bittersweet;Groovy;Dreamy	wrong	Bittersweet;Groovy	1797823359740
+Routines In The Night	twenty one pilots	Dreamy;Groovy;Happy	wrong	Bittersweet;Groovy	1797823406079
+Black Mambo	Glass Animals	Dreamy;Calm	wrong	Calm;Dreamy;Sad	1797823609431
+Silver Soul	Beach House	Dreamy;Groovy	wrong	Bittersweet;Groovy;Dreamy;Romantic	1797823904001
+Cocoa Hooves	Glass Animals	Sad;Dreamy;Calm	right		1797824042583
+clementine	Halsey	Romantic;Dreamy;Bittersweet;Groovy	wrong	Calm;Romantic;Sad	1797824084708
+Superstar	Beach House	Romantic;Bittersweet;Dreamy;Groovy	wrong	Groovy;Dreamy;Romantic;Sad	1797824234440
+Gooey	Glass Animals	Dreamy;Romantic;Sad;Calm	right		1797824482180
+Flip	Glass Animals	Sad;Dreamy;Groovy	right		1797824684244
+Ultimately	khai dreams	Romantic;Bittersweet;Dreamy;Calm	right		1797824875257
+Pools	Glass Animals	Bittersweet;Romantic;Groovy;Dreamy	right		1797825440969
+Holy Dances	Beach House	Dreamy;Groovy	wrong	Bittersweet;Groovy;Dreamy;Romantic	1797825506454
+Home Again	Beach House	Romantic;Dreamy;Calm	wrong	Bittersweet;Calm;Dreamy;Romantic	1797825603020
+Hot Sugar	Glass Animals	Bittersweet;Romantic;Dreamy;Groovy	right		1797825931785
+Faust Arp	Radiohead	Dreamy;Calm	wrong	Calm;Dreamy;Sad	1797826217497
+Instant Psalm	The Smile	Dreamy;Sad;Calm	right		1797826401398
+Waterfalls Coming Out Your Mouth	Glass Animals	Dreamy;Romantic;Calm	wrong	Groovy;Dreamy;Romantic	1797826599608
+Become	Beach House	Dreamy;Romantic;Calm;Happy	wrong	Bittersweet;Calm;Dreamy;Romantic	1797826637107
+PPP	Beach House	Dreamy;Romantic;Bittersweet;Calm	right		1797826769351
+A Tear in Space (Airlock)	Glass Animals	Romantic;Sad;Dreamy;Groovy	wrong	Bittersweet;Energetic;Romantic	1797827000383
+lily's dream	HOAX	Dreamy;Bittersweet;Calm	right		1797827130737
+Pacifico	Surfaces	Romantic;Bittersweet;Dreamy;Groovy	wrong	Bittersweet;Calm	1797827222012
+Tinker Tailor Soldier Sailor Rich Man Poor Man Beggar Man Thief	Radiohead	Dreamy;Sad;Calm	right		1797827443461
+Rooftops	Surfaces	Romantic;Dreamy;Calm	wrong	Happy;Calm;Romantic	1797827647749
+The Arrangement	Beach House	Bittersweet;Dreamy;Calm	right		1797827938665
+Myth	Beach House	Dreamy;Bittersweet;Groovy	right		1797828327761
+Hazel	Cavetown	Romantic;Happy;Dreamy;Calm	wrong	Bittersweet;Calm;Dreamy	1797828766293
+Master of None	Beach House	Dreamy;Bittersweet;Calm	wrong	Calm;Dreamy;Sad	1797828965655
+Black Magic	Beach House	Dreamy;Calm	wrong	Bittersweet;Calm;Dreamy	1797829004568
+Lose Your Smile	Beach House	Bittersweet;Dreamy;Calm	wrong	Calm;Dreamy;Sad	1797829041796
+Many Nights	Beach House	Romantic;Dreamy;Calm	wrong	Calm;Dreamy;Sad	1797829106620
+You Know Me!	The Smile	Sad;Dreamy;Calm	right		1797829127390
+Starjumper	Bad Suns	Dreamy;Romantic;Groovy	wrong	Bittersweet;Groovy;Dreamy	1797829400895
+Exxus	Glass Animals	Dreamy;Calm	right		1797829421987
+Coloratura	Coldplay	Romantic;Dreamy;Calm	right		1797829502876
+Somewhere Tonight	Beach House	Dreamy;Romantic;Bittersweet;Calm	wrong	Calm;Dreamy;Romantic	1797829544842
+Dawn Chorus	Thom Yorke	Dreamy;Romantic;Bittersweet;Calm	wrong	Bittersweet;Calm;Dreamy	1797829701926
+Tokyo Witch	Beach House	Bittersweet;Dreamy;Calm	wrong	Calm;Dreamy;Sad	1797829824284
+Right Where It Belongs	Nine Inch Nails	Sad;Dreamy;Calm	right		1797829951360
+Dust In Your Pocket	Glass Animals	Dreamy;Groovy	wrong	Calm;Dreamy	1797830385767
+All Your Yeahs	Beach House	Romantic;Dreamy;Bittersweet;Calm	wrong	Bittersweet;Calm;Dreamy	1797830830443
+Decks Dark	Radiohead	Calm;Dreamy	wrong	Calm;Dreamy;Sad	1797830856600
+Elephant Boys (Demo)	Hippo Campus	Dreamy;Bittersweet;Groovy	right		1797830872855
+White Moon (iTunes Session)	Beach House	Romantic;Bittersweet;Dreamy;Calm	right		1797831465275
+Subterranean Homesick Alien (Remastered)	Radiohead	Bittersweet;Dreamy;Calm	wrong	Bittersweet;Groovy;Dreamy	1797831518412
+Lemon Glow	Beach House	Dreamy;Romantic;Groovy	right		1797831547412
+Lover of Mine	Beach House	Romantic;Dreamy;Calm	wrong	Bittersweet;Groovy;Dreamy;Romantic	1797831751737
+Islands	Lewis Del Mar	Bittersweet;Dreamy;Calm	wrong	Bittersweet;Calm	1797832057586
+Man in The Moon	Coldplay	Romantic;Dreamy;Calm	wrong	Happy;Energetic;Friendship	1797832114011
+On the Sea	Beach House	Dreamy;Groovy	wrong	Groovy;Dreamy;Sad	1797832150732
+Beyond Love	Beach House	Dreamy;Calm	wrong	Calm;Dreamy;Romantic;Sad	1797832430249
+Dive	Beach House	Dreamy;Romantic;Groovy	wrong	Groovy;Dreamy;Romantic;Sad	1797832642553
+Psylla	Glass Animals	Dreamy;Groovy	right		1797832779162
+Everything In Its Right Place	Radiohead	Dreamy;Groovy	right		1797833006777
+Cemeteries of London	Coldplay	Dreamy;Bittersweet;Calm	wrong	Groovy	1797833154922
+Real Love (iTunes Session)	Beach House	Romantic;Dreamy;Calm	right		1797833180814
+Walk In the Park	Beach House	Bittersweet;Dreamy;Romantic;Calm	wrong	Bittersweet;Calm;Dreamy	1797833270870
+Heat Waves	Glass Animals	Romantic;Bittersweet;Dreamy;Groovy	right		1797833306857
+Daydream - Wetdream - Nightmare	Saint Motel	Romantic;Dreamy;Bittersweet;Groovy	wrong	Bittersweet;Groovy;Romantic	1797833347393
+Finale	Beach House	Dreamy;Bittersweet;Calm	wrong	Bittersweet;Groovy;Dreamy	1797833391064
+Close To Gold	Hippo Campus	Energetic;Friendship	wrong	Energetic	1797833487333
+Enemy (from the series Arcane League of Legends)	Imagine Dragons, JID, Arcane, League of Legends	Focus;Energetic	right		1797833560989
+Blastoff (feat. Juice WRLD)	Internet Money, Trippie Redd, Diplo, Juice WRLD	Focus;Groovy	wrong	Groovy;Romantic	1797833586922
+Destiny	Imagine Dragons	Focus;Energetic	wrong	Groovy	1797833605359
+Imagine Dragons	Ragged Insomnia	Focus;Energetic	right		1797833618349
+Hurt Me	Juice WRLD	Energetic	wrong	Groovy	1797833687255
+Purple Ocean	Juice WRLD	Energetic;Focus	wrong	Groovy	1797833753425
+Suitcase Full of Cash	Oliver Tree	Focus;Energetic	wrong	Bittersweet;Groovy	1797833809442
+Bottom From Here	Juice WRLD	Focus;Energetic;Happy	wrong	Groovy;Focus	1797833855691
+Big	Juice WRLD	Focus;Energetic	right		1797833918121
+Barry Bonds	Juice WRLD	Focus;Energetic	right		1797833942782
+Vicehurt (feat. Ski Mask The Slump God)	Juice WRLD	Energetic;Focus;Happy	right		1797833976594
+Keep Your Eyes Up (v2)	Juice WRLD	Focus;Energetic	right		1797834033316
+Bad To The Bone	Juice WRLD	Focus;Energetic	wrong	Groovy;Focus	1797834080623
+Jack Wit' A Bean (with Lil Yachty)	Juice WRLD	Energetic;Focus	wrong	Groovy;Focus	1797834160090
+Think Twice (with Lil Duke & Young Thug)	Juice WRLD	Focus;Energetic	wrong	Groovy;Focus;Friendship	1797834232488
+wav NO COSTER	Juice WRLD	Focus;Energetic	wrong	Groovy;Focus	1797834466974
+Watch Your Step	Juice WRLD	Focus;Energetic	wrong	Groovy;Focus	1797834527285
+Coordinate	Young Dolph	Focus;Energetic	wrong	Groovy;Focus	1797834703010
+wav Late Night	Juice WRLD	Focus;Energetic	right		1797834737420
+California Caffeine	Stellar	Focus;Happy;Energetic	wrong	Energetic	1797834932660
+Bullet	Imagine Dragons	Focus;Energetic	wrong	Bittersweet;Energetic	1797835158732
+Find My Way	khai dreams	Focus;Groovy	wrong	Happy;Groovy	1797835197636
+Between Angels And Insects	Papa Roach	Energetic;Focus	right		1797835263535
+I Like You (A Happier Song) [feat Doja Cat]	Post Malone	Romantic;Energetic;Happy	right		1797836027651
+Broken Machine	Nothing But Thieves	Happy;Groovy	wrong	Bittersweet;Groovy	1797836062519
+I’m Not Famous	AJR	Happy;Energetic	right		1797836091328
+TOYOTA	KFlay, 2XT & K.Flay	Energetic;Romantic;Happy	wrong	Energetic;Romantic	1797836117679
+Escapism	Castlecomer	Romantic;Happy;Energetic	wrong	Bittersweet;Energetic;Romantic	1797836132227
+Interstellar	Laszlo	Energetic;Happy	wrong	Happy;Energetic;Focus	1797836282200
+AYE AYEEE	Juice WRLD	Happy;Groovy	wrong	Happy;Groovy;Focus	1797836314846
+SomethingToRelaxTo	Jon Bellion	Romantic;Calm;Happy	wrong	Happy;Calm	1797836413851
+All the Time	The Strokes	Happy;Groovy	wrong	Bittersweet;Energetic	1797836449749
+Confused (with Lil Yachty)	Juice WRLD	Bittersweet;Energetic;Groovy;Romantic	wrong	Bittersweet;Groovy;Romantic	1797836504754
+Nobody Gets Me (Like You)	Wallows	Romantic;Energetic;Happy	right		1797836530698
+The Hating	Last Dinosaurs	Energetic;Happy	wrong	Bittersweet;Energetic	1797836552751
+HOOPLA	Quinn XCII	Happy;Energetic	wrong	Happy;Energetic;Focus	1797836597002
+Bloom	Surfaces	Romantic;Happy;Groovy	wrong	Happy;Calm;Romantic	1797836663117
+Freefall (feat Oliver Tree)	Whethan	Energetic;Happy	wrong	Bittersweet;Energetic	1797836681713
+Humankind	Coldplay	Happy;Energetic	right		1797836708296
+Fake Denim	Quinn XCII	Energetic;Happy	wrong	Bittersweet;Groovy;Romantic	1797836727308
+Overnight Celebrity (feat Miri Ben-Ari)	Twista	Energetic;Romantic;Happy	wrong	Energetic	1797836833730
+I Don't Care	Ed Sheeran	Romantic;Happy;Energetic	wrong	Bittersweet;Energetic;Romantic	1797836873090
+Call Me When You're Home	Surfaces	Happy;Romantic;Energetic	right		1797836952179
+Dead Or Alive	Last Dinosaurs	Romantic;Energetic;Happy	wrong	Bittersweet;Energetic;Romantic	1797836969740
+Everybody Loves Me	OneRepublic	Happy;Energetic	wrong	Happy;Energetic;Focus	1797837059368
+Scrawny	Wallows	Happy;Energetic	wrong	Happy;Energetic;Focus	1797837130092
+Sunday Best	Surfaces	Happy;Energetic	wrong	Happy;Energetic;Focus	1797837170822
+Have It All	Jason Mraz	Happy;Romantic;Energetic	right		1797837223446
+Burn by Myself	Dirty Heads	Happy;Calm	wrong	Happy;Groovy	1797837347282
+Hide	Juice WRLD, Seezyn	Energetic;Happy	wrong	Bittersweet;Groovy;Romantic	1797837440141
+Cloud	Surfaces	Happy;Energetic	wrong	Bittersweet;Energetic;Romantic	1797837473399
+Airbag (Remastered)	Radiohead	Happy;Energetic	wrong	Bittersweet;Energetic;Dreamy	1797837521063
+ok ok	half•alive	Happy;Calm	wrong	Bittersweet;Groovy	1797837644327
+It's Been So Long	KFlay	Energetic;Happy	wrong	Happy;Energetic;Focus	1797837660458
+Crashing (feat Bahari)	ILLENIUM	Energetic;Romantic;Happy	wrong	Bittersweet;Energetic;Romantic	1797837700649
+wav fresh air	Juice WRLD	Romantic;Happy;Energetic	wrong	Bittersweet;Energetic;Romantic	1797837764506
+High	Sir Sly	Happy;Energetic	wrong	Happy;Energetic;Focus	1797837790512
+Kindergarten	chloe moriondo	Romantic;Happy;Calm	wrong	Calm;Romantic;Sad	1797837822143
+Medicine	Balu Brigada	Romantic;Happy;Energetic	wrong	Happy;Groovy;Romantic	1797837850454
+The Modern Age	The Strokes	Happy;Romantic;Groovy	wrong	Bittersweet;Energetic;Romantic	1797838103766
+All Around	Surfaces	Calm;Happy	right		1797838134005
+Flintstones	Juice WRLD	Romantic;Energetic;Happy	wrong	Bittersweet;Energetic;Romantic	1797838151616
+Sundress	Surfaces	Romantic;Happy;Calm	right		1797838180526
+Horizons	Surfaces	Romantic;Happy;Calm	right		1797838215121
+Calling After Me	Wallows	Romantic;Energetic;Happy	wrong	Bittersweet;Energetic;Romantic	1797838289538
+Straightjacket	Quinn XCII	Groovy;Happy	wrong	Bittersweet;Groovy;Romantic	1797838341793
+Take On Me	a-ha	Happy;Romantic;Energetic	right		1797838375072
+Kamikaze	Owl City	Energetic;Happy	wrong	Happy;Energetic;Dreamy	1797838444683
+Star	Oliver Tree	Happy;Energetic	wrong	Happy;Energetic;Romantic	1797838511970
+Levitate	Imagine Dragons	Energetic;Happy	wrong	Happy;Energetic;Romantic	1797838541452
+Earthquake Weather	Dirty Heads	Happy;Romantic;Energetic	wrong	Happy;Energetic;Focus	1797838614829
+Learn How to Surf	Owl City	Happy;Energetic	wrong	Happy;Energetic;Focus	1797838624816
+Gold	Owl City	Happy;Energetic;Romantic	right		1797838675400
+Bones (feat OneRepublic)	Galantis	Energetic;Romantic;Happy	right		1797838693299
+FOMO (Don't Do Cool Shit)	Quinn XCII	Romantic;Happy;Energetic	wrong	Bittersweet;Groovy;Romantic	1797838752037
+Dreamers	DOUBLECAMP	Romantic;Happy;Energetic	right		1797838777593
+Monday	Imagine Dragons	Romantic;Happy;Energetic	right		1797838790907
+Flags	Coldplay	Happy;Romantic;Energetic	wrong	Happy;Groovy;Friendship	1797838863117
+Cooking Orders	Juice WRLD	Happy;Groovy	wrong	Groovy;Focus	1797838993951
+Headspace	Dirty Heads	Romantic;Happy;Energetic	wrong	Happy;Groovy;Romantic	1797839032237
+Old Town Road	Lil Nas X	Happy;Energetic	wrong	Happy;Energetic;Focus	1797839060998
+Golden Hour	Surfaces	Romantic;Happy;Groovy	wrong	Bittersweet;Groovy;Romantic	1797839098678
+Why Do You Talk To Me	Quinn XCII	Romantic;Happy;Groovy	wrong	Bittersweet;Groovy;Romantic	1797839130368
+(Gourmand Land) The Darktoon Chase	Christophe Héral, Billy Martin	Energetic;Happy	right		1797839148135
+Keys To Your Civic	Last Dinosaurs	Romantic;Happy;Energetic	wrong	Bittersweet;Energetic;Romantic	1797839302737
+Big Idea	AJR	Happy;Energetic	right		1797839350229
+DARE (feat. Shaun Ryder & Roses Gabor)	Gorillaz, Shaun Ryder, Roses Gabor	Energetic;Happy	right		1797839378790
+Knee Deep (feat Jimmy Buffett)	Zac Brown Band	Happy;Calm	right		1797839390515
+Tokyo Drifting	Glass Animals	Happy;Groovy	wrong	Happy;Energetic;Focus	1797839625061
+24 - 7 - 365	Surfaces	Happy	wrong	Happy;Calm;Romantic	1797839784171
+Bam	JAŸ-Z, Damian "Jr. Gong" Marley	Focus	wrong	Energetic;Focus	1797839899315
+Collide	Jarren Benton, Evans Desir	Focus	wrong	Energetic;Focus	1797839919745

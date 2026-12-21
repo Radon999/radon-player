@@ -334,6 +334,7 @@ val CHANGELOG: String = listOf(
     "## 8.4.30: Tempos checked with Tidal (Android, Windows and Linux)",
     "",
     "- **Tempos checked with Tidal:** when you're signed in to Tidal, Scan moods first asks Tidal the tempo of each song it has heard (once a song). Where the app measured about twice or half of Tidal's tempo (a slow song counted at double speed, like The Porch Song at 157 instead of about 78), Tidal's is used, so its moods, Why this mood and the DJ's tempo sets go by the real speed. Where they agree, or Tidal has another version, the measured tempo stays. Stop works during it, and it carries on next time. Why this mood says when the tempo is Tidal's.",
+    "- **202 more mood examples:** the owner's newest examples come with the app (414 songs in all), so everyone's moods are worked out with them. The AI reading the words is told the newest of them (up to 160), wrong and right ones in turn, so it sees both kinds.",
     "",
     "## 8.4.29: Why not all songs? (Android, Windows and Linux)",
     "",

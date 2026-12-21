@@ -5,7 +5,11 @@ package org.omarchy.music
  *  published branch now and then ([MoodExampleRules.LIVE_URL]), so examples added there reach everyone without an update.
  *  Made from the examples the owner sends in (Moods tab › Your mood examples › Copy for Claude). */
 object MoodExamplesShipped {
-    val TEXT: String = "Beautiful Day\tSurfaces\tGroovy\tright\t\t1797292800000\n" +
+    // (in parts of 80 lines: one long chain of + made the compiler run out of stack)
+    val TEXT: String get() = PARTS
+    private val PARTS: String by lazy { listOf(p0(), p1(), p2(), p3(), p4(), p5()).joinToString("") }
+
+    private fun p0(): String = "Beautiful Day\tSurfaces\tGroovy\tright\t\t1797292800000\n" +
         "Listerine\tHippo Campus\tGroovy\tright\t\t1797292800000\n" +
         "5\tHOAX\tGroovy\tright\t\t1797292800000\n" +
         "Backdrifts\tRadiohead\tGroovy\twrong\tEnergetic\t1797292800000\n" +
@@ -22,7 +26,7 @@ object MoodExamplesShipped {
         "Nitrous\tJoji\tSad\twrong\tEnergetic\t1797292800000\n" +
         "A Thousand Bad Times\tPost Malone\tSad\twrong\tEnergetic\t1797292800000\n" +
         "10 Feet\tJuice WRLD\tSad\twrong\tEnergetic\t1797292800000\n" +
-        "Alien Boy\tOliver Tree\tSad\twrong\tHappy;Energetic\t1797292800000\n" +
+        "Alien Boy\tOliver Tree\tHappy;Energetic\twrong\tHappy;Energetic;Focus\t1797839704047\n" +
         "Ban All the Music 2\tNothing But Thieves\tCalm\tright\t\t1797292800000\n" +
         "Sail to the Moon\tRadiohead\tCalm\tright\t\t1797292800000\n" +
         "Call Me Back\tThe Strokes\tCalm\tright\t\t1797292800000\n" +
@@ -59,7 +63,7 @@ object MoodExamplesShipped {
         "Dreams and Disasters\tOwl City\tHappy\tright\t\t1797292800000\n" +
         "Adam, Check Please\tOwl City\tHappy\tright\t\t1797292800000\n" +
         "Dance No More\tHarry Styles\tHappy\tright\t\t1797292800000\n" +
-        "Shotgun\tGeorge Ezra\tHappy\tright\t\t1797292800000\n" +
+        "Shotgun\tGeorge Ezra\tHappy\twrong\tHappy;Energetic;Focus\t1797839735986\n" +
         "Bubbly\tColbie Caillat\tHappy\tright\t\t1797292800000\n" +
         "Big White Bed\tAJR\tHappy\tright\t\t1797292800000\n" +
         "24/7/365\tSurfaces\tHappy\tright\t\t1797292800000\n" +
@@ -80,12 +84,13 @@ object MoodExamplesShipped {
         "Bandito\ttwenty one pilots\tDreamy\twrong\t\t1797292800000\n" +
         "The Night Will Always Win\tManchester Orchestra\tDreamy\twrong\t\t1797292800000\n" +
         "Judge, Jury and Executioner\tAtoms for Peace\tDreamy\twrong\t\t1797292800000\n" +
-        "Believer\tImagine Dragons\tFocus\tright\t\t1797292800000\n" +
+        "Believer\tImagine Dragons\tFocus\twrong\tEnergetic;Focus\t1797839957904\n" +
         "Whatever It Takes\tImagine Dragons\tFocus\tright\t\t1797292800000\n" +
         "Collide\tJarren Benton\tFocus\tright\t\t1797292800000\n" +
         "BAM\tJAY-Z\tFocus\tright\t\t1797292800000\n" +
-        "I Ain't Worried\tOneRepublic\tFocus\tright\t\t1797292800000\n" +
-        "TIME 2\thalf•alive\tFocus\twrong\t\t1797292800000\n" +
+        "I Ain't Worried\tOneRepublic\tFocus\twrong\tHappy;Energetic;Focus\t1797839873866\n"
+
+    private fun p1(): String = "TIME 2\thalf•alive\tFocus\twrong\t\t1797292800000\n" +
         "Plot Twist\tSigrid\tFocus\twrong\t\t1797292800000\n" +
         "Rocks\tImagine Dragons\tFocus\twrong\t\t1797292800000\n" +
         "Two Kinds of Happiness\tThe Strokes\tFocus\twrong\t\t1797292800000\n" +
@@ -117,7 +122,7 @@ object MoodExamplesShipped {
         "Miracles (Someone Special)\tColdplay\tFocus;Groovy\twrong\tHappy;Energetic;Focus\t1797406976302\n" +
         "63 (with MadeInTYO)\tJuice WRLD\tFocus;Energetic\twrong\tEnergetic\t1797406976302\n" +
         "Winners Never Quit\tOwl City\tFocus;Energetic\twrong\tHappy;Energetic;Focus\t1797406976302\n" +
-        "Born\tImagine Dragons\tFocus;Energetic\tright\t\t1797406976295\n" +
+        "Born\tImagine Dragons\tFocus;Energetic\twrong\tHappy;Energetic;Focus\t1797839987345\n" +
         "A2Z\tBabyTron\tEnergetic;Focus\tright\t\t1797406976295\n" +
         "Carry On\tAvenged Sevenfold\tEnergetic;Focus\tright\t\t1797406976295\n" +
         "Power\tRen\tFocus;Energetic\tright\t\t1797406976295\n" +
@@ -164,8 +169,9 @@ object MoodExamplesShipped {
         "Backwards\tForrest\tFriendship;Happy;Groovy\tright\t\t1797791440479\n" +
         "OTT\tBENEE\tBittersweet;Friendship;Energetic\twrong\tBittersweet;Groovy;Friendship\t1797791165627\n" +
         "Hands\tCavetown\tBittersweet;Friendship;Energetic\twrong\tBittersweet;Groovy;Friendship\t1797790888359\n" +
-        "MIDDLE CHILD\tJ Cole\tFocus;Energetic;Friendship\tright\t\t1797790844873\n" +
-        "Compromised (v2)\tJuice WRLD\tFriendship;Calm\twrong\tGroovy;Friendship\t1797790433255\n" +
+        "MIDDLE CHILD\tJ Cole\tFocus;Energetic;Friendship\tright\t\t1797790844873\n"
+
+    private fun p2(): String = "Compromised (v2)\tJuice WRLD\tFriendship;Calm\twrong\tGroovy;Friendship\t1797790433255\n" +
         "Killing Lies\tThe Strokes\tFriendship;Energetic;Bittersweet\twrong\tBittersweet;Groovy;Friendship\t1797790384063\n" +
         "GOOD TIME\tNiko Moon\tHappy;Friendship;Energetic\twrong\tHappy;Groovy;Friendship\t1797790287169\n" +
         "All My Friends\tOwl City\tHappy;Friendship;Energetic\tright\t\t1797790237152\n" +
@@ -221,5 +227,209 @@ object MoodExamplesShipped {
         "Time\tJuice WRLD\tFocus;Energetic\tright\t\t1797729905080\n" +
         "Death Before Dishonor\tTwista\tEnergetic;Focus\tright\t\t1797729876692\n" +
         "Yo-yo\tJuice WRLD\tEnergetic;Focus\twrong\tEnergetic\t1797729693705\n" +
-        ""
+        "Take My Heart Away\tImagine Dragons\tSad;Calm\twrong\tBittersweet;Groovy\t1797813984736\n" +
+        "Bugbear\tchloe moriondo\tSad;Groovy\twrong\tBittersweet;Groovy\t1797814164965\n" +
+        "Morning In America\tJon Bellion\tSad;Groovy\twrong\tBittersweet;Groovy\t1797814217074\n" +
+        "Infernal Pursuit\tChristophe Héral\tSad;Calm\twrong\tEnergetic\t1797814257787\n" +
+        "It’s All So Incredibly Loud\tGlass Animals\tSad;Calm\twrong\tGroovy;Sad\t1797814556778\n" +
+        "LEMONS (feat Cavetown)\tBrye\tSad;Calm\twrong\tCalm;Romantic;Sad\t1797815022678\n" +
+        "Already Dead\tJuice WRLD\tSad;Groovy\tright\t\t1797815254040\n" +
+        "A Punch Up at a Wedding\tRadiohead\tSad;Calm\twrong\tBittersweet;Groovy\t1797815316066\n" +
+        "wav IT AINT SO\tJuice WRLD\tSad;Romantic;Calm\twrong\tGroovy;Romantic;Sad\t1797815822405\n" +
+        "Sewers\tLewis Del Mar\tSad;Groovy\twrong\tCalm;Sad\t1797816223745\n" +
+        "I'm Done\tImagine Dragons\tRomantic;Sad;Calm\tright\t\t1797816231209\n" +
+        "Soda\tNothing But Thieves\tSad;Groovy\tright\t\t1797816250708\n" +
+        "Crying In The Bathroom\tJune\tSad;Calm\tright\t\t1797816261857\n" +
+        "Guess Again!\tThom Yorke\tSad;Groovy\tright\t\t1797816336880\n" +
+        "Let Me Down\tQuinn XCII\tRomantic;Sad;Groovy\tright\t\t1797816439917\n" +
+        "Release\tImagine Dragons\tSad;Calm\tright\t\t1797816463777\n" +
+        "Lavaicerink\tCavetown\tSad;Calm\twrong\tCalm;Dreamy;Sad\t1797816488048\n" +
+        "Wyrd\tGlass Animals\tDreamy;Sad;Groovy\tright\t\t1797816661092\n" +
+        "City Walls\ttwenty one pilots\tSad;Groovy\twrong\tBittersweet;Energetic\t1797816902971\n" +
+        "Intruxx\tGlass Animals\tDreamy;Groovy\tright\t\t1797818270459\n" +
+        "Levitation\tBeach House\tDreamy;Romantic;Happy;Energetic\twrong\tGroovy;Dreamy;Romantic;Sad\t1797818449264\n" +
+        "Identikit\tRadiohead\tSad;Dreamy;Romantic;Calm\twrong\tGroovy;Romantic;Sad\t1797818657114\n" +
+        "How to Disappear Completely\tRadiohead\tSad;Calm;Dreamy\twrong\tCalm;Sad\t1797818736306\n" +
+        "Zebra\tBeach House\tDreamy;Romantic;Calm\twrong\tGroovy;Dreamy;Romantic\t1797818907436\n"
+
+    private fun p3(): String = "Gods Don’t Pray\tImagine Dragons\tEnergetic;Happy\twrong\tBittersweet;Energetic\t1797819095862\n" +
+        "Pay No Mind\tBeach House\tRomantic;Dreamy;Calm\twrong\tCalm;Dreamy;Romantic;Sad\t1797819329662\n" +
+        "You Came to Me\tBeach House\tDreamy;Romantic;Bittersweet;Calm\twrong\tCalm;Dreamy;Romantic;Sad\t1797820080951\n" +
+        "Drunk In LA\tBeach House\tDreamy;Bittersweet;Groovy\twrong\tGroovy;Dreamy;Sad\t1797820271925\n" +
+        "Not From Here\tLast Dinosaurs\tDreamy;Calm\tright\t\t1797820293991\n" +
+        "D.A.R.L.I.N.G.\tBeach House\tDreamy;Romantic;Bittersweet;Calm\twrong\tCalm;Dreamy;Romantic;Sad\t1797820486140\n" +
+        "Epitaph\tHippo Campus\tRomantic;Dreamy;Bittersweet;Calm\twrong\tGroovy;Dreamy;Romantic;Sad\t1797820569768\n" +
+        "Take a Slice\tGlass Animals\tRomantic;Dreamy;Groovy\twrong\tEnergetic;Romantic\t1797820736820\n" +
+        "Equal Mind\tBeach House\tRomantic;Dreamy;Energetic\tright\t\t1797820833094\n" +
+        "All the Years\tBeach House\tRomantic;Bittersweet;Dreamy;Calm\tright\t\t1797820985943\n" +
+        "Infotain Me\tOchre\tDreamy;Groovy\twrong\tHappy;Groovy;Dreamy\t1797821021995\n" +
+        "ESP\tBeach House\tBittersweet;Dreamy;Romantic;Energetic\twrong\tBittersweet;Calm;Dreamy\t1797821266807\n" +
+        "Codex\tRadiohead\tBittersweet;Calm;Dreamy\tright\t\t1797821447541\n" +
+        "Once Twice Melody\tBeach House\tRomantic;Dreamy;Groovy\twrong\tGroovy;Dreamy\t1797821591630\n" +
+        "Èkó\tColdplay\tRomantic;Dreamy;Happy;Calm\twrong\tHappy;Calm;Dreamy\t1797821687721\n" +
+        "Girl Of The Year\tBeach House\tDreamy;Groovy\twrong\tGroovy;Dreamy;Sad\t1797821717333\n" +
+        "Take Care\tBeach House\tRomantic;Dreamy;Groovy\twrong\tBittersweet;Groovy;Dreamy;Romantic\t1797821815666\n" +
+        "Real Love\tBeach House\tRomantic;Dreamy;Sad;Calm\twrong\tBittersweet;Calm;Dreamy;Romantic\t1797821860795\n" +
+        "Toes\tGlass Animals\tSad;Dreamy;Calm\tright\t\t1797821943571\n" +
+        "Ocean Breeze\tSurfaces\tRomantic;Dreamy;Calm\tright\t\t1797821961346\n" +
+        "Space Song\tBeach House\tDreamy;Romantic;Calm\twrong\tCalm;Dreamy;Sad\t1797821991770\n" +
+        "Pyramid Song\tRadiohead\tDreamy;Bittersweet;Romantic;Calm\twrong\tBittersweet;Calm;Dreamy\t1797822140327\n" +
+        "Pana-vision\tThe Smile\tDreamy;Calm;Romantic\twrong\tCalm;Dreamy;Romantic;Sad\t1797822586121\n" +
+        "Where The Sunset Goes\tSaint Motel\tDreamy;Bittersweet;Groovy\twrong\tBittersweet;Groovy\t1797822647959\n" +
+        "Troublemaker\tBeach House\tRomantic;Dreamy;Sad;Groovy\tright\t\t1797822984609\n" +
+        "The Lovely View\tImagine Dragons\tBittersweet;Groovy;Dreamy\twrong\tBittersweet;Groovy\t1797823359740\n" +
+        "Routines In The Night\ttwenty one pilots\tDreamy;Groovy;Happy\twrong\tBittersweet;Groovy\t1797823406079\n" +
+        "Black Mambo\tGlass Animals\tDreamy;Calm\twrong\tCalm;Dreamy;Sad\t1797823609431\n" +
+        "Silver Soul\tBeach House\tDreamy;Groovy\twrong\tBittersweet;Groovy;Dreamy;Romantic\t1797823904001\n" +
+        "Cocoa Hooves\tGlass Animals\tSad;Dreamy;Calm\tright\t\t1797824042583\n" +
+        "clementine\tHalsey\tRomantic;Dreamy;Bittersweet;Groovy\twrong\tCalm;Romantic;Sad\t1797824084708\n" +
+        "Superstar\tBeach House\tRomantic;Bittersweet;Dreamy;Groovy\twrong\tGroovy;Dreamy;Romantic;Sad\t1797824234440\n" +
+        "Gooey\tGlass Animals\tDreamy;Romantic;Sad;Calm\tright\t\t1797824482180\n" +
+        "Flip\tGlass Animals\tSad;Dreamy;Groovy\tright\t\t1797824684244\n" +
+        "Ultimately\tkhai dreams\tRomantic;Bittersweet;Dreamy;Calm\tright\t\t1797824875257\n" +
+        "Pools\tGlass Animals\tBittersweet;Romantic;Groovy;Dreamy\tright\t\t1797825440969\n" +
+        "Holy Dances\tBeach House\tDreamy;Groovy\twrong\tBittersweet;Groovy;Dreamy;Romantic\t1797825506454\n" +
+        "Home Again\tBeach House\tRomantic;Dreamy;Calm\twrong\tBittersweet;Calm;Dreamy;Romantic\t1797825603020\n" +
+        "Hot Sugar\tGlass Animals\tBittersweet;Romantic;Dreamy;Groovy\tright\t\t1797825931785\n" +
+        "Faust Arp\tRadiohead\tDreamy;Calm\twrong\tCalm;Dreamy;Sad\t1797826217497\n" +
+        "Instant Psalm\tThe Smile\tDreamy;Sad;Calm\tright\t\t1797826401398\n" +
+        "Waterfalls Coming Out Your Mouth\tGlass Animals\tDreamy;Romantic;Calm\twrong\tGroovy;Dreamy;Romantic\t1797826599608\n" +
+        "Become\tBeach House\tDreamy;Romantic;Calm;Happy\twrong\tBittersweet;Calm;Dreamy;Romantic\t1797826637107\n" +
+        "PPP\tBeach House\tDreamy;Romantic;Bittersweet;Calm\tright\t\t1797826769351\n" +
+        "A Tear in Space (Airlock)\tGlass Animals\tRomantic;Sad;Dreamy;Groovy\twrong\tBittersweet;Energetic;Romantic\t1797827000383\n" +
+        "lily's dream\tHOAX\tDreamy;Bittersweet;Calm\tright\t\t1797827130737\n" +
+        "Pacifico\tSurfaces\tRomantic;Bittersweet;Dreamy;Groovy\twrong\tBittersweet;Calm\t1797827222012\n" +
+        "Tinker Tailor Soldier Sailor Rich Man Poor Man Beggar Man Thief\tRadiohead\tDreamy;Sad;Calm\tright\t\t1797827443461\n" +
+        "Rooftops\tSurfaces\tRomantic;Dreamy;Calm\twrong\tHappy;Calm;Romantic\t1797827647749\n" +
+        "The Arrangement\tBeach House\tBittersweet;Dreamy;Calm\tright\t\t1797827938665\n" +
+        "Myth\tBeach House\tDreamy;Bittersweet;Groovy\tright\t\t1797828327761\n" +
+        "Hazel\tCavetown\tRomantic;Happy;Dreamy;Calm\twrong\tBittersweet;Calm;Dreamy\t1797828766293\n" +
+        "Master of None\tBeach House\tDreamy;Bittersweet;Calm\twrong\tCalm;Dreamy;Sad\t1797828965655\n" +
+        "Black Magic\tBeach House\tDreamy;Calm\twrong\tBittersweet;Calm;Dreamy\t1797829004568\n" +
+        "Lose Your Smile\tBeach House\tBittersweet;Dreamy;Calm\twrong\tCalm;Dreamy;Sad\t1797829041796\n" +
+        "Many Nights\tBeach House\tRomantic;Dreamy;Calm\twrong\tCalm;Dreamy;Sad\t1797829106620\n" +
+        "You Know Me!\tThe Smile\tSad;Dreamy;Calm\tright\t\t1797829127390\n" +
+        "Starjumper\tBad Suns\tDreamy;Romantic;Groovy\twrong\tBittersweet;Groovy;Dreamy\t1797829400895\n" +
+        "Exxus\tGlass Animals\tDreamy;Calm\tright\t\t1797829421987\n" +
+        "Coloratura\tColdplay\tRomantic;Dreamy;Calm\tright\t\t1797829502876\n" +
+        "Somewhere Tonight\tBeach House\tDreamy;Romantic;Bittersweet;Calm\twrong\tCalm;Dreamy;Romantic\t1797829544842\n" +
+        "Dawn Chorus\tThom Yorke\tDreamy;Romantic;Bittersweet;Calm\twrong\tBittersweet;Calm;Dreamy\t1797829701926\n" +
+        "Tokyo Witch\tBeach House\tBittersweet;Dreamy;Calm\twrong\tCalm;Dreamy;Sad\t1797829824284\n" +
+        "Right Where It Belongs\tNine Inch Nails\tSad;Dreamy;Calm\tright\t\t1797829951360\n" +
+        "Dust In Your Pocket\tGlass Animals\tDreamy;Groovy\twrong\tCalm;Dreamy\t1797830385767\n" +
+        "All Your Yeahs\tBeach House\tRomantic;Dreamy;Bittersweet;Calm\twrong\tBittersweet;Calm;Dreamy\t1797830830443\n" +
+        "Decks Dark\tRadiohead\tCalm;Dreamy\twrong\tCalm;Dreamy;Sad\t1797830856600\n" +
+        "Elephant Boys (Demo)\tHippo Campus\tDreamy;Bittersweet;Groovy\tright\t\t1797830872855\n" +
+        "White Moon (iTunes Session)\tBeach House\tRomantic;Bittersweet;Dreamy;Calm\tright\t\t1797831465275\n" +
+        "Subterranean Homesick Alien (Remastered)\tRadiohead\tBittersweet;Dreamy;Calm\twrong\tBittersweet;Groovy;Dreamy\t1797831518412\n" +
+        "Lemon Glow\tBeach House\tDreamy;Romantic;Groovy\tright\t\t1797831547412\n" +
+        "Lover of Mine\tBeach House\tRomantic;Dreamy;Calm\twrong\tBittersweet;Groovy;Dreamy;Romantic\t1797831751737\n" +
+        "Islands\tLewis Del Mar\tBittersweet;Dreamy;Calm\twrong\tBittersweet;Calm\t1797832057586\n" +
+        "Man in The Moon\tColdplay\tRomantic;Dreamy;Calm\twrong\tHappy;Energetic;Friendship\t1797832114011\n" +
+        "On the Sea\tBeach House\tDreamy;Groovy\twrong\tGroovy;Dreamy;Sad\t1797832150732\n" +
+        "Beyond Love\tBeach House\tDreamy;Calm\twrong\tCalm;Dreamy;Romantic;Sad\t1797832430249\n" +
+        "Dive\tBeach House\tDreamy;Romantic;Groovy\twrong\tGroovy;Dreamy;Romantic;Sad\t1797832642553\n" +
+        "Psylla\tGlass Animals\tDreamy;Groovy\tright\t\t1797832779162\n" +
+        "Everything In Its Right Place\tRadiohead\tDreamy;Groovy\tright\t\t1797833006777\n" +
+        "Cemeteries of London\tColdplay\tDreamy;Bittersweet;Calm\twrong\tGroovy\t1797833154922\n"
+
+    private fun p4(): String = "Real Love (iTunes Session)\tBeach House\tRomantic;Dreamy;Calm\tright\t\t1797833180814\n" +
+        "Walk In the Park\tBeach House\tBittersweet;Dreamy;Romantic;Calm\twrong\tBittersweet;Calm;Dreamy\t1797833270870\n" +
+        "Heat Waves\tGlass Animals\tRomantic;Bittersweet;Dreamy;Groovy\tright\t\t1797833306857\n" +
+        "Daydream - Wetdream - Nightmare\tSaint Motel\tRomantic;Dreamy;Bittersweet;Groovy\twrong\tBittersweet;Groovy;Romantic\t1797833347393\n" +
+        "Finale\tBeach House\tDreamy;Bittersweet;Calm\twrong\tBittersweet;Groovy;Dreamy\t1797833391064\n" +
+        "Close To Gold\tHippo Campus\tEnergetic;Friendship\twrong\tEnergetic\t1797833487333\n" +
+        "Enemy (from the series Arcane League of Legends)\tImagine Dragons, JID, Arcane, League of Legends\tFocus;Energetic\tright\t\t1797833560989\n" +
+        "Blastoff (feat. Juice WRLD)\tInternet Money, Trippie Redd, Diplo, Juice WRLD\tFocus;Groovy\twrong\tGroovy;Romantic\t1797833586922\n" +
+        "Destiny\tImagine Dragons\tFocus;Energetic\twrong\tGroovy\t1797833605359\n" +
+        "Imagine Dragons\tRagged Insomnia\tFocus;Energetic\tright\t\t1797833618349\n" +
+        "Hurt Me\tJuice WRLD\tEnergetic\twrong\tGroovy\t1797833687255\n" +
+        "Purple Ocean\tJuice WRLD\tEnergetic;Focus\twrong\tGroovy\t1797833753425\n" +
+        "Suitcase Full of Cash\tOliver Tree\tFocus;Energetic\twrong\tBittersweet;Groovy\t1797833809442\n" +
+        "Bottom From Here\tJuice WRLD\tFocus;Energetic;Happy\twrong\tGroovy;Focus\t1797833855691\n" +
+        "Big\tJuice WRLD\tFocus;Energetic\tright\t\t1797833918121\n" +
+        "Barry Bonds\tJuice WRLD\tFocus;Energetic\tright\t\t1797833942782\n" +
+        "Vicehurt (feat. Ski Mask The Slump God)\tJuice WRLD\tEnergetic;Focus;Happy\tright\t\t1797833976594\n" +
+        "Keep Your Eyes Up (v2)\tJuice WRLD\tFocus;Energetic\tright\t\t1797834033316\n" +
+        "Bad To The Bone\tJuice WRLD\tFocus;Energetic\twrong\tGroovy;Focus\t1797834080623\n" +
+        "Jack Wit' A Bean (with Lil Yachty)\tJuice WRLD\tEnergetic;Focus\twrong\tGroovy;Focus\t1797834160090\n" +
+        "Think Twice (with Lil Duke & Young Thug)\tJuice WRLD\tFocus;Energetic\twrong\tGroovy;Focus;Friendship\t1797834232488\n" +
+        "wav NO COSTER\tJuice WRLD\tFocus;Energetic\twrong\tGroovy;Focus\t1797834466974\n" +
+        "Watch Your Step\tJuice WRLD\tFocus;Energetic\twrong\tGroovy;Focus\t1797834527285\n" +
+        "Coordinate\tYoung Dolph\tFocus;Energetic\twrong\tGroovy;Focus\t1797834703010\n" +
+        "wav Late Night\tJuice WRLD\tFocus;Energetic\tright\t\t1797834737420\n" +
+        "California Caffeine\tStellar\tFocus;Happy;Energetic\twrong\tEnergetic\t1797834932660\n" +
+        "Bullet\tImagine Dragons\tFocus;Energetic\twrong\tBittersweet;Energetic\t1797835158732\n" +
+        "Find My Way\tkhai dreams\tFocus;Groovy\twrong\tHappy;Groovy\t1797835197636\n" +
+        "Between Angels And Insects\tPapa Roach\tEnergetic;Focus\tright\t\t1797835263535\n" +
+        "I Like You (A Happier Song) [feat Doja Cat]\tPost Malone\tRomantic;Energetic;Happy\tright\t\t1797836027651\n" +
+        "Broken Machine\tNothing But Thieves\tHappy;Groovy\twrong\tBittersweet;Groovy\t1797836062519\n" +
+        "I’m Not Famous\tAJR\tHappy;Energetic\tright\t\t1797836091328\n" +
+        "TOYOTA\tKFlay, 2XT & K.Flay\tEnergetic;Romantic;Happy\twrong\tEnergetic;Romantic\t1797836117679\n" +
+        "Escapism\tCastlecomer\tRomantic;Happy;Energetic\twrong\tBittersweet;Energetic;Romantic\t1797836132227\n" +
+        "Interstellar\tLaszlo\tEnergetic;Happy\twrong\tHappy;Energetic;Focus\t1797836282200\n" +
+        "AYE AYEEE\tJuice WRLD\tHappy;Groovy\twrong\tHappy;Groovy;Focus\t1797836314846\n" +
+        "SomethingToRelaxTo\tJon Bellion\tRomantic;Calm;Happy\twrong\tHappy;Calm\t1797836413851\n" +
+        "All the Time\tThe Strokes\tHappy;Groovy\twrong\tBittersweet;Energetic\t1797836449749\n" +
+        "Confused (with Lil Yachty)\tJuice WRLD\tBittersweet;Energetic;Groovy;Romantic\twrong\tBittersweet;Groovy;Romantic\t1797836504754\n" +
+        "Nobody Gets Me (Like You)\tWallows\tRomantic;Energetic;Happy\tright\t\t1797836530698\n" +
+        "The Hating\tLast Dinosaurs\tEnergetic;Happy\twrong\tBittersweet;Energetic\t1797836552751\n" +
+        "HOOPLA\tQuinn XCII\tHappy;Energetic\twrong\tHappy;Energetic;Focus\t1797836597002\n" +
+        "Bloom\tSurfaces\tRomantic;Happy;Groovy\twrong\tHappy;Calm;Romantic\t1797836663117\n" +
+        "Freefall (feat Oliver Tree)\tWhethan\tEnergetic;Happy\twrong\tBittersweet;Energetic\t1797836681713\n" +
+        "Humankind\tColdplay\tHappy;Energetic\tright\t\t1797836708296\n" +
+        "Fake Denim\tQuinn XCII\tEnergetic;Happy\twrong\tBittersweet;Groovy;Romantic\t1797836727308\n" +
+        "Overnight Celebrity (feat Miri Ben-Ari)\tTwista\tEnergetic;Romantic;Happy\twrong\tEnergetic\t1797836833730\n" +
+        "I Don't Care\tEd Sheeran\tRomantic;Happy;Energetic\twrong\tBittersweet;Energetic;Romantic\t1797836873090\n" +
+        "Call Me When You're Home\tSurfaces\tHappy;Romantic;Energetic\tright\t\t1797836952179\n" +
+        "Dead Or Alive\tLast Dinosaurs\tRomantic;Energetic;Happy\twrong\tBittersweet;Energetic;Romantic\t1797836969740\n" +
+        "Everybody Loves Me\tOneRepublic\tHappy;Energetic\twrong\tHappy;Energetic;Focus\t1797837059368\n" +
+        "Scrawny\tWallows\tHappy;Energetic\twrong\tHappy;Energetic;Focus\t1797837130092\n" +
+        "Sunday Best\tSurfaces\tHappy;Energetic\twrong\tHappy;Energetic;Focus\t1797837170822\n" +
+        "Have It All\tJason Mraz\tHappy;Romantic;Energetic\tright\t\t1797837223446\n" +
+        "Burn by Myself\tDirty Heads\tHappy;Calm\twrong\tHappy;Groovy\t1797837347282\n" +
+        "Hide\tJuice WRLD, Seezyn\tEnergetic;Happy\twrong\tBittersweet;Groovy;Romantic\t1797837440141\n" +
+        "Cloud\tSurfaces\tHappy;Energetic\twrong\tBittersweet;Energetic;Romantic\t1797837473399\n" +
+        "Airbag (Remastered)\tRadiohead\tHappy;Energetic\twrong\tBittersweet;Energetic;Dreamy\t1797837521063\n" +
+        "ok ok\thalf•alive\tHappy;Calm\twrong\tBittersweet;Groovy\t1797837644327\n" +
+        "It's Been So Long\tKFlay\tEnergetic;Happy\twrong\tHappy;Energetic;Focus\t1797837660458\n" +
+        "Crashing (feat Bahari)\tILLENIUM\tEnergetic;Romantic;Happy\twrong\tBittersweet;Energetic;Romantic\t1797837700649\n" +
+        "wav fresh air\tJuice WRLD\tRomantic;Happy;Energetic\twrong\tBittersweet;Energetic;Romantic\t1797837764506\n" +
+        "High\tSir Sly\tHappy;Energetic\twrong\tHappy;Energetic;Focus\t1797837790512\n" +
+        "Kindergarten\tchloe moriondo\tRomantic;Happy;Calm\twrong\tCalm;Romantic;Sad\t1797837822143\n" +
+        "Medicine\tBalu Brigada\tRomantic;Happy;Energetic\twrong\tHappy;Groovy;Romantic\t1797837850454\n" +
+        "The Modern Age\tThe Strokes\tHappy;Romantic;Groovy\twrong\tBittersweet;Energetic;Romantic\t1797838103766\n" +
+        "All Around\tSurfaces\tCalm;Happy\tright\t\t1797838134005\n" +
+        "Flintstones\tJuice WRLD\tRomantic;Energetic;Happy\twrong\tBittersweet;Energetic;Romantic\t1797838151616\n" +
+        "Sundress\tSurfaces\tRomantic;Happy;Calm\tright\t\t1797838180526\n" +
+        "Horizons\tSurfaces\tRomantic;Happy;Calm\tright\t\t1797838215121\n" +
+        "Calling After Me\tWallows\tRomantic;Energetic;Happy\twrong\tBittersweet;Energetic;Romantic\t1797838289538\n" +
+        "Straightjacket\tQuinn XCII\tGroovy;Happy\twrong\tBittersweet;Groovy;Romantic\t1797838341793\n" +
+        "Take On Me\ta-ha\tHappy;Romantic;Energetic\tright\t\t1797838375072\n" +
+        "Kamikaze\tOwl City\tEnergetic;Happy\twrong\tHappy;Energetic;Dreamy\t1797838444683\n" +
+        "Star\tOliver Tree\tHappy;Energetic\twrong\tHappy;Energetic;Romantic\t1797838511970\n" +
+        "Levitate\tImagine Dragons\tEnergetic;Happy\twrong\tHappy;Energetic;Romantic\t1797838541452\n" +
+        "Earthquake Weather\tDirty Heads\tHappy;Romantic;Energetic\twrong\tHappy;Energetic;Focus\t1797838614829\n" +
+        "Learn How to Surf\tOwl City\tHappy;Energetic\twrong\tHappy;Energetic;Focus\t1797838624816\n" +
+        "Gold\tOwl City\tHappy;Energetic;Romantic\tright\t\t1797838675400\n" +
+        "Bones (feat OneRepublic)\tGalantis\tEnergetic;Romantic;Happy\tright\t\t1797838693299\n"
+
+    private fun p5(): String = "FOMO (Don't Do Cool Shit)\tQuinn XCII\tRomantic;Happy;Energetic\twrong\tBittersweet;Groovy;Romantic\t1797838752037\n" +
+        "Dreamers\tDOUBLECAMP\tRomantic;Happy;Energetic\tright\t\t1797838777593\n" +
+        "Monday\tImagine Dragons\tRomantic;Happy;Energetic\tright\t\t1797838790907\n" +
+        "Flags\tColdplay\tHappy;Romantic;Energetic\twrong\tHappy;Groovy;Friendship\t1797838863117\n" +
+        "Cooking Orders\tJuice WRLD\tHappy;Groovy\twrong\tGroovy;Focus\t1797838993951\n" +
+        "Headspace\tDirty Heads\tRomantic;Happy;Energetic\twrong\tHappy;Groovy;Romantic\t1797839032237\n" +
+        "Old Town Road\tLil Nas X\tHappy;Energetic\twrong\tHappy;Energetic;Focus\t1797839060998\n" +
+        "Golden Hour\tSurfaces\tRomantic;Happy;Groovy\twrong\tBittersweet;Groovy;Romantic\t1797839098678\n" +
+        "Why Do You Talk To Me\tQuinn XCII\tRomantic;Happy;Groovy\twrong\tBittersweet;Groovy;Romantic\t1797839130368\n" +
+        "(Gourmand Land) The Darktoon Chase\tChristophe Héral, Billy Martin\tEnergetic;Happy\tright\t\t1797839148135\n" +
+        "Keys To Your Civic\tLast Dinosaurs\tRomantic;Happy;Energetic\twrong\tBittersweet;Energetic;Romantic\t1797839302737\n" +
+        "Big Idea\tAJR\tHappy;Energetic\tright\t\t1797839350229\n" +
+        "DARE (feat. Shaun Ryder & Roses Gabor)\tGorillaz, Shaun Ryder, Roses Gabor\tEnergetic;Happy\tright\t\t1797839378790\n" +
+        "Knee Deep (feat Jimmy Buffett)\tZac Brown Band\tHappy;Calm\tright\t\t1797839390515\n" +
+        "Tokyo Drifting\tGlass Animals\tHappy;Groovy\twrong\tHappy;Energetic;Focus\t1797839625061\n" +
+        "24 - 7 - 365\tSurfaces\tHappy\twrong\tHappy;Calm;Romantic\t1797839784171\n" +
+        "Bam\tJAŸ-Z, Damian \"Jr. Gong\" Marley\tFocus\twrong\tEnergetic;Focus\t1797839899315\n" +
+        "Collide\tJarren Benton, Evans Desir\tFocus\twrong\tEnergetic;Focus\t1797839919745\n"
 }

@@ -50,8 +50,13 @@ class MoodExampleRulesTest {
         assertTrue("- better by Cavetown: Sad (right)" in text)
         // the shipped one for the same song gives way
         assertTrue(!text.contains("better by Cavetown: Sad (not Bittersweet)"))
-        assertTrue("- Banana Bread by Cavetown: Sad (not Bittersweet)" in text)
-        assertTrue("- Rocks by Imagine Dragons: not Focus" in text)
+        // the newest shipped ones go in, wrong and right ones in turn
+        val newestWrong = shipped.filter { !it.right && it.key != mine[0].key }.maxBy { it.at }
+        val newestRight = shipped.filter { it.right && it.key != mine[0].key }.maxBy { it.at }
+        assertTrue(r.aiLine(newestWrong) in text)
+        assertTrue(r.aiLine(newestRight) in text)
+        assertTrue(text.contains("(right)") && text.contains("(not "))
+        assertTrue(text.lines().indexOf("- better by Cavetown: Sad (right)") < text.lines().indexOf(r.aiLine(newestWrong)))
         assertEquals("", r.forAi(emptyList(), emptyList()))
         assertTrue(text.lines().count { it.startsWith("- ") } <= MoodExampleRules.AI_MAX)
         // a fetched file with fewer lines than the app's own copy (an old one) isn't used

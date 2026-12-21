@@ -74,12 +74,17 @@ object MoodExampleRules {
     }
 
     /** What the AI is told of the examples: yours first (they win over the shipped ones for the same song), then the
-     *  shipped ones; the wrong ones ahead of the right ones; at most [AI_MAX]. Empty: none. */
+     *  shipped ones; each the newest first, wrong and right ones taken in turn (8.4.30: with over [AI_MAX] wrong ones
+     *  shipped, wrong-first left the AI no right ones); at most [AI_MAX]. Empty: none. */
     fun forAi(own: List<Example>, shipped: List<Example>): String {
         val keys = own.map { it.key }.toSet()
         val all = own + shipped.filter { it.key !in keys }
         if (all.isEmpty()) return ""
-        val picked = (all.filter { !it.right } + all.filter { it.right }).take(AI_MAX)
+        fun turns(l: List<Example>): List<Example> {
+            val w = l.filter { !it.right }.sortedByDescending { it.at }; val r = l.filter { it.right }.sortedByDescending { it.at }
+            return (0 until maxOf(w.size, r.size)).flatMap { listOfNotNull(w.getOrNull(it), r.getOrNull(it)) }
+        }
+        val picked = (turns(own) + turns(shipped.filter { it.key !in keys })).distinctBy { it.key }.take(AI_MAX)
         return "\n\nSongs the listener checked by ear (the moods each truly has; Calm, Energetic and Groovy come from the " +
             "sound, the others mostly from the words). Judge other songs the same way:\n" + picked.joinToString("\n") { aiLine(it) }
     }
