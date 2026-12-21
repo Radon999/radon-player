@@ -239,14 +239,15 @@ Streamed songs in your library are cleared the same way as your files.
 
 The first two keep the moods you picked yourself. None of them can run while a scan is running: wait for it, or stop it, first. If Remove all moods can't change some files, it says how many, and Settings › Problems says which and why."""),
 
+        "Read the words again (review)" to Info(WordsReviewRules.INFO),
         "AI model" to Info("""Which Claude reads your lyrics, once you've saved an Anthropic key. Each costs about this on your Anthropic account:
 • Cheapest (Claude Haiku 5.5): under 0.05¢ a song, about $1 for 4,000 songs. Fast and nearly free; good on plain lyrics, more likely to take words at face value.
 • Balanced (Claude Sonnet 5.5): about 0.6¢ a song, about $25 for 4,000 songs. Much better at reading between the lines.
 • Best (Claude Opus 5.5): about 1.2¢ a song, about $45 for 4,000 songs. The best at what lyrics really mean: sad words in a song about getting past them, love songs that never say love, irony.
-Long lyrics cost a little more, songs with no words nothing. Every song is read once and never again, so a library is paid for once; after that only the songs you add. Changing the model doesn't read again the songs read already. The model only reads the words: Energetic, Calm and Groovy come from the sound, the same with every model."""),
+Long lyrics cost a little more, songs with no words nothing. Every song is read once, so a library is paid for once; after that only the songs you add (and the songs you choose to have read again: Read the words again). Changing the model doesn't read again the songs read already. The model only reads the words: Energetic, Calm and Groovy come from the sound, the same with every model."""),
         "AI reading of lyrics (optional)" to Info("""Lets Claude, Anthropic's AI, read your songs' lyrics for their mood instead of the reader built into the app. You don't need it: without a key the words are read on this device, for free.
 
-What it adds: the AI scores every mood and reads what the singer means: irony, a sad story told cheerfully, sayings. It uses the song's title and artist too. It reads with the model claude-haiku-4-5.
+What it adds: the AI scores every mood and reads what the singer means: irony, a sad story told cheerfully, sayings. It uses the song's title and artist too. It reads with the model you choose under AI model.
 
 What it costs and sends: it needs your own Anthropic API key, which is separate from a Claude.ai subscription and paid by use. Each song costs well under a cent on your Anthropic account; a library of 3,000 songs is roughly one to three dollars, once, because a song the AI has read is never read again. For each song its title, artist and lyrics are sent to Anthropic. Nothing else is sent.
 

@@ -8,17 +8,29 @@ package org.omarchy.music
 object AiModelRules {
     const val PREF = "moods_ai_model"
     data class Choice(val id: String, val label: String, val model: String, val name: String,
-                      val perSong: String, val per4000: String, val about: String)
+                      val perSong: String, val per4000: String, val about: String,
+                      /** (8.4.31) about what a song costs, in cents (for the estimate before reading songs again) */
+                      val cents: Double = 0.0)
 
     val ALL: List<Choice> = listOf(
         Choice("cheapest", "Cheapest", "claude-haiku-5-5", "Claude Haiku 5.5", "under 0.05¢", "about \$1",
-            "fast and nearly free; good on plain lyrics, more likely to take words at face value"),
+            "fast and nearly free; good on plain lyrics, more likely to take words at face value", 0.025),
         Choice("balanced", "Balanced", "claude-sonnet-5-5", "Claude Sonnet 5.5", "about 0.6¢", "about \$25",
-            "much better at reading between the lines, at half the Best's price"),
+            "much better at reading between the lines, at half the Best's price", 0.6),
         Choice("best", "Best", "claude-opus-5-5", "Claude Opus 5.5", "about 1.2¢", "about \$45",
-            "the best at what lyrics mean: sad words on a song about getting past them, love songs that never say love, irony"),
+            "the best at what lyrics mean: sad words on a song about getting past them, love songs that never say love, irony", 1.2),
     )
     val DEFAULT: Choice get() = ALL[0]
+
+    /** (8.4.31) About what reading this many songs costs with c: "about $2.40", "under 1¢". */
+    fun cost(c: Choice, songs: Int): String {
+        val cents = c.cents * songs
+        return when {
+            cents < 1 -> "under 1¢"
+            cents < 100 -> "about %d¢".format(Math.round(cents))
+            else -> "about \$%.2f".format(cents / 100)
+        }
+    }
 
     fun of(id: String): Choice = ALL.firstOrNull { it.id == id } ?: DEFAULT
 

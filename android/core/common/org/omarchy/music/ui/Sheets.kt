@@ -1161,6 +1161,20 @@ private fun LyricsMoodsLines(ui: Ui) {
             Text((if (c.id == model.id) "● " else "○ ") + org.omarchy.music.AiModelRules.line(c),
                 style = if (c.id == model.id) T.sub.copy(color = C.accent) else T.sub)
         Text(org.omarchy.music.AiModelRules.NOTE, style = T.sub, modifier = Modifier.padding(top = 4.dp, bottom = 4.dp))
+        // (8.4.31, the owner's) the songs the AI read before, read again with the examples as they are now: you choose
+        var counting by remember { mutableStateOf(false) }
+        Line("Read the words again (review)", "Songs the AI read before: read again, nothing changes until you choose", true) {
+            Pill(if (counting) "Counting…" else "Start…", quiet = true) {
+                if (!counting && !org.omarchy.music.Moods.wordsBusy) { counting = true
+                    Music.bg({ org.omarchy.music.Moods.rereadSongs().size }) { n, _ -> counting = false
+                        val songs = n ?: 0
+                        if (songs == 0) Music.toast("No songs to read again: none the AI read that aren't mood examples or set by you")
+                        else Ui.current?.confirm = org.omarchy.music.WordsReviewRules.ask(songs, model.name,
+                            org.omarchy.music.AiModelRules.cost(model, songs)) to { org.omarchy.music.Moods.rereadForReview() }
+                    }
+                }
+            }
+        }
         // The answer right here (a toast can hide behind this sheet)
         if (testing) Text("Testing the key with Anthropic…", style = T.sub)
         else if (tested.isNotEmpty()) Text(org.omarchy.music.Moods.hideKey(tested),

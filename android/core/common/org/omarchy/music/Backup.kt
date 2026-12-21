@@ -22,7 +22,9 @@ object Backup {
         // (8.4.25) Synced downloads: what the last Sync or Compare songs brought over
         "sync-downloads-last.json",
         // (8.4.27) the moods of the streamed songs in your library (Add to My Library itself is a switch: in switches.json)
-        StreamLibraryRules.MOODS_FILE)
+        StreamLibraryRules.MOODS_FILE,
+        // (8.4.31) songs whose words the AI read again, waiting for you to choose their moods (paid for)
+        WordsReviewRules.FILE)
     /** Everything that goes across in a Sync is in a backup too (the owner's rule): checked by BackupHoldsTest. */
     internal val HELD: List<String> get() = FILES + "switches.json" + MOODS
     // The device's own half of a sync: put back only onto the kind of device it was made on

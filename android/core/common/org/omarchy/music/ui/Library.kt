@@ -453,6 +453,14 @@ private fun MoodsWords(ui: Ui, counts: org.omarchy.music.Moods.Counts) {
     androidx.compose.runtime.LaunchedEffect(lyrics.version) { lyrics.recount() }
     Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 10.dp, vertical = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        // (8.4.31) reading words (Read the words again, or Read moods from lyrics): how far, with Stop
+        if (words != null) {
+            Chip("Stop reading words", false) { moods.stopWords() }
+            Text("Reading words… " + if (words.second > 0) "%,d of %,d".format(words.first, words.second) else "", style = T.sub)
+        }
+        // (8.4.31, the owner's) the songs the AI read again whose moods came out different: you choose
+        androidx.compose.runtime.LaunchedEffect(Unit) { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { moods.reviewList() } } }
+        if (moods.reviewCount > 0) ReviewChangedMoods(moods.reviewCount)
         if (found != null) {
             Chip("Stop", false) { lyrics.stop() }
             Text("Finding lyrics… " + if (found.second > 0) "%,d of %,d".format(found.first, found.second) else "", style = T.sub)
@@ -471,6 +479,61 @@ private fun MoodsWords(ui: Ui, counts: org.omarchy.music.Moods.Counts) {
         }
         // (8.4.29, the owner's) the songs left out of those counts, each with why
         if (counts.total > 0 && (counts.full < counts.total || counts.words < counts.total)) WhyNotAll()
+    }
+}
+
+/** (8.4.31, the owner's) Review changed moods: the songs whose words the AI read again and whose moods came out
+ *  different, each with its moods before and after; the ones ticked take the new moods (written into their files, no
+ *  scan), the rest keep theirs. */
+@Composable
+private fun ReviewChangedMoods(count: Int) {
+    var list by remember { mutableStateOf<List<org.omarchy.music.WordsReviewRules.Change>?>(null) }
+    var use by remember { mutableStateOf(setOf<String>()) }
+    var busy by remember { mutableStateOf(false) }
+    Chip("Review changed moods (%,d)…".format(count), false) {
+        if (!busy) { busy = true
+            Music.bg({ org.omarchy.music.Moods.reviewList() }) { r, _ -> busy = false; list = r.orEmpty(); use = r.orEmpty().map { it.path }.toSet() }
+        }
+    }
+    val l = list
+    if (!l.isNullOrEmpty()) {
+        fun apply(paths: Set<String>) {
+            list = null
+            Music.bg({ org.omarchy.music.Moods.applyReview(paths) }) { n, _ ->
+                Music.toast(if ((n ?: 0) > 0) "New moods for %,d song%s, written into the files the app may change (Undo last change puts them back)".format(n, if (n != 1) "s" else "")
+                    else "Every song keeps its moods")
+            }
+        }
+        AlertDialog(onDismissRequest = { list = null }, containerColor = C.light,
+            title = { Text("Changed moods", style = T.head) },
+            text = {
+                Column {
+                    Text("The AI read these songs' words again, with your mood examples as they are now, and their moods came out different. " +
+                        "Ticked ones take the new moods; the rest keep theirs.", style = T.sub)
+                    Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Pill("Tick all", quiet = true) { use = l.map { it.path }.toSet() }
+                        Pill("Untick all", quiet = true) { use = emptySet() }
+                    }
+                    LazyColumn(Modifier.heightIn(max = 400.dp).padding(top = 6.dp)) {
+                        items(l.size) { i ->
+                            val c = l[i]
+                            Row(Modifier.fillMaxWidth().clickable { use = if (c.path in use) use - c.path else use + c.path }.padding(vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically) {
+                                androidx.compose.material3.Checkbox(c.path in use, { on -> use = if (on) use + c.path else use - c.path })
+                                Column(Modifier.weight(1f)) {
+                                    Text("${c.title} · ${c.artist.split(",")[0].trim()}", style = T.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(org.omarchy.music.WordsReviewRules.line(c), style = T.sub)
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton({ apply(use) }) { Text("Use the new moods for %,d".format(use.size), color = C.accent) } },
+            dismissButton = { Row {
+                TextButton({ list = null }) { Text("Later", color = C.muted) }
+                TextButton({ apply(emptySet()) }) { Text("Keep all old", color = C.muted) }
+            } })
     }
 }
 

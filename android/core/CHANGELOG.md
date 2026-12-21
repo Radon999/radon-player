@@ -2,9 +2,10 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
-## 8.4.31: Mood examples tell the AI what the words are about (Android, Windows and Linux)
+## 8.4.31: Mood examples tell the AI what the words are about, and Review changed moods (Android, Windows and Linux)
 
 - **Examples with what their words are about:** each mood example the AI is shown now comes with a sentence on what the song's words are about (the app's reading of them), e.g. "The Porch Song by Surfaces: Happy, Calm (right). Words: living at your own pace." The AI then sees why each song has its moods, not only which, so it can learn from songs it doesn't know. The base app's examples carry theirs; yours get theirs from the words the app has read. Songs the AI already read keep their reading until their words are read again.
+- **Read the words again (review):** in Settings › Moods, under AI model. The AI reads again the words of the songs it read before, with your mood examples as they are now; it says first how many songs and about what it costs. Songs that are mood examples, or have moods you set, are left out (their moods are yours already). Nothing changes while it reads: on the Moods tab, **Review changed moods** lists the songs whose moods came out different, each as before → after, and you tick which take the new moods. Those are written into their files right away, with no scan; the rest keep theirs. Undo last change puts them back. Stop reading words stops it.
 
 ## 8.4.30: Tempos checked with Tidal (Android, Windows and Linux)
 

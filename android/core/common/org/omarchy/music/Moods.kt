@@ -318,8 +318,8 @@ object Moods {
                 (pathOf(t)?.replace('\\', '/')?.substringBeforeLast('/')?.substringAfterLast('/')?.let { MoodRules.soundtrackAlbum(it) } == true))
     }
 
-    private fun judge(t: Track, path: String): Judged {
-        val e = synchronized(lock) { known[path] }
+    private fun judge(t: Track, path: String, over: MoodEntry? = null): Judged {
+        val e = over ?: synchronized(lock) { known[path] }
         val nudge = if (e?.own.isNullOrEmpty()) synchronized(lock) { bias[path] }.orEmpty() else emptyMap()
         val j = worked(t, e, nudge)
         val words = e?.lyr?.isNotEmpty() == true
@@ -1687,6 +1687,122 @@ object Moods {
             Thread.sleep(if (Music.paused) 30 else 150)
         }
         return WordsDone(read, none, wrote, !wordsStop)
+    }
+
+    // ---- (8.4.31, the owner's) Read the words again (review) ----
+
+    private val reviewFile get() = File(Music.ctx.filesDir, WordsReviewRules.FILE)
+    /** Songs whose moods came out different, waiting for you (Review changed moods on the Moods tab). */
+    var reviewCount by mutableStateOf(0)
+        private set
+
+    /** (blocking) The songs waiting for you to choose, and their count shown. */
+    fun reviewList(): List<WordsReviewRules.Change> = WordsReviewRules.parse(readText(reviewFile)).also { l -> Music.scope.launch { reviewCount = l.size } }
+
+    /** Stops reading songs' words (Read moods from lyrics, Read the words again) after the song being read. */
+    fun stopWords() { wordsStop = true }
+
+    /** (blocking) The songs Read the words again reads: read by the AI before, and not a mood example or set by you
+     *  (those keep your moods whatever their words say), nor moods from your main device or settled in the file. */
+    fun rereadSongs(): List<Pair<String, Track>> {
+        load()
+        return moodSongs().mapNotNull { t -> pathOf(t)?.let { it to t } }.distinctBy { it.first }.filter { (p, t) ->
+            val e = synchronized(lock) { known[p] } ?: return@filter false
+            val r = LyricsReading.parse(e.lyr)
+            r != null && r.by == "ai" && !r.instrumental && e.own.isEmpty() && !settled(e) && !(MoodMatch.takes && e.kept.isNotEmpty()) &&
+                runCatching { MoodExamples.moodsOf(t) }.getOrNull() == null
+        }
+    }
+
+    /** Read the words again (review): each song of [rereadSongs] read again by the AI; nothing changes, the ones whose
+     *  moods come out different wait in [reviewList]. Stopped, it carries on from the start next time (songs read are
+     *  only read again: the list keeps the newest reading). */
+    fun rereadForReview() {
+        if (running || wordsRunning || writing || removing != null) { Music.toast("Wait for the scan that's running to finish first"); return }
+        if (!aiOn()) { Music.toast("Turn on AI reading with a key first (Settings › Moods)"); return }
+        wordsRunning = true; wordsStop = false
+        wordsReading = 0 to 0; wordsNow = ""
+        Thread({
+            var read = 0; var changed = 0; var why = ""
+            try {
+                val list = rereadSongs()
+                Music.scope.launch { wordsReading = 0 to list.size }
+                var waiting = WordsReviewRules.parse(readText(reviewFile))
+                for ((i, pt) in list.withIndex()) {
+                    if (wordsStop) break
+                    val (p, t) = pt
+                    Music.scope.launch { wordsNow = "Reading again: ${t.title} · ${t.artist.split(",")[0].trim()}" }
+                    val text = runCatching { LyricsScan.wordsFor(t) }.getOrDefault(null to false).first
+                    if (text != null) {
+                        val rd = try { aiRead(t, text) } catch (err: HttpError) {
+                            if (err.code == 401 || err.code == 403 || (err.code == 400 && "credit" in err.body.lowercase())) { why = aiWhy(err); break }
+                            null
+                        } catch (err: Exception) { null }
+                        if (rd != null) {
+                            read++
+                            val e = synchronized(lock) { known[p] }
+                            if (e != null) {
+                                val was = all(t).joinToString(";")
+                                val now = judge(t, p, e.copy(lyr = rd.tag())).moods.map { it.first }.joinToString(";")
+                                if (WordsReviewRules.differs(was, now)) {
+                                    changed++
+                                    waiting = WordsReviewRules.add(waiting, WordsReviewRules.Change(p, t.title, t.artist, rd.tag(), was, now))
+                                    writeAtomic(reviewFile, WordsReviewRules.text(waiting))
+                                    val n = waiting.size
+                                    Music.scope.launch { reviewCount = n }
+                                }
+                            }
+                        }
+                    }
+                    val done = i + 1
+                    Music.scope.launch { wordsReading = done to list.size }
+                    Thread.sleep(if (Music.paused) 30 else 150)
+                }
+            } catch (e: Throwable) { Crashes.caught(e) }
+            finally {
+                wordsRunning = false
+                val (r, c, w) = Triple(read, changed, why)
+                Music.scope.launch {
+                    wordsReading = null; wordsNow = ""; version++
+                    Music.toast((if (w.isNotEmpty()) "The AI stopped: $w. " else "") +
+                        "Words read again for %,d song%s: %,d came out with other moods".format(r, if (r != 1) "s" else "", c) +
+                        (if (c > 0) " (Review changed moods on the Moods tab)" else ""))
+                }
+            }
+        }, "moods-reread").apply { isDaemon = true; priority = Thread.MIN_PRIORITY; start() }
+    }
+
+    /** (blocking) Your choice: the songs in use take their new moods (the new words' reading kept, both written into
+     *  the file where the app may: no scan), the rest keep theirs; the list is emptied. Undo last change puts them back.
+     *  Gives how many took the new moods. */
+    fun applyReview(use: Set<String>): Int {
+        val l = WordsReviewRules.parse(readText(reviewFile))
+        var took = 0
+        if (l.any { it.path in use }) {
+            keepBefore("Review changed moods")
+            load()
+            val tracks = moodSongs().mapNotNull { t -> pathOf(t)?.let { it to t } }.toMap()
+            val playing = runCatching { Music.current()?.let { pathOf(it) } }.getOrNull()
+            for (c in l) {
+                if (c.path !in use) continue
+                var e = synchronized(lock) { known[c.path] } ?: continue
+                e = e.copy(lyr = c.lyr, lyrInFile = false, lyrTried = 0.0)
+                synchronized(lock) { known[c.path] = e }
+                took++
+                val t = tracks[c.path] ?: continue
+                if (c.path == playing || !canWrite(c.path)) continue   // kept in the app: Scan moods writes it later
+                e = e.copy(wrote = e.inFile)
+                val want = moodsFor(t, e)
+                if (runCatching { writeTagsTo(c.path, null, mapOf(MoodTag.MOOD_LYRICS to e.lyr)) }.getOrDefault(false)) e = e.copy(lyrInFile = true)
+                if (want.isNotEmpty() && runCatching { writeMoodTo(c.path, want) }.getOrDefault(false)) e = e.copy(inFile = want, wrote = want)
+                e = e.copy(mtime = runCatching { modifiedOf(c.path) }.getOrNull() ?: e.mtime)
+                synchronized(lock) { known[c.path] = e }
+            }
+            save()
+        }
+        reviewFile.delete()
+        Music.scope.launch { reviewCount = 0; version++ }
+        return took
     }
 
     /** A song's words' reading written into its file's MOOD_LYRICS tag, if the app may change the file; true if it did. */
