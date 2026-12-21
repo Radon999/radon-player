@@ -2,6 +2,10 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 8.4.31: Mood examples tell the AI what the words are about (Android, Windows and Linux)
+
+- **Examples with what their words are about:** each mood example the AI is shown now comes with a sentence on what the song's words are about (the app's reading of them), e.g. "The Porch Song by Surfaces: Happy, Calm (right). Words: living at your own pace." The AI then sees why each song has its moods, not only which, so it can learn from songs it doesn't know. The base app's examples carry theirs; yours get theirs from the words the app has read. Songs the AI already read keep their reading until their words are read again.
+
 ## 8.4.30: Tempos checked with Tidal (Android, Windows and Linux)
 
 - **Tempos checked with Tidal:** when you're signed in to Tidal, Scan moods first asks Tidal the tempo of each song it has heard (once a song). Where the app measured about twice or half of Tidal's tempo (a slow song counted at double speed, like The Porch Song at 157 instead of about 78), Tidal's is used, so its moods, Why this mood and the DJ's tempo sets go by the real speed. Where they agree, or Tidal has another version, the measured tempo stays. Stop works during it, and it carries on next time. Why this mood says when the tempo is Tidal's.

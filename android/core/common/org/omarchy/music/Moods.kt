@@ -1131,6 +1131,19 @@ object Moods {
         return true
     }
 
+    /** (8.4.31, blocking) What each song's words are about (its words' reading's one sentence), by song
+     *  ([MoodExampleRules.Example.key]): for your own mood examples, as the AI is told them. Songs with none left out. */
+    fun wordsMeanings(): Map<String, String> {
+        load()
+        val out = HashMap<String, String>()
+        for (t in moodSongs()) {
+            val p = pathOf(t) ?: continue
+            val m = synchronized(lock) { known[p] }?.lyr?.let { LyricsReading.parse(it)?.meaning }.orEmpty()
+            if (m.isNotBlank()) out.putIfAbsent(MoodExampleRules.Example(t.title, t.artist, emptyList(), true).key, m)
+        }
+        return out
+    }
+
     /** The one scan's work: (went through them all, files written). */
     /** (8.4.28) How many songs the last Scan moods couldn't hear (said when it ends). */
     @Volatile private var lastNotHeard = 0

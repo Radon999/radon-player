@@ -222,7 +222,13 @@ object MoodExamples {
     fun forAi(): String {
         val own = Prefs.text(MoodExampleRules.PREF); val live = Prefs.text(LIVE_KEY)
         val k = own to live
-        if (aiFor != k) { aiText = MoodExampleRules.forAi(MoodExampleRules.all(own), MoodExampleRules.shipped(live)); aiFor = k }
+        if (aiFor != k) {
+            // (8.4.31) your own examples with what their words are about (the app's reading of them), as the base app's have
+            val words = runCatching { Moods.wordsMeanings() }.getOrDefault(emptyMap())
+            aiText = MoodExampleRules.forAi(MoodExampleRules.withWords(MoodExampleRules.all(own)) { words[it.key].orEmpty() },
+                MoodExampleRules.shipped(live))
+            aiFor = k
+        }
         return aiText
     }
 

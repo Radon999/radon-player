@@ -89,4 +89,19 @@ class MoodExampleRulesTest {
         assertEquals(base.size, r.baseWith(shipped, r.add(r.add("", listOf(mine, other)), listOf(mine, other))).size)
         assertTrue(MoodExampleRules.MOVED in SyncRules.LINE_SWITCHES)
     }
+
+    @Test fun anExampleCarriesWhatItsWordsAreAbout() {
+        val e = MoodExampleRules.Example("The Porch Song", "Surfaces", listOf("Happy", "Calm"), true, at = 5, words = "Living at your own pace.")
+        assertEquals(e, r.parse(r.line(e)))
+        assertEquals("- The Porch Song by Surfaces: Happy, Calm (right). Words: Living at your own pace.", r.aiLine(e))
+        // without words: the line as before (6 columns), read by older apps the same
+        val bare = e.copy(words = "")
+        assertEquals(5, r.line(bare).count { it == '\t' })
+        assertEquals("- The Porch Song by Surfaces: Happy, Calm (right)", r.aiLine(bare))
+        // yours get theirs from the app's reading; ones with words keep them
+        val got = r.withWords(listOf(bare, e.copy(title = "Sunday Best", words = "Feeling good."))) { "From the app." }
+        assertEquals(listOf("From the app.", "Feeling good."), got.map { it.words })
+        // the base app's carry theirs
+        assertTrue(r.all(MoodExamplesShipped.TEXT).count { it.words.isNotBlank() } >= 300)
+    }
 }

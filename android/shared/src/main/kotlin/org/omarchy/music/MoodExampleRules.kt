@@ -8,7 +8,10 @@ object MoodExampleRules {
     const val PREF = "mood_examples"
 
     data class Example(val title: String, val artist: String, val had: List<String>, val right: Boolean,
-                       val should: List<String> = emptyList(), val at: Long = 0) {
+                       val should: List<String> = emptyList(), val at: Long = 0,
+                       /** (8.4.31) What its words are about, in a sentence (the AI's reading of them; "" not known): told
+                        *  to the AI with the example, so it learns why the song has its moods, not only which. */
+                       val words: String = "") {
         val key get() = statsKey(title, artist)
         /** The moods it had that it shouldn't (wrong only). */
         val wrongOnes get() = if (right) emptyList() else had.filter { it !in should }
@@ -18,14 +21,15 @@ object MoodExampleRules {
 
     private fun clean(s: String) = s.replace('\t', ' ').replace('\n', ' ').trim()
 
-    fun line(e: Example): String = listOf(clean(e.title), clean(e.artist), e.had.joinToString(";"), if (e.right) "right" else "wrong",
-        e.should.joinToString(";"), e.at.toString()).joinToString("\t")
+    fun line(e: Example): String = (listOf(clean(e.title), clean(e.artist), e.had.joinToString(";"), if (e.right) "right" else "wrong",
+        e.should.joinToString(";"), e.at.toString()) + listOfNotNull(clean(e.words).takeIf { it.isNotEmpty() })).joinToString("\t")
 
     fun parse(l: String): Example? {
         val f = l.split("\t")
         if (f.size < 4 || f[0].isBlank() || f[3] !in setOf("right", "wrong")) return null
         fun moods(s: String?) = s.orEmpty().split(';').map { it.trim() }.filter { it.isNotEmpty() }
-        return Example(f[0], f[1], moods(f[2]), f[3] == "right", moods(f.getOrNull(4)), f.getOrNull(5)?.toLongOrNull() ?: 0)
+        return Example(f[0], f[1], moods(f[2]), f[3] == "right", moods(f.getOrNull(4)), f.getOrNull(5)?.toLongOrNull() ?: 0,
+            f.getOrNull(6).orEmpty().trim())
     }
 
     /** The examples in a setting's text: one per song, the newest (the last of the same time), newest first. */
@@ -71,7 +75,14 @@ object MoodExampleRules {
         e.right -> e.had.joinToString(", ") + " (right)"
         e.should.isEmpty() -> "not " + e.wrongOnes.joinToString(" or ")
         else -> e.should.joinToString(", ") + (if (e.wrongOnes.isNotEmpty()) " (not " + e.wrongOnes.joinToString(" or ") + ")" else "")
-    }
+    } + (if (e.words.isNotBlank()) ". Words: " + e.words.trim().take(WORDS_MAX) else "")
+
+    /** (8.4.31) How much of an example's words line the AI is told (characters). */
+    const val WORDS_MAX = 160
+
+    /** (8.4.31) Examples given what their words are about where they have none yet: words(e) gives it ("" none). */
+    fun withWords(l: List<Example>, words: (Example) -> String): List<Example> =
+        l.map { if (it.words.isNotBlank()) it else runCatching { words(it) }.getOrDefault("").let { w -> if (w.isBlank()) it else it.copy(words = w.trim()) } }
 
     /** What the AI is told of the examples: yours first (they win over the shipped ones for the same song), then the
      *  shipped ones; each the newest first, wrong and right ones taken in turn (8.4.30: with over [AI_MAX] wrong ones
@@ -86,7 +97,7 @@ object MoodExampleRules {
         }
         val picked = (turns(own) + turns(shipped.filter { it.key !in keys })).distinctBy { it.key }.take(AI_MAX)
         return "\n\nSongs the listener checked by ear (the moods each truly has; Calm, Energetic and Groovy come from the " +
-            "sound, the others mostly from the words). Judge other songs the same way:\n" + picked.joinToString("\n") { aiLine(it) }
+            "sound, the others mostly from the words; \"Words:\" says what a song's words are about). Judge other songs the same way:\n" + picked.joinToString("\n") { aiLine(it) }
     }
 
     /** The shipped examples: the newer of the app's own copy and the one fetched (by how many lines: the file only grows). */
