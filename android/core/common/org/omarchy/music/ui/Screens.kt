@@ -968,6 +968,23 @@ private fun androidx.compose.foundation.lazy.LazyListScope.djView(ui: Ui, ask: S
                     }
                 }
             }
+            // (8.4.35, the owner's) Command behavior: what you ask for by voice, next in the queue or played now
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                var how by remember { mutableStateOf(org.omarchy.music.Prefs.text(org.omarchy.music.DjCommandRules.BEHAVIOR_KEY).ifBlank { "next" }) }
+                var open by remember { mutableStateOf(false) }
+                var about by remember { mutableStateOf(false) }
+                Text("Command behaviors: ", style = T.sub)
+                Box {
+                    Chip(org.omarchy.music.DjCommandRules.behaviorName(how) + "  ▾", false) { open = true }
+                    androidx.compose.material3.DropdownMenu(open, { open = false }, containerColor = C.light) {
+                        for (b in org.omarchy.music.DjCommandRules.BEHAVIORS) androidx.compose.material3.DropdownMenuItem(
+                            text = { Text((if (b == how) "✓ " else "") + org.omarchy.music.DjCommandRules.behaviorName(b), style = T.body) },
+                            onClick = { how = b; open = false; org.omarchy.music.Prefs.setText(org.omarchy.music.DjCommandRules.BEHAVIOR_KEY, b) })
+                    }
+                }
+                InfoDot(false, "Command behaviors") { about = true }
+                if (about) InfoDialog("Command behaviors", COMMAND_BEHAVIOR_INFO, "") { about = false }
+            }
             // (8.4.33, the owner's) Hands-free: "Hey DJ" / "Hey Radon" anywhere in the app, with its ⓘ (every command)
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 var free by remember { mutableStateOf(org.omarchy.music.WakeWord.on) }
@@ -3243,6 +3260,13 @@ internal fun releaseWhere(r: org.omarchy.music.NewReleases.Release): String {
 }
 
 /** (8.4.5, the owner's) The ⓘ beside the DJ's Mood sets switch. */
+// (8.4.35, the owner's) the two command behaviors
+internal const val COMMAND_BEHAVIOR_INFO = "What happens when you ask for something by voice (\"Hey DJ\", or pause then Next): a song, an album, " +
+    "a playlist, a set, more by an artist.\n\n" +
+    "Add next in the queue: it plays after the song that's on. Nothing is cut off.\n\n" +
+    "Play now: it plays straight away. You stay in the queue you were in: once what you asked for is over, the queue " +
+    "goes on where it was. In the DJ, once the set you asked for is over, the DJ's own list carries on.\n\n" +
+    "Either way, \"add <song> next\" and \"add <song> to the end\" do just that, and \"skip set\" skips the DJ's set."
 // (8.4.34, the owner's) why the headphones' or car's microphone is a call, and what the other choice is
 internal const val HEADSET_MIC_INFO = "On: with Bluetooth headphones or a car connected, what you say after the beep (and voice search) " +
     "is heard through their microphone, which hears you best. Android lets an app use a Bluetooth microphone only as a call " +

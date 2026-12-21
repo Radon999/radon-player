@@ -1870,6 +1870,8 @@ object Dj {
     fun addNotFound(title: String, artist: String): String = say("add-none", "Sorry, I couldn't find $title by $artist.",
         "I looked, but $title by $artist isn't anywhere I can play it.")
     fun askQueued(): String = say("ask-next", "You got it, that's coming up after this one.", "Okay, that's next.", "On it, right after this song.")
+    /** (8.4.35) Command behavior: Play now. */
+    fun askNow(): String = say("ask-now", "You got it, here it is.", "Okay, starting it now.", "On it.")
     fun askNothing(asked: String): String = say("ask-none", "I couldn't find anything for $asked. I'll keep picking.",
         "Nothing came up for $asked, so I'll carry on.")
     fun openNoLine(): String = say("open-no", "Okay, I'll keep picking.", "Alright, leave it to me.", "No problem, I've got the next one.")

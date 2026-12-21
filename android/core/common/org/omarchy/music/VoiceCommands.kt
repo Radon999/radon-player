@@ -30,8 +30,13 @@ object VoiceCommands {
         VoiceReplyRules.fill(Dj.line(key, VoiceReplyRules.LINES[key].orEmpty()), song, artist, name, n)
 
     /** Said in the DJ's voice; shown instead when the voice is off. */
+    /** (8.4.35, the owner's) DJ tab › Command behavior is Play now: what's asked for plays at once, not after this song. */
+    val playNow get() = Prefs.text(DjCommandRules.BEHAVIOR_KEY) == "now"
+
     private fun reply(key: String, song: String = "", artist: String = "", name: String = "", n: Int = 0) {
-        val text = line(key, song, artist, name, n)
+        // (Play now) the line that says it's playing now, where there is one
+        val k = if (playNow && VoiceReplyRules.LINES.containsKey(key + "_now")) key + "_now" else key
+        val text = line(k, song, artist, name, n)
         if (text.isBlank()) return
         if (!DjDirector.voiceSay(text)) Music.toast(text)
     }
@@ -44,7 +49,14 @@ object VoiceCommands {
     private fun own(t: Track): Track = runCatching { YourCopies.moodSong(t) }.getOrNull() ?: t
 
     /** Songs added right after the one that's on (or played, with nothing on). */
-    private fun addNext(songs: List<Track>) { if (songs.isNotEmpty()) Music.enqueue(songs, "next") }
+    private fun addNext(songs: List<Track>, now: Boolean = true) {
+        if (songs.isEmpty()) return
+        val had = Music.current() != null
+        Music.enqueue(songs, "next")
+        // (8.4.35, the owner's: "instead of adding it next in the queue, it will immediately play. But… it still keeps
+        // you in the current queue") Play now: on to the first of them at once; the rest of the queue still follows
+        if (now && playNow && had) PlaybackCore.next(byUser = false)
+    }
 
     // ---- the sleep timer and mute ----
     private var sleepJob: Job? = null
@@ -63,7 +75,7 @@ object VoiceCommands {
             "quiet" -> { Music.djHush(); Music.toast(line("quiet")) }
             "dj_stop" -> { reply("dj_stop"); Music.djStop() }
             // ---- the DJ, from anywhere ----
-            "dj_start" -> if (inDj) reply("set_dj", name = "the DJ") else { DjDirector.djStart(afterSong = true); reply("dj_start") }
+            "dj_start" -> if (inDj) reply("set_dj", name = "the DJ") else { DjDirector.djStart(afterSong = !playNow); reply("dj_start") }
             // ---- playing ----
             "pause" -> { if (!Music.paused) Music.togglePause(); reply("pause") }
             "play" -> { if (Music.paused) Music.togglePause(); reply("play") }
@@ -291,8 +303,8 @@ object VoiceCommands {
             "end" -> { Music.enqueue(listOf(s), "queue"); reply("add_end", s) }
             else -> {
                 val had = Music.current()
-                addNext(listOf(s))
-                if (had == null) reply("play_song", s) else reply(if (how == "play") "play_after" else "add_next", s)
+                addNext(listOf(s), now = how == "play")   // ("add <song> next" is always next)
+                if (had == null || (how == "play" && playNow)) reply("play_song", s) else reply(if (how == "play") "play_after" else "add_next", s)
             }
         }
     }

@@ -26,6 +26,11 @@ object DjCommandRules {
 
     /** How often the DJ asks what you'd like next: every set, every 2 or every 3. */
     const val EVERY_KEY = "dj_ask_every"
+    /** (8.4.35, the owner's) DJ tab › Command behavior: what you ask for by voice (a song, an album, a set…) is put
+     *  next in the queue ("next", as at first) or played now ("now"), the queue you were in going on after it either way. */
+    const val BEHAVIOR_KEY = "command_behavior"
+    val BEHAVIORS = listOf("next", "now")
+    fun behaviorName(b: String) = if (b == "now") "Play now" else "Add next in the queue"
     val EVERY = listOf(1, 2, 3)
     fun everyName(n: Int) = if (n <= 1) "Every set" else "Every $n sets"
 

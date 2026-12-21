@@ -2,6 +2,10 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 8.4.35: Command behaviors, add next or play now (Android, Windows and Linux)
+
+- **Command behaviors:** a new drop-down in the DJ tab, next to Hands-free. **Add next in the queue** (as before): what you ask for by voice (a song, an album, a playlist, a set, more by an artist, your favorites) plays after the song that's on. **Play now:** it plays straight away, and you stay in the queue you were in, so once what you asked for is over, that queue goes on where it was. In the DJ, a set you ask for starts at once, and when it's over the DJ's own list carries on. The DJ says it the right way ("Here's Bloom" rather than "after this song"). "Add <song> next", "add <song> to the end" and "skip set" do just what they say either way.
+
 ## 8.4.34: Pause then Next is "Hey DJ", sets asked of the DJ come next, songs by name alone (Android, Windows and Linux)
 
 - **Pause then Next is "Hey DJ":** pause the music (with your headphones, the car's buttons, the lock screen or the media keys), then press Next: a beep, and the DJ listens, the same as saying "Hey DJ" or "Hey Radon". For when your phone is in your pocket and can't hear the wake word well: what you say is heard through your headphones' microphone if they have one. The music plays again once you've spoken (unless you said to pause). In the DJ or any other queue, Hands-free on or not (it needs the microphone allowed). It takes the place of Pause then Next switching the DJ's set: just say "skip set" or "switch it up" after the beep.

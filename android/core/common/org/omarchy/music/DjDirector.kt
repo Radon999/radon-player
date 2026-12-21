@@ -347,7 +347,7 @@ object DjDirector {
     fun djAskBox(ask: String) {
         if (dj.on && !Remote.active) djSetAfter(null, ask) { res ->
             toast(if (res == null) "The DJ found nothing for “${ask.trim()}”. Try an artist, a genre, a decade or a vibe."
-                  else "“${ask.trim()}”: the DJ's next set, after this song.")
+                  else if (VoiceCommands.playNow) "“${ask.trim()}”: playing now." else "“${ask.trim()}”: the DJ's next set, after this song.")
         } else djSwitch(ask)
     }
 
@@ -712,7 +712,7 @@ object DjDirector {
     /** (8.4.32) What you asked for after a question, as the next set: after the song that's on (and any you queued),
      *  not in place of it. */
     private fun djAskNext(text: String) = djSetAfter(null, text) { res ->
-        djSay(Spoken.humanize(if (res == null) Dj.askNothing(text.trim()) else Dj.askQueued(), filler = 0.0))
+        djSay(Spoken.humanize(if (res == null) Dj.askNothing(text.trim()) else if (VoiceCommands.playNow) Dj.askNow() else Dj.askQueued(), filler = 0.0))
     }
 
     /** (8.4.33, the owner's: hands-free) A set of kind, or of what was asked (ask), or one of the DJ's choosing (both
@@ -732,6 +732,17 @@ object DjDirector {
             val stays = Dj.keysOf(keep.takeLast(1) + queued)
             val songs = djTag(res, after = (keep + queued).lastOrNull()).filter { t -> TrackKey.of(t).let { it.song !in stays && it.stats !in stays } }
             if (songs.isEmpty()) { done(null); return@bg }
+            // (8.4.35, the owner's: "if I were in the DJ and I added something and it played immediately… once those
+            // songs finish, it would still continue the DJ's original list") Command behavior: Play now. The set at
+            // once, and after it the rest of the DJ's list as it was
+            if (VoiceCommands.playNow && current() != null) {
+                val ids = songs.mapTo(HashSet()) { it.id }
+                queue = keep + songs + queue.drop(index + 1).filter { it.id !in ids }
+                afterQueueChange()
+                done(res)
+                PlaybackCore.next(byUser = false)
+                return@bg
+            }
             queue = keep + queued + songs
             afterQueueChange()
             done(res)
@@ -855,7 +866,7 @@ object DjDirector {
         else when (said) {
             // (8.4.34, the owner's: "in the DJ it also just puts those things next") a yes: that set next, not now
             "yes" -> djSetAfter(yesKind, null, lead = Dj.answerLine(true)) { res ->
-                djSay(Spoken.humanize(if (res == null) Dj.answerLine(false) else Dj.askQueued(), filler = 0.0)) }
+                djSay(Spoken.humanize(if (res == null) Dj.answerLine(false) else if (VoiceCommands.playNow) Dj.askNow() else Dj.askQueued(), filler = 0.0)) }
             "no" -> djSay(Spoken.humanize(Dj.answerLine(false), filler = 0.0))
             else -> djWants(text)   // (8.4.34) what you asked for comes next, not in place of the song that's on
         }
