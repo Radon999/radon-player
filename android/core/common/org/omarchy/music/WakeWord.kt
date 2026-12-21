@@ -77,19 +77,19 @@ object WakeWord {
         if (!runCatching { WakeListen.allowed() }.getOrDefault(false)) {
             Music.toast("To talk to the DJ, allow the microphone: DJ tab › Hands-free"); return
         }
-        DjDirector.voiceListen(resume = true) { heard ->
-            if (heard.isNullOrBlank()) return@voiceListen
-            VoiceCommands.heard(heard)
-        }
+        DjDirector.voiceListen(resume = true) { heard -> VoiceCommands.heard(heard) }
     }
 
     /** A wake word: a beep, the command heard, done. */
     private fun woke() {
         PlaybackCore.step("hands-free: a wake word")
-        DjDirector.voiceListen { heard ->
-            if (heard.isNullOrBlank()) return@voiceListen
-            VoiceCommands.heard(heard)
-        }
+        DjDirector.voiceListen { heard -> VoiceCommands.heard(heard) }
+    }
+
+    /** (8.4.36, the owner's) "…and keep listening", and multi-queue: another beep, and the DJ listens again. */
+    fun listenAgain() {
+        PlaybackCore.step("hands-free: listening again")
+        DjDirector.voiceListen { heard -> VoiceCommands.heard(heard) }
     }
 
     /** The model fetched (about 18 MB, once) and unpacked, then listening. */

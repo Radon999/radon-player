@@ -1035,7 +1035,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.djView(ui: Ui, ask: S
             // (8.4.34, the owner's) Pause then Next is "Hey DJ"
             Text("Tip: no need to say \"Hey DJ, listen\". Pause the music (with your headphones, the car's buttons, the lock screen or " +
                 "the keyboard's media keys), then press Next" + (if (onPhone) " (or, playing, press Next then Previous within 2 seconds on your headphones or the steering wheel: nothing is skipped)" else "") + ": a beep, and the DJ listens, through your headphones' microphone if " +
-                "they have one. Say \"skip set\", \"give me a happy set\" or anything else. While playing, Next skips one song as usual.",
+                "they have one. Say \"skip set\", \"give me a happy set\" or anything else. While playing, Next skips one song as usual. " +
+                "Add \"and keep listening\" to go on to another command, or say \"multi-queue\" and name as many songs as you like, then \"stop listening\".",
                 style = T.sub)
             Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f).border(1.dp, C.line).background(C.fg.copy(alpha = 0.04f)).padding(horizontal = 10.dp, vertical = 10.dp)) {

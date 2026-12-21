@@ -19,9 +19,84 @@ object VoiceCommands {
     private val inDj get() = DjDirector.dj.on
     private fun cur(): Track? = Music.current()
 
-    /** What was heard (the wake word and all), done. */
+    // ---- (8.4.36, the owner's) "…and keep listening", and multi-queue ----
+    /** Multi-queue: the songs named so far (null: not in multi-queue). */
+    private var multi: MutableList<MultiQueueRules.Ask>? = null
+    private var multiMisses = 0
+    @Volatile private var replies = 0
+
+    /** What was heard (the wake word and all), done. null: nothing heard. */
     fun heard(said: String?) {
+        val m = multi
+        if (m != null) { multiHeard(m, said); return }
         if (said.isNullOrBlank()) return
+        // "multi-queue (play Drew by Hoax…)": song after song, until "stop listening"
+        MultiQueueRules.start(said)?.let { rest ->
+            PlaybackCore.step("hands-free: multi-queue")
+            multi = mutableListOf(); multiMisses = 0
+            if (rest.isNotBlank()) { multiHeard(multi!!, rest); return }
+            reply("multi_start"); again(); return
+        }
+        val (what, keep) = MultiQueueRules.keepListening(said)
+        // "stop listening" (after "…and keep listening"): nothing more
+        val (before, stopped) = MultiQueueRules.stop(what)
+        if (stopped && before.isBlank() && !what.trim().equals("stop", true)) { reply("stop_listening"); return }
+        if (what.isBlank()) { if (keep) again(); return }
+        run1(what)
+        if (keep) again()
+    }
+
+    /** In multi-queue: the songs said, gathered; "stop listening" (or nothing heard twice): all of them queued. */
+    private fun multiHeard(m: MutableList<MultiQueueRules.Ask>, said: String?) {
+        if (said.isNullOrBlank()) {
+            if (++multiMisses >= 2) multiDone(m) else again(wait = false)
+            return
+        }
+        multiMisses = 0
+        val (before, stopped) = MultiQueueRules.stop(said)
+        val got = MultiQueueRules.songs(before)
+        m += got
+        PlaybackCore.step("multi-queue heard \"${said.take(80)}\": " + got.joinToString { it.title + (if (it.artist.isNotBlank()) " / " + it.artist else "") })
+        if (stopped) multiDone(m) else again(wait = false)
+    }
+
+    /** The songs named in multi-queue, found among yours and added to the queue in order, never played at once
+     *  (whatever Command behaviors says). */
+    private fun multiDone(m: List<MultiQueueRules.Ask>) {
+        multi = null
+        if (m.isEmpty()) { reply("multi_none"); return }
+        bg({
+            m.map { a -> a to DjDirector.findSong(DjCommandRules.AddNext(a.title, a.artist)) }
+        }) { res ->
+            val found = res.orEmpty().mapNotNull { it.second }.distinctBy { it.id }
+            val missed = res.orEmpty().filter { it.second == null }.map { (a, _) -> a.title + if (a.artist.isNotBlank()) " by " + a.artist else "" }
+            if (found.isNotEmpty()) addNext(found, now = false)
+            when {
+                found.isEmpty() -> reply("multi_none")
+                found.size == 1 -> reply("multi_one", found[0])
+                else -> reply("multi_done", n = found.size)
+            }
+            if (missed.isNotEmpty() && found.isNotEmpty()) Music.scope.launch {
+                delay(800)
+                var w = 0
+                while (DjDirector.djTalking && w < 15_000) { delay(200); w += 200 }
+                reply("multi_missed", name = orList(missed))
+            }
+        }
+    }
+
+    /** Another beep and listening: once the reply is said (wait) and nothing else is listening. */
+    private fun again(wait: Boolean = true) {
+        val before = replies
+        Music.scope.launch(kotlinx.coroutines.Dispatchers.Main) {
+            delay(if (wait) 1200 else 300)
+            var w = 0
+            while ((wait && replies == before || DjDirector.djTalking || DjDirector.hearing > 0) && w < 25_000) { delay(200); w += 200 }
+            WakeWord.listenAgain()
+        }
+    }
+
+    private fun run1(said: String) {
         val c = VoiceCommandRules.parse(said)
         // (8.4.35) what was heard and how it was taken, in the steps (Settings › Problems), to see what it misheard
         PlaybackCore.step("hands-free heard \"${said.take(80)}\": ${c.kind}" + (if (c.a.isNotBlank()) " ${c.a.take(40)}" else "") + (if (c.b.isNotBlank()) " / ${c.b.take(40)}" else ""))
@@ -40,6 +115,7 @@ object VoiceCommands {
         // (Play now) the line that says it's playing now, where there is one
         val k = if (playNow && VoiceReplyRules.LINES.containsKey(key + "_now")) key + "_now" else key
         val text = line(k, song, artist, name, n)
+        replies++
         if (text.isBlank()) return
         if (!DjDirector.voiceSay(text)) Music.toast(text)
     }

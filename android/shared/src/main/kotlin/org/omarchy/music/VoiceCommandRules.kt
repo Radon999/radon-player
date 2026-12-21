@@ -346,6 +346,12 @@ object VoiceCommandRules {
 
         note("No need to say \"Hey DJ, listen\": pause the music and press Next. Or, on the phone, with your headphones' or the car's buttons (not the app's own, nor the PC), press Next and then Previous within 2 seconds, without pausing: the song you were on comes back where it was, and the DJ listens. Just the steering wheel's buttons are enough. In the car, Android Auto's player screen also has a Hey DJ button.")
 
+        head("SAYING MORE THAN ONE THING")
+        cmd("After any command, keep going: it's done, then another beep, and the DJ listens again. Say \"and keep listening\" each time to go on; say \"stop listening\" (or nothing) to end. Queue 5 songs one by one this way.",
+            "play Soju by Hoax and keep listening", "skip, keep listening", "turn it up and continue", "stop listening")
+        cmd("MULTI-QUEUE: name as many songs as you like, then say \"stop listening\". The DJ keeps listening, beep after beep, and does NOT stop until you say \"stop listening\" (or say nothing twice). Then all the songs are added to the queue, in the order you said them. They're always added after the song that's on, never played at once, whatever Command behaviors says. Only your songs (the device and your library); any it can't find, it tells you.",
+            "multi-queue", "multi-queue, play Drew by Hoax, play Soju by Hoax, play 5 by Hoax, play I'm in the Band", "(then) stop listening")
+
         head("GOOD TO KNOW")
         note("Outside the DJ, nothing is ever replaced: whatever you ask for is ADDED after the song that's on, and the rest of your queue follows.")
         note("In the DJ, a set you ask for (a new one, a happy one, anything) is the DJ's NEXT set, after the song that's on. It never cuts in. Only \"skip set\" skips one.")

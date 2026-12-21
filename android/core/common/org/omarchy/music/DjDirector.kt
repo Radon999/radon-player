@@ -738,11 +738,15 @@ object DjDirector {
     /** (8.4.33) After a wake word: the music paused, a beep, and a few seconds of listening (at least 5), then the
      *  music on again. done(what was heard). */
     fun voiceListen(resume: Boolean = false, done: (String?) -> Unit) {
+        hearing++
         val hold = askPause()
         // (8.4.34) woken by Pause then Next: the music you paused for it plays again after
         if (resume && pausedForAsk == 0L && player != null) pausedForAsk = hold
-        Voice.answer { heard -> scope.launch(Dispatchers.Main) { askResume(hold); done(heard) } }
+        Voice.answer { heard -> scope.launch(Dispatchers.Main) { hearing--; askResume(hold); done(heard) } }
     }
+
+    /** (8.4.36) How many listenings (after a wake word, or for an answer) are on now. */
+    @Volatile var hearing = 0
 
     // (8.4.33, the owner's: "when it is waiting for a response from the user, I want to make sure that music is paused…
     // and played again once the response is given") The DJ asking you something, or listening after "Hey DJ": the music
@@ -779,6 +783,7 @@ object DjDirector {
     /** (8.4.33) A question said (or shown, without the voice), then a beep and a few seconds of listening, the music
      *  paused meanwhile. done(what was heard, or null). */
     fun voiceAsk(question: String, done: (String?) -> Unit) {
+        hearing++
         val hold = askPause()   // (the owner's) paused while the DJ asks you, and until you answer
         val spoke = voiceSay(question)
         if (!spoke) toast(question)
@@ -787,8 +792,8 @@ object DjDirector {
             delay(if (spoke) 800 else 300)
             var waited = 0
             while (djTalking && waited < 25_000) { delay(200); waited += 200 }
-            if (djTurn != mine) { askResume(hold); done(null); return@launch }
-            Voice.answer { heard -> scope.launch(Dispatchers.Main) { askResume(hold); done(heard) } }
+            if (djTurn != mine) { hearing--; askResume(hold); done(null); return@launch }
+            Voice.answer { heard -> scope.launch(Dispatchers.Main) { hearing--; askResume(hold); done(heard) } }
         }
     }
 

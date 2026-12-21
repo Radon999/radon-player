@@ -4,6 +4,11 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 8.4.36: Multi-queue and "keep listening": queue song after song by voice (Android, Windows and Linux)
+
+- **"…and keep listening":** add "and keep listening" to any command ("Hey DJ, listen, play Soju by Hoax and keep listening") and once it's done there's another beep and the DJ listens again, so you can queue five songs one after another while driving without saying the wake word each time. Say "stop listening", or nothing, to end.
+- **Multi-queue:** say "Hey DJ, listen, multi-queue", then name songs ("play Drew by Hoax, play Soju by Hoax, play 5 by Hoax, play I'm in the Band"), in one go or a few at a time, a beep after each. It keeps listening until you say **"stop listening"** (or say nothing twice). Then every song is added to the queue in the order you said them, after the song that's on. It always adds, never plays at once, whatever Command behaviors says. Only your songs (the device and your library), and it tells you any it couldn't find. It's in Hands-free's ⓘ.
+
 ## 8.4.35: Command behaviors (add next or play now), a "Hey DJ" button in the car (Android, Windows and Linux)
 
 - **Command behaviors:** a new drop-down in the DJ tab, next to Hands-free. **Add next in the queue** (as before): what you ask for by voice (a song, an album, a playlist, a set, more by an artist, your favorites) plays after the song that's on. **Play now:** it plays straight away, and you stay in the queue you were in, so once what you asked for is over, that queue goes on where it was. In the DJ, a set you ask for starts at once, and when it's over the DJ's own list carries on. The DJ says it the right way ("Here's Bloom" rather than "after this song"). "Add <song> next", "add <song> to the end" and "skip set" do just what they say either way.

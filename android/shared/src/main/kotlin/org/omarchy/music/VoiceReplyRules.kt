@@ -127,6 +127,13 @@ object VoiceReplyRules {
         "which_album" to listOf("There's more than one album called {song}. Do you mean the one by {name}?", "I found a few albums called {song}, by {name}. Which one?",
             "Which {song}? There's an album by {name}."),
                 "which_unclear" to listOf("Sorry, I didn't catch which one. Ask me again with the artist's name.", "I didn't get which one. Try saying it with the artist too."),
+        // (8.4.36, the owner's) multi-queue: listening for song after song until "stop listening"
+        "multi_start" to listOf("Go ahead, name your songs. Say stop listening when you're done.", "Okay, list them. Say stop listening when that's all.", "Ready. Name the songs, then say stop listening."),
+        "multi_done" to listOf("Added {n} songs to the queue.", "Okay, {n} songs are in the queue.", "Got it, {n} songs queued up in order."),
+        "multi_one" to listOf("Added {song} to the queue.", "Okay, {song} is in the queue."),
+        "multi_none" to listOf("I didn't catch any songs to add.", "No songs were added, I didn't find any of them."),
+        "multi_missed" to listOf("I couldn't find {name}.", "{name} wasn't in your songs."),
+        "stop_listening" to listOf("Okay.", "Alright.", "Sure."),
         "not_found" to listOf("Sorry, I couldn't find {name}.", "I looked, but {name} isn't anywhere I can play it.", "Hmm, no {name} that I can find."),
         "no_playlist" to listOf("I couldn't find a playlist called {name}.", "There's no playlist called {name}."),
         "nothing_playing" to listOf("Nothing's playing right now.", "There's no song on right now."),
