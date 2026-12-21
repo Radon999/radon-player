@@ -163,3 +163,20 @@ Never deleting, and nothing that needs the screen (the tagger, the EQ, sharing, 
    the last 300).
 3. Listening for the name (phone and PC), the DJ tab's switch and name box, and the ⓘ with every command.
 4. Tested at each step; then a candidate build to try in the car before any release.
+
+## Built (8.4.33)
+
+- Parser: `shared/VoiceCommandRules.kt` (tests: `VoiceCommandRulesTest`); replies: `shared/VoiceReplyRules.kt`.
+- Doing it: `core/common/VoiceCommands.kt`; the DJ side (`DjDirector.djSetAfter`, `voiceSay`, `voiceAsk`, `voiceListen`,
+  `djStart(afterSong = true)`), the two artist sets in `Dj.kt` (`mostplayedby:`, `loopsby:`).
+- Wake words: `shared/WakeRules.kt` (the phrases in the model's word pieces), `core/common/WakeWord.kt`, and each
+  platform's `WakeListen.kt` (the microphone). Model: sherpa-onnx KWS zipformer gigaspeech 3.3M (about 18 MB, fetched once).
+- Tested with clips of two natural voices (Piper lessac and ryan): 7 of 8 wake phrases heard and none of 12 look-alikes;
+  with noise 10 dB under the voice, 5 of 8 (threshold 0.08, score 2.5), still none of the look-alikes.
+
+What's not the same as asked, and why:
+- **Wait for the beep.** The wake word and the command can't be said in one breath: the command is heard by the
+  phone's (or Windows', or Linux's offline) speech recognition, which starts after the beep. The ⓘ says so.
+- **Loud music near the microphone** makes the wake words heard less often (above).
+- **"Radon"** is a word the small model hardly knows; it's listened for by the spellings it actually hears for it
+  ("why raid on"), which worked in tests but may need trying.

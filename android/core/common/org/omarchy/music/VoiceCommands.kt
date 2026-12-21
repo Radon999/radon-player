@@ -189,13 +189,52 @@ object VoiceCommands {
                 if (songs.isEmpty()) reply("not_found", name = "listen later songs") else { addNext(songs); reply("play_later") }
             }
             "radio" -> bg({ Music.radioTracks(t!!).filter { it.id != t.id }.take(25) }) { songs ->
-                if (songs.isNullOrEmpty()) reply("not_found", name = "songs like this") else { addNext(songs); reply("radio") }
+                if (songs.isNullOrEmpty()) reply("not_found", name = "songs like this") else addSet(songs, "songs like this one")
             }
             // ---- sets ----
             "set" -> set(c.a, null)
             "ask" -> set(null, c.a)
             "surprise" -> set(null, null, "surprise")
             else -> reply("unknown")
+        }
+    }
+
+    // ---- (8.4.33, the owner's) a set added outside the DJ: how many songs, and when it's over ----
+    /** A set added to a queue outside the DJ: its songs (as queued: your own copies), and whether one has played yet. */
+    private class Added(val name: String, val ids: Set<String>, var begun: Boolean = false)
+    private val added = ArrayList<Added>()
+    private var watching: Job? = null
+
+    /** The set's songs added after the song that's on; the DJ says how many, and later, once its last song has played,
+     *  that it's over and the queue goes back to what you had (so a song after it isn't taken for part of it). Not in
+     *  the DJ (its sets are said as they begin), and not for a single song. */
+    private fun addSet(songs: List<Track>, name: String) {
+        val mine = runCatching { Music.localsOf(songs) }.getOrDefault(songs).distinctBy { it.id }
+        addNext(songs)
+        val n = mine.size
+        if (n == 1) reply("set_count_one", name = name) else reply("set_count", name = name, n = n)
+        if (n < 2) return
+        added.removeAll { a -> a.ids.any { it in mine.map { t -> t.id } } }   // (a song in two sets: the newest has it)
+        added += Added(name, mine.map { it.id }.toSet())
+        if (watching?.isActive != true) watching = Music.scope.launch { watch() }
+    }
+
+    /** Every second while a set is waiting: as the song that's on leaves a set's songs for another, the set is over. */
+    private suspend fun watch() {
+        while (added.isNotEmpty()) {
+            delay(1000)
+            if (inDj) { added.clear(); break }   // the DJ took over: it says its own sets
+            val cur = Music.current()
+            val q = PlaybackCore.queue.map { it.id }.toSet()
+            for (a in added.toList()) {
+                val inIt = cur != null && cur.id in a.ids
+                when {
+                    inIt -> a.begun = true
+                    !a.begun && a.ids.none { it in q } -> added.remove(a)   // taken out of the queue before it played
+                    a.begun && (cur == null || PlaybackCore.ended) -> { added.remove(a); reply("set_done_last", name = a.name) }
+                    a.begun -> { added.remove(a); reply("set_done", name = a.name) }
+                }
+            }
         }
     }
 
@@ -221,8 +260,7 @@ object VoiceCommands {
         bg({ if (ask != null) Dj.ask(ask) else Dj.build(kind = kind) }) { b ->
             if (b == null || b.songs.isEmpty()) { reply("not_found", name = name); return@bg }
             Dj.usedOutside(b)
-            addNext(b.songs)
-            reply(key ?: if (ask != null) "ask_queue" else "set_queue", name = name)
+            addSet(b.songs, name)
         }
     }
 
@@ -272,7 +310,7 @@ object VoiceCommands {
             val fresh = all.filter { !(TrackKey.of(it) inAny keys) }
             (if (fresh.size >= 5) fresh else all).shuffled().take(15)
         }) { songs ->
-            if (songs.isNullOrEmpty()) reply("not_found", name = "more by $who") else { addNext(songs); reply("this_artist", artist = who) }
+            if (songs.isNullOrEmpty()) reply("not_found", name = "more by $who") else addSet(songs, "more $who")
         }
     }
 
@@ -291,7 +329,7 @@ object VoiceCommands {
                 val src = Music.sources[key]
                 val found = src?.let { runCatching { it.find(("$title $artist").trim()) }.getOrNull() }
                 val a = found?.albums?.firstOrNull { searchWords(it.title).containsAll(words) } ?: found?.albums?.firstOrNull()
-                if (a == null || src == null) null else a.title to (found.albumTracks[a.id] ?: runCatching { src.album(a.id) }.getOrDefault(emptyList()))
+                if (a == null || src == null) null else a.title to (found?.albumTracks?.get(a.id) ?: runCatching { src.album(a.id) }.getOrDefault(emptyList()))
             }
         }) { got ->
             if (got == null || got.second.isEmpty()) reply("not_found", name = title)

@@ -53,6 +53,13 @@ object VoiceReplyRules {
         "set_dj" to listOf("Okay, {name} after this song.", "You got it. {name}, once this one's done.", "{name}, coming up after this one.", "Sure. {name} is next."),
         "set_queue" to listOf("Okay, {name} added to the queue, after this song.", "{name}, up next.", "Added {name} after this one.", "Got it, {name} is in the queue."),
         "ask_dj" to listOf("Okay, {name} after this song.", "You got it, {name} is next.", "Looking for {name}. It's on after this one."),
+        // (the owner's) outside the DJ, a set added says how many songs, and says when they've all played
+        "set_count" to listOf("Okay, {name}: {n} songs, right after this one.", "Added {n} songs of {name}, after this song.",
+            "{name} is in the queue: {n} songs, starting after this one.", "Got it. {n} songs of {name}, coming up next."),
+        "set_count_one" to listOf("Okay, {name}: 1 song, right after this one.", "Added 1 song of {name}, after this song."),
+        "set_done" to listOf("That's the end of {name}. Back to your queue.", "{name} is done. Now back to your own queue.",
+            "That was the last of {name}. Back to what you had on.", "{name} is over. Back to your queue now."),
+        "set_done_last" to listOf("That was the end of {name}.", "{name} is done, and so is the queue."),
         "ask_queue" to listOf("Okay, {name} added to the queue.", "Added {name}, after this song.", "{name}, up next."),
         "surprise" to listOf("Leave it to me.", "Okay, something you might not expect, after this one.", "Surprise coming up."),
         // ---- this song ----
