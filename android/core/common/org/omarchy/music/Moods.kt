@@ -30,7 +30,11 @@ data class MoodEntry(val mtime: Long = 0, val sound: SoundFeatures? = null, val 
                      val soft: String = "", val rules: Int = 0, val wiped: Boolean = false,
                      /** (8.4.27) the song it is (name and lead artist, [StreamLibraryRules.key]): so its moods go on to the
                      *  song's stream when the file is deleted, and back into a file when it's downloaded again */
-                     val song: String = "") {
+                     val song: String = "",
+                     /** (8.4.28) when the song last couldn't be heard (seconds; 0: never): it waits a week before the
+                      *  next try, and isn't counted by Scan moods meanwhile (a stream that comes in pieces, a file that
+                      *  can't be read) */
+                     val noSound: Long = 0) {
     /** (8.4.3) Moods you chose that a scan may change: shown as yours until a rescan, a reset or Moods match. */
     val own: String get() = picked.ifEmpty { soft }
     /** The mood that's settled, not worked out: yours, or one in the file that the app didn't put there. */
@@ -941,7 +945,8 @@ object Moods {
                 Music.scope.launch {
                     reading = null; readingNow = ""; readingLeft = null; version++
                     Music.toast((if (finished) "Mood scan done" else "Mood scan stopped: Scan moods carries on from there") +
-                        if (wrote > 0) " (moods written into %,d file%s)".format(wrote, if (wrote != 1) "s" else "") else "")
+                        (if (wrote > 0) " (moods written into %,d file%s)".format(wrote, if (wrote != 1) "s" else "") else "") +
+                        lastNotHeard.let { n -> if (n > 0) ". %,d song%s couldn't be heard: tried again in a week (Settings › Problems says which)".format(n, if (n != 1) "s" else "") else "" })
                 }
             }
         }, "moods-scan").apply { isDaemon = true; priority = Thread.MIN_PRIORITY; start() }
@@ -965,6 +970,9 @@ object Moods {
     /** (8.4.22, the owner's) Heard here once, whichever way (a minute of it before 8.4, or whole): Scan moods never hears
      *  it again. (It used to hear again every song heard before 8.4, which was most of a library.) */
     private fun heardHere(e: MoodEntry): Boolean = e.heard && e.sound != null
+    /** (8.4.28) A song that couldn't be heard in the last week: skipped until then. */
+    private fun soundWaits(e: MoodEntry?): Boolean = e != null && !heardHere(e) && e.noSound > 0 &&
+        System.currentTimeMillis() / 1000 - e.noSound < 7 * 24 * 3600L
 
     /** A song whose file already holds moods this device didn't put there (written on your other device, by another
      *  app, or by hand, then copied over) has its moods: it isn't counted as waiting for Scan moods, the scan doesn't
@@ -1020,6 +1028,9 @@ object Moods {
     }.getOrDefault(0)
 
     /** The one scan's work: (went through them all, files written). */
+    /** (8.4.28) How many songs the last Scan moods couldn't hear (said when it ends). */
+    @Volatile private var lastNotHeard = 0
+
     private fun scanWork(list: List<Pair<String, Track>>): Pair<Boolean, Int> {
         load()
         val fmKey = LastFm.key.isNotEmpty()
@@ -1028,6 +1039,7 @@ object Moods {
         // What each song still needs: hearing, its words read, or only its moods written
         val todo = ArrayList<Triple<String, Track, Long>>()
         streamsWaiting = 0
+        var couldntHear = 0
         for ((i, pt) in list.withIndex()) {
             if (stopAsked) return false to 0
             val (p, t) = pt
@@ -1043,12 +1055,14 @@ object Moods {
             // name), and never the main device's moods on a device that follows them: a whole library was written again
             val write = canWrite(p) && (MoodRules.shouldWrite(MoodMatch.takes, e.kept.isNotEmpty(), moodsFor(t, e.copy(wrote = e.inFile)), e.inFile) ||
                 (e.lyr.isNotEmpty() && !e.lyrInFile))
+            if (soundWaits(e) && !write) { couldntHear++; continue }   // (8.4.28) not heard lately: tried again in a week
             if (!scanned(e) || write) todo += Triple(p, t, m)
         }
         Music.scope.launch { version++; readingNow = "" }
         val waiting = streamsWaiting
         if (waiting > 0) Music.scope.launch { Music.toast(StreamMoodsText.waiting(waiting)) }
-        if (todo.isEmpty()) { if (waiting == 0) Music.scope.launch { Music.toast("Every song is scanned already") }; return true to 0 }
+        if (todo.isEmpty()) { if (waiting == 0) Music.scope.launch { Music.toast(if (couldntHear > 0) ("Every song is scanned that can be: " +
+            "%,d couldn't be heard lately and are tried again in a week (Settings › Problems says which)").format(couldntHear) else "Every song is scanned already") }; return true to 0 }
         // (8.4.22) what this scan will do, said before it starts (and in Settings › Problems): only new songs are heard
         run {
             val hear = todo.count { (p, _, _) -> synchronized(lock) { known[p] }?.let { !heardHere(it) } != false }
@@ -1059,6 +1073,8 @@ object Moods {
         }
         Music.scope.launch { reading = 0 to todo.size }
         var wrote = 0; var fails = 0; var heardAny = false
+        var notHeard = 0; val notHeardWhy = ArrayList<String>()
+        lastNotHeard = 0
         val began = System.currentTimeMillis()
         var audioDone = 0.0
         for ((i, x) in todo.withIndex()) {
@@ -1068,7 +1084,8 @@ object Moods {
             var e = synchronized(lock) { known[p] } ?: MoodEntry(mtime = m, looked = true)
             // 1. The sound: the whole song (again for one heard whole before 8.4)
             if (!heardHere(e)) {
-                val sound = runCatching { AudioTools.moodWhole(soundFrom(p, t), RATE) { stopAsked } }.getOrNull()
+                val heard = runCatching { AudioTools.moodWhole(soundFrom(p, t), RATE) { stopAsked } }
+                val sound = heard.getOrNull()
                 if (stopAsked) return false to wrote   // stopped in the middle of a song: it's heard again next time
                 var tags = e.tags; var fm = e.fm
                 if (fmKey && !fm) {
@@ -1080,11 +1097,21 @@ object Moods {
                         synchronized(lock) { artists[a] = got }
                     }
                 }
+                if (sound == null && !stopAsked) {   // (8.4.28) why, for Settings › Problems
+                    notHeard++
+                    if (notHeardWhy.size < 10) notHeardWhy += "${t.title} by ${t.artist.split(",")[0].trim()}" +
+                        (if (isStream(p)) " (streamed)" else "") + ": " + (heard.exceptionOrNull()?.message?.take(90) ?: "no sound came")
+                }
                 if (sound != null) { heardAny = true; fails = 0
                     // (8.4.2) With Moods match taking the other device's moods, those stay: hearing the song here doesn't replace them
                     e = e.copy(mtime = m, sound = sound, heard = true, full = true, len = t.duration, tags = tags, fm = fm, rules = RULES_NOW,
                         kept = if (MoodMatch.takes) e.kept else emptyList(), keptSure = if (MoodMatch.takes) e.keptSure else 0.0)
-                } else { fails++; e = e.copy(tags = tags, fm = fm) }
+                } else {
+                    // (8.4.28) only files count toward stopping: a stream that can't be heard is just skipped (before, 8
+                    // of them in a row stopped the whole scan, every time)
+                    if (!isStream(p)) fails++
+                    e = e.copy(tags = tags, fm = fm, noSound = System.currentTimeMillis() / 1000)
+                }
                 synchronized(lock) { known[p] = e }
                 if (!heardAny && fails >= 8) { Music.scope.launch { Music.toast("Couldn't hear your songs to find their moods") }; return false to wrote }
             }
@@ -1149,6 +1176,11 @@ object Moods {
             if (done % 5 == 0) save()
             Thread.sleep(if (Music.paused) 40 else 300)
         }
+        lastNotHeard = notHeard
+        if (notHeard > 0) {
+            runCatching { Crashes.note("Scan moods: %,d song%s couldn't be heard, tried again in a week: ".format(notHeard, if (notHeard != 1) "s" else "") +
+                notHeardWhy.joinToString("; ")) }
+        }
         return true to wrote
     }
 
@@ -1162,6 +1194,7 @@ object Moods {
             if (e?.picked?.isNotEmpty() == true || settled(e)) continue
             if (e?.own.isNullOrEmpty() && runCatching { MoodExamples.moodsOf(t) }.getOrNull() != null) continue   // (8.4.11) an example of yours
             if (MoodMatch.takes && e?.kept?.isNotEmpty() == true) continue   // (8.4.22) the main device's moods
+            if (soundWaits(e)) continue   // (8.4.28) couldn't be heard lately: tried again in a week
             if (!scanned(e)) { n++; if (e == null || !heardHere(e)) audio += t.duration.takeIf { it > 0 } ?: 200.0; if (e == null || wordsNeeded(e)) words++ }
         }
         n to (estimate("full", 0, audio) + estimate("words", words))

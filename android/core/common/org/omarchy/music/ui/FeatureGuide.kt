@@ -332,6 +332,7 @@ val CHANGELOG: String = listOf(
     "## 8.4.28: Choose which Claude reads your lyrics (Android, Windows and Linux)",
     "",
     "- **Choose the AI model:** with your own Anthropic key, Settings › AI reading of lyrics › AI model picks which Claude reads your songs' lyrics, and shows about what each costs, per song and for a library of 4,000 songs: **Cheapest** (Claude Haiku 5.5, under 0.05¢ a song, about \$1), **Balanced** (Claude Sonnet 5.5, about 0.6¢, about \$25) or **Best** (Claude Opus 5.5, about 1.2¢, about \$45). Every song is read once, so a library is paid for once. Cheapest is the starting choice, and it's newer and cheaper than the model used before (Claude Haiku 4.5). Songs read already keep their reading.",
+    "- **Scan moods no longer stops on songs it can't hear:** a streamed song whose sound comes in pieces (some Tidal songs) or a file that can't be read is skipped and tried again a week later, instead of stopping the whole scan. Before, eight of them in a row stopped Scan moods every time it was pressed, and the button kept counting them. When the scan ends it says how many couldn't be heard, and Settings › Problems says which and why.",
     "",
     "## 8.4.27: Streaming songs in your library get moods and play in the DJ, YouTube Music plays again (Android, Windows and Linux)",
     "",
