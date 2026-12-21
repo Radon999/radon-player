@@ -26,12 +26,14 @@ import org.omarchy.music.Music
 import org.omarchy.music.Playlist
 import org.omarchy.music.Track
 
-/** The discovered songs, each with Download, Playlist (into a playlist of yours, and off this list) and Remove, and Apply. */
+/** The discovered songs, each with Download, Playlist (into a playlist of yours, and off this list), Library (8.4.28:
+ *  into your library as a streaming song, and off this list) and Remove, and Apply. */
 @Composable
 fun ReviewDialog(ui: Ui, pl: Playlist) {
     val get = remember(pl.id) { mutableStateMapOf<String, Boolean>() }
     val drop = remember(pl.id) { mutableStateMapOf<String, Boolean>() }
     val add = remember(pl.id) { mutableStateMapOf<String, Boolean>() }
+    val lib = remember(pl.id) { mutableStateMapOf<String, Boolean>() }   // (8.4.28) into your library, off this list
     val box = CheckboxDefaults.colors(checkedColor = C.accent, checkmarkColor = C.darker, uncheckedColor = C.muted)
     // Listen later's Review: only the songs on it you haven't got (a song of yours has nothing to decide)
     val later = pl.id == org.omarchy.music.ListenLater.playlist()?.id
@@ -41,12 +43,13 @@ fun ReviewDialog(ui: Ui, pl: Playlist) {
         text = {
             Column {
                 Text(if (later) (if (songs.isEmpty()) "Every song on Listen later is on this device already." else
-                        "The songs on it you haven't got. Download the ones to keep; the others stay as streaming songs. Playlist puts a song in a playlist of yours and takes it off Listen later; Remove just takes it off. Then Apply.")
-                    else "Download the ones to keep, tick Playlist for the ones to put in a playlist of yours (they leave this list), remove the ones to let go, then Apply.", style = T.sub)
+                        "The songs on it you haven't got. Download the ones to keep; the others stay as streaming songs. Playlist puts a song in a playlist of yours and takes it off Listen later; Library puts it in your library as a streaming song (it gets moods and the DJ can play it) and takes it off; Remove just takes it off. Then Apply.")
+                    else "Download the ones to keep, tick Playlist for the ones to put in a playlist of yours, Library for the ones to keep streaming in your library (both leave this list), remove the ones to let go, then Apply.", style = T.sub)
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Pill("Download all", quiet = true) { songs.filter { !Music.lib.has(it.id) }.forEach { get[it.id] = true } }
                     Pill("All to a playlist", quiet = true) { songs.forEach { add[it.id] = true; drop.remove(it.id) } }
-                    Pill("Remove all", quiet = true) { songs.forEach { drop[it.id] = true; add.remove(it.id) } }
+                    Pill("All to my library", quiet = true) { songs.forEach { lib[it.id] = true; drop.remove(it.id) } }
+                    Pill("Remove all", quiet = true) { songs.forEach { drop[it.id] = true; add.remove(it.id); lib.remove(it.id) } }
                 }
                 LazyColumn(Modifier.heightIn(max = 380.dp)) {
                     items(songs.size) { i ->
@@ -67,7 +70,11 @@ fun ReviewDialog(ui: Ui, pl: Playlist) {
                                 Text("Playlist", style = T.time)
                             }
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Checkbox(drop[t.id] == true, { drop[t.id] = it; if (it) add.remove(t.id) }, colors = box)
+                                Checkbox(lib[t.id] == true, { lib[t.id] = it; if (it) drop.remove(t.id) }, colors = box)
+                                Text("Library", style = T.time)
+                            }
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Checkbox(drop[t.id] == true, { drop[t.id] = it; if (it) { add.remove(t.id); lib.remove(t.id) } }, colors = box)
                                 Text("Remove", style = T.time)
                             }
                         }
@@ -79,9 +86,16 @@ fun ReviewDialog(ui: Ui, pl: Playlist) {
             TextButton({
                 val g = get.filterValues { it }.keys; val d = drop.filterValues { it }.keys
                 val into = songs.filter { add[it.id] == true }
+                val keep = songs.filter { lib[it.id] == true }   // (8.4.28) into your library, off this list
                 // (the ones for a playlist: which playlist is asked next; they leave this list once they are in it)
                 val apply = {
                     Music.reviewDiscovered(pl.id, g, d); ui.reviewFor = null
+                    if (keep.isNotEmpty()) {
+                        org.omarchy.music.StreamLibrary.add(keep)
+                        // off this list once in the library (one waiting for a playlist leaves it then)
+                        val off = keep.filter { add[it.id] != true }.map { it.id }.toSet()
+                        if (off.isNotEmpty()) Music.reviewDiscovered(pl.id, emptySet(), off)
+                    }
                     if (into.isNotEmpty()) { ui.pickPlaylistThen = { Music.reviewDiscovered(pl.id, emptySet(), into.map { it.id }.toSet()) }; ui.pickPlaylistFor = into }
                 }
                 if (d.isEmpty()) apply()

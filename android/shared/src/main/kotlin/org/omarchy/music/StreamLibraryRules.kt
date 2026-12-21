@@ -56,9 +56,12 @@ object StreamLibraryRules {
     }
 
     /** Which of your playlists count as your library: the ones you made (not smart playlists, nor the ones the app
-     *  makes for you: discovery playlists and New releases). */
-    fun countsAsLibrary(smart: Boolean, discovery: Boolean, name: String): Boolean =
-        !smart && !discovery && !name.trim().equals("New releases", ignoreCase = true)
+     *  makes for you: discovery playlists and New releases). (8.4.28, the owner's) Nor Listen later: it and the
+     *  discovery playlists hold songs you're still trying out; a song from them is in your library once you download
+     *  it or put it in with Add to My Library (or Review's Library). */
+    fun countsAsLibrary(smart: Boolean, discovery: Boolean, name: String, listenLater: Boolean = false): Boolean =
+        !smart && !discovery && !listenLater && !name.trim().equals("New releases", ignoreCase = true) &&
+            !name.trim().equals(ListenLaterRules.NAME, ignoreCase = true)
 
     /** The streamed songs of your library: favorites, playlists' songs and added songs, each once, less the ones that
      *  are yours as files or downloads (yours: by the same key). */
@@ -72,7 +75,8 @@ object StreamLibraryRules {
     /** The Moods and DJ tabs' word on streaming. */
     const val INFO = "Streaming: only songs in your library get moods and can be played by the DJ under Only my library. " +
         "Your library is your favorites, the songs in your playlists and songs you put in with Add to My Library (a song's options). " +
-        "Songs on this device (your files and downloads) are always in it."
+        "Songs on this device (your files and downloads) are always in it. Listen later and the discovery playlists aren't: " +
+        "they're for trying songs out, until you download a song or put it in your library (Review › Library)."
 
     /** A mood's face when every song in it is a mood example: "right" (every one marked right), "changed" (any changed),
      *  "" (not every song is an example yet, or it has none). */

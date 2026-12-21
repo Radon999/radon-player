@@ -57,10 +57,13 @@ object StreamLibrary {
 
     private fun now(): Memo {
         val text = Prefs.text(R.PREF)
-        val stamp = Triple(Music.songsVersion, runCatching { Music.favorites.size }.getOrDefault(0), text.length.toString() + ":" + text.hashCode())
+        // (8.4.28) the playlists too: a song put on Listen later, or into a playlist of yours, counts at once
+        val listsNow = runCatching { Music.lists.items.sumOf { it.tracks.size * 31 + it.name.hashCode() } }.getOrDefault(0)
+        val stamp = Triple(Music.songsVersion, runCatching { Music.favorites.size }.getOrDefault(0), text.length.toString() + ":" + text.hashCode() + ":" + listsNow)
         memo?.let { if (it.stamp == stamp) return it }
         val favs = runCatching { Music.favorites.tracks() }.getOrDefault(emptyList())
-        val lists = runCatching { Music.lists.items.filter { R.countsAsLibrary(it.smart != null, it.discovery != null, it.name) }.flatMap { it.tracks } }.getOrDefault(emptyList())
+        val later = runCatching { ListenLater.playlist()?.id }.getOrNull()
+        val lists = runCatching { Music.lists.items.filter { R.countsAsLibrary(it.smart != null, it.discovery != null, it.name, it.id == later) }.flatMap { it.tracks } }.getOrDefault(emptyList())
         val owned = ownedKeys()
         val songs = R.streamed(favs, lists, R.parse(text).map { it.track }) { yours(it, owned) }
         return Memo(stamp, songs, songs.mapTo(HashSet()) { R.key(it) }).also { memo = it }

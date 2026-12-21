@@ -38,6 +38,8 @@ class StreamLibraryRulesTest {
         assertFalse("smart playlists are worked out", R.countsAsLibrary(smart = true, discovery = false, name = "Chill"))
         assertFalse("discovery playlists are the app's", R.countsAsLibrary(smart = false, discovery = true, name = "Discover X"))
         assertFalse("New releases is the app's", R.countsAsLibrary(smart = false, discovery = false, name = "New releases"))
+        assertFalse("Listen later is for trying songs out", R.countsAsLibrary(smart = false, discovery = false, name = "Listen later"))
+        assertFalse("Listen later by its id, renamed", R.countsAsLibrary(smart = false, discovery = false, name = "Later", listenLater = true))
     }
 
     @Test
