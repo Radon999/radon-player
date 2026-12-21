@@ -232,6 +232,24 @@ object MoodExamples {
         return aiText
     }
 
+    private var allFor: Pair<String, String>? = null
+    private var allEx: List<MoodExampleRules.Example> = emptyList()
+
+    /** (8.4.31, the owner's) Songs most like this one, as the AI is told them with the song ([MoodExampleRules.closest]):
+     *  from every example, yours (with their words) and the base app's. */
+    fun forSong(t: Track, lyrics: String): String = runCatching {
+        val own = Prefs.text(MoodExampleRules.PREF); val live = Prefs.text(LIVE_KEY)
+        val k = own to live
+        if (allFor != k) {
+            val words = runCatching { Moods.wordsMeanings() }.getOrDefault(emptyMap<Pair<String, String>, String>())
+            val mine = MoodExampleRules.withWords(MoodExampleRules.all(own)) { words[it.key].orEmpty() }
+            val keys = mine.map { it.key }.toSet()
+            allEx = mine + MoodExampleRules.shipped(live).filter { it.key !in keys }
+            allFor = k
+        }
+        MoodExampleRules.closeText(MoodExampleRules.closest(t.title, t.artist, lyrics, allEx))
+    }.getOrDefault("")
+
     /** (blocking) Fetches the published branch's examples, once a day at most; quietly does nothing when offline. */
     fun refresh() {
         val at = Prefs.text(LIVE_AT_KEY).toLongOrNull() ?: 0L

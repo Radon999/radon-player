@@ -344,3 +344,11 @@ The owner can also move them by hand: the red ⓘ › For the creator… (a pass
 3. Use the `measured` data to tune `MoodRules` against the examples.
 4. Release: everyone's "Base app mood examples" goes up by that many; the owner's "Your mood examples" goes to 0 by
    itself (matched by song + `at`).
+
+## Plan for testing the AI against the owner's examples (21 Dec 2026, waiting on the owner)
+
+1. The owner makes an example for every song in their library (days of work).
+2. Then, only when the owner asks: a **test build** that leaves the base examples out, so the songs are read by the AI
+   again. Never in a release, never permanent (ci/CANDIDATE-style, not ci/RELEASE).
+3. The owner scans with it and compares the AI's moods with their own examples (Review changed moods shows before → after).
+Do not remind the owner about this.

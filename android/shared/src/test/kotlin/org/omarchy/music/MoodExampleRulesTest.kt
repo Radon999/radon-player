@@ -143,4 +143,26 @@ class MoodExampleRulesTest {
         assertEquals(10, happy.count { it.startsWith("- Varied ") })
         assertEquals(6, happy.count { it.startsWith("- Pace ") })
     }
+
+    @Test fun songsMostLikeThisOne() {
+        val ex = listOf(
+            MoodExampleRules.Example("Sunday Best", "Surfaces", listOf("Happy"), true, at = 1, words = "Feeling good and leaving worries behind on a sunny day."),
+            MoodExampleRules.Example("Good Day", "Surfaces", listOf("Happy"), true, at = 2, words = "A lazy sunny day outside with someone you love."),
+            MoodExampleRules.Example("Shine On Top", "Surfaces", listOf("Happy", "Energetic"), true, at = 3, words = "Cruising and keeping your shine."),
+            MoodExampleRules.Example("Exhausted", "Someone", listOf("Sad"), true, at = 4, words = "Tired of fighting, worn down by grief and loneliness."),
+            MoodExampleRules.Example("Heat Waves", "Glass Animals", listOf("Bittersweet"), true, at = 5, words = "Missing someone who is gone, summer heat and memories."),
+            MoodExampleRules.Example("The Porch Song", "Surfaces", listOf("Happy", "Calm"), true, at = 6, words = "Living at your own pace."))
+        val lyrics = "I miss you since you're gone, summer heat, all these memories, sunny day without you, worn down and lonely"
+        val got = r.closest("The Porch Song", "Surfaces", lyrics, ex)
+        // never the song itself; theme matches first; at most 2 by the same artist
+        assertTrue(got.none { it.title == "The Porch Song" })
+        assertEquals("Heat Waves", got.first().title)
+        assertTrue(got.any { it.title == "Exhausted" })
+        assertTrue(got.count { it.artist == "Surfaces" } <= MoodExampleRules.CLOSE_SAME_ARTIST)
+        assertTrue(got.size <= MoodExampleRules.CLOSE_MAX)
+        // nothing alike and no artist in common: nothing added
+        assertEquals(emptyList<MoodExampleRules.Example>(), r.closest("X", "Nobody", "la la la", ex))
+        assertEquals("", r.closeText(emptyList()))
+        assertTrue(r.closeText(got).contains("NOT necessarily in mood"))
+    }
 }

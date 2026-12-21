@@ -28,8 +28,8 @@ class WordsReviewRulesTest {
     }
     @Test fun theCostBeforeItStarts() {
         val opus = AiModelRules.ALL.first { it.id == "best" }
-        assertEquals("about \$48.00", AiModelRules.cost(opus, 4000))
-        assertEquals("about 12¢", AiModelRules.cost(opus, 10))
+        assertEquals("about \$52.00", AiModelRules.cost(opus, 4000))
+        assertEquals("about 13¢", AiModelRules.cost(opus, 10))
         assertEquals("under 1¢", AiModelRules.cost(AiModelRules.DEFAULT, 10))
     }
 }

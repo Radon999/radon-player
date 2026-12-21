@@ -242,8 +242,8 @@ The first two keep the moods you picked yourself. None of them can run while a s
         "Read the words again (review)" to Info(WordsReviewRules.INFO),
         "AI model" to Info("""Which Claude reads your lyrics, once you've saved an Anthropic key. Each costs about this on your Anthropic account:
 • Cheapest (Claude Haiku 5.5): under 0.05¢ a song, about $1.50 for 4,000 songs. Fast and nearly free; good on plain lyrics, more likely to take words at face value.
-• Balanced (Claude Sonnet 5.5): about 0.6¢ a song, about $25 for 4,000 songs. Much better at reading between the lines.
-• Best (Claude Opus 5.5): about 1.2¢ a song, about $50 for 4,000 songs. The best at what lyrics really mean: sad words in a song about getting past them, love songs that never say love, irony.
+• Balanced (Claude Sonnet 5.5): about 0.65¢ a song, about $26 for 4,000 songs. Much better at reading between the lines.
+• Best (Claude Opus 5.5): about 1.3¢ a song, about $52 for 4,000 songs. The best at what lyrics really mean: sad words in a song about getting past them, love songs that never say love, irony.
 Long lyrics cost a little more, songs with no words nothing. Every song is read once, so a library is paid for once; after that only the songs you add (and the songs you choose to have read again: Read the words again). Changing the model doesn't read again the songs read already. The model only reads the words: Energetic, Calm and Groovy come from the sound, the same with every model."""),
         "AI reading of lyrics (optional)" to Info("""Lets Claude, Anthropic's AI, read your songs' lyrics for their mood instead of the reader built into the app. You don't need it: without a key the words are read on this device, for free.
 

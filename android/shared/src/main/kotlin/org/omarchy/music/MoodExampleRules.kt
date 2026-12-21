@@ -97,6 +97,40 @@ object MoodExampleRules {
         return words + artist
     }
 
+    /** (8.4.31, the owner's) Songs most like this one: up to [CLOSE_MAX] examples sent with the song being read (after
+     *  the 160 every song gets), so the AI sees how songs like it were labelled. Chosen by what their words are about
+     *  first (their "Words:" sentence against this song's lyrics), then by the same artist; never more than
+     *  [CLOSE_SAME_ARTIST] by its artist, so one artist's moods don't decide it. Never the song itself. */
+    fun closest(title: String, artist: String, lyrics: String, all: List<Example>, max: Int = CLOSE_MAX): List<Example> {
+        val me = statsKey(title, artist)
+        val lead = statsKey("", artist.split(",")[0]).second
+        val words = bag(lyrics)
+        fun sameArtist(e: Example) = statsKey("", e.artist.split(",")[0]).second == lead && lead.isNotEmpty()
+        val others = all.filter { it.key != me }.distinctBy { it.key }
+        val byTheme = others.mapNotNull { e ->
+            val b = bag(e.words)
+            val shared = (b intersect words).size
+            if (b.isEmpty() || shared < 2) null else (shared.toDouble() / b.size).takeIf { it >= 0.3 }?.let { e to it }
+        }.sortedWith(compareByDescending<Pair<Example, Double>> { it.second }.thenByDescending { it.first.at }).map { it.first }
+        val out = ArrayList<Example>()
+        var mine = 0
+        for (e in byTheme + others.filter { sameArtist(it) }.sortedByDescending { it.at }) {
+            if (out.size >= max) break
+            if (e in out) continue
+            if (sameArtist(e)) { if (mine >= CLOSE_SAME_ARTIST) continue; mine++ }
+            out += e
+        }
+        return out
+    }
+
+    const val CLOSE_MAX = 5
+    const val CLOSE_SAME_ARTIST = 2
+
+    /** What the AI is told of [closest] ("" none). */
+    fun closeText(l: List<Example>): String = if (l.isEmpty()) "" else
+        "\n\nSongs most like this one, from the listener's examples (similar in theme or by the same artist, NOT necessarily " +
+            "in mood: judge this song by its own words):\n" + l.joinToString("\n") { aiLine(it) }
+
     /** (8.4.31) The moods an example teaches about: the ones it has (right), should have (wrong), or, wrong with none
      *  given, the ones it shouldn't have. */
     fun moodsTaught(e: Example): List<String> = when {

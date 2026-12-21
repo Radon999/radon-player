@@ -14,11 +14,11 @@ object AiModelRules {
 
     val ALL: List<Choice> = listOf(
         Choice("cheapest", "Cheapest", "claude-haiku-5-5", "Claude Haiku 5.5", "under 0.05¢", "about \$1.50",
-            "fast and nearly free; good on plain lyrics, more likely to take words at face value", 0.035),
-        Choice("balanced", "Balanced", "claude-sonnet-5-5", "Claude Sonnet 5.5", "about 0.6¢", "about \$25",
-            "much better at reading between the lines, at half the Best's price", 0.6),
-        Choice("best", "Best", "claude-opus-5-5", "Claude Opus 5.5", "about 1.2¢", "about \$50",
-            "the best at what lyrics mean: sad words on a song about getting past them, love songs that never say love, irony", 1.2),
+            "fast and nearly free; good on plain lyrics, more likely to take words at face value", 0.0375),
+        Choice("balanced", "Balanced", "claude-sonnet-5-5", "Claude Sonnet 5.5", "about 0.65¢", "about \$26",
+            "much better at reading between the lines, at half the Best's price", 0.65),
+        Choice("best", "Best", "claude-opus-5-5", "Claude Opus 5.5", "about 1.3¢", "about \$52",
+            "the best at what lyrics mean: sad words on a song about getting past them, love songs that never say love, irony", 1.3),
     )
     val DEFAULT: Choice get() = ALL[0]
 
@@ -34,7 +34,7 @@ object AiModelRules {
 
     fun of(id: String): Choice = ALL.firstOrNull { it.id == id } ?: DEFAULT
 
-    /** "Best: Claude Opus 5.5 · about 1.2¢ a song · about $50 for 4,000 songs" */
+    /** "Best: Claude Opus 5.5 · about 1.3¢ a song · about $52 for 4,000 songs" */
     fun line(c: Choice): String = "${c.label}: ${c.name} · ${c.perSong} a song · ${c.per4000} for 4,000 songs"
 
     /** Whether Anthropic can hand a declined reading on to another model by itself (its newest Opus and Sonnet). */

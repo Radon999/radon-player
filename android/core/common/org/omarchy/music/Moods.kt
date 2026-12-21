@@ -1859,7 +1859,8 @@ object Moods {
         val heard = sound(t)
         val soundNote = if (runCatching { MoodRules.soundWordsDisagree(heard, LyricsMood.read(words)) }.getOrDefault(false) && heard != null)
             "\n\nHow it sounds (measured from the audio; the words seem to say otherwise, so weigh both): " + MoodWhyRules.soundWords(heard) else ""
-        val ask = "Song: ${t.title} by ${t.artist}" + soundNote + "\n\nLyrics:\n" + words.take(8000)
+        val ask = "Song: ${t.title} by ${t.artist}" + soundNote + "\n\nLyrics:\n" + words.take(8000) +
+            MoodExamples.forSong(t, words)   // (8.4.31) a few examples most like it, after the lyrics
         val (body, head) = aiBody(aiChoice(), 4000, mapOf(
             // (8.4.4) with the mood examples (yours and the owner's): kept in the AI's cache, as it's the same for every song
             "system" to JsonArray(listOf(JsonObject(mapOf("type" to JsonPrimitive("text"),
