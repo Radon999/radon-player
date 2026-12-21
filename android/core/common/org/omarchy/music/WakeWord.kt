@@ -1,0 +1,101 @@
+package org.omarchy.music
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
+
+/** (8.4.33, the owner's) Hands-free: "Hey DJ" or "Hey Radon", anywhere in the app (the DJ, My Music, a playlist, any
+ *  queue), even with another app in front. The microphone stays on while it's switched on (DJ tab › Hands-free; off at
+ *  first), heard by a small model on the device itself (WakeRules: nothing is sent anywhere, nothing is kept). On a wake
+ *  word: the music turned down, a beep, a few seconds to say what you want (as the DJ's questions are answered), and
+ *  VoiceCommands does it and says so in the DJ's voice.
+ *
+ *  The platforms' own part is WakeListen (the microphone, and unpacking the model). */
+object WakeWord {
+    val on get() = Prefs.on(WakeRules.PREF, false)
+    /** What it's doing, for the DJ tab ("Getting the wake word model… 40%", "Listening for Hey DJ…"); "" when off. */
+    var status by mutableStateOf("")
+
+    fun home(): java.io.File = java.io.File(appCtx(Music.ctx).filesDir, "wake-words")
+    fun modelDir(): java.io.File = java.io.File(home(), WakeRules.DIR)
+    fun ready(): Boolean = listOf(WakeRules.ENCODER, WakeRules.DECODER, WakeRules.JOINER, WakeRules.TOKENS).all { java.io.File(modelDir(), it).isFile }
+
+    /** Hands-free on or off (the DJ tab's switch). */
+    fun choose(on: Boolean) {
+        Prefs.set(WakeRules.PREF, on)
+        sync()
+    }
+
+    @Volatile private var running: Thread? = null
+    @Volatile private var stopping = false
+    @Volatile private var fetching = false
+    /** The DJ's own listening (an answer, a command after the beep): the microphone is let go meanwhile. */
+    private val holds = java.util.concurrent.atomic.AtomicInteger(0)
+    @Volatile private var lastWake = 0L
+
+    /** While the DJ listens (Voice.answer): the wake words' microphone let go (the phone can't share it). */
+    fun hold(on: Boolean) { if (on) holds.incrementAndGet() else if (holds.decrementAndGet() < 0) holds.set(0) }
+
+    /** Listening when it should be (switched on, the model here, the microphone allowed), stopped when not. Called at
+     *  the start, when the app comes to the front and when the switch changes. */
+    fun sync() {
+        runCatching { DjDirector.djMicSync() }   // (the phone: the microphone's notification kept, or let go)
+        if (!on || Remote.active) { stop(); status = ""; return }
+        if (!WakeListen.allowed()) { stop(); status = "Hands-free needs the microphone: allow it, then switch Hands-free on again"; return }
+        if (!ready()) { fetch(); return }
+        if (running?.isAlive == true) return
+        stopping = false
+        val dir = modelDir()
+        val words = java.io.File(home(), WakeRules.KEYWORDS_FILE).apply { writeText(WakeRules.keywordsText()) }
+        status = "Listening for “Hey DJ” and “Hey Radon”"
+        running = Thread({
+            try {
+                WakeListen.run(dir, words, stop = { stopping || !on }, paused = { holds.get() > 0 || DjDirector.djTalking }) { keyword ->
+                    val now = System.currentTimeMillis()
+                    if (WakeRules.wakeOf(keyword) != null && now - lastWake > WakeRules.QUIET_MS && holds.get() == 0) {
+                        lastWake = now
+                        Music.scope.launch(kotlinx.coroutines.Dispatchers.Main) { woke() }
+                    }
+                }
+            } catch (e: Throwable) {
+                Crashes.caught(e)
+                status = "Hands-free couldn't use the microphone: ${e.message?.take(80) ?: "it isn't there"}"
+            } finally { if (running == Thread.currentThread()) running = null }
+        }, "wake-words").apply { isDaemon = true; priority = Thread.NORM_PRIORITY - 1; start() }
+    }
+
+    fun stop() { stopping = true; running = null }
+
+    /** A wake word: a beep, the command heard, done. */
+    private fun woke() {
+        PlaybackCore.step("hands-free: a wake word")
+        DjDirector.voiceListen { heard ->
+            if (heard.isNullOrBlank()) return@voiceListen
+            VoiceCommands.heard(heard)
+        }
+    }
+
+    /** The model fetched (about 18 MB, once) and unpacked, then listening. */
+    private fun fetch() {
+        if (fetching) return
+        fetching = true
+        status = "Getting the wake word model (${WakeRules.SIZE}, once)…"
+        Thread({
+            try {
+                val home = home().apply { mkdirs() }
+                val zip = java.io.File(home, "model.tar.bz2")
+                LyricHearing.fetch(zip, { !on }, { status = it }, WakeRules.URL, "the wake word model")
+                status = "Unpacking the wake word model…"
+                modelDir().deleteRecursively()
+                try { WakeListen.unpack(zip, home) } finally { zip.delete() }
+                if (!ready()) error("the model didn't unpack")
+                fetching = false
+                Music.scope.launch(kotlinx.coroutines.Dispatchers.Main) { sync() }
+            } catch (e: Throwable) {
+                fetching = false
+                status = if (on) "Couldn't get the wake word model: ${e.message?.take(80)}. Switch Hands-free off and on to try again." else ""
+            }
+        }, "wake-model").apply { isDaemon = true; priority = Thread.MIN_PRIORITY; start() }
+    }
+}

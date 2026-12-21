@@ -108,6 +108,8 @@ private fun app(args: Array<String>) = application {
         org.omarchy.music.Instance.listen(act)
         if (args.any { !it.startsWith("--") || it in setOf("--tidal-login", "--lastfm-login", "--spotify-login") }) act(args.toList())   // opened with a song file, or a command
     }
+    // (8.4.33) hands-free: "Hey DJ" / "Hey Radon" listened for, if it's switched on (a few seconds in, the app ready)
+    LaunchedEffect(Unit) { kotlinx.coroutines.delay(5000); runCatching { org.omarchy.music.WakeWord.sync() } }
     Tray(icon = AppIcon, state = tray, tooltip = Music.current()?.let { "${it.title} · ${it.artist}" } ?: "Radon Player",
         onAction = { shown = true; PcWindows.mini = false; raise++ }) {
         Item(if (Music.paused) "Play" else "Pause", onClick = { Music.togglePause() })

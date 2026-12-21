@@ -302,6 +302,11 @@ object Voice {
      *  to the front. Windows: its own speech recognition; Linux: the listening model auto-sync uses, once it's been
      *  fetched (Settings › Lyrics), else nothing. done(null): nothing heard. Called on a background thread. */
     fun answer(done: (String?) -> Unit) {
+        // (8.4.33) hands-free's microphone let go while this listens
+        WakeWord.hold(true)
+        answerNow { t -> WakeWord.hold(false); done(t) }
+    }
+    private fun answerNow(done: (String?) -> Unit) {
         Thread({
             val text = runCatching {
                 beep()

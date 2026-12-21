@@ -446,6 +446,11 @@ object Voice {
      *  heard, no microphone permission, no speech recognition, or Android kept the microphone from an app in the
      *  background. Called on the main thread. */
     fun answer(done: (String?) -> Unit) {
+        // (8.4.33) hands-free's microphone let go while this listens
+        WakeWord.hold(true)
+        answerNow { t -> WakeWord.hold(false); done(t) }
+    }
+    private fun answerNow(done: (String?) -> Unit) {
         val ctx = Music.ctx
         val main = android.os.Handler(android.os.Looper.getMainLooper())
         val allowed = ctx.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED

@@ -156,6 +156,7 @@ class MainActivity : ComponentActivity() {
         visible = true
         Updater.resumed(this)
         Music.resumed++
+        runCatching { WakeWord.sync() }   // (8.4.33) hands-free: Android only lets the microphone's service start now
         Remote.offerFromDesktop()
         // Playing with notifications off: no player in the notification shade. Say so once, and where to turn them on.
         if (!Music.paused && Music.current() != null && !Music.notificationsOn() && !Prefs.on(Prefs.NOTIF_HINTED)) {

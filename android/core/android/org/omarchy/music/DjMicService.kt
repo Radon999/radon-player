@@ -12,13 +12,14 @@ class DjMicService : android.app.Service() {
         val ok = runCatching {
             val nm = getSystemService(android.app.NotificationManager::class.java)
             if (nm != null && nm.getNotificationChannel(CHANNEL) == null)
-                nm.createNotificationChannel(android.app.NotificationChannel(CHANNEL, "The DJ listening for your answers",
+                nm.createNotificationChannel(android.app.NotificationChannel(CHANNEL, "The DJ listening for your answers and Hey DJ",
                     android.app.NotificationManager.IMPORTANCE_MIN))
             val open = packageManager.getLaunchIntentForPackage(packageName)
             val pi = open?.let { android.app.PendingIntent.getActivity(this, ID, it, android.app.PendingIntent.FLAG_IMMUTABLE) }
             val n = android.app.Notification.Builder(this, CHANNEL).setSmallIcon(android.R.drawable.ic_btn_speak_now)
-                .setContentTitle("The DJ can hear your answers")
-                .setContentText("Only for a few seconds after it asks you something, with a beep first. Off: DJ tab › Answer by voice.")
+                .setContentTitle(if (WakeWord.on) "Listening for “Hey DJ” and “Hey Radon”" else "The DJ can hear your answers")
+                .setContentText(if (WakeWord.on) "Heard on the phone itself: nothing is recorded or sent. Off: DJ tab › Hands-free."
+                    else "Only for a few seconds after it asks you something, with a beep first. Off: DJ tab › Answer by voice.")
                 .setOngoing(true).apply { if (pi != null) setContentIntent(pi) }.build()
             if (android.os.Build.VERSION.SDK_INT >= 30)
                 startForeground(ID, n, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)

@@ -25,8 +25,8 @@ object LyricHearing {
     fun ready(ctx: Ctx): Boolean = listOf(ENCODER, DECODER, JOINER, TOKENS).all { java.io.File(modelDir(ctx), it).isFile }
 
     /** (blocking) The archive fetched to [to], saying how far it's got; [stop] ends it (nothing kept). */
-    fun fetch(to: java.io.File, stop: () -> Boolean, progress: (String) -> Unit) {
-        val c = java.net.URI(URL).toURL().openConnection() as java.net.HttpURLConnection
+    fun fetch(to: java.io.File, stop: () -> Boolean, progress: (String) -> Unit, url: String = URL, what: String = "the listening model") {
+        val c = java.net.URI(url).toURL().openConnection() as java.net.HttpURLConnection
         c.instanceFollowRedirects = true; c.connectTimeout = 20_000; c.readTimeout = 60_000
         c.setRequestProperty("User-Agent", "RadonPlayer")
         if (c.responseCode !in 200..299) error("the download failed (${c.responseCode})")
@@ -39,7 +39,7 @@ object LyricHearing {
                 val k = ins.read(buf); if (k < 0) break
                 out.write(buf, 0, k); got += k
                 val step = if (total > 0) got * 100 / total else got / 5_000_000
-                if (step != shown) { shown = step; progress(if (total > 0) "Getting the listening model… $step%" else "Getting the listening model… ${got / 1_000_000} MB") }
+                if (step != shown) { shown = step; progress(if (total > 0) "Getting $what… $step%" else "Getting $what… ${got / 1_000_000} MB") }
             }
         } }
         to.delete(); if (!part.renameTo(to)) error("couldn't save it")

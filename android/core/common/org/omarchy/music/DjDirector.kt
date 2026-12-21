@@ -582,7 +582,7 @@ object DjDirector {
     fun chooseDjAnswer(on: Boolean) { Prefs.set("dj_answer", on); djMicSync() }
     /** The microphone kept ready for answers (the phone: a quiet notification) while the DJ plays with Answer by voice on;
      *  off otherwise. Best called while the app is on screen (Android only lets it start then). */
-    fun djMicSync() { runCatching { Voice.keepListening(dj.on && djVoice && djAnswer) } }
+    fun djMicSync() { runCatching { Voice.keepListening((dj.on && djVoice && djAnswer) || WakeWord.on) } }
 
     /** A song of the DJ's played out or skipped. Two skipped in a row, both calm (or both loud): the DJ changes course
      *  and says so, at most every ten minutes. */
@@ -710,6 +710,12 @@ object DjDirector {
 
     /** (8.4.33) A question said (or shown, without the voice), then a beep and a few seconds of listening, the music
      *  turned down meanwhile. done(what was heard, or null). */
+    /** (8.4.33) After a wake word: the music turned down, a beep, and a few seconds of listening. done(what was heard). */
+    fun voiceListen(done: (String?) -> Unit) {
+        djDuck(true)
+        Voice.answer { heard -> scope.launch(Dispatchers.Main) { if (!djTalking) djDuck(false); done(heard) } }
+    }
+
     fun voiceAsk(question: String, done: (String?) -> Unit) {
         val spoke = voiceSay(question)
         if (!spoke) toast(question)

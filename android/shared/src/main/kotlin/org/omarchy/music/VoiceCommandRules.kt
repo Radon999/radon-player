@@ -236,13 +236,15 @@ object VoiceCommandRules {
 
     /** The ⓘ in the DJ tab: everything you can say, the DJ's own commands apart. */
     val HELP: String get() = buildString {
-        append("Say \"Hey DJ\" or \"Hey Radon\" anywhere in the app (the DJ, My Music, a playlist, any queue). The music turns ")
-        append("down, a beep, then say what you want (about 8 seconds). The DJ answers in the voice chosen here.\n\n")
+        append("Switch Hands-free on, then say \"Hey DJ\" or \"Hey Radon\" anywhere in the app (the DJ, My Music, a playlist, ")
+        append("any queue), even with another app in front. The music turns down and you hear a beep: THEN say what you want ")
+        append("(you have about 8 seconds). The DJ answers in the voice chosen here, in the DJ and everywhere else.\n\n")
+        append("The wake words are heard on this device itself: nothing is recorded or sent anywhere. Say them clearly, a ")
+        append("little louder than the music: with loud music right next to the microphone they're heard less often.\n\n")
         append("OUTSIDE THE DJ, NOTHING IS EVER REPLACED: in My Music, a playlist, an album or any other queue, whatever you ask ")
         append("for is ADDED to the queue you already have (a set, an album, an artist or a playlist goes right after the song ")
         append("that's on, and the rest of your queue follows it). The music never stops after one song, and you never lose ")
-        append("your queue. \"Play <song> by <artist>\" adds it next and skips to it. Outside the DJ the DJ doesn't talk: ")
-        append("a short sound says it worked, another that it didn't catch it.\n\n")
+        append("your queue. \"Play <song> by <artist>\" adds it next and skips to it.\n\n")
         append("IN THE DJ: a set you ask for comes after the song that's on finishes (never cutting it off), which also gives ")
         append("it time to load.\n\n")
         append("No repeats: every set, in the DJ or not, leaves out the songs played in your last 300.\n\n")

@@ -968,6 +968,21 @@ private fun androidx.compose.foundation.lazy.LazyListScope.djView(ui: Ui, ask: S
                     }
                 }
             }
+            // (8.4.33, the owner's) Hands-free: "Hey DJ" / "Hey Radon" anywhere in the app, with its ⓘ (every command)
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                var free by remember { mutableStateOf(org.omarchy.music.WakeWord.on) }
+                var about by remember { mutableStateOf(false) }
+                val askMic = rememberPermission { ok -> if (ok) { free = true; org.omarchy.music.WakeWord.choose(true) } }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Chip(if (free) "✓ Hands-free: say “Hey DJ” or “Hey Radon”" else "Hands-free: off", free) {
+                        if (!free && !hasPermission(Perm.MIC)) askMic.launch(Perm.MIC)
+                        else { free = !free; org.omarchy.music.WakeWord.choose(free) }
+                    }
+                    InfoDot(false, "Hands-free: everything you can say") { about = true }
+                }
+                if (free && org.omarchy.music.WakeWord.status.isNotEmpty()) Text(org.omarchy.music.WakeWord.status, style = T.sub)
+                if (about) InfoDialog("Hands-free: everything you can say", org.omarchy.music.VoiceCommandRules.HELP, "") { about = false }
+            }
             // (8.4.5, the owner's) Mood sets: a tick to leave them out of the DJ (moods are in beta), with its ⓘ
             Row(verticalAlignment = Alignment.CenterVertically) {
                 var moodSets by remember { mutableStateOf(org.omarchy.music.Dj.moodSetsOn) }
