@@ -405,7 +405,7 @@ object VoiceCommandRules {
         cmd("A mood (Happy, Sad, Bittersweet, Romantic, Friendship, Dreamy, Focus, Calm, Groovy, Energetic)", "give me a focus set", "play something happy", "something to work out to", "something to relax to", "I'm feeling groovy")
         cmd("Exactly your top 5, 10 or 15 by an artist (all-time plays, even if you heard them lately)", "play my top 5 from <artist>", "play my top 10 from <artist>", "my top 15 <artist> songs")
         cmd("Your most played by an artist (most played first, the ones heard lately wait their turn)", "my most played songs by <artist>", "my top <artist> songs")
-        cmd("Your most replayed by an artist", "my most replayed songs by <artist>", "the <artist> songs I put on repeat")
+        cmd("Your most replayed by an artist (always the top ones, even if you heard them lately)", "my most replayed songs by <artist>", "the <artist> songs I put on repeat")
         cmd("What you've been into lately", "a set based on what I've been listening to recently", "my recent favorites", "on repeat")
         cmd("Your most played and replayed", "my most played songs", "can't let go", "this month's obsessions", "old obsessions")
         cmd("Back in time", "throwbacks", "rediscover", "a year ago today", "my mood a year ago")

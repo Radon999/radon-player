@@ -2247,11 +2247,12 @@ object Dj {
             "Your all-time top ${songs.size} $who, starting at the top with ${q(songs[0])}.")
     }
 
-    /** (8.4.33, the owner's) The songs by one artist you've let play again most (Repeat one), most replayed first (see
-     *  [mostFirst]). */
+    /** (8.4.33, the owner's) The songs by one artist you've let play again most (Repeat one), most replayed first.
+     *  (8.4.34, the owner's: "it would not use the 300 song rule. It would always just play the most repeated songs,
+     *  even if it means playing the same ones again") Always the top ones, played lately or not. */
     private fun setLoopsBy(taste: Taste, artist: String): Pair<List<Track>, String>? {
-        val counts = loopTracks().filter { byArtist(it.first, artist) }
-        val songs = mostFirst(allowed(counts.map { it.first }))
+        val counts = loopTracks().filter { byArtist(it.first, artist) }.sortedByDescending { it.second }
+        val songs = allowed(counts.map { it.first }).distinctBy { songKey(it) }.take(SET)
         if (songs.size < 3) return null
         val who = WholeArtists.lead(songs[0].artist)
         return songs to say("loopsby",
