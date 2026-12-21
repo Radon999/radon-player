@@ -27,7 +27,7 @@ object MediaSession {
                             w == "pause" || w == "stop" -> if (!Music.paused) Music.togglePause()
                             w == "toggle" -> Music.togglePause()
                             w == "next" -> Music.sessionNext()
-                            w == "previous" -> Music.previous()
+                            w == "previous" -> Music.sessionPrevious()
                             w.startsWith("seek ") -> w.removePrefix("seek ").toDoubleOrNull()?.let { Music.seek(it) }
                         }
                     }

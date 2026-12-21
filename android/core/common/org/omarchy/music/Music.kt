@@ -769,6 +769,8 @@ object Music {
     /** Next from your headphones, the car, the lock screen or the PC's media keys: paused, it's "Hey DJ"; playing, it
      *  skips one song ([PlayButtons.next]). */
     fun sessionNext() = PlayButtons.next()
+    /** Previous from the same: just after Next, "Hey DJ" ([PlayButtons.previous]). */
+    fun sessionPrevious() = PlayButtons.previous()
 
 
     fun next() = PlaybackCore.next(byUser = true)

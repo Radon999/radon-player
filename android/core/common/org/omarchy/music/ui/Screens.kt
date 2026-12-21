@@ -1034,7 +1034,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.djView(ui: Ui, ask: S
             // (8.4, the owner's) the hidden button: few would ever find it otherwise
             // (8.4.34, the owner's) Pause then Next is "Hey DJ"
             Text("Tip: no need to say \"Hey DJ\". Pause the music (with your headphones, the car's buttons, the lock screen or " +
-                "the keyboard's media keys), then press Next: a beep, and the DJ listens, through your headphones' microphone if " +
+                "the keyboard's media keys), then press Next (or, playing, press Next then Previous within 2 seconds: just the steering wheel's buttons): a beep, and the DJ listens, through your headphones' microphone if " +
                 "they have one. Say \"skip set\", \"give me a happy set\" or anything else. While playing, Next skips one song as usual.",
                 style = T.sub)
             Row(verticalAlignment = Alignment.CenterVertically) {

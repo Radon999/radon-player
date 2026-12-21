@@ -9,6 +9,13 @@ object PlayButtonRules {
      *  the DJ talks, and only with a song there. Playing, Next skips one song as always. */
     fun nextWakes(remote: Boolean, paused: Boolean, djTalking: Boolean, hasSong: Boolean): Boolean =
         !remote && paused && !djTalking && hasSong
+
+    /** (8.4.35, the owner's: "without having to reach over and press pause, using only buttons on the car's steering
+     *  wheel") Next, then Previous within [NEXT_PREV_MS]: the song you were on comes back where it was, and the DJ
+     *  listens, as after "Hey DJ". Not as the desktop's remote, and only with a song there. */
+    fun previousWakes(remote: Boolean, sinceNextMs: Long, hasSong: Boolean): Boolean =
+        !remote && hasSong && sinceNextMs in 0..NEXT_PREV_MS
+    const val NEXT_PREV_MS = 2000L
 }
 
 object CastRules {
@@ -31,4 +38,5 @@ object RadioRules {
 
     /** A service that can't be asked: Apple Music and Spotify have no radio here, and Tidal's needs you signed in. */
     fun skips(key: String, signedIn: Boolean): Boolean = key in setOf("apple", "spotify") || (key == "tidal" && !signedIn)
+
 }

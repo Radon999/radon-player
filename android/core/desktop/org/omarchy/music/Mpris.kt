@@ -132,7 +132,7 @@ object Mpris {
         override fun Quit() {}
 
         override fun Next() = ui { Music.sessionNext() }
-        override fun Previous() = ui { Music.previous() }
+        override fun Previous() = ui { Music.sessionPrevious() }
         override fun Pause() = ui { if (!Music.paused) Music.togglePause() }
         override fun PlayPause() = ui { Music.togglePause() }
         override fun Stop() = ui { if (!Music.paused) Music.togglePause() }

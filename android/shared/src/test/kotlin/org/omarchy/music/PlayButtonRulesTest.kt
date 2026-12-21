@@ -38,4 +38,11 @@ class PlayButtonRulesTest {
         assertFalse("the DJ talking", PlayButtonRules.nextWakes(false, true, djTalking = true, hasSong = true))
         assertFalse("nothing there", PlayButtonRules.nextWakes(false, true, false, hasSong = false))
     }
+
+    @Test fun nextThenPreviousIsTheWakeWord() {
+        assertTrue(PlayButtonRules.previousWakes(remote = false, sinceNextMs = 800, hasSong = true))
+        assertFalse("long after Next: Previous as always", PlayButtonRules.previousWakes(false, sinceNextMs = 5000, hasSong = true))
+        assertFalse("no Next before", PlayButtonRules.previousWakes(false, sinceNextMs = -1, hasSong = true))
+        assertFalse("the desktop's remote", PlayButtonRules.previousWakes(remote = true, sinceNextMs = 500, hasSong = true))
+    }
 }

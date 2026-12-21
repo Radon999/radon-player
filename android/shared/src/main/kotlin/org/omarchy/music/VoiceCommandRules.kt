@@ -341,6 +341,8 @@ object VoiceCommandRules {
         note("The DJ answers in the voice chosen here. When the DJ asks YOU something, the music pauses until you answer.")
         note("Every command can be said in many ways: just say it naturally. The ways below are examples, not the only ones.")
 
+        note("No need to say \"Hey DJ\": pause the music and press Next, or press Next and then Previous within 2 seconds (the steering wheel's buttons are enough; the song you were on comes back). In the car, Android Auto's player screen also has a Hey DJ button.")
+
         head("GOOD TO KNOW")
         note("Outside the DJ, nothing is ever replaced: whatever you ask for is ADDED after the song that's on, and the rest of your queue follows.")
         note("In the DJ, a set you ask for (a new one, a happy one, anything) is the DJ's NEXT set, after the song that's on. It never cuts in. Only \"skip set\" skips one.")

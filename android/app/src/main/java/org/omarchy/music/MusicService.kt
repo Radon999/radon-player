@@ -498,8 +498,8 @@ class MusicService : MediaLibraryService() {
 
         override fun seekToNext() = Music.sessionNext()
         override fun seekToNextMediaItem() = Music.sessionNext()
-        override fun seekToPrevious() = Music.previous()
-        override fun seekToPreviousMediaItem() = Music.previous()
+        override fun seekToPrevious() = Music.sessionPrevious()
+        override fun seekToPreviousMediaItem() = Music.sessionPrevious()
         // Play from the headphones, the car or the lock screen: the app's own Play (so the DJ never stays stuck)
         override fun play() {
             // Ignore Bluetooth devices: a car tells the phone to play every time it connects. With the car ignored and no

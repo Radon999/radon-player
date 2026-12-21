@@ -34,7 +34,30 @@ object PlayButtons {
             WakeWord.wokeByButton()
             return
         }
+        // (8.4.35) where you were, for Next then Previous
+        nextAt = System.currentTimeMillis(); fromId = Music.current()?.id; fromAt = Music.position
         Music.next()
+    }
+
+    private var nextAt = 0L
+    private var fromId: String? = null
+    private var fromAt = 0.0
+
+    /** Previous from your headphones, the car, the lock screen or the PC's media keys. Just after Next (8.4.35, the
+     *  owner's: "using only buttons on the car's steering wheel"): the song you were on comes back where it was, and the
+     *  DJ listens, as after "Hey DJ". Otherwise Previous as always. */
+    fun previous() {
+        val since = if (nextAt == 0L) -1L else System.currentTimeMillis() - nextAt
+        val back = fromId?.let { id -> Music.queue.indexOfFirst { it.id == id } } ?: -1
+        if (PlayButtonRules.previousWakes(Remote.active, since, Music.current() != null) && back >= 0) {
+            nextAt = 0L
+            PlaybackCore.step("hands-free: Next then Previous")
+            if (back != Music.index) { Music.resumeAt = fromAt; Music.playIndex(back) }
+            WakeWord.wokeByButton()
+            return
+        }
+        nextAt = 0L
+        Music.previous()
     }
 
     fun togglePause() {
