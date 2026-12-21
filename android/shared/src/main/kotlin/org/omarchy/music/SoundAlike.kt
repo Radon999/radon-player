@@ -59,4 +59,31 @@ object SoundAlike {
         if (said.isBlank()) return null
         return names.indices.map { it to score(said, names[it]) }.filter { it.second >= 0.7 }.maxByOrNull { it.second }?.first
     }
+
+    /** (8.4.36, the owner's: "play 5 by Hopes"… "it said that Hopes didn't exist") How alike two names are, more
+     *  loosely: letter for letter, their sound codes, and their consonants alone ("hopes" and "hoax": h, a sound or two
+     *  apart). Only for choosing among a few names already narrowed down, such as the artists who have a song of the
+     *  title you said. */
+    fun loose(said: String, name: String): Double {
+        val a = words(said).joinToString(""); val b = words(name).joinToString("")
+        if (a.isEmpty() || b.isEmpty()) return 0.0
+        val sk = { w: String -> w.replace("ph", "f").replace("x", "ks").replace("ck", "k").replace(Regex("[aeiouyhw]"), "")
+            .replace(Regex("(.)\\1+"), "$1") }
+        val letters = similar(said, name)
+        val sound = similar(code(a), code(b))
+        val bones = similar(sk(a).ifEmpty { a }, sk(b).ifEmpty { b })
+        val first = if (a[0] == b[0]) 0.15 else 0.0
+        return minOf(1.0, maxOf(letters, sound * 0.8, bones * 0.8) + first)
+    }
+
+    /** Which of a few names (already narrowed down) the name heard most likely means: the loosest match of at least
+     *  min, clearly ahead of the next one; or null. */
+    fun bestLoose(said: String, names: List<String>, min: Double = 0.45): Int? {
+        if (said.isBlank() || names.isEmpty()) return null
+        val scored = names.indices.map { it to loose(said, names[it]) }.sortedByDescending { it.second }
+        val top = scored[0]
+        if (top.second < min) return null
+        if (scored.size > 1 && top.second - scored[1].second < 0.1) return null
+        return top.first
+    }
 }

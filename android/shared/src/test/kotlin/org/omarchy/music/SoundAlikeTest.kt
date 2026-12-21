@@ -23,4 +23,12 @@ class SoundAlikeTest {
         assertEquals(0, SoundAlike.best("radio head", artists))
         assertNull(SoundAlike.best("taylor swift", artists))
     }
+
+    @Test fun aSongOfTheTitleSaidByTheArtistItSoundsLike() {
+        // (the owner's: "play 5 by Hopes") the artists who have a song called 5
+        assertEquals(0, SoundAlike.bestLoose("hopes", listOf("Hoax", "Maroon 5", "Kanye West")))
+        assertEquals(0, SoundAlike.bestLoose("oaks", listOf("Hoax", "Taylor Swift")))
+        assertEquals(0, SoundAlike.bestLoose("hokes", listOf("Hoax")))
+        assertNull(SoundAlike.bestLoose("taylor swift", listOf("Hoax", "Radiohead")))
+    }
 }

@@ -680,6 +680,14 @@ object DjDirector {
      *  else your streaming service's songs, both names sounding alike. */
     private fun soundsLike(a: DjCommandRules.AddNext): Track? {
         val mine = runCatching { mySongs() }.getOrDefault(emptyList())
+        // (8.4.36, the owner's: "play 5 by Hopes"… "it said that Hopes didn't exist") the title first: your songs of
+        // the title said (as said, or with its number either way), then of their artists the one whose name sounds most
+        // like the one heard
+        if (a.artist.isNotBlank() && a.title.isNotBlank()) {
+            val titled = mine.filter { SpokenNumbers.same(cleanTitle(it.title), a.title) }.distinctBy { songKey(it) }
+            val who = titled.map { WholeArtists.lead(it.artist) }
+            SoundAlike.bestLoose(a.artist, who)?.let { step("\"${a.artist}\" taken for ${who[it]}: they have the song"); return titled[it] }
+        }
         val artists = mine.map { WholeArtists.lead(it.artist) }.filter { it.isNotBlank() }.distinct()
         if (a.artist.isNotBlank()) SoundAlike.best(a.artist, artists)?.let { i ->
             val who = artists[i]
@@ -692,6 +700,8 @@ object DjDirector {
         val key = if (Music.sources["tidal"]?.signedIn == true) "tidal" else "ytm"
         val found = listOf(a.title + " " + a.artist, a.title).distinct().flatMap { q -> runCatching { Music.sources[key]?.search(q) }.getOrNull().orEmpty() }
         val best = found.firstOrNull { SoundAlike.close(a.title, cleanTitle(it.title)) && (a.artist.isBlank() || SoundAlike.close(a.artist, WholeArtists.lead(it.artist))) }
+            ?: found.filter { SpokenNumbers.same(cleanTitle(it.title), a.title) }.let { t ->   // (8.4.36) the title, then the artist most like it
+                SoundAlike.bestLoose(a.artist, t.map { WholeArtists.lead(it.artist) })?.let { t[it] } }
             ?: return null
         return localsOf(listOf(best)).firstOrNull() ?: best
     }

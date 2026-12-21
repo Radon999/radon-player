@@ -22,7 +22,10 @@ object VoiceCommands {
     /** What was heard (the wake word and all), done. */
     fun heard(said: String?) {
         if (said.isNullOrBlank()) return
-        Music.scope.launch { run(VoiceCommandRules.parse(said)) }
+        val c = VoiceCommandRules.parse(said)
+        // (8.4.35) what was heard and how it was taken, in the steps (Settings › Problems), to see what it misheard
+        PlaybackCore.step("hands-free heard \"${said.take(80)}\": ${c.kind}" + (if (c.a.isNotBlank()) " ${c.a.take(40)}" else "") + (if (c.b.isNotBlank()) " / ${c.b.take(40)}" else ""))
+        Music.scope.launch { run(c) }
     }
 
     /** The reply for key, one of its lines (none twice running), names filled in. */

@@ -457,7 +457,10 @@ object Voice {
         val start = { answerNow { t ->
             WakeWord.hold(false)
             if (undo == null) done(t)
-            else { undo(); main.postDelayed({ done(t) }, BACK_MS); musicKick() }   // the music on once they're back
+            // (8.4.36, the owner's, in the car: "sometimes… the AI doesn't respond… or it takes a while… then finally says
+            // something") the reply waited until the car was back from the call link to music: said while it was still
+            // switching, it was lost, or came seconds late
+            else { undo(); whenBack { done(t); musicKick() } }
         } }
         if (undo == null) start() else main.postDelayed(start, SCO_MS)
     }
@@ -465,19 +468,49 @@ object Voice {
     /** How long Bluetooth headphones (or a car) take to go back from the call link to music. */
     const val BACK_MS = 1000L
 
+    /** then(), on the main thread, once Android has left the call link (the headphones or the car back to music), and
+     *  a moment more for them to settle; at most a few seconds. */
+    fun whenBack(then: () -> Unit) {
+        val main = android.os.Handler(android.os.Looper.getMainLooper())
+        val am = Music.ctx.getSystemService(android.media.AudioManager::class.java)
+        val started = System.currentTimeMillis()
+        fun back(): Boolean = am == null || runCatching {
+            val call = if (android.os.Build.VERSION.SDK_INT >= 31) am.communicationDevice?.let {
+                it.type == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO || it.type == android.media.AudioDeviceInfo.TYPE_BLE_HEADSET } == true
+                else @Suppress("DEPRECATION") am.isBluetoothScoOn
+            !call && am.mode == android.media.AudioManager.MODE_NORMAL
+        }.getOrDefault(true)
+        val check = object : Runnable {
+            override fun run() {
+                val waited = System.currentTimeMillis() - started
+                if (back() || waited > 5000) {
+                    SoundLog.note("back from the call link in ${waited} ms" + if (waited > 5000) " (not sure: gone on)" else "")
+                    main.postDelayed(then, BACK_MS)
+                } else main.postDelayed(this, 150)
+            }
+        }
+        main.postDelayed(check, 300)
+    }
+
     /** (8.4.34, the owner's: "when the music would come back, it would come back with no sound… I would have to pause
      *  and play… once one of the Hey Radon or Hey DJ chats is done, it will then pause and play the music") After the
      *  headphones' or car's microphone (the call link): once the music is on again, it's paused and played, as you
      *  would, so it's heard again if the headphones or the car came back silent. */
     fun musicKick() {
         val main = android.os.Handler(android.os.Looper.getMainLooper())
-        main.postDelayed({
-            val p = Music.player ?: return@postDelayed
-            if (!p.isPlaying && !p.playWhenReady) return@postDelayed
-            SoundLog.note("after the headphones' microphone: music paused and played, so it's heard")
-            p.pause()
-            main.postDelayed({ Music.player?.play() }, 250)
-        }, BACK_MS + 1500)
+        // (8.4.36) never while the DJ is answering: that waits for her to finish (pausing under her cut her off in the car)
+        var tries = 0
+        val kick = object : Runnable {
+            override fun run() {
+                val p = Music.player ?: return
+                if (Music.djTalking && tries++ < 40) { main.postDelayed(this, 500); return }
+                if (!p.isPlaying && !p.playWhenReady) return
+                SoundLog.note("after the headphones' microphone: music paused and played, so it's heard")
+                p.pause()
+                main.postDelayed({ Music.player?.play() }, 250)
+            }
+        }
+        main.postDelayed(kick, 1500)
     }
 
     /** How long Bluetooth headphones take to switch to their microphone. */
