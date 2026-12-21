@@ -416,7 +416,7 @@ class MusicService : MediaLibraryService() {
         }
         // The notification's and lock screen's Repeat and Favorite show how they stand.
         Music.scope.launch {
-            snapshotFlow { listOf(Music.repeat, Music.current()?.id, Music.musicVersion, Music.savedVersion, Music.downloads.size, Prefs.on(Prefs.NOTIF_SHUFFLE, true)) }.collect { runCatching { s.setCustomLayout(Car.buttons()) } }
+            snapshotFlow { listOf(Music.repeat, Music.current()?.id, Music.musicVersion, Music.savedVersion, Music.downloads.size, Prefs.on(Prefs.NOTIF_SHUFFLE, true)) }.collect { runCatching { Car.refresh(s) } }
         }
         Music.player = ExoEngine(exo, this, Music.eqProcessor)
         // Keep playing (Settings › Playback): the sound held by the app, not the player; set again when it's switched

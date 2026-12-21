@@ -26,6 +26,8 @@ object Car {
     val SHUFFLE = SessionCommand("radon.shuffle", Bundle.EMPTY)
     val REPEAT = SessionCommand("radon.repeat", Bundle.EMPTY)
     val DOWNLOAD = SessionCommand("radon.download", Bundle.EMPTY)
+    /** (8.4.35, the owner's: "without having to reach over and press pause") Android Auto's "Hey DJ" button. */
+    val HEY_DJ = SessionCommand("radon.heydj", Bundle.EMPTY)
 
     private fun folder(id: String, title: String, playable: Boolean = false) = MediaItem.Builder().setMediaId(id)
         .setMediaMetadata(MediaMetadata.Builder().setTitle(title).setIsBrowsable(true).setIsPlayable(playable)
@@ -88,7 +90,7 @@ object Car {
 
     /** Shuffle, Repeat (off, all, one) and Favorite beside the usual buttons: in the notification and on the lock
      *  screen (Android shows the first two there, beside previous, play and next) and on the car's screen. */
-    fun buttons(): ImmutableList<CommandButton> {
+    fun buttons(car: Boolean = false): ImmutableList<CommandButton> {
         val fav = Music.current()?.let { Music.favorites.has(it) } == true
         val rep = Music.repeat
         // Android shows two of these beside previous, play and next. The first is Shuffle; or, with Settings, Shuffle
@@ -98,12 +100,23 @@ object Car {
         val download = !Prefs.on(Prefs.NOTIF_SHUFFLE, true) && Music.downloadNowNote().isEmpty()
         val first = if (download) CommandButton.Builder().setIconResId(R.drawable.car_download).setDisplayName("Download").setSessionCommand(DOWNLOAD).build()
             else CommandButton.Builder().setIconResId(R.drawable.car_shuffle).setDisplayName("Shuffle").setSessionCommand(SHUFFLE).build()
-        return ImmutableList.of(
+        val list = mutableListOf(
             first,
             CommandButton.Builder().setIconResId(when (rep) { "one" -> R.drawable.car_repeat_one; "all" -> R.drawable.car_repeat; else -> R.drawable.car_repeat_off })
                 .setDisplayName(when (rep) { "one" -> "Repeat one"; "all" -> "Repeat all"; else -> "Repeat off" }).setSessionCommand(REPEAT).build(),
             CommandButton.Builder().setIconResId(if (fav) R.drawable.car_star else R.drawable.car_star_line)
                 .setDisplayName(if (fav) "Unfavorite" else "Favorite").setSessionCommand(FAVORITE).build())
+        // (8.4.35) the car's screen only, first so it's never in the car's "more" menu: one tap, and the DJ listens (the
+        // music paused meanwhile and on again after), as pausing then pressing Next does. The phone's notification and
+        // lock screen keep Shuffle and Repeat.
+        if (car) list.add(0, CommandButton.Builder().setIconResId(R.drawable.car_mic).setDisplayName("Hey DJ").setSessionCommand(HEY_DJ).build())
+        return ImmutableList.copyOf(list)
+    }
+
+    /** The buttons set again (they show how Repeat and Favorite stand): Android Auto's with "Hey DJ" too. */
+    fun refresh(session: MediaSession) {
+        session.setCustomLayout(buttons())
+        for (c in session.connectedControllers) if (c.packageName == GEARHEAD) runCatching { session.setCustomLayout(c, buttons(car = true)) }
     }
 
     private const val GEARHEAD = "com.google.android.projection.gearhead"   // Android Auto
@@ -113,9 +126,9 @@ object Car {
             if (controller.packageName == GEARHEAD) { Outputs.carProjecting = true; runCatching { AutoHint.reachedNow() }; runCatching { BtRoute.check() }; Music.outputChanged() }
             val base = super.onConnect(session, controller)
             return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
-                .setAvailableSessionCommands(base.availableSessionCommands.buildUpon().add(FAVORITE).add(SHUFFLE).add(REPEAT).add(DOWNLOAD).build())
+                .setAvailableSessionCommands(base.availableSessionCommands.buildUpon().add(FAVORITE).add(SHUFFLE).add(REPEAT).add(DOWNLOAD).add(HEY_DJ).build())
                 .setAvailablePlayerCommands(base.availablePlayerCommands)
-                .setCustomLayout(buttons()).build()
+                .setCustomLayout(buttons(car = controller.packageName == GEARHEAD)).build()
         }
 
         override fun onDisconnected(session: MediaSession, controller: MediaSession.ControllerInfo) {
@@ -129,8 +142,9 @@ object Car {
                 SHUFFLE.customAction -> Music.shuffle()
                 REPEAT.customAction -> Music.cycleRepeat()
                 DOWNLOAD.customAction -> Music.saveCurrent()
+                HEY_DJ.customAction -> { SoundLog.note("the car's Hey DJ button"); WakeWord.wokeByButton() }
             }
-            session.setCustomLayout(buttons())
+            refresh(session)
             return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
         }
 
