@@ -1,4 +1,4 @@
-commit df0bc5b1334f59c4c2be8cfc878f3759ef3bf9f1 · run 50921533397 · Mon Dec 21 23:21:06 UTC 2026
+commit 20052ec0c607d69314d98fecba40355109a02447 · run 50924376248 · Mon Dec 21 23:43:51 UTC 2026
 SHARED TESTS: 278 suites, 1353 tests, 0 failed
 APP TESTS: 19 suites, 57 tests, 0 failed
 PC TESTS (the app's logic, started without a window): no results (it didn't get that far)
@@ -12,7 +12,7 @@ LINUX PLAY: asked to play a 40 s tone. After 8 s: Playing: Linux test tone · Ra
 LINUX MEDIA KEYS: the app is on the bus as a media player: (true,) 
 LINUX MEDIA KEYS: it says it is: (<'Playing'>,) 
 LINUX MEDIA KEYS: the song it shows: (<{'mpris:trackid': <objectpath '/org/radonplayer/track/f368e577e'>, 'mpris:length': <int64 40000000>, 'xesam:title': <'Linux test tone'>, 'xesam:artist': <['Radon checks']>}>,) 
-LINUX MEDIA KEYS: after the Pause key: (<'Paused'>,)  · the app: Paused: Linux test tone · Radon checks (0:14 of 0:40)
+LINUX MEDIA KEYS: after the Pause key: (<'Paused'>,)  · the app: Paused: Linux test tone · Radon checks (0:13 of 0:40)
 LINUX MEDIA KEYS: after the Play/Pause key: (<'Playing'>,)  · the app: Playing: Linux test tone · Radon checks (0:17 of 0:40)
 LINUX MEDIA KEYS: the player's name: (<'Radon Player'>,) 
 LINUX START: a picture of its window was taken (linux-start.jpg)
@@ -22,29 +22,29 @@ LINUX SCREENS: the 32 new presets pictured on one sheet (linux-presets.jpg)
 LINUX LINKS: Tidal's sign-in was asked for, and the desktop's opener was handed: https://login.tidal.com/authorize
 --- errors
 > Task :desktop:test FAILED
-
-FAILURE: Build failed with an exception.
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes
 --
 * What went wrong:
 Execution failed for task ':desktop:test'.
-> Process 'Gradle Test Executor 3' finished with non-zero exit value 134
+> Process 'Gradle Test Executor 2' finished with non-zero exit value 134
 --
-BUILD FAILED in 6m 33s
+BUILD FAILED in 5m 39s
 60 actionable tasks: 60 executed
 --- the end of the log
-# If you would like to submit a bug report, please visit:
-#   https://github.com/adoptium/adoptium-support/issues
-# The crash happened outside the Java Virtual Machine in native code.
 # See problematic frame for where to report the bug.
 #
 
 > Task :desktop:test FAILED
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes
+> Task :app:testDebugUnitTest
 
 FAILURE: Build failed with an exception.
 
 * What went wrong:
 Execution failed for task ':desktop:test'.
-> Process 'Gradle Test Executor 3' finished with non-zero exit value 134
+> Process 'Gradle Test Executor 2' finished with non-zero exit value 134
   This problem might be caused by incorrect test process configuration.
   For more on test execution, please refer to https://docs.gradle.org/8.7/userguide/java_testing.html#sec:test_execution in the Gradle documentation.
 
@@ -60,5 +60,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 6m 33s
+BUILD FAILED in 5m 39s
 60 actionable tasks: 60 executed
