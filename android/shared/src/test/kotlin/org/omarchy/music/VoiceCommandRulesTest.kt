@@ -1,6 +1,7 @@
 package org.omarchy.music
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -156,5 +157,24 @@ class VoiceCommandRulesTest {
     @Test fun nothingUnderstood() {
         assertEquals("unknown", kind("the weather is nice"))
         assertEquals("unknown", kind(""))
+    }
+
+    @Test fun playlistNamesAreFound() {
+        val names = listOf("Road Trip 2024", "Chill", "Gym hype", "Road")
+        assertEquals(1, VoiceCommandRules.bestName("chill", names))
+        assertEquals(1, VoiceCommandRules.bestName("my chill playlist", names))
+        assertEquals(0, VoiceCommandRules.bestName("road trip", names))
+        assertEquals(3, VoiceCommandRules.bestName("road", names))
+        assertEquals(2, VoiceCommandRules.bestName("the gym", names))
+        assertNull(VoiceCommandRules.bestName("jazz", names))
+        assertNull(VoiceCommandRules.bestName("", names))
+    }
+
+    @Test fun artistSetsAndSongActions() {
+        assertEquals("mostplayedby:hippo campus", VoiceCommandRules.parse("Hey DJ, play my most played Hippo Campus").a)
+        assertEquals("to_playlist", VoiceCommandRules.parse("hey radon add this song to a playlist").kind)
+        assertEquals("skip_set", VoiceCommandRules.parse("hey dj skip set").kind)
+        assertTrue(VoiceCommandRules.parse("hey dj skip set").djOnly)
+        assertEquals("repeat_one", VoiceCommandRules.parse("hey dj repeat this song").kind)
     }
 }

@@ -203,6 +203,20 @@ object VoiceCommandRules {
 
     /** What was said, as a command; "ask" (a: what was asked for) when it's a request for music the DJ looks for (an
      *  artist, a genre, a decade, a vibe), "unknown" otherwise. */
+    /** Which of names (playlists) what was said means: the same words first, then a name holding every word said (the
+     *  shortest), then the one sharing most of them (at least half); null if none. "road trip" finds "Road Trip 2024". */
+    fun bestName(said: String, names: List<String>): Int? {
+        val skip = setOf("the", "my", "a", "playlist", "list")
+        fun words(x: String) = x.lowercase().replace(Regex("[^\\p{L}\\p{N} ]"), " ").split(' ').filter { it.isNotBlank() && it !in skip }
+        val w = words(said)
+        if (w.isEmpty() || names.isEmpty()) return null
+        val nw = names.map { words(it) }
+        nw.indexOfFirst { it == w }.takeIf { it >= 0 }?.let { return it }
+        nw.indices.filter { nw[it].containsAll(w) }.minByOrNull { nw[it].size }?.let { return it }
+        val (i, shared) = nw.indices.map { it to nw[it].count { x -> x in w } }.maxByOrNull { it.second } ?: return null
+        return i.takeIf { shared > 0 && shared * 2 >= w.size }
+    }
+
     fun parse(said: String): Cmd {
         // "Add <song> by <artist> next" (as the DJ's question already takes it)
         val t = clean(said)

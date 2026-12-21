@@ -1,0 +1,329 @@
+package org.omarchy.music
+
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import org.omarchy.music.VoiceCommandRules.Cmd
+
+/** (8.4.33, the owner's) Hands-free: a command said after "Hey DJ" or "Hey Radon" (VoiceCommandRules reads it), carried
+ *  out, and answered in the DJ's voice ("Okay, it's up next"; VoiceReplyRules has the replies).
+ *
+ *  The owner's rules:
+ *  - In the DJ, a set asked for comes after the song that's on, never cutting it (that's its load time too).
+ *  - Anywhere else, everything is ADDED to the queue, right after the song that's on: the queue is never replaced.
+ *    "Play <song> by <artist>" adds it next and skips to it.
+ *  - A set never has a song played in the last 300 (the DJ's own rule), in the DJ and in any other queue.
+ *  - Nothing is ever deleted, and nothing needs the screen.
+ *  - "Skip set", "switch it up", "what set is this", "be quiet" and "stop the DJ" are only for the DJ. */
+object VoiceCommands {
+    private val inDj get() = DjDirector.dj.on
+    private fun cur(): Track? = Music.current()
+
+    /** What was heard (the wake word and all), done. */
+    fun heard(said: String?) {
+        if (said.isNullOrBlank()) return
+        Music.scope.launch { run(VoiceCommandRules.parse(said)) }
+    }
+
+    /** The reply for key, one of its lines (none twice running), names filled in. */
+    private fun line(key: String, song: String = "", artist: String = "", name: String = "", n: Int = 0): String =
+        VoiceReplyRules.fill(Dj.line(key, VoiceReplyRules.LINES[key].orEmpty()), song, artist, name, n)
+
+    /** Said in the DJ's voice; shown instead when the voice is off. */
+    private fun reply(key: String, song: String = "", artist: String = "", name: String = "", n: Int = 0) {
+        val text = line(key, song, artist, name, n)
+        if (text.isBlank()) return
+        if (!DjDirector.voiceSay(text)) Music.toast(text)
+    }
+    private fun reply(key: String, t: Track, name: String = "", n: Int = 0) =
+        reply(key, t.title, WholeArtists.lead(t.artist), name, n)
+
+    private fun <T> bg(work: () -> T, done: (T?) -> Unit) = Music.bg(work) { r, _ -> done(r) }
+
+    /** The song's own copy (the one its moods, marks and queues go by), else the song. */
+    private fun own(t: Track): Track = runCatching { YourCopies.moodSong(t) }.getOrNull() ?: t
+
+    /** Songs added right after the one that's on (or played, with nothing on). */
+    private fun addNext(songs: List<Track>) { if (songs.isNotEmpty()) Music.enqueue(songs, "next") }
+
+    // ---- the sleep timer and mute ----
+    private var sleepJob: Job? = null
+    private var beforeMute = 0.5f
+
+    fun run(c: Cmd) {
+        if (c.djOnly && !inDj) { reply("not_in_dj"); return }
+        val t = cur()
+        // The commands about the song that's on need one
+        if (t == null && c.kind in SONG_KINDS) { reply("nothing_playing"); return }
+        when (c.kind) {
+            // ---- only in the DJ ----
+            "skip_set" -> { Music.djNextSet(); reply("skip_set") }
+            "switch" -> DjDirector.djSetAfter(null, null) { res -> if (res != null) reply("switch") else reply("not_found", name = "a new set") }
+            "what_set" -> DjDirector.djWhatSet()?.let { reply("what_set", name = it) } ?: reply("no_info")
+            "quiet" -> { Music.djHush(); Music.toast(line("quiet")) }
+            "dj_stop" -> { reply("dj_stop"); Music.djStop() }
+            // ---- the DJ, from anywhere ----
+            "dj_start" -> if (inDj) reply("set_dj", name = "the DJ") else { DjDirector.djStart(afterSong = true); reply("dj_start") }
+            // ---- playing ----
+            "pause" -> { if (!Music.paused) Music.togglePause(); reply("pause") }
+            "play" -> { if (Music.paused) Music.togglePause(); reply("play") }
+            "next" -> { Music.next(); reply("next") }
+            "prev" -> { Music.previous(); reply("prev") }
+            "restart" -> { Music.seek(0.0); reply("restart") }
+            "seek" -> {
+                val to = (Music.livePosition() + c.n).coerceAtLeast(0.0)
+                Music.seek(to)
+                reply(if (c.n >= 0) "seek_ahead" else "seek_back", n = kotlin.math.abs(c.n))
+            }
+            "skip_n" -> {
+                val q = PlaybackCore.queue; val i = PlaybackCore.index
+                if (i + 1 >= q.size) reply("nothing_next")
+                else { Music.playIndex(minOf(i + c.n, q.size - 1)); reply("skip_n", n = c.n) }
+            }
+            "remove_next" -> {
+                val i = PlaybackCore.index + 1
+                val n = PlaybackCore.queue.getOrNull(i)
+                if (n == null) reply("nothing_next") else { reply("remove_next", n); Music.unqueueMany(listOf(i)) }
+            }
+            "volume" -> { org.omarchy.music.ui.SysVolume.set(c.n / 100f); reply("volume", n = c.n) }
+            "volume_up" -> { val v = org.omarchy.music.ui.SysVolume.get(); org.omarchy.music.ui.SysVolume.set((v + 0.1f).coerceAtMost(1f)); reply("volume_up") }
+            "volume_down" -> { val v = org.omarchy.music.ui.SysVolume.get(); org.omarchy.music.ui.SysVolume.set((v - 0.1f).coerceAtLeast(0.05f)); reply("volume_down") }
+            "mute" -> {
+                reply("mute")
+                Music.scope.launch {
+                    delay(2500)   // (after the reply's been heard)
+                    val v = org.omarchy.music.ui.SysVolume.get()
+                    if (v > 0f) beforeMute = v
+                    org.omarchy.music.ui.SysVolume.set(0f)
+                }
+            }
+            "unmute" -> { org.omarchy.music.ui.SysVolume.set(beforeMute.coerceAtLeast(0.1f)); reply("unmute") }
+            "sleep" -> {
+                sleepJob?.cancel()
+                sleepJob = Music.scope.launch {
+                    delay(c.n * 60_000L)
+                    if (!Music.paused) Music.togglePause()
+                }
+                reply("sleep", n = c.n)
+            }
+            "sleep_off" -> { sleepJob?.cancel(); sleepJob = null; reply("sleep_off") }
+            // ---- the queue ----
+            "reshuffle", "shuffle_on" -> if (inDj) reply("shuffle_dj") else { Music.shuffle(); reply(c.kind) }
+            "shuffle_off" -> { PlaybackCore.shuffled = false; Music.saveState(); reply("shuffle_off") }
+            "repeat_all" -> if (inDj) reply("repeat_dj") else { PlaybackCore.repeat = "all"; Music.saveState(); reply("repeat_all") }
+            "repeat_one" -> { PlaybackCore.repeat = "one"; Music.saveState(); reply("repeat_one") }
+            "repeat_off" -> { PlaybackCore.repeat = "off"; Music.saveState(); reply("repeat_off") }
+            // ---- asking ----
+            "what_playing" -> reply("what_playing", t!!)
+            "whats_next" -> PlaybackCore.queue.getOrNull(PlaybackCore.index + 1)?.let { reply("whats_next", it) } ?: reply("nothing_next")
+            "what_album" -> t!!.album.takeIf { it.isNotBlank() }?.let { reply("what_album", t, name = albumEdition(it).first) } ?: reply("no_info")
+            "what_year" -> Dj.yearOf(t!!)?.let { reply("what_year", t, n = it) } ?: reply("no_info")
+            "what_tempo" -> runCatching { Moods.sound(own(t!!))?.bpm }.getOrNull()?.takeIf { it > 0 }
+                ?.let { reply("what_tempo", t!!, n = Math.round(it).toInt()) } ?: reply("no_info")
+            "time_left" -> {
+                val left = (t!!.duration - Music.livePosition()).toInt()
+                if (t.duration <= 0 || left < 0) reply("no_info") else reply("time_left", t, name = VoiceReplyRules.duration(left))
+            }
+            "queue_left" -> {
+                val n = (PlaybackCore.queue.size - PlaybackCore.index - 1).coerceAtLeast(0)
+                if (n == 0) reply("nothing_next") else reply("queue_left", n = n)
+            }
+            "what_mood" -> {
+                val moods = runCatching { Moods.all(own(t!!)) }.getOrDefault(emptyList())
+                if (moods.isEmpty()) reply("no_mood") else reply("what_mood", t!!, name = andList(moods))
+            }
+            "about" -> {
+                val meaning = runCatching { Moods.soundAndWords(own(t!!)).third }.getOrDefault("")
+                if (meaning.isBlank()) reply("no_info") else if (!DjDirector.voiceSay(meaning)) Music.toast(meaning)
+            }
+            "play_count" -> {
+                val n = runCatching { Music.playCounts()[PlaysApart.playKey(t!!)] }.getOrNull() ?: 0
+                if (n <= 0) reply("play_count_none") else reply("play_count", t!!, n = n)
+            }
+            // ---- this song: moods and the correction queues ----
+            "mood_right" -> { MoodExamples.markRight(listOf(own(t!!))); reply("mood_right") }
+            "mood_wrong", "queue_mood" -> { MoodQueue.add(listOf(own(t!!))); reply(c.kind) }
+            "not_mood" -> {
+                val o = own(t!!)
+                val had = runCatching { Moods.all(o) }.getOrDefault(emptyList())
+                if (c.a !in had) reply("cant")
+                else {
+                    val left = had - c.a
+                    if (left.isNotEmpty()) MoodExamples.markWrong(listOf(o to left), forGood = true) else MoodQueue.add(listOf(o))
+                    reply("not_mood", name = c.a)
+                }
+            }
+            "queue_lyrics" -> { LyricsQueue.add(listOf(own(t!!))); reply("queue_lyrics") }
+            "queue_clean" -> { VersionQueue.add(listOf(own(t!!))); reply("queue_clean") }
+            "queue_cut" -> { CutQueue.add(listOf(own(t!!)), separate = false); reply("queue_cut") }
+            "queue_colour" -> { SceneFixQueue.add(listOf(own(t!!))); reply("queue_colour") }
+            "soundtrack" -> { Soundtracks.markSongs(listOf(own(t!!)), true); reply("soundtrack") }
+            "not_soundtrack" -> { Soundtracks.markSongs(listOf(own(t!!)), false); reply("not_soundtrack") }
+            // ---- this song: keeping it ----
+            "like" -> { Music.setFavorite(listOf(t!!), true); reply("like") }
+            "unlike" -> { Music.setFavorite(listOf(t!!), false); reply("unlike") }
+            "later" -> { ListenLater.add(listOf(t!!)); reply("later") }
+            "library" -> { StreamLibrary.notYours(listOf(t!!)).takeIf { it.isNotEmpty() }?.let { StreamLibrary.add(it) }; reply("library") }
+            "download" -> { Music.download(listOf(t!!)); reply("download", t) }
+            "follow" -> {
+                val who = c.a.ifBlank { t?.let { WholeArtists.lead(it.artist) }.orEmpty() }
+                if (who.isBlank()) reply("nothing_playing") else { Follows.follow(listOf(who)); reply("follow", artist = who) }
+            }
+            "more_like" -> { Signals.thumb(t!!, true); reply("more_like") }
+            "less_like" -> { Signals.thumb(t!!, false); reply("less_like") }
+            "never" -> { Signals.noAuto(t!!, true); reply("never"); Music.next() }
+            "to_playlist" -> toPlaylist(t!!, c.a)
+            // ---- songs, albums, playlists ----
+            "play_song", "add_next", "add_end" -> song(c)
+            "again_later" -> { Music.enqueue(listOf(t!!), "queue"); reply("again_later") }
+            "this_album" -> thisAlbum(t!!)
+            "this_artist" -> thisArtist(t!!)
+            "album" -> album(c.a, c.b)
+            "playlist" -> playlist(c.a, c.n == 1)
+            "favorites" -> {
+                val songs = runCatching { Music.favorites.tracks() }.getOrDefault(emptyList()).shuffled().take(100)
+                if (songs.isEmpty()) reply("not_found", name = "your favorites") else { addNext(songs); reply("favorites") }
+            }
+            "play_later" -> {
+                val songs = runCatching { ListenLater.tracks() }.getOrDefault(emptyList())
+                if (songs.isEmpty()) reply("not_found", name = "listen later songs") else { addNext(songs); reply("play_later") }
+            }
+            "radio" -> bg({ Music.radioTracks(t!!).filter { it.id != t.id }.take(25) }) { songs ->
+                if (songs.isNullOrEmpty()) reply("not_found", name = "songs like this") else { addNext(songs); reply("radio") }
+            }
+            // ---- sets ----
+            "set" -> set(c.a, null)
+            "ask" -> set(null, c.a)
+            "surprise" -> set(null, null, "surprise")
+            else -> reply("unknown")
+        }
+    }
+
+    /** The commands about the song that's on. */
+    private val SONG_KINDS = setOf("what_playing", "what_album", "what_year", "what_tempo", "time_left", "what_mood", "about",
+        "play_count", "mood_right", "mood_wrong", "queue_mood", "not_mood", "queue_lyrics", "queue_clean", "queue_cut",
+        "queue_colour", "soundtrack", "not_soundtrack", "like", "unlike", "later", "library", "download", "more_like",
+        "less_like", "never", "to_playlist", "again_later", "this_album", "this_artist", "radio", "restart", "seek")
+
+    private fun andList(xs: List<String>) = if (xs.size <= 1) xs.joinToString() else xs.dropLast(1).joinToString(", ") + " and " + xs.last()
+
+    /** A set (kind), or what was asked (ask), or one of the DJ's choosing. In the DJ: its next set, after this song. Elsewhere:
+     *  added after this song (none of the last 300 songs played), the queue kept. */
+    private fun set(kind: String?, ask: String?, key: String? = null) {
+        val name = setName(kind, ask)
+        if (inDj) {
+            DjDirector.djSetAfter(kind, ask) { res ->
+                if (res == null) reply("not_found", name = name)
+                else reply(key ?: if (ask != null) "ask_dj" else "set_dj", name = name)
+            }
+            return
+        }
+        bg({ if (ask != null) Dj.ask(ask) else Dj.build(kind = kind) }) { b ->
+            if (b == null || b.songs.isEmpty()) { reply("not_found", name = name); return@bg }
+            Dj.usedOutside(b)
+            addNext(b.songs)
+            reply(key ?: if (ask != null) "ask_queue" else "set_queue", name = name)
+        }
+    }
+
+    private fun setName(kind: String?, ask: String?): String = when {
+        ask != null -> ask.trim()
+        kind == null -> "something new"
+        kind.startsWith("mostplayedby:") -> "your most played " + kind.substringAfter(':')
+        kind.startsWith("loopsby:") -> "your most replayed " + kind.substringAfter(':')
+        kind == "repeat" -> "what you've been listening to lately"
+        else -> Dj.kindName(kind) ?: "that set"
+    }
+
+    /** "Play / add <song> by <artist> (next / at the end)": found (yours first, else your streaming service's). */
+    private fun song(c: Cmd) {
+        bg({ DjDirector.findSong(DjCommandRules.AddNext(c.a, c.b)) }) { s ->
+            if (s == null) { reply("not_found", name = c.a + if (c.b.isNotBlank()) " by " + c.b else ""); return@bg }
+            when (c.kind) {
+                "add_end" -> { Music.enqueue(listOf(s), "queue"); reply("add_end", s) }
+                "add_next" -> { addNext(listOf(s)); reply("add_next", s) }
+                else -> {   // play it: added next, and skipped to
+                    val had = Music.current()
+                    addNext(listOf(s))
+                    if (had != null) Music.next()
+                    reply("play_song", s)
+                }
+            }
+        }
+    }
+
+    /** The rest of this song's album (your copy of it), after this song. */
+    private fun thisAlbum(t: Track) {
+        bg({
+            val songs = runCatching { Music.albums() }.getOrDefault(emptyList()).firstOrNull { (_, ts) -> ts.any { Music.sameAlbum(it, t) } }?.second.orEmpty()
+            val at = songs.indexOfFirst { it.title.equals(t.title, true) }
+            (if (at >= 0) songs.drop(at + 1) else songs).filter { it.id != t.id }
+        }) { songs ->
+            if (songs.isNullOrEmpty()) reply("not_found", name = "the rest of this album") else { addNext(songs); reply("this_album") }
+        }
+    }
+
+    /** More of this song's (lead) artist, of your songs, after this one. */
+    private fun thisArtist(t: Track) {
+        val who = WholeArtists.lead(t.artist)
+        bg({
+            val keys = runCatching { Dj.used }.getOrDefault(emptySet())   // (none of the last 300 played, when there are enough)
+            val all = Music.mySongs().filter { it.id != t.id && Music.creditsArtist(it, who) }.distinctBy { songKey(it) }
+            val fresh = all.filter { !(TrackKey.of(it) inAny keys) }
+            (if (fresh.size >= 5) fresh else all).shuffled().take(15)
+        }) { songs ->
+            if (songs.isNullOrEmpty()) reply("not_found", name = "more by $who") else { addNext(songs); reply("this_artist", artist = who) }
+        }
+    }
+
+    /** An album by name (yours first, else your streaming service's), after this song. */
+    private fun album(title: String, artist: String) {
+        bg({
+            val words = searchWords(title)
+            val aw = searchWords(artist)
+            val mine = runCatching { Music.albums() }.getOrDefault(emptyList()).firstOrNull { (a, ts) ->
+                val tw = searchWords(a.title)
+                words.isNotEmpty() && words.all { it in tw } && (aw.isEmpty() || ts.any { s -> aw.all { it in searchWords(s.artist) } })
+            }
+            if (mine != null) mine.first.title to mine.second
+            else {
+                val key = if (Music.sources["tidal"]?.signedIn == true) "tidal" else "ytm"
+                val src = Music.sources[key]
+                val found = src?.let { runCatching { it.find(("$title $artist").trim()) }.getOrNull() }
+                val a = found?.albums?.firstOrNull { searchWords(it.title).containsAll(words) } ?: found?.albums?.firstOrNull()
+                if (a == null || src == null) null else a.title to (found.albumTracks[a.id] ?: runCatching { src.album(a.id) }.getOrDefault(emptyList()))
+            }
+        }) { got ->
+            if (got == null || got.second.isEmpty()) reply("not_found", name = title)
+            else { addNext(got.second); reply("album", name = got.first) }
+        }
+    }
+
+    /** A playlist of yours by name (shuffled, if said), after this song. */
+    private fun playlist(said: String, shuffle: Boolean) {
+        val lists = runCatching { Music.lists.all() }.getOrDefault(emptyList())
+        val i = VoiceCommandRules.bestName(said, lists.map { it.name })
+        val p = i?.let { lists[it] }
+        if (p == null || p.tracks.isEmpty()) { reply("no_playlist", name = said); return }
+        addNext(if (shuffle) p.tracks.shuffled() else p.tracks)
+        reply("playlist", name = p.name)
+    }
+
+    /** This song into a playlist: the one named, or (none named) the DJ asks which and listens. */
+    private fun toPlaylist(t: Track, named: String) {
+        if (named.isBlank()) {
+            DjDirector.voiceAsk(line("which_playlist")) { heard ->
+                if (heard.isNullOrBlank()) return@voiceAsk
+                toPlaylist(t, VoiceCommandRules.clean(heard).ifBlank { heard })
+            }
+            return
+        }
+        val lists = runCatching { Music.lists.all() }.getOrDefault(emptyList()).filter { it.discovery == null }
+        val p = VoiceCommandRules.bestName(named, lists.map { it.name })?.let { lists[it] }
+        if (p == null) { reply("no_playlist", name = named); return }
+        val key = TrackKey.of(t)
+        if (p.tracks.any { TrackKey.of(it).let { k -> k.song == key.song || k.stats == key.stats } }) { reply("already_in", name = p.name); return }
+        Music.addToPlaylist(p.id, listOf(t))
+        reply("to_playlist", name = p.name)
+    }
+}

@@ -2191,8 +2191,56 @@ object Dj {
         "tempo" -> setTempo(taste)
         "about" -> setAbout(taste)
         "moodyearago" -> setMoodYearAgo(taste)
-        else -> null
+        // (8.4.33, the owner's: hands-free) one artist's songs you play most, or put on repeat most
+        else -> when {
+            k.startsWith("mostplayedby:") -> setMostPlayedBy(taste, k.substringAfter(':'))
+            k.startsWith("loopsby:") -> setLoopsBy(taste, k.substringAfter(':'))
+            else -> null
+        }
     }
+
+    /** (8.4.33) Whether t is by the artist said ("hippo campus"): its lead artist, or one it credits. */
+    private fun byArtist(t: Track, said: String): Boolean {
+        val want = norm(said)
+        if (want.isEmpty()) return false
+        return splitArtists(t.artist).any { a -> norm(a) == want } || norm(WholeArtists.lead(t.artist)) == want
+    }
+
+    /** (8.4.33, the owner's) Your most played songs by one artist: from their top 40 by plays (none the DJ played in
+     *  your last 300), at random, so a second one brings others. */
+    private fun setMostPlayedBy(taste: Taste, artist: String): Pair<List<Track>, String>? {
+        val pool = ok(taste, taste.all.filter { byArtist(it, artist) && playsOf(taste, it) > 0 })
+            .sortedByDescending { playsOf(taste, it) }.filter { !isUsed(it, used) }.take(40)
+        if (pool.size < 3) return null
+        val songs = pool.shuffled().take(SET)
+        val who = WholeArtists.lead(songs[0].artist)
+        return songs to say("mostplayedby",
+            "Your most played $who, starting with ${q(songs[0])}.",
+            "All $who, all songs you keep coming back to. ${q(songs[0])} first.",
+            "A run of your favourite $who songs, opening with ${q(songs[0])}.")
+    }
+
+    /** (8.4.33, the owner's) The songs by one artist you've let play again most (Repeat one). */
+    private fun setLoopsBy(taste: Taste, artist: String): Pair<List<Track>, String>? {
+        val counts = loopTracks().filter { byArtist(it.first, artist) }
+        val songs = pick(ok(taste, counts.take(40).map { it.first }), SET, used)
+        if (songs.size < 3) return null
+        val who = WholeArtists.lead(songs[0].artist)
+        return songs to say("loopsby",
+            "The $who songs you put on repeat most. ${q(songs[0])} leads.",
+            "$who, the ones you couldn't let go of. Starting with ${q(songs[0])}.",
+            "Your most replayed $who, beginning with ${q(songs[0])}.")
+    }
+
+    /** (8.4.33) A set added to a queue outside the DJ (hands-free): what it held is kept, and its songs count as played
+     *  for the next 300, as the DJ's own do. */
+    fun usedOutside(b: Built) { runCatching { commit(b.id) }; played(b.songs) }
+
+    /** (8.4.33) A song's year, from its file's tags (null unknown). */
+    fun yearOf(t: Track): Int? = runCatching { tagOf(t)?.first?.takeIf { it > 0 } }.getOrNull()
+
+    /** (8.4.33) One of lines for key, from a shuffle bag (none said again until the others have been). */
+    fun line(key: String, lines: List<String>): String = if (lines.isEmpty()) "" else say("voice-$key", *lines.toTypedArray())
 
     /** (blocking) The next set: of kind, else a kind picked at random that has songs, none of the kinds of the last
      *  15 sets (fewer when there are few kinds to choose from; see [kindsToTry]), avoid (the kind playing now) only

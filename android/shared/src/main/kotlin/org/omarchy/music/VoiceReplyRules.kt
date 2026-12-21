@@ -10,6 +10,7 @@ object VoiceReplyRules {
         "switch" to listOf("Switching it up.", "Something else, coming up.", "Okay, let's change it up.", "You got it, a new kind of set."),
         "quiet" to listOf("Okay.", "Sure, I'll keep it down.", "Got it."),
         "dj_stop" to listOf("Okay, the DJ is off. This song keeps playing.", "DJ off. I'll leave you with this one.", "Alright, signing off."),
+        "what_set" to listOf("This is {name}.", "You're in {name}.", "Right now it's {name}."),
         "not_in_dj" to listOf("That only works in the DJ.", "That's one for the DJ. Say start the DJ first.", "The DJ isn't on right now."),
         // ---- the DJ anywhere ----
         "dj_start" to listOf("Okay, I'll take it from here, right after this song.", "DJ on. Starting after this one.", "Leave it to me. After this song, I'm on.", "You got it, the DJ starts after this song."),
@@ -74,6 +75,9 @@ object VoiceReplyRules {
         "queue_colour" to listOf("Queued for a colour correction.", "Okay, it's in the colour queue.", "Added to the colour corrections."),
         "soundtrack" to listOf("Marked as a soundtrack.", "Okay, it's a soundtrack now.", "Got it, soundtrack."),
         "not_soundtrack" to listOf("Okay, not a soundtrack.", "Unmarked. It's not a soundtrack."),
+        "repeat_dj" to listOf("The DJ doesn't repeat. Say play it again later, and I'll bring it back.", "No repeats in the DJ, but I can play it again later."),
+        "shuffle_dj" to listOf("The DJ picks the order itself. Say skip set for something different.", "No shuffling in the DJ. Try skip set."),
+        "listening" to listOf("Yes?", "I'm listening.", "Go ahead."),
         "which_playlist" to listOf("Which playlist?", "Sure. Which playlist?", "Okay, which one?"),
         "to_playlist" to listOf("Added to {name}.", "Okay, it's in {name}.", "Done, {name} has it now.", "Saved to {name}."),
         "already_in" to listOf("It's already in {name}.", "{name} has it already."),

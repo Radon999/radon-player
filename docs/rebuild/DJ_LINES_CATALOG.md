@@ -697,3 +697,15 @@ calendar fact, and the DJ talking about a song's mood.
 | v-c-energy-high | Energy ${step} out of 10 on this one. Here we go. |
 | v-c-energy-low | Something gentle now. One of your calmest, energy $step out of 10. |
 | v-c-energy-low | A quiet one. Energy $step out of 10. |
+
+## Hands-free (8.4.33)
+
+The sets asked for by voice ("Hey DJ" / "Hey Radon"). Every spoken reply to a voice command is in
+`android/shared/src/main/kotlin/org/omarchy/music/VoiceReplyRules.kt` (several for each command).
+
+| mostplayedby | Your most played {artist}, starting with {song}. |
+| mostplayedby | All {artist}, all songs you keep coming back to. {song} first. |
+| mostplayedby | A run of your favourite {artist} songs, opening with {song}. |
+| loopsby | The {artist} songs you put on repeat most. {song} leads. |
+| loopsby | {artist}, the ones you couldn't let go of. Starting with {song}. |
+| loopsby | Your most replayed {artist}, beginning with {song}. |

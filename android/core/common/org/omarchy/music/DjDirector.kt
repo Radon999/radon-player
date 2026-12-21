@@ -124,7 +124,7 @@ object DjDirector {
 
     /** Start the DJ: a first set of what you've had on repeat (or whatever it can make). from: what it
      *  plays from; Dj.From("all") for everything; null for what it played from last. */
-    fun djStart(from: Dj.From? = null) {
+    fun djStart(from: Dj.From? = null, afterSong: Boolean = false) {
         if (Remote.active) { Remote.djStart(from); return }
         if (djBusy != null) return
         if (repeat == "all") { repeat = "off"; saveState() }   // the DJ goes on to its next set (Repeat one still works)
@@ -146,7 +146,7 @@ object DjDirector {
         djFirst?.takeIf { it.src == src && it.withNew == djNew && now() - it.at < FIRST_FRESH && !Dj.stale(it.set) &&
                 (it.played == Dj.playedTimes || !clashes(it.set)) }?.let { w ->
             djFirst = null
-            djBegin(w.set, src)
+            djBegin(w.set, src, afterSong)
             return
         }
         djBusy = Dj.scope?.let { "Picking your first set from ${it.first}…" } ?: "Picking your first set…"
@@ -156,20 +156,29 @@ object DjDirector {
                 toast(if (err == null) "The DJ couldn't find songs yet. Play a few, or connect Last.fm." else "The DJ couldn't start: ${err.message?.take(100)}")
                 return@bg
             }
-            djBegin(res, src)
+            djBegin(res, src, afterSong)
         }
     }
 
-    private fun djBegin(res: Dj.Built, src: Dj.From?) {
+    /** afterSong (8.4.33, hands-free "Hey DJ, start the DJ"): the song that's on (and any you queued) play out first. */
+    private fun djBegin(res: Dj.Built, src: Dj.From?, afterSong: Boolean = false) {
         Prefs.setText(DJ_USED, (System.currentTimeMillis() / 1000).toString())
         // A new run of the DJ, its sets numbered from one again: what it said in the middle of the last run's sets is
         // forgotten (kept, set 1, 2, 3… of every later run never got a remark: on the phone, where the app lives for
         // days, the early sets of each session went silent)
         djCommented.clear(); djComments.clear()
         dj = Dj.State(from = src)
-        playFrom(djTag(res), 0, radio = false)
-        dj = dj.copy(on = true)
-        djAnnounce(current())
+        val cur = current()
+        if (afterSong && cur != null && !PlaybackCore.ended) {
+            val keep = queue.take(index + 1) + queue.drop(index + 1).filter { it.queued }
+            queue = keep + djTag(res, after = keep.last())
+            dj = dj.copy(on = true)
+            afterQueueChange()
+        } else {
+            playFrom(djTag(res), 0, radio = false)
+            dj = dj.copy(on = true)
+            djAnnounce(current())
+        }
         // Its next set behind it at once (its first song loaded before the DJ was on, so it didn't ask): the set made
         // ahead, queued the moment it is there. (Both were picked at the same moment before, neither knowing the
         // other's songs: the second and third sets could share songs, or be of one kind.)
@@ -631,7 +640,7 @@ object DjDirector {
      *  asks "Anything else?" (or says it couldn't find it). */
     private fun djAddNext(a: DjCommandRules.AddNext) {
         step("the DJ was asked to add a song next")
-        bg({ djFindSong(a) }) { t, _ ->
+        bg({ findSong(a) }) { t, _ ->
             if (!dj.on) return@bg
             if (t == null) { djSay(Spoken.humanize(Dj.addNotFound(a.title, a.artist), filler = 0.0)); return@bg }
             Music.enqueue(listOf(t), "next")
@@ -641,7 +650,7 @@ object DjDirector {
 
     /** (blocking) The song asked for: your own copy when the name and artist fit it, else the best fit on Tidal (or
      *  YouTube Music without Tidal), as your own copy if you have one. */
-    private fun djFindSong(a: DjCommandRules.AddNext): Track? {
+    fun findSong(a: DjCommandRules.AddNext): Track? {
         val q = a.title + " " + a.artist
         val words = searchWords(q)
         val artistWords = searchWords(a.artist)
@@ -656,21 +665,62 @@ object DjDirector {
 
     /** (8.4.32) What you asked for after a question, as the next set: after the song that's on (and any you queued),
      *  not in place of it. */
-    private fun djAskNext(text: String) {
-        if (djBusy != null || !dj.on || Remote.active) return
-        djBusy = "Looking for ${text.trim()}…"
-        bg({ Dj.ask(text) }) { res, _ ->
+    private fun djAskNext(text: String) = djSetAfter(null, text) { res ->
+        djSay(Spoken.humanize(if (res == null) Dj.askNothing(text.trim()) else Dj.askQueued(), filler = 0.0))
+    }
+
+    /** (8.4.33, the owner's: hands-free) A set of kind, or of what was asked (ask), or one of the DJ's choosing (both
+     *  null), as the DJ's next set: after the song that's on and any you queued, never cutting it (that's its load
+     *  time too). done(the set, or null: nothing found, or the DJ off or busy). */
+    fun djSetAfter(kind: String?, ask: String?, done: (Dj.Built?) -> Unit) {
+        if (djBusy != null || !dj.on || Remote.active) { done(null); return }
+        djBusy = if (ask != null) "Looking for ${ask.trim()}…" else "Picking your next set…"
+        val coming = coming()
+        val avoid = current()?.dj?.let { dj.sets[it.toString()]?.kind }
+        bg({ if (ask != null) Dj.ask(ask) else Dj.build(kind = kind, avoid = if (kind == null) avoid else null, coming = coming) }) { res, _ ->
             djBusy = null
-            if (!dj.on) return@bg
-            if (res == null) { djSay(Spoken.humanize(Dj.askNothing(text.trim()), filler = 0.0)); return@bg }
+            if (!dj.on || res == null) { done(null); return@bg }
             val keep = queue.take(index + 1)
             val queued = queue.drop(index + 1).filter { it.queued }
             val stays = Dj.keysOf(keep.takeLast(1) + queued)
             val songs = djTag(res, after = (keep + queued).lastOrNull()).filter { t -> TrackKey.of(t).let { it.song !in stays && it.stats !in stays } }
-            if (songs.isEmpty()) return@bg
+            if (songs.isEmpty()) { done(null); return@bg }
             queue = keep + queued + songs
             afterQueueChange()
-            djSay(Spoken.humanize(Dj.askQueued(), filler = 0.0))
+            done(res)
+        }
+    }
+
+    /** (8.4.33) The name of the DJ's set that's on ("Throwbacks"), or null. */
+    fun djWhatSet(): String? = current()?.dj?.takeIf { it > 0 }?.let { dj.sets[it.toString()]?.kind }?.let { k ->
+        when {
+            k.startsWith("mostplayedby:") -> "your most played " + k.substringAfter(':')
+            k.startsWith("loopsby:") -> "your most replayed " + k.substringAfter(':')
+            else -> Dj.kindName(k)
+        }
+    }
+
+    /** (8.4.33) A hands-free reply said in the DJ's voice (the one chosen in the DJ tab), in the DJ or not. false: it
+     *  can't be said (the voice off, or not ready on this device). */
+    fun voiceSay(text: String): Boolean {
+        if (!djVoice || !Voice.canSpeak || Remote.active || player == null || text.isBlank()) return false
+        djSay(Spoken.humanize(text, filler = 0.0))
+        return true
+    }
+
+    /** (8.4.33) A question said (or shown, without the voice), then a beep and a few seconds of listening, the music
+     *  turned down meanwhile. done(what was heard, or null). */
+    fun voiceAsk(question: String, done: (String?) -> Unit) {
+        val spoke = voiceSay(question)
+        if (!spoke) toast(question)
+        val mine = djTurn
+        scope.launch(Dispatchers.Main) {
+            delay(if (spoke) 800 else 300)
+            var waited = 0
+            while (djTalking && waited < 25_000) { delay(200); waited += 200 }
+            if (djTurn != mine) { done(null); return@launch }
+            djDuck(true)
+            Voice.answer { heard -> scope.launch(Dispatchers.Main) { if (!djTalking) djDuck(false); done(heard) } }
         }
     }
 
@@ -700,6 +750,11 @@ object DjDirector {
         // (8.4.32, the owner's) "Add Ashtray by Hippo Campus next": that song next, then "Anything else?"
         DjCommandRules.addNext(text)?.let { djAddNext(it); return }
         val said = MoodSetRules.answer(text)
+        // (8.4.33) a hands-free command said as the answer ("skip set", "like this song", "louder"): done as one
+        if (said != "yes" && said != "no") {
+            val cmd = VoiceCommandRules.parse(text)
+            if (cmd.kind !in setOf("ask", "unknown", "set", "surprise", "switch", "play")) { VoiceCommands.run(cmd); return }
+        }
         // (8.4.32) the open question: what you said is what you asked for; a bare yes, and the DJ asks what
         if (yesKind == OPEN) when {
             said == "no" -> djSay(Spoken.humanize(Dj.openNoLine(), filler = 0.0))
