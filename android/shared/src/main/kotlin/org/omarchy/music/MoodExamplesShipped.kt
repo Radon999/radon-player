@@ -7,7 +7,7 @@ package org.omarchy.music
 object MoodExamplesShipped {
     // (in parts of 80 lines: one long chain of + made the compiler run out of stack)
     val TEXT: String get() = PARTS
-    private val PARTS: String by lazy { listOf(p0(), p1(), p2(), p3(), p4(), p5()).joinToString("") }
+    private val PARTS: String by lazy { listOf(p0(), p1(), p2(), p3(), p4(), p5(), p6(), p7(), p8(), p9()).joinToString("") }
 
     private fun p0(): String = "Beautiful Day\tSurfaces\tGroovy\tright\t\t1797292800000\n" +
         "Listerine\tHippo Campus\tGroovy\tright\t\t1797292800000\tA person trapped in an unhealthy relationship, unable to escape their own damage despite attempts to change.\n" +
@@ -431,5 +431,320 @@ object MoodExamplesShipped {
         "Tokyo Drifting\tGlass Animals\tHappy;Groovy\twrong\tHappy;Energetic;Focus\t1797839625061\tLetting loose, feeling unstoppable, and living carefree in the moment.\n" +
         "24 - 7 - 365\tSurfaces\tHappy\twrong\tHappy;Calm;Romantic\t1797839784171\tA man pursues a guarded woman and wins her over with commitment and genuine care.\n" +
         "Bam\tJAŸ-Z, Damian \"Jr. Gong\" Marley\tFocus\twrong\tEnergetic;Focus\t1797839899315\tAsserting unmatched power and legacy despite slow tempo backdrop.\n" +
-        "Collide\tJarren Benton, Evans Desir\tFocus\twrong\tEnergetic;Focus\t1797839919745\tAggressive confidence and unstoppable swagger, a warning to stay out of the way.\n"
+        "Collide\tJarren Benton, Evans Desir\tFocus\twrong\tEnergetic;Focus\t1797839919745\tAggressive confidence and unstoppable swagger, a warning to stay out of the way.\n" +
+        "Jdnt\tGlass Animals\tDreamy;Sad;Calm\tright\t\t1797818952819\tMortality and loss told through surreal nature imagery, beautiful and haunting.\n" +
+        "Whatever It Takes\tImagine Dragons\tEnergetic;Focus\tright\t\t1797839850681\n" +
+        "Power\tRen\tFocus;Energetic\tright\t\t1797839999306\n" +
+        "Separator\tRadiohead\tRomantic;Bittersweet;Dreamy;Groovy\twrong\tBittersweet;Groovy;Dreamy\t1797843088518\tWaking from a dream, shedding weight, and struggling to let go of someone.\n" +
+        "House of Cards\tRadiohead\tRomantic;Sad;Calm\tright\t\t1797843191712\tWanting someone while everything crumbles and truth gets ignored.\n" +
+        "deleted scenes\tHoax\tRomantic;Sad;Calm\tright\t\t1797843198032\tWanting someone who won't fully give themselves to love.\n" +
+        "Voices\tImagine Dragons\tSad;Calm\twrong\tGroovy;Sad\t1797843252535\tFeeling trapped by pressure and expectations, losing yourself to others' demands.\n" +
+        "Keeping You Around\tNothing But Thieves\tSad;Calm\twrong\tGroovy;Romantic;Sad\t1797843380984\tFailing to hold onto a relationship despite knowing it's impossible to keep them around.\n" +
+        "Head In The Clouds\tBabyJake\tSad;Calm\twrong\tHappy;Energetic\t1797843443136\tNumbing pain and avoiding reality through dissociation and substance use.\n" +
+        "Heart-Shaped Box\tNirvana\tSad;Calm\twrong\tGroovy;Romantic;Sad\t1797843648643\tTrapped in an emotionally damaging relationship, resenting dependence on harmful guidance.\n" +
+        "Reforget\tLauv\tSad;Romantic;Groovy\tright\t\t1797843798440\tDrowning in memories of lost love through alcohol and distraction.\n" +
+        "Drunk\tJuice WRLD\tSad;Romantic;Calm\tright\t\t1797912568059\tNumbing pain through drinking and unhealthy relationships that damage more than help.\n" +
+        "Wellness\tLast Dinosaurs\tRomantic;Groovy;Sad\tright\t\t1797913319666\tFeeling lost and strange, seeking escape and change from monotony.\n" +
+        "Friends\tBrick + Mortar\tSad;Groovy\tright\t\t1797913464377\tRejecting connection and spiraling in self-harm and isolation.\n" +
+        "Cowboys Don’t Cry\tOliver Tree\tRomantic;Sad;Calm\twrong\tGroovy;Romantic;Sad\t1797913563660\tA cowboy grieves a lost love he cannot say goodbye to, trapped in cycles of pain.\n" +
+        "Afterlife\tNothing But Thieves\tRomantic;Sad;Calm\twrong\tGroovy;Romantic;Sad\t1797913617149\tDesperate devotion to one person, fearing life without them and willing to reject salvation for their love.\n" +
+        "The Witch's Domain\tPlume, Fred Leonard, Laurent Parisi\tCalm;Sad\twrong\tBittersweet;Calm;Dreamy\t1797913661868\n" +
+        "Packt Like Sardines In a Crushd Tin Box\tRadiohead\tSad;Groovy\twrong\tBittersweet;Groovy\t1797913794460\tYears of waiting yield nothing, weary defiance against judgment and pressure.\n" +
+        "One\tJuice WRLD\tSad;Romantic;Calm\tright\t\t1797913817357\tRunning from heartbreak and pain through substance use and geographic escape.\n" +
+        "Animal\tNoah Kahan\tSad;Calm\twrong\tGroovy;Sad\t1797913856870\tFeeling trapped, numb, and struggling with inner darkness and isolation.\n" +
+        "Titanic\tJon Bellion\tRomantic;Sad;Groovy\twrong\tBittersweet;Groovy;Romantic\t1797913907082\tBeing deceived and destroyed by someone beautiful and dishonest.\n" +
+        "The Outside\tImagine Dragons\tSad;Calm\twrong\tBittersweet;Groovy\t1797913984356\tAsking others to understand your perspective before judging you.\n" +
+        "To The Grave (v2)\tJuice WRLD\tSad;Groovy\tright\t\t1797914012418\tDrowning in drug addiction as a coping mechanism for inner demons and emotional pain.\n" +
+        "Mind Playing Tricks on Me\tGeto Boys\tSad;Calm\twrong\tBittersweet;Calm\t1797914040598\tParanoia and guilt consuming the mind until reality blurs with delusion.\n" +
+        "Wish Me Luck\tWallows\tRomantic;Sad;Groovy\tright\t\t1797914209044\tStruggling with inner turmoil while holding onto a fragile relationship.\n" +
+        "Coffee\tQuinn XCII\tRomantic;Sad;Groovy\tright\t\t1797914340127\tWaking alone after a one-night stand, mourning someone who used and left.\n" +
+        "worm food\tCavetown\tSad;Groovy\twrong\tGroovy;Dreamy;Sad\t1797914397863\tFeeling like you don't belong anywhere and your life is meaningless.\n" +
+        "Supercollider\tRadiohead\tSad;Calm\twrong\tBittersweet;Calm;Dreamy\t1797914415651\tFleeting moments of clarity and release from inner burdens through surreal, physics-inspired imagery.\n" +
+        "Trigger\tImagine Dragons\tRomantic;Sad;Groovy\twrong\tBittersweet;Groovy;Romantic\t1797914493748\tA lover caught between passion and suspicion, manipulated by someone's calculated charm.\n" +
+        "Human\tJon Bellion\tSad;Romantic;Calm\twrong\tCalm;Sad\t1797914528959\tExhaustion with human flaws and emptiness despite material success and comfort.\n" +
+        "SLOW DANCING IN THE DARK\tJoji\tRomantic;Sad;Calm\twrong\tCalm;Dreamy;Romantic;Sad\t1797914563842\tDesperate longing for someone who doesn't want you, knowing you can't compete.\n" +
+        "(Land of the Livid Dead) Chasing a Dream\tChristophe Héral, Billy Martin\tSad;Calm\twrong\tBittersweet;Groovy\t1797914594130\n" +
+        "Call Your Mom\tNoah Kahan\tSad;Calm\twrong\tCalm;Friendship;Sad\t1797914633342\tA friend prevents suicide with unwavering presence and love through crisis.\n" +
+        "Trees\tJuice WRLD\tSad;Groovy\twrong\tBittersweet;Groovy;Romantic\t1797914700195\tRejecting love and numbing emotional pain through drugs and detachment.\n" +
+        "Daniel in the Den\tBastille\tSad;Calm\twrong\tBittersweet;Groovy\t1797914751011\tBetrayal by trusted people is more dangerous than obvious threats.\n" +
+        "Rewind\tImagine Dragons\tSad;Groovy\twrong\tBittersweet;Groovy\t1797914781930\tWanting a second chance with someone after causing pain and self-destruction.\n" +
+        "Show Runner 99\tRitt Momney\tSad;Calm\twrong\tCalm;Dreamy;Sad\t1797914796365\tWrestling with perfectionism and fear of being a fraud despite outward success.\n" +
+        "Isolation\tBalu Brigada\tRomantic;Sad;Calm\twrong\tGroovy;Sad\t1797915023884\tDesperate need for someone despite emotional confusion and the pain of separation.\n" +
+        "Wormwood\tRitt Momney\tSad;Calm\twrong\tCalm;Dreamy;Romantic;Sad\t1797915092621\tAnger and despair at abandonment, grief, and spiritual disillusionment after feeling rejected.\n" +
+        "Drunk\tEd Sheeran\tRomantic;Sad;Calm\twrong\tGroovy;Romantic;Sad\t1797915113878\tA man uses alcohol to numb the pain of losing someone he still deeply loves.\n" +
+        "Your Blood\tNothing But Thieves\tSad;Romantic;Groovy\tright\t\t1797915250176\tTrapped in inescapable love and unable to move past someone who has become part of you.\n" +
+        "Everyone I Know\tKFlay\tSad;Calm\tright\t\t1797915299067\tWidespread sadness and emptiness among peers, with existential dread about survival.\n" +
+        "I’m Getting Tired of Me\tKings Elliot\tSad;Calm\tright\t\t1797915416089\tExhaustion and self-contempt with nowhere to escape from oneself.\n" +
+        "Save Myself\tEd Sheeran\tSad;Calm\twrong\tBittersweet;Calm\t1797915444806\tDrowning in emotional exhaustion and self-neglect after giving everything to others.\n" +
+        "Confessions\tJuice WRLD\tSad;Groovy\twrong\tCalm;Sad\t1797915535085\tWrestling with addiction, family legacy, and self-destruction while confessing dark truths.\n" +
+        "Backslide\ttwenty one pilots\tSad;Groovy\tright\t\t1797915766166\tDesperate fight against despair, regret, and the weight of past failures pulling downward.\n" +
+        "Save Me\tNoah Kahan\tRomantic;Sad;Calm\tright\t\t1797915982148\tQuestioning why someone loves you when you believe you don't deserve their devotion.\n" +
+        "Snake & the Prairie Dogs\tCavetown\tSad;Calm\twrong\tGroovy;Sad\t1797916015923\tFeeling stuck in mental turmoil, isolation, and existential weight without escape.\n" +
+        "Unseen\tImagine Dragons\tSad;Calm\twrong\tBittersweet;Groovy\t1797916078503\tWitnessing societal collapse but finding hope through unity and singing together.\n" +
+        "At The Door\tThe Strokes\tSad;Calm\twrong\tGroovy;Sad\t1797916155253\tFeeling trapped, unable to escape a hopeless situation and accepting defeat.\n" +
+        "1-800-273-8255 (feat Alessia Cara & Khalid)\tLogic\tSad;Calm\twrong\tBittersweet;Groovy\t1797916389974\tSuicidal despair transforms into the will to live through connection and finding meaning.\n" +
+        "Can’t Sleep\tKFlay\tSad;Groovy\twrong\tBittersweet;Groovy\t1797916529928\tSpiraling through reckless nights, unable to stop or rest despite knowing it's damaging.\n" +
+        "Hell, Yeah\tNothing But Thieves\tSad;Calm\tright\t\t1797916575869\tFinding comfort and belonging in embracing life's darker, dangerous aspects.\n" +
+        "Six Billion\tNothing But Thieves\tRomantic;Sad;Groovy\tright\t\t1797916686181\tDesperation and self-sacrifice in love when nothing feels sufficient.\n" +
+        "Lie\tNF\tSad;Groovy\twrong\tGroovy;Romantic;Sad\t1797916705166\tCalling out a partner's contradictions and emotional manipulation after a breakup.\n" +
+        "Blame It On Me\tPost Malone\tSad;Groovy\tright\t\t1797916835401\tExhaustion and pain from people taking advantage, refusing to accept blame for drowning.\n" +
+        "NO FUN\tJoji\tRomantic;Sad;Calm\twrong\tBittersweet;Groovy\t1797916911429\tWithdrawn and numb, pushing everyone away while spiraling alone.\n" +
+        "They Don't Know You Like I Do\tImagine Dragons\tSad;Calm\twrong\tCalm;Friendship;Sad\t1797916945872\tRegret over failing to understand and help someone before their suicide.\n" +
+        "Under the Bridge\tRed Hot Chili Peppers\tSad;Calm\twrong\tGroovy;Romantic;Sad\t1797917024864\tLoneliness and addiction, finding solace in a city and struggling with dark memories.\n" +
+        "Doors\tNoah Kahan\tRomantic;Sad;Groovy\tright\t\t1797917145158\tA damaged person warns their lover they're destined to hurt and lose them.\n" +
+        "Sip (v1)\tJuice WRLD\tSad;Calm\twrong\tBittersweet;Groovy\t1797917202032\tNumbing pain and suicidal thoughts with money, drugs, and street life.\n" +
+        "Emergency\tNothing But Thieves\tSad;Groovy\tright\t\t1797917262378\tFighting against destructive forces and refusing to surrender despite falling apart.\n"
+
+    private fun p6(): String = "Lumière\tLorien Testard\tCalm;Sad\twrong\tCalm;Dreamy;Sad\t1797917294873\tPoetic meditation on chiaroscuro, Parisian art, and luminous imagery through abstract soundscapes.\n" +
+        "There, There\tRadiohead\tSad;Calm\twrong\tGroovy;Sad\t1797917328480\tQuestioning the reality of pain and feeling lost in a surreal, dangerous landscape.\n" +
+        "Nude\tRadiohead\tCalm;Sad\tright\t\t1797917383650\tChasing desires that disappoint, the emptiness beneath surface pursuits.\n" +
+        "Amsterdam\tColdplay\tSad;Calm\twrong\tCalm;Romantic;Sad\t1797917420583\tDrowning in darkness until someone rescues you from despair.\n" +
+        "All Girls Are The Same\tJuice WRLD\tSad;Groovy\twrong\tGroovy;Romantic;Sad\t1797917487163\tDrowning in heartbreak and substance abuse after repeated betrayals in love.\n" +
+        "Slow Animals\tThe Strokes\tSad;Calm\twrong\tBittersweet;Groovy\t1797917640432\tWatching someone spiral, unable to help or understand their chaos.\n" +
+        "Fuck Love\tXXXTENTACION, Trippie Redd\tRomantic;Sad;Groovy\tright\t\t1797917670432\tPleading with a departing lover, devastated by imminent abandonment and emotional collapse.\n" +
+        "Passenger\tNoah Kahan\tRomantic;Sad;Calm\tright\t\t1797917688603\tSurrendering identity to someone else while fearing it won't heal the wound inside.\n" +
+        "God is Really Real\tAJR\tSad;Calm\tright\t\t1797917715713\tA son processes his father's illness through dark humor and unspoken love.\n" +
+        "wav TALES OF THE TOXIC\tJuice WRLD\tSad;Groovy\tright\t\t1797917727991\tA tormented soul wrestling with addiction, loneliness, and inner darkness.\n" +
+        "Exhausted\tchloe moriondo\tSad;Calm\tright\t\t1797917736880\tOverwhelming exhaustion and loss of will to live or be present.\n" +
+        "Spaces In Between\tImagine Dragons\tSad;Groovy\twrong\tBittersweet;Groovy;Dreamy\t1797917760991\tStruggling with self-worth and isolation while trying to keep pushing forward.\n" +
+        "Love\tImagine Dragons\tSad;Groovy\twrong\tBittersweet;Groovy\t1797917792040\tQuestioning how humanity lost sight of love and unity across divides.\n" +
+        "Domestic Bliss\tGlass Animals\tSad;Calm\twrong\tCalm;Romantic;Sad\t1797917844023\tPleading with someone trapped in an abusive relationship to leave their harmful partner.\n" +
+        "MODUS\tJoji\tGroovy;Sad\twrong\tGroovy;Romantic;Sad\t1797917893611\tFeeling trapped by artificial constraints, struggling to be enough.\n" +
+        "wav LOST MYSELF\tJuice WRLD\tSad;Groovy\twrong\tBittersweet;Groovy\t1797917906380\tLosing oneself through drug abuse and spiraling into self-destruction and despair.\n" +
+        "Bad Energy\tJuice WRLD\tSad;Romantic;Calm\twrong\tBittersweet;Groovy\t1797917991081\tNumbing pain and trauma through drugs while struggling beneath success and fame.\n" +
+        "Tequila Shots\tKid Cudi\tBittersweet;Groovy\twrong\tBittersweet;Energetic\t1797918147308\tA man trapped in cycles of demons and internal warfare, seeking peace and redemption.\n" +
+        "No Surprises (Remastered)\tRadiohead\tSad;Calm\twrong\tGroovy;Sad\t1797918273328\tSuicidal ideation dressed in numbness, seeking escape from a life of quiet suffering.\n" +
+        "Cuttooth\tRadiohead\tSad;Groovy\twrong\tBittersweet;Energetic\t1797918332627\tFleeing from pain and manipulation, only to face deeper torment and despair.\n" +
+        "The Fairy Council ~Under the Starlight~\tPlume, Fred Leonard, Laurent Parisi\tCalm;Sad\twrong\tBittersweet;Calm;Dreamy\t1797918428289\n" +
+        "LOVE YOU LESS\tJoji\tRomantic;Calm\twrong\tGroovy;Romantic;Sad\t1797918462379\tDesperate lover struggles with imbalanced devotion in a push-pull relationship dynamic.\n" +
+        "(Sea of Serendipity) The Lums' Dream ~Glou Glou~\tChristophe Héral, Billy Martin\tCalm;Sad\twrong\tBittersweet;Calm;Dreamy\t1797918498439\n" +
+        "Forget\tImagine Dragons\tSad;Calm\twrong\tGroovy;Romantic;Sad\t1797918514145\tGrief over someone gone, haunted by words left unsaid.\n" +
+        "The Halocline\tHippo Campus\tSad;Calm\twrong\tGroovy;Sad\t1797918705524\tClinging to home as refuge amid death and darkness, finding identity in collapse.\n" +
+        "Come Around\tJuice WRLD\tCalm\twrong\tGroovy;Romantic\t1797918747623\tA woman repeatedly disappoints and hurts the narrator, leaving him buried in pain as she moves on.\n" +
+        "Smoke and Mirrors\tImagine Dragons\tSad;Calm\tright\t\t1797918777010\tQuestioning whether beliefs and hopes are real or hollow illusions.\n" +
+        "You and Whose Army\tRadiohead\tSad;Calm\twrong\tBittersweet;Groovy\t1797918984722\tA taunting challenge wrapped in ghostly, surreal imagery and slow menace.\n" +
+        "Die For You\tJoji\tRomantic;Sad;Calm\twrong\tCalm;Dreamy;Romantic;Sad\t1797919382533\tUnfulfilled love: accepting loss while still devoted to someone who's moved on.\n" +
+        "I Don't Want to Know\tSigrid\tSad;Calm\twrong\tCalm;Romantic;Sad\t1797919551379\tChoosing not to face a former love who chose someone else over you.\n" +
+        "Self Esteem\tK.Flay\tSad;Romantic;Calm\tright\t\t1797919655853\tStaying in a painful relationship despite knowing you're being mistreated because you lack self-worth.\n" +
+        "Walls\tQuinn XCII\tSad;Calm\twrong\tBittersweet;Groovy;Romantic\t1797919680757\tOthers misunderstand who you really are beneath the surface.\n" +
+        "Ghost Story\tColdplay\tSad;Romantic;Groovy\tright\t\t1797919695379\tFeeling invisible and unheard in a one-sided love, disappearing when needed most.\n" +
+        "Redecorate\ttwenty one pilots\tSad;Groovy\tright\t\t1797919816175\tA person contemplating ending their life, hoping to tidy their affairs before leaving.\n" +
+        "Sirens\tImagine Dragons\tSad;Groovy\tright\t\t1797919826846\tInner turmoil and mental anguish overwhelming the narrator's attempt to stay afloat.\n" +
+        "Jumpsuit\ttwenty one pilots\tSad;Groovy\tright\t\t1797919880215\tSeeking shelter from pressure and inner turmoil despite feeling broken.\n" +
+        "Tonight\tForrest\tRomantic;Sad;Calm\tright\t\t1797919911226\tDevastating longing for someone who left, body aching with their absence.\n" +
+        "wav Friends Die\tJuice WRLD\tSad;Groovy\twrong\tBittersweet;Groovy\t1797920053581\tUsing drugs to cope with watching friends die young and loss.\n" +
+        "The Beach\tThe Neighbourhood\tSad;Romantic;Groovy\tright\t\t1797920210307\tStruggling with emotional reliance on someone while fearing you'll hurt them.\n" +
+        "Notice Me\tQuinn XCII\tSad;Groovy\tright\t\t1797920548664\tDesperate plea for recognition and acceptance from someone lonely and overlooked.\n" +
+        "Let Me Feel Low (feat Miloe)\tCavetown\tSad;Calm\tright\t\t1797920846339\tSurrendering to sadness rather than fighting it, accepting emotional pain.\n" +
+        "In the Fairy Hallways\tPlume, Fred Leonard, Laurent Parisi\tCalm;Sad\twrong\tBittersweet;Calm;Dreamy\t1797920873064\n" +
+        "(Jibberish Jungle) A Sunny Stroll\tChristophe Héral, Billy Martin\tCalm\twrong\tHappy;Groovy\t1797920898052\n" +
+        "Bury Me\tNoah Kahan\tSad;Romantic;Calm\twrong\tGroovy;Romantic;Sad\t1797921104091\tA lover accepts their role in a relationship's death and asks to be buried with it.\n" +
+        "Howling\tNoah Kahan\tSad;Calm\tright\t\t1797921194299\tWrestling with depression, self-doubt, and the weight of existence itself.\n" +
+        "Scared Of Love (with instrumental by Ghost Loft)\tJuice WRLD\tRomantic;Sad;Groovy\tright\t\t1797921227863\tAfraid of intimacy and self-sabotaging with drugs while craving real love.\n" +
+        "Stuck\tImagine Dragons\tRomantic;Calm\tright\t\t1797921247126\tHaunted by the absence of someone who was everything, unable to move on.\n" +
+        "Maybe We're Meant To Be Alone\tBad Suns\tRomantic;Sad;Calm\tright\t\t1797921282399\tTorn between desire for connection and fear of commitment, questioning if solitude is inevitable.\n" +
+        "Dolphins (Bonus Track)\tImagine Dragons\tRomantic;Groovy\tright\t\t1797921473070\tDrowning in constraints while yearning to break free and find peace.\n" +
+        "The Daily Mail\tRadiohead\tSad;Calm\twrong\tBittersweet;Groovy\t1797921696737\tFurious critique of power, corruption, and media manipulation gone unchecked.\n" +
+        "Such a Rush\tColdplay\tSad;Calm\twrong\tBittersweet;Groovy\t1797921755066\tCritique of society's frantic pursuit of money and status over meaning.\n" +
+        "Matches\tQuinn XCII\tRomantic;Calm\tright\t\t1797921916207\tDrawn to self-destruction despite loving someone who offers light and stability.\n" +
+        "YEAH RIGHT\tJoji\tRomantic;Sad;Groovy\twrong\tCalm;Romantic;Sad\t1797922147169\tReckless desire for someone who doesn't care, masked by bravado and indifference.\n" +
+        "The Story Never Ends\tLauv\tRomantic;Sad;Calm\tright\t\t1797922154672\tA frustrated breakup where the singer is blamed for the relationship's failure.\n" +
+        "All I Need\tRadiohead\tRomantic;Calm\twrong\tGroovy;Dreamy;Romantic;Sad\t1797922175312\tObsessive love where the speaker clings despite knowing it's wrong.\n" +
+        "The Human Race\tImagine Dragons\tSad;Calm\twrong\tBittersweet;Groovy\t1797922192367\tHumanity must work together despite destroying itself, there's still hope ahead.\n" +
+        "Without Me (feat Juice WRLD)\tJuice WRLD\tRomantic;Sad;Groovy\tright\t\t1797922208230\tA person realizes their partner can live without them after they sacrificed everything to build them up.\n" +
+        "The Devil And The Man In The Sky\tImagine Dragons\tSad;Groovy\tright\t\t1797922233770\tFeeling trapped between forces of evil and indifference, nobody cares about ordinary people.\n" +
+        "High Tide\tJuice WRLD\tSad;Groovy\twrong\tBittersweet;Groovy\t1797922328295\tStruggling with inner turmoil while projecting confidence and success through excess.\n" +
+        "Irrational\tCavetown\tSad;Calm\twrong\tCalm;Dreamy;Sad\t1797922458167\tStruggling with irrational shame and self-criticism despite knowing thoughts are unfounded.\n" +
+        "Fall (v2)\tJuice WRLD\tRomantic;Groovy\tright\t\t1797922608048\tFalling for someone while battling inner demons and secrets\n" +
+        "Not My Fault (v1)\tJuice WRLD\tSad;Groovy\tright\t\t1797922892733\tDrowning in drug addiction and self-destructive behavior despite warnings.\n" +
+        "Right Or Wrong (v2)\tJuice WRLD\tRomantic;Sad;Groovy\tright\t\t1797923040623\tA man caught between devotion and self-destruction, lost in drugs and conflicted love.\n" +
+        "Anxiety\tImagine Dragons\tSad;Calm\tright\t\t1797923068007\tThe spiral of anxiety: loss of innocence, self-doubt, feeling watched and judged.\n" +
+        "Ful Stop\tRadiohead\tSad;Groovy\tright\t\t1797923246080\tBeing trapped by someone's betrayal and the painful truth that undoes everything.\n" +
+        "Dangerous\tImagine Dragons\tSad;Romantic;Calm\tright\t\t1797923315363\tDrowning in pain and needing someone to save you from yourself.\n" +
+        "Hate Thy Neighbor\tBrick + Mortar\tSad;Calm\twrong\tBittersweet;Groovy\t1797923361760\tObsessive hatred and desire to watch someone suffer and fall.\n" +
+        "Radio\tJuice WRLD\tRomantic;Sad;Groovy\tright\t\t1797923607600\tHaunted by an ex's memory, trapped in lovesick despair and unable to escape.\n" +
+        "Lover, Please Stay\tNothing But Thieves\tRomantic;Sad;Calm\tright\t\t1797923726465\tPleading with a lover not to leave despite mutual pain and exhaustion.\n" +
+        "The Tourist (Remastered)\tRadiohead\tCalm;Sad\twrong\tGroovy;Sad\t1797923924278\tExhaustion and internal intensity framed as isolation and overload.\n" +
+        "No Promo\tJuice WRLD\tSad;Calm\twrong\tGroovy\t1797924003443\tBragging about wealth, women, and drug-fueled excess while maintaining a laid-back sonic vibe.\n" +
+        "Up There\tPost Malone\tSad;Calm;Romantic\tright\t\t1797924110265\tCraving escape from pain and heartbreak through substance use and fantasy.\n" +
+        "Brainwash\tImagine Dragons\tBittersweet;Calm\twrong\tBittersweet;Groovy\t1797924132247\tSociety's obsession with status and validation leaves us hollow and controlled.\n" +
+        "Someone Like You (feat Joy Oladokun)\tNoah Kahan\tRomantic;Sad;Calm\twrong\tGroovy;Romantic;Sad\t1797924137303\tDevastating loss and longing for someone irreplaceable after a breakup.\n" +
+        "Oh, No\tJuice WRLD\tRomantic;Sad;Groovy\tright\t\t1797924321068\tMissing someone while drowning in drugs and self-destruction after a relationship ends.\n" +
+        "Cellar Door (Demo)\tHippo Campus\tSad;Romantic;Calm\twrong\tBittersweet;Calm;Romantic\t1797924515951\tDrifting through a relationship without real connection or purpose.\n" +
+        "Laser Mayhem\tChristophe Héral\tCalm;Sad\twrong\tHappy;Energetic\t1797924530417\n" +
+        "Wonderful Nothing\tGlass Animals\tSad;Groovy\twrong\tBittersweet;Energetic;Romantic\t1797924558041\tA twisted, aggressive love song about contempt masking deep attachment and pain.\n" +
+        "Ruined\tImagine Dragons\tSad;Romantic;Calm\twrong\tCalm;Sad\t1797924860209\tExhaustion and numbness from repeated pain and heartbreak.\n" +
+        "Wishing Well\tCavetown\tSad;Calm;Romantic\tright\t\t1797924899849\tObsessive love and pain from someone who may have moved on.\n"
+
+    private fun p7(): String = "The Rabbit\tMiike Snow\tSad;Calm\twrong\tBittersweet;Dreamy;Romantic\t1797924965530\tLosing control to desire and accepting you're no different from anyone else.\n" +
+        "From the Gallows\tI DONT KNOW HOW BUT THEY FOUND ME\tRomantic;Sad;Calm\tright\t\t1797925129082\tObsessive, self-destructive love for someone beautiful but cruel and toxic.\n" +
+        "Supermarket Flowers\tEd Sheeran\tSad;Calm\tright\t\t1797925140047\tMourning a mother's death while celebrating her love and legacy.\n" +
+        "Gimme Love\tJoji\tRomantic;Sad;Calm\twrong\tGroovy;Romantic;Sad\t1797925182921\tDesperate plea for love and connection from someone slipping away.\n" +
+        "When I'm Down\tOliver Tree\tSad;Calm\twrong\tBittersweet;Groovy\t1797926005898\tBeing emotionally devastated when someone hurts you while you're already vulnerable\n" +
+        "Bad Boys\tImagine Dragons\tRomantic;Sad;Calm\tright\t\t1797926026535\tConfronting one's inner demons and warning others away from the darkness within.\n" +
+        "Tragedy And Coffee\tImagine Dragons\tRomantic;Sad;Calm\twrong\tBittersweet;Calm\t1797926075553\tA person in emotional pain stays in a destructive relationship because their lover needs their brokenness.\n" +
+        "Why\tNF\tSad;Groovy\twrong\tBittersweet;Groovy\t1797926148429\tStruggling with self-worth, success, and the gap between who you are and who you want to be.\n" +
+        "Agnes\tGlass Animals\tRomantic;Sad;Calm\twrong\tGroovy;Friendship;Sad\t1797926197662\tWatching someone you love spiral into self-destruction and fade away.\n" +
+        "Particles (Piano Version)\tNothing But Thieves\tSad;Romantic;Calm\tright\t\t1797926322378\tStruggling with addiction and mental decay while desperately wanting to change for someone you love.\n" +
+        "Growing Sideways\tNoah Kahan\tSad;Calm\tright\t\t1797926423405\tCoping with mental illness through dissociation and moving forward numb.\n" +
+        "Goner\ttwenty one pilots\tSad;Calm\twrong\tGroovy;Sad\t1797926437074\tDrowning in internal collapse, begging to matter to someone before disappearing.\n" +
+        "The Fairy Council ~Entrance Hall~\tPlume, Fred Leonard, Laurent Parisi\tCalm;Sad\twrong\tBittersweet;Calm;Dreamy\t1797926464937\n" +
+        "From the Dining Table\tHarry Styles\tSad;Calm\twrong\tCalm;Romantic;Sad\t1797926589865\tMissing someone who won't reach out, haunted by what was lost.\n" +
+        "Tiptoe\tThe Smile\tSad;Calm\twrong\tCalm;Dreamy;Sad\t1797926745182\tAccusation of willful ignorance and complicity in destruction and suffering.\n" +
+        "Just Add Water\tCavetown\tSad;Calm\tright\t\t1797926773941\tWithdrawing from others to heal alone, asking not to be disturbed or remembered.\n" +
+        "Trauma\tNF\tSad;Romantic;Calm\tright\t\t1797926792987\tPleading with someone to truly love and support through deep pain and trauma.\n" +
+        "Rollie\tJuice WRLD\tGroovy;Sad;Romantic\twrong\tGroovy\t1797926907004\tLiving dangerously fast, high, and self-destructive without regard for consequences.\n" +
+        "Sharpener\tCavetown\tSad;Calm\tright\t\t1797926920322\tDespair over self-harm, shame about one's body, and feeling abandoned by someone who didn't understand.\n" +
+        "Brain Stew\tKFlay\tSad;Groovy\tright\t\t1797926940139\tExhaustion and mental anguish from sleeplessness and spiraling thoughts.\n" +
+        "iRobot\tJon Bellion\tSad;Groovy\twrong\tGroovy;Romantic;Sad\t1797926958585\tHeartbreak has stripped away love and emotion, leaving only emptiness.\n" +
+        "Oblivion\tImagine Dragons\tSad;Groovy\tright\t\t1797926981987\tStruggling with inner darkness and seeking escape from overwhelming pain and fear.\n" +
+        "Talking To Myself\tNothing But Thieves\tSad;Romantic;Groovy\tright\t\t1797927020587\tAlone after a relationship ends, haunted by what might have been.\n" +
+        "Exit Music (For a Film) [Remastered]\tRadiohead\tSad;Calm\twrong\tGroovy;Sad\t1797927059217\tA couple flees oppression together, resigned and angry, finding solace in union.\n" +
+        "Bullet Proof  I Wish I Was\tRadiohead\tSad;Calm\tright\t\t1797927145304\tWanting to be emotionally numb to escape deep hurt and manipulation.\n" +
+        "metacommentary_2023\tPostPostPurple\tGroovy;Sad\twrong\tGroovy;Dreamy;Sad\t1797927224374\tTrapped in a mind spiraling with grief, searching for meaning in disconnection.\n" +
+        "Lew's Lullaby\tRitt Momney\tSad;Romantic;Calm\tright\t\t1797927245697\tA young man leaves for college haunted by an ended long-distance relationship and descending depression.\n" +
+        "Turning Out Pt. II\tAJR\tSad;Calm\twrong\tCalm;Romantic;Sad\t1797927265881\tRealizing you didn't truly love someone and having to break their heart.\n" +
+        "VOID\tLil Nas X\tSad;Calm\tright\t\t1797927298749\tExhausted by life's pressures, the speaker contemplates running away from everything.\n" +
+        "The Night Will Always Win\tElbow\tCalm;Romantic;Sad\twrong\tCalm;Dreamy;Romantic;Sad\t1797927338151\tLonging for someone lost while accepting that darkness and time always prevail.\n" +
+        "Spaceland\tchloe moriondo\tSad;Calm\twrong\tCalm;Dreamy;Sad\t1797927359282\tFeeling detached from reality and disconnected from friends, overwhelmed by self-doubt.\n" +
+        "Ask Me Anything\tThe Strokes\tSad;Calm\tright\t\t1797927452026\tFeeling voiceless, lost, and struggling with self-expression and purpose.\n" +
+        "Great Escape\tBrick + Mortar\tSad;Groovy\twrong\tBittersweet;Groovy\t1797927599526\tHumanity faces doom but seeks collective escape through love and moral choice.\n" +
+        "Is There A Place For Me\tImagine Dragons\tSad;Calm\tright\t\t1797927751458\tQuestioning one's place in existence and whether faith matters if belief fails.\n" +
+        "Talk to Me\tCavetown\tSad;Calm\twrong\tBittersweet;Calm;Friendship\t1797927778736\tReaching out for help and offering comfort through difficult times.\n" +
+        "Tusk\tJuice WRLD\tGroovy;Sad\twrong\tBittersweet;Groovy\t1797927849796\tA man caught between self-awareness of his struggles and the high of living recklessly.\n" +
+        "Isolate\tSub Urban\tSad;Calm\twrong\tGroovy;Sad\t1797927906953\tDeep isolation, depression, and desire to withdraw from the world and existence itself.\n" +
+        "HEADSTART\tRitt Momney\tRomantic;Sad;Calm\tright\t\t1797927920140\tTaking the first step out of a painful relationship to protect yourself from further hurt.\n" +
+        "30 Lives (iTunes Session)\tImagine Dragons\tCalm;Sad\tright\t\t1797927959430\tReflective apology to a distant friend or self about lost time and foolish mistakes.\n" +
+        "Pride (feat mxmtoon)\tNoah Kahan\tSad;Romantic;Calm\twrong\tGroovy;Romantic;Sad\t1797928025615\tWatching someone you care about move on and lie about it, hurting deeply.\n" +
+        "Pieces (feat Lainey Wilson)\tMuscadine Bloodline\tSad;Romantic;Calm\tright\t\t1797928049824\tA lover's departure leaves the singer devastated and struggling to understand the cruelty beneath affection.\n" +
+        "Paranoid\tLauv\tRomantic;Sad;Calm\twrong\tGroovy;Romantic;Sad\t1797928274682\tAnxiety and self-doubt threatening a romantic relationship despite genuine love.\n" +
+        "Wishing It Was You\tKFlay\tRomantic;Sad;Calm\twrong\tGroovy;Romantic;Sad\t1797928295474\tDesperate longing for someone who only sees you as a friend.\n" +
+        "Fast\tJuice WRLD\tSad;Groovy\twrong\tBittersweet;Groovy\t1797928344535\tLiving recklessly while struggling with sadness and self-awareness beneath bravado.\n" +
+        "Was It Something I Said (feat Cavetown)\tMyKey\tRomantic;Sad;Calm\twrong\tGroovy;Romantic;Sad\t1797928410866\tQuestioning what went wrong in a relationship and obsessing over causing someone's pain.\n" +
+        "Street Spirit (Fade Out)\tRadiohead\tSad;Calm\tright\t\t1797928510415\tInevitable decline and dissolution of self into darkness, seeking love as the only refuge.\n" +
+        "Nothing Left To Say\tImagine Dragons\tSad;Groovy\tright\t\t1797928561810\tPushing through inner pain and collapse despite being overwhelmed and broken.\n" +
+        "Misery Avenue (v4)\tJuice WRLD\tSad;Groovy\twrong\tGroovy;Dreamy;Sad\t1797928700368\tLiving in emotional pain from a failed relationship and self-destructive habits.\n" +
+        "Falling Down (Bonus Track)\tLil Peep\tSad;Romantic;Calm\twrong\tGroovy;Romantic;Sad\t1797928733213\tMissing someone who's gone and the pain of their absence in everyday moments.\n" +
+        "Karma Police (Remastered)\tRadiohead\tSad;Groovy\tright\t\t1797928854826\tWatching yourself and others with detached disdain while losing grip on identity.\n" +
+        "Shadows\tJuice WRLD\tGroovy;Sad\twrong\tBittersweet;Groovy\t1797928891711\tBattling inner demons, isolation, and the weight of pain while searching for hope.\n" +
+        "Words\tImagine Dragons\tSad;Calm\twrong\tGroovy;Sad\t1797928974593\tOverwhelming emotional pain so deep it cannot be expressed in words.\n" +
+        "juno\tCavetown\tRomantic;Sad;Calm\twrong\tCalm;Sad\t1797928992987\tStaying alive for someone else's sake, finding purpose in caring for another.\n" +
+        "Sleep Paralysis (v2)\tJuice WRLD\tRomantic;Sad;Calm\twrong\tGroovy;Romantic;Sad\t1797929019773\tTrapped between dream and reality, haunted by an absent lover and inner torment.\n" +
+        "Clearleaf Forest\tPlume, Fred Leonard, Laurent Parisi\tCalm\twrong\tBittersweet;Calm\t1797929039164\n" +
+        "Trying\tCavetown\tSad;Calm\twrong\tCalm;Romantic;Sad\t1797929159326\tPleading with a friend while drowning in self-hatred and mental anguish.\n" +
+        "Paranoia Paradise (feat Glaze)\tLast Dinosaurs\tGroovy;Sad\twrong\tBittersweet;Energetic\t1797929203485\tSociety is rigged and we're tracked pawns in a corporate machine.\n" +
+        "Leave the City\ttwenty one pilots\tSad;Calm\tright\t\t1797929221276\tFacing death and burnout while finding solace in community and endurance.\n" +
+        "Phobia\tNothing But Thieves\tSad;Calm\twrong\tGroovy;Sad\t1797929298922\tExhaustion and emotional collapse from fame, excess, and digital overwhelm.\n" +
+        "Pollution - Disclaimer\tRitt Momney\tSad;Calm\twrong\tCalm;Dreamy;Romantic;Sad\t1797929340783\tBurnt out artist grappling with emptiness, perfectionism, and authenticity in creativity.\n" +
+        "1AM FREESTYLE\tJoji\tRomantic;Sad;Calm\tright\t\t1797929446946\tPleading for connection while struggling with isolation and exhaustion.\n" +
+        "Balsa Wood Bones\tSaint Motel\tSad;Calm\twrong\tGroovy;Sad\t1797929476852\tRevenge fantasy about a bullied person killing their childhood tormentor.\n" +
+        "I'll Make Cereal\tCavetown\tBittersweet;Dreamy;Calm\twrong\tCalm;Dreamy;Sad\t1797929516305\tExistential dread punctuated by mundane comfort and strange dreams.\n" +
+        "Life Goes On\tOliver Tree\tFocus;Energetic\twrong\tBittersweet;Groovy\t1797929678147\tLife moves forward despite heartbreak and exhaustion, you keep grinding.\n" +
+        "Ransom (Remix)\tJuice WRLD\tEnergetic;Focus\tright\t\t1797929712401\tUnstoppable rise from nothing to the top, flexing wealth and power over haters.\n" +
+        "So Bad\tEminem\tEnergetic;Romantic;Focus\twrong\tEnergetic;Focus\t1797929819819\tBoastful seduction: a swagger-filled pickup artist flexing confidence and charm to win someone over.\n" +
+        "Pesos\tJuice WRLD\tFocus;Energetic\tright\t\t1797929927471\tCelebrating success and confidence after rising from street hustling.\n" +
+        "Machine Gun Funk (2005 Remaster)\tThe Notorious BIG\tFocus;Energetic\twrong\tGroovy;Focus\t1797929987481\tCelebrating the hustle, street credibility and unapologetic confidence in the funk lifestyle.\n" +
+        "Thrills\tJuice WRLD\tEnergetic;Focus;Happy\twrong\tEnergetic;Focus\t1797930013884\tLiving carefree and reckless with wealth, status, and power.\n" +
+        "Threw A Fit (with Ski Mask The Slump God)\tJuice WRLD\tEnergetic;Focus\tright\t\t1797930073509\tFlexing wealth, status, and sexual conquest with aggressive boasting.\n" +
+        "Angel Grove\tsuicideboys\tEnergetic;Focus\tright\t\t1797930158993\tClawing up from poverty and self-destruction toward redemption and legacy.\n" +
+        "Choppa Sang (v2)\tJuice WRLD\tEnergetic;Focus\tright\t\t1797930275362\tFlexing wealth, status and dominance with aggressive confidence and unstoppable energy.\n" +
+        "Pre-Occupied (feat Blaque Keyz)\tJon Bellion\tFocus;Happy;Groovy\tright\t\t1797930313448\tCelebrating creative genius, self-belief, and the rewards of staying focused on your craft.\n" +
+        "Doomsday\tJuice WRLD\tEnergetic;Focus\tright\t\t1797930323729\tFlexing skills and status with boastful confidence and unstoppable momentum.\n" +
+        "Let's Ride\tJuice WRLD\tEnergetic;Focus\tright\t\t1797930326458\tBoasting about wealth, status, drug use, and dominance while inviting others on the ride.\n" +
+        "UP\tKFlay, 2XT & K.Flay\tFocus;Energetic;Happy\tright\t\t1797930351694\tPushing through obstacles with absolute swagger and self-belief to reach the top.\n" +
+        "Any Other Way (v2)\tJuice WRLD\tEnergetic;Focus\tright\t\t1797930373507\tCelebrating wealth, status, and living a hedonistic lifestyle without regrets.\n" +
+        "Money Trees (feat Jay Rock)\tKendrick Lamar\tEnergetic;Focus\twrong\tGroovy;Focus\t1797930419590\tHustling from poverty toward wealth despite violence and moral compromise.\n" +
+        "Wasteland\tOliver Tree\tFocus;Energetic\twrong\tBittersweet;Energetic\t1797930456427\tBreaking free from a destructive situation through determination and self-rescue.\n" +
+        "Zim Zimma\tJoyner Lucas\tFocus;Energetic\tright\t\t1797930462119\tFlexing wealth, skill, and superiority with unstoppable confidence and aggression.\n"
+
+    private fun p8(): String = "wav bigger\tJuice WRLD\tFocus;Energetic\tright\t\t1797930483779\tHigh-energy flexing about wealth, weapons, and dominance through aggression and drug dealing.\n" +
+        "Bandit\tJuice WRLD\tEnergetic;Focus;Romantic\twrong\tEnergetic;Focus\t1797930533759\tBoasting about swagger, conquering attraction, and unstoppable confidence.\n" +
+        "Mad IQs\tI DONT KNOW HOW BUT THEY FOUND ME\tFocus;Energetic\twrong\tBittersweet;Energetic\t1797930553143\tUnstoppable determination to survive and resist manipulation in a corrupt system.\n" +
+        "Move to the Ocean\tBrick + Mortar\tFocus;Energetic;Bittersweet\twrong\tBittersweet;Energetic\t1797930580531\tPushing through hardship and darkness to stand stronger together.\n" +
+        "The Real Slim Shady\tEminem\tEnergetic;Focus;Happy\twrong\tEnergetic\t1797930707066\tEminem asserts his real identity and fearless irreverence against imitators.\n" +
+        "HOLIDAY\tLil Nas X\tFocus;Happy;Energetic\twrong\tEnergetic;Focus\t1797930722630\tCelebrating unstoppable success and self-made dominance in the game.\n" +
+        "I Know What You Want (with G Herbo) [v2]\tJuice WRLD\tFocus;Groovy\tright\t\t1797931338351\tFlexing wealth, power, and fearlessness in the trap game.\n" +
+        "Hell (v2)\tJuice WRLD\tFocus;Groovy\twrong\tBittersweet;Groovy\t1797931431055\tNumbing psychological pain with drugs while projecting confidence and wealth.\n" +
+        "Stand Up (feat The Bloody Beetroots)\tImagine Dragons, Dan Reynolds\tFocus;Energetic\twrong\tBittersweet;Energetic\t1797931459287\tA fierce call to accountability for systemic racism and police brutality.\n" +
+        "Monster\tImagine Dragons\tFocus;Groovy\twrong\tGroovy;Sad\t1797931675326\tFighting inner demons and darkness while standing against fear and self-doubt.\n" +
+        "Can't Hold Us (feat Ray Dalton)\tMacklemore\tEnergetic;Focus;Happy\tright\t\t1797931696422\tUnstoppable celebration of earning success through hard work and staying true to yourself.\n" +
+        "RAGE!\tLil Skies\tEnergetic;Focus\tright\t\t1797931717193\tAggressive hype anthem about swagger, wealth, and unstoppable dominance.\n" +
+        "Repo (feat. Juice WRLD) [v3]\tJuice WRLD\tEnergetic;Focus\tright\t\t1797931766054\tBoastful flex about taking what you want and living carelessly.\n" +
+        "Take 2\tJuice WRLD\tFocus;Energetic\tright\t\t1797931791996\tFlexing wealth, power, and unstoppable confidence with aggressive swagger.\n" +
+        "Tiptoe\tImagine Dragons\tFocus;Energetic\tright\t\t1797931833935\tMove quietly and strategically upward, don't let others see your ascent.\n" +
+        "Do It Myself\tRuss\tGroovy;Focus\tright\t\t1797931880026\tUnstoppable self-made determination: succeeding alone through grit and refusing to wait for anyone.\n" +
+        "Dismissed\tJuice WRLD\tEnergetic;Focus\tright\t\t1797931936717\tFlexing riches, drugs, and supremacy over rivals and dismissing exes.\n" +
+        "KTM Drip\tJuice WRLD\tEnergetic;Focus\tright\t\t1797931948547\tFlaunting wealth, status, and lifestyle dominance with braggadocio and party energy.\n" +
+        "Barbarian\tJuice WRLD\tEnergetic;Focus\tright\t\t1797931951302\tCelebrating success and excess through boastful swagger and substance abuse.\n" +
+        "Not Afraid\tEminem\tEnergetic;Focus\twrong\tGroovy;Focus\t1797931986993\tBreaking free from demons and committing to recovery with unstoppable confidence.\n" +
+        "Relapse\tJuice WRLD\tEnergetic;Focus\tright\t\t1797932003922\tFlexing wealth, status and confidence while boasting about partying and substance use.\n" +
+        "wav tempted\tJuice WRLD\tFocus;Energetic\tright\t\t1797932023156\tFlexing wealth, status, and dominance with unstoppable confidence and bravado.\n" +
+        "Congratulations (feat Quavo)\tPost Malone\tFocus;Energetic;Happy\twrong\tGroovy;Focus\t1797932055731\tCelebrating hard-won success and proving doubters wrong after years of ambition.\n" +
+        "Miracle\tImagine Dragons\tFocus;Happy;Energetic\tright\t\t1797932078063\tRefusing to compromise yourself, chasing greatness through perseverance and authenticity.\n" +
+        "What's Brakkin'? (with Offset) [v2]\tJuice WRLD\tFocus;Energetic\twrong\tGroovy;Focus\t1797932141275\tFlexing wealth, power, and unstoppable confidence in the streets.\n" +
+        "FUN!\tVince Staples\tFocus;Energetic\tright\t\t1797932147295\tFlexing wealth and status while claiming just want fun, not trouble.\n" +
+        "White Iverson\tPost Malone\tFocus;Happy;Groovy\twrong\tGroovy;Focus\t1797932187982\tFlexing wealth, skill, and swagger while chasing money and legacy like a basketball star.\n" +
+        "Ain't Nobody But Me\tFitz and The Tantrums\tFocus;Energetic;Happy\twrong\tEnergetic;Focus\t1797932284476\tEmbrace who you are and refuse to change, even when struggling and uncertain.\n" +
+        "Reach Freestyle\tJuice WRLD\tFocus;Energetic\tright\t\t1797932331715\tFlexing wealth, status and confidence with aggressive bravado and competitive swagger.\n" +
+        "Never Switch\tJuice WRLD\tFocus;Energetic\tright\t\t1797932335795\tUnwavering loyalty and dominance, refusing to back down from threats.\n" +
+        "Scarface (with Gunna)\tJuice WRLD\tFocus;Groovy\tright\t\t1797932352838\tFlexing wealth, power and street credibility with unstoppable confidence and aggression.\n" +
+        "Kirby's Selecta\tJuice WRLD\tFocus;Energetic\tright\t\t1797932355007\tFlexing wealth, toughness, and indifference to consequences with aggressive swagger.\n" +
+        "Mannequin Challenge (feat. Juice WRLD)\tYoung Thug, Juice WRLD\tEnergetic;Focus\tright\t\t1797932364866\tFlexing wealth, status and reckless confidence without consequence or restraint.\n" +
+        "Matt Hardy 999\tTrippie Redd, Juice WRLD\tEnergetic;Focus\tright\t\t1797932368291\tFlaunting wealth, status and unstoppable confidence in the streets.\n" +
+        "Dreams Unfold\tJoyner Lucas\tFocus;Energetic\tright\t\t1797932375003\tCelebrating wealth, power, and rising from poverty to become unstoppable.\n" +
+        "Tag (v2)\tJuice WRLD\tFocus;Energetic\twrong\tGroovy;Focus\t1797932425296\tRising from poverty through hustle and street life, refusing to go back.\n" +
+        "Move\tSaint Motel\tFocus;Energetic;Happy;Romantic\twrong\tHappy;Energetic;Focus\t1797932486859\tPush through desire and inaction with unstoppable momentum and determination.\n" +
+        "Road Runners\tJuice WRLD\tFocus;Groovy\tright\t\t1797932539233\tLiving recklessly and proudly as a successful hustler drowning in money, drugs, and status.\n" +
+        "AP TikTok\tJuice WRLD\tFocus;Energetic;Happy\twrong\tEnergetic;Focus\t1797932584001\tFlexing material success and self-belief while pushing through life's pressure.\n" +
+        "The Verge\tImagine Dragons\tFocus;Energetic\twrong\tHappy;Energetic;Focus\t1797932638023\tBreaking free from past mistakes and pushing forward with determination.\n" +
+        "On The Rise\tJuice WRLD\tEnergetic;Focus;Romantic\twrong\tGroovy;Focus\t1797932671137\tCelebrating rising wealth, status, and dominance with unstoppable confidence and swagger.\n" +
+        "No Limit No Hook (v2)\tJuice WRLD\tFocus;Energetic\twrong\tGroovy;Focus\t1797932714881\tFlexing wealth, power and status over competitors with relentless confidence.\n" +
+        "Just Don't Give a F  k\tEminem\tEnergetic;Focus\tright\t\t1797932720987\tAggressive confidence and nihilistic defiance wrapped in raw lyrical skill and competitive dominance.\n" +
+        "Hard To Digest\tJuice WRLD\tEnergetic;Focus\tright\t\t1797932729286\tUnstoppable confidence and street credibility overcoming obstacles with force.\n" +
+        "I Ain't Worried (Collins String Version)\tOneRepublic\tFocus;Happy;Energetic\twrong\tHappy;Groovy;Focus\t1797932753596\tBrush off worry and seize the moment with unstoppable self-belief.\n" +
+        "Heavydirtysoul\ttwenty one pilots\tEnergetic;Focus\twrong\tBittersweet;Energetic\t1797932792342\tBattling inner demons and asking for salvation from a corrupted mind.\n" +
+        "Misfit\tJuice WRLD\tEnergetic;Focus\twrong\tBittersweet;Energetic\t1797932850659\tA hustler's swagger masked by inner pain and displacement.\n" +
+        "PEOPLE OUTSIDE\tKFlay, 2XT & K.Flay\tFocus;Energetic;Happy\twrong\tEnergetic;Focus\t1797932893472\tStop hesitating and jump into the party, seize the moment with swagger and energy.\n" +
+        "Intoxicated (feat Tech N9ne, TXX Will & Bakarii)\tBig Scoob\tEnergetic;Focus;Happy\twrong\tEnergetic;Focus\t1797932918771\tCelebrating a night of drinking, partying, and unstoppable swagger with zero regrets.\n" +
+        "Don't Nobody Want None\tTech N9ne\tFocus;Energetic\tright\t\t1797932928597\tTech N9ne dominates competition with unmatched skill and swagger.\n" +
+        "No Love (feat Lil Wayne)\tEminem\tEnergetic;Focus\twrong\tEnergetic;Focus;Romantic\t1797933028219\tRejecting those who doubted you and proving your dominance through relentless skill.\n" +
+        "Irony\tJuice WRLD\tEnergetic;Focus\tright\t\t1797933050450\tFlexing wealth and status while spiraling through drug addiction and self-destruction.\n" +
+        "Small Talk\tCal Scruby\tFocus;Energetic\twrong\tGroovy;Focus\t1797933118413\tRising above struggle through self-belief and refusing superficial connections.\n" +
+        "GO STUPID GO CRAZY\tAdam Oh\tFocus;Energetic\tright\t\t1797933142831\tBoasting about talent, success, and unstoppable momentum with cocky swagger.\n" +
+        "Miles Away\tJuice WRLD\tFocus;Energetic\tright\t\t1797933160766\tFlaunting wealth, status and swagger while dismissing haters and rivals.\n" +
+        "Highscore\tPanda Eyes\tEnergetic;Focus;Happy\tright\t\t1797933186057\tAn upbeat, high-energy instrumental celebrating winning and peak performance.\n" +
+        "Blue Suede\tVince Staples\tEnergetic;Focus\tright\t\t1797933218811\tGrit and survival in street life, wanting better while navigating violence and poverty.\n" +
+        "Ever Since U Left Me (I Went Deaf)\tFrench Montana\tFocus;Energetic\tright\t\t1797933223504\tCelebrating wealth, success, and moving on after a breakup with swagger.\n" +
+        "Drop the Bomb On 'Em\tEminem\tFocus;Energetic\tright\t\t1797933242358\tAggressive battle rap showcasing superior skill and threatening lyrical dominance over rivals.\n" +
+        "Speed Me Up (v2)\tJuice WRLD\tFocus;Energetic\tright\t\t1797933244659\tUnstoppable pursuit of success, refusing to slow down or be held back.\n" +
+        "Leave Me Dead\tJuice WRLD\tEnergetic;Focus\tright\t\t1797933286632\tUnstoppable rise to power and wealth, refusing to be held back or changed.\n" +
+        "The Bees Knees\tJuice WRLD\tEnergetic;Focus\twrong\tGroovy;Focus\t1797933349486\tBoastful flex over fast-living lifestyle fueled by drugs and wealth.\n" +
+        "So What  (Episode 01)\tVince Staples\tFocus;Energetic\tright\t\t1797933353112\tBrush off criticism and stay true to yourself no matter what others say.\n" +
+        "Wild Child\tImagine Dragons\tFocus;Energetic\tright\t\t1797933374203\tRefusing to be defined by others' curses, a fighter who survives and thrives.\n" +
+        "In A Mix\tJuice WRLD\tFocus;Energetic;Happy\twrong\tEnergetic;Focus\t1797933395373\tCelebrating wealth, confidence, and a carefree lifestyle of indulgence and status.\n" +
+        "Soda Pop (with Roddy Ricch)\tJuice WRLD\tEnergetic;Focus\tright\t\t1797933406895\tFlexing wealth, status, and lifestyle dominance with unstoppable confidence.\n" +
+        "OREO (feat. Matt Ox)\tJuice WRLD\tEnergetic;Focus\tright\t\t1797933421836\tFlexing wealth, status, and sexual conquest with aggressive confidence and bravado.\n" +
+        "RAPSTAR\tPolo G\tGroovy;Focus\twrong\tBittersweet;Groovy;Focus\t1797933469696\tCelebrating wealth and status while battling hidden depression and trauma.\n" +
+        "POP\tRamirez\tEnergetic;Focus;Happy\twrong\tEnergetic;Focus\t1797933493961\tCelebrating wealth, power, and living a lavish player lifestyle without constraints.\n" +
+        "Greatest\tEminem\tEnergetic;Focus\tright\t\t1797933527970\tEminem asserts his unmatched skill and legacy despite criticism.\n" +
+        "#Monkeybars\tCal Scruby\tFocus;Energetic\tright\t\t1797933538226\tFlexing wealth, confidence and dominance over doubters and competitors.\n" +
+        "Not Ready to Die\tAvenged Sevenfold\tEnergetic;Focus\twrong\tBittersweet;Energetic;Focus\t1797933568114\tRefusing to surrender despite darkness and threats, fighting to survive and stay in control.\n" +
+        "The Hype\ttwenty one pilots\tFocus;Energetic\twrong\tHappy;Energetic;Focus\t1797933589690\tPush through self-doubt and ignore external negativity to find your strength.\n" +
+        "Kid\tImagine Dragons\tFocus;Happy;Energetic\tright\t\t1797933656502\tA motivational push to stay focused and keep striving toward your dreams.\n" +
+        "Shepherd of Fire\tAvenged Sevenfold\tEnergetic;Focus\tright\t\t1797933686746\tA dark figure of temptation and manipulation offering false salvation and control.\n" +
+        "Persona (v3)\tJuice WRLD\tFocus;Groovy\tright\t\t1797933745959\tFlexing wealth, power, and dominance with unstoppable confidence and bravado.\n" +
+        "Don't Kill My Vibe\tSigrid\tBittersweet;Energetic;Focus\tright\t\t1797933799302\tStanding up to someone trying to diminish your confidence and spirit.\n" +
+        "Hectic\tJuice WRLD\tFocus;Energetic\tright\t\t1797933810451\tFlexing power and status with threats and sexual boasting.\n" +
+        "All In\tJuice WRLD\tEnergetic;Focus\tright\t\t1797933830012\tPushing through numbness and chaos with unstoppable intensity and commitment.\n" +
+        "Whip\tJuice WRLD\tFocus;Energetic\tright\t\t1797933862762\tCelebrating success, flaunting wealth and status after overcoming struggle.\n"
+
+    private fun p9(): String = "#ImSippinTeaInYoHood\tXXXTENTACION\tEnergetic;Focus\tright\t\t1797933881314\tFlexing dominance and intimidating rivals with violent, confrontational bravado.\n" +
+        "Honestly (feat. Juice WRLD) [v3]\tJuice WRLD\tFocus;Energetic;Happy\twrong\tGroovy;Focus\t1797933996651\tRising from poverty to wealth and refusing to let it go to his head.\n" +
+        "HeMotions\tJuice WRLD\tFocus;Romantic;Groovy\twrong\tBittersweet;Groovy;Romantic\t1797934056589\tPushing through inner turmoil and substance use to stay ahead and keep love.\n" +
+        "Lane Boy\ttwenty one pilots\tEnergetic;Focus\twrong\tBittersweet;Energetic\t1797934117445\tRejecting conformity to stay true to yourself and your art.\n" +
+        "Substance\tJuice WRLD\tFocus;Energetic\twrong\tBittersweet;Groovy\t1797934170757\tFlexing wealth and power while using drugs to escape inner turmoil and paranoia.\n" +
+        "Everyday\tMarshmello\tEnergetic;Focus\tright\t\t1797934183965\tCelebrating a day of personal victory while wrestling with the cost of ambition and fame.\n" +
+        "Enemies (feat DaBaby)\tPost Malone\tEnergetic;Focus\twrong\tBittersweet;Energetic\t1797934256982\tRising above former friends who abandoned you in success, with swagger and no regrets.\n" +
+        "Bully\tShinedown\tEnergetic;Focus\twrong\tBittersweet;Energetic\t1797934269626\tStanding up to bullying and refusing to be victimized anymore.\n" +
+        "Armed And Dangerous\tJuice WRLD\tEnergetic;Focus;Happy\twrong\tEnergetic;Focus\t1797934329373\tFlexing riches, power, and unstoppable confidence in the moment.\n"
 }

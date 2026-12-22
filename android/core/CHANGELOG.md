@@ -6,6 +6,7 @@ What's new in each update of Radon Player, the newest at the top, from 4.0 on. E
 
 - **Your moods kept for good, always:** the "Keep it for good?" question is gone. Every mood you choose yourself (the Tagger, Not this mood, the Mood quiz, Check these, Queued mood edits, Mood is right/wrong) is kept: no scan, rescan or reset ever changes it. The moods you once saved with "No: a rescan may change it" are made for good when you update, so a rescan won't touch them either.
 - **Mood examples never changed by a rescan:** the examples that come with the app and your own keep their moods through any scan, rescan or reset. Only Settings' Clear your own moods and Remove all moods take them off, and only when you ask.
+- **311 more mood examples:** the owner's newest examples come with the app (729 in all), so everyone's moods are worked out with them, and the AI reading the words learns from them.
 
 ## 8.4.36: Multi-queue, "keep listening", "cancel", and the DJ always answers (Android, Windows and Linux)
 
