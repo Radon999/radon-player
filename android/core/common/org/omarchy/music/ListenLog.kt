@@ -54,17 +54,18 @@ object ListenLog {
     // (8.4.41, the owner's: "with hands-free, I almost never use the search bar… if I queue or multi-queue a song with
     // hands-free, it counts towards [Most searched]. If I tell you to play an album, or most played, etc., I don't want
     // it to count") A song asked for by name, hands-free: it counts as searched for when it plays, and as asked for by
-    // voice (the DJ's set "You ask for these").
+    // voice (the DJ's set "Searched & asked for").
     private val voiceAsked = HashMap<String, Int>()   // a song (its key): how many times it was asked for and is still to play
     fun askedByVoice(tracks: List<Track>) = synchronized(voiceAsked) {
         if (voiceAsked.size > 2000) voiceAsked.clear()
         for (t in tracks) voiceAsked.merge(songKey(t).toString(), 1, Int::plus)
     }
 
-    /** (blocking) The songs asked for by name, hands-free, and how many times each played that way: (title, artist) by
-     *  [Stats.statsKey], most asked first. */
+    /** (blocking) The songs searched for (the search bar) or asked for by name, hands-free, and how many times each
+     *  played that way: (title, artist) by [Stats.statsKey], most first. (8.4.41, the owner's: "the set will also include
+     *  songs that you search for often, for people that don't have hands-free enabled") */
     fun voiceCounts(): List<Pair<Pair<String, String>, Int>> = runCatching {
-        all().filter { it.voice }.groupBy { Stats.statsKey(it.title, it.artist) }.map { (k, l) -> k to l.size }.sortedByDescending { it.second }
+        all().filter { it.search || it.voice }.groupBy { Stats.statsKey(it.title, it.artist) }.map { (k, l) -> k to l.size }.sortedByDescending { it.second }
     }.getOrDefault(emptyList())
 
     // Radio and ∞ (autoplay) count only for the songs they themselves put in the queue: not for the song you picked

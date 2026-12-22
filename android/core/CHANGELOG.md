@@ -2,10 +2,10 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
-## 8.4.41: Hands-free counts as searching, and a DJ set of the songs you ask for (Android, Windows and Linux)
+## 8.4.41: Hands-free counts as searching, and a DJ set of the songs you search for or ask for (Android, Windows and Linux)
 
 - **Hands-free counts in Most searched (Wrapped):** a song you ask for by name with hands-free (one command, several commands, or multi-queue) now counts as searched for when it plays, as a song from the search bar does. Albums, playlists, "most played by an artist" and other sets you ask for never count: only songs asked for one at a time.
-- **New DJ set, "You ask for these":** the songs you ask for by name most with hands-free (the same ones: a song at a time or multi-queue, never albums or sets), twice or more each. The DJ introduces it with lines like "You frequently ask me to play these ones". Say "my most requested songs" to ask for it. It starts filling as you ask for songs from this version on.
+- **New DJ set, "Searched & asked for":** the songs you search for most, or ask for by name with hands-free (a song at a time or multi-queue, never albums or sets), twice or more each, so people without hands-free get it too. The DJ introduces it with lines like "You frequently search for or ask me to play these ones". Say "my most requested songs" to ask for it.
 
 ## 8.4.40: Sets play out, lyrics cards save in the background, favourite scenes by colour (Android, Windows and Linux)
 

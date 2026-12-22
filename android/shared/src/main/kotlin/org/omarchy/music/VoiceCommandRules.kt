@@ -428,7 +428,7 @@ object VoiceCommandRules {
         cmd("Your most replayed by an artist (always the top ones, even if you heard them lately)", "my most replayed songs by <artist>", "the <artist> songs I put on repeat")
         cmd("What you've been into lately", "a set based on what I've been listening to recently", "my recent favorites", "on repeat")
         cmd("Your most played and replayed", "my most played songs", "can't let go", "this month's obsessions", "old obsessions")
-        cmd("The songs you ask for most (a song at a time, or multi-queue)", "my most requested songs", "the songs I always ask for")
+        cmd("The songs you search for or ask for most", "my most requested songs", "the songs I always ask for")
         cmd("Back in time", "throwbacks", "rediscover", "a year ago today", "my mood a year ago")
         cmd("Something new", "something new", "discover new artists", "deep cuts", "artist spotlight")
         cmd("More sets", "songs I never skip", "one-hit wonders", "second chances", "unreleased", "streaks")

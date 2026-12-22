@@ -84,7 +84,7 @@ class DjBehaviourTest {
         // Every mood is a set of its own (the owner, 2026-11-14; 8.4: Party and Hype are Energetic, Chill is Calm, Dark and Intense are Sad; 8.4.3: Groovy)
         assertEquals(listOf("mood:Energetic", "mood:Happy", "mood:Calm", "mood:Groovy", "mood:Dreamy", "mood:Focus",
             "mood:Romantic", "mood:Friendship", "mood:Sad", "mood:Bittersweet"), Dj.MOOD_KINDS)
-        // the kinds that aren't moods (8.4.41: You ask for these), the 10 mood sets (8.4.25: Friendship), and the 3 made only from songs you picked
+        // the kinds that aren't moods (8.4.41: Searched & asked for), the 10 mood sets (8.4.25: Friendship), and the 3 made only from songs you picked
         assertTrue("voiceasked" in Dj.ORDER)
         assertEquals("the kinds there are", 31 + 10 + 3, (Dj.ORDER + listOf("unplayed", "artist", "mix")).distinct().size)
     }

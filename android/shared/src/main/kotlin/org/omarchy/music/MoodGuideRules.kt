@@ -101,7 +101,7 @@ object MoodGuideRules {
         "Not skipped this month" to "Songs played this month and heard to the end every time.",
         "Second chances" to "Songs you skip a lot, in case the mood is right this time.",
         "Unreleased corner" to "Songs from your Unreleased folders.",
-        "You ask for these" to "The songs you ask for by name most with hands-free (a song at a time, or multi-queue): twice or more each.",
+        "Searched & asked for" to "The songs you search for most, or ask for by name with hands-free (a song at a time, or multi-queue; not albums or sets): twice or more each.",
         "Streaks" to "Songs you've played on most days this past week.",
         "Can't let go" to "The songs you've let play again (Repeat one) most, ever.",
         "This month's obsessions" to "What you've had on Repeat one in the last 30 days.",

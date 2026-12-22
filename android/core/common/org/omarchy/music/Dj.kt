@@ -68,7 +68,7 @@ object Dj {
         "moodmix" to "Mood mix", "spotlight" to "Artist spotlight", "album" to "Album moment", "yearago" to "On this day",
         "decade" to "Decade trip", "onehit" to "One-hit wonders", "neverskip" to "Not skipped this month", "second" to "Second chances",
         "unreleased" to "Unreleased corner", "streak" to "Streaks", "loops" to "Can't let go", "loopsmonth" to "This month's obsessions",
-        "loopsthen" to "Old obsessions", "likeloops" to "Like your repeats", "voiceasked" to "You ask for these",
+        "loopsthen" to "Old obsessions", "likeloops" to "Like your repeats", "voiceasked" to "Searched & asked for",
         // (8.4, the owner's)
         "journey" to "Mood journey", "nightdrive" to "Night drive", "samemood" to "Same mood, new artist", "opposite" to "Opposite day",
         "tempo" to "Tempo matched", "about" to "Songs about", "moodyearago" to "Your mood a year ago")
@@ -1552,9 +1552,9 @@ object Dj {
     }
 
     /** (8.4.41, the owner's: "a new set type for the DJ… songs that are frequently asked for with hands-free. When the
-     *  set comes on, you could say something like, you frequently ask me to play these ones") The songs you've asked for
-     *  by name most, hands-free (a song at a time, or multi-queue; not albums or sets): twice or more each, the most
-     *  asked likeliest. Your own copies. */
+     *  set comes on, you could say something like, you frequently search for or ask me to play these ones") The songs
+     *  you've searched for (the search bar) or asked for by name most, hands-free (a song at a time, or multi-queue; not
+     *  albums or sets): twice or more each, the most looked for likeliest. Your own copies. */
     private fun setVoiceAsked(taste: Taste): Pair<List<Track>, String>? {
         val counts = ListenLog.voiceCounts().filter { it.second >= 2 }
         if (counts.size < 3) return null
@@ -1566,10 +1566,10 @@ object Dj {
         if (songs.size < 3) return null
         val s = songs[0]
         return songs to say("voiceasked",
-            "You frequently ask me to play these ones, so here they are without asking. Starting with ${q(s)}.",
-            "Your most requested. You keep asking me for these, like ${q(s)} by ${by(s)}.",
-            "I've noticed you ask for these a lot. ${q(s)} first.",
-            "Saving you the trouble of asking: ${names(songs, 3)}, the ones you request most.")
+            "You frequently search for or ask me to play these ones, so here they are. Starting with ${q(s)}.",
+            "The ones you keep looking for. You search for or ask me for these a lot, like ${q(s)} by ${by(s)}.",
+            "You frequently search for or ask me to play these. ${q(s)} first.",
+            "Saving you the search: ${names(songs, 3)}, the ones you look for most.")
     }
 
     /** Unreleased corner: songs from your Unreleased folders. */
