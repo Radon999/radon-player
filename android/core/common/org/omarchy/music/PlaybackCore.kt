@@ -65,6 +65,8 @@ object PlaybackCore {
         /** (8.4.33, the owner's) The DJ's queue with the DJ off though you never stopped it (something outside the app
          *  turned it off): it's back on (true), so its queue never runs on into another one. */
         fun backOnIfDropped(): Boolean = false
+        /** (8.4.38) The DJ's queue ran out and it's waiting for its next set (nothing playing meanwhile). */
+        val waiting: Boolean get() = false
         /** A song ran out by itself: the DJ sees to it that the music goes on. */
         fun songEnded()
     }
@@ -242,7 +244,9 @@ object PlaybackCore {
         val many = if (ts.size > 1) "${ts.size} songs" else "“${ts[0].title}”"
         Music.toast(if (ts.size > 1) "$many ${if (how == "next") "play next" else "added to the queue"}"
               else "${if (how == "next") "Playing next" else "Added to the queue"}: $many")
-        if (ended) next()
+        // (8.4.38, the owner's: a song asked for at the end of a set was dropped for the next set) the DJ waiting for its
+        // next set: your song plays now, and the set follows it
+        if (ended || (djSide.on && djSide.waiting && index + 1 < queue.size)) next()
     }
 
     fun unqueueMany(indices: Collection<Int>) {

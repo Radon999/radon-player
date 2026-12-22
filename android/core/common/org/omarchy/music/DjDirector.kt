@@ -876,12 +876,18 @@ object DjDirector {
             return true
         }
         override fun hush() = djHush()
+        override val waiting: Boolean get() = djWaiting
         // The next set queued as soon as the last one queued begins (not two songs before the end: skipping through a
         // set got there before it was picked, and the old song played on until it was)
         override fun songLoading(t: Track) {
             // A song of your own played in the DJ's run (queued by you): remembered as the DJ's are, so its next sets
             // don't bring it straight back
             if (dj.on && t.dj == 0) runCatching { Dj.played(listOf(t)) }
+            // (8.4.38, the owner's: "I told it to play a song… the set change took over, removing the song from the queue
+            // and playing the new set. It should have played that song I added first") A song is on now (one you added
+            // while the DJ waited for its next set): nobody's waiting, so the set, once there, goes after it and doesn't
+            // jump over it
+            if (djWaiting) { djWaiting = false; if (djBusy == WAITING) djBusy = null }
             djAnnounce(t)
             if (index >= queue.size - 2 || (t.dj > 0 && queue.lastOrNull()?.dj == t.dj)) djMore()
         }

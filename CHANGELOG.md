@@ -4,6 +4,10 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 8.4.38: A song you ask for at the end of a DJ set plays before the next set (Android, Windows and Linux)
+
+- **Your song first, then the next set:** asking for a song (by voice or from its options) right as a DJ set ended, while the DJ was still getting its next set ready, put your song in the queue, but the new set then jumped over it and it never played. Now your song plays straight away, and the next set follows it.
+
 ## 8.4.37: Your moods and mood examples are never changed by a rescan (Android, Windows and Linux)
 
 - **Your moods kept for good, always:** the "Keep it for good?" question is gone. Every mood you choose yourself (the Tagger, Not this mood, the Mood quiz, Check these, Queued mood edits, Mood is right/wrong) is kept: no scan, rescan or reset ever changes it. The moods you once saved with "No: a rescan may change it" are made for good when you update, so a rescan won't touch them either.
