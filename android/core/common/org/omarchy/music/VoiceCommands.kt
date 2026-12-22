@@ -76,7 +76,8 @@ object VoiceCommands {
         }) { res ->
             val found = res.orEmpty().mapNotNull { it.second }.distinctBy { it.id }
             val missed = res.orEmpty().filter { it.second == null }.map { (a, _) -> a.title + if (a.artist.isNotBlank()) " by " + a.artist else "" }
-            if (found.isNotEmpty()) addNext(found, now = false)
+            // (8.4.41, the owner's) songs asked for one by one: Most searched (Wrapped) and the DJ's "You ask for these"
+            if (found.isNotEmpty()) { ListenLog.askedByVoice(found); addNext(found, now = false) }
             when {
                 found.isEmpty() -> reply("multi_none")
                 found.size == 1 -> reply("multi_one", found[0])
@@ -388,6 +389,9 @@ object VoiceCommands {
      *  not skip the current playing song… it puts it next… and the DJ says… playing it after this song") right after the
      *  song that's on, "play" included; with nothing on, it plays. */
     private fun place(s: Track, how: String) {
+        // (8.4.41, the owner's) a song asked for by name: Most searched (Wrapped) and the DJ's "You ask for these" (not
+        // an album, a playlist or a set: those aren't songs asked for one by one)
+        ListenLog.askedByVoice(listOf(s))
         when (how) {
             "end" -> { Music.enqueue(listOf(s), "queue"); reply("add_end", s) }
             else -> {

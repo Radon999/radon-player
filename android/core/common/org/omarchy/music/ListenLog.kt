@@ -22,6 +22,7 @@ object ListenLog {
         val out: String = "",             // the output's name ("Sony WF-1000XM6", "Built-in speaker")
         val outKind: String = "",         // speaker, bluetooth, car, usb, wired…
         val search: Boolean = false,      // picked from search results
+        val voice: Boolean = false,       // (8.4.41) asked for by name, hands-free (a song at a time, or multi-queue)
     )
 
     /** Seconds of a song less than this aren't written down (a tap past it). */
@@ -49,6 +50,22 @@ object ListenLog {
             for (t in tracks) queuedFrom.getOrPut(songKey(t).toString()) { ArrayDeque() }.addLast(listName)
         }
     }
+
+    // (8.4.41, the owner's: "with hands-free, I almost never use the search bar… if I queue or multi-queue a song with
+    // hands-free, it counts towards [Most searched]. If I tell you to play an album, or most played, etc., I don't want
+    // it to count") A song asked for by name, hands-free: it counts as searched for when it plays, and as asked for by
+    // voice (the DJ's set "You ask for these").
+    private val voiceAsked = HashMap<String, Int>()   // a song (its key): how many times it was asked for and is still to play
+    fun askedByVoice(tracks: List<Track>) = synchronized(voiceAsked) {
+        if (voiceAsked.size > 2000) voiceAsked.clear()
+        for (t in tracks) voiceAsked.merge(songKey(t).toString(), 1, Int::plus)
+    }
+
+    /** (blocking) The songs asked for by name, hands-free, and how many times each played that way: (title, artist) by
+     *  [Stats.statsKey], most asked first. */
+    fun voiceCounts(): List<Pair<Pair<String, String>, Int>> = runCatching {
+        all().filter { it.voice }.groupBy { Stats.statsKey(it.title, it.artist) }.map { (k, l) -> k to l.size }.sortedByDescending { it.second }
+    }.getOrDefault(emptyList())
 
     // Radio and ∞ (autoplay) count only for the songs they themselves put in the queue: not for the song you picked
     // that the radio grew from, nor for anything you chose while a radio happened to be on.
@@ -87,9 +104,10 @@ object ListenLog {
             splitArtists(t.artist).any { norm(it) == norm(from) } -> kind = "artist"
         }
         val o = Music.outputNow
-        val searched = fromSearch || searchPick == t.id
+        val voice = synchronized(voiceAsked) { voiceAsked[key]?.let { n -> if (n <= 1) voiceAsked.remove(key) else voiceAsked[key] = n - 1; true } ?: false }
+        val searched = fromSearch || searchPick == t.id || voice
         if (searched) searchPick = null
-        open = Entry(now().toLong(), 0.0, t.title, t.artist, t.album, t.id, from, kind, list, Music.shuffled, o.label, o.kind, searched)
+        open = Entry(now().toLong(), 0.0, t.title, t.artist, t.album, t.id, from, kind, list, Music.shuffled, o.label, o.kind, searched, voice)
         val k = kind
         Music.bg({ Signals.started(t, k) })   // a new song the DJ or autoplay brought: how it goes is written down
         savedAt = now()

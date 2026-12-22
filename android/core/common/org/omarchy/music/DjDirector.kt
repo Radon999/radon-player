@@ -650,6 +650,7 @@ object DjDirector {
         bg({ findSong(a) }) { t, _ ->
             if (!dj.on) return@bg
             if (t == null) { djSay(Spoken.humanize(Dj.addNotFound(a.title, a.artist), filler = 0.0)); return@bg }
+            ListenLog.askedByVoice(listOf(t))   // (8.4.41) a song asked for by name
             Music.enqueue(listOf(t), "next")
             djAsk(Dj.addedNext(t), OPEN + "2")
         }

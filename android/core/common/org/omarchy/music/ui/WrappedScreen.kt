@@ -1418,10 +1418,10 @@ private fun diarySlides(d: Wrapped.Data): List<Slide> {
         if (empty) DiaryEmpty("Your most searched songs")
         else if (log.searched.isEmpty()) {
             Text("Nothing from search yet", style = W.big)
-            Text("Songs you play from search, or put in the queue from it, show up here.", style = W.sub)
+            Text("Songs you play from search, or put in the queue from it, show up here, and songs you ask for by name with hands-free.", style = W.sub)
         } else {
             val s = log.searched[0]
-            Text("The songs you went looking for: played from search, or put in the queue from it", style = W.sub)
+            Text("The songs you went looking for: played from search, put in the queue from it, or asked for by name with hands-free", style = W.sub)
             Pic(s.pic, 150.dp)
             Text(s.title, style = W.big)
             Text("${s.artist} · started from search ${s.plays} time${if (s.plays != 1) "s" else ""}", style = W.sub)

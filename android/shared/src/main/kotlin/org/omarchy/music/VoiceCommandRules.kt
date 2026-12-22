@@ -184,6 +184,7 @@ object VoiceCommandRules {
         r("my repeat songs this month|this month's obsessions|what i've had on repeat this month|my obsessions this month", "set:loopsmonth"),
         r("(?:songs i )?can't let go(?: of)?|songs i (?:always |keep )?replay|my most (?:replayed|repeated|looped)(?: songs)?|the songs i (?:replay|repeat) (?:the )?most", "set:loops"),
         r("my old obsessions|old obsessions|what i used to have on repeat", "set:loopsthen"),
+        r("(?:play |give me |put on )?(?:the )?songs i (?:always |usually |often |keep )?ask (?:you )?(?:for|to play)(?: most)?|(?:play |give me |put on )?my (?:most )?(?:requested|requests)(?: songs)?|(?:play |give me )?(?:my )?most requested(?: songs)?", "set:voiceasked"),
         r("throwbacks?|(?:play )?(?:some )?old favou?rites|(?:play )?some old songs|a throwback set|take me back", "set:throwback"),
         r("rediscover|songs i haven't (?:heard|played|listened to) in a (?:while|long time)|forgotten (?:songs|favou?rites)|bring back some old ones", "set:rediscover"),
         r("my mood a year ago|what mood was i in a year ago", "set:moodyearago"),
@@ -427,6 +428,7 @@ object VoiceCommandRules {
         cmd("Your most replayed by an artist (always the top ones, even if you heard them lately)", "my most replayed songs by <artist>", "the <artist> songs I put on repeat")
         cmd("What you've been into lately", "a set based on what I've been listening to recently", "my recent favorites", "on repeat")
         cmd("Your most played and replayed", "my most played songs", "can't let go", "this month's obsessions", "old obsessions")
+        cmd("The songs you ask for most (a song at a time, or multi-queue)", "my most requested songs", "the songs I always ask for")
         cmd("Back in time", "throwbacks", "rediscover", "a year ago today", "my mood a year ago")
         cmd("Something new", "something new", "discover new artists", "deep cuts", "artist spotlight")
         cmd("More sets", "songs I never skip", "one-hit wonders", "second chances", "unreleased", "streaks")

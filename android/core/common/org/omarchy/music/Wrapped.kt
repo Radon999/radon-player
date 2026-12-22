@@ -62,7 +62,8 @@ object Wrapped {
         "Milestones" to "Songs and artists that reached 100, 250, 500, 1,000… plays, dated by the play that got them there.",
         "Playlists, devices and searches" to "Counted from version 3.0 on, on this device: how long you listened to each song, " +
             "the playlist, album, artist, search, DJ or radio it was played from, whether that list was shuffled, which output " +
-            "the sound went to (the car, earbuds, a speaker, the PC), and the songs you started from search results.",
+            "the sound went to (the car, earbuds, a speaker, the PC), and the songs you started from search results or asked for by " +
+            "name with hands-free (a song at a time or multi-queue; not albums, playlists or sets).",
         "Listener type" to "Mainstream or underground: how many fans your top artists have on Deezer. Shuffler or in order: " +
             "the listening diary above. Loyal or explorer: the share of your plays on your top 10 artists, and how many " +
             "artists were new to you. Night owl or early bird: the hours you play. Skipper or finisher: your skips.",

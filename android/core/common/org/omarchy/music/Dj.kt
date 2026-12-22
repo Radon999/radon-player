@@ -36,7 +36,7 @@ object Dj {
     /** A mood set's name: "Energetic, Party & Hype". */
     private fun groupName(g: List<String>) = if (g.size == 1) g[0] else g.dropLast(1).joinToString(", ") + " & " + g.last()
     val ORDER: List<String> get() = listOf("repeat", "fresh", "hour", "throwback", "discover", "spotlight", "deep", "rediscover", "yearago",
-        "mostplayed", "album", "genre", "decade", "like", "neverskip", "streak", "onehit", "second", "unreleased",
+        "mostplayed", "album", "genre", "decade", "like", "neverskip", "streak", "onehit", "second", "unreleased", "voiceasked",
         "loops", "loopsmonth", "loopsthen", "likeloops",
         "journey", "nightdrive", "samemood", "opposite", "tempo", "about", "moodyearago").filter { moodSetsOn || it !in MOOD_BASED } +
         (if (moodSetsOn) MOOD_KINDS else emptyList())
@@ -68,7 +68,7 @@ object Dj {
         "moodmix" to "Mood mix", "spotlight" to "Artist spotlight", "album" to "Album moment", "yearago" to "On this day",
         "decade" to "Decade trip", "onehit" to "One-hit wonders", "neverskip" to "Not skipped this month", "second" to "Second chances",
         "unreleased" to "Unreleased corner", "streak" to "Streaks", "loops" to "Can't let go", "loopsmonth" to "This month's obsessions",
-        "loopsthen" to "Old obsessions", "likeloops" to "Like your repeats",
+        "loopsthen" to "Old obsessions", "likeloops" to "Like your repeats", "voiceasked" to "You ask for these",
         // (8.4, the owner's)
         "journey" to "Mood journey", "nightdrive" to "Night drive", "samemood" to "Same mood, new artist", "opposite" to "Opposite day",
         "tempo" to "Tempo matched", "about" to "Songs about", "moodyearago" to "Your mood a year ago")
@@ -1551,6 +1551,27 @@ object Dj {
             "Another try for a few you tend to skip. If one still isn't for you, skip on.")
     }
 
+    /** (8.4.41, the owner's: "a new set type for the DJ… songs that are frequently asked for with hands-free. When the
+     *  set comes on, you could say something like, you frequently ask me to play these ones") The songs you've asked for
+     *  by name most, hands-free (a song at a time, or multi-queue; not albums or sets): twice or more each, the most
+     *  asked likeliest. Your own copies. */
+    private fun setVoiceAsked(taste: Taste): Pair<List<Track>, String>? {
+        val counts = ListenLog.voiceCounts().filter { it.second >= 2 }
+        if (counts.size < 3) return null
+        val byKey = HashMap<Pair<String, String>, Track>()
+        for (t in mySongs()) byKey.putIfAbsent(Stats.statsKey(t.title, t.artist), t)
+        val pool = counts.mapNotNull { (k, n) -> byKey[k]?.let { t -> (taste.mine[songKey(t)] ?: t) to Math.pow(Random.nextDouble(), 1.0 / n) } }
+            .sortedByDescending { it.second }.map { it.first }
+        val songs = pick(ok(taste, pool), SET, used)
+        if (songs.size < 3) return null
+        val s = songs[0]
+        return songs to say("voiceasked",
+            "You frequently ask me to play these ones, so here they are without asking. Starting with ${q(s)}.",
+            "Your most requested. You keep asking me for these, like ${q(s)} by ${by(s)}.",
+            "I've noticed you ask for these a lot. ${q(s)} first.",
+            "Saving you the trouble of asking: ${names(songs, 3)}, the ones you request most.")
+    }
+
     /** Unreleased corner: songs from your Unreleased folders. */
     private fun setUnreleased(taste: Taste): Pair<List<Track>, String>? {
         val paths = runCatching { Music.local.paths }.getOrDefault(emptyMap())
@@ -2181,6 +2202,7 @@ object Dj {
         "neverskip" -> setNeverSkipped(taste)
         "second" -> setSecondChance(taste)
         "unreleased" -> setUnreleased(taste)
+        "voiceasked" -> setVoiceAsked(taste)
         "streak" -> setStreak(taste)
         "loops" -> setLoops(taste)
         "loopsmonth" -> setLoopsMonth(taste)

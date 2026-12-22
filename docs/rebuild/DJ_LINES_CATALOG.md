@@ -709,3 +709,14 @@ The sets asked for by voice ("Hey DJ" / "Hey Radon"). Every spoken reply to a vo
 | loopsby | The {artist} songs you put on repeat most. {song} leads. |
 | loopsby | {artist}, the ones you couldn't let go of. Starting with {song}. |
 | loopsby | Your most replayed {artist}, beginning with {song}. |
+
+## You ask for these (8.4.41)
+
+The set of the songs asked for by name most with hands-free (`setVoiceAsked` in Dj.kt).
+
+| key | line |
+|---|---|
+| voiceasked | You frequently ask me to play these ones, so here they are without asking. Starting with ${q(s)}. |
+| voiceasked | Your most requested. You keep asking me for these, like ${q(s)} by ${by(s)}. |
+| voiceasked | I've noticed you ask for these a lot. ${q(s)} first. |
+| voiceasked | Saving you the trouble of asking: ${names(songs, 3)}, the ones you request most. |

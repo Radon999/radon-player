@@ -112,6 +112,10 @@ class VoiceCommandRulesTest {
     @Test fun sets() {
         fun set(s: String) = p(s).let { assertEquals("“$s”", "set", it.kind); it.a }
         assertEquals("mood:Focus", set("give me a focus set"))
+        // (8.4.41) the songs you ask for most, hands-free
+        assertEquals("voiceasked", set("play the songs I always ask for"))
+        assertEquals("voiceasked", set("play my most requested songs"))
+        assertEquals("voiceasked", set("my requests"))
         assertEquals("mood:Focus", set("something to work out to"))
         assertEquals("mood:Happy", set("play something happy"))
         assertEquals("mood:Calm", set("I want something calm"))
