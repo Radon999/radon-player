@@ -116,6 +116,17 @@
   .cmds details { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 18px; min-width: 0; }
   .cmds summary { cursor: pointer; font-family: var(--display); font-weight: 700; font-size: 1.1rem; }
   .cmds summary small { color: var(--muted); font-family: var(--body); font-weight: 400; font-size: .85rem; }
+  /* every part of the page folds open like the commands */
+  .folds { display: grid; gap: 12px; margin-top: 22px; }
+  details.fold { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 20px; min-width: 0; }
+  details.fold > summary { cursor: pointer; font-family: var(--display); font-weight: 700; font-size: 1.15rem; }
+  details.fold > summary small { color: var(--muted); font-family: var(--body); font-weight: 400; font-size: .85rem; margin-left: 6px; }
+  details.fold[open] > summary { margin-bottom: 4px; }
+  details.fold .points, details.fold .how { margin-top: 14px; }
+  details.fold .how li { background: var(--bg); }
+  details.fold > p.sub:first-of-type { margin-top: 10px; }
+  .foldall { display: flex; justify-content: flex-end; margin-top: 14px; }
+  .foldall button { font: inherit; font-size: .9rem; color: var(--accent); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
   .cmds ul { margin: 12px 0 0; padding-left: 18px; display: grid; gap: 10px; }
   .cmds li { color: var(--muted); }
   .cmds li b { color: var(--fg); font-weight: 600; }
@@ -159,6 +170,9 @@
       <div class="count"><b>150+</b><span>colours and blends</span></div>
     </div>
 
+    <div class="folds">
+    <details class="fold">
+      <summary>What you can do with the looks <small>18 things</small></summary>
     <ul class="points">
       <li><b>Follows the cover.</b> A preset that changes with every album: the cover's colours, and one of <a href="#scenes">322 scenes</a> made for that colour. Or let the song's energy pick, from <a href="#scenes">46 energy scenes</a>.</li>
       <li><b>Places and moments.</b> A hundred presets of somewhere to be: a beach with waves running up the sand, a sunset over the sea, a city at night, a fairground, a campfire, a harbour, a night swim.</li>
@@ -179,8 +193,10 @@
       <li><b>Change by itself, if you like.</b> Personalization shuffle puts on another preset, scene or energy scene every 5 to 30 minutes or with every song, from your favourites or from playlists of looks you make. Or pick one (or a playlist of them) for each part of the day. Both are off until you turn them on.</li>
       <li><b>Keep your visualizers.</b> Two switches make presets leave your own visualizers alone, so a preset brings only its looks.</li>
     </ul>
+    </details>
 
-    <h3 class="own">Or build your own</h3>
+    <details class="fold">
+      <summary>Or build your own <small>11 things</small></summary>
     <p class="sub">Nothing ready-made has to be the last word. Each of these has its own maker in the app, and what you make sits in the same menus as the ready-made ones.</p>
     <ul class="points">
       <li><b>Your own look.</b> Pick the colours, a fade, a glow, stars and effects.</li>
@@ -195,6 +211,8 @@
       <li><b>Yours on both devices.</b> What you make goes into backups and across to your other device.</li>
       <li><b>Yours to give away.</b> Any of them can be copied as a code for someone else to paste in.</li>
     </ul>
+    </details>
+    </div>
   </section>
 
   <section aria-labelledby="scenes">
@@ -204,6 +222,9 @@
       <div class="big">322</div>
       <p><b>322 ready-made scenes, up to twenty for each of 17 kinds of cover.</b> A scene is a whole backdrop for Now playing: effects behind the cover, a visualizer round it and another along the bottom, all drawn in the cover's own colour and all moving with the song.</p>
     </div>
+    <div class="folds">
+    <details class="fold">
+      <summary>How it works <small>8 things</small></summary>
     <ul class="how">
       <li><b>It reads the cover</b>The app takes the cover's main colour, and up to two sub-colours when the cover has several, and sorts the main one into one of 17 kinds: red, orange, yellow, lime, green, sea green, teal, sky blue, blue, violet, purple and pink, plus black and white, grey, misty, very dark and very pale.</li>
       <li><b>It picks a scene</b>Each kind has up to twenty scenes. The scene comes from the main colour, and the sub-colours are mixed in, so a pink cover with pale and sky blue in it gets a pink scene in all three colours. One is picked by chance when an album starts, never the one that was just on, and it stays for the whole album. The next album brings another.</li>
@@ -214,6 +235,8 @@
       <li><b>Change them, or make your own</b>Edit any scene right in the menu: its name, effects, two visualizers and their colours. Or make new ones for a colour, starting from any scene of that colour, and they come up with the ready-made ones.</li>
       <li><b>Or go by energy</b>Change scene type switches from the cover's colour to how lively the song is, on a scale of 1 (a quiet shore, a sunset, still water) to 10 (a party, a disco, a rave). There are 46 energy scenes, up to five for each step, still drawn in the cover's own colours. You can make your own for any step, and in those even the background's colours are yours to set.</li>
     </ul>
+    </details>
+    </div>
     <p class="sub">The scenes are made from the app's 200-odd effects, many of them drawn for the scenes: an eclipse, the Milky Way, jellyfish, koi, bamboo, hot-air balloons, crystals, pyramids, icebergs, butterflies and neon rain; places and nights out: a beach with waves, a waterfall, a volcano, a harbour, a Ferris wheel, a mirror ball, a laser show, a crowd and fireworks; and now a sunset and a sunrise, the moon over the sea, a lighthouse with its beam going round, a jungle, a cave and molten lava that bubbles on the beat. Every one is also in the Effects menu to use with any look.</p>
     <p><a class="btn quiet" href="gallery.html">See scenes in pictures, on the computer and the phone</a></p>
   </section>
@@ -229,21 +252,25 @@
     </ul>
     <p class="half"><b>Private by design.</b> The wake word is heard on the device itself, by a small model (about 18 MB, fetched once). Nothing is recorded or sent anywhere. The microphone stays ready while Hands-free is on, so on the phone a quiet notification says so.</p>
 
-    <h3 class="own">No need to speak to wake it</h3>
+    <div class="folds">
+    <details class="fold">
+      <summary>No need to speak to wake it <small>3 things</small></summary>
     <ul class="points">
       <li><b>Pause, then Next.</b> Pause the music with your headphones, the car's buttons, the lock screen or the keyboard's media keys, then press Next: a beep, and the DJ listens. Works with Hands-free on or off. In a loud car this is the surest way: the music stops, so you're heard easily.</li>
       <li><b>Next, then Previous</b> (the phone only). Press them within 2 seconds on your headphones, the steering wheel or the lock screen. Nothing is skipped: the song you were on comes back where it was, and the DJ listens. Not with the app's own buttons, and not on the PC.</li>
       <li><b>The Hey DJ button in the car</b> (the phone only). Android Auto's player screen has a microphone button beside Shuffle, Repeat and Favorite: one tap and the DJ listens, no pausing first.</li>
     </ul>
-
-    <h3 class="own">Your headphones' or the car's microphone</h3>
+    </details>
+    <details class="fold">
+      <summary>Your headphones&rsquo; or the car&rsquo;s microphone <small>3 things</small></summary>
     <ul class="points">
       <li><b>Heard where you are.</b> On the phone, with Bluetooth headphones or a car that has a microphone, what you say after the beep is heard through their microphone, not the phone's in your pocket. The wake words are still heard by the phone's own microphone, so say them clearly.</li>
       <li><b>It waits for the music.</b> Android lends an app a Bluetooth microphone only the way a phone call does, so the car or headphones switch to a call for those few seconds. The DJ waits until they're back on music before answering, so you hear the whole reply. Rather not? Hands-free has a choice to use the phone's own microphone instead.</li>
       <li><b>On the PC,</b> the computer's default microphone. What you say after the beep is heard by the app's own listening model (the one Lyrics auto-sync uses, about 100 MB, fetched by itself once Hands-free is on), also on the computer itself.</li>
     </ul>
-
-    <h3 class="own">Command behaviors: add next, or play now</h3>
+    </details>
+    <details class="fold">
+      <summary>Command behaviors: add next, or play now <small>3 things</small></summary>
     <p class="sub">A drop-down beside Hands-free decides what happens to what you ask for (a song, an album, a playlist, a set, your favorites).</p>
     <ul class="points">
       <li><b>Add next in the queue</b> (as it comes). It plays after the song that's on; nothing in your queue is replaced or cut off. In the DJ, a set you ask for is its next set.</li>
@@ -251,8 +278,9 @@
       <li><b>Either way,</b> "add … next", "add … to the end" and "skip set" do just what they say.</li>
     </ul>
     <p class="half"><b>Only your songs.</b> A song or an album asked for by voice comes from yours: the songs on the device and in your library. Other songs on your streaming service are never brought in. Names are matched the way they sound ("Hooks" finds Hoax), numbers either way ("5" or "five"), and if several of your artists have a song of that name, the DJ asks which.</p>
-
-    <h3 class="own">Say more than one thing</h3>
+    </details>
+    <details class="fold" open>
+      <summary>Say more than one thing <small>2 things</small></summary>
     <p class="sub">These two come first because they work differently from every other command. Normally the DJ does one thing, answers and stops listening, and you wake it again for the next. These keep it listening.</p>
     <ul class="how">
       <li class="two"><b>&ldquo;…and keep listening&rdquo;</b>Works after <strong>any</strong> command below. Put "and keep listening" at the end: the DJ does it and answers, then you hear another beep and it listens again, with no need to say "Hey DJ, listen". Say it each time you want to go on. To end, say <strong>"stop listening"</strong>, or just say nothing after the beep. Handy in the car: queue five songs one by one.
@@ -260,6 +288,8 @@
       <li class="two"><b>&ldquo;Multi-queue&rdquo;</b>The quickest way to queue lots of songs. Say "multi-queue", then name the songs, in one go or a few at a time, with a beep after each. It <strong>does not stop listening until you say "stop listening"</strong> (or say nothing twice in a row), so take your time. Nothing is added while you're naming them: once you say "stop listening", they all go into the queue together, in the order you said them, after the song that's on. It always adds them, never plays them at once, whatever Command behaviors says. Only songs, and only yours; it tells you any it couldn't find. Say "cancel" to drop the whole list.
         <span class="say">"Hey DJ, listen, multi-queue" · "play Drew by Hoax, play Soju by Hoax, play 5 by Hoax, play I'm in the Band" · "stop listening"</span></li>
     </ul>
+    </details>
+    </div>
 
     <h3 class="own">Everything you can say</h3>
     <p class="sub">Every command can be said many ways, so just say it naturally: these are examples. Tap a group to open it. The full list is under the ⓘ beside Hands-free in the DJ tab.</p>
@@ -384,9 +414,10 @@
     <h2 id="rest">Everything else it does</h2>
     <p class="sub">The short version. Each of these is in the app today, on Android, Windows and Linux unless it says otherwise. Almost all of it is a choice: where something can be switched off or changed, it says so.</p>
 
-    <div class="grid">
-      <article class="card">
-        <h3>Playing music</h3>
+    <div class="foldall"><button type="button" data-all>Open all</button></div>
+    <div class="folds">
+      <details class="card fold">
+        <summary>Playing music <small>14 things</small></summary>
         <ul>
           <li><b>Now playing by touch:</b> swipe the cover for the next or previous song, swipe up for the queue, tap it for lyrics, double-tap to pause.</li>
           <li><b>Quality badge:</b> says exactly what you're hearing, such as "FLAC 24-bit/96 kHz" or a stream's quality.</li>
@@ -412,10 +443,10 @@
           <a href="shots/playing-5.jpg" target="_blank" rel="noopener"><img src="shots/playing-5-t.jpg" width="300" height="650" loading="lazy" alt="Now playing in dark teal with a moon, stars and layered wave lines"></a>
           <a href="shots/playing-6.jpg" target="_blank" rel="noopener"><img src="shots/playing-6-t.jpg" width="300" height="650" loading="lazy" alt="Now playing in sky blue with dandelion seeds drifting and ribbons"></a>
         </div>
-      </article>
+      </details>
 
-      <article class="card">
-        <h3>The queue</h3>
+      <details class="card fold">
+        <summary>The queue <small>6 things</small></summary>
         <ul>
           <li><b>Yours first.</b> What you add comes first, then the rest of what you started. Drag to reorder, and drag a song from what's coming up into your own queue or back.</li>
           <li><b>More than one queue.</b> Switch Multiple queues on and every album, playlist and folder keeps its own queue, right where you left it. Tap Q on Now playing to see them all and jump between them at any time. Off, there is one queue, as usual.</li>
@@ -429,10 +460,10 @@
           <a href="shots/queue-1.jpg" target="_blank" rel="noopener"><img src="shots/queue-1-t.jpg" width="300" height="650" loading="lazy" alt="Now playing's queue: shuffle, repeat and autoplay buttons, Your queues, Undo, and the songs coming up"></a>
           <a href="shots/queue-2.jpg" target="_blank" rel="noopener"><img src="shots/queue-2-t.jpg" width="300" height="650" loading="lazy" alt="The queue with Your queues open: two queues to switch between, each with move, rename and remove"></a>
         </div>
-      </article>
+      </details>
 
-      <article class="card">
-        <h3>Your library</h3>
+      <details class="card fold">
+        <summary>Your library <small>18 things</small></summary>
         <ul>
           <li><b>My music, Albums, EPs, Singles, Artists, Genres, Folders,</b> each as a list, a grid or a compact grid, with its own search and sort, remembered.</li>
           <li><b>Artist pages:</b> their albums and singles, your songs, every song of theirs, and songs they feature on. Show everything, only your music or only streaming. Sort, pin or hide releases, change the picture, and merge an artist written two ways.</li>
@@ -467,10 +498,10 @@
           <a href="shots/library-10.jpg" target="_blank" rel="noopener"><img src="shots/library-10-t.jpg" width="300" height="650" loading="lazy" alt="The rest of a song's menu: Cut/Separate, Correct the length, Edit plays, File location, Share as a picture card, Share a clip with sound, Send to the PC, Scene colour correction, Select and Customize this menu"></a>
           <a href="shots/library-11.jpg" target="_blank" rel="noopener"><img src="shots/library-11-t.jpg" width="300" height="650" loading="lazy" alt="Song options menu: tick the options you want in the menu and put them in your own order"></a>
         </div>
-      </article>
+      </details>
 
-      <article class="card">
-        <h3>Streaming</h3>
+      <details class="card fold">
+        <summary>Streaming <small>11 things</small></summary>
         <ul>
           <li><b>Connect your own Tidal subscription</b> for lossless streaming. Its favorites, playlists and radios work as a library here.</li>
           <li><b>You pick the quality:</b> FLAC 24-bit, FLAC 16-bit or 320 kbps, and clean or explicit versions where Tidal has both.</li>
@@ -493,10 +524,10 @@
           <a href="shots/streaming-5.jpg" target="_blank" rel="noopener"><img src="shots/streaming-5-t.jpg" width="300" height="650" loading="lazy" alt="The menu with the service picker at its top (Phone, YouTube, Tidal, Apple, Spotify) and the Tidal library"></a>
           <a href="shots/streaming-6.jpg" target="_blank" rel="noopener"><img src="shots/streaming-6-t.jpg" width="300" height="650" loading="lazy" alt="The Tidal library asking to import your Tidal playlists into your playlists here"></a>
         </div>
-      </article>
+      </details>
 
-      <article class="card">
-        <h3>The DJ</h3>
+      <details class="card fold">
+        <summary>The DJ <small>13 things</small></summary>
         <ul>
           <li><b>Short sets from your own listening,</b> each of one kind, with a line to introduce it.</li>
           <li><b>Many kinds:</b> on repeat, this time of day, most played, throwbacks, loved and forgotten, mood sets (Groovy and Friendship among them), a genre, deep cuts, an artist spotlight, an album moment, on this day years ago, a decade trip, one-hit wonders, second chances, your unreleased songs, streaks, four built from the songs you repeat, and mood journeys, night drive, same mood new artist, opposite day, tempo matched, songs about… and your mood a year ago.</li>
@@ -516,10 +547,10 @@
         <div class="pv">
           <a href="shots/dj-1.jpg" target="_blank" rel="noopener"><img src="shots/dj-1-t.jpg" width="300" height="650" loading="lazy" alt="The DJ: its spoken line for a Throwback set, Only my songs, the voice switch, Switch it up, Ask the DJ, and the set's songs"></a>
         </div>
-      </article>
+      </details>
 
-      <article class="card">
-        <h3>Stats, Wrapped and Repeats</h3>
+      <details class="card fold">
+        <summary>Stats, Wrapped and Repeats <small>13 things</small></summary>
         <ul>
           <li><b>Wrapped any time:</b> a week, a month, a year or all time. Top 15 songs, artists, albums, singles, EPs, soundtracks, genres and moods, a mood calendar (each month's top mood), minutes, streaks, discoveries, your listener type and a summary card.</li>
           <li><b>Every slide saves or shares</b> as a picture, in one of 55 styles or one you made.</li>
@@ -550,10 +581,10 @@
           <a href="shots/stats-11.jpg" target="_blank" rel="noopener"><img src="shots/stats-11-t.jpg" width="300" height="650" loading="lazy" alt="Wrapped's summary card: top artists, songs, obsessions and genres, with minutes, hours and scrobbles"></a>
           <a href="shots/stats-12.jpg" target="_blank" rel="noopener"><img src="shots/stats-12-t.jpg" width="300" height="650" loading="lazy" alt="Settings: Last.fm connected, Time choice, and Spotify and Apple Music history imported with their counts"></a>
         </div>
-      </article>
+      </details>
 
-      <article class="card" id="true-counts">
-        <h3>Your true play counts: find the plays that got split</h3>
+      <details class="card fold" id="true-counts">
+        <summary>Your true play counts: find the plays that got split <small>5 things</small></summary>
         <ul>
           <li><b>Duplicates</b> (in Most played, Plays not in your music and All plays) looks through every play from Last.fm, the app and your imported Spotify and Apple Music histories.</li>
           <li><b>Other editions:</b> the same song counted apart on a deluxe, special or remastered edition, a single or another album.</li>
@@ -561,10 +592,10 @@
           <li><b>Grouped by why</b> each was found, so you can go through one kind at a time. Each row shows where its plays came from and what the count becomes: what the song has now, plus these, and the total.</li>
           <li><b>Select all to merge:</b> tick a whole group in one tap, mark the few that are wrong as Not the same, then merge. Nothing is applied until you tap Merge.</li>
         </ul>
-      </article>
+      </details>
 
-      <article class="card">
-        <h3>Your true play counts: you decide, and it is remembered</h3>
+      <details class="card fold">
+        <summary>Your true play counts: you decide, and it is remembered <small>7 things</small></summary>
         <ul>
           <li><b>Nothing merges by itself.</b> Nothing is picked for you: you choose the song to merge into, or tap <b>Not the same</b> and it isn't asked again.</li>
           <li><b>Remembered for good.</b> Once you say “these plays are Zero”, every later play under the old name or edition goes to Zero too, whether it comes from Last.fm, the app or an import. The duplicate doesn't come back.</li>
@@ -574,10 +605,10 @@
           <li><b>No play is lost or counted twice.</b> A merge only says which song a play belongs to, and the last merge can be undone.</li>
           <li><b>Remembered merges:</b> next to Duplicates, a list of every merge the app keeps, each with the plays it carries. Merged one by mistake? Tick it and remove it, and its plays are counted on their own again, exactly as before.</li>
         </ul>
-      </article>
+      </details>
 
-      <article class="card">
-        <h3>Bring your history with you</h3>
+      <details class="card fold">
+        <summary>Bring your history with you <small>7 things</small></summary>
         <ul>
           <li><b>Your plays from other apps:</b> Spotify, Apple Music, Deezer, YouTube Music and Tidal, from the data file each service gives you. The app shows where to get it.</li>
           <li><b>Last.fm:</b> connect it and every scrobble you ever made counts, and what you play here is scrobbled too.</li>
@@ -587,10 +618,10 @@
           <li><b>Never counted twice.</b> A song is one song across every source. If you used Last.fm with an app, connect Last.fm and skip that app's file; the app warns you, and Reset plays undoes a mistaken import.</li>
           <li><b>Import again any time:</b> only plays you didn't have yet are added.</li>
         </ul>
-      </article>
+      </details>
 
-      <article class="card">
-        <h3>Lyrics, cards and clips</h3>
+      <details class="card fold">
+        <summary>Lyrics, cards and clips <small>17 things</small></summary>
         <ul>
           <li><b>Synced lyrics</b> light up line by line; tap a line to jump there. Or switch to the words as written, with annotations.</li>
           <li><b>Lyrics cards:</b> tick as many lines as you like, pick one of 85 styles, the look of any preset or scene, or your own, and share or save the picture. While you make a card of the song playing, it pauses just before its end so the next song doesn't change the card.</li>
@@ -621,10 +652,10 @@
           <video src="shots/clip-1.mp4" poster="shots/clip-1.jpg" width="540" height="676" controls muted loop playsinline preload="none" aria-label="A song clip made in the app: the cover, the song's name and plays, and a seek bar filling, with the scene moving behind"></video>
         </div>
         <p class="pv-note">A song clip made in the app, as it is saved. The real clip has the song's sound; it is silent here because the song isn't ours to publish.</p>
-      </article>
+      </details>
 
-      <article class="card">
-        <h3>Moods</h3>
+      <details class="card fold">
+        <summary>Moods <small>11 things</small></summary>
         <ul>
           <li><b>Every song gets its moods,</b> up to four from ten: Happy, Bittersweet, Energetic, Calm, Groovy, Dreamy, Focus, Romantic, Friendship and Sad. Moods are in beta and get better with every update.</li>
           <li><b>Calm, Groovy or Energetic, always one:</b> by how the song sounds (bright, loud, busy), not its tempo. Groovy is calm and lively in one song: quiet verses and a big chorus.</li>
@@ -644,10 +675,10 @@
           <a href="shots/moods-2.jpg" target="_blank" rel="noopener"><img src="shots/moods-2-t.jpg" width="300" height="650" loading="lazy" alt="Settings: Moods from lyrics, Reset mood and lyrics scans, and the optional AI reading of lyrics with its steps"></a>
         </div>
         <p class="pv-note">These photos are from before 8.4, when there were twelve moods; new ones are on their way.</p>
-      </article>
+      </details>
 
-      <article class="card">
-        <h3>Sound</h3>
+      <details class="card fold">
+        <summary>Sound <small>10 things</small></summary>
         <ul>
           <li><b>An equalizer for each output:</b> speaker, wired headphones, each Bluetooth device, a USB DAC, the car. It switches by itself. 3 to 31 bands, ready-made presets or your own.</li>
           <li><b>Auto EQ</b> headphone correction by name.</li>
@@ -666,10 +697,10 @@
           <a href="shots/sound-2.jpg" target="_blank" rel="noopener"><img src="shots/sound-2-t.jpg" width="300" height="650" loading="lazy" alt="The Equalizer: Headphones correction, Headphone crossfeed, Song crossfade, Smart transitions, Reset sound and Bit-perfect"></a>
           <a href="shots/sound-3.jpg" target="_blank" rel="noopener"><img src="shots/sound-3-t.jpg" width="300" height="650" loading="lazy" alt="The Equalizer: Bit-perfect by itself, Clip guard, Smooth distortion, Dither, High-quality resampling, Loudness compensation and Detail"></a>
         </div>
-      </article>
+      </details>
 
-      <article class="card">
-        <h3>Visualizers</h3>
+      <details class="card fold">
+        <summary>Visualizers <small>7 things</small></summary>
         <ul>
           <li><b>115 styles:</b> ones along the bottom (bars, blocks, waves, city lights, flames, surf, candles, tulips, a regatta) and ones round the cover (rings, starfield, galaxy, mandala, a mirror ball, a big wheel, a ringed planet).</li>
           <li><b>On Now playing:</b> slim bars, any style, two at once (one round the cover and one along the bottom), full screen behind everything, or none.</li>
@@ -683,10 +714,10 @@
         <div class="pv">
           <a href="shots/visualizers-1.jpg" target="_blank" rel="noopener"><img src="shots/visualizers-1-t.jpg" width="300" height="650" loading="lazy" alt="The Visualizer tab in red: a ring of tiles in the middle, bars and a piano along the bottom, in the album cover's colour"></a>
         </div>
-      </article>
+      </details>
 
-      <article class="card">
-        <h3>Phone and computer together</h3>
+      <details class="card fold">
+        <summary>Phone and computer together <small>12 things</small></summary>
         <ul>
           <li><b>Sync when you tap it:</b> plays, skips, favorites, EQs, downloads, tag changes, moods and synced playlists come together, nothing counted twice, with Undo. It says what it's doing, has Cancel, and on the phone carries on with another app in front or the screen off.</li>
           <li><b>Playlists that sync:</b> a switch for each playlist, smart playlists and Listen later included. Two with the same name become one. Each is marked synced, changes waiting, or this device only.</li>
@@ -701,10 +732,10 @@
           <li><b>Copy songs across:</b> a song the other device has comes over as its own file, tags and all, without a cable. Compare songs checks what each has without a whole sync, and Synced downloads says what the last sync brought.</li>
           <li><b>Album covers sync too,</b> with a switch.</li>
         </ul>
-      </article>
+      </details>
 
-      <article class="card">
-        <h3>Tags and tidying</h3>
+      <details class="card fold">
+        <summary>Tags and tidying <small>9 things</small></summary>
         <ul>
           <li><b>Tagger:</b> a song's tags, cover, lyrics and mood, and which tab a release goes in. Find tags online shows every change before it's made. Change the artist or album and the file moves to match.</li>
           <li><b>Scanner tools:</b> fix genre names, find duplicates, songs without covers, identify a song by its sound, similar artists.</li>
@@ -727,10 +758,10 @@
           <a href="shots/tags-7.jpg" target="_blank" rel="noopener"><img src="shots/tags-7-t.jpg" width="300" height="650" loading="lazy" alt="The Tagger, Lyrics: the timed lyrics in the file and Find the lyrics"></a>
           <a href="shots/tags-8.jpg" target="_blank" rel="noopener"><img src="shots/tags-8-t.jpg" width="300" height="650" loading="lazy" alt="The Tagger, Tab: choose Automatic, Albums, EPs or Singles for a release"></a>
         </div>
-      </article>
+      </details>
 
-      <article class="card">
-        <h3>Finding and keeping up</h3>
+      <details class="card fold">
+        <summary>Finding and keeping up <small>10 things</small></summary>
         <ul>
           <li><b>New releases</b> from the artists you already have: last week, month or year. It can check by itself once a day and show a count on its bell, if you switch that on.</li>
           <li><b>Discovery playlists</b> of artists that are new to you.</li>
@@ -750,10 +781,10 @@
           <a href="shots/finding-3.jpg" target="_blank" rel="noopener"><img src="shots/finding-3-t.jpg" width="300" height="650" loading="lazy" alt="Discovery: each artist has a Discovery playlist of songs to hear and a discovered list to review"></a>
           <a href="shots/finding-4.jpg" target="_blank" rel="noopener"><img src="shots/finding-4-t.jpg" width="300" height="650" loading="lazy" alt="Reviewing a discovered list: for each song tick Download, Playlist or Remove, then Apply"></a>
         </div>
-      </article>
+      </details>
 
-      <article class="card">
-        <h3>Small things that add up</h3>
+      <details class="card fold">
+        <summary>Small things that add up <small>13 things</small></summary>
         <ul>
           <li><b>Settings you can find your way in:</b> a search box at the top, sections that fold into drop-downs, and an ⓘ beside every setting that says in full what it does.</li>
           <li><b>Favorite settings:</b> star the settings you use all the time and they sit together at the top, in drop-downs of your own if you like.</li>
@@ -769,10 +800,10 @@
           <li><b>One player at a time:</b> opening the app while it's running brings up the one that's open.</li>
           <li><b>Features and Changelog</b> are in the app's own menu.</li>
         </ul>
-      </article>
+      </details>
 
-      <article class="card">
-        <h3>On the phone</h3>
+      <details class="card fold">
+        <summary>On the phone <small>11 things</small></summary>
         <ul>
           <li><b>Android Auto</b> with covers, Favorite and Shuffle, the car's own EQ, and a <a href="#handsfree">Hey DJ</a> microphone button. Settings has the one step Android Auto needs for an app from GitHub (Unknown sources), and the phone shows it again if the car can't find the app.</li>
           <li><b>Permissions in one place:</b> Settings › Permissions shows each one, allowed or not, and which features need it.</li>
@@ -786,10 +817,10 @@
           <li><b>Smoothest screen:</b> asks a 90, 120 or 144 Hz screen for its highest rate, if you switch it on.</li>
           <li><b>Volume on the widgets</b> that play, and a Download button in the notification if you'd rather have it than Shuffle.</li>
         </ul>
-      </article>
+      </details>
 
-      <article class="card">
-        <h3>On the computer</h3>
+      <details class="card fold">
+        <summary>On the computer <small>9 things</small></summary>
         <ul>
           <li><b>Mini player</b> that stays on top: Now playing made small, with your look, effects, visualizer and queue.</li>
           <li><b>Media keys</b> on the keyboard or a headset, and the system's own controls.</li>
@@ -801,7 +832,7 @@
           <li><b>Widgets your way:</b> in the cover's colour or the app's look, always on top or not, and a saved layout that puts every widget back in its place when the app starts.</li>
           <li><b>Linux:</b> a .deb that brings what it needs (mpv and ffmpeg) with it.</li>
         </ul>
-      </article>
+      </details>
     </div>
 
   </section>
@@ -837,13 +868,19 @@
     if (n) { show(at + (n.classList.contains('next') ? 1 : -1)); return; }
     const a = e.target.closest('.pv a');
     if (a) { e.preventDefault(); const card = a.closest('.card'); set = [...card.querySelectorAll('.pv a')];
-      name = card.querySelector('h3').textContent; show(set.indexOf(a)); }
+      name = (card.querySelector('summary') || card.querySelector('h3')).firstChild.textContent.trim(); show(set.indexOf(a)); }
     else if (!big.hidden) big.hidden = true;
   });
   document.addEventListener('keydown', e => { if (big.hidden) return;
     if (e.key === 'Escape') big.hidden = true;
     else if (e.key === 'ArrowRight') { e.preventDefault(); show(at + 1); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); show(at - 1); } });
+  // a link to something folded away opens it; Open all / Close all for the list
+  function openTo(id) { const t = id && document.getElementById(id); if (!t) return; const d = t.closest('details') || (t.tagName === 'DETAILS' ? t : null); if (d) d.open = true; }
+  addEventListener('hashchange', () => openTo(location.hash.slice(1))); openTo(location.hash.slice(1));
+  document.addEventListener('click', e => { const l = e.target.closest('a[href^="#"]'); if (l) openTo(l.getAttribute('href').slice(1));
+    const b = e.target.closest('[data-all]'); if (!b) return; const ds = b.closest('section').querySelectorAll('.folds > details');
+    const open = b.textContent === 'Open all'; ds.forEach(d => d.open = open); b.textContent = open ? 'Close all' : 'Open all'; });
   let x0 = null;
   big.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
   big.addEventListener('touchend', e => { if (x0 === null) return; const d = e.changedTouches[0].clientX - x0; x0 = null;
