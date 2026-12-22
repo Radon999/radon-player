@@ -1,0 +1,3 @@
+v8.4.39
+8.4.39: The DJ never asks a question you can't answer
+- **No questions with Answer by voice off:** after a few songs of one mood in a row, the DJ asked "Want something calm?" even with Answer by voice off, when there was no way to answer. Now it only asks with Answer by voice on, and with it off the DJ never asks any question at all.
