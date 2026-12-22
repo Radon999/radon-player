@@ -69,7 +69,6 @@ fun MoodVerdictSheet(ui: Ui, tracks: List<Track>, right: Boolean) {
             Text("Change any song's moods (tick the right ones, untick the wrong ones) and Play one to be sure. ✓ Right: the app " +
                 "got that song right, as it is. A song whose moods you change counts as changed, never as right, so the app " +
                 "learns from your change. Each is kept as an example (and leaves Check these).", style = T.sub)
-            KeepForGood(KeepChoice.forGood) { KeepChoice.forGood = it }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 val label = listOfNotNull(rights.size.takeIf { it > 0 }?.let { "%,d right".format(it) },
                     changed.size.takeIf { it > 0 }?.let { "%,d changed".format(it) }).joinToString(", ")

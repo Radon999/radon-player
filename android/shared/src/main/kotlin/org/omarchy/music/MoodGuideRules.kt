@@ -66,7 +66,7 @@ object MoodGuideRules {
         "its words mean (or Claude reads them, with your own key). Last.fm's tags for the song and its artist help " +
         "a little; a mood the song's own Last.fm tags plainly name is always one of its moods, even a fifth one (never Happy " +
         "with Sad or Bittersweet, nor Calm with Energetic). Every song that's been heard is one of Calm, Groovy and Energetic. " +
-        "Moods you set yourself and chose to keep for good always win, and songs that sound like one you fixed " +
+        "Moods you set yourself always win (no scan or rescan ever changes them, nor your mood examples), and songs that sound like one you fixed " +
         "learn from it. A song's Why these moods? in the Tagger shows how much of each mood came from the sound, the " +
         "words and the tags."
 

@@ -100,7 +100,6 @@ private fun MoodQuiz(ui: Ui, songs: List<Track>, close: () -> Unit) {
                         else (ticked.filterNot { org.omarchy.music.MoodRules.apart(it, m) } + m).take(org.omarchy.music.MoodRules.MOST)
                     }
                 }
-                KeepForGood(KeepChoice.forGood) { KeepChoice.forGood = it }
                 Text("Playing a clip or the song replaces what's playing.", style = T.sub)
                 Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (ticked != shown && ticked.isNotEmpty()) Pill("Save") { org.omarchy.music.MoodExamples.learnFrom(listOf(t), ticked); moods.pick(listOf(t), ticked, KeepChoice.forGood); done++; next() }

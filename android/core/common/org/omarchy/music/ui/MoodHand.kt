@@ -28,22 +28,10 @@ import org.omarchy.music.Music
 import org.omarchy.music.Track
 import org.omarchy.music.fmtTime
 
-/** (8.4.3, the owner's) Wherever moods are chosen by hand (the Tagger, Not this mood, the Mood quiz, Check these, Queued
- *  mood edits): keep the choice for good (no scan ever changes it) or let a later rescan change it. Off at first. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun KeepForGood(forGood: Boolean, onChange: (Boolean) -> Unit) {
-    FlowRow(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text("Keep it for good?", style = T.sub, modifier = Modifier.align(Alignment.CenterVertically).padding(end = 2.dp))
-        Chip("Yes: no scan changes it", forGood) { onChange(true) }
-        Chip("No: a rescan may change it", !forGood) { onChange(false) }
-    }
-}
-
-/** The choice above, remembered while the app runs (so it needn't be made again for every song). */
+/** (8.4.3) Moods chosen by hand were kept for good or until a rescan. (8.4.37, the owner's: "I dont want a rescan to ever
+ *  effect a mood example or users tagged moods") No longer a choice: always for good. */
 internal object KeepChoice {
-    var forGood by mutableStateOf(false)
+    const val forGood = true
 }
 
 /** (8.4.3, the owner's) A seek bar under a song's preview (Check these, the Mood quiz, Discovery…): while that song is

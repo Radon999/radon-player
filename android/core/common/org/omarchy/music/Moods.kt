@@ -123,7 +123,8 @@ object Moods {
 
     private const val FULL_DONE_KEY = "moods_full_done"  // a Full scan went through every song once
     private const val CLEARED_KEY = "moods_cleared"      // Remove all moods was used and no Full scan has finished since
-    private const val PICKS_SOFT_KEY = "moods_picks_soft_843"   // (8.4.3) the moods picked before stopped being for good, once
+    private const val PICKS_SOFT_KEY = "moods_picks_soft_843"
+    private const val SOFT_KEPT_KEY = "moods_soft_kept_8437"    // (8.4.37) the moods picked "until a rescan" kept for good, once   // (8.4.3) the moods picked before stopped being for good, once
     private const val RELOOK_KEY = "moods_relook_8413"
     /** (8.4.3) The rules a song was heard by (its entry's rules): songs heard before this want a rescan. */
     const val RULES_NOW = 843
@@ -167,6 +168,15 @@ object Moods {
                     known[p] = e.copy(soft = e.picked, picked = "", wrote = e.inFile); moved++
                 }
                 Prefs.set(PICKS_SOFT_KEY, true)
+            }
+            // (8.4.37, the owner's: "I dont want a rescan to ever effect a mood example or users tagged moods… a few
+            // that I accidentally have saved with the 'No, a rescan may change it' option") once: every mood you picked
+            // that a rescan could change is kept for good now, as every mood picked by hand is from now on
+            if (!Prefs.on(SOFT_KEPT_KEY)) {
+                for ((p, e) in known.entries.toList()) if (e.soft.isNotEmpty()) {
+                    known[p] = e.copy(picked = e.picked.ifEmpty { e.soft }, soft = ""); moved++
+                }
+                Prefs.set(SOFT_KEPT_KEY, true)
             }
             // (8.4.13, once) Every song without a words' reading has its file looked at again: a file that couldn't be
             // read for a moment was taken for one without moods, and its reading (still in the file) was forgotten
@@ -454,7 +464,7 @@ object Moods {
         if (shown.isEmpty()) return emptyList()
         val out = ArrayList<String>()
         when {
-            e.picked.isNotEmpty() -> out += "You picked these and kept them for good: no scan changes them."
+            e.picked.isNotEmpty() -> out += "You picked these: no scan or rescan ever changes them."
             e.soft.isNotEmpty() -> out += "You picked these. A rescan may change them."
             e.kept.isNotEmpty() && MoodMatch.takes -> out += "From your ${MoodMatch.mainName} (Moods match, Settings › Remote & sync)."
             e.inFile.isNotEmpty() && e.inFile != e.wrote -> out += "From the MOOD tag in the file (set by your other device, another app or by hand)."
@@ -1954,10 +1964,11 @@ object Moods {
                 ?: m.song.takeIf { it.isNotEmpty() }?.let { StreamLibraryRules.MOOD_KEY + it } ?: continue
             val e = synchronized(lock) { known[p] } ?: MoodEntry(mtime = if (isStream(p)) 1L else 0L, song = m.song)
             if (e.own.isNotEmpty()) continue
-            var now = e.copy(picked = m.picked, soft = m.soft, song = e.song.ifEmpty { m.song })
+            // (8.4.37) yours for good, also the ones once picked "until a rescan"
             val mood = m.picked.ifEmpty { m.soft }
+            var now = e.copy(picked = mood, soft = "", song = e.song.ifEmpty { m.song })
             if (mood != e.inFile && canWrite(p) && !Music.inUse(p) && runCatching { writeMoodTo(p, mood) }.getOrDefault(false))
-                now = now.copy(mtime = modifiedOf(p) ?: now.mtime, inFile = mood, wrote = if (m.picked.isNotEmpty()) now.wrote else mood)
+                now = now.copy(mtime = modifiedOf(p) ?: now.mtime, inFile = mood)
             synchronized(lock) { known[p] = now }
             n++
         }
@@ -1971,12 +1982,13 @@ object Moods {
     /** Give songs moods of your own (null: take them off, so they're worked out again): exactly those, kept in the app,
      *  and written into the files that can be written (on the PC all of yours; on the phone the app's own downloads).
      *  The songs that sound most like them, and their artists' other songs, learn a little from it (see [learn]). */
-    fun pick(tracks: List<Track>, moods: List<String>?, forGood: Boolean = false) =
+    fun pick(tracks: List<Track>, moods: List<String>?, forGood: Boolean = true) =
         pick(tracks, moods?.distinct()?.filter { it.isNotBlank() }?.ifEmpty { null }?.joinToString(";"), forGood)
 
-    /** mood: one mood, or several joined with ";" ("Happy;Party"). forGood (8.4.3): no scan ever changes them; else
-     *  they're yours until a rescan, a reset or Moods match works the song out again. */
-    fun pick(tracks: List<Track>, mood: String?, forGood: Boolean = false) {
+    /** mood: one mood, or several joined with ";" ("Happy;Party"). (8.4.37, the owner's) Always kept for good: no scan,
+     *  rescan or reset ever changes them (forGood is no longer a choice; "until a rescan" was 8.4.3 to 8.4.36). */
+    @Suppress("UNUSED_PARAMETER")
+    fun pick(tracks: List<Track>, mood: String?, forGood: Boolean = true) {
         load()
         val paths = tracks.mapNotNull { t -> pathOf(t)?.let { it to t } }.distinctBy { it.first }
         if (paths.isEmpty()) { Music.toast("Only songs in your library can have a mood: your files, downloads, favorites, playlists and songs you put in with Add to My Library"); return }
@@ -1986,7 +1998,7 @@ object Moods {
             for ((p, t) in paths) {
                 val m = runCatching { modifiedOf(p) }.getOrNull() ?: continue
                 val e = fresh(p, t, m)
-                var now = if (forGood) e.copy(picked = mood.orEmpty(), soft = "") else e.copy(picked = "", soft = mood.orEmpty())
+                var now = e.copy(picked = mood.orEmpty(), soft = "")
                 // Into the file: the new mood, or (taken off) the file's MOOD if it was this one, so it's worked out again.
                 val change = when {
                     mood != null -> mood.takeIf { it != e.inFile }
@@ -1999,7 +2011,7 @@ object Moods {
                         wrote++
                         // Not for good: what's in the file counts as the app's own, so a rescan can replace it
                         now = now.copy(mtime = modifiedOf(p) ?: m, inFile = change,
-                            wrote = if (mood == null) "" else if (forGood) now.wrote else change)
+                            wrote = if (mood == null) "" else now.wrote)
                     }
                 }
                 synchronized(lock) { known[p] = now }
@@ -2012,7 +2024,7 @@ object Moods {
             version++
             val (wrote, skipped) = r ?: (0 to 0)
             Music.toast((if (mood == null) "Mood taken off" else if (';' in mood) "Moods: ${mood.replace(";", ", ")}" else "Mood: $mood") +
-                (if (mood != null) (if (forGood) ", kept for good" else ", until a rescan") else "") +
+                (if (mood != null) ", kept for good" else "") +
                 (if (wrote > 0) " (written into ${"%,d".format(wrote)} file${if (wrote != 1) "s" else ""})" else "") +
                 (if (skipped > 0) ". The playing song's file is left as it is" else ""))
         }

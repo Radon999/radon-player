@@ -271,8 +271,8 @@ private fun TaggerMood(tracks: List<Track>) {
         yours.singleOrNull()?.takeIf { it.isNotEmpty() }?.split(';')?.filter { it.isNotEmpty() } ?: one.orEmpty()
     }
     val byYou = yours.singleOrNull()?.isNotEmpty() == true
-    // (8.4.3) Kept for good, or until a rescan: what these songs have now when they're yours, else the last choice
-    val good = remember(mine, v) { if (byYou) mine.all { runCatching { moods.forGood(it) }.getOrDefault(false) } else KeepChoice.forGood }
+    // (8.4.37, the owner's) moods picked by hand are always for good
+    val good = true
     var open by remember { mutableStateOf(false) }
     Box {
         // Drawn like Field (the same border and background), but a tap opens the list of moods
@@ -284,7 +284,7 @@ private fun TaggerMood(tracks: List<Track>) {
                 now.size > 1 -> "Several (a pick gives them all the same)"
                 else -> "No mood yet: tap to pick"
             }, style = if (one != null || byYou) T.body else T.body.copy(color = C.muted), modifier = Modifier.weight(1f))
-            Text(if (byYou) (if (good) "yours for good  ▾" else "yours until a rescan  ▾") else if (one != null) "worked out  ▾" else "▾", style = T.sub)
+            Text(if (byYou) "yours  ▾" else if (one != null) "worked out  ▾" else "▾", style = T.sub)
         }
         // Tick as many moods as fit the song; each tick is saved straight away (the list stays open for more)
         DropdownMenu(open, { open = false }, containerColor = C.light) {
@@ -299,7 +299,6 @@ private fun TaggerMood(tracks: List<Track>) {
             DropdownMenuItem({ Text("     Done", style = T.body.copy(color = C.accent)) }, { open = false })
         }
     }
-    KeepForGood(good) { g -> KeepChoice.forGood = g; if (byYou && g != good) moods.pick(mine, ticked.ifEmpty { null }, g) else moods.version++ }
     if (mine.size == 1) LyricsButton(mine[0])   // (8.4.6) its words in a window of their own, to judge its mood by
     // (8.4, the owner's) Why this mood? What put each mood there, what the sound is like, and the song's energy (1–10)
     val single = mine.singleOrNull()

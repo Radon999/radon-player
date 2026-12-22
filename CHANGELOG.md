@@ -4,6 +4,11 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 8.4.37: Your moods and mood examples are never changed by a rescan (Android, Windows and Linux)
+
+- **Your moods kept for good, always:** the "Keep it for good?" question is gone. Every mood you choose yourself (the Tagger, Not this mood, the Mood quiz, Check these, Queued mood edits, Mood is right/wrong) is kept: no scan, rescan or reset ever changes it. The moods you once saved with "No: a rescan may change it" are made for good when you update, so a rescan won't touch them either.
+- **Mood examples never changed by a rescan:** the examples that come with the app and your own keep their moods through any scan, rescan or reset. Only Settings' Clear your own moods and Remove all moods take them off, and only when you ask.
+
 ## 8.4.36: Multi-queue, "keep listening", "cancel", and the DJ always answers (Android, Windows and Linux)
 
 - **The DJ always answers:** after a command the DJ says what it did ("Okay, Soju by Hoax comes on next"), so you know it worked and got the right song. In the car (or with headphones) the answer was often never heard: once you'd spoken, the app paused and played the music to bring the sound back, and that came just as the answer was starting and cut it off. Now that's done first, and then the DJ answers. With the DJ's voice off, you hear a short two-note sound and see the answer on screen.

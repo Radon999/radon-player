@@ -6,7 +6,7 @@ import kotlinx.serialization.json.Json
 
 /** (8.4.27, the owner's) The moods you gave songs yourself (Tagger) that Remove all moods took away, kept to put back,
  *  like the mood examples it removes. By song (name and lead artist) so they find the song again wherever its file is,
- *  with the place it was in as a fallback. picked: kept for good; soft: yours until a rescan. */
+ *  with the place it was in as a fallback. picked: kept for good; soft: yours until a rescan (8.4.3 to 8.4.36; put back as kept for good since 8.4.37). */
 object MineBackupRules {
     const val PREF = "moods_mine_removed"
     @Serializable data class Mine(val song: String = "", val path: String = "", val picked: String = "", val soft: String = "")
