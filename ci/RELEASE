@@ -1,0 +1,3 @@
+v8.4.38
+8.4.38: A song you ask for at the end of a DJ set plays before the next set
+- **Your song first, then the next set:** asking for a song (by voice or from its options) right as a DJ set ended, while the DJ was still getting its next set ready, put your song in the queue, but the new set then jumped over it and it never played. Now your song plays straight away, and the next set follows it.
