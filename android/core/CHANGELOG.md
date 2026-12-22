@@ -2,6 +2,12 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 8.4.40: Sets play out, lyrics cards save in the background, favourite scenes by colour (Android, Windows and Linux)
+
+- **Skipping songs never changes the set:** before, skipping two calm (or two loud) songs in a row made the DJ drop the set for a livelier (or calmer) one. Now skipping a song only skips that song: the set plays on. Sets only change when you skip through all of a set's songs, skip the set, Switch it up, or ask for something.
+- **Lyrics cards and clips save in the background:** press Save on a lyrics card with sound (or a clip with sound) and you can close the box, or the whole app. On the phone a notification with a bar shows how far it is and another says when it's saved. On the PC the app stays in the tray until it's done, its icon saying how far it is, and Quit waits for it.
+- **Favourite scenes folded by colour:** in a lyrics card's Style menu (and the other scene menus), ★ Favourites › ★ Scenes now opens to a fold for each colour instead of one long list.
+
 ## 8.4.39: The DJ never asks a question you can't answer (Android, Windows and Linux)
 
 - **No questions with Answer by voice off:** after a few songs of one mood in a row, the DJ asked "Want something calm?" even with Answer by voice off, when there was no way to answer. Now it only asks with Answer by voice on, and with it off the DJ never asks any question at all.

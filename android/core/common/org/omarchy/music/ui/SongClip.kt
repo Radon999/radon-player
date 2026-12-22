@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.omarchy.music.ClipRules
 import org.omarchy.music.Music
@@ -153,7 +154,8 @@ internal fun rememberClipMaker(): Pair<Boolean, (Any, ImageBitmap, ClipRules.Bar
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val kept = remember { arrayOfNulls<Any>(2) }   // the key of the clip that was made, and its file
-    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { (kept[1] as? java.io.File)?.let { f -> runCatching { f.delete() } }; kept[0] = null; kept[1] = null } }
+    // (8.4.40: not while a save goes on in the background: it may be writing the same file)
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { if (ClipSaves.running == 0) (kept[1] as? java.io.File)?.let { f -> runCatching { f.delete() } }; kept[0] = null; kept[1] = null } }
     return busy to { key, card, bar, moving, file, start, end, name, then ->
         val have = (kept[1] as? java.io.File)?.takeIf { kept[0] == key && it.isFile && it.length() > 0 }
         if (have != null) then(have)
@@ -161,7 +163,7 @@ internal fun rememberClipMaker(): Pair<Boolean, (Any, ImageBitmap, ClipRules.Bar
             busy = true
             scope.launch {
                 // file: the song's file or, for a streamed song, its stream's address, looked up here (away from the screen)
-                val made = withContext(Dispatchers.IO) { runCatching {
+                val made = ClipSaves.lock.withLock { withContext(Dispatchers.IO) { runCatching {
                     val src = file()
                     // The card's effects moving, as they do in the app (5.3.20); if that can't be made here, the card standing still, as before
                     val frames = runCatching { moving() }.getOrNull()
@@ -170,7 +172,7 @@ internal fun rememberClipMaker(): Pair<Boolean, (Any, ImageBitmap, ClipRules.Bar
                         runCatching { org.omarchy.music.Crashes.note("A clip's moving effects couldn't be made (the card stands still in it): " + (e.message ?: e.javaClass.simpleName)) }
                         makeClip(card, bar, src, start, end - start, name)
                     }
-                } }
+                } } }
                 busy = false
                 made.onSuccess { kept[0] = key; kept[1] = it }
                 made.onSuccess(then).onFailure { Music.toast("Couldn't make the clip: " + (it.message ?: "something went wrong")) }
@@ -252,7 +254,10 @@ fun SongClipDialog(ui: Ui, t: Track) {
                         TextButton({ go { f -> if (!shareClip(f, name, "com.facebook.katana")) Music.toast("Facebook isn't on this $DEVICE") } }) { Text("Facebook", color = C.accent) }
                     }
                     Row {
-                        TextButton({ go { f -> Music.toast(if (saveClip(f)) savedClipNote() else "Couldn't save it") } }) { Text("Save", color = C.muted) }
+                        // (8.4.40, the owner's) saved in the background: the box (and the app) can be closed meanwhile
+                        TextButton({ val (base, bar) = SongClips.card(t, styleKey, start, end, 0f); val mv = moving
+                            ClipSaves.save("${t.title} clip", base, bar, { if (mv) movingCard(bar, end - start) { l -> SongClips.card(t, styleKey, start, end, 0f, l).first } else null },
+                                { SongClips.source(t) }, start, end, name) }) { Text("Save", color = C.muted) }
                         TextButton({ go { f -> if (!shareClip(f, name, null)) Music.toast("Couldn't share it") } }) { Text(if (onPhone) "Messages & more…" else SHARE_PICTURE, color = C.accent) }
                     }
                 }

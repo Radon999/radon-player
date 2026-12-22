@@ -130,8 +130,8 @@ object MoodGuideRules {
         "play after what), and by each song's energy: it builds up from a calm start (a song that builds up is the peak) " +
         "or eases down from a lively one, then lands near the middle so the next set doesn't jump. A mood set never " +
         "follows a jump away (no Calm straight after a loud song), and the moods that suit the time of day come first " +
-        "(a wake-up in the morning, calm late at night, a party on Friday night). Skip two calm songs in a row and the DJ " +
-        "lifts it (two loud ones: it calms down), and says so. Three songs of one mood running and it may ask if you'd " +
+        "(a wake-up in the morning, calm late at night, a party on Friday night). Skipping songs never changes the set: " +
+        "it plays on until you skip the set, switch it up or ask for something. Three songs of one mood running and it may ask if you'd " +
         "like a change; with Answer by voice on, a beep follows and you just say yes, no or what you want. With Only my library, sets use just your library (your files and downloads, and streamed songs in your favorites, playlists or added with Add to My Library); with new songs too, new music is checked " +
         "against your taste first, and what you said no to, songs you skip early and artists whose new songs you keep " +
         "skipping are left out."

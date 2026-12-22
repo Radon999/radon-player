@@ -190,5 +190,10 @@
             android:name="org.omarchy.music.SyncService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+        <!-- (8.4.40) Saving a lyrics card or clip with the app closed: a notification with a bar shows how far it is -->
+        <service
+            android:name="org.omarchy.music.ClipSaveService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
     </application>
 </manifest>

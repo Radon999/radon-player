@@ -1805,6 +1805,8 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
                 // (with folds inside the folds: the one the choice in use is under starts open)
                 var openSub by remember(open) { mutableStateOf(if (subgroup == null) "" else sections.entries.firstNotNullOfOrNull { e ->
                     if (e.key == notName) null else e.value.firstOrNull { it.first == current }?.let { e.key + "/" + subgroup?.invoke(it.first).orEmpty() } }.orEmpty()) }
+                // (8.4.40) a third fold (★ Favourites › ★ Scenes › a colour): the one open
+                var openThird by remember(open) { mutableStateOf("") }
                 // Several at once (effects): the ones that are on, gathered in a section of their own at the top, so they
                 // can be seen (and taken off) without opening every section to look for them
                 val selected = if (chosen == null) emptyList() else options.filter { it.first in chosen }
@@ -1835,7 +1837,21 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
                             if (sub.isEmpty()) its.forEach { (k, label) -> androidx.compose.runtime.key(k) { item(k, label) } }
                             else DropdownMenuItem(text = { Text("      " + (if (openSub == id) "▾  " else "▸  ") + sub + "   " + its.size, style = T.body.copy(color = C.fg, fontWeight = FontWeight.SemiBold)) },
                                 onClick = { openSub = if (openSub == id) "" else id })
-                            if (sub.isNotEmpty() && openSub == id) its.forEach { (k, label) -> androidx.compose.runtime.key(k) { item(k, label) } }
+                            // (8.4.40, the owner's: "When selecting in the scenes drop down it just displays all scenes… make it
+                            // have separate dropdowns in the dropdown for colors") a long fold whose choices have a colour of
+                            // their own (★ Favourites › ★ Scenes): folded again, a colour at a time
+                            val third = if (sub.isEmpty() || openSub != id || subgroup == null || subOf === subgroup || its.size <= 12) null
+                                else its.groupBy { subgroup.invoke(it.first) }.takeIf { m -> m.size > 1 }
+                            if (sub.isNotEmpty() && openSub == id && third == null) its.forEach { (k, label) -> androidx.compose.runtime.key(k) { item(k, label) } }
+                            else if (third != null) third.forEach { (colour, cs) -> androidx.compose.runtime.key("sub3:$id:$colour") {
+                                val id3 = "$id/$colour"
+                                if (colour.isEmpty()) cs.forEach { (k, label) -> androidx.compose.runtime.key(k) { item(k, label) } }
+                                else {
+                                    DropdownMenuItem(text = { Text("            " + (if (openThird == id3) "▾  " else "▸  ") + colour + "   " + cs.size, style = T.body.copy(color = C.fg, fontWeight = FontWeight.SemiBold)) },
+                                        onClick = { openThird = if (openThird == id3) "" else id3 })
+                                    if (openThird == id3) cs.forEach { (k, label) -> androidx.compose.runtime.key(k) { item(k, label) } }
+                                }
+                            } }
                         } }
                     }
                 } }

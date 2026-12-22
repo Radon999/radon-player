@@ -590,7 +590,6 @@ object DjDirector {
 
     // ---- (8.4, the owner's) reading the room, and asking you ----
     private val room = ArrayList<Pair<Int, Boolean>>()   // the DJ's last songs: (energy 1–10, skipped)
-    private var roomTurnedAt = 0.0
     private var askedAt = 0.0
 
     /** Answer the DJ by voice: after a question, a beep and a few seconds of listening (on unless you turn it off). */
@@ -607,21 +606,10 @@ object DjDirector {
         room += runCatching { Moods.energy(t) }.getOrDefault(EnergySceneRules.UNKNOWN) to skipped
         while (room.size > 6) room.removeAt(0)
         if (!skipped) return
-        val way = MoodSetRules.readRoom(room) ?: return
-        if (now() - roomTurnedAt < 600) return
-        roomTurnedAt = now(); room.clear()
-        djChangeCourse(if (way == "lift") "mood:Happy" else "mood:Calm", Dj.roomLine(way))
-    }
-
-    /** A new set of kind now, in place of the rest of this one, its line led by line. */
-    private fun djChangeCourse(kind: String, line: String) {
-        if (djBusy != null || !dj.on || Remote.active) return
-        djBusy = "Changing course…"
-        val coming = coming()
-        bg({ Dj.build(kind = kind, coming = coming) }) { res, _ ->
-            djBusy = null
-            if (res != null && dj.on) djSwitchTo(res.copy(line = line + " " + res.line))
-        }
+        // (8.4.40, the owner's: "make it to where the DJ doesn't skip sets automatically if I skip a few songs in them.
+        // It doesn't mean I'm not in the mood for the set, just not the specific songs") skips never change the set: it
+        // plays on; only you change it (skip set, Switch it up, asking). (Skips still count for the songs: songs you skip
+        // early come up less.)
     }
 
     /** The same mood three songs running or more (sad, calm, or loud ones): the DJ asks if you'd like a change, at most

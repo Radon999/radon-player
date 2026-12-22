@@ -99,7 +99,22 @@ private fun app(args: Array<String>) = application {
     }
     // Closing or quitting turns bit-perfect off: its exclusive hold on the sound card would keep every other app silent
     fun bitPerfectOff(): Boolean = Music.bitPerfect.also { if (it) Music.chooseBitPerfect(false) }
-    fun quit() { bitPerfectOff(); Music.player?.release(); exitApplication() }
+    fun quitNow() { bitPerfectOff(); Music.player?.release(); exitApplication() }
+    // (8.4.40) a lyrics card or clip still being saved: the window goes, and the app quits once it's saved
+    fun quit() {
+        if (org.omarchy.music.ui.ClipSaves.running > 0) {
+            shown = false; PcWindows.mini = false
+            org.omarchy.music.ClipSaveService.quitWhenDone = { quitNow() }
+            tray.sendNotification(androidx.compose.ui.window.Notification("Radon Player quits once it's saved",
+                org.omarchy.music.ClipSaveService.line ?: "Saving…"))
+        } else quitNow()
+    }
+    // (8.4.40) a card or clip saved in the background: said by the clock
+    val clipDone = org.omarchy.music.ClipSaveService.done
+    LaunchedEffect(clipDone) {
+        if (clipDone != null) { org.omarchy.music.ClipSaveService.done = null
+            tray.sendNotification(androidx.compose.ui.window.Notification(if (clipDone.startsWith("Couldn't")) "Not saved" else "Saved", clipDone)) }
+    }
     LaunchedEffect(Unit) {
         // The main window as commands and the desktop widgets reach it (Instance.inWindow)
         org.omarchy.music.Instance.window = org.omarchy.music.Instance.MainWindow(show = { shown = true; PcWindows.mini = false; raise++ },
@@ -110,7 +125,7 @@ private fun app(args: Array<String>) = application {
     }
     // (8.4.33) hands-free: "Hey DJ" / "Hey Radon" listened for, if it's switched on (a few seconds in, the app ready)
     LaunchedEffect(Unit) { kotlinx.coroutines.delay(5000); runCatching { org.omarchy.music.WakeWord.sync() } }
-    Tray(icon = AppIcon, state = tray, tooltip = Music.current()?.let { "${it.title} · ${it.artist}" } ?: "Radon Player",
+    Tray(icon = AppIcon, state = tray, tooltip = org.omarchy.music.ClipSaveService.line ?: Music.current()?.let { "${it.title} · ${it.artist}" } ?: "Radon Player",
         onAction = { shown = true; PcWindows.mini = false; raise++ }) {
         Item(if (Music.paused) "Play" else "Pause", onClick = { Music.togglePause() })
         Item("Next", onClick = { Music.next() })
@@ -139,7 +154,8 @@ private fun app(args: Array<String>) = application {
     LaunchedEffect(Unit) { kotlinx.coroutines.awaitCancellation() }
     val mainWindow = rememberWindowState(width = 1100.dp, height = 800.dp)
     if (shown && !PcWindows.mini) Window(onCloseRequest = {
-            when (org.omarchy.music.OpeningRules.onClose(hasTray, noMinimize, playing = !Music.paused && Music.current() != null)) {
+            // (8.4.40) a card or clip being saved counts as playing: the app stays to finish it
+            when (org.omarchy.music.OpeningRules.onClose(hasTray, noMinimize, playing = (!Music.paused && Music.current() != null) || org.omarchy.music.ui.ClipSaves.running > 0)) {
                 "minimize" -> { mainWindow.isMinimized = true; return@Window }
                 "quit" -> { quit(); return@Window }
                 // No tray and no minimized windows: hidden, the music goes on. Said once, by the desktop's own notes
