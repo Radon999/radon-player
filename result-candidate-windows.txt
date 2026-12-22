@@ -1,12 +1,12 @@
-commit 2dd6d59f16cfde04a981fc3e7cf0cdf4e995a191 · run 50929520113 · Tue Dec 22 00:01:22 UTC 2026
-PC INSTALL-OVER: made, Radon Player-8.4.36.msi, 222M
+commit 70e7437efcd7dabed8c8f1aae15eb6bdd26704f6 · run 50932211393 · Tue Dec 22 00:17:57 UTC 2026
+PC INSTALL-OVER: made, Radon Player-6.2.5.msi, 222M
 BRINGS: ffmpeg.exe mpv.exe radon-media.exe 
-DOWNLOAD: https://github.com/Radon999/radon-player/actions/runs/50929520113/artifacts/17491809510
+DOWNLOAD: https://github.com/Radon999/radon-player/actions/runs/50932211393/artifacts/17494439310
 --- errors
 --- the end of the log
 > Task :desktop:jar
 > Task :desktop:packageMsi
-The distribution is written to D:\a\radon-player\radon-player\android\desktop\build\compose\binaries\main\msi\Radon Player-8.4.36.msi
+The distribution is written to D:\a\radon-player\radon-player\android\desktop\build\compose\binaries\main\msi\Radon Player-6.2.5.msi
 
 Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
 
