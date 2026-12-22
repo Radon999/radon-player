@@ -4,6 +4,10 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 8.4.42: The DJ just says "happy and sad at the same time" (Android, Windows and Linux)
+
+- **Happy and sad, never which part is which:** the DJ no longer says a song has "happy words but a sad sound" or "sounds happy but the words are sad". It can't really tell which part is which, so for any song that's both (Bittersweet ones, in a Bittersweet set or anywhere else) it just says it's happy and sad at the same time. A song's "what it's about" line that splits it the same way ("an upbeat tune over sad lyrics") isn't read out either.
+
 ## 8.4.41: Hands-free counts as searching, and a DJ set of the songs you search for or ask for (Android, Windows and Linux)
 
 - **Hands-free counts in Most searched (Wrapped):** a song you ask for by name with hands-free (one command, several commands, or multi-queue) now counts as searched for when it plays, as a song from the search bar does. Albums, playlists, "most played by an artist" and other sets you ask for never count: only songs asked for one at a time.

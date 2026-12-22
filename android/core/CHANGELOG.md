@@ -2,6 +2,10 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 8.4.42: The DJ just says "happy and sad at the same time" (Android, Windows and Linux)
+
+- **Happy and sad, never which part is which:** the DJ no longer says a song has "happy words but a sad sound" or "sounds happy but the words are sad". It can't really tell which part is which, so for any song that's both (Bittersweet ones, in a Bittersweet set or anywhere else) it just says it's happy and sad at the same time. A song's "what it's about" line that splits it the same way ("an upbeat tune over sad lyrics") isn't read out either.
+
 ## 8.4.41: Hands-free counts as searching, and a DJ set of the songs you search for or ask for (Android, Windows and Linux)
 
 - **Hands-free counts in Most searched (Wrapped):** a song you ask for by name with hands-free (one command, several commands, or multi-queue) now counts as searched for when it plays, as a song from the search bar does. Albums, playlists, "most played by an artist" and other sets you ask for never count: only songs asked for one at a time.

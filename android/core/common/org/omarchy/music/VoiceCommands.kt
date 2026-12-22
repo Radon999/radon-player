@@ -235,7 +235,8 @@ object VoiceCommands {
                 if (moods.isEmpty()) reply("no_mood") else reply("what_mood", t!!, name = andList(moods))
             }
             "about" -> {
-                val meaning = runCatching { Moods.soundAndWords(own(t!!)).third }.getOrDefault("")
+                // (8.4.42) never which part is happy and which sad ("an upbeat tune over sad lyrics")
+                val meaning = runCatching { Moods.soundAndWords(own(t!!)).third }.getOrDefault("").takeIf { !MoodRules.splitsHappySad(it) }.orEmpty()
                 if (meaning.isBlank()) reply("no_info") else if (!DjDirector.voiceSay(meaning)) Music.toast(meaning)
             }
             "play_count" -> {

@@ -123,4 +123,15 @@ class MoodRulesTest {
         assertEquals("1 new song to hear, 1 song's words to read, 30 files to write the moods into (nothing heard again)", MoodRules.scanPlanText(1, 1, 31))
         assertEquals("nothing to do", MoodRules.scanPlanText(0, 0, 0))
     }
+
+    /** (8.4.42, the owner's) The DJ never says which part of a song is happy and which is sad. */
+    @Test fun neverWhichPartIsHappyOrSad() {
+        assertTrue(MoodRules.splitsHappySad("An upbeat tune hiding sad lyrics about leaving home."))
+        assertTrue(MoodRules.splitsHappySad("Happy words over a sad sound."))
+        assertTrue(MoodRules.splitsHappySad("The cheerful melody belies a story of loss."))
+        assertTrue(MoodRules.splitsHappySad("Sad lyrics, but a hopeful sound."))
+        assertFalse(MoodRules.splitsHappySad("Missing someone you grew up with, and being glad you knew them."))
+        assertFalse(MoodRules.splitsHappySad("A love song about a long drive home at night."))
+        assertFalse(MoodRules.splitsHappySad("Finding your way after a breakup, sad but hopeful."))
+    }
 }

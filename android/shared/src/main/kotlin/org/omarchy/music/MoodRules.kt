@@ -13,6 +13,17 @@ import kotlin.math.abs
  *  Each mood's points become its score (0–1); the song is in every mood that scores high enough, the top one its main
  *  mood (see [judge]). */
 object MoodRules {
+    /** (8.4.42, the owner's: "make sure that it never mentions happy words or sad sound. Just say happy and sad at the
+     *  same time. The DJ has no clue whether the sound is what's happy and the lyrics are what's sad") Whether a line
+     *  says which part of a song is happy and which is sad (its sound, music or beat against its words or lyrics): the
+     *  DJ never says one of those. */
+    fun splitsHappySad(text: String): Boolean {
+        val t = text.lowercase()
+        val part = Regex("\\b(sound|sounds|sounding|music|musically|melody|melodies|melodic|tune|tunes|beat|beats|upbeat|instrumental|instrumentation|production|arrangement|chords|tempo|lyrics|lyric|lyrically|words)\\b")
+        val feel = Regex("\\b(happy|happier|sad|sadder|sadness|glad|cheerful|cheery|bright|upbeat|joyful|joyous|melancholy|melancholic|gloomy|somber|sombre|sorrowful|mournful|hopeful|dark|bittersweet|contrast|contrasts|belies|belie|hides|masks|despite)\\b")
+        return part.containsMatchIn(t) && feel.findAll(t).count() + (if (Regex("\\bupbeat\\b").containsMatchIn(t)) 1 else 0) >= 2
+    }
+
     /** (8.4.22, the owner's) What Scan moods is about to do: the new songs it hears, the songs whose words it reads (never
      *  read before), and the rest only have their moods written into their files. */
     fun scanPlanText(hear: Int, read: Int, all: Int): String {

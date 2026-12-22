@@ -1970,16 +1970,15 @@ object Dj {
         }
         // (8.4, the owner's) The DJ talks about moods: a song that sounds one way and says another, what it's about, its energy
         val (sounds, words, meaning) = Moods.soundAndWords(t)
-        // (8.4.32, the owner's) a Bittersweet song is just happy and sad at once: which part is the sound and which the
-        // words isn't sure enough to say
-        if ("Bittersweet" in runCatching { Moods.all(t) }.getOrDefault(emptyList())) out["c-moodclash:$id"] = say("v-c-bittersweet",
+        // (8.4.32, 8.4.42, the owner's: "make sure that it never mentions happy words or sad sound. Just say happy and sad
+        // at the same time. The DJ has no clue whether the sound is what's happy and the lyrics are what's sad, or the
+        // other way around") a song that's happy and sad (Bittersweet, or its sound and words disagreeing): happy and
+        // sad at once, never which part is which
+        val bitter = "Bittersweet" in runCatching { Moods.all(t) }.getOrDefault(emptyList())
+        if (bitter || (sounds == "Happy" && words == "Sad") || (sounds == "Sad" && words == "Happy")) out["c-moodclash:$id"] = say("v-c-bittersweet",
             "This one's bittersweet. Happy and sad, both at once.", "A bittersweet one: a little happy, a little sad.",
             "Happy and sad at the same time, this one.")
-        else if (sounds == "Happy" && words == "Sad") out["c-moodclash:$id"] = say("v-c-moodclash",
-            "This one sounds happy, but listen to the words. It's a sad song.", "Don't let the bright sound fool you. This one's sad underneath.")
-        else if (sounds == "Sad" && words == "Happy") out["c-moodclash:$id"] = say("v-c-moodclash-up",
-            "It sounds sad, but the words are hopeful.", "A sad sound, but happy words. Listen closely.")
-        if (meaning.isNotEmpty() && meaning.length <= 140) out["c-meaning:$id"] = say("v-c-meaning", "What this one's about: $meaning", "The story here: $meaning")
+        if (meaning.isNotEmpty() && meaning.length <= 140 && !MoodRules.splitsHappySad(meaning)) out["c-meaning:$id"] = say("v-c-meaning", "What this one's about: $meaning", "The story here: $meaning")
         val step = runCatching { Moods.energy(t) }.getOrDefault(EnergySceneRules.UNKNOWN)
         if (Moods.sound(t) != null && (step >= 9 || step <= 2)) out["c-energy:$id"] = if (step >= 9) say("v-c-energy-high",
             "Turn it up. This is one of your liveliest songs, energy ${step} out of 10.", "Energy ${step} out of 10 on this one. Here we go.")
