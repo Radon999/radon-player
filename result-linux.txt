@@ -1,10 +1,10 @@
-commit df0bd3f855ce50086deed98e9de1620601a26e09 · run 51168339338 · Tue Dec 22 21:42:19 UTC 2026
+commit cccaa8b47e9eec28a1b752e6d7b5a8b45b315bb9 · run 51181110131 · Tue Dec 22 22:16:51 UTC 2026
 SHARED TESTS: 278 suites, 1353 tests, 0 failed
 APP TESTS: 19 suites, 57 tests, 0 failed
 PC TESTS (the app's logic, started without a window): no results (it didn't get that far)
 THE DJ'S VOICE (Pocket TTS, made for real): 
 PC COMPILES: yes
-LINUX PACKAGE: radon-player_8.4.40_amd64.deb, 98M
+LINUX PACKAGE: radon-player_8.4.41_amd64.deb, 98M
 LINUX PACKAGE NEEDS: libasound2t64, libbrotli1, libbz2-1.0, libc6, libexpat1, libfontconfig1, libfreetype6, libgl1, libglvnd0, libglx0, libpng16-16t64, libx11-6, libxau6, libxcb1, libxdmcp6, libxext6, libxi6, libxrender1, libxtst6, xdg-utils, zlib1g, mpv, ffmpeg
 LINUX MPV: mpv v0.41.0 Copyright © 2000-2025 mpv/MPlayer/mplayer2 projects
 LINUX START: the installed app started and was still running after 45 s
@@ -21,24 +21,28 @@ LINUX SCREENS: Settings' 10 sections pictured on one sheet (linux-settings.jpg)
 LINUX SCREENS: the 32 new presets pictured on one sheet (linux-presets.jpg)
 LINUX LINKS: Tidal's sign-in was asked for, and the desktop's opener was handed: https://login.tidal.com/authorize
 --- errors
+org.omarchy.music.DjBehaviourTest > theKindsOfSetAreAllThere FAILED
+    java.lang.AssertionError: the kinds there are expected:<43> but was:<44>
+        at org.junit.Assert.fail(Assert.java:89)
+--
 > Task :desktop:test FAILED
 
-FAILURE: Build failed with an exception.
+153 tests completed, 1 failed, 1 skipped
 --
 * What went wrong:
 Execution failed for task ':desktop:test'.
 > Process 'Gradle Test Executor 3' finished with non-zero exit value 134
 --
-BUILD FAILED in 5m 54s
+BUILD FAILED in 7m 43s
 60 actionable tasks: 60 executed
 --- the end of the log
-# If you would like to submit a bug report, please visit:
-#   https://github.com/adoptium/adoptium-support/issues
 # The crash happened outside the Java Virtual Machine in native code.
 # See problematic frame for where to report the bug.
 #
 
 > Task :desktop:test FAILED
+
+153 tests completed, 1 failed, 1 skipped
 
 FAILURE: Build failed with an exception.
 
@@ -60,5 +64,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 5m 54s
+BUILD FAILED in 7m 43s
 60 actionable tasks: 60 executed
