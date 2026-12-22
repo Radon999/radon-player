@@ -627,6 +627,9 @@ object DjDirector {
     /** The same mood three songs running or more (sad, calm, or loud ones): the DJ asks if you'd like a change, at most
      *  every half hour. */
     private fun djMoodQuestion(): Boolean {
+        // (8.4.39, the owner's: "with answer by voice off, it is still asking me… Even though I can't possibly respond")
+        // only with Answer by voice on
+        if (!djAnswer) return false
         if (!djVoice || !Voice.canSpeak || Remote.active || djTalking || now() - askedAt < 1800 || !Dj.moodSetsOn) return false
         val (mood, n) = MoodSetRules.runAny(queue.take(index + 1).takeLast(5).map { runCatching { Moods.all(it) }.getOrDefault(emptyList()) }) ?: return false
         val other = when (mood) { "Sad", "Bittersweet", "Calm", "Dreamy" -> "mood:Happy"; "Energetic", "Focus" -> "mood:Calm"; else -> return false }
@@ -804,11 +807,12 @@ object DjDirector {
      *  turned down meanwhile), without bringing the app to the front. Yes: a set of yesKind; no: on as before; anything
      *  else: asked for as a request. Nothing heard: on as before. */
     private fun djAsk(question: String, yesKind: String) {
+        // (8.4.39, the owner's) never a question you can't answer: with Answer by voice off, none is asked
+        if (!djAnswer) { step("a question left unasked: Answer by voice is off"); return }
         // (8.4.33, the owner's) with Answer by voice on, the music is paused from the question until you've answered
         // (it played on under the question and the next song began before "yes" could be said)
         val hold = if (djAnswer && djVoice && Voice.canSpeak && !Remote.active) askPause() else 0L
         djSay(Spoken.humanize(question, filler = 0.0))
-        if (!djAnswer) return
         val mine = djTurn
         scope.launch(Dispatchers.Main) {
             delay(800)

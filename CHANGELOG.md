@@ -4,6 +4,10 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 8.4.39: The DJ never asks a question you can't answer (Android, Windows and Linux)
+
+- **No questions with Answer by voice off:** after a few songs of one mood in a row, the DJ asked "Want something calm?" even with Answer by voice off, when there was no way to answer. Now it only asks with Answer by voice on, and with it off the DJ never asks any question at all.
+
 ## 8.4.38: A song you ask for at the end of a DJ set plays before the next set (Android, Windows and Linux)
 
 - **Your song first, then the next set:** asking for a song (by voice or from its options) right as a DJ set ended, while the DJ was still getting its next set ready, put your song in the queue, but the new set then jumped over it and it never played. Now your song plays straight away, and the next set follows it.
