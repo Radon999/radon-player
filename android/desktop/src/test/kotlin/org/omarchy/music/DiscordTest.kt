@@ -23,6 +23,14 @@ class DiscordTest {
         assertTrue(d.startsWith("DJ · x")); assertTrue(d.endsWith("y - 7 plays"))
     }
 
+    /** (8.4.45, the owner's) Repeat one shows, after the DJ. */
+    @Test fun repeatOneShows() {
+        assertEquals("On repeat · Halo - Beyoncé - 12 plays", Discord.details("Halo", 12, "Beyoncé", repeatOne = true))
+        assertEquals("DJ · On repeat · Halo - Beyoncé - 12 plays", Discord.details("Halo", 12, "Beyoncé", dj = true, repeatOne = true))
+        val d = Discord.details("x".repeat(200), 7, "y".repeat(200), dj = true, repeatOne = true)
+        assertEquals(128, d.length); assertTrue(d.startsWith("DJ · On repeat · x")); assertTrue(d.endsWith(" - 7 plays"))
+    }
+
     @Test fun aLongTitleIsCutSoThePlaysStillShow() {
         val d = Discord.details("x".repeat(200), 7)
         assertEquals("Discord takes 128 characters", 128, d.length)

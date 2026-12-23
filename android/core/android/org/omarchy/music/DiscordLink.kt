@@ -24,6 +24,8 @@ object DiscordLink {
     const val IDLE_MS = 6000L
     /** With nothing to show for this long, the Discord app is let go of (it needn't stay awake). */
     const val LET_GO_MS = 60_000L
+    /** (8.4.45) While playing, connected anew this often (ms): a Discord app asleep for a while may have let go. */
+    const val REFRESH_MS = 10 * 60_000L
     const val NOT_INSTALLED = "The Discord app isn't on this phone"
     const val TOO_OLD = "The Discord app on this phone is too old: update it"
     /** Reasons that are no problem to write down (Settings › Problems): Discord just isn't set up yet. */
@@ -67,10 +69,12 @@ object DiscordLink {
             override fun onNullBinding(name: ComponentName?) { up.countDown() }
         }
         frames.clear(); why = ""
-        val ok = try { ctx.bindService(intent, sc, Context.BIND_AUTO_CREATE) } catch (e: SecurityException) { false }
+        // (8.4.45) IMPORTANT: while the music plays, Android keeps the Discord app awake for us, as it does this app, and
+        // doesn't freeze it (a Discord app not opened in a while had let the activity go)
+        val ok = try { ctx.bindService(intent, sc, Context.BIND_AUTO_CREATE or Context.BIND_IMPORTANT) } catch (e: SecurityException) { false }
         bound = sc   // (even a refused bind stays registered until it's unbound)
         if (!ok) { close(); throw IOException("Android didn't let the app reach Discord") }
-        if (!up.await(15, TimeUnit.SECONDS) || binder == null) { close(); throw IOException("The Discord app didn't answer") }
+        if (!up.await(30, TimeUnit.SECONDS) || binder == null) { close(); throw IOException("The Discord app didn't answer") }
         val c = try {
             IDiscordRpcService.Stub.asInterface(binder).connect(appId.toLongOrNull() ?: 0L, "1", callback)
         } catch (e: Exception) { close(); throw IOException("The Discord app wouldn't connect: ${e.message ?: e.javaClass.simpleName}") }
@@ -79,7 +83,7 @@ object DiscordLink {
         // READY: signed in and listening (not signed in, or its activity sharing refused, it closes instead)
         try {
             while (true) {
-                val f = next(20_000)
+                val f = next(45_000)   // (8.4.45: a Discord app that was closed a while takes longer to sign in)
                 val o = runCatching { JSON.parseToJsonElement(f) as JsonObject }.getOrNull() ?: continue
                 if (o["evt"].str == "READY") break
                 if (o["evt"].str == "ERROR") throw DiscordRefused(message(o))

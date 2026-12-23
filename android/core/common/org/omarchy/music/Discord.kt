@@ -98,8 +98,9 @@ object Discord {
     /** The song's line: "DJ · " first when the DJ is playing it, its title, its artist, then your plays of it, with
      *  dashes between ("DJ · Halo - Beyoncé - 12 plays"); cut to Discord's 128 characters from the title's end (then the
      *  artist's) so the plays always show. No plays yet, or no artist known: that part is left out. */
-    fun details(title: String, plays: Int, artist: String = "", dj: Boolean = false): String {
-        val head = if (dj) "DJ · " else ""
+    fun details(title: String, plays: Int, artist: String = "", dj: Boolean = false, repeatOne: Boolean = false): String {
+        // (8.4.45, the owner's: "make it to where it shows if you have a song on repeat 1") "On repeat · " after the DJ's
+        val head = (if (dj) "DJ · " else "") + (if (repeatOne) "On repeat · " else "")
         val tail = if (plays <= 0) "" else " - %,d play%s".format(plays, if (plays != 1) "s" else "")
         val room = (128 - head.length - tail.length).coerceAtLeast(0)
         val a = artist.trim()
@@ -154,12 +155,13 @@ object Discord {
         val cover = coverUrl(t) ?: ICON
         // (a song the DJ put on, while the DJ is on)
         val dj = runCatching { Music.shownDj().on && t.dj > 0 }.getOrDefault(false)
+        val one = runCatching { Music.repeat == "one" }.getOrDefault(false)
         val act = buildJsonObject {
             put("type", typeOf(shownKind))
             // What the one line in Discord's lists says (Direct Messages, Friends, a server's members): 2 is the details
             // line, the song with its plays (5.3.19). It was 0, the application's name, which those lists showed as "Game".
             if (!basic) put("status_display_type", 2)
-            put("details", text(details(t.title, plays(t), t.artist, dj))); put("state", text(t.artist))
+            put("details", text(details(t.title, plays(t), t.artist, dj, one))); put("state", text(t.artist))
             putJsonObject("timestamps") {
                 put("start", start)
                 if (dur > 0) put("end", start + (dur * 1000).toLong().coerceAtLeast(1000))
@@ -182,7 +184,7 @@ object Discord {
             }
         }
         // The bar a few seconds off isn't worth an update; a cover found, a play counted or another kind is
-        return act to "${t.id}|${start / 3000}|$cover|$shownKind|${playsOf.second}|$dj"
+        return act to "${t.id}|${start / 3000}|$cover|$shownKind|${playsOf.second}|$dj|$one"
     }
 
     /** A picture's address Discord takes: on the web, 256 characters at most (a longer one makes it refuse the whole activity). */
@@ -234,6 +236,7 @@ object Discord {
     private fun run() {
         var last = 0L
         var quietSince = 0L
+        var openedAt = 0L
         while (true) {
             // (the phone looks less often while there is nothing to show: nothing to do, and a battery to keep)
             try {
@@ -250,11 +253,17 @@ object Discord {
             // Sent again every half minute while playing even if nothing changed: a Discord that restarted (or a lost
             // connection) is found and shown the song again, not only at the next song
             val stale = want != null && System.currentTimeMillis() - last > 30_000
-            if (key == sentKey && !stale) continue
+            // (8.4.45, the owner's: "make sure that the Discord activity always works, even if you haven't opened Discord in
+            // a while") the phone's Discord app can let its own link go quietly while it sleeps: every so often while
+            // playing, a new connection, which wakes it, and the song is sent on it at once
+            val refresh = want != null && DiscordLink.isOpen && DiscordLink.REFRESH_MS > 0 && openedAt > 0 &&
+                System.currentTimeMillis() - openedAt > DiscordLink.REFRESH_MS
+            if (refresh) close()
+            if (key == sentKey && !stale && !refresh) continue
             if (System.currentTimeMillis() - last < 4000) continue   // Discord takes 5 updates in 20 s
             last = System.currentTimeMillis()
             try {
-                if (!DiscordLink.isOpen) { if (want == null) { sentKey = key; continue }; DiscordLink.open(appId) }
+                if (!DiscordLink.isOpen) { if (want == null) { sentKey = key; continue }; DiscordLink.open(appId); openedAt = System.currentTimeMillis() }
                 val type = typeOf(shownKind)
                 try {
                     val answer = setActivity(want)

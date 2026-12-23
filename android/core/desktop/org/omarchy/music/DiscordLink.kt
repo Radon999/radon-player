@@ -15,6 +15,8 @@ object DiscordLink {
     const val IDLE_MS = 1500L
     /** The PC keeps the connection (0: never let go of). */
     const val LET_GO_MS = 0L
+    /** (8.4.45) Not needed on the PC: Discord there doesn't sleep. */
+    const val REFRESH_MS = 0L
     /** Reasons that are no problem to write down (Settings › Problems). */
     val QUIET = emptySet<String>()
 

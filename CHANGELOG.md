@@ -4,6 +4,11 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 8.4.45: Discord keeps showing what you play, and shows Repeat one (Android, Windows and Linux)
+
+- **Discord keeps showing your music on the phone:** while music plays, the app now keeps the Discord app awake (Android had been putting it to sleep when you hadn't opened Discord in a while, and your activity disappeared), gives a sleeping Discord longer to wake up, and reconnects to it every 10 minutes so a connection Discord dropped quietly comes back by itself.
+- **Repeat one on Discord:** with Repeat one on, your Discord activity says so: "On repeat · Halo - Beyoncé - 12 plays" (after "DJ · " when the DJ is playing it).
+
 ## 8.4.44: The Features tab in drop-downs (Android, Windows and Linux)
 
 - **Features in drop-downs:** the Features tab (☰ menu) folds each section (Playing music, Your library, Moods, The DJ…) under its name, with how many features it has, as the website does. Tap a section to open it, tap again to close it; **Open all** opens every one.
