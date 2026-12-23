@@ -2,6 +2,10 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 8.4.46: A Refresh button for Discord (Android, Windows and Linux)
+
+- **Refresh for Discord (Settings, under Show on Discord):** when Discord isn't showing what you play, **Refresh** lets go of Discord altogether and connects to it again from the start (on the phone the Discord app is asked for anew), and the song shows a few seconds later. It's what a restart did, without restarting.
+
 ## 8.4.45: Discord keeps showing what you play, and shows Repeat one (Android, Windows and Linux)
 
 - **Discord keeps showing your music on the phone:** while music plays, the app now keeps the Discord app awake (Android had been putting it to sleep when you hadn't opened Discord in a while, and your activity disappeared), gives a sleeping Discord longer to wake up, and reconnects to it every 10 minutes so a connection Discord dropped quietly comes back by itself.

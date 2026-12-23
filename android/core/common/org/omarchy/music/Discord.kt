@@ -73,6 +73,14 @@ object Discord {
     /** (turned on: looked at now, not at the thread's next look) */
     fun setOn(v: Boolean) { onNow = v; Prefs.set("discord", v); status = ""; runCatching { thread?.interrupt() } }
 
+    /** (8.4.46, the owner's: "a refresh button for Discord… that would do something similar to what restarting the
+     *  phone did") Let go of Discord altogether and start again: a new connection (on the phone the Discord app is
+     *  let go of and asked for anew), the song sent on it at once, and the kind and the full activity tried again. */
+    fun refresh() {
+        redo = true; plain = false; fellBackNow = false; sentKey = ""; status = ""; logged = ""
+        runCatching { thread?.interrupt() }
+    }
+
     fun setKind(v: String) { if (v in setOf(TOP, GAME, LISTEN)) { kindNow = v; Prefs.setText(KIND_KEY, v); fellBackNow = false } }
 
     /** Discord wouldn't show the kind picked (it refused it, or kept another kind), so it shows as Listening to, the one

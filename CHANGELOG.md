@@ -4,6 +4,10 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 8.4.46: A Refresh button for Discord (Android, Windows and Linux)
+
+- **Refresh for Discord (Settings, under Show on Discord):** when Discord isn't showing what you play, **Refresh** lets go of Discord altogether and connects to it again from the start (on the phone the Discord app is asked for anew), and the song shows a few seconds later. It's what a restart did, without restarting.
+
 ## 8.4.45: Discord keeps showing what you play, and shows Repeat one (Android, Windows and Linux)
 
 - **Discord keeps showing your music on the phone:** while music plays, the app now keeps the Discord app awake (Android had been putting it to sleep when you hadn't opened Discord in a while, and your activity disappeared), gives a sleeping Discord longer to wake up, and reconnects to it every 10 minutes so a connection Discord dropped quietly comes back by itself.

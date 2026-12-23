@@ -1266,11 +1266,13 @@ private fun DiscordLine() {
     }, d.on && d.status == "on", infoKey = "Discord", more = shownAs) {
         Switch(d.on, { d.setOn(it) }, colors = swColors())
     }
-    if (onPhone && (!d.on || d.status.let { it.isNotEmpty() && it != "on" })) {
-        val links = androidx.compose.ui.platform.LocalUriHandler.current
-        Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), horizontalArrangement = Arrangement.End) {
-            Pill("Get or update Discord", quiet = true) { runCatching { links.openUri("https://play.google.com/store/apps/details?id=com.discord") } }
-        }
+    // (8.4.46, the owner's) Refresh: connected to Discord anew, when it isn't showing what you play
+    val links = androidx.compose.ui.platform.LocalUriHandler.current
+    val getIt = onPhone && (!d.on || d.status.let { it.isNotEmpty() && it != "on" })
+    if (d.on || getIt) Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), horizontalArrangement = Arrangement.End) {
+        if (getIt) Pill("Get or update Discord", quiet = true) { runCatching { links.openUri("https://play.google.com/store/apps/details?id=com.discord") } }
+        if (getIt && d.on) Spacer(Modifier.width(6.dp))
+        if (d.on) Pill("Refresh") { d.refresh(); Music.toast("Connecting to Discord again: it shows in a few seconds while a song plays") }
     }
     if (!d.on) return
     // How it shows: Discord puts the kinds in its own order (Competing, Streaming, Playing, then Listening), so only
