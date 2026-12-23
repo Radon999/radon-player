@@ -4,6 +4,10 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 8.4.44: The Features tab in drop-downs (Android, Windows and Linux)
+
+- **Features in drop-downs:** the Features tab (☰ menu) folds each section (Playing music, Your library, Moods, The DJ…) under its name, with how many features it has, as the website does. Tap a section to open it, tap again to close it; **Open all** opens every one.
+
 ## 8.4.43: Share after Save doesn't make the clip again (Android, Windows and Linux)
 
 - **Saved once, then just shared:** a lyrics card or clip with sound that you saved is shared as it is when you press Share (Instagram, Facebook, Messages & more…), instead of being made all over again. Pressed while it's still saving, Share waits for that one to finish. The other way round too: Save after Share saves the clip already made. (Since 8.4.40, when Save started working in the background, Share no longer knew the clip was made.)

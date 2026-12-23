@@ -330,7 +330,7 @@ val FEATURE_GUIDE: String = listOf(
     "- **Updates:** checked at each start; **Update** in Settings installs it, and a card says what's new.",
     "- **Problems** (Settings) lists anything that went wrong lately (a freeze of over a second too, with what the app was busy with), and **Details for support** copies what someone helping you would ask for (no sign-ins or song names), with Clear for when it's fixed.",
     "- **Clear unimportant cache and data** (Settings › General): shows the leftovers it found and their sizes, and clears them once you say so: pieces of downloads cut short, covers copied out of songs played before, an installed update, short-lived files (the DJ's last line, a sync's or an import's copy, pictures you shared), cut-short downloads of the DJ's voice or the listening model, copies of songs left by a tag change cut short, and the sign-in pages' web cache. Only files untouched for an hour. Settings, playlists, favorites, stats, equalizers and presets, lyrics and the lyrics scan, moods, sign-ins, backups, the DJ's voice, the listening model and the caches that make the app fast all stay.",
-    "- **Changelog and Features** are in the ☰ menu.",
+    "- **Changelog and Features** are in the ☰ menu. Features folds each section (Playing music, Moods, The DJ…) under its name and how many features it has: tap one to open it, or **Open all**.",
     "",
 ).joinToString("\n")
 
@@ -339,6 +339,10 @@ val CHANGELOG: String = listOf(
     "# Changelog",
     "",
     "What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).",
+    "",
+    "## 8.4.44: The Features tab in drop-downs (Android, Windows and Linux)",
+    "",
+    "- **Features in drop-downs:** the Features tab (☰ menu) folds each section (Playing music, Your library, Moods, The DJ…) under its name, with how many features it has, as the website does. Tap a section to open it, tap again to close it; **Open all** opens every one.",
     "",
     "## 8.4.43: Share after Save doesn't make the clip again (Android, Windows and Linux)",
     "",
