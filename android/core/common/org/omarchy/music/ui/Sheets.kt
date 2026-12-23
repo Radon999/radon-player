@@ -1279,7 +1279,13 @@ private fun DiscordLine() {
     if (!d.on) return
     // How it shows: Discord puts the kinds in its own order (Competing, Streaming, Playing, then Listening), so only
     // Competing stays above a game or a Go Live
-    Text("Show it as", style = T.sub, modifier = Modifier.padding(top = 4.dp))
+    // (8.4.47, the owner's) an ⓘ that says what each way does, and why you'd want a game or on top
+    var kindsInfo by remember { mutableStateOf(false) }
+    Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("Show it as", style = T.sub)
+        InfoDot(false, "Show it as") { kindsInfo = true }
+    }
+    if (kindsInfo) InfoDialog("Show it as", DISCORD_KINDS_INFO, if (onPhone) DISCORD_KINDS_PHONE else "") { kindsInfo = false }
     Row(Modifier.padding(vertical = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Chip("Always on top", d.kind == d.TOP) { d.setKind(d.TOP) }
         Chip("Like a game", d.kind == d.GAME) { d.setKind(d.GAME) }
@@ -4151,3 +4157,20 @@ private fun PermissionLines() {
         Pill(if (p.has) "✓ Allowed" else "Allow…", quiet = p.has) { openSystemSettings(p.open) }
     }
 }
+
+/** (8.4.47) The ⓘ of Discord's "Show it as": what each way does, and why you'd want a game or on top. */
+internal const val DISCORD_KINDS_INFO = "How your music shows on your Discord profile. Discord shows only one " +
+    "activity at the top (in its own order: Competing, then Playing, then Listening), and the rest only to people who open " +
+    "your profile. So when you play a game, a song shown as \"Listening to\" goes under it, where people who glance " +
+    "at you don't see it.\n\n" +
+    "Listening to: \"Listening to Radon Player\", the song with its cover, like Spotify. The best looking one, but a game " +
+    "or a Go Live goes over it.\n\n" +
+    "Like a game: \"Playing Radon Player\". Discord shows the newest game you start, so a game started after the music " +
+    "takes its place, and the music shows again when it ends.\n\n" +
+    "Always on top: \"Competing in Radon Player\". Discord puts this above everything, a game and Go Live too, so people " +
+    "always see what you're listening to. For when you play games and still want your music to show.\n\n" +
+    "Auto: Listening to while you're only listening, and Always on top as soon as you play a game, so you have the " +
+    "Spotify look most of the time and the music still shows while you play. On the PC a game is one from Steam, Epic, Riot, " +
+    "Xbox, GOG, EA, Ubisoft, Battle.net or Minecraft's folders; a game installed somewhere else isn't seen.\n\n" +
+    "Each device keeps its own choice, even with sync: Listening to on the phone and Auto on the PC, for example."
+internal const val DISCORD_KINDS_PHONE = "On this phone Auto is always Listening to: the phone doesn't look for games."

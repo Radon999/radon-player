@@ -4,6 +4,10 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 8.4.47: What each Discord "Show it as" does (Android, Windows and Linux)
+
+- **An ⓘ for Discord's Show it as (Settings):** says what Listening to, Like a game, Always on top and Auto each do, and why you'd show your music as a game or on top (so it still shows while you play a game).
+
 ## 8.4.46: Discord stays on, Auto, and Refresh (Android, Windows and Linux)
 
 - **Discord stays on the phone:** the song disappeared from Discord minutes after it showed. The phone's Discord app takes a second connection from the app but may not show it, so the app now connects once and keeps that connection: it isn't let go of when the music stops (the song is just cleared) nor made anew every 10 minutes (which 8.4.45 did, and which made it disappear).
