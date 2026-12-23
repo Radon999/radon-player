@@ -99,4 +99,8 @@ object QueueRules {
         q.add(j, if (t.queued == mine) t else t.copy(queued = mine))
         return q
     }
+
+    /** (8.4.47, the owner's) You skipped forward on Repeat one: you're done with that song, so Repeat all (the DJ has
+     *  no Repeat all, its sets go on: off). Any other repeat stays as it is. */
+    fun repeatAfterSkip(repeat: String, dj: Boolean): String = if (repeat != "one") repeat else if (dj) "off" else "all"
 }

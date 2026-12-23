@@ -79,4 +79,11 @@ class QueueRulesTest {
         val plain = listOf(song(0), song(1), song(2), song(3))
         assertEquals("s0 s3 s1 s2", show(QueueRules.moved(plain, 0, 3, 1)))
     }
+
+    @Test fun skipForwardEndsRepeatOne() {
+        assertEquals("all", QueueRules.repeatAfterSkip("one", dj = false))
+        assertEquals("off", QueueRules.repeatAfterSkip("one", dj = true))
+        assertEquals("all", QueueRules.repeatAfterSkip("all", dj = false))
+        assertEquals("off", QueueRules.repeatAfterSkip("off", dj = false))
+    }
 }

@@ -472,6 +472,9 @@ object PlaybackCore {
     fun next(byUser: Boolean = false) {
         if (Remote.active) { Remote.cmd("next"); return }
         skippedOn = byUser
+        // (8.4.47, the owner's: "if I'm on repeat 1, and then I skip forward, repeat 1 turns off, and it goes back to
+        // regular repeat… if I go to the next song, that shows I'm done repeating that song") Back is left alone
+        if (byUser && repeat == "one") { repeat = QueueRules.repeatAfterSkip(repeat, djSide.on); Music.saveState() }
         djSide.hush()
         // (8.4.9, the owner's) A song already played (or twice further on) never comes round again before the rest of the
         // list: a song's file moved or swapped for another copy (a FLAC, your own file) made its entries in the queue the

@@ -4,9 +4,10 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
-## 8.4.47: What each Discord "Show it as" does (Android, Windows and Linux)
+## 8.4.47: Next ends Repeat one, and what each Discord "Show it as" does (Android, Windows and Linux)
 
 - **An ⓘ for Discord's Show it as (Settings):** says what Listening to, Like a game, Always on top and Auto each do, and why you'd show your music as a game or on top (so it still shows while you play a game).
+- **Skipping forward ends Repeat one:** on Repeat one, Next (the button, headphones, notification, a swipe, hands-free or the phone remote) means you're done with that song, so it goes back to Repeat all (with the DJ, which has no Repeat all, repeat goes off). Back leaves Repeat one as it is.
 
 ## 8.4.46: Discord stays on, Auto, and Refresh (Android, Windows and Linux)
 
