@@ -29,14 +29,41 @@ object ClipSaves {
     var now by mutableStateOf<Pair<String, Float?>?>(null)
         private set
 
-    /** Save a clip in the background. title: what it is, in words ("Shine On Top lyrics card"). */
-    fun save(title: String, card: ImageBitmap, bar: ClipRules.Bar?, moving: () -> ClipFrames?, source: () -> String,
+    // (8.4.43, the owner's: "I had saved this lyric card and went to share it. When I pressed the share button after
+    // already saving it, it then started saving it again… Once it's saved once, it should just share") The last clip
+    // made (by Save or by the box's Share) and what it was made of (key: the lines, the style, where it starts and
+    // ends…): the same clip asked for again is that one, not made again. Being made by a Save: Share waits for it.
+    @Volatile private var madeKey: Any? = null
+    @Volatile private var madeFile: java.io.File? = null
+    private val making = HashMap<Any, kotlinx.coroutines.CompletableDeferred<java.io.File?>>()
+
+    /** The clip made of key, if it's still there. */
+    fun ready(key: Any): java.io.File? = madeFile?.takeIf { madeKey == key && it.isFile && it.length() > 0 }
+    /** A clip made of key: kept for the next Save or Share of the same. */
+    fun made(key: Any, file: java.io.File) { madeKey = key; madeFile = file }
+    /** A Save making the clip of key now: its clip when done (null: it failed). */
+    fun pending(key: Any): kotlinx.coroutines.Deferred<java.io.File?>? = synchronized(making) { making[key] }
+
+    /** Save a clip in the background. title: what it is, in words ("Shine On Top lyrics card"). key: what it's made of
+     *  (the box's Share uses the same, so a clip made once isn't made again). */
+    fun save(title: String, key: Any, card: ImageBitmap, bar: ClipRules.Bar?, moving: () -> ClipFrames?, source: () -> String,
              start: Double, end: Double, name: String) {
+        // made already (Share first, or saved before): saved as it is
+        ready(key)?.let { f ->
+            Music.scope.launch {
+                val ok = withContext(Dispatchers.IO) { runCatching { saveClip(f) }.getOrDefault(false) }
+                Music.toast(if (ok) "“$title”: " + savedClipNote() else "Couldn't save “$title”")
+            }
+            return
+        }
+        if (pending(key) != null) { Music.toast("“$title” is being saved already"); return }
+        val done = kotlinx.coroutines.CompletableDeferred<java.io.File?>()
+        synchronized(making) { making[key] = done }
         running++
         keep()
         Music.toast("Saving “$title” in the background: you can close this" + (if (onPhone) " (or the app). A notification shows how far it is" else ". The tray icon shows how far it is"))
         Music.scope.launch {
-            val made = lock.withLock {
+            val result = lock.withLock {
                 now = title to null; keep()
                 withContext(Dispatchers.IO) { runCatching {
                     val src = source()
@@ -55,13 +82,16 @@ object ClipSaves {
                             runCatching { org.omarchy.music.Crashes.note("A clip's moving effects couldn't be made (the card stands still in it): " + (e.message ?: e.javaClass.simpleName)) }
                             makeClip(card, bar, src, start, end - start, name)
                         }
+                    ClipSaves.made(key, file)
                     if (!saveClip(file)) error("it couldn't be saved")
                     file
                 } }
             }
+            synchronized(making) { making.remove(key) }
+            done.complete(result.getOrNull() ?: ready(key))
             running--
             now = null
-            val msg = made.fold({ "“$title”: " + savedClipNote() }, { "Couldn't save “$title”: " + (it.message ?: "something went wrong") })
+            val msg = result.fold({ "“$title”: " + savedClipNote() }, { "Couldn't save “$title”: " + (it.message ?: "something went wrong") })
             keep(done = msg)
             Music.toast(msg)
         }

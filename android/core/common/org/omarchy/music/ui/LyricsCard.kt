@@ -424,7 +424,7 @@ fun LyricsCardDialog(ui: Ui, t: Track, got: Lyrics.Got) {
                 Row {
                     // (8.4.40, the owner's) with sound: saved in the background, so the box (and the app) can be closed meanwhile
                     TextButton({ if (sound) { val ls = lines.toList(); val sk = styleKey; val mv = movingOn; val (a, b) = range
-                            ClipSaves.save("${t.title} lyrics card", bmp, null, { if (mv) movingCard(null, b - a) { l -> lyricsCard(ls, t, LyricsCards.of(sk), sk == LyricsCards.NOW, l) } else null },
+                            ClipSaves.save("${t.title} lyrics card", listOf(ls, t.id, sk, mv, a, b), bmp, null, { if (mv) movingCard(null, b - a) { l -> lyricsCard(ls, t, LyricsCards.of(sk), sk == LyricsCards.NOW, l) } else null },
                                 { SongClips.source(t) }, a, b, clipName) }
                         else Music.toast(if (savePicture(bmp, "${t.title} lyrics")) savedPictureNote() else "Couldn't save it") }, enabled = !busy) {
                         Text("Save", color = C.muted) }

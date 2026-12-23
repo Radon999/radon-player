@@ -157,8 +157,19 @@ internal fun rememberClipMaker(): Pair<Boolean, (Any, ImageBitmap, ClipRules.Bar
     // (8.4.40: not while a save goes on in the background: it may be writing the same file)
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { if (ClipSaves.running == 0) (kept[1] as? java.io.File)?.let { f -> runCatching { f.delete() } }; kept[0] = null; kept[1] = null } }
     return busy to { key, card, bar, moving, file, start, end, name, then ->
-        val have = (kept[1] as? java.io.File)?.takeIf { kept[0] == key && it.isFile && it.length() > 0 }
+        val have = (kept[1] as? java.io.File)?.takeIf { kept[0] == key && it.isFile && it.length() > 0 } ?: ClipSaves.ready(key)
+        val saving = if (have == null) ClipSaves.pending(key) else null
         if (have != null) then(have)
+        // (8.4.43) being made by Save now: that one, when it's done (not made a second time)
+        else if (saving != null && !busy) {
+            busy = true
+            Music.toast("Finishing the clip you're saving, then it's shared")
+            scope.launch {
+                val f = saving.await()
+                busy = false
+                if (f != null && f.isFile) then(f) else Music.toast("Couldn't make the clip")
+            }
+        }
         else if (!busy) {
             busy = true
             scope.launch {
@@ -174,7 +185,7 @@ internal fun rememberClipMaker(): Pair<Boolean, (Any, ImageBitmap, ClipRules.Bar
                     }
                 } } }
                 busy = false
-                made.onSuccess { kept[0] = key; kept[1] = it }
+                made.onSuccess { kept[0] = key; kept[1] = it; ClipSaves.made(key, it) }
                 made.onSuccess(then).onFailure { Music.toast("Couldn't make the clip: " + (it.message ?: "something went wrong")) }
             }
         }
@@ -203,7 +214,7 @@ fun SongClipDialog(ui: Ui, t: Track) {
     var moving by remember { mutableStateOf(org.omarchy.music.Prefs.on(ClipRules.CARD_MOVING, true)) }
     fun go(then: (java.io.File) -> Unit) {
         val (base, bar) = SongClips.card(t, styleKey, start, end, 0f)
-        make(listOf(t.id, styleKey, start, end, mine, thumb != null), base, bar,
+        make(listOf(t.id, styleKey, start, end, mine, thumb != null, moving), base, bar,
             { if (moving) movingCard(bar, end - start) { l -> SongClips.card(t, styleKey, start, end, 0f, l).first } else null }, { SongClips.source(t) }, start, end, name, then)
     }
     val sliders = SliderDefaults.colors(thumbColor = C.accent, activeTrackColor = C.accent, inactiveTrackColor = C.fg.copy(alpha = 0.15f))
@@ -256,7 +267,7 @@ fun SongClipDialog(ui: Ui, t: Track) {
                     Row {
                         // (8.4.40, the owner's) saved in the background: the box (and the app) can be closed meanwhile
                         TextButton({ val (base, bar) = SongClips.card(t, styleKey, start, end, 0f); val mv = moving
-                            ClipSaves.save("${t.title} clip", base, bar, { if (mv) movingCard(bar, end - start) { l -> SongClips.card(t, styleKey, start, end, 0f, l).first } else null },
+                            ClipSaves.save("${t.title} clip", listOf(t.id, styleKey, start, end, mine, thumb != null, mv), base, bar, { if (mv) movingCard(bar, end - start) { l -> SongClips.card(t, styleKey, start, end, 0f, l).first } else null },
                                 { SongClips.source(t) }, start, end, name) }) { Text("Save", color = C.muted) }
                         TextButton({ go { f -> if (!shareClip(f, name, null)) Music.toast("Couldn't share it") } }) { Text(if (onPhone) "Messages & more…" else SHARE_PICTURE, color = C.accent) }
                     }

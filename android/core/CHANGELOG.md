@@ -2,6 +2,10 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 8.4.43: Share after Save doesn't make the clip again (Android, Windows and Linux)
+
+- **Saved once, then just shared:** a lyrics card or clip with sound that you saved is shared as it is when you press Share (Instagram, Facebook, Messages & more…), instead of being made all over again. Pressed while it's still saving, Share waits for that one to finish. The other way round too: Save after Share saves the clip already made. (Since 8.4.40, when Save started working in the background, Share no longer knew the clip was made.)
+
 ## 8.4.42: The DJ just says "happy and sad at the same time", and a switch for what songs are about (Android, Windows and Linux)
 
 - **Happy and sad, never which part is which:** the DJ no longer says a song has "happy words but a sad sound" or "sounds happy but the words are sad". It can't really tell which part is which, so for any song that's both (Bittersweet ones, in a Bittersweet set or anywhere else) it just says it's happy and sad at the same time. A song's "what it's about" line that splits it the same way ("an upbeat tune over sad lyrics") isn't read out either.
