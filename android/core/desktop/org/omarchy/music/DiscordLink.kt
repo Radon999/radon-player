@@ -13,10 +13,6 @@ object DiscordLink {
     const val DEFAULT_ON = true
     /** How often it looks while there is nothing to show (ms). */
     const val IDLE_MS = 1500L
-    /** The PC keeps the connection (0: never let go of). */
-    const val LET_GO_MS = 0L
-    /** (8.4.45) Not needed on the PC: Discord there doesn't sleep. */
-    const val REFRESH_MS = 0L
     /** (8.4.46) Auto: whether a game is running (a program from a game store's games folder: [DiscordRules.isGame]),
      *  looked at every 15 seconds at most. */
     @Volatile private var gameAt = 0L

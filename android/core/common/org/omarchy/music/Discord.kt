@@ -77,11 +77,9 @@ object Discord {
     fun setOn(v: Boolean) { onNow = v; Prefs.set("discord", v); status = ""; runCatching { thread?.interrupt() } }
 
     /** (8.4.46, the owner's: "a refresh button for Discord… that would do something similar to what restarting the
-     *  phone did") Let go of Discord altogether and start again: a new connection (on the phone the Discord app is
-     *  let go of and asked for anew), the song sent on it at once, and the kind and the full activity tried again. */
+     *  phone did") The song sent again at once, with the kind and the full activity tried again. The connection is
+     *  kept (a second one to the phone's Discord app may be taken and not shown): only one that's down is made anew. */
     fun refresh() {
-        // (8.4.46: a second connection to the phone's Discord app may be taken and not shown, so the one there is kept
-        // and the song sent on it again; only a link that's down is made anew)
         if (!DiscordLink.isOpen || status != "on") redo = true
         plain = false; fellBackNow = false; sentKey = ""; logged = ""
         runCatching { thread?.interrupt() }
@@ -254,8 +252,8 @@ object Discord {
 
     private fun run() {
         var last = 0L
-        var quietSince = 0L
-        var openedAt = 0L
+        // (8.4.46) The connection is kept once made, on the phone too: with nothing to show the song is cleared on it, and
+        // it's made anew only when it's lost (a second connection to the phone's Discord app may be taken and not shown)
         while (true) {
             // (the phone looks less often while there is nothing to show: nothing to do, and a battery to keep)
             try {
@@ -263,26 +261,14 @@ object Discord {
             } catch (_: InterruptedException) {}   // the switch was turned: now
             if (redo) { redo = false; close() }   // a new application ID: a new handshake
             val (want, key) = runCatching { wanted(plain) }.getOrElse { null to "" }
-            // Nothing to show for a while: the phone lets go of the Discord app, so it isn't kept awake for nothing
-            if (want != null) quietSince = 0L
-            else if (DiscordLink.isOpen && DiscordLink.LET_GO_MS > 0 && sentKey == key) {
-                if (quietSince == 0L) quietSince = System.currentTimeMillis()
-                else if (System.currentTimeMillis() - quietSince > DiscordLink.LET_GO_MS) { close(); quietSince = 0L }
-            }
             // Sent again every half minute while playing even if nothing changed: a Discord that restarted (or a lost
             // connection) is found and shown the song again, not only at the next song
             val stale = want != null && System.currentTimeMillis() - last > 30_000
-            // (8.4.45, the owner's: "make sure that the Discord activity always works, even if you haven't opened Discord in
-            // a while") the phone's Discord app can let its own link go quietly while it sleeps: every so often while
-            // playing, a new connection, which wakes it, and the song is sent on it at once
-            val refresh = want != null && DiscordLink.isOpen && DiscordLink.REFRESH_MS > 0 && openedAt > 0 &&
-                System.currentTimeMillis() - openedAt > DiscordLink.REFRESH_MS
-            if (refresh) close()
-            if (key == sentKey && !stale && !refresh) continue
+            if (key == sentKey && !stale) continue
             if (System.currentTimeMillis() - last < 4000) continue   // Discord takes 5 updates in 20 s
             last = System.currentTimeMillis()
             try {
-                if (!DiscordLink.isOpen) { if (want == null) { sentKey = key; continue }; DiscordLink.open(appId); openedAt = System.currentTimeMillis() }
+                if (!DiscordLink.isOpen) { if (want == null) { sentKey = key; continue }; DiscordLink.open(appId) }
                 val type = typeOf(shownKind)
                 try {
                     val answer = setActivity(want)

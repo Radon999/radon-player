@@ -1268,7 +1268,7 @@ private fun DiscordLine() {
     }, d.on && d.status == "on", infoKey = "Discord", more = shownAs) {
         Switch(d.on, { d.setOn(it) }, colors = swColors())
     }
-    // (8.4.46, the owner's) Refresh: connected to Discord anew, when it isn't showing what you play
+    // (8.4.46, the owner's) Refresh: the song sent to Discord again, when it isn't showing what you play
     val links = androidx.compose.ui.platform.LocalUriHandler.current
     val getIt = onPhone && (!d.on || d.status.let { it.isNotEmpty() && it != "on" })
     if (d.on || getIt) Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), horizontalArrangement = Arrangement.End) {

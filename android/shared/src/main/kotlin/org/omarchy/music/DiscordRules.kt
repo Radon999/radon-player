@@ -9,12 +9,12 @@ object DiscordRules {
     private val GAME_DIRS = listOf("/steamapps/common/", "/epic games/", "/riot games/", "/xboxgames/", "/gog galaxy/games/",
         "/gog games/", "/ea games/", "/electronic arts/", "/ubisoft game launcher/games/", "/battle.net/", "/minecraft",
         "/heroic/", "/lutris/")
-    private val NOT_GAMES = listOf("steamworks shared", "crashhandler", "crashreport", "crash_reporter", "unrealcefsubprocess",
+    private val NOT_GAMES = listOf("crashhandler", "crashreport", "crash_reporter", "unrealcefsubprocess",
         "redist", "installer", "launcher", "easyanticheat", "battleye", "updater", "setup", "cefprocess", "webhelper")
 
     fun isGame(path: String): Boolean {
         val p = path.replace('\\', '/').lowercase()
-        if (GAME_DIRS.none { it in p }) return false
+        if (GAME_DIRS.none { it in p } || "/steamworks shared/" in p) return false
         val file = p.substringAfterLast('/')
         // (Minecraft runs as Java from its own folder: that's the game, though "launcher" is in the folder's name)
         if ("/minecraft" in p && (file.startsWith("java") || file.startsWith("minecraft.windows"))) return true

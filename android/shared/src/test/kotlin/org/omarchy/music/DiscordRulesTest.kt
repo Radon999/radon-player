@@ -16,6 +16,7 @@ class DiscordRulesTest {
 
     @Test fun helpersAndOtherProgramsAreNot() {
         assertFalse(DiscordRules.isGame("C:\\Program Files (x86)\\Steam\\steamapps\\common\\Steamworks Shared\\_CommonRedist\\vcredist.exe"))
+        assertFalse("anything in Steam's shared parts", DiscordRules.isGame("C:\\Program Files (x86)\\Steam\\steamapps\\common\\Steamworks Shared\\_CommonRedist\\DirectX\\DXSETUP2.exe"))
         assertFalse(DiscordRules.isGame("C:\\Program Files (x86)\\Steam\\steamapps\\common\\Some Game\\UnityCrashHandler64.exe"))
         assertFalse(DiscordRules.isGame("C:\\Program Files\\Epic Games\\Launcher\\Portal\\Binaries\\Win64\\EpicGamesLauncher.exe"))
         assertFalse(DiscordRules.isGame("C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"))

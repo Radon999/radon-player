@@ -22,12 +22,6 @@ object DiscordLink {
     const val DEFAULT_ON = false
     /** How often it looks while there is nothing to show (ms): seldom, for the battery. */
     const val IDLE_MS = 6000L
-    /** With nothing to show for this long, the Discord app is let go of (it needn't stay awake). */
-    // (8.4.46, the owner's: it disappeared again some minutes after a restart) A second connection to the phone's Discord
-    // app is taken but may not show (a restart of the phone brought it back): so the one connection is kept, not let go
-    // of when nothing plays (the song is cleared on it instead) nor made anew every 10 minutes (8.4.45)
-    const val LET_GO_MS = 0L
-    const val REFRESH_MS = 0L
     /** (8.4.46) Auto: the phone doesn't look for games (you're rarely in one while listening there), so Listening to. */
     fun gameOn(): Boolean = false
     const val NOT_INSTALLED = "The Discord app isn't on this phone"
