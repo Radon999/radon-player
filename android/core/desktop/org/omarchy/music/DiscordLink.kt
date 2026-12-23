@@ -17,6 +17,18 @@ object DiscordLink {
     const val LET_GO_MS = 0L
     /** (8.4.45) Not needed on the PC: Discord there doesn't sleep. */
     const val REFRESH_MS = 0L
+    /** (8.4.46) Auto: whether a game is running (a program from a game store's games folder: [DiscordRules.isGame]),
+     *  looked at every 15 seconds at most. */
+    @Volatile private var gameAt = 0L
+    @Volatile private var game = false
+    fun gameOn(): Boolean {
+        val now = System.currentTimeMillis()
+        if (now - gameAt > 15_000) {
+            gameAt = now
+            game = runCatching { ProcessHandle.allProcesses().anyMatch { p -> p.info().command().map { DiscordRules.isGame(it) }.orElse(false) } }.getOrDefault(false)
+        }
+        return game
+    }
     /** Reasons that are no problem to write down (Settings › Problems). */
     val QUIET = emptySet<String>()
 

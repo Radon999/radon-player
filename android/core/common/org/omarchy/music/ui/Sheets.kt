@@ -1255,6 +1255,8 @@ private fun DiscordLine() {
     val shownAs = if (!d.on) "" else (when (d.kind) {
         d.TOP -> "Shown as Always on top: \"Competing in Radon Player\", the song and its plays under it: nothing shows over it on Discord, not a game, not Go Live"
         d.GAME -> "Shown as Like a game: \"Playing Radon Player\": Discord shows one Playing at a time, the latest, so a game started after it takes its place"
+        d.AUTO -> "Shown as Auto: \"Listening to\", as Spotify shows, and Always on top while you play a game, so the music shows over it" +
+            (if (onPhone) ". The phone doesn't look for games, so here it's Listening to" else if (d.autoOnTop) ". A game is running: on top now" else "")
         else -> "Shown as Listening to: \"Listening to Radon Player\", as Spotify shows: a game you play shows over it"
     } + if (d.fellBack && d.kind != d.LISTEN) "\n\nYour Discord didn't take this one, so it shows as \"Listening to\" instead. Pick it again to try once more" else "")
     Line(if (onPhone) "Show on Discord" else "Discord", when {
@@ -1272,7 +1274,7 @@ private fun DiscordLine() {
     if (d.on || getIt) Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), horizontalArrangement = Arrangement.End) {
         if (getIt) Pill("Get or update Discord", quiet = true) { runCatching { links.openUri("https://play.google.com/store/apps/details?id=com.discord") } }
         if (getIt && d.on) Spacer(Modifier.width(6.dp))
-        if (d.on) Pill("Refresh") { d.refresh(); Music.toast("Connecting to Discord again: it shows in a few seconds while a song plays") }
+        if (d.on) Pill("Refresh") { d.refresh(); Music.toast("Sending the song to Discord again: it shows in a few seconds while a song plays") }
     }
     if (!d.on) return
     // How it shows: Discord puts the kinds in its own order (Competing, Streaming, Playing, then Listening), so only
@@ -1282,6 +1284,7 @@ private fun DiscordLine() {
         Chip("Always on top", d.kind == d.TOP) { d.setKind(d.TOP) }
         Chip("Like a game", d.kind == d.GAME) { d.setKind(d.GAME) }
         Chip("Listening to", d.kind == d.LISTEN) { d.setKind(d.LISTEN) }
+        Chip("Auto", d.kind == d.AUTO) { d.setKind(d.AUTO) }
     }
     DiscordAppId()
 }

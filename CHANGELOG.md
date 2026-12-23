@@ -4,9 +4,11 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
-## 8.4.46: A Refresh button for Discord (Android, Windows and Linux)
+## 8.4.46: Discord stays on, Auto, and Refresh (Android, Windows and Linux)
 
-- **Refresh for Discord (Settings, under Show on Discord):** when Discord isn't showing what you play, **Refresh** lets go of Discord altogether and connects to it again from the start (on the phone the Discord app is asked for anew), and the song shows a few seconds later. It's what a restart did, without restarting.
+- **Discord stays on the phone:** the song disappeared from Discord minutes after it showed. The phone's Discord app takes a second connection from the app but may not show it, so the app now connects once and keeps that connection: it isn't let go of when the music stops (the song is just cleared) nor made anew every 10 minutes (which 8.4.45 did, and which made it disappear).
+- **Auto, a fourth way to show on Discord (Settings, Show it as):** Listening to (the Spotify look) normally, and Always on top while you play a game, so your music shows over it. On the PC a game is one running from Steam, Epic, Riot, Xbox, GOG, EA, Ubisoft, Battle.net or Minecraft's folders (a game installed somewhere else isn't seen). The phone doesn't look for games, so there Auto is Listening to. Each device keeps its own choice, sync or not.
+- **Refresh for Discord (Settings, under Show on Discord):** sends the song to Discord again at once, and connects again when the link is down.
 
 ## 8.4.45: Discord keeps showing what you play, and shows Repeat one (Android, Windows and Linux)
 

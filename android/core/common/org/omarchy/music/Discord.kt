@@ -57,6 +57,9 @@ object Discord {
     const val TOP = "top"
     const val GAME = "game"
     const val LISTEN = "listen"
+    /** (8.4.46, the owner's) Listening to, but Always on top while a game is running (the PC: [DiscordLink.gameOn]). */
+    const val AUTO = "auto"
+    private val KINDS = setOf(TOP, GAME, LISTEN, AUTO)
     private const val KIND_KEY = "discord_kind"
 
     private var started = false
@@ -65,7 +68,7 @@ object Discord {
         started = true
         onNow = Prefs.on("discord", DiscordLink.DEFAULT_ON)
         idNow = Prefs.text(APP_ID_KEY).trim()
-        kindNow = Prefs.text(KIND_KEY, LISTEN).takeIf { it in setOf(TOP, GAME, LISTEN) } ?: LISTEN
+        kindNow = Prefs.text(KIND_KEY, LISTEN).takeIf { it in KINDS } ?: LISTEN
         thread = Thread({ run() }, "discord").apply { isDaemon = true; start() }
     }
     private var thread: Thread? = null
@@ -77,18 +80,26 @@ object Discord {
      *  phone did") Let go of Discord altogether and start again: a new connection (on the phone the Discord app is
      *  let go of and asked for anew), the song sent on it at once, and the kind and the full activity tried again. */
     fun refresh() {
-        redo = true; plain = false; fellBackNow = false; sentKey = ""; status = ""; logged = ""
+        // (8.4.46: a second connection to the phone's Discord app may be taken and not shown, so the one there is kept
+        // and the song sent on it again; only a link that's down is made anew)
+        if (!DiscordLink.isOpen || status != "on") redo = true
+        plain = false; fellBackNow = false; sentKey = ""; logged = ""
         runCatching { thread?.interrupt() }
     }
 
-    fun setKind(v: String) { if (v in setOf(TOP, GAME, LISTEN)) { kindNow = v; Prefs.setText(KIND_KEY, v); fellBackNow = false } }
+    fun setKind(v: String) { if (v in KINDS) { kindNow = v; Prefs.setText(KIND_KEY, v); fellBackNow = false } }
 
     /** Discord wouldn't show the kind picked (it refused it, or kept another kind), so it shows as Listening to, the one
      *  every Discord takes; tried again when the kind, the application or the connection changes. */
     private var fellBackNow by mutableStateOf(false)
     val fellBack: Boolean get() = fellBackNow
     /** The kind sent: the one picked, or Listening to after a fall back. */
-    private val shownKind: String get() = if (fellBackNow) LISTEN else kindNow
+    private val shownKind: String get() = if (fellBackNow) LISTEN
+        else if (kindNow == AUTO) (if (runCatching { DiscordLink.gameOn() }.getOrDefault(false)) TOP else LISTEN).also { autoTop = it == TOP }
+        else kindNow
+    /** With Auto: whether a game was running at the last look, so the music shows on top (Settings says so). */
+    private var autoTop by mutableStateOf(false)
+    val autoOnTop: Boolean get() = kindNow == AUTO && autoTop
 
     /** Whether Discord took the activity's kind: its answer to SET_ACTIVITY gives back the activity it keeps, with its
      *  type; another type there (or none kept at all) means it won't show as sent. An answer without the activity
