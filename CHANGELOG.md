@@ -4,9 +4,10 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
-## 8.4.42: The DJ just says "happy and sad at the same time" (Android, Windows and Linux)
+## 8.4.42: The DJ just says "happy and sad at the same time", and a switch for what songs are about (Android, Windows and Linux)
 
 - **Happy and sad, never which part is which:** the DJ no longer says a song has "happy words but a sad sound" or "sounds happy but the words are sad". It can't really tell which part is which, so for any song that's both (Bittersweet ones, in a Bittersweet set or anywhere else) it just says it's happy and sad at the same time. A song's "what it's about" line that splits it the same way ("an upbeat tune over sad lyrics") isn't read out either.
+- **What songs are about: a switch (DJ tab):** the DJ sometimes tells you what a song is about between songs. Turn "What songs are about" off and it stops, for when you just want the music; on (as at first), it's as before. Asked by voice ("what's this song about?") it still tells you.
 
 ## 8.4.41: Hands-free counts as searching, and a DJ set of the songs you search for or ask for (Android, Windows and Linux)
 

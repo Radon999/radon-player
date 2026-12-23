@@ -1021,6 +1021,15 @@ private fun androidx.compose.foundation.lazy.LazyListScope.djView(ui: Ui, ask: S
                 InfoDot(false, "Mood sets") { about = true }
                 if (about) InfoDialog("Mood sets", MOOD_SETS_INFO, "") { about = false }
             }
+            // (8.4.42, the owner's) What songs are about: a switch to have the DJ stop telling you, with its ⓘ
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                var songAbout by remember { mutableStateOf(org.omarchy.music.Dj.songAboutOn) }
+                var about by remember { mutableStateOf(false) }
+                Chip(if (songAbout) "✓ What songs are about: on" else "What songs are about: off", songAbout) {
+                    songAbout = !songAbout; org.omarchy.music.Prefs.set(org.omarchy.music.Dj.SONG_ABOUT_KEY, songAbout) }
+                InfoDot(false, "What songs are about") { about = true }
+                if (about) InfoDialog("What songs are about", SONG_ABOUT_INFO, "") { about = false }
+            }
             // The DJ's voice: the PC's natural voice (Kokoro), the voices to pick, an ElevenLabs key (ui/DjVoice.kt)
             DjVoiceLines(ui)
             // (8.4, the owner's) everything the DJ looks at, and what puts a song in each set
@@ -3276,6 +3285,10 @@ internal const val HEADSET_MIC_INFO = "On: with Bluetooth headphones or a car co
     "Off: the phone's own microphone, no call. Fine when the phone is near you (in a holder, in your hand).\n\n" +
     "\"Hey DJ, listen\" is always heard by the phone's own microphone. In a loud car, pause and press Next " +
     "instead: the music stops, so you're heard easily."
+internal const val SONG_ABOUT_INFO = "Between songs, the DJ sometimes tells you what a song is about (\"This one's about " +
+    "pushing through…\"), from the reading of its words.\n\nWant just the music? Turn this off and it stops. Everything " +
+    "else the DJ says stays the same, and asked by voice (\"what's this song about?\") it still tells you. Turn it on again " +
+    "whenever you like it."
 internal const val MOOD_SETS_INFO = "Moods are in beta. Want their sets in the DJ? If not, turn this off.\n\n" +
     "Off, the DJ leaves out its mood sets (Happy songs, Calm songs…), the sets made from a song's mood (more of the same mood, " +
     "the opposite mood, the mood you played a year ago), and its mood turns (reading the room, asking if you'd like a change). " +

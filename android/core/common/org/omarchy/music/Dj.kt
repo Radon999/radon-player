@@ -44,6 +44,11 @@ object Dj {
      *  of the DJ: its mood sets, the sets made from a song's mood, and its mood turns (read the room, "a change?"). */
     const val MOOD_SETS_KEY = "dj_mood_sets"
     val moodSetsOn: Boolean get() = Prefs.on(MOOD_SETS_KEY, true)
+    /** (8.4.42, the owner's: "a toggleable switch in the DJ tab… to disable the DJ telling you what a song is about…
+     *  sometimes I just want the music to play") What songs are about (the DJ tab's switch; on at first): off, the DJ
+     *  doesn't tell you what a song is about between songs. (Asked by voice, "what's this song about", it still says.) */
+    const val SONG_ABOUT_KEY = "dj_song_about"
+    val songAboutOn: Boolean get() = Prefs.on(SONG_ABOUT_KEY, true)
     /** The sets that go by moods (left out with the mood sets). */
     private val MOOD_BASED = setOf("samemood", "opposite", "moodyearago")
     /** The kinds made for songs you picked (a playlist, a folder, an album), from only those songs. */
@@ -1978,7 +1983,7 @@ object Dj {
         if (bitter || (sounds == "Happy" && words == "Sad") || (sounds == "Sad" && words == "Happy")) out["c-moodclash:$id"] = say("v-c-bittersweet",
             "This one's bittersweet. Happy and sad, both at once.", "A bittersweet one: a little happy, a little sad.",
             "Happy and sad at the same time, this one.")
-        if (meaning.isNotEmpty() && meaning.length <= 140 && !MoodRules.splitsHappySad(meaning)) out["c-meaning:$id"] = say("v-c-meaning", "What this one's about: $meaning", "The story here: $meaning")
+        if (songAboutOn && meaning.isNotEmpty() && meaning.length <= 140 && !MoodRules.splitsHappySad(meaning)) out["c-meaning:$id"] = say("v-c-meaning", "What this one's about: $meaning", "The story here: $meaning")
         val step = runCatching { Moods.energy(t) }.getOrDefault(EnergySceneRules.UNKNOWN)
         if (Moods.sound(t) != null && (step >= 9 || step <= 2)) out["c-energy:$id"] = if (step >= 9) say("v-c-energy-high",
             "Turn it up. This is one of your liveliest songs, energy ${step} out of 10.", "Energy ${step} out of 10 on this one. Here we go.")
