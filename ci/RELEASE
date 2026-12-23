@@ -1,0 +1,4 @@
+v8.4.44
+8.4.44: The Features tab in drop-downs
+
+- **Features in drop-downs:** the Features tab (☰ menu) folds each section (Playing music, Your library, Moods, The DJ…) under its name, with how many features it has, as the website does. Tap a section to open it, tap again to close it; **Open all** opens every one.
