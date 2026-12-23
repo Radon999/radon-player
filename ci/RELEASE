@@ -1,5 +1,0 @@
-v8.4.45
-8.4.45: Discord keeps showing what you play, and shows Repeat one
-
-- **Discord keeps showing your music on the phone:** while music plays, the app now keeps the Discord app awake (Android had been putting it to sleep when you hadn't opened Discord in a while, and your activity disappeared), gives a sleeping Discord longer to wake up, and reconnects to it every 10 minutes so a connection Discord dropped quietly comes back by itself.
-- **Repeat one on Discord:** with Repeat one on, your Discord activity says so: "On repeat · Halo - Beyoncé - 12 plays" (after "DJ · " when the DJ is playing it).
