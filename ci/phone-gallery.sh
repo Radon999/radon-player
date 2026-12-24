@@ -10,6 +10,8 @@ T="$RUNNER_TEMP"; g="$T/gallery/m"; mkdir -p "$g"
 # ("only 64 78 cover glass" in ci/PHONE_GALLERY: just those presets again, four pictures of each a moment apart, no
 # scenes, and the pictures there are left as they are: list-only.tsv)
 only=$(sed -n 's/^only //p' "$(dirname "$0")/PHONE_GALLERY" | head -1)
+# ("scenes cave" with it: the scenes with that word in their name too, one picture each)
+scenes=$(sed -n 's/^scenes //p' "$(dirname "$0")/PHONE_GALLERY" | head -1)
 lst="$g/list.tsv"; [ -n "$only" ] && lst="$g/list-only.tsv"
 : > "$lst"
 exec > >(tee "$T/result-phone-gallery.txt") 2>&1
@@ -118,9 +120,10 @@ for k in ${only:-$(seq 1 190) cover glass}; do
   if [ -n "$only" ]; then for x in b c d; do sleep 0.3; snap "p-$k-$x"; done; fi
 done
 ns=0; slot=-1; n=0
-while [ -z "$only" ] && [ $n -lt 460 ]; do
+while { [ -z "$only" ] || [ -n "$scenes" ]; } && [ $n -lt 460 ]; do
   r=$(ask "scene $n")
   if [ -z "$r" ] || [ "$r" = end ]; then break; fi
+  if [ -n "$scenes" ] && ! printf '%s' "$r" | cut -f3 | grep -qiwE "$(printf '%s' "$scenes" | tr ' ' '|')"; then n=$((n + 1)); continue; fi
   s2=$(printf '%s' "$r" | cut -f5); rgb=$(printf '%s' "$r" | cut -f6)
   if [ "$s2" != "$slot" ]; then slot="$s2"; play "A $(printf '%s' "$r" | cut -f4 | tr '[:upper:]' '[:lower:]') cover"; sleep 4; r=$(ask "scene $n"); fi
   again "scene $n" || { skipped=$((skipped + 1)); n=$((n + 1)); continue; }

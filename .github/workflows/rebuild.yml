@@ -240,6 +240,8 @@ jobs:
                   # ("only 64 78 cover glass" in ci/GALLERY: just those presets again, four pictures of each a moment apart
                   # (p-64.jpg, p-64-b.jpg…), no scenes, and the pictures there are left as they are: list-only.tsv)
                   only=$(sed -n 's/^only //p' "$GITHUB_WORKSPACE/ci/GALLERY" | head -1)
+                  # ("scenes cave" with it: the scenes with that word in their name too, one picture each, the others left as they are)
+                  scenes=$(sed -n 's/^scenes //p' "$GITHUB_WORKSPACE/ci/GALLERY" | head -1)
                   lst="$g/list.tsv"; [ -n "$only" ] && lst="$g/list-only.tsv"
                   : > "$lst"
                   long="$RUNNER_TEMP/Radon gallery.flac"
@@ -323,12 +325,13 @@ jobs:
                     if [ -n "$only" ]; then for x in b c d; do sleep 0.45; shot "p-$k-$x"; done; fi
                   done
                   ns=0; slot=-1; n=0
-                  while [ -z "$only" ] && [ $n -lt 460 ]; do
+                  while { [ -z "$only" ] || [ -n "$scenes" ]; } && [ $n -lt 460 ]; do
                     rm -f /tmp/radon-shown.txt
                     DISPLAY=:99 timeout 20 "$exe" show scene "$n" >/dev/null 2>&1 || true
                     shown
                     line=$(cat /tmp/radon-shown.txt 2>/dev/null)
                     if [ -z "$line" ] || [ "$line" = end ]; then break; fi
+                    if [ -n "$scenes" ] && ! printf '%s' "$line" | cut -f3 | grep -qiwE "$(printf '%s' "$scenes" | tr ' ' '|')"; then n=$((n + 1)); continue; fi
                     s2=$(printf '%s' "$line" | cut -f5); rgb=$(printf '%s' "$line" | cut -f6)
                     if [ "$s2" != "$slot" ]; then
                       slot="$s2"; covered "$rgb" "$(printf '%s' "$line" | cut -f4 | tr '[:upper:]' '[:lower:]')"; sleep 4
