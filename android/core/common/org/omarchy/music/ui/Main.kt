@@ -567,6 +567,11 @@ private fun DrawerSheet(ui: Ui, right: Boolean = false) {
             DrawerItem("Settings", Ico.SETTINGS, false, quiet = true) { ui.drawer = false; ui.openSettings() }
             DrawerItem("Changelog", Ico.CLOCK, false, quiet = true) { ui.drawer = false; ui.changelog = true }
             DrawerItem("Features", Ico.LYRICS, false, quiet = true) { ui.drawer = false; ui.guide = true }
+            // Website (8.4.48, the owner's: "I find myself going to look for the link to the website all the time"): the
+            // browser opens on radon999.github.io/radon-player, on the phone and the PC alike
+            val web = androidx.compose.ui.platform.LocalUriHandler.current
+            DrawerItem("Website", Ico.COMPASS, false, quiet = true) {
+                ui.drawer = false; runCatching { web.openUri("https://radon999.github.io/radon-player/") } }
             // Change order: each drop-down's entries dragged into your own order (none leaves its drop-down)
             DrawerItem("Change order", Ico.GRIP, false, quiet = true) { ui.drawer = false; ui.menuOrder = true }
             // Close the app for good (5.3.20, asked for on GitHub): no music in the background, nothing left in the tray

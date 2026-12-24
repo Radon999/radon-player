@@ -10,6 +10,7 @@ What's new in each update of Radon Player, the newest at the top, from 4.0 on. E
 - **Duplicates on an artist's page:** a release Genius lists that the app already shows (even under another name, such as a Live one and a Bootleg single of the same show) is hidden, and so is the regular edition of an album when its deluxe edition is there. The **Duplicates** button, beside Hide Genius-only, shows them again. Releases only Genius has (an unreleased album) still show.
 - **Albums › All:** the Albums tab has a third choice beside Albums and Low song count albums, **All**, with both kinds together.
 - **Bigger words on Wrapped's summary card:** on a phone, the last slide's lists (top artists, songs and obsessions) now fill the card, so their type is as big as fits instead of small with empty space around it.
+- **Website in the menu:** under Settings, Changelog and Features at the bottom of the ☰ menu, **Website** opens radon999.github.io/radon-player in your browser, on the phone and the PC.
 - **The Changelog in drop-downs:** each update is a drop-down with its name and how many changes it has, so you scroll the list of updates and open only the ones you want (Open all opens every one), as the Features tab does.
 - **Room between features:** in the Features and Changelog tabs, each feature has a line's worth of space above and below it, so a section no longer reads as one wall of text.
 

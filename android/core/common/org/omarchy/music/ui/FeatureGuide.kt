@@ -332,7 +332,7 @@ val FEATURE_GUIDE: String = listOf(
     "- **Updates:** checked at each start; **Update** in Settings installs it, and a card says what's new.",
     "- **Problems** (Settings) lists anything that went wrong lately (a freeze of over a second too, with what the app was busy with), and **Details for support** copies what someone helping you would ask for (no sign-ins or song names), with Clear for when it's fixed.",
     "- **Clear unimportant cache and data** (Settings › General): shows the leftovers it found and their sizes, and clears them once you say so: pieces of downloads cut short, covers copied out of songs played before, an installed update, short-lived files (the DJ's last line, a sync's or an import's copy, pictures you shared), cut-short downloads of the DJ's voice or the listening model, copies of songs left by a tag change cut short, and the sign-in pages' web cache. Only files untouched for an hour. Settings, playlists, favorites, stats, equalizers and presets, lyrics and the lyrics scan, moods, sign-ins, backups, the DJ's voice, the listening model and the caches that make the app fast all stay.",
-    "- **Changelog and Features** are in the ☰ menu. Features folds each section (Playing music, Moods, The DJ…) under its name and how many features it has, and the Changelog folds each update under its name and how many changes it brought: tap one to open it, or **Open all**.",
+    "- **Changelog, Features and Website** are in the ☰ menu (Website opens radon999.github.io/radon-player in your browser). Features folds each section (Playing music, Moods, The DJ…) under its name and how many features it has, and the Changelog folds each update under its name and how many changes it brought: tap one to open it, or **Open all**.",
     "",
 ).joinToString("\n")
 
@@ -350,6 +350,7 @@ val CHANGELOG: String = listOf(
     "- **Duplicates on an artist's page:** a release Genius lists that the app already shows (even under another name, such as a Live one and a Bootleg single of the same show) is hidden, and so is the regular edition of an album when its deluxe edition is there. The **Duplicates** button, beside Hide Genius-only, shows them again. Releases only Genius has (an unreleased album) still show.",
     "- **Albums › All:** the Albums tab has a third choice beside Albums and Low song count albums, **All**, with both kinds together.",
     "- **Bigger words on Wrapped's summary card:** on a phone, the last slide's lists (top artists, songs and obsessions) now fill the card, so their type is as big as fits instead of small with empty space around it.",
+    "- **Website in the menu:** under Settings, Changelog and Features at the bottom of the ☰ menu, **Website** opens radon999.github.io/radon-player in your browser, on the phone and the PC.",
     "- **The Changelog in drop-downs:** each update is a drop-down with its name and how many changes it has, so you scroll the list of updates and open only the ones you want (Open all opens every one), as the Features tab does.",
     "- **Room between features:** in the Features and Changelog tabs, each feature has a line's worth of space above and below it, so a section no longer reads as one wall of text.",
     "",
