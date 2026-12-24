@@ -1078,7 +1078,7 @@ private fun ColumnScope.LyricsWidget() {
             state == "loading" -> Text("Finding the lyrics…", style = wSub)
             state == "error" -> Text("Couldn't get the lyrics", style = wSub)
             g == null || (g.instrumental && g.plain == null && lines.isEmpty()) -> Text(if (g?.instrumental == true) "Instrumental: no words in this one" else "No lyrics found", style = wSub)
-            lines.isNotEmpty() -> Synced(lines, ink = W, size = 15.sp)
+            lines.isNotEmpty() -> Synced(lines, ink = W, size = 15.sp, under = rememberTranslation(lines.map { it.second }))
             g.plain != null -> Text(g.plain.lines().filterNot { Regex("\\s*\\[[^]]+]\\s*").matches(it) }.joinToString("\n").trim(),
                 style = T.body.copy(color = W, fontSize = 14.sp, lineHeight = 21.sp), modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()))
             else -> Text("No lyrics found", style = wSub)

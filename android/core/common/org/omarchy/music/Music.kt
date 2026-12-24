@@ -86,6 +86,8 @@ object Music {
     var resumeAt: Double get() = PlaybackCore.resumeAt; set(v) { PlaybackCore.resumeAt = v }
     // Lyrics into the files: what's found for a song goes into its own tags once it's done playing.
     var lyricsToFiles by mutableStateOf(true)
+    /** Lyrics in another language shown with English under each line (LyricTranslate). */
+    var lyricsTranslate by mutableStateOf(true)
     var index: Int get() = PlaybackCore.index; set(v) { PlaybackCore.index = v }
     var paused: Boolean get() = PlaybackCore.paused; set(v) { PlaybackCore.paused = v }
     var position: Double get() = PlaybackCore.position; set(v) { PlaybackCore.position = v }
@@ -714,6 +716,7 @@ object Music {
 
     @JvmName("chooseLyricsToFiles")
     fun setLyricsToFiles(on: Boolean) { lyricsToFiles = on; saveState() }
+    fun setLyricsTranslate(on: Boolean) { lyricsTranslate = on; saveState() }
 
     /** Whether the app may write into your own files too (Android 11 and up: All files access). */
     fun canWriteOwnFiles() = canWriteOwnFiles(ctx)

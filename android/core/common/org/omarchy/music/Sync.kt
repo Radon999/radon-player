@@ -964,7 +964,7 @@ object Sync {
             put("skip_order", m.skipOrder); put("skip_period", m.skipPeriod)
             put("top_period", m.topPeriod); put("top_kind", m.topKind); put("collage_size", m.collageSize)
             put("look", m.look); put("np_fallback", m.npFallback); put("vis_preset", m.visPreset); put("wrapped_style", m.wrappedStyle)
-            put("autoplay", m.autoplay); put("multi_queue", m.multiQueue); put("lyrics_to_files", m.lyricsToFiles)
+            put("autoplay", m.autoplay); put("multi_queue", m.multiQueue); put("lyrics_to_files", m.lyricsToFiles); put("lyrics_translate", m.lyricsTranslate)
             put("dupe_action", m.dupeAction); put("dj_new", m.djNew)
         })
     }
@@ -1088,6 +1088,7 @@ object Sync {
         b("autoplay")?.let { m.autoplay = it }
         b("multi_queue")?.let { m.multiQueue = it }
         b("lyrics_to_files")?.let { m.lyricsToFiles = it }
+        b("lyrics_translate")?.let { m.lyricsTranslate = it }
         s("dupe_action")?.let { m.dupeAction = it }
         b("dj_new")?.takeIf { it != m.djNew }?.let { m.djNew = it; Dj.withNew = it }
         m.saveState()

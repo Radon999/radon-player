@@ -35,6 +35,7 @@ import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -171,16 +172,17 @@ fun LyricsTab(ui: Ui) {
             }
         }
         if (ui.lyricsSearch) LyricsSearch(t, searched)
-        if (mode == "synced") Synced(lines) else Plain(g.plain!!, notes, g.url)
+        val under = rememberTranslation(if (mode == "synced") lines.map { it.second } else g.plain!!.lines())
+        if (mode == "synced") Synced(lines, under = under) else Plain(g.plain!!, notes, g.url, under)
     }
 }
 
 @Composable
-private fun Plain(text: String, notes: List<Lyrics.Noted>, page: String?) {
+private fun Plain(text: String, notes: List<Lyrics.Noted>, page: String?, under: Map<String, org.omarchy.music.LyricTranslate.Line>? = null) {
     var open by remember(notes) { mutableStateOf<Int?>(null) }
     val noted = remember(text, notes) { Lyrics.placeNotes(text, notes) }
     val marked = TextLinkStyles(SpanStyle(textDecoration = TextDecoration.Underline, background = C.accent.copy(alpha = 0.10f)))
-    val styled = remember(text, noted) {
+    val styled = remember(text, noted, under) {
         buildAnnotatedString {
             text.lines().forEachIndexed { i, line ->
                 if (i > 0) append('\n')
@@ -189,6 +191,7 @@ private fun Plain(text: String, notes: List<Lyrics.Noted>, page: String?) {
                     withStyle(SpanStyle(color = C.muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)) { append(line.uppercase()) }
                 else if (k != null && line.isNotBlank()) withLink(LinkAnnotation.Clickable("note$k", marked) { open = k }) { append(line) }
                 else append(line)
+                under?.get(line.trim())?.let { tr -> translated(tr) }
             }
         }
     }
@@ -233,6 +236,7 @@ private fun NoteCard(n: Lyrics.Noted, page: String?, modifier: Modifier, close: 
 @Composable
 internal fun Synced(lines: List<Pair<Double, String>>, ink: androidx.compose.ui.graphics.Color = LOOK_ACCENT,
                     size: androidx.compose.ui.unit.TextUnit = 19.sp, follow: Boolean = true,
+                    under: Map<String, org.omarchy.music.LyricTranslate.Line>? = null,
                     tap: (Double) -> Unit = { Music.seek(it) }) {
     var pos by remember { mutableDoubleStateOf(Music.livePosition()) }
     LaunchedEffect(Unit) {
@@ -268,12 +272,18 @@ internal fun Synced(lines: List<Pair<Double, String>>, ink: androidx.compose.ui.
     LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
         items(lines.size) { i ->
             val (at, words) = lines[i]
-            Text(words.ifEmpty { "♪" },
-                style = T.body.copy(fontSize = size, lineHeight = size * (26f / 19f), fontWeight = if (i == cur) FontWeight.ExtraBold else FontWeight.Bold,
-                    // all in the look's colour: the line being sung full and glowing in a neon look, the rest fainter
-                    color = when { i == cur -> ink; i < cur -> ink.copy(alpha = 0.4f); else -> ink.copy(alpha = 0.62f) },
-                    shadow = if (i == cur) C.shadow else null),
-                modifier = Modifier.fillMaxWidth().clickable { tap(at) }.padding(vertical = 7.dp))
+            val col = when { i == cur -> ink; i < cur -> ink.copy(alpha = 0.4f); else -> ink.copy(alpha = 0.62f) }
+            val tr = under?.get(words.trim())
+            Column(Modifier.fillMaxWidth().clickable { tap(at) }.padding(vertical = 7.dp)) {
+                Text(words.ifEmpty { "♪" },
+                    style = T.body.copy(fontSize = size, lineHeight = size * (26f / 19f), fontWeight = if (i == cur) FontWeight.ExtraBold else FontWeight.Bold,
+                        // all in the look's colour: the line being sung full and glowing in a neon look, the rest fainter
+                        color = col, shadow = if (i == cur) C.shadow else null))
+                // In another language: how it sounds, then its English, smaller, under the line (sung with it)
+                tr?.sound?.let { Text(it, style = T.body.copy(fontSize = size * 0.62f, lineHeight = size * 0.85f, color = col.copy(alpha = col.alpha * 0.8f))) }
+                tr?.english?.let { Text(it, style = T.body.copy(fontSize = size * 0.74f, lineHeight = size, fontStyle = FontStyle.Italic,
+                    fontWeight = if (i == cur) FontWeight.Bold else FontWeight.Medium, color = col.copy(alpha = col.alpha * 0.9f))) }
+            }
         }
     }
 }
@@ -309,4 +319,23 @@ private fun LyricsSearch(t: org.omarchy.music.Track, found: (Lyrics.Got?) -> Uni
         }
         Box(Modifier.align(Alignment.End).padding(top = 4.dp)) { Pill(if (busy) "Searching…" else "Search lyrics") { if (!busy) go() } }
     }
+}
+
+/** English under lyrics in another language (Settings › Lyrics › Translate other languages): the translations of
+ *  [lines] by line, fetched once (LyricTranslate), or null (English already, switched off, or not reached). */
+@Composable
+internal fun rememberTranslation(lines: List<String>): Map<String, org.omarchy.music.LyricTranslate.Line>? {
+    val on = Music.lyricsTranslate
+    var tr by remember(lines) { mutableStateOf<Map<String, org.omarchy.music.LyricTranslate.Line>?>(null) }
+    LaunchedEffect(lines, on) {
+        if (on && lines.isNotEmpty() && org.omarchy.music.LyricTranslateRules.needs(lines))
+            Music.bg({ org.omarchy.music.LyricTranslate.get(lines) }) { m, _ -> if (m != null) tr = m }
+    }
+    return if (on) tr else null
+}
+
+/** A line's translation in words-only lyrics: on new lines under it, smaller and slanted. */
+private fun androidx.compose.ui.text.AnnotatedString.Builder.translated(tr: org.omarchy.music.LyricTranslate.Line) {
+    tr.sound?.let { append('\n'); withStyle(SpanStyle(fontSize = 11.sp, color = C.muted)) { append(it) } }
+    tr.english?.let { append('\n'); withStyle(SpanStyle(fontSize = 13.sp, fontStyle = FontStyle.Italic, color = C.muted)) { append(it) } }
 }

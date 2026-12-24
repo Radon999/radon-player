@@ -32,6 +32,7 @@ object Remembered {
         val similar_kept: List<String> = emptyList(), val album_picks: Map<String, String> = emptyMap(),
         val song_picks: Map<String, String> = emptyMap(), val not_dupes: List<String> = emptyList(),
         val tab_sorts: Map<String, String> = emptyMap(), val tab_picks: Map<String, String> = emptyMap(),
+        val lyrics_translate: Boolean = true,
     )
 
     internal val file get() = File(Music.ctx.filesDir, "state.json")
@@ -100,6 +101,7 @@ object Remembered {
         eq = st.eq
         applyEq()
         lyricsToFiles = st.lyrics_to_files
+        lyricsTranslate = st.lyrics_translate
         PlaybackCore.restored()   // the song from last time into the player (not playing), or waiting for the player and the login
     }
 
@@ -130,6 +132,6 @@ object Remembered {
         State(q.queue, q.index, q.radioFrom, q.repeat, eq, source, syncSources.toMap(), lyricsMode, folders, artColors, keepPlayed, musicSort, searchIn, dj, apiKeys, q.shuffled, playlistSort,
             browseLocal, searchBeforeLocal, look, visPreset, wrappedStyle, skipOrder, downloadDir, dupeAction,
             q.queues, q.queueName, q.queueId, q.multiQueue, true, lyricsToFiles, true, autoplay, npFallback, drawerFolds.toMap(), pins.toList(), layouts.toMap(), micAsked, skipPeriod,
-            bitPerfect, replayGain, djNew, false, topPeriod, topKind, collageSize, artistPicks, similarKept, albumPicks, songPicks, notDupes.toList(), tabSorts.toMap(), tabPicks.toMap())
+            bitPerfect, replayGain, djNew, false, topPeriod, topKind, collageSize, artistPicks, similarKept, albumPicks, songPicks, notDupes.toList(), tabSorts.toMap(), tabPicks.toMap(), lyricsTranslate)
     }
 }

@@ -404,6 +404,10 @@ private fun AccountsSheet(ui: Ui) {
                 }
                 Switch(Music.lyricsToFiles, { Music.setLyricsToFiles(it) }, colors = swColors())
             }
+            Line("Translate other languages", "English under each line of lyrics in another language (Japanese, Chinese, Korean, Spanish and over 100 more), " +
+                "and how it sounds for other scripts (romaji, pinyin). Synced lyrics stay synced. Free, no account: Google Translate, once a song", Music.lyricsTranslate) {
+                Switch(Music.lyricsTranslate, { Music.setLyricsTranslate(it) }, colors = swColors())
+            }
             }
             SubGroup("Streaming and downloads", ui) {
             StreamQualityLine()

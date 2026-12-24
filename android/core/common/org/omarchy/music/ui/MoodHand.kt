@@ -116,7 +116,7 @@ internal fun LyricsWindow(t: Track, play: (() -> Unit)? = null, close: () -> Uni
                 PreviewSeek(t)
                 if (timed.isNotEmpty())
                     androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(420.dp)) {
-                        Synced(timed, ink = C.fg, size = 17.sp, follow = here) { at ->
+                        Synced(timed, ink = C.fg, size = 17.sp, follow = here, under = rememberTranslation(timed.map { it.second })) { at ->
                             if (Music.current()?.id == t.id) { Music.seek(at); if (Music.paused) Music.togglePause() }
                             else {
                                 start()
@@ -126,7 +126,10 @@ internal fun LyricsWindow(t: Track, play: (() -> Unit)? = null, close: () -> Uni
                     }
                 else androidx.compose.foundation.layout.Box(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
                     androidx.compose.foundation.text.selection.SelectionContainer {
-                        Text(words ?: if (done) "No lyrics found for this song." else "Finding the lyrics…", style = T.body.copy(lineHeight = 24.sp))
+                        val tr = rememberTranslation(words?.lines().orEmpty())
+                        Text(words?.let { w -> if (tr == null) w else w.lines().joinToString("\n") { l ->
+                                listOfNotNull(l, tr[l.trim()]?.sound, tr[l.trim()]?.english?.let { "“$it”" }).joinToString("\n") } }
+                            ?: if (done) "No lyrics found for this song." else "Finding the lyrics…", style = T.body.copy(lineHeight = 24.sp))
                     }
                 }
             }
