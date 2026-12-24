@@ -1,11 +1,10 @@
 package org.omarchy.music
 
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
 
 /** Which lyrics get English under them, and the translator's answer read back line by line (made-up lines, not songs). */
 class LyricTranslateRulesTest {
@@ -47,7 +46,7 @@ class LyricTranslateRulesTest {
         val sent = listOf("我在雨中等你", "明天会更好")
         val answer = JSON.parseToJsonElement("""[[["I am waiting for you in the rain\n","我在雨中等你\n",null,null,3],
             ["Tomorrow will be better","明天会更好",null,null,3],[null,null,null,"Wǒ zài yǔ zhōng děng nǐ\nmíngtiān huì gèng hǎo"]],null,"zh-CN"]""")
-        val back = assertNotNull(LyricTranslateRules.read(answer, sent))
+        val back = LyricTranslateRules.read(answer, sent)!!
         assertEquals(listOf("I am waiting for you in the rain", "Tomorrow will be better"), back.english)
         assertEquals("míngtiān huì gèng hǎo", back.sound?.get(1))
         assertEquals("zh-CN", back.lang)
@@ -56,7 +55,7 @@ class LyricTranslateRulesTest {
     @Test fun howItSoundsDroppedWhenNotLineByLine() {
         val sent = listOf("朝の光", "君の声")
         val answer = JSON.parseToJsonElement("""[[["Morning light\n","朝の光\n"],["Your voice","君の声"],[null,null,null,"Asa no hikari kimi no koe"]],null,"ja"]""")
-        val back = assertNotNull(LyricTranslateRules.read(answer, sent))
+        val back = LyricTranslateRules.read(answer, sent)!!
         assertEquals(listOf("Morning light", "Your voice"), back.english)
         assertNull(back.sound)
     }

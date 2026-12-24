@@ -716,7 +716,7 @@ object Music {
 
     @JvmName("chooseLyricsToFiles")
     fun setLyricsToFiles(on: Boolean) { lyricsToFiles = on; saveState() }
-    fun setLyricsTranslate(on: Boolean) { lyricsTranslate = on; saveState() }
+    fun setTranslateLyrics(on: Boolean) { lyricsTranslate = on; saveState() }
 
     /** Whether the app may write into your own files too (Android 11 and up: All files access). */
     fun canWriteOwnFiles() = canWriteOwnFiles(ctx)
