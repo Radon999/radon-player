@@ -4,6 +4,10 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 8.4.49: Lyrics sync for songs whose voice cancels out (Android, Windows and Linux)
+
+- **Lyrics sync hears more songs:** some songs have the voice flipped in one of their two channels, so when the app mixed them into one to listen, the voice cancelled out and Sync automatically said too few of its words could be heard (1 heard). Now, when too few words are heard, it listens again to one channel alone, where the voice is whole (a test song: 0 of 230 words heard before, all 230 now). Listen for the lyrics does the same. Only songs that fail are listened to twice, so the others take no longer.
+
 ## 8.4.48: Keyboard shortcuts listed, the menu always on Now playing, an artist's Albums, Singles and EPs apart (Android, Windows and Linux)
 
 - **Keyboard shortcuts in Settings (the PC):** Settings › General › Keyboard shortcuts has a Show all button that lists every shortcut: playing (Space, the arrows, R, + and -, M, F, L), going places (Alt+1 to 9, Ctrl+F, /, W, E, Ctrl+,, Esc, Ctrl+Q) and choosing songs (Ctrl or Shift and click, Ctrl+A, A, Shift+A). The phone has no keyboard shortcuts, so it has no list.
