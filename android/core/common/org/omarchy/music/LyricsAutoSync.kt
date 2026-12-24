@@ -213,9 +213,9 @@ object LyricsAutoSync {
 
     /** (blocking) The song listened to: (the words heard, as written, each with its time; its length in seconds), or
      *  (null, why not). */
-    private fun listen(t: Track): Pair<Pair<List<LyricSyncRules.Heard>, Double>?, String> {
+    private fun listen(t: Track, channel: Int = -1): Pair<Pair<List<LyricSyncRules.Heard>, Double>?, String> {
         val path = LyricsScan.pathOf(t) ?: return null to "it's streamed: no file to listen to"
-        val pcm = runCatching { AudioTools.songPcm(path, LyricHearing.RATE, LyricHearing.MAX_SECS) { stopAsked } }.getOrNull()
+        val pcm = runCatching { AudioTools.songPcm(path, LyricHearing.RATE, LyricHearing.MAX_SECS, channel) { stopAsked } }.getOrNull()
             ?: return null to (if (stopAsked) "stopped" else "couldn't be listened to (unreadable, or over 15 minutes)")
         if (pcm.rate != LyricHearing.RATE) return null to "its sound is too low a quality to listen to"
         val rate = pcm.rate
@@ -242,14 +242,23 @@ object LyricsAutoSync {
         val (got, why) = listen(t)
         val (spoken, secs) = got ?: return null to why
         val heard = LyricSyncRules.words(spoken)
-        val lines = LyricSyncRules.timeLines(words, heard, secs) ?: return null to "too few of its words could be heard (${heard.size} heard)"
-        return (MARK + "\n" + LyricSyncRules.lrc(lines)) to ""
+        LyricSyncRules.timeLines(words, heard, secs)?.let { return (MARK + "\n" + LyricSyncRules.lrc(it)) to "" }
+        // Too few heard: some songs' channels cancel the voice out when they're mixed into one (the voice flipped in
+        // one channel), so the song is listened to again with only its left channel
+        if (stopAsked) return null to "stopped"
+        val again = listen(t, channel = 0).first?.let { (sp, s2) -> LyricSyncRules.words(sp).let { h -> LyricSyncRules.timeLines(words, h, s2) to h.size } }
+        again?.first?.let { return (MARK + "\n" + LyricSyncRules.lrc(it)) to "" }
+        return null to "too few of its words could be heard (${maxOf(heard.size, again?.second ?: 0)} heard)"
     }
 
     /** (blocking) The song's words written down from listening: (the LRC, "") or (null, why not). */
     private fun heard(t: Track): Pair<String?, String> {
         val (got, why) = listen(t)
-        val (spoken, secs) = got ?: return null to why
+        val (first, secs0) = got ?: return null to why
+        var spoken = first; var secs = secs0
+        // As in [timed]: too little heard, the left channel alone is listened to (a voice cancelled out in the mix)
+        if (LyricSyncRules.heardLines(spoken, secs) == null && !stopAsked)
+            listen(t, channel = 0).first?.let { (sp, s2) -> if (sp.size > spoken.size) { spoken = sp; secs = s2 } }
         val lines = LyricSyncRules.heardLines(spoken, secs) ?: return null to "too little singing heard (${spoken.size} words): an instrumental, or not in English?"
         return (MARK_HEARD + "\n" + LyricSyncRules.lrc(lines)) to ""
     }

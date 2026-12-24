@@ -139,10 +139,13 @@ object AudioTools {
     }
 
     /** (blocking) The whole song in one channel at [rate] samples a second, for auto-sync to listen to (LyricsAutoSync):
-     *  ffmpeg decodes and resamples it (properly filtered). null: [stop] said to stop, or the song runs over [maxSecs]. */
-    fun songPcm(path: String, rate: Int, maxSecs: Int, stop: () -> Boolean): Pcm? {
-        val p = ProcessBuilder(ffmpeg(), "-v", "error", "-nostdin", "-i", path, "-vn", "-ac", "1", "-ar", rate.toString(),
-            "-t", maxSecs.toString(), "-f", "f32le", "-acodec", "pcm_f32le", "-")
+     *  ffmpeg decodes and resamples it (properly filtered). null: [stop] said to stop, or the song runs over [maxSecs].
+     *  [channel]: -1 all channels averaged, else only that one (the first is 0), for a song whose channels cancel its
+     *  voice out when averaged (the voice flipped in one of them). */
+    fun songPcm(path: String, rate: Int, maxSecs: Int, channel: Int = -1, stop: () -> Boolean): Pcm? {
+        val mono = if (channel < 0) listOf("-ac", "1") else listOf("-af", "pan=mono|c0=c$channel")
+        val p = ProcessBuilder(listOf(ffmpeg(), "-v", "error", "-nostdin", "-i", path, "-vn") + mono + listOf("-ar", rate.toString(),
+            "-t", maxSecs.toString(), "-f", "f32le", "-acodec", "pcm_f32le", "-"))
             .redirectInput(ProcessBuilder.Redirect.from(File(if (windows) "NUL" else "/dev/null")))
             .redirectError(ProcessBuilder.Redirect.DISCARD).start()
         val out = java.io.ByteArrayOutputStream()

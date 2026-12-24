@@ -210,15 +210,24 @@ object AudioTools {
 
     /** (blocking) The whole song in one channel at [rate] samples a second, for auto-sync to listen to (LyricsAutoSync):
      *  decoded a block at a time and averaged down as it goes, ten seconds at a time kept. null: [stop] said to stop, or
-     *  the song runs over [maxSecs]. */
-    fun songPcm(path: String, rate: Int, maxSecs: Int, stop: () -> Boolean): Pcm? {
+     *  the song runs over [maxSecs]. [channel]: -1 all channels averaged, else only that one (the first is 0), for a song
+     *  whose channels cancel its voice out when averaged (the voice flipped in one of them). */
+    fun songPcm(path: String, rate: Int, maxSecs: Int, channel: Int = -1, stop: () -> Boolean): Pcm? {
         val parts = ArrayList<FloatArray>()
         var win: MonoWindows? = null
+        var one = FloatArray(0)
         try {
             decode(path, 0) { buf, count, r, ch ->
                 if (stop()) throw Stopped()
-                val w = win ?: MonoWindows(r, ch, rate, 10) { parts += it.samples }.also { win = it }
-                w.feed(buf, count)
+                val pick = if (channel < 0 || ch <= 1) -1 else channel.coerceAtMost(ch - 1)
+                val w = win ?: MonoWindows(r, if (pick < 0) ch else 1, rate, 10) { parts += it.samples }.also { win = it }
+                if (pick < 0) w.feed(buf, count)
+                else {
+                    val n = count / ch
+                    if (one.size < n) one = FloatArray(n)
+                    for (k in 0 until n) one[k] = buf[k * ch + pick]
+                    w.feed(one, n)
+                }
                 if (w.heard > maxSecs) throw Stopped()
             }
         } catch (_: Stopped) { return null }
