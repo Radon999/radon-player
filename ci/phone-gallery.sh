@@ -48,6 +48,9 @@ fi
 inst=$(adb install -g "$APK" 2>&1 | tail -3 | tr '\n' ' ')
 case "$inst" in *Success*) say "the app is installed";; *) say "the app could not be installed: $inst"; exit 0;; esac
 adb shell appops set $PKG MANAGE_EXTERNAL_STORAGE allow >/dev/null 2>&1
+# (the app asks for these as it starts when they aren't allowed: its own updates and the lock screen player; allowed here so no box covers the pictures)
+adb shell appops set $PKG REQUEST_INSTALL_PACKAGES allow >/dev/null 2>&1
+adb shell appops set $PKG USE_FULL_SCREEN_INTENT allow >/dev/null 2>&1
 adb shell cmd deviceidle whitelist +$PKG >/dev/null 2>&1
 adb shell settings put system screen_off_timeout 1800000 >/dev/null 2>&1
 adb shell svc power stayon true >/dev/null 2>&1
