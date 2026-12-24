@@ -408,7 +408,7 @@ private fun LockTop(n: Now, lock: () -> Unit) {
     }
 }
 
-/** ☰ (always there), where it plays from, and the gear. */
+/** ☰ (always there, 8.4.48), the queues, and the song's buttons. */
 @Composable
 private fun NowTop(ui: Ui, n: Now, lay: UiLayout = UiLayouts.current) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -490,8 +490,10 @@ private fun NowTop(ui: Ui, n: Now, lay: UiLayout = UiLayouts.current) {
             }
         }
         if (!n.remote) IconButton(Ico.CAST, if (Music.cast != null) LOOK_ACCENT else WHITE, desc = "Cast") { ui.castPick = true }
-        IconButton(Ico.SETTINGS, WHITE) { ui.openSettings() }
-        if (lay.headerMenu && lay.menuRight) IconButton(Ico.MENU, WHITE) { ui.openDrawer() }
+        // (8.4.48, the owner's: "there should never be any point where the menu is not a pressable button") ☰ is always on
+        // Now playing, whatever the layout: one whose menu sits on a bar it hides here had none. The gear made way for it
+        // (Settings is in the menu); a layout with ☰ on the left keeps it there
+        if (!(lay.headerMenu && !lay.menuRight)) IconButton(Ico.MENU, WHITE, desc = "Menu") { ui.openDrawer() }
     }
 }
 

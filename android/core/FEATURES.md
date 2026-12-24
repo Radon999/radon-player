@@ -12,7 +12,7 @@ Almost everything here is a choice: where something can be switched off or chang
 
 ## Playing music
 
-- **Now playing:** the big cover, with ☆ to favorite and ⋯ for options. Swipe the cover for the next or previous song, swipe up for the queue (scrolled down it, **↑ Top** goes back to its top and **↓ Back** then returns to where you were; the widgets have them too), tap for lyrics, double-tap to pause.
+- **Now playing:** the big cover, with ☆ to favorite and ⋯ for options, and ☰ for the menu always at the top, whatever the layout. Swipe the cover for the next or previous song, swipe up for the queue (scrolled down it, **↑ Top** goes back to its top and **↓ Back** then returns to where you were; the widgets have them too), tap for lyrics, double-tap to pause.
 - **↑ Top and ↓ Back on every list:** scrolled down any list, ↑ Top goes to its top and ↓ Back then returns to where you were (the queue, your music, search, New releases…), on the phone, the PC and the PC's widgets.
 - **Quality badge:** says exactly what you're hearing ("FLAC 24-bit/96 kHz", a stream's quality, "Offline"). On a stream, **⤓ FLAC** saves it.
 - **Your copy first:** wherever a song turns up (a playlist, search, a radio, the DJ), your own file plays if you have it, with its cover and tags, even when your history names it a little differently. For an unreleased song listed under another name, **This is a song of mine…** (a song's Options) links it to your file once.

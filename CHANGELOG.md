@@ -4,9 +4,10 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
-## 8.4.48: Every keyboard shortcut, listed (Windows and Linux)
+## 8.4.48: Every keyboard shortcut listed, and the menu always on Now playing (Android, Windows and Linux)
 
 - **Keyboard shortcuts in Settings (the PC):** Settings › General › Keyboard shortcuts has a Show all button that lists every shortcut: playing (Space, the arrows, R, + and -, M, F, L), going places (Alt+1 to 9, Ctrl+F, /, W, E, Ctrl+,, Esc, Ctrl+Q) and choosing songs (Ctrl or Shift and click, Ctrl+A, A, Shift+A). The phone has no keyboard shortcuts, so it has no list.
+- **The menu button is always on Now playing:** ☰ is now on Now playing whatever the layout. Layouts whose Menu sits on a bar that Now playing hides had no menu button there, only Back. The settings gear made way for it: Settings is in the menu.
 
 ## 8.4.47: Next ends Repeat one, and what each Discord "Show it as" does (Android, Windows and Linux)
 
