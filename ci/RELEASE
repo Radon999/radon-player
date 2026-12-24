@@ -1,4 +1,0 @@
-v8.4.49
-8.4.49: Lyrics sync for songs whose voice cancels out
-
-- **Lyrics sync hears more songs:** some songs have the voice flipped in one of their two channels, so when the app mixed them into one to listen, the voice cancelled out and Sync automatically said too few of its words could be heard (1 heard). Now, when too few words are heard, it listens again to one channel alone, where the voice is whole (a test song: 0 of 230 words heard before, all 230 now). Listen for the lyrics does the same. Only songs that fail are listened to twice, so the others take no longer.
