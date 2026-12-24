@@ -269,6 +269,10 @@ Credits must be added first (step 2), or Anthropic refuses every request. Test t
 
 Keep the key to yourself: anyone with it can spend your credits. To stop, clear the box and tap Save, or delete the key at platform.claude.com."""),
 
+        "Keyboard shortcuts" to Info("""The computer's keyboard shortcuts. Show all lists every one: play and pause with Space, the next and previous song with the arrow keys, louder and quieter with + and -, Alt and a number to go to a page, Ctrl+, for Settings, and more.
+
+The single keys (Space, N, R, W…) work whenever you aren't typing in a box, so typing a search never sets one off. On the computer only: the phone has its own buttons and gestures."""),
+
         "Start with Windows or Linux" to Info("""Starts Radon Player by itself each time you sign in to your computer. It starts quietly in the system tray (the small icons by the clock) without opening its window. Click the tray icon to open it.
 
 Why you would want it: your keyboard's media keys work straight away, the phone can use this PC as its speakers (Phone remote) and sync with it without you opening the app first, and Discord shows what you play.

@@ -295,6 +295,7 @@ private fun AccountsSheet(ui: Ui) {
             BatterySaverLine()
             SmoothScreenLine()
             if (org.omarchy.music.Startup.supported) StartupLine()
+            if (!onPhone) KeyShortcutsLine()
             // The PC: its desktop widgets and Make desktop shortcuts… (PlatformSheets; nothing on the phone)
             PcWidgetLines(ui) { name, state, ok, actions -> Line(name, state, ok, actions = actions) }
             }
@@ -1182,6 +1183,29 @@ private fun LyricsMoodsLines(ui: Ui) {
         val status = org.omarchy.music.Moods.aiStatus
         if (status.isNotEmpty()) Text("Last AI problem: ${org.omarchy.music.Moods.hideKey(status)}", style = T.sub.copy(color = C.red))
     }
+}
+
+/** (8.4.48, the owner's) The PC's keyboard shortcuts, every one, in a list ([org.omarchy.music.KeyShortcuts]). */
+@Composable
+private fun KeyShortcutsLine() {
+    var open by remember { mutableStateOf(false) }
+    Line("Keyboard shortcuts", "", true) { Pill("Show all") { open = true } }
+    if (open) AlertDialog(onDismissRequest = { open = false }, containerColor = C.light,
+        title = { Text("Keyboard shortcuts", style = T.head) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text("The single keys work whenever you aren't typing in a box.", style = T.sub.copy(color = C.muted))
+                for (g in org.omarchy.music.KeyShortcuts.groups) {
+                    Text(g.name, style = T.body.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = C.accent),
+                        modifier = Modifier.padding(top = 14.dp, bottom = 4.dp))
+                    for (k in g.keys) Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.Top) {
+                        Text(k.keys, style = T.body.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), modifier = Modifier.width(150.dp))
+                        Text(k.does, style = T.body, modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton({ open = false }) { Text("Close", color = C.accent) } })
 }
 
 /** Start with Windows (the PC): in the tray when you sign in, ready for the media keys and the phone. */
