@@ -30,7 +30,8 @@ data class Track(
 
 /** An album on an artist's page, or a playlist of a service. */
 @Serializable
-data class Album(val id: String, val title: String, val sub: String = "", val thumb: String = "", val count: String = "")
+/** [kind]: what the service calls the release ("ALBUM", "EP", "SINGLE"), when it says; empty otherwise. */
+data class Album(val id: String, val title: String, val sub: String = "", val thumb: String = "", val count: String = "", val kind: String = "")
 
 /** What a search found: songs, and the artists and albums whose names you typed. Albums of
  *  your own songs carry their songs in albumTracks (by the album's id). */

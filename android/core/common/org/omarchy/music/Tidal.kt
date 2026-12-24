@@ -442,7 +442,7 @@ class Tidal(ctx: Ctx) : Source {
             val year = (al["releaseDate"].str ?: "").take(4)
             // Tidal lists the same album twice (explicit and clean, say): once is enough.
             return if (!seen.add(norm(al["title"].str) to year)) null
-                else Album(al["id"].long.toString(), al["title"].str ?: "Album", year, image(al["cover"].str, 320))
+                else Album(al["id"].long.toString(), al["title"].str ?: "Album", year, image(al["cover"].str, 320), kind = al["type"].str.orEmpty())
         }
         val out = albums.mapNotNull { release(it) }
         val also = runCatching { api("artists/$id/albums", mapOf("limit" to 50, "filter" to "COMPILATIONS"))["items"].list }

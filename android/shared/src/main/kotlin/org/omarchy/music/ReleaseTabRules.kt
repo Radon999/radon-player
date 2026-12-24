@@ -17,6 +17,16 @@ object ReleaseTabRules {
     fun ofTitle(title: String, single: Boolean): String? =
         if (isEp(title)) "ep" else if (single || isSingleRelease(title)) "single" else null
 
+    /** An artist's page (8.4.48): which drop-down a release goes in, "album", "single" or "ep". What the service calls
+     *  it decides ([service]: "EP", "SINGLE"…), then a sub line reading "Single", then its name ("- EP", "- Single");
+     *  [own] is what your own copy is sorted as, used when the service says nothing. */
+    fun artistKind(title: String, service: String, sub: String, own: String? = null): String = when {
+        service.equals("EP", true) || isEp(title) -> "ep"
+        service.equals("SINGLE", true) || sub.split(" · ").any { it.trim().equals("Single", true) } || isSingleRelease(title) -> "single"
+        service.isEmpty() && own != null -> own
+        else -> "album"
+    }
+
     /** What one song's album tag says: as [ofTitle]; and a song with no album at all, in a plainly named folder, is a single. */
     fun ofSong(album: String, folder: String?): String? = when {
         isEp(album) -> "ep"

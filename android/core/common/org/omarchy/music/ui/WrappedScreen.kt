@@ -1179,9 +1179,7 @@ private fun summary(d: Wrapped.Data, title: String) = Slide(3) {
     // song's whole name, its artist and its repeats are always there (side by side they were cut off). Top artists,
     // whose names are short, take eight rows in two columns (each with its plays); songs and obsessions fifteen rows each.
     val tall = room.width.value < 560f && cardH.value > room.width.value * 1.15f
-    // (each row is exactly 1.28 of its letters' size high, see below; the card's other parts take about 200)
-    val rows = 8 + 15 + (if (obsessions.isEmpty()) 0 else 15) + (if (obsessions.isEmpty()) 2 else 3) * 1.6f
-    val line = if (tall) ((cardH.value - 200f) / rows / 1.28f).coerceIn(7f, 15f)
+    val line = if (tall) (cardH.value / 46f).coerceIn(9f, 16f)   // (a tall card: the genres' line; the lists size themselves)
         else minOf((cardH.value * 0.56f) / 16f * 0.55f, colW / (if (cols == 3) 26f else 34f) / 0.55f).coerceIn(if (cols == 3) 9f else 10f, 20f)
     val k = if (tall) 0.85f else line / 11f
     Column(Modifier.fillMaxWidth().height(cardH)
@@ -1203,24 +1201,31 @@ private fun summary(d: Wrapped.Data, title: String) = Slide(3) {
         // Each with its count first, as the obsessions have theirs: an artist's plays, a song's plays
         val artistLines = d.artists.take(15).map { (name, plays) -> "${n(plays)}×  $name" }
         val songLines = d.songs.take(15).map { "${n(it.plays)}×  ${it.title} - ${it.artist.split(",")[0].trim()}" }
-        if (tall) Column {
-            // A row as high as it is told to be (a line of text is otherwise as high as its font likes, a third more,
-            // and the lists ran off the card's end)
+        // (8.4.48, the owner's: "increase the size as much as possible on the font… so that it is easier and clearer to
+        // read") A tall card: the lists take all the room the card's other parts leave, measured, and their type is as
+        // big as fits it (it was sized for a guess at that room, and came out small with space to spare).
+        if (tall) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(vertical = 6.dp)) {
+            val heads = if (obsessionLines.isEmpty()) 2 else 3
+            val lines = 8 + songLines.size + obsessionLines.size + heads * 1.45f
+            val fs = androidx.compose.ui.platform.LocalDensity.current.fontScale
+            val big = (maxHeight.value / lines / 1.16f / fs).coerceIn(7f, 24f)
             val exact = androidx.compose.ui.text.style.LineHeightStyle(androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center,
                 androidx.compose.ui.text.style.LineHeightStyle.Trim.None)
-            val item = W.name.copy(fontSize = line.sp, lineHeight = (line * 1.28f).sp, lineHeightStyle = exact)
-            val head = W.small.copy(fontSize = (line * 0.9f).sp, lineHeight = (line * 1.28f).sp, lineHeightStyle = exact)
+            val item = W.name.copy(fontSize = big.sp, lineHeight = (big * 1.16f).sp, lineHeightStyle = exact)
+            val head = W.small.copy(fontSize = (big * 0.85f).sp, lineHeight = (big * 1.16f).sp, lineHeightStyle = exact)
+            Column {
             Text("TOP ARTISTS", style = head)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (c in 0 until 2) Column(Modifier.weight(1f)) {
                     for (i in c * 8 until minOf(artistLines.size, c * 8 + 8)) Text("${i + 1}  ${artistLines[i]}", style = item, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-            Text("TOP SONGS", style = head, modifier = Modifier.padding(top = (line * 0.75f).dp))
+            Text("TOP SONGS", style = head, modifier = Modifier.padding(top = (big * 0.29f).dp))
             songLines.forEachIndexed { i, it -> Text("${i + 1}  $it", style = item, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             if (obsessionLines.isNotEmpty()) {
-                Text("TOP OBSESSIONS", style = head, modifier = Modifier.padding(top = (line * 0.75f).dp))
+                Text("TOP OBSESSIONS", style = head, modifier = Modifier.padding(top = (big * 0.29f).dp))
                 obsessionLines.forEachIndexed { i, it -> Text("${i + 1}  $it", style = item, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            }
             }
         } else
         Row(horizontalArrangement = Arrangement.spacedBy(((if (cols == 3) 10 else 16) * k).dp)) {

@@ -2,10 +2,13 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
-## 8.4.48: Every keyboard shortcut listed, and the menu always on Now playing (Android, Windows and Linux)
+## 8.4.48: Keyboard shortcuts listed, the menu always on Now playing, an artist's Albums, Singles and EPs apart (Android, Windows and Linux)
 
 - **Keyboard shortcuts in Settings (the PC):** Settings › General › Keyboard shortcuts has a Show all button that lists every shortcut: playing (Space, the arrows, R, + and -, M, F, L), going places (Alt+1 to 9, Ctrl+F, /, W, E, Ctrl+,, Esc, Ctrl+Q) and choosing songs (Ctrl or Shift and click, Ctrl+A, A, Shift+A). The phone has no keyboard shortcuts, so it has no list.
 - **The menu button is always on Now playing:** ☰ is now on Now playing whatever the layout. Layouts whose Menu sits on a bar that Now playing hides had no menu button there, only Back. The settings gear made way for it: Settings is in the menu.
+- **An artist's releases in three drop-downs:** on an artist's page, **Albums**, **Singles** and **EPs** are separate drop-downs, each with how many it holds and its own Select all (it was one "Albums and singles"). What the service calls a release decides, then its name ("- EP", "- Single"), then how your own copy is sorted.
+- **Albums › All:** the Albums tab has a third choice beside Albums and Low song count albums, **All**, with both kinds together.
+- **Bigger words on Wrapped's summary card:** on a phone, the last slide's lists (top artists, songs and obsessions) now fill the card, so their type is as big as fits instead of small with empty space around it.
 - **Room between features:** in the Features and Changelog tabs, each feature has a line's worth of space above and below it, so a section no longer reads as one wall of text.
 
 ## 8.4.47: Next ends Repeat one, and what each Discord "Show it as" does (Android, Windows and Linux)

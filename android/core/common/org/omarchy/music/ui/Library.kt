@@ -105,7 +105,7 @@ fun AlbumsTab(ui: Ui, kind: String = "albums") {
     val searching = !ui.filter.isNullOrBlank()
     val split = kind == "albums" && !searching
     val bigAlbums = kind == "albums" && ui.albumsLow.not()
-    val sized = if (!split) all else all.filter { (_, songs) -> if (ui.albumsLow) songs.size <= LOW_COUNT else songs.size > LOW_COUNT }
+    val sized = if (!split || ui.albumsAll) all else all.filter { (_, songs) -> if (ui.albumsLow) songs.size <= LOW_COUNT else songs.size > LOW_COUNT }
     val sorts = if (singles) org.omarchy.music.GROUP_SORTS - setOf("songs", "songs-least") else org.omarchy.music.GROUP_SORTS
     val sort = sortNow(kind, sorts)
     val fitting = sized.filter { fits(ui, it.first.title, it.first.sub) }
@@ -150,11 +150,13 @@ fun AlbumsTab(ui: Ui, kind: String = "albums") {
                     SortMenu(kind, sorts)
                 }
                 if (split) Row(Modifier.padding(horizontal = 10.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Chip("Albums (${all.count { it.second.size > LOW_COUNT }})", !ui.albumsLow) { ui.albumsLow = false }
-                    Chip("Low song count albums (${all.count { it.second.size <= LOW_COUNT }})", ui.albumsLow) { ui.albumsLow = true }
+                    // (8.4.48, the owner's: "a third option… all, mixing the low song count albums and the regular albums together")
+                    Chip("All (${all.size})", ui.albumsAll) { ui.albumsAll = true }
+                    Chip("Albums (${all.count { it.second.size > LOW_COUNT }})", !ui.albumsAll && !ui.albumsLow) { ui.albumsAll = false; ui.albumsLow = false }
+                    Chip("Low song count albums (${all.count { it.second.size <= LOW_COUNT }})", !ui.albumsAll && ui.albumsLow) { ui.albumsAll = false; ui.albumsLow = true }
                 }
             }
-            Section("${albums.size} ${if (ost) "SOUNDTRACK" else if (eps) "EP" else if (singles) "SINGLE" else if (split && !bigAlbums) "LOW SONG COUNT ALBUM" else "ALBUM"}${if (albums.size != 1) "S" else ""}")
+            Section("${albums.size} ${if (ost) "SOUNDTRACK" else if (eps) "EP" else if (singles) "SINGLE" else if (split && !bigAlbums && !ui.albumsAll) "LOW SONG COUNT ALBUM" else "ALBUM"}${if (albums.size != 1) "S" else ""}")
         }
         laidOutItems(albums, ui, key = { "al-" + albums[it].first.id }, names = { albums[it].first.title },
             otherNames = listOf({ albums[it].second.firstOrNull()?.artist.orEmpty() }), row = { i ->

@@ -212,7 +212,9 @@ class YouTubeMusic(private val cookie: String?) : Source {
             val h = text(find(it["header"], "title").firstOrNull())
             h.contains("Album", true) || h.contains("Single", true) || h.contains("EP", false)
         }.flatMap { c ->
-            val singles = text(find(c["header"], "title").firstOrNull()).contains("Single", true)
+            val head = text(find(c["header"], "title").firstOrNull())
+            val singles = head.contains("Single", true)
+            val kind = if (singles) "SINGLE" else if (head.contains("EP", false)) "EP" else "ALBUM"   // ("Singles & EPs": a name with EP in it still says EP)
             // The artist's page shows only the first ten or so of each kind; the row's "More" leads to all of them
             // (asked for, its further pages too). Without it, an older EP or single was missing from the page.
             val more = find(c["header"], "moreContentButton").firstOrNull()?.let { find(it, "browseEndpoint").firstOrNull() }
@@ -230,7 +232,7 @@ class YouTubeMusic(private val cookie: String?) : Source {
             }.orEmpty()
             (find(c, "musicTwoRowItemRenderer") + rest).mapNotNull { twoRow(it) }.map { a ->
                 val year = Regex("\\b(19|20)\\d\\d\\b").find(a.sub)?.value ?: if (singles) "Single" else ""
-                a.copy(sub = year)
+                a.copy(sub = year, kind = kind)
             }
         }.distinctBy { it.id }
         return ArtistInfo(artistName, thumb(header), top.take(20), albums)

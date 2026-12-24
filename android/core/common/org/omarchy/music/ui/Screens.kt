@@ -1963,12 +1963,24 @@ private fun ArtistPage(ui: Ui, page: Ui.Page.Artist) {
                 Pill("Merge into…", quiet = true) { ui.mergeArtist = page.name }
             }
         }
-        // Their albums and singles first, every one of them; then every song; then your songs and their top songs.
-        if (albums.isNotEmpty() || (hideGenius && geniusOnly > 0)) {
-            item { ArtistFold(if (onlyMine) "Your albums and singles" else "Albums and singles", "%,d".format(albums.size), isOpen("albums") || picking) { toggle("albums") } }
-            if (isOpen("albums") || picking) {
-            if (picking) item { Section(if (pickedAlbums.isEmpty()) "PICK RELEASES: A TAP TICKS ONE" else "${pickedAlbums.size} PICKED") }
-            val shown = ranked(ui, albumsSorted.filter { fits(ui, it.al.title, it.al.sub) }, by = { it.al.sub }) { it.al.title }
+        // Their albums, singles and EPs first (8.4.48, the owner's: "an albums drop down, a singles drop down, and an EPs
+        // drop down, separating all of them for easier view"), every one of them; then every song; then your songs and
+        // their top songs. Each drop-down has its own Select all; Select, the sort and Hide Genius-only are shared.
+        fun kindOf(a: ArtistAlbum): String = org.omarchy.music.ReleaseTabRules.artistKind(a.al.title, a.al.kind, a.al.sub,
+            a.own?.let { runCatching { Music.releaseKind(it.first.title, it.second, it.first.id.startsWith("single:")) }.getOrNull() })
+        val byKind = albumsSorted.groupBy { kindOf(it) }
+        val kinds = listOf("albums" to "album", "singles" to "single", "eps" to "ep")
+        val names = mapOf("albums" to "Albums", "singles" to "Singles", "eps" to "EPs")
+        for ((fold, kind) in kinds) {
+            val these = byKind[kind].orEmpty()
+            // (Hide Genius-only hid them all: the Albums drop-down stays, so its button can bring them back)
+            if (these.isEmpty() && !(fold == "albums" && hideGenius && geniusOnly > 0)) continue
+            item { ArtistFold(if (onlyMine) "Your " + names[fold]!!.let { if (it == "EPs") it else it.lowercase() } else names[fold]!!,
+                "%,d".format(these.size), isOpen(fold) || picking) { toggle(fold) } }
+            if (!(isOpen(fold) || picking)) continue
+            if (picking && fold == kinds.firstOrNull { byKind[it.second].orEmpty().isNotEmpty() }?.first)
+                item { Section(if (pickedAlbums.isEmpty()) "PICK RELEASES: A TAP TICKS ONE" else "${pickedAlbums.size} PICKED") }
+            val shown = ranked(ui, these.filter { fits(ui, it.al.title, it.al.sub) }, by = { it.al.sub }) { it.al.title }
             if (!picking) item { Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Chip("Select", false) { ui.startPick("artist-albums") }; SortMenu("artist-albums", ARTIST_ALBUM_SORTS)
                 // Only what the service and you have: the releases only Genius lists hidden (shown when there are some)
@@ -1977,7 +1989,7 @@ private fun ArtistPage(ui: Ui, page: Ui.Page.Artist) {
                 // Select all: every release listed here ticked (this drop-down's only)
                 if (shown.isNotEmpty()) Chip("Select all", false) { ui.startPick("artist-albums"); shown.forEach { pickAlbum(it) } } } }
             // Hold a release: picking starts with it ticked (its own menu is then the bar's); picking, a tap ticks
-            laidOutItems(shown, ui, key = { "aa-" + shown[it].al.id + "#" + it }, names = { shown[it].al.title }, row = { j ->
+            laidOutItems(shown, ui, key = { "a$fold-" + shown[it].al.id + "#" + it }, names = { shown[it].al.title }, row = { j ->
                 val a = shown[j]
                 PlaylistRow(a.al, a.ownCover(), onLongClick = { if (picking) albumMenu(a) else pickAlbum(a) },
                     checked = if (picking) a.al.id in pickedAlbums else null, badge = whereBadge(a)) { if (picking) pickAlbum(a) else openAlbum(a) }
@@ -1987,7 +1999,7 @@ private fun ArtistPage(ui: Ui, page: Ui.Page.Artist) {
                     ico = Ico.DISC, lit = picking && a.al.id in pickedAlbums,
                     onLongClick = { if (picking) albumMenu(a) else pickAlbum(a) }) { if (picking) pickAlbum(a) else openAlbum(a) }
             }
-        } }
+        }
         // Featured on: songs by others that credit them, between their releases and every song of their own. A list
         // of songs; a release only when all of it features them (rare).
         if (featAlbums.isNotEmpty() || featSongs.isNotEmpty()) {

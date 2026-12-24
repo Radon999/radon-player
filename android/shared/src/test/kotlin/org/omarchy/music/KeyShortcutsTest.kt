@@ -14,3 +14,18 @@ class KeyShortcutsTest {
         assertTrue(KeyShortcuts.asText().startsWith("Playing\nSpace:  Play or pause"))
     }
 }
+
+class ArtistKindTest {
+    @Test fun serviceTypeDecides() {
+        assertEquals("ep", ReleaseTabRules.artistKind("Spring", "EP", "2020"))
+        assertEquals("single", ReleaseTabRules.artistKind("Talk", "SINGLE", "2021"))
+        assertEquals("album", ReleaseTabRules.artistKind("OK Computer", "ALBUM", "1997", own = "single"))
+    }
+    @Test fun nameAndSubWhenServiceIsSilent() {
+        assertEquals("ep", ReleaseTabRules.artistKind("South - EP", "", ""))
+        assertEquals("single", ReleaseTabRules.artistKind("Talk - Single", "", ""))
+        assertEquals("single", ReleaseTabRules.artistKind("Talk", "", "Single"))
+        assertEquals("ep", ReleaseTabRules.artistKind("Bangs", "", "", own = "ep"))
+        assertEquals("album", ReleaseTabRules.artistKind("Bambi", "", "2018"))
+    }
+}
