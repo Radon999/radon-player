@@ -55,6 +55,17 @@
   #pick button img { border-radius:8px; max-width:100%; height:auto; max-height:46vh; width:auto }
   #pick button b { font-family:var(--display); font-size:1.3rem }
   #pick button span { color:var(--muted); font-size:.85rem }
+  /* (24 Dec) each colour and energy level folds open on its own */
+  details.colour { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:4px 16px; margin-top:12px }
+  details.colour > summary { cursor:pointer; list-style:none; display:flex; align-items:center; gap:10px }
+  details.colour > summary::-webkit-details-marker { display:none }
+  details.colour > summary::before { content:"\25B8"; color:var(--muted); font-size:1rem; transition:transform .15s }
+  details.colour[open] > summary::before { transform:rotate(90deg) }
+  details.colour > summary h3 { margin:12px 0 }
+  details.colour[open] { padding-bottom:16px }
+  details.colour .grid { margin-top:4px }
+  .foldall { display:flex; justify-content:flex-end; margin-top:12px }
+  .foldall button { font:inherit; font-size:.9rem; color:var(--accent); background:none; border:1px solid var(--line); border-radius:999px; padding:6px 14px; cursor:pointer }
   [hidden] { display:none !important }
 </style>
 </head>
@@ -293,7 +304,9 @@
   </div>
   <h2 id="scenes">Scenes from the cover</h2>
   <p class="sub">With the <b>Follows the cover</b> preset on, the app reads the colour of the album cover and puts on one of the scenes made for that colour. There are up to twenty for each of 17 kinds of cover, 322 in all. Here each is shown with a plain cover of its colour, the most striking first.</p>
-  <h3 id="c-black-and-white"><i style="background:#1A1A1A"></i>Black and white <small>20 scenes</small></h3>
+  <div class="foldall"><button type="button" data-all>Open all</button></div>
+  <details class="colour" id="c-black-and-white">
+    <summary><h3><i style="background:#1A1A1A"></i>Black and white <small>20 scenes</small></h3></summary>
   <div class="grid">
     <figure><a href="gallery/s-5.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-5.jpg?v=3" alt="The Eclipse scene, for a black and white cover"></a><figcaption>Eclipse</figcaption></figure>
     <figure><a href="gallery/s-11.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-11.jpg?v=3" alt="The Midnight city scene, for a black and white cover"></a><figcaption>Midnight city</figcaption></figure>
@@ -316,7 +329,9 @@
     <figure><a href="gallery/s-16.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-16.jpg?v=3" alt="The Cinema scene, for a black and white cover"></a><figcaption>Cinema</figcaption></figure>
     <figure><a href="gallery/s-18.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-18.jpg?v=3" alt="The Typewriter scene, for a black and white cover"></a><figcaption>Typewriter</figcaption></figure>
   </div>
-  <h3 id="c-grey"><i style="background:#808080"></i>Grey <small>20 scenes</small></h3>
+  </details>
+  <details class="colour" id="c-grey">
+    <summary><h3><i style="background:#808080"></i>Grey <small>20 scenes</small></h3></summary>
   <div class="grid">
     <figure><a href="gallery/s-37.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-37.jpg?v=3" alt="The Slate cliffs scene, for a grey cover"></a><figcaption>Slate cliffs</figcaption></figure>
     <figure><a href="gallery/s-31.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-31.jpg?v=3" alt="The Skyscrapers scene, for a grey cover"></a><figcaption>Skyscrapers</figcaption></figure>
@@ -339,7 +354,9 @@
     <figure><a href="gallery/s-34.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-34.jpg?v=3" alt="The Pewter scene, for a grey cover"></a><figcaption>Pewter</figcaption></figure>
     <figure><a href="gallery/s-35.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-35.jpg?v=3" alt="The Rain rings scene, for a grey cover"></a><figcaption>Rain rings</figcaption></figure>
   </div>
-  <h3 id="c-misty"><i style="background:#E0E0E0"></i>Misty <small>19 scenes</small></h3>
+  </details>
+  <details class="colour" id="c-misty">
+    <summary><h3><i style="background:#E0E0E0"></i>Misty <small>19 scenes</small></h3></summary>
   <div class="grid">
     <figure><a href="gallery/s-50.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-50.jpg?v=3" alt="The Snow peaks scene, for a misty cover"></a><figcaption>Snow peaks</figcaption></figure>
     <figure><a href="gallery/s-58.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-58.jpg?v=3" alt="The Waterfall veil scene, for a misty cover"></a><figcaption>Waterfall veil</figcaption></figure>
@@ -361,7 +378,9 @@
     <figure><a href="gallery/s-48.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-48.jpg?v=3" alt="The Dandelion clock scene, for a misty cover"></a><figcaption>Dandelion clock</figcaption></figure>
     <figure><a href="gallery/s-49.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-49.jpg?v=3" alt="The Gossamer scene, for a misty cover"></a><figcaption>Gossamer</figcaption></figure>
   </div>
-  <h3 id="c-very-dark"><i style="background:#0A1030"></i>Very dark <small>20 scenes</small></h3>
+  </details>
+  <details class="colour" id="c-very-dark">
+    <summary><h3><i style="background:#0A1030"></i>Very dark <small>20 scenes</small></h3></summary>
   <div class="grid">
     <figure><a href="gallery/s-74.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-74.jpg?v=3" alt="The Night fair scene, for a very dark cover"></a><figcaption>Night fair</figcaption></figure>
     <figure><a href="gallery/s-67.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-67.jpg?v=3" alt="The Abyss scene, for a very dark cover"></a><figcaption>Abyss</figcaption></figure>
@@ -384,7 +403,9 @@
     <figure><a href="gallery/s-64.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-64.jpg?v=3" alt="The Milky Way scene, for a very dark cover"></a><figcaption>Milky Way</figcaption></figure>
     <figure><a href="gallery/s-70.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-70.jpg?v=3" alt="The Moonlit sea scene, for a very dark cover"></a><figcaption>Moonlit sea</figcaption></figure>
   </div>
-  <h3 id="c-very-pale"><i style="background:#FFE0EC"></i>Very pale <small>20 scenes</small></h3>
+  </details>
+  <details class="colour" id="c-very-pale">
+    <summary><h3><i style="background:#FFE0EC"></i>Very pale <small>20 scenes</small></h3></summary>
   <div class="grid">
     <figure><a href="gallery/s-88.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-88.jpg?v=3" alt="The Seaside scene, for a very pale cover"></a><figcaption>Seaside</figcaption></figure>
     <figure><a href="gallery/s-91.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-91.jpg?v=3" alt="The Rainbow scene, for a very pale cover"></a><figcaption>Rainbow</figcaption></figure>
@@ -407,7 +428,9 @@
     <figure><a href="gallery/s-87.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-87.jpg?v=3" alt="The Silk scene, for a very pale cover"></a><figcaption>Silk</figcaption></figure>
     <figure><a href="gallery/s-93.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-93.jpg?v=3" alt="The Pool scene, for a very pale cover"></a><figcaption>Pool</figcaption></figure>
   </div>
-  <h3 id="c-red"><i style="background:#D8201C"></i>Red <small>20 scenes</small></h3>
+  </details>
+  <details class="colour" id="c-red">
+    <summary><h3><i style="background:#D8201C"></i>Red <small>20 scenes</small></h3></summary>
   <div class="grid">
     <figure><a href="gallery/s-112.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-112.jpg?v=3" alt="The Red lanterns scene, for a red cover"></a><figcaption>Red lanterns</figcaption></figure>
     <figure><a href="gallery/s-100.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-100.jpg?v=3" alt="The Volcano scene, for a red cover"></a><figcaption>Volcano</figcaption></figure>
@@ -430,7 +453,9 @@
     <figure><a href="gallery/s-108.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-108.jpg?v=3" alt="The Red silk scene, for a red cover"></a><figcaption>Red silk</figcaption></figure>
     <figure><a href="gallery/s-118.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-118.jpg?v=3" alt="The Cherry cola scene, for a red cover"></a><figcaption>Cherry cola</figcaption></figure>
   </div>
-  <h3 id="c-orange"><i style="background:#E8842A"></i>Orange <small>20 scenes</small></h3>
+  </details>
+  <details class="colour" id="c-orange">
+    <summary><h3><i style="background:#E8842A"></i>Orange <small>20 scenes</small></h3></summary>
   <div class="grid">
     <figure><a href="gallery/s-121.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-121.jpg?v=3" alt="The Autumn scene, for a orange cover"></a><figcaption>Autumn</figcaption></figure>
     <figure><a href="gallery/s-136.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-136.jpg?v=3" alt="The Street food scene, for a orange cover"></a><figcaption>Street food</figcaption></figure>
@@ -453,7 +478,9 @@
     <figure><a href="gallery/s-124.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-124.jpg?v=3" alt="The Savanna scene, for a orange cover"></a><figcaption>Savanna</figcaption></figure>
     <figure><a href="gallery/s-129.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-129.jpg?v=3" alt="The Mesa scene, for a orange cover"></a><figcaption>Mesa</figcaption></figure>
   </div>
-  <h3 id="c-yellow"><i style="background:#E6CF2E"></i>Yellow <small>18 scenes</small></h3>
+  </details>
+  <details class="colour" id="c-yellow">
+    <summary><h3><i style="background:#E6CF2E"></i>Yellow <small>18 scenes</small></h3></summary>
   <div class="grid">
     <figure><a href="gallery/s-155.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-155.jpg?v=3" alt="The Jubilee scene, for a yellow cover"></a><figcaption>Jubilee</figcaption></figure>
     <figure><a href="gallery/s-149.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-149.jpg?v=3" alt="The Sunflowers scene, for a yellow cover"></a><figcaption>Sunflowers</figcaption></figure>
@@ -474,7 +501,9 @@
     <figure><a href="gallery/s-145.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-145.jpg?v=3" alt="The Vigil scene, for a yellow cover"></a><figcaption>Vigil</figcaption></figure>
     <figure><a href="gallery/s-146.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-146.jpg?v=3" alt="The Gold dust scene, for a yellow cover"></a><figcaption>Gold dust</figcaption></figure>
   </div>
-  <h3 id="c-lime"><i style="background:#9ACD32"></i>Lime <small>19 scenes</small></h3>
+  </details>
+  <details class="colour" id="c-lime">
+    <summary><h3><i style="background:#9ACD32"></i>Lime <small>19 scenes</small></h3></summary>
   <div class="grid">
     <figure><a href="gallery/s-175.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-175.jpg?v=3" alt="The Spring fair scene, for a lime cover"></a><figcaption>Spring fair</figcaption></figure>
     <figure><a href="gallery/s-174.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-174.jpg?v=3" alt="The Glow sticks scene, for a lime cover"></a><figcaption>Glow sticks</figcaption></figure>
@@ -496,7 +525,9 @@
     <figure><a href="gallery/s-171.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-171.jpg?v=3" alt="The Tennis scene, for a lime cover"></a><figcaption>Tennis</figcaption></figure>
     <figure><a href="gallery/s-173.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-173.jpg?v=3" alt="The Tea terraces scene, for a lime cover"></a><figcaption>Tea terraces</figcaption></figure>
   </div>
-  <h3 id="c-green"><i style="background:#2E9E3C"></i>Green <small>19 scenes</small></h3>
+  </details>
+  <details class="colour" id="c-green">
+    <summary><h3><i style="background:#2E9E3C"></i>Green <small>19 scenes</small></h3></summary>
   <div class="grid">
     <figure><a href="gallery/s-190.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-190.jpg?v=3" alt="The Jungle falls scene, for a green cover"></a><figcaption>Jungle falls</figcaption></figure>
     <figure><a href="gallery/s-192.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-192.jpg?v=3" alt="The Stadium scene, for a green cover"></a><figcaption>Stadium</figcaption></figure>
@@ -518,7 +549,9 @@
     <figure><a href="gallery/s-188.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-188.jpg?v=3" alt="The Shamrock scene, for a green cover"></a><figcaption>Shamrock</figcaption></figure>
     <figure><a href="gallery/s-178.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-178.jpg?v=3" alt="The Fern gully scene, for a green cover"></a><figcaption>Fern gully</figcaption></figure>
   </div>
-  <h3 id="c-sea-green"><i style="background:#2EC88A"></i>Sea green <small>17 scenes</small></h3>
+  </details>
+  <details class="colour" id="c-sea-green">
+    <summary><h3><i style="background:#2EC88A"></i>Sea green <small>17 scenes</small></h3></summary>
   <div class="grid">
     <figure><a href="gallery/s-199.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-199.jpg?v=3" alt="The Jellyfish bloom scene, for a sea green cover"></a><figcaption>Jellyfish bloom</figcaption></figure>
     <figure><a href="gallery/s-206.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-206.jpg?v=3" alt="The Mermaid scene, for a sea green cover"></a><figcaption>Mermaid</figcaption></figure>
@@ -538,7 +571,9 @@
     <figure><a href="gallery/s-200.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-200.jpg?v=3" alt="The Mangrove scene, for a sea green cover"></a><figcaption>Mangrove</figcaption></figure>
     <figure><a href="gallery/s-203.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-203.jpg?v=3" alt="The Pool day scene, for a sea green cover"></a><figcaption>Pool day</figcaption></figure>
   </div>
-  <h3 id="c-teal"><i style="background:#1FB8A8"></i>Teal <small>18 scenes</small></h3>
+  </details>
+  <details class="colour" id="c-teal">
+    <summary><h3><i style="background:#1FB8A8"></i>Teal <small>18 scenes</small></h3></summary>
   <div class="grid">
     <figure><a href="gallery/s-219.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-219.jpg?v=3" alt="The Sunken city scene, for a teal cover"></a><figcaption>Sunken city</figcaption></figure>
     <figure><a href="gallery/s-212.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-212.jpg?v=3" alt="The Reef scene, for a teal cover"></a><figcaption>Reef</figcaption></figure>
@@ -559,7 +594,9 @@
     <figure><a href="gallery/s-226.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-226.jpg?v=3" alt="The Mint julep scene, for a teal cover"></a><figcaption>Mint julep</figcaption></figure>
     <figure><a href="gallery/s-229.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-229.jpg?v=3" alt="The Rain on the sea scene, for a teal cover"></a><figcaption>Rain on the sea</figcaption></figure>
   </div>
-  <h3 id="c-sky-blue"><i style="background:#2AA0E0"></i>Sky blue <small>16 scenes</small></h3>
+  </details>
+  <details class="colour" id="c-sky-blue">
+    <summary><h3><i style="background:#2AA0E0"></i>Sky blue <small>16 scenes</small></h3></summary>
   <div class="grid">
     <figure><a href="gallery/s-242.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-242.jpg?v=3" alt="The Rainbow sky scene, for a sky blue cover"></a><figcaption>Rainbow sky</figcaption></figure>
     <figure><a href="gallery/s-245.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-245.jpg?v=3" alt="The Ice rink scene, for a sky blue cover"></a><figcaption>Ice rink</figcaption></figure>
@@ -578,7 +615,9 @@
     <figure><a href="gallery/s-237.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-237.jpg?v=3" alt="The Windswept scene, for a sky blue cover"></a><figcaption>Windswept</figcaption></figure>
     <figure><a href="gallery/s-244.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-244.jpg?v=3" alt="The Seagulls scene, for a sky blue cover"></a><figcaption>Seagulls</figcaption></figure>
   </div>
-  <h3 id="c-blue"><i style="background:#2E4FD0"></i>Blue <small>19 scenes</small></h3>
+  </details>
+  <details class="colour" id="c-blue">
+    <summary><h3><i style="background:#2E4FD0"></i>Blue <small>19 scenes</small></h3></summary>
   <div class="grid">
     <figure><a href="gallery/s-263.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-263.jpg?v=3" alt="The Blue hour club scene, for a blue cover"></a><figcaption>Blue hour club</figcaption></figure>
     <figure><a href="gallery/s-248.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-248.jpg?v=3" alt="The City night scene, for a blue cover"></a><figcaption>City night</figcaption></figure>
@@ -600,7 +639,9 @@
     <figure><a href="gallery/s-252.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-252.jpg?v=3" alt="The Night window scene, for a blue cover"></a><figcaption>Night window</figcaption></figure>
     <figure><a href="gallery/s-258.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-258.jpg?v=3" alt="The Rainy lake scene, for a blue cover"></a><figcaption>Rainy lake</figcaption></figure>
   </div>
-  <h3 id="c-violet"><i style="background:#6A2ED0"></i>Violet <small>19 scenes</small></h3>
+  </details>
+  <details class="colour" id="c-violet">
+    <summary><h3><i style="background:#6A2ED0"></i>Violet <small>19 scenes</small></h3></summary>
   <div class="grid">
     <figure><a href="gallery/s-276.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-276.jpg?v=3" alt="The Night carnival scene, for a violet cover"></a><figcaption>Night carnival</figcaption></figure>
     <figure><a href="gallery/s-277.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-277.jpg?v=3" alt="The Laser dome scene, for a violet cover"></a><figcaption>Laser dome</figcaption></figure>
@@ -622,7 +663,9 @@
     <figure><a href="gallery/s-271.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-271.jpg?v=3" alt="The Cosmic dust scene, for a violet cover"></a><figcaption>Cosmic dust</figcaption></figure>
     <figure><a href="gallery/s-272.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-272.jpg?v=3" alt="The Amethyst scene, for a violet cover"></a><figcaption>Amethyst</figcaption></figure>
   </div>
-  <h3 id="c-purple"><i style="background:#B42ED0"></i>Purple <small>19 scenes</small></h3>
+  </details>
+  <details class="colour" id="c-purple">
+    <summary><h3><i style="background:#B42ED0"></i>Purple <small>19 scenes</small></h3></summary>
   <div class="grid">
     <figure><a href="gallery/s-289.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-289.jpg?v=3" alt="The Wisteria scene, for a purple cover"></a><figcaption>Wisteria</figcaption></figure>
     <figure><a href="gallery/s-296.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-296.jpg?v=3" alt="The Midnight fair scene, for a purple cover"></a><figcaption>Midnight fair</figcaption></figure>
@@ -644,7 +687,9 @@
     <figure><a href="gallery/s-290.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-290.jpg?v=3" alt="The Masquerade scene, for a purple cover"></a><figcaption>Masquerade</figcaption></figure>
     <figure><a href="gallery/s-297.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-297.jpg?v=3" alt="The Orchid house scene, for a purple cover"></a><figcaption>Orchid house</figcaption></figure>
   </div>
-  <h3 id="c-pink"><i style="background:#E02E90"></i>Pink <small>19 scenes</small></h3>
+  </details>
+  <details class="colour" id="c-pink">
+    <summary><h3><i style="background:#E02E90"></i>Pink <small>19 scenes</small></h3></summary>
   <div class="grid">
     <figure><a href="gallery/s-313.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-313.jpg?v=3" alt="The Cherry blossom scene, for a pink cover"></a><figcaption>Cherry blossom</figcaption></figure>
     <figure><a href="gallery/s-321.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-321.jpg?v=3" alt="The Fairground lights scene, for a pink cover"></a><figcaption>Fairground lights</figcaption></figure>
@@ -666,9 +711,12 @@
     <figure><a href="gallery/s-306.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-306.jpg?v=3" alt="The Candy floss scene, for a pink cover"></a><figcaption>Candy floss</figcaption></figure>
     <figure><a href="gallery/s-307.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-307.jpg?v=3" alt="The Neon pink scene, for a pink cover"></a><figcaption>Neon pink</figcaption></figure>
   </div>
+  </details>
   <h2 id="energy">Energy scenes</h2>
   <p class="sub">With <b>Change scene type</b> set to energy, the scene goes by how lively the song is instead of by its cover's colour: ten steps from 1 (a quiet shore, a sunset) to 10 (a party, a disco), 46 scenes in all. They are still drawn in the cover's own colours; here each step is shown with a plain cover.</p>
-  <h3 id="e-energy-1-still"><i style="background:#2670D8"></i>Energy 1: Still <small>5 scenes</small></h3>
+  <div class="foldall"><button type="button" data-all>Open all</button></div>
+  <details class="colour" id="e-energy-1-still">
+    <summary><h3><i style="background:#2670D8"></i>Energy 1: Still <small>5 scenes</small></h3></summary>
   <div class="grid">
     <figure><a href="gallery/s-322.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-322.jpg?v=3" alt="The Quiet shore energy scene (Energy 1: Still)"></a><figcaption>Quiet shore</figcaption></figure>
     <figure><a href="gallery/s-323.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-323.jpg?v=3" alt="The Sundown energy scene (Energy 1: Still)"></a><figcaption>Sundown</figcaption></figure>
@@ -676,7 +724,9 @@
     <figure><a href="gallery/s-325.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-325.jpg?v=3" alt="The Moonrise energy scene (Energy 1: Still)"></a><figcaption>Moonrise</figcaption></figure>
     <figure><a href="gallery/s-324.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-324.jpg?v=3" alt="The Still water energy scene (Energy 1: Still)"></a><figcaption>Still water</figcaption></figure>
   </div>
-  <h3 id="e-energy-2-calm"><i style="background:#26C0D8"></i>Energy 2: Calm <small>5 scenes</small></h3>
+  </details>
+  <details class="colour" id="e-energy-2-calm">
+    <summary><h3><i style="background:#26C0D8"></i>Energy 2: Calm <small>5 scenes</small></h3></summary>
   <div class="grid">
     <figure><a href="gallery/s-327.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-327.jpg?v=3" alt="The Hammock energy scene (Energy 2: Calm)"></a><figcaption>Hammock</figcaption></figure>
     <figure><a href="gallery/s-330.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-330.jpg?v=3" alt="The Lavender breeze energy scene (Energy 2: Calm)"></a><figcaption>Lavender breeze</figcaption></figure>
@@ -684,7 +734,9 @@
     <figure><a href="gallery/s-328.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-328.jpg?v=3" alt="The Night sky energy scene (Energy 2: Calm)"></a><figcaption>Night sky</figcaption></figure>
     <figure><a href="gallery/s-329.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-329.jpg?v=3" alt="The Rain on the pond energy scene (Energy 2: Calm)"></a><figcaption>Rain on the pond</figcaption></figure>
   </div>
-  <h3 id="e-energy-3-gentle"><i style="background:#26D8A0"></i>Energy 3: Gentle <small>5 scenes</small></h3>
+  </details>
+  <details class="colour" id="e-energy-3-gentle">
+    <summary><h3><i style="background:#26D8A0"></i>Energy 3: Gentle <small>5 scenes</small></h3></summary>
   <div class="grid">
     <figure><a href="gallery/s-336.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-336.jpg?v=3" alt="The Tea house energy scene (Energy 3: Gentle)"></a><figcaption>Tea house</figcaption></figure>
     <figure><a href="gallery/s-332.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-332.jpg?v=3" alt="The Sailing home energy scene (Energy 3: Gentle)"></a><figcaption>Sailing home</figcaption></figure>
@@ -692,14 +744,18 @@
     <figure><a href="gallery/s-333.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-333.jpg?v=3" alt="The Meadow walk energy scene (Energy 3: Gentle)"></a><figcaption>Meadow walk</figcaption></figure>
     <figure><a href="gallery/s-334.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-334.jpg?v=3" alt="The Old harbour energy scene (Energy 3: Gentle)"></a><figcaption>Old harbour</figcaption></figure>
   </div>
-  <h3 id="e-energy-4-easy"><i style="background:#26D84F"></i>Energy 4: Easy <small>4 scenes</small></h3>
+  </details>
+  <details class="colour" id="e-energy-4-easy">
+    <summary><h3><i style="background:#26D84F"></i>Energy 4: Easy <small>4 scenes</small></h3></summary>
   <div class="grid">
     <figure><a href="gallery/s-338.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-338.jpg?v=3" alt="The Waterfall walk energy scene (Energy 4: Easy)"></a><figcaption>Waterfall walk</figcaption></figure>
     <figure><a href="gallery/s-340.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-340.jpg?v=3" alt="The Garden evening energy scene (Energy 4: Easy)"></a><figcaption>Garden evening</figcaption></figure>
     <figure><a href="gallery/s-337.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-337.jpg?v=3" alt="The Country windmills energy scene (Energy 4: Easy)"></a><figcaption>Country windmills</figcaption></figure>
     <figure><a href="gallery/s-339.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-339.jpg?v=3" alt="The Poolside afternoon energy scene (Energy 4: Easy)"></a><figcaption>Poolside afternoon</figcaption></figure>
   </div>
-  <h3 id="e-energy-5-steady"><i style="background:#4CD826"></i>Energy 5: Steady <small>5 scenes</small></h3>
+  </details>
+  <details class="colour" id="e-energy-5-steady">
+    <summary><h3><i style="background:#4CD826"></i>Energy 5: Steady <small>5 scenes</small></h3></summary>
   <div class="grid">
     <figure><a href="gallery/s-343.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-343.jpg?v=3" alt="The Tulip market energy scene (Energy 5: Steady)"></a><figcaption>Tulip market</figcaption></figure>
     <figure><a href="gallery/s-345.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-345.jpg?v=3" alt="The Rainbow weather energy scene (Energy 5: Steady)"></a><figcaption>Rainbow weather</figcaption></figure>
@@ -707,20 +763,26 @@
     <figure><a href="gallery/s-344.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-344.jpg?v=3" alt="The Canyon trail energy scene (Energy 5: Steady)"></a><figcaption>Canyon trail</figcaption></figure>
     <figure><a href="gallery/s-342.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-342.jpg?v=3" alt="The Mountain air energy scene (Energy 5: Steady)"></a><figcaption>Mountain air</figcaption></figure>
   </div>
-  <h3 id="e-energy-6-bright"><i style="background:#9DD826"></i>Energy 6: Bright <small>4 scenes</small></h3>
+  </details>
+  <details class="colour" id="e-energy-6-bright">
+    <summary><h3><i style="background:#9DD826"></i>Energy 6: Bright <small>4 scenes</small></h3></summary>
   <div class="grid">
     <figure><a href="gallery/s-348.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-348.jpg?v=3" alt="The Boardwalk energy scene (Energy 6: Bright)"></a><figcaption>Boardwalk</figcaption></figure>
     <figure><a href="gallery/s-346.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-346.jpg?v=3" alt="The City evening energy scene (Energy 6: Bright)"></a><figcaption>City evening</figcaption></figure>
     <figure><a href="gallery/s-347.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-347.jpg?v=3" alt="The Savanna run energy scene (Energy 6: Bright)"></a><figcaption>Savanna run</figcaption></figure>
     <figure><a href="gallery/s-349.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-349.jpg?v=3" alt="The Kite day energy scene (Energy 6: Bright)"></a><figcaption>Kite day</figcaption></figure>
   </div>
-  <h3 id="e-energy-7-lively"><i style="background:#D8C326"></i>Energy 7: Lively <small>3 scenes</small></h3>
+  </details>
+  <details class="colour" id="e-energy-7-lively">
+    <summary><h3><i style="background:#D8C326"></i>Energy 7: Lively <small>3 scenes</small></h3></summary>
   <div class="grid">
     <figure><a href="gallery/s-352.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-352.jpg?v=3" alt="The Eruption energy scene (Energy 7: Lively)"></a><figcaption>Eruption</figcaption></figure>
     <figure><a href="gallery/s-350.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-350.jpg?v=3" alt="The Night drive energy scene (Energy 7: Lively)"></a><figcaption>Night drive</figcaption></figure>
     <figure><a href="gallery/s-351.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-351.jpg?v=3" alt="The Storm coast energy scene (Energy 7: Lively)"></a><figcaption>Storm coast</figcaption></figure>
   </div>
-  <h3 id="e-energy-8-loud"><i style="background:#D87326"></i>Energy 8: Loud <small>5 scenes</small></h3>
+  </details>
+  <details class="colour" id="e-energy-8-loud">
+    <summary><h3><i style="background:#D87326"></i>Energy 8: Loud <small>5 scenes</small></h3></summary>
   <div class="grid">
     <figure><a href="gallery/s-356.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-356.jpg?v=3" alt="The Roller disco energy scene (Energy 8: Loud)"></a><figcaption>Roller disco</figcaption></figure>
     <figure><a href="gallery/s-355.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-355.jpg?v=3" alt="The Carnival parade energy scene (Energy 8: Loud)"></a><figcaption>Carnival parade</figcaption></figure>
@@ -728,7 +790,9 @@
     <figure><a href="gallery/s-354.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-354.jpg?v=3" alt="The Arcade night energy scene (Energy 8: Loud)"></a><figcaption>Arcade night</figcaption></figure>
     <figure><a href="gallery/s-357.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-357.jpg?v=3" alt="The Lightning speed energy scene (Energy 8: Loud)"></a><figcaption>Lightning speed</figcaption></figure>
   </div>
-  <h3 id="e-energy-9-wild"><i style="background:#D82629"></i>Energy 9: Wild <small>5 scenes</small></h3>
+  </details>
+  <details class="colour" id="e-energy-9-wild">
+    <summary><h3><i style="background:#D82629"></i>Energy 9: Wild <small>5 scenes</small></h3></summary>
   <div class="grid">
     <figure><a href="gallery/s-359.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-359.jpg?v=3" alt="The Laser storm energy scene (Energy 9: Wild)"></a><figcaption>Laser storm</figcaption></figure>
     <figure><a href="gallery/s-361.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-361.jpg?v=3" alt="The Dance floor energy scene (Energy 9: Wild)"></a><figcaption>Dance floor</figcaption></figure>
@@ -736,7 +800,9 @@
     <figure><a href="gallery/s-360.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-360.jpg?v=3" alt="The Fireworks night energy scene (Energy 9: Wild)"></a><figcaption>Fireworks night</figcaption></figure>
     <figure><a href="gallery/s-362.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-362.jpg?v=3" alt="The Headliner energy scene (Energy 9: Wild)"></a><figcaption>Headliner</figcaption></figure>
   </div>
-  <h3 id="e-energy-10-all-out"><i style="background:#D82679"></i>Energy 10: All out <small>5 scenes</small></h3>
+  </details>
+  <details class="colour" id="e-energy-10-all-out">
+    <summary><h3><i style="background:#D82679"></i>Energy 10: All out <small>5 scenes</small></h3></summary>
   <div class="grid">
     <figure><a href="gallery/s-365.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-365.jpg?v=3" alt="The House party energy scene (Energy 10: All out)"></a><figcaption>House party</figcaption></figure>
     <figure><a href="gallery/s-363.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-363.jpg?v=3" alt="The Disco inferno energy scene (Energy 10: All out)"></a><figcaption>Disco inferno</figcaption></figure>
@@ -744,6 +810,7 @@
     <figure><a href="gallery/s-364.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-364.jpg?v=3" alt="The Rave energy scene (Energy 10: All out)"></a><figcaption>Rave</figcaption></figure>
     <figure><a href="gallery/s-367.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-367.jpg?v=3" alt="The Grand finale energy scene (Energy 10: All out)"></a><figcaption>Grand finale</figcaption></figure>
   </div>
+  </details>
 </main>
 <footer class="wrap"><a href="./">← Back to Radon Player</a> · <a href="https://github.com/Radon999/radon-player/releases/latest">Download from GitHub</a></footer>
 <div id="pick" role="dialog" aria-label="PC or mobile">
@@ -790,6 +857,13 @@
   big.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
   big.addEventListener('touchend', e => { if (x0 === null) return; const d = e.changedTouches[0].clientX - x0; x0 = null;
     if (Math.abs(d) > 50) { show(at + (d < 0 ? 1 : -1)); e.preventDefault(); } });
+  // (24 Dec) a colour's button opens its drop-down; Open all / Close all for each list
+  function openTo(id) { const d = id && document.getElementById(id); if (d && d.tagName === 'DETAILS') d.open = true; }
+  addEventListener('hashchange', () => openTo(location.hash.slice(1))); openTo(location.hash.slice(1));
+  document.addEventListener('click', e => { const l = e.target.closest('nav a[href^="#"]'); if (l) openTo(l.getAttribute('href').slice(1));
+    const b = e.target.closest('[data-all]'); if (!b) return;
+    const ds = []; for (let el = b.parentElement.nextElementSibling; el && el.tagName !== 'H2'; el = el.nextElementSibling) if (el.matches('details.colour')) ds.push(el);
+    const open = b.textContent === 'Open all'; ds.forEach(d => d.open = open); b.textContent = open ? 'Close all' : 'Open all'; });
 </script>
 </body>
 </html>
