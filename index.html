@@ -139,6 +139,17 @@
   .card.fold .cmds details { background: var(--surface); }
   details.big-fold > summary { font-size: clamp(1.4rem, 3.6vw, 1.9rem); }
   .topfold { padding-block: 14px; }
+  details.keys { margin-top: 10px; padding: 10px 14px; }
+  details.keys > summary { font-size: 1rem; }
+  details.keys ul { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 6px; }
+  details.keys li { color: var(--muted); }
+  details.keys li span { color: var(--muted); }
+  details.keys li.kgroup { color: var(--accent); font-family: var(--display); font-weight: 700; margin-top: 10px; }
+  kbd { font-family: var(--mono); font-size: .82rem; color: var(--fg); background: var(--chip); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; padding: 1px 6px; white-space: nowrap; }
+  /* (24 Dec, the owner's: "add a space in between each feature so it doesn't look like a wall of text") */
+  .card ul, .cmds ul { gap: 18px; }
+  .points { row-gap: 22px; }
+  details.keys ul { gap: 10px; }
 </style>
 </head>
 <body>
@@ -666,13 +677,13 @@
         </ul>
         <p class="pv-label">Preview photos</p>
         <div class="pv">
-          <a href="shots/lyrics-1.jpg" target="_blank" rel="noopener"><img src="shots/lyrics-1-t.jpg" width="300" height="650" loading="lazy" alt="The lyrics card box in red: the card, With the song's sound and Moving effects ticked, Starts and Ends, and where to share it"></a>
-          <a href="shots/lyrics-2.jpg" target="_blank" rel="noopener"><img src="shots/lyrics-2-t.jpg" width="300" height="650" loading="lazy" alt="The lyrics card box in deep blue with jellyfish on the card, and the same choices under it"></a>
-          <a href="shots/lyrics-3.jpg" target="_blank" rel="noopener"><img src="shots/lyrics-3-t.jpg" width="300" height="650" loading="lazy" alt="The lyrics card box in gold with palm trees on the card: the song's sound, moving effects, Starts and Ends, the line to tick, Style, and where to share it"></a>
+          <a href="shots/lyrics-5.jpg" target="_blank" rel="noopener"><img src="shots/lyrics-5-t.jpg" width="300" height="650" loading="lazy" alt="The lyrics card box with the Film reel style: the card with a film strip down both sides, the lines to tick, Style, and where to share it"></a>
+          <a href="shots/lyrics-6.jpg" target="_blank" rel="noopener"><img src="shots/lyrics-6-t.jpg" width="300" height="650" loading="lazy" alt="The lyrics card box with the Lido style: a dark card with light rays and wavy lines, the lines to tick, Style, and where to share it"></a>
+          <a href="shots/lyrics-7.jpg" target="_blank" rel="noopener"><img src="shots/lyrics-7-t.jpg" width="300" height="650" loading="lazy" alt="The lyrics card box with the Moonlit sea style: the moon over the sea on the card, the lines to tick, Style, and where to share it"></a>
           <a href="shots/lyrics-4.jpg" target="_blank" rel="noopener"><img src="shots/lyrics-4-t.jpg" width="300" height="650" loading="lazy" alt="Editing a song's lyrics on Now playing: each line with the time it is sung, tap a line to hear the song from there, then Save"></a>
         </div>
         <div class="pv pv-video" style="margin-top:10px">
-          <video src="shots/clip-1.mp4" poster="shots/clip-1.jpg" width="540" height="676" controls muted loop playsinline preload="none" aria-label="A song clip made in the app: the cover, the song's name and plays, and a seek bar filling, with the scene moving behind"></video>
+          <video src="shots/clip-2.mp4" poster="shots/clip-2.jpg" width="540" height="960" controls muted loop playsinline preload="none" aria-label="A song clip made in the app: the cover, the song's name and plays, and a seek bar filling, with the scene moving behind"></video>
         </div>
         <p class="pv-note">A song clip made in the app, as it is saved. The real clip has the song's sound; it is silent here because the song isn't ours to publish.</p>
       </details>
@@ -694,10 +705,10 @@
         </ul>
         <p class="pv-label">Preview photos</p>
         <div class="pv">
-          <a href="shots/moods-1.jpg" target="_blank" rel="noopener"><img src="shots/moods-1-t.jpg" width="300" height="650" loading="lazy" alt="The Moods tab: the twelve moods, each with some of its songs, how many songs and how many plays"></a>
+          <a href="shots/moods-3.jpg" target="_blank" rel="noopener"><img src="shots/moods-3-t.jpg" width="300" height="650" loading="lazy" alt="The Moods tab (beta): the ten moods, each with what it means, some of its songs, how many songs and how many plays"></a>
           <a href="shots/moods-2.jpg" target="_blank" rel="noopener"><img src="shots/moods-2-t.jpg" width="300" height="650" loading="lazy" alt="Settings: Moods from lyrics, Reset mood and lyrics scans, and the optional AI reading of lyrics with its steps"></a>
         </div>
-        <p class="pv-note">These photos are from before 8.4, when there were twelve moods; new ones are on their way.</p>
+        
       </details>
 
       <details class="card fold">
@@ -735,7 +746,7 @@
         </ul>
         <p class="pv-label">Preview photos</p>
         <div class="pv">
-          <a href="shots/visualizers-1.jpg" target="_blank" rel="noopener"><img src="shots/visualizers-1-t.jpg" width="300" height="650" loading="lazy" alt="The Visualizer tab in red: a ring of tiles in the middle, bars and a piano along the bottom, in the album cover's colour"></a>
+          <a href="shots/visualizers-2.jpg" target="_blank" rel="noopener"><img src="shots/visualizers-2-t.jpg" width="300" height="650" loading="lazy" alt="The Visualizer tab in pink: a ring of lines round the middle and bars along the bottom, in the album cover's colour"></a>
         </div>
       </details>
 
@@ -849,7 +860,47 @@
           <li><b>Media keys</b> on the keyboard or a headset, and the system's own controls.</li>
           <li><b>System tray,</b> and starting with Windows or Linux if you want it to.</li>
           <li><b>Discord</b> shows what you're playing, with your plays of the song, and "On repeat" when you're on Repeat one. Show it as Listening to, Like a game, Always on top (so it stays above a game you're playing), or Auto (Listening to, and on top only while a game runs). Its ⓘ says what each one does, and Refresh sends the song again. One switch turns it off.</li>
-          <li><b>Keyboard shortcuts</b> and right-click menus everywhere.</li>
+          <li><b>Keyboard shortcuts</b> and right-click menus everywhere.
+            <details class="fold keys"><summary>Every keyboard shortcut <small>32 shortcuts</small></summary>
+            <p class="sub">The single keys work whenever you aren't typing in a box.</p>
+            <ul>
+              <li class="kgroup">Playing</li>
+              <li><kbd>Space</kbd> <span>Play or pause</span></li>
+              <li><kbd>→</kbd> or <kbd>N</kbd> <span>Next song</span></li>
+              <li><kbd>←</kbd> or <kbd>P</kbd> <span>Previous song</span></li>
+              <li><kbd>R</kbd> <span>Repeat: all, one, off</span></li>
+              <li><kbd>+</kbd> or <kbd>=</kbd> <span>Louder</span></li>
+              <li><kbd>-</kbd> <span>Quieter</span></li>
+              <li><kbd>M</kbd> <span>Mute, or unmute</span></li>
+              <li><kbd>F</kbd> <span>Favourite the song that&#x27;s playing</span></li>
+              <li><kbd>L</kbd> <span>Like the song on its streaming service (and love it on Last.fm)</span></li>
+              <li class="kgroup">Going places</li>
+              <li><kbd>Alt+1</kbd> <span>Now playing</span></li>
+              <li><kbd>Alt+2</kbd> <span>Search</span></li>
+              <li><kbd>Alt+3</kbd> <span>My music</span></li>
+              <li><kbd>Alt+4</kbd> <span>Albums</span></li>
+              <li><kbd>Alt+5</kbd> <span>Artists</span></li>
+              <li><kbd>Alt+6</kbd> <span>Playlists</span></li>
+              <li><kbd>Alt+7</kbd> <span>Recently played</span></li>
+              <li><kbd>Alt+8</kbd> <span>Most played</span></li>
+              <li><kbd>Alt+9</kbd> <span>The queue</span></li>
+              <li><kbd>Ctrl+F</kbd> or <kbd>Ctrl+L</kbd> <span>Search</span></li>
+              <li><kbd>/</kbd> <span>Search, or filter the list you&#x27;re on</span></li>
+              <li><kbd>S</kbd> <span>Browse your own music, then each streaming service in turn</span></li>
+              <li><kbd>W</kbd> <span>Wrapped</span></li>
+              <li><kbd>E</kbd> <span>The equalizer</span></li>
+              <li><kbd>F9</kbd> or <kbd>Ctrl+M</kbd> <span>Open or close the menu</span></li>
+              <li><kbd>Ctrl+,</kbd> <span>Settings</span></li>
+              <li><kbd>Esc</kbd> <span>Back (on Now playing: hide the window)</span></li>
+              <li><kbd>Ctrl+Q</kbd> <span>Quit</span></li>
+              <li class="kgroup">Choosing songs</li>
+              <li><kbd>Ctrl+click</kbd> or <kbd>Shift+click</kbd> <span>Start choosing songs</span></li>
+              <li><kbd>Shift+click</kbd> <span>Choose every song between</span></li>
+              <li><kbd>Ctrl+A</kbd> <span>Choose every song in the list</span></li>
+              <li><kbd>A</kbd> <span>Add the songs you chose to the end of the queue</span></li>
+              <li><kbd>Shift+A</kbd> <span>Play the songs you chose next</span></li>
+            </ul>
+            </details></li>
           <li><b>Desktop widgets:</b> small windows in the cover's colour that stay where you put them: Now playing, the DJ, playlists (with a Change button to pick another), Most played, Wrapped, New releases, Lyrics and a visualizer.</li>
           <li><b>One-click shortcuts</b> on the desktop or Start menu to play a playlist, start the DJ or skip.</li>
           <li><b>Widgets your way:</b> in the cover's colour or the app's look, always on top or not, and a saved layout that puts every widget back in its place when the app starts.</li>
