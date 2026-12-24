@@ -88,8 +88,9 @@ private fun GuideLine(l: String) {
             modifier = Modifier.padding(top = 26.dp, bottom = 6.dp))
         l.startsWith("### ") -> Text(rich(l.drop(4)), style = T.title.copy(fontSize = 23.sp, lineHeight = 29.sp, fontWeight = FontWeight.Bold),
             modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
+        // (8.4.48, the owner's: "add a space in between each feature so it doesn't look like a wall of text")
         l.startsWith("- ") || l.startsWith("* ") -> Text(rich("•  " + l.drop(2)), style = T.body.copy(fontSize = 20.sp, lineHeight = 28.sp),
-            modifier = Modifier.padding(vertical = 5.dp))
+            modifier = Modifier.padding(vertical = 13.dp))
         l == "---" -> Column(Modifier.padding(vertical = 8.dp)) {}
         else -> Text(rich(l), style = T.body.copy(fontSize = 20.sp, lineHeight = 29.sp), modifier = Modifier.padding(vertical = 6.dp))
     }
