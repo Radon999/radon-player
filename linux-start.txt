@@ -15,12 +15,10 @@ LINUX SCREENS: the 32 new presets pictured on one sheet (linux-presets.jpg)
 LINUX KEPT SCENE: keep Poppy field Red D8201C
 LINUX SCENES: 6 sheets of the new scenes pictured (linux-scenes-N.jpg)
 LINUX FILM: the window 2097159: Window 2097159   Position: 0,0 (screen: 0)   Geometry: 1280x800 
-LINUX FILM: Now playing with the Blocks visualizer filmed for 12 s (linux-vis.mp4, 356 KB)
+LINUX FILM: Now playing with the Blocks visualizer filmed for 12 s (linux-vis.mp4, 84 KB)
 LINUX NOW PLAYING SIZE: Now playing at 100%, 70%, and with the cover at 60% and the visualizer at 150% (linux-nowsize.jpg)
 LINUX LINKS: Tidal's sign-in was asked for, and the desktop's opener was handed: https://login.tidal.com/authorize
 --- what the app wrote as it started
-    <meta name="viewport" content
-radon-player: pictures: genius: org.omarchy.music.HttpError: HTTP 403 from https://genius.com/api/search/artist: <!DOCTYPE html>
 <html lang="en">
   <head>
     <meta charset="UTF-8">
@@ -32,12 +30,14 @@ radon-player: pictures: genius: org.omarchy.music.HttpError: HTTP 403 from https
     <meta charset="UTF-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content
+radon-player: shown as paused while the player played (put right for the picture): java.lang.Exception: shown as paused while the player played (put right for the picture)
 radon-player: song covers: genius: org.omarchy.music.HttpError: HTTP 403 from https://genius.com/api/search/song: <!DOCTYPE html>
 <html lang="en">
   <head>
     <meta charset="UTF-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content
+radon-player: shown as paused while the player played (put right for the picture): java.lang.Exception: shown as paused while the player played (put right for the picture)
 radon-player: song covers: genius: org.omarchy.music.HttpError: HTTP 403 from https://genius.com/api/search/song: <!DOCTYPE html>
 <html lang="en">
   <head>
@@ -45,4 +45,19 @@ radon-player: song covers: genius: org.omarchy.music.HttpError: HTTP 403 from ht
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content
 --- its Problems
---- the files it made: 21
+	at java.desktop/java.awt.event.InvocationEvent.dispatch(Unknown Source)
+	at java.desktop/java.awt.EventQueue.dispatchEventImpl(Unknown Source)
+	at java.desktop/java.awt.EventQueue$4.run(Unknown Source)
+	at java.desktop/java.awt.EventQueue$4.run(Unknown Source)
+	at java.base/java.security.AccessController.doPrivileged(Unknown Source)
+	at java.base/java.security.ProtectionDomain$JavaSecurityAccessImpl.doIntersectionPrivilege(Unknown Source)
+	at java.desktop/java.awt.EventQueue.dispatchEvent(Unknown Source)
+	at java.desktop/java.awt.EventDispatchThread.pumpOneEventForFilters(Unknown Source)
+	at java.desktop/java.awt.EventDispatchThread.pumpEventsForFilter(Unknown Source)
+	at java.desktop/java.awt.EventDispatchThread.pumpEventsForHierarchy(Unknown Source)
+	at java.desktop/java.awt.EventDispatchThread.pumpEvents(Unknown Source)
+	at java.desktop/java.awt.EventDispatchThread.pumpEvents(Unknown Source)
+	at java.desktop/java.awt.EventDispatchThread.run(Unknown Source)
+
+
+--- the files it made: 57
