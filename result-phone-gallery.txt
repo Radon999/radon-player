@@ -4,6 +4,6 @@ PHONE GALLERY: the screen is Physical size: 1080x2400, Physical density: 420
 PHONE GALLERY: the app says: paused 0.00 0.00		1 songs
 PHONE GALLERY: the scenes' colours: 27
 PHONE GALLERY: the app says: paused 0.00 0.00		1 songs
-PHONE GALLERY: at preset 41: preset	preset-41	Blue jeans	playing 1.00 0.78
-PHONE GALLERY: before the pictures, the app said (playing or paused, highest level, average level): [playing 1.00 0.77] [playing 0.99 0.78] [playing 0.96 0.79] [playing 1.00 0.77] [playing 1.00 0.78] [playing 0.98 0.77]
-PHONE GALLERY: 10 presets and 0 scenes pictured on the phone (gallery/m/); 0 of them taken with the levels low; 0 left out because nothing would play
+PHONE GALLERY: at preset 41: preset	preset-41	Blue jeans	playing 0.97 0.75
+PHONE GALLERY: before the pictures, the app said (playing or paused, highest level, average level): [playing 0.94 0.75] [playing 1.00 0.77] [playing 0.98 0.74] [playing 0.98 0.78] [playing 0.97 0.77] [playing 1.00 0.80]
+PHONE GALLERY: 2 presets and 3 scenes pictured on the phone (gallery/m/); 1 of them taken with the levels low; 0 left out because nothing would play
