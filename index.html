@@ -1019,8 +1019,8 @@
     const n = e.target.closest('#big .nav');
     if (n) { show(at + (n.classList.contains('next') ? 1 : -1)); return; }
     const a = e.target.closest('.pv a');
-    if (a) { e.preventDefault(); const card = a.closest('.card'); set = [...card.querySelectorAll('.pv a')];
-      name = (card.querySelector('summary') || card.querySelector('h3')).firstChild.textContent.trim(); show(set.indexOf(a)); }
+    if (a) { e.preventDefault(); const card = a.closest('details, .card, section') || document.body; set = [...card.querySelectorAll('.pv a')];
+      const h = card.querySelector('summary, h3, h2'); name = h ? h.firstChild.textContent.trim() : ''; show(set.indexOf(a)); }
     else if (!big.hidden) big.hidden = true;
   });
   document.addEventListener('keydown', e => { if (big.hidden) return;
