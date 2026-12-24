@@ -1684,8 +1684,19 @@ private fun ArtistPage(ui: Ui, page: Ui.Page.Artist) {
     // Hide Genius-only (6.0.2, a button by Select): the releases only Genius lists are left out, for looking through
     // just what the service (and you) have. One choice for every artist's page, kept.
     val hideGenius = org.omarchy.music.Prefs.on(HIDE_GENIUS)
-    val geniusOnly = albumsRaw.count { it.genius && albumShown(it) }
-    val albums = albumsRaw.filter { albumShown(it) && !(hideGenius && it.genius) }
+    // Duplicates (8.4.48, the owner's): a Genius release the page already has (under its own name or one close to it),
+    // and the regular edition of an album whose deluxe one is there, are left out; the Duplicates button shows them.
+    fun kindOf(a: ArtistAlbum): String = org.omarchy.music.ReleaseTabRules.artistKind(a.al.title, a.al.kind, a.al.sub,
+        a.own?.let { runCatching { Music.releaseKind(it.first.title, it.second, it.first.id.startsWith("single:")) }.getOrNull() })
+    val shownRaw = albumsRaw.filter { albumShown(it) }
+    val dupes = remember(shownRaw, page.name) {
+        val at = org.omarchy.music.ArtistDuplicates.hidden(shownRaw.map { org.omarchy.music.ArtistDuplicates.Release(it.al.title, it.al.sub,
+            kindOf(it), it.genius, it.own != null) }, page.name)
+        at.mapTo(HashSet()) { shownRaw[it] }
+    }
+    var showDupes by remember(page.name) { mutableStateOf(false) }
+    val geniusOnly = shownRaw.count { it.genius && it !in dupes }
+    val albums = shownRaw.filter { !(hideGenius && it.genius) && (showDupes || it !in dupes) }
     val everyShown = every?.filter { songShown(it) }
     // Features: only what you hid yourself is left out (Genius's list of their own songs has no say on these)
     fun featShown(t: Track) = marks[org.omarchy.music.ArtistShownRules.songKey(t.title)] != org.omarchy.music.ArtistShownRules.HIDE
@@ -1966,15 +1977,14 @@ private fun ArtistPage(ui: Ui, page: Ui.Page.Artist) {
         // Their albums, singles and EPs first (8.4.48, the owner's: "an albums drop down, a singles drop down, and an EPs
         // drop down, separating all of them for easier view"), every one of them; then every song; then your songs and
         // their top songs. Each drop-down has its own Select all; Select, the sort and Hide Genius-only are shared.
-        fun kindOf(a: ArtistAlbum): String = org.omarchy.music.ReleaseTabRules.artistKind(a.al.title, a.al.kind, a.al.sub,
-            a.own?.let { runCatching { Music.releaseKind(it.first.title, it.second, it.first.id.startsWith("single:")) }.getOrNull() })
         val byKind = albumsSorted.groupBy { kindOf(it) }
         val kinds = listOf("albums" to "album", "singles" to "single", "eps" to "ep")
         val names = mapOf("albums" to "Albums", "singles" to "Singles", "eps" to "EPs")
         for ((fold, kind) in kinds) {
             val these = byKind[kind].orEmpty()
             // (Hide Genius-only hid them all: the Albums drop-down stays, so its button can bring them back)
-            if (these.isEmpty() && !(fold == "albums" && hideGenius && geniusOnly > 0)) continue
+            val foldDupes = dupes.count { kindOf(it) == kind && !(hideGenius && it.genius) }
+            if (these.isEmpty() && foldDupes == 0 && !(fold == "albums" && hideGenius && geniusOnly > 0)) continue
             item { ArtistFold(if (onlyMine) "Your " + names[fold]!!.let { if (it == "EPs") it else it.lowercase() } else names[fold]!!,
                 "%,d".format(these.size), isOpen(fold) || picking) { toggle(fold) } }
             if (!(isOpen(fold) || picking)) continue
@@ -1986,6 +1996,8 @@ private fun ArtistPage(ui: Ui, page: Ui.Page.Artist) {
                 // Only what the service and you have: the releases only Genius lists hidden (shown when there are some)
                 if (geniusOnly > 0) Chip(if (hideGenius) "Genius-only hidden ($geniusOnly)" else "Hide Genius-only ($geniusOnly)", hideGenius) {
                     org.omarchy.music.Prefs.set(HIDE_GENIUS, !hideGenius) }
+                // Duplicates: the Genius copies and regular editions left out, shown again (lit) or hidden
+                if (foldDupes > 0) Chip("Duplicates ($foldDupes)", showDupes) { showDupes = !showDupes }
                 // Select all: every release listed here ticked (this drop-down's only)
                 if (shown.isNotEmpty()) Chip("Select all", false) { ui.startPick("artist-albums"); shown.forEach { pickAlbum(it) } } } }
             // Hold a release: picking starts with it ticked (its own menu is then the bar's); picking, a tap ticks
