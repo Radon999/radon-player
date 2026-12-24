@@ -47,3 +47,18 @@ This isn't a player for someone who wants something simple. It goes deep, with t
 
 
 Feedback is very welcome!
+
+
+**About AI:** I know it was made entirely with Claude, and I'm fine with that. If you don't like that it was made with AI, simply move on. I don't care for criticism from people who won't even try the app and are just upset about the AI. Using AI to make a music app really isn't that big of a deal.
+
+
+And it has been tested. All the features work well, and the bugs have been squashed for the most part: I haven't run into one in months. The last few updates have been fine-tuning.
+
+
+**Moods are the one feature still in beta.** I'm giving it an example from every song in my library, which is 4,000 songs. That will take a while, but once it's done, a scan should get moods around 85% right. I don't expect it to be 100%: telling a song's mood from a scan is hard. You can always change any song's mood yourself and give the app your own examples, and it learns from yours as well as from the ones built in.
+
+
+If a song you have already has an example from my library, you get it automatically, because those examples are built into the app. You can change those too, say if Focus means something different to you than it does in the app.
+
+
+I don't recommend running a mood scan until I've finished adding all the examples, unless you use the free scan, which doesn't need an API key. Right now it's pretty accurate and gets a lot right, but there's definitely room for improvement.
