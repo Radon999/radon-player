@@ -1,0 +1,52 @@
+**Radon Player: a free music player for Android, Windows and Linux**
+
+
+I've been building Radon Player with Claude and testing it ruthlessly for 4 months now. It brings your own music files and streaming into one app, with features I couldn't find anywhere else. Free and open source: no ads, no account, and it works fully offline with your own files. Only streaming needs a Tidal subscription.
+
+
+**What makes it different:**
+
+
+- **Your files and streaming in one library.** Your own FLACs and MP3s sit next to Tidal and YouTube Music. When you have your own copy of a song, it plays that one instead of the stream. It can also swap your MP3s for FLAC versions.
+
+
+- **Easy to switch over.** Sign in to Spotify, Apple Music, Deezer or YouTube Music in the app and press "Import all into my playlists". Your liked songs and playlists come across and play from Tidal. You can also import your listening history, so your stats and Wrapped pick up where you left off instead of starting from zero.
+
+
+- **A DJ that talks.** It builds sets from your music and introduces songs out loud. Say "Hey DJ" and ask for something hands-free, even while you're in another app.
+
+
+- **Moods from the sound itself.** Every song gets a mood and an energy level from 1 to 10 based on how it actually sounds, not just its genre. Then you can play "Calm" or "Energetic" from your whole library.
+
+
+- **Wrapped whenever you want.** Your top artists, songs and obsessions for the week, month, year or all time, any day of the year. It adds up your Last.fm, Spotify and Apple Music history into one set of stats.
+
+
+- **Scenes from the album cover.** Now playing builds an animated scene from each cover's colours, like rain, aurora, caves or a stage. You can also make your own scenes.
+
+
+- **Phone and PC together.** Your playlists, stats and settings sync between devices, and your phone works as a remote for the PC.
+
+
+- **Lyrics cards and clips** to share, plus a tag editor, visualizers, Discord status and a lot more.
+
+
+This is just a small glimpse. The goal is a player with every convenience you could need while listening, so I don't plan on making it simpler. It can be overwhelming, but everything is explained on the website, and most settings you set once and never touch again. Tap the ☆ next to any setting to put it in your Favourites drop-down.
+
+
+This isn't for someone who wants something simple: it's for audiophiles and people who really listen to music every day. Look through the settings and see what it can do; it's not that complicated once you read what each one does.
+
+
+**Website, with screenshots of everything:** https://radon999.github.io/radon-player/
+
+
+Feedback is very welcome!
+
+
+It's been tested hard: I haven't run into a bug in months, and the last few updates have been fine-tuning.
+
+
+**Moods are the one feature still in beta.** I'm giving it an example from every song in my 4,000-song library; once that's done, a scan should get around 85% right. You can change any song's mood and give it your own examples, and it learns from them. Songs that already have an example from my library get it automatically (built into the app), and you can change those too.
+
+
+Until the examples are done I'd stick to the free scan (no API key needed). It's already pretty accurate, but there's room for improvement.
