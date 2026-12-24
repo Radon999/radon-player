@@ -4,6 +4,10 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 8.4.50: Lyrics in other languages with English under each line (Android, Windows and Linux)
+
+- **Lyrics in other languages, in English too:** lyrics in Japanese, Chinese, Korean, Spanish or any of over 100 languages now show their English under each line, smaller and slanted, and for another script how it sounds (romaji for Japanese, pinyin for Chinese). Synced lyrics stay synced: the English is lit along with its line. It's free and needs no account or key (Google Translate's free translator); each song is translated once and kept. Lyrics that already come with English under them are left as they are; lyrics written in English letters that aren't English (romaji) can't be translated and stay as they are. In the Lyrics tab, the PC's Lyrics widget and a song's lyrics in Moods. Switch it off in Settings › Lyrics › Translate other languages.
+
 ## 8.4.49: Lyrics sync for songs whose voice cancels out (Android, Windows and Linux)
 
 - **Lyrics sync hears more songs:** some songs have the voice flipped in one of their two channels, so when the app mixed them into one to listen, the voice cancelled out and Sync automatically said too few of its words could be heard (1 heard). Now, when too few words are heard, it listens again to one channel alone, where the voice is whole (a test song: 0 of 230 words heard before, all 230 now). Listen for the lyrics does the same. Only songs that fail are listened to twice, so the others take no longer.
