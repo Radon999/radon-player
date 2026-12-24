@@ -1,6 +1,5 @@
-commit 4a752e72be4fba0614a24c4f59d17cf8c7a96e2f · run 51674434201 · Thu Dec 24 22:36:51 UTC 2026
-SHARED TESTS: 283 suites, 1372 tests, 1 failed
-  FAILED org.omarchy.music.SettingInfoTest.everySettingsRowIsExplained
+commit 719944391d12bf1e432eda5c07e7c8d001eb2daf · run 51677669697 · Thu Dec 24 23:00:17 UTC 2026
+SHARED TESTS: 283 suites, 1372 tests, 0 failed
 APP TESTS: 19 suites, 57 tests, 0 failed
 PC TESTS (the app's logic, started without a window): no results (it didn't get that far)
 THE DJ'S VOICE (Pocket TTS, made for real): 
@@ -22,39 +21,30 @@ LINUX SCREENS: Settings' 10 sections pictured on one sheet (linux-settings.jpg)
 LINUX SCREENS: the 32 new presets pictured on one sheet (linux-presets.jpg)
 LINUX LINKS: Tidal's sign-in was asked for, and the desktop's opener was handed: https://login.tidal.com/authorize
 --- errors
-> Task :shared:test FAILED
-
-org.omarchy.music.SettingInfoTest > everySettingsRowIsExplained FAILED
-    java.lang.AssertionError at SettingInfoTest.kt:31
-
---
 > Task :desktop:test FAILED
-
-FAILURE: Build completed with 2 failures.
---
-* What went wrong:
-Execution failed for task ':shared:test'.
-> There were failing tests. See the report at: file:///home/runner/work/radon-player/radon-player/android/shared/build/reports/tests/test/index.html
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes
 --
 * What went wrong:
 Execution failed for task ':desktop:test'.
-> Process 'Gradle Test Executor 3' finished with non-zero exit value 134
+> Process 'Gradle Test Executor 2' finished with non-zero exit value 134
 --
-BUILD FAILED in 7m 11s
+BUILD FAILED in 6m 27s
 60 actionable tasks: 60 executed
 --- the end of the log
-Execution failed for task ':shared:test'.
-> There were failing tests. See the report at: file:///home/runner/work/radon-player/radon-player/android/shared/build/reports/tests/test/index.html
+# See problematic frame for where to report the bug.
+#
 
-* Try:
-> Run with --scan to get full insights.
-==============================================================================
+> Task :desktop:test FAILED
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes
+> Task :app:testDebugUnitTest
 
-2: Task failed with an exception.
------------
+FAILURE: Build failed with an exception.
+
 * What went wrong:
 Execution failed for task ':desktop:test'.
-> Process 'Gradle Test Executor 3' finished with non-zero exit value 134
+> Process 'Gradle Test Executor 2' finished with non-zero exit value 134
   This problem might be caused by incorrect test process configuration.
   For more on test execution, please refer to https://docs.gradle.org/8.7/userguide/java_testing.html#sec:test_execution in the Gradle documentation.
 
@@ -63,7 +53,6 @@ Execution failed for task ':desktop:test'.
 > Run with --info or --debug option to get more log output.
 > Run with --scan to get full insights.
 > Get more help at https://help.gradle.org.
-==============================================================================
 
 Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
 
@@ -71,5 +60,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 7m 11s
+BUILD FAILED in 6m 27s
 60 actionable tasks: 60 executed
