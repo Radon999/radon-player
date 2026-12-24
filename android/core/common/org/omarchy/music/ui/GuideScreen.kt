@@ -34,16 +34,16 @@ fun GuideScreen(ui: Ui, changelog: Boolean = false) {
     }
     // (8.4.44, the owner's: "organize the Features tab with drop-downs. Much like the website, it is a little
     // overwhelming looking through it") Features: each section folded under its name (and how many features it has),
-    // tapped to open; what comes before the first section (what it works best with) stays open. The changelog as before.
-    val sections = remember(changelog) { if (changelog) emptyList() else foldSections(lines) }
+    // tapped to open; what comes before the first section (what it works best with) stays open. (8.4.48, the owner's: "make
+    // the changelog show with drop-downs so it's easier to scroll through") The changelog the same: each update folded.
+    val sections = remember(changelog) { foldSections(lines) }
     val open = remember(changelog) { mutableStateListOf<Int>() }
     FullScreen(if (changelog) "Changelog" else "Features", { if (changelog) ui.changelog = false else ui.guide = false }) {
         LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp).navigationBarsPadding()) {
-            if (changelog) items(lines.size) { i -> GuideLine(lines[i].trim()) }
-            else {
+            run {
                 val intro = lines.takeWhile { !it.trim().startsWith("## ") }
                 items(intro.size) { i -> GuideLine(intro[i].trim()) }
-                item {
+                if (sections.isNotEmpty()) item {
                     val all = open.size == sections.size
                     Text(if (all) "Close all" else "Open all", style = T.body.copy(fontSize = 18.sp, color = C.accent, fontWeight = FontWeight.Bold),
                         modifier = Modifier.padding(top = 14.dp, bottom = 4.dp).clickable {
