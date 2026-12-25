@@ -31,6 +31,13 @@ jobs:
           chmod +x gradlew
           # packageDeb: Linux is a target again, so its installer must at least build (it isn't tested or published)
           ./gradlew --no-daemon --continue :shared:test :app:testDebugUnitTest :desktop:test :desktop:packageDeb > "$RUNNER_TEMP/build.log" 2>&1 || true
+      # The DJ's voice made on its own (outside the tests): whether sherpa-onnx's Linux library works on this machine
+      - name: The DJ's voice on its own
+        if: always()
+        run: |
+          cp=$(ls android/build/sherpa/sherpa-onnx-jvm-*.jar android/build/sherpa/sherpa-onnx-native-lib-linux-x64-*.jar 2>/dev/null | tr '\n' ':')
+          { javac -cp "$cp" -d "$RUNNER_TEMP/vc" ci/voice-check/VoiceCheck.java && timeout 120 java -cp "$cp$RUNNER_TEMP/vc" VoiceCheck "$RADON_VOICE_DIR" 2>&1 | grep -E "VOICE ALONE|Problematic|^# C " -A1 || echo "VOICE ALONE: crashed or failed (exit $?)"; } > "$RUNNER_TEMP/voice-alone.txt" 2>&1 || true
+          cat "$RUNNER_TEMP/voice-alone.txt"
       # The package installed and the real app started, on a screen nobody sees (Xvfb), with data of its own: that it
       # starts and stays up, a picture of its window, what it wrote, and its Problems. Never fails the job.
       - name: Start the real app on Linux
@@ -401,6 +408,7 @@ jobs:
             deb=$(ls android/desktop/build/compose/binaries/main/deb/*.deb 2>/dev/null | head -1)
             if [ -n "$deb" ]; then echo "LINUX PACKAGE: $(basename "$deb"), $(du -h "$deb" | cut -f1)"; else echo "LINUX PACKAGE: not built"; fi
             grep -aE '^LINUX (START|PLAY|MPV|PACKAGE NEEDS|SCREENS|MEDIA KEYS|LINKS|GALLERY)' "$RUNNER_TEMP/linux-start.txt" 2>/dev/null || echo "LINUX START: not tried"
+            head -4 "$RUNNER_TEMP/voice-alone.txt" 2>/dev/null
             echo "--- errors"
             grep -E "^e: |error:|What went wrong|FAILED" -A2 "$RUNNER_TEMP/build.log" | grep -v "^w: " | head -120
             # A test run that crashed in native code: where (the library, and the Java test it was in)
