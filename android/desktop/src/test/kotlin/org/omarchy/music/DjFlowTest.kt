@@ -119,6 +119,7 @@ class DjFlowTest {
         val morning = java.time.LocalDateTime.of(2026, 11, 11, 9, 0)
         Dj.clock = { morning }
         try {
+            Harness.ctx   // (first: setting the tests up turns making ahead off)
             DjDirector.warmAhead = true   // (this test is about the set made ahead)
             startDj()
             Harness.ui { Music.djStop() }   // three seconds later the next first set is made ahead
