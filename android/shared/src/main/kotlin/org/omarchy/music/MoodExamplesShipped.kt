@@ -7,7 +7,7 @@ package org.omarchy.music
 object MoodExamplesShipped {
     // (in parts of 80 lines: one long chain of + made the compiler run out of stack)
     val TEXT: String get() = PARTS
-    private val PARTS: String by lazy { listOf(p0(), p1(), p2(), p3(), p4(), p5(), p6(), p7(), p8(), p9()).joinToString("") }
+    private val PARTS: String by lazy { listOf(p0(), p1(), p2(), p3(), p4(), p5(), p6(), p7(), p8(), p9(), p10(), p11()).joinToString("") }
 
     private fun p0(): String = "Beautiful Day\tSurfaces\tGroovy\tright\t\t1797292800000\n" +
         "Listerine\tHippo Campus\tGroovy\tright\t\t1797292800000\tA person trapped in an unhealthy relationship, unable to escape their own damage despite attempts to change.\n" +
@@ -746,5 +746,179 @@ object MoodExamplesShipped {
         "Everyday\tMarshmello\tEnergetic;Focus\tright\t\t1797934183965\tCelebrating a day of personal victory while wrestling with the cost of ambition and fame.\n" +
         "Enemies (feat DaBaby)\tPost Malone\tEnergetic;Focus\twrong\tBittersweet;Energetic\t1797934256982\tRising above former friends who abandoned you in success, with swagger and no regrets.\n" +
         "Bully\tShinedown\tEnergetic;Focus\twrong\tBittersweet;Energetic\t1797934269626\tStanding up to bullying and refusing to be victimized anymore.\n" +
-        "Armed And Dangerous\tJuice WRLD\tEnergetic;Focus;Happy\twrong\tEnergetic;Focus\t1797934329373\tFlexing riches, power, and unstoppable confidence in the moment.\n"
+        "Armed And Dangerous\tJuice WRLD\tEnergetic;Focus;Happy\twrong\tEnergetic;Focus\t1797934329373\tFlexing riches, power, and unstoppable confidence in the moment.\n" +
+        "Crash Course\tImagine Dragons\tHappy;Energetic;Focus\twrong\tBittersweet;Energetic\t1798159311400\tEmbracing a collision course toward higher ambition with confidence and energy.\n" +
+        "Saved By The Bell\tJuice WRLD\tEnergetic;Focus\tright\t\t1798154991299\tFlexing wealth, drugs, and dominance, surviving danger through firepower and status.\n" +
+        "The fo Five\tRamirez\tFocus;Energetic\tright\t\t1798153623362\tSwagger and dominance through violence, wealth and street credibility.\n" +
+        "Criminal\tEminem\tEnergetic;Focus\tright\t\t1798153209387\tEminem defends his right to say shocking things without consequence or judgment.\n" +
+        "Major (feat Key Glock)\tYoung Dolph\tFocus;Energetic;Happy\twrong\tEnergetic;Focus\t1798152958697\tCelebrating wealth, power, and rising from nothing to riches through hustle.\n" +
+        "wav moment\tJuice WRLD\tFocus;Energetic;Romantic\tright\t\t1798152797455\tSwagger and willingness to protect and elevate a romantic partner.\n" +
+        "Rain Dance (v4)\tJuice WRLD\tFocus;Energetic\twrong\tGroovy;Focus\t1798152710800\tCelebrating wealth, status, and rising from nothing to making it big.\n" +
+        "Ready Aim Fire\tImagine Dragons\tFocus;Energetic\tright\t\t1798152502911\tStanding against overwhelming odds with unwavering determination and resolve.\n" +
+        "Purple Moncler\tJuice WRLD\tFocus;Energetic\tright\t\t1798152471857\tFlexing wealth, status, and dominance over haters and competition.\n" +
+        "Don't Forget Where You Came From\tImagine Dragons, Lil Baby\tFocus;Energetic;Bittersweet\twrong\tEnergetic;Focus\t1798151400982\tPushing through hardship and exhaustion to stay true to your roots and keep winning.\n" +
+        "Some More\tJuice WRLD\tFocus;Energetic\tright\t\t1798151378434\tFlexing wealth and drug use while dismissing love and relationships as transactions.\n" +
+        "Parasites\tImagine Dragons\tFocus;Energetic\twrong\tBittersweet;Groovy\t1798151263479\tRejecting toxic people and refusing to let them drag you down with their negativity.\n" +
+        "Bling-Bang-Bang-Born\tCreepy Nuts\tHappy;Energetic;Focus\tright\t\t1798151008903\tBorn to flex unbeatable natural talent and unstoppable swagger.\n" +
+        "Machine\tImagine Dragons\tFocus;Energetic\tright\t\t1798150987327\tBreaking free from control and asserting your own power and vision.\n" +
+        "Floor It\tJuice WRLD\tGroovy;Focus\twrong\tGroovy\t1798150983869\tBoastful celebration of success, new love, and living fast with swagger and control.\n" +
+        "TGIF (feat Tom Morello)\tKFlay\tFocus;Energetic;Happy\twrong\tEnergetic;Focus\t1798150665145\tRejecting conformity and societal pressure to live authentically and unapologetically.\n" +
+        "Hit the Floor\tLINKIN PARK\tEnergetic;Focus\tright\t\t1798150397005\tTaking back power after being manipulated and lied to by someone who tried to control you.\n" +
+        "Cops\tImagine Dragons\tFocus;Energetic\tright\t\t1798150264200\tFleeing from overwhelming danger and authority with intensity and desperation.\n" +
+        "Pop It (feat. G Herbo)\tJuice WRLD\tFocus;Energetic\tright\t\t1798150187479\tAggressive confidence and swagger: declaring superiority and warning enemies to stay out of the way.\n" +
+        "Not Alike (feat Royce da 5'9')\tEminem\tEnergetic;Focus\tright\t\t1798149034408\tEminem establishes his unmatched skill and fires back at rivals who can't compete with him.\n" +
+        "Blue Diamonds\tYoung Dolph\tFocus;Energetic;Happy\twrong\tEnergetic;Focus\t1798148947179\tCelebrating success, luxury, and unstoppable swagger from rags to riches.\n" +
+        "Die To Live\tJuice WRLD\tEnergetic;Focus\tright\t\t1798148816915\tRising from darkness and loss through reckless drive and willpower to succeed.\n" +
+        "wav Big Swag\tJuice WRLD\tFocus;Energetic\twrong\tHappy;Energetic;Focus\t1798148671033\tFlexing wealth, style, and confidence while dismissing haters and doubters.\n" +
+        "Final Boss\tNitro Fun\tEnergetic;Focus;Happy\tright\t\t1798148618824\tHigh-octane pump-up track celebrating triumph and dominance in battle.\n" +
+        "Cuffed\tJuice WRLD\tEnergetic;Focus\tright\t\t1798148601833\tCelebrating success, wealth, and dominance with unstoppable swagger and energy.\n" +
+        "Record Straight\tJuice WRLD\tEnergetic;Focus\tright\t\t1798148588434\tFlexing wealth, status, and power while asserting dominance over rivals.\n" +
+        "Never Cared (v2)\tJuice WRLD\tEnergetic;Focus\tright\t\t1798148426824\tFlexing wealth, power and fearlessness with no regard for consequences.\n" +
+        "Try Me\tJuice WRLD\tFocus;Energetic\twrong\tGroovy;Focus\t1798148212810\tFlexing wealth, power, and unshakeable confidence while warning against betrayal.\n" +
+        "Radioactive\tImagine Dragons\tFocus;Energetic;Happy\twrong\tEnergetic;Focus\t1798147995745\tBreaking free from constraints and embracing a powerful personal rebirth.\n" +
+        "My Bad\tJuice WRLD\tEnergetic;Focus;Happy\twrong\tEnergetic;Focus\t1798147973849\tCelebrating wealth and success while settling scores with past rejectors.\n" +
+        "Otonoke\tCreepy Nuts\tEnergetic;Focus\twrong\tHappy;Energetic;Focus\t1798147584858\tUnstoppable spirits breaking through darkness and haunting memory with relentless drive.\n" +
+        "deadman (feat Lil Toe)\tbbno\tFocus;Energetic\tright\t\t1798147454947\tRelentless pursuit of money and success with unshakeable swagger.\n" +
+        "Be Here\tJuice WRLD\tEnergetic;Focus\tright\t\t1798147449281\tFlexing wealth and power after rising from poverty and hardship.\n" +
+        "wav mr freeze\tJuice WRLD\tFocus;Energetic\tright\t\t1798147443723\tCelebrating rapid success, wealth, and power after rising from humble beginnings.\n" +
+        "Black Wave\tKFlay\tFocus;Energetic\twrong\tBittersweet;Energetic;Focus\t1798147392299\tFacing overwhelming fear and darkness with grit and unwavering nerve.\n" +
+        "Leviticus\tsuicideboys\tFocus;Energetic;Happy\twrong\tEnergetic;Focus\t1798147151939\tSpiritual transformation through Christ's power, conquering inner demons and darkness.\n" +
+        "I’m So Sorry\tImagine Dragons\tFocus;Groovy\twrong\tEnergetic;Focus\t1798147040320\tTaking responsibility for wrongs and determined to earn back trust through change.\n" +
+        "Wrong Lyrics, Right Song\tJuice WRLD\tEnergetic;Focus\twrong\tGroovy;Focus\t1798147023668\tFlexing wealth, status, and sexual prowess with unflinching confidence and braggadocio.\n" +
+        "Note to Self\tLast Dinosaurs\tFocus;Energetic\twrong\tBittersweet;Groovy\t1798146927965\tA sharp wake-up call: stop being trapped by overthinking and inaction.\n" +
+        "Blocks\tMarshmello\tEnergetic;Focus;Happy\tright\t\t1798146689086\tHigh-energy dance track about unstoppable presence and power.\n" +
+        "Tyler Herro\tJack Harlow\tEnergetic;Focus;Happy\twrong\tEnergetic;Focus\t1798146660926\tCelebrating success and self-belief while dismissing haters and critics.\n" +
+        "Talk Too Much\tJuice WRLD\tFocus;Energetic\twrong\tGroovy;Focus\t1798146537420\tBoasting wealth, power, and unapologetic confidence while acknowledging excessive bragging.\n" +
+        "Battle Cry\tImagine Dragons\tFocus;Groovy\tright\t\t1798146277306\tConquering inner demons alone and rising to meet your challenge head-on.\n" +
+        "INDUSTRY BABY\tLil Nas X\tFocus;Energetic;Happy\twrong\tEnergetic;Focus\t1798146094939\tCelebrating unstoppable success and proving doubters wrong with swagger.\n" +
+        "Bangs\tBrick + Mortar\tFocus;Happy;Energetic\twrong\tEnergetic;Focus\t1798145904875\tPushing through doubt to prove yourself and succeed anyway.\n" +
+        "Taxi\tJuice WRLD\tFocus;Energetic\twrong\tGroovy;Focus\t1798145716918\tFlexing wealth, power, and fearlessness over rivals with aggressive bravado.\n" +
+        "wav made it work\tJuice WRLD\tFocus;Energetic\tright\t\t1798145672909\tRising from poverty and crime to success through hustle and determination.\n" +
+        "Live Like Animals\tNothing But Thieves\tFocus;Energetic\tright\t\t1798145657054\tSociety is broken and corrupted, youth must wake up and fight back.\n" +
+        "Off The Rip (v2)\tJuice WRLD\tEnergetic;Focus\tright\t\t1798145560856\tFlexing riches, power and confidence without hesitation or regret.\n" +
+        "Money On The Way\tJuice WRLD\tFocus;Energetic\twrong\tGroovy;Focus\t1798145539784\tFlexing wealth, status, and unstoppable swagger with aggressive confidence.\n" +
+        "Little Engine\tEminem\tEnergetic;Focus\tright\t\t1798145491299\tUnstoppable swagger and violent intent delivered with relentless wordplay and boasts.\n" +
+        "Cold Summer\tJuice WRLD\tEnergetic;Focus\tright\t\t1798145236639\tRising success but haunted by inner demons and past trauma.\n" +
+        "Live Forever\tJuice WRLD\tEnergetic;Focus\twrong\tEnergetic\t1798144668826\tDrowning in drugs and bad love, flexing through the pain to stay alive.\n" +
+        "Fenty (v3)\tJuice WRLD\tFocus;Energetic\tright\t\t1798144616774\tFlexing wealth, power, and confidence while warning off rivals and boasting about success.\n" +
+        "Killshot\tEminem\tFocus;Energetic\twrong\tEnergetic\t1798144604577\tAggressive diss track asserting dominance and unquestionable skill over a rival.\n" +
+        "Fall to Light\tLaszlo\tEnergetic;Happy;Focus\tright\t\t1798144364241\tAn energetic electronic buildup designed to lift and energize the listener.\n" +
+        "K Like A Russian\tJuice WRLD\tEnergetic;Focus\tright\t\t1798144353724\tAggressive flex about money, power, and unwavering confidence in street dominance.\n" +
+        "Turbo Killer\tCarpenter Brut\tEnergetic;Focus\tright\t\t1798144196322\tRelentless assertion of unstoppable power and dominance through aggressive repetition.\n" +
+        "wav relocate\tJuice WRLD\tFocus;Bittersweet;Energetic\twrong\tBittersweet;Groovy;Focus\t1798144166745\tChasing wealth and success while battling inner emptiness and doubt about what's real.\n" +
+        "Moonwalking in Calabasas Remix (feat Blueface)\tDDG\tFocus;Energetic;Happy\twrong\tEnergetic;Focus\t1798143999380\tCelebrating wealth and success after humble beginnings, confidence and swagger.\n" +
+        "Sin City\tImagine Dragons\tFocus;Energetic\twrong\tGroovy;Focus\t1798143954844\tRejecting conformity and societal pressure to forge your own path.\n" +
+        "Outsider\tImagine Dragons\tFocus;Energetic\tright\t\t1798143841904\tClaiming strength and self-belief in standing alone and rising above.\n" +
+        "Bang Bang Bang\tImagine Dragons\tFocus;Energetic\twrong\tEnergetic;Romantic\t1798143821138\tObsessive rage at a lover who takes without giving back.\n" +
+        "Infinite\tEminem\tFocus;Energetic\tright\t\t1798143679726\tEminem declares his unmatched lyrical ability and dominance over other rappers.\n" +
+        "Feeling\tJuice WRLD\tEnergetic;Focus;Happy\tright\t\t1798143662271\tNumbing pain with drugs while chasing wealth and success with unwavering focus.\n" +
+        "Glo’d Up\tJuice WRLD\tEnergetic;Focus;Romantic\twrong\tBittersweet;Energetic;Romantic\t1798143655787\tCelebrating personal growth and newfound confidence while emotionally distancing from a partner.\n" +
+        "Matte Black\tsuicideboys\tFocus;Energetic\twrong\tGroovy;Focus\t1798143600476\tAggressive self-assertion amid inner turmoil, substance use, and existential doubt.\n" +
+        "Lean With It\tJuice WRLD\tFocus;Energetic\tright\t\t1798143568479\tFlexing confidence, drug use, and street superiority with aggressive bravado.\n" +
+        "Shot 'Em Down\tJuice WRLD\tEnergetic;Focus\tright\t\t1798143565572\tFlaunting success, money, and power while crushing rivals with unstoppable swagger.\n" +
+        "Won't Hurt\tJuice WRLD\tFocus;Energetic\tright\t\t1798143534289\tEmbrace life fearlessly and ignite your own potential.\n" +
+        "Tidal Wave\tCoast Modern\tFocus;Happy;Energetic\tright\t\t1798143509292\tEmbrace life's big challenges and transformative opportunities without fear.\n"
+
+    private fun p10(): String = "Addicted\tJuice WRLD\tEnergetic;Focus\twrong\tGroovy;Focus\t1798143338809\tGlorifying drug addiction and reckless living with swagger and intensity.\n" +
+        "Wtfutb\tJarren Benton\tEnergetic;Focus\tright\t\t1798143279642\tBoastful flex about success, wealth, and unstoppable confidence despite humble origins.\n" +
+        "wav TRICK OR TREAT\tJuice WRLD\tFocus;Energetic\tright\t\t1798143268740\tFlexing wealth and power while warning others not to test you.\n" +
+        "Say A'\tA Boogie Wit da Hoodie\tEnergetic;Focus;Happy\tright\t\t1798143157950\tFlexing wealth and status while facing street pressure and police scrutiny.\n" +
+        "Carry It\tJuice WRLD\tEnergetic;Focus\tright\t\t1798143147496\tBoastful flex about street credibility, weapons, wealth, and sexual conquest.\n" +
+        "Unload\tJuice WRLD\tFocus;Groovy\tright\t\t1798143105892\tFlexing confidence and wealth while acknowledging drugs' darker influence on behavior and emotions.\n" +
+        "No Hands\tJuice WRLD\tEnergetic;Focus\tright\t\t1798143087085\tFlexing wealth, drugs, and confidence while dominating competitors and attracting women.\n" +
+        "On My Ex\tJuice WRLD\tFocus;Energetic\tright\t\t1798142865059\tFlexing wealth, status, and reckless confidence without restraint or care.\n" +
+        "The Search\tNF\tFocus;Bittersweet;Groovy\tright\t\t1798142851884\tPushing through mental health battles and self-doubt to reclaim purpose and strength.\n" +
+        "Bum Bum (feat Villain Park)\tDirty Heads\tFocus;Energetic;Happy\tright\t\t1798142573614\tHigh-energy anthem about resilience, self-belief, and chasing greatness despite struggles.\n" +
+        "Jump Into The Fire\tImagine Dragons\tFocus;Energetic\twrong\tBittersweet;Energetic\t1798142560844\tBreaking habits and leaping into chaos to escape numbness and false perfection.\n" +
+        "God Damn Liar\tDirty Heads\tFocus;Energetic\twrong\tEnergetic;Focus;Romantic\t1798142120790\tCalling out a liar and moving forward with confidence and power.\n" +
+        "Jump Around\tHouse of Pain\tEnergetic;Focus;Happy\twrong\tHappy;Energetic\t1798141243969\tA high-energy party anthem about confidence, skill, and getting everyone to jump and celebrate.\n" +
+        "Getaway\tSaint Motel\tFocus;Romantic;Energetic;Happy\twrong\tHappy;Energetic;Romantic\t1798141225223\tA thrilling romantic escape with a loved one, wild and unapologetic.\n" +
+        "Realer N Realer\tJuice WRLD\tEnergetic;Focus\tright\t\t1798141190489\tFlaunting success and street life while processing trauma and mortality.\n" +
+        "Hall of Fame\tYoung Dolph\tFocus;Energetic;Happy\twrong\tEnergetic;Focus\t1798141181383\tCelebrating wealth and status earned through hustle and determination.\n" +
+        "Baller Alert\tYoung Dolph\tEnergetic;Focus;Happy\twrong\tEnergetic;Focus\t1798141177774\tCelebrating success, money, and status with unstoppable confidence and swagger.\n" +
+        "Fly\tImagine Dragons\tFocus;Happy;Energetic\tright\t\t1798135063144\tBeing true to yourself and rising up to save others through unwavering belief.\n" +
+        "Syphilis\tJuice WRLD\tEnergetic;Focus\tright\t\t1798134900032\tAggressive flexing with threats, boasting superiority and street credibility.\n" +
+        "Hypnotize (2007 Remaster)\tThe Notorious BIG\tHappy;Energetic;Focus\twrong\tEnergetic;Focus\t1798134871037\tCelebrating unmatched confidence, flashy wealth, and sexual prowess with unstoppable swagger.\n" +
+        "Burn the House Down\tAJR\tFocus;Energetic\tright\t\t1798134742362\tTaking action against lies and corruption, refusing to stay silent.\n" +
+        "Power\tBastille\tFocus;Energetic\twrong\tBittersweet;Energetic;Romantic\t1798134450484\tBreaking free from someone's emotional control and reclaiming your power.\n" +
+        "Spanglish\tJuice WRLD\tEnergetic;Focus\tright\t\t1798133934449\tFlexing wealth, power, and disrespect toward rivals with aggressive braggadocio.\n" +
+        "Losing My Head\tNeon Trees\tFocus;Energetic;Happy\tright\t\t1798133928447\tAbandoning restraint and burning everything down to feel alive and free.\n" +
+        "If You Know You Know\tPusha T\tEnergetic;Focus\tright\t\t1798133116695\tCelebrating insider status in the trap game and untouchable street legend status.\n" +
+        "Soul On Fire\tImagine Dragons\tFocus;Energetic\twrong\tHappy;Energetic;Focus;Romantic\t1798133113923\tBreaking free from a deceptive relationship and refusing to be controlled.\n" +
+        "Somewhere I Belong\tLINKIN PARK\tEnergetic;Focus\twrong\tBittersweet;Energetic;Focus\t1798132896270\tOvercoming inner emptiness and pain to find self-worth and belonging.\n" +
+        "Go On (feat Scarface)\tBerner\tFocus;Energetic\twrong\tHappy;Energetic;Focus\t1798132640869\tRising from street life through hustle, refusing to stop winning despite the costs.\n" +
+        "Last Year\tJuice WRLD\tEnergetic;Focus\twrong\tEnergetic;Focus;Romantic\t1798132610102\tNumbed by drugs but still feeling someone, chasing success while spiraling.\n" +
+        "The Way I Am\tEminem\tEnergetic;Focus\tright\t\t1798132526671\tRejecting others' expectations and refusing to apologize for who he is.\n" +
+        "Perfect\tLogic\tFocus;Energetic\tright\t\t1798132493085\tCelebrating success and swagger while dismissing inferior competition.\n" +
+        "Militia\tJuice WRLD\tFocus;Energetic\tright\t\t1798132455757\tFlexing dominance, violence, and unstoppable confidence through aggressive braggadocio.\n" +
+        "Glo Limit (ft. Chief Keef)\tJuice WRLD\tFocus;Energetic\tright\t\t1798025374184\tFlexing wealth and status while rejecting someone who betrayed you.\n" +
+        "Mind Racin'\tBerner\tEnergetic;Focus\twrong\tGroovy;Focus\t1798025306772\tRising from poverty through the drug trade, navigating success, paranoia, and the weight of ambition.\n" +
+        "It's Time\tImagine Dragons\tHappy;Focus;Energetic\tright\t\t1798025057653\tPushing through struggle to rebuild yourself and stay true to who you are.\n" +
+        "Go Home\tJuice WRLD\tEnergetic;Focus;Happy\twrong\tGroovy;Focus\t1798024933322\tFlexing wealth, power and sexual conquests with unshakeable self-belief.\n" +
+        "One Mic, One Gun\tNas\tFocus;Energetic\tright\t\t1798024795866\tA legendary rapper asserts his dominance, integrity, and timeless impact over trends.\n" +
+        "What I Wanna Do\tJuice WRLD\tFocus;Energetic\twrong\tGroovy;Focus\t1798024783943\tUnapologetic braggadocio about living fast, doing what you want, and sexual conquest.\n" +
+        "You Can Get It\tKFlay\tFocus;Energetic\twrong\tHappy;Energetic;Focus\t1798024776055\tUnstoppable determination and swagger, claiming power and refusing to back down.\n" +
+        "Movement\tOliver Tree\tFocus;Energetic\tright\t\t1798024692425\tUnstoppable forward motion and climbing success through sheer force and determination.\n" +
+        "hot girl bummer\tblackbear\tFocus;Energetic;Happy\twrong\tEnergetic;Focus\t1798024680589\tRejecting judgment and embracing wild, carefree partying without apology.\n" +
+        "Sacrifices (v2)\tJuice WRLD\tEnergetic;Focus\tright\t\t1798024643983\tFlexing wealth and status while spiraling through substance abuse and self-destruction.\n" +
+        "Billions\thalf•alive\tFocus;Energetic\tright\t\t1798024556136\tCritique of wealth obsession and moral compromise for material gain.\n" +
+        "Empty Out Your Pockets\tJuice WRLD\tEnergetic;Focus\tright\t\t1798024412893\tRising from poverty through hustle, remembering the pain that drove the climb.\n" +
+        "Bones\tImagine Dragons\tFocus;Groovy\twrong\tEnergetic;Focus\t1798024410090\tHarnessing inner strength to overcome doubt and unstoppable obstacles.\n" +
+        "Cut My Lip\ttwenty one pilots\tFocus;Bittersweet;Energetic\twrong\tBittersweet;Groovy\t1798024355648\tPushing through pain and self-doubt with stubborn determination and inner strength.\n" +
+        "Never Take It\ttwenty one pilots\tFocus;Energetic\tright\t\t1798024318150\tStanding firm against manipulation and refusing to be weaponized by those spreading lies.\n" +
+        "ON GOD (feat Young Thug)\tJuice WRLD\tFocus;Energetic;Happy\twrong\tEnergetic;Focus\t1798022497850\tCelebrating wealth, confidence and unstoppable success with braggadocio.\n" +
+        "Kill Us All\tTwista\tEnergetic;Focus\tright\t\t1798022380976\tExtreme confidence and willingness to destroy all opposition through sheer force and intensity.\n" +
+        "Checkmate\tConan Gray\tFocus;Energetic;Happy\twrong\tBittersweet;Energetic;Romantic\t1798022201216\tVowing to retaliate against a cheating, manipulative ex with calculated payback.\n" +
+        "Pick Me Up\tSaint Motel\tFocus;Energetic;Happy\twrong\tBittersweet;Energetic\t1798021878302\tCraving an adrenaline rush and intensity to break free from numbness and stagnation.\n" +
+        "Priceless\tJuice WRLD\tEnergetic;Focus;Happy\twrong\tEnergetic;Focus\t1798021860025\tRising from poverty to riches, finding love more valuable than money itself.\n" +
+        "Lucky One (feat. K.Flay)\tTom Morello, K.Flay\tFocus;Energetic\tright\t\t1798021523203\tTorn between cycles of pain and dreams of breaking free and succeeding.\n" +
+        "Riot Maker (feat Skatterman and Snug Brim)\tTech N9ne\tEnergetic;Focus\tright\t\t1798021497127\tBoastful hype track celebrating the artist's power to incite chaos and mosh pits.\n" +
+        "No Good\tJuice WRLD\tEnergetic;Focus\tright\t\t1798021493859\tBoastful reflection on fame, addiction, and the cost of living recklessly.\n" +
+        "wav chase the dragon\tJuice WRLD\tEnergetic;Focus\tright\t\t1798021478490\tFighting through pain and demons to succeed despite loss and inner turmoil.\n" +
+        "MoshPit (feat. Juice WRLD)\tKodak Black, Juice WRLD\tEnergetic;Focus;Happy\twrong\tEnergetic;Focus\t1798021472386\tHype and swagger: party energy, flexing wealth and status, turning up without limits.\n" +
+        "wav Swerve\tJuice WRLD\tFocus;Energetic\tright\t\t1798021461801\tFlexing power, wealth, and readiness to handle threats with swagger.\n" +
+        "Waste My Time\tOliver Tree\tFocus;Energetic\twrong\tBittersweet;Energetic\t1798021455897\tPush through chaos, defy expectations, stand your ground and keep moving.\n" +
+        "Up!\tForrest\tHappy;Focus;Energetic\tright\t\t1798021278257\tRising from struggle through faith and hard work to achieve success.\n" +
+        "Hell Breaks Loose (feat Dr Dre)\tEminem\tEnergetic;Focus\tright\t\t1798021273979\tEminem and Dre arrive to dominate, party hard, and show everyone they're unstoppable.\n" +
+        "Lose Yourself\tEminem\tEnergetic;Focus\tright\t\t1798021261145\tGrab your one chance to succeed despite doubt, hardship, and the pressure of the moment.\n" +
+        "Digital\tImagine Dragons\tFocus;Energetic;Happy\twrong\tEnergetic;Focus\t1798021247527\tYouth declaring themselves the future, rejecting old systems while embracing change.\n" +
+        "Couple M's\tJuice WRLD\tFocus;Energetic\tright\t\t1798021216373\tFlexing money, crew loyalty, and dominance through aggression and intimidation.\n" +
+        "Busch\tJuice WRLD\tEnergetic;Focus\tright\t\t1798021102054\tCelebrating wealth, power, and dominance while living recklessly and unapologetically.\n" +
+        "Cutthroat\tImagine Dragons\tFocus;Energetic\tright\t\t1798021095168\tRelentless drive to win at all costs, crushing competition with unwavering determination.\n" +
+        "until it's over (closure)\tJuice WRLD\tEnergetic;Focus\tright\t\t1798021085467\tClaiming power, money, and dominance over rivals with unwavering swagger.\n" +
+        "Prayer Of The Refugee\tRise Against\tEnergetic;Focus\tright\t\t1798020883187\tRefugees claim self-reliance and rise up against those who abandoned them.\n" +
+        "RAWFEAR\ttwenty one pilots\tEnergetic;Focus\tright\t\t1798020551465\tRaw anxiety and fear drive constant motion toward becoming stronger, never stopping.\n" +
+        "Bull In A China Shop\tImagine Dragons\tFocus;Energetic\tright\t\t1798020536379\tPushing through inner conflict and obstacles to reach the top, unapologetically.\n" +
+        "Who We Are\tImagine Dragons\tFocus;Energetic\tright\t\t1798019458374\tEmbracing who you are despite judgment and pushing through hardship.\n" +
+        "Vegetarians\tJuice WRLD\tEnergetic;Focus\tright\t\t1798018819780\tBoasting wealth, power, and superiority while dismissing rivals as weak.\n" +
+        "Jetta\tJuice WRLD\tFocus;Energetic\tright\t\t1798018066176\tFlexing wealth, power and unshakeable confidence against anyone who challenges or underestimates.\n" +
+        "Fast Lane\tBad Meets Evil\tEnergetic;Focus\tright\t\t1798018026156\tRappers on an unstoppable momentum, moving full speed with swagger and skill.\n" +
+        "The Boys Are Back In Town\tYung Gravy, Pouya, Ramirez, TrippyThaKid\tEnergetic;Focus;Happy\tright\t\t1798017987776\tRappers boasting about money, women, and dominance with reckless swagger.\n" +
+        "Four Letter Words\tKFlay\tFocus;Energetic\twrong\tEnergetic;Focus;Romantic\t1798017978057\tVenting raw anger and reclaiming power after heartbreak and betrayal.\n" +
+        "Bleed It Out\thalf•alive\tEnergetic;Focus\twrong\tBittersweet;Energetic;Focus\t1798017822259\tOpening your heart fully, demanding honest emotional connection from yourself and others.\n" +
+        "From My Window\tJuice WRLD\tEnergetic;Sad\twrong\tGroovy;Sad\t1798017732674\tLiving withdrawn from the world, numb and paranoid amid excess and self-destruction.\n" +
+        "Make No Noise\tJuice WRLD\tEnergetic;Focus\tright\t\t1798016422408\tFlexing wealth, power, and ruthlessness with confident boasting and threats.\n" +
+        "Sharks\tImagine Dragons\tFocus;Energetic\tright\t\t1798016310824\tFight through cutthroat competition, everyone's out for themselves but push forward.\n"
+
+    private fun p11(): String = "Say What U Say (feat Dr Dre)\tEminem\tFocus;Energetic\tright\t\t1798016230119\tEminem asserts his unmatched skill and legacy, confronting rivals with aggressive confidence.\n" +
+        "Perfect-area complete!\tNatsuko Aso\tFocus;Happy;Energetic\tright\t\t1798015948949\tNever give up on becoming better, push through self-doubt toward a brighter future.\n" +
+        "Mula\tJuice WRLD\tFocus;Groovy\tright\t\t1798015879859\tReflecting on the climb from poverty and crime to wealth, haunted by past violence and a lost brother.\n" +
+        "Shotgun\tGeorge Ezra\tHappy;Energetic\tright\t\t1798015574146\tTaking the journey, feeling alive and confident in the moment.\n" +
+        "Tiptoe\tImagine Dragons\tFocus;Energetic\twrong\tHappy;Energetic;Focus\t1798015483421\tMove quietly and strategically upward, don't let others see your ascent.\n" +
+        "YUKON (INTERLUDE)\tJoji\tBittersweet;Groovy;Dreamy\twrong\tBittersweet;Groovy\t1798015394630\tDrifting through hazy uncertainty, speeding west toward freedom and self-discovery.\n" +
+        "Aperture\tHarry Styles\tRomantic;Energetic;Happy\twrong\tBittersweet;Energetic\t1798013457605\tFinding clarity and love with someone after confusion and uncertainty.\n" +
+        "Brand New\tSurfaces\tRomantic;Happy;Groovy\tright\t\t1798013433403\tBeing with someone who makes you feel refreshed, alive, and completely renewed.\n" +
+        "Bootleggin'\tQuinn XCII\tEnergetic;Happy;Romantic\twrong\tBittersweet;Energetic\t1798013207704\tLiving recklessly for thrills and love, losing control and relationships in the process.\n" +
+        "DON'T SHOOT\tJon Bellion\tHappy;Groovy\twrong\tBittersweet;Energetic\t1798013182983\tFiercely defending someone's dreams and potential against those who would hold them back.\n" +
+        "Beautiful Now (feat Jon Bellion)\tZedd\tEnergetic;Romantic;Happy\twrong\tHappy;Energetic\t1798013126973\tCelebrating a fleeting moment of connection and beauty with someone special.\n" +
+        "On Top Of The World\tImagine Dragons\tHappy;Energetic\tright\t\t1798013049161\tCelebrating hard-won success after years of struggle and dedication.\n" +
+        "Take It Slow\tSaint Motel\tRomantic;Happy;Energetic\twrong\tHappy;Groovy;Romantic\t1798013042053\tA person healing from loneliness finds love and chooses to savor the connection slowly.\n" +
+        "GOOD FEELiNGS\tColdplay\tRomantic;Happy;Energetic\tright\t\t1798012749090\tCherishing and holding onto the good feelings of love and connection shared with someone.\n" +
+        "Blood On The Hospital Floor\tThe Wombats\tHappy;Energetic\twrong\tBittersweet;Energetic\t1798012570121\tMood swings and misunderstandings feel worse than they are, perspective matters.\n" +
+        "Sunny Side Up\tSurfaces\tRomantic;Happy;Groovy\twrong\tHappy;Groovy\t1798012210454\tChoosing optimism and embracing love with someone special through everyday joy.\n" +
+        "Solar Power (Spotify Singles)\tGlass Animals\tHappy;Groovy;Romantic\twrong\tHappy;Energetic\t1798012174253\tEmbracing warmth, liberation, and shedding your old self to feel alive.\n" +
+        "Ocean Interlude\tSurfaces\tCalm;Happy\twrong\tHappy;Energetic\t1798012155114\tEmbrace life boldly—open your mind and stop hesitating, just dive in.\n" +
+        "No Time For Toxic People\tImagine Dragons\tEnergetic;Happy\tright\t\t1798012113931\tLetting go of negative people and refusing to let them drag down your mood.\n" +
+        "feelslikeimfallinginlove\tColdplay\tRomantic;Happy;Calm\twrong\tHappy;Energetic;Romantic\t1798012096764\tFalling in love despite fear and past pain, finding hope and lifeline in another person.\n" +
+        "For Better Or Worse\tImagine Dragons\tEnergetic;Happy\tright\t\t1798011260848\tLife's an adventure, we face hard times together and can change our fate.\n"
 }
