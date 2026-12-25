@@ -1,14 +1,15 @@
-commit 799b7fec390062f66d15efff91d6d35fb868bf9f · run 51704416762 · Fri Dec 25 02:03:21 UTC 2026
+commit 1f03da928505fe11967933c0ce840d1757514a76 · run 51706627551 · Fri Dec 25 02:26:48 UTC 2026
 SHARED TESTS: 283 suites, 1375 tests, 0 failed
 APP TESTS: 19 suites, 57 tests, 0 failed
-PC TESTS (the app's logic, started without a window): no results (it didn't get that far)
-THE DJ'S VOICE (Pocket TTS, made for real): 
+PC TESTS (the app's logic, started without a window): 53 suites, 221 tests, 1 failed
+  FAILED org.omarchy.music.DjFlowTest.aFirstSetMadeAheadGreetsWithTheTimeItIsStartedAt
+THE DJ'S VOICE (Pocket TTS, made for real): POCKET VOICE: first line 2.0 s of speech in 1.9 s (with loading the voice); then 4.6 s of speech in 1.8 s (2.5x real time)
 PC COMPILES: yes
 LINUX PACKAGE: radon-player_8.4.51_amd64.deb, 98M
 LINUX PACKAGE NEEDS: libasound2t64, libbrotli1, libbz2-1.0, libc6, libexpat1, libfontconfig1, libfreetype6, libgl1, libglvnd0, libglx0, libpng16-16t64, libx11-6, libxau6, libxcb1, libxdmcp6, libxext6, libxi6, libxrender1, libxtst6, xdg-utils, zlib1g, mpv, ffmpeg
 LINUX MPV: mpv v0.41.0 Copyright © 2000-2025 mpv/MPlayer/mplayer2 projects
 LINUX START: the installed app started and was still running after 45 s
-LINUX PLAY: asked to play a 40 s tone. After 8 s: Playing: Linux test tone · Radon checks (0:07 of 0:40). After 14 s: Playing: Linux test tone · Radon checks (0:14 of 0:40)
+LINUX PLAY: asked to play a 40 s tone. After 8 s: Playing: Linux test tone · Radon checks (0:08 of 0:40). After 14 s: Playing: Linux test tone · Radon checks (0:14 of 0:40)
 LINUX MEDIA KEYS: the app is on the bus as a media player: (true,) 
 LINUX MEDIA KEYS: it says it is: (<'Playing'>,) 
 LINUX MEDIA KEYS: the song it shows: (<{'mpris:trackid': <objectpath '/org/radonplayer/track/f368e577e'>, 'mpris:length': <int64 40000000>, 'xesam:title': <'Linux test tone'>, 'xesam:artist': <['Radon checks']>}>,) 
@@ -21,65 +22,37 @@ LINUX SCREENS: Settings' 10 sections pictured on one sheet (linux-settings.jpg)
 LINUX SCREENS: the 32 new presets pictured on one sheet (linux-presets.jpg)
 LINUX LINKS: Tidal's sign-in was asked for, and the desktop's opener was handed: https://login.tidal.com/authorize
 VOICE ALONE: made (24000 Hz)
+Exception in thread "main" java.lang.NoClassDefFoundError: kotlinx/coroutines/GlobalScope
+	at org.jetbrains.skiko.FrameWatcher.start(FrameWatcher.kt:22)
+--
+Caused by: java.lang.ClassNotFoundException: kotlinx.coroutines.GlobalScope
+	at java.base/jdk.internal.loader.BuiltinClassLoader.loadClass(BuiltinClassLoader.java:641)
 --- errors
+org.omarchy.music.DjFlowTest > aFirstSetMadeAheadGreetsWithTheTimeItIsStartedAt FAILED
+    java.lang.AssertionError: the first set made ahead starts the DJ at once
+        at org.junit.Assert.fail(Assert.java:89)
+--
 > Task :desktop:test FAILED
 
 FAILURE: Build failed with an exception.
 --
 * What went wrong:
 Execution failed for task ':desktop:test'.
-> Process 'Gradle Test Executor 3' finished with non-zero exit value 134
+> There were failing tests. See the report at: file:///home/runner/work/radon-player/radon-player/android/desktop/build/reports/tests/test/index.html
 --
-BUILD FAILED in 7m 26s
+BUILD FAILED in 7m 55s
 60 actionable tasks: 60 executed
---- crash report (android/desktop/hs_err_pid3862.log)
-# Problematic frame:
-# C  [libc.so.6+0x1a609d]
-#
-Native frames: (J=compiled Java code, j=interpreted, Vv=VM code, C=native code)
-C  [libc.so.6+0x1a609d]
-C  [libstdc++.so.6+0x16698f]  std::ostream& std::ostream::_M_insert<double>(double)+0x8f
-C  [libsherpa-onnx-jni.so+0xaafe7]  sherpa_onnx::OfflineTtsConfig::ToString() const+0x297
-Java frames: (J=compiled Java code, j=interpreted, Vv=VM code)
-j  com.k2fsa.sherpa.onnx.OfflineTts.newFromFile(Lcom/k2fsa/sherpa/onnx/OfflineTtsConfig;)J+0
-j  com.k2fsa.sherpa.onnx.OfflineTts.<init>(Lcom/k2fsa/sherpa/onnx/OfflineTtsConfig;)V+15
-j  org.omarchy.music.Voice.synth(Ljava/lang/String;Ljava/io/File;Lkotlin/jvm/functions/Function0;)Lkotlin/Pair;+281
-j  org.omarchy.music.Voice.synth$default(Lorg/omarchy/music/Voice;Ljava/lang/String;Ljava/io/File;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Lkotlin/Pair;+29
-j  org.omarchy.music.PocketVoiceTest.theVoiceSpeaksALine()V+72
-j  java.lang.invoke.DirectMethodHandle$Holder.invokeSpecial(Ljava/lang/Object;Ljava/lang/Object;)V+10 java.base@21.0.13.1
-j  java.lang.invoke.LambdaForm$MH+0x00007fe498098800.invoke(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;+31 java.base@21.0.13.1
-J 5677 c1 jdk.internal.reflect.DirectMethodHandleAccessor.invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object; java.base@21.0.13.1 (92 bytes) @ 0x00007fe4f482d4cc [0x00007fe4f482bf80+0x000000000000154c]
-J 5676 c1 java.lang.reflect.Method.invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object; java.base@21.0.13.1 (108 bytes) @ 0x00007fe4f48141cc [0x00007fe4f4813cc0+0x000000000000050c]
-j  org.junit.runners.model.FrameworkMethod$1.runReflectiveCall()Ljava/lang/Object;+15
-Java frames: (J=compiled Java code, j=interpreted, Vv=VM code)
-j  com.k2fsa.sherpa.onnx.OfflineTts.newFromFile(Lcom/k2fsa/sherpa/onnx/OfflineTtsConfig;)J+0
-j  com.k2fsa.sherpa.onnx.OfflineTts.<init>(Lcom/k2fsa/sherpa/onnx/OfflineTtsConfig;)V+15
-j  org.omarchy.music.Voice.synth(Ljava/lang/String;Ljava/io/File;Lkotlin/jvm/functions/Function0;)Lkotlin/Pair;+281
-j  org.omarchy.music.Voice.synth$default(Lorg/omarchy/music/Voice;Ljava/lang/String;Ljava/io/File;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Lkotlin/Pair;+29
-j  org.omarchy.music.PocketVoiceTest.theVoiceSpeaksALine()V+72
-j  java.lang.invoke.DirectMethodHandle$Holder.invokeSpecial(Ljava/lang/Object;Ljava/lang/Object;)V+10 java.base@21.0.13.1
-j  java.lang.invoke.LambdaForm$MH+0x00007fe498098800.invoke(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;+31 java.base@21.0.13.1
-J 5677 c1 jdk.internal.reflect.DirectMethodHandleAccessor.invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object; java.base@21.0.13.1 (92 bytes) @ 0x00007fe4f482d4cc [0x00007fe4f482bf80+0x000000000000154c]
-J 5676 c1 java.lang.reflect.Method.invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object; java.base@21.0.13.1 (108 bytes) @ 0x00007fe4f48141cc [0x00007fe4f4813cc0+0x000000000000050c]
-j  org.junit.runners.model.FrameworkMethod$1.runReflectiveCall()Ljava/lang/Object;+15
-j  org.junit.internal.runners.model.ReflectiveCallable.run()Ljava/lang/Object;+1
-j  org.junit.runners.model.FrameworkMethod.invokeExplosively(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;+10
-j  org.junit.internal.runners.statements.InvokeMethod.evaluate()V+12
-j  org.junit.runners.ParentRunner$3.evaluate()V+4
-j  org.junit.runners.BlockJUnit4ClassRunner$1.evaluate()V+11
-j  org.junit.runners.ParentRunner.runLeaf(Lorg/junit/runners/model/Statement;Lorg/junit/runner/Description;Lorg/junit/runner/notification/RunNotifier;)V+17
-j  org.junit.runners.BlockJUnit4ClassRunner.runChild(Lorg/junit/runners/model/FrameworkMethod;Lorg/junit/runner/notification/RunNotifier;)V+38
-j  org.junit.runners.BlockJUnit4ClassRunner.runChild(Ljava/lang/Object;Lorg/junit/runner/notification/RunNotifier;)V+6
-j  org.junit.runners.ParentRunner$4.run()V+12
-j  org.junit.runners.ParentRunner$1.schedule(Ljava/lang/Runnable;)V+1
-j  org.junit.runners.ParentRunner.runChildren(Lorg/junit/runner/notification/RunNotifier;)V+44
-j  org.junit.runners.ParentRunner.access$100(Lorg/junit/runners/ParentRunner;Lorg/junit/runner/notification/RunNotifier;)V+2
 --- the end of the log
-# If you would like to submit a bug report, please visit:
-#   https://github.com/adoptium/adoptium-support/issues
-# The crash happened outside the Java Virtual Machine in native code.
-# See problematic frame for where to report the bug.
-#
+        at org.junit.Assert.fail(Assert.java:89)
+        at org.junit.Assert.assertTrue(Assert.java:42)
+        at org.omarchy.music.DjFlowTest.aFirstSetMadeAheadGreetsWithTheTimeItIsStartedAt(DjFlowTest.kt:129)
+
+/home/runner/work/sherpa-onnx/sherpa-onnx/sherpa-onnx/jni/offline-tts.cc:operator():550 config:
+OfflineTtsConfig(model=OfflineTtsModelConfig(vits=OfflineTtsVitsModelConfig(model="", lexicon="", tokens="", noise_scale=0.667, noise_scale_w=0.8, length_scale=1), matcha=OfflineTtsMatchaModelConfig(acoustic_model="", vocoder="", lexicon="", tokens="", data_dir="", noise_scale=1, length_scale=1), kokoro=OfflineTtsKokoroModelConfig(model="", voices="", tokens="", lexicon="", data_dir="", length_scale=1, lang=""), zipvoice=OfflineTtsZipvoiceModelConfig(tokens="", encoder="", decoder="", vocoder="", data_dir="", lexicon="", feat_scale=0.1, t_shift=0.5, target_rms=0.1, guidance_scale=1), kitten=OfflineTtsKittenModelConfig(model="", voices="", tokens="", lexicon="", data_dir="", length_scale=1), pocket=OfflineTtsPocketModelConfig(lm_flow="/home/runner/work/_temp/sherpa-onnx-pocket-tts-int8-2026-01-26/lm_flow.int8.onnx", lm_main="/home/runner/work/_temp/sherpa-onnx-pocket-tts-int8-2026-01-26/lm_main.int8.onnx", encoder="/home/runner/work/_temp/sherpa-onnx-pocket-tts-int8-2026-01-26/encoder.onnx", decoder="/home/runner/work/_temp/sherpa-onnx-pocket-tts-int8-2026-01-26/decoder.int8.onnx", text_conditioner="/home/runner/work/_temp/sherpa-onnx-pocket-tts-int8-2026-01-26/text_conditioner.onnx", vocab_json="/home/runner/work/_temp/sherpa-onnx-pocket-tts-int8-2026-01-26/vocab.json", token_scores_json="/home/runner/work/_temp/sherpa-onnx-pocket-tts-int8-2026-01-26/token_scores.json", voice_embedding_cache_capacity=50), supertonic=OfflineTtsSupertonicModelConfig(duration_predictor="", text_encoder="", vector_estimator="", vocoder="", tts_json="", unicode_indexer="", voice_style=""), num_threads=2, debug=False, provider="cpu"), rule_fsts="", rule_fars="", max_num_sentences=1, silence_scale=0.2)
+
+> Task :desktop:test
+
+221 tests completed, 1 failed
 
 > Task :desktop:test FAILED
 
@@ -87,15 +60,10 @@ FAILURE: Build failed with an exception.
 
 * What went wrong:
 Execution failed for task ':desktop:test'.
-> Process 'Gradle Test Executor 3' finished with non-zero exit value 134
-  This problem might be caused by incorrect test process configuration.
-  For more on test execution, please refer to https://docs.gradle.org/8.7/userguide/java_testing.html#sec:test_execution in the Gradle documentation.
+> There were failing tests. See the report at: file:///home/runner/work/radon-player/radon-player/android/desktop/build/reports/tests/test/index.html
 
 * Try:
-> Run with --stacktrace option to get the stack trace.
-> Run with --info or --debug option to get more log output.
 > Run with --scan to get full insights.
-> Get more help at https://help.gradle.org.
 
 Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
 
@@ -103,5 +71,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 7m 26s
+BUILD FAILED in 7m 55s
 60 actionable tasks: 60 executed
