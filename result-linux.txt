@@ -1,10 +1,11 @@
-commit 6f918ea60f2fa023a3bf49f06f550b2d63ce1ee5 · run 51853108907 · Fri Dec 25 22:02:18 UTC 2026
+commit c21e625ac22c441e8578c11b21d87b5b4490fe9b · run 51853219521 · Fri Dec 25 22:24:11 UTC 2026
 SHARED TESTS: 283 suites, 1375 tests, 0 failed
-APP TESTS: 19 suites, 57 tests, 0 failed
+APP TESTS: 19 suites, 57 tests, 1 failed
+  FAILED org.omarchy.music.YouTubeAudioTest.findsAudio
 PC TESTS (the app's logic, started without a window): no results (it didn't get that far)
 THE DJ'S VOICE (Pocket TTS, made for real): 
 PC COMPILES: yes
-LINUX PACKAGE: radon-player_8.4.51_amd64.deb, 98M
+LINUX PACKAGE: radon-player_8.4.52_amd64.deb, 98M
 LINUX PACKAGE NEEDS: libasound2t64, libbrotli1, libbz2-1.0, libc6, libexpat1, libfontconfig1, libfreetype6, libgl1, libglvnd0, libglx0, libpng16-16t64, libx11-6, libxau6, libxcb1, libxdmcp6, libxext6, libxi6, libxrender1, libxtst6, xdg-utils, zlib1g, mpv, ffmpeg
 LINUX MPV: mpv v0.41.0 Copyright © 2000-2025 mpv/MPlayer/mplayer2 projects
 LINUX START: the installed app started and was still running after 45 s
@@ -28,24 +29,25 @@ e: file:///home/runner/work/radon-player/radon-player/android/desktop/src/test/k
 
 > Task :desktop:packageDeb
 --
+org.omarchy.music.YouTubeAudioTest > findsAudio FAILED
+    org.schabi.newpipe.extractor.exceptions.ParsingException at YouTubeAudioTest.kt:14
+
+--
+> Task :app:testDebugUnitTest FAILED
+
+FAILURE: Build completed with 2 failures.
+--
 * What went wrong:
 Execution failed for task ':desktop:compileTestKotlin'.
 > A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
 --
-BUILD FAILED in 4m 42s
+* What went wrong:
+Execution failed for task ':app:testDebugUnitTest'.
+> There were failing tests. See the report at: file:///home/runner/work/radon-player/radon-player/android/app/build/reports/tests/testDebugUnitTest/index.html
+--
+BUILD FAILED in 5m 16s
 59 actionable tasks: 59 executed
 --- the end of the log
-e: file:///home/runner/work/radon-player/radon-player/android/desktop/src/test/kotlin/org/omarchy/music/CardEnglishTest.kt:19:84 Unresolved reference 'LyricsCards'.
-
-> Task :desktop:packageDeb
-The distribution is written to /home/runner/work/radon-player/radon-player/android/desktop/build/compose/binaries/main/deb/radon-player_8.4.51_amd64.deb
-
-> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
-> Task :app:processDebugUnitTestJavaRes
-> Task :app:testDebugUnitTest
-
-FAILURE: Build failed with an exception.
-
 * What went wrong:
 Execution failed for task ':desktop:compileTestKotlin'.
 > A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
@@ -56,6 +58,17 @@ Execution failed for task ':desktop:compileTestKotlin'.
 > Run with --info or --debug option to get more log output.
 > Run with --scan to get full insights.
 > Get more help at https://help.gradle.org.
+==============================================================================
+
+2: Task failed with an exception.
+-----------
+* What went wrong:
+Execution failed for task ':app:testDebugUnitTest'.
+> There were failing tests. See the report at: file:///home/runner/work/radon-player/radon-player/android/app/build/reports/tests/testDebugUnitTest/index.html
+
+* Try:
+> Run with --scan to get full insights.
+==============================================================================
 
 Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
 
@@ -63,5 +76,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 4m 42s
+BUILD FAILED in 5m 16s
 59 actionable tasks: 59 executed
