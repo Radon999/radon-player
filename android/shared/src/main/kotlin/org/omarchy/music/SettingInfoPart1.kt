@@ -255,7 +255,7 @@ Lyrics found once are kept in the app, so they also show offline. The choice is 
 
 Synced lyrics stay synced: each line's English is lit with the line as it's sung. It shows in the Lyrics tab, the PC's Lyrics widget and a song's lyrics in Moods.
 
-The translation comes from Google Translate's free translator: no account and no key. Each song is translated once, the first time its lyrics show, and kept, so it shows again without asking. English lyrics, lyrics that already come with English under their lines, and lyrics written in English letters that aren't English words (romaji) are left as they are.
+The translation comes from Google Translate's free translator: no account and no key. Each song is translated once, the first time its lyrics show, and kept, so it shows again without asking. English lyrics and lyrics that already come with English under their lines are left as they are. Japanese written in English letters (romaji) is turned back into Japanese letters first, so it's translated too; English words in its lines stay as they are.
 
 Off: lyrics show as they are, in their own language only. The choice is carried to your other device by Sync."""),
         "Lyrics into files" to Info("""On (as it is at first): once a song has finished playing, the lyrics the app found for it are written into the song file's own tags, so they travel with the file to other players and devices.

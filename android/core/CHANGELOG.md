@@ -2,6 +2,11 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 8.4.51: Romaji lyrics translated too, and 172 more base mood examples (Android, Windows and Linux)
+
+- **Romaji lyrics translated too:** Japanese lyrics written in English letters (romaji) now get their English under each line as well. The translator can't read romaji, so the app turns each line back into Japanese letters first and translates that; English words in a line (like "never give up") stay as they are. Romaji lyrics could also be taken for English before ("no" is common in both), so nothing was shown: now they're recognised. Songs that showed no translation are tried again by themselves.
+- **172 more base mood examples:** the creator's newest mood examples are in the app for everyone (901 in all), so mood scans learn from more songs.
+
 ## 8.4.50: Lyrics in other languages with English under each line (Android, Windows and Linux)
 
 - **Lyrics in other languages, in English too:** lyrics in Japanese, Chinese, Korean, Spanish or any of over 100 languages now show their English under each line, smaller and slanted, and for another script how it sounds (romaji for Japanese, pinyin for Chinese). Synced lyrics stay synced: the English is lit along with its line. It's free and needs no account or key (Google Translate's free translator); each song is translated once and kept. Lyrics that already come with English under them are left as they are; lyrics written in English letters that aren't English (romaji) can't be translated and stay as they are. In the Lyrics tab, the PC's Lyrics widget and a song's lyrics in Moods. Switch it off in Settings › Lyrics › Translate other languages.
