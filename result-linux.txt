@@ -1,14 +1,15 @@
-commit 8e86c03ec1470e1fb5fbd5b8a5e2fae607701201 · run 51698072341 · Fri Dec 25 01:12:24 UTC 2026
-SHARED TESTS: 283 suites, 1372 tests, 0 failed
+commit 3f6fe15f77bee8d5305b459c89af712cce700fe9 · run 51701017014 · Fri Dec 25 01:37:11 UTC 2026
+SHARED TESTS: 283 suites, 1375 tests, 1 failed
+  FAILED org.omarchy.music.LyricTranslateRulesTest.englishWordsInARomajiLineStay
 APP TESTS: 19 suites, 57 tests, 0 failed
 PC TESTS (the app's logic, started without a window): no results (it didn't get that far)
 THE DJ'S VOICE (Pocket TTS, made for real): 
 PC COMPILES: yes
-LINUX PACKAGE: radon-player_8.4.50_amd64.deb, 98M
+LINUX PACKAGE: radon-player_8.4.51_amd64.deb, 98M
 LINUX PACKAGE NEEDS: libasound2t64, libbrotli1, libbz2-1.0, libc6, libexpat1, libfontconfig1, libfreetype6, libgl1, libglvnd0, libglx0, libpng16-16t64, libx11-6, libxau6, libxcb1, libxdmcp6, libxext6, libxi6, libxrender1, libxtst6, xdg-utils, zlib1g, mpv, ffmpeg
 LINUX MPV: mpv v0.41.0 Copyright © 2000-2025 mpv/MPlayer/mplayer2 projects
 LINUX START: the installed app started and was still running after 45 s
-LINUX PLAY: asked to play a 40 s tone. After 8 s: Playing: Linux test tone · Radon checks (0:08 of 0:40). After 14 s: Playing: Linux test tone · Radon checks (0:14 of 0:40)
+LINUX PLAY: asked to play a 40 s tone. After 8 s: Playing: Linux test tone · Radon checks (0:07 of 0:40). After 14 s: Playing: Linux test tone · Radon checks (0:14 of 0:40)
 LINUX MEDIA KEYS: the app is on the bus as a media player: (true,) 
 LINUX MEDIA KEYS: it says it is: (<'Playing'>,) 
 LINUX MEDIA KEYS: the song it shows: (<{'mpris:trackid': <objectpath '/org/radonplayer/track/f368e577e'>, 'mpris:length': <int64 40000000>, 'xesam:title': <'Linux test tone'>, 'xesam:artist': <['Radon checks']>}>,) 
@@ -20,18 +21,35 @@ LINUX SCREENS: pictures of 12 tabs on one sheet (linux-screens.jpg): music album
 LINUX SCREENS: Settings' 10 sections pictured on one sheet (linux-settings.jpg)
 LINUX SCREENS: the 32 new presets pictured on one sheet (linux-presets.jpg)
 LINUX LINKS: Tidal's sign-in was asked for, and the desktop's opener was handed: https://login.tidal.com/authorize
+VOICE ALONE: made (24000 Hz)
 --- errors
+org.omarchy.music.LyricTranslateRulesTest > englishWordsInARomajiLineStay FAILED
+    java.lang.AssertionError at LyricTranslateRulesTest.kt:95
+
+--
+> Task :shared:test FAILED
+
+1375 tests completed, 1 failed
+--
+org.omarchy.music.PlaybackBehaviourTest > gaplessPutsTheNextSongInLineInThePlayerAndNeverLoadsItAgain FAILED
+    java.lang.AssertionError: waited 10 s for: the app moved on with the player (loaded: [file-native gapless-1], index 0, at 10007 ms)
+        at org.omarchy.music.PlaybackBehaviourTest.until(PlaybackBehaviourTest.kt:93)
+--
 > Task :desktop:test FAILED
 
-FAILURE: Build failed with an exception.
+154 tests completed, 1 failed, 1 skipped
+--
+* What went wrong:
+Execution failed for task ':shared:test'.
+> There were failing tests. See the report at: file:///home/runner/work/radon-player/radon-player/android/shared/build/reports/tests/test/index.html
 --
 * What went wrong:
 Execution failed for task ':desktop:test'.
 > Process 'Gradle Test Executor 3' finished with non-zero exit value 134
 --
-BUILD FAILED in 5m 54s
+BUILD FAILED in 6m 25s
 60 actionable tasks: 60 executed
---- crash report (android/desktop/hs_err_pid3144.log)
+--- crash report (android/desktop/hs_err_pid3153.log)
 # Problematic frame:
 # C  [libc.so.6+0x1b631c]
 #
@@ -46,9 +64,9 @@ j  org.omarchy.music.Voice.synth(Ljava/lang/String;Ljava/io/File;Lkotlin/jvm/fun
 j  org.omarchy.music.Voice.synth$default(Lorg/omarchy/music/Voice;Ljava/lang/String;Ljava/io/File;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Lkotlin/Pair;+29
 j  org.omarchy.music.PocketVoiceTest.theVoiceSpeaksALine()V+72
 j  java.lang.invoke.DirectMethodHandle$Holder.invokeSpecial(Ljava/lang/Object;Ljava/lang/Object;)V+10 java.base@21.0.13.1
-j  java.lang.invoke.LambdaForm$MH+0x00007ffa0c098800.invoke(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;+31 java.base@21.0.13.1
-J 4160 c1 jdk.internal.reflect.DirectMethodHandleAccessor.invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object; java.base@21.0.13.1 (92 bytes) @ 0x00007ffa6911f2ec [0x00007ffa6911dd80+0x000000000000156c]
-J 4795 c1 java.lang.reflect.Method.invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object; java.base@21.0.13.1 (108 bytes) @ 0x00007ffa693183cc [0x00007ffa69317ec0+0x000000000000050c]
+j  java.lang.invoke.LambdaForm$MH+0x00007fe2ac098800.invoke(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;+31 java.base@21.0.13.1
+J 4021 c1 jdk.internal.reflect.DirectMethodHandleAccessor.invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object; java.base@21.0.13.1 (92 bytes) @ 0x00007fe3090d40ec [0x00007fe3090d2b80+0x000000000000156c]
+J 4844 c1 java.lang.reflect.Method.invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object; java.base@21.0.13.1 (108 bytes) @ 0x00007fe30932b5e4 [0x00007fe30932b400+0x00000000000001e4]
 j  org.junit.runners.model.FrameworkMethod$1.runReflectiveCall()Ljava/lang/Object;+15
 Java frames: (J=compiled Java code, j=interpreted, Vv=VM code)
 j  com.k2fsa.sherpa.onnx.OfflineTts.newFromFile(Lcom/k2fsa/sherpa/onnx/OfflineTtsConfig;)J+0
@@ -57,9 +75,9 @@ j  org.omarchy.music.Voice.synth(Ljava/lang/String;Ljava/io/File;Lkotlin/jvm/fun
 j  org.omarchy.music.Voice.synth$default(Lorg/omarchy/music/Voice;Ljava/lang/String;Ljava/io/File;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Lkotlin/Pair;+29
 j  org.omarchy.music.PocketVoiceTest.theVoiceSpeaksALine()V+72
 j  java.lang.invoke.DirectMethodHandle$Holder.invokeSpecial(Ljava/lang/Object;Ljava/lang/Object;)V+10 java.base@21.0.13.1
-j  java.lang.invoke.LambdaForm$MH+0x00007ffa0c098800.invoke(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;+31 java.base@21.0.13.1
-J 4160 c1 jdk.internal.reflect.DirectMethodHandleAccessor.invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object; java.base@21.0.13.1 (92 bytes) @ 0x00007ffa6911f2ec [0x00007ffa6911dd80+0x000000000000156c]
-J 4795 c1 java.lang.reflect.Method.invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object; java.base@21.0.13.1 (108 bytes) @ 0x00007ffa693183cc [0x00007ffa69317ec0+0x000000000000050c]
+j  java.lang.invoke.LambdaForm$MH+0x00007fe2ac098800.invoke(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;+31 java.base@21.0.13.1
+J 4021 c1 jdk.internal.reflect.DirectMethodHandleAccessor.invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object; java.base@21.0.13.1 (92 bytes) @ 0x00007fe3090d40ec [0x00007fe3090d2b80+0x000000000000156c]
+J 4844 c1 java.lang.reflect.Method.invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object; java.base@21.0.13.1 (108 bytes) @ 0x00007fe30932b5e4 [0x00007fe30932b400+0x00000000000001e4]
 j  org.junit.runners.model.FrameworkMethod$1.runReflectiveCall()Ljava/lang/Object;+15
 j  org.junit.internal.runners.model.ReflectiveCallable.run()Ljava/lang/Object;+1
 j  org.junit.runners.model.FrameworkMethod.invokeExplosively(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;+10
@@ -74,16 +92,15 @@ j  org.junit.runners.ParentRunner$1.schedule(Ljava/lang/Runnable;)V+1
 j  org.junit.runners.ParentRunner.runChildren(Lorg/junit/runner/notification/RunNotifier;)V+44
 j  org.junit.runners.ParentRunner.access$100(Lorg/junit/runners/ParentRunner;Lorg/junit/runner/notification/RunNotifier;)V+2
 --- the end of the log
-# If you would like to submit a bug report, please visit:
-#   https://github.com/adoptium/adoptium-support/issues
-# The crash happened outside the Java Virtual Machine in native code.
-# See problematic frame for where to report the bug.
-#
+Execution failed for task ':shared:test'.
+> There were failing tests. See the report at: file:///home/runner/work/radon-player/radon-player/android/shared/build/reports/tests/test/index.html
 
-> Task :desktop:test FAILED
+* Try:
+> Run with --scan to get full insights.
+==============================================================================
 
-FAILURE: Build failed with an exception.
-
+2: Task failed with an exception.
+-----------
 * What went wrong:
 Execution failed for task ':desktop:test'.
 > Process 'Gradle Test Executor 3' finished with non-zero exit value 134
@@ -95,6 +112,7 @@ Execution failed for task ':desktop:test'.
 > Run with --info or --debug option to get more log output.
 > Run with --scan to get full insights.
 > Get more help at https://help.gradle.org.
+==============================================================================
 
 Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
 
@@ -102,5 +120,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 5m 54s
+BUILD FAILED in 6m 25s
 60 actionable tasks: 60 executed
