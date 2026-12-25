@@ -4,6 +4,10 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 8.4.52: English under each line on lyrics cards (Android, Windows and Linux)
+
+- **English on lyrics cards:** for a song in another language, the lyrics card has a tickbox of its own, **English under each line (smaller)**, on at first and whatever Settings › Lyrics › Translate other languages is set to. Each line of the song stays one line on the card, with its English smaller and slanted right under it; lines already in English get nothing. On the picture and on the video with the song's sound, in every card style.
+
 ## 8.4.51: Romaji lyrics translated too, and 172 more base mood examples (Android, Windows and Linux)
 
 - **Romaji lyrics translated too:** Japanese lyrics written in English letters (romaji) now get their English under each line as well. The translator can't read romaji, so the app turns each line back into Japanese letters first and translates that; English words in a line (like "never give up") stay as they are. Romaji lyrics could also be taken for English before ("no" is common in both), so nothing was shown: now they're recognised. Songs that showed no translation are tried again by themselves.
