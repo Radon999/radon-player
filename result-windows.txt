@@ -1,14 +1,14 @@
-commit 6f918ea60f2fa023a3bf49f06f550b2d63ce1ee5 · run 51853108907 · Fri Dec 25 22:10:01 UTC 2026
+commit c21e625ac22c441e8578c11b21d87b5b4490fe9b · run 51853219521 · Fri Dec 25 22:32:45 UTC 2026
 PC TESTS ON WINDOWS: 0 suites, tests 0, failed 0
 THE DJ'S VOICE ON WINDOWS: not made (skipped or failed)
-WINDOWS INSTALLER: Radon Player-8.4.51.msi, 104M
+WINDOWS INSTALLER: Radon Player-8.4.52.msi, 104M
 --- errors
+> Task :desktop:compileTestKotlin FAILED
 e: file:///D:/a/radon-player/radon-player/android/desktop/src/test/kotlin/org/omarchy/music/CardEnglishTest.kt:19:69 Unresolved reference 'LyricsCards'.
 e: file:///D:/a/radon-player/radon-player/android/desktop/src/test/kotlin/org/omarchy/music/CardEnglishTest.kt:19:84 Unresolved reference 'LyricsCards'.
 
-> Task :desktop:compileTestKotlin FAILED
 > Task :desktop:packageMsi
-The distribution is written to D:\a\radon-player\radon-player\android\desktop\build\compose\binaries\main\msi\Radon Player-8.4.51.msi
+The distribution is written to D:\a\radon-player\radon-player\android\desktop\build\compose\binaries\main\msi\Radon Player-8.4.52.msi
 
 FAILURE: Build failed with an exception.
 
@@ -20,12 +20,12 @@ Execution failed for task ':desktop:compileTestKotlin'.
 * Try:
 > Run with --stacktrace option to get the stack trace.
 --
-BUILD FAILED in 5m 23s
+BUILD FAILED in 6m 5s
 20 actionable tasks: 20 executed
 --- the end of the log
-> Task :desktop:compileTestKotlin FAILED
+
 > Task :desktop:packageMsi
-The distribution is written to D:\a\radon-player\radon-player\android\desktop\build\compose\binaries\main\msi\Radon Player-8.4.51.msi
+The distribution is written to D:\a\radon-player\radon-player\android\desktop\build\compose\binaries\main\msi\Radon Player-8.4.52.msi
 
 FAILURE: Build failed with an exception.
 
@@ -46,5 +46,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 5m 23s
+BUILD FAILED in 6m 5s
 20 actionable tasks: 20 executed
