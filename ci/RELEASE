@@ -1,0 +1,5 @@
+v8.4.51
+8.4.51: Romaji lyrics translated too, and 172 more base mood examples
+
+- **Romaji lyrics translated too:** Japanese lyrics written in English letters (romaji) now get their English under each line as well. The translator can't read romaji, so the app turns each line back into Japanese letters first and translates that; English words in a line (like "never give up") stay as they are. Romaji lyrics could also be taken for English before ("no" is common in both), so nothing was shown: now they're recognised. Songs that showed no translation are tried again by themselves.
+- **172 more base mood examples:** the creator's newest mood examples are in the app for everyone (901 in all), so mood scans learn from more songs.

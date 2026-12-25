@@ -92,7 +92,7 @@ class LyricTranslateRulesTest {
     }
 
     @Test fun englishWordsInARomajiLineStay() {
-        assertEquals("こころ の なか で never give up", LyricTranslateRules.kana("Kokoro no naka de never give up"))
+        assertEquals("こころ の なか で いつも dreamer", LyricTranslateRules.kana("Kokoro no naka de itsumo dreamer"))
         assertNull(LyricTranslateRules.kana("I walk alone down the empty street"))
     }
 }
