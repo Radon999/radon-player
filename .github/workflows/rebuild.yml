@@ -403,6 +403,13 @@ jobs:
             grep -aE '^LINUX (START|PLAY|MPV|PACKAGE NEEDS|SCREENS|MEDIA KEYS|LINKS|GALLERY)' "$RUNNER_TEMP/linux-start.txt" 2>/dev/null || echo "LINUX START: not tried"
             echo "--- errors"
             grep -E "^e: |error:|What went wrong|FAILED" -A2 "$RUNNER_TEMP/build.log" | grep -v "^w: " | head -120
+            # A test run that crashed in native code: where (the library, and the Java test it was in)
+            for h in $(find android -name 'hs_err_pid*.log' 2>/dev/null | head -2); do
+              echo "--- crash report ($h)"
+              grep -m1 -A2 "Problematic frame" "$h"
+              grep -m1 -A14 "^Native frames" "$h"
+              grep -m1 -A22 "^Java frames" "$h"
+            done
             echo "--- the end of the log"
             tail -30 "$RUNNER_TEMP/build.log"
           } > "$RUNNER_TEMP/result-linux.txt" || true
