@@ -68,12 +68,13 @@ class Painter(val w: Int, val h: Int) {
         else body()
     }
 
-    private fun style(size: Float, bold: Boolean, lineHeight: Float? = null) = TextStyle(fontSize = size.sp,
+    private fun style(size: Float, bold: Boolean, lineHeight: Float? = null, italic: Boolean = false) = TextStyle(fontSize = size.sp,
         fontFamily = FontFamily.SansSerif, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
+        fontStyle = if (italic) androidx.compose.ui.text.font.FontStyle.Italic else androidx.compose.ui.text.font.FontStyle.Normal,
         lineHeight = lineHeight?.sp ?: androidx.compose.ui.unit.TextUnit.Unspecified)
 
-    private fun measure(t: String, size: Float, bold: Boolean, width: Float, maxLines: Int, lineHeight: Float? = null): TextLayoutResult =
-        measurer.measure(t, style = style(size, bold, lineHeight), overflow = TextOverflow.Ellipsis, softWrap = true, maxLines = maxLines,
+    private fun measure(t: String, size: Float, bold: Boolean, width: Float, maxLines: Int, lineHeight: Float? = null, italic: Boolean = false): TextLayoutResult =
+        measurer.measure(t, style = style(size, bold, lineHeight, italic), overflow = TextOverflow.Ellipsis, softWrap = true, maxLines = maxLines,
             constraints = Constraints(maxWidth = width.toInt().coerceAtLeast(1)))
 
     /** One line, cut with … to fit width; y is the baseline (right: ending at x + width). */
@@ -85,16 +86,16 @@ class Painter(val w: Int, val h: Int) {
 
     /** Lines wrapped to width from the top at y, extra px between lines; the height used. */
     fun block(t: String, size: Float, bold: Boolean, argb: Int, x: Float, y: Float, width: Float, spacing: Float = 0f,
-              maxLines: Int = Int.MAX_VALUE): Float {
-        val l = layoutBlock(t, size, bold, width, spacing, maxLines)
+              maxLines: Int = Int.MAX_VALUE, italic: Boolean = false): Float {
+        val l = layoutBlock(t, size, bold, width, spacing, maxLines, italic)
         draw { drawText(l, Color(argb), Offset(x, y)) }
         return l.size.height.toFloat()
     }
 
     /** How tall block() would be. */
-    fun blockHeight(t: String, size: Float, bold: Boolean, width: Float, spacing: Float = 0f, maxLines: Int = Int.MAX_VALUE) =
-        layoutBlock(t, size, bold, width, spacing, maxLines).size.height.toFloat()
+    fun blockHeight(t: String, size: Float, bold: Boolean, width: Float, spacing: Float = 0f, maxLines: Int = Int.MAX_VALUE, italic: Boolean = false) =
+        layoutBlock(t, size, bold, width, spacing, maxLines, italic).size.height.toFloat()
 
-    private fun layoutBlock(t: String, size: Float, bold: Boolean, width: Float, spacing: Float, maxLines: Int) =
-        measure(t, size, bold, width, maxLines, if (spacing > 0f) size * 1.17f + spacing else null)
+    private fun layoutBlock(t: String, size: Float, bold: Boolean, width: Float, spacing: Float, maxLines: Int, italic: Boolean = false) =
+        measure(t, size, bold, width, maxLines, if (spacing > 0f) size * 1.17f + spacing else null, italic)
 }

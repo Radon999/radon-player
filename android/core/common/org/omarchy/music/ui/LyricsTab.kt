@@ -324,8 +324,7 @@ private fun LyricsSearch(t: org.omarchy.music.Track, found: (Lyrics.Got?) -> Uni
 /** English under lyrics in another language (Settings › Lyrics › Translate other languages): the translations of
  *  [lines] by line, fetched once (LyricTranslate), or null (English already, switched off, or not reached). */
 @Composable
-internal fun rememberTranslation(lines: List<String>): Map<String, org.omarchy.music.LyricTranslate.Line>? {
-    val on = Music.lyricsTranslate
+internal fun rememberTranslation(lines: List<String>, on: Boolean = Music.lyricsTranslate): Map<String, org.omarchy.music.LyricTranslate.Line>? {
     var tr by remember(lines) { mutableStateOf<Map<String, org.omarchy.music.LyricTranslate.Line>?>(null) }
     LaunchedEffect(lines, on) {
         if (on && lines.isNotEmpty() && org.omarchy.music.LyricTranslateRules.needs(lines))
