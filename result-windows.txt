@@ -1,13 +1,13 @@
-commit 1f03da928505fe11967933c0ce840d1757514a76 · run 51706627551 · Fri Dec 25 02:37:00 UTC 2026
+commit ced3c8da43abbcf8899b8718e30414991f47c9c5 · run 51710990605 · Fri Dec 25 03:05:30 UTC 2026
 PC TESTS ON WINDOWS: 53 suites, tests 221, failed 1
-THE DJ'S VOICE ON WINDOWS: POCKET VOICE: first line 2.6 s of speech in 3.3 s (with loading the voice); then 4.7 s of speech in 2.4 s (2.0x real time)
+THE DJ'S VOICE ON WINDOWS: POCKET VOICE: first line 2.1 s of speech in 2.5 s (with loading the voice); then 4.7 s of speech in 2.2 s (2.2x real time)
 WINDOWS INSTALLER: Radon Player-8.4.51.msi, 104M
 --- errors
 org.omarchy.music.DjFlowTest > aFirstSetMadeAheadGreetsWithTheTimeItIsStartedAt FAILED
-    java.lang.AssertionError: the first set made ahead starts the DJ at once
+    java.lang.AssertionError: a first set was made ahead within a minute
         at org.junit.Assert.fail(Assert.java:89)
         at org.junit.Assert.assertTrue(Assert.java:42)
-        at org.omarchy.music.DjFlowTest.aFirstSetMadeAheadGreetsWithTheTimeItIsStartedAt(DjFlowTest.kt:129)
+        at org.omarchy.music.DjFlowTest.aFirstSetMadeAheadGreetsWithTheTimeItIsStartedAt(DjFlowTest.kt:128)
 
 D:\a\sherpa-onnx\sherpa-onnx\sherpa-onnx\jni\offline-tts.cc:operator ():550 config:
 --
