@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.toAwtImage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Test
+import org.omarchy.music.ui.LyricsCards
 import org.omarchy.music.ui.lyricsCard
 
 /** (8.4.52) A lyrics card with each line's English under it, smaller: drawn for real (made-up lines), in the look's
