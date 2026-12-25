@@ -48,6 +48,7 @@ object LyricTranslateRules {
         if (other > 0 && eng >= other * 0.6) return false   // translated already
         if (other >= sung.size * 0.25) return true
         val ws = sung.flatMap(::words)
+        if (romaji(ws)) return true
         return ws.size >= 20 && ws.count { it in ENGLISH } < ws.size * 0.1
     }
 
@@ -95,4 +96,61 @@ object LyricTranslateRules {
     /** How [line] sounds, to show: only for lines in another script, and when it differs from the English shown. */
     fun sound(line: String, sound: String?, english: String?): String? =
         sound?.trim()?.takeIf { it.isNotEmpty() && otherScript(line) > 0 && bare(it) != bare(line) && bare(it) != bare(english ?: "") }
+
+    // ---- romaji (Japanese in English letters): turned back into hiragana, which the translator reads ----
+
+    private val KANA: Map<String, String> = buildMap {
+        val rows = mapOf("" to "あいうえお", "k" to "かきくけこ", "s" to "さしすせそ", "t" to "たちつてと", "n" to "なにぬねの",
+            "h" to "はひふへほ", "m" to "まみむめも", "r" to "らりるれろ", "g" to "がぎぐげご", "z" to "ざじずぜぞ",
+            "d" to "だぢづでど", "b" to "ばびぶべぼ", "p" to "ぱぴぷぺぽ")
+        for ((c, ks) in rows) "aiueo".forEachIndexed { i, v -> put(c + v, ks[i].toString()) }
+        putAll(mapOf("ya" to "や", "yu" to "ゆ", "yo" to "よ", "wa" to "わ", "wo" to "を", "shi" to "し", "chi" to "ち",
+            "tsu" to "つ", "fu" to "ふ", "ji" to "じ", "si" to "し", "ti" to "ち", "tu" to "つ", "hu" to "ふ", "zi" to "じ",
+            "di" to "ぢ", "du" to "づ", "fa" to "ふぁ", "fi" to "ふぃ", "fe" to "ふぇ", "fo" to "ふぉ", "je" to "じぇ",
+            "she" to "しぇ", "che" to "ちぇ", "ye" to "いぇ", "we" to "うぇ", "wi" to "うぃ", "va" to "ゔぁ", "vi" to "ゔぃ", "vu" to "ゔ"))
+        val y = mapOf("ky" to "き", "gy" to "ぎ", "ny" to "に", "hy" to "ひ", "by" to "び", "py" to "ぴ", "my" to "み", "ry" to "り")
+        val small = mapOf('a' to "ゃ", 'u' to "ゅ", 'o' to "ょ")
+        for ((c, k) in y) for ((v, sm) in small) put(c + v, k + sm)
+        for ((c, k) in mapOf("sh" to "し", "ch" to "ち", "j" to "じ")) for ((v, sm) in small) put(c + v, k + sm)
+    }
+
+    /** One word of romaji as hiragana, or null when it isn't romaji (an English word such as "dreamer"). Long vowels
+     *  with a bar (ō) are doubled; a doubled consonant is the small っ; n before a consonant or at the end is ん. */
+    fun kanaWord(word: String): String? {
+        val w = word.lowercase().replace("ā", "aa").replace("ī", "ii").replace("ū", "uu").replace("ē", "ee").replace("ō", "ou")
+        if (w.isEmpty() || w.any { it !in 'a'..'z' && it != '\'' }) return null
+        // particles as they're sung: は (wa), を (o/wo), へ (e)
+        when (w) { "wa" -> return "は"; "wo" -> return "を"; "e" -> return "へ" }
+        val out = StringBuilder(); var i = 0
+        while (i < w.length) {
+            val c = w[i]
+            if (c == '\'') { i++; continue }
+            if (c == 'n' && (i + 1 == w.length || w[i + 1] == '\'' || (w[i + 1] !in "aiueoy"))) {
+                out.append('ん'); i += if (i + 1 < w.length && w[i + 1] == 'n' && (i + 2 == w.length || w[i + 2] !in "aiueoy")) 2 else 1; continue
+            }
+            if (c !in "aiueon" && i + 1 < w.length && w[i + 1] == c) { out.append('っ'); i++; continue }
+            if (c == 't' && w.startsWith("tch", i)) { out.append('っ'); i++; continue }
+            val k = (3 downTo 1).firstNotNullOfOrNull { n -> if (i + n <= w.length) KANA[w.substring(i, i + n)]?.let { it to n } else null }
+                ?: return null
+            out.append(k.first); i += k.second
+        }
+        return out.toString()
+    }
+
+    /** A line of romaji as hiragana (its English words kept as they are), or null when most of it isn't romaji. */
+    fun kana(line: String): String? {
+        if (otherScript(line) > 0) return null
+        val parts = line.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+        if (parts.isEmpty()) return null
+        var ok = 0
+        val out = parts.joinToString(" ") { p ->
+            val core = p.trim { !it.isLetter() && it != '\'' }
+            val k = core.split('-').map { kanaWord(it) }
+            if (core.isNotEmpty() && k.all { it != null }) { ok++; p.replace(core, k.joinToString("")) } else p
+        }
+        return out.takeIf { ok >= 2 && ok >= parts.size * 0.6 }
+    }
+
+    /** Lyrics in romaji: most of their words read as Japanese syllables (English words seldom do: few end in a vowel). */
+    fun romaji(ws: List<String>): Boolean = ws.size >= 20 && ws.count { kanaWord(it) != null } >= ws.size * 0.65
 }

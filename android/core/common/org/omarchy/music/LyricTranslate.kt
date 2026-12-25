@@ -18,7 +18,7 @@ object LyricTranslate {
     private data class Saved(val lines: Map<String, Line> = emptyMap(), val lang: String = "")
 
     private val dir get() = File(Music.ctx.cacheDir, "lyric-translations").apply { mkdirs() }
-    private fun fileFor(sent: List<String>) = File(dir, "%08x-%d.json".format(sent.joinToString("\n").hashCode(), sent.size))
+    private fun fileFor(sent: List<String>) = File(dir, "v2-%08x-%d.json".format(sent.joinToString("\n").hashCode(), sent.size))
 
     /** The lyrics' translations, by line (trimmed), or null when they don't need any (English already). Blocking: asks
      *  the translator for the lines it hasn't kept. Throws when it couldn't be reached. */
@@ -38,6 +38,16 @@ object LyricTranslate {
                 ask(listOf(l))?.let { b -> lang = b.lang.ifEmpty { lang }; out[l] = line(l, b.english.firstOrNull(), b.sound?.firstOrNull()) }
             }
         }
+        // Romaji (Japanese in English letters) comes back as it went: sent again as hiragana, as Japanese
+        val romaji = sent.filter { out[it]?.english == null }.mapNotNull { l -> LyricTranslateRules.kana(l)?.let { l to it } }
+        for (g in LyricTranslateRules.groups(romaji.map { it.second }, 600)) {
+            val back = runCatching { ask(g, "ja") }.getOrNull()
+            g.forEachIndexed { i, k ->
+                val l = romaji.first { it.second == k }.first
+                val en = back?.english?.getOrNull(i) ?: runCatching { ask(listOf(k), "ja") }.getOrNull()?.english?.firstOrNull()
+                LyricTranslateRules.shown(k, en)?.takeIf { LyricTranslateRules.shown(l, it) != null }?.let { out[l] = Line(it, null); lang = "ja" }
+            }
+        }
         runCatching { writeAtomic(f, JSON.encodeToString(Saved.serializer(), Saved(out, lang))) }
         return out
     }
@@ -48,8 +58,8 @@ object LyricTranslate {
     }
 
     /** One request (tried twice: the endpoint now and then answers with nothing). */
-    private fun ask(lines: List<String>): LyricTranslateRules.Back? {
-        val url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=en&dt=t&dt=rm&q=" +
+    private fun ask(lines: List<String>, from: String = "auto"): LyricTranslateRules.Back? {
+        val url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=$from&tl=en&dt=t&dt=rm&q=" +
             URLEncoder.encode(lines.joinToString("\n"), "UTF-8")
         var last: Exception? = null
         repeat(2) { n ->

@@ -71,4 +71,28 @@ class LyricTranslateRulesTest {
         assertNull(LyricTranslateRules.sound("Camino solo", "Camino solo", "I walk alone"))   // English letters: no sound line
         assertEquals("Kimi no koe", LyricTranslateRules.sound("君の声", "Kimi no koe", "Your voice"))
     }
+
+    private val romaji = listOf("Asa no hikari ga mado ni sasu", "Kimi no koe wo sagashiteru", "Sora wa mada aoi",
+        "Itsumo issho ni aruite yuku yo", "Kokoro no naka de never give up")
+
+    @Test fun romajiNeedsIt() {
+        assertTrue(LyricTranslateRules.needs(romaji))
+        assertFalse(LyricTranslateRules.romaji(english.flatMap { it.lowercase().split(" ") }))
+    }
+
+    @Test fun romajiTurnedIntoHiragana() {
+        assertEquals("あさ の ひかり が まど に さす", LyricTranslateRules.kana("Asa no hikari ga mado ni sasu"))
+        assertEquals("そら は まだ あおい", LyricTranslateRules.kana("Sora wa mada aoi"))
+        assertEquals("いっしょ", LyricTranslateRules.kanaWord("issho"))
+        assertEquals("こんにちわ", LyricTranslateRules.kanaWord("konnichiwa"))
+        assertEquals("しんじつ", LyricTranslateRules.kanaWord("shinjitsu"))
+        assertEquals("まってるんだ", LyricTranslateRules.kanaWord("matterunda"))
+        assertEquals("きょう", LyricTranslateRules.kanaWord("kyou"))
+        assertNull(LyricTranslateRules.kanaWord("dreamer"))
+    }
+
+    @Test fun englishWordsInARomajiLineStay() {
+        assertEquals("こころ の なか で never give up", LyricTranslateRules.kana("Kokoro no naka de never give up"))
+        assertNull(LyricTranslateRules.kana("I walk alone down the empty street"))
+    }
 }
