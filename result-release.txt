@@ -1,6 +1,6 @@
-commit 43b4aaf074b1a384e9ec6849d7791a5e54b47e49 · run 51684153510 · Thu Dec 24 23:22:54 UTC 2026
-RELEASE: made, v8.4.50: https://github.com/Radon999/radon-player/releases/tag/v8.4.50
-RUN: https://github.com/Radon999/radon-player/actions/runs/51684153510
--rw-r--r-- 1 runner runner 232832701 Dec 24 23:22 Radon-Player-8.4.50.msi
--rw-r--r-- 1 runner runner  95281776 Dec 24 23:22 RadonPlayer-Next.apk
--rw-r--r-- 1 runner runner 102148032 Dec 24 23:22 radon-player_8.4.50_amd64.deb
+commit 799b7fec390062f66d15efff91d6d35fb868bf9f · run 51704416769 · Fri Dec 25 01:58:55 UTC 2026
+RELEASE: not made (v8.4.51): see the run
+RUN: https://github.com/Radon999/radon-player/actions/runs/51704416769
+-rw-r--r-- 1 runner runner 232849089 Dec 25 01:58 Radon-Player-8.4.51.msi
+-rw-r--r-- 1 runner runner  95314540 Dec 25 01:58 RadonPlayer-Next.apk
+-rw-r--r-- 1 runner runner 102146922 Dec 25 01:58 radon-player_8.4.51_amd64.deb
