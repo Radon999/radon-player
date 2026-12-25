@@ -84,6 +84,9 @@ tasks.withType<Test> {
     System.getenv("RADON_VOICE_DIR")?.let { environment("RADON_VOICE_DIR", it) }
     systemProperty("user.home", layout.buildDirectory.dir("test-home").get().asFile.apply { mkdirs() }.path)
     testLogging { events("failed"); exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
+    // Each test class in a fresh Java of its own: on Linux the DJ's voice (sherpa-onnx) crashed the whole test run when
+    // an earlier class had loaded other native code in the same Java (made on its own, it works: ci/voice-check)
+    forkEvery = 1
 }
 
 compose.desktop {
