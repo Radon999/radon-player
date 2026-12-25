@@ -229,6 +229,8 @@ object DjDirector {
     /** The DJ's first set, made ahead while it's off (with its line), so tapping DJ starts it at once. */
     private class Warm(val src: Dj.From?, val withNew: Boolean, val set: Dj.Built, val at: Double, val played: Int)   // played: Dj.playedTimes when it was made
     private var djFirst: Warm? = null
+    /** (the tests) Whether a first set is made ahead and waiting. */
+    val firstReady: Boolean get() = djFirst != null
     private var djWarming = false
     private const val FIRST_FRESH = 30 * 60.0   // a first set made ahead is good for half an hour
 
