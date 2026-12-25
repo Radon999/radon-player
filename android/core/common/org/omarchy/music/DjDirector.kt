@@ -244,19 +244,24 @@ object DjDirector {
     private const val DJ_USED = "sync_dj_used_at"
     private fun usedLately() = (System.currentTimeMillis() / 1000 - (Prefs.text(DJ_USED).toLongOrNull() ?: 0L)) < 21 * 86_400L
 
+    /** (the tests) What the last try at making the first set ahead did. */
+    @Volatile var warmNote = "not tried"
     fun djWarm() {
-        if (!warmAhead || !usedLately()) return
-        if (dj.on || Remote.active || djBusy != null || djWarming) return
-        if (djFirst?.let { now() - it.at < FIRST_FRESH - 120 && it.withNew == djNew } == true) return
+        if (!warmAhead || !usedLately()) { warmNote = "off (made ahead $warmAhead, DJ used lately ${usedLately()})"; return }
+        if (dj.on || Remote.active || djBusy != null || djWarming) { warmNote = "busy (on ${dj.on}, remote ${Remote.active}, ${djBusy}, warming $djWarming)"; return }
+        if (djFirst?.let { now() - it.at < FIRST_FRESH - 120 && it.withNew == djNew } == true) { warmNote = "one fresh already"; return }
         val src = DJ_LIBRARY
         val withNew = djNew
         runCatching {
             Dj.withNew = withNew
-            val got = djLibrary() ?: return; if (got.second.isEmpty()) return; Dj.playFrom(got.first, got.second, whole = true)
-        }.onFailure { return }
-        djWarming = true
+            val got = djLibrary() ?: run { warmNote = "no library"; return }
+            if (got.second.isEmpty()) { warmNote = "an empty library"; return }
+            Dj.playFrom(got.first, got.second, whole = true)
+        }.onFailure { warmNote = "failed: $it"; return }
+        djWarming = true; warmNote = "building"
         bg({ Dj.build(first = true) }) { res, _ ->
             djWarming = false
+            warmNote = if (res == null) "built nothing" else if (dj.on) "built, but the DJ was on" else "made"
             if (res == null || dj.on) { res?.let { Dj.discard(it.id) }; return@bg }
             djFirst?.let { Dj.discard(it.set.id) }   // the one it takes the place of was never played
             djFirst = Warm(src, withNew, res, now(), Dj.playedTimes)

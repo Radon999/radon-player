@@ -125,7 +125,7 @@ class DjFlowTest {
             // Made three seconds after the stop, then built: waited for, not a fixed five seconds (slower on Linux's checks)
             val end = System.currentTimeMillis() + 60_000
             while (!DjDirector.firstReady && System.currentTimeMillis() < end) Thread.sleep(50)
-            assertTrue("a first set was made ahead within a minute", DjDirector.firstReady)
+            assertTrue("a first set was made ahead within a minute (${DjDirector.warmNote})", DjDirector.firstReady)
             Thread.sleep(500)   // its line, made just after
             Dj.clock = { morning.withHour(15) }
             var atOnce = false
