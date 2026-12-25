@@ -1,4 +1,4 @@
-commit 394d4aefc8694a88f19b4ab59a5c0f1a2d4a177a · run 51685711552 · Thu Dec 24 23:51:19 UTC 2026
+commit 8e86c03ec1470e1fb5fbd5b8a5e2fae607701201 · run 51698072341 · Fri Dec 25 01:12:24 UTC 2026
 SHARED TESTS: 283 suites, 1372 tests, 0 failed
 APP TESTS: 19 suites, 57 tests, 0 failed
 PC TESTS (the app's logic, started without a window): no results (it didn't get that far)
@@ -29,8 +29,50 @@ FAILURE: Build failed with an exception.
 Execution failed for task ':desktop:test'.
 > Process 'Gradle Test Executor 3' finished with non-zero exit value 134
 --
-BUILD FAILED in 7m 35s
+BUILD FAILED in 5m 54s
 60 actionable tasks: 60 executed
+--- crash report (android/desktop/hs_err_pid3144.log)
+# Problematic frame:
+# C  [libc.so.6+0x1b631c]
+#
+Native frames: (J=compiled Java code, j=interpreted, Vv=VM code, C=native code)
+C  [libc.so.6+0x1b631c]
+C  [libstdc++.so.6+0x16698f]  std::ostream& std::ostream::_M_insert<double>(double)+0x8f
+C  [libsherpa-onnx-jni.so+0xaafe7]  sherpa_onnx::OfflineTtsConfig::ToString() const+0x297
+Java frames: (J=compiled Java code, j=interpreted, Vv=VM code)
+j  com.k2fsa.sherpa.onnx.OfflineTts.newFromFile(Lcom/k2fsa/sherpa/onnx/OfflineTtsConfig;)J+0
+j  com.k2fsa.sherpa.onnx.OfflineTts.<init>(Lcom/k2fsa/sherpa/onnx/OfflineTtsConfig;)V+15
+j  org.omarchy.music.Voice.synth(Ljava/lang/String;Ljava/io/File;Lkotlin/jvm/functions/Function0;)Lkotlin/Pair;+281
+j  org.omarchy.music.Voice.synth$default(Lorg/omarchy/music/Voice;Ljava/lang/String;Ljava/io/File;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Lkotlin/Pair;+29
+j  org.omarchy.music.PocketVoiceTest.theVoiceSpeaksALine()V+72
+j  java.lang.invoke.DirectMethodHandle$Holder.invokeSpecial(Ljava/lang/Object;Ljava/lang/Object;)V+10 java.base@21.0.13.1
+j  java.lang.invoke.LambdaForm$MH+0x00007ffa0c098800.invoke(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;+31 java.base@21.0.13.1
+J 4160 c1 jdk.internal.reflect.DirectMethodHandleAccessor.invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object; java.base@21.0.13.1 (92 bytes) @ 0x00007ffa6911f2ec [0x00007ffa6911dd80+0x000000000000156c]
+J 4795 c1 java.lang.reflect.Method.invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object; java.base@21.0.13.1 (108 bytes) @ 0x00007ffa693183cc [0x00007ffa69317ec0+0x000000000000050c]
+j  org.junit.runners.model.FrameworkMethod$1.runReflectiveCall()Ljava/lang/Object;+15
+Java frames: (J=compiled Java code, j=interpreted, Vv=VM code)
+j  com.k2fsa.sherpa.onnx.OfflineTts.newFromFile(Lcom/k2fsa/sherpa/onnx/OfflineTtsConfig;)J+0
+j  com.k2fsa.sherpa.onnx.OfflineTts.<init>(Lcom/k2fsa/sherpa/onnx/OfflineTtsConfig;)V+15
+j  org.omarchy.music.Voice.synth(Ljava/lang/String;Ljava/io/File;Lkotlin/jvm/functions/Function0;)Lkotlin/Pair;+281
+j  org.omarchy.music.Voice.synth$default(Lorg/omarchy/music/Voice;Ljava/lang/String;Ljava/io/File;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Lkotlin/Pair;+29
+j  org.omarchy.music.PocketVoiceTest.theVoiceSpeaksALine()V+72
+j  java.lang.invoke.DirectMethodHandle$Holder.invokeSpecial(Ljava/lang/Object;Ljava/lang/Object;)V+10 java.base@21.0.13.1
+j  java.lang.invoke.LambdaForm$MH+0x00007ffa0c098800.invoke(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;+31 java.base@21.0.13.1
+J 4160 c1 jdk.internal.reflect.DirectMethodHandleAccessor.invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object; java.base@21.0.13.1 (92 bytes) @ 0x00007ffa6911f2ec [0x00007ffa6911dd80+0x000000000000156c]
+J 4795 c1 java.lang.reflect.Method.invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object; java.base@21.0.13.1 (108 bytes) @ 0x00007ffa693183cc [0x00007ffa69317ec0+0x000000000000050c]
+j  org.junit.runners.model.FrameworkMethod$1.runReflectiveCall()Ljava/lang/Object;+15
+j  org.junit.internal.runners.model.ReflectiveCallable.run()Ljava/lang/Object;+1
+j  org.junit.runners.model.FrameworkMethod.invokeExplosively(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;+10
+j  org.junit.internal.runners.statements.InvokeMethod.evaluate()V+12
+j  org.junit.runners.ParentRunner$3.evaluate()V+4
+j  org.junit.runners.BlockJUnit4ClassRunner$1.evaluate()V+11
+j  org.junit.runners.ParentRunner.runLeaf(Lorg/junit/runners/model/Statement;Lorg/junit/runner/Description;Lorg/junit/runner/notification/RunNotifier;)V+17
+j  org.junit.runners.BlockJUnit4ClassRunner.runChild(Lorg/junit/runners/model/FrameworkMethod;Lorg/junit/runner/notification/RunNotifier;)V+38
+j  org.junit.runners.BlockJUnit4ClassRunner.runChild(Ljava/lang/Object;Lorg/junit/runner/notification/RunNotifier;)V+6
+j  org.junit.runners.ParentRunner$4.run()V+12
+j  org.junit.runners.ParentRunner$1.schedule(Ljava/lang/Runnable;)V+1
+j  org.junit.runners.ParentRunner.runChildren(Lorg/junit/runner/notification/RunNotifier;)V+44
+j  org.junit.runners.ParentRunner.access$100(Lorg/junit/runners/ParentRunner;Lorg/junit/runner/notification/RunNotifier;)V+2
 --- the end of the log
 # If you would like to submit a bug report, please visit:
 #   https://github.com/adoptium/adoptium-support/issues
@@ -60,5 +102,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 7m 35s
+BUILD FAILED in 5m 54s
 60 actionable tasks: 60 executed
