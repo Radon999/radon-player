@@ -1,0 +1,6 @@
+v8.4.55
+8.4.55: Moods exactly the same after a sync, and mood examples from the phone
+
+- **Exactly the main device's moods:** after a sync, the device that follows (Moods match) now shows exactly the main device's moods, song for song, so every mood holds the same songs on both. A few songs kept their own moods before: the main device didn't send songs it had no mood for, and a mood set on the phone was put back by the PC's older one. Only songs that are on one device alone can differ now; Settings › Problems names them after a sync.
+- **Mood examples on the phone:** mood examples made on either device come together in a sync (4 on the phone and 4 on the PC make 8 on both; a song marked on both keeps the newest), and each one's moods are given to that song on both devices. The PC's mood-examples.json is saved again with them, so you can make examples on the phone, sync, and send the PC's file.
+- **157 more of the owner's mood examples** come with the app (1,058 in all), for the scan to learn from.
