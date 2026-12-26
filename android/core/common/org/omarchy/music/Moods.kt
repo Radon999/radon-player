@@ -606,7 +606,8 @@ object Moods {
      *  found (instrumentals count as read); and songs whose words were read on
      *  this device (not by the AI). */
     data class Counts(val done: Int, val full: Int, val total: Int, val inFiles: Int = 0, val unlooked: Int = 0,
-                      val words: Int = 0, val wordsInFiles: Int = 0, val noWords: Int = 0)
+                      val words: Int = 0, val wordsInFiles: Int = 0, val noWords: Int = 0,
+                      val wordsOnDevice: Int = 0)
 
     fun counts(): Counts {
         load()
