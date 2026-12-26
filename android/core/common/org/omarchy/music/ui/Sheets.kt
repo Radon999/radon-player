@@ -1518,15 +1518,23 @@ private fun TimeChoiceLine() {
  *  YouTube's best. */
 @Composable
 private fun StreamQualityLine() {
-    val names = linkedMapOf("aac" to "320 kbps", "flac16" to "FLAC 16-bit", "flac24" to "FLAC 24-bit")
-    Line("Stream quality", if (!Music.tidal.connected) "Tidal isn't connected: songs stream from YouTube" else "", true) {
+    QualityPick("Stream quality on Wi-Fi", if (!Music.tidal.connected) "Tidal isn't connected: songs stream from YouTube" else "", Music.streamQuality) { Music.chooseStreamQuality(it) }
+    // (8.4.57, the owner's) one for mobile data, picked by you: the same as Wi-Fi's until you pick another
+    QualityPick("Stream quality on mobile data",
+        if (org.omarchy.music.platformName == "pc") "For a phone: this computer always uses the Wi-Fi one" else "Pick a smaller one to save mobile data; nothing is changed for you",
+        org.omarchy.music.StreamQualityRules.mobile(Music.streamQualityMobile, Music.streamQuality)) { Music.chooseStreamQualityMobile(it) }
+}
+@Composable
+private fun QualityPick(title: String, sub: String, now: String, pick: (String) -> Unit) {
+    val names = org.omarchy.music.StreamQualityRules.NAMES
+    Line(title, sub, true) {
         Box {
             var open by remember { mutableStateOf(false) }
-            Pill("${names[Music.streamQuality] ?: "FLAC 24-bit"} ▾", quiet = true) { open = true }
+            Pill("${names[now] ?: "FLAC 24-bit"} ▾", quiet = true) { open = true }
             androidx.compose.material3.DropdownMenu(open, { open = false }, containerColor = C.light) {
                 names.forEach { (k, l) ->
-                    androidx.compose.material3.DropdownMenuItem({ Text(l, style = T.body.copy(color = if (k == Music.streamQuality) C.accent else C.fg)) },
-                        { open = false; Music.chooseStreamQuality(k) })
+                    androidx.compose.material3.DropdownMenuItem({ Text(l, style = T.body.copy(color = if (k == now) C.accent else C.fg)) },
+                        { open = false; pick(k) })
                 }
             }
         }

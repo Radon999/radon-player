@@ -249,7 +249,7 @@ object Music {
         local = LocalFiles(ctx)
         tidal = Tidal(ctx)
         dl = Downloader(ctx, lib, tidal)
-        dl.streamQuality = { streamQuality }
+        dl.streamQuality = { StreamQualityRules.now(streamQuality, streamQualityMobile, runCatching { ctx.onMeteredNetwork() }.getOrDefault(false)) }
         dl.folder = { downloadFolder() }
         dl.onSaved = { id -> scope.launch { Copies.afterSaved(id); Tagger.start(listOf(id)) } }
         Remembered.load()
@@ -574,6 +574,7 @@ object Music {
     fun loadDownloadQuality() {
         downloadQuality = Prefs.text(Prefs.DL_QUALITY, "flac24").ifEmpty { "flac24" }
         streamQuality = Prefs.text("stream_quality", "flac24").ifEmpty { "flac24" }
+        streamQualityMobile = Prefs.text(StreamQualityRules.MOBILE)
     }
 
     /** Settings › Stream quality: "flac24", "flac16" or "aac" (320 kbps): what Tidal streams in, for every service's
@@ -581,6 +582,11 @@ object Music {
     var streamQuality by mutableStateOf("flac24")
         private set
     fun chooseStreamQuality(q: String) { streamQuality = q; Prefs.setText("stream_quality", q); dl.forgetStreams() }
+    /** (8.4.57, the owner's) Settings › Stream quality on mobile data: picked by you, never set by the app ("": not
+     *  picked yet, the Wi-Fi one is used). [streamQuality] is the one for Wi-Fi. */
+    var streamQualityMobile by mutableStateOf("")
+        private set
+    fun chooseStreamQualityMobile(q: String) { streamQualityMobile = q; Prefs.setText(StreamQualityRules.MOBILE, q); dl.forgetStreams() }
 
     // ---- copies of a song ----
     // Copies of a song (a download you have already, your copy put away for it) and Duplicates are Copies' own.

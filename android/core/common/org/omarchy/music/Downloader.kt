@@ -50,7 +50,8 @@ class Downloader(private val ctx: Ctx, private val lib: Library, val tidal: Tida
     fun streamLossy(id: String) = synchronized(streams) { streams[id]?.first } ?.lossyFrom ?: synchronized(ahead) { ahead[id]?.lossyFrom }
     fun forgetStream(id: String) = synchronized(streams) { dropAhead(id); streams.remove(id) }
     /** The streams looked up already, forgotten (the stream quality changed: the next play looks again). */
-    fun forgetStreams() = synchronized(streams) { dropAhead(null); streams.clear() }
+    // ((8.4.57) the kept songs stay: each knows the quality it was asked for in, and is played only where that will do)
+    fun forgetStreams() = synchronized(streams) { streams.clear() }
 
     // ---- the next song fetched whole while this one plays (Settings › Playback › Fetch the next song ahead) ----
     // A streamed song starts by asking the service for its first seconds, so there is a moment of nothing before it,
@@ -66,7 +67,9 @@ class Downloader(private val ctx: Ctx, private val lib: Library, val tidal: Tida
     private fun aheadDir(): File = File(ctx.cacheDir, "ahead").apply { mkdirs() }
     /** What is kept beside each stored song (its file's name + ".json"): which song it is and what its copy is. */
     @kotlinx.serialization.Serializable
-    private data class Stored(val id: String, val quality: String = "", val lossyFrom: String? = null)
+    private data class Stored(val id: String, val quality: String = "", val lossyFrom: String? = null, val want: String = "")
+    /** The stream quality each kept song was asked for in ([StreamQualityRules.goodEnough]). */
+    private val aheadWant = HashMap<String, String>()
     private fun noteOf(f: File) = File(f.path + ".json")
     /** The store as the last run left it, read once: each song with its note is known again; anything else in the
      *  folder (a fetch cut short, a file with no note) is cleared away. */
@@ -82,7 +85,7 @@ class Downloader(private val ctx: Ctx, private val lib: Library, val tidal: Tida
                     val f = File(n.path.removeSuffix(".json"))
                     val st = readText(n)?.let { runCatching { JSON.decodeFromString(Stored.serializer(), it) }.getOrNull() }
                     if (st == null || !f.isFile || f.length() < 50_000) { n.delete(); continue }
-                    if (st.id !in ahead) ahead[st.id] = Ready(f.path, quality = st.quality, lossyFrom = st.lossyFrom)
+                    if (st.id !in ahead) { ahead[st.id] = Ready(f.path, quality = st.quality, lossyFrom = st.lossyFrom); aheadWant[st.id] = st.want }
                     known += f.path; known += n.path
                 }
                 files.filter { it.path !in known }.forEach { it.delete() }
@@ -93,7 +96,7 @@ class Downloader(private val ctx: Ctx, private val lib: Library, val tidal: Tida
     private fun dropAhead(id: String?) = synchronized(ahead) {
         loadAhead()
         val gone = if (id == null) ahead.keys.toList() else listOf(id)
-        gone.forEach { k -> ahead.remove(k)?.let { runCatching { File(it.uri).delete(); noteOf(File(it.uri)).delete() } } }
+        gone.forEach { k -> aheadWant.remove(k); ahead.remove(k)?.let { runCatching { File(it.uri).delete(); noteOf(File(it.uri)).delete() } } }
     }
     /** The store kept within its size: the songs played longest ago go first, never [keep] (the one just fetched). */
     private fun trimAhead(keep: String) = synchronized(ahead) {
@@ -105,7 +108,8 @@ class Downloader(private val ctx: Ctx, private val lib: Library, val tidal: Tida
 
     private fun fetched(id: String): Ready? {
         loadAhead()
-        val r = synchronized(ahead) { ahead[id] }?.takeIf { File(it.uri).isFile && Music.cast == null } ?: return null
+        val want = runCatching { streamQuality() }.getOrDefault("")
+        val r = synchronized(ahead) { ahead[id]?.takeIf { StreamQualityRules.goodEnough(aheadWant[id] ?: "", want) } }?.takeIf { File(it.uri).isFile && Music.cast == null } ?: return null
         // (played again: it counts as used now, so it's among the last to go)
         runCatching { File(r.uri).let { f -> if (System.currentTimeMillis() - f.lastModified() > 3_600_000L) f.setLastModified(System.currentTimeMillis()) } }
         return r
@@ -125,7 +129,11 @@ class Downloader(private val ctx: Ctx, private val lib: Library, val tidal: Tida
         loadAhead()
         val r = runCatching { stream(t) }.getOrNull() ?: return
         if (r.onDisk || r.uri.contains(".m3u8") || !(r.isDash || r.uri.startsWith("http"))) return
-        synchronized(ahead) { if (t.id in ahead || !aheadBusy.add(t.id)) return }
+        val want = runCatching { streamQuality() }.getOrDefault("")
+        synchronized(ahead) {
+            if (t.id in ahead && StreamQualityRules.goodEnough(aheadWant[t.id] ?: "", want)) return
+            if (!aheadBusy.add(t.id)) return
+        }
         val dest = File(aheadDir(), safeName(t.id) + (if (!r.isDash) ".audio" else if (r.lossyFrom != null) ".mp4" else ".flac"))
         val part = File(dest.path + ".part")
         try {
@@ -149,8 +157,8 @@ class Downloader(private val ctx: Ctx, private val lib: Library, val tidal: Tida
             }
             if (part.length() < 50_000 || !part.renameTo(dest)) return
             // (a copy that's less than Tidal's best only because Tidal didn't answer isn't kept past this run: no note)
-            if (!r.soon) runCatching { writeAtomic(noteOf(dest), JSON.encodeToString(Stored.serializer(), Stored(t.id, r.quality, r.lossyFrom))) }
-            synchronized(ahead) { ahead[t.id] = r.copy(uri = dest.path, isDash = false) }
+            if (!r.soon) runCatching { writeAtomic(noteOf(dest), JSON.encodeToString(Stored.serializer(), Stored(t.id, r.quality, r.lossyFrom, want))) }
+            synchronized(ahead) { ahead[t.id] = r.copy(uri = dest.path, isDash = false); aheadWant[t.id] = want }
             trimAhead(t.id)
         } catch (_: Exception) {
         } finally { runCatching { part.delete() }; synchronized(ahead) { aheadBusy.remove(t.id) } }
