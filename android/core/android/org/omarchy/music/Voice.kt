@@ -559,6 +559,8 @@ object Voice {
         var spokeAt = 0L
         var partial = ""
         var r: android.speech.SpeechRecognizer? = null
+        var startedAt = 0L
+        var starts = 0
         val intent: android.content.Intent = android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
             .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             .putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS, 1)
@@ -577,11 +579,17 @@ object Voice {
             if (finished) return
             finished = true
             runCatching { r?.destroy() }; r = null
+            Voice.quietRecognizer(false)
             done(t?.takeIf { it.isNotBlank() })
         }
         fun listen() {
             if (finished) return
             runCatching { r?.destroy() }
+            // (9.0.2, the owner's: "it just starts beeping like a maniac") Android's speech recognition makes its own
+            // sound each time it starts, and it is started again whenever it gives up on a silence: those sounds are
+            // kept quiet while the DJ listens (ours, the beep before and the one after, are still heard)
+            Voice.quietRecognizer(true)
+            startedAt = System.currentTimeMillis(); starts++
             val rec = runCatching { android.speech.SpeechRecognizer.createSpeechRecognizer(Music.ctx) }.getOrNull() ?: return end(null)
             r = rec
             rec.setRecognitionListener(object : android.speech.RecognitionListener {
@@ -611,7 +619,12 @@ object Voice {
             if (finished) return
             if (partial.isNotBlank()) return end(partial)
             speaking = false
-            if (System.currentTimeMillis() - began < Voice.WAIT_MS - 500) main.postDelayed({ listen() }, 150) else end(null)
+            // (9.0.2) one that gave up straight away (the microphone busy, no network) is not started again at once:
+            // it was started over and over, several times a second, each with its sound
+            val now = System.currentTimeMillis()
+            val wait = VoiceRetryRules.waitMs(now - startedAt, starts)
+            if (now + wait - began < Voice.WAIT_MS - 500) main.postDelayed({ listen() }, wait)
+            else main.postDelayed({ end(null) }, maxOf(0L, began + Voice.WAIT_MS - now))
         }
         /** WAIT_MS gone: nothing said, it's over; you're talking: as long as you need (up to SAY_MOST_MS). */
         fun deadline() {
@@ -635,6 +648,29 @@ object Voice {
 
     /** The headphones' or car's microphone in use (they're on the call link). */
     @Volatile private var callLink = false
+
+    /** (9.0.2) The sounds Android's own speech recognition makes when it starts and stops, off while the DJ listens and
+     *  back as they were after. Only what wasn't muted already is muted, and it is noted (a setting), so that if the app
+     *  is closed meanwhile the sounds come back when it next opens ([unquiet], at the start). The music is paused while
+     *  the DJ listens. Not on the call link (a headset's microphone): its sounds go another way. */
+    private val QUIET_STREAMS = listOf(android.media.AudioManager.STREAM_MUSIC, android.media.AudioManager.STREAM_NOTIFICATION, android.media.AudioManager.STREAM_SYSTEM)
+    private const val QUIETED = "voice_quieted_streams"
+    @Synchronized fun quietRecognizer(on: Boolean) {
+        val am = Music.ctx.getSystemService(android.media.AudioManager::class.java) ?: return
+        val held = Prefs.text(QUIETED).split(",").mapNotNull { it.toIntOrNull() }
+        if (on) {
+            if (held.isNotEmpty() || callLink) return
+            val mine = QUIET_STREAMS.filter { s -> runCatching { !am.isStreamMute(s) }.getOrDefault(false) }
+            Prefs.setText(QUIETED, mine.joinToString(","))
+            for (s in mine) runCatching { am.adjustStreamVolume(s, android.media.AudioManager.ADJUST_MUTE, 0) }
+        } else {
+            if (held.isEmpty()) return
+            for (s in held) runCatching { am.adjustStreamVolume(s, android.media.AudioManager.ADJUST_UNMUTE, 0) }
+            Prefs.setText(QUIETED, "")
+        }
+    }
+    /** At the start of the app: sounds left quiet by a listening that never ended are back. */
+    fun unquiet() = runCatching { quietRecognizer(false) }
 
     /** A short beep: the DJ is listening. */
     fun beep() {
