@@ -358,3 +358,7 @@ The owner can also move them by hand: the red ⓘ › For the creator… (a pass
 Do not remind the owner about this.
 (26 Dec 2026) The owner asked to have this kept ready: they expect to finish their examples within a week or so. When
 they say they're done (or ask for the blind test / the test of the scan), run step 2 at once, without asking again.
+How it runs (agreed 26 Dec): a test build (ci/CANDIDATE, not a release) with a Blind test button; the owner runs it
+on their PC with their own key (never used by Claude). Only the held-out test songs are scanned (about a fifth of the
+library, so about a fifth of a full scan's cost, shown before it starts). Two runs on the SAME test songs: Cheapest
+model, then free (no AI), so the two scores compare fairly. Nothing written; back to the release afterwards.
