@@ -33,6 +33,12 @@ object WakeRules {
     const val HEADSET_MIC = "hands_free_headset_mic"
     /** Settings key: Hands-free on (off at first: the microphone stays on while it is). */
     const val PREF = "hands_free"
+    /** (8.4.57, the owner's: "deactivate wake word listening… to save battery") Hands-free by the buttons only: the
+     *  microphone isn't listened to for "Hey DJ, listen" (that hearing runs all the time and is what costs battery);
+     *  pause then Next (in the app too), and Next then Previous on headphones or in the car, still make the DJ listen. */
+    const val BUTTONS_ONLY = "hands_free_buttons_only"
+    /** Whether the microphone is listened to for the wake words: Hands-free on, and not by the buttons only. */
+    fun listens(handsFree: Boolean, buttonsOnly: Boolean): Boolean = handsFree && !buttonsOnly
     /** After a wake word, none again for this long (the same "Hey DJ" heard twice, or the command's own words). */
     const val QUIET_MS = 3000L
 

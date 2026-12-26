@@ -14,6 +14,17 @@ import kotlinx.coroutines.launch
  *  The platforms' own part is WakeListen (the microphone, and unpacking the model). */
 object WakeWord {
     val on get() = Prefs.on(WakeRules.PREF, false)
+    /** (8.4.57) Hands-free by the buttons only (DJ tab): the microphone isn't listened to for the wake words. */
+    val buttonsOnly get() = Prefs.on(WakeRules.BUTTONS_ONLY, false)
+    /** Whether the microphone is listened to for the wake words now. */
+    val listens get() = WakeRules.listens(on, buttonsOnly)
+    const val BUTTONS_STATUS = "Wake word listening is off: pause, then press Next, and the DJ listens"
+
+    /** (8.4.57) The wake word's listening on or off (the DJ tab's switch under Hands-free). */
+    fun chooseButtonsOnly(only: Boolean) {
+        Prefs.set(WakeRules.BUTTONS_ONLY, only)
+        sync()
+    }
     /** What it's doing, for the DJ tab ("Getting the wake word model… 40%", "Listening for Hey DJ…"); "" when off. */
     var status by mutableStateOf("")
 
@@ -45,6 +56,7 @@ object WakeWord {
     fun sync() {
         runCatching { DjDirector.djMicSync() }   // (the phone: the microphone's notification kept, or let go)
         if (!on || Remote.active) { stop(); status = ""; return }
+        if (!listens) { stop(); status = BUTTONS_STATUS; return }   // (by the buttons only: nothing is heard until one is pressed)
         if (!WakeListen.allowed()) { stop(); status = "Hands-free needs the microphone: allow it, then switch Hands-free on again"; return }
         if (!ready()) { fetch(); return }
         if (running?.isAlive == true) return
@@ -54,7 +66,7 @@ object WakeWord {
         status = "Listening for “Hey DJ, listen”"
         running = Thread({
             try {
-                WakeListen.run(dir, words, stop = { stopping || !on }, paused = { holds.get() > 0 || DjDirector.djTalking }) { keyword ->
+                WakeListen.run(dir, words, stop = { stopping || !listens }, paused = { holds.get() > 0 || DjDirector.djTalking }) { keyword ->
                     val now = System.currentTimeMillis()
                     if (WakeRules.wakeOf(keyword) != null && now - lastWake > WakeRules.QUIET_MS && holds.get() == 0) {
                         lastWake = now

@@ -852,7 +852,7 @@ private fun MiniPlayer(ui: Ui, kind: MiniKind = MiniKind.FLOAT) {
                     }
                     IconButton(if (n.paused) Ico.PLAY else Ico.PAUSE, C.fg, 18.dp, 6.dp) { Music.togglePause() }
                 }
-                IconButton(Ico.NEXT, C.fg, 18.dp, 8.dp) { Music.next() }
+                IconButton(Ico.NEXT, C.fg, 18.dp, 8.dp) { Music.appNext() }
             }
         }
         MiniKind.BAR, MiniKind.TOP -> Column(Modifier.fillMaxWidth().background(C.light.copy(alpha = if (C.isLight) 0.97f else 0.85f))
@@ -869,7 +869,7 @@ private fun MiniPlayer(ui: Ui, kind: MiniKind = MiniKind.FLOAT) {
                 }
                 IconButton(Ico.PREV, C.fg, 18.dp, 8.dp) { Music.previous() }
                 IconButton(if (n.paused) Ico.PLAY else Ico.PAUSE, C.accent, 24.dp, 8.dp) { Music.togglePause() }
-                IconButton(Ico.NEXT, C.fg, 18.dp, 8.dp) { Music.next() }
+                IconButton(Ico.NEXT, C.fg, 18.dp, 8.dp) { Music.appNext() }
             }
             if (kind == MiniKind.TOP) Box(Modifier.fillMaxWidth().height(2.dp).background(C.fg.copy(alpha = 0.06f))) {
                 Box(Modifier.fillMaxWidth(frac).height(2.dp).background(C.accent))
@@ -891,7 +891,7 @@ private fun MiniPlayer(ui: Ui, kind: MiniKind = MiniKind.FLOAT) {
                         .clip(R.pill).background(C.accent).clickable { Music.togglePause() }, contentAlignment = Alignment.Center) {
                         Icon(if (n.paused) Ico.PLAY else Ico.PAUSE, Color.White, 20.dp)
                     }
-                    IconButton(Ico.NEXT, C.fg, 20.dp, 8.dp) { Music.next() }
+                    IconButton(Ico.NEXT, C.fg, 20.dp, 8.dp) { Music.appNext() }
                 }
                 Box(Modifier.fillMaxWidth().height(2.dp).background(C.fg.copy(alpha = 0.06f))) {
                     Box(Modifier.fillMaxWidth(frac).height(2.dp).background(C.accent))

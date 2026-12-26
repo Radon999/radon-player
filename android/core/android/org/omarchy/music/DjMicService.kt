@@ -17,8 +17,8 @@ class DjMicService : android.app.Service() {
             val open = packageManager.getLaunchIntentForPackage(packageName)
             val pi = open?.let { android.app.PendingIntent.getActivity(this, ID, it, android.app.PendingIntent.FLAG_IMMUTABLE) }
             val n = android.app.Notification.Builder(this, CHANNEL).setSmallIcon(android.R.drawable.ic_btn_speak_now)
-                .setContentTitle(if (WakeWord.on) "Listening for “Hey DJ, listen”" else "The DJ can hear your answers")
-                .setContentText(if (WakeWord.on) "Heard on the phone itself: nothing is recorded or sent. Off: DJ tab › Hands-free."
+                .setContentTitle(if (WakeWord.listens) "Listening for “Hey DJ, listen”" else "The DJ can hear your answers")
+                .setContentText(if (WakeWord.listens) "Heard on the phone itself: nothing is recorded or sent. Off: DJ tab › Hands-free."
                     else "Only for a few seconds after it asks you something, with a beep first. Off: DJ tab › Answer by voice.")
                 .setOngoing(true).apply { if (pi != null) setContentIntent(pi) }.build()
             if (android.os.Build.VERSION.SDK_INT >= 30)

@@ -39,6 +39,16 @@ object PlayButtons {
         Music.next()
     }
 
+    /** (8.4.57, the owner's) The app's own Next button: paused, with Hands-free on, the DJ listens ([PlayButtonRules.appNextWakes]);
+     *  otherwise Next as always. */
+    fun appNext() {
+        if (PlayButtonRules.appNextWakes(WakeWord.on, Remote.active, Music.paused, Music.djTalking, Music.current() != null)) {
+            WakeWord.wokeByButton()
+            return
+        }
+        Music.next()
+    }
+
     private var nextAt = 0L
     private var fromId: String? = null
     private var fromAt = 0.0

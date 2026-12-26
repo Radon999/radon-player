@@ -762,7 +762,7 @@ private fun NowPlayingTop() {
         IconButton(Ico.SHUFFLE, W.copy(alpha = 0.85f), 18.dp, 6.dp) { Music.shuffle() }
         IconButton(Ico.PREV, W, 22.dp, 6.dp) { Music.previous() }
         IconButton(if (Music.paused || t == null) Ico.PLAY else Ico.PAUSE, W, 30.dp, 6.dp) { Music.togglePause() }
-        IconButton(Ico.NEXT, W, 22.dp, 6.dp) { Music.next() }
+        IconButton(Ico.NEXT, W, 22.dp, 6.dp) { Music.appNext() }
         IconButton(if (Music.repeat == "one") Ico.REPEAT_ONE else Ico.REPEAT, if (Music.repeat == "off") W.copy(alpha = 0.5f) else W, 18.dp, 6.dp) { Music.cycleRepeat() }
     }
     WVolume()
@@ -1263,7 +1263,7 @@ private fun ColumnScope.VisualizerWidget() {
         if (hovered || !playing) Row(Modifier.align(Alignment.BottomCenter).padding(horizontal = 8.dp).clip(RoundedCornerShape(50))
             .background(Color.Black.copy(alpha = 0.25f)).widthIn(max = 360.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(if (playing) Ico.PAUSE else Ico.PLAY, W, 22.dp, 6.dp) { Music.togglePause() }
-            IconButton(Ico.NEXT, W, 20.dp, 6.dp) { Music.next() }
+            IconButton(Ico.NEXT, W, 20.dp, 6.dp) { Music.appNext() }
             WVolume(Modifier.weight(1f))   // the volume, with play/pause, as on every widget that has them
         }
     }

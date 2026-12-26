@@ -39,6 +39,16 @@ class PlayButtonRulesTest {
         assertFalse("nothing there", PlayButtonRules.nextWakes(false, true, false, hasSong = false))
     }
 
+    /** (8.4.57) The app's own Next, paused: the DJ listens only with Hands-free on; the wake word's listening can be off. */
+    @Test fun theAppsNextWakesOnlyWithHandsFreeOn() {
+        assertTrue(PlayButtonRules.appNextWakes(handsFree = true, remote = false, paused = true, djTalking = false, hasSong = true))
+        assertFalse("Hands-free off: Next skips, paused or not", PlayButtonRules.appNextWakes(false, false, paused = true, djTalking = false, hasSong = true))
+        assertFalse("playing: Next skips", PlayButtonRules.appNextWakes(true, false, paused = false, djTalking = false, hasSong = true))
+        assertTrue(WakeRules.listens(handsFree = true, buttonsOnly = false))
+        assertFalse(WakeRules.listens(handsFree = true, buttonsOnly = true))
+        assertFalse(WakeRules.listens(handsFree = false, buttonsOnly = false))
+    }
+
     @Test fun nextThenPreviousIsTheWakeWord() {
         assertTrue(PlayButtonRules.previousWakes(remote = false, sinceNextMs = 800, hasSong = true))
         assertFalse("long after Next: Previous as always", PlayButtonRules.previousWakes(false, sinceNextMs = 5000, hasSong = true))

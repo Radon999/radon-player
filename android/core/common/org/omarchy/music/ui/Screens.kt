@@ -1006,6 +1006,17 @@ private fun androidx.compose.foundation.lazy.LazyListScope.djView(ui: Ui, ask: S
                     InfoDot(false, "Hands-free: everything you can say") { about = true }
                 }
                 if (free && org.omarchy.music.WakeWord.status.isNotEmpty()) Text(org.omarchy.music.WakeWord.status, style = T.sub)
+                // (8.4.57, the owner's: "deactivate wake word listening… to save battery") Hands-free by the buttons only
+                if (free) {
+                    var only by remember { mutableStateOf(org.omarchy.music.WakeWord.buttonsOnly) }
+                    var aboutOnly by remember { mutableStateOf(false) }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Chip(if (only) "Wake word listening: off (buttons only, saves battery)" else "✓ Wake word listening: on", !only) {
+                            only = !only; org.omarchy.music.WakeWord.chooseButtonsOnly(only) }
+                        InfoDot(false, "Wake word listening") { aboutOnly = true }
+                    }
+                    if (aboutOnly) InfoDialog("Wake word listening", WAKE_LISTENING_INFO, "") { aboutOnly = false }
+                }
                 // (8.4.34, the owner's: "Is it possible to make it to where it doesn't make things a call?") the phone only:
                 // Android lends an app a Bluetooth microphone only over the call link, so this chooses between them
                 if (onPhone) {
@@ -3310,6 +3321,14 @@ internal const val COMMAND_BEHAVIOR_INFO = "What happens when you ask for someth
     "goes on where it was. In the DJ, once the set you asked for is over, the DJ's own list carries on.\n\n" +
     "Either way, \"add <song> next\" and \"add <song> to the end\" do just that, and \"skip set\" skips the DJ's set."
 // (8.4.34, the owner's) why the headphones' or car's microphone is a call, and what the other choice is
+internal const val WAKE_LISTENING_INFO = "On: the microphone is listened to all the time for \"Hey DJ, listen\". Hearing it takes steady work " +
+    "from the device for as long as Hands-free is on, with the screen off too, so it uses battery all day.\n\n" +
+    "Off: this is to save battery. Nothing is listened to until you press a button, and hands-free works the same from " +
+    "there: a beep, and the DJ listens.\n\n" +
+    "• Pause, then press Next: in the app, on headphones, in the car, on a speaker or the lock screen.\n" +
+    "• Next, then Previous within two seconds: on headphones, in the car or on a speaker (not in the app, where you may " +
+    "just be going forward and back through songs).\n\n" +
+    "Everything you can say is the same either way."
 internal const val HEADSET_MIC_INFO = "On: with Bluetooth headphones or a car connected, what you say after the beep (and voice search) " +
     "is heard through their microphone, which hears you best. Android lets an app use a Bluetooth microphone only as a call " +
     "(the same goes for Google's voice typing), so the car or headphones switch to a call for those few seconds and back. " +

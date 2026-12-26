@@ -719,7 +719,7 @@ private fun Transport(n: Now, modes: Boolean, volumeShown: Boolean, onVolume: ()
                 ModeButton(Ico.SHUFFLE, Music.shuffled, "Shuffle", k) { Music.shuffle() }
                 IconButton(Ico.PREV, WHITE, 30.dp * k, 8.dp * k) { Music.previous() }
                 IconButton(if (n.paused) Ico.PLAY else Ico.PAUSE, WHITE, 44.dp * k, 10.dp * k) { Music.togglePause() }
-                IconButton(Ico.NEXT, WHITE, 30.dp * k, 8.dp * k) { Music.next() }
+                IconButton(Ico.NEXT, WHITE, 30.dp * k, 8.dp * k) { Music.appNext() }
                 ModeButton(if (rep == "one") Ico.REPEAT_ONE else Ico.REPEAT, rep != "off",
                     when (rep) { "one" -> "Repeat one"; "all" -> "Repeat all"; else -> "Repeat off" }, k) { Music.cycleRepeat() }
             }
@@ -731,7 +731,7 @@ private fun Transport(n: Now, modes: Boolean, volumeShown: Boolean, onVolume: ()
                 verticalAlignment = Alignment.CenterVertically) {
                 IconButton(Ico.PREV, WHITE, 34.dp * k, 10.dp * k) { Music.previous() }
                 IconButton(if (n.paused) Ico.PLAY else Ico.PAUSE, WHITE, 48.dp * k, 12.dp * k) { Music.togglePause() }
-                IconButton(Ico.NEXT, WHITE, 34.dp * k, 10.dp * k) { Music.next() }
+                IconButton(Ico.NEXT, WHITE, 34.dp * k, 10.dp * k) { Music.appNext() }
             }
         }
         IconButton(Ico.VIS, SOFT, 24.dp, 12.dp, desc = "Open the Visualizer") { onVisualizer() }
