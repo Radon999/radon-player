@@ -2,6 +2,12 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 8.4.56: Show sound or feeling moods, mood counts that match, and Second chances by this month's skips (Android, Windows and Linux)
+
+- **Show › Only sound moods / Only feeling moods:** two new choices in Show on every list of songs. **Only sound moods (Energetic, Calm, Dreamy, Groovy)** lists the songs whose moods all describe the sound, however many they have (Energetic + Dreamy counts). **Only feeling moods (Happy, Bittersweet, Focus, Romantic, Friendship, Sad)** lists the songs whose moods all describe the feeling. Most songs have both kinds, so these few are worth a second look.
+- **Mood counts that match after a sync:** a song the PC has no mood for now has none on the phone either. Before, the phone skipped those songs and they kept the phone's own moods, which left a few more songs in some moods on the phone (Happy 601 against the PC's 599). If a mood's count still differs after a sync, Settings › Problems says which mood, both numbers, and the songs behind it.
+- **Second chances goes by this month's skips:** the DJ's Second chances set (songs you skip a lot) now counts only this month's skips, like Not skipped this month already did (the last 30 days early in the month), not skips from all time. Songs grow on people and opinions change, and Second chances is there to help the songs you skip grow on you, so old skips no longer keep a song in it or out of it for good. What the DJ looks at says so for both sets.
+
 ## 8.4.55: Moods exactly the same after a sync, and mood examples from the phone (Android, Windows and Linux)
 
 - **Exactly the main device's moods:** after a sync, the device that follows (Moods match) now shows exactly the main device's moods, song for song, so every mood holds the same songs on both. A few songs kept their own moods before: the main device didn't send songs it had no mood for, and a mood set on the phone was put back by the PC's older one. Only songs that are on one device alone can differ now; Settings › Problems names them after a sync.
