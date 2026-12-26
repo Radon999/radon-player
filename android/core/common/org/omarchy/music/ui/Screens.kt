@@ -3320,15 +3320,21 @@ internal const val COMMAND_BEHAVIOR_INFO = "What happens when you ask for someth
     "goes on where it was. In the DJ, once the set you asked for is over, the DJ's own list carries on.\n\n" +
     "Either way, \"add <song> next\" and \"add <song> to the end\" do just that, and \"skip set\" skips the DJ's set."
 // (8.4.34, the owner's) why the headphones' or car's microphone is a call, and what the other choice is
-internal const val WAKE_LISTENING_INFO = "On: the microphone is listened to all the time for \"Hey DJ, listen\". Hearing it takes steady work " +
-    "from the device for as long as Hands-free is on, with the screen off too, so it uses battery all day.\n\n" +
-    "Off: this is to save battery. Nothing is listened to until you press a button, and hands-free works the same from " +
-    "there: a beep, and the DJ listens.\n\n" +
+internal const val WAKE_LISTENING_INFO = "On: the microphone is listened to all the time for \"Hey DJ, listen\".\n\n" +
+    "Why it uses battery: playing music is light work for a device, and with the screen off it can mostly rest between " +
+    "songs. Hearing for the wake words is not: a small speech model on the device has to go through the microphone's " +
+    "sound every tenth of a second, for as long as Hands-free is on, screen off or not, music playing or not. That keeps " +
+    "the processor working the whole time.\n\n" +
+    "How big the difference is: this listening is the largest steady use of battery the app has with the screen off. " +
+    "Over a day of music it can use several times what playing the music itself does, so switching it off is the single " +
+    "biggest saving there is. (How much exactly depends on the device. While it's on, the app already skips the work " +
+    "whenever the microphone hears silence, so it costs most with music or talk in the room.)\n\n" +
+    "Off: nothing is listened to until you press a button. Hands-free stays on and works the same from there: a beep, " +
+    "the DJ listens, and everything you can say is the same. Instead of saying \"Hey DJ, listen\":\n\n" +
     "• Pause, then press Next: in the app, on headphones, in the car, on a speaker or the lock screen (this works with " +
     "Hands-free off too).\n" +
     "• Next, then Previous within two seconds: on headphones, in the car or on a speaker (not in the app, where you may " +
-    "just be going forward and back through songs).\n\n" +
-    "Everything you can say is the same either way."
+    "just be going forward and back through songs)."
 internal const val HEADSET_MIC_INFO = "On: with Bluetooth headphones or a car connected, what you say after the beep (and voice search) " +
     "is heard through their microphone, which hears you best. Android lets an app use a Bluetooth microphone only as a call " +
     "(the same goes for Google's voice typing), so the car or headphones switch to a call for those few seconds and back. " +

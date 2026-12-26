@@ -36,9 +36,9 @@ object WakeListen {
         var stream = ks.createStream("")
         val n = WakeRules.RATE / 10   // a tenth of a second at a time
         val buf = ShortArray(n)
-        val f = FloatArray(n)
         var rec: android.media.AudioRecord? = null
         val boost = WakeRules.Boost()   // (8.4.34) a far-away voice brought up
+        val gate = WakeRules.Gate()     // (8.4.57) silence isn't given to the model: the battery kept
         fun close() { runCatching { rec?.stop() }; runCatching { rec?.release() }; rec = null }
         try {
             while (!stop()) {
@@ -51,12 +51,14 @@ object WakeListen {
                     r.startRecording()
                     rec = r
                     stream.release(); stream = ks.createStream("")   // fresh after a pause
+                    gate.reset()
                 }
                 val k = rec!!.read(buf, 0, n)
                 if (k <= 0) { close(); Thread.sleep(500); continue }   // (another app took the microphone: tried again)
-                for (i in 0 until k) f[i] = buf[i] / 32768f
-                boost.apply(f, k)
-                stream.acceptWaveform(if (k == n) f else f.copyOf(k), WakeRules.RATE)
+                val now = FloatArray(k) { i -> buf[i] / 32768f }
+                val hear = gate.take(now)
+                if (hear.isEmpty()) continue   // silence: nothing for the model to do
+                for (piece in hear) { boost.apply(piece); stream.acceptWaveform(piece, WakeRules.RATE) }
                 while (ks.isReady(stream)) {
                     ks.decode(stream)
                     val word = ks.getResult(stream).keyword

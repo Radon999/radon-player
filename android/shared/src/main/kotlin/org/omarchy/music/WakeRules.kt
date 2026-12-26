@@ -62,6 +62,45 @@ object WakeRules {
     const val TARGET = 0.1f
     const val MAX_GAIN = 20f
 
+    /** (8.4.57, the owner's: "it only listens if it hears noise, and if it's silent, it does not listen") Hearing the
+     *  wake words takes steady work from the device, all day. While the microphone hears next to nothing (under [QUIET],
+     *  about a quiet room), its sound isn't given to the model at all. The last second is always kept ([PRE] tenths of
+     *  a second), and when a sound comes it goes to the model first, so "Hey" isn't lost and the wake words are heard the
+     *  first time they're said. After the last sound the model keeps hearing for three more seconds ([HANG]). With music
+     *  or talk in the room the microphone always hears something, and everything is heard as before. One per microphone. */
+    class Gate {
+        private val pre = ArrayDeque<FloatArray>()
+        private var open = 0
+        /** Whether the model is hearing now (for a test). */
+        val hearing get() = open > 0
+        /** A tenth of a second from the microphone ([chunk], as it came: before [Boost]): the pieces for the model to
+         *  hear now, oldest first (the kept second and this one when a sound has just come; this one while hearing;
+         *  none in silence). The pieces are the caller's to change. */
+        fun take(chunk: FloatArray): List<FloatArray> {
+            var sum = 0.0
+            for (x in chunk) sum += x * x
+            val loud = kotlin.math.sqrt(sum / maxOf(1, chunk.size)) >= QUIET
+            if (loud) {
+                val was = open
+                open = HANG
+                if (was > 0) return listOf(chunk)
+                val out = pre.toList() + listOf(chunk)
+                pre.clear()
+                return out
+            }
+            if (open > 0) { open--; return listOf(chunk) }
+            pre.addLast(chunk)
+            while (pre.size > PRE) pre.removeFirst()
+            return emptyList()
+        }
+        /** The microphone was let go: what was kept is from before. */
+        fun reset() { pre.clear(); open = 0 }
+    }
+    /** Quieter than this (the sound's level over a tenth of a second, 1: full) is silence: about -50 dB, a quiet room. */
+    const val QUIET = 0.003
+    const val PRE = 10
+    const val HANG = 30
+
     /** (word pieces, the wake word they mean) */
     val PHRASES: List<Pair<String, String>> = listOf(
         "▁HE Y ▁ D ▁ J ▁LI S T EN" to "hey dj listen",
