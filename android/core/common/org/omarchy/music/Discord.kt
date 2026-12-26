@@ -161,10 +161,18 @@ object Discord {
 
     /** What to show now (null: nothing), and a key that changes only when it should be sent again. basic: only what
      *  every Discord takes (no buttons, links or the newer fields), for when it refused the full one. */
-    private fun wanted(basic: Boolean): Pair<JsonObject?, String> {
+    private fun wanted(basic: Boolean, unlessKey: String? = null): Pair<JsonObject?, String> {
         val t = Music.current()
         if (!on || t == null || Music.paused) return null to ""
         val start = System.currentTimeMillis() - (Music.position * 1000).toLong()
+        // (8.4.57, the owner's: the app used a lot of battery) asked every look, the whole of what Discord is shown was
+        // put together to tell whether anything had changed. The few things that tell it are looked at first now, and
+        // the rest is only made when one of them did ([unlessKey]: what was last sent; SAME is given back then).
+        if (unlessKey != null) {
+            val n = plays(t)
+            val k = keyOf(t, start, coverUrl(t) ?: ICON, n)
+            if (k == unlessKey) return SAME to k
+        }
         val dur = Music.duration.takeIf { it > 0 } ?: t.duration
         val p = page(t)
         // The song's cover (Discord shows only pictures on the web: a file of yours gets its cover's address looked
@@ -201,8 +209,16 @@ object Discord {
             }
         }
         // The bar a few seconds off isn't worth an update; a cover found, a play counted or another kind is
-        return act to "${t.id}|${start / 3000}|$cover|$shownKind|${playsOf.second}|$dj|$one"
+        return act to keyOf(t, start, cover, playsOf.second)
     }
+    /** Changes only when what's shown should be sent again. */
+    private fun keyOf(t: Track, start: Long, cover: String, plays: Int): String {
+        val dj = runCatching { Music.shownDj().on && t.dj > 0 }.getOrDefault(false)
+        val one = runCatching { Music.repeat == "one" }.getOrDefault(false)
+        return "${t.id}|${start / 3000}|$cover|$shownKind|$plays|$dj|$one"
+    }
+    /** "Nothing changed": stands for what was sent last. */
+    private val SAME = buildJsonObject { }
 
     /** A picture's address Discord takes: on the web, 256 characters at most (a longer one makes it refuse the whole activity). */
     private fun usable(u: String?) = u?.takeIf { it.startsWith("https://") && it.length <= 256 }
@@ -257,15 +273,18 @@ object Discord {
         while (true) {
             // (the phone looks less often while there is nothing to show: nothing to do, and a battery to keep)
             try {
-                Thread.sleep(when { on && !runCatching { Music.paused }.getOrDefault(true) -> 1500; on -> maxOf(DiscordLink.IDLE_MS, 5000L); else -> 5 * 60_000L })   // (off: asleep; turning it on wakes this at once)
+                // (8.4.57, the owner's: "check every 5 seconds instead of 1.5") while playing it looked every 1.5 seconds; a new
+                // song, a pause or a seek shows on Discord up to five seconds later now
+                Thread.sleep(when { on && !runCatching { Music.paused }.getOrDefault(true) -> 5000; on -> maxOf(DiscordLink.IDLE_MS, 5000L); else -> 5 * 60_000L })   // (off: asleep; turning it on wakes this at once)
             } catch (_: InterruptedException) {}   // the switch was turned: now
             if (redo) { redo = false; close() }   // a new application ID: a new handshake
-            val (want, key) = runCatching { wanted(plain) }.getOrElse { null to "" }
+            var (want, key) = runCatching { wanted(plain, unlessKey = sentKey) }.getOrElse { null to "" }
             // Sent again every half minute while playing even if nothing changed: a Discord that restarted (or a lost
             // connection) is found and shown the song again, not only at the next song
             val stale = want != null && System.currentTimeMillis() - last > 30_000
             if (key == sentKey && !stale) continue
             if (System.currentTimeMillis() - last < 4000) continue   // Discord takes 5 updates in 20 s
+            if (want === SAME) want = runCatching { wanted(plain).first }.getOrNull() ?: continue   // (the half minute's sending again: made now)
             last = System.currentTimeMillis()
             try {
                 if (!DiscordLink.isOpen) { if (want == null) { sentKey = key; continue }; DiscordLink.open(appId) }

@@ -115,6 +115,11 @@ class Downloader(private val ctx: Ctx, private val lib: Library, val tidal: Tida
      *  or being fetched, and a stream that only comes as a playlist of pieces (.m3u8) are left alone. Hi-res from Tidal,
      *  which comes in pieces, is put together as one FLAC, as a download is. Anything going wrong leaves the song to
      *  stream as it always did. */
+    /** (8.4.57, the owner's: "cancel the download of a song I skip") Whether a song being fetched whole is still wanted
+     *  (PlaybackCore's: [StreamStoreRules.stillWanted]); asked as it comes in, and the fetching stops when it isn't. */
+    @Volatile var aheadWanted: (String) -> Boolean = { true }
+    private class NotWanted : Exception()
+
     fun fetchAhead(t: Track) {
         if (standIn != null) { runCatching { stream(t) }; return }   // the tests: looked up only, nothing fetched
         loadAhead()
@@ -126,11 +131,20 @@ class Downloader(private val ctx: Ctx, private val lib: Library, val tidal: Tida
         try {
             if (r.isDash) {
                 val mpd = String(java.util.Base64.getDecoder().decode(r.uri.substringAfter("base64,")))
-                if (r.lossyFrom != null) fetchDashRaw(mpd, part) else fetchDash(mpd, part)
+                val stop = { !aheadWanted(t.id) }
+                if (r.lossyFrom != null) fetchDashRaw(mpd, part, stop) else fetchDash(mpd, part, stop)
             } else part.outputStream().use { o ->
                 HTTP.newCall(okhttp3.Request.Builder().url(r.uri).header("User-Agent", DESKTOP_UA).build()).execute().use { resp ->
                     if (!resp.isSuccessful) throw HttpError(resp.code, "", r.uri)
-                    resp.body!!.byteStream().copyTo(o, 1 shl 16)
+                    val src = resp.body!!.byteStream()
+                    val buf = ByteArray(1 shl 16)
+                    var since = 0
+                    while (true) {
+                        val k = src.read(buf); if (k < 0) break
+                        o.write(buf, 0, k)
+                        since += k
+                        if (since >= (1 shl 19)) { since = 0; if (!aheadWanted(t.id)) throw NotWanted() }   // (asked every half megabyte)
+                    }
                 }
             }
             if (part.length() < 50_000 || !part.renameTo(dest)) return
@@ -472,7 +486,7 @@ class Downloader(private val ctx: Ctx, private val lib: Library, val tidal: Tida
     }
 
     /** A DASH stream as it is (the init segment, then each media segment): an MP4 file (Tidal's AAC). */
-    private fun fetchDashRaw(mpd: String, dest: File) {
+    private fun fetchDashRaw(mpd: String, dest: File, stop: () -> Boolean = { false }) {
         val init = Regex("initialization=\"([^\"]+)\"").find(mpd)!!.groupValues[1].replace("&amp;", "&")
         val media = Regex("media=\"([^\"]+)\"").find(mpd)!!.groupValues[1].replace("&amp;", "&")
         val start = Regex("startNumber=\"(\\d+)\"").find(mpd)?.groupValues?.get(1)?.toInt() ?: 1
@@ -480,7 +494,7 @@ class Downloader(private val ctx: Ctx, private val lib: Library, val tidal: Tida
         for (m in Regex("<S\\s([^>]*)/>").findAll(mpd)) count += (Regex("r=\"(\\d+)\"").find(m.groupValues[1])?.groupValues?.get(1)?.toInt() ?: 0) + 1
         dest.outputStream().buffered().use { out ->
             out.write(httpBytes(init))
-            for (n in start until start + count) out.write(httpBytes(media.replace("\$Number\$", n.toString())))
+            for (n in start until start + count) { if (stop()) throw NotWanted(); out.write(httpBytes(media.replace("\$Number\$", n.toString()))) }
         }
     }
 
@@ -615,7 +629,7 @@ class Downloader(private val ctx: Ctx, private val lib: Library, val tidal: Tida
     ).filterValues { it.isNotEmpty() }
 
     /** Hi-res: the init segment and each media segment of the manifest, as one FLAC. */
-    private fun fetchDash(mpd: String, dest: File) {
+    private fun fetchDash(mpd: String, dest: File, stop: () -> Boolean = { false }) {
         val init = Regex("initialization=\"([^\"]+)\"").find(mpd)!!.groupValues[1].replace("&amp;", "&")
         val media = Regex("media=\"([^\"]+)\"").find(mpd)!!.groupValues[1].replace("&amp;", "&")
         val start = Regex("startNumber=\"(\\d+)\"").find(mpd)?.groupValues?.get(1)?.toInt() ?: 1
@@ -639,6 +653,7 @@ class Downloader(private val ctx: Ctx, private val lib: Library, val tidal: Tida
                 val pending = ArrayDeque<Future<ByteArray>>()
                 var n = start
                 while (n < start + count || pending.isNotEmpty()) {
+                    if (stop()) throw NotWanted()   // (skipped past: no more of it is asked for)
                     while (n < start + count && pending.size < SEGMENTS_AHEAD) {
                         val url = media.replace("\$Number\$", (n++).toString())
                         pending.addLast(pool.submit(Callable { httpBytes(url) }))

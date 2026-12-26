@@ -129,14 +129,19 @@ class ExoEngine(val p: Player, private val ctx: Ctx, private val eq: EqProcessor
     /** Crossfade's ending song: a player of its own with the same EQ, Boost, limiter and the rest as the main one
      *  (a copy of its processor), so the ending sounds just as it did; before, it played without them and came in
      *  loud for a moment. */
+    override val reopensStreams: Boolean get() = p is ExoPlayer && StreamCache.on(ctx)
+
     override fun tail(uri: String, startMs: Long): Engine? {
         if (p !is ExoPlayer) return null
         val eq = EqProcessor().apply { copyFrom(Music.eqProcessor) }
         val x = ExoPlayer.Builder(ctx, renderers(ctx, eq))
+            .setMediaSourceFactory(StreamCache.sources(ctx))   // (8.4.57) a streamed song's ending: from what the player kept
             .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), false)
             .build()
         BtRoute.withoutFocus(x)
-        x.setMediaItem(MediaItem.fromUri(uri), startMs)
+        // (the song as the player has it: a stream in pieces needs its kind said, as it was for the player)
+        val same = p.currentMediaItem?.takeIf { it.localConfiguration?.uri?.toString() == uri }
+        x.setMediaItem(same ?: MediaItem.fromUri(uri), startMs)
         x.volume = 0f
         x.playWhenReady = false
         x.prepare()

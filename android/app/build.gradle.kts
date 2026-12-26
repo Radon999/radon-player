@@ -103,6 +103,8 @@ dependencies {
     implementation("androidx.compose.animation:animation:$compose")
     implementation("androidx.compose.material3:material3:1.3.0-rc01")
     implementation("androidx.media3:media3-exoplayer:$media3")
+    implementation("androidx.media3:media3-datasource:$media3")    // (8.4.57) StreamCache: what's streamed kept as it plays
+    implementation("androidx.media3:media3-database:$media3")
     implementation("androidx.media3:media3-exoplayer-dash:$media3")
     implementation("androidx.media3:media3-exoplayer-hls:$media3")     // SoundCloud streams (HLS)
     implementation("androidx.media3:media3-session:$media3")

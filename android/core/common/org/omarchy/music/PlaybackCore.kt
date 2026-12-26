@@ -815,7 +815,16 @@ object PlaybackCore {
      *  up, a song stuck at its end, a song change that's taking too long. With the music paused for real every one of
      *  those has nothing to do ([PowerRules.clockRests]), so it looks only every two seconds, and Play wakes it at
      *  once: nothing waits on the longer step. Started once, by [Music.init]. */
+    /** (8.4.57) Whether a streamed song's whole copy, being fetched, is still wanted ([StreamStoreRules.stillWanted]). */
+    private fun aheadWanted(id: String): Boolean {
+        val q = queue; val i = index
+        val cur = q.getOrNull(i)?.id
+        val wholeOfCurrent = Prefs.on(Prefs.CROSSFADE) && Music.player?.reopensStreams != true
+        return StreamStoreRules.stillWanted(id, cur, listOfNotNull(q.getOrNull(i + 1)?.id, q.getOrNull(i + 2)?.id), wholeOfCurrent)
+    }
+
     fun start() {
+        runCatching { Music.dl.aheadWanted = { id -> runCatching { aheadWanted(id) }.getOrDefault(true) } }
         Music.scope.launch {
             while (true) {   // the position, and what counts as played
                 val p = Music.player
@@ -982,11 +991,14 @@ object PlaybackCore {
         // asked for once, here, while it plays. Only with Fetch the next song ahead on (it is that fetching).
         val direct = t != null && CrossfadeRules.streamedDirect(streaming, p.currentUri)
         val whole = if (direct) runCatching { Music.dl.fetchedFile(t!!.id) }.getOrNull() else null
-        if (direct && whole == null && t != null && fetchAsked != t.id && Prefs.on(Prefs.CROSSFADE) && Prefs.on(STREAM_AHEAD, true) && !Remote.active && Music.cast == null && repeat != "one") {
+        // (8.4.57, the owner's: "playback and crossfade share one download") On the phone the player keeps what it
+        // streams as it plays, and the ending is opened from that: the song isn't downloaded a second time.
+        val reopen = direct && whole == null && p.reopensStreams
+        if (direct && whole == null && !reopen && t != null && fetchAsked != t.id && Prefs.on(Prefs.CROSSFADE) && Prefs.on(STREAM_AHEAD, true) && !Remote.active && Music.cast == null && repeat != "one") {
             fetchAsked = t.id
             Music.bg({ Music.dl.fetchAhead(t) })
         }
-        if (t == null || CrossfadeRules.unavailable(Prefs.on(Prefs.CROSSFADE), Music.bitPerfectNow(), repeat == "one", Remote.active, Music.cast != null, direct && whole == null, djSide.musicDucked)) {
+        if (t == null || CrossfadeRules.unavailable(Prefs.on(Prefs.CROSSFADE), Music.bitPerfectNow(), repeat == "one", Remote.active, Music.cast != null, direct && whole == null && !reopen, djSide.musicDucked)) {
             if (tail != null && tailFor != fadingId) dropTail()
             return
         }
