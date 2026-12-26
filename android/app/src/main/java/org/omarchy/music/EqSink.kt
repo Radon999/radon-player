@@ -29,7 +29,7 @@ class EqSink(sink: AudioSink, private val eq: EqProcessor, private val core: Aud
     private var silentFrames = 0L
     private var out: ByteBuffer = ByteBuffer.allocateDirect(0)
     private var pending = false     // out holds a buffer the sink hasn't taken all of yet
-    private val rng = java.util.Random()
+    private val rng = org.omarchy.music.FastDither()   // (8.4.57: the same dither, made with less work)
 
     private fun hiRes(e: Int) = e == C.ENCODING_PCM_24BIT || e == C.ENCODING_PCM_32BIT || e == C.ENCODING_PCM_FLOAT
 
@@ -219,7 +219,7 @@ class EqSink(sink: AudioSink, private val eq: EqProcessor, private val core: Aud
                     else -> b.float
                 }
                 if (x > peak) peak = x else if (-x > peak) peak = -x
-                val d = rng.nextFloat() - rng.nextFloat()   // TPDF dither, one 16-bit step
+                val d = rng.next().toFloat()   // TPDF dither, one 16-bit step
                 out.putShort(Math.round(x * 32767f + d).coerceIn(-32768, 32767).toShort())
             }
             out.flip()

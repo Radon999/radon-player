@@ -483,8 +483,15 @@ object Dj {
     private fun inScope(t: Track): Boolean = only.get()?.let { TrackKey.of(t) inAny it } ?: true
     private fun newToYou(t: Track, known: Set<Pair<String, String>>) = !(TrackKey.of(t) inAny known)
 
-    private fun known(taste: Taste): Set<Pair<String, String>> =
-        taste.mine.keys + taste.all.map { songKey(it) } + taste.all.map { Stats.statsKey(it.title, it.artist) } + taste.last.keys + taste.facts.count.keys + playedHere()
+    // (8.4.57) the part that comes from your taste alone is worked out once for each taste (it never changes once made):
+    // every kind of set with new songs asked for it again, keying every song of yours twice each time
+    private fun known(taste: Taste): Set<Pair<String, String>> {
+        val base = knownOf?.takeIf { it.first === taste }?.second
+            ?: (taste.mine.keys + taste.all.map { songKey(it) } + taste.all.map { Stats.statsKey(it.title, it.artist) } + taste.last.keys + taste.facts.count.keys)
+                .also { knownOf = taste to it }
+        return base + playedHere()
+    }
+    @Volatile private var knownOf: Pair<Taste, Set<Pair<String, String>>>? = null
 
     /** A song's plays, from Last.fm and your imports (the plays here only when there are none of those at all; see
      *  loadTaste), matched as Most played matches songs (its lead artist, featurings and punctuation aside). */

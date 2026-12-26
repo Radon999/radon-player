@@ -174,7 +174,7 @@ class EqProcessor : BaseAudioProcessor() {
         stages.forEach { s -> s.state.forEach { it.fill(0.0) } }
         lpL = 0.0; lpR = 0.0; env = 0.0
     }
-    private val rnd = java.util.Random()
+    private val rnd = FastDither()   // (8.4.57: the same dither, made with less work)
     private var lpL = 0.0
     private var lpR = 0.0
     private var rate = 48000.0
@@ -320,7 +320,7 @@ class EqProcessor : BaseAudioProcessor() {
             else if (kotlin.math.abs(x) > outPeak) outPeak = kotlin.math.abs(x)
             if (float) out.putFloat(x.toFloat())
             else {
-                val d = if (dith) (rnd.nextDouble() - rnd.nextDouble()) else 0.0   // TPDF: ±1 LSB, triangular
+                val d = if (dith) rnd.next() else 0.0   // TPDF: ±1 LSB, triangular
                 out.putShort((x * 32768.0 + d).roundToInt().coerceIn(-32768, 32767).toShort())
             }
             ch = (ch + 1) % channels
@@ -419,7 +419,7 @@ class PeakRepairProcessor(private val eq: EqProcessor) : BaseAudioProcessor() {
     private var float = false
     private var gain = 1.0            // glides between 1 and the headroom as the switch changes
     private var glide = 0.0           // how much per sample
-    private val rnd = java.util.Random()
+    private val rnd = FastDither()   // (8.4.57: the same dither, made with less work)
 
     override fun onConfigure(input: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
         if (Music.bitPerfectNow() || input.sampleRate <= 0 || input.channelCount <= 0 ||
@@ -449,6 +449,7 @@ class PeakRepairProcessor(private val eq: EqProcessor) : BaseAudioProcessor() {
         val d = dc
         if (d == null) { out.put(input); out.flip(); return }
         input.order(ByteOrder.nativeOrder())
+        onNow = on(); dithers = eq.dither   // (8.4.57) asked once a buffer, not for every sample
         while (input.hasRemaining()) put(out, d, if (float) input.float.toDouble() else input.short / 32768.0)
         out.flip()
     }
@@ -463,12 +464,15 @@ class PeakRepairProcessor(private val eq: EqProcessor) : BaseAudioProcessor() {
         val d = dc ?: return
         val samples = d.delay * d.channels
         val out = replaceOutputBuffer(samples * if (float) 4 else 2)
+        onNow = on(); dithers = eq.dither
         repeat(samples) { put(out, d, 0.0) }
         out.flip()
     }
 
+    private var onNow = false
+    private var dithers = false
     private fun put(out: ByteBuffer, d: Declipper, x: Double) {
-        val on = on()
+        val on = onNow
         d.active = on
         var y = d.next(x)
         val target = if (on) Smooth.HEADROOM else 1.0
@@ -476,7 +480,7 @@ class PeakRepairProcessor(private val eq: EqProcessor) : BaseAudioProcessor() {
         if (gain != 1.0) y = SoftClip.apply(y * gain)
         if (float) out.putFloat(y.toFloat())
         else {   // when off (gain 1, nothing rebuilt) y is exactly the sample that came in, so this gives it back as it was
-            val dth = if (gain != 1.0 && eq.dither) rnd.nextDouble() - rnd.nextDouble() else 0.0
+            val dth = if (gain != 1.0 && dithers) rnd.next() else 0.0
             out.putShort((y * 32768.0 + dth).roundToInt().coerceIn(-32768, 32767).toShort())
         }
     }

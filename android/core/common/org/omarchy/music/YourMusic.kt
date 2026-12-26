@@ -12,6 +12,15 @@ object YourMusic {
 
     /** Every song you have: downloaded here (once each) and in your folders. */
     fun songs(): List<Track> {
+        // (8.4.57, the owner's: the DJ used a lot of battery) the DJ asks for this many times while it makes each set, and
+        // each asking sorted every song again. Kept until your music changes (a song, a tag, a play counted).
+        val stamp = runCatching { listOf(Music.musicVersion, lib.items.size, local.files.size, System.identityHashCode(local.files)) }.getOrNull()
+        kept?.let { (at, l) -> if (stamp != null && at == stamp) return l }
+        return songsNow().also { if (stamp != null) kept = stamp to it }
+    }
+    @Volatile private var kept: Pair<List<Int>, List<Track>>? = null
+
+    private fun songsNow(): List<Track> {
         // (8.4.23) one file however its path is written ([FileKeys]): a download and the folder scan named the same
         // file two ways and it was two songs (Songs here twice)
         val seen = HashSet<String>()
