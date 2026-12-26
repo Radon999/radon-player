@@ -4,6 +4,16 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 9.0.1: Hands-free listens once, and only when it is on (Android, Windows and Linux)
+
+- **One wake word listener, never two:** saying "Hey DJ, listen" could be heard twice at once, which gave two beeps and then a string of beeps when nothing was said. There is now only ever one listener, and only one listening at a time.
+- **Wake word listening off really is off:** with the switch off the microphone isn't listened to for the wake words at all.
+- **Hands-free off: nothing listens:** with Hands-free off, pause then Next (in the app, on headphones, in the car) just skips, and Next then Previous just goes back. In 9.0 they made the DJ listen.
+- **One beep when nothing was said:** a beep when the DJ starts listening, and one more at the end of the waiting time if it heard nothing.
+- **Hands-free is each device's own:** Hands-free and Wake word listening no longer sync between the phone and the PC, so one can't switch the other's microphone back on.
+- **An artist once in a search:** a service's second profile of the same artist (the same name twice, or a misspelling with a doubled letter, as Cal Scruby and Cal Scrubby) is no longer listed beside the first.
+- **Tidying:** a few leftovers taken out of the code; nothing you would see.
+
 ## 9.0.0: Lighter on battery and mobile data, a wake word switch, two stream qualities, and settings as widgets (Android, Windows and Linux)
 
 - **Wake word listening, on or off:** a new switch on the DJ tab, under Hands-free. Hearing for "Hey DJ, listen" all the time is the app's largest steady use of battery with the screen off; switched off, nothing is listened to until you press a button, and hands-free works the same from there. Its ⓘ says why it saves battery, how much, and what to press instead.

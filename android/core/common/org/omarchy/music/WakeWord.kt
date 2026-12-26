@@ -82,8 +82,8 @@ object WakeWord {
 
     fun stop() { turn.incrementAndGet(); running = null }
 
-    /** (8.4.34, the owner's) Pause then Next (headphones, the car, the lock screen): as if "Hey DJ" was said (Hands-free
-     *  on or not). The music, paused for it, plays again once you've spoken (unless you said to pause). */
+    /** (8.4.34, the owner's) Pause then Next (headphones, the car, the lock screen): as if "Hey DJ" was said (only
+     *  with Hands-free on: PlayButtons). The music, paused for it, plays again once you've spoken (unless you said to pause). */
     fun wokeByButton() {
         if (DjDirector.hearing > 0) return   // (9.0.1) it is listening already: one listening at a time
         PlaybackCore.step("hands-free: pause then Next")
