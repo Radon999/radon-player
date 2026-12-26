@@ -1542,16 +1542,24 @@ object Dj {
             "You've let these play out all month. ${names(songs, 3)}.")
     }
 
-    /** Second chances: songs you skip a lot, played in a different set, in case the mood's right this time. */
+    /** Second chances: songs you've skipped a lot this month, played in a different set, in case the mood's right this time. */
     private fun setSecondChance(taste: Taste): Pair<List<Track>, String>? {
-        val rows = runCatching { Music.songStats.rows() }.getOrDefault(emptyList())
-        val pool = KindRules.secondChances(rows).map { t -> taste.mine[songKey(t)] ?: t }
+        // (8.4.56, the owner's: "sometimes songs grow on you, and sometimes you stop wanting to skip them") only this
+        // month's skips, as Not skipped this month goes by this month's plays: a song skipped a lot long ago but heard
+        // through lately isn't in it, and each month they all start again. Early in the month, with too few yet, the
+        // last 30 days instead.
+        val zone = java.time.ZoneId.systemDefault()
+        val monthStart = java.time.LocalDate.now(zone).withDayOfMonth(1).atStartOfDay(zone).toEpochSecond()
+        fun skipped(since: Long) = KindRules.secondChances(runCatching { Music.songStats.rows(since) }.getOrDefault(emptyList()))
+        var found = skipped(monthStart)
+        if (found.size < 6) found = skipped(now().toLong() - 30 * 86_400L)
+        val pool = found.map { t -> taste.mine[songKey(t)] ?: t }
         val songs = pick(ok(taste, pool).shuffled(), SET, used)
         if (songs.size < 3) return null
         val s = songs[0]
         return songs to say("second",
-            "Second chances. You usually skip these, but maybe today. ${q(s)} first.",
-            "You skip these a lot, the mood might be right this time. Starting with ${q(s)}.",
+            "Second chances. You've been skipping these lately, but maybe today. ${q(s)} first.",
+            "You've skipped these a lot this month, the mood might be right this time. Starting with ${q(s)}.",
             "A few songs that rarely get their full run. Let's give ${q(s)} another go.",
             "Another try for a few you tend to skip. If one still isn't for you, skip on.")
     }

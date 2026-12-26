@@ -99,7 +99,7 @@ object MoodGuideRules {
         "Decade trip" to "Your songs from one decade (the files' year), a different decade each time.",
         "One-hit wonders" to "Artists you only have a song or two from.",
         "Not skipped this month" to "Songs played this month and heard to the end every time.",
-        "Second chances" to "Songs you skip a lot, in case the mood is right this time.",
+        "Second chances" to "Songs you've skipped a lot this month (only this month's skips count), in case the mood is right this time.",
         "Unreleased corner" to "Songs from your Unreleased folders.",
         "Searched & asked for" to "The songs you search for most, or ask for by name with hands-free (a song at a time, or multi-queue; not albums or sets): twice or more each.",
         "Streaks" to "Songs you've played on most days this past week.",
