@@ -83,3 +83,19 @@ class FavShownExamplesTest {
         org.junit.Assert.assertEquals("Show: Mood examples only ▾", FavShownRules.chip(FavShownRules.EXAMPLE))
     }
 }
+
+class FavShownSoundFeelTest {
+    /** (8.4.56) Show › Only sound moods / Only feeling moods: songs whose moods are all of one kind. */
+    @Test fun soundOrFeelingOnly() {
+        val moods = mapOf("a" to listOf("Energetic", "Groovy"), "b" to listOf("Sad", "Calm"), "c" to listOf("Romantic", "Bittersweet"),
+            "d" to emptyList(), "e" to listOf("Focus"), "f" to listOf("Dreamy"))
+        val songs = moods.keys.toList()
+        val fact = { f: String, s: String -> when (f) { "soundonly" -> FavShownRules.soundOnly(moods[s]!!); "feelonly" -> FavShownRules.feelOnly(moods[s]!!); else -> false } }
+        org.junit.Assert.assertEquals(listOf("a", "f"), FavShownRules.only(songs, FavShownRules.SOUND_ONLY, fact))
+        org.junit.Assert.assertEquals(listOf("c", "e"), FavShownRules.only(songs, FavShownRules.FEEL_ONLY, fact))
+        // every mood is one kind or the other, never both
+        org.junit.Assert.assertEquals(MoodRules.ALL.toSet(), FavShownRules.SOUND_MOODS + FavShownRules.FEEL_MOODS)
+        org.junit.Assert.assertTrue((FavShownRules.SOUND_MOODS intersect FavShownRules.FEEL_MOODS).isEmpty())
+        org.junit.Assert.assertEquals("Show: Only sound moods (Energetic, Calm, Dreamy, Groovy) ▾", FavShownRules.chip(FavShownRules.SOUND_ONLY))
+    }
+}

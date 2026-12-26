@@ -18,6 +18,8 @@ object FavShownRules {
     const val LOSSY = "lossy"
     const val MOOD = "mood"
     const val NO_MOOD = "nomood"
+    const val SOUND_ONLY = "soundonly"
+    const val FEEL_ONLY = "feelonly"
     const val EXAMPLE = "example"
     const val NO_EXAMPLE = "noexample"
     const val RECENT = "recent"
@@ -44,6 +46,12 @@ object FavShownRules {
         Kind(LOSSY, "Not lossless only", "lossless", false, "Every song here is lossless"),
         Kind(MOOD, "With a mood only", "mood", true, "No song here has a mood yet"),
         Kind(NO_MOOD, "No mood yet only", "mood", false, "Every song here has a mood"),
+        // (8.4.56, the owner's) songs whose moods are all of the sound, or all of the feeling: most songs have both,
+        // so these few are worth a second look
+        Kind(SOUND_ONLY, "Only sound moods (Energetic, Calm, Dreamy, Groovy)", "soundonly", true,
+            "No song here has only sound moods: each has a feeling mood too"),
+        Kind(FEEL_ONLY, "Only feeling moods (Happy, Bittersweet, Focus, Romantic, Friendship, Sad)", "feelonly", true,
+            "No song here has only feeling moods: each has a sound mood too"),
         // (8.4.11, the owner's) the songs whose moods you've set or marked (a mood example: the face on its row), or not yet
         Kind(EXAMPLE, "Mood examples only", "example", true, "No song here is a mood example yet"),
         Kind(NO_EXAMPLE, "Not a mood example yet", "example", false, "Every song here is a mood example"),
@@ -53,6 +61,13 @@ object FavShownRules {
         Kind(NO_PLAYLIST, "Not in any playlist", "listed", false, "Every song here is in a playlist of yours"),
         Kind(UNTAGGED, "Missing tags", "untagged", true, "No song here is missing its title, artist or album"),
     )
+    /** The moods that describe how a song sounds, and those that describe what it feels like. */
+    val SOUND_MOODS = setOf("Energetic", "Calm", "Dreamy", "Groovy")
+    val FEEL_MOODS = setOf("Happy", "Bittersweet", "Focus", "Romantic", "Friendship", "Sad")
+    /** Whether a song's [moods] are all sound moods (none: false). */
+    fun soundOnly(moods: Collection<String>): Boolean = moods.isNotEmpty() && moods.all { it in SOUND_MOODS }
+    /** Whether a song's [moods] are all feeling moods (none: false). */
+    fun feelOnly(moods: Collection<String>): Boolean = moods.isNotEmpty() && moods.all { it in FEEL_MOODS }
     /** The decades the menu offers (By decade ›), the newest first. */
     val DECADES = (2020 downTo 1950 step 10).toList()
     /** A decade's key: "decade:1990". */

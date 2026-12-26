@@ -113,6 +113,8 @@ object FavShown {
             "lossless" -> ((Music.lib.items[own.id]?.let { formatBadge(it.format, it.quality) } ?: org.omarchy.music.FlacDepths.badge(own.file)) ?: "")
                 .substringBefore(' ').lowercase() in setOf("flac", "wav", "aiff", "aif", "alac")
             "mood" -> org.omarchy.music.Moods.of(own) != null
+            "soundonly" -> F.soundOnly(org.omarchy.music.Moods.all(own))
+            "feelonly" -> F.feelOnly(org.omarchy.music.Moods.all(own))
             "example" -> org.omarchy.music.MoodExamples.marked(own)
             "recent" -> F.recent(maxOf(own.added, t.added), now)
             else -> true
