@@ -38,7 +38,7 @@ object WakeListen {
         val buf = ShortArray(n)
         var rec: android.media.AudioRecord? = null
         val boost = WakeRules.Boost()   // (8.4.34) a far-away voice brought up
-        val gate = WakeRules.Gate()     // (8.4.57) silence isn't given to the model: the battery kept
+        val gate = WakeRules.Gate()     // (9.0) silence isn't given to the model: the battery kept
         fun close() { runCatching { rec?.stop() }; runCatching { rec?.release() }; rec = null }
         try {
             while (!stop()) {

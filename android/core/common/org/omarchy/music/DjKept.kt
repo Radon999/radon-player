@@ -4,7 +4,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 
-/** (8.4.57, the owner's: the DJ used a lot of mobile data; "keep those for a few days") What the DJ looks up on the
+/** (9.0, the owner's: the DJ used a lot of mobile data; "keep those for a few days") What the DJ looks up on the
  *  services to make its sets (the songs like a song, an artist's top songs), kept on the device for a few days
  *  ([KeptLookupRules]): each was asked for again for every set, the spare sets that are never played too. Only an
  *  answer with songs in it is kept (one that failed is asked again next time). */

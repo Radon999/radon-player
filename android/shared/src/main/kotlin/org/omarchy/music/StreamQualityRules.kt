@@ -1,6 +1,6 @@
 package org.omarchy.music
 
-/** (8.4.57, the owner's: "a second drop-down… stream quality for mobile data, and the one we have now would be stream
+/** (9.0, the owner's: "a second drop-down… stream quality for mobile data, and the one we have now would be stream
  *  quality for Wi-Fi… it shouldn't auto set it") Two stream qualities, each picked by you: one for Wi-Fi and one for
  *  mobile data. Until the mobile one is picked it is the Wi-Fi one, so nothing changes by itself. Pure. */
 object StreamQualityRules {

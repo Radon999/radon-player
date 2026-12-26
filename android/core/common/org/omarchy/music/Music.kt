@@ -584,7 +584,7 @@ object Music {
     var streamQuality by mutableStateOf("flac24")
         private set
     fun chooseStreamQuality(q: String) { streamQuality = q; Prefs.setText("stream_quality", q); dl.forgetStreams() }
-    /** (8.4.57, the owner's) Settings › Stream quality on mobile data: picked by you, never set by the app ("": not
+    /** (9.0, the owner's) Settings › Stream quality on mobile data: picked by you, never set by the app ("": not
      *  picked yet, the Wi-Fi one is used). [streamQuality] is the one for Wi-Fi. */
     var streamQualityMobile by mutableStateOf("")
         private set

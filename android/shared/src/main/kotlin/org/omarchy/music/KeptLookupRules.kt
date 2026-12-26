@@ -1,6 +1,6 @@
 package org.omarchy.music
 
-/** (8.4.57, the owner's: "keep those for a few days") What the DJ looks up to make its sets (the songs like a song, an
+/** (9.0, the owner's: "keep those for a few days") What the DJ looks up to make its sets (the songs like a song, an
  *  artist's top songs) is kept for [DAYS] days: the same question isn't asked of the services again for every set, nor
  *  for the spare sets that are never played. Pure. */
 object KeptLookupRules {

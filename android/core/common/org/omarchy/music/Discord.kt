@@ -165,7 +165,7 @@ object Discord {
         val t = Music.current()
         if (!on || t == null || Music.paused) return null to ""
         val start = System.currentTimeMillis() - (Music.position * 1000).toLong()
-        // (8.4.57, the owner's: the app used a lot of battery) asked every look, the whole of what Discord is shown was
+        // (9.0, the owner's: the app used a lot of battery) asked every look, the whole of what Discord is shown was
         // put together to tell whether anything had changed. The few things that tell it are looked at first now, and
         // the rest is only made when one of them did ([unlessKey]: what was last sent; SAME is given back then).
         if (unlessKey != null) {
@@ -273,7 +273,7 @@ object Discord {
         while (true) {
             // (the phone looks less often while there is nothing to show: nothing to do, and a battery to keep)
             try {
-                // (8.4.57, the owner's: "check every 5 seconds instead of 1.5") while playing it looked every 1.5 seconds; a new
+                // (9.0, the owner's: "check every 5 seconds instead of 1.5") while playing it looked every 1.5 seconds; a new
                 // song, a pause or a seek shows on Discord up to five seconds later now
                 Thread.sleep(when { on && !runCatching { Music.paused }.getOrDefault(true) -> 5000; on -> maxOf(DiscordLink.IDLE_MS, 5000L); else -> 5 * 60_000L })   // (off: asleep; turning it on wakes this at once)
             } catch (_: InterruptedException) {}   // the switch was turned: now

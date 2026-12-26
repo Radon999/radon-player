@@ -94,7 +94,7 @@ fun App() {
     // screen nothing there needs it that often: every five minutes (cut short the moment the app is back), but every
     // half minute still while the wake-up timer is set, so it goes off on time.
     LaunchedEffect(Unit) { while (true) {
-        org.omarchy.music.Backup.tick(); org.omarchy.music.NewReleases.tick(); org.omarchy.music.WakeUp.tick(); CoverScene.keepLook(); MyPresets.todTick(); MyPresets.shuffleTick(); org.omarchy.music.RepeatLoops.tick()
+        org.omarchy.music.Backup.tick(); org.omarchy.music.WakeUp.tick(); CoverScene.keepLook(); MyPresets.todTick(); MyPresets.shuffleTick(); org.omarchy.music.RepeatLoops.tick()
         org.omarchy.music.AppVisible.nap(30_000, if (org.omarchy.music.Prefs.on(org.omarchy.music.WakeUp.ON)) 30_000 else 5 * 60_000)
     } }
     // Record slow frames (Settings › Problems), while it's on: each frame timed, with the screen on show

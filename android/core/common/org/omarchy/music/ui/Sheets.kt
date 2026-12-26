@@ -1519,7 +1519,7 @@ private fun TimeChoiceLine() {
 @Composable
 private fun StreamQualityLine() {
     QualityPick("Stream quality on Wi-Fi", if (!Music.tidal.connected) "Tidal isn't connected: songs stream from YouTube" else "", Music.streamQuality) { Music.chooseStreamQuality(it) }
-    // (8.4.57, the owner's) one for mobile data, picked by you: the same as Wi-Fi's until you pick another
+    // (9.0, the owner's) one for mobile data, picked by you: the same as Wi-Fi's until you pick another
     QualityPick("Stream quality on mobile data",
         if (org.omarchy.music.platformName == "pc") "For a phone: this computer always uses the Wi-Fi one" else "Pick a smaller one to save mobile data; nothing is changed for you",
         org.omarchy.music.StreamQualityRules.mobile(Music.streamQualityMobile, Music.streamQuality)) { Music.chooseStreamQualityMobile(it) }
@@ -1788,7 +1788,7 @@ private fun PlaybackLines(ui: Ui) {
         Box(Modifier.width(110.dp)) { Field(wakeTime, "7:30") { wakeTime = it.take(5); PR.setText(W.TIME, wakeTime) } }
         ChoicePill(listOf("" to "Your songs, shuffled") + Music.lists.all().filter { it.smart == null }.map { it.id to it.name }, wakeWhat) { wakeWhat = it; PR.setText(W.WHAT, it) }
     }
-    // ((8.4.57, the owner's) "New releases by themselves" is gone: New releases only looks when you press Refresh…)
+    // ((9.0, the owner's) "New releases by themselves" is gone: New releases only looks when you press Refresh…)
     }
 }
 

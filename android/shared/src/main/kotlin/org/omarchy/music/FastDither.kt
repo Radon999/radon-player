@@ -1,6 +1,6 @@
 package org.omarchy.music
 
-/** (8.4.57, the owner's: the app used a lot of battery) The dither's random numbers, made quickly. Every sample of the
+/** (9.0, the owner's: the app used a lot of battery) The dither's random numbers, made quickly. Every sample of the
  *  music takes two of them at each step that dithers, and Java's own Random does each with a locked update made for
  *  sharing between threads: a small cost a hundred thousand times a second, all day. This is the same triangular
  *  dither (two even random numbers, one taken from the other: -1 to 1, most often near 0), from a generator kept by

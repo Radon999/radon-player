@@ -483,7 +483,7 @@ object Dj {
     private fun inScope(t: Track): Boolean = only.get()?.let { TrackKey.of(t) inAny it } ?: true
     private fun newToYou(t: Track, known: Set<Pair<String, String>>) = !(TrackKey.of(t) inAny known)
 
-    // (8.4.57) the part that comes from your taste alone is worked out once for each taste (it never changes once made):
+    // (9.0) the part that comes from your taste alone is worked out once for each taste (it never changes once made):
     // every kind of set with new songs asked for it again, keying every song of yours twice each time
     private fun known(taste: Taste): Set<Pair<String, String>> {
         val base = knownOf?.takeIf { it.first === taste }?.second
@@ -567,7 +567,7 @@ object Dj {
     private fun radio(seed: Track, key: String): List<Track> {
         val src = Music.sources[key] ?: return emptyList()
         if (key == "tidal" && !src.signedIn) return emptyList()
-        // (8.4.57) kept for a few days (DjKept): not asked of the service again for every set
+        // (9.0) kept for a few days (DjKept): not asked of the service again for every set
         return DjKept.songs("radio:$key:${seed.id}") { runCatching { src.radio(seed) }.getOrNull()?.let { "" to it } }?.second ?: emptyList()   // the other service, then
     }
 

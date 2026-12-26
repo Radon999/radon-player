@@ -5,7 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** (8.4.57) A stream quality for Wi-Fi and one for mobile data, each picked by you. */
+/** (9.0) A stream quality for Wi-Fi and one for mobile data, each picked by you. */
 class StreamQualityRulesTest {
     @Test fun nothingChangesUntilTheMobileOneIsPicked() {
         assertEquals("flac24", StreamQualityRules.now("flac24", "", metered = true))

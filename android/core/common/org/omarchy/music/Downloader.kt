@@ -45,19 +45,19 @@ class Downloader(private val ctx: Ctx, private val lib: Library, val tidal: Tida
     fun busy(id: String) = synchronized(active) { id in active }
     /** Whether any song is being downloaded now (tidying empty folders waits, as a download may be making its folder). */
     fun busyNow() = synchronized(active) { active.isNotEmpty() }
-    // ((8.4.57) a song played from the store of streamed songs, kept from an earlier run: what its copy is)
+    // ((9.0) a song played from the store of streamed songs, kept from an earlier run: what its copy is)
     fun streamQuality(id: String) = synchronized(streams) { streams[id]?.first?.quality } ?: synchronized(ahead) { ahead[id]?.quality } ?: ""
     fun streamLossy(id: String) = synchronized(streams) { streams[id]?.first } ?.lossyFrom ?: synchronized(ahead) { ahead[id]?.lossyFrom }
     fun forgetStream(id: String) = synchronized(streams) { dropAhead(id); streams.remove(id) }
     /** The streams looked up already, forgotten (the stream quality changed: the next play looks again). */
-    // ((8.4.57) the kept songs stay: each knows the quality it was asked for in, and is played only where that will do)
+    // ((9.0) the kept songs stay: each knows the quality it was asked for in, and is played only where that will do)
     fun forgetStreams() = synchronized(streams) { streams.clear() }
 
     // ---- the next song fetched whole while this one plays (Settings › Playback › Fetch the next song ahead) ----
     // A streamed song starts by asking the service for its first seconds, so there is a moment of nothing before it,
     // longer on a slow connection. With this on, the song after the one playing is fetched whole into the app's cache
     // while the one before it plays, and played from there: it starts at once, and can't stall halfway.
-    // (8.4.57, the owner's: the DJ used a lot of mobile data) The fetched songs are kept now, up to [StreamStoreRules.LIMIT]
+    // (9.0, the owner's: the DJ used a lot of mobile data) The fetched songs are kept now, up to [StreamStoreRules.LIMIT]
     // of them (the ones played longest ago go first), over the app starting again too: a streamed song played again is
     // played from here, with nothing downloaded. They are in the app's cache: clearing it (or Android, short of room)
     // takes them, and changing the stream quality starts the store anew.
@@ -119,7 +119,7 @@ class Downloader(private val ctx: Ctx, private val lib: Library, val tidal: Tida
      *  or being fetched, and a stream that only comes as a playlist of pieces (.m3u8) are left alone. Hi-res from Tidal,
      *  which comes in pieces, is put together as one FLAC, as a download is. Anything going wrong leaves the song to
      *  stream as it always did. */
-    /** (8.4.57, the owner's: "cancel the download of a song I skip") Whether a song being fetched whole is still wanted
+    /** (9.0, the owner's: "cancel the download of a song I skip") Whether a song being fetched whole is still wanted
      *  (PlaybackCore's: [StreamStoreRules.stillWanted]); asked as it comes in, and the fetching stops when it isn't. */
     @Volatile var aheadWanted: (String) -> Boolean = { true }
     /** The stream quality each address in [streams] was looked up for. */

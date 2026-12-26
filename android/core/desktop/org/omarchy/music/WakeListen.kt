@@ -48,7 +48,7 @@ object WakeListen {
                 if (k <= 0) { close(); Thread.sleep(500); continue }
                 val m = k / 2
                 val f = FloatArray(m) { i -> ((bytes[2 * i].toInt() and 0xff) or (bytes[2 * i + 1].toInt() shl 8)).toShort() / 32768f }
-                val hear = gate.take(f)   // (8.4.57) silence isn't given to the model
+                val hear = gate.take(f)   // (9.0) silence isn't given to the model
                 if (hear.isEmpty()) continue
                 for (piece in hear) { boost.apply(piece); stream.acceptWaveform(piece, WakeRules.RATE) }
                 while (ks.isReady(stream)) {

@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** (8.4.57) The quick dither is the same triangular dither as before: -1 to 1, centred, the same spread. */
+/** (9.0) The quick dither is the same triangular dither as before: -1 to 1, centred, the same spread. */
 class FastDitherTest {
     @Test fun triangularBetweenMinusOneAndOne() {
         val d = FastDither(42)

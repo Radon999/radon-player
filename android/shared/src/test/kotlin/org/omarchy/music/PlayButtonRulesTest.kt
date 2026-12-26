@@ -39,7 +39,7 @@ class PlayButtonRulesTest {
         assertFalse("nothing there", PlayButtonRules.nextWakes(false, true, false, hasSong = false))
     }
 
-    /** (8.4.57) The app's own Next, paused: the DJ listens, Hands-free on or off; playing, it skips. */
+    /** (9.0) The app's own Next, paused: the DJ listens, Hands-free on or off; playing, it skips. */
     @Test fun theAppsNextPausedMakesTheDjListen() {
         assertTrue(PlayButtonRules.appNextWakes(remote = false, paused = true, djTalking = false, hasSong = true))
         assertFalse("playing: Next skips", PlayButtonRules.appNextWakes(false, paused = false, djTalking = false, hasSong = true))

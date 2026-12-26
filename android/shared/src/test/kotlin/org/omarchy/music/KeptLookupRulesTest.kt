@@ -5,7 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** (8.4.57) The DJ's look-ups are kept for three days. */
+/** (9.0) The DJ's look-ups are kept for three days. */
 class KeptLookupRulesTest {
     private val day = 86_400L
     private val now = 1_000 * day

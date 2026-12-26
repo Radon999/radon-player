@@ -29,7 +29,7 @@ class EqSink(sink: AudioSink, private val eq: EqProcessor, private val core: Aud
     private var silentFrames = 0L
     private var out: ByteBuffer = ByteBuffer.allocateDirect(0)
     private var pending = false     // out holds a buffer the sink hasn't taken all of yet
-    private val rng = org.omarchy.music.FastDither()   // (8.4.57: the same dither, made with less work)
+    private val rng = org.omarchy.music.FastDither()   // (9.0: the same dither, made with less work)
 
     private fun hiRes(e: Int) = e == C.ENCODING_PCM_24BIT || e == C.ENCODING_PCM_32BIT || e == C.ENCODING_PCM_FLOAT
 

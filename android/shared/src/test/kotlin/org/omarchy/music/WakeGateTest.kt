@@ -5,7 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** (8.4.57) The wake words' microphone: silence isn't given to the model, and what was said isn't cut short. */
+/** (9.0) The wake words' microphone: silence isn't given to the model, and what was said isn't cut short. */
 class WakeGateTest {
     private fun quiet(mark: Float = 0f) = FloatArray(1600) { if (it == 0) mark else 0.0005f }
     private fun voice() = FloatArray(1600) { 0.05f * kotlin.math.sin(it / 5.0).toFloat() }

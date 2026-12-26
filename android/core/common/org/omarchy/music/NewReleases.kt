@@ -221,18 +221,9 @@ object NewReleases {
     const val AUTO = "new_releases_auto"
     private const val AUTO_AT = "new_releases_auto_at"
     private const val SEEN = "new_releases_seen"
-    /** Called every so often while the app is open: a look at the last week, once a day, in the background. */
-    fun tick() {
-        // (8.4.57, the owner's: "new releases shouldn't scan unless I press the scan button… any scan that isn't
-        // absolutely necessary in the middle of listening to music [should] never be auto") The daily look is gone: the
-        // list stays as it is until you press Refresh… (its switch is out of Settings; the bell keeps what it found before).
-        if (true) return
-        if (!Prefs.on(AUTO) || status != null) return
-        val t = System.currentTimeMillis() / 1000
-        if (t - (Prefs.text(AUTO_AT).toLongOrNull() ?: 0L) < 86_400L) return
-        Prefs.setText(AUTO_AT, t.toString())
-        scan("week", quiet = true)
-    }
+    // (9.0, the owner's: "new releases shouldn't scan unless I press the scan button") The daily look by itself is gone:
+    // nothing calls scan(quiet = true) any more, and the list stays as it is until Refresh… is pressed. The bell keeps
+    // what the daily look found before.
     /** After a look by itself: the releases not told about before go under the bell on the New releases screen, which
      *  shows how many are new. No notification is sent. */
     private fun announce(res: List<Release>) {

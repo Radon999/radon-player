@@ -33,7 +33,7 @@ object WakeRules {
     const val HEADSET_MIC = "hands_free_headset_mic"
     /** Settings key: Hands-free on (off at first: the microphone stays on while it is). */
     const val PREF = "hands_free"
-    /** (8.4.57, the owner's: "deactivate wake word listening… to save battery") Hands-free by the buttons only: the
+    /** (9.0, the owner's: "deactivate wake word listening… to save battery") Hands-free by the buttons only: the
      *  microphone isn't listened to for "Hey DJ, listen" (that hearing runs all the time and is what costs battery);
      *  pause then Next (in the app too), and Next then Previous on headphones or in the car, still make the DJ listen. */
     const val BUTTONS_ONLY = "hands_free_buttons_only"
@@ -62,7 +62,7 @@ object WakeRules {
     const val TARGET = 0.1f
     const val MAX_GAIN = 20f
 
-    /** (8.4.57, the owner's: "it only listens if it hears noise, and if it's silent, it does not listen") Hearing the
+    /** (9.0, the owner's: "it only listens if it hears noise, and if it's silent, it does not listen") Hearing the
      *  wake words takes steady work from the device, all day. While the microphone hears next to nothing (under [QUIET],
      *  about a quiet room), its sound isn't given to the model at all. The last second is always kept ([PRE] tenths of
      *  a second), and when a sound comes it goes to the model first, so "Hey" isn't lost and the wake words are heard the

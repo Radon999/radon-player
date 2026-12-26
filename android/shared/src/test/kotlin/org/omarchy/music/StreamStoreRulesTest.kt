@@ -5,7 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** (8.4.57) The store of streamed songs: within its size, the ones used longest ago let go first. */
+/** (9.0) The store of streamed songs: within its size, the ones used longest ago let go first. */
 class StreamStoreRulesTest {
     private val mb = 1024L * 1024
 

@@ -5,7 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** (8.4.57) Reading your scrobbles again: two weeks back once a day, a day back in between. */
+/** (9.0) Reading your scrobbles again: two weeks back once a day, a day back in between. */
 class ScrobbleReadRulesTest {
     private val day = 86_400L
     private val start = 1_000_000L

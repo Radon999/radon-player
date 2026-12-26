@@ -31,7 +31,7 @@ class PowerRulesTest {
     @Test fun aPcThatDoesNotAnswerIsAskedLessAndLessOftenAway() {
         assertEquals(30_000L, PowerRules.syncRetryMs(5, shown = true))
         assertEquals(listOf(120_000L, 240_000L, 300_000L, 300_000L), (1..4).map { PowerRules.syncRetryMs(it, shown = false) })
-        // (8.4.57) on mobile data, off the screen, the PC not answering: less and less often, down to every half hour
+        // (9.0) on mobile data, off the screen, the PC not answering: less and less often, down to every half hour
         assertEquals(listOf(120_000L, 240_000L, 480_000L, 960_000L, 1_800_000L, 1_800_000L), (1..6).map { PowerRules.syncRetryMs(it, shown = false, metered = true) })
         assertEquals(30_000L, PowerRules.syncRetryMs(5, shown = true, metered = true))
     }

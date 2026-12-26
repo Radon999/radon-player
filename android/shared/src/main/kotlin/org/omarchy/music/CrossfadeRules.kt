@@ -13,7 +13,8 @@ object CrossfadeRules {
     /** Whether the song playing comes straight off the network (the stream's own address, or one in pieces): its
      *  ending can't be opened a second time to fade out. A streamed song that was fetched whole while the one before
      *  it played (Fetch the next song ahead) plays from that fetched file, and fades like a file of yours (6.1.1:
-     *  no streamed song was ever crossfaded). */
+     *  no streamed song was ever crossfaded). (9.0) The phone's player keeps what it streams, and its second player
+     *  opens the ending from that (Engine.reopensStreams): there such a song fades too, with nothing fetched again. */
     fun streamedDirect(streaming: Boolean, uri: String?): Boolean =
         streaming && (uri == null || uri.startsWith("http") || uri.startsWith("data:") || uri.contains(".m3u8") || uri.contains("base64,"))
 

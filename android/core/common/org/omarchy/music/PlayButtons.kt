@@ -39,7 +39,7 @@ object PlayButtons {
         Music.next()
     }
 
-    /** (8.4.57, the owner's) The app's own Next button: paused, the DJ listens ([PlayButtonRules.appNextWakes]);
+    /** (9.0, the owner's) The app's own Next button: paused, the DJ listens ([PlayButtonRules.appNextWakes]);
      *  otherwise Next as always. */
     fun appNext() {
         if (PlayButtonRules.appNextWakes(Remote.active, Music.paused, Music.djTalking, Music.current() != null)) {

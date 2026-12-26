@@ -465,7 +465,7 @@ object DjDirector {
             }
             spareRetries = 0
             djSpares += res
-            // (8.4.57, the owner's: "the DJ voice lines to be made once and only when about to be needed") a spare set's
+            // (9.0, the owner's: "the DJ voice lines to be made once and only when about to be needed") a spare set's
             // line isn't made as speech here any more: spares are often dropped unplayed, and the line can change when
             // the set is queued (a thread from the song before), so it was made twice. It's made when the set is queued
             // (djPrepare), a whole set before it's said. The first set's line is still made ahead, so the DJ starts at once.

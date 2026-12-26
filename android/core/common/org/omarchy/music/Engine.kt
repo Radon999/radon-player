@@ -33,7 +33,7 @@ interface Engine {
     /** A second player of the same kind, the song at uri ready and paused at startMs, silent: crossfade's ending song.
      *  null where there's none to be had (a cast device). */
     fun tail(uri: String, startMs: Long): Engine?
-    /** (8.4.57) Whether [tail] can open a song that plays straight off the network without downloading it again: the
+    /** (9.0) Whether [tail] can open a song that plays straight off the network without downloading it again: the
      *  phone's player keeps what it streams as it plays, and the second player reads the ending from that. Where it
      *  can't (the PC's), crossfade opens a streamed song's ending from a copy fetched whole. */
     val reopensStreams: Boolean get() = false

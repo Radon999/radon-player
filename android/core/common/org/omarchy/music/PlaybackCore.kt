@@ -824,7 +824,7 @@ object PlaybackCore {
      *  up, a song stuck at its end, a song change that's taking too long. With the music paused for real every one of
      *  those has nothing to do ([PowerRules.clockRests]), so it looks only every two seconds, and Play wakes it at
      *  once: nothing waits on the longer step. Started once, by [Music.init]. */
-    /** (8.4.57) Whether a streamed song's whole copy, being fetched, is still wanted ([StreamStoreRules.stillWanted]). */
+    /** (9.0) Whether a streamed song's whole copy, being fetched, is still wanted ([StreamStoreRules.stillWanted]). */
     private fun aheadWanted(id: String): Boolean {
         val q = queue; val i = index
         val cur = q.getOrNull(i)?.id
@@ -1000,7 +1000,7 @@ object PlaybackCore {
         // asked for once, here, while it plays. Only with Fetch the next song ahead on (it is that fetching).
         val direct = t != null && CrossfadeRules.streamedDirect(streaming, p.currentUri)
         val whole = if (direct) runCatching { Music.dl.fetchedFile(t!!.id) }.getOrNull() else null
-        // (8.4.57, the owner's: "playback and crossfade share one download") On the phone the player keeps what it
+        // (9.0, the owner's: "playback and crossfade share one download") On the phone the player keeps what it
         // streams as it plays, and the ending is opened from that: the song isn't downloaded a second time.
         val reopen = direct && whole == null && p.reopensStreams
         if (direct && whole == null && !reopen && t != null && fetchAsked != t.id && Prefs.on(Prefs.CROSSFADE) && Prefs.on(STREAM_AHEAD, true) && !Remote.active && Music.cast == null && repeat != "one") {

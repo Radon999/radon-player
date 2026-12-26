@@ -273,7 +273,7 @@ object Wrapped {
                            val ms: Long = 0)   // how long it played, for Spotify's plays
     @Serializable
     private data class Saved(val rows: List<Row> = emptyList(), val until: Long = 0,
-                             /** (8.4.57) when the last two weeks were last read again in full (seconds; 0: never) */
+                             /** (9.0) when the last two weeks were last read again in full (seconds; 0: never) */
                              val deep: Long = 0)
 
     /** A release by its name and lead artist, as the top lists compare them ("Yesterday - Single" is "Yesterday"). */
@@ -506,7 +506,7 @@ object Wrapped {
         }
     }
 
-    // (8.4.57, the owner's: the DJ used a lot of battery and mobile data) The DJ reads your whole history again about
+    // (9.0, the owner's: the DJ used a lot of battery and mobile data) The DJ reads your whole history again about
     // every set. Each year's file was read and taken apart again every time, and the last two weeks were fetched from
     // Last.fm again every time (Last.fm takes scrobbles up to two weeks late). Now each file's rows are kept in memory
     // while the file stays as it is, and the two weeks are read again in full once a day: in between only the last day
@@ -560,7 +560,7 @@ object Wrapped {
      *  count (scrobbles imported from before). For [Stats]. */
     fun allScrobbles(ctx: Ctx, progress: (String) -> Unit = {}): List<Row> {
         val dir = File(ctx.filesDir, "wrapped").apply { mkdirs() }
-        // (8.4.57) your Last.fm profile (when you joined, how many scrobbles): asked once every six hours, not every set
+        // (9.0) your Last.fm profile (when you joined, how many scrobbles): asked once every six hours, not every set
         val me = profile?.takeIf { it.first == LastFm.user && System.currentTimeMillis() - profileAt < 6 * 3_600_000L }?.second
             ?: LastFm.info().also { profile = LastFm.user to it; profileAt = System.currentTimeMillis() }
         val now = LocalDate.now().year

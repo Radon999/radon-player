@@ -10,7 +10,7 @@ import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MediaSource
 
-/** (8.4.57, the owner's: "playback and crossfade share one download") What the phone's player streams is kept as it
+/** (9.0, the owner's: "playback and crossfade share one download") What the phone's player streams is kept as it
  *  plays (up to [SIZE], the oldest going first, in the app's cache), and read from there when the same address is
  *  opened again: crossfade's second player opens a streamed song's ending from it, where the song used to be
  *  downloaded whole a second time; so does the song started again, or moved back in. Only what comes over the network

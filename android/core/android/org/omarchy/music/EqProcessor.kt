@@ -174,7 +174,7 @@ class EqProcessor : BaseAudioProcessor() {
         stages.forEach { s -> s.state.forEach { it.fill(0.0) } }
         lpL = 0.0; lpR = 0.0; env = 0.0
     }
-    private val rnd = FastDither()   // (8.4.57: the same dither, made with less work)
+    private val rnd = FastDither()   // (9.0: the same dither, made with less work)
     private var lpL = 0.0
     private var lpR = 0.0
     private var rate = 48000.0
@@ -419,7 +419,7 @@ class PeakRepairProcessor(private val eq: EqProcessor) : BaseAudioProcessor() {
     private var float = false
     private var gain = 1.0            // glides between 1 and the headroom as the switch changes
     private var glide = 0.0           // how much per sample
-    private val rnd = FastDither()   // (8.4.57: the same dither, made with less work)
+    private val rnd = FastDither()   // (9.0: the same dither, made with less work)
 
     override fun onConfigure(input: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
         if (Music.bitPerfectNow() || input.sampleRate <= 0 || input.channelCount <= 0 ||
@@ -449,7 +449,7 @@ class PeakRepairProcessor(private val eq: EqProcessor) : BaseAudioProcessor() {
         val d = dc
         if (d == null) { out.put(input); out.flip(); return }
         input.order(ByteOrder.nativeOrder())
-        onNow = on(); dithers = eq.dither   // (8.4.57) asked once a buffer, not for every sample
+        onNow = on(); dithers = eq.dither   // (9.0) asked once a buffer, not for every sample
         while (input.hasRemaining()) put(out, d, if (float) input.float.toDouble() else input.short / 32768.0)
         out.flip()
     }

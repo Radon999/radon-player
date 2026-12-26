@@ -1011,7 +1011,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.djView(ui: Ui, ask: S
                     InfoDot(false, "Hands-free: everything you can say") { about = true }
                 }
                 if (free && org.omarchy.music.WakeWord.status.isNotEmpty()) Text(org.omarchy.music.WakeWord.status, style = T.sub)
-                // (8.4.57, the owner's: "deactivate wake word listening… to save battery") Hands-free by the buttons only
+                // (9.0, the owner's: "deactivate wake word listening… to save battery") Hands-free by the buttons only
                 if (free) {
                     var only by remember { mutableStateOf(org.omarchy.music.WakeWord.buttonsOnly) }
                     var aboutOnly by remember { mutableStateOf(false) }

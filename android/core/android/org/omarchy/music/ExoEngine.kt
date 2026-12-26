@@ -135,7 +135,7 @@ class ExoEngine(val p: Player, private val ctx: Ctx, private val eq: EqProcessor
         if (p !is ExoPlayer) return null
         val eq = EqProcessor().apply { copyFrom(Music.eqProcessor) }
         val x = ExoPlayer.Builder(ctx, renderers(ctx, eq))
-            .setMediaSourceFactory(StreamCache.sources(ctx))   // (8.4.57) a streamed song's ending: from what the player kept
+            .setMediaSourceFactory(StreamCache.sources(ctx))   // (9.0) a streamed song's ending: from what the player kept
             .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), false)
             .build()
         BtRoute.withoutFocus(x)

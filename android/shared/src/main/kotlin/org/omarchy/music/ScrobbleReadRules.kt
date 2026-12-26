@@ -1,6 +1,6 @@
 package org.omarchy.music
 
-/** (8.4.57, the owner's: the DJ used a lot of battery and mobile data) How far back Last.fm is asked for scrobbles when
+/** (9.0, the owner's: the DJ used a lot of battery and mobile data) How far back Last.fm is asked for scrobbles when
  *  your history is read again (about every DJ set). Last.fm takes scrobbles up to two weeks late, so the last two weeks
  *  used to be fetched again every time. Now that full look back is done once a day; in between only the last day is
  *  asked for (a scrobble sent a few hours late is still found at once; a later one, at the daily read). Pure. */
