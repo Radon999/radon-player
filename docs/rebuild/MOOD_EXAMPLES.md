@@ -356,3 +356,5 @@ The owner can also move them by hand: the red ⓘ › For the creator… (a pass
    unless the owner asks; never permanent.
 3. The owner reads the score and the songs it got wrong.
 Do not remind the owner about this.
+(26 Dec 2026) The owner asked to have this kept ready: they expect to finish their examples within a week or so. When
+they say they're done (or ask for the blind test / the test of the scan), run step 2 at once, without asking again.
