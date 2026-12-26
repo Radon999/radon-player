@@ -42,6 +42,8 @@ class PlayButtonRulesTest {
     /** (9.0) The app's own Next, paused: the DJ listens, Hands-free on or off; playing, it skips. */
     @Test fun theAppsNextPausedMakesTheDjListen() {
         assertTrue(PlayButtonRules.appNextWakes(remote = false, paused = true, djTalking = false, hasSong = true))
+        assertFalse("Hands-free off: the buttons are plain buttons", PlayButtonRules.buttonsWake(handsFree = false))
+        assertTrue(PlayButtonRules.buttonsWake(handsFree = true))
         assertFalse("playing: Next skips", PlayButtonRules.appNextWakes(false, paused = false, djTalking = false, hasSong = true))
         assertFalse("the desktop's remote", PlayButtonRules.appNextWakes(true, paused = true, djTalking = false, hasSong = true))
         assertTrue(WakeRules.listens(handsFree = true, buttonsOnly = false))

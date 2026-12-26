@@ -3336,8 +3336,8 @@ internal const val WAKE_LISTENING_INFO = "On: the microphone is listened to all 
     "whenever the microphone hears silence, so it costs most with music or talk in the room.)\n\n" +
     "Off: nothing is listened to until you press a button. Hands-free stays on and works the same from there: a beep, " +
     "the DJ listens, and everything you can say is the same. Instead of saying \"Hey DJ, listen\":\n\n" +
-    "• Pause, then press Next: in the app, on headphones, in the car, on a speaker or the lock screen (this works with " +
-    "Hands-free off too).\n" +
+    "• Pause, then press Next: in the app, on headphones, in the car, on a speaker or the lock screen (with " +
+    "Hands-free on).\n" +
     "• Next, then Previous within two seconds: on headphones, in the car or on a speaker (not in the app, where you may " +
     "just be going forward and back through songs)."
 internal const val HEADSET_MIC_INFO = "On: with Bluetooth headphones or a car connected, what you say after the beep (and voice search) " +

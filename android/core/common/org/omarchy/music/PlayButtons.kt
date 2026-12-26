@@ -30,7 +30,7 @@ object PlayButtons {
      *  it's "Hey DJ" (8.4.34, the owner's): a beep, and the DJ listens; say "skip set" or anything else. Playing, Next
      *  skips one song as always. */
     fun next() {
-        if (PlayButtonRules.nextWakes(Remote.active, Music.paused, Music.djTalking, Music.current() != null)) {
+        if (PlayButtonRules.buttonsWake(WakeWord.on) && PlayButtonRules.nextWakes(Remote.active, Music.paused, Music.djTalking, Music.current() != null)) {
             WakeWord.wokeByButton()
             return
         }
@@ -42,7 +42,7 @@ object PlayButtons {
     /** (9.0, the owner's) The app's own Next button: paused, the DJ listens ([PlayButtonRules.appNextWakes]);
      *  otherwise Next as always. */
     fun appNext() {
-        if (PlayButtonRules.appNextWakes(Remote.active, Music.paused, Music.djTalking, Music.current() != null)) {
+        if (PlayButtonRules.buttonsWake(WakeWord.on) && PlayButtonRules.appNextWakes(Remote.active, Music.paused, Music.djTalking, Music.current() != null)) {
             WakeWord.wokeByButton()
             return
         }
@@ -60,7 +60,7 @@ object PlayButtons {
     fun previous() {
         val since = if (nextAt == 0L) -1L else System.currentTimeMillis() - nextAt
         val back = fromId?.let { id -> Music.queue.indexOfFirst { it.id == id } } ?: -1
-        if (PlayButtonRules.previousWakes(Remote.active, since, Music.current() != null) && back >= 0) {
+        if (PlayButtonRules.buttonsWake(WakeWord.on) && PlayButtonRules.previousWakes(Remote.active, since, Music.current() != null) && back >= 0) {
             nextAt = 0L
             PlaybackCore.step("hands-free: Next then Previous")
             if (back != Music.index) { Music.resumeAt = fromAt; Music.playIndex(back) }
