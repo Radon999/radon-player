@@ -230,6 +230,7 @@ object Sync {
             if (myGen != gen) return@bg   // cancelled: said already, and another sync may be going now
             running.set(false); busy = null
             if (d == null) { val why = failed(err) + took(startMs).let { if (it.isEmpty()) "" else " ($it)" }; if (!auto) Music.toast(why); failedNow(why, err); return@bg }
+            val examplesBefore = Prefs.text(MoodExampleRules.PREF)
             runCatching { putInPlace(d.files, d.changed); if (answer.isNotEmpty()) Prefs.setText(GOT, answer) }
                 .onFailure { Crashes.caught(it, "Sync"); Music.toast("Synced, but couldn't put everything in place: ${it.message?.take(80)}") }
             val got = d.downloads?.let { runCatching { DownloadSync.take(it, with) }.getOrDefault(0) } ?: 0.also { DownloadSync.noneCame(with) }
@@ -240,7 +241,10 @@ object Sync {
             // long enough to be closed, so the sync never counted as done
             finished(d.summary + took(startMs, pcWork).let { if (it.isEmpty()) "" else " · $it" }, with, quiet = (auto && d.nothing && got == 0) || moreCovers)
             // the other device's moods, in the background (read, then given to the songs here)
-            d.moods?.let { text -> Music.bg({ Moods.restoreLater(text, fromSync = true) }) { _, err ->
+            // (8.4.55) the PC's mood examples that came given to the songs here too, before its moods are put in place
+            val examplesCame = runCatching { MoodExampleRules.came(examplesBefore, Prefs.text(MoodExampleRules.PREF)) }.getOrDefault(emptyList())
+            if (d.moods == null && examplesCame.isNotEmpty()) Music.bg({ Moods.takeExamples(examplesCame) }) { _, err -> if (err != null) Crashes.caught(err, "Sync: the mood examples") }
+            d.moods?.let { text -> Music.bg({ runCatching { Moods.takeExamples(examplesCame) }.onFailure { Crashes.caught(it, "Sync: the mood examples") }; Moods.restoreLater(text, fromSync = true) }) { _, err ->
                 if (err != null) Crashes.caught(err, "Sync: the moods") else runCatching { Moods.auto() }.onFailure { Crashes.caught(it, "Sync: the moods") } } }
                 // (8.4.21) none came at all (the other device couldn't read its own): said, not silent
                 ?: run { if (MoodMatch.on) { Moods.lastOutcome = "Moods: $with sent none (its moods couldn't be read there: its Settings › Problems says why)"
@@ -725,7 +729,6 @@ object Sync {
             doing("the PC's files")
             val mine = if (only) playlistFiles() else files(songs).apply { put(SyncRules.STATE, st.toString()); put(SyncRules.SWITCHES, sw.toString()) }
             doing("the PC's moods")
-            val myMoods = if (only) null else runCatching { Moods.backup(forSync = true) }.onFailure { Crashes.caught(it, "Sync: this PC's moods") }.getOrNull()
             doing("the listening diary")
             theirs[DIARY]?.let { runCatching { ListenLog.mergeIn(it) } }   // the phone's stretches (each one once)
             doing("tags and covers")
@@ -761,6 +764,7 @@ object Sync {
             // (8.4.12) the phone's moods read here, on the server's thread, not the screen's
             if (!only) theirs[SyncRules.MOODS]?.let { runCatching { Moods.restoreLater(it, fromSync = true) }.onFailure { Crashes.caught(it, "Sync: the moods") } }
             doing("putting the result in place (waiting for the window)")
+            val examplesBefore = Prefs.text(MoodExampleRules.PREF)
             if (!only || differs.isNotEmpty()) onMain {
                 runCatching { putInPlace(out, differs) }.onFailure { Crashes.caught(it, "Sync") }
                 if (!only && theirs[SyncRules.MOODS] != null) runCatching { Moods.auto() }
@@ -768,6 +772,12 @@ object Sync {
                     ?: emptyList<String>().also { DownloadSync.noneCame(peerName) }
                 if (tagged > 0) Music.rescan()
             }
+            // (8.4.55, the owner's) the mood examples made on the phone given to the songs here, then this PC's moods
+            // made for the answer: the phone gets back exactly what this PC now shows, its own examples' moods too
+            doing("the phone's mood examples")
+            if (!only) runCatching { Moods.takeExamples(MoodExampleRules.came(examplesBefore, Prefs.text(MoodExampleRules.PREF))) }
+                .onFailure { Crashes.caught(it, "Sync: the phone's mood examples") }
+            val myMoods = if (only) null else runCatching { Moods.backup(forSync = true) }.onFailure { Crashes.caught(it, "Sync: this PC's moods") }.getOrNull()
             doing("the phone's song list")
             // The phone's songs this PC hasn't got (kept for Settings › Remote & sync › Other device's songs)
             if (!only) runCatching { LibraryMatch.take(theirs[SONGS_HERE], peerName) }

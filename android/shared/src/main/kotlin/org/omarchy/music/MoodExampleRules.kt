@@ -49,6 +49,13 @@ object MoodExampleRules {
         return (new.distinctBy { it.key } + kept).sortedByDescending { it.at }.joinToString("\n") { line(it) }
     }
 
+    /** (8.4.55, the owner's: mood examples made on the phone, then synced) The examples a sync brought: each song's
+     *  newest example in after that isn't its newest in before (new, or newer). */
+    fun came(before: String, after: String): List<Example> {
+        val had = all(before).associateBy { it.key }
+        return all(after).filter { had[it.key] != it }
+    }
+
     fun remove(text: String, key: Pair<String, String>): String = all(text).filter { it.key != key }.joinToString("\n") { line(it) }
 
     /** (8.4.11, the owner's) The moods an example says a song has: the ones it had when they were right, else the ones it

@@ -8,6 +8,13 @@ object MoodMatchRules {
      *  (main, here: "pc" or "phone"). */
     fun takes(on: Boolean, main: String, here: String): Boolean = on && main != here
 
+    /** (8.4.55) Settings › Problems after a sync: the songs with moods here that the main device hasn't got, so they
+     *  keep their own moods (some named). */
+    fun onlyHere(n: Int, main: String, some: List<String>): String =
+        "Moods match: %,d song%s with moods here %s not on the %s, so %s keep%s %s own moods (the mood counts can differ by these): ".format(
+            n, if (n != 1) "s" else "", if (n != 1) "are" else "is", main, if (n != 1) "they" else "it", if (n != 1) "" else "s", if (n != 1) "their" else "its") +
+            some.joinToString("; ")
+
     /** This device's moods are the ones kept (it never takes the other's). */
     fun leads(on: Boolean, main: String, here: String): Boolean = on && main == here
 

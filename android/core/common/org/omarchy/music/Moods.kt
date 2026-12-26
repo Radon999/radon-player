@@ -39,7 +39,11 @@ data class MoodEntry(val mtime: Long = 0, val sound: SoundFeatures? = null, val 
                      val noSoundWhy: String = "",
                      /** (8.4.30) Tidal's tempo for it (0: none known), when it was looked up (seconds; 0: not yet), and
                       *  the tempo the app measured when Tidal's replaced it ([TempoRules]; 0: not replaced) */
-                     val tidalBpm: Double = 0.0, val tempoAt: Long = 0, val bpmHeard: Double = 0.0) {
+                     val tidalBpm: Double = 0.0, val tempoAt: Long = 0, val bpmHeard: Double = 0.0,
+                     /** (8.4.55, the owner's: "there shouldn't be a single song that has a different mood than the PC
+                      *  does after a sync") its moods are exactly the main device's, as the last sync brought them
+                      *  ([kept]; none when empty): shown as they are on a device that follows the main one */
+                     val main: Boolean = false) {
     /** (8.4.3) Moods you chose that a scan may change: shown as yours until a rescan, a reset or Moods match. */
     val own: String get() = picked.ifEmpty { soft }
     /** The mood that's settled, not worked out: yours, or one in the file that the app didn't put there. */
@@ -303,14 +307,18 @@ object Moods {
      *  no song needs hearing again). */
     private const val RULES = 12   // 12 (8.4.25): Friendship, from the words, their themes and tags. 11 (8.4.12): Groovy only when a song rests about as much as it moves; energetic rap without read words is Focus. 10 (8.4.2): old readings read for what they meant; a loud song never sounds calm. 9 9 (8.4.1): Sad, Bittersweet, Focus, Calm and Dreamy need two clues that agree. 4: a heard song gets every mood that fits fairly well, not only its main one; 5: the sound check; 6: 8.4; 7: clashes with the sound; 8: Last.fm tags add moods
 
-    private class Memo(val stamp: Triple<Int, Int, Pair<Int, Int>>) {
+    private class Memo(val stamp: Triple<Int, Int, Pair<Int, Pair<Int, Int>>>) {
         val judged = ConcurrentHashMap<String, Judged>()
         @Volatile var index: Map<String, List<Track>>? = null
     }
     @Volatile private var memo = Memo(Triple(-1, -1, -1 to -1))
 
+    /** (8.4.55) Bumped (on the thread that does it) when a sync's mood examples are given to songs: the moods made
+     *  straight after for the other device must already hold them. */
+    @Volatile private var examplesTaken = 0
+
     private fun memoNow(): Memo {
-        val stamp = Triple(version, Music.songsVersion, RULES to MoodExamples.version)
+        val stamp = Triple(version, Music.songsVersion, RULES to (MoodExamples.version to examplesTaken))
         memo.let { if (it.stamp == stamp) return it }
         return Memo(stamp).also { memo = it }
     }
@@ -348,7 +356,8 @@ object Moods {
         // (8.4.23, the owner's) a device that follows the main one shows exactly the main device's moods: they already
         // hold the main device's examples, so this device's own examples don't go ahead of them, and they aren't
         // shaped again (that could drop one)
-        val follows = !mine && e != null && e.own.isEmpty() && e.kept.isNotEmpty() && MoodMatch.takes
+        // (8.4.55) a song the main device has no moods for: none here either
+        val follows = !mine && e != null && e.own.isEmpty() && (e.kept.isNotEmpty() || e.main) && MoodMatch.takes
         val fromExample = if (mine || follows) null else runCatching { MoodExamples.moodsOf(t) }.getOrNull()
         val moods = when {
             // Yours (Tagger): exactly those, in that order.
@@ -768,9 +777,9 @@ object Moods {
                 for ((p, e) in known.entries.toList()) known[p] = if (keepScans)
                     // Keep what was heard and read (the sound, Last.fm's tags, the words' reading); forget only the moods
                     // that came from elsewhere (a sync, a backup, the files) so each song's moods are worked out afresh
-                    e.copy(kept = emptyList(), keptSure = 0.0, soft = "", wrote = if (e.picked.isEmpty()) e.inFile else e.wrote)
+                    e.copy(kept = emptyList(), keptSure = 0.0, soft = "", main = false, wrote = if (e.picked.isEmpty()) e.inFile else e.wrote)
                 // The sound scan only: every song to be heard again, its words' reading kept
-                else if (what == RESET_SOUND) e.copy(sound = null, heard = false, full = false, kept = emptyList(), keptSure = 0.0, soft = "",
+                else if (what == RESET_SOUND) e.copy(sound = null, heard = false, full = false, kept = emptyList(), keptSure = 0.0, soft = "", main = false,
                     wrote = if (e.picked.isEmpty()) e.inFile else e.wrote)
                 else MoodEntry(mtime = e.mtime, looked = e.looked, picked = e.picked, len = e.len,
                     inFile = e.inFile, wrote = if (e.picked.isEmpty()) e.inFile else e.wrote, lyrTried = 0.0, song = e.song)
@@ -1992,35 +2001,7 @@ object Moods {
         load()
         val paths = tracks.mapNotNull { t -> pathOf(t)?.let { it to t } }.distinctBy { it.first }
         if (paths.isEmpty()) { Music.toast("Only songs in your library can have a mood: your files, downloads, favorites, playlists and songs you put in with Add to My Library"); return }
-        val playing = runCatching { Music.current()?.let { pathOf(it) } }.getOrNull()
-        Music.bg({
-            var wrote = 0; var skipped = 0
-            for ((p, t) in paths) {
-                val m = runCatching { modifiedOf(p) }.getOrNull() ?: continue
-                val e = fresh(p, t, m)
-                var now = e.copy(picked = mood.orEmpty(), soft = "")
-                // Into the file: the new mood, or (taken off) the file's MOOD if it was this one, so it's worked out again.
-                val change = when {
-                    mood != null -> mood.takeIf { it != e.inFile }
-                    e.inFile.isNotEmpty() && e.inFile == e.own -> ""
-                    else -> null
-                }
-                if (change != null && canWrite(p)) {
-                    if (p == playing) skipped++
-                    else if (runCatching { writeMoodTo(p, change) }.getOrDefault(false)) {   // only the mood changes
-                        wrote++
-                        // Not for good: what's in the file counts as the app's own, so a rescan can replace it
-                        now = now.copy(mtime = modifiedOf(p) ?: m, inFile = change,
-                            wrote = if (mood == null) "" else now.wrote)
-                    }
-                }
-                synchronized(lock) { known[p] = now }
-            }
-            // Your fix teaches the songs that sound like it, and the artist's others, a little (see [learn]).
-            runCatching { learn() }.onFailure { Crashes.caught(it) }
-            save()
-            wrote to skipped
-        }) { r, _ ->
+        Music.bg({ pickNow(paths, mood) }) { r, _ ->
             version++
             val (wrote, skipped) = r ?: (0 to 0)
             Music.toast((if (mood == null) "Mood taken off" else if (';' in mood) "Moods: ${mood.replace(";", ", ")}" else "Mood: $mood") +
@@ -2028,6 +2009,64 @@ object Moods {
                 (if (wrote > 0) " (written into ${"%,d".format(wrote)} file${if (wrote != 1) "s" else ""})" else "") +
                 (if (skipped > 0) ". The playing song's file is left as it is" else ""))
         }
+    }
+
+    /** (blocking) The picking itself: each song given mood (into its file too, but the playing one's), and saved.
+     *  How many files were written, and how many left (playing). */
+    private fun pickNow(paths: List<Pair<String, Track>>, mood: String?): Pair<Int, Int> {
+        val playing = runCatching { Music.current()?.let { pathOf(it) } }.getOrNull()
+        var wrote = 0; var skipped = 0
+        for ((p, t) in paths) {
+            val m = runCatching { modifiedOf(p) }.getOrNull() ?: continue
+            val e = fresh(p, t, m)
+            var now = e.copy(picked = mood.orEmpty(), soft = "")
+            // Into the file: the new mood, or (taken off) the file's MOOD if it was this one, so it's worked out again.
+            val change = when {
+                mood != null -> mood.takeIf { it != e.inFile }
+                e.inFile.isNotEmpty() && e.inFile == e.own -> ""
+                else -> null
+            }
+            if (change != null && canWrite(p)) {
+                if (p == playing) skipped++
+                else if (runCatching { writeMoodTo(p, change) }.getOrDefault(false)) {   // only the mood changes
+                    wrote++
+                    // Not for good: what's in the file counts as the app's own, so a rescan can replace it
+                    now = now.copy(mtime = modifiedOf(p) ?: m, inFile = change,
+                        wrote = if (mood == null) "" else now.wrote)
+                }
+            }
+            synchronized(lock) { known[p] = now }
+        }
+        // Your fix teaches the songs that sound like it, and the artist's others, a little (see [learn]).
+        runCatching { learn() }.onFailure { Crashes.caught(it) }
+        save()
+        return wrote to skipped
+    }
+
+    /** (8.4.55, the owner's: mood examples made on the phone, synced) (blocking) The mood examples that came from the
+     *  other device with a sync, given to the songs here as if made here: a "wrong" one's moods picked, a "right" one
+     *  looked right. Before the moods are sent back, so the other device gets them too. How many songs. */
+    fun takeExamples(came: List<MoodExampleRules.Example>): Int {
+        if (came.isEmpty()) return 0
+        load()
+        val byKey = HashMap<Pair<String, String>, MutableList<Pair<String, Track>>>()
+        for (t in runCatching { moodSongs() }.getOrDefault(emptyList())) {
+            val p = pathOf(t) ?: continue
+            if (t.title.isBlank()) continue
+            byKey.getOrPut(statsKey(t.title, t.artist)) { ArrayList() } += p to t
+        }
+        var n = 0
+        val right = ArrayList<Track>()
+        for ((moods, list) in came.filter { !it.right }.groupBy { MoodExampleRules.moodsOf(it) }) {
+            if (moods.isEmpty()) continue
+            val paths = list.flatMap { byKey[it.key].orEmpty() }.distinctBy { it.first }
+            if (paths.isEmpty()) continue
+            pickNow(paths, moods.joinToString(";")); n += paths.size
+        }
+        for (e in came.filter { it.right }) byKey[e.key]?.let { l -> right += l.map { it.second }; n += l.size }
+        if (right.isNotEmpty()) runCatching { looksRightAll(right) }
+        if (n > 0) { examplesTaken++; Music.scope.launch { version++ } }
+        return n
     }
 
     // ---- moods into the files ----
@@ -2176,13 +2215,15 @@ object Moods {
         for (t in runCatching { moodSongs() }.getOrDefault(emptyList())) {
             val p = pathOf(t) ?: continue
             if (!seen.add(p)) continue
-            val e = synchronized(lock) { known[p] } ?: continue
+            // (8.4.55, the owner's: a few songs kept other moods than the PC's after a sync) a sync sends every song,
+            // one with no moods too (and one never read here): the other device then has none for it either
+            val e = synchronized(lock) { known[p] } ?: if (forSync) MoodEntry() else continue
             // only a guess from the genre: nothing to keep ((8.4.23) a sync sends it too: the other device then shows
             // exactly the moods this one does)
             if (!forSync && !(e.heard || e.confirmed.isNotEmpty() || e.kept.isNotEmpty() || e.lyr.isNotEmpty())) continue
             val j = judged(t)
             val s = j.moods
-            if (s.isEmpty() && e.lyr.isEmpty()) continue
+            if (!forSync && s.isEmpty() && e.lyr.isEmpty()) continue
             out += MoodBackupSong(t.title, t.artist, t.album, t.duration, s.map { it.first }, if (s.isEmpty()) 0.0 else j.confidence, e.full,
                 e.picked.isNotEmpty(), e.sound, e.lyr, e.tidalBpm, e.tempoAt, e.bpmHeard)   // (8.4.2: only your own picks, not moods found in a file, go as yours)
         }
@@ -2464,7 +2505,8 @@ object Moods {
             val notYours = e?.picked.isNullOrEmpty()
             // (8.4.2, the owner's: the moods are edited on the main device) From the main device its moods always win,
             // over this device's own picks too (Tags match used to mark thousands of songs here as picked, freezing them)
-            val better = b.moods.isNotEmpty() && (fromMain || (fillOnly && empty) || ((notYours || b.picked) &&
+            // (8.4.55) from the main device, every song: one it has no moods for has none here either
+            val better = (fromMain && MoodMatch.takes) || b.moods.isNotEmpty() && ((fillOnly && empty) || ((notYours || b.picked) &&
                 (e == null || (!e.heard && e.confirmed.isEmpty()) || (b.picked && e.picked.isEmpty()))))
             val words = wordsBetter   // its words' mood, read before
             // (8.4.32, the owner's) Tidal's tempo, looked up on the other device: not asked again here
@@ -2478,7 +2520,7 @@ object Moods {
                     len = t.duration, picked = if (b.picked) b.moods.joinToString(";") else if (fromMain) "" else base.picked, kept = b.moods, keptSure = b.sure,
                     // (8.4.23, the owner's: "shouldn't the moods be the exact same") a mood picked here until a rescan
                     // (the quiz, Not this mood) went ahead of the main device's: from the main device, its moods win
-                    soft = if (fromMain) "" else base.soft,
+                    soft = if (fromMain) "" else base.soft, main = fromMain,
                     rules = if (fromMain) RULES_NOW else base.rules,
                     looked = base.looked && base.mtime == m,
                     bpmHeard = if (b.sound != null) b.bpmHeard else base.bpmHeard)).let { x0 ->
@@ -2505,7 +2547,7 @@ object Moods {
                 val t = byPath[p] ?: continue
                 val shown = judge(t, p).moods.map { it.first }
                 val sent = MoodRules.canonAll(b.moods).take(MoodRules.MOST_TAGGED)
-                if (b.moods.isEmpty() || shown == sent) continue
+                if (shown == sent) continue
                 val e = synchronized(lock) { known[p] }
                 val why = when {
                     e?.picked?.isNotEmpty() == true -> "picked here for good"
@@ -2517,6 +2559,12 @@ object Moods {
             if (off.isNotEmpty()) Crashes.note("Moods match: %,d song%s show other moods than the %s's: ".format(off.size, if (off.size != 1) "s" else "", MoodMatch.mainName) +
                 off.take(15).joinToString("; "))
         }.onFailure { Crashes.caught(it, "Moods match: the check") }
+        // (8.4.55, the owner's: "every single mood should be the exact same number") the songs with moods here that the
+        // main device hasn't got (only on this device): they keep their own, so the counts can differ by those
+        if (fromMain && justSynced) runCatching {
+            val only = songs.filter { (p, t) -> p !in got && judge(t, p).moods.isNotEmpty() }.map { it.second }
+            if (only.isNotEmpty()) Crashes.note(MoodMatchRules.onlyHere(only.size, MoodMatch.mainName, only.take(15).map { "${it.title} · ${it.artist}" }))
+        }.onFailure { Crashes.caught(it, "Moods match: songs only here") }
         if (n > 0 || tempos > 0) save()
         // (8.4.21) what became of the other device's moods, always said (a sync that gave none used to say nothing)
         val other = if (MoodMatch.here == "phone") "PC" else "phone"
