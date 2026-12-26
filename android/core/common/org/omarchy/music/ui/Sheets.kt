@@ -1780,11 +1780,7 @@ private fun PlaybackLines(ui: Ui) {
         Box(Modifier.width(110.dp)) { Field(wakeTime, "7:30") { wakeTime = it.take(5); PR.setText(W.TIME, wakeTime) } }
         ChoicePill(listOf("" to "Your songs, shuffled") + Music.lists.all().filter { it.smart == null }.map { it.id to it.name }, wakeWhat) { wakeWhat = it; PR.setText(W.WHAT, it) }
     }
-    // New releases looked for by the app itself, once a day
-    var relAuto by remember { mutableStateOf(PR.on(org.omarchy.music.NewReleases.AUTO)) }
-    Line("New releases by themselves", "", relAuto) {
-        Switch(relAuto, { relAuto = it; PR.set(org.omarchy.music.NewReleases.AUTO, it) }, colors = swColors())
-    }
+    // ((8.4.57, the owner's) "New releases by themselves" is gone: New releases only looks when you press Refresh…)
     }
 }
 

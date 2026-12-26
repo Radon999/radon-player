@@ -1143,8 +1143,8 @@ private fun ColumnScope.ReleasesWidget() {
     Spacer(Modifier.height(4.dp))
     if (list.isEmpty()) {
         Text("Nothing new found for this", style = wTitle)
-        Text("Open New releases in the app and press Refresh… to look at what your artists put out lately, or switch on " +
-            "New releases by themselves in Settings › Playback to have it look once a day.", style = wSub, modifier = Modifier.padding(top = 4.dp))
+        Text("Open New releases in the app and press Refresh… to look at what your artists put out lately. " +
+            "It only looks when you press it: the list stays as it is until then.", style = wSub, modifier = Modifier.padding(top = 4.dp))
         Spacer(Modifier.weight(1f))
         Row { WPill("Open New releases", strong = true) { Instance.act(listOf("show", "new releases")) } }
         return

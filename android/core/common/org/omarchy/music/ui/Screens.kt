@@ -2544,9 +2544,8 @@ fun androidx.compose.foundation.lazy.LazyListScope.newReleasesView(ui: Ui) {
         val kinds = mapOf("album" to "Album", "single" to "Single", "ep" to "EP")
         item {
             Section((if (nr.favView()) "FAVORITES' BELL" else "THE BELL") + if (told.isEmpty()) " · NOTHING NEW FOUND YET" else " · ${told.size} FOUND FOR YOU · NEWEST FIRST")
-            if (told.isEmpty()) Empty("Nothing under the bell yet", "With New releases by themselves switched on (Settings › Playback), the app looks once a day, " +
-                "while it is open, at what your artists put out in the last week: the artists of the songs you have as files or downloads, and of the songs in " +
-                "your Radon Player playlists. What it finds is listed here, each release once, and the bell shows how many are new. ${TAP.cap()} the bell again for the tabs.")
+            if (told.isEmpty()) Empty("Nothing under the bell yet", "The app used to look once a day by itself and list what it found here. " +
+                "Since 8.4.57 nothing is looked for by itself: New releases only looks when you press Refresh…, and the list stays as it is until then. ${TAP.cap()} the bell again for the tabs.")
             else Row(Modifier.padding(horizontal = 12.dp, vertical = 2.dp)) { Pill("Clear the bell", quiet = true) { nr.clearBell() } }
         }
         items(told.size, key = { "nrb-${nr.key(told[it])}-$it" }) { i ->
@@ -3325,7 +3324,8 @@ internal const val WAKE_LISTENING_INFO = "On: the microphone is listened to all 
     "from the device for as long as Hands-free is on, with the screen off too, so it uses battery all day.\n\n" +
     "Off: this is to save battery. Nothing is listened to until you press a button, and hands-free works the same from " +
     "there: a beep, and the DJ listens.\n\n" +
-    "• Pause, then press Next: in the app, on headphones, in the car, on a speaker or the lock screen.\n" +
+    "• Pause, then press Next: in the app, on headphones, in the car, on a speaker or the lock screen (this works with " +
+    "Hands-free off too).\n" +
     "• Next, then Previous within two seconds: on headphones, in the car or on a speaker (not in the app, where you may " +
     "just be going forward and back through songs).\n\n" +
     "Everything you can say is the same either way."

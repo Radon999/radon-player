@@ -29,8 +29,14 @@ object PowerRules {
 
     /** When to ask the PC again after it didn't answer failures times in a row (it's off, or you're away from it): on the
      *  screen after [SYNC_RETRY_MS]; off it two minutes, then four, then every five. */
-    fun syncRetryMs(failures: Int, shown: Boolean): Long =
-        if (shown) SYNC_RETRY_MS else minOf(5 * 60_000L, SYNC_ASK_AWAY_MS shl (failures - 1).coerceIn(0, 2))
+     *  (8.4.57, the owner's: the app used a lot of mobile data and battery) Off the screen on mobile data ([metered]), away
+     *  from the PC: two minutes, four, eight, sixteen, then every half hour (each asking wakes the phone's radio for a PC
+     *  that isn't there). A PC that does answer (through a VPN, say) is asked every two minutes as before, and the app
+     *  back on the screen asks at once. */
+    fun syncRetryMs(failures: Int, shown: Boolean, metered: Boolean = false): Long =
+        if (shown) SYNC_RETRY_MS
+        else if (metered) minOf(30 * 60_000L, SYNC_ASK_AWAY_MS shl (failures - 1).coerceIn(0, 4))
+        else minOf(5 * 60_000L, SYNC_ASK_AWAY_MS shl (failures - 1).coerceIn(0, 2))
 
     /** Whether to ask the PC now. nextCheck: when the next question was planned (0: one is wanted at once, as just
      *  after pairing or a playlist made synced; later after the PC didn't answer, see [syncRetryMs]); askedAt: when it

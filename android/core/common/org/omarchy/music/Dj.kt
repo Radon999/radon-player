@@ -567,8 +567,15 @@ object Dj {
     private fun radio(seed: Track, key: String): List<Track> {
         val src = Music.sources[key] ?: return emptyList()
         if (key == "tidal" && !src.signedIn) return emptyList()
-        return runCatching { src.radio(seed) }.getOrDefault(emptyList())   // the other service, then
+        // (8.4.57) kept for a few days (DjKept): not asked of the service again for every set
+        return DjKept.songs("radio:$key:${seed.id}") { runCatching { src.radio(seed) }.getOrNull()?.let { "" to it } }?.second ?: emptyList()   // the other service, then
     }
+
+    /** (blocking) An artist's name as the service writes it and their top songs, kept for a few days (DjKept): the whole
+     *  artist page was fetched again for every set that looked at them. Null when they can't be found. */
+    private class ArtistTop(val name: String, val top: List<Track>)
+    private fun artistTop(name: String): ArtistTop? =
+        DjKept.songs("artist:" + norm(name)) { runCatching { Music.artistInfo(name, null) }.getOrNull()?.let { it.name to it.top } }?.let { ArtistTop(it.first, it.second) }
 
     /** The services new songs come from: Tidal and YouTube Music both, when both are there. */
     private fun services() = listOfNotNull("tidal".takeIf { Music.sources["tidal"]?.signedIn == true }, "ytm")
@@ -788,7 +795,7 @@ object Dj {
                 if (fresh.size < 2 && !noKey) for ((name, _) in artistsForYou(taste).take(8)) {
                     if (fresh.size >= 3) break
                     if (artistMoods(name).take(2).none { it in group }) continue
-                    val info = runCatching { Music.artistInfo(name, null) }.getOrNull() ?: continue
+                    val info = artistTop(name) ?: continue
                     fresh += Signals.djNew(null, info.top.filter { newToYou(it, notNew) }).take(1)
                 }
             }
@@ -876,7 +883,7 @@ object Dj {
 
     private fun setDeep(taste: Taste): Pair<List<Track>, String>? {
         for (name in taste.artists.take(10).shuffled().take(3)) {
-            val info = runCatching { Music.artistInfo(name, null) }.getOrNull() ?: continue   // the next artist
+            val info = artistTop(name) ?: continue   // the next artist
             val known = known(taste) + used
             val songs = Signals.djNew(null, info.top.filter { newToYou(it, known) }).take(SET)
             val who = info.name.ifEmpty { name }
@@ -1350,7 +1357,7 @@ object Dj {
         val known = known(taste) + used
         val picked = ArrayList<Pair<String, List<String>>>(); val songs = ArrayList<Track>()
         for ((name, because) in artistsForYou(taste).filter { norm(it.first) !in introduced }.take(12).shuffled()) {
-            val info = runCatching { Music.artistInfo(name, null) }.getOrNull() ?: continue
+            val info = artistTop(name) ?: continue
             val top = Signals.djNew(null, info.top.filter { newToYou(it, known) }).take(3)
             if (top.size < 2) continue
             picked += (info.name.ifEmpty { name }) to because; songs += top
@@ -2176,7 +2183,7 @@ object Dj {
             if (info != null && norm(info.name.replace(the, "")) == norm(words.replace(the, ""))) who = info.name
         }
         if (who != null) {
-            val info = runCatching { Music.artistInfo(who, null) }.getOrNull()
+            val info = artistTop(who)
             val theirs = taste.mine.values.filter { t -> norm(who) in splitArtists(t.artist).map { norm(it) } }
             val songs = pick(pick(theirs, 2, used) + (info?.top ?: emptyList()), SET, used)
             if (songs.isNotEmpty()) return Built("ask", songs, "${info?.name?.ifEmpty { null } ?: who}, coming up: some you know, and some you might not.")

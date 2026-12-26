@@ -17,12 +17,13 @@ object PlayButtonRules {
         !remote && hasSong && sinceNextMs in 0..NEXT_PREV_MS
     const val NEXT_PREV_MS = 2000L
 
-    /** (8.4.57, the owner's) The app's own Next button, paused, with Hands-free on: the DJ listens, as pause then Next on
-     *  the headphones does (with the wake word's listening off it is how hands-free is reached without headphones).
-     *  With Hands-free off the app's Next skips as always, paused or not. Next then Previous stays the headphones', the
-     *  car's and a speaker's only: in the app you may go forward and back through songs without wanting the DJ. */
-    fun appNextWakes(handsFree: Boolean, remote: Boolean, paused: Boolean, djTalking: Boolean, hasSong: Boolean): Boolean =
-        handsFree && nextWakes(remote, paused, djTalking, hasSong)
+    /** (8.4.57, the owner's: "pausing and skipping in the base app will always activate hands-free now, even if that
+     *  setting is on or off") The app's own Next button, paused: the DJ listens, as pause then Next on the headphones
+     *  does, with Hands-free on or off (with the wake word's listening off it is how hands-free is reached without
+     *  headphones). Next then Previous stays the headphones', the car's and a speaker's only: in the app you may go
+     *  forward and back through songs without wanting the DJ. */
+    fun appNextWakes(remote: Boolean, paused: Boolean, djTalking: Boolean, hasSong: Boolean): Boolean =
+        nextWakes(remote, paused, djTalking, hasSong)
 }
 
 object CastRules {
