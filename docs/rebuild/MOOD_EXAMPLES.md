@@ -362,3 +362,6 @@ How it runs (agreed 26 Dec): a test build (ci/CANDIDATE, not a release) with a B
 on their PC with their own key (never used by Claude). Only the held-out test songs are scanned (about a fifth of the
 library, so about a fifth of a full scan's cost, shown before it starts). Two runs on the SAME test songs: Cheapest
 model, then free (no AI), so the two scores compare fairly. Nothing written; back to the release afterwards.
+Once both runs are done (the owner asked, 26 Dec): a comparison of the two, side by side: each score (exact / close /
+wrong, overall and per mood), and the songs where they differ: the ones only the AI got right, the ones only the free
+scan got right, and the ones both got wrong. Kept in the test build, so the first run's results wait for the second.
