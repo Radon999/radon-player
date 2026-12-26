@@ -15,6 +15,12 @@ object MoodMatchRules {
             n, if (n != 1) "s" else "", if (n != 1) "are" else "is", main, if (n != 1) "they" else "it", if (n != 1) "" else "s", if (n != 1) "their" else "its") +
             some.joinToString("; ")
 
+    /** (8.4.56) The moods whose counts differ here from the main device's after a sync: (mood, here, there). */
+    fun countsApart(apart: List<Triple<String, Int, Int>>, main: String): String =
+        "Moods match: these moods hold a different number of songs here than on the $main: " +
+            apart.joinToString("; ") { (m, here, there) -> "%s %,d here, %,d on the %s".format(m, here, there, main) } +
+            " (the songs behind it are in the notes beside this one)"
+
     /** This device's moods are the ones kept (it never takes the other's). */
     fun leads(on: Boolean, main: String, here: String): Boolean = on && main == here
 

@@ -46,4 +46,13 @@ class MoodBackupTest {
         assertFalse("empty" in got)                      // nothing to give
         assertFalse("x" in MoodBackup.match(saved, listOf(MoodSongHere("x", "Old Song (Live)", "Band", "", 250.0))))
     }
+
+    /** (8.4.56) A sync from the main device: a song it has no moods for is matched too (so it has none here either),
+     *  and one with moods goes first when two copies are otherwise alike. */
+    @Test fun syncMatchesSongsWithNoMoods() {
+        val sync = MoodBackup.match(saved, listOf(MoodSongHere("empty", "Nothing", "Band", "", 100.0)), withEmpty = true)
+        assertEquals(emptyList<String>(), sync["empty"]!!.moods)
+        val two = listOf(MoodBackupSong("Twin", "Band", "", 150.0, emptyList()), MoodBackupSong("Twin", "Band", "", 150.0, listOf("Calm")))
+        assertEquals("Calm", MoodBackup.match(two, listOf(MoodSongHere("t", "Twin", "Band", "", 150.0)), withEmpty = true)["t"]!!.moods[0])
+    }
 }

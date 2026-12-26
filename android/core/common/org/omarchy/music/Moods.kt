@@ -2482,7 +2482,7 @@ object Moods {
         val songs = runCatching { moodSongs() }.getOrDefault(emptyList()).mapNotNull { t -> pathOf(t)?.let { it to t } }.distinctBy { it.first }
         if (songs.isEmpty()) return   // your music isn't read yet: next time
         val byPath = songs.toMap()
-        val got = MoodBackup.match(saved, songs.map { (p, t) -> MoodSongHere(p, t.title, t.artist, t.album, t.duration) })
+        val got = MoodBackup.match(saved, songs.map { (p, t) -> MoodSongHere(p, t.title, t.artist, t.album, t.duration) }, withEmpty = fromMain && MoodMatch.takes)
         var n = 0
         var tempos = 0   // (8.4.32) songs given the other device's look-up of Tidal's tempo (or moods)
         var mine0 = 0   // (8.4.21) songs left alone: they have moods of their own here (the main device)
@@ -2567,6 +2567,15 @@ object Moods {
             val only = songs.filter { (p, t) -> p !in got && judge(t, p).moods.isNotEmpty() }.map { it.second }
             if (only.isNotEmpty()) Crashes.note(MoodMatchRules.onlyHere(only.size, MoodMatch.mainName, only.take(15).map { "${it.title} · ${it.artist}" }))
         }.onFailure { Crashes.caught(it, "Moods match: songs only here") }
+        // (8.4.56, the owner's: "every single mood should be the exact same number") each mood's count here against the
+        // main device's, as it sent them: the moods that differ, in Settings › Problems
+        if (fromMain && justSynced) runCatching {
+            val there = HashMap<String, Int>(); val here = HashMap<String, Int>()
+            for (b in saved) for (m in MoodRules.canonAll(b.moods).distinct().take(MoodRules.MOST_TAGGED)) there[m] = (there[m] ?: 0) + 1
+            for ((p, t) in songs) for (m in judge(t, p).moods.map { it.first }.distinct()) here[m] = (here[m] ?: 0) + 1
+            val apart = MoodRules.ALL.filter { (here[it] ?: 0) != (there[it] ?: 0) }
+            if (apart.isNotEmpty()) Crashes.note(MoodMatchRules.countsApart(apart.map { Triple(it, here[it] ?: 0, there[it] ?: 0) }, MoodMatch.mainName))
+        }.onFailure { Crashes.caught(it, "Moods match: the counts") }
         if (n > 0 || tempos > 0) save()
         // (8.4.21) what became of the other device's moods, always said (a sync that gave none used to say nothing)
         val other = if (MoodMatch.here == "phone") "PC" else "phone"

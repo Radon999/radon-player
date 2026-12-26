@@ -44,4 +44,11 @@ class MoodExamplesSyncTest {
         val t = MoodMatchRules.onlyHere(2, "PC", listOf("A · B", "C · D"))
         assertTrue(t, "2 songs with moods here are not on the PC" in t && "A · B; C · D" in t)
     }
+
+    /** (8.4.56) The moods whose counts differ after a sync, in Problems. */
+    @Test fun countsApartWords() {
+        org.junit.Assert.assertEquals("Moods match: these moods hold a different number of songs here than on the PC: Happy 601 here, 599 on the PC; " +
+            "Sad 1,214 here, 1,213 on the PC (the songs behind it are in the notes beside this one)",
+            MoodMatchRules.countsApart(listOf(Triple("Happy", 601, 599), Triple("Sad", 1214, 1213)), "PC"))
+    }
 }

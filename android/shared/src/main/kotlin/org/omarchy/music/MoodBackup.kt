@@ -28,9 +28,15 @@ object MoodBackup {
     private fun near(a: Double, b: Double) = a <= 0 || b <= 0 || kotlin.math.abs(a - b) <= SLACK
 
     /** {song here's key: its backed-up moods}, for the songs here the backup has. */
-    fun match(saved: List<MoodBackupSong>, here: List<MoodSongHere>): Map<String, MoodBackupSong> {
-        val exact = saved.filter { it.moods.isNotEmpty() || it.lyrics.isNotEmpty() }.groupBy { norm(cleanTitle(it.title)) to artistKey(it.artist) }
-        val bare = saved.filter { (it.moods.isNotEmpty() || it.lyrics.isNotEmpty()) && it.duration > 0 }.groupBy { norm(bareTitle(it.title)) to artistKey(it.artist) }
+    fun match(saved: List<MoodBackupSong>, here: List<MoodSongHere>, withEmpty: Boolean = false): Map<String, MoodBackupSong> {
+        // (8.4.56, the owner's: after a sync the phone still had a few more songs in Happy, Energetic… than the PC) a
+        // song sent with no moods (8.4.55: a sync sends those too, so the other device has none for it either) was left
+        // out here, so the song kept its own moods on the phone. [withEmpty] (a sync from the main device): every song
+        // sent is matched; one with moods still goes first when two are otherwise alike. (A backup restored still gives
+        // only what it has.)
+        val gives = saved.filter { withEmpty || it.moods.isNotEmpty() || it.lyrics.isNotEmpty() }
+        val exact = gives.groupBy { norm(cleanTitle(it.title)) to artistKey(it.artist) }
+        val bare = gives.filter { it.duration > 0 }.groupBy { norm(bareTitle(it.title)) to artistKey(it.artist) }
         val out = HashMap<String, MoodBackupSong>()
         for (h in here) {
             val a = artistKey(h.artist)
@@ -45,6 +51,7 @@ object MoodBackup {
             out[h.key] = cands.maxWith(compareBy<MoodBackupSong>(
                 { album.isNotEmpty() && albumBase(it.album) == album },        // the same album
                 { if (it.duration > 0 && h.duration > 0) -kotlin.math.abs(it.duration - h.duration) else -SLACK },   // the closest length
+                { it.moods.isNotEmpty() || it.lyrics.isNotEmpty() },            // one with something to give
                 { it.picked }, { it.full }, { it.sure }))
         }
         return out
