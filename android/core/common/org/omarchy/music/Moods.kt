@@ -2048,6 +2048,8 @@ object Moods {
      *  looked right. Before the moods are sent back, so the other device gets them too. How many songs. */
     fun takeExamples(came: List<MoodExampleRules.Example>): Int {
         if (came.isEmpty()) return 0
+        // the file for Claude (the PC's mood-examples.json) saved again with them, and the screens told
+        runCatching { MoodExamples.saveForClaude(); MoodExamples.touched() }.onFailure { Crashes.caught(it, "Mood examples: the file for Claude") }
         load()
         val byKey = HashMap<Pair<String, String>, MutableList<Pair<String, Track>>>()
         for (t in runCatching { moodSongs() }.getOrDefault(emptyList())) {
