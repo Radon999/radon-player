@@ -1064,6 +1064,7 @@ object Sync {
         runCatching { PlaySorts.forgetPlaylistSorts() }
         runCatching { MusicTools.init() }
         Music.applySound()
+        runCatching { WakeWord.sync() }
     }
 
     private fun applyState(st: JsonObject) {

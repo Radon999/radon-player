@@ -39,7 +39,10 @@ object WakeWord {
     }
 
     @Volatile private var running: Thread? = null
-    @Volatile private var stopping = false
+    /** (9.0.1, the owner's: "it beeps twice… as if it is listening for two different systems") Which listener is the
+     *  one: each has its own number and goes on only while it is the newest, so there is never a second one hearing
+     *  the same words (a listener switched off and on again quickly used to be left running beside the new one). */
+    private val turn = java.util.concurrent.atomic.AtomicInteger(0)
     @Volatile private var fetching = false
     /** The DJ's own listening (an answer, a command after the beep): the microphone is let go meanwhile. */
     private val holds = java.util.concurrent.atomic.AtomicInteger(0)
@@ -60,18 +63,15 @@ object WakeWord {
         if (!WakeListen.allowed()) { stop(); status = "Hands-free needs the microphone: allow it, then switch Hands-free on again"; return }
         if (!ready()) { fetch(); return }
         if (running?.isAlive == true) return
-        stopping = false
+        val mine = turn.incrementAndGet()
         val dir = modelDir()
         val words = java.io.File(home(), WakeRules.KEYWORDS_FILE).apply { writeText(WakeRules.keywordsText()) }
         status = "Listening for “Hey DJ, listen”"
         running = Thread({
             try {
-                WakeListen.run(dir, words, stop = { stopping || !listens }, paused = { holds.get() > 0 || DjDirector.djTalking }) { keyword ->
-                    val now = System.currentTimeMillis()
-                    if (WakeRules.wakeOf(keyword) != null && now - lastWake > WakeRules.QUIET_MS && holds.get() == 0) {
-                        lastWake = now
+                WakeListen.run(dir, words, stop = { turn.get() != mine || !listens }, paused = { holds.get() > 0 || DjDirector.djTalking || DjDirector.hearing > 0 }) { keyword ->
+                    if (WakeRules.wakeOf(keyword) != null && turn.get() == mine && listens)
                         Music.scope.launch(kotlinx.coroutines.Dispatchers.Main) { woke() }
-                    }
                 }
             } catch (e: Throwable) {
                 Crashes.caught(e)
@@ -80,11 +80,12 @@ object WakeWord {
         }, "wake-words").apply { isDaemon = true; priority = Thread.NORM_PRIORITY - 1; start() }
     }
 
-    fun stop() { stopping = true; running = null }
+    fun stop() { turn.incrementAndGet(); running = null }
 
     /** (8.4.34, the owner's) Pause then Next (headphones, the car, the lock screen): as if "Hey DJ" was said (Hands-free
      *  on or not). The music, paused for it, plays again once you've spoken (unless you said to pause). */
     fun wokeByButton() {
+        if (DjDirector.hearing > 0) return   // (9.0.1) it is listening already: one listening at a time
         PlaybackCore.step("hands-free: pause then Next")
         if (!runCatching { WakeListen.allowed() }.getOrDefault(false)) {
             Music.toast("To talk to the DJ, allow the microphone: DJ tab › Hands-free"); return
@@ -94,6 +95,10 @@ object WakeWord {
 
     /** A wake word: a beep, the command heard, done. */
     private fun woke() {
+        // (9.0.1) on the main thread, so one at a time: not while it is listening already, nor just after
+        val now = System.currentTimeMillis()
+        if (!listens || DjDirector.hearing > 0 || holds.get() > 0 || now - lastWake <= WakeRules.QUIET_MS) return
+        lastWake = now
         PlaybackCore.step("hands-free: a wake word")
         DjDirector.voiceListen { heard -> VoiceCommands.heard(heard) }
     }

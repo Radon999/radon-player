@@ -35,7 +35,8 @@ object VoiceCommands {
             return
         }
         if (m != null) { multiHeard(m, said); return }
-        if (said.isNullOrBlank()) { PlaybackCore.step("hands-free: nothing heard after the beep"); return }
+        // (9.0.1, the owner's: "it should only beep once when it fails, and that would be at the end") nothing was said
+        if (said.isNullOrBlank()) { PlaybackCore.step("hands-free: nothing heard after the beep"); runCatching { Voice.beep() }; return }
         // "multi-queue (play Drew by Hoax…)": song after song, until "stop listening"
         MultiQueueRules.start(said)?.let { rest ->
             PlaybackCore.step("hands-free: multi-queue")
