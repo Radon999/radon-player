@@ -44,9 +44,32 @@ object LibraryFind {
         if (artist.isNotBlank()) {
             val theirs = songs.indices.filter { byArtist(artist, songs[it].artist) }
             SoundAlike.best(title, theirs.map { songs[it].title })?.let { return theirs[it] }
+            // (9.0.2) the same without a "(feat. …)" or "- Remastered" in the way
+            SoundAlike.best(title, theirs.map { cleanTitle(songs[it].title) })?.let { return theirs[it] }
             // (8.4.36) looser, among that artist's songs only ("Sagu", "Sardu" by Hoax: Soju, as the PC heard it)
             SoundAlike.bestLoose(title, theirs.map { cleanTitle(songs[it].title) })?.let { return theirs[it] }
         }
+        // (9.0.2, the owner's: "if it hears An American Dream by Hoax, it should still know that that is Un-American
+        // Dream by Hoax") the title and the artist both a little off as heard: the song whose title is nearly the one
+        // said, by an artist whose name sounds something like the one said
+        if (artist.isNotBlank()) {
+            songs.indices.map { it to SoundAlike.similar(title, cleanTitle(songs[it].title)) }
+                .filter { (i, s) -> s >= NEAR_TITLE && SoundAlike.loose(artist, songs[i].artist) >= 0.45 }
+                .maxByOrNull { it.second }?.let { return it.first }
+        }
         return null
+    }
+
+    /** A title this near the one said (letter for letter, 0 to 1) is taken as it: "an american dream" for
+     *  "Un-American Dream", a letter or two in a title of some length. */
+    const val NEAR_TITLE = 0.85
+
+    /** (9.0.2) Said without an artist, and no song of yours has just that title: the songs whose title is nearly it
+     *  (the nearest first). Only for a title of some length: a short one is too easily another word. */
+    fun nearTitles(title: String, songs: List<Song>): List<Int> {
+        val want = titleKey(title)
+        if (want.replace(" ", "").length < 8) return emptyList()
+        return songs.indices.map { it to SoundAlike.similar(want, titleKey(songs[it].title)) }
+            .filter { it.second >= NEAR_TITLE }.sortedByDescending { it.second }.map { it.first }
     }
 }

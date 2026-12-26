@@ -440,6 +440,8 @@ object VoiceCommands {
             .distinctBy { it.id }
         if (artistToo && mine.any { SpokenNumbers.key(WholeArtists.lead(it.artist)) == want }) return emptyList()
         val own = mine.filter { same(it) || LibraryFind.titleKey(it.title) == LibraryFind.titleKey(title) }
+            // (9.0.2, the owner's) none of just that title: the ones nearly it ("an american dream": Un-American Dream)
+            .ifEmpty { LibraryFind.nearTitles(title, mine.map { LibraryFind.Song(it.title, it.artist) }).map { mine[it] } }
         PlaybackCore.step("songs of yours called \"${title.take(40)}\": ${own.size}")
         return own.distinctBy { norm(WholeArtists.lead(it.artist)) }.take(5)
     }

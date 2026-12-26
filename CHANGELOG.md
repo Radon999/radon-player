@@ -4,6 +4,11 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 9.0.2: No more burst of beeps while the DJ waits, and songs found when heard a little off (Android, Windows and Linux)
+
+- **No burst of beeps while the DJ waits for you (phone):** a few seconds into a silence the phone made a run of beeps. They were Android's own speech recognition sounds, made each time it was started again, and it could be started several times a second. Those sounds are now quiet while the DJ listens (media and notification sounds are muted for those seconds, then put back), and it is started again far less often. You hear the app's beep when it starts listening and one more if it heard nothing.
+- **A song found when its name is heard a little off:** "An American Dream by Hoax" now finds Un-American Dream. A title within a letter or two of one of your songs is taken as that song, with the artist's name heard a little off too, or with no artist said (for a title of some length).
+
 ## 9.0.1: Hands-free listens once, and only when it is on (Android, Windows and Linux)
 
 - **One wake word listener, never two:** saying "Hey DJ, listen" could be heard twice at once, which gave two beeps and then a string of beeps when nothing was said. There is now only ever one listener, and only one listening at a time.
