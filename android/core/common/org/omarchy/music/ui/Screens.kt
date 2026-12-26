@@ -2550,7 +2550,7 @@ fun androidx.compose.foundation.lazy.LazyListScope.newReleasesView(ui: Ui) {
         item {
             Section((if (nr.favView()) "FAVORITES' BELL" else "THE BELL") + if (told.isEmpty()) " · NOTHING NEW FOUND YET" else " · ${told.size} FOUND FOR YOU · NEWEST FIRST")
             if (told.isEmpty()) Empty("Nothing under the bell yet", "The app used to look once a day by itself and list what it found here. " +
-                "Since 8.4.57 nothing is looked for by itself: New releases only looks when you press Refresh…, and the list stays as it is until then. ${TAP.cap()} the bell again for the tabs.")
+                "Since 9.0 nothing is looked for by itself: New releases only looks when you press Refresh…, and the list stays as it is until then. ${TAP.cap()} the bell again for the tabs.")
             else Row(Modifier.padding(horizontal = 12.dp, vertical = 2.dp)) { Pill("Clear the bell", quiet = true) { nr.clearBell() } }
         }
         items(told.size, key = { "nrb-${nr.key(told[it])}-$it" }) { i ->
