@@ -35,7 +35,9 @@ object ReleaseRules {
 
     /** A service's search: of a song found in its single's version and in its album's or EP's, only the release's;
      *  and the single itself is not listed among the albums. What isn't on a release is left as it is. */
-    fun search(found: Found): Found {
+    fun search(found0: Found): Found {
+        // (9.0.1) one artist under several of the service's profiles: listed once
+        val found = found0.copy(artists = SearchArtistRules.once(found0.artists) { it.title })
         val held = found.songs.filter { onARelease(it) }.mapTo(HashSet()) { statsKey(it.title, it.artist) to songKey(it.title).second }
         if (held.isEmpty()) return found
         fun key(t: Track) = statsKey(t.title, t.artist) to songKey(t.title).second
