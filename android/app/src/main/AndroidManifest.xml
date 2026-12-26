@@ -116,6 +116,20 @@
             android:theme="@style/Theme.OmarchyMusic">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" /></intent-filter>
         </activity>
+        <!-- A setting's switch (9.0): one setting each, picked as the widget is added. -->
+        <receiver android:name=".SwitchWidget" android:exported="false" android:label="Setting switch">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_switch" />
+        </receiver>
+        <activity
+            android:name=".SwitchWidgetSetup"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=".widgetsetup"
+            android:label="Pick a setting"
+            android:theme="@style/Theme.OmarchyMusic">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" /></intent-filter>
+        </activity>
         <receiver android:name=".PinnedWidget" android:exported="false" android:label="Pinned">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_pinned" />

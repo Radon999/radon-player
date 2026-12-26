@@ -206,7 +206,7 @@ object HomeWidgets {
         if (player) runCatching { PlayerWidget.update(ctx) }
         val each = listOf<(Context) -> Unit>({ ListsWidget.update(it) }, { DjWidget.update(it) }, { PlaylistWidget.update(it) },
             { PinnedWidget.update(it) }, { TopWidget.update(it) }, { WrappedWidget.update(it) }, { LyricsWidget.update(it) },
-            { ReleasesWidget.update(it) })
+            { ReleasesWidget.update(it) }, { SwitchWidget.update(it) })
         for (u in each) runCatching { u(ctx) }
     }
 

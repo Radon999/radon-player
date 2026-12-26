@@ -453,6 +453,7 @@ fun WidgetCard(kind: String, bg: Color, rounded: Boolean = true, bar: @Composabl
                     "playlists" -> NowAndPlaylists()
                     "dj" -> DjWidget()
                     "playlist" -> PlaylistWidget()
+                    "switches" -> SwitchesWidget()
                     "pinned" -> PinnedWidget()
                     "top" -> TopWidget()
                     "wrapped" -> WrappedWidget()
@@ -965,6 +966,38 @@ private fun ColumnScope.PlaylistChoice(lists: List<Playlist>, done: () -> Unit =
             }
         }
     }
+}
+
+/** (9.0, the owner's) Settings' switches, one click away: the ones you pick (Change), each turned on or off by a click,
+ *  as its switch in Settings does. The phone's is one setting a widget; this one holds as many as you pick. */
+@Composable
+private fun ColumnScope.SwitchesWidget() {
+    val place = DesktopWidgets.place("switches")
+    val R = org.omarchy.music.SettingSwitchRules
+    val keys = R.parse(place.choice)
+    var choosing by remember { androidx.compose.runtime.mutableStateOf(false) }
+    var turned by remember { androidx.compose.runtime.mutableStateOf(0) }
+    WHeader("Setting switches")
+    val all = org.omarchy.music.SettingSwitches.all()
+    if (keys.isEmpty() || choosing) {
+        Text("Choose the settings (click to add or take off):", style = wSub, modifier = Modifier.padding(bottom = 4.dp))
+        WList {
+            items(all, key = { it.key }) { s ->
+                WRow(null, (if (s.key in keys) "✓ " else "") + s.name, s.group) {
+                    DesktopWidgets.save("switches", DesktopWidgets.place("switches").copy(choice = R.join(R.toggled(R.parse(DesktopWidgets.place("switches").choice), s.key))))
+                }
+            }
+        }
+        Row(Modifier.padding(top = 6.dp)) { WPill("Done", strong = true) { choosing = false } }
+        return
+    }
+    WList {
+        items(all.filter { it.key in keys }, key = { it.key }) { s ->
+            val on = remember(turned, s.key) { runCatching { s.get() }.getOrDefault(false) }
+            WRow(null, s.name, R.state(on), picked = on) { org.omarchy.music.SettingSwitches.toggle(s.key); turned++ }
+        }
+    }
+    Row(Modifier.padding(top = 6.dp)) { WChip("Change", false) { choosing = true } }
 }
 
 /** (5) Pinned: a click opens it in the app, where it lives. */

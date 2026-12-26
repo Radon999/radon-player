@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A setting's switch (SwitchWidget): the setting's name and On or Off; a tap turns it, without opening the app. Its
+     background is the playing song's cover colour (HomeWidgets.paint). -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/wsw_root" android:layout_width="match_parent" android:layout_height="match_parent">
+    <ImageView android:id="@+id/w_bg" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:src="@drawable/widget_bg" android:scaleType="fitXY" android:tint="#D92B2B3C" android:importantForAccessibility="no" />
+    <LinearLayout android:id="@+id/wsw_main" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:orientation="vertical" android:padding="10dp" android:gravity="center">
+        <TextView android:id="@+id/wsw_name" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="center" android:textSize="13sp" android:textStyle="bold" android:textColor="#FFFFFFFF"
+            android:maxLines="2" android:ellipsize="end" android:text="A setting" />
+        <TextView android:id="@+id/wsw_state" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="6dp" android:minWidth="64dp" android:minHeight="28dp" android:gravity="center"
+            android:paddingStart="14dp" android:paddingEnd="14dp" android:paddingTop="4dp" android:paddingBottom="4dp"
+            android:textSize="14sp" android:textStyle="bold" android:textColor="#FFFFFFFF"
+            android:background="@drawable/w_chip_off" android:text="Off" />
+    </LinearLayout>
+</FrameLayout>

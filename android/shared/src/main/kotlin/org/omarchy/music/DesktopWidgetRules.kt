@@ -7,7 +7,8 @@ object DesktopWidgetRules {
     /** The widgets, in the order the tray and Settings list them: (its key, its name). */
     val KINDS = listOf("queue" to "Now playing + queue", "playlists" to "Now playing + playlists", "dj" to "DJ",
         "playlist" to "Playlist shortcut", "pinned" to "Pinned", "top" to "Most played", "wrapped" to "Wrapped", "lyrics" to "Lyrics",
-        "releases" to "New releases", "visualizer" to "Visualizer", "shortcuts" to "Shortcuts")
+        "releases" to "New releases", "visualizer" to "Visualizer", "shortcuts" to "Shortcuts",
+        "switches" to "Setting switches")
 
     /** The smallest a widget can be made, so its buttons still fit (dp). */
     const val MIN_W = 200
