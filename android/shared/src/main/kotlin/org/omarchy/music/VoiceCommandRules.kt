@@ -50,21 +50,28 @@ object VoiceCommandRules {
         var t = said.lowercase().replace('’', '\'').replace(Regex("[^\\p{L}\\p{N}' %-]"), " ").replace(Regex("\\s+"), " ").trim()
         t = t.replace(Regex("^(?:(?:hey|hi|okay|ok) )?(?:dj|d j|deejay|radon|raydon|radio)\\b[ ,]*(?:listen\\b[ ,.]*)?"), "")
         repeat(3) {
-            t = t.replace(Regex("^(?:please|so|um|uh|umm|er|okay|ok|now|hey|and|alright|all right|yo|well|oh|actually|also|hmm) "), "")
-            t = t.replace(Regex("^(?:can|could|would|will) you (?:please )?"), "")
-            t = t.replace(Regex("^(?:i want you to|i'd like you to|i need you to|go ahead and|let's|lets) "), "")
-            t = t.replace(Regex(" (?:please|for me|now|right now|thanks|thank you|thanks dj|real quick|quickly|if you can|if you could|would you|okay|ok)$"), "")
-            t = t.replace(Regex("^(?:i want you to|i'd like you to|i need you to|go ahead and|let's|lets|could you|can you|would you|will you|i wanna|i want to|i'd like to|try to|just|maybe) "), "")
+            t = t.replace(Regex("^$FILL_START "), "")
+            t = t.replace(Regex("^$ASK_START"), "")
+            t = t.replace(Regex("^$WANT_START "), "")
+            t = t.replace(Regex(" $FILL_END$"), "")
+            t = t.replace(Regex("^$WANT_START "), "")
         }
         return t.trim()
     }
 
+    /** The words around a command that change nothing (the full list names them): at the start, then at the end. */
+    private const val FILL_START = "(?:please|so|um|uh|umm|er|okay|ok|now|hey|and|alright|all right|yo|well|oh|actually|also|hmm)"
+    private const val ASK_START = "(?:can|could|would|will) you (?:please )?"
+    private const val WANT_START = "(?:i want you to|i'd like you to|i need you to|go ahead and|let's|lets|could you|can you|would you|will you|i wanna|i want to|i'd like to|try to|just|maybe)"
+    private const val FILL_END = "(?:please|for me|now|right now|thanks|thank you|thanks dj|real quick|quickly|if you can|if you could|would you|okay|ok)"
+
     private val THIS = "(?:this|this song|this one|this track|it|the song|the playing song|the current song|the song playing|what's playing|the current track)"
     private val MY = "(?:my |the )?"
 
-    private class Rule(pattern: String, val make: (MatchResult) -> Cmd?) { val re = Regex("^(?:$pattern)$") }
-    private fun r(pattern: String, kind: String) = Rule(pattern) { Cmd(kind) }
-    private fun r(pattern: String, make: (MatchResult) -> Cmd?) = Rule(pattern, make)
+    /** label: which command it is, for the full list of ways to say each one (ALL_HELP). */
+    private class Rule(val pattern: String, val label: String, val make: (MatchResult) -> Cmd?) { val re = Regex("^(?:$pattern)$") }
+    private fun r(pattern: String, kind: String) = Rule(pattern, kind) { Cmd(kind) }
+    private fun r(pattern: String, label: String, make: (MatchResult) -> Cmd?) = Rule(pattern, label, make)
     private fun g(m: MatchResult, i: Int) = m.groupValues.getOrNull(i).orEmpty().trim()
 
     /** A name said (an artist, an album): without "the" or "some" in front. */
@@ -84,20 +91,20 @@ object VoiceCommandRules {
         // ---- playing ----
         r("pause|stop|stop the music|stop playing|stop it|hold on|wait|hang on|pause (?:the )?(?:music|song|it|this|track|playback)|hold up|one sec(?:ond)?|give me a (?:sec|second|minute)|stop the song|freeze|pause for a (?:sec|second|minute)|pause it for a (?:sec|second|minute)|put it on pause|stop for a (?:sec|second|minute)", "pause"),
         r("play|resume|keep going|unpause|continue|keep playing|play (?:the )?music|start (?:the )?music|resume (?:the )?music|go on|carry on|resume playing|start playing|play it|keep it going|back to the music|press play|hit play|start it(?: again| back up)?|play again|resume it|let it play|music please|okay go|go ahead|start (?:the )?song", "play"),
-        r("(?:skip|go|jump|fast forward|move) (?:ahead|forward)(?: by)? $NUM seconds?|fast forward $NUM seconds?") { m -> num(g(m, 1))?.let { Cmd("seek", n = it) } },
-        r("(?:skip|go|jump|move) back(?:wards)?(?: by)? $NUM seconds?|rewind(?: by)? $NUM seconds?|back $NUM seconds?") { m -> num(g(m, 1).ifEmpty { g(m, 2) }.ifEmpty { g(m, 3) })?.let { Cmd("seek", n = -it) } },
-        r("skip $NUM (?:songs|tracks)(?: ahead)?|skip (?:the next )?$NUM(?: songs)?") { m -> num(g(m, 1).ifEmpty { g(m, 2) })?.takeIf { it in 2..20 }?.let { Cmd("skip_n", n = it) } },
+        r("(?:skip|go|jump|fast forward|move) (?:ahead|forward)(?: by)? $NUM seconds?|fast forward $NUM seconds?", "seek_ahead") { m -> num(g(m, 1))?.let { Cmd("seek", n = it) } },
+        r("(?:skip|go|jump|move) back(?:wards)?(?: by)? $NUM seconds?|rewind(?: by)? $NUM seconds?|back $NUM seconds?", "seek_back") { m -> num(g(m, 1).ifEmpty { g(m, 2) }.ifEmpty { g(m, 3) })?.let { Cmd("seek", n = -it) } },
+        r("skip $NUM (?:songs|tracks)(?: ahead)?|skip (?:the next )?$NUM(?: songs)?", "skip_n") { m -> num(g(m, 1).ifEmpty { g(m, 2) })?.takeIf { it in 2..20 }?.let { Cmd("skip_n", n = it) } },
         r("skip the next (?:song|one|track)|remove the next (?:song|one|track)|take (?:out )?the next (?:song|one) out|don't play the next (?:song|one)", "remove_next"),
         r("skip|next|next song|next track|skip (?:this|this song|this one|the song|it|song|track|this track|ahead a song)|play the next song|skip ahead|next one|i don't want this one|not this one|not feeling this(?: one| song)?|move on to the next song|go to the next song|change the song|change song|another song|a different song|next please|skip it|skip that|skip this one please|on to the next one|not this song|i'm not feeling this|i don't like this one", "next"),
         r("go back|previous|previous song|previous track|last song|back|play (?:that|the last song|the previous song|the last one|that last song|that last one) again|go back a song|go back one|the last one|back one|back a song|go to the previous song|go to the last song|play the previous (?:song|track|one)|play the last (?:song|track|one)|rewind a song|the song before|play the one before", "prev"),
         r("restart|restart (?:this|this song|the song|it|this track|this one)|start (?:this|this song|the song|it|this one) (?:over|again|from the (?:top|beginning|start))|(?:play it |take it |go |start )?(?:back )?from the (?:top|beginning|start)|play this (?:one |song )?again|play it again|again|one more time|run it back|replay(?: this| it| this song)?|from the beginning|back to the (?:start|beginning)|start over|take it from the top|rewind (?:this|it|the song)(?: to the start)?|go back to the (?:start|beginning)(?: of (?:the|this) song)?", "restart"),
-        r("(?:set )?(?:the )?volume (?:to |at )?$NUM(?: percent| %)?|turn (?:it|the volume|the music|the sound)(?: up| down)? to $NUM(?: percent| %)?|(?:put|set|make) (?:the )?(?:volume|it|the music|the sound) (?:at|to) $NUM(?: percent| %)?") { m -> num(g(m, 1).ifEmpty { g(m, 2) }.ifEmpty { g(m, 3) })?.let { Cmd("volume", n = it.coerceIn(0, 100)) } },
+        r("(?:set )?(?:the )?volume (?:to |at )?$NUM(?: percent| %)?|turn (?:it|the volume|the music|the sound)(?: up| down)? to $NUM(?: percent| %)?|(?:put|set|make) (?:the )?(?:volume|it|the music|the sound) (?:at|to) $NUM(?: percent| %)?", "volume") { m -> num(g(m, 1).ifEmpty { g(m, 2) }.ifEmpty { g(m, 3) })?.let { Cmd("volume", n = it.coerceIn(0, 100)) } },
         r("mute|mute (?:it|the music|the sound)|silence", "mute"),
         r("unmute|unmute (?:it|the music|the sound)|sound on|bring the sound back", "unmute"),
         r("louder|turn it up|volume up|turn (?:the )?(?:volume|music|sound) up|turn up (?:the )?(?:volume|music|sound)|up the volume|crank it(?: up)?|a (?:bit|little|little bit) louder|make it louder|pump it up|raise the volume|increase the volume|i can't hear (?:it|this|the music)|too quiet|it's too quiet|bump it up|turn it up a (?:bit|notch|little)|more volume|louder please|blast it", "volume_up"),
         r("quieter|softer|turn it down|volume down|turn (?:the )?(?:volume|music|sound) down|turn down (?:the )?(?:volume|music|sound)|lower (?:the )?(?:volume|music|sound)|a (?:bit|little|little bit) quieter|make it quieter|too loud|it's too loud|decrease the volume|lower it|bring it down|turn it down a (?:bit|notch|little)|less volume|not so loud|quieter please|tone it down", "volume_down"),
         r("(?:cancel|stop|turn off|end|clear) (?:the )?sleep timer|no sleep timer|sleep timer off", "sleep_off"),
-        r("(?:stop|pause|turn off|end|sleep)(?: the)?(?: music| playing| playback)? in $NUM (minutes?|hours?)|(?:set )?(?:a )?sleep timer(?: for)? $NUM (minutes?|hours?)|sleep in $NUM (minutes?|hours?)") { m ->
+        r("(?:stop|pause|turn off|end|sleep)(?: the)?(?: music| playing| playback)? in $NUM (minutes?|hours?)|(?:set )?(?:a )?sleep timer(?: for)? $NUM (minutes?|hours?)|sleep in $NUM (minutes?|hours?)", "sleep") { m ->
             val v = listOf(1, 3, 5).firstNotNullOfOrNull { i -> num(g(m, i)) } ?: return@r null
             val unit = listOf(2, 4, 6).map { g(m, it) }.firstOrNull { it.isNotEmpty() }.orEmpty()
             Cmd("sleep", n = if (unit.startsWith("hour")) v * 60 else v)
@@ -123,7 +130,7 @@ object VoiceCommandRules {
         // ---- this song ----
         r("(?:the |that |its |this |this song's )?moods? (?:is|are) (?:right|correct|good|spot on)|right mood|correct mood|good mood call|that's the right mood|mood is right", "mood_right"),
         r("(?:the |that |its |this |this song's )?moods? (?:is|are) (?:wrong|off|bad|incorrect)|wrong mood|that's the wrong mood|bad mood|mood wrong", "mood_wrong"),
-        r("(?:this|this song|it|that)(?:'s| is)? (?:not|isn't|is not|ain't) (?:a |an )?([a-z -]+?)(?: song| one| at all)?|not ([a-z -]+?)(?: song)?") { m ->
+        r("(?:this|this song|it|that)(?:'s| is)? (?:not|isn't|is not|ain't) (?:a |an )?([a-z -]+?)(?: song| one| at all)?|not ([a-z -]+?)(?: song)?", "not_mood") { m ->
             moodOf(g(m, 1).ifEmpty { g(m, 2) })?.let { Cmd("not_mood", a = it) }
         },
         r("queue a mood (?:edit|correction|fix)|add $THIS to the mood (?:edit |correction )?queue|fix (?:this song's|the|its|this) moods? later|mood edit|queue (?:this|it) for a mood edit|look at (?:its|this song's|the) moods? later", "queue_mood"),
@@ -139,7 +146,7 @@ object VoiceCommandRules {
         r("add $THIS to (?:my )?library|keep this(?: one| song)?|save $THIS to (?:my )?library|add to my library", "library"),
         r("download $THIS|save $THIS (?:offline|to my phone|to the phone)|make $THIS available offline", "download"),
         r("follow (?:this artist|them|him|her|this band|the artist|this singer)", "follow"),
-        r("follow ([a-z0-9' &.-]+)") { m -> Cmd("follow", a = name(g(m, 1))) },
+        r("follow ([a-z0-9' &.-]+)", "follow") { m -> Cmd("follow", a = name(g(m, 1))) },
         r("less like this|fewer (?:songs )?like this|not so many like this|less of this", "less_like"),
         r("more like this|i want more like this|more of this kind|more songs like this one", "more_like"),
         r("never play $THIS(?: again)?|i never want to hear (?:this|it|this song) again|get rid of this(?: song)?|take this out of the dj|no more of this song|don't ever play (?:this|it) again|don't play $THIS (?:again|in the dj|anymore|ever again)|i don't like this(?: song| one)?|i hate this(?: song| one)?|ban $THIS|not for me|i'm sick of this(?: song)?|i'm tired of this(?: song)?|block $THIS", "never"),
@@ -149,33 +156,33 @@ object VoiceCommandRules {
         r("surprise me|play anything|play something random|random set|anything|you pick|dealer's choice|whatever you want|play whatever|you choose|your choice|i don't care|whatever|anything's fine|anything is fine|pick something|pick for me|choose for me|play me something|play something|something random|random|your call|up to you|dj's choice", "surprise"),
         r("(?:start|make|play|give me) a (?:song )?radio(?: from this(?: song)?| for this(?: song)?| based on this(?: song)?)?|song radio|radio from this(?: song)?|play songs like this(?: one)?|play more songs like this|similar songs|songs like this", "radio"),
         r("(?:add|put|save|stick) $THIS (?:to|in|into|on) (?:a |my |the )?playlist|add $THIS to one of my playlists|add to (?:a )?playlist", "to_playlist"),
-        r("(?:add|put|save|stick) $THIS (?:to|in|into|on) ${MY}(.+?) playlist|(?:add|put|save|stick) $THIS (?:to|in|into|on) (?:the |my )?playlist (.+)") { m ->
+        r("(?:add|put|save|stick) $THIS (?:to|in|into|on) ${MY}(.+?) playlist|(?:add|put|save|stick) $THIS (?:to|in|into|on) (?:the |my )?playlist (.+)", "to_playlist") { m ->
             Cmd("to_playlist", a = g(m, 1).ifEmpty { g(m, 2) })
         },
         // ---- songs, albums, playlists ----
-        r("(?:add|put|queue)(?: up)? (?:the song )?(.+?) by (.+?) (?:to the end(?: of the queue)?|at the end(?: of the queue)?|last|to the queue later|to the back(?: of the queue)?|later)") { m -> Cmd("add_end", g(m, 1), g(m, 2)) },
-        r("(?:play|put on|queue up|queue) (?:the )?album (.+?)(?: by (.+))?|play (.+?) by (.+?),? the album|play the (.+?) album(?: by (.+))?|put on (?:the )?(.+?) album(?: by (.+))?") { m ->
+        r("(?:add|put|queue)(?: up)? (?:the song )?(.+?) by (.+?) (?:to the end(?: of the queue)?|at the end(?: of the queue)?|last|to the queue later|to the back(?: of the queue)?|later)", "add_end") { m -> Cmd("add_end", g(m, 1), g(m, 2)) },
+        r("(?:play|put on|queue up|queue) (?:the )?album (.+?)(?: by (.+))?|play (.+?) by (.+?),? the album|play the (.+?) album(?: by (.+))?|put on (?:the )?(.+?) album(?: by (.+))?", "album") { m ->
             val pairs = listOf(1 to 2, 3 to 4, 5 to 6, 7 to 8).firstOrNull { (a, _) -> g(m, a).isNotEmpty() } ?: return@r null
             Cmd("album", name(g(m, pairs.first)), g(m, pairs.second))
         },
         r("(?:play|put on|start) (?:my |the )?listen later(?: playlist)?", "play_later"),
         r("(?:play|put on|shuffle) (?:my |the )?(?:favou?rites|liked songs|favou?rite songs|likes|loved songs|hearted songs)", "favorites"),
-        r("(shuffle|play|put on|start) (?:my |the )?(.+?) playlist|(shuffle|play|put on) (?:my |the )?playlist (.+)") { m ->
+        r("(shuffle|play|put on|start) (?:my |the )?(.+?) playlist|(shuffle|play|put on) (?:my |the )?playlist (.+)", "playlist") { m ->
             val shuffle = g(m, 1) == "shuffle" || g(m, 3) == "shuffle"
             Cmd("playlist", a = g(m, 2).ifEmpty { g(m, 4) }, n = if (shuffle) 1 else 0)
         },
         // ---- sets ----
         // (8.4.34, the owner's) "play my top 5 / 10 / 15 from <artist>": exactly those, all time, played lately or not
-        r("(?:give me |play |put on |start |queue up |queue |shuffle )?(?:me )?(?:my |the )?(?:all ?time )?top $NUM (?:songs |tracks |hits |most played )?(?:by|from|of) (.+?)(?: of all time| all time| ever)?|(?:give me |play |put on )?(?:my |the )?(?:all ?time )?top $NUM (.+?) songs(?: of all time| all time| ever)?|(?:play |give me )?my $NUM most played (?:songs )?(?:by|from) (.+)") { m ->
+        r("(?:give me |play |put on |start |queue up |queue |shuffle )?(?:me )?(?:my |the )?(?:all ?time )?top $NUM (?:songs |tracks |hits |most played )?(?:by|from|of) (.+?)(?: of all time| all time| ever)?|(?:give me |play |put on )?(?:my |the )?(?:all ?time )?top $NUM (.+?) songs(?: of all time| all time| ever)?|(?:play |give me )?my $NUM most played (?:songs )?(?:by|from) (.+)", "topby") { m ->
             val n = listOf(1, 3, 5).firstNotNullOfOrNull { i -> num(g(m, i)) } ?: return@r null
             val a = listOf(2, 4, 6).map { g(m, it) }.firstOrNull { it.isNotEmpty() } ?: return@r null
             Cmd("set", a = "topby:${n.coerceIn(1, 50)}:" + name(a))
         },
-        r("(?:give me |play |put on |start )?(?:a set of |a set with )?my (?:most played|top|most listened to|most listened|most streamed|favou?rite|best) (?:songs |tracks |hits )?(?:by|from) (.+)|my top (.+?) songs|play my most played (.+)|my favou?rite (.+?) songs|(?:play |give me )?(?:the )?(.+?) songs i play (?:the )?most") { m ->
+        r("(?:give me |play |put on |start )?(?:a set of |a set with )?my (?:most played|top|most listened to|most listened|most streamed|favou?rite|best) (?:songs |tracks |hits )?(?:by|from) (.+)|my top (.+?) songs|play my most played (.+)|my favou?rite (.+?) songs|(?:play |give me )?(?:the )?(.+?) songs i play (?:the )?most", "mostplayedby") { m ->
             val a = (1..5).map { g(m, it) }.firstOrNull { it.isNotEmpty() } ?: return@r null
             Cmd("set", a = "mostplayedby:" + name(a))
         },
-        r("(?:give me |play |put on )?(?:a set of )?my most (?:replayed|repeated|looped|re played) (?:songs |tracks )?(?:by|from) (.+)|(?:play )?the (.+?) songs i (?:put |had |have |keep |kept )?on repeat|my most (?:replayed|repeated|looped) (.+?)(?: songs)?") { m ->
+        r("(?:give me |play |put on )?(?:a set of )?my most (?:replayed|repeated|looped|re played) (?:songs |tracks )?(?:by|from) (.+)|(?:play )?the (.+?) songs i (?:put |had |have |keep |kept )?on repeat|my most (?:replayed|repeated|looped) (.+?)(?: songs)?", "loopsby") { m ->
             val a = (1..3).map { g(m, it) }.firstOrNull { it.isNotEmpty() } ?: return@r null
             Cmd("set", a = "loopsby:" + name(a))
         },
@@ -204,13 +211,13 @@ object VoiceCommandRules {
         r("(?:the )?opposite(?: of this| day| mood)?|something totally different", "set:opposite"),
         r("build it up|take me from (?:calm|chill|slow) to (?:energetic|hype|loud)|wind it down|take me from (?:energetic|hype|loud) to (?:calm|chill|slow)|(?:a )?mood journey|take me on a journey", "set:journey"),
         r("(?:music for |songs for )?(?:this time of day|right now|the time of day)", "set:hour"),
-        r("(?:give me |play |put on |i want |i need |i'd like |can i get |start )?(?:a |an |some |me |me a |me some )?(?:something |songs |music )?(?:to |that's |that are )?([a-z -]+?)(?: mood)?(?: set| songs| music| vibes| tracks| stuff| mix| playlist)?") { m ->
+        r("(?:give me |play |put on |i want |i need |i'd like |can i get |start )?(?:a |an |some |me |me a |me some )?(?:something |songs |music )?(?:to |that's |that are )?([a-z -]+?)(?: mood)?(?: set| songs| music| vibes| tracks| stuff| mix| playlist)?", "moodset") { m ->
             val w = g(m, 1).removePrefix("something ").trim().replace(Regex("^(?:work out|relax|chill|focus|party|dance) to$")) { it.value.removeSuffix(" to") }
             moodOf(w)?.let { Cmd("set", a = "mood:$it") }
         },
         // ---- anything else asked for: a song by an artist, an artist, a genre, a decade, a vibe ----
-        r("(?:play|put on|give me|i want) (?:some )?(?:songs|music|tracks|stuff|something) (?:by|from) (.+)") { m -> Cmd("ask", a = "songs by " + name(g(m, 1))) },
-        r("play (?:the song )?(.+?) by (.+)") { m -> Cmd("play_song", g(m, 1), g(m, 2)) },
+        r("(?:play|put on|give me|i want) (?:some )?(?:songs|music|tracks|stuff|something) (?:by|from) (.+)", "ask_by") { m -> Cmd("ask", a = "songs by " + name(g(m, 1))) },
+        r("play (?:the song )?(.+?) by (.+)", "play_song") { m -> Cmd("play_song", g(m, 1), g(m, 2)) },
     )
 
     /** What was said, as a command; "ask" (a: what was asked for) when it's a request for music the DJ looks for (an
@@ -288,7 +295,7 @@ object VoiceCommandRules {
 
     /** (8.4.34) The ways a set is asked for around its name: "switch it up to …", "change it to …", "make the next set …",
      *  "the next set should be …", "let's do a … set", "… next", "I'm in the mood for …", "how about …". */
-    private val SET_WRAPS = listOf(
+    private val SET_WRAP_PATTERNS = listOf(
         "(?:switch|change|turn|flip|shift|move|take|bring|steer|swap)(?: it| things| this| the music| the vibe| the mood| us| the set| the dj| everything| it all)?(?: up| over| around| back)? (?:to|into|towards|for|with) (.+)",
         "(?:make|let) (?:the |my |your )?next (?:set|one|batch|few songs) (?:be )?(.+)",
         "(?:can|could|would|will|should) (?:the |my |your )?next (?:set|one) be (.+)",
@@ -299,7 +306,8 @@ object VoiceCommandRules {
         "(?:queue|line|set|cue) up (.+?) set",
         "(?:do|have|try|start|begin|make|build|put together|run) (?:me )?(?:a |an |some |another )(.+?) (?:set|mix|block|run)",
         "(.+?) set (?:next|please|now|after this|for me)",
-    ).map { Regex("^$it$") }
+    )
+    private val SET_WRAPS = SET_WRAP_PATTERNS.map { Regex("^$it$") }
 
     private fun setWanted(t: String): Cmd? {
         for (re in SET_WRAPS) {
@@ -460,4 +468,210 @@ object VoiceCommandRules {
         head("NEVER BY VOICE")
         note("Deleting anything, and what needs the screen (the tagger, the EQ, sharing). The DJ says so when it couldn't find something or didn't catch you.")
     }
+
+    // ---- (8.4.54, the owner's) every command and every way to say it ----
+
+    /** One command in the full list: its section, what it does, the patterns it is (by label), and the names of their
+     *  open places ("song", "artist"). */
+    private class Entry(val section: String, val title: String, val labels: List<String>, val caps: List<String> = emptyList())
+
+    /** The full list's sections and commands, in the order the ⓘ lists them. Every pattern's label is here (a test checks:
+     *  a new command can't be left out of the list). */
+    private val ENTRIES: List<Entry> = listOf(
+        Entry("ONLY IN THE DJ", "Skip this set, now (the only command that skips one)", listOf("skip_set")),
+        Entry("ONLY IN THE DJ", "A new set next (after the song that's on)", listOf("switch")),
+        Entry("ONLY IN THE DJ", "What set this is", listOf("what_set")),
+        Entry("ONLY IN THE DJ", "The DJ stops talking", listOf("quiet")),
+        Entry("ONLY IN THE DJ", "Stop the DJ (the song keeps playing)", listOf("dj_stop")),
+        Entry("THE DJ, FROM ANYWHERE", "Start the DJ (after the song that's on)", listOf("dj_start")),
+        Entry("PLAYING", "Pause", listOf("pause")),
+        Entry("PLAYING", "Play", listOf("play")),
+        Entry("PLAYING", "Skip this song", listOf("next")),
+        Entry("PLAYING", "Skip several songs (2 to 20)", listOf("skip_n")),
+        Entry("PLAYING", "Take the next song out", listOf("remove_next")),
+        Entry("PLAYING", "The song before", listOf("prev")),
+        Entry("PLAYING", "This song from the start", listOf("restart")),
+        Entry("PLAYING", "Jump ahead", listOf("seek_ahead")),
+        Entry("PLAYING", "Jump back", listOf("seek_back")),
+        Entry("VOLUME AND SLEEP", "Louder", listOf("volume_up")),
+        Entry("VOLUME AND SLEEP", "Quieter", listOf("volume_down")),
+        Entry("VOLUME AND SLEEP", "A set volume (0 to 100)", listOf("volume")),
+        Entry("VOLUME AND SLEEP", "Mute", listOf("mute")),
+        Entry("VOLUME AND SLEEP", "Unmute", listOf("unmute")),
+        Entry("VOLUME AND SLEEP", "Sleep timer (minutes or hours)", listOf("sleep")),
+        Entry("VOLUME AND SLEEP", "No sleep timer", listOf("sleep_off")),
+        Entry("SHUFFLE AND REPEAT", "Shuffle again (what's still to come, with the songs already played put back in)", listOf("reshuffle")),
+        Entry("SHUFFLE AND REPEAT", "Shuffle on", listOf("shuffle_on")),
+        Entry("SHUFFLE AND REPEAT", "Shuffle off", listOf("shuffle_off")),
+        Entry("SHUFFLE AND REPEAT", "Repeat everything", listOf("repeat_all")),
+        Entry("SHUFFLE AND REPEAT", "Repeat this song", listOf("repeat_one")),
+        Entry("SHUFFLE AND REPEAT", "No repeat", listOf("repeat_off")),
+        Entry("SONGS", "Play a song (right after the song that's on, never cutting it off)", listOf("play_song"), listOf("song", "artist")),
+        Entry("SONGS", "A song at the end of the queue", listOf("add_end"), listOf("song", "artist")),
+        Entry("ALBUMS, ARTISTS, PLAYLISTS", "An album", listOf("album"), listOf("album", "artist", "album", "artist", "album", "artist", "album", "artist")),
+        Entry("ALBUMS, ARTISTS, PLAYLISTS", "The rest of this song's album", listOf("this_album")),
+        Entry("ALBUMS, ARTISTS, PLAYLISTS", "Songs by an artist", listOf("ask_by"), listOf("artist")),
+        Entry("ALBUMS, ARTISTS, PLAYLISTS", "More by this song's artist", listOf("this_artist")),
+        Entry("ALBUMS, ARTISTS, PLAYLISTS", "Songs like this one (a song radio)", listOf("radio")),
+        Entry("ALBUMS, ARTISTS, PLAYLISTS", "A playlist of yours (\"shuffle\" shuffles it)", listOf("playlist"), listOf("name", "name")),
+        Entry("ALBUMS, ARTISTS, PLAYLISTS", "Your favorites", listOf("favorites")),
+        Entry("ALBUMS, ARTISTS, PLAYLISTS", "Your Listen later", listOf("play_later")),
+        Entry("ALBUMS, ARTISTS, PLAYLISTS", "This song again at the end", listOf("again_later")),
+        Entry("ALBUMS, ARTISTS, PLAYLISTS", "Anything the DJ picks", listOf("surprise")),
+        Entry("SETS", "Exactly your top 5, 10 or 15 (any number up to 50) by an artist, all-time plays", listOf("topby"), listOf("artist", "artist", "artist")),
+        Entry("SETS", "Your most played by an artist (most played first, the ones heard lately wait their turn)", listOf("mostplayedby"), listOf("artist", "artist", "artist", "artist", "artist")),
+        Entry("SETS", "Your most replayed by an artist", listOf("loopsby"), listOf("artist", "artist", "artist")),
+        Entry("SETS", "Most played: your most played songs of all", listOf("set:mostplayed")),
+        Entry("SETS", "On repeat: what you've been into lately", listOf("set:repeat")),
+        Entry("SETS", "This month's obsessions: your repeat songs this month", listOf("set:loopsmonth")),
+        Entry("SETS", "Can't let go: your most replayed songs", listOf("set:loops")),
+        Entry("SETS", "Old obsessions: what you used to have on repeat", listOf("set:loopsthen")),
+        Entry("SETS", "Most requested: the songs you search for or ask for most", listOf("set:voiceasked")),
+        Entry("SETS", "Throwback: old favorites", listOf("set:throwback")),
+        Entry("SETS", "Rediscover: songs you haven't heard in a while", listOf("set:rediscover")),
+        Entry("SETS", "Your mood a year ago", listOf("set:moodyearago")),
+        Entry("SETS", "A year ago today", listOf("set:yearago")),
+        Entry("SETS", "Discover: new artists for you", listOf("set:discover")),
+        Entry("SETS", "Fresh: new music for you", listOf("set:fresh")),
+        Entry("SETS", "Deep cuts: songs you rarely play", listOf("set:deep")),
+        Entry("SETS", "Artist spotlight", listOf("set:spotlight")),
+        Entry("SETS", "Never skipped: songs you never skip", listOf("set:neverskip")),
+        Entry("SETS", "One-hit wonders", listOf("set:onehit")),
+        Entry("SETS", "Second chances: songs to give another go", listOf("set:second")),
+        Entry("SETS", "Unreleased", listOf("set:unreleased")),
+        Entry("SETS", "Streaks", listOf("set:streak")),
+        Entry("SETS", "Night drive", listOf("set:nightdrive")),
+        Entry("SETS", "Tempo matched: songs at this tempo", listOf("set:tempo")),
+        Entry("SETS", "Same mood: more of this mood", listOf("set:samemood")),
+        Entry("SETS", "The opposite", listOf("set:opposite")),
+        Entry("SETS", "A mood journey: build it up or wind it down", listOf("set:journey")),
+        Entry("SETS", "This time of day", listOf("set:hour")),
+        Entry("THIS SONG", "Favorite", listOf("like")),
+        Entry("THIS SONG", "Not a favorite any more", listOf("unlike")),
+        Entry("THIS SONG", "Save for later", listOf("later")),
+        Entry("THIS SONG", "Into your library", listOf("library")),
+        Entry("THIS SONG", "Download it", listOf("download")),
+        Entry("THIS SONG", "Follow the artist", listOf("follow"), listOf("artist")),
+        Entry("THIS SONG", "Into a playlist (the DJ asks which, if you don't say)", listOf("to_playlist"), listOf("name", "name")),
+        Entry("THIS SONG", "More like it", listOf("more_like")),
+        Entry("THIS SONG", "Less like it", listOf("less_like")),
+        Entry("THIS SONG", "Never again (skipped, and left out from now on)", listOf("never")),
+        Entry("MOODS AND CORRECTIONS", "The mood is right", listOf("mood_right")),
+        Entry("MOODS AND CORRECTIONS", "The mood is wrong", listOf("mood_wrong")),
+        Entry("MOODS AND CORRECTIONS", "Not this mood (any mood, or a word for it)", listOf("not_mood"), listOf("mood", "mood")),
+        Entry("MOODS AND CORRECTIONS", "Queue a mood edit", listOf("queue_mood")),
+        Entry("MOODS AND CORRECTIONS", "Queue a lyrics edit", listOf("queue_lyrics")),
+        Entry("MOODS AND CORRECTIONS", "Queue a clean or explicit change", listOf("queue_clean")),
+        Entry("MOODS AND CORRECTIONS", "Queue a cut (or a hidden track to separate)", listOf("queue_cut")),
+        Entry("MOODS AND CORRECTIONS", "Queue a colour correction", listOf("queue_colour")),
+        Entry("MOODS AND CORRECTIONS", "It's a soundtrack", listOf("soundtrack")),
+        Entry("MOODS AND CORRECTIONS", "It isn't a soundtrack", listOf("not_soundtrack")),
+        Entry("ASKING", "What's playing", listOf("what_playing")),
+        Entry("ASKING", "What's next", listOf("whats_next")),
+        Entry("ASKING", "What the song is about", listOf("about")),
+        Entry("ASKING", "What mood it is", listOf("what_mood"), listOf("mood")),
+        Entry("ASKING", "What album it's from", listOf("what_album")),
+        Entry("ASKING", "What year it's from", listOf("what_year")),
+        Entry("ASKING", "Its tempo", listOf("what_tempo")),
+        Entry("ASKING", "Time left in the song", listOf("time_left")),
+        Entry("ASKING", "Songs left in the queue", listOf("queue_left")),
+        Entry("ASKING", "How many times you've played it", listOf("play_count")),
+    )
+
+    /** Labels written out by hand in the full list (the mood set: its words are listed mood by mood instead). */
+    private val BY_HAND = setOf("moodset")
+
+    /** (tests) Every pattern's label that the full list leaves out: none, or a command would be missing. */
+    internal fun unlisted(): List<String> {
+        val listed = ENTRIES.flatMap { it.labels }.toSet() + BY_HAND
+        return RULES.map { it.label }.distinct().filter { it !in listed }
+    }
+
+    private val MARKS: Map<String, String> get() = mapOf(NUM to "<number>", THIS to "<this song>", MY to "[my / the] ")
+
+    /** (tests) The ways a label's patterns are said, as the full list shows them. */
+    internal fun waysOf(label: String): List<String> {
+        val e = ENTRIES.firstOrNull { label in it.labels }
+        return RULES.filter { it.label == label }.flatMap { RegexWords.ways(it.pattern, e?.caps ?: emptyList(), MARKS) }.distinct()
+    }
+
+    /** (8.4.54, the owner's) The "All commands" ⓘ in the DJ tab: every command and every way to say it, word for word,
+     *  organized as the Hands-free ⓘ is. Made from the patterns themselves. */
+    val ALL_HELP: String get() = buildString {
+        fun head(h: String) { if (isNotEmpty()) append('\n'); append("━━ $h ━━\n\n") }
+        fun note(t: String) = append(t).append("\n\n")
+        fun cmd(what: String, ways: List<String>) {
+            append("• ").append(what).append('\n')
+            for (w in ways) append("   \"").append(w).append("\"\n")
+            append('\n')
+        }
+        fun say(what: String, vararg ways: String) = cmd(what, ways.map { RegexWords.tidy(it) })
+
+        head("HOW TO READ THIS LIST")
+        note("Every command, and every way the DJ understands it, word for word. (The Hands-free ⓘ has the short version, and how to wake the DJ.)")
+        note("[words in square brackets]: say them or leave them out.")
+        note("(one / or another): say one of them.")
+        note("<song>, <artist>, <album>, <name>, <mood>: say the real one. <number>: in figures or in words (one, two, ten, fifteen, forty five, a hundred, \"an hour\", \"half an hour\"…).")
+        note("<this song> means any of: " + RegexWords.ways(THIS.removePrefix("(?:").removeSuffix(")")).joinToString(" · ") { "\"$it\"" } + ".")
+        note("A letter in round brackets, \"second(s)\": with it or without it.")
+        note("AROUND ANY COMMAND, you can also say:\n" +
+            "• at the start: " + RegexWords.ways(FILL_START.removePrefix("(?:").removeSuffix(")")).joinToString(" · ") { "\"$it\"" } + "\n" +
+            "• at the start: \"" + RegexWords.ways(ASK_START).joinToString("\" · \"") + "\" · " +
+            RegexWords.ways(WANT_START.removePrefix("(?:").removeSuffix(")")).joinToString(" · ") { "\"$it\"" } + "\n" +
+            "• at the end: " + RegexWords.ways(FILL_END.removePrefix("(?:").removeSuffix(")")).joinToString(" · ") { "\"$it\"" } + "\n" +
+            "• at the end: \"with the DJ\", \"in the DJ\", \"on the DJ\", \"for the DJ\", \"from the DJ\", \"through the DJ\", \"using the DJ\", or just \"DJ\"\n" +
+            "So \"can you please skip this song for me\" is \"skip this song\".")
+
+        head("WAKING THE DJ, AND MORE THAN ONE COMMAND")
+        say("Wake the DJ (Hands-free on)", "hey DJ, listen")
+        say("Cancel (nothing is done; in multi-queue the whole list is dropped)",
+            "cancel", "cancel that", "cancel it", "cancel this", "cancel the list", "cancel everything", "cancel multi-queue",
+            "never mind", "nevermind", "forget it", "forget that", "forget about it", "scratch that", "nothing", "no thanks")
+        say("Keep listening: at the end of ANY command",
+            "<command> [and / then] (keep / continue / carry on / go on / stay) (listening / going) [please]",
+            "<command> and continue", "<command> and keep going")
+        say("Multi-queue: name many songs, all added together at the end",
+            "[start / do / let's do / let me / go / begin / into] [a] multi-queue [mode]", "multiple queue")
+        say("Stop listening (in multi-queue: the songs named are added)",
+            "[okay / ok / alright / and / now] (stop listening / stop the listening / that's it / that is it / that's all / that is all / I'm done / I am done / done listening / finish / finished / end the multi-queue / end the list / stop multi-queue / queue them / queue them all / that's everything) [now / please / for now]")
+
+        var section = ""
+        for (e in ENTRIES) {
+            if (e.section != section) {
+                section = e.section
+                head(section)
+                if (section == "SETS") {
+                    // The moods: every word for each of them, and the ways around a mood
+                    say("A mood set: say the mood, or a word for it, in any of the ways below",
+                        "[give me / play / put on / I want / I need / I'd like / can I get / start] [a / an / some / me / me a / me some] [something / songs / music] [to / that's / that are] <mood> [mood] [set / songs / music / vibes / tracks / stuff / mix / playlist]",
+                        "something to work out to", "something to relax to", "something to chill to", "something to focus to", "something to party to", "something to dance to")
+                    for ((mood, ws) in MOOD_WORDS) append("   ").append(mood).append(": ").append(ws.joinToString(" · ") { "\"$it\"" }).append('\n')
+                    append('\n')
+                }
+            }
+            cmd(e.title, e.labels.flatMap { waysOf(it) }.distinct())
+            if (e.labels == listOf("play_song")) {
+                say("A song by its name alone, or anything else to play (an artist, a genre, a decade, a vibe)",
+                    "(play / put on / give me / I want / I'd like / I wanna hear / I want to hear / let me hear / hear / can I get / can I hear / start / throw on / queue up / spin / bump / blast / play me) [some / a / me / me some / me a] <anything>")
+                say("A song after this one",
+                    "(add / queue / queue up / stick / line up) [the song] <song> [to the queue / in the queue / on the queue / into the queue / next / after this / after this song / after this one]",
+                    "[can you / could you / would you / will you] [please] (add / put / queue / queue up / play) [the song] <song> by <artist> (next / up next / next up / to play next / in the queue / to the queue / on my queue / into the queue) [for me / please]")
+                say("A song at the end, by its name alone", "(add / queue / queue up / stick / line up) [the song] <song> (to the end / at the end / to the back / at the back) [of the queue]")
+            }
+        }
+
+        head("ANY SET, ASKED FOR IN OTHER WORDS")
+        note("<set> is any mood or any set above (\"focus\", \"deep cuts\", \"night drive\", \"my most requested songs\"…). In the DJ it's the next set; anywhere else it's added after the song that's on.")
+        for (w in SET_WRAPS_SAID) append("   \"").append(w).append("\"\n")
+        append('\n')
+
+        head("WHEN THE DJ ASKS YOU SOMETHING")
+        note("After its beep: yes or no, \"add <song> by <artist> next\" (as above), or anything else, which is taken as the next set.")
+
+        head("NEVER BY VOICE")
+        note("Deleting anything, and what needs the screen (the tagger, the EQ, sharing). The DJ says so when it couldn't find something or didn't catch you.")
+    }
+
+    /** The ways a set is asked for around its name, as said. */
+    private val SET_WRAPS_SAID: List<String> get() = SET_WRAP_PATTERNS.flatMap { RegexWords.ways(it, listOf("set")) }.distinct()
 }

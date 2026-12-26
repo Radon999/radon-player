@@ -438,6 +438,7 @@ jobs:
           cp "$RUNNER_TEMP/linux-settings.jpg" linux-settings.jpg 2>/dev/null || true
           cp "$RUNNER_TEMP/linux-presets.jpg" linux-presets.jpg 2>/dev/null || true
           rm -f card-english-*.png; cp "$GITHUB_WORKSPACE"/android/desktop/build/card-english-*.png . 2>/dev/null || true
+          cp "$GITHUB_WORKSPACE"/android/shared/build/all-commands.txt all-commands.txt 2>/dev/null || true
           rm -f linux-scenes*.jpg; cp "$RUNNER_TEMP"/linux-scenes-*.jpg . 2>/dev/null || true
           cp "$RUNNER_TEMP/linux-vis.mp4" linux-vis.mp4 2>/dev/null || true
           cp "$RUNNER_TEMP/linux-nowsize.jpg" linux-nowsize.jpg 2>/dev/null || true

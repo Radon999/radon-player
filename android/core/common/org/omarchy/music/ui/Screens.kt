@@ -985,6 +985,14 @@ private fun androidx.compose.foundation.lazy.LazyListScope.djView(ui: Ui, ask: S
                 InfoDot(false, "Command behaviors") { about = true }
                 if (about) InfoDialog("Command behaviors", COMMAND_BEHAVIOR_INFO, "") { about = false }
             }
+            // (8.4.54, the owner's) All commands: every command and every way to say it, word for word (the long list; the
+            // Hands-free ⓘ below keeps the short one)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                var allAbout by remember { mutableStateOf(false) }
+                Text("All commands", style = T.sub)
+                InfoDot(false, "All commands") { allAbout = true }
+                if (allAbout) InfoDialog("All commands: every way to say them", org.omarchy.music.VoiceCommandRules.ALL_HELP, "") { allAbout = false }
+            }
             // (8.4.33, the owner's) Hands-free: "Hey DJ" / "Hey Radon" anywhere in the app, with its ⓘ (every command)
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 var free by remember { mutableStateOf(org.omarchy.music.WakeWord.on) }
