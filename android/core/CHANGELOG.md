@@ -2,6 +2,10 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 8.4.54: All commands, every way to say them (Android, Windows and Linux)
+
+- **All commands:** a new ⓘ in the DJ tab, above Hands-free, lists every voice command and every way the DJ understands it, word for word, in the same sections as the Hands-free list. Every set is in it by name (Most requested, Deep cuts, Night drive, This month's obsessions…), every word for each mood ("gym" and "pump me up" are Focus, "chill" and "mellow" are Calm), the words you can put around any command ("can you…", "…for me"), cancel, keep listening and multi-queue. Words in [square brackets] can be said or left out; (one / another) means say either. It's made from the very phrases the DJ listens for, so it is always complete. The Hands-free ⓘ keeps its short list.
+
 ## 8.4.53: A copy of a ready-made preset is named Default on cards (Android, Windows and Linux)
 
 - **Default, not Custom:** a scene that is a copy of one of the app's ready-made presets, still following it (Fire mountain, say), was named Custom under the website on lyrics cards and clips ("Scene - Custom - Fire mountain"). It's named Default now. Scenes you made or edited, and copies of your own presets, are still Custom.

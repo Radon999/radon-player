@@ -4,6 +4,10 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 8.4.54: All commands, every way to say them (Android, Windows and Linux)
+
+- **All commands:** a new ⓘ in the DJ tab, above Hands-free, lists every voice command and every way the DJ understands it, word for word, in the same sections as the Hands-free list. Every set is in it by name (Most requested, Deep cuts, Night drive, This month's obsessions…), every word for each mood ("gym" and "pump me up" are Focus, "chill" and "mellow" are Calm), the words you can put around any command ("can you…", "…for me"), cancel, keep listening and multi-queue. Words in [square brackets] can be said or left out; (one / another) means say either. It's made from the very phrases the DJ listens for, so it is always complete. The Hands-free ⓘ keeps its short list.
+
 ## 8.4.53: A copy of a ready-made preset is named Default on cards (Android, Windows and Linux)
 
 - **Default, not Custom:** a scene that is a copy of one of the app's ready-made presets, still following it (Fire mountain, say), was named Custom under the website on lyrics cards and clips ("Scene - Custom - Fire mountain"). It's named Default now. Scenes you made or edited, and copies of your own presets, are still Custom.
