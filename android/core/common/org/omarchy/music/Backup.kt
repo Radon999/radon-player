@@ -84,6 +84,7 @@ object Backup {
                 // song_settings_from: where the songs' volumes and Custom EQs in here were made (they restore only there)
                 z.write("""{"app":"radon-player","platform":"$platformName","song_settings_from":"$platformName","made":${System.currentTimeMillis() / 1000}}""".toByteArray())
                 z.closeEntry()
+                runCatching { Music.plays.flush() }   // (9.0: the plays are written on a thread of their own)
                 for (name in FILES) {
                     val f = File(ctx.filesDir, name)
                     if (!f.isFile) continue
@@ -129,6 +130,7 @@ object Backup {
             ?: Regex("\"platform\":\"(\\w+)\"").find(info)?.groupValues?.get(1)
         val songsHere = songsFrom == platformName
         val done = ArrayList<String>()
+        runCatching { Music.plays.flush() }
         for (name in FILES) {
             if (name in OWN_DEVICE && !songsHere) continue   // songs' volumes and EQs are the phone's or the PC's own
             if (name in SAME_DEVICE && cross) continue

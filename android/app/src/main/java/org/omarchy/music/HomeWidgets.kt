@@ -219,6 +219,10 @@ object HomeWidgets {
 
     /** The screen came on (or the phone was unlocked): wakes the check in [follow] from its rest. */
     private val screenOn = kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED)
+    /** (9.0, the owner's) The screen is on: with it off nothing of a widget can be seen, and none is drawn (a new song
+     *  every few minutes drew them all, all day); they're drawn as they should be the moment it comes on. */
+    private val lit = kotlinx.coroutines.flow.MutableStateFlow(true)
+    private suspend fun whenLit() { lit.first { it } }
     private var jobs = emptyList<Job>()
     private var screenWatch: BroadcastReceiver? = null
 
@@ -230,6 +234,7 @@ object HomeWidgets {
         val pm = svc.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
         val km = svc.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
         unlocked = pm.isInteractive && !km.isKeyguardLocked
+        lit.value = runCatching { pm.isInteractive }.getOrDefault(true)
         screenWatch = object : BroadcastReceiver() {
             override fun onReceive(c: Context, i: Intent) {
                 // The screen on unlocked, or unlocked now (the lock screen's own: nothing of the home screen shows there)
@@ -238,6 +243,7 @@ object HomeWidgets {
                     Intent.ACTION_USER_PRESENT -> true
                     else -> !km.isKeyguardLocked
                 }
+                lit.value = i.action != Intent.ACTION_SCREEN_OFF
                 if (i.action != Intent.ACTION_SCREEN_OFF) screenOn.trySend(Unit)
             }
         }.also { r ->
@@ -252,6 +258,7 @@ object HomeWidgets {
                 snapshotFlow { listOf(Music.shownTrack()?.id, Music.paused, Music.repeat, Music.index, Music.queue,
                     if (Remote.active) listOf(Remote.status.paused, Remote.status.index, Remote.status.queue, Remote.status.repeat) else null) }.collect {
                     delay(150)
+                    whenLit()
                     runCatching { PlayerWidget.update(svc) }
                 }
             },
@@ -259,6 +266,7 @@ object HomeWidgets {
                 snapshotFlow { listOf(Music.shownTrack()?.id, Music.paused, Music.repeat, Music.dj.on, Music.djBusy, Music.djNew, Music.lyricsMode,
                     if (Remote.active) Remote.status.paused else null) }.collectLatest {
                     delay(150)
+                    whenLit()
                     runCatching { updateAll(svc, player = false) }
                 }
             },
@@ -266,6 +274,7 @@ object HomeWidgets {
             Music.scope.launch {
                 snapshotFlow { Music.musicVersion to Music.pins.toList() }.drop(1).collectLatest {
                     delay(2000)
+                    whenLit()
                     runCatching { ListsWidget.update(svc, rows = true); PinnedWidget.update(svc, rows = true); TopWidget.refresh(svc); PlaylistWidget.update(svc) }
                 }
             },
@@ -273,6 +282,7 @@ object HomeWidgets {
             Music.scope.launch {
                 snapshotFlow { NewReleases.found to NewReleases.told }.drop(1).collectLatest {
                     delay(1500)
+                    whenLit()
                     runCatching { ReleasesWidget.update(svc, rows = true) }
                 }
             },

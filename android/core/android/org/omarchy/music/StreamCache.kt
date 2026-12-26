@@ -50,6 +50,17 @@ object StreamCache {
             .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
         return DefaultMediaSourceFactory(DataSource.Factory { Split(net.createDataSource(), plain.createDataSource()) })
     }
+    /** (blocking) An address read whole: from what the player kept of it, the network for what it hasn't got. */
+    fun read(ctx: Ctx, url: String): ByteArray {
+        val c = cache(ctx) ?: return httpBytes(url)
+        val ds = CacheDataSource.Factory().setCache(c).setUpstreamDataSourceFactory(DefaultDataSource.Factory(ctx))
+            .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR).createDataSource()
+        try {
+            ds.open(DataSpec(android.net.Uri.parse(url)))
+            return androidx.media3.datasource.DataSourceUtil.readToEnd(ds)
+        } finally { runCatching { ds.close() } }
+    }
+
     /** Whether the store is there (then a streamed song's ending can be opened from it). */
     fun on(ctx: Ctx): Boolean = cache(ctx) != null
 }

@@ -547,12 +547,21 @@ object PlaybackCore {
     }
 
     fun trackEnded() {
+        val faded = "crossfade" in endHow   // (9.0) a crossfade moves on seconds before the song's end: that isn't a stream that broke
         changeBegins(endHow.ifEmpty { "song ended" }); endHow = ""
         // The song ran out silently under a long line: it waits at its start for the DJ (never skipped)
         advancing = true
         if (djSide.on) djSide.songEnded()
-        if (streaming && duration > 0 && position < duration - 5) { step("taken for a stream that broke"); streamBroke(); return }   // the network went away mid-song
+        if (!faded && streaming && duration > 0 && position < duration - 5) { step("taken for a stream that broke"); streamBroke(); return }   // the network went away mid-song
         current()?.let { t -> Music.bg({ Music.songStats.heardOut(t); Signals.heardOut(t) }); Music.discovered(t) }
+        // (9.0, the owner's) A song that played straight off the network, heard to its end: kept with the songs fetched
+        // ahead, from what the player kept of it as it played (the phone's), so playing it again downloads nothing.
+        run {
+            val t = current() ?: return@run
+            val uri = Music.player?.currentUri ?: return@run
+            if (CrossfadeRules.streamedDirect(streaming, uri) && Prefs.on(STREAM_AHEAD, true) && !Remote.active && Music.cast == null)
+                Music.bg({ Music.dl.keepPlayed(t, uri) })
+        }
         finishing = true
         // Repeat one: from its very start, and counted as one repeat of the song (the Repeats tab)
         if (repeat == "one") {

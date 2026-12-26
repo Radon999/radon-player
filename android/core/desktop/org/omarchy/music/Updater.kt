@@ -5,7 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.launch
 
-/** New releases on GitHub, for the PC (as the Python app): it looks at start, every 12 hours and when Settings opens;
+/** New releases on GitHub, for the PC (as the Python app): it looks at start, once a day and when Settings opens;
  *  Update downloads the release's installer, runs it and closes the app so it can be replaced (else the release's
  *  page opens). */
 object Updater {
@@ -21,14 +21,14 @@ object Updater {
     private var page: String? = null
     private var installer: String? = null   // the release's .msi
 
-    /** Look now (quietly) and every 12 hours. */
+    /** Look now (quietly) and once a day. */
     fun startTimer() {
         Thread({
             Thread.sleep(5_000)
-            // At start: always says how it went (an update, or that this is the newest); then quietly every 12 hours
+            // At start: always says how it went (an update, or that this is the newest); then quietly once a day
             var first = true
             while (true) { val q = !first; first = false
-                Music.scope.launch(kotlinx.coroutines.Dispatchers.Main) { check(quiet = q, announce = true) }; Thread.sleep(12 * 3600_000L) }
+                Music.scope.launch(kotlinx.coroutines.Dispatchers.Main) { check(quiet = q, announce = true) }; Thread.sleep(24 * 3600_000L) }
         }, "update-check").apply { isDaemon = true }.start()
     }
 

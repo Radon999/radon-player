@@ -143,11 +143,35 @@ class Plays(ctx: Ctx) {
     val items: MutableMap<String, PlayEntry> =
         readText(file)?.let { runCatching { JSON.decodeFromString(ser, it) }.getOrNull() }?.toMutableMap() ?: mutableMapOf()
 
+    // (9.0, the owner's: smaller saves after each play) Every play wrote the whole history out where it was counted, on
+    // the thread that keeps the music's clock (thousands of songs put into text, every song). It is written on a thread
+    // of its own now, and plays counted close together are written once. The file is still the whole history, as the
+    // backup, the sync and the PC read it.
+    private val pending = java.util.concurrent.atomic.AtomicBoolean(false)
+    @Volatile private var retired = false
+    private fun save() {
+        if (retired || !pending.compareAndSet(false, true)) return
+        WRITER.execute {
+            pending.set(false)
+            if (retired) return@execute
+            val text = synchronized(this) { JSON.encodeToString(ser, items) }
+            runCatching { if (!retired) writeAtomic(file, text) }
+        }
+    }
+    /** (blocking) Everything counted is in the file now. */
+    fun flush() { runCatching { WRITER.submit {}.get(20, java.util.concurrent.TimeUnit.SECONDS) } }
+    /** (blocking) This one is being replaced (a sync or a backup put another file in its place): what it has is written,
+     *  and it writes nothing after. */
+    fun retire() { flush(); retired = true; flush() }
+    companion object {
+        private val WRITER = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "plays-save").apply { isDaemon = true } }
+    }
+
     @Synchronized
     fun add(t: Track) {
         val e = items[t.id]
         items[t.id] = PlayEntry((e?.plays ?: 0) + 1, now(), t.slim(), ((e?.at ?: emptyList()) + now().toLong()).takeLast(500))
-        writeAtomic(file, JSON.encodeToString(ser, items))
+        save()
     }
 
     /** A song's file was cut: the song as it is kept here is that long now. */
@@ -155,7 +179,7 @@ class Plays(ctx: Ctx) {
     fun retime(id: String, secs: Double) {
         val e = items[id] ?: return
         items[id] = e.copy(track = e.track.copy(duration = secs))
-        writeAtomic(file, JSON.encodeToString(ser, items))
+        save()
     }
 
     /** Another device's plays (This app's own play history): each song's added to yours of the same name and artist
@@ -177,7 +201,7 @@ class Plays(ctx: Ctx) {
             val t = old?.track ?: e.track
             items[id ?: e.track.id.also { mine[key] = it }] = PlayEntry(m.count, maxOf(old?.last ?: 0.0, e.last), t, m.times)
         }
-        if (songs > 0) writeAtomic(file, JSON.encodeToString(ser, items))
+        if (songs > 0) save()
         return songs to plays
     }
 
@@ -191,7 +215,7 @@ class Plays(ctx: Ctx) {
         if (moved.isEmpty()) return
         val e = items[keep.id]
         items[keep.id] = PlayEntry((e?.plays ?: 0) + moved.sumOf { it.plays }, (listOfNotNull(e?.last) + moved.map { it.last }).max(), keep)
-        writeAtomic(file, JSON.encodeToString(ser, items))
+        save()
     }
     fun top(n: Int = 200) = items.values.sortedWith(compareByDescending<PlayEntry> { it.plays }.thenByDescending { it.last })
         .take(n).map { it.track.copy(plays = it.plays) }

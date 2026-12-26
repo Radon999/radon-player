@@ -1014,6 +1014,7 @@ object Sync {
         } }
         swap("playlist-folders.json", m.playlistFolders) { m.playlistFolders = PlaylistFolders(f("playlist-folders.json")) }
         swap("favorites.json", m.favorites) { m.favorites = Favorites(f("favorites.json")) }
+        if ("plays.json" in changed) m.plays.retire()   // (9.0: its plays are written on a thread of its own; none after the swap)
         swap("plays.json", m.plays) { m.plays = Plays(m.ctx) }
         swap("skips.json", m.songStats) { m.songStats = m.newSongStats(f("skips.json")) }
         swap("song-speeds.json", m.speeds) { m.speeds = SongSpeeds(f("song-speeds.json")) }

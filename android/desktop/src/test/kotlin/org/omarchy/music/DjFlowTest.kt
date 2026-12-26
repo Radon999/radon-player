@@ -121,6 +121,7 @@ class DjFlowTest {
         try {
             Harness.ctx   // (first: setting the tests up turns making ahead off)
             DjDirector.warmAhead = true   // (this test is about the set made ahead)
+            Harness.ui { DjDirector.djScreenShown(true) }   // (9.0) made ahead only with the DJ's screen open
             startDj()
             Harness.ui { Music.djStop() }   // three seconds later the next first set is made ahead
             // Made three seconds after the stop, then built: waited for, not a fixed five seconds (slower on Linux's checks)

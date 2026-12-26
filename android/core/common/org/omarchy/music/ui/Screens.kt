@@ -422,6 +422,11 @@ fun MusicTab(ui: Ui) {
                     .drop((at * 40 - 12).coerceAtLeast(0)).take(400) }
             }
         }
+        // (9.0, the owner's) the DJ's first set is made ahead only while its screen is open
+        if (ui.musicView == "dj") androidx.compose.runtime.DisposableEffect(Unit) {
+            org.omarchy.music.DjDirector.djScreenShown(true)
+            onDispose { org.omarchy.music.DjDirector.djScreenShown(false) }
+        }
         LazyColumn(Modifier.fillMaxSize(), state = state) {
             TopArt.tick   // (a cover found online: the rows are drawn again with it)
             Music.musicVersion   // read here too: the list is built apart from the screen, and must follow a scan

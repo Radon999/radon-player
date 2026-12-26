@@ -122,12 +122,34 @@ class Downloader(private val ctx: Ctx, private val lib: Library, val tidal: Tida
     /** (8.4.57, the owner's: "cancel the download of a song I skip") Whether a song being fetched whole is still wanted
      *  (PlaybackCore's: [StreamStoreRules.stillWanted]); asked as it comes in, and the fetching stops when it isn't. */
     @Volatile var aheadWanted: (String) -> Boolean = { true }
+    /** The stream quality each address in [streams] was looked up for. */
+    private val streamWant = HashMap<String, String>()
+    /** (9.0) The phone's: an address read from what the player kept of it as it played (StreamCache), the network only for
+     *  what it hasn't got. Null on the PC, whose player keeps nothing. */
+    @Volatile var played: ((String) -> ByteArray)? = null
+
+    /** (blocking; 9.0, the owner's) A song that played straight off the network, from [uri], heard to its end: kept with
+     *  the songs fetched ahead, read from what the player kept. Only where the player keeps what it plays ([played]),
+     *  and only the very stream it played (another look-up has other addresses, which would be downloaded). */
+    fun keepPlayed(t: Track, uri: String) {
+        val get = played ?: return
+        if (standIn != null || t.isFile || lib.items[t.id] != null) return
+        val r = synchronized(streams) { streams[t.id]?.first } ?: return
+        if (r.uri != uri) return
+        fetchInto(t, r, get, always = true)
+    }
     private class NotWanted : Exception()
 
     fun fetchAhead(t: Track) {
         if (standIn != null) { runCatching { stream(t) }; return }   // the tests: looked up only, nothing fetched
         loadAhead()
         val r = runCatching { stream(t) }.getOrNull() ?: return
+        fetchInto(t, r, null, always = false)
+    }
+    /** [r] fetched whole into the store. get: how an address is read (null: over the network, stopped once the song isn't
+     *  wanted any more); always: never stopped. */
+    private fun fetchInto(t: Track, r: Ready, get: ((String) -> ByteArray)?, always: Boolean) {
+        loadAhead()
         if (r.onDisk || r.uri.contains(".m3u8") || !(r.isDash || r.uri.startsWith("http"))) return
         val want = runCatching { streamQuality() }.getOrDefault("")
         synchronized(ahead) {
@@ -139,9 +161,11 @@ class Downloader(private val ctx: Ctx, private val lib: Library, val tidal: Tida
         try {
             if (r.isDash) {
                 val mpd = String(java.util.Base64.getDecoder().decode(r.uri.substringAfter("base64,")))
-                val stop = { !aheadWanted(t.id) }
-                if (r.lossyFrom != null) fetchDashRaw(mpd, part, stop) else fetchDash(mpd, part, stop)
-            } else part.outputStream().use { o ->
+                val stop = { !always && !aheadWanted(t.id) }
+                val bytes: (String) -> ByteArray = get ?: { httpBytes(it) }
+                if (r.lossyFrom != null) fetchDashRaw(mpd, part, stop, bytes) else fetchDash(mpd, part, stop, bytes)
+            } else if (get != null) part.writeBytes(get(r.uri))
+            else part.outputStream().use { o ->
                 HTTP.newCall(okhttp3.Request.Builder().url(r.uri).header("User-Agent", DESKTOP_UA).build()).execute().use { resp ->
                     if (!resp.isSuccessful) throw HttpError(resp.code, "", r.uri)
                     val src = resp.body!!.byteStream()
@@ -198,9 +222,11 @@ class Downloader(private val ctx: Ctx, private val lib: Library, val tidal: Tida
         }
         lib.items[t.id]?.let { return Ready(it.file, quality = it.quality, onDisk = true) }
         fetched(t.id)?.let { return it }   // fetched whole while the song before it played: it starts at once
-        synchronized(streams) { streams[t.id]?.takeIf { now() - it.second < StreamRules.keptFor(it.first.soon, STREAM_FOR) }?.let { return it.first } }
+        // ((9.0) looked up in another quality, on the other network: looked up again, so the quality follows the network at the next song)
+        val want = runCatching { streamQuality() }.getOrDefault("")
+        synchronized(streams) { streams[t.id]?.takeIf { now() - it.second < StreamRules.keptFor(it.first.soon, STREAM_FOR) && (streamWant[t.id] ?: want) == want }?.let { return it.first } }
         val ready = find(t)
-        synchronized(streams) { streams[t.id] = ready to now() }
+        synchronized(streams) { streams[t.id] = ready to now(); streamWant[t.id] = want }
         return ready
     }
 
@@ -494,7 +520,7 @@ class Downloader(private val ctx: Ctx, private val lib: Library, val tidal: Tida
     }
 
     /** A DASH stream as it is (the init segment, then each media segment): an MP4 file (Tidal's AAC). */
-    private fun fetchDashRaw(mpd: String, dest: File, stop: () -> Boolean = { false }) {
+    private fun fetchDashRaw(mpd: String, dest: File, stop: () -> Boolean = { false }, httpBytes: (String) -> ByteArray = { org.omarchy.music.httpBytes(it) }) {
         val init = Regex("initialization=\"([^\"]+)\"").find(mpd)!!.groupValues[1].replace("&amp;", "&")
         val media = Regex("media=\"([^\"]+)\"").find(mpd)!!.groupValues[1].replace("&amp;", "&")
         val start = Regex("startNumber=\"(\\d+)\"").find(mpd)?.groupValues?.get(1)?.toInt() ?: 1
@@ -637,7 +663,7 @@ class Downloader(private val ctx: Ctx, private val lib: Library, val tidal: Tida
     ).filterValues { it.isNotEmpty() }
 
     /** Hi-res: the init segment and each media segment of the manifest, as one FLAC. */
-    private fun fetchDash(mpd: String, dest: File, stop: () -> Boolean = { false }) {
+    private fun fetchDash(mpd: String, dest: File, stop: () -> Boolean = { false }, httpBytes: (String) -> ByteArray = { org.omarchy.music.httpBytes(it) }) {
         val init = Regex("initialization=\"([^\"]+)\"").find(mpd)!!.groupValues[1].replace("&amp;", "&")
         val media = Regex("media=\"([^\"]+)\"").find(mpd)!!.groupValues[1].replace("&amp;", "&")
         val start = Regex("startNumber=\"(\\d+)\"").find(mpd)?.groupValues?.get(1)?.toInt() ?: 1

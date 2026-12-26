@@ -62,6 +62,7 @@ class MusicService : MediaLibraryService() {
         Music.init(this)
         UsbDirect.init(this)
         DacPeqUsb.init(this)
+        runCatching { val app = applicationContext; Music.dl.played = { url -> StreamCache.read(app, url) } }   // (9.0) a song played through is kept from what the player kept
         val renderers = ExoEngine.renderers(this, Music.eqProcessor)   // the EQ for float (hi-res) music too: see EqSink
         val exo = ExoPlayer.Builder(this, renderers)
             .setMediaSourceFactory(StreamCache.sources(this))   // (8.4.57) what's streamed is kept as it plays: see StreamCache

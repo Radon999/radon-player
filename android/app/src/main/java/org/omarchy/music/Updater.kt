@@ -16,7 +16,7 @@ import kotlinx.coroutines.launch
 import okhttp3.Request
 import java.io.File
 
-/** New releases on GitHub. It looks at start, every 12 hours and when you open the accounts
+/** New releases on GitHub. It looks at start, once a day and when you open the accounts
  *  menu (Check looks now); Update downloads the release's APK and hands it to Android's
  *  installer, which asks you. Android shows that question only while the app is on screen,
  *  so one that came while you were away is kept, and asked when you come back (or Install). */
@@ -44,10 +44,10 @@ object Updater {
     fun init(c: Context) {
         if (::ctx.isInitialized) return
         ctx = c.applicationContext
-        // At start: always says how it went (an update, or that this is the newest); then quietly every 12 hours
+        // At start: always says how it went (an update, or that this is the newest); then quietly once a day
         // (once the app itself is on the screen, 6.2.3: a start for a widget, a headset button or the player in the background
         // doesn't go to the network for it)
-        Music.scope.launch { org.omarchy.music.AppVisible.awaitShown(); delay(4_000); check(quiet = false); while (true) { delay(12 * 3600_000L); check() } }
+        Music.scope.launch { org.omarchy.music.AppVisible.awaitShown(); delay(4_000); check(quiet = false); while (true) { delay(24 * 3600_000L); check() } }
     }
 
     private fun parts(v: String) = Regex("\\d+").findAll(v).take(3).map { it.value.toInt() }.toList() + listOf(0, 0, 0)

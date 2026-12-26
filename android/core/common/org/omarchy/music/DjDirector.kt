@@ -201,7 +201,7 @@ object DjDirector {
         djMicSync()
         djSpares.forEach { Dj.discard(it.id) }   // never played: their kinds and facts keep their turn
         djSpares.clear(); djSpareJob++; djSpareBusy = false; djBehind = false; moreRetries = 0; spareRetries = 0; djForced.clear()
-        scope.launch(Dispatchers.Main) { delay(3000); runCatching { djWarm() } }   // ready for next time
+        scope.launch(Dispatchers.Main) { delay(3000); runCatching { if (djScreen) djWarm() } }   // ready for next time (with its screen still open)
         saveState()
     }
 
@@ -246,6 +246,13 @@ object DjDirector {
 
     /** (the tests) What the last try at making the first set ahead did. */
     @Volatile var warmNote = "not tried"
+    /** (9.0, the owner's) The DJ's screen is open: only then is the first set made ahead (opening it makes one at once). */
+    @Volatile var djScreen = false
+        private set
+    fun djScreenShown(shown: Boolean) {
+        djScreen = shown
+        if (shown) runCatching { djWarm() }
+    }
     fun djWarm() {
         if (!warmAhead || !usedLately()) { warmNote = "off (made ahead $warmAhead, DJ used lately ${usedLately()})"; return }
         if (dj.on || Remote.active || djBusy != null || djWarming) { warmNote = "busy (on ${dj.on}, remote ${Remote.active}, ${djBusy}, warming $djWarming)"; return }
