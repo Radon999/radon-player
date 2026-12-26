@@ -311,7 +311,7 @@ object Moods {
         val judged = ConcurrentHashMap<String, Judged>()
         @Volatile var index: Map<String, List<Track>>? = null
     }
-    @Volatile private var memo = Memo(Triple(-1, -1, -1 to -1))
+    @Volatile private var memo = Memo(Triple(-1, -1, -1 to (-1 to -1)))
 
     /** (8.4.55) Bumped (on the thread that does it) when a sync's mood examples are given to songs: the moods made
      *  straight after for the other device must already hold them. */
