@@ -272,7 +272,9 @@ object Wrapped {
     data class Row(val t: Long, val artist: String, val title: String, val album: String, val image: String,
                            val ms: Long = 0)   // how long it played, for Spotify's plays
     @Serializable
-    private data class Saved(val rows: List<Row> = emptyList(), val until: Long = 0)
+    private data class Saved(val rows: List<Row> = emptyList(), val until: Long = 0,
+                             /** (8.4.57) when the last two weeks were last read again in full (seconds; 0: never) */
+                             val deep: Long = 0)
 
     /** A release by its name and lead artist, as the top lists compare them ("Yesterday - Single" is "Yesterday"). */
     /** (8.4.13) A soundtrack's name as Top albums is checked against: a soundtrack is only in Top soundtracks. By its
@@ -504,22 +506,46 @@ object Wrapped {
         }
     }
 
+    // (8.4.57, the owner's: the DJ used a lot of battery and mobile data) The DJ reads your whole history again about
+    // every set. Each year's file was read and taken apart again every time, and the last two weeks were fetched from
+    // Last.fm again every time (Last.fm takes scrobbles up to two weeks late). Now each file's rows are kept in memory
+    // while the file stays as it is, and the two weeks are read again in full once a day: in between only the last day
+    // is asked for (a scrobble sent a few hours late is still found; one later than that, at the daily read).
+    // (held softly: given back when the device runs short of memory, and read from the file again then)
+    private val keptRows = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, java.lang.ref.SoftReference<Saved>>>()
+    @Volatile private var profile: Pair<String, LastFm.Profile>? = null
+    @Volatile private var profileAt = 0L
+
+    private fun savedOf(file: File): Saved {
+        val m = file.lastModified()
+        keptRows[file.path]?.let { (at, s) -> if (at == m && m > 0) s.get()?.let { return it } }
+        val s = readText(file)?.let { runCatching { JSON.decodeFromString(Saved.serializer(), it) }.getOrNull() } ?: Saved()
+        if (m > 0) keptRows[file.path] = m to java.lang.ref.SoftReference(s)
+        return s
+    }
+
     private fun scrobbles(dir: File, period: Period, progress: (String) -> Unit): List<Row> {
         val start = epoch(period.start())
         val end = minOf(epoch(period.end()), now().toLong())
         if (end <= start) return emptyList()
         val file = File(dir, "${safeName(LastFm.user.lowercase())}-${period.key}.json")
-        val saved = readText(file)?.let { runCatching { JSON.decodeFromString(Saved.serializer(), it) }.getOrNull() } ?: Saved()
+        val saved = savedOf(file)
         var rows = saved.rows
-        val since = if (saved.until > 0) maxOf(start, saved.until - 14 * 86_400L) else start   // Last.fm takes scrobbles two weeks late
+        val deepNow = ScrobbleReadRules.deep(saved.until, saved.deep, end)
+        val since = ScrobbleReadRules.from(start, saved.until, saved.deep, end)
         if (saved.until < end && !lastFmDown) {
             // Last.fm not answering: the scrobbles kept here (all but the newest), rather than no Wrapped at all
             val new = try { LastFm.recent(since, end) { p, n -> progress("Reading your scrobbles · ${period.name} · page $p of $n") } }
                 catch (e: Exception) { if (e is LastFmError && e.code !in setOf(8, 11, 16, 29)) throw e; lastFmDown = true; return rows }
             val have = rows.map { it.t to it.title }.toHashSet()
-            rows = (rows + new.filter { (it.time to it.title) !in have }.map { Row(it.time, it.artist, it.title, it.album, it.image) })
-                .sortedBy { it.t }
-            writeAtomic(file, JSON.encodeToString(Saved.serializer(), Saved(rows, end)))
+            val fresh = new.filter { (it.time to it.title) !in have }.map { Row(it.time, it.artist, it.title, it.album, it.image) }
+            if (fresh.isNotEmpty()) rows = (rows + fresh).sortedBy { it.t }
+            val kept = Saved(rows, end, if (deepNow) end else saved.deep)
+            // (nothing new, and no full read: the file is left as it is, not written again every ten minutes)
+            if (fresh.isNotEmpty() || deepNow) {
+                writeAtomic(file, JSON.encodeToString(Saved.serializer(), kept))
+                file.lastModified().takeIf { it > 0 }?.let { keptRows[file.path] = it to java.lang.ref.SoftReference(kept) }
+            } else keptRows[file.path]?.let { (at, _) -> keptRows[file.path] = at to java.lang.ref.SoftReference(kept) }
         }
         return rows
     }
@@ -534,7 +560,9 @@ object Wrapped {
      *  count (scrobbles imported from before). For [Stats]. */
     fun allScrobbles(ctx: Ctx, progress: (String) -> Unit = {}): List<Row> {
         val dir = File(ctx.filesDir, "wrapped").apply { mkdirs() }
-        val me = LastFm.info()
+        // (8.4.57) your Last.fm profile (when you joined, how many scrobbles): asked once every six hours, not every set
+        val me = profile?.takeIf { it.first == LastFm.user && System.currentTimeMillis() - profileAt < 6 * 3_600_000L }?.second
+            ?: LastFm.info().also { profile = LastFm.user to it; profileAt = System.currentTimeMillis() }
         val now = LocalDate.now().year
         val first = me.registered.takeIf { it > 0 }?.let { local(it).year } ?: now
         val rows = ArrayList<Row>()
