@@ -158,7 +158,11 @@ object LyricsCards {
 
     /** (8.3.1) What a card in this style says under the website: the preset, scene, energy scene or card style it is. */
     fun shareLabel(c: MyCard): String? = runCatching {
-        org.omarchy.music.ShareLabelRules.style(c.key, c.name, sceneSlot(c.key)?.let { org.omarchy.music.SceneBookRules.isEnergy(it) } == true) }.getOrNull()
+        // (8.4.53) a scene of yours that is still a ready-made preset's copy is named as a Default one
+        val copy = c.key.takeIf { it.startsWith(FROM_SCENE + "c:") }?.let { k -> SceneBook.mine().firstOrNull { FROM_SCENE + it.key == k } }
+            ?.takeIf { !org.omarchy.music.ShareLabelRules.sceneIsYours(it.from) }
+        org.omarchy.music.ShareLabelRules.style(if (copy != null) FROM_SCENE + copy.name else c.key, c.name,
+            sceneSlot(c.key)?.let { org.omarchy.music.SceneBookRules.isEnergy(it) } == true) }.getOrNull()
 
     /** The Style menu: Your look, the ready-made ones, yours, then (8.2) every preset and scene as a card. */
     fun menu(): List<Pair<String, String>> = listOf(LOOK to "Your look", NOW to "Now playing") + PRESETS.map { it.key to it.name } + CLIPS.map { it.key to it.name } +

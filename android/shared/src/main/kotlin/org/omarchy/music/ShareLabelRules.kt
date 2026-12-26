@@ -9,6 +9,11 @@ object ShareLabelRules {
         !preset.isNullOrBlank() -> "Preset - ${if (presetCustom) "Custom" else "Default"} - ${preset.trim()}"
         else -> null
     }
+    /** (8.4.53, the owner's) Whether a scene in your list counts as yours: not a copy that still follows one of the
+     *  ready-made presets (from: the preset's key, "preset-97"; a scene copied from Fire mountain is Fire mountain, a
+     *  Default one, until you edit it). A copy of a preset of yours, or a scene you made or edited, is Custom. */
+    fun sceneIsYours(from: String): Boolean = !from.startsWith("preset-")
+
     /** (8.3.1) The same line for a card in a style picked from the Style menu: a preset, a scene or an energy scene as a
      *  card ("from-preset:" / "from-scene:" and its key), or a card style ("Card style - Default - Synthwave"). */
     fun style(key: String, name: String, energy: Boolean = false): String? {

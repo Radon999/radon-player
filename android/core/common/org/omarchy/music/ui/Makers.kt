@@ -1470,7 +1470,8 @@ object MyPresets {
     fun shareLabel(): String? = runCatching {
         val scene = CoverScene.now
         val p = if (scene == null) current() else null
-        org.omarchy.music.ShareLabelRules.label(scene?.name, scene != null && SceneBook.mine().any { it.scene == scene }, p?.name, p?.mine == true)
+        val yours = scene?.let { sc -> SceneBook.mine().firstOrNull { it.scene == sc } }
+        org.omarchy.music.ShareLabelRules.label(scene?.name, yours != null && org.omarchy.music.ShareLabelRules.sceneIsYours(yours.from), p?.name, p?.mine == true)
     }.getOrNull()
     fun of(key: String) = all().firstOrNull { it.key == key }
     /** (8.2) Whether one of yours is a copy of a scene (it follows it): the menu lists those under "Scenes copied to presets". */
