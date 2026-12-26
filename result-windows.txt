@@ -1,25 +1,91 @@
-commit 5216428557d011d1e2dd5cc0be0b00a3c1608fa2 · run 52004849070 · Sat Dec 26 20:55:56 UTC 2026
-PC TESTS ON WINDOWS: 54 suites, tests 222, failed 0
-THE DJ'S VOICE ON WINDOWS: POCKET VOICE: first line 2.5 s of speech in 2.2 s (with loading the voice); then 4.9 s of speech in 1.3 s (3.8x real time)
-WINDOWS INSTALLER: Radon Player-8.4.56.msi, 104M
+commit 73097e6580f4efb158e8047bb381dcd8b67ebfe3 · run 52006461266 · Sat Dec 26 21:04:35 UTC 2026
+PC TESTS ON WINDOWS: 0 suites, tests 0, failed 0
+THE DJ'S VOICE ON WINDOWS: not made (skipped or failed)
+WINDOWS INSTALLER: not built
 --- errors
+> Task :shared:compileKotlin FAILED
+e: file:///D:/a/radon-player/radon-player/android/shared/src/main/kotlin/org/omarchy/music/PowerRules.kt:32:6 Syntax error: Expecting member declaration.
+e: file:///D:/a/radon-player/radon-player/android/shared/src/main/kotlin/org/omarchy/music/PowerRules.kt:32:9 Syntax error: Expecting member declaration.
+e: file:///D:/a/radon-player/radon-player/android/shared/src/main/kotlin/org/omarchy/music/PowerRules.kt:32:10 Syntax error: Expecting member declaration.
+e: file:///D:/a/radon-player/radon-player/android/shared/src/main/kotlin/org/omarchy/music/PowerRules.kt:32:13 Syntax error: Expecting member declaration.
+e: file:///D:/a/radon-player/radon-player/android/shared/src/main/kotlin/org/omarchy/music/PowerRules.kt:32:16 Syntax error: Expecting member declaration.
+e: file:///D:/a/radon-player/radon-player/android/shared/src/main/kotlin/org/omarchy/music/PowerRules.kt:32:18 Syntax error: Expecting member declaration.
+e: file:///D:/a/radon-player/radon-player/android/shared/src/main/kotlin/org/omarchy/music/PowerRules.kt:32:22 Syntax error: Expecting member declaration.
+e: file:///D:/a/radon-player/radon-player/android/shared/src/main/kotlin/org/omarchy/music/PowerRules.kt:32:27 Syntax error: Expecting member declaration.
+e: file:///D:/a/radon-player/radon-player/android/shared/src/main/kotlin/org/omarchy/music/PowerRules.kt:33:6 Syntax error: Expecting member declaration.
+e: file:///D:/a/radon-player/radon-player/android/shared/src/main/kotlin/org/omarchy/music/PowerRules.kt:33:9 Syntax error: Expecting member declaration.
+e: file:///D:/a/radon-player/radon-player/android/shared/src/main/kotlin/org/omarchy/music/PowerRules.kt:33:14 Syntax error: Expecting member declaration.
+e: file:///D:/a/radon-player/radon-player/android/shared/src/main/kotlin/org/omarchy/music/PowerRules.kt:33:18 Syntax error: Expecting member declaration.
+e: file:///D:/a/radon-player/radon-player/android/shared/src/main/kotlin/org/omarchy/music/PowerRules.kt:33:20 Syntax error: Expecting member declaration.
+e: file:///D:/a/radon-player/radon-player/android/shared/src/main/kotlin/org/omarchy/music/PowerRules.kt:33:22 Syntax error: Expecting member declaration.
+e: file:///D:/a/radon-player/radon-player/android/shared/src/main/kotlin/org/omarchy/music/PowerRules.kt:33:26 Syntax error: Expecting member declaration.
+e: file:///D:/a/radon-player/radon-player/android/shared/src/main/kotlin/org/omarchy/music/PowerRules.kt:33:33 Syntax error: Expecting member declaration.
+e: file:///D:/a/radon-player/radon-player/android/shared/src/main/kotlin/org/omarchy/music/PowerRules.kt:33:35 Syntax error: Expecting member declaration.
+e: file:///D:/a/radon-player/radon-player/android/shared/src/main/kotlin/org/omarchy/music/PowerRules.kt:33:39 Syntax error: Expecting member declaration.
+e: file:///D:/a/radon-player/radon-player/android/shared/src/main/kotlin/org/omarchy/music/PowerRules.kt:33:41 Syntax error: Expecting member declaration.
+e: file:///D:/a/radon-player/radon-player/android/shared/src/main/kotlin/org/omarchy/music/PowerRules.kt:33:46 Syntax error: Expecting member declaration.
+e: file:///D:/a/radon-player/radon-player/android/shared/src/main/kotlin/org/omarchy/music/PowerRules.kt:33:48 Syntax error: Expecting member declaration.
+e: file:///D:/a/radon-player/radon-player/android/shared/src/main/kotlin/org/omarchy/music/PowerRules.kt:33:55 Syntax error: Expecting member declaration.
+e: file:///D:/a/radon-player/radon-player/android/shared/src/main/kotlin/org/omarchy/music/PowerRules.kt:33:57 Syntax error: Expecting member declaration.
+e: file:///D:/a/radon-player/radon-player/android/shared/src/main/kotlin/org/omarchy/music/PowerRules.kt:33:62 Syntax error: Expecting member declaration.
+e: file:///D:/a/radon-player/radon-player/android/shared/src/main/kotlin/org/omarchy/music/PowerRules.kt:33:68 Syntax error: Expecting member declaration.
+e: file:///D:/a/radon-player/radon-player/android/shared/src/main/kotlin/org/omarchy/music/PowerRules.kt:33:73 Syntax error: Expecting member declaration.
+e: file:///D:/a/radon-player/radon-player/android/shared/src/main/kotlin/org/omarchy/music/PowerRules.kt:33:78 Syntax error: Expecting member declaration.
+e: file:///D:/a/radon-player/radon-player/android/shared/src/main/kotlin/org/omarchy/music/PowerRules.kt:33:79 Syntax error: Expecting member declaration.
+e: file:///D:/a/radon-player/radon-player/android/shared/src/main/kotlin/org/omarchy/music/PowerRules.kt:33:84 Syntax error: Expecting member declaration.
+e: file:///D:/a/radon-player/radon-player/android/shared/src/main/kotlin/org/omarchy/music/PowerRules.kt:33:91 Syntax error: Expecting member declaration.
+e: file:///D:/a/radon-player/radon-player/android/shared/src/main/kotlin/org/omarchy/music/PowerRules.kt:33:97 Syntax error: Expecting member declaration.
+e: file:///D:/a/radon-player/radon-player/android/shared/src/main/kotlin/org/omarchy/music/PowerRules.kt:33:101 Syntax error: Expecting member declaration.
+e: file:///D:/a/radon-player/radon-player/android/shared/src/main/kotlin/org/omarchy/music/PowerRules.kt:33:106 Syntax error: Expecting member declaration.
+e: file:///D:/a/radon-player/radon-player/android/shared/src/main/kotlin/org/omarchy/music/PowerRules.kt:34:6 Syntax error: Expecting member declaration.
+e: file:///D:/a/radon-player/radon-player/android/shared/src/main/kotlin/org/omarchy/music/PowerRules.kt:34:9 Syntax error: Expecting member declaration.
+e: file:///D:/a/radon-player/radon-player/android/shared/src/main/kotlin/org/omarchy/music/PowerRules.kt:34:14 Syntax error: Expecting member declaration.
+e: file:///D:/a/radon-player/radon-player/android/shared/src/main/kotlin/org/omarchy/music/PowerRules.kt:34:17 Syntax error: Expecting member declaration.
+e: file:///D:/a/radon-player/radon-player/android/shared/src/main/kotlin/org/omarchy/music/PowerRules.kt:35:6 Syntax error: Expecting member declaration.
+e: file:///D:/a/radon-player/radon-player/android/shared/src/main/kotlin/org/omarchy/music/PowerRules.kt:35:9 Syntax error: Expecting member declaration.
+e: file:///D:/a/radon-player/radon-player/android/shared/src/main/kotlin/org/omarchy/music/PowerRules.kt:35:14 Syntax error: Expecting member declaration.
+e: file:///D:/a/radon-player/radon-player/android/shared/src/main/kotlin/org/omarchy/music/PowerRules.kt:35:17 Syntax error: Expecting member declaration.
+e: file:///D:/a/radon-player/radon-player/android/shared/src/main/kotlin/org/omarchy/music/PowerRules.kt:35:21 Syntax error: Expecting member declaration.
+e: file:///D:/a/radon-player/radon-player/android/shared/src/main/kotlin/org/omarchy/music/PowerRules.kt:35:28 Syntax error: Expecting member declaration.
+e: file:///D:/a/radon-player/radon-player/android/shared/src/main/kotlin/org/omarchy/music/PowerRules.kt:35:33 Syntax error: Expecting member declaration.
+e: file:///D:/a/radon-player/radon-player/android/shared/src/main/kotlin/org/omarchy/music/PowerRules.kt:35:36 Syntax error: Expecting member declaration.
+e: file:///D:/a/radon-player/radon-player/android/shared/src/main/kotlin/org/omarchy/music/PowerRules.kt:35:40 Syntax error: Expecting member declaration.
+e: file:///D:/a/radon-player/radon-player/android/shared/src/main/kotlin/org/omarchy/music/PowerRules.kt:35:42 Syntax error: Expecting member declaration.
+e: file:///D:/a/radon-player/radon-player/android/shared/src/main/kotlin/org/omarchy/music/PowerRules.kt:35:43 Syntax error: Expecting member declaration.
+
+> Task :ui-common:desktopMainClasses
+> Task :ui-common:desktopJar
+> Task :unzipWix
+> Task :desktop:createRuntimeImage
+> Task :desktop:prepareAppResources NO-SOURCE
+--
+* What went wrong:
+Execution failed for task ':shared:compileKotlin'.
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
+   > Compilation error. See log for more details
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+--
+BUILD FAILED in 3m 8s
+15 actionable tasks: 15 executed
 --- the end of the log
-w: file:///D:/a/radon-player/radon-player/android/core/common/org/omarchy/music/ui/SongClip.kt:62:32 '@Deprecated(...) constructor(p0: String!): URL' is deprecated. Deprecated in Java.
-w: file:///D:/a/radon-player/radon-player/android/core/desktop/org/omarchy/music/Updater.kt:132:22 '@Deprecated(...) constructor(p0: String!): URL' is deprecated. Deprecated in Java.
+> Task :desktop:createRuntimeImage
+> Task :desktop:prepareAppResources NO-SOURCE
+> Task :desktop:unpackDefaultComposeDesktopJvmApplicationResources
 
-> Task :desktop:compileJava NO-SOURCE
-> Task :desktop:classes
-> Task :desktop:jar
-> Task :desktop:compileTestKotlin
-> Task :desktop:packageMsi
-The distribution is written to D:\a\radon-player\radon-player\android\desktop\build\compose\binaries\main\msi\Radon Player-8.4.56.msi
+FAILURE: Build failed with an exception.
 
-> Task :desktop:compileTestJava NO-SOURCE
-> Task :desktop:testClasses
-> Task :desktop:test
+* What went wrong:
+Execution failed for task ':shared:compileKotlin'.
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
+   > Compilation error. See log for more details
 
-D:\a\sherpa-onnx\sherpa-onnx\sherpa-onnx\jni\offline-tts.cc:operator ():550 config:
-OfflineTtsConfig(model=OfflineTtsModelConfig(vits=OfflineTtsVitsModelConfig(model="", lexicon="", tokens="", noise_scale=0.667, noise_scale_w=0.8, length_scale=1), matcha=OfflineTtsMatchaModelConfig(acoustic_model="", vocoder="", lexicon="", tokens="", data_dir="", noise_scale=1, length_scale=1), kokoro=OfflineTtsKokoroModelConfig(model="", voices="", tokens="", lexicon="", data_dir="", length_scale=1, lang=""), zipvoice=OfflineTtsZipvoiceModelConfig(tokens="", encoder="", decoder="", vocoder="", data_dir="", lexicon="", feat_scale=0.1, t_shift=0.5, target_rms=0.1, guidance_scale=1), kitten=OfflineTtsKittenModelConfig(model="", voices="", tokens="", lexicon="", data_dir="", length_scale=1), pocket=OfflineTtsPocketModelConfig(lm_flow="D:\a\_temp\sherpa-onnx-pocket-tts-int8-2026-01-26\lm_flow.int8.onnx", lm_main="D:\a\_temp\sherpa-onnx-pocket-tts-int8-2026-01-26\lm_main.int8.onnx", encoder="D:\a\_temp\sherpa-onnx-pocket-tts-int8-2026-01-26\encoder.onnx", decoder="D:\a\_temp\sherpa-onnx-pocket-tts-int8-2026-01-26\decoder.int8.onnx", text_conditioner="D:\a\_temp\sherpa-onnx-pocket-tts-int8-2026-01-26\text_conditioner.onnx", vocab_json="D:\a\_temp\sherpa-onnx-pocket-tts-int8-2026-01-26\vocab.json", token_scores_json="D:\a\_temp\sherpa-onnx-pocket-tts-int8-2026-01-26\token_scores.json", voice_embedding_cache_capacity=50), supertonic=OfflineTtsSupertonicModelConfig(duration_predictor="", text_encoder="", vector_estimator="", vocoder="", tts_json="", unicode_indexer="", voice_style=""), num_threads=2, debug=False, provider="cpu"), rule_fsts="", rule_fars="", max_num_sentences=1, silence_scale=0.2)
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights.
+> Get more help at https://help.gradle.org.
 
 Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
 
@@ -27,5 +93,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 7m 24s
-21 actionable tasks: 21 executed
+BUILD FAILED in 3m 8s
+15 actionable tasks: 15 executed
