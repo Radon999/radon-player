@@ -1,0 +1,1020 @@
+━━ HOW TO READ THIS LIST ━━
+
+Every command, and every way the DJ understands it, word for word. (The Hands-free ⓘ has the short version, and how to wake the DJ.)
+
+[words in square brackets]: say them or leave them out.
+
+(one / or another): say one of them.
+
+<song>, <artist>, <album>, <name>, <mood>: say the real one. <number>: in figures or in words (one, two, ten, fifteen, forty five, a hundred, "an hour", "half an hour"…).
+
+<this song> means any of: "this" · "this song" · "this one" · "this track" · "it" · "the song" · "the playing song" · "the current song" · "the song playing" · "what's playing" · "the current track".
+
+A letter in round brackets, "second(s)": with it or without it.
+
+AROUND ANY COMMAND, you can also say:
+• at the start: "please" · "so" · "um" · "uh" · "umm" · "er" · "okay" · "ok" · "now" · "hey" · "and" · "alright" · "all right" · "yo" · "well" · "oh" · "actually" · "also" · "hmm"
+• at the start: "(can / could / would / will) you [please]" · "I want you to" · "I'd like you to" · "I need you to" · "go ahead and" · "let's" · "lets" · "could you" · "can you" · "would you" · "will you" · "I wanna" · "I want to" · "I'd like to" · "try to" · "just" · "maybe"
+• at the end: "please" · "for me" · "now" · "right now" · "thanks" · "thank you" · "thanks DJ" · "real quick" · "quickly" · "if you can" · "if you could" · "would you" · "okay" · "ok"
+• at the end: "with the DJ", "in the DJ", "on the DJ", "for the DJ", "from the DJ", "through the DJ", "using the DJ", or just "DJ"
+So "can you please skip this song for me" is "skip this song".
+
+
+━━ WAKING THE DJ, AND MORE THAN ONE COMMAND ━━
+
+• Wake the DJ (Hands-free on)
+   "hey DJ, listen"
+
+• Cancel (nothing is done; in multi-queue the whole list is dropped)
+   "cancel"
+   "cancel that"
+   "cancel it"
+   "cancel this"
+   "cancel the list"
+   "cancel everything"
+   "cancel multi-queue"
+   "never mind"
+   "nevermind"
+   "forget it"
+   "forget that"
+   "forget about it"
+   "scratch that"
+   "nothing"
+   "no thanks"
+
+• Keep listening: at the end of ANY command
+   "<command> [and / then] (keep / continue / carry on / go on / stay) (listening / going) [please]"
+   "<command> and continue"
+   "<command> and keep going"
+
+• Multi-queue: name many songs, all added together at the end
+   "[start / do / let's do / let me / go / begin / into] [a] multi-queue [mode]"
+   "multiple queue"
+
+• Stop listening (in multi-queue: the songs named are added)
+   "[okay / ok / alright / and / now] (stop listening / stop the listening / that's it / that is it / that's all / that is all / I'm done / I am done / done listening / finish / finished / end the multi-queue / end the list / stop multi-queue / queue them / queue them all / that's everything) [now / please / for now]"
+
+
+━━ ONLY IN THE DJ ━━
+
+• Skip this set, now (the only command that skips one)
+   "skip [this / the / to the next / to another / over this / past this] [whole / entire / current] set [please]"
+   "skip set(s)"
+   "skip ahead to the next set"
+
+• A new set next (after the song that's on)
+   "(next / new / change / another / different / switch / change the / the next / go to the next / move on to the next / on to the next / jump to the next / go to another / start a new / start another / give me a new / give me another / give me a different / play a new / play another / play a different) set [please]"
+   "[I'm / I am] (done / bored / tired / over) with this set"
+   "end (this / the) set"
+   "this set is (boring / bad / not it / not working)"
+   "move on [from this set]"
+   "I don't like this set"
+   "lose this set"
+   "ditch this set"
+   "drop this set"
+   "switch it up"
+   "switch things up"
+   "change it up"
+   "change things up"
+   "mix things up"
+   "shake it up"
+   "shake things up"
+   "something else"
+   "something different"
+   "play something else"
+   "play something different"
+   "give me something else"
+   "give me something different"
+   "I'm bored of this"
+   "I'm bored"
+   "change the vibe"
+   "change the mood"
+   "switch the vibe"
+   "switch the mood"
+   "new vibe"
+   "different vibe"
+   "switch it"
+   "change it"
+   "something new please"
+   "surprise me with something else"
+
+• What set this is
+   "what set is this"
+   "what [kind of] set (is this / are we on / is playing / is on / are we in / am I on / am I listening to)"
+   "what's this set [called]"
+   "which set is this"
+   "what are we listening to"
+   "what's the set"
+   "what is the set"
+   "what set are we on"
+   "what's the theme [of this set]"
+   "what's this set about"
+   "what kind of set is playing"
+   "name this set"
+   "what's playing in the DJ"
+
+• The DJ stops talking
+   "be quiet"
+   "quiet"
+   "stop talking"
+   "skip the talk[ing]"
+   "shut up"
+   "enough talking"
+   "less talking"
+   "no talking"
+   "hush"
+   "quiet down"
+   "keep it down"
+   "don't talk"
+   "zip it"
+   "just play [the music]"
+   "no more talking"
+   "cut the talking"
+   "skip the intro"
+   "stop the talking"
+   "that's enough"
+
+• Stop the DJ (the song keeps playing)
+   "stop the DJ"
+   "turn off the DJ"
+   "turn the DJ off"
+   "DJ off"
+   "end the DJ"
+   "stop DJ"
+   "exit the DJ"
+   "leave the DJ"
+   "quit the DJ"
+   "close the DJ"
+   "I'm done with the DJ"
+   "no more DJ"
+   "get out of the DJ"
+   "switch off the DJ"
+   "turn DJ off"
+   "stop DJ mode"
+   "end DJ mode"
+   "exit DJ mode"
+
+
+━━ THE DJ, FROM ANYWHERE ━━
+
+• Start the DJ (after the song that's on)
+   "start the DJ"
+   "turn on the DJ"
+   "turn the DJ on"
+   "DJ on"
+   "start DJ"
+   "DJ mode"
+   "take over"
+   "DJ take over"
+   "you take over"
+   "take it away"
+   "start a DJ set"
+   "play the DJ"
+   "open the DJ"
+   "go to the DJ"
+   "switch to the DJ"
+   "put on the DJ"
+   "start DJ mode"
+   "turn on DJ mode"
+   "DJ time"
+   "let the DJ play"
+   "you pick the music"
+   "be my DJ"
+   "DJ for me"
+   "go DJ mode"
+   "start the DJ up"
+   "fire up the DJ"
+   "I want the DJ"
+
+
+━━ PLAYING ━━
+
+• Pause
+   "pause"
+   "stop"
+   "stop the music"
+   "stop playing"
+   "stop it"
+   "hold on"
+   "wait"
+   "hang on"
+   "pause [the] (music / song / it / this / track / playback)"
+   "hold up"
+   "one sec[ond]"
+   "give me a (sec / second / minute)"
+   "stop the song"
+   "freeze"
+   "pause for a (sec / second / minute)"
+   "pause it for a (sec / second / minute)"
+   "put it on pause"
+   "stop for a (sec / second / minute)"
+
+• Play
+   "play"
+   "resume"
+   "keep going"
+   "unpause"
+   "continue"
+   "keep playing"
+   "play [the] music"
+   "start [the] music"
+   "resume [the] music"
+   "go on"
+   "carry on"
+   "resume playing"
+   "start playing"
+   "play it"
+   "keep it going"
+   "back to the music"
+   "press play"
+   "hit play"
+   "start it [again / back up]"
+   "play again"
+   "resume it"
+   "let it play"
+   "music please"
+   "okay go"
+   "go ahead"
+   "start [the] song"
+
+• Skip this song
+   "skip"
+   "next"
+   "next song"
+   "next track"
+   "skip (this / this song / this one / the song / it / song / track / this track / ahead a song)"
+   "play the next song"
+   "skip ahead"
+   "next one"
+   "I don't want this one"
+   "not this one"
+   "not feeling this [one / song]"
+   "move on to the next song"
+   "go to the next song"
+   "change the song"
+   "change song"
+   "another song"
+   "a different song"
+   "next please"
+   "skip it"
+   "skip that"
+   "skip this one please"
+   "on to the next one"
+   "not this song"
+   "I'm not feeling this"
+   "I don't like this one"
+
+• Skip several songs (2 to 20)
+   "skip <number> (songs / tracks) [ahead]"
+   "skip [the next] <number> [songs]"
+
+• Take the next song out
+   "skip the next (song / one / track)"
+   "remove the next (song / one / track)"
+   "take [out] the next (song / one) out"
+   "don't play the next (song / one)"
+
+• The song before
+   "go back"
+   "previous"
+   "previous song"
+   "previous track"
+   "last song"
+   "back"
+   "play (that / the last song / the previous song / the last one / that last song / that last one) again"
+   "go back a song"
+   "go back one"
+   "the last one"
+   "back one"
+   "back a song"
+   "go to the previous song"
+   "go to the last song"
+   "play the previous (song / track / one)"
+   "play the last (song / track / one)"
+   "rewind a song"
+   "the song before"
+   "play the one before"
+
+• This song from the start
+   "restart"
+   "restart (this / this song / the song / it / this track / this one)"
+   "start (this / this song / the song / it / this one) (over / again / from the (top / beginning / start))"
+   "[play it / take it / go / start] [back] from the (top / beginning / start)"
+   "play this [one / song] again"
+   "play it again"
+   "again"
+   "one more time"
+   "run it back"
+   "replay [this / it / this song]"
+   "from the beginning"
+   "back to the (start / beginning)"
+   "start over"
+   "take it from the top"
+   "rewind (this / it / the song) [to the start]"
+   "go back to the (start / beginning) [of (the / this) song]"
+
+• Jump ahead
+   "(skip / go / jump / fast forward / move) (ahead / forward) [by] <number> second(s)"
+   "fast forward <number> second(s)"
+
+• Jump back
+   "(skip / go / jump / move) back[wards] [by] <number> second(s)"
+   "rewind [by] <number> second(s)"
+   "back <number> second(s)"
+
+
+━━ VOLUME AND SLEEP ━━
+
+• Louder
+   "louder"
+   "turn it up"
+   "volume up"
+   "turn [the] (volume / music / sound) up"
+   "turn up [the] (volume / music / sound)"
+   "up the volume"
+   "crank it [up]"
+   "a (bit / little / little bit) louder"
+   "make it louder"
+   "pump it up"
+   "raise the volume"
+   "increase the volume"
+   "I can't hear (it / this / the music)"
+   "too quiet"
+   "it's too quiet"
+   "bump it up"
+   "turn it up a (bit / notch / little)"
+   "more volume"
+   "louder please"
+   "blast it"
+
+• Quieter
+   "quieter"
+   "softer"
+   "turn it down"
+   "volume down"
+   "turn [the] (volume / music / sound) down"
+   "turn down [the] (volume / music / sound)"
+   "lower [the] (volume / music / sound)"
+   "a (bit / little / little bit) quieter"
+   "make it quieter"
+   "too loud"
+   "it's too loud"
+   "decrease the volume"
+   "lower it"
+   "bring it down"
+   "turn it down a (bit / notch / little)"
+   "less volume"
+   "not so loud"
+   "quieter please"
+   "tone it down"
+
+• A set volume (0 to 100)
+   "[set] [the] volume [to / at] <number> [percent / %]"
+   "turn (it / the volume / the music / the sound) [up / down] to <number> [percent / %]"
+   "(put / set / make) [the] (volume / it / the music / the sound) (at / to) <number> [percent / %]"
+
+• Mute
+   "mute"
+   "mute (it / the music / the sound)"
+   "silence"
+
+• Unmute
+   "unmute"
+   "unmute (it / the music / the sound)"
+   "sound on"
+   "bring the sound back"
+
+• Sleep timer (minutes or hours)
+   "(stop / pause / turn off / end / sleep) [the] [music / playing / playback] in <number> (minute(s) / hour(s))"
+   "[set] [a] sleep timer [for] <number> (minute(s) / hour(s))"
+   "sleep in <number> (minute(s) / hour(s))"
+
+• No sleep timer
+   "(cancel / stop / turn off / end / clear) [the] sleep timer"
+   "no sleep timer"
+   "sleep timer off"
+
+
+━━ SHUFFLE AND REPEAT ━━
+
+• Shuffle again (what's still to come, with the songs already played put back in)
+   "reshuffle"
+   "re shuffle"
+   "re-shuffle"
+   "shuffle [it / the queue / everything / this] again"
+   "mix it up"
+   "mix it up again"
+   "shuffle it up again"
+   "reshuffle (the queue / everything / it)"
+
+• Shuffle on
+   "[turn / set] shuffle on"
+   "turn on shuffle"
+   "shuffle"
+   "shuffle (the queue / it / this / everything)"
+   "start shuffling"
+   "enable shuffle"
+
+• Shuffle off
+   "[turn / set] shuffle off"
+   "turn off shuffle"
+   "stop shuffling"
+   "no shuffle"
+   "don't shuffle"
+   "unshuffle"
+   "shuffle off please"
+   "disable shuffle"
+
+• Repeat everything
+   "[set / turn on / turn] repeat [on / all / everything / the queue / the playlist / the album]"
+   "set repeat"
+   "loop (the queue / everything / all / the playlist)"
+   "turn repeat on"
+
+• Repeat this song
+   "[set / turn on / turn] repeat (one / 1 / this song / the song / this one / song / this track / single)"
+   "repeat this [song / one / track]"
+   "loop this [song / one]"
+   "put this [song] on repeat"
+   "set repeat one"
+   "repeat once"
+
+• No repeat
+   "[turn / set] repeat off"
+   "turn off repeat"
+   "stop repeating"
+   "no repeat"
+   "don't repeat"
+   "repeat none"
+   "disable repeat"
+   "turn repeat off"
+
+
+━━ SONGS ━━
+
+• Play a song (right after the song that's on, never cutting it off)
+   "play [the song] <song> by <artist>"
+
+• A song by its name alone, or anything else to play (an artist, a genre, a decade, a vibe)
+   "(play / put on / give me / I want / I'd like / I wanna hear / I want to hear / let me hear / hear / can I get / can I hear / start / throw on / queue up / spin / bump / blast / play me) [some / a / me / me some / me a] <anything>"
+
+• A song after this one
+   "(add / queue / queue up / stick / line up) [the song] <song> [to the queue / in the queue / on the queue / into the queue / next / after this / after this song / after this one]"
+   "[can you / could you / would you / will you] [please] (add / put / queue / queue up / play) [the song] <song> by <artist> (next / up next / next up / to play next / in the queue / to the queue / on my queue / into the queue) [for me / please]"
+
+• A song at the end, by its name alone
+   "(add / queue / queue up / stick / line up) [the song] <song> (to the end / at the end / to the back / at the back) [of the queue]"
+
+• A song at the end of the queue
+   "(add / put / queue) [up] [the song] <song> by <artist> (to the end [of the queue] / at the end [of the queue] / last / to the queue later / to the back [of the queue] / later)"
+
+
+━━ ALBUMS, ARTISTS, PLAYLISTS ━━
+
+• An album
+   "(play / put on / queue up / queue) [the] album <album> [by <artist>]"
+   "play <album> by <artist>(,) the album"
+   "play the <album> album [by <artist>]"
+   "put on [the] <album> album [by <artist>]"
+
+• The rest of this song's album
+   "play this album"
+   "play the album this [song] is (from / on)"
+   "play [the rest of] this album"
+   "put on this album"
+   "play the whole album"
+   "play the album"
+
+• Songs by an artist
+   "(play / put on / give me / I want) [some] (songs / music / tracks / stuff / something) (by / from) <artist>"
+
+• More by this song's artist
+   "more (from / by) this artist"
+   "play more (from / by) (this artist / them / him / her)"
+   "more of this artist"
+   "play this artist"
+   "play more of (this artist / them)"
+   "other songs by (this artist / them)"
+   "[play] more songs by (this artist / them / him / her)"
+
+• Songs like this one (a song radio)
+   "(start / make / play / give me) a [song] radio [from this [song] / for this [song] / based on this [song]]"
+   "song radio"
+   "radio from this [song]"
+   "play songs like this [one]"
+   "play more songs like this"
+   "similar songs"
+   "songs like this"
+
+• A playlist of yours ("shuffle" shuffles it)
+   "(shuffle / play / put on / start) [my / the] <name> playlist"
+   "(shuffle / play / put on) [my / the] playlist <name>"
+
+• Your favorites
+   "(play / put on / shuffle) [my / the] (favo(u)rites / liked songs / favo(u)rite songs / likes / loved songs / hearted songs)"
+
+• Your Listen later
+   "(play / put on / start) [my / the] listen later [playlist]"
+
+• This song again at the end
+   "[play / add] <this song> again later"
+   "add <this song> to the end [of the queue]"
+   "queue <this song> again"
+   "put <this song> at the end [of the queue]"
+   "play <this song> again at the end"
+
+• Anything the DJ picks
+   "surprise me"
+   "play anything"
+   "play something random"
+   "random set"
+   "anything"
+   "you pick"
+   "dealer's choice"
+   "whatever you want"
+   "play whatever"
+   "you choose"
+   "your choice"
+   "I don't care"
+   "whatever"
+   "anything's fine"
+   "anything is fine"
+   "pick something"
+   "pick for me"
+   "choose for me"
+   "play me something"
+   "play something"
+   "something random"
+   "random"
+   "your call"
+   "up to you"
+   "DJ's choice"
+
+
+━━ SETS ━━
+
+• A mood set: say the mood, or a word for it, in any of the ways below
+   "[give me / play / put on / I want / I need / I'd like / can I get / start] [a / an / some / me / me a / me some] [something / songs / music] [to / that's / that are] <mood> [mood] [set / songs / music / vibes / tracks / stuff / mix / playlist]"
+   "something to work out to"
+   "something to relax to"
+   "something to chill to"
+   "something to focus to"
+   "something to party to"
+   "something to dance to"
+
+   Happy: "happy" · "upbeat" · "feel good" · "feel-good" · "cheerful" · "joyful" · "sunny"
+   Sad: "sad" · "depressing" · "melancholy" · "melancholic" · "heartbreak" · "heartbroken" · "crying"
+   Bittersweet: "bittersweet" · "bitter sweet" · "nostalgic"
+   Romantic: "romantic" · "love" · "love songs" · "romance"
+   Friendship: "friendship" · "friends" · "friend" · "about friends"
+   Dreamy: "dreamy" · "dream" · "dreamlike" · "spacey" · "ethereal"
+   Focus: "focus" · "focused" · "workout" · "work out" · "gym" · "pump me up" · "pump up" · "motivation" · "motivating" · "confidence" · "confident" · "hype me up"
+   Calm: "calm" · "chill" · "chilled" · "relaxing" · "relax" · "mellow" · "quiet" · "peaceful" · "soft"
+   Groovy: "groovy" · "groove" · "funky" · "grooving"
+   Energetic: "energetic" · "energy" · "hype" · "party" · "loud" · "high energy" · "upbeat energetic" · "intense"
+
+• Exactly your top 5, 10 or 15 (any number up to 50) by an artist, all-time plays
+   "[give me / play / put on / start / queue up / queue / shuffle] [me] [my / the] [all time] top <number> [songs / tracks / hits / most played] (by / from / of) <artist> [of all time / all time / ever]"
+   "[give me / play / put on] [my / the] [all time] top <number> <artist> songs [of all time / all time / ever]"
+   "[play / give me] my <number> most played [songs] (by / from) <artist>"
+
+• Your most played by an artist (most played first, the ones heard lately wait their turn)
+   "[give me / play / put on / start] [a set of / a set with] my (most played / top / most listened to / most listened / most streamed / favo(u)rite / best) [songs / tracks / hits] (by / from) <artist>"
+   "my top <artist> songs"
+   "play my most played <artist>"
+   "my favo(u)rite <artist> songs"
+   "[play / give me] [the] <artist> songs I play [the] most"
+
+• Your most replayed by an artist
+   "[give me / play / put on] [a set of] my most (replayed / repeated / looped / re played) [songs / tracks] (by / from) <artist>"
+   "[play] the <artist> songs I [put / had / have / keep / kept] on repeat"
+   "my most (replayed / repeated / looped) <artist> [songs]"
+
+• Most played: your most played songs of all
+   "[give me / play] [a set of] my (most played / top) [songs / tracks / hits] [ever / of all time]"
+   "play my top songs"
+   "my all time favo(u)rites"
+   "my most listened [to] [songs]"
+   "my greatest hits"
+
+• On repeat: what you've been into lately
+   "[give me] [a set / something / songs] based on what I've been (listening to / playing / into) [recently / lately / this week]"
+   "[play] what I've been (into / playing / listening to) [recently / lately / this week]"
+   "my recent favo(u)rites"
+   "my current favo(u)rites"
+   "what I've had on repeat [lately / recently]"
+   "[what I have / my] on repeat"
+   "heavy rotation"
+   "recent favo(u)rites"
+   "my recent (songs / plays / music)"
+   "what I ('ve / have) been (loving / bumping) lately"
+
+• This month's obsessions: your repeat songs this month
+   "my repeat songs this month"
+   "this month's obsessions"
+   "what I've had on repeat this month"
+   "my obsessions this month"
+
+• Can't let go: your most replayed songs
+   "[songs i] can't let go [of]"
+   "songs I [always / keep] replay"
+   "my most (replayed / repeated / looped) [songs]"
+   "the songs I (replay / repeat) [the] most"
+
+• Old obsessions: what you used to have on repeat
+   "my old obsessions"
+   "old obsessions"
+   "what I used to have on repeat"
+
+• Most requested: the songs you search for or ask for most
+   "[play / give me / put on] [the] songs I [always / usually / often / keep] ask [you] (for / to play) [most]"
+   "[play / give me / put on] my [most] (requested / requests) [songs]"
+   "[play / give me] [my] most requested [songs]"
+
+• Throwback: old favorites
+   "throwback(s)"
+   "[play] [some] old favo(u)rites"
+   "[play] some old songs"
+   "a throwback set"
+   "take me back"
+
+• Rediscover: songs you haven't heard in a while
+   "rediscover"
+   "songs I haven't (heard / played / listened to) in a (while / long time)"
+   "forgotten (songs / favo(u)rites)"
+   "bring back some old ones"
+
+• Your mood a year ago
+   "my mood a year ago"
+   "what mood was I in a year ago"
+
+• A year ago today
+   "[what was I listening to / what I was listening to] a year ago [today]"
+   "on this day"
+   "this day last year"
+
+• Discover: new artists for you
+   "discover [new music / something]"
+   "new artists [for me]"
+   "artists for me"
+   "find me new artists"
+   "introduce me to new artists"
+
+• Fresh: new music for you
+   "something new"
+   "new music"
+   "new songs [like mine / for me]"
+   "new for me"
+   "play me something new"
+   "fresh music"
+   "new releases"
+
+• Deep cuts: songs you rarely play
+   "deep cuts"
+   "songs I rarely play"
+   "the deep cuts"
+   "hidden gems"
+
+• Artist spotlight
+   "[an] artist spotlight"
+   "spotlight an artist"
+   "spotlight"
+
+• Never skipped: songs you never skip
+   "songs I never skip"
+   "never skipped"
+   "songs I don't skip"
+
+• One-hit wonders
+   "one hit wonder(s)"
+   "one-hit wonder(s)"
+
+• Second chances: songs to give another go
+   "second chance(s)"
+   "give songs a second chance"
+
+• Unreleased
+   "[my] unreleased [songs / music / stuff]"
+
+• Streaks
+   "streak(s)"
+   "my streak(s)"
+
+• Night drive
+   "[a / some] night drive [music / set]"
+   "late night drive"
+   "driving at night"
+   "music for a night drive"
+
+• Tempo matched: songs at this tempo
+   "tempo matched"
+   "[the] same tempo"
+   "songs at this tempo"
+   "keep the tempo"
+
+• Same mood: more of this mood
+   "more of this mood"
+   "same mood [other / new / different] [artist(s)]"
+   "the same mood"
+   "keep this mood"
+
+• The opposite
+   "[the] opposite [of this / day / mood]"
+   "something totally different"
+
+• A mood journey: build it up or wind it down
+   "build it up"
+   "take me from (calm / chill / slow) to (energetic / hype / loud)"
+   "wind it down"
+   "take me from (energetic / hype / loud) to (calm / chill / slow)"
+   "[a] mood journey"
+   "take me on a journey"
+
+• This time of day
+   "[music for / songs for] (this time of day / right now / the time of day)"
+
+
+━━ THIS SONG ━━
+
+• Favorite
+   "(like / love / favo(u)rite / heart / star) <this song>"
+   "add <this song> to [my] (favo(u)rites / liked songs / likes / loved songs)"
+   "save <this song> to [my] (favo(u)rites / liked songs)"
+   "I love this [song / one / track]"
+   "I like this [song / one / track]"
+   "this [song] is (great / amazing / fire / so good / a banger)"
+   "this slaps"
+   "what a song"
+   "great song"
+   "love it"
+   "like it"
+   "I love it"
+   "I like it"
+   "that's a favo(u)rite"
+   "make (this / it) a favo(u)rite"
+   "mark (this / it) as a favo(u)rite"
+
+• Not a favorite any more
+   "(unfavo(u)rite / unlike / unheart / unlove) <this song>"
+   "remove <this song> from [my] (favo(u)rites / liked songs / likes)"
+
+• Save for later
+   "save <this song> for later"
+   "add <this song> to [my] listen later"
+   "listen to (this / it) later"
+   "save for later"
+
+• Into your library
+   "add <this song> to [my] library"
+   "keep this [one / song]"
+   "save <this song> to [my] library"
+   "add to my library"
+
+• Download it
+   "download <this song>"
+   "save <this song> (offline / to my phone / to the phone)"
+   "make <this song> available offline"
+
+• Follow the artist
+   "follow (this artist / them / him / her / this band / the artist / this singer)"
+   "follow <artist>"
+
+• Into a playlist (the DJ asks which, if you don't say)
+   "(add / put / save / stick) <this song> (to / in / into / on) [a / my / the] playlist"
+   "add <this song> to one of my playlists"
+   "add to [a] playlist"
+   "(add / put / save / stick) <this song> (to / in / into / on) [my / the] <name> playlist"
+   "(add / put / save / stick) <this song> (to / in / into / on) [the / my] playlist <name>"
+
+• More like it
+   "more like this"
+   "I want more like this"
+   "more of this kind"
+   "more songs like this one"
+
+• Less like it
+   "less like this"
+   "fewer [songs] like this"
+   "not so many like this"
+   "less of this"
+
+• Never again (skipped, and left out from now on)
+   "never play <this song> [again]"
+   "I never want to hear (this / it / this song) again"
+   "get rid of this [song]"
+   "take this out of the DJ"
+   "no more of this song"
+   "don't ever play (this / it) again"
+   "don't play <this song> (again / in the DJ / anymore / ever again)"
+   "I don't like this [song / one]"
+   "I hate this [song / one]"
+   "ban <this song>"
+   "not for me"
+   "I'm sick of this [song]"
+   "I'm tired of this [song]"
+   "block <this song>"
+
+
+━━ MOODS AND CORRECTIONS ━━
+
+• The mood is right
+   "[the / that / its / this / this song's] mood(s) (is / are) (right / correct / good / spot on)"
+   "right mood"
+   "correct mood"
+   "good mood call"
+   "that's the right mood"
+   "mood is right"
+
+• The mood is wrong
+   "[the / that / its / this / this song's] mood(s) (is / are) (wrong / off / bad / incorrect)"
+   "wrong mood"
+   "that's the wrong mood"
+   "bad mood"
+   "mood wrong"
+
+• Not this mood (any mood, or a word for it)
+   "(this / this song / it / that) ['s / is] (not / isn't / is not / ain't) [a / an] <mood> [song / one / at all]"
+   "not <mood> [song]"
+
+• Queue a mood edit
+   "queue a mood (edit / correction / fix)"
+   "add <this song> to the mood [edit / correction] queue"
+   "fix (this song's / the / its / this) mood(s) later"
+   "mood edit"
+   "queue (this / it) for a mood edit"
+   "look at (its / this song's / the) mood(s) later"
+
+• Queue a lyrics edit
+   "queue a lyric(s) (edit / correction / fix)"
+   "the lyrics are wrong"
+   "(these / the / its) lyrics are (off / wrong / bad)"
+   "fix (the / its / this song's) lyrics [later]"
+   "add <this song> to the lyric(s) [edit / correction] queue"
+   "lyrics edit"
+   "queue (this / it) for a lyrics edit"
+
+• Queue a clean or explicit change
+   "queue [a / an] (clean / explicit) [version / change / swap]"
+   "queue a clean explicit change"
+   "(I want / get / give me / swap (this / it) (for / to) / swap to / switch to / change (this / it) to) the (clean / explicit) version"
+   "add <this song> to the (clean / explicit / clean explicit) [change] queue"
+   "clean version"
+   "explicit version"
+
+• Queue a cut (or a hidden track to separate)
+   "queue a (cut / separate / cut or separate)"
+   "this [song] needs (cutting / a cut / trimming / to be cut)"
+   "there's a hidden track [in (this / here / it)]"
+   "cut this [song] later"
+   "separate (this / the hidden track) [later]"
+   "add <this song> to the cut queue"
+
+• Queue a colour correction
+   "queue a colo(u)r (correction / fix / edit)"
+   "the colo(u)r(s) (are / is) (wrong / off) [on this [song]]"
+   "fix the colo(u)r(s) [later]"
+   "add <this song> to the colo(u)r [correction] queue"
+
+• It's a soundtrack
+   "mark <this song> as [a] soundtrack"
+   "(this / this song / it) is [a / from a] (soundtrack / movie song / game song)"
+   "this is from a (movie / game / show / film / soundtrack)"
+   "soundtrack this"
+
+• It isn't a soundtrack
+   "(this / this song / it) (isn't / is not / ain't) [a / from a] soundtrack"
+   "not a soundtrack"
+   "unmark <this song> as [a] soundtrack"
+
+
+━━ ASKING ━━
+
+• What's playing
+   "what's playing"
+   "what is playing"
+   "what song is this"
+   "what song is playing"
+   "what's this"
+   "what is this"
+   "what track is this"
+   "what's the song"
+   "what's on"
+   "what song are we on"
+   "who's the artist"
+   "who is the artist"
+   "what's this track"
+   "who made this [song]"
+   "tell me what's playing"
+   "what song"
+   "which song is this"
+   "what's this song [called]"
+   "what is this song [called]"
+   "what's this called"
+   "what is this called"
+   "who (sings / sang / is singing / is) this [song / one]"
+   "who is this"
+   "who's this"
+   "who's singing"
+   "name this song"
+   "what am I listening to"
+   "what's the name of this song"
+
+• What's next
+   "what's next"
+   "what is next"
+   "what's coming up"
+   "what is coming up"
+   "what's up next"
+   "what song is next"
+   "what's after this"
+   "what is after this"
+   "what plays next"
+   "what's the next song"
+   "what comes next"
+   "what song comes next"
+   "what's playing next"
+   "what's on next"
+   "what are we hearing next"
+   "what's the next track"
+   "what will play next"
+   "what's after this (song / one)"
+
+• What the song is about
+   "what's this song about"
+   "what is this song about"
+   "what does this song mean"
+   "tell me about this song"
+   "what's it about"
+   "what is it about"
+   "what's the meaning of this song"
+
+• What mood it is
+   "what mood is this"
+   "what mood(s) (is / does) this [song] (have / in)"
+   "why is this [song] [in] [a / an] <mood> [song]"
+   "what's the mood [of this [song]]"
+   "what mood is this song"
+
+• What album it's from
+   "what album is this [from / on]"
+   "which album is this [from]"
+   "what's the album"
+   "what album is this song (from / on)"
+
+• What year it's from
+   "what year is this [from]"
+   "when did this come out"
+   "how old is this song"
+   "when was this [song] (released / made)"
+
+• Its tempo
+   "what's the tempo"
+   "what tempo is this"
+   "what's the bpm"
+   "how fast is this [song]"
+   "what bpm is this"
+
+• Time left in the song
+   "how much [time] is left [in this song]"
+   "how long is (this / this song / left)"
+   "how long until this [song] ends"
+   "how much longer [is this song]"
+
+• Songs left in the queue
+   "how many songs are left"
+   "how many songs [are] in the queue"
+   "how long is the queue"
+   "how much is left in the queue"
+   "how many [songs] [are] [still] to come"
+
+• How many times you've played it
+   "how many times have I (played / heard / listened to) (this / this song / it)"
+   "how often (have I played / do I play) (this / this song / it)"
+   "how many plays (does this have / is this)"
+
+
+━━ ANY SET, ASKED FOR IN OTHER WORDS ━━
+
+<set> is any mood or any set above ("focus", "deep cuts", "night drive", "my most requested songs"…). In the DJ it's the next set; anywhere else it's added after the song that's on.
+
+   "(switch / change / turn / flip / shift / move / take / bring / steer / swap) [it / things / this / the music / the vibe / the mood / us / the set / the DJ / everything / it all] [up / over / around / back] (to / into / towards / for / with) <set>"
+   "(make / let) [the / my / your] next (set / one / batch / few songs) [be] <set>"
+   "(can / could / would / will / should) [the / my / your] next (set / one) be <set>"
+   "[the / my / your] next set [should be / can be / could be / will be / is / be / to be / has to be / needs to be / gotta be / must be] <set>"
+   "(do / have / go with / try / hear / get / play / queue up / queue / line up / put on / give me / start / throw on / bring / pick) [a / an / some / me / me a / me some] <set> [set] (next / after this [song / one] / for the next set / as the next set / for my next set / after this set / later / in a bit / when this (song / one) ends / once this [song / one] (ends / is over / finishes))"
+   "(I'm in the mood for / in the mood for / I'm feeling / I feel like / feel like / I'm up for / up for / I need / I could use / I'm craving / craving / I'm after / I'm looking for / looking for / I'm into / I want to feel / make me feel / I'm in a / in a) <set>"
+   "(how about / what about / maybe / could we do / can we do / can we have / can we get / could we get / could I get / go with / let's hear / we need / time for / it's time for / switch to / change to / go to / move to / on to / onto) <set>"
+   "(queue / line / set / cue) up <set> set"
+   "(do / have / try / start / begin / make / build / put together / run) [me] (a / an / some / another) <set> (set / mix / block / run)"
+   "<set> set (next / please / now / after this / for me)"
+
+
+━━ WHEN THE DJ ASKS YOU SOMETHING ━━
+
+After its beep: yes or no, "add <song> by <artist> next" (as above), or anything else, which is taken as the next set.
+
+
+━━ NEVER BY VOICE ━━
+
+Deleting anything, and what needs the screen (the tagger, the EQ, sharing). The DJ says so when it couldn't find something or didn't catch you.
+
