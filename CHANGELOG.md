@@ -4,6 +4,10 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 8.4.53: A copy of a ready-made preset is named Default on cards (Android, Windows and Linux)
+
+- **Default, not Custom:** a scene that is a copy of one of the app's ready-made presets, still following it (Fire mountain, say), was named Custom under the website on lyrics cards and clips ("Scene - Custom - Fire mountain"). It's named Default now. Scenes you made or edited, and copies of your own presets, are still Custom.
+
 ## 8.4.52: English under each line on lyrics cards (Android, Windows and Linux)
 
 - **English on lyrics cards:** for a song in another language, the lyrics card has a tickbox of its own, **English under each line (smaller)**, on at first and whatever Settings › Lyrics › Translate other languages is set to. Each line of the song stays one line on the card, with its English smaller and slanted right under it; lines already in English get nothing. On the picture and on the video with the song's sound, in every card style.

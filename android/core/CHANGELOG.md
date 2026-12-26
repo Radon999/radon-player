@@ -2,6 +2,10 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 8.4.53: A copy of a ready-made preset is named Default on cards (Android, Windows and Linux)
+
+- **Default, not Custom:** a scene that is a copy of one of the app's ready-made presets, still following it (Fire mountain, say), was named Custom under the website on lyrics cards and clips ("Scene - Custom - Fire mountain"). It's named Default now. Scenes you made or edited, and copies of your own presets, are still Custom.
+
 ## 8.4.52: English under each line on lyrics cards (Android, Windows and Linux)
 
 - **English on lyrics cards:** for a song in another language, the lyrics card has a tickbox of its own, **English under each line (smaller)**, on at first and whatever Settings › Lyrics › Translate other languages is set to. Each line of the song stays one line on the card, with its English smaller and slanted right under it; lines already in English get nothing. On the picture and on the video with the song's sound, in every card style.
