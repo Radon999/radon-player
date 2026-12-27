@@ -426,6 +426,7 @@ private fun TaggerLyrics(tracks: List<Track>) {
             val words = text ?: ""
             Music.bg({ TaggerFiles.saveLyrics(Music.ctx, t, words) }) { _, err ->
                 status = if (err != null) "Couldn't save: ${err.message?.take(100)}" else "Saved into the file"
+                if (err == null) org.omarchy.music.EditedSongs.note(t)
             }
         }
     }

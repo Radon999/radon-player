@@ -27,7 +27,7 @@ object ShownGroups {
 
     // What the facts are worked out from: any of it changed, the list is looked through again
     private fun stamp(): List<Any?> = listOf(Music.musicVersion, Music.savedVersion, Music.artistPicks, ShownPlays.stamp, FavShown.stamp,
-        org.omarchy.music.LyricsScan.version, org.omarchy.music.FlacDepths.version, org.omarchy.music.SongYears.version,
+        org.omarchy.music.LyricsScan.version, org.omarchy.music.FlacDepths.version, org.omarchy.music.SongYears.version, org.omarchy.music.EditedSongs.version,
         org.omarchy.music.Moods.version, org.omarchy.music.MoodExamples.version)
 
     /** Whether tab's list is being looked through for what Show was just set to (it shows nothing till then). */

@@ -32,6 +32,7 @@ object TagSync {
     fun write(ctx: Ctx, uri: String, changes: Map<String, String>): Boolean {
         val before = runCatching { FileTags.read(ctx, uri) }.getOrNull()
         val ok = FileTags.write(ctx, uri, changes)
+        if (ok) runCatching { EditedSongs.file(uri, changes) }
         if (ok && before != null) note(before["title"].orEmpty(), before["artist"].orEmpty(), changes)
         return ok
     }

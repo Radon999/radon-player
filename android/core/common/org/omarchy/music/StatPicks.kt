@@ -54,7 +54,7 @@ object StatPicks {
                 val uri = Tags.editable(t) ?: continue
                 val new = StatPickRules.merged(t.artist, name, to)
                 if (new == t.artist) continue
-                runCatching { Tags.write(ctx, uri, mapOf("artist" to new, "albumartist" to new)) }.onSuccess { n++ }
+                runCatching { Tags.write(ctx, uri, mapOf("artist" to new, "albumartist" to new)) }.onSuccess { n++; EditedSongs.note(t.copy(artist = new)) }
             }
             n
         }) { n, _ ->

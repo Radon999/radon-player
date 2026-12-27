@@ -433,6 +433,7 @@ object LyricsScan {
             val path = pathOf(t)
             val toFile = putLyrics(t, path, g, playing)
             save()
+            if (toFile) EditedSongs.note(t)
             when {
                 toFile && isHeld(t) -> "Saved: it goes into the song's file as soon as it has finished playing"
                 toFile -> "Saved into the song's file"

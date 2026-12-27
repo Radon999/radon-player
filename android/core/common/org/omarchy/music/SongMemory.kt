@@ -19,6 +19,9 @@ object SongMemory {
         note(R.Known(named.first, named.second, named.third, secs, ids, set, at), R.Known(t.title, t.artist, t.album, secs, ids))
     }
 
+    /** The songs whose tags were changed by hand, and when. */
+    fun edits(): List<EditedRules.Edit> = all().filter { it.set.isNotEmpty() }.map { EditedRules.Edit(it.at, it.ids.firstOrNull().orEmpty(), it.title, it.artist, it.album) }
+
     /** These songs are being deleted: the album each is on is kept, and the names its plays came under are written down
      *  as its own (they were its by its name and length, so with the file gone they went to Plays not in your music). */
     fun deleting(tracks: List<Track>) {

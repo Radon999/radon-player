@@ -62,14 +62,15 @@ object TagEdits {
             val album = lib.items.values.filter { (wholeAlbum && Covers.albumKey(it.track()) in keys) || it.id in ids }
             var written = 0
             val failed = ArrayList<String>()
+            val edited = ArrayList<Track>()   // the songs whose files have it (Show › Tagged or edited)
             val forSync = ArrayList<Pair<String, String>>()   // the songs it went into: the same picture for your other device's copies
             for (e in album.distinctBy { it.file }) {
                 forSync += e.title to e.artist
-                if (e.id == playing) { coverLater(e.file, jpeg); written++; continue }   // its file is playing: right after it
+                if (e.id == playing) { coverLater(e.file, jpeg); written++; edited += e.track(); continue }   // its file is playing: right after it
                 if (e.format == "flac" && Tags.writable(e.file)) {
-                    try { CoverGuard.byHand { Covers.write(ctx, e.file, jpeg) }; written++ } catch (x: Exception) { failed += "${e.title}: ${x.message}" }
+                    try { CoverGuard.byHand { Covers.write(ctx, e.file, jpeg) }; written++; edited += e.track() } catch (x: Exception) { failed += "${e.title}: ${x.message}" }
                 } else if (FileTags.canWrite(e.file)) {   // a download in another format (MP3, M4A…): in its own way
-                    if (CoverGuard.byHand { FileTags.writeCover(ctx, e.file, jpeg) }) written++ else failed += "${e.title}: couldn't put the cover in"
+                    if (CoverGuard.byHand { FileTags.writeCover(ctx, e.file, jpeg) }) { written++; edited += e.track() } else failed += "${e.title}: couldn't put the cover in"
                 }
             }
             // Your own files of the album too (MP3, M4A, WAV, FLAC…): the cover goes into them, so it travels with the
@@ -80,9 +81,10 @@ object TagEdits {
                 if (!((wholeAlbum && Covers.albumKey(x) in keys) || x.id in ids)) continue
                 forSync += x.title to x.artist
                 if (!FileTags.canWrite(f)) { failed += "${x.title}: the app can't change its file"; continue }
-                if (f == curFile) { coverLater(f, jpeg); written++; continue }   // playing: written as soon as it stops
-                if (CoverGuard.byHand { FileTags.writeCover(ctx, f, jpeg) }) { written++; TagMatch.touched(f) } else failed += "${x.title}: couldn't put the cover in"
+                if (f == curFile) { coverLater(f, jpeg); written++; edited += x; continue }   // playing: written as soon as it stops
+                if (CoverGuard.byHand { FileTags.writeCover(ctx, f, jpeg) }) { written++; edited += x; TagMatch.touched(f) } else failed += "${x.title}: couldn't put the cover in"
             }
+            EditedSongs.note(edited)
             runCatching { TagSync.noteCover(forSync, jpeg) }   // goes to your other device at the next sync
             for (e in album) {   // a new file each time: the old picture stays in the image cache under the old name
                 val art = File(lib.artDir, "${safeName(e.id)}-${randomHex(4)}.jpg").apply { writeBytes(jpeg) }
@@ -223,6 +225,8 @@ object TagEdits {
             // (Ride set to Forrest Frank, merged into Forrest once, stayed on Forrest's page and there was no Forrest Frank)
             if (said == null && n > 0) runCatching {
                 for (k in listOf("artist", "albumartist")) changes[k]?.let { ownArtists(it) }?.forEach { StatPicks.unmergeArtist(it) } }
+            // (Show › Tagged or edited; not a song put back as you had it by a download)
+            if (said == null) EditedSongs.note(todo.mapNotNull { t -> renamed[t.id]?.let { (a, b, c) -> t.copy(title = a, artist = b, album = c) } })
             // Remembered, for when the song is deleted and downloaded again
             runCatching { for (t in todo) renamed[t.id]?.let { SongMemory.edited(t, it, changes) } }.onFailure { logWarn("song memory", it) }
             savedVersion++; musicVersion++
@@ -245,7 +249,7 @@ object TagEdits {
                 lyricsWarned = true
                 toast("Couldn't put the lyrics into “${t.title}”: allow All files access in Settings › Lyrics into files")
             }
-            if (wrote == true) savedVersion++
+            if (wrote == true) { savedVersion++; if (force) EditedSongs.note(t) }
         }
     }
 }

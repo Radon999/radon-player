@@ -79,6 +79,7 @@ internal fun CutDialog(ui: Ui, t: Track) {
             if (res == null) { Music.toast("Couldn't cut it: " + (err?.message ?: "?").take(140) + ". Your file is as it was."); return@bg }
             val (secs, waits) = res
             SongCutter.applied(t, secs, a)
+            org.omarchy.music.EditedSongs.note(t)
             org.omarchy.music.CutQueue.done(t)   // (it was waiting in Queued song cuts: done with)
             Music.toast(if (waits) "Cut: “${t.title}” is playing, so its file is changed as soon as it has finished (it will be ${CutRules.clock(secs)} long)"
                 else "Cut: “${t.title}” is now ${CutRules.clock(secs)} long")
@@ -93,6 +94,7 @@ internal fun CutDialog(ui: Ui, t: Track) {
             busy = ""
             if (res == null) { Music.toast("Couldn't separate it: " + (err?.message ?: "?").take(160) + ". Your file is as it was."); return@bg }
             val (secs, waits, _) = res
+            org.omarchy.music.EditedSongs.note(listOf(t, org.omarchy.music.Track("", title = name, artist = t.artist, album = t.album)))   // (both parts)
             SongCutter.applied(t, secs, if (second) 0.0 else b)   // (the first part gone: its timed lyrics move sooner)
             org.omarchy.music.CutQueue.done(t)
             // Remembered: the two were one song, which a service still lists as one (you have it, whatever you rename them to)

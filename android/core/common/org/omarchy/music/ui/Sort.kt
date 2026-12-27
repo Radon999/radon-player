@@ -94,7 +94,7 @@ object FavShown {
         if (m == org.omarchy.music.FavShownRules.ALL) return list
         Music.musicVersion; Music.savedVersion   // a star given or taken, a song downloaded: looked at again
         org.omarchy.music.LyricsScan.version; org.omarchy.music.FlacDepths.version; org.omarchy.music.SongYears.version
-        org.omarchy.music.MoodExamples.version
+        org.omarchy.music.MoodExamples.version; org.omarchy.music.EditedSongs.version
         return org.omarchy.music.FavShownRules.only(list, m, facts())
     }
     /** Tells whether a fact is true of a song, for one look through a list. */
@@ -144,6 +144,7 @@ object FavShown {
             "soundonly" -> F.soundOnly(org.omarchy.music.Moods.all(own))
             "feelonly" -> F.feelOnly(org.omarchy.music.Moods.all(own))
             "example" -> org.omarchy.music.MoodExamples.marked(own)
+            "edited" -> F.recent(maxOf(org.omarchy.music.EditedSongs.at(own), org.omarchy.music.EditedSongs.at(t)).toDouble(), now)
             "recent" -> F.recent(maxOf(own.added, t.added), now)
             else -> true
         }
@@ -156,7 +157,7 @@ fun favShown(tab: String, list: List<org.omarchy.music.Track>): List<org.omarchy
     val m = FavShown.of(tab)
     if (m == org.omarchy.music.FavShownRules.ALL) return list
     return remember(list, m, Music.musicVersion, Music.savedVersion, ShownPlays.stamp, org.omarchy.music.LyricsScan.version, org.omarchy.music.Moods.version,
-        org.omarchy.music.MoodExamples.version, FavShown.stamp, org.omarchy.music.SongYears.version) { FavShown.only(tab, list) }
+        org.omarchy.music.MoodExamples.version, FavShown.stamp, org.omarchy.music.SongYears.version, org.omarchy.music.EditedSongs.version) { FavShown.only(tab, list) }
 }
 
 /** "Show: All ▾" beside Sort: a tap asks which to show, all songs, favorites only or non-favorites only. Lit while
