@@ -1,8 +1,8 @@
-SIMPLISTIC PC: off window up after 15 s; screen (1920, 1080)
-SIMPLISTIC PC: off window at ((240, 65, 1680, 965), (233, 65, 1687, 972))
-SIMPLISTIC PC: off the app says: Paused: Little Bit (feat. Sethh) · Futuristik · Coral, teal and gold (0:01 of 4:22)
+SIMPLISTIC PC: off window up after 16 s; screen (1920, 1080)
+SIMPLISTIC PC: off window at ((240, 65, 1680, 965), (233, 65, 1687, 972)) picture behind: 66076
+SIMPLISTIC PC: off the app says: Paused: Little Bit · Futuristik · Coral, teal and gold (0:01 of 4:22)
 SIMPLISTIC PC: off 4 pictures
 SIMPLISTIC PC: on window up after 14 s; screen (1920, 1080)
-SIMPLISTIC PC: on window at ((240, 65, 1680, 965), (240, 65, 1680, 965))
-SIMPLISTIC PC: on the app says: Paused: Little Bit (feat. Sethh) · Futuristik · Coral, teal and gold (0:01 of 4:22)
+SIMPLISTIC PC: on window at ((240, 65, 1680, 965), (240, 65, 1680, 965)) picture behind: 66076
+SIMPLISTIC PC: on the app says: Paused: Little Bit · Futuristik · Coral, teal and gold (0:01 of 4:22)
 SIMPLISTIC PC: on 4 pictures
