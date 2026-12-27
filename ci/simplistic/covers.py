@@ -188,23 +188,23 @@ def wallpaper(path, size):
     global N, X, Y
     w, h = map(int, size.lower().split('x')); y, x = np.mgrid[0:h, 0:w].astype(float); x /= h; y /= h; W = w / h; r = np.random.default_rng(7)
     m = lambda a, b, t: a * (1 - t[..., None]) + b * t[..., None]; C = lambda s: rgb(s)
-    im = m(C('0B1B3F') * np.ones((h, w, 3)), C('6FA8DC'), smooth(0, .55, y)); im = m(im, C('FFE2B8'), smooth(.38, .62, y) * .85)
-    st = r.random((h, w)) > .9993; st = np.asarray(Image.fromarray((st * 255).astype('uint8')).filter(ImageFilter.MaxFilter(3)), float) / 255; im = m(im, np.ones(3), st * smooth(.4, .05, y) * .9)
-    d = np.hypot(x - W * .8, y - .17); im = m(im, np.ones(3), np.exp(-d * 9) * .35); im = m(im, C('FFFDF2'), smooth(.062, .059, d))
+    im = m(C('0B1B3F') * np.ones((h, w, 3)), C('6FA8DC'), smooth(0, .45, y)); im = m(im, C('FFC9A0'), smooth(.28, .52, y) * .85)
+    st = r.random((h, w)) > .9998; st = np.asarray(Image.fromarray((st * 255).astype('uint8')).filter(ImageFilter.MaxFilter(3)), float) / 255; im = m(im, np.ones(3), st * smooth(.4, .05, y) * .9)
+    d = np.hypot(x - W * .235, y - .27); im = m(im, np.ones(3), np.exp(-d * 9) * .35); im = m(im, C('FFFDF2'), smooth(.062, .059, d))
     def ridge(base, amp, seed, rough=1.0):
         q = np.random.default_rng(seed); e = np.full(w, base); xs = x[0]
         for o in range(1, 8): k = 2 ** o * .9; e = e - amp / o ** 1.25 * np.abs(((xs * k * .5 + q.random()) % 1) - .5) * rough + amp * .1
         return e
-    for base, amp, col, sn, seed in [(.56, .30, '7F95B8', .15, 3), (.60, .26, '4B6186', .12, 11), (.645, .17, '26395C', 0, 5)]:
+    for base, amp, col, sn, seed in [(.45, .30, '7F95B8', .15, 3), (.49, .26, '4B6186', .12, 11), (.535, .17, '26395C', 0, 5)]:
         e = ridge(base, amp, seed); t = y - e[None, :]; body = m(C(col) * np.ones((h, w, 3)), C(col) * 1.35, smooth(0, .25, t))
         if sn: body = m(body, C('F2F7FF'), smooth(sn, sn * .3, t + .03 * np.sin(x * 60 + seed) + .02 * np.sin(x * 131)) * .9)
         im = m(im, body, smooth(0, .0015, t))
     q = np.random.default_rng(2); tree = np.full((h, w), 9.)
     for cx in np.arange(-.02, W + .02, .021):
-        cx += q.uniform(-.008, .008); H = q.uniform(.05, .12); top = .672 - H; k = (y - top) / H; half = .017 * k * (.62 + .38 * ((k * 5) % 1)); tree = np.minimum(tree, np.where((k > 0) & (y < .69), np.abs(x - cx) - half, 9))
-    im = m(im, C('0D1B2E'), smooth(.001, -.0005, tree)); hor = int(.685 * h); lake = im[max(0, 2 * hor - h):hor][::-1]; k = h - hor; lake = lake[:k]
+        cx += q.uniform(-.008, .008); H = q.uniform(.05, .12); top = .562 - H; k = (y - top) / H; half = .017 * k * (.62 + .38 * ((k * 5) % 1)); tree = np.minimum(tree, np.where((k > 0) & (y < .58), np.abs(x - cx) - half, 9))
+    im = m(im, C('0D1B2E'), smooth(.001, -.0005, tree)); hor = int(.575 * h); lake = im[max(0, 2 * hor - h):hor][::-1]; k = h - hor; lake = lake[:k]
     if lake.shape[0] < k: lake = np.concatenate([lake, np.repeat(lake[-1:], k - lake.shape[0], 0)])
-    sh = (np.sin(np.arange(k) * .5) * np.linspace(1, 9, k)).astype(int); lake = np.stack([np.roll(lake[i], sh[i], 0) for i in range(k)]); im[hor:] = lake * .8 + C('0E3A66') * .2
+    sh = (np.sin(np.arange(k) * .5) * np.linspace(1, 9, k)).astype(int); lake = np.stack([np.roll(lake[i], sh[i], 0) for i in range(k)]); dk = np.linspace(.25, .8, k)[:, None, None]; im[hor:] = lake * (1 - dk) + C('123A6B') * dk
     Image.fromarray((np.clip(im, 0, 1) * 255).astype('uint8')).save(path, quality=95)
 
 if __name__ == '__main__':
