@@ -1,10 +1,10 @@
-commit a8eb46fb39dcb30c4a50e64deff90b23b8557ff8 · run 52024066721 · Sat Dec 26 23:40:16 UTC 2026
-SHARED TESTS: 294 suites, 1413 tests, 0 failed
+commit 8d00b1e2ed1ce4d8235d99fb220fdff7209f7fdd · run 52025553407 · Sun Dec 27 00:06:28 UTC 2026
+SHARED TESTS: 296 suites, 1420 tests, 0 failed
 APP TESTS: 19 suites, 57 tests, 0 failed
 PC TESTS (the app's logic, started without a window): 54 suites, 222 tests, 0 failed
-THE DJ'S VOICE (Pocket TTS, made for real): POCKET VOICE: first line 2.1 s of speech in 1.7 s (with loading the voice); then 4.9 s of speech in 1.4 s (3.5x real time)
+THE DJ'S VOICE (Pocket TTS, made for real): POCKET VOICE: first line 2.3 s of speech in 1.6 s (with loading the voice); then 5.0 s of speech in 1.5 s (3.3x real time)
 PC COMPILES: yes
-LINUX PACKAGE: radon-player_9.0.1_amd64.deb, 98M
+LINUX PACKAGE: radon-player_9.0.2_amd64.deb, 98M
 LINUX PACKAGE NEEDS: libasound2t64, libbrotli1, libbz2-1.0, libc6, libexpat1, libfontconfig1, libfreetype6, libgl1, libglvnd0, libglx0, libpng16-16t64, libx11-6, libxau6, libxcb1, libxdmcp6, libxext6, libxi6, libxrender1, libxtst6, xdg-utils, zlib1g, mpv, ffmpeg
 LINUX MPV: mpv v0.41.0 Copyright © 2000-2025 mpv/MPlayer/mplayer2 projects
 LINUX START: the installed app started and was still running after 45 s
@@ -24,11 +24,11 @@ VOICE ALONE: made (24000 Hz)
 --- errors
 --- the end of the log
 > Task :app:processDebugJavaRes
-> Task :app:bundleDebugClassesToCompileJar
 > Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:bundleDebugClassesToCompileJar
 > Task :desktop:compileTestKotlin
 > Task :desktop:packageDeb
-The distribution is written to /home/runner/work/radon-player/radon-player/android/desktop/build/compose/binaries/main/deb/radon-player_9.0.1_amd64.deb
+The distribution is written to /home/runner/work/radon-player/radon-player/android/desktop/build/compose/binaries/main/deb/radon-player_9.0.2_amd64.deb
 
 > Task :desktop:compileTestJava NO-SOURCE
 > Task :desktop:testClasses
@@ -51,5 +51,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 8m 31s
+BUILD SUCCESSFUL in 7m 14s
 60 actionable tasks: 60 executed
