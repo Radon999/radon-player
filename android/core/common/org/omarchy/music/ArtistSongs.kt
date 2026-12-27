@@ -11,7 +11,7 @@ object ArtistSongs {
 
     /** Whether the song is the artist's: one of its credited artists (featured ones too, in the credit or the title's
      *  "feat."), or one merged into them (Merge into…: picks, a credit's key to the name its plays count for). */
-    fun credits(t: Track, name: String, picks: Map<String, String> = Music.artistPicks, billed: List<String> = billedTo(t)): Boolean {
+    fun credits(t: Track, name: String, picks: Map<String, String> = Music.artistPicks, billed: List<String> = billedFor(t)): Boolean {
         val want = bare(name)
         if (want.isEmpty()) return false
         return (splitArtists(t.artist) + ownArtists(t.artist) + featured(t.title) + billed).any { n ->
@@ -23,6 +23,27 @@ object ArtistSongs {
      *  album is Forrest Frank's has a Forrest Frank to go to, whatever its artist says. Not "Various Artists". */
     fun billedTo(t: Track): List<String> = runCatching { ownArtists(Covers.albumArtistOf(t)) }.getOrDefault(emptyList())
         .filter { norm(it) !in NOBODY }
+
+    /** (9.1.1, the owner's) The album artists a song of theirs is counted among the songs of: not the ones whose album it is
+     *  while the song itself is by someone else ([AlbumArtistRules]: Atoms for Peace, on an album of Thom Yorke's). An
+     *  artist only albums are billed to (none of your songs names them) keeps those songs: they're all there is of them. */
+    fun billedFor(t: Track): List<String> = billedTo(t).filter { !AlbumArtistRules.someoneElses(t.artist, it) || bare(it) !in named() }
+
+    @Volatile private var namedOf: Pair<Any, Set<String>>? = null
+    /** Every artist your songs' own credits name ([bare]), worked out once for the music as it is now. */
+    private fun named(): Set<String> {
+        val stamp = runCatching { Triple(Music.songsVersion, Music.lib.items.size, System.identityHashCode(Music.local.files)) }.getOrNull() ?: return emptySet()
+        namedOf?.let { if (it.first == stamp) return it.second }
+        val out = HashSet<String>()
+        for (s in runCatching { Music.mySongs() }.getOrDefault(emptyList())) (splitArtists(s.artist) + ownArtists(s.artist)).mapTo(out) { bare(it) }
+        return out.also { namedOf = stamp to it }
+    }
+
+    /** Whether your copy of a song belongs on an artist's page: it names them, or its plays are counted as theirs under
+     *  another spelling, or it has no artist in its tags (its plays say whose it is). */
+    fun onPage(mine: Track, name: String): Boolean =
+        credits(mine, name) || noArtistNamed(mine.artist) || Stats.statsKey(mine.title, mine.artist) == Stats.statsKey(mine.title, name)
+
     val NOBODY = setOf("", "various artists", "various", "va", "unknown artist")
 
     /** Your artists by the songs you have, each once: [own], then the ones only an album is billed to, each under the one
@@ -46,7 +67,7 @@ object ArtistSongs {
         val merged = Music.artistPicks.filterValues { it.isNotEmpty() }
         val out = HashMap<String, MutableList<Track>>()
         for (t in Music.mySongs() + (if (streams) StreamLibrary.songs() else emptyList()))
-            (ownArtists(t.artist) + splitArtists(t.artist) + billedTo(t)).flatMap { listOfNotNull(it, merged[pairKey(it)]) }.mapTo(HashSet()) { norm(it) }
+            (ownArtists(t.artist) + splitArtists(t.artist) + billedFor(t)).flatMap { listOfNotNull(it, merged[pairKey(it)]) }.mapTo(HashSet()) { norm(it) }
                 .forEach { k -> if (k !in NOBODY) out.getOrPut(k) { ArrayList() }.add(t) }
         return out
     }
@@ -57,9 +78,12 @@ object ArtistSongs {
     /** Your albums (as Albums groups them) that are the artist's: billed to them, or most of their songs theirs. */
     fun ownAlbums(name: String): List<Pair<Album, List<Track>>> = Music.albums().filter { (al, songs) -> isTheirs(al, songs, name) }
 
-    /** Whether an album is the artist's: billed to them, or more than half of its songs theirs. */
+    /** Whether an album is the artist's: billed to them, or more than half of its songs theirs. (9.1.1) Not one billed to
+     *  them whose songs are all by one other artist: that is the other one's. */
     fun isTheirs(al: Album, songs: List<Track>, name: String, picks: Map<String, String> = Music.artistPicks): Boolean =
-        bare(al.sub) == bare(name) || songs.count { credits(it, name, picks) } * 2 > songs.size
+        (bare(al.sub) == bare(name) && !allAnothers(songs, name, picks)) || songs.count { credits(it, name, picks) } * 2 > songs.size
+    private fun allAnothers(songs: List<Track>, name: String, picks: Map<String, String>): Boolean =
+        songs.isNotEmpty() && songs.none { credits(it, name, picks) } && songs.map { bare(creditPieces(it.artist).firstOrNull().orEmpty()) }.distinct().size == 1
 
     /** An artist playlist's order: by album (songs with none last), then each song's number on it (9999: none), then
      *  its name; each song once. */

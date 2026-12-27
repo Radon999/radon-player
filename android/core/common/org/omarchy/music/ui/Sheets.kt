@@ -3884,7 +3884,7 @@ private fun TagsDialog(ui: Ui, tracks: List<org.omarchy.music.Track>) {
             }
         },
         confirmButton = {
-            TextButton({ close(); Music.editTags(songs, typed.toMap()); ui.afterOption() }, enabled = have != null) {
+            TextButton({ close(); Music.editTags(songs, org.omarchy.music.TagEdits.withAlbumArtist(songs, typed.toMap(), have.orEmpty())); ui.afterOption() }, enabled = have != null) {
                 Text("Save", color = C.accent)
             }
         },

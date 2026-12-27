@@ -24,7 +24,7 @@ class LocalFiles(private val ctx: Ctx) {
     @Volatile var genres: Map<String, String> = emptyMap(); private set
     @Volatile var allPaths: Map<String, String> = emptyMap(); private set
     /** Each song file's album artist, track and disc numbers, as its tags have them. */
-    @Volatile var extras: Map<String, SongExtra> = emptyMap(); private set
+    @Volatile var extras: Map<String, SongExtra> = emptyMap()
     @Volatile var scanning = false
     var scanned = 0.0
 

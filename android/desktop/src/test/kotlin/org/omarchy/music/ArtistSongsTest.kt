@@ -61,4 +61,50 @@ class ArtistSongsTest {
         assertTrue(ArtistSongs.credits(ride, "Forrest Frank", emptyMap(), listOf("Forrest Frank")))
         assertFalse(ArtistSongs.credits(warm, "Forrest Frank", emptyMap(), listOf("forrest.")))
     }
+
+    /** (9.1.1, the owner's) Songs set to Atoms for Peace whose files still name Thom Yorke as the album artist, and that a
+     *  playlist still has under the old name: they are Atoms for Peace's, on that page and not on the other. */
+    @Test fun aSongSetToAnotherArtistLeavesTheOldOnesPage() {
+        Harness.ctx
+        val m = Music
+        val files = Harness.files("page", 6)
+        val own = files[0].copy(title = "Page Own Song", artist = "Page Yorke", album = "Page Own")
+        val moved = files.subList(1, 4).mapIndexed { i, t -> t.copy(title = "Page Moved $i", artist = "Atoms of Page", album = "Page Amok") }
+        val duo = files[4].copy(title = "Page Duo Song", artist = "Rapper of Page", album = "Page Duo")
+        val short = files[5].copy(title = "Page Short", artist = "Page", album = "Page Long")
+        val had = m.local.files to m.local.extras; val picks = m.artistPicks
+        fun titles(name: String) = m.artistSongs(name).map { it.title }.toSet()
+        fun albums(name: String) = m.artistOwnAlbums(name).map { it.first.title }.toSet()
+        var list = ""
+        try {
+            Harness.ui {
+                m.local.files = had.first + own + moved + duo + short
+                m.local.extras = had.second + (moved.map { it.file!! to SongExtra("Page Yorke") }) + (own.file!! to SongExtra("Page Yorke")) +
+                    (duo.file!! to SongExtra("Ghosts of Page")) + (short.file!! to SongExtra("Page Frank"))
+                list = m.lists.create("page test").id
+                m.lists.replaceTracks(list, listOf(own, moved[0].copy(artist = "Page Yorke")))
+                m.musicVersion++
+            }
+            assertEquals(setOf("Page Own Song"), titles("Page Yorke"))
+            assertEquals(moved.map { it.title }.toSet(), titles("Atoms of Page"))
+            assertEquals(setOf("Page Own"), albums("Page Yorke"))
+            assertEquals(setOf("Page Amok"), albums("Atoms of Page"))
+            assertEquals("an artist only an album is billed to keeps its songs", setOf("Page Duo Song"), titles("Ghosts of Page"))
+            assertEquals(setOf("Page Duo"), albums("Ghosts of Page"))
+            assertEquals("a longer name of the same artist", setOf("Page Short"), titles("Page Frank"))
+            val by = ArtistSongs.byArtist(streams = false)
+            assertEquals(listOf("Page Own Song"), by[norm("Page Yorke")].orEmpty().map { it.title })
+            // The Tagger: the album artist goes along, unless more of that album stays with the old artist
+            val have = mapOf("artist" to "Page Yorke", "albumartist" to "Page Yorke"); val typed = mapOf("artist" to "Atoms of Page")
+            assertEquals(typed + ("albumartist" to "Atoms of Page"), TagEdits.withAlbumArtist(moved, typed, have))
+            assertEquals("typed by hand: as typed", typed + ("albumartist" to "X"), TagEdits.withAlbumArtist(moved, typed + ("albumartist" to "X"), have))
+            Harness.ui { m.local.files = m.local.files.map { if (it.id == moved[2].id) it.copy(artist = "Page Yorke") else it }; m.musicVersion++ }
+            assertEquals("one of its songs stays the old artist's", typed, TagEdits.withAlbumArtist(moved.take(2), typed, have))
+            Harness.ui { m.local.files = m.local.files.map { if (it.id == moved[2].id) moved[2] else it }; m.artistPicks = picks + (pairKey("Atoms of Page") to "Page Yorke"); m.musicVersion++ }
+            assertTrue("merged into them on purpose: theirs", ArtistSongs.onPage(moved[0], "Page Yorke"))
+        } finally {
+            Harness.ui { m.local.files = had.first; m.local.extras = had.second; m.artistPicks = picks
+                if (list.isNotEmpty()) m.lists.delete(list); m.musicVersion++ }
+        }
+    }
 }

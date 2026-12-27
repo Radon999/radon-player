@@ -223,7 +223,8 @@ private fun TaggerTags(ui: Ui, tracks: List<Track>) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Pill("Save the tags") {
             if (typed.isEmpty()) Music.toast("Nothing changed")
-            else { Music.editTags(songs, typed.toMap(), renameFiles && org.omarchy.music.FileTags.canMove); saved.putAll(typed); typed.clear() }
+            else { val ch = org.omarchy.music.TagEdits.withAlbumArtist(songs, typed.toMap(), h + saved)
+                Music.editTags(songs, ch, renameFiles && org.omarchy.music.FileTags.canMove); saved.putAll(ch); typed.clear() }
         }
         Pill(if (finding) "Finding tags…" else "Find tags online", quiet = true) {
             if (finding) return@Pill

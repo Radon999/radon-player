@@ -136,6 +136,19 @@ object TagEdits {
         for ((t, ch) in ready.values) editTags(listOf(t), ch)
     }
 
+    /** (9.1.1) What was typed for these songs, with the album artist going along when it said the artist that was changed
+     *  ([AlbumArtistRules.follow]); not when more songs of yours are on their album under that artist (it would be cut in
+     *  two). have: the songs' tags as they are, null where they differ. */
+    fun withAlbumArtist(tracks: List<Track>, typed: Map<String, String>, have: Map<String, String?>): Map<String, String> {
+        val new = typed["artist"] ?: return typed
+        if ("albumartist" in typed) return typed
+        val old = have["artist"] ?: return typed
+        val one = AlbumArtistRules.follow(old, have["albumartist"].orEmpty(), new) ?: return typed
+        val ids = tracks.mapTo(HashSet()) { it.id }; val albums = tracks.mapNotNullTo(HashSet()) { t -> t.album.takeIf { it.isNotBlank() }?.let { albumBase(it) } }
+        val more = runCatching { mySongs() }.getOrDefault(emptyList()).any { it.id !in ids && it.album.isNotBlank() && albumBase(it.album) in albums && sameArtist(it.artist, old) }
+        return if (more) typed else typed + ("albumartist" to one)
+    }
+
     /** Write changes {field: value} into the tags of tracks' downloaded FLACs, and show the new
      *  names wherever the songs are. The playing song is left alone: its file is being read. said: what to say once it's
      *  done, from the song's title, artist and album (else how many were written). */
