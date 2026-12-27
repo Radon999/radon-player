@@ -38,8 +38,7 @@ object ArtistLookups {
     fun prunePictures() {
         val songs = runCatching { Music.mySongs() }.getOrDefault(emptyList())
         if (songs.isEmpty()) return
-        val keep = (songs.flatMap { ownArtists(it.artist) } + Stats.artists.map { it.name }).map { norm(it) }.toSet()
-        Music.bg({ Pictures.prune(keep) })
+        Music.bg({ Pictures.prune(ArtistsMatch.yours()) })
     }
 
     /** Keep source (a picture's web address, or a content:// one you picked) as the artist's picture. */

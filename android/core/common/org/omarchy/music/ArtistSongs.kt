@@ -58,7 +58,9 @@ object ArtistSongs {
         }
         for (t in songs) for (a in ownArtists(t.artist)) put(a, false)
         for (t in songs) for (a in billed(t)) put(a, true)
-        return out.values.toList()
+        // (9.1.3: "Wiz Khalifa, Someone" is no artist of its own when Wiz Khalifa is listed: the song is on that page)
+        val listed = have + out.keys
+        return out.values.filterNot { ArtistsMatchRules.listedAlready(it, listed) }
     }
 
     /** (blocking) Your songs by each artist they are on ([norm] of the name): the ones named in the song's artist, each and

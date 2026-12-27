@@ -13,6 +13,7 @@ object Pictures {
     data class Artist(val image: String = "", val imageFrom: String = "", val bio: String = "", val bioFrom: String = "",
                       val bioUrl: String = "", val chosen: Boolean = false, val t: Double = 0.0, val v: Int = 0,
                       val failed: Boolean = false, val saved: String = "",   // saved: the picture's copy on the phone
+                      val at: Double = 0.0,   // at: when you picked the picture (0: before that was noted, or not picked)
                       val bioV: Int = 0, val bioPick: String = "")   // the rule the bio was found by, and the bio you picked then (ArtistBioRules)
 
     /** A picture to pick from, and where it's from ("Google", "Genius", "Wikipedia"). */
@@ -245,7 +246,8 @@ object Pictures {
         val gone = synchronized(this) { artists.filterKeys { it !in keep }.also { g -> g.keys.forEach { artists.remove(it) } } }
         for (a in gone.values) {
             if (a.saved.isNotEmpty()) File(a.saved).delete()
-            if (a.chosen && a.image.startsWith("/") && "/artists/" in a.image) File(a.image).delete()   // one you picked, copied in
+            // (one you picked, copied in; one from your other device can be two artists')
+            if (a.image.startsWith("/") && "/artists/" in a.image && synchronized(this) { artists.values.none { it.image == a.image } }) File(a.image).delete()
         }
         if (gone.isNotEmpty()) save()
         return gone.size
@@ -266,7 +268,7 @@ object Pictures {
         // (one looked for before Deezer was asked, and not picked by you: looked for again, once)
         if (have != null && !refresh && settled(have)) return have
         var out = Artist(t = now(), v = V)
-        if (have?.chosen == true) out = out.copy(image = have.image, imageFrom = have.imageFrom, chosen = true)   // a picture you picked stays
+        if (have?.chosen == true) out = out.copy(image = have.image, imageFrom = have.imageFrom, chosen = true, at = have.at)   // a picture you picked stays
         if (out.image.isEmpty()) {   // Deezer first: the artist's own photo; "Surfaces & Quinn XCII": Surfaces's, if the pair has none
             val lead = ownArtists(name).firstOrNull().orEmpty()
             for (n in listOf(name) + listOfNotNull(lead.takeIf { it.isNotEmpty() && norm(it) != k })) {
@@ -296,7 +298,7 @@ object Pictures {
             val now = artists[k]
             // You picked one while this was being looked up: yours stays (the bio found comes along).
             if (now != null && now.chosen && !(have?.chosen == true && have.image == now.image))
-                out = out.copy(image = now.image, imageFrom = now.imageFrom, chosen = true, saved = now.saved)
+                out = out.copy(image = now.image, imageFrom = now.imageFrom, chosen = true, saved = now.saved, at = now.at)
             artists[k] = out
         }
         save()
@@ -330,8 +332,67 @@ object Pictures {
 
     /** Keep url (a web address or a file's) as the artist's picture. */
     fun chooseArtist(name: String, url: String, from: String = "you") {
-        synchronized(this) { artists[norm(name)] = (artists[norm(name)] ?: Artist(t = now())).copy(image = url, imageFrom = from, chosen = true, saved = "") }
+        synchronized(this) { artists[norm(name)] = (artists[norm(name)] ?: Artist(t = now())).copy(image = url, imageFrom = from, chosen = true, saved = "", at = now()) }
         save()
+    }
+
+    // ---- the same pictures on your other device (Tags match: ArtistsMatch) ----
+
+    /** What a picture from a file is sent under: made of the picture itself. One that came from the other device keeps
+     *  the mark it came with (it is its file's name), so it is never sent back and forth. */
+    private fun markOf(f: File): String = f.name.takeIf { it.startsWith("s-") }?.removePrefix("s-")?.substringBeforeLast('.')
+        ?: java.security.MessageDigest.getInstance("SHA-1").digest(f.readBytes()).joinToString("") { "%02x".format(it) }.take(20)
+    private fun asSent(a: Artist): Pair<ArtistPic, File?>? {
+        if (a.image.isEmpty()) return null
+        if (a.image.startsWith("http")) return ArtistPic(a.image, a.imageFrom, "", a.chosen, a.at) to null
+        val f = File(a.image.removePrefix("file://")).takeIf { it.isFile && it.length() in 1..(8L shl 20) } ?: return null
+        return ArtistPic("", a.imageFrom, runCatching { markOf(f) }.getOrNull() ?: return null, a.chosen, a.at) to f
+    }
+
+    /** (blocking) The artists' pictures as they go across, by artist ([norm]), with the file of one that is a file.
+     *  all: every one shown here (the main device); else only the ones you picked. */
+    fun toSend(all: Boolean): Map<String, Pair<ArtistPic, File?>> {
+        val now = synchronized(this) { artists.toMap() }
+        return now.filterValues { all || it.chosen }.mapNotNull { (k, a) -> asSent(a)?.let { k to it } }.toMap()
+    }
+
+    /** The marks of the pictures here that came from the other device (it needn't send them again). */
+    fun marksHere(c: Ctx): List<String> = File(appCtx(c).filesDir, "artists").listFiles().orEmpty()
+        .filter { it.name.startsWith("s-") }.map { markOf(it) }
+
+    private fun putFile(f: File, b: ByteArray) {
+        f.parentFile?.mkdirs()
+        val part = File(f.path + ".part").apply { writeBytes(b) }   // (whole or not at all)
+        if (!part.renameTo(f)) { f.writeBytes(b); part.delete() }
+    }
+
+    /** (blocking) The other device's pictures taken for the artists of yours (ArtistsMatchRules.take). bytes: a picture
+     *  that came as a file, by its mark. How many artists got another picture. */
+    fun takeSent(c: Ctx, theirs: Map<String, ArtistPic>, theyAreMain: Boolean, yours: Set<String>, bytes: (String) -> ByteArray?): Int {
+        val dir = File(appCtx(c).filesDir, "artists")
+        var n = 0; var any = false
+        for ((k, p) in theirs) {
+            if (k !in yours) continue
+            val had = synchronized(this) { artists[k] }
+            val mine = had?.let { asSent(it)?.first }
+            if (!ArtistsMatchRules.take(p, mine, theyAreMain)) continue
+            val image = if (p.pic.isEmpty()) p.url.takeIf { it.startsWith("http") } ?: continue else {
+                if (p.pic.any { !it.isLetterOrDigit() }) continue   // (it becomes a file's name)
+                val f = File(dir, "s-${p.pic}.jpg")
+                if (!f.isFile) { val b = bytes(p.pic) ?: continue; putFile(f, b) }   // (not sent yet: at the next sync)
+                f.path
+            }
+            synchronized(this) {
+                if (artists[k] == had) {   // (you picked another just now: yours stays)
+                    val same = had != null && had.image == image
+                    artists[k] = (had ?: Artist(t = now())).copy(image = image, imageFrom = p.from, chosen = p.mine, at = p.at, v = V, failed = false,
+                        saved = if (same) had!!.saved else "")
+                    any = true; if (!same) n++
+                }
+            }
+        }
+        if (any) save()
+        return n
     }
 
     /** An album's key for a cover you picked: its lead artist ("Quinn XCII & Jeremy Zucker" as Quinn XCII, so the
@@ -368,7 +429,8 @@ object Pictures {
     // ---- the pictures you picked, for a backup (the ones the app looked up aren't in it: it finds those again) ----
 
     @Serializable
-    private data class Picked(val artists: Map<String, String> = emptyMap(), val covers: Map<String, String> = emptyMap())
+    private data class Picked(val artists: Map<String, String> = emptyMap(), val covers: Map<String, String> = emptyMap(),
+                              val at: Map<String, Double> = emptyMap())   // at: when each artist's was picked
     private val PICTURE_KINDS = setOf("jpg", "jpeg", "png", "webp")
 
     /** The artists' pictures and the covers you picked yourself: a text (whose -> a web address, or "file:" and a name)
@@ -384,7 +446,8 @@ object Pictures {
             return "file:$name"
         }
         val (a, c) = synchronized(this) { artists.filterValues { it.chosen && it.image.isNotEmpty() }.mapValues { it.value.image } to covers.toMap() }
-        val out = Picked(a.mapNotNull { (k, v) -> one(v)?.let { k to it } }.toMap(), c.mapNotNull { (k, v) -> one(v)?.let { k to it } }.toMap())
+        val at = synchronized(this) { a.keys.mapNotNull { k -> artists[k]?.at?.takeIf { it > 0 }?.let { k to it } }.toMap() }
+        val out = Picked(a.mapNotNull { (k, v) -> one(v)?.let { k to it } }.toMap(), c.mapNotNull { (k, v) -> one(v)?.let { k to it } }.toMap(), at)
         return JSON.encodeToString(Picked.serializer(), out) to files
     }
 
@@ -406,7 +469,7 @@ object Pictures {
         val a = got.artists.mapNotNull { (k, v) -> one(v)?.let { k to it } }
         val cv = got.covers.mapNotNull { (k, v) -> one(v)?.let { k to it } }
         synchronized(this) {
-            for ((k, url) in a) { artists[k] = (artists[k] ?: Artist(t = now())).copy(image = url, imageFrom = "you", chosen = true, saved = ""); n++ }
+            for ((k, url) in a) { artists[k] = (artists[k] ?: Artist(t = now())).copy(image = url, imageFrom = "you", chosen = true, saved = "", at = got.at[k] ?: 0.0); n++ }
             for ((k, url) in cv) { covers[k] = url; n++ }
             untrusted = null
         }

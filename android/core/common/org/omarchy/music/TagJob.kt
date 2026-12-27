@@ -26,18 +26,23 @@ object TagJob {
         waiting.incrementAndGet()
         queue.execute {
             val t0 = System.currentTimeMillis()
-            var n = 0
+            var n = 0; var pictures = 0
             try {
                 runCatching { before?.invoke() }
                 TagMatch.coversNow = covers
                 if (!tags.isNullOrBlank()) n += runCatching { TagSync.take(tags) }.onFailure { Crashes.caught(it, "Sync: tag changes") }.getOrDefault(0)
                 n += runCatching { TagMatch.take(match) }.onFailure { Crashes.caught(it, "Sync: tags match") }.getOrDefault(0)
+                pictures = if (match.isNullOrBlank()) 0 else TagMatch.lastPictures
             } finally { waiting.decrementAndGet() }
             val ms = System.currentTimeMillis() - t0
             if (ms >= 60_000) logWarn("Sync: the tags from $from took ${ms / 1000} s to put in place ($n changed)")
-            if (n > 0) Music.scope.launch {
-                runCatching { Music.rescan() }   // your songs read again with their new tags
-                Music.toast("Tags from $from put in $n song${if (n != 1) "s" else ""}")
+            if (n > 0 || pictures > 0) Music.scope.launch {
+                if (pictures > 0) Music.artistsVersion++
+                if (n > 0) runCatching { Music.rescan() }   // your songs read again with their new tags
+                Music.toast(listOfNotNull(if (n > 0) "Tags from $from put in $n song${if (n != 1) "s" else ""}" else null,
+                    if (pictures > 0) "$pictures artist picture${if (pictures != 1) "s" else ""} from $from" else null).joinToString(" · "))
+                // (the phone's own list of music takes a moment to notice the last files changed: read once more)
+                if (n > 0 && platformName == "android") { kotlinx.coroutines.delay(8000); runCatching { Music.rescan() } }
             }
         }
     }

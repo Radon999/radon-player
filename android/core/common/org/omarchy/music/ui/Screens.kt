@@ -1490,7 +1490,7 @@ fun albumStatMenu(ui: Ui, title: String, artist: String) {
 fun artistArt(name: String, fallback: String = ""): Any? =
     Music.artistsVersion.let { org.omarchy.music.Pictures.known(name) }   // (read: drawn again as pictures come in)
         ?.let { a -> a.saved.takeIf { it.isNotEmpty() && java.io.File(it).exists() }?.let { java.io.File(it) }   // kept on the phone
-            ?: a.image.takeIf { it.isNotEmpty() }?.let { if (it.startsWith("/")) java.io.File(it) else it } }
+            ?: a.image.takeIf { it.isNotEmpty() }?.let { if (it.startsWith("http") || it.startsWith("content:")) it else java.io.File(it.removePrefix("file://")) } }
         ?: fallback.ifEmpty { null }
 
 @Composable
@@ -1513,12 +1513,14 @@ fun ArtistsTab(ui: Ui) {
     LaunchedEffect(Unit) { org.omarchy.music.Stats.refresh() }
     val stats = org.omarchy.music.Stats.artists
     // Your most played (120 of them), then every other artist you have songs of: by plays, then name.
-    val top = remember(stats, Music.musicVersion, Music.savedVersion, Music.artistPicks) {
+    val top = remember(stats, Music.musicVersion, Music.savedVersion, Music.artistPicks, org.omarchy.music.ArtistsMatch.version) {
         val first = stats.take(120)
         val have = first.mapTo(HashSet()) { norm(it.name) }
         val plays = stats.associateBy { norm(it.name) }
         // (Merge into…: shown under the one merged into)
-        val rest = org.omarchy.music.ArtistSongs.others(runCatching { Music.mySongs() }.getOrDefault(emptyList()), have, Music.artistPicks)
+        // (…and with Tags match, the names the main device has: ArtistsMatch)
+        val songs = runCatching { Music.mySongs() }.getOrDefault(emptyList())
+        val rest = org.omarchy.music.ArtistsMatch.shown(org.omarchy.music.ArtistSongs.others(songs, have, Music.artistPicks), songs)
             .map { n -> plays[norm(n)] ?: org.omarchy.music.Stats.ArtistPlays(n) }
         first + rest.sortedWith(compareBy({ -it.plays }, { norm(it.name) }))
     }

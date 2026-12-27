@@ -72,7 +72,9 @@ object TagMatch {
                      /** Failsafe: the main device read its copy's lyrics (and their mood) for certain, so none means none. */
                      val lyricsRead: Boolean = false,
                      /** Failsafe: the main device knows for certain whether its copy has a cover (so none means none). */
-                     val artRead: Boolean = false)
+                     val artRead: Boolean = false,
+                     /** Who the main device's app has the song by, when that isn't what its file says word for word. */
+                     val shown: String = "")
 
     /** What goes across: this device's songs (only when it's the main one), the covers the other lacks, and the
      *  fingerprints of this device's covers (so the main device knows which to send). */
@@ -82,7 +84,11 @@ object TagMatch {
                     /** The main device has covers left that didn't fit in this sync: the phone syncs again by itself. */
                     val more: Boolean = false,
                     /** Sync album covers, as the phone goes by for this sync (CoverSyncRules): the PC follows it. */
-                    val covers: Boolean = true)
+                    val covers: Boolean = true,
+                    /** The Artists tab the same on both (ArtistsMatch): pictures, the ones that are files by their
+                     *  marks, and the names the main device lists. */
+                    val artists: Map<String, ArtistPic> = emptyMap(), val pics: Map<String, String> = emptyMap(),
+                    val names: List<String> = emptyList())
 
     /** The main device's covers sent in this run of syncs (song and picture), so a round never sends one twice and
      *  the rounds come to an end even when the other device can't take a picture (Prevent album cover changes). */
@@ -216,9 +222,10 @@ object TagMatch {
         val list = songs().mapNotNull { (t, f) -> synchronized(lock) { c[f] }?.let { r -> Triple(t, f, r) } }
         if (!isMain) {
             val ap = applied()
+            val pictures = artistsOut(emptyMap())
             // (a cover the main device's was put in: said as the main device knows it, so it isn't sent again)
             val have = list.associate { (t, f, r) -> "${TagChanges.key(t.title, t.artist)}#${nameOf(f)}" to (synchronized(lock) { ap[f] } ?: r.art) }
-            return JSON.encodeToString(Sent.serializer(), Sent(main = main, have = have, covers = coversNow))
+            return JSON.encodeToString(Sent.serializer(), Sent(main = main, have = have + ArtistsMatch.have(), covers = coversNow, artists = pictures.artists, pics = pictures.pics))
         }
         // Which covers the other device has: from what it sent now, else what it sent last time
         val peer = theirs?.let { runCatching { JSON.decodeFromString(Sent.serializer(), it) }.getOrNull() }?.have?.takeIf { it.isNotEmpty() }
@@ -228,13 +235,14 @@ object TagMatch {
             Entry(t.isrc.orEmpty(), TagChanges.key(t.title, t.artist), nameOf(f), t.duration.toInt(), r.tags.filterValues { it.isNotBlank() }.filterKeys { it != FILE_MOOD }, r.art,
                 // the moods: the app's, else the file's; null when neither could be told (a failsafe: nothing taken off)
                 runCatching { Moods.moodText(t) }.getOrNull()?.takeIf { it.isNotEmpty() } ?: r.tags[FILE_MOOD] ?: (if (r.tagsRead) "" else null),
-                lyricsRead = r.tagsRead, artRead = r.pic >= 0)
+                lyricsRead = r.tagsRead, artRead = r.pic >= 0,
+                shown = t.artist.takeIf { !noArtistNamed(it) && it.trim() != r.tags["artist"].orEmpty().trim() }.orEmpty())
         }
         // The covers the other device's copies haven't got (as it said, song by song): as many as fit, the rest next time
         val art = LinkedHashMap<String, String>()
         var size = 0
         var more = false
-        synchronized(sentThisRun) { if (System.currentTimeMillis() - sentAt > 20 * 60_000L) sentThisRun.clear(); sentAt = System.currentTimeMillis() }
+        val pictures = artistsOut(peer)
         // (Sync album covers off: none are sent, and nothing is left over for another round)
         if (coversNow) for ((t, f, r) in list) {
             if (r.art.isEmpty() || r.art in art) continue
@@ -249,17 +257,32 @@ object TagMatch {
             art[r.art] = java.util.Base64.getEncoder().encodeToString(jpeg)
             synchronized(sentThisRun) { sentThisRun += "$songKey|${r.art}" }
         }
+        more = more || pictures.more
         lastMore = more
-        return JSON.encodeToString(Sent.serializer(), Sent(main = main, entries = entries, art = art, more = more, covers = coversNow))
+        return JSON.encodeToString(Sent.serializer(), Sent(main = main, entries = entries, art = art, more = more, covers = coversNow,
+            have = ArtistsMatch.have(), artists = pictures.artists, pics = pictures.pics,
+            names = runCatching { ArtistsMatch.names() }.getOrDefault(emptyList())))
     }
+
+    /** The artists' pictures for this sync (ArtistsMatch). What was sent is remembered for one run of syncs. */
+    private fun artistsOut(peer: Map<String, String>): ArtistsMatch.Out {
+        val fresh = synchronized(sentThisRun) { (System.currentTimeMillis() - sentAt > 20 * 60_000L).also { if (it) sentThisRun.clear(); sentAt = System.currentTimeMillis() } }
+        return runCatching { ArtistsMatch.out(isMain, peer, fresh) }.onFailure { Crashes.caught(it, "Sync: the artists' pictures") }
+            .getOrDefault(ArtistsMatch.Out(emptyMap(), emptyMap(), false))
+    }
+
+    /** How many artists got another picture from the last [take]. */
+    @Volatile var lastPictures = 0
+        private set
 
     /** (blocking) The other device's songs made the same here, when it's the main device; what it says it has kept for
      *  next time. How many songs were changed. */
     fun take(text: String?): Int {
         if (!on || text.isNullOrBlank()) return 0
         val got = runCatching { JSON.decodeFromString(Sent.serializer(), text) }.getOrNull() ?: return 0
-        if (got.have.isNotEmpty() && isMain)
+        if (got.have.isNotEmpty())   // (from the main device: only which artists' pictures it has)
             writeAtomic(peerFile, JSON.encodeToString(MapSerializer(String.serializer(), String.serializer()), got.have))
+        lastPictures = runCatching { ArtistsMatch.takePictures(got.artists, got.pics, got.main != here) }.onFailure { Crashes.caught(it, "Sync: the artists' pictures") }.getOrDefault(0)
         // Only the main device's songs are taken, and only by the other one (the main device is picked on either; the
         // choice goes across with your other settings)
         if (got.entries.isEmpty() || got.main == here) return 0
@@ -314,6 +337,7 @@ object TagMatch {
         // the same one ([TagMatchRules.pick]): it was changed to one, and at the next sync back to the other
         val fitting = HashMap<String, MutableList<Entry>>()
         for (e in got.entries) mineOf(e)?.forEach { (_, f) -> fitting.getOrPut(f) { ArrayList() } += e }
+        val both = ArrayList<Pair<Track, String>>()   // the songs here the main device has too (for its artists' names)
         val left = ArrayList<Pair<String, String>>()   // the songs left as they are here, and why (What the last sync changed here)
         fun differs(e: Entry, t: Track) = e.tags["album"].orEmpty().trim() != t.album.trim()
         for (e in got.entries) {
@@ -321,6 +345,7 @@ object TagMatch {
             if (mine == null) {
                 // (none here it could be: said when a song by that name is here on another album, so you can see why)
                 val name = e.tags["title"].orEmpty()
+                fixed[e.key]?.forEach { t -> (Music.lib.items[t.id]?.file ?: t.file)?.let { both += t to it } }
                 apart[e.key]?.firstOrNull { differs(e, it) }?.let { left.add(name to "it is in a folder sync leaves alone (Settings › Sync)") }
                     ?: fixed[e.key]?.firstOrNull { differs(e, it) }?.let { left.add(name to "its file can't be changed on this device") }
                     ?: byKey[e.key]?.firstOrNull { differs(e, it.first) }?.let { (t, _) ->
@@ -329,6 +354,7 @@ object TagMatch {
             }
             for ((t, f) in mine) {
                 if (f in done) continue
+                if (TagChanges.key(t.title, t.artist) !in waiting) both += t to f
                 val all = fitting[f].orEmpty()
                 if (all.size > 1 && all[TagMatchRules.pick(all.map { TagMatchRules.Theirs(it.name, it.tags["album"].orEmpty()) }, nameOf(f), t.album)] !== e) continue
                 if (f == playing) { if (differs(e, t)) left.add(t.title to "it was playing (it follows at the next sync)"); continue }
@@ -412,8 +438,10 @@ object TagMatch {
                 // download whose album alone was changed kept its old album in the app, and nothing put it right after.
                 Music.lib.items.values.filter { it.file == f }.forEach { le ->
                     fun v(k: String, have: String) = e.tags[k]?.trim()?.takeIf { it.isNotEmpty() } ?: have
-                    // (its artist and genre only when the file's were changed now: the app may write those its own way)
-                    val to = le.copy(title = v("title", le.title), artist = changes["artist"]?.takeIf { it.isNotBlank() } ?: le.artist,
+                    // (its genre only when the file's was changed now: the app may write that its own way)
+                    // (9.1.3: its artist as the main device's app has it, also when the file said so already: a download
+                    // whose file was put right before stayed under "Wiz Khalifa, Someone" in the app)
+                    val to = le.copy(title = v("title", le.title), artist = e.shown.ifBlank { e.tags["artist"].orEmpty() }.trim().ifEmpty { le.artist },
                         album = v("album", le.album), genre = changes["genre"] ?: le.genre)
                     if (to != le) { Music.lib.update(le.id) { to }; did = true }
                 }
@@ -425,6 +453,7 @@ object TagMatch {
             }
         }
         keepApplied()
+        runCatching { ArtistsMatch.takeNames(got.names, both) }.onFailure { Crashes.caught(it, "Sync: the artists' names") }
         lastLeft = left.distinct()
         return changed
     }
