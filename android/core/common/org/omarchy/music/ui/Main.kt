@@ -233,6 +233,7 @@ fun App() {
     // music when none is chosen: so each thing works the first time it is used.
     StartupPermissions()
     AskForMusicFolder()
+    SongLook.ReadAhead()
 
     val lay = UiLayouts.current
     // The ☰ menu slides in from the right in a right-handed layout: the drawer is laid out right to left, its insides

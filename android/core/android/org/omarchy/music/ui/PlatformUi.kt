@@ -32,10 +32,13 @@ fun AsyncImage(model: Any?, contentDescription: String?, modifier: Modifier = Mo
                alpha: Float = 1f) =
     coil.compose.AsyncImage(model = model, contentDescription = contentDescription, modifier = modifier, contentScale = contentScale, alpha = alpha)
 
+/** How big the playing song's cover is read. */
+const val NOW_COVER_PX = 1200
+
 /** (blocking-free) A picture as a bitmap at about px across, or null. */
 suspend fun loadImage(model: Any?, px: Int): ImageBitmap? {
     model ?: return null
-    val res = Music.ctx.imageLoader.execute(ImageRequest.Builder(Music.ctx).data(model).allowHardware(false).size(px).build())
+    val res = Music.ctx.imageLoader.execute(((model as? ImageRequest)?.newBuilder(Music.ctx) ?: ImageRequest.Builder(Music.ctx).data(model)).allowHardware(false).size(px).build())
     return ((res as? SuccessResult)?.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap?.asImageBitmap()
 }
 

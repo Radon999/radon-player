@@ -143,6 +143,9 @@ fun AsyncImage(model: Any?, contentDescription: String?, modifier: Modifier = Mo
     else Box(modifier)
 }
 
+/** How big the playing song's cover is read. */
+const val NOW_COVER_PX = 600
+
 suspend fun loadImage(model: Any?, px: Int): ImageBitmap? = Images.load(model, px)
 
 fun pixelsOf(img: ImageBitmap): Triple<IntArray, Int, Int> {

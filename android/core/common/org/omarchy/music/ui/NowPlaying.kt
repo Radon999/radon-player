@@ -270,24 +270,24 @@ private fun NowPlayingScreen(ui: Ui, lock: (() -> Unit)?) {
                         val around = if (aroundOn && coverShown) vis else null
                         when (np) {
                             NpKind.CENTERED -> {
-                                BigCover(ui, art, t != null, Modifier.weight(1f), over, visStyle, visCol, strength, around = around, scale = 0.74f)
+                                BigCover(ui, t, Modifier.weight(1f), over, visStyle, visCol, strength, around = around, scale = 0.74f)
                                 SongLine(ui, n, centered = true)
                             }
                             NpKind.INFO_TOP -> {
                                 SongLine(ui, n)
-                                BigCover(ui, art, t != null, Modifier.weight(1f), over, visStyle, visCol, strength, around = around)
+                                BigCover(ui, t, Modifier.weight(1f), over, visStyle, visCol, strength, around = around)
                             }
                             NpKind.BLEED -> {
-                                BigCover(ui, art, t != null, Modifier.weight(1f), over, visStyle, visCol, strength, around = around, bleed = true)
+                                BigCover(ui, t, Modifier.weight(1f), over, visStyle, visCol, strength, around = around, bleed = true)
                                 SongLine(ui, n)
                             }
-                            NpKind.SPLIT -> BigCover(ui, art, t != null, Modifier.weight(1f), over, visStyle, visCol, strength, around = around)
+                            NpKind.SPLIT -> BigCover(ui, t, Modifier.weight(1f), over, visStyle, visCol, strength, around = around)
                             NpKind.HEADLINE -> {
                                 SongLine(ui, n, headline = true)
-                                BigCover(ui, art, t != null, Modifier.weight(1f), over, visStyle, visCol, strength, around = around, scale = 0.66f)
+                                BigCover(ui, t, Modifier.weight(1f), over, visStyle, visCol, strength, around = around, scale = 0.66f)
                             }
                             else -> {
-                                BigCover(ui, art, t != null, Modifier.weight(1f), over, visStyle, visCol, strength, around = around)
+                                BigCover(ui, t, Modifier.weight(1f), over, visStyle, visCol, strength, around = around)
                                 SongLine(ui, n)
                             }
                         }
@@ -502,8 +502,9 @@ private fun NowTop(ui: Ui, n: Now, lay: UiLayout = UiLayouts.current) {
 /** The cover, big: swipe it for the next or the last song, up for the queue; tap for the lyrics, double-tap to pause.
  *  over: the visualizer drawn over it (a style around a middle, Vis.OVER_COVER), in visStyle, moving with the cover's swipe. */
 @Composable
-private fun BigCover(ui: Ui, art: Any?, playing: Boolean, modifier: Modifier, over: VisState? = null, visStyle: String = "",
+private fun BigCover(ui: Ui, t: org.omarchy.music.Track?, modifier: Modifier, over: VisState? = null, visStyle: String = "",
                      visCol: Color = Color.White, strength: Float = 0.5f, scale: Float = 1f, bleed: Boolean = false, around: VisState? = null) {
+    val playing = t != null
     var dx by remember { mutableFloatStateOf(0f) }
     // bleed: edge to edge across the screen, square, no frame or shadow (Full cover); scale: smaller, in the middle
     val lay = UiLayouts.current
@@ -542,7 +543,7 @@ private fun BigCover(ui: Ui, art: Any?, playing: Boolean, modifier: Modifier, ov
                 .pointerInput(Unit) { detectTapGestures(onTap = { ui.pane = "lyrics" }, onDoubleTap = { Music.togglePause() }) },
                 contentAlignment = Alignment.Center) {
                 Icon(Ico.NOTE, WHITE.copy(alpha = 0.4f), side * 0.3f)
-                if (art != null) AsyncImage(model = art, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                SongCover(t, Modifier.fillMaxSize())
             }
             // On top of the cover, in its middle and a little smaller than it; it takes no taps, so the cover's swipes and
             // taps still work.
@@ -1157,8 +1158,7 @@ fun MiniNowPlaying(ui: Ui, back: () -> Unit) {
                             when (lay.x("artShape")) { "square" -> 0.dp; "soft" -> 24.dp; "circle" -> side / 2; else -> 10.dp })
                         Box(Modifier.size(side).clip(shape).background(GLASS), contentAlignment = Alignment.Center) {
                             Icon(Ico.NOTE, WHITE.copy(alpha = 0.4f), side * 0.3f)
-                            if (art != null) AsyncImage(model = art, contentDescription = null, contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize())
+                            SongCover(t, Modifier.fillMaxSize())
                         }
                         // Around a middle: over the cover, coming out of its centre (it isn't clipped to the cover)
                         if (vis != null && round) NowVisOver(visStyle, vis, visCol, strength, Modifier.size(side * 1.3f))

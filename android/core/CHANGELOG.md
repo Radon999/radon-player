@@ -2,6 +2,11 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 9.1.1: Songs switch in one step in Simplistic mode (Android, Windows and Linux)
+
+- **Switching songs in one step in Simplistic mode:** for about a second after a switch, the see-through window went more solid than your slider says and then jumped back, and the cover was blank for a moment. The new song's cover and background now appear together, exactly as they stay. The next songs' covers are read ahead, so a skip shows them at once, in every look.
+- **Controlling the PC from the phone:** the phone's Simplistic background and colors now follow the PC's own files' covers too, instead of staying grey.
+
 ## 9.1.0: Simplistic mode, Show on every list, and songs that remember what you fixed (Android, Windows and Linux)
 
 - **Simplistic mode** (Settings › Personalization › Simplistic mode): one calm look with no effects, scenes or visualizers: the playing song's cover, blurred in its own colors, behind frosted glass panels. Your theme and layout stay as they are and can still be changed. On Windows the window is see-through, so your desktop shows behind it (a switch and a slider say how much). Your own look and effects are kept and come back when you turn it off.

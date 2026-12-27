@@ -1,15 +1,9 @@
 package org.omarchy.music.ui
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
@@ -23,8 +17,6 @@ import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import org.omarchy.music.Music
 import org.omarchy.music.Prefs
 import org.omarchy.music.Remote
@@ -52,14 +44,6 @@ object Simplistic {
 
     // ---- the background ----
 
-    /** The one shown now, and the one before it, which it fades in over. */
-    internal var now by mutableStateOf<ImageBitmap?>(null)
-        private set
-    internal var before by mutableStateOf<ImageBitmap?>(null)
-        private set
-    internal val fade = Animatable(1f)
-    private var madeFor: String? = null
-
     /** The background made from a cover (null: none, a quiet grey), to be drawn at any size. */
     fun backdropOf(art: ImageBitmap?): ImageBitmap = runCatching {
         val (px, w, h) = art?.let { pixelsOf(it) } ?: Triple(IntArray(0), 0, 0)
@@ -72,15 +56,6 @@ object Simplistic {
         val paint = Paint().apply { isAntiAlias = false }
         for (i in colours.indices) { paint.color = Color(colours[i]); val x = (i % n).toFloat(); val y = (i / n).toFloat(); canvas.drawRect(Rect(x, y, x + 1f, y + 1f), paint) }
         return img
-    }
-
-    /** The playing song's: made once a song, off the screen's thread. */
-    internal suspend fun load(key: String, model: Any?) {
-        if (key == madeFor && now != null) return
-        val made = withContext(Dispatchers.Default) { backdropOf(runCatching { loadImage(model, 96) }.getOrNull()) }
-        madeFor = key
-        before = now; now = made
-        if (before != null) { fade.snapTo(0f); fade.animateTo(1f, tween(700)) }
     }
 }
 
@@ -107,19 +82,12 @@ fun DrawScope.fillWith(img: ImageBitmap, alpha: Float = 1f, above: Float = 0f, b
 @Composable
 fun SimplisticBackdrop(modifier: Modifier = Modifier.fillMaxSize(), deeper: Float = 0f, picture: Boolean = false) {
     val t = if (Remote.active) Remote.status.track else Music.current()
-    val key = t?.let { "${it.id}|${it.album}|${Music.savedVersion}|${Remote.active}" } ?: "none"
-    LaunchedEffect(key) { Simplistic.load(key, t?.let { if (Remote.active) Remote.artModel(it) else artModel(it, 96) }) }
+    val img = SongLook.of(t)?.back   // (always the whole of it at the slider's level: no fade, see SongLook)
     val solid = if (picture) 1f else LocalSolid.current
     val above = if (picture) 0f else LocalGlassTop.current; val below = if (picture) 0f else LocalGlassBelow.current
     Canvas(modifier.clipToBounds()) {
         if (solid < 1f) drawRect(Color.Black, blendMode = BlendMode.Clear)
-        val img = Simplistic.now
-        if (img == null) drawRect(C.darker.copy(alpha = solid))
-        else {
-            val f = Simplistic.fade.value
-            if (f < 1f) Simplistic.before?.let { fillWith(it, solid, above, below) }
-            fillWith(img, solid * f, above, below)
-        }
+        if (img == null) drawRect(C.darker.copy(alpha = solid)) else fillWith(img, solid, above, below)
         if (deeper > 0f) drawRect(Color.Black.copy(alpha = deeper))
     }
 }
