@@ -1,25 +1,25 @@
-commit 8bcdf81c3144d82e31b7fe61bdb328dacd6cd028 · run 52086592118 · Sun Dec 27 09:33:08 UTC 2026
-SHARED TESTS: 311 suites, 1510 tests, 0 failed
+commit 67dac94ea5ca8e6df8c4cf98c878f9c65f3517ce · run 52089341725 · Sun Dec 27 09:57:36 UTC 2026
+SHARED TESTS: 312 suites, 1513 tests, 0 failed
 APP TESTS: 19 suites, 61 tests, 0 failed
-PC TESTS (the app's logic, started without a window): 64 suites, 264 tests, 0 failed
+PC TESTS (the app's logic, started without a window): 65 suites, 265 tests, 0 failed
 YOUTUBE: streams: AAC 128 kbps m4a, Opus 160 kbps webm
 YOUTUBE: m4a, the whole file at once (as before): 200, 3449447 bytes
-YOUTUBE: m4a, a piece at a time: 3449447 bytes in 0.185 s
+YOUTUBE: m4a, a piece at a time: 3449447 bytes in 1.155 s
 YOUTUBE: webm, the whole file at once (as before): 200, 3433755 bytes
-YOUTUBE: webm, a piece at a time: 3433755 bytes in 0.145 s
-YOUTUBE: search “a-ha Take On Me”: songs 20 [Take on Me · a-ha · 226.0, I've Been Losing You · a-ha · 265.0, Maniac · Michael Sembello · 245.0], videos 20 [Take On Me · a-ha · 244.0, A Ha -  Take on me live in Lisbon @ Rock in Rio. FULL SHOW coming soon · acrfactor - Live Concerts in 4K · 314.0, A-ha - Take On Me (stage mix) | 아하 - 테이크온미 · 김살구 · 230.0]
+YOUTUBE: webm, a piece at a time: 3433755 bytes in 1.16 s
+YOUTUBE: search “a-ha Take On Me”: songs 20 [Take on Me · a-ha · 226.0, I've Been Losing You · a-ha · 265.0, Take on Me · a-ha · 228.0], videos 20 [Take On Me · a-ha · 244.0, A Ha -  Take on me live in Lisbon @ Rock in Rio. FULL SHOW coming soon · acrfactor - Live Concerts in 4K · 314.0, A-ha - Take On Me (stage mix) | 아하 - 테이크온미 · 김살구 · 230.0]
 YOUTUBE: search “jawed Me at the zoo”: songs 20 [Me at the Zoo (Live) · Jawed Karim · 154.0, Follow Me - Faith · Sunday Service Choir · 422.0, Narayan Mil Jayega · Jubin Nautiyal · 281.0], videos 20 [Me at the Zoo - Jawed Karim (The first video ever on Youtube) · Kixjo · 20.0, Me at the zoo part 2 · jawed · 213.0, My First video!!!!:) · Zendaya · 35.0]
-YOUTUBE: “Never Gonna Give You Up”: saved, YouTube · AAC 128 kbps, 3449447 bytes in 1.058 s
+YOUTUBE: “Never Gonna Give You Up”: saved, YouTube · AAC 128 kbps, 3449447 bytes in 1.267 s
 YOUTUBE: “Take On Me”: org.omarchy.music.YouTubeAudio$TurnedAway: YouTube is turning this connection away for now. Try again later
 YOUTUBE: “Me at the zoo”: org.omarchy.music.NoLosslessMatch: not on YouTube Music
 PC TESTS SKIPPED: 
-THE DJ'S VOICE (Pocket TTS, made for real): POCKET VOICE: first line 2.4 s of speech in 2.1 s (with loading the voice); then 4.5 s of speech in 1.8 s (2.5x real time)
+THE DJ'S VOICE (Pocket TTS, made for real): POCKET VOICE: first line 2.2 s of speech in 1.8 s (with loading the voice); then 4.7 s of speech in 1.6 s (3.0x real time)
 PC COMPILES: yes
-LINUX PACKAGE: radon-player_9.1.0_amd64.deb, 99M
+LINUX PACKAGE: radon-player_9.1.1_amd64.deb, 99M
 LINUX PACKAGE NEEDS: libasound2t64, libbrotli1, libbz2-1.0, libc6, libexpat1, libfontconfig1, libfreetype6, libgl1, libglvnd0, libglx0, libpng16-16t64, libx11-6, libxau6, libxcb1, libxdmcp6, libxext6, libxi6, libxrender1, libxtst6, xdg-utils, zlib1g, mpv, ffmpeg
 LINUX MPV: mpv v0.41.0 Copyright © 2000-2025 mpv/MPlayer/mplayer2 projects
 LINUX START: the installed app started and was still running after 45 s
-LINUX PLAY: asked to play a 40 s tone. After 8 s: Playing: Linux test tone · Radon checks (0:08 of 0:40). After 14 s: Playing: Linux test tone · Radon checks (0:14 of 0:40)
+LINUX PLAY: asked to play a 40 s tone. After 8 s: Playing: Linux test tone · Radon checks (0:07 of 0:40). After 14 s: Playing: Linux test tone · Radon checks (0:14 of 0:40)
 LINUX MEDIA KEYS: the app is on the bus as a media player: (true,) 
 LINUX MEDIA KEYS: it says it is: (<'Playing'>,) 
 LINUX MEDIA KEYS: the song it shows: (<{'mpris:trackid': <objectpath '/org/radonplayer/track/f368e577e'>, 'mpris:length': <int64 40000000>, 'xesam:title': <'Linux test tone'>, 'xesam:artist': <['Radon checks']>}>,) 
@@ -33,18 +33,23 @@ LINUX SCREENS: the 32 new presets pictured on one sheet (linux-presets.jpg)
 LINUX LINKS: Tidal's sign-in was asked for, and the desktop's opener was handed: https://login.tidal.com/authorize
 VOICE ALONE: made (24000 Hz)
 --- errors
+e: The daemon has terminated unexpectedly on startup attempt #1 with error code: 0. The daemon process output:
+    1. Kotlin compile daemon is ready
+e: The daemon has terminated unexpectedly on startup attempt #2 with error code: 0. The daemon process output:
+    1. Kotlin compile daemon is ready
+Problems may have occurred during auto-selection of GC. The preferred GC is Parallel GC.
 --- the end of the log
-> Task :app:compileDebugJavaWithJavac
-> Task :app:processDebugJavaRes
+> Task :desktop:classes
 > Task :app:bundleDebugClassesToCompileJar
 > Task :app:bundleDebugClassesToRuntimeJar
+> Task :desktop:jar
 
 > Task :app:compileDebugUnitTestKotlin
 w: Class androidx.media3.common.util.UnstableApi is not an opt-in requirement marker
 
 > Task :desktop:compileTestKotlin
 > Task :desktop:packageDeb
-The distribution is written to /home/runner/work/radon-player/radon-player/android/desktop/build/compose/binaries/main/deb/radon-player_9.1.0_amd64.deb
+The distribution is written to /home/runner/work/radon-player/radon-player/android/desktop/build/compose/binaries/main/deb/radon-player_9.1.1_amd64.deb
 
 > Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
 > Task :app:processDebugUnitTestJavaRes
@@ -62,5 +67,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 9m 46s
+BUILD SUCCESSFUL in 9m 39s
 60 actionable tasks: 60 executed
