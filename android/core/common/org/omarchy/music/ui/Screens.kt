@@ -408,13 +408,13 @@ fun MusicTab(ui: Ui) {
     val songSorted = rememberSorted(songShown, songSort) { d -> org.omarchy.music.sortTracks(songShown, songSort, d) }
     Column(Modifier.fillMaxSize()) {
         // Which of these is shown is picked from the library's list (Main.kt's categories).
-        val state = rememberLazyListState()
+        val state = rememberPlaceState(if (ui.musicView != "strays") "" else org.omarchy.music.StrayPlays.let { if (it.notesOn) ":notes" else if (it.dupesOn) ":dupes" else "" })
         // Most played, Plays not in your music and All plays: the covers of the songs that aren't yours and have none,
         // looked up online (Deezer, your service, Last.fm, iTunes, then Genius) from where the list is scrolled to, a
         // few hundred at a time, and kept. Scrolling on looks up the next ones.
         if (ui.musicView in setOf("top", "strays", "allplays")) {
             val sort = sortNow("music-" + ui.musicView, TOP_SORTS, "plays")
-            val at = remember { androidx.compose.runtime.derivedStateOf { state.firstVisibleItemIndex / 40 } }.value
+            val at = remember(state) { androidx.compose.runtime.derivedStateOf { state.firstVisibleItemIndex / 40 } }.value
             LaunchedEffect(ui.musicView, Music.topPeriod, Music.topKind, sort, at, org.omarchy.music.Stats.songs) {
                 if (Music.topKind != "songs" && ui.musicView != "strays") return@LaunchedEffect
                 kotlinx.coroutines.delay(700)   // (not for rows only scrolled past)

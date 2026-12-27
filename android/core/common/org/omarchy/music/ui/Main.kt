@@ -260,7 +260,7 @@ fun App() {
                     // The screen in front, for its list to keep its place under (PlaceColumn): a page is itself (the
                     // very one, at its depth: opened afresh it starts at its top), a tab is the tab and what's open in it
                     val placeKey = if (page != null) "page:${ui.pages.size}:${System.identityHashCode(page)}"
-                        else "tab:${ui.tab}:${ui.musicView}:${ui.openMine}:${ui.openFolder}:${ui.openList?.first?.id}"
+                        else "tab:${listOfNotNull(ui.openMine, ui.openFolder, ui.openList).size}:${ui.tab}:${ui.musicView}:${ui.openMine}:${ui.openFolder}:${ui.openList?.first?.id}"
                     androidx.compose.runtime.CompositionLocalProvider(LocalPlace provides placeKey) {
                     if (page != null) PageScreen(ui, page)
                     else when (ui.tab) {

@@ -34,6 +34,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.verticalScroll as composeVerticalScroll
 
@@ -131,7 +132,30 @@ private val placeScroll = HashMap<String, Pair<Int, Int>>()
  *  back to once the list is long enough to hold it, unless you've started scrolling yourself meanwhile. */
 @Composable
 fun PlaceColumn(modifier: Modifier = Modifier, content: LazyListScope.() -> Unit) {
-    val place = LocalPlace.current
+    val state = rememberPlaceState()
+    // (4.0.14 to 4.0.33 had a strip of letters down the right side, to jump to a letter: taken out. It made long
+    // lists slow, the 24-bit FLACs most of all, and was hardly used. The lists hand their rows straight on, so nothing
+    // works out where the letters start any more.)
+    LazyColumn(modifier, state = state, content = content)
+}
+
+/** How deep in a tab a place is (a playlist or a folder open in it: 1 or 2), as [LocalPlace] says it: "tab:1:…". */
+internal fun placeDepth(place: String): Int = if (place.startsWith("tab:")) place.substring(4).substringBefore(':').toIntOrNull() ?: 0 else 0
+
+/** The place a screen's list is scrolled to, kept while you're away (see [PlaceColumn]); inside: a part of the screen
+ *  with a list of its own (Duplicates in Plays not in your music). (9.1, the owner's: every list of the Music screen too,
+ *  Most played, All plays, Plays not in your music, My music…: they started at the top again after Now playing.) */
+@Composable
+fun rememberPlaceState(inside: String = ""): LazyListState {
+    val here = LocalPlace.current
+    val place = if (here.isEmpty()) "" else here + inside
+    // A playlist or folder opened from the list it's in starts at its top; come back to (from Now playing, an album…),
+    // it's where you left it
+    val before = remember { arrayOf<String?>(null) }
+    if (before[0] != place) {
+        before[0]?.let { if (placeDepth(place) > placeDepth(it)) placeScroll.remove(place) }
+        before[0] = place
+    }
     // Started at its place at once (no jump from the top) when the list is there in full as the screen appears, which
     // it is for a list already in memory; the step below is only for a list that fills in afterwards.
     val state = androidx.compose.runtime.key(place) {
@@ -140,26 +164,30 @@ fun PlaceColumn(modifier: Modifier = Modifier, content: LazyListScope.() -> Unit
     }
     if (place.isNotEmpty()) {
         val wasAt = remember(place) { placeScroll[place] }
-        var returned by remember(place) { mutableStateOf(wasAt == null) }
+        val returned = remember(place) { mutableStateOf(wasAt == null) }
         androidx.compose.runtime.DisposableEffect(place) {
             onDispose {
                 if (placeScroll.size > 300) placeScroll.clear()
-                placeScroll[place] = state.firstVisibleItemIndex to state.firstVisibleItemScrollOffset
+                // (left again before the list had filled in: the place it was going back to is still the one to keep)
+                placeScroll[place] = if (!returned.value && wasAt != null) wasAt else state.firstVisibleItemIndex to state.firstVisibleItemScrollOffset
             }
         }
         // (how many rows there are, not everything about the list's layout: read whole, it redrew the screen's list at
         // every frame of a scroll)
         val rows by remember(state) { androidx.compose.runtime.derivedStateOf { state.layoutInfo.totalItemsCount } }
         androidx.compose.runtime.LaunchedEffect(place, rows) {
-            if (returned || wasAt == null) return@LaunchedEffect
-            if (state.isScrollInProgress || state.firstVisibleItemIndex > 0 || state.firstVisibleItemScrollOffset > 0) { returned = true; return@LaunchedEffect }
-            if (rows > wasAt.first) { returned = true; state.scrollToItem(wasAt.first, wasAt.second) }
+            if (returned.value || wasAt == null || rows <= wasAt.first) return@LaunchedEffect
+            returned.value = true
+            if (state.firstVisibleItemIndex != wasAt.first || state.firstVisibleItemScrollOffset != wasAt.second) state.scrollToItem(wasAt.first, wasAt.second)
+        }
+        // Scrolled by you meanwhile, or the list never grew that long again: it stays where it is
+        androidx.compose.runtime.LaunchedEffect(place) {
+            if (returned.value) return@LaunchedEffect
+            kotlinx.coroutines.withTimeoutOrNull(15_000) { androidx.compose.runtime.snapshotFlow { state.isScrollInProgress }.first { it } }
+            returned.value = true
         }
     }
-    // (4.0.14 to 4.0.33 had a strip of letters down the right side, to jump to a letter: taken out. It made long
-    // lists slow, the 24-bit FLACs most of all, and was hardly used. The lists hand their rows straight on, so nothing
-    // works out where the letters start any more.)
-    LazyColumn(modifier, state = state, content = content)
+    return state
 }
 
 /** Scrolling up and down, as Compose's verticalScroll, with a scroll bar on the PC. */
