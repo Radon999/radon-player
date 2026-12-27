@@ -160,7 +160,7 @@ object LibraryMatchRules {
      *  counts on one device and not on the other, by name: a song there twice on one and once on the other is one of
      *  them, and one named another way there isn't ([keys]). A streamed song of your library says so. */
     data class Apart(val here: List<String>, val there: List<String>)
-    fun <T> apart(mine: List<T>, theirs: List<T>, title: (T) -> String, artist: (T) -> String, streamed: (T) -> Boolean): Apart {
+    fun <T> apart(mine: List<T>, theirs: List<T>, title: (T) -> String, artist: (T) -> String, kind: String = " (a file)", streamed: (T) -> Boolean): Apart {
         fun by(l: List<T>) = l.groupByTo(LinkedHashMap()) { key(title(it), artist(it)) }
         val a = by(mine); val b = by(theirs)
         // the ones over on each side: the streamed ones first (a file both have is the one that matches)
@@ -178,7 +178,7 @@ object LibraryMatchRules {
         fun name(t: T, other: Set<String>) = "${title(t)} · ${artist(t).split(",")[0].trim()}" + when {
             streamed(t) -> " (streaming)"
             key(title(t), artist(t)) in other -> " (one more copy)"
-            else -> " (a file)"
+            else -> kind
         }
         return Apart(left.map { name(it, thereKeys) }, there.map { name(it, hereKeys) })
     }
@@ -192,6 +192,18 @@ object LibraryMatchRules {
     }
     fun apartText(a: Apart, thisDevice: String, device: String): String =
         list("In My music on this $thisDevice only", a.here) + list("In My music on $device only", a.there)
+
+    /** (9.1.2, the owner's: 2,666 songs Not a mood example yet on the phone and 2,673 on the PC) The same of the songs
+     *  that aren't a mood example yet: the ones in that list on one device only. here, there: how many each lists. */
+    fun examplesShort(a: Apart, here: Int, there: Int, thisDevice: String, device: String): String {
+        if (a.here.isEmpty() && a.there.isEmpty()) return ""
+        fun some(l: List<String>) = l.take(3).joinToString(", ") + if (l.size > 3) " and %,d more (ⓘ)".format(l.size - 3) else ""
+        return "Not a mood example yet: %,d songs on this %s, %,d on %s.".format(here, thisDevice, there, device) +
+            (if (a.here.isEmpty()) "" else " In that list only on this $thisDevice: ${some(a.here)}.") +
+            (if (a.there.isEmpty()) "" else " Only on $device: ${some(a.there)}.")
+    }
+    fun examplesText(a: Apart, thisDevice: String, device: String): String =
+        list("Not a mood example yet on this $thisDevice only", a.here) + list("Not a mood example yet on $device only", a.there)
 
     private fun list(head: String, names: List<String>): String = if (names.isEmpty()) "" else
         "\n\n$head (${"%,d".format(names.size)}):\n" + names.take(60).joinToString("\n") { "•  $it" } +

@@ -62,18 +62,38 @@ object MoodExampleRules {
     /** (9.0.4, the owner's: marking one "Clouds" by Imagine Dragons marked the other too) Which example is a song's: the
      *  one made on its album; else the newest of the ones for any copy (from before albums were kept) and the ones made
      *  on another album's copy of the same length (the same recording). Another song of the same name has neither.
-     *  examples: a later one goes ahead of one of the same moment. */
-    class Lookup(examples: List<Example>) {
-        private val bySong = examples.asReversed().sortedByDescending { it.at }.groupBy { it.song }
+     *  examples: a later one goes ahead of one of the same moment. named: what an example's song is called now, when it was
+     *  renamed since ([nowNamed]); an example made under the name it has now goes ahead of those. */
+    class Lookup(examples: List<Example>, named: (Example) -> Pair<String, String>? = { null }) {
+        private val newestFirst = examples.asReversed().sortedByDescending { it.at }
+        private val bySong = newestFirst.groupBy { it.song }
+        private val byNewName = HashMap<Pair<String, String>, MutableList<Example>>().also { m ->
+            for (e in newestFirst) named(e)?.let { m.getOrPut(it) { ArrayList() } += e } }
         val isEmpty get() = bySong.isEmpty()
         fun find(title: String, artist: String, album: String, duration: Double): Example? {
-            val l = bySong[statsKey(title, artist)] ?: return null
+            val k = statsKey(title, artist)
+            return fitting(bySong[k], album, duration) ?: fitting(byNewName[k], album, duration)
+        }
+        private fun fitting(l: List<Example>?, album: String, duration: Double): Example? {
+            if (l == null) return null
             return l.firstOrNull { !it.anyCopy && sameAlbum(it.album, album) }
                 ?: l.firstOrNull { it.anyCopy || (it.length > 0 && duration > 0 && kotlin.math.abs(it.length - duration) <= SAME_LENGTH) }
         }
         fun find(t: Track): Example? = find(t.title, t.artist, t.album, t.duration)
         /** The moods it gives the song (null: no example, or one that names none). */
         fun moods(t: Track): List<String>? = find(t)?.let { moodsOf(it) }?.ifEmpty { null }
+    }
+
+    /** (9.1.2, the owner's: 7 songs were an example on the phone and not yet one on the PC, where their tags were edited)
+     *  What an example's song is called now: a song renamed in the Tagger keeps its example, as it keeps its plays
+     *  ([FormerNameRules]' notes: songPicks), and so does one whose artist was merged into another (artistPicks). Null
+     *  when it's still called what it was. */
+    fun nowNamed(songPicks: Map<String, String>, artistPicks: Map<String, String>): (Example) -> Pair<String, String>? = { e ->
+        val said = songPicks["${e.song.first}|${e.song.second}"]?.takeIf { it.isNotEmpty() }?.split("\u0000")
+        val title = said?.get(0) ?: e.title; val artist = said?.getOrNull(1) ?: e.artist
+        val into = if (artistPicks.isEmpty() || artist.isBlank()) null else
+            (artistPicks[pairKey(artist)] ?: artistPicks[pairKey(WholeArtists.lead(artist))])?.takeIf { it.isNotEmpty() }
+        if (said == null && into == null) null else statsKey(title, into ?: artist).takeIf { it != e.song }
     }
 
     /** (9.0.4) The examples as they're counted, listed and told to the AI: one for every copy, from before albums were

@@ -14,7 +14,16 @@ object LibraryMatch {
     @Serializable
     private data class Theirs(val from: String = "", val at: Long = 0, val songs: List<Track> = emptyList(),
         /** (9.1.2) The streamed songs its My music counts too (null: from a version that doesn't say). */
-        val streams: List<Track>? = null)
+        val streams: List<Track>? = null,
+        /** (9.1.2) The songs its My music shows under Not a mood example yet, by name (null: from a version that doesn't say). */
+        val noExample: List<Track>? = null)
+
+    /** (9.1.2) The songs My music shows under Show: Not a mood example yet, by name only (source: "file", or "stream" for
+     *  a streamed one). */
+    private fun noExample(mine: List<Track>, streams: List<Track>): List<Track> =
+        (mine.map { it to "file" } + streams.map { it to "stream" })
+            .filter { (t, _) -> t.title.isNotBlank() && !MoodExamples.marked(Music.localOf(t)) }
+            .map { (t, kind) -> Track("", kind, t.title, t.artist) }
 
     private val file get() = File(Music.ctx.filesDir, "other-library.json")
     private val leftOutFile get() = File(Music.ctx.filesDir, "other-library-left-out.json")
@@ -39,7 +48,8 @@ object LibraryMatch {
                 file = t.file ?: Music.lib.items[t.id]?.file?.takeIf { it.isNotEmpty() })
         }
         val streams = StreamLibrary.songs().map { Track(it.id, it.source, it.title, it.artist, it.album, it.duration) }
-        return JSON.encodeToString(Theirs.serializer(), Theirs("", System.currentTimeMillis() / 1000, songs, streams))
+        val none = runCatching { noExample(Music.mySongs(), StreamLibrary.songs()) }.onFailure { Crashes.caught(it, "Compare songs: the mood examples") }.getOrNull()
+        return JSON.encodeToString(Theirs.serializer(), Theirs("", System.currentTimeMillis() / 1000, songs, streams, none))
     }
 
     /** The other device's songs, as a Sync brought them: kept. Returns how many this device hasn't got. */
@@ -169,12 +179,18 @@ object LibraryMatch {
         val apart = t.streams?.let { st ->
             val streamed = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<Track, Boolean>())
             val here = StreamLibrary.songs(); streamed += here; streamed += st
-            LibraryMatchRules.apart(mine + here, t.songs + st, { it.title }, { it.artist }, { it in streamed })
+            LibraryMatchRules.apart(mine + here, t.songs + st, { it.title }, { it.artist }) { it in streamed }
         }
-        return listOfNotNull(apart?.let { LibraryMatchRules.apartShort(it, me, other) }, LibraryMatchRules.tallyShort(tl, me, other))
+        // (9.1.2, the owner's) and the songs that are a mood example on one of them and not yet on the other
+        val none = t.noExample?.let { theirs ->
+            val here = noExample(mine, StreamLibrary.songs())
+            Triple(LibraryMatchRules.apart(here, theirs, { it.title }, { it.artist }, kind = "") { it.source == "stream" }, here.size, theirs.size)
+        }
+        return listOfNotNull(apart?.let { LibraryMatchRules.apartShort(it, me, other) },
+            none?.let { (a, h, th) -> LibraryMatchRules.examplesShort(a, h, th, me, other) }, LibraryMatchRules.tallyShort(tl, me, other))
             .filter { it.isNotEmpty() }.joinToString(" ") to
             LibraryMatchRules.tallyText(tl, me, other, Music.local.files.size, Music.lib.items.size) +
-                (apart?.let { LibraryMatchRules.apartText(it, me, other) } ?: "")
+                (apart?.let { LibraryMatchRules.apartText(it, me, other) } ?: "") + (none?.let { LibraryMatchRules.examplesText(it.first, me, other) } ?: "")
     }
 
     /** I have these here: the app took a song of yours for another one (named another way on the other device). They

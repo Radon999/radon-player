@@ -60,14 +60,23 @@ object MoodExamples {
         return true
     }
 
-    @Volatile private var foundFor: Pair<Triple<String, String, String>, MoodExampleRules.Lookup>? = null
+    @Volatile private var foundFor: Pair<Any, MoodExampleRules.Lookup>? = null
+    /** What the examples' songs are called now goes by these notes (renamed songs, merged artists): the very maps, told
+     *  apart by which they are (each change makes a new one). */
+    private class Notes(val songs: Map<String, String>, val artists: Map<String, String>) {
+        override fun equals(other: Any?) = other is Notes && other.songs === songs && other.artists === artists
+        override fun hashCode() = System.identityHashCode(songs) * 31 + System.identityHashCode(artists)
+        val named get() = MoodExampleRules.nowNamed(songs, artists)
+    }
+    private fun notes() = Notes(Music.songPicks, Music.artistPicks)
 
     /** Every example, to look a song up in: the base app's first, then the moved ones, then yours (a later one of the
      *  same moment wins). Kept until they change. Safe off the screen's thread. */
     private fun lookup(): MoodExampleRules.Lookup {
         val k = Triple(Prefs.text(MoodExampleRules.PREF), Prefs.text(MoodExampleRules.MOVED), Prefs.text(LIVE_KEY))
-        foundFor?.takeIf { it.first == k }?.let { return it.second }
-        return MoodExampleRules.Lookup(base() + MoodExampleRules.all(k.second) + MoodExampleRules.all(k.first)).also { foundFor = k to it }
+        val notes = notes(); val mark = k to notes
+        foundFor?.takeIf { it.first == mark }?.let { return it.second }
+        return MoodExampleRules.Lookup(base() + MoodExampleRules.all(k.second) + MoodExampleRules.all(k.first), notes.named).also { foundFor = mark to it }
     }
 
     /** (8.4.4, the owner's) Whether a song already has an example (a 🙂 on its row): every one you marked, kept after
@@ -97,12 +106,13 @@ object MoodExamples {
     /** The example of a song, if it has one. */
     fun of(t: Track): MoodExampleRules.Example? = ownLookup().find(t)
 
-    @Volatile private var ownFor: Pair<String, MoodExampleRules.Lookup>? = null
+    @Volatile private var ownFor: Pair<Any, MoodExampleRules.Lookup>? = null
     /** Only your own examples, to look a song up in; kept until they change. */
     private fun ownLookup(): MoodExampleRules.Lookup {
         val k = Prefs.text(MoodExampleRules.PREF)
-        ownFor?.takeIf { it.first == k }?.let { return it.second }
-        return MoodExampleRules.Lookup(MoodExampleRules.all(k)).also { ownFor = k to it }
+        val notes = notes(); val mark = k to notes
+        ownFor?.takeIf { it.first == mark }?.let { return it.second }
+        return MoodExampleRules.Lookup(MoodExampleRules.all(k), notes.named).also { ownFor = mark to it }
     }
 
     /** Mark songs' moods right: each keeps the moods it has (the app's), is kept as an example, and leaves Check these. */
