@@ -16,7 +16,7 @@ object SongMemory {
         val set = changes.mapKeys { it.key.lowercase() }.filterKeys { it in R.TAGS }
         if (set.isEmpty() || noArtistNamed(named.second)) return
         val ids = idsOf(t); val secs = lengthOf(t); val at = now().toLong()
-        note(SongMemoryRules.Known(named.first, named.second, named.third, secs, ids, set, at), SongMemoryRules.Known(t.title, t.artist, t.album, secs, ids))
+        note(R.Known(named.first, named.second, named.third, secs, ids, set, at), R.Known(t.title, t.artist, t.album, secs, ids))
     }
 
     /** These songs are being deleted: the album each is on is kept, and the names its plays came under are written down
@@ -25,7 +25,7 @@ object SongMemory {
         val songs = tracks.filter { it.title.isNotBlank() && !noArtistNamed(it.artist) }
         if (songs.isEmpty()) return
         val at = now().toLong()
-        songs.forEach { note(SongMemoryRules.Known(it.title, it.artist, it.album, lengthOf(it), idsOf(it), emptyMap(), at)) }
+        songs.forEach { note(R.Known(it.title, it.artist, it.album, lengthOf(it), idsOf(it), emptyMap(), at)) }
         val counted = Stats.songs.mapTo(HashSet()) { statsKey(it.title, it.artist) }
         if (counted.isEmpty()) return
         // (another song of yours of the same name: whose plays they are can't be told)
