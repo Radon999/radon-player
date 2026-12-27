@@ -70,6 +70,9 @@ object YourCopies {
                 // in its tags: under its name alone, for a song named by its artist anywhere else
                 val bare = withoutTrackNumber(s.title)
                 if (bare != s.title) byKey.getOrPut(Stats.statsKey(bare, s.artist)) { ArrayList() } += s
+                // …and one named with its album in front ("Meteora - Numb"): under its name without it too
+                val own = withoutAlbumName(s.title, s.album)
+                if (own != s.title) byKey.getOrPut(Stats.statsKey(own, s.artist)) { ArrayList() } += s
                 if (noArtistNamed(s.artist)) for (n in listOf(s.title, bare).distinct()) byName.getOrPut(norm(cleanTitle(n))) { ArrayList() } += s
                 if (s.artist.any { it == '&' || it == ',' || it == ';' } || " x " in s.artist || "feat" in s.artist.lowercase() || " ft" in s.artist.lowercase() || " with " in s.artist.lowercase())
                     for (c in creditKeys(s.title, s.artist).drop(1)) byCredit.getOrPut(c) { ArrayList() } += s
@@ -91,7 +94,8 @@ object YourCopies {
         val (k, loose) = mineKeys(t)
         // By its name and lead artist; else by its name and any other artist it is credited to (a history says
         // "hard life & BENEE", your file says "BENEE": the same song), either way round
-        val copies = byKey[k] ?: mineOfLoose[loose to k.second]?.filterNot { apartByDash(it.title, t.title) }?.takeIf { it.isNotEmpty() }
+        val copies = byKey[k] ?: withoutAlbumName(t.title, t.album).takeIf { it != t.title }?.let { byKey[Stats.statsKey(it, t.artist)] }
+            ?: mineOfLoose[loose to k.second]?.filterNot { apartByDash(it.title, t.title) }?.takeIf { it.isNotEmpty() }
             ?: creditKeys(t.title, t.artist).drop(1).firstNotNullOfOrNull { byKey[it] }
             ?: mineOfCredit[k]
             ?: mineOfName[k.first]   // your file of that name that has no artist in its tags
@@ -296,6 +300,7 @@ object YourCopies {
             val want = norm(cleanTitle(album))
             copies = localByTitle[k.first].orEmpty().filter { norm(cleanTitle(it.album)) == want && (!sameArtistOnly || sameArtist(it.artist, artist)) }
         }
+        if (copies.isEmpty()) withoutAlbumName(name, album).takeIf { it != name }?.let { copies = localCopies[Stats.statsKey(it, artist)].orEmpty() }
         // …or under someone who isn't on your file at all: your only song of that name and of that very length
         if (copies.isEmpty()) sameLength(name, artist, 0.0, localByTitle[k.first])?.let { copies = listOf(it) }
         if (copies.isNotEmpty()) return bestCopy(copies, album)

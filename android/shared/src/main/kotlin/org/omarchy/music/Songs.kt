@@ -421,6 +421,16 @@ fun apartByDash(a: String, b: String): Boolean {
     return !(remark(x) && remark(y))
 }
 
+private val LEAD_DASH = Regex("^\\s*(.+?)\\s[-–—]\\s+(\\S.*)$")
+/** (9.1.3, the owner's: "Meteora - Don't Stay" on Meteora 20th Anniversary Edition is their Don't Stay) A title without its own
+ *  album's name in front of it; the title as it is when it has no such thing there. */
+fun withoutAlbumName(title: String, album: String): String {
+    if (album.isBlank()) return title
+    val m = LEAD_DASH.find(title) ?: return title
+    val lead = norm(m.groupValues[1])
+    return if (lead.isNotEmpty() && (lead == norm(album) || lead == albumBase(album))) m.groupValues[2].trim() else title
+}
+
 /** A title without the track number a file's name starts with ("11 Ruby", "03 - Intro", "13. unconditional", "11_Ruby",
  *  "(11) Ruby", "1-11 Ruby"): what a file with no tags is called by its name alone. The title as it is when nothing but
  *  numbers would be left ("1-800-273-8255", "12-51", "1999"), or when no number leads it. ("24 Hours" loses its 24 too,

@@ -12,6 +12,10 @@ object CopyRules {
     fun sameSong(titleA: String, artistA: String, titleB: String, artistB: String): Boolean =
         statsKey(titleA, artistA) == statsKey(titleB, artistB) && versionWords(titleA) == versionWords(titleB)
 
+    /** …the album's name in front of a title left out ([withoutAlbumName]): "Meteora - Numb" on Meteora is your "Numb". */
+    fun sameSong(a: Track, b: Track): Boolean = sameSong(a.title, a.artist, b.title, b.artist) ||
+        withoutAlbumName(a.title, a.album).let { x -> withoutAlbumName(b.title, b.album).let { y -> (x != a.title || y != b.title) && sameSong(x, a.artist, y, b.artist) } }
+
     /** Of songs asked to be downloaded: the ones to download, and the ones you have already (owned says so). With
      *  keepBoth (Settings: a download you have already › keep both, or you said so when asked) all are downloaded. */
     fun <T> toDownload(asked: List<T>, keepBoth: Boolean, owned: (T) -> Boolean): Pair<List<T>, List<T>> =

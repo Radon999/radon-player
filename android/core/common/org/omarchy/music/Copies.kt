@@ -72,7 +72,7 @@ object Copies {
     fun ownCopy(t: Track): Track? {
         if (t.isFile || lib.has(t.id)) return null
         val m = runCatching { Music.localOf(t) }.getOrNull() ?: return null
-        return m.takeIf { it !== t && it.id != t.id && (it.isFile || lib.has(it.id)) && CopyRules.sameSong(it.title, it.artist, t.title, t.artist) }
+        return m.takeIf { it !== t && it.id != t.id && (it.isFile || lib.has(it.id)) && CopyRules.sameSong(it, t) }
     }
 
     /** Your songs on the phone that are likely t (close is enough: it's asked about), t itself left out. */

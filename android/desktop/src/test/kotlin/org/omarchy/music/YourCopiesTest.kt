@@ -183,4 +183,16 @@ class YourCopiesTest {
         for (t in listOf("Dashrecord - Numb", "Dashrecord - From the Inside", "Dashrecord - Session")) assertEquals("dash-stream" to t, of(t))
         assertEquals("a song's release after the dash: still yours", "copies-plain", of("Plain Song - From the Film").first)
     }
+
+    /** (9.1.3, the owner's) "Meteora - Don't Stay" on the streamed album is your "Don't Stay", and the other way round. */
+    @Test fun aSongNamedWithItsAlbumInFrontIsYourSongWithoutIt() = withSaved(
+        saved("bare", "Don't Dash", "Dash Band", "Dashrecord", "flac"), saved("long", "Dashrecord - Nobody", "Dash Band", "Dashrecord", "flac")) {
+        val album = "Dashrecord 20th Anniversary Edition"
+        fun of(title: String) = Track("dash-stream", "tidal", title, "Dash Band", album)
+        assertEquals("copies-bare", Music.localOf(of("Dashrecord - Don't Dash")).id)
+        assertEquals("and it isn't downloaded a second time", "copies-bare", Copies.ownCopy(of("Dashrecord - Don't Dash"))?.id)
+        assertEquals("copies-bare", Music.fmSong("Dashrecord - Don't Dash", "Dash Band", "", Music.songIndex(), album).id)
+        assertEquals("copies-long", Music.localOf(of("Nobody")).id)
+        for (t in listOf("Dashrecord - Numb", "Don't Dash (Live in Texas)")) assertEquals("dash-stream", Music.localOf(of(t)).id)
+    }
 }
