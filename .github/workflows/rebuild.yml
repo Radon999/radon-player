@@ -501,6 +501,11 @@ jobs:
           T="$(cygpath -u "$RUNNER_TEMP")"
           curl -sSL --retry 4 --retry-all-errors -o "$T/voice.tar.bz2" https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/sherpa-onnx-pocket-tts-int8-2026-01-26.tar.bz2
           (cd "$T" && (tar xjf voice.tar.bz2 || /c/Windows/System32/tar.exe -xf voice.tar.bz2)) && echo "RADON_VOICE_DIR=$(cygpath -w "$T/sherpa-onnx-pocket-tts-int8-2026-01-26")" >> "$GITHUB_ENV" || true
+      - name: ffmpeg, for the tests that make and change real song files (they skip without it)
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          T="$(cygpath -u "$RUNNER_TEMP")"; mkdir -p "$T/ff" "$T/ffbin"
+          (gh release download -R GyanD/codexffmpeg -p '*essentials_build.zip' -D "$T/ff" && 7z e -y "$T"/ff/*.zip -o"$(cygpath -w "$T/ffbin")" ffmpeg.exe -r > /dev/null && cygpath -w "$T/ffbin" >> "$GITHUB_PATH") || true
       - name: Test and build the installer
         working-directory: android
         run: |

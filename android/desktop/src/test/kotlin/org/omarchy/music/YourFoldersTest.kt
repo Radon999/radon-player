@@ -109,7 +109,8 @@ class YourFoldersTest {
         val who = "Folders Test Singer"
         val theirs = Track("yf-o1", "file", "$who - Demo Song [DEMO]", who, file = "/storage/emulated/0/Music/$who - Demo Song [DEMO].mp3", duration = 100.0)
         val nameless = Track("yf-o2", "file", who, who, file = "/storage/emulated/0/Music/Cloud Test Song - $who.mp3", duration = 222.0)
-        val here = Track("yf-o3", "file", "Demo Song [DEMO]", who, file = "/your-folders-test/$who - Demo Song [DEMO].mp3", duration = 100.0)
+        val here = Track("yf-o3", "file", "Demo Song [DEMO]", who, duration = 100.0,
+            file = (if (System.getProperty("os.name").orEmpty().startsWith("Windows")) "C:\\your-folders-test\\" else "/your-folders-test/") + "$who - Demo Song [DEMO].mp3")   // (an address of this PC's own)
         try {
             Harness.ui {
                 Music.local.files = had + here; Music.musicVersion++
