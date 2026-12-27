@@ -47,6 +47,7 @@ object MusicServices {
             else if (likes.remove(key) != null) Music.liked = likes.values.flatten().toSet()
         } else if (key !in Music.sources) Music.sourceErrors[key] = err?.message ?: "unavailable"
         Music.accountsVersion++
+        if (src != null) StreamInstead.run()   // songs you deleted to stream instead, not found yet
         if (key == "tidal") Music.playerReady()
         if (key == "spotify" && src?.signedIn == true) Music.bg({ SpotifyHistory.sync() })   // its last plays, for your Wrapped
         syncLibrarySoon()

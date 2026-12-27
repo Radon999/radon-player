@@ -390,8 +390,8 @@ fun MusicTab(ui: Ui) {
     val songOpts = org.omarchy.music.songSorts(withOrder = ui.musicView != "all")
     val songSort = sortNow(songTab, songOpts, if (ui.musicView == "all") Music.musicSort.takeIf { it in songOpts } ?: "title" else "order")
     val songBase = if (!songView) emptyList() else runCatching { when (ui.musicView) {
-        // (8.4.27, the owner's) with the streamed songs you put in with Add to My Library
-        "all" -> Music.mySongs() + org.omarchy.music.StreamLibrary.addedStreams()
+        // (9.0.3, the owner's) with every streamed song of your library: in your playlists, your favorites, or added
+        "all" -> Music.mySongs() + org.omarchy.music.StreamLibrary.songs()
         "recent" -> Music.plays.recent().map { TopArt.withCover(Music.mineOf(it)) }   // your own files first
         "favorites" -> Music.favorites.tracks()
         "later" -> org.omarchy.music.ListenLater.tracks().map { TopArt.withCover(Music.mineOf(it)) }   // (your own copy of each one you have since got)

@@ -74,7 +74,7 @@ object StreamLibraryRules {
 
     /** The Moods and DJ tabs' word on streaming. */
     const val INFO = "Streaming: only songs in your library get moods and can be played by the DJ under Only my library. " +
-        "Your library is your favorites, the songs in your playlists and songs you put in with Add to My Library (a song's options). " +
+        "Your library is your favorites, the songs in your playlists and songs you put in with Add to My Library (a song's options); they all show in My music. " +
         "Songs on this device (your files and downloads) are always in it. Listen later and the discovery playlists aren't: " +
         "they're for trying songs out, until you download a song or put it in your library (Review › Library)."
 

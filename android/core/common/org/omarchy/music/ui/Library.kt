@@ -1190,10 +1190,12 @@ private fun allSongOptions(ui: Ui, one: Track?, picked: List<Track>, place: RowP
         // library without a playlist or a favorite, so it gets moods and the DJ's Only my library plays it
         val streamedPicked = org.omarchy.music.StreamLibrary.notYours(picked)
         if (streamedPicked.isNotEmpty()) {
-            val notIn = streamedPicked.filter { !org.omarchy.music.StreamLibrary.isAdded(it) }
-            val isIn = streamedPicked.filter { org.omarchy.music.StreamLibrary.isAdded(it) }
+            // (9.0.3, the owner's) one in a playlist of yours or your favorites is in your library already; taking it out of
+            // the library takes it out of those too, so that's asked first
+            val (isIn, notIn) = streamedPicked.partition { org.omarchy.music.StreamLibrary.inLibrary(it) }
             if (notIn.isNotEmpty()) add(Triple(Ico.PLUS, "Add to My Library" + if (notIn.size > 1) " (${notIn.size} songs)" else "") { org.omarchy.music.StreamLibrary.add(notIn) })
-            if (isIn.isNotEmpty()) add(Triple(Ico.CLOSE, "Remove from My Library" + if (isIn.size > 1) " (${isIn.size} songs)" else "") { org.omarchy.music.StreamLibrary.remove(isIn) })
+            if (isIn.isNotEmpty()) add(Triple(Ico.CLOSE, "Remove from My Library" + if (isIn.size > 1) " (${isIn.size} songs)" else "") {
+                ui.confirm = org.omarchy.music.StreamLibrary.removeAsk(isIn) to { org.omarchy.music.StreamLibrary.remove(isIn) } })
         }
         add(Triple(Ico.MOOD, "Queue a mood edit (look at its moods later)") { org.omarchy.music.MoodQueue.add(picked) })
         add(Triple(Ico.REFRESH, "Queue a clean/explicit change (swap it for the other version)") { org.omarchy.music.VersionQueue.add(picked) })
@@ -1237,7 +1239,7 @@ private fun allSongOptions(ui: Ui, one: Track?, picked: List<Track>, place: RowP
         if (place?.kind == "theirs") add(Triple(Ico.DOWNLOAD, "Copy from ${org.omarchy.music.SongCopy.other}") { org.omarchy.music.SongCopy.get(picked) })
         else if (one == null || (!one.isFile && !Music.lib.has(one.id))) add(Triple(Ico.DOWNLOAD, "Download") { Music.download(picked) })
         if (one != null && Music.lib.has(one.id)) add(Triple(Ico.TRASH, "Remove download") {
-            ui.confirm = "Delete the downloaded copy of “${one.title}”?" to { Music.removeDownload(one.id) } })
+            ui.deleteFor = listOf(one) })
         // Tags, cover, the files' details, lyrics: of your own songs only (the Tagger works on files). Streaming
         // songs in what's picked (an album you have part of) are skipped, and it says so.
         add(Triple(Ico.EDIT, "Tagger…") {

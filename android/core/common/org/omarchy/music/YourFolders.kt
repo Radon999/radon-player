@@ -46,6 +46,7 @@ object YourFolders {
             }
             adoptFiles()
             tidyGone()   // songs you moved: your playlists follow them; songs gone for good: out of them
+            StreamInstead.run()   // songs you deleted to stream instead, not found yet
             YourPlaylists.localFirst()   // streaming songs in your playlists that you have: your own files in their place
             Music.accountsVersion++
             // What follows reads only the songs that are new or changed: with nothing new or changed since this start's
@@ -74,11 +75,16 @@ object YourFolders {
 
     fun remove(path: String) = choose(Music.folders - path)
 
+    /** Files deleted here just now: Android's list of your music, as last read, still has them. */
+    private val deletedNow: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+    internal fun deleted(tracks: List<Track>) { tracks.mapNotNullTo(deletedNow) { t -> t.file?.takeIf { it.startsWith("content:") } } }
+
     /** Whether a song file's address is one this device can play (not the other device's, from a backup). */
     fun fileHere(t: Track): Boolean {
         val f = t.file ?: return true
         if (!BackupMerge.fileHere(f, platformName == "android")) return false
         if (lib.has(t.id)) return true   // a download (its own checks)
+        if (f in deletedNow) return false
         if (!f.startsWith("content:")) return File(f).exists()
         // A song the last read of your music saw (every song file on the phone, by its media library number) is there:
         // Android needn't be asked about each one (thousands, every time your playlists are looked through)
@@ -175,6 +181,8 @@ object YourFolders {
             val moved = HashMap<String, Track>()
             val left = ArrayList<Track>()
             for (t in gone) find(t)?.takeIf { it.file != t.file && fileHere(it) }?.let { moved[t.id] = it } ?: left.add(t)
+            // (9.0.3) the ones you deleted and kept in your playlists are [StreamInstead]'s: never taken out here
+            StreamInstead.keptIds().let { kept -> left.removeAll { it.id in kept } }
             val streams = HashMap<String, Track>()
             val nowhere = ArrayList<Track>()
             // …and only once it has been missing for a couple of days, over a few reads of your folders (a card out for

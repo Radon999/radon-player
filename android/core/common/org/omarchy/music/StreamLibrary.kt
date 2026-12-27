@@ -11,26 +11,53 @@ object StreamLibrary {
     /** The songs put in with Add to My Library, the last added first. */
     fun added(): List<Track> = R.parse(Prefs.text(R.PREF)).map { it.track }
 
-    /** Whether the song was put in with Add to My Library. */
-    fun isAdded(t: Track): Boolean = R.key(t) in addedKeys()
-    private fun addedKeys(): Set<String> = R.parse(Prefs.text(R.PREF)).mapTo(HashSet()) { R.key(it.track) }
-
     /** Add to My Library: these streamed songs (none that are yours as files or downloads). */
     fun add(tracks: List<Track>) {
         val s = notYours(tracks)
         if (s.isEmpty()) return
         Prefs.setText(R.PREF, R.add(Prefs.text(R.PREF), s, System.currentTimeMillis()))
         changed()
-        Music.toast(if (s.size == 1) "“${s[0].title}” is in your library: it gets moods and the DJ can play it" else "${s.size} songs are in your library: they get moods and the DJ can play them")
+        Music.toast(if (s.size == 1) "“${s[0].title}” is in your library: in My music, with moods, and the DJ can play it" else "${s.size} songs are in your library: in My music, with moods, and the DJ can play them")
     }
 
-    /** Remove from My Library. A song in your favorites or a playlist of yours is still in your library. */
-    fun remove(tracks: List<Track>) {
-        Prefs.setText(R.PREF, R.remove(Prefs.text(R.PREF), tracks))
+    /** (9.0.3) Songs of yours that stream from now on (their files deleted here): in your library as they were. */
+    fun keep(tracks: List<Track>) {
+        val s = notYours(tracks)
+        if (s.isEmpty()) return
+        Prefs.setText(R.PREF, R.add(Prefs.text(R.PREF), s, System.currentTimeMillis()))
         changed()
-        val still = tracks.count { inLibrary(it) }
-        Music.toast((if (tracks.size == 1) "“${tracks[0].title}” is out of My Library" else "${tracks.size} songs are out of My Library") +
-            if (still > 0) " (still in your library through your favorites or a playlist: ${still})" else "")
+    }
+
+    /** What Remove from My Library warns of: the playlists the songs are in, and your favorites. */
+    fun removeAsk(tracks: List<Track>): String {
+        val keys = tracks.mapTo(HashSet()) { R.key(it) }
+        return StreamInsteadRules.removeAsk(tracks.map { it.title }, Music.lists.items.filter { p -> p.tracks.any { R.key(it) in keys } }.map { it.name },
+            tracks.any { Music.favorites.has(it) })
+    }
+
+    /** Remove from My Library (asked first: [removeAsk]): out of My music, your favorites and every playlist. */
+    fun remove(tracks: List<Track>) {
+        takeOut(tracks)
+        Music.toast(if (tracks.size == 1) "“${tracks[0].title}” is out of your library" else "${tracks.size} songs are out of your library")
+    }
+
+    /** (9.0.3, the owner's) These songs out of your playlists, your favorites and Add to My Library, whichever service's
+     *  copy of them is in there. A song you still have here as a file or download: only the very entries given go. */
+    fun takeOut(tracks: List<Track>) {
+        if (tracks.isEmpty()) return
+        val ids = tracks.mapTo(HashSet()) { it.id }
+        val owned = ownedKeys()
+        val whole = tracks.filter { songKey(it) !in owned && Stats.statsKey(it.title, it.artist) !in owned }
+        val keys = whole.mapTo(HashSet()) { R.key(it) }
+        for (p in Music.lists.items.toList()) {
+            val out = p.tracks.filter { it.id in ids || R.key(it) in keys }.mapTo(HashSet()) { it.id }
+            if (out.isNotEmpty()) Music.lists.remove(p.id, out)
+        }
+        if (whole.isNotEmpty()) {
+            Music.favorites.set(whole, false)
+            Prefs.setText(R.PREF, R.remove(Prefs.text(R.PREF), whole))
+        }
+        changed()
     }
 
     private fun changed() { memo = null; Music.musicVersion++ }
@@ -46,9 +73,6 @@ object StreamLibrary {
 
     /** The songs of a list that aren't yours as files or downloads (worked out once for the list). */
     fun notYours(tracks: List<Track>): List<Track> { if (tracks.isEmpty()) return tracks; val owned = ownedKeys(); return tracks.filter { !yours(it, owned) } }
-
-    /** The songs put in with Add to My Library that aren't yours as files or downloads now (My music shows them). */
-    fun addedStreams(): List<Track> = notYours(added())
 
     /** Your songs (files and downloads) by name and lead artist. */
     private fun ownedKeys(): Set<Pair<String, String>> = runCatching {

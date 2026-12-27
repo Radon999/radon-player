@@ -678,9 +678,8 @@ object Music {
     // Deleting songs (the app's downloads at once, your own files once you say yes) is DeletingSongs' own: these hand on.
     fun phoneFile(t: Track): String? = DeletingSongs.ownFile(t)
     fun deletable(t: Track) = DeletingSongs.deletable(t)
-    fun deleteDownloads(tracks: List<Track>) = DeletingSongs.downloads(tracks)
-    fun phoneFilesDeleted(tracks: List<Track>) = DeletingSongs.filesDeleted(tracks)
-    fun removeDownload(id: String) = DeletingSongs.download(id)
+    fun deleteDownloads(tracks: List<Track>, everywhere: Boolean = false) = DeletingSongs.downloads(tracks, everywhere)
+    fun phoneFilesDeleted(tracks: List<Track>, everywhere: Boolean = false) = DeletingSongs.filesDeleted(tracks, everywhere)
 
     // ---- services ----
     @JvmName("chooseSource")

@@ -146,14 +146,14 @@ fun WebLogin(url: String, isDone: (String) -> Boolean, desktop: Boolean = false,
 fun rememberFileRemoval(trash: Boolean, done: (Boolean) -> Unit): (List<String>) -> Unit = remember {
     { uris ->
         Music.scope.launch(Dispatchers.IO) {
-            val ok = uris.all { u ->
+            val ok = uris.map { u ->
                 val f = File(if (u.startsWith("file:")) java.net.URI(u).path else u)
                 runCatching {
                     if (trash && java.awt.Desktop.isDesktopSupported() && java.awt.Desktop.getDesktop().isSupported(java.awt.Desktop.Action.MOVE_TO_TRASH))
                         java.awt.Desktop.getDesktop().moveToTrash(f)
                     else f.delete()
                 }.getOrDefault(false)
-            }
+            }.all { it }   // (every one is tried, though one couldn't go)
             launch(Dispatchers.Main) { done(ok) }
         }
     }

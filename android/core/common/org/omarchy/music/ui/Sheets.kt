@@ -3636,12 +3636,16 @@ private fun Exporter(ui: Ui) {
 }
 
 /** Delete: are you sure? Downloads go at once; the phone's own songs (other apps' files) only once
- *  Android asks too and you say yes there. */
+ *  Android asks too and you say yes there. (9.0.3, the owner's) It asks whether the songs leave your playlists,
+ *  favorites and library too; if not, only the files go and the songs stream in the same places. */
 @Composable
 private fun DeleteDialog(ui: Ui) {
     var phone by remember { mutableStateOf<List<org.omarchy.music.Track>>(emptyList()) }
+    var everywhere by remember { mutableStateOf(false) }
     val ask = rememberFileRemoval(trash = !onPhone) { ok ->   // the PC's go to the Recycle Bin, as the Python app's
-        if (ok) Music.phoneFilesDeleted(phone)
+        // (the PC: when one of them couldn't go, the ones that did are still said to be gone)
+        Music.phoneFilesDeleted(if (ok) phone else if (onPhone) emptyList() else phone.filter { t -> t.file?.let { !java.io.File(it).exists() } == true }, everywhere)
+        if (!ok && !onPhone) Music.toast("Some files couldn't be deleted: they're still there")
         phone = emptyList()
     }
     val tracks = ui.deleteFor ?: return
@@ -3649,30 +3653,44 @@ private fun DeleteDialog(ui: Ui) {
     val files = tracks.filter { Music.phoneFile(it) != null }
     val n = downloads.size + files.size
     val close = { ui.deleteFor = null }
+    // A few files: looked for on your streaming service now, so you know before you delete them
+    var found by remember(tracks) { mutableStateOf("") }
+    LaunchedEffect(tracks) {
+        if (files.isEmpty() || files.size > 25) return@LaunchedEffect
+        found = if (files.size == 1) "Looking for it to stream…" else "Looking for them to stream…"
+        val seen = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { files.map { it.title to org.omarchy.music.StreamInstead.find(it) } }
+        found = org.omarchy.music.StreamInsteadRules.foundText(files.size, seen.count { it.second?.track != null },
+            seen.filter { it.second != null && it.second?.track == null }.map { it.first }, seen.firstNotNullOfOrNull { it.second?.from?.ifEmpty { null } } ?: "")
+    }
+    fun delete(all: Boolean) {
+        close(); ui.afterOption()
+        everywhere = all
+        Music.deleteDownloads(downloads, all)
+        val playing = Music.current()?.id
+        val todo = files.filter { it.id != playing }
+        if (todo.size < files.size) Music.toast("The playing song is left as it is: skip it first")
+        if (todo.isNotEmpty() && canRemoveFiles) {
+            phone = todo
+            ask(todo.mapNotNull { Music.phoneFile(it) })
+        }
+    }
     AlertDialog(onDismissRequest = close, containerColor = C.light,
         title = { Text(if (n == 1) "Delete “${(downloads + files)[0].title}”?" else "Delete $n songs?", style = T.title,
             maxLines = 2, overflow = TextOverflow.Ellipsis) },
         text = {
             Text(listOfNotNull(
-                if (downloads.isNotEmpty()) "${if (n == 1) "Its" else "${downloads.size}"} downloaded FLAC${if (downloads.size > 1) "s" else ""} will be deleted for good (you can download them again)." else null,
+                if (downloads.isNotEmpty()) "${if (n == 1) "Its" else "${downloads.size}"} downloaded file${if (downloads.size > 1) "s" else ""} will be deleted for good (you can download ${if (downloads.size > 1) "them" else "it"} again)." else null,
                 if (files.isNotEmpty()) "${if (n == 1) "Its file" else "${files.size} files"} on the $DEVICE will be deleted" + if (onPhone) ": Android asks you once more." else " (into the Recycle Bin)." else null,
                 (tracks.size - n).takeIf { it > 0 }?.let { left ->
                     if (left == 1) "1 of the songs you picked has no file here: it stays." else "$left of the songs you picked have no file here: they stay."
                 },
+                if (n > 0) org.omarchy.music.StreamInsteadRules.question(n) else null,
+                found.ifEmpty { null },
             ).joinToString("\n\n"), style = T.body)
         },
         confirmButton = {
-            TextButton({
-                close(); ui.afterOption()
-                Music.deleteDownloads(downloads)
-                val playing = Music.current()?.id
-                val todo = files.filter { it.id != playing }
-                if (todo.size < files.size) Music.toast("The playing song is left as it is: skip it first")
-                if (todo.isNotEmpty() && canRemoveFiles) {
-                    phone = todo
-                    ask(todo.mapNotNull { Music.phoneFile(it) })
-                }
-            }, enabled = n > 0) { Text("Delete", color = C.red) }
+            TextButton({ delete(true) }, enabled = n > 0) { Text("Yes, remove from all", color = C.red) }
+            TextButton({ delete(false) }, enabled = n > 0) { Text(if (n == 1) "No, stream it instead" else "No, stream them instead", color = C.accent) }
         },
         dismissButton = { TextButton(close) { Text("Cancel", color = C.muted) } })
 }

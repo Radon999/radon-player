@@ -2,6 +2,13 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 9.0.3: Delete a song from your device and keep streaming it (Android, Windows and Linux)
+
+- **Deleting a song no longer takes it out of your playlists:** Delete permanently now asks if you also want the song out of all your playlists, your favorites and your library. No deletes only the file, and the song stays where it was as a streaming song, with its plays and moods. Yes removes it from all of them. Remove download asks the same.
+- **It tells you first if a song can be streamed:** the question says whether the song was found on your streaming service (for up to 25 files at once). Offline, the stream is looked for when you're back online. A song no service has keeps its place in your playlists but can't play.
+- **Songs in your playlists are in My music:** a streaming song you put in a playlist (or favorite) is in your library by itself and now shows in My music. Listen later and the discovery playlists still don't count, since they are for trying songs out.
+- **Remove from My Library asks first:** it takes the song out of My music, your favorites and every playlist it is in, and names those playlists before you say yes.
+
 ## 9.0.2: No more burst of beeps while the DJ waits, and songs found when heard a little off (Android, Windows and Linux)
 
 - **No burst of beeps while the DJ waits for you (phone):** a few seconds into a silence the phone made a run of beeps. They were Android's own speech recognition sounds, made each time it was started again, and it could be started several times a second. Those sounds are now quiet while the DJ listens (media and notification sounds are muted for those seconds, then put back), and it is started again far less often. You hear the app's beep when it starts listening and one more if it heard nothing.
