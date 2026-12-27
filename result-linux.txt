@@ -1,47 +1,74 @@
-commit ba2d7f2fc92c655542325c4a6661729b7cc490d7 · run 52064381127 · Sun Dec 27 05:47:56 UTC 2026
-SHARED TESTS: 305 suites, 1492 tests, 0 failed
-APP TESTS: 19 suites, 58 tests, 0 failed
-PC TESTS (the app's logic, started without a window): no results (it didn't get that far)
-THE DJ'S VOICE (Pocket TTS, made for real): 
+commit a165baf201f1e568cdfd973c802439a07be2cc0f · run 52065373889 · Sun Dec 27 06:09:09 UTC 2026
+SHARED TESTS: 307 suites, 1500 tests, 0 failed
+APP TESTS: 19 suites, 61 tests, 0 failed
+PC TESTS (the app's logic, started without a window): 59 suites, 251 tests, 3 failed
+  FAILED org.omarchy.music.EveryKindOfFileTest.onlyAStreamCantBeCut
+  FAILED org.omarchy.music.PlaysOnYourCopyTest.anAlbumNamedByOnlySignsIsTheSameAlbum
+  FAILED org.omarchy.music.StatPicksTest.aMergedArtistIsSeparatedAgain
+THE DJ'S VOICE (Pocket TTS, made for real): POCKET VOICE: first line 2.6 s of speech in 1.8 s (with loading the voice); then 4.6 s of speech in 1.2 s (3.7x real time)
 PC COMPILES: yes
-LINUX PACKAGE: not built
-LINUX START: no package to start
+LINUX PACKAGE: radon-player_9.0.4_amd64.deb, 99M
+LINUX PACKAGE NEEDS: libasound2t64, libbrotli1, libbz2-1.0, libc6, libexpat1, libfontconfig1, libfreetype6, libgl1, libglvnd0, libglx0, libpng16-16t64, libx11-6, libxau6, libxcb1, libxdmcp6, libxext6, libxi6, libxrender1, libxtst6, xdg-utils, zlib1g, mpv, ffmpeg
+LINUX MPV: mpv v0.41.0 Copyright © 2000-2025 mpv/MPlayer/mplayer2 projects
+LINUX START: the installed app started and was still running after 45 s
+LINUX PLAY: asked to play a 40 s tone. After 8 s: Playing: Linux test tone · Radon checks (0:08 of 0:40). After 14 s: Playing: Linux test tone · Radon checks (0:14 of 0:40)
+LINUX MEDIA KEYS: the app is on the bus as a media player: (true,) 
+LINUX MEDIA KEYS: it says it is: (<'Playing'>,) 
+LINUX MEDIA KEYS: the song it shows: (<{'mpris:trackid': <objectpath '/org/radonplayer/track/f368e577e'>, 'mpris:length': <int64 40000000>, 'xesam:title': <'Linux test tone'>, 'xesam:artist': <['Radon checks']>}>,) 
+LINUX MEDIA KEYS: after the Pause key: (<'Paused'>,)  · the app: Paused: Linux test tone · Radon checks (0:14 of 0:40)
+LINUX MEDIA KEYS: after the Play/Pause key: (<'Playing'>,)  · the app: Playing: Linux test tone · Radon checks (0:17 of 0:40)
+LINUX MEDIA KEYS: the player's name: (<'Radon Player'>,) 
+LINUX START: a picture of its window was taken (linux-start.jpg)
+LINUX SCREENS: pictures of 12 tabs on one sheet (linux-screens.jpg): music albums singles artists folders unreleased downloads playlists top skips queue settings
+LINUX SCREENS: Settings' 10 sections pictured on one sheet (linux-settings.jpg)
+LINUX SCREENS: the 32 new presets pictured on one sheet (linux-presets.jpg)
+LINUX LINKS: Tidal's sign-in was asked for, and the desktop's opener was handed: https://login.tidal.com/authorize
 VOICE ALONE: made (24000 Hz)
 --- errors
-> Task :desktop:compileKotlin FAILED
-e: file:///home/runner/work/radon-player/radon-player/android/desktop/src/main/kotlin/org/omarchy/music/desktop/Main.kt:210:41 Unresolved reference 'GlassFrame'.
-e: file:///home/runner/work/radon-player/radon-player/android/desktop/src/main/kotlin/org/omarchy/music/desktop/Main.kt:210:98 @Composable invocations can only happen from the context of a @Composable function
+org.omarchy.music.EveryKindOfFileTest > onlyAStreamCantBeCut FAILED
+    kotlin.UninitializedPropertyAccessException: lateinit property lib has not been initialized
+        at org.omarchy.music.Music.getLib(Music.kt:32)
+--
+org.omarchy.music.PlaysOnYourCopyTest > anAlbumNamedByOnlySignsIsTheSameAlbum FAILED
+    java.lang.AssertionError: another album stays another expected:<2> but was:<1>
+        at org.junit.Assert.fail(Assert.java:89)
+--
+org.omarchy.music.StatPicksTest > aMergedArtistIsSeparatedAgain FAILED
+    java.lang.AssertionError: expected:<[Picks Test Frank]> but was:<[Pickstestfrank]>
+        at org.junit.Assert.fail(Assert.java:89)
+--
+> Task :desktop:test FAILED
 
-> Task :app:compileDebugKotlin
+FAILURE: Build failed with an exception.
 --
 * What went wrong:
-Execution failed for task ':desktop:compileKotlin'.
-> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
+Execution failed for task ':desktop:test'.
+> There were failing tests. See the report at: file:///home/runner/work/radon-player/radon-player/android/desktop/build/reports/tests/test/index.html
 --
-BUILD FAILED in 3m 50s
-56 actionable tasks: 56 executed
+BUILD FAILED in 7m 22s
+60 actionable tasks: 60 executed
 --- the end of the log
-> Task :app:bundleDebugClassesToCompileJar
 
-> Task :app:compileDebugUnitTestKotlin
-w: Class androidx.media3.common.util.UnstableApi is not an opt-in requirement marker
+org.omarchy.music.StatPicksTest > aMergedArtistIsSeparatedAgain FAILED
+    java.lang.AssertionError: expected:<[Picks Test Frank]> but was:<[Pickstestfrank]>
+        at org.junit.Assert.fail(Assert.java:89)
+        at org.junit.Assert.failNotEquals(Assert.java:835)
+        at org.junit.Assert.assertEquals(Assert.java:120)
+        at org.junit.Assert.assertEquals(Assert.java:146)
+        at org.omarchy.music.StatPicksTest.aMergedArtistIsSeparatedAgain$lambda$4(StatPicksTest.kt:50)
 
-> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
-> Task :app:processDebugUnitTestJavaRes
-> Task :app:testDebugUnitTest
+251 tests completed, 3 failed, 1 skipped
+
+> Task :desktop:test FAILED
 
 FAILURE: Build failed with an exception.
 
 * What went wrong:
-Execution failed for task ':desktop:compileKotlin'.
-> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
-   > Compilation error. See log for more details
+Execution failed for task ':desktop:test'.
+> There were failing tests. See the report at: file:///home/runner/work/radon-player/radon-player/android/desktop/build/reports/tests/test/index.html
 
 * Try:
-> Run with --stacktrace option to get the stack trace.
-> Run with --info or --debug option to get more log output.
 > Run with --scan to get full insights.
-> Get more help at https://help.gradle.org.
 
 Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
 
@@ -49,5 +76,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 3m 50s
-56 actionable tasks: 56 executed
+BUILD FAILED in 7m 22s
+60 actionable tasks: 60 executed
