@@ -23,7 +23,8 @@ class PlaysOnYourCopyTest {
     @Test fun anAlbumNamedByOnlySignsIsTheSameAlbum() {
         assertEquals(listOf(Triple("come-back", "JOYRIDE.", 12)), rows(copy("JOYRIDE.", "Kesha", ". (...)"), play("JOYRIDE.", "Kesha", ". (...)", 12)))
         assertEquals("its other edition too", listOf(Triple("come-back", "JOYRIDE.", 12)), rows(copy("JOYRIDE.", "Kesha", "."), play("JOYRIDE.", "Kesha", ". (...)", 12)))
-        assertEquals("another album stays another", 2, rows(copy("JOYRIDE.", "Kesha", "÷"), play("JOYRIDE.", "Kesha", ". (...)", 12) + play("JOYRIDE.", "Kesha", "÷", 1)).size)
+        // (a song is in Most played once, as your copy: MostPlayedRules; the other album's plays aren't put on it)
+        assertEquals("another album's plays stay its own", listOf(Triple("come-back", "JOYRIDE.", 1)), rows(copy("JOYRIDE.", "Kesha", "÷"), play("JOYRIDE.", "Kesha", ". (...)", 12) + play("JOYRIDE.", "Kesha", "÷", 1)))
     }
 
     /** This is a song of mine: "Ride" by Forrest, on its single, is the copy named by Forrest Frank on another album. */

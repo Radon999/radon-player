@@ -47,7 +47,7 @@ class StatPicksTest {
         try {
             Harness.ui {
                 StatPicks.setArtistPick("Picks Test Frank", "Picks Test")
-                assertEquals(listOf("Picks Test Frank"), StatPicks.mergedInto("picks test"))
+                assertEquals(listOf(pairKey("Picks Test Frank")), StatPicks.mergedInto("picks test").map { pairKey(it) })
                 StatPicks.unmergeArtist("Picks Test Frank")
                 assertEquals("", Music.artistPicks[pairKey("Picks Test Frank")])
                 assertTrue(StatPicks.mergedInto("Picks Test").isEmpty())

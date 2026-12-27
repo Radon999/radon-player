@@ -44,6 +44,7 @@ class EveryKindOfFileTest {
     }
 
     @Test fun onlyAStreamCantBeCut() {
+        Harness.ctx
         assertFalse(SongCutter.isStream(Track("f1", "file", "A", "B").copy(file = "/x/a.mp3")))
         assertTrue(SongCutter.isStream(Track("yt1", "ytm", "A", "B")))
     }
