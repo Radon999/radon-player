@@ -36,7 +36,15 @@ object YouTubeAudio {
     /** YouTube's audio-only streams of a video, the best first: the highest bitrate (Opus ~160 kbps, itag 251; AAC
      *  256 kbps, itag 141, where YouTube offers it; else AAC 128 kbps, itag 140). Only the song's own sound: not a dubbed
      *  or described language track, nor the quieter "stable volume" (DRC) copy YouTube also offers. */
-    private fun best(vid: String): List<AudioStream> {
+    private fun best(vid: String, waits: List<Long> = emptyList()): List<AudioStream> {
+        for (ms in waits) try { return bestNow(vid) } catch (_: TurnedAway) { Thread.sleep(ms) }
+        return bestNow(vid)
+    }
+
+    /** (9.1) A download asked again when YouTube turns it away: each asking is a new visitor to it, and the next is often let in. */
+    private val AGAIN = listOf(2_000L, 6_000L, 15_000L)
+
+    private fun bestNow(vid: String): List<AudioStream> {
         synchronized(this) { if (!started) { NewPipe.init(Net); started = true } }
         val info = try { StreamInfo.getInfo(ServiceList.YouTube, "https://www.youtube.com/watch?v=$vid") }
             catch (e: org.schabi.newpipe.extractor.exceptions.SignInConfirmNotBotException) { logWarn("YouTube", e); throw TurnedAway() }
@@ -86,7 +94,7 @@ object YouTubeAudio {
         var last: Exception? = null
         var all: List<AudioStream> = emptyList()
         val tried = HashSet<String>()
-        fun look(vid: String) { if (all.isEmpty() && tried.add(vid)) try { all = best(vid) } catch (e: TurnedAway) { throw e } catch (e: Exception) { last = e; logWarn("YouTube audio of $vid", e) } }
+        fun look(vid: String) { if (all.isEmpty() && tried.add(vid)) try { all = best(vid, AGAIN) } catch (e: TurnedAway) { throw e } catch (e: Exception) { last = e; logWarn("YouTube audio of $vid", e) } }
         if (t.source == "ytm") look(t.id)
         if (all.isEmpty()) runCatching { searchAll(t) }.getOrElse { throw last ?: it }.take(3).forEach { look(it) }
         if (all.isEmpty()) { last?.let { throw it }; return emptyList() }
