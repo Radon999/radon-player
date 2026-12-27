@@ -75,4 +75,20 @@ object SongMemory {
             TagEdits.editTags(listOf(now), changes + one, said = { (a, b, c) -> if (changes.isEmpty()) "“$a” is under $b" else R.told(a, b, c) })
         }
     }
+
+    /** (9.1.3) After your folders are read: a file of yours whose plays are kept under a name it had, with no note of it
+     *  (tags changed by a sync or another program), gets the note the Tagger would have made, so its plays count for it
+     *  everywhere. Notes sync and are in backups. */
+    fun formerNames() {
+        Music.bg({
+            val songs = Music.mySongs(); val byId = songs.associateBy { it.id }
+            val pairs = Music.plays.items.toMap().mapNotNull { (id, e) -> byId[id]?.let { e.track to it } }
+                .filter { (was, now) -> songPickKey(was.title, was.artist) != songPickKey(now.title, now.artist) }
+            if (pairs.isEmpty()) emptyMap() else FormerNameRules.missed(Music.songPicks, pairs, songs.mapTo(HashSet()) { songPickKey(it.title, it.artist) })
+        }) { add, err ->
+            if (err != null) logWarn("former names", err)
+            if (!add.isNullOrEmpty()) { Music.addSongPicks(add); Crashes.note("Plays kept under names these songs had before count for them now: " +
+                add.values.filter { it.isNotEmpty() }.distinct().take(15).joinToString("; ") { it.replace("\u0000", " · ") }) }
+        }
+    }
 }

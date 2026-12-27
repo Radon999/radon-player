@@ -107,4 +107,58 @@ class ArtistSongsTest {
                 if (list.isNotEmpty()) m.lists.delete(list); m.musicVersion++ }
         }
     }
+
+    /** (9.1.3, the owner's) A song played as "Crimson & …" by "… & The …" and named otherwise since: one card with its plays,
+     *  not two of the same file; and its plays are its own everywhere once your folders are read. */
+    @Test fun aSongRenamedIsOnItsArtistsPageOnce() {
+        Harness.foldersRead()
+        val m = Music
+        val now = Harness.files("clover", 1)[0].copy(title = "Pagetest And Clover", artist = "Tomtest James", album = "Clover Album", duration = 208.0)
+        val was = now.copy(title = "Pagetest & Clover", artist = "Tomtest James & The Shontests")
+        val files = m.local.files; val picks = m.songPicks
+        fun page() = m.artistSongs("Tomtest James").filter { "Clover" in it.title }
+        fun counted(name: String) = Stats.songs.filter { it.title == name }.sumOf { it.plays }
+        try {
+            Harness.ui { repeat(3) { m.plays.add(was) }; m.local.files = files + now; m.musicVersion++; Stats.refresh(force = true) }
+            Harness.until("the plays are added up under the old name") { counted(was.title) == 3 }
+            assertEquals(listOf(Triple(now.id, now.title, 3)), page().map { Triple(it.id, it.title, it.plays) })
+            assertEquals("Tomtest James", page()[0].artist)
+            Harness.ui { SongMemory.formerNames() }
+            Harness.until("they count for the song as it is called now") { counted(now.title) == 3 && counted(was.title) == 0 }
+            assertEquals(3, m.playCounts()[PlaysApart.playKey(now)])
+            assertEquals(listOf(Triple(now.id, now.title, 3)), page().map { Triple(it.id, it.title, it.plays) })
+        } finally {
+            Harness.ui { m.plays.items.remove(now.id); m.local.files = files; m.songPicks = picks; m.musicVersion++; Stats.refresh(force = true) }
+        }
+    }
+
+    /** (9.1.3, the owner's second one) "World Map" by "Rémi Gazel & VA" when it was played and put in a playlist, by "Rémi Gazel"
+     *  now: the plays are one song's already, but the page had a card for each way it is credited. Two files are two cards. */
+    @Test fun aSongCreditedToOneAndAnotherIsThereOnce() {
+        Harness.foldersRead()
+        val m = Music
+        val (a, b) = Harness.files("worldmap", 2)
+        val now = a.copy(title = "Pagetest World Map", artist = "Pagérem Gazel", album = "Pagetest Soundtrack", duration = 95.0)
+        val was = now.copy(artist = "Pagérem Gazel & VA")
+        val other = b.copy(title = "Pagetest World Map", artist = "Pagérem Gazel & VA", album = "Pagetest Remade", duration = 240.0)
+        val stream = Track("pagetest-st1", "tidal", "Pagetest Streamed", "Pagérem Gazel", "Pagetest Streams", 180.0)
+        val files = m.local.files; var list = ""
+        fun page() = m.artistSongs("Pagérem Gazel").filter { it.title.startsWith("Pagetest") }
+        try {
+            Harness.ui {
+                repeat(3) { m.plays.add(was) }
+                m.local.files = files + now
+                list = m.lists.create("page test two").id
+                m.lists.replaceTracks(list, listOf(was, stream, stream.copy(id = "pagetest-st2", artist = "Pagérem Gazel & VA")))
+                m.musicVersion++; Stats.refresh(force = true)
+            }
+            Harness.until("the plays are added up") { Stats.songs.filter { it.title == now.title }.sumOf { it.plays } == 3 }
+            assertEquals(listOf("Pagérem Gazel" to 3), page().filter { it.id == now.id }.map { it.artist to it.plays })
+            assertEquals(listOf(now.title, stream.title), page().map { it.title }.sorted().reversed())
+            Harness.ui { m.local.files = files + now + other; m.musicVersion++ }
+            assertEquals("another song of that name, in a file of its own", setOf(now.id, other.id), page().filter { it.title == now.title }.map { it.id }.toSet())
+        } finally {
+            Harness.ui { m.plays.items.remove(now.id); m.local.files = files; if (list.isNotEmpty()) m.lists.delete(list); m.musicVersion++; Stats.refresh(force = true) }
+        }
+    }
 }

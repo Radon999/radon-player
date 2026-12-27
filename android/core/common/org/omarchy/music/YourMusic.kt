@@ -128,9 +128,30 @@ object YourMusic {
         // though plays, a playlist or the last songs played still have it under this one
         val now = songs().associateBy { it.id }
         fun theirs(t: Track) = now[t.id]?.let { ArtistSongs.onPage(it, name) } ?: true
+        // (9.1.3, the owner's) one file is one song, as its tags are now: plays kept under the name it had before were a second
+        // card of it, with its old artist (both were ticked when one was). Those plays are added to its own.
+        val at = HashMap<String, Int>(); val old = HashMap<String, Int>()
+        val credited = HashMap<Pair<String, String>, MutableList<Track>>()
+        fun put(t0: Track, plays: Int) {
+            val t = now[t0.id] ?: t0
+            val i = at[t.id]
+            if (t !== t0 && Stats.statsKey(t.title, t.artist) != Stats.statsKey(t0.title, t0.artist)) {
+                if (i != null) { out[i] = out[i].copy(plays = out[i].plays + plays); return }
+                old[t.id] = plays
+            } else if (i != null) {
+                old.remove(t.id)?.let { out[i] = out[i].copy(plays = out[i].plays + plays) }   // (its own count, once)
+                return
+            }
+            // (a stream credited to "A & B" that is here as A's: its plays are counted as one song's, [Stats.statsKey], so it is one)
+            val key = Stats.statsKey(t.title, t.artist)
+            if (t.id !in now && credited[key].orEmpty().any { StreamLibraryRules.fits(it, t) }) return
+            if (!seen.add(t)) return
+            credited.getOrPut(key) { ArrayList(1) } += t
+            at[t.id] = out.size; out += t.copy(plays = plays)
+        }
         for (s in Stats.artistSongs(name)) {
-            val t = (apart.song(s.title, s.artist, s.album) ?: Music.fmSong(s.title, s.artist, s.thumb, mine, s.album, sameArtistOnly = true)).copy(plays = s.plays)
-            if (theirs(t) && seen.add(t)) out += t
+            val t = apart.song(s.title, s.artist, s.album) ?: Music.fmSong(s.title, s.artist, s.thumb, mine, s.album, sameArtistOnly = true)
+            if (theirs(t)) put(t, s.plays)
         }
         val byName = Music.plays.items.values.groupBy { songKey(it.track) }
         fun here(t: Track): Int? = byName[songKey(t)]?.filter { StreamLibraryRules.fits(it.track, t) }?.maxOfOrNull { it.plays }
@@ -138,7 +159,7 @@ object YourMusic {
             // A playlist's or a played stream's copy of a song you have: yours instead (its file plays, its cover shows).
             val t = if (t0.isFile || t0.file != null || lib.has(t0.id)) t0
                 else Music.fmSong(t0.title, t0.artist, t0.thumb, mine, t0.album, sameArtistOnly = true).takeIf { (it.isFile || it.file != null || lib.has(it.id)) && StreamLibraryRules.fits(it, t0) } ?: t0
-            if (theirs(t) && seen.add(t)) out += t.copy(plays = here(t0) ?: here(t) ?: 0)
+            if (theirs(t) && (now[t.id] ?: t).id !in at) put(now[t.id] ?: t, here(t0) ?: here(t) ?: 0)
         }
         return out
     }

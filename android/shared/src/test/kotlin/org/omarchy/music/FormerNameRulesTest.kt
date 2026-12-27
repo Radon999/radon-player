@@ -49,4 +49,19 @@ class FormerNameRulesTest {
         assertTrue(S.picks(listOf(b), { null }, own()).isEmpty())
         assertEquals(null, S.stayedGuess(SeparatedRules.Pair2("Coldplay", "Army of One", "X Marks the Spot")))
     }
+
+    /** (9.1.3, the owner's) Crimson & Clover by Tommy James & The Shondells, now Crimson And Clover by Tommy James. */
+    @org.junit.Test fun aPlayKeptUnderTheOldNameIsTheSongs() {
+        fun t(title: String, artist: String, album: String = "Celebration", secs: Double = 208.0) = Track("f1", "file", title, artist, album, secs)
+        val was = t("Crimson & Clover", "Tommy James & The Shondells"); val now = t("Crimson And Clover", "Tommy James")
+        org.junit.Assert.assertTrue(FormerNameRules.wasThis(was, now))
+        org.junit.Assert.assertEquals(mapOf(songPickKey(was.title, was.artist) to "Crimson And Clover\u0000Tommy James"), FormerNameRules.missed(emptyMap(), listOf(was to now), setOf(songPickKey(now.title, now.artist))))
+        // another song of yours has that name; you undid the note; the same name still; a number given to another file
+        org.junit.Assert.assertEquals(emptyMap<String, String>(), FormerNameRules.missed(emptyMap(), listOf(was to now), setOf(songPickKey(was.title, was.artist))))
+        org.junit.Assert.assertEquals(emptyMap<String, String>(), FormerNameRules.missed(mapOf(songPickKey(was.title, was.artist) to ""), listOf(was to now), emptySet()))
+        org.junit.Assert.assertEquals(emptyMap<String, String>(), FormerNameRules.missed(emptyMap(), listOf(now to now), emptySet()))
+        org.junit.Assert.assertFalse(FormerNameRules.wasThis(was, t("Hello", "Somebody", "Else", 208.0)))
+        org.junit.Assert.assertFalse(FormerNameRules.wasThis(was, t("Hello", "Tommy James", "Else", 150.0)))
+        org.junit.Assert.assertTrue("all of its names changed but the album and length", FormerNameRules.wasThis(was, t("Hello", "Somebody", "Celebration", 208.4)))
+    }
 }
