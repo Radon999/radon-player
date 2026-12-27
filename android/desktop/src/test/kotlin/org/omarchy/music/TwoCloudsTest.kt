@@ -7,9 +7,8 @@ import org.junit.Test
  *  the demo played the other one, every time. And the sorts of a playlist, both ways. */
 class TwoCloudsTest {
     private fun with(work: (List<Track>) -> Unit) {
-        Harness.ctx
+        val (a, b, c) = Harness.files("clouds", 3)   // (first: it waits for the folders to be read)
         val had = Music.local.files
-        val (a, b, c) = Harness.files("clouds", 3)
         val evolve = a.copy(title = "Clouds", artist = "Imagine Dragons", album = "Evolve Sessions", duration = 201.0, added = 300.0)
         val demo = b.copy(title = "Clouds", artist = "Imagine Dragons", album = "Early Demos", duration = 252.0, added = 100.0)
         val other = c.copy(title = "Another Song", artist = "Two Clouds Test", album = "Else", duration = 180.0, added = 200.0)

@@ -39,8 +39,17 @@ object Harness {
         throw AssertionError("waited 8 s for: $what (index ${Music.index} of ${Music.queue.size}, DJ ${Music.dj.on}, busy ${Music.djBusy})")
     }
 
+    /** Waits for a read of the music folders another test left going: when it ends it puts what it found in place of
+     *  Music.local.files, and a test's own songs were gone halfway through it (on a slow computer). */
+    fun foldersRead() {
+        ctx
+        val end = System.currentTimeMillis() + 60_000
+        while (ui { Music.local.scanning }) { check(System.currentTimeMillis() < end) { "the music folders are still being read" }; Thread.sleep(25) }
+    }
+
     /** Song files of the test's own (empty: nothing is decoded), each by its own artist: nothing is looked up. */
     fun files(tag: String, n: Int): List<Track> {
+        foldersRead()
         val dir = java.io.File(ctx.filesDir, "songs-$tag").apply { mkdirs() }
         return (1..n).map { i ->
             val f = java.io.File(dir, "$tag-$i.flac").apply { writeBytes(ByteArray(0)) }
