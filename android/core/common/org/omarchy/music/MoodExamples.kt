@@ -45,7 +45,7 @@ object MoodExamples {
     }
 
     /** Your examples, without the ones in the base app now (the owner's own, once put in the app as they were). */
-    fun yours(): List<MoodExampleRules.Example> = MoodExampleRules.yours(own(), base())
+    fun yours(): List<MoodExampleRules.Example> = MoodExampleRules.current(MoodExampleRules.yours(own(), base()))
 
     private const val CREATOR_KEY = "mood_examples_creator"   // the creator's password was given on this account (synced, backed up)
 
@@ -60,8 +60,15 @@ object MoodExamples {
         return true
     }
 
-    private var markedFor: Triple<String, String, String>? = null
-    private var markedSet: Map<Pair<String, String>, Boolean> = emptyMap()
+    @Volatile private var foundFor: Pair<Triple<String, String, String>, MoodExampleRules.Lookup>? = null
+
+    /** Every example, to look a song up in: the base app's first, then the moved ones, then yours (a later one of the
+     *  same moment wins). Kept until they change. Safe off the screen's thread. */
+    private fun lookup(): MoodExampleRules.Lookup {
+        val k = Triple(Prefs.text(MoodExampleRules.PREF), Prefs.text(MoodExampleRules.MOVED), Prefs.text(LIVE_KEY))
+        foundFor?.takeIf { it.first == k }?.let { return it.second }
+        return MoodExampleRules.Lookup(base() + MoodExampleRules.all(k.second) + MoodExampleRules.all(k.first)).also { foundFor = k to it }
+    }
 
     /** (8.4.4, the owner's) Whether a song already has an example (a 🙂 on its row): every one you marked, kept after
      *  they move to the base app; on the creator's account the base app's too. Quick: a set kept until they change. */
@@ -78,39 +85,31 @@ object MoodExamples {
      *  app already has an example of shows its face, and isn't one to make an example of again. */
     fun markOf(t: Track): Int {
         version
-        val k = Triple(Prefs.text(MoodExampleRules.PREF), Prefs.text(MoodExampleRules.MOVED), Prefs.text(LIVE_KEY))
-        if (k != markedFor) {
-            // the base app's first, then the moved ones, then yours: a later one of the same song wins
-            val all = base() + MoodExampleRules.all(k.second) + MoodExampleRules.all(k.first)
-            markedSet = all.sortedBy { it.at }.associate { it.key to it.right }
-            markedFor = k
-        }
-        if (markedSet.isEmpty()) return NOT_MARKED
-        return when (markedSet[statsKey(t.title, t.artist)]) { null -> NOT_MARKED; true -> RIGHT; false -> CHANGED }
+        return when (lookup().find(t)?.right) { null -> NOT_MARKED; true -> RIGHT; false -> CHANGED }
     }
 
-    @Volatile private var moodsFor: Pair<Triple<String, String, String>, Map<Pair<String, String>, List<String>>>? = null
-
     /** (8.4.11, the owner's) The moods your examples give a song, on any copy of it (clean or explicit, a new download of
-     *  it): what you marked right, or what you set it to. Null when it has none. Safe off the screen's thread. */
+     *  it): what you marked right, or what you set it to. (9.0.4) Another song of the same name isn't a copy of it. Null when it has none. Safe off the screen's thread. */
     fun moodsOf(t: Track): List<String>? {
-        val k = Triple(Prefs.text(MoodExampleRules.PREF), Prefs.text(MoodExampleRules.MOVED), Prefs.text(LIVE_KEY))
-        val got = moodsFor?.takeIf { it.first == k }?.second ?: run {
-            val all = base() + MoodExampleRules.all(k.second) + MoodExampleRules.all(k.first)
-            MoodExampleRules.moodsBySong(all).also { moodsFor = k to it }
-        }
-        if (got.isEmpty() || t.title.isBlank()) return null
-        return got[statsKey(t.title, t.artist)]
+        return if (t.title.isBlank()) null else lookup().moods(t)
     }
 
     /** The example of a song, if it has one. */
-    fun of(t: Track): MoodExampleRules.Example? = statsKey(t.title, t.artist).let { k -> own().firstOrNull { it.key == k } }
+    fun of(t: Track): MoodExampleRules.Example? = ownLookup().find(t)
+
+    @Volatile private var ownFor: Pair<String, MoodExampleRules.Lookup>? = null
+    /** Only your own examples, to look a song up in; kept until they change. */
+    private fun ownLookup(): MoodExampleRules.Lookup {
+        val k = Prefs.text(MoodExampleRules.PREF)
+        ownFor?.takeIf { it.first == k }?.let { return it.second }
+        return MoodExampleRules.Lookup(MoodExampleRules.all(k)).also { ownFor = k to it }
+    }
 
     /** Mark songs' moods right: each keeps the moods it has (the app's), is kept as an example, and leaves Check these. */
     fun markRight(tracks: List<Track>) {
         val now = System.currentTimeMillis()
         val list = tracks.filter { it.title.isNotBlank() }.map { t ->
-            MoodExampleRules.Example(t.title, t.artist, runCatching { Moods.all(t) }.getOrDefault(emptyList()), true, at = now)
+            MoodExampleRules.of(t, runCatching { Moods.all(t) }.getOrDefault(emptyList()), true, at = now)
         }
         if (list.isEmpty()) return
         Prefs.setText(MoodExampleRules.PREF, MoodExampleRules.add(Prefs.text(MoodExampleRules.PREF), list))
@@ -130,7 +129,7 @@ object MoodExamples {
         }
         if (changed.isEmpty()) { Music.toast("Nothing changed: tick the moods each song should have"); return }
         Prefs.setText(MoodExampleRules.PREF, MoodExampleRules.add(Prefs.text(MoodExampleRules.PREF),
-            changed.map { (t, had, now2) -> MoodExampleRules.Example(t.title, t.artist, had, false, now2, now) }))
+            changed.map { (t, had, now2) -> MoodExampleRules.of(t, had, false, now2, now) }))
         // The songs given the same moods are set together (one save, one learning pass each)
         changed.groupBy { it.third }.forEach { (moods, songs) -> Moods.pick(songs.map { it.first }, moods, forGood) }
         Moods.looksRightAll(changed.map { it.first })
@@ -151,13 +150,13 @@ object MoodExamples {
         val should = MoodRules.ALL.filter { it in moods.orEmpty() }
         if (should.isEmpty()) return
         val now = System.currentTimeMillis()
-        val ownNow = own().associateBy { it.key }
+        val ownNow = ownLookup()
         val list = tracks.mapNotNull { YourCopies.moodSong(it) }   // (8.4.11) your own copy of a listed stream; (8.4.27) a download too
             .filter { it.title.isNotBlank() }.distinctBy { it.id }.map { t ->
-            val before = ownNow[statsKey(t.title, t.artist)]
+            val before = ownNow.find(t)
             val had = before?.takeIf { !it.right }?.had ?: runCatching { Moods.all(t) }.getOrDefault(emptyList())
-            if (had.toSet() == should.toSet()) MoodExampleRules.Example(t.title, t.artist, had, true, at = now)
-            else MoodExampleRules.Example(t.title, t.artist, had, false, should, now)
+            if (had.toSet() == should.toSet()) MoodExampleRules.of(t, had, true, at = now)
+            else MoodExampleRules.of(t, had, false, should, now)
         }
         if (list.isEmpty()) return
         Prefs.setText(MoodExampleRules.PREF, MoodExampleRules.add(Prefs.text(MoodExampleRules.PREF), list))
@@ -225,7 +224,7 @@ object MoodExamples {
         if (aiFor != k) {
             // (8.4.31) your own examples with what their words are about (the app's reading of them), as the base app's have
             val words = runCatching { Moods.wordsMeanings() }.getOrDefault(emptyMap<Pair<String, String>, String>())
-            aiText = MoodExampleRules.forAi(MoodExampleRules.withWords(MoodExampleRules.all(own)) { words[it.key].orEmpty() },
+            aiText = MoodExampleRules.forAi(MoodExampleRules.withWords(MoodExampleRules.all(own)) { words[it.key] ?: words[it.song].orEmpty() },
                 MoodExampleRules.shipped(live))
             aiFor = k
         }
@@ -242,9 +241,8 @@ object MoodExamples {
         val k = own to live
         if (allFor != k) {
             val words = runCatching { Moods.wordsMeanings() }.getOrDefault(emptyMap<Pair<String, String>, String>())
-            val mine = MoodExampleRules.withWords(MoodExampleRules.all(own)) { words[it.key].orEmpty() }
-            val keys = mine.map { it.key }.toSet()
-            allEx = mine + MoodExampleRules.shipped(live).filter { it.key !in keys }
+            val mine = MoodExampleRules.current(MoodExampleRules.withWords(MoodExampleRules.all(own)) { words[it.key] ?: words[it.song].orEmpty() })
+            allEx = mine + MoodExampleRules.besides(mine, MoodExampleRules.shipped(live))
             allFor = k
         }
         MoodExampleRules.closeText(MoodExampleRules.closest(t.title, t.artist, lyrics, allEx))
@@ -267,16 +265,19 @@ object MoodExamples {
     fun forClaude(): String {
         val index = runCatching { Music.songIndex() }.getOrDefault(emptyMap())
         // (all of yours not in the app's own file yet: ones moved by hand too, until they really are in it)
-        val items = MoodExampleRules.yours(own(), shipped()).map { e ->
-            val t = index[e.key]
+        val items = MoodExampleRules.current(MoodExampleRules.yours(own(), shipped())).map { e ->
+            // (9.0.4) the very song it was made on, when there are two of that name
+            val t = (if (e.anyCopy) null else YourCopies.localCopies[e.song]?.firstOrNull { MoodExampleRules.sameAlbum(it.album, e.album) }) ?: index[e.song]
             val m = LinkedHashMap<String, kotlinx.serialization.json.JsonElement>()
             m["title"] = JsonPrimitive(e.title); m["artist"] = JsonPrimitive(e.artist)
             m["verdict"] = JsonPrimitive(if (e.right) "right" else "wrong")
             m["had"] = JsonArray(e.had.map { JsonPrimitive(it) })
             m["at"] = JsonPrimitive(e.at)   // kept as it is when put in the base app, so it leaves "Your mood examples" then
             if (!e.right) m["should"] = JsonArray(e.should.map { JsonPrimitive(it) })
+            // (9.0.4) the album and length it was made on: both go into the base app's line too ("made_on")
+            if (!e.anyCopy) { m["album"] = JsonPrimitive(e.album); m["length"] = JsonPrimitive(e.length); m["made_on"] = JsonPrimitive(true) }
             if (t != null) {
-                m["album"] = JsonPrimitive(t.album)
+                if (e.anyCopy) m["album"] = JsonPrimitive(t.album)
                 runCatching { Moods.trainingJson(t) }.getOrNull()?.let { m["measured"] = it }
             }
             JsonObject(m)

@@ -91,6 +91,7 @@ fun MoodVerdictSheet(ui: Ui, tracks: List<Track>, right: Boolean) {
                 val isChanged = changedOf(t)
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
                     Text("${t.title} · ${t.artist.split(",")[0].trim()}", style = T.body, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (t.album.isNotBlank()) Text(t.album, style = T.sub, maxLines = 1, overflow = TextOverflow.Ellipsis)   // (9.0.4) two songs of one name told apart
                     Text("Its moods: " + had[t.id].orEmpty().joinToString(", ").ifEmpty { "none yet" } +
                         (MoodExamples.of(t)?.let { if (it.right) " · marked right before" else " · changed before" } ?: ""), style = T.sub)
                     // Every mood, wrapped (none hidden off the edge)
@@ -154,7 +155,7 @@ internal fun MoodsGetBetterRow(text: String) {
                 val list = if (tab == "base") base else yours
                 if (list.isEmpty()) Text(if (tab == "base") "None yet." else "None yet: select songs › Mood is right, or Mood is wrong…", style = T.sub)
                 else LazyColumn(Modifier.heightIn(max = 260.dp)) {
-                    items(list, key = { it.key.toString() }) { e -> Text(MoodExampleRules.aiLine(e).removePrefix("- "), style = T.sub, modifier = Modifier.padding(vertical = 2.dp)) }
+                    items(list, key = { it.key.toString() + it.at }) { e -> Text(MoodExampleRules.aiLine(e).removePrefix("- ") + (if (e.album.isNotBlank()) " · on “${e.album}”" else ""), style = T.sub, modifier = Modifier.padding(vertical = 2.dp)) }
                 }
             }
         },

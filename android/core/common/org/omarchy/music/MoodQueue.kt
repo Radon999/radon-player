@@ -8,30 +8,34 @@ import kotlinx.coroutines.launch
 /** Queued mood edits (Utilities): songs put aside to look at their moods later (selecting songs › Queue a mood edit, say
  *  in the middle of a DJ set), and the ones the sound check found whose moods the sound plainly says otherwise of, each
  *  with what it suggests. Looked at all at once there: tick and untick moods, written into the file as the Tagger does.
- *  Kept as a setting, one song a line ("title\tartist\tsuggested moods;…\twhy"), so it goes across with Sync. */
+ *  Kept as a setting, one song a line ("title\tartist\tsuggested moods;…\twhy\talbum"; the album since 9.0.4), so it goes across with Sync. */
 object MoodQueue {
     const val PREF = "mood_queue"
 
-    class Item(val title: String, val artist: String, val suggest: List<String> = emptyList(), val why: String = "") {
-        val key get() = statsKey(title, artist)
+    class Item(val title: String, val artist: String, val suggest: List<String> = emptyList(), val why: String = "", val album: String = "") {
+        val song get() = statsKey(title, artist)
+        /** (9.0.4) By its album too: two songs of one name are two. */
+        val key get() = PlaysApart.albumKey(album).let { a -> if (a.isEmpty()) song else song.first to song.second + "\u0001" + a }
     }
 
     fun items(): List<Item> = Prefs.text(PREF).lines().mapNotNull { l ->
         val f = l.split("\t")
         if (f.size < 2 || f[0].isBlank()) null
-        else Item(f[0], f[1], f.getOrNull(2).orEmpty().split(';').filter { it.isNotBlank() }, f.getOrNull(3).orEmpty())
+        else Item(f[0], f[1], f.getOrNull(2).orEmpty().split(';').filter { it.isNotBlank() }, f.getOrNull(3).orEmpty(), f.getOrNull(4).orEmpty())
     }
 
     private fun clean(s: String) = s.replace('\t', ' ').replace('\n', ' ')
     private fun save(list: List<Item>) = Prefs.setText(PREF, list.distinctBy { it.key }.joinToString("\n") {
-        listOf(clean(it.title), clean(it.artist), it.suggest.joinToString(";"), clean(it.why)).joinToString("\t") })
+        listOf(clean(it.title), clean(it.artist), it.suggest.joinToString(";"), clean(it.why), clean(it.album)).joinToString("\t") })
+
+    private fun item(t: Track, moods: List<String> = emptyList(), why: String = "") = Item(t.title, t.artist, moods, why, t.album)
 
     /** Songs put on the list (once each: one already there keeps its place, and a suggestion it had). */
     fun add(tracks: List<Track>) {
         val now = items()
         val have = now.map { it.key }.toSet()
-        val new = tracks.filter { it.title.isNotBlank() }.distinctBy { statsKey(it.title, it.artist) }.filter { statsKey(it.title, it.artist) !in have }
-        save(now + new.map { Item(it.title, it.artist) })
+        val new = tracks.filter { it.title.isNotBlank() }.map { item(it) }.distinctBy { it.key }.filter { it.key !in have && it.song !in have }
+        save(now + new)
         Music.toast(if (new.isEmpty()) "Already in Queued mood edits" else
             "%,d song%s put in Queued mood edits (Utilities)".format(new.size, if (new.size != 1) "s" else ""))
     }
@@ -39,7 +43,7 @@ object MoodQueue {
     /** The sound check's finds: put on the list with what they should be (a song already there gets the suggestion). */
     fun suggest(found: List<Triple<Track, List<String>, String>>) {
         val byKey = items().associateBy { it.key }.toMutableMap()
-        for ((t, moods, why) in found) byKey[statsKey(t.title, t.artist)] = Item(t.title, t.artist, moods, why)
+        for ((t, moods, why) in found) item(t, moods, why).let { byKey.remove(it.song); byKey[it.key] = it }
         save(byKey.values.toList())
     }
 
@@ -47,7 +51,12 @@ object MoodQueue {
     fun clear() = Prefs.setText(PREF, "")
 
     /** Your copy of the song (the one whose file gets the moods), or null when it isn't on this device. */
-    fun song(i: Item): Track? = runCatching { Music.songIndex()[i.key] }.getOrNull()?.takeIf { it.isFile }
+    fun song(i: Item): Track? = runCatching { copyOf(i, Music.songIndex()) }.getOrNull()
+
+    /** The copy on its album first (index: [Music.songIndex], just read). */
+    private fun copyOf(i: Item, index: Map<Pair<String, String>, Track>): Track? =
+        (if (i.album.isBlank()) null else YourCopies.localCopies[i.song]?.firstOrNull { it.isFile && MoodExampleRules.sameAlbum(it.album, i.album) })
+            ?: index[i.song]?.takeIf { it.isFile }
 
     // ---- what the screen shows ----
     /** A song on the list as the screen shows it: your copy of it (null: not on this device) and its moods now. */
@@ -67,7 +76,7 @@ object MoodQueue {
             Music.bg({
                 val index = runCatching { Music.songIndex() }.getOrDefault(emptyMap())
                 items().map { i ->
-                    val t = index[i.key]?.takeIf { it.isFile }
+                    val t = copyOf(i, index)
                     Shown(i, t, t?.let { runCatching { Moods.all(it) }.getOrDefault(emptyList()) }.orEmpty())
                 }
             }) { list, _ ->

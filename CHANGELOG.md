@@ -4,6 +4,12 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 9.0.4: Two songs with the same name each have their own moods (Android, Windows and Linux)
+
+- **Mood is right / wrong goes by the album too:** with two different songs of one name by one artist, marking one no longer marks the other. The same recording on a single, a compilation or another edition still counts as one song.
+- **Every mood example you made is kept:** the ones from before still count for every copy of their song. Mark one of two same-named songs again and only that one changes; the other keeps what it had.
+- **The album is shown** under each song in Mood is right / wrong, and in Queued mood edits, which now also keeps two songs of one name apart.
+
 ## 9.0.3: Delete a song from your device and keep streaming it (Android, Windows and Linux)
 
 - **Deleting a song no longer takes it out of your playlists:** Delete permanently now asks if you also want the song out of all your playlists, your favorites and your library. No deletes only the file, and the song stays where it was as a streaming song, with its plays and moods. Yes removes it from all of them. Remove download asks the same.

@@ -65,7 +65,7 @@ fun androidx.compose.foundation.lazy.LazyListScope.moodQueueView(ui: Ui) {
     if (items.isEmpty()) { item { Empty("No queued mood edits", "Select songs and pick Queue a mood edit, or check moods against the sound.") }; return }
     item { Section("%,d SONG%s".format(items.size, if (items.size != 1) "S" else "")) }
     if (rows == null) { item { Empty("Finding your copies of these songs…", "") }; return }
-    for (r in rows) item(key = "mq-" + r.item.title + "\t" + r.item.artist) { QueuedMoodRow(r) }
+    for (r in rows) item(key = "mq-" + r.item.key) { QueuedMoodRow(r) }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -80,7 +80,7 @@ private fun QueuedMoodRow(r: MoodQueue.Shown) {
             ArtImage(art, 44.dp, Modifier.clickable { t?.let { Music.playList(listOf(it)) } })
             Column(Modifier.weight(1f).padding(start = 10.dp)) {
                 Text(i.title, style = T.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(i.artist + " · now: " + (now.joinToString(", ").ifEmpty { "no mood" }), style = T.sub, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(i.artist + (if (i.album.isNotBlank()) " · " + i.album else "") + " · now: " + (now.joinToString(", ").ifEmpty { "no mood" }), style = T.sub, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
         if (t == null) { Text("Not on this device: its file is on your other one.", style = T.sub, modifier = Modifier.padding(top = 6.dp)); return@Column }

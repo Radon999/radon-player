@@ -3,7 +3,9 @@ package org.omarchy.music
 /** (8.4.4, the owner's) Your mood examples: songs you marked "Mood is right" or "Mood is wrong" (a song's options, one
  *  or many), kept as a setting, a line each, so they go across with Sync (merged line by line) and into backups. Each
  *  line: title, artist, the moods the app gave it, right or wrong, the moods it should have (wrong only), and when. A
- *  song marked again: the newest line counts. They're what the scan is tuned from (they are copied for Claude to read). */
+ *  song marked again: the newest line counts. (9.0.4) Then its words, its album and its length: two songs of one name by
+ *  one artist (Imagine Dragons' two "Clouds") each have their own. Lines from before have no album: they count for every
+ *  song of that name, as they always did, until one is marked on its own. They're what the scan is tuned from (they are copied for Claude to read). */
 object MoodExampleRules {
     const val PREF = "mood_examples"
 
@@ -11,8 +13,15 @@ object MoodExampleRules {
                        val should: List<String> = emptyList(), val at: Long = 0,
                        /** (8.4.31) What its words are about, in a sentence (the AI's reading of them; "" not known): told
                         *  to the AI with the example, so it learns why the song has its moods, not only which. */
-                       val words: String = "") {
-        val key get() = statsKey(title, artist)
+                       val words: String = "",
+                       /** (9.0.4) The album and the length (seconds) of the copy it was made on; [anyCopy]: neither known. */
+                       val album: String = "", val length: Int = 0) {
+        /** The song by its name and lead artist alone, whatever its album. */
+        val song by lazy(LazyThreadSafetyMode.PUBLICATION) { statsKey(title, artist) }   // (worked out once: it takes a few regexes)
+        /** Made before albums were kept (or on a song that says neither its album nor its length): for every song of that name. */
+        val anyCopy get() = album.isBlank() && length <= 0
+        /** One example per key: the song, told apart by its album when that's known. */
+        val key by lazy(LazyThreadSafetyMode.PUBLICATION) { song.let { if (anyCopy) it else it.first to it.second + "\u0001" + PlaysApart.albumKey(album).ifEmpty { "-" } } }
         /** The moods it had that it shouldn't (wrong only). */
         val wrongOnes get() = if (right) emptyList() else had.filter { it !in should }
         /** The moods it should have that it didn't. */
@@ -22,14 +31,61 @@ object MoodExampleRules {
     private fun clean(s: String) = s.replace('\t', ' ').replace('\n', ' ').trim()
 
     fun line(e: Example): String = (listOf(clean(e.title), clean(e.artist), e.had.joinToString(";"), if (e.right) "right" else "wrong",
-        e.should.joinToString(";"), e.at.toString()) + listOfNotNull(clean(e.words).takeIf { it.isNotEmpty() })).joinToString("\t")
+        e.should.joinToString(";"), e.at.toString()) + (if (!e.anyCopy) listOf(clean(e.words), clean(e.album), e.length.toString())
+        else listOfNotNull(clean(e.words).takeIf { it.isNotEmpty() }))).joinToString("\t")
 
     fun parse(l: String): Example? {
         val f = l.split("\t")
         if (f.size < 4 || f[0].isBlank() || f[3] !in setOf("right", "wrong")) return null
         fun moods(s: String?) = s.orEmpty().split(';').map { it.trim() }.filter { it.isNotEmpty() }
         return Example(f[0], f[1], moods(f[2]), f[3] == "right", moods(f.getOrNull(4)), f.getOrNull(5)?.toLongOrNull() ?: 0,
-            f.getOrNull(6).orEmpty().trim())
+            f.getOrNull(6).orEmpty().trim(), f.getOrNull(7).orEmpty().trim(), f.getOrNull(8)?.trim()?.toIntOrNull() ?: 0)
+    }
+
+    /** (9.0.4) An example made on this very copy of a song. */
+    fun of(t: Track, had: List<String>, right: Boolean, should: List<String> = emptyList(), at: Long = 0) =
+        Example(t.title, t.artist, had, right, should, at, album = t.album.trim(), length = Math.round(t.duration).toInt())
+
+    /** Two copies on the same album (its editions as one; both with none said counts too). */
+    fun sameAlbum(a: String, b: String): Boolean {
+        val x = PlaysApart.albumKey(a); val y = PlaysApart.albumKey(b)
+        return x == y || (x.isNotEmpty() && y.isNotEmpty() && PlaysApart.versionOf(a, listOf(listOf(y))) != null)
+    }
+
+    /** How far apart (seconds) two copies on different albums may be and still be one recording (a single and its album's). */
+    const val SAME_LENGTH = 2.0
+
+    /** (9.0.4, the owner's: marking one "Clouds" by Imagine Dragons marked the other too) Which example is a song's: the
+     *  one made on its album; else the newest of the ones for any copy (from before albums were kept) and the ones made
+     *  on another album's copy of the same length (the same recording). Another song of the same name has neither.
+     *  examples: a later one goes ahead of one of the same moment. */
+    class Lookup(examples: List<Example>) {
+        private val bySong = examples.asReversed().sortedByDescending { it.at }.groupBy { it.song }
+        val isEmpty get() = bySong.isEmpty()
+        fun find(title: String, artist: String, album: String, duration: Double): Example? {
+            val l = bySong[statsKey(title, artist)] ?: return null
+            return l.firstOrNull { !it.anyCopy && sameAlbum(it.album, album) }
+                ?: l.firstOrNull { it.anyCopy || (it.length > 0 && duration > 0 && kotlin.math.abs(it.length - duration) <= SAME_LENGTH) }
+        }
+        fun find(t: Track): Example? = find(t.title, t.artist, t.album, t.duration)
+        /** The moods it gives the song (null: no example, or one that names none). */
+        fun moods(t: Track): List<String>? = find(t)?.let { moodsOf(it) }?.ifEmpty { null }
+    }
+
+    /** (9.0.4) The examples as they're counted, listed and told to the AI: one for every copy, from before albums were
+     *  kept, gives way to a newer one of that song made on an album. It's only left out here, never removed: the other
+     *  song of that name still goes by it. */
+    fun current(l: List<Example>): List<Example> {
+        val newest = HashMap<Pair<String, String>, Long>()
+        for (e in l) if (!e.anyCopy) newest.merge(e.song, e.at, ::maxOf)
+        return if (newest.isEmpty()) l else l.filter { !it.anyCopy || (newest[it.song] ?: Long.MIN_VALUE) < it.at }
+    }
+
+    /** The base app's examples that yours don't already answer: not the same song on the same album, nor one of them
+     *  for any copy of it. */
+    fun besides(own: List<Example>, base: List<Example>): List<Example> {
+        val by = own.groupBy { it.song }
+        return base.filter { b -> by[b.song].orEmpty().none { it.key == b.key || it.anyCopy || b.anyCopy } }
     }
 
     /** The examples in a setting's text: one per song, the newest (the last of the same time), newest first. */
@@ -42,7 +98,8 @@ object MoodExampleRules {
         return by.values.sortedByDescending { it.at }
     }
 
-    /** The text with these examples added (a song already there: replaced by the new one). */
+    /** The text with these examples added (a song already there, on the same album: replaced by the new one; an example
+     *  from before albums were kept stays, for the other songs of that name: see [Lookup]). */
     fun add(text: String, new: List<Example>): String {
         val keys = new.map { it.key }.toSet()
         val kept = all(text).filter { it.key !in keys }
@@ -61,12 +118,6 @@ object MoodExampleRules {
     /** (8.4.11, the owner's) The moods an example says a song has: the ones it had when they were right, else the ones it
      *  should have (empty: none said). */
     fun moodsOf(e: Example): List<String> = MoodRules.canonAll(if (e.right) e.had else e.should).filter { it in MoodRules.ALL }
-
-    /** (8.4.11) Each song's moods by its examples, the newest of a song winning, keyed as songs are across their copies
-     *  ([statsKey]: a clean and an explicit copy, "(Edited)", a censored title, are one song; an acoustic or live
-     *  version isn't). Songs whose example names no mood are left out. */
-    fun moodsBySong(examples: List<Example>): Map<Pair<String, String>, List<String>> =
-        examples.sortedBy { it.at }.associate { it.key to moodsOf(it) }.filterValues { it.isNotEmpty() }
 
     /** "%d right, %d wrong". */
     fun counts(list: List<Example>): Pair<Int, Int> = list.count { it.right } to list.count { !it.right }
@@ -113,7 +164,7 @@ object MoodExampleRules {
         val lead = statsKey("", artist.split(",")[0]).second
         val words = bag(lyrics)
         fun sameArtist(e: Example) = statsKey("", e.artist.split(",")[0]).second == lead && lead.isNotEmpty()
-        val others = all.filter { it.key != me }.distinctBy { it.key }
+        val others = all.filter { it.song != me }.distinctBy { it.key }
         val byTheme = others.mapNotNull { e ->
             val b = bag(e.words)
             val shared = (b intersect words).size
@@ -159,14 +210,14 @@ object MoodExampleRules {
      *  the shipped ones, the newest first, wrong and right ones in turn. A song with two moods counts for both, once.
      *  Empty: none. */
     fun forAi(own: List<Example>, shipped: List<Example>): String {
-        val keys = own.map { it.key }.toSet()
-        val all = own + shipped.filter { it.key !in keys }
+        @Suppress("NAME_SHADOWING") val own = current(own)
+        val theirs = besides(own, shipped)
+        val all = own + theirs
         if (all.isEmpty()) return ""
         fun turns(l: List<Example>): List<Example> {
             val w = l.filter { !it.right }.sortedByDescending { it.at }; val r = l.filter { it.right }.sortedByDescending { it.at }
             return (0 until maxOf(w.size, r.size)).flatMap { listOfNotNull(w.getOrNull(it), r.getOrNull(it)) }
         }
-        val theirs = shipped.filter { it.key !in keys }
         val queues = all.flatMap { moodsTaught(it) }.distinct().sorted().associateWith { m ->
             ArrayDeque(turns(own.filter { m in moodsTaught(it) }) + turns(theirs.filter { m in moodsTaught(it) }))
         }
@@ -201,8 +252,9 @@ object MoodExampleRules {
     /** (8.4.4, the owner's) Your examples that are in the base app now: the same song marked at the very same moment
      *  (the owner's own, sent in and put in the app's file as they were). They count as the base app's, not yours. */
     fun inBase(own: List<Example>, base: List<Example>): Set<Pair<String, String>> {
-        val b = base.filter { it.at > 0 }.map { it.key to it.at }.toSet()
-        return own.filter { (it.key to it.at) in b }.map { it.key }.toSet()
+        // (the same moment, and the same album unless one of the two doesn't say it)
+        val b = base.filter { it.at > 0 }.groupBy { it.song to it.at }
+        return own.filter { o -> b[o.song to o.at].orEmpty().any { it.key == o.key || it.anyCopy || o.anyCopy } }.map { it.key }.toSet()
     }
 
     /** Your examples without the ones in the base app now. */
@@ -222,7 +274,7 @@ object MoodExampleRules {
     /** The base app's examples as this device counts them: the shipped ones, and the ones the creator moved there. */
     fun baseWith(shipped: List<Example>, movedText: String): List<Example> {
         // (the same song can be in both, marked at different moments: both count, so a moved one always leaves yours)
-        val have = shipped.map { it.key to it.at }.toSet()
-        return shipped + all(movedText).filter { (it.key to it.at) !in have }
+        val moved = all(movedText); val have = inBase(moved, shipped)
+        return shipped + moved.filter { it.key !in have }
     }
 }

@@ -339,6 +339,8 @@ The owner can also move them by hand: the red ⓘ › For the creator… (a pass
    time the Moods tab opens). It holds the owner's examples not yet in the shipped list, each with `at` and what the
    app measured (`measured`: sound, the words' reading, tags; no file paths).
 2. Add each as a line to `docs/mood-examples.tsv` (title, artist, had, right|wrong, should, at), keeping `at` as it is.
+   (9.0.4) One with `"made_on": true` was made on one album's copy: add three more columns, words (or empty), `album` and
+   `length`, so another song of the same name isn't given its moods. Without `made_on`, `album` is only for information.
    Regenerate `android/shared/src/main/kotlin/org/omarchy/music/MoodExamplesShipped.kt` from it (the test checks
    they match).
 3. Use the `measured` data to tune `MoodRules` against the examples.

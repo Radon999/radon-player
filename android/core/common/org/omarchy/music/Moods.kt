@@ -1158,7 +1158,9 @@ object Moods {
         for (t in moodSongs()) {
             val p = pathOf(t) ?: continue
             val m = synchronized(lock) { known[p] }?.lyr?.let { LyricsReading.parse(it)?.meaning }.orEmpty()
-            if (m.isNotBlank()) out.putIfAbsent(MoodExampleRules.Example(t.title, t.artist, emptyList(), true).key, m)
+            if (m.isBlank()) continue
+            val e = MoodExampleRules.of(t, emptyList(), true)
+            out.putIfAbsent(e.key, m); out.putIfAbsent(e.song, m)   // (9.0.4) by its album, and for examples that don't say theirs
         }
         return out
     }
@@ -2057,15 +2059,18 @@ object Moods {
             if (t.title.isBlank()) continue
             byKey.getOrPut(statsKey(t.title, t.artist)) { ArrayList() } += p to t
         }
+        // (9.0.4) each only to the song it's about: not to another of that name on another album ([MoodExampleRules.Lookup])
+        val look = MoodExampleRules.Lookup(MoodExamples.own())
+        fun songsOf(e: MoodExampleRules.Example) = byKey[e.song].orEmpty().filter { (_, t) -> look.find(t)?.key == e.key }
         var n = 0
         val right = ArrayList<Track>()
         for ((moods, list) in came.filter { !it.right }.groupBy { MoodExampleRules.moodsOf(it) }) {
             if (moods.isEmpty()) continue
-            val paths = list.flatMap { byKey[it.key].orEmpty() }.distinctBy { it.first }
+            val paths = list.flatMap { songsOf(it) }.distinctBy { it.first }
             if (paths.isEmpty()) continue
             pickNow(paths, moods.joinToString(";")); n += paths.size
         }
-        for (e in came.filter { it.right }) byKey[e.key]?.let { l -> right += l.map { it.second }; n += l.size }
+        for (e in came.filter { it.right }) songsOf(e).let { l -> right += l.map { it.second }; n += l.size }
         if (right.isNotEmpty()) runCatching { looksRightAll(right) }
         if (n > 0) { examplesTaken++; Music.scope.launch { version++ } }
         return n
