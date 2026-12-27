@@ -1,5 +1,8 @@
 package org.omarchy.music
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+
 /** Sorting by how you listen: each tab's sort, how often you played each song (the stats and the plays here), a
  *  playlist's songs as its sort says, and Smart shuffle's weights. [Music] keeps the names the screens call and
  *  hands on. */
@@ -97,8 +100,11 @@ object PlaySorts {
      *  else a sort that needs that shows once it's ready ([SortedLists]). */
     fun playlist(tracks: List<Track>, id: String? = null, wait: Boolean = false): List<Track> {
         val sort = playlistSortOf(id)
-        fun sorted(d: SortData) = sortSongsAsNow(tracks, sort, d) { asNow(it) }
-        return if (wait) sorted(data(sort)) else SortedLists.of("playlist:" + id.orEmpty(), tracks, sort) { d -> sorted(if (d === SortData.NONE) data(sort) else d) }
+        // (away from the screen your songs are gathered first if they changed: sorted halfway through that, some songs had
+        // their dates and some hadn't. On the screen: as far as they're known, and again once they are: nowVer)
+        fun sorted(d: SortData): List<Track> { val now = gathered(); return sortSongsAsNow(tracks, sort, d) { t -> now[t.id] ?: runCatching { Music.localOf(t) }.getOrDefault(t) } }
+        return if (wait) sorted(data(sort)) else SortedLists.of("playlist:" + id.orEmpty(), tracks, sort) { d ->
+            if (d === SortData.NONE) sortSongsAsNow(tracks, sort, data(sort)) { asNow(it) } else sorted(d) }
     }
 
     // A sort of its own for each playlist (PlaylistSortRules): the one picked in it; else the last one picked anywhere
@@ -113,8 +119,11 @@ object PlaySorts {
         Music.playlistSort = sort; Music.saveState(); picks.value++
     }
 
-    private var nowVer = -1
-    private var nowById: Map<String, Track> = emptyMap()
+    private var nowVer by androidx.compose.runtime.mutableStateOf(-1)   // (read by the lists on the screen: sorted again once it's in)
+    @Volatile private var nowById: Map<String, Track> = emptyMap()
+    /** (blocking) Your songs by their ids, as they are now. */
+    private fun gathered(): Map<String, Track> =
+        if (nowVer == Music.songsVersion) nowById else runCatching { Music.mySongs().associateBy { it.id } }.getOrDefault(nowById)
 
     /** A song as its tags stand today: your own copy of it (the file's or the download's tags as they are now), else
      *  itself. Your songs by their ids are gathered once per change to your music. */
