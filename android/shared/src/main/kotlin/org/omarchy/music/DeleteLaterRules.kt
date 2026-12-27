@@ -21,5 +21,14 @@ object DeleteLaterRules {
     /** The ones that can go now: every one but the song playing. */
     fun ready(items: List<Item>, playing: String?): List<Item> = items.filter { it.track.id != playing }
 
+    /** (9.0.5, the owner's) The notification once they're really gone: (its title, its words). */
+    fun goneNote(titles: List<String>, device: String): Pair<String, String> =
+        if (titles.size == 1) "Song deleted" to "“${titles[0]}” is deleted from this $device."
+        else "%,d songs deleted".format(titles.size) to titles.take(4).joinToString(", ") { "“$it”" } +
+            (if (titles.size > 4) " and %,d more".format(titles.size - 4) else "") + " are deleted from this $device."
+    fun leftNote(titles: List<String>, device: String): Pair<String, String> =
+        "Not deleted" to (if (titles.size == 1) "“${titles[0]}” couldn't be deleted: its file is still on this $device."
+            else "%,d songs couldn't be deleted: their files are still on this %s.".format(titles.size, device))
+
     fun said(title: String): String = "“$title” is playing: it's deleted as soon as you switch songs"
 }

@@ -43,7 +43,9 @@ object Stats {
                              // Songs of one name told apart (PlaysApart): "title\u0000artist" (their key) -> versions, the main one first
                              val apart: Map<String, List<List<String>>> = emptyMap(),
                              // when each song was last played, under the key its plays are counted under ("title\u0000artist")
-                             val lastAt: Map<String, Long> = emptyMap())
+                             val lastAt: Map<String, Long> = emptyMap(),
+                             // (9.0.5) the plays just sent to Last.fm that these counts have in them already ([LivePlays])
+                             val live: List<Long> = emptyList())
 
     /** When each song was last played, anywhere (Last.fm, your imports, here), under the very key its plays are counted
      *  under (your merges, your copies' names, the album split: [PlaysApart.playKey] finds your song's). */
@@ -83,7 +85,8 @@ object Stats {
         ctx = appCtx(c)
         Music.bg({ readText(file)?.let { runCatching { JSON.decodeFromString(Saved.serializer(), it) }.getOrNull() } }) { s, _ ->
             if (s != null && songs.isEmpty()) { songs = s.songs; artists = s.artists; periods = s.periods; built = s.built; sig = s.sig
-                time = s.time; milestones = s.milestones; PlaysApart.split = apartOf(s.apart); lastAt = lastOf(s.lastAt) }
+                time = s.time; milestones = s.milestones; PlaysApart.split = apartOf(s.apart); lastAt = lastOf(s.lastAt); counted += s.live }
+            catchUp()
         }
     }
 
@@ -114,6 +117,7 @@ object Stats {
             if (s != null) {
                 songs = s.songs; artists = s.artists; periods = s.periods; built = s.built; sig = s.sig; time = s.time; milestones = s.milestones
                 PlaysApart.split = apartOf(s.apart); lastAt = lastOf(s.lastAt)
+                counted.clear(); counted += s.live
                 runCatching { Music.prunePictures() }
             }
             else {
@@ -121,14 +125,88 @@ object Stats {
                 sig = inputs()
                 logWarn("stats", err)
             }
+            catchUp()   // (a play that came while they were being counted)
             Music.musicVersion++
         }
+    }
+
+    /** (blocking) Every play Last.fm has, with the ones just sent that its list doesn't show yet. */
+    private fun lastFmPlays(): List<SpotifyHistory.Play> {
+        val read = Wrapped.allScrobbles(ctx).map { SpotifyHistory.Play(it.t, it.artist, it.title, it.album) }
+        val new = LivePlays.notIn(read.mapTo(HashSet(read.size * 2)) { it.t })
+        return if (new.isEmpty()) read else read + new.map { SpotifyHistory.Play(it.t, it.artist, it.title, it.album) }
+    }
+
+    /** The live plays that are in the counts shown (their times). (the main thread) */
+    private val counted = HashSet<Long>()
+    /** The live plays the counts shown haven't got: counted now. (the main thread) */
+    private fun catchUp() {
+        Music.bg({ LivePlays.all() }) { l, _ -> if (!l.isNullOrEmpty() && LastFm.connected) addLive(l) }
+    }
+
+    /** (9.0.5, the owner's: "I let it go entirely through, it still did not count as a play") A play just sent to Last.fm:
+     *  counted at once, for the very song and artist it will be when the plays are next added up. */
+    fun heard(play: LivePlayRules.Live) {
+        if (!::ctx.isInitialized || !LastFm.connected || !LivePlays.add(play)) return
+        Music.scope.launch { addLive(listOf(play)) }
+    }
+
+    /** (the main thread) These plays added to the counts shown. */
+    private fun addLive(sent: List<LivePlayRules.Live>) {
+        val plays = sent.filter { it.t !in counted }
+        if (plays.isEmpty()) return
+        if (built <= 0.0) return   // (nothing read or added up yet: they're in the first count, or added once it's read)
+        if (busy) return   // (they're in the count that's running, or added right after it: [catchUp])
+        val was = songs; val people = artists; val some = periods; val split = PlaysApart.split; val last = lastAt; val at = built
+        Music.bg({ plusPlays(was, people, some, split, last, plays) }) { r, _ ->
+            if (r == null) return@bg
+            // (the counts changed meanwhile: added up anew, or another play: on top of those)
+            if (built != at || songs !== was) { if (built == at) addLive(plays); return@bg }
+            plays.forEach { counted += it.t }
+            if (r.split != null) PlaysApart.split = r.split
+            songs = r.songs; artists = r.artists; periods = r.periods; lastAt = r.lastAt
+            Music.musicVersion++
+        }
+    }
+
+    internal class Plus(val songs: List<Song>, val artists: List<ArtistPlays>, val periods: Map<String, List<Song>>,
+                        val split: Map<Pair<String, String>, List<List<String>>>?, val lastAt: Map<Pair<String, String>, Long>)
+
+    /** (blocking) The counts with these plays in them: each one more play of its song (by its album: [PlaysApart]) and of its
+     *  artist, all time and in the periods; a song or artist never played before comes in. */
+    internal fun plusPlays(songs0: List<Song>, artists0: List<ArtistPlays>, periods0: Map<String, List<Song>>,
+                           split0: Map<Pair<String, String>, List<List<String>>>, lastAt0: Map<Pair<String, String>, Long>,
+                           plays: List<LivePlayRules.Live>, asYours: (String, String) -> Pair<String, String>? = YourCopies.renamer()): Plus {
+        var songs = songs0; var artists = artists0; var periods = periods0; var split = split0; val lastAt = HashMap(lastAt0)
+        for (p in plays) {
+            val (t, a) = sameSong(p.title, p.artist).let { asYours(it.first, it.second) ?: it }.let { (x, y) ->
+                x to (runCatching { Music.artistPicks[pairKey(y)] }.getOrNull()?.ifEmpty { null } ?: y) }
+            val on = onto(p.title, p.artist, p.album)
+            // (a song with no plays so far: its album is its main one from here on, as when they're all added up)
+            val k0 = statsKey(t, a)
+            if (k0 !in split && on.isNotBlank() && !PlaysApart.ownSingle(p.title, on)) split = split + (k0 to listOf(listOf(PlaysApart.albumKey(on))))
+            val (sk, ak) = countKeys(asYours, split)(p.title, p.artist, p.album)
+            fun List<Song>.plus1(): List<Song> {
+                val i = indexOfFirst { it.title.isNotEmpty() && statsKey(it.title, it.artist).first == sk.first &&
+                    PlaysApart.key(statsKey(it.title, it.artist), it.title, it.artist, it.album, split) == sk }
+                val now = if (i >= 0) toMutableList().also { l -> l[i] = l[i].copy(plays = l[i].plays + 1, lastfm = l[i].lastfm + 1) }
+                    else this + Song(t, a, on, plays = 1, lastfm = 1)
+                return now.sortedByDescending { it.plays }
+            }
+            songs = songs.plus1()
+            periods = periods.mapValues { (_, l) -> l.plus1() }
+            val i = artists.indexOfFirst { resolvedKey(it.name) == ak }
+            artists = (if (i >= 0) artists.toMutableList().also { l -> l[i] = l[i].copy(plays = l[i].plays + 1, lastfm = l[i].lastfm + 1) }
+                else artists + ArtistPlays(resolver()(a).ifEmpty { leadArtist(a).ifEmpty { a } }, plays = 1, lastfm = 1)).sortedByDescending { it.plays }
+            lastAt.merge(sk, p.t) { x, y -> maxOf(x, y) }
+        }
+        return Plus(songs, artists, periods, split.takeIf { it !== split0 }, lastAt)
     }
 
     private fun build(): Saved {
         val sig = inputs()
         val fm = LastFm.connected
-        val scrobbles = if (fm) Wrapped.allScrobbles(ctx).map { SpotifyHistory.Play(it.t, it.artist, it.title, it.album) } else emptyList()
+        val scrobbles = if (fm) lastFmPlays() else emptyList()
         val here = if (fm) emptyList() else Music.plays.items.values.map { it.track to it.plays }
         // (the plays here with their times, for the periods and the listening times: without Last.fm they are the only
         // record of what you played in this app, and they were left out of both)
@@ -171,7 +249,8 @@ object Stats {
         }
         val out = Saved(s, a, now(), sig, periods, time, newMilestones(s, a, milestones, songTimes, artistTimes, apart),
             apart.entries.associate { (k, v) -> "${k.first}\u0000${k.second}" to v },
-            songTimes.entries.associate { (k, ts) -> "${k.first}\u0000${k.second}" to ts.max() })
+            songTimes.entries.associate { (k, ts) -> "${k.first}\u0000${k.second}" to ts.max() },
+            if (fm) scrobbles.mapTo(HashSet()) { it.t }.let { have -> LivePlays.all().map { it.t }.filter { it in have } } else emptyList())
         writeAtomic(file, JSON.encodeToString(Saved.serializer(), out))
         return out
     }
@@ -182,7 +261,7 @@ object Stats {
     fun namesUnder(keys: Set<String>): Map<String, Pair<String, Int>> {
         if (keys.isEmpty()) return emptyMap()
         val fm = LastFm.connected
-        val plays = (if (fm) Wrapped.allScrobbles(ctx).map { SpotifyHistory.Play(it.t, it.artist, it.title, it.album) } else emptyList()) +
+        val plays = (if (fm) lastFmPlays() else emptyList()) +
             SpotifyHistory.plays + AppleHistory.timed() + OtherPlays.all
         val counted = HashMap<Triple<String, String, String>, Int>()
         for (p in plays) counted.merge(Triple(p.title, p.artist, p.album), 1, Int::plus)
@@ -211,7 +290,7 @@ object Stats {
      *  from these why a merged row is still there. */
     fun rawGroups(): Map<String, Map<Triple<String, String, String>, Int>> {
         val fm = LastFm.connected
-        val plays = (if (fm) Wrapped.allScrobbles(ctx).map { SpotifyHistory.Play(it.t, it.artist, it.title, it.album) } else emptyList()) +
+        val plays = (if (fm) lastFmPlays() else emptyList()) +
             SpotifyHistory.plays + AppleHistory.timed() + OtherPlays.all
         val counted = HashMap<Triple<String, String, String>, Int>()
         for (p in plays) counted.merge(Triple(p.title, p.artist, p.album), 1, Int::plus)

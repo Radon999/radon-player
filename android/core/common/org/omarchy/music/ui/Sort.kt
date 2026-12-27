@@ -158,7 +158,7 @@ fun favShown(tab: String, list: List<org.omarchy.music.Track>): List<org.omarchy
 /** "Show: All ▾" beside Sort: a tap asks which to show, all songs, favorites only or non-favorites only. Lit while
  *  the list is narrowed. */
 @Composable
-fun FavMenu(tab: String) {
+fun FavMenu(tab: String, inPlaylist: Boolean = false) {   // inPlaylist: a playlist of yours (what it lacks can be shown)
     var open by remember { mutableStateOf(false) }
     val now = FavShown.of(tab)
     val F = org.omarchy.music.FavShownRules
@@ -169,7 +169,9 @@ fun FavMenu(tab: String) {
         DropdownMenu(open, { open = false }, containerColor = C.light) {
             @Composable fun line(k: String) = DropdownMenuItem({ Text((if (k == now) "✓  " else "     ") + F.name(k), style = T.body) }, { open = false; FavShown.set(tab, k) })
             if (!decades) {
-                F.MODES.forEach { line(it) }
+                line(F.ALL)
+                if (inPlaylist) line(F.OUTSIDE)
+                F.MODES.forEach { if (it != F.ALL) line(it) }
                 DropdownMenuItem({ Text((if (now.startsWith("decade:")) "✓  " else "     ") + "By decade  ›", style = T.body) }, { decades = true })
             } else {
                 DropdownMenuItem({ Text("‹  Back", style = T.body.copy(color = C.muted)) }, { decades = false })

@@ -21,6 +21,17 @@ object MoodMatchRules {
             apart.joinToString("; ") { (m, here, there) -> "%s %,d here, %,d on the %s".format(m, here, there, main) } +
             " (the songs behind it are in the notes beside this one)"
 
+    /** (9.0.5, the owner's: "there are only very little differences… can you check why?") The songs behind the moods whose
+     *  counts differ, a line each: what it has here and on the main device. here/there: null: not on that device. */
+    class Apart(val song: String, val here: List<String>?, val there: List<String>?)
+    fun whyApart(songs: List<Apart>, main: String, most: Int = 40): String {
+        if (songs.isEmpty()) return "Every song has the same moods here and on the $main."
+        fun moods(l: List<String>?) = if (l == null) "not in the music there" else l.joinToString(", ").ifEmpty { "none" }
+        return "%,d song%s make%s the difference:\n".format(songs.size, if (songs.size != 1) "s" else "", if (songs.size != 1) "" else "s") +
+            songs.take(most).joinToString("\n") { s -> "•  ${s.song}: here " + (if (s.here == null) "not in the music" else moods(s.here)) + "; on the $main " + moods(s.there) } +
+            (if (songs.size > most) "\n…and %,d more".format(songs.size - most) else "")
+    }
+
     /** This device's moods are the ones kept (it never takes the other's). */
     fun leads(on: Boolean, main: String, here: String): Boolean = on && main == here
 

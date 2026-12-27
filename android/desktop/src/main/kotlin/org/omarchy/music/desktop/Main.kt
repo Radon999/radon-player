@@ -115,6 +115,11 @@ private fun app(args: Array<String>) = application {
         if (clipDone != null) { org.omarchy.music.ClipSaveService.done = null
             tray.sendNotification(androidx.compose.ui.window.Notification(if (clipDone.startsWith("Couldn't")) "Not saved" else "Saved", clipDone)) }
     }
+    // (9.0.5) a song that waited to be deleted is gone: said the same way
+    val songNotes = org.omarchy.music.SongNotes.toSay
+    LaunchedEffect(songNotes) {
+        if (songNotes.isNotEmpty()) org.omarchy.music.SongNotes.take().forEach { (a, b) -> tray.sendNotification(androidx.compose.ui.window.Notification(a, b)) }
+    }
     LaunchedEffect(Unit) {
         // The main window as commands and the desktop widgets reach it (Instance.inWindow)
         org.omarchy.music.Instance.window = org.omarchy.music.Instance.MainWindow(show = { shown = true; PcWindows.mini = false; raise++ },

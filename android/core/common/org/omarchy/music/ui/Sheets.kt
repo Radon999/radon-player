@@ -142,6 +142,7 @@ fun Sheets(ui: Ui) {
     ui.collageFor?.let { kind -> CollageSheet(ui, kind) }
     ui.cardFor?.let { kind -> CardSheet(ui, kind) }
     DeleteDialog(ui)
+    DeleteThereDialog(ui)
     Music.importReport?.let { ImportReportDialog(it) }
     ui.coverFor?.let { albums -> CoverDialog(ui, albums) }
     ui.artistPictureFor?.let { name -> ArtistPictureDialog(ui, name) }
@@ -1410,6 +1411,12 @@ private fun SyncLines(ui: Ui) {
     }
     TagMatchLine(other)
     MoodMatchLine(other)
+    // (9.0.5, the owner's) on the device that takes the moods: the songs behind the counts that still differ, by name
+    if (org.omarchy.music.MoodMatch.takes) org.omarchy.music.Moods.whyApartText().takeIf { it.isNotEmpty() }?.let { why ->
+        Line("Why the moods differ", why.substringBefore('\n').removeSuffix(":") + (if ('\n' in why) " (ⓘ lists them)" else ""), ok = '\n' !in why, more = why.takeIf { '\n' in it } ?: "") {
+            if ('\n' in why) Pill("Copy", quiet = true) { copyText("Moods that differ", why); Music.toast("Copied") }
+        }
+    }
     if (s.undoAt > 0) Line("Undo last sync", "The last sync was ${s.ago(s.undoAt)}", false) {
         Pill("Undo", quiet = true) { ui.confirm = "Put this $DEVICE's playlists, favorites and settings back as they were before the last sync?" to { s.undo() } }
     }
@@ -3713,6 +3720,25 @@ private fun DeleteDialog(ui: Ui) {
         confirmButton = {
             TextButton({ delete(true) }, enabled = n > 0) { Text("Yes, remove from all", color = C.red) }
             TextButton({ delete(false) }, enabled = n > 0) { Text(if (n == 1) "No, stream it instead" else "No, stream them instead", color = C.accent) }
+        },
+        dismissButton = { TextButton(close) { Text("Cancel", color = C.muted) } })
+}
+
+/** (9.0.5, the owner's) Other device's songs › Delete from the other device: are you sure, and whether they leave your
+ *  playlists, favorites and library too (as Delete permanently… asks). */
+@Composable
+private fun DeleteThereDialog(ui: Ui) {
+    val tracks = ui.deleteThereFor ?: return
+    val R = org.omarchy.music.SongDeleteRules
+    val other = org.omarchy.music.SongCopy.other
+    val close = { ui.deleteThereFor = null }
+    fun delete(everywhere: Boolean) { close(); ui.afterOption(); org.omarchy.music.SongDeletes.ask(tracks, everywhere) }
+    AlertDialog(onDismissRequest = close, containerColor = C.light,
+        title = { Text(R.question(tracks.size, tracks.firstOrNull()?.title.orEmpty(), other), style = T.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        text = { Text(R.warning(tracks.size, other), style = T.body) },
+        confirmButton = {
+            TextButton({ delete(true) }) { Text("Yes, remove from all", color = C.red) }
+            TextButton({ delete(false) }) { Text(if (tracks.size == 1) "No, stream it instead" else "No, stream them instead", color = C.accent) }
         },
         dismissButton = { TextButton(close) { Text("Cancel", color = C.muted) } })
 }

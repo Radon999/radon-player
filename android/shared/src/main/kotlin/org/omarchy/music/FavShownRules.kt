@@ -27,6 +27,8 @@ object FavShownRules {
     const val SKIPPED = "skipped"
     const val NO_PLAYLIST = "noplaylist"
     const val UNTAGGED = "untagged"
+    /** (9.0.5, the owner's) In a playlist of yours only: the songs in your music that aren't in it, in place of its own. */
+    const val OUTSIDE = "outside"
     /** "Added in the last 30 days". */
     const val RECENT_DAYS = 30
 
@@ -90,15 +92,17 @@ object FavShownRules {
         val name = if (d == DECADES.last()) "${d}s and before" else "${d}s"
         Kind(mode, "$name only", mode, true, "No song here is from the $name (a song with no year in its file isn't counted)") }
 
+    private val OUT = Kind(OUTSIDE, "In my music, not in this playlist", OUTSIDE, true, "Every song in your music is in this playlist")
+
     /** The menu's words for each. */
-    fun name(mode: String): String = kind(mode)?.name ?: "All songs"
+    fun name(mode: String): String = if (mode == OUTSIDE) OUT.name else kind(mode)?.name ?: "All songs"
     /** The button's words: what is shown now. */
     fun chip(mode: String): String = when (mode) {
-        FAV -> "★ Favorites only ▾"; NOT -> "☆ Non-favorites only ▾"
+        FAV -> "★ Favorites only ▾"; NOT -> "☆ Non-favorites only ▾"; OUTSIDE -> "Show: ${OUT.name} ▾"
         else -> kind(mode)?.let { "Show: ${it.name} ▾" } ?: "Show: All ▾"
     }
     /** What an empty list says while it's narrowed ("" when it isn't). */
-    fun none(mode: String): String = kind(mode)?.none.orEmpty()
+    fun none(mode: String): String = if (mode == OUTSIDE) OUT.none else kind(mode)?.none.orEmpty()
 
     /** Whether a song added at [added] (seconds; 0: not known) came in the last [RECENT_DAYS] days before [now]. */
     fun recent(added: Double, now: Double): Boolean = added > 0 && now - added < RECENT_DAYS * 86_400.0
@@ -108,5 +112,13 @@ object FavShownRules {
     fun <T> only(list: List<T>, mode: String, fact: (String, T) -> Boolean): List<T> {
         val k = kind(mode) ?: return list
         return list.filter { fact(k.fact, it) == k.want }
+    }
+
+    /** (9.0.5) The songs of your music that aren't in a playlist, each once: by the song, so the same one from another
+     *  service or on another edition is in it, and the other of two different songs of one name isn't. */
+    fun outside(mine: List<Track>, playlist: List<Track>): List<Track> {
+        val ids = playlist.mapTo(HashSet()) { it.id }
+        val inIt = StreamLibraryRules.Songs(playlist)
+        return StreamLibraryRules.once(mine.filter { it.title.isNotBlank() && it.id !in ids && it !in inIt })
     }
 }

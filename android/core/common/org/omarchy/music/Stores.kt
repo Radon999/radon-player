@@ -375,8 +375,17 @@ class Playlists(ctx: Ctx) {
     @Synchronized
     fun remap(f: (Track) -> Track, touch: Boolean = false) {
         items = items.map { p ->
-            val have = HashSet<String>()
-            val kept = p.tracks.map(f).filter { have.add(it.id) }
+            // (9.0.5, the owner's: one of two songs called Clouds was gone from a playlist) two songs that aren't one song never
+            // become one entry, whatever f takes them for: the second stays as it was
+            val have = HashMap<String, Track>()
+            val kept = p.tracks.mapNotNull { x ->
+                val n = f(x); val first = have[n.id]
+                when {
+                    first == null -> n.also { have[n.id] = x }
+                    n.id != x.id && x.id !in have && !StreamLibraryRules.same(first, x) && StreamLibraryRules.key(first) == StreamLibraryRules.key(x) -> x.also { have[x.id] = x }
+                    else -> null
+                }
+            }
             if (kept == p.tracks) p else p.copy(tracks = kept, updated = if (touch || kept.size != p.tracks.size) now() else p.updated)
         }.toMutableList()
         save()

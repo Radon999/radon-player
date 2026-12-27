@@ -12,6 +12,14 @@ in this repository, so `git log` shows where every feature came from.
 - **Never played no longer lists songs you've played:** a playlist kept each song's album as it was the day you put it in. When a file's tags changed later, its plays were counted under the new album, so the playlist showed none. Playlists now follow your files' tags.
 - **A playlist from your other device knows its songs here:** a file with no title in its tags was named differently on the phone and the PC, so a synced playlist said a song wasn't on this device when it was. Both now name it the same way ("Artist - Title" and "Title - Artist"), which also puts right songs that were named after their artist. A song that really is only on the other device still shows its cover.
 - **Delete the song that's playing:** it's now remembered and deleted as soon as you switch songs (**Keep it** in the note calls it off), even if the app was closed in between. On a phone without All files access, Android still asks first, once you're back in the app.
+- **A play counts right away:** with Last.fm connected, a song played through showed its new play only when Last.fm was next read, minutes later or more. It now shows as soon as the play is sent, for the right one of two same-named songs, and is never counted twice. **Refresh** in Recently played also adds the plays up again.
+- **Songs missing from a playlist:** in a playlist, **Show › In my music, not in this playlist** lists every song you have (yours and your streaming library) that isn't in it, to add one, several or all.
+- **A playlist never drops one of two same-named songs:** both stay, whichever file each device has and however the two playlists are put together in a sync.
+- **Delete songs from the other device:** Other device's songs has **Delete all from your phone / PC…**, and the same in Options for the ones you tick. It says how many and asks first, and asks if they should also leave your playlists, favorites and library. The PC deletes at once; the phone does it when it next checks in.
+- **A notification when a waiting song is deleted:** a song you deleted while it was playing goes once you switch, and a notification now says it's gone (or that it couldn't be deleted).
+- **The menu button is on every screen:** inside a playlist, album or other page the settings gear stood where ☰ belongs. ☰ is there now, and Settings is in the menu.
+- **Send to the phone / PC only where it can work:** it no longer shows for songs that are only on the other device.
+- **Why the moods differ:** after a sync, Settings › Remote & sync on the device that takes the moods names each song behind a mood count that isn't the same on both devices, with **Copy**. A song listed twice counts once in the Moods tab, and in Most played › Moods two same-named songs each count under their own moods.
 
 ## 9.0.4: Two songs with the same name are two songs: moods, favorites, skips, last played and playing (Android, Windows and Linux)
 

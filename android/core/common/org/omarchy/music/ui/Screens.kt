@@ -571,7 +571,8 @@ fun MusicTab(ui: Ui) {
                             }
                             if (ui.musicView == "recent") Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 verticalAlignment = Alignment.CenterVertically) {
-                                Pill("Refresh", quiet = true) { Music.musicVersion++; Music.toast("Recently played is up to date") }
+                                Pill("Refresh", quiet = true) { Music.musicVersion++; org.omarchy.music.Stats.refresh(force = true)   // (9.0.5) the plays counted again too
+                                    Music.toast("Recently played is up to date") }
                                 SortMenu(songTab, songOpts, songSort, names = newestFirst("When played"))
                                 FavMenu(songTab)
                                 SelectAll(ui, tracks)
@@ -582,7 +583,7 @@ fun MusicTab(ui: Ui) {
                                 val copy = org.omarchy.music.SongCopy
                                 Text("The songs ${copy.other} has as files that this $DEVICE hasn't. Tick the ones you want and copy them: each one's own " +
                                     "file comes from ${copy.other} into My music, never a download from streaming. " +
-                                    "The ones you mark “I have this here” aren't listed again. Nothing comes by itself. " + org.omarchy.music.SongTransferRules.NEEDS + ".", style = T.sub,
+                                    "Or delete them from ${copy.other}. The ones you mark “I have this here” aren't listed again. Nothing comes or goes by itself. " + org.omarchy.music.SongTransferRules.NEEDS + ".", style = T.sub,
                                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 2.dp))
                                 if (copy.busy) Row(Modifier.padding(horizontal = 10.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp),
                                     verticalAlignment = Alignment.CenterVertically) {
@@ -594,6 +595,12 @@ fun MusicTab(ui: Ui) {
                                     Pill("Tick them all") { ui.startSelecting(tracks, RowPlace(tracks, 0, "theirs"), null); ui.selectAllHere() }
                                     Pill("Copy all %,d".format(tracks.size), quiet = true) {
                                         ui.confirm = "Copy all %,d song%s from ${copy.other} to this $DEVICE?".format(tracks.size, if (tracks.size != 1) "s" else "") to { copy.get(tracks) } }
+                                    // (9.0.5, the owner's) …or deleted over there
+                                    val shownNow = FavShown.only(songTab, tracks)   // (only the ones listed: never one Show hides)
+                                    if (shownNow.isNotEmpty()) Pill("Delete all %,d from ${copy.other}…".format(shownNow.size), quiet = true) { ui.deleteThereFor = shownNow }
+                                    copy.version   // (the count waiting, as it changes)
+                                    val toDelete = org.omarchy.music.SongDeletes.waiting
+                                    if (toDelete > 0) Pill("Don't delete the %,d waiting".format(toDelete), quiet = true) { org.omarchy.music.SongDeletes.cancel() }
                                     // (8.4.25, the owner's) the songs left out, to look over and bring one back
                                     if (org.omarchy.music.LibraryMatch.leftOutCount > 0) LeftOutButton()
                                     if (org.omarchy.music.LibraryMatch.leftOutCount > 0) Pill("Bring back the %,d left out".format(org.omarchy.music.LibraryMatch.leftOutCount), quiet = true) {
@@ -1229,11 +1236,11 @@ internal fun playlistFavKey(id: String?) = "pl:" + id.orEmpty()
 /** A playlist's Sort (as every list's), Show and Select all: the sort is kept for the playlist it is picked in (id); one
  *  never sorted follows the last pick anywhere. */
 @Composable
-internal fun PlaylistSortRow(id: String? = null, ui: Ui? = null, songs: List<Track> = emptyList()) {
+internal fun PlaylistSortRow(id: String? = null, ui: Ui? = null, songs: List<Track> = emptyList(), mine: Boolean = false) {
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         SortDrop(Music.playlistSortOf(id), org.omarchy.music.songSorts(true), mapOf("order" to "Playlist order")) { Music.pickPlaylistSort(it, id) }
-        FavMenu(playlistFavKey(id))   // Show: All / Favorites only / Non-favorites only
+        FavMenu(playlistFavKey(id), inPlaylist = mine)   // Show: All / Favorites only / Non-favorites only…
         if (ui != null) SelectAll(ui, FavShown.only(playlistFavKey(id), songs))   // every song listed (what Show left)
     }
 }
@@ -1352,12 +1359,16 @@ private fun androidx.compose.foundation.lazy.LazyListScope.minePlaylist(ui: Ui, 
     Music.playlistDupes?.takeIf { it.id == open.id }?.let { playlistDupesView(ui, it); return }
     item { BackRow(open.shown) { ui.openMine = null } }
     // (its own songs and streaming ones: everything, only your music or only streaming, as its dropdown says)
-    val sorted = Music.sortedPlaylist(ListFrom.filter("playlist", open.tracks), open.id)
+    // (9.0.5, the owner's) Show › In my music, not in this playlist: those songs, in place of its own (outside; null: not picked)
+    val lacks = FavShown.of(playlistFavKey(open.id)) == org.omarchy.music.FavShownRules.OUTSIDE
+    val sorted = ListFrom.filter("playlist", open.tracks).let { if (lacks) it else Music.sortedPlaylist(it, open.id) }   // (one of the two sorted: they'd share a place)
+    val found = if (lacks) org.omarchy.music.NotInPlaylist.of(open) else null
+    val outside = if (lacks) Music.sortedPlaylist(found.orEmpty(), open.id) else null
     item {
         // (9.0.5) songs whose file is only on the other device: their covers looked up, as for any song that streams
         LaunchedEffect(open.id, Music.musicVersion) { TopArt.lookUp { open.tracks.filter { it.isFile && it.thumb.isEmpty() && !org.omarchy.music.FilesHere.here(it) }
             .map { it.copy(source = "lastfm", file = null) } } }
-        ListActions(FavShown.only(playlistFavKey(open.id), sorted), onDj = { ui.djFrom(Dj.From("playlist", id = open.id)) }, extra = listOfNotNull(
+        ListActions(outside ?: FavShown.only(playlistFavKey(open.id), sorted), onDj = { ui.djFrom(Dj.From("playlist", id = open.id)) }, extra = listOfNotNull(
             // Its own order (the Order sort), put the way you want: drag the songs
             ("Rearrange songs" to { Music.pickPlaylistSort("order", open.id); ui.rearrange = RearrangeWhat.Songs(open.id) }).takeIf { open.tracks.size > 1 },
             // Songs in it more than once (the same song twice, or two copies of it): Keep or Remove each
@@ -1374,8 +1385,24 @@ private fun androidx.compose.foundation.lazy.LazyListScope.minePlaylist(ui: Ui, 
         ), pin = org.omarchy.music.Pin("mine", open.id, open.name))
     }
     if (open.tracks.isEmpty()) item { Empty("No songs in it yet", "${LONG_PRESS.cap()} a song anywhere and pick Add to playlist.") }
+    else if (outside != null) {
+        item {
+            PlaylistSortRow(open.id, ui, outside, mine = true)
+            Text(when {
+                found == null -> "Looking through your music…"
+                outside.isEmpty() -> org.omarchy.music.FavShownRules.none(org.omarchy.music.FavShownRules.OUTSIDE)
+                else -> "%,d song%s in your music that %s in “%s”. %s one (or Select all) and pick Add to “%s”.".format(outside.size, if (outside.size != 1) "s" else "",
+                    if (outside.size != 1) "aren't" else "isn't", open.shown, LONG_PRESS.cap(), open.name)
+            }, style = T.sub, modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp))
+            if (outside.isNotEmpty()) Row(Modifier.padding(horizontal = 10.dp, vertical = 2.dp)) {
+                Pill("Add all %,d to this playlist".format(outside.size), quiet = true) {
+                    ui.confirm = "Add all %,d song%s to “%s”?".format(outside.size, if (outside.size != 1) "s" else "", open.name) to { Music.addToPlaylist(open.id, outside) } }
+            }
+        }
+        tracks(outside, ui, "outside")
+    }
     else {
-        item { ListFromMenu("playlist", open.tracks); PlaylistSortRow(open.id, ui, sorted) }
+        item { ListFromMenu("playlist", open.tracks); PlaylistSortRow(open.id, ui, sorted, mine = true) }
         if (sorted.isEmpty()) item { Empty("None of that kind in it", "Pick Everything in the dropdown above to see all its songs.") }
         tracks(sorted, ui, "mine", playlistId = open.id, fav = playlistFavKey(open.id))
     }

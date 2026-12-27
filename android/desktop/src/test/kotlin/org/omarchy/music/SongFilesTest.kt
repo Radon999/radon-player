@@ -194,4 +194,33 @@ class SongFilesTest {
         LibraryMatch.take(theirs, "Test phone")
         assertTrue("yours already: not listed as a streaming song to get", LibraryMatch.missing().none { it.title == mine.title })
     }
+
+    /** (9.0.5, the owner's) Other device's songs › Delete from your PC: the paired phone's word deletes the song it means,
+     *  and only a song of this PC's own music. */
+    @Test fun aSongIsDeletedWhenThePhoneAsks() {
+        val had = Music.local.files
+        val (a, b) = Harness.files("deleteasked", 2)
+        val outside = File(dl.parentFile, "not-music.txt").apply { writeText("mine") }
+        fun post(path: String, body: String, key: String? = KEY): Got {
+            val req = Request.Builder().url(url(path)).apply { if (key != null) header("Authorization", "Bearer $key") }
+                .post(body.toRequestBody("application/json".toMediaType())).build()
+            HTTP.newCall(req).execute().use { r -> return Got(r.code, r.body?.bytes() ?: ByteArray(0), r.headers) }
+        }
+        fun ask(ref: String, t: Track, title: String = t.title) = buildString {
+            append("{\"songs\":["); append(JSON.encodeToString(SongDeleteRules.Ask.serializer(), SongDeleteRules.Ask(ref, title, t.artist, everywhere = true))); append("]}") }
+        fun there(t: Track) = File(t.file!!).exists()
+        try {
+            Harness.ui { Music.local.files = had + listOf(a, b); Music.musicVersion++ }
+            assertEquals("not without the phone's key", 401, post("/song-file/delete", ask(a.file!!, a), key = null).code)
+            assertTrue(there(a))
+            assertFalse("another song is meant", "gone" in post("/song-file/delete", ask(a.file!!, a, "Some other song")).text); assertTrue(there(a))
+            assertFalse("not its music", "gone" in post("/song-file/delete", ask(outside.path, a)).text); assertTrue(outside.exists())
+            val got = post("/song-file/delete", ask(a.file!!, a))
+            assertEquals(200, got.code); assertTrue(got.text, "\"gone\"" in got.text)
+            assertFalse(there(a)); assertTrue("only that one", there(b))
+            assertTrue(Harness.ui { Music.local.files.none { it.id == a.id } })
+            assertTrue("asked again, its answer lost: gone still", "\"gone\"" in post("/song-file/delete", ask(a.file!!, a)).text)
+            assertEquals("[]", call("GET", "/song-file/delete/wanted").text)
+        } finally { outside.delete(); Harness.ui { Music.local.files = had; Music.musicVersion++ } }
+    }
 }

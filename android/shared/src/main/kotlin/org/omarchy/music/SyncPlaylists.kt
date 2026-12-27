@@ -74,8 +74,15 @@ object SyncPlaylists {
             if (k.startsWith("d|")) joined += k.split("|")[1]
             val have = songs(keep)
             val ids = have.mapNotNullTo(HashSet()) { it["id"].str }
-            val keys = have.mapTo(HashSet()) { songKey(it) }
-            val more = rest.flatMap { songs(it) }.filter { t -> t["id"].str.let { it != null && it !in ids } && keys.add(songKey(t)) }
+            // (9.0.5: two different songs of one name are both kept: another album and another length)
+            val there = HashMap<String, MutableList<StreamLibraryRules.Copy>>()
+            fun put(t: JsonObject): Boolean {
+                val c = StreamLibraryRules.Copy(t["album"].str.orEmpty().trim(), num(t, "duration"))
+                val l = there.getOrPut(songKey(t)) { ArrayList(1) }
+                return if (l.any { StreamLibraryRules.same(it, c) }) false else l.add(c)
+            }
+            have.forEach { put(it) }
+            val more = rest.flatMap { songs(it) }.filter { t -> t["id"].str.let { it != null && it !in ids } && put(t) }
             if (more.isNotEmpty()) change[keep["id"].str] = JsonObject(keep + ("tracks" to JsonArray(have + more)) + ("updated" to top(group)))
         }
         if (drop.isEmpty()) return all

@@ -638,7 +638,7 @@ object BackArrow {
 /** The step back for the arrow; null: Back arrow is off. */
 internal val LocalBackArrow = androidx.compose.runtime.compositionLocalOf<(() -> Unit)?> { null }
 
-/** ☰ (or ‹ inside something), the screen's name, search and the gear. */
+/** The screen's name, search and the ☰ (‹ inside something). */
 @Composable
 private fun ScreenHeader(ui: Ui, page: Ui.Page?, title: String) {
     val inside = page != null || ui.openMine != null || ui.openList != null || ui.openFolder != null
@@ -680,8 +680,9 @@ private fun ScreenHeader(ui: Ui, page: Ui.Page?, title: String) {
                     Music.setLayout(key, LAYOUTS[(LAYOUTS.indexOf(now) + 1) % LAYOUTS.size])
                 }
             } else if (ui.tab != "search" || page != null) IconButton(Ico.SEARCH) { goTo(ui, "search") }
-            IconButton(Ico.SETTINGS) { ui.openSettings() }
-            if (lay.headerMenu && lay.menuRight && !inside) IconButton(Ico.MENU) { ui.openDrawer() }
+            // (9.0.5, the owner's) the ☰ always, here in the corner: inside a playlist or an album the gear stood in its place.
+            // Settings is in the menu. (A layout with its ☰ on the left has it there until something is open, then here)
+            if (inside || !(lay.headerMenu && !lay.menuRight)) IconButton(Ico.MENU, desc = "Menu") { ui.openDrawer() }
         }
         if (ui.tab == "search" && page == null) SearchField(ui)
         else if (ui.filter != null && laidOut(ui)) FilterField(ui, title)

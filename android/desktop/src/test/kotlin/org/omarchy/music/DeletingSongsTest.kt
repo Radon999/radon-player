@@ -43,6 +43,7 @@ class DeletingSongsTest {
             assertTrue("not while it plays", there(a)); assertTrue("still waiting", DeletingSongs.isWaiting(a.id))
             on(1)
             Harness.until("its file gone") { !there(a) }
+            Harness.until("and a notification says so") { SongNotes.take().any { (t, w) -> t == "Song deleted" && a.title in w } }
             Harness.until("and out of your music") { Harness.ui { Music.local.files.none { it.id == a.id } } }
             Harness.ui {
                 assertFalse(DeletingSongs.isWaiting(a.id))

@@ -193,6 +193,7 @@ object LastFm {
         val m = meta(t, start.toLong()) ?: return
         synchronized(pending) { pending += m }
         saveQueue()
+        Stats.heard(LivePlayRules.Live(m.timestamp, m.title, m.artist, m.album))   // (9.0.5) counted now, not when Last.fm is next read
         runCatching { flush() }.onFailure { result(it) }
     }
 

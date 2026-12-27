@@ -1236,7 +1236,10 @@ private fun allSongOptions(ui: Ui, one: Track?, picked: List<Track>, place: RowP
             add(Triple(Ico.STAR_LINE, "Remove from favorites") { Music.setFavorite(picked, false) })
         }
         // Other device's songs: the file copied from the other device (never downloaded from streaming)
-        if (place?.kind == "theirs") add(Triple(Ico.DOWNLOAD, "Copy from ${org.omarchy.music.SongCopy.other}") { org.omarchy.music.SongCopy.get(picked) })
+        if (place?.kind == "theirs") {
+            add(Triple(Ico.DOWNLOAD, "Copy from ${org.omarchy.music.SongCopy.other}") { org.omarchy.music.SongCopy.get(picked) })
+            add(Triple(Ico.TRASH, "Delete from ${org.omarchy.music.SongCopy.other}…") { ui.deleteThereFor = picked })
+        }
         else if (one == null || (!one.isFile && !Music.lib.has(one.id))) add(Triple(Ico.DOWNLOAD, "Download") { Music.download(picked) })
         if (one != null && Music.lib.has(one.id)) add(Triple(Ico.TRASH, "Remove download") {
             ui.deleteFor = listOf(one) })
@@ -1271,6 +1274,9 @@ private fun allSongOptions(ui: Ui, one: Track?, picked: List<Track>, place: RowP
             if (place?.kind == "artist-left") add(Triple(Ico.CHECK, "Show on ${ap.name}'s page") { org.omarchy.music.ArtistShown.songs(ap.name, picked, hide = false) })
             else if (place?.kind == "artist") add(Triple(Ico.CLOSE, "Hide from ${ap.name}'s page") { org.omarchy.music.ArtistShown.songs(ap.name, picked, hide = true) })
         }
+        // (9.0.5) a playlist's "In my music, not in this playlist": into it
+        if (place?.kind == "outside") ui.openMine?.let { Music.lists.get(it) }?.let { pl ->
+            add(Triple(Ico.PLUS, "Add to “${pl.name}”") { Music.addToPlaylist(pl.id, picked) }) }
         if (place?.playlistId != null) add(Triple(Ico.CLOSE, "Remove from this playlist") {
             val ids = picked.map { it.id }.toSet()
             ui.confirm = "Take ${ids.size} song${if (ids.size != 1) "s" else ""} out of this playlist? They stay in your music." to {
@@ -1287,7 +1293,8 @@ private fun allSongOptions(ui: Ui, one: Track?, picked: List<Track>, place: RowP
         })
         if (one != null) add(Triple(Ico.SHARE, "Share as a picture card…") { ui.songCard = one })
         if (one != null) add(Triple(Ico.SHARE, "Share a clip with sound…") { ui.songClip = one })
-        if (org.omarchy.music.PlaylistSend.canSend) add(Triple(Ico.CLOUD, "Send to the ${if (onPhone) "PC" else "phone"} (as files)") {
+        // (9.0.5, the owner's) only for songs whose file is here: one only on the other device is there already
+        if (org.omarchy.music.PlaylistSend.canSend && place?.kind != "theirs" && picked.any { org.omarchy.music.FilesHere.here(it) }) add(Triple(Ico.CLOUD, "Send to the ${if (onPhone) "PC" else "phone"} (as files)") {
             org.omarchy.music.SongCopy.send(picked) })
         if (files.isNotEmpty()) add(Triple(Ico.SHARE, "Share") {
             shareFiles(files, "Share ${files.size} songs")

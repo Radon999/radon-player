@@ -153,6 +153,7 @@ object RemoteHost {
                     put("sent", PlaylistSend.waiting())   // (and playlists sent from here that wait for the phone)
                     put("filesSent", SongCopy.offeredCount())   // (and song files sent from here that wait for the phone: Send to the phone)
                     put("copyWanted", SongCopy.wantedCount())
+                    put("deleteWanted", SongDeletes.waiting)   // (and songs to delete on the phone: Other device's songs › Delete from your phone)
                     put("personal", PersonalSend.wanted()) })   // (and a Personalization transfer tapped here: Settings › Personalization)   // (and song files asked of the phone: Other device's songs)
                 "/sync/result" -> syncResult(ex, q["made"] ?: "")
                 // (8.4.16) Cancel tapped on the phone: this PC stops the sync too (only that phone's, only that one)
@@ -165,6 +166,7 @@ object RemoteHost {
                 "/song-file" -> SongFiles.serve(ex, q["path"])
                 "/song-file/part" -> SongFiles.partState(ex, q)
                 "/song-file/wanted" -> answer(ex, 200, SongCopy.wantedText())
+                "/song-file/delete/wanted" -> answer(ex, 200, SongDeletes.wantedText())
                 "/song-file/offered" -> answer(ex, 200, SongCopy.offeredText())
                 // The visualizer's levels for the phone's (its remote): the spectrum runs while the phone asks
                 "/levels" -> { holdSpectrum(); answer(ex, 200, kotlinx.serialization.json.JsonArray(
@@ -200,6 +202,10 @@ object RemoteHost {
             SongCopy.offerTaken((body["refs"] as? kotlinx.serialization.json.JsonArray).orEmpty().mapNotNull { it.str }.toSet())
             return answer(ex, 200, buildJsonObject { put("ok", true) })
         }
+        // Other device's songs › Delete: songs of this PC's the phone asks to delete; and what the phone did with those asked of it
+        if (path == "/song-file/delete") return runCatching { SongDeletes.served(body) }.fold(
+            { answer(ex, 200, it) }, { answer(ex, 400, err(it.message ?: "error")) })
+        if (path == "/song-file/delete/told") { SongDeletes.told(body); return answer(ex, 200, buildJsonObject { put("ok", true) }) }
         if (path == "/song-file/drop") { SongFiles.dropped(body); return answer(ex, 200, buildJsonObject { put("ok", true) }) }
         if (path == "/cmd") {
             val phoneAddr = ex.remoteAddress.address.hostAddress

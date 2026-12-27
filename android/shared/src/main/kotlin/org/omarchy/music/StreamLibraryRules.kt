@@ -43,9 +43,15 @@ object StreamLibraryRules {
      *  stand for t, the two already found to have one name and artist: not when it's surely another song ([same]). */
     fun fits(yours: Track, t: Track): Boolean = same(copyOf(yours), copyOf(t))
 
-    /** Which of these a copy is: the one on its album first, else the first it can't be told from; -1: none. */
-    fun which(c: Copy, all: List<Copy>): Int = (if (c.album.isBlank()) -1 else all.indexOfFirst { MoodExampleRules.sameAlbum(it.album, c.album) })
-        .let { i -> if (i >= 0) i else all.indexOfFirst { same(it, c) } }
+    /** Which of these a copy is: the one on its album first, else the one as long as it is (9.0.5: a song that came with
+     *  no album was the first of its name, whichever that was), else the first it can't be told from; -1: none. */
+    fun which(c: Copy, all: List<Copy>): Int {
+        fun apart(o: Copy) = if (c.length > 0 && o.length > 0) kotlin.math.abs(o.length - c.length) else MoodExampleRules.SAME_LENGTH + 1
+        fun nearest(ok: (Copy) -> Boolean) = all.indices.filter { ok(all[it]) }.minByOrNull { apart(all[it]) } ?: -1
+        val album = if (c.album.isBlank()) -1 else nearest { MoodExampleRules.sameAlbum(it.album, c.album) }
+        if (album >= 0) return album
+        return nearest { apart(it) <= MoodExampleRules.SAME_LENGTH }.takeIf { it >= 0 } ?: all.indexOfFirst { same(it, c) }
+    }
 
     /** What sets a second song of one name apart in a key kept by name and artist. */
     fun apart(base: String, c: Copy) = base + "\u0001" + MoodExampleRules.albumPart(c.album)

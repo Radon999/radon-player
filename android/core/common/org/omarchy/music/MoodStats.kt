@@ -40,9 +40,11 @@ object MoodStats {
     private fun build(plays: List<Stats.Song>): List<Row> {
         val byKey = HashMap<Pair<String, String>, Track>()
         val byLoose = HashMap<Pair<String, String>, Track>()
+        val names = SongsApart.fresh()
         for (t in Music.mySongs()) {
             val k = Stats.statsKey(t.title, t.artist)
             byKey.putIfAbsent(k, t)
+            byKey.putIfAbsent(names.key(t), t)   // (9.0.5) two songs of one name: each its own moods
             byLoose.putIfAbsent(looseTitle(t.title) to k.second, t)
         }
         if (byKey.isEmpty()) return emptyList()
@@ -52,7 +54,7 @@ object MoodStats {
         for (s in plays) {
             if (s.plays <= 0) continue
             val k = Stats.statsKey(s.title, s.artist)
-            val t = byKey[k] ?: byLoose[looseTitle(s.title) to k.second] ?: continue
+            val t = byKey[names.key(s.title, s.artist, s.album)] ?: byKey[k] ?: byLoose[looseTitle(s.title) to k.second] ?: continue
             // Every mood the song is in, not only its main one.
             for (mood in moodsOf.getOrPut(t.id) { runCatching { Moods.all(t) }.getOrDefault(emptyList()) }) {
                 val a = acc.getOrPut(mood) { Acc() }

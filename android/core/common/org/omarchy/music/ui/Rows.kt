@@ -126,6 +126,7 @@ class Ui {
     var cardFor by mutableStateOf<String?>(null)     // Share card…: "songs", "albums", "artists" or "time"
     var collageFor by mutableStateOf<String?>(null)   // Collage…: "songs", "albums" or "artists"   // Tagger…: tags, cover, the files' details, lyrics
     var deleteFor by mutableStateOf<List<Track>?>(null)
+    var deleteThereFor by mutableStateOf<List<Track>?>(null)   // Other device's songs › Delete from the other device…
     var speedFor by mutableStateOf<List<Track>?>(null)
     var volumeFor by mutableStateOf<List<Track>?>(null)     // Volume…: a song's own boost
     var songEqFor by mutableStateOf<List<Track>?>(null)     // Custom EQ…: a song's own EQ on this output

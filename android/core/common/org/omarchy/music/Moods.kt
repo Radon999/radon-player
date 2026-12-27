@@ -541,7 +541,8 @@ object Moods {
         val m = memoNow()
         val idx = m.index ?: run {
             val by = HashMap<String, MutableList<Pair<Track, Double>>>()
-            for (t in runCatching { moodSongs() }.getOrDefault(emptyList())) {
+            // (9.0.5: each once, as a sync counts them: a song listed twice, a file and its stream say, counted twice here)
+            for (t in runCatching { moodSongs().distinctBy { pathOf(it) ?: it.id } }.getOrDefault(emptyList())) {
                 // The songs it fits best first; a song whose main mood it is a little ahead of one that only also fits.
                 scored(t).forEachIndexed { i, (name, fit) -> by.getOrPut(name) { ArrayList() } += t to (if (i == 0) fit + 0.15 else fit) }
             }
@@ -2269,6 +2270,11 @@ object Moods {
     /** (8.4.21) What became of the other device's moods at the last sync, in words ("" none yet). */
     @Volatile var lastOutcome: String = ""
     @Volatile private var justSynced = false
+    /** (9.0.5) The songs behind the moods that differ from the main device's, as of the last sync, by name ("": never looked). */
+    var whyApart by mutableStateOf("")
+        private set
+    private const val WHY_APART = "sync_moods_why_apart"   // (this device's own: "sync_" stays here)
+    fun whyApartText(): String = whyApart.ifEmpty { Prefs.text(WHY_APART) }
 
     /** A backup's moods, kept to be given to the songs here once they're read (after the app starts again). */
     fun restoreLater(text: String, fromSync: Boolean = false) {
@@ -2609,6 +2615,23 @@ object Moods {
             for ((p, t) in songs) for (m in judge(t, p).moods.map { it.first }.distinct()) here[m] = (here[m] ?: 0) + 1
             val apart = MoodRules.ALL.filter { (here[it] ?: 0) != (there[it] ?: 0) }
             if (apart.isNotEmpty()) Crashes.note(MoodMatchRules.countsApart(apart.map { Triple(it, here[it] ?: 0, there[it] ?: 0) }, MoodMatch.mainName))
+            // (9.0.5, the owner's: "can you check why?") every song behind it, by name: other moods than there, in the music
+            // here only, or there only. Shown under Sync (Why the moods differ).
+            fun sent(b: MoodBackupSong) = MoodRules.canonAll(b.moods).distinct().take(MoodRules.MOST_TAGGED)
+            val behind = ArrayList<MoodMatchRules.Apart>()
+            val taken2 = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<MoodBackupSong, Boolean>())
+            for ((p, t) in songs) {
+                val b = got[p]; val mine = judge(t, p).moods.map { it.first }.distinct()
+                val twice = b != null && !taken2.add(b)   // (one song there, two here)
+                val their = b?.let { sent(it) }
+                if (their == null && mine.isEmpty() || their != null && !twice && their.toSet() == mine.toSet()) continue
+                val called = "${t.title} · ${t.artist}" + (if (t.album.isNotBlank()) " (${t.album})" else "")
+                behind += MoodMatchRules.Apart(called + if (twice) ", twice here" else "", mine, their)
+            }
+            for (b in saved) if (b !in taken2 && b.moods.isNotEmpty())
+                behind += MoodMatchRules.Apart("${b.title} · ${b.artist}" + (if (b.album.isNotBlank()) " (${b.album})" else ""), null, sent(b))
+            whyApart = MoodMatchRules.whyApart(behind, MoodMatch.mainName)
+            Prefs.setText(WHY_APART, whyApart)
         }.onFailure { Crashes.caught(it, "Moods match: the counts") }
         if (n > 0 || tempos > 0) save()
         // (8.4.21) what became of the other device's moods, always said (a sync that gave none used to say nothing)

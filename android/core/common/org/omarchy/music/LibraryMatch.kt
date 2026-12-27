@@ -48,6 +48,14 @@ object LibraryMatch {
         return runCatching { missing().size }.getOrDefault(0)
     }
 
+    /** (9.0.5) These files of the other device's are deleted there: no longer among its songs. */
+    @Synchronized fun forget(files: Set<String>) {
+        val t = loaded(); val left = t.songs.filter { it.file !in files }
+        if (left.size == t.songs.size) return
+        theirs = t.copy(songs = left)
+        runCatching { writeAtomic(file, JSON.encodeToString(Theirs.serializer(), t.copy(songs = left))) }
+    }
+
     /** The other device's own song (with where its file is there) behind each song [missing] lists, by the listed
      *  song's id: for copying the file across ([SongCopy]). */
     @Volatile private var refs: Map<String, Track> = emptyMap()

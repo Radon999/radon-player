@@ -49,11 +49,12 @@ object SongCopy {
     /** What is happening to a listed song now, by its id: "copying", "waiting" (the PC: asked the phone), "failed: …". */
     private val state = ConcurrentHashMap<String, String>()
 
-    private fun changed() = Music.scope.launch { version++ }
+    internal fun changed() = Music.scope.launch { version++ }
 
     /** What a song's row in Other device's songs says: which way it will come, or how it's coming. */
     fun how(t: Track): String {
         version
+        if (SongDeletes.asked(t.id)) return "⇄ asked $other to delete it: it does when it next checks in"
         state[t.id]?.let { s ->
             return when {
                 s == "copying" -> "⇄ coming from $other…"
@@ -158,7 +159,7 @@ object SongCopy {
         }
     }
 
-    private fun reason(e: Throwable?): String = when {
+    internal fun reason(e: Throwable?): String = when {
         e == null -> "something went wrong"
         e is Unreachable -> SongTransferRules.unreachable(other)
         e is HttpError && e.code == 404 && "no such thing" in e.body -> "update the app on $other first"
@@ -177,7 +178,7 @@ object SongCopy {
         return md.digest().joinToString("") { "%02x".format(it) }
     }
 
-    private fun connectionLost(e: Throwable) = e is java.net.ConnectException || e is java.net.UnknownHostException ||
+    internal fun connectionLost(e: Throwable) = e is java.net.ConnectException || e is java.net.UnknownHostException ||
         e is java.net.NoRouteToHostException || (e is java.net.SocketTimeoutException && e.message?.contains("connect") == true)
 
     /** (blocking) One file from the PC: fetched into the app's cache (carried on from where it stopped after a drop, a
@@ -369,7 +370,7 @@ object SongCopy {
     }
 
     /** This device's own song files (your folders' and your downloads'), by where each is. */
-    private fun ownFiles(): Map<String, Track> {
+    internal fun ownFiles(): Map<String, Track> {
         val out = HashMap<String, Track>()
         runCatching { Music.local.files.forEach { t -> t.file?.takeIf { it.isNotEmpty() }?.let { out[it] = t } } }
         runCatching { synchronized(Music.lib) { Music.lib.items.values.forEach { e -> if (e.file.isNotEmpty()) out[e.file] = e.track() } } }
