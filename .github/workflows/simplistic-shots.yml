@@ -1,0 +1,105 @@
+# The website's pictures of Simplistic mode (9.1): a hundred made-up covers, each on the phone app (an Android system), on
+# the PC app on a real Windows desktop, and there again with the see-through window. Runs when ci/SIMPLISTIC changes on
+# rebuild ("some 4": only the first four; "see 45": how see-through, in percent; "only pc" or "only phone").
+# Result: the rebuild-ci branch, simplistic/ (m-N.jpg the phone, w-off-N.jpg and w-on-N.jpg the PC, list.tsv, result-*.txt).
+# Nothing is published from here.
+name: simplistic-shots
+on:
+  push:
+    branches: [rebuild]
+    paths: ['ci/SIMPLISTIC']
+permissions:
+  contents: write
+jobs:
+  songs:
+    runs-on: ubuntu-latest
+    outputs:
+      see: ${{ steps.a.outputs.see }}
+      only: ${{ steps.a.outputs.only }}
+    steps:
+      - uses: actions/checkout@v6
+      - id: a
+        run: |
+          sudo apt-get update -qq >/dev/null 2>&1; sudo apt-get install -y -qq ffmpeg python3-numpy python3-pil >/dev/null 2>&1
+          v() { sed -n "s/^$1 //p" ci/SIMPLISTIC | head -1; }
+          echo "see=$(v see)" >> "$GITHUB_OUTPUT"; echo "only=$(v only)" >> "$GITHUB_OUTPUT"
+          bash ci/simplistic/songs.sh "$RUNNER_TEMP/songs" "$(v some)"
+          ls -la "$RUNNER_TEMP/songs" | head -8
+      - uses: actions/upload-artifact@v4
+        with: {name: songs, path: "${{ runner.temp }}/songs", retention-days: 2}
+  phone:
+    needs: songs
+    if: needs.songs.outputs.only != 'pc'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with: {distribution: temurin, java-version: "21"}
+      - uses: actions/download-artifact@v4
+        with: {name: songs, path: songs}
+      - name: The phone app, a test build
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          sed -i 's/abiFilters += listOf("arm64-v8a", "armeabi-v7a")/abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")/' app/build.gradle.kts
+          ./gradlew --no-daemon :app:assembleDebug > "$RUNNER_TEMP/build.log" 2>&1 || { tail -60 "$RUNNER_TEMP/build.log"; exit 1; }
+          sudo apt-get install -y -qq imagemagick >/dev/null 2>&1 || true
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: default
+          profile: pixel_6
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none
+          script: bash ci/simplistic/phone.sh android/app/build/outputs/apk/debug/app-debug.apk songs shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: shots-phone, path: shots, retention-days: 2}
+  pc:
+    needs: songs
+    if: needs.songs.outputs.only != 'phone'
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v4
+        with: {name: songs, path: songs}
+      - name: The published app, and a screen of 1920 x 1080
+        shell: pwsh
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          gh release download -R $env:GITHUB_REPOSITORY -p '*.msi' -D msi
+          $m = (Get-ChildItem msi/*.msi)[0].FullName; echo $m
+          Start-Process msiexec -Wait -ArgumentList '/a', "`"$m`"", '/qn', "TARGETDIR=$env:RUNNER_TEMP\radon"
+          $exe = (Get-ChildItem -Recurse "$env:RUNNER_TEMP\radon" -Filter 'Radon Player.exe')[0].FullName; echo $exe
+          "RADON_EXE=$exe" >> $env:GITHUB_ENV
+          "RADON_VERSION=$([regex]::Match($m, '\d+\.\d+\.\d+').Value)" >> $env:GITHUB_ENV
+          try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { echo "resolution: $_" }
+          python -m pip install -q pillow
+      - name: The pictures
+        shell: pwsh
+        run: python ci/simplistic/pc.py "$env:RADON_EXE" songs shots ${{ needs.songs.outputs.see || '45' }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: shots-pc, path: shots, retention-days: 2}
+  keep:
+    needs: [songs, phone, pc]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {pattern: shots-*, path: got, merge-multiple: true}
+      - uses: actions/download-artifact@v4
+        with: {name: songs, path: songs}
+      - name: Keep them (the rebuild-ci branch)
+        run: |
+          here="$PWD"; mkdir "$RUNNER_TEMP/r" && cd "$RUNNER_TEMP/r" && git init -q
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          git fetch -q --depth 1 origin rebuild-ci && git checkout -q -b rebuild-ci FETCH_HEAD
+          mkdir -p simplistic; cp "$here"/got/* simplistic/; cp "$here/songs/list.tsv" simplistic/list.tsv; echo "$GITHUB_SHA" > simplistic/COMMIT
+          git add -A; git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m "ci: Simplistic mode's pictures for ${GITHUB_SHA::7}"
+          for i in 1 2 3 4 5; do git push -q origin rebuild-ci && break; git pull -q --rebase origin rebuild-ci; sleep 4; done
