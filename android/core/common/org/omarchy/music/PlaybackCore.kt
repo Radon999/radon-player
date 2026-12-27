@@ -103,8 +103,8 @@ object PlaybackCore {
         val queued = if (newQueue) emptyList() else queue.drop(index + 1).filter { it.queued }
         val all = Music.localsOf(tracks)   // a service's song you have yourself plays from your file or download
         // (8.4.9) …and each song once: one in the list twice (often your file and the service's copy of it) came round again
-        val mine = QueueRules.oneEach(all)
-        val at = all.getOrNull(i)?.let { QueueRules.repeatKey(it) }.let { k -> mine.indexOfFirst { QueueRules.repeatKey(it) == k } }.takeIf { it >= 0 } ?: 0
+        // (9.0.5) …and what plays is the very song tapped, never another of its name
+        val (mine, at) = QueueRules.tapped(all, i)
         queue = mine.take(at + 1) + queued + mine.drop(at + 1)
         index = at
         radioFrom = null
@@ -451,8 +451,8 @@ object PlaybackCore {
                 q = q.take(cut + 1) + q.drop(cut + 1).filter { it.queued }
             }
             val ids = q.map { it.id }.toMutableSet()
-            val songs = q.map { songKey(it) }.toMutableSet()
-            val added = res.filter { ids.add(it.id) && songs.add(songKey(it)) }
+            val songs = StreamLibraryRules.Songs(q)
+            val added = res.filter { ids.add(it.id) && songs.add(it) }
             ListenLog.radioAdded(added)   // (Wrapped: only these are "Radio and ∞")
             q = q + added
             queue = q

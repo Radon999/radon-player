@@ -8,7 +8,7 @@ class SortSongsTest {
         Track("2", title = "apple", artist = "Alpha, Gamma", album = "", duration = 300.0),
         Track("3", title = "Mango", artist = "", album = "A", duration = 200.0))
 
-    private fun ids(sort: String, plays: Map<Pair<String, String>, Int> = emptyMap()) = sortSongs(songs, sort, plays).map { it.id }
+    private fun ids(sort: String, plays: Map<String, Int> = emptyMap()) = sortTracks(songs, sort, SortData(plays = { plays[it.id] ?: 0 })).map { it.id }
 
     @Test fun eachSort() {
         assertEquals(listOf("1", "2", "3"), ids("order"))
@@ -16,6 +16,6 @@ class SortSongsTest {
         assertEquals(listOf("2", "1", "3"), ids("artist"))   // by the lead artist; none: last
         assertEquals(listOf("3", "1", "2"), ids("album"))    // no album: last
         assertEquals(listOf("2", "3", "1"), ids("length"))   // longest first
-        assertEquals(listOf("3", "1", "2"), ids("plays", mapOf(songKey(songs[2]) to 9, songKey(songs[0]) to 2)))
+        assertEquals(listOf("3", "1", "2"), ids("plays", mapOf("3" to 9, "1" to 2)))
     }
 }

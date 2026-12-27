@@ -47,8 +47,8 @@ object QueueRules {
         if (index !in queue.indices) return queue
         val coming = queue.drop(index + 1)
         val first = listOf(queue[index]) + coming.filter { it.queued }
-        val seen = first.mapTo(HashSet()) { repeatKey(it) }
-        return first + shuffle(oneEach(queue.take(index) + coming.filter { !it.queued }).filter { repeatKey(it) !in seen })
+        val seen = Seen(first)
+        return first + shuffle(oneEach(queue.take(index) + coming.filter { !it.queued }).filter { it !in seen })
     }
 
     /** (8.4.9, the owner's) One song, one place in a list's queue: the same song twice in a playlist (your file and the
@@ -60,15 +60,34 @@ object QueueRules {
     }
     private val REPEAT_KEYS = Memo<Pair<String, String>, Pair<Pair<String, String>, String>>(50_000)
 
-    fun oneEach(tracks: List<Track>): List<Track> { val seen = HashSet<Any>(); return tracks.filter { seen.add(repeatKey(it)) } }
+    /** Songs already there, by [repeatKey]; two of one name are two songs when that's sure: another album and another length
+     *  (9.0.5, the owner's: tapping the "Clouds" demo played the other "Clouds", which came first in the list and was the
+     *  one kept). */
+    private class Seen(first: List<Track> = emptyList()) {
+        private val by = HashMap<Any, MutableList<StreamLibraryRules.Copy>>()
+        init { first.forEach { add(it) } }
+        operator fun contains(t: Track) = StreamLibraryRules.copyOf(t).let { c -> by[repeatKey(t)].orEmpty().any { StreamLibraryRules.same(it, c) } }
+        fun add(t: Track): Boolean { if (t in this) return false; by.getOrPut(repeatKey(t)) { ArrayList(1) } += StreamLibraryRules.copyOf(t); return true }
+    }
+
+    fun oneEach(tracks: List<Track>): List<Track> { val seen = Seen(); return tracks.filter { seen.add(it) } }
+
+    /** The list's queue with each song once, and where in it the song tapped (tracks[i]) is: always that very one, in its own
+     *  place; it's the others like it that are left out. */
+    fun tapped(tracks: List<Track>, i: Int): Pair<List<Track>, Int> {
+        if (i !in tracks.indices) return oneEach(tracks) to 0
+        val seen = Seen(listOf(tracks[i]))
+        val before = tracks.subList(0, i).filter { seen.add(it) }
+        return (before + tracks[i] + tracks.subList(i + 1, tracks.size).filter { seen.add(it) }) to before.size
+    }
 
     /** A queue kept from before (or come back to): what is still to come without the songs it already has earlier on
      *  (played, or playing now), or twice further on. What has played and the song playing stay as they are, and so do
      *  songs you queued by hand. */
     fun withoutRepeats(queue: List<Track>, index: Int): List<Track> {
         if (index !in queue.indices) return queue
-        val seen = queue.take(index + 1).mapTo(HashSet<Any>()) { repeatKey(it) }
-        val coming = queue.drop(index + 1).filter { it.queued || seen.add(repeatKey(it)) }
+        val seen = Seen(queue.take(index + 1))
+        val coming = queue.drop(index + 1).filter { it.queued || seen.add(it) }
         return if (coming.size == queue.size - index - 1) queue else queue.take(index + 1) + coming
     }
 

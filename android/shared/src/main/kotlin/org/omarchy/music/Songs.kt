@@ -55,35 +55,6 @@ fun fmtTotal(tracks: List<Track>): String {
     return if (m >= 60) "${m / 60} h ${m % 60} min" else "$m min"
 }
 
-/** How a playlist's songs can be listed: in the playlist's own order, or sorted. */
-val PLAYLIST_SORTS = linkedMapOf("order" to "Order", "title" to "Title", "artist" to "Artist", "album" to "Album",
-    "plays" to "Most played", "length" to "Length")
-
-/** tracks sorted by sort (one of PLAYLIST_SORTS; "order" leaves them be). plays: song key -> plays. */
-fun sortSongs(tracks: List<Track>, sort: String, plays: Map<Pair<String, String>, Int> = emptyMap()): List<Track> {
-    val lead = { t: Track -> norm(t.artist.split(",")[0]).ifEmpty { "~" } }   // no artist: last
-    val tie = compareBy<Track> { norm(it.title) }
-    return when (sort) {
-        "title" -> tracks.sortedWith(compareBy<Track>({ norm(it.title) }, { lead(it) }))
-        "artist" -> tracks.sortedWith(compareBy<Track>({ lead(it) }, { norm(it.album).ifEmpty { "~" } }).then(tie))
-        "album" -> tracks.sortedWith(compareBy<Track>({ norm(it.album).ifEmpty { "~" } }, { lead(it) }).then(tie))
-        "plays" -> { val n = tracks.associateWith { plays[PlaysApart.playKey(it)] ?: 0 }; tracks.sortedByDescending { n[it] ?: 0 } }   // (each once, not at each comparison)
-        "length" -> tracks.sortedByDescending { it.duration }
-        else -> tracks
-    }
-}
-
-/** tracks sorted by sort as [sortSongs] does, each song judged by what it is now (now gives a song as its tags stand
- *  today). A playlist keeps each song as it was when you put it in; a song since moved from a single into its album,
- *  or given a tidier artist name, was still sorted under the old one, apart from the album it now belongs to. The
- *  list's own songs come back, in the new order. */
-fun sortSongsAsNow(tracks: List<Track>, sort: String, plays: Map<Pair<String, String>, Int> = emptyMap(), now: (Track) -> Track): List<Track> {
-    if (sort !in PLAYLIST_SORTS || sort == "order") return tracks
-    // (each of today's copies is marked with its song's place in the list, to find the list's own song again)
-    val today = tracks.mapIndexed { i, t -> now(t).copy(id = i.toString()) }
-    return sortSongs(today, sort, plays).map { tracks[it.id.toInt()] }
-}
-
 /** Shuffle: every order equally likely (Fisher-Yates), from the system's secure random source,
  *  so no order of even a long playlist is out of reach the way it can be with a seeded one. */
 val SHUFFLE_RANDOM: kotlin.random.Random = SecureRandom().asKotlinRandom()

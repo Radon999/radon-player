@@ -16,28 +16,52 @@ import androidx.compose.runtime.setValue
 import org.omarchy.music.Music
 import org.omarchy.music.SORT_NAMES
 import org.omarchy.music.SortData
-import org.omarchy.music.sortNeedsPlays
+import org.omarchy.music.sortNeedsFacts
 
-// The Sort menu every tab has: a chip naming the sort, which opens the list of the sorts that tab has.
+// The Sort menu every list has: a drop-down naming the sort, which opens the list of sorts, and beside it which way it goes.
 
 /** tab's sort now (kept per tab), from options, default if none was picked. */
 fun sortNow(tab: String, options: List<String>, default: String = options.first()) = Music.sortOf(tab, default, options)
 
-/** "Sort: Recently added ▾": a tap lists the tab's sorts; the one picked is kept for the tab.
- *  names: other words for some of them (the "Default" of a list, say "Your order"). */
+/** "Sort: Recently added ▾" and, beside it, "↓ Newest first": a tap on the first lists the tab's sorts, on the second turns
+ *  the list round. What's picked is kept for the tab. names: other words for some of them (a list's own order, say "Your
+ *  order"; "order way" and "order-desc way": which way round that is, see [newestFirst]). */
 @Composable
 fun SortMenu(tab: String, options: List<String>, default: String = options.first(), names: Map<String, String> = emptyMap()) {
+    SortDrop(sortNow(tab, options, default), options, names) { Music.setSort(tab, it) }
+}
+
+/** The names of a list whose own order is the newest first (Recently played, Favorites…), by what that order is of. */
+fun newestFirst(name: String) = mapOf("order" to name, "order way" to "Newest first", "order-desc way" to "Oldest first")
+
+/** (9.0.5, the owner's) The Sort drop-down itself, the same on every list: now, and pick for another. */
+@Composable
+fun SortDrop(now: String, options: List<String>, names: Map<String, String> = emptyMap(), pick: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
-    val now = sortNow(tab, options, default)
-    fun name(k: String) = names[k] ?: SORT_NAMES[k] ?: k
+    // (a list's own order named by the list: "Your order", whichever way it goes)
+    fun named(k: String, usual: String) = names[k] ?: names[org.omarchy.music.sortFlipped(k)] ?: usual
+    val by = org.omarchy.music.sortBy(now)
+    fun wayOf(k: String) = names["$k way"] ?: org.omarchy.music.sortWay(k)
+    val turned = "order way" in names   // (a list whose own order is the newest first: that is descending)
+    fun up(k: String) = org.omarchy.music.sortGoesUp(k) != (turned && k.startsWith("order"))
+    fun arrow(k: String) = if (up(k)) "↑" else "↓"
+    val way = wayOf(now)
     Box {
-        Chip("Sort: ${name(now)} ▾", false) { open = true }
+        Chip("Sort: ${named(now, SORT_NAMES[now] ?: now)} ▾", false) { open = true }
         DropdownMenu(open, { open = false }, containerColor = C.light) {
-            options.forEach { k ->
-                DropdownMenuItem({ Text((if (k == now) "✓  " else "     ") + name(k), style = T.body) }, { open = false; Music.setSort(tab, k) })
+            // Which way round first, then what by
+            if (way.isNotEmpty() && by != null) {
+                listOf(by.up, by.down).sortedByDescending { up(it) }.forEach { k ->
+                    DropdownMenuItem({ Text((if (k == now) "✓  " else "     ") + "${arrow(k)} ${if (up(k)) "Ascending" else "Descending"} · ${wayOf(k)}", style = T.body) }, { open = false; pick(k) })
+                }
+                androidx.compose.material3.HorizontalDivider(color = C.line)
+            }
+            options.mapNotNull { org.omarchy.music.sortBy(it) }.distinct().forEach { b ->
+                DropdownMenuItem({ Text((if (b === by) "✓  " else "     ") + named(b.first, b.menu), style = T.body) }, { open = false; if (b !== by) pick(b.first) })
             }
         }
     }
+    if (way.isNotEmpty()) Chip("${arrow(now)} $way", false) { pick(org.omarchy.music.sortFlipped(now)) }
 }
 
 /** "Select all" beside Sort and Show on a list of songs: picks every song listed (what Show left, not the ones it
@@ -204,12 +228,12 @@ fun MoodFace(right: Boolean, size: androidx.compose.ui.unit.Dp, modifier: androi
 }
 private val MOOD_RIGHT_GREEN = androidx.compose.ui.graphics.Color(0xFF2EAD4B)
 
-/** items sorted by work, given what the sort needs; sorts by your plays are worked out away from the screen
- *  (the list stays as it was until they're ready). */
+/** items sorted by work, given what the sort needs; sorts that look something up (plays, year…) are worked out away from the
+ *  screen (the list stays as it was until they're ready). */
 @Composable
-fun <T> rememberSorted(items: List<T>, sort: String, work: (SortData) -> List<T>): List<T> {
-    if (!sortNeedsPlays(sort)) return remember(items, sort) { runCatching { work(SortData.NONE) }.getOrDefault(items) }
-    val out by produceState(items, items, sort) {
+fun <T> rememberSorted(items: List<T>, sort: String, away: Boolean = sortNeedsFacts(sort), work: (SortData) -> List<T>): List<T> {
+    if (!away) return remember(items, sort) { runCatching { work(Music.sortData(sort)) }.getOrDefault(items) }
+    val out by produceState(items, items, sort, org.omarchy.music.PlaySorts.stamp(sort)) {
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
             runCatching { work(Music.sortData(sort)) }.getOrDefault(items)
         }

@@ -409,7 +409,7 @@ object Dj {
     fun played(tracks: List<Track>) {
         val text = synchronized(recentLock) {
             val q = recent()
-            for (t in tracks.distinctBy { songKey(it) }) {
+            for (t in tracks.let(StreamLibraryRules::once)) {
                 q += TrackKey.of(t).entry()
             }
             while (q.size > SONG_GAP) q.removeFirst()
@@ -763,12 +763,12 @@ object Dj {
         val t0 = now().toLong()
         // Songs you've played that aren't files (streams): judged by their artists' tags, a few artists at a time.
         val streamed = (taste.recent + taste.hour + taste.all.take(150))
-            .filter { it.file.isNullOrEmpty() && runCatching { Moods.of(it) }.getOrNull() == null }.distinctBy { songKey(it) }
+            .filter { it.file.isNullOrEmpty() && runCatching { Moods.of(it) }.getOrNull() == null }.let(StreamLibraryRules::once)
         var lookups = 0
         for (group in if (only != null) listOf(only.split("+")) else timedMoods(MoodTally.moodOrder(Moods.ALL, said(MOODMIX_HISTORY))).map { listOf(it) }) {
             val mood = group[0]
             // Known: your songs in the moods (or the ones you picked to play from), those not played lately first
-            val mine = (pool?.filter { s -> Moods.all(s).any { it in group } } ?: group.flatMap { Moods.songs(it) }.distinctBy { songKey(it) })
+            val mine = (pool?.filter { s -> Moods.all(s).any { it in group } } ?: group.flatMap { Moods.songs(it) }.let(StreamLibraryRules::once))
             var have = ok(taste, mine).filter { songKey(it) !in used }.shuffled().sortedBy { (t0 - lastPlayed(taste, it)) < 7 * 86_400L }
             if (pool == null && have.size < 6) {
                 val more = streamed.filter { s ->
@@ -843,7 +843,7 @@ object Dj {
         val extra = if (!everything) emptyList() else runCatching { Music.favorites.tracks().take(60) }.getOrDefault(emptyList()) +
             loops.values.sortedByDescending { it.n }.take(20).map { Music.mineOf(it.track) }
         val long = (taste.all.take(150).filter { playsOf(taste, it) > 0 && t - lastPlayed(taste, it) < 365 * 86_400L } + extra)
-            .filter { songKey(it) !in latelyKeys }.distinctBy { songKey(it) }
+            .filter { songKey(it) !in latelyKeys }.let(StreamLibraryRules::once)
         val phase = taste.habits?.phase.orEmpty()
         fun cand(s: Track, lately: Boolean): NewMusicRules.SeedCand<Track> {
             val (skips, full) = runCatching { Music.songStats.get(s) }.getOrDefault(0 to 0)
@@ -924,7 +924,7 @@ object Dj {
      *  not know"), the ones that fit you best likelier. */
     private fun setLike(taste: Taste): Pair<List<Track>, String>? {
         val known = known(taste) + used
-        val seeds = (listOfNotNull(Music.current()?.takeIf { Signals.djMay(it) }) + seeds(taste, 3)).distinctBy { songKey(it) }
+        val seeds = (listOfNotNull(Music.current()?.takeIf { Signals.djMay(it) }) + seeds(taste, 3)).let(StreamLibraryRules::once)
         for (seed in seeds.take(4)) for (key in services()) {
             val got = radio(seed, key).filter { songKey(it) != songKey(seed) && newToYou(it, known) }
             val songs = pick(Signals.djNew(seed, got).take(25), SET, used)
@@ -1429,7 +1429,7 @@ object Dj {
             val theirs = byArtist[norm(a)].orEmpty().filter { songKey(it) !in used }.sortedByDescending { playsOf(taste, it) }
             val hits = pick(theirs.take(10), 3, used)
             val deep = pick(theirs.drop(10).ifEmpty { theirs.drop(3) }.shuffled(), 2, used + hits.map { songKey(it) })
-            val songs = (hits + deep).distinctBy { songKey(it) }
+            val songs = (hits + deep).let(StreamLibraryRules::once)
             if (songs.size < 4) continue
             val s = songs[0]
             remember(SPOT_HISTORY, norm(a), keep = 60)
@@ -1772,7 +1772,7 @@ object Dj {
         val to = if (j.to == j.from) emptyList() else pick(moodSongs(taste, j.to).take(40), 5, used)
         val songs = if (j.to == j.from) arc(from + pick(moodSongs(taste, j.from).take(60), 3, used + from.map { songKey(it) }))
             else MoodSetRules.journey(from, to, { energyOf(it) }, SET) { songKey(it) }
-        return songs.distinctBy { songKey(it) }.takeIf { it.size >= 3 }
+        return songs.let(StreamLibraryRules::once).takeIf { it.size >= 3 }
     }
 
     /** What you said you feel ("I'm stressed", "pump me up"), as a journey of your songs; null when it says no feeling
@@ -2276,7 +2276,7 @@ object Dj {
     private fun allowed(pool: List<Track>): List<Track> = pool.filter { inScope(it) && Signals.djMay(it) }
 
     private fun mostFirst(ranked: List<Track>): List<Track> {
-        val all = ranked.distinctBy { songKey(it) }
+        val all = ranked.let(StreamLibraryRules::once)
         val (fresh, lately) = all.partition { !isUsed(it, used) }
         return (fresh + lately).take(SET)
     }
@@ -2298,7 +2298,7 @@ object Dj {
      *  by all-time plays, most played first, whether or not they've played lately. */
     private fun setTopBy(taste: Taste, artist: String, n: Int): Pair<List<Track>, String>? {
         val songs = allowed(taste.all.filter { byArtist(it, artist) && playsOf(taste, it) > 0 })
-            .sortedByDescending { playsOf(taste, it) }.distinctBy { songKey(it) }.take(n.coerceIn(1, 50))
+            .sortedByDescending { playsOf(taste, it) }.let(StreamLibraryRules::once).take(n.coerceIn(1, 50))
         if (songs.isEmpty()) return null
         val who = WholeArtists.lead(songs[0].artist)
         return songs to say("topby",
@@ -2312,7 +2312,7 @@ object Dj {
      *  even if it means playing the same ones again") Always the top ones, played lately or not. */
     private fun setLoopsBy(taste: Taste, artist: String): Pair<List<Track>, String>? {
         val counts = loopTracks().filter { byArtist(it.first, artist) }.sortedByDescending { it.second }
-        val songs = allowed(counts.map { it.first }).distinctBy { songKey(it) }.take(SET)
+        val songs = allowed(counts.map { it.first }).let(StreamLibraryRules::once).take(SET)
         if (songs.size < 3) return null
         val who = WholeArtists.lead(songs[0].artist)
         return songs to say("loopsby",

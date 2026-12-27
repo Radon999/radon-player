@@ -292,7 +292,8 @@ object YourFolders {
         val src = sources[MusicFolderRules.streamFrom(Music.searchIn, sources["tidal"]?.signedIn == true)] ?: sources["ytm"]
         if (src == null) { toast("“${t.title}” isn't on this ${org.omarchy.music.ui.DEVICE}: still connecting to the services"); return }
         Music.status = "Finding “${t.title}”…"
-        Music.bg({ Music.matchSong(src, t.artist, t.title, t.duration.toInt()).first }) { found, _ ->
+        // (9.0.5) never the other song of its name: another album and another length is another song
+        Music.bg({ Music.matchSong(src, t.artist, t.title, t.duration.toInt()).first?.takeIf { StreamLibraryRules.fits(it, t) } }) { found, _ ->
             if (Music.index != at) return@bg
             Music.status = ""
             if (found != null) swap(found)

@@ -9,6 +9,7 @@ class PlaySortsTest {
         assertEquals("artist", PlaySorts.pick("artist", "title", listOf("title", "artist")))
         assertEquals("a sort the tab does not have: its usual one", "title", PlaySorts.pick("plays", "title", listOf("title", "artist")))
         assertEquals("title", PlaySorts.pick(null, "title", listOf("title", "artist")))
+        assertEquals("an artist's releases sorted by year, kept from before 9.0.5", "year-old", PlaySorts.pick("created-old", "order", groupSorts(true)))
     }
 
     @Test fun aSongsPlaysHereAndInTheStatsAreNotAddedUp() {

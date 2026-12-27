@@ -218,7 +218,7 @@ object DjDirector {
             // Only my songs: never a stream, whatever the set found (Dj.build has kept them out already, see queueable)
             .filter { queueable(it) }
             // (two songs of the set that are one copy of yours, a stream and your file of it: once)
-            .distinctBy { it.id }.distinctBy { songKey(it) }
+            .distinctBy { it.id }.let(StreamLibraryRules::once)
         Dj.played(b.songs + songs)   // none again for the next 300 songs
         Dj.commit(b.id)   // it's played: its kind has had its turn, its fact is told (held till now, see Dj.Hold)
         Dj.queuedAs(b.id, n)

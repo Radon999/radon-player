@@ -230,16 +230,23 @@ object MostPlayed {
     @Volatile var viewing = "top"
     fun viewed(period: String): List<Track> = songsFor(viewing, period)
 
-    /** A list in the order its Sort says: by plays (as it comes), or by title or artist. Kept for the list last sorted,
-     *  so a long one isn't sorted again each time the screen is drawn. */
-    val SORTS = listOf("plays", "plays-least", "title", "title-desc", "artist", "artist-desc")
-    @Volatile private var sortedMade: Triple<List<Track>, String, List<Track>>? = null
-    fun sorted(list: List<Track>, sort: String): List<Track> {
-        if (sort == "plays") return list
-        sortedMade?.let { if (it.first === list && it.second == sort) return it.third }
-        val out = if (sort == "plays-least") list.asReversed().toList() else sortTracks(list, sort)
-        sortedMade = Triple(list, sort, out)
-        return out
+    /** (the main thread) A list in the order its Sort says: by plays in its period (as it comes), or as any list of songs. */
+    fun sorted(list: List<Track>, sort: String): List<Track> =
+        if (sort == "plays") list else SortedLists.of("most-played", list, sort) { d -> sortedNow(list, sort, d) }
+    /** (any thread, blocking) The same, worked out here and now. */
+    fun sortedNow(list: List<Track>, sort: String, d: SortData = SortData.NONE): List<Track> = when (sort) {
+        "plays" -> list
+        "plays-least" -> list.asReversed().toList()
+        else -> sortTracks(list, sort, if (d === SortData.NONE) PlaySorts.data(sort) else d)
+    }
+    /** Top albums or artists by the same Sort as the songs' (a song's title or album is the group's name). facts: made for
+     *  each sort anew, away from the screen; plays are the period's. */
+    fun <T> sortedGroups(key: String, list: List<T>, sort0: String, artists: Boolean = false, facts: () -> (T) -> GroupFacts): List<T> {
+        val by = sortBy(sort0)?.up
+        val desc = sort0.endsWith("-desc")
+        val sort = if (by in setOf("title", "album", "folder") || (artists && by == "artist")) (if (desc) "name-desc" else "name") else sort0
+        return if (sort == "plays") list else SortedLists.of(key, list, sort, away = sort !in setOf("name", "name-desc", "artist", "artist-desc", "plays-least", "random")) { d ->
+            if (sort == "plays-least") list.asReversed().toList() else sortGroups(list, sort, d, facts()) }
     }
 
     /** The plays given to songs you separated (Cut/Separate…, "give the new song this song's plays"): counted for

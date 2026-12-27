@@ -54,7 +54,7 @@ object Remembered {
         searchIn = st.search_in.takeIf { it in SEARCH_IN } ?: "tidal"
         dj = st.dj
         apiKeys = st.api_keys.filterKeys { it in API_KEYS }
-        playlistSort = st.playlist_sort.takeIf { it in PLAYLIST_SORTS } ?: "order"
+        playlistSort = st.playlist_sort.takeIf { it in SORT_NAMES } ?: "order"
         tabSorts.clear(); tabSorts.putAll(st.tab_sorts.filterValues { it in SORT_NAMES })
         tabPicks.clear(); tabPicks.putAll(RememberedRules.tabPicks(st.tab_picks))
         browseLocal = st.browse_local

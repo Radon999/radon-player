@@ -75,6 +75,9 @@ object StreamLibraryRules {
         operator fun contains(t: Track) = copyOf(t).let { c -> of(key(t)).any { same(copyOf(it), c) } }
     }
 
+    /** (9.0.5) A list with each song once, two different songs of one name both kept. */
+    fun once(tracks: List<Track>): List<Track> = Songs().let { s -> tracks.filter { s.add(it) } }
+
     /** (9.0.4) The key a copy's moods are kept by, base ([moodKey]) being the song's own: that one belongs to the copy it
      *  was first used for (owner; null: nobody yet); another song of the same name has its album added. */
     fun moodKeyFor(base: String, c: Copy, owner: Copy?): String =

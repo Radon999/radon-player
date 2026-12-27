@@ -8,7 +8,7 @@ object PlaylistSortRules {
 
     fun parse(text: String): Map<String, String> = text.split('\n').mapNotNull { l ->
         val i = l.indexOf('\t'); if (i <= 0) null else l.substring(0, i) to l.substring(i + 1).trim()
-    }.filter { it.second in PLAYLIST_SORTS }.toMap()
+    }.filter { it.second in SORT_NAMES }.toMap()
 
     fun write(m: Map<String, String>): String = m.entries.toList().takeLast(KEEP).joinToString("\n") { "${it.key}\t${it.value}" }
 

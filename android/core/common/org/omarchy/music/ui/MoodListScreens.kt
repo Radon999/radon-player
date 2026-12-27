@@ -29,8 +29,8 @@ import org.omarchy.music.sortGroups
 // ☰ › Mood lists: a playlist per mood, each with your songs in that mood as they were when it was made or last
 // refreshed (MoodLists). The list looks and works like Smart playlists (Select, Sort, list or grid); one opens like a playlist.
 
-/** The tab's sorts: the moods' own order, name, how many songs, recently refreshed. */
-private val MOODLIST_SORTS = listOf("order", "name", "name-desc", "songs", "songs-least", "updated")
+/** The tab's sorts: the moods' own order, or any a list of lists has. */
+private val MOODLIST_SORTS = org.omarchy.music.groupSorts(withOrder = true, changed = true)
 private val MOODLIST_SORT_NAMES = mapOf("order" to "Mood order", "updated" to "Recently refreshed")
 
 private fun moodPin(mood: String) = Pin("mood", mood, mood)
@@ -55,20 +55,22 @@ internal fun LazyListScope.moodLists(ui: Ui) {
     if (open != null) { moodListOpen(ui, open); return }
     val all = Moods.ALL.map { it to MoodLists.songs(it) }
     val sort = sortNow("moodlists", MOODLIST_SORTS)
-    val shown = sortGroups(all.filter { fits(ui, it.first) }, sort) { (mood, songs) ->
-        GroupFacts(mood, songs = songs, updated = MoodLists.refreshed(mood)) }.let { l -> ranked(ui, l) { it.first } }
+    val fitting = all.filter { fits(ui, it.first) }
+    val shown = org.omarchy.music.SortedLists.of("moodlists", fitting, sort, extra = MoodLists.version) { d -> sortGroups(fitting, sort, d) { (mood, songs) ->
+        GroupFacts(mood, songs = songs, updated = MoodLists.refreshed(mood)) } }.let { l -> ranked(ui, l) { it.first } }
     val picking = ui.pickingIn("moodlists")
     val picked = ui.albumsPicked
     fun menu(mood: String, songs: List<Track>) {
         if (picking) { picked[mood] = songs; return }
-        val sorted = Music.sortedPlaylist(songs)
+        // (as the list shows them: its own sort, worked out away from the screen when it has to be)
+        fun then(use: (List<Track>) -> Unit) = Music.bg({ Music.sortedPlaylist(songs, "mood:$mood", wait = true) }) { l, _ -> use(l ?: songs) }
         ui.choices = mood to listOfNotNull(
             "Refresh" to { MoodLists.refresh(listOf(mood)) },
-            if (sorted.isNotEmpty()) "Play" to { Music.playList(sorted) } else null,
-            if (sorted.isNotEmpty()) "Shuffle" to { Music.playList(sorted, shuffled = true) } else null,
+            if (songs.isNotEmpty()) "Play" to { then { Music.playList(it) } } else null,
+            if (songs.isNotEmpty()) "Shuffle" to { then { Music.playList(it, shuffled = true) } } else null,
             pinChoice(moodPin(mood)),
-            if (sorted.isNotEmpty()) "Select" to { ui.startPick("moodlists", mood, songs) } else null,
-            if (sorted.isNotEmpty()) "Export" to { ui.exportFor = mood to sorted } else null)
+            if (songs.isNotEmpty()) "Select" to { ui.startPick("moodlists", mood, songs) } else null,
+            if (songs.isNotEmpty()) "Export" to { then { ui.exportFor = mood to it } } else null)
     }
     fun tapList(mood: String, songs: List<Track>) {
         if (picking) { if (mood in picked) picked.remove(mood) else picked[mood] = songs; return }
@@ -127,5 +129,5 @@ private fun LazyListScope.moodListOpen(ui: Ui, mood: String) {
     if (sorted.isEmpty()) item {
         Empty(if (MoodLists.busy) "Making it…" else "No songs in it yet",
             "Songs get their moods in the Moods tab (Scan moods). Once some are ${Moods.adjective(mood)}, tap Refresh.")
-    } else { item { PlaylistSortChips("mood:$mood", ui, sorted) }; tracks(sorted, ui, "mood", fav = playlistFavKey("mood:$mood")) }
+    } else { item { PlaylistSortRow("mood:$mood", ui, sorted) }; tracks(sorted, ui, "mood", fav = playlistFavKey("mood:$mood")) }
 }

@@ -35,4 +35,28 @@ class QueueRepeatsTest {
         assertEquals(3, r.size)
         assertEquals(r.size, r.map { it.title }.toSet().size)
     }
+
+    // (9.0.5, the owner's) "Clouds", a demo, and "Clouds" from the Evolve sessions: tapping the demo played the other
+    private val evolve = Track("e", "file", "Clouds", "Imagine Dragons", album = "Evolve Sessions", duration = 201.0)
+    private val demo = Track("d", "file", "Clouds", "Imagine Dragons", album = "Demos", duration = 252.0)
+    private val other = song("o", "Other")
+
+    @Test fun twoSongsOfOneNameAreBothInTheQueue() {
+        val list = listOf(evolve, other, demo)
+        for (i in list.indices) {
+            val (q, at) = QueueRules.tapped(list, i)
+            assertEquals(list[i].id, q[at].id); assertEquals(3, q.size)
+        }
+        assertEquals("Next leaves the second one in", 3, QueueRules.withoutRepeats(list, 0).size)
+        assertEquals(setOf("e", "o", "d"), QueueRules.reshuffled(list, 0) { it.reversed() }.map { it.id }.toSet())
+    }
+
+    @Test fun theOneTappedIsAlwaysTheOneThatPlays() {
+        // The same song three times (nothing tells them apart): the tapped one stays, in its place, the others go
+        val list = listOf(song("1", "A"), song("2", "B"), song("3", "A"), song("4", "C"), song("5", "A"))
+        val (q, at) = QueueRules.tapped(list, 2)
+        assertEquals("3", q[at].id)
+        assertEquals(listOf("2", "3", "4"), q.map { it.id })
+        assertEquals(0, QueueRules.tapped(emptyList(), 0).second)
+    }
 }

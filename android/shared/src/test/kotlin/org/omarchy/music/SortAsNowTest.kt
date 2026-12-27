@@ -16,7 +16,7 @@ class SortAsNowTest {
     private val now = { x: Track -> today[x.id] ?: x }
 
     @Test fun byAlbumASongSitsWithTheAlbumItIsInNow() {
-        assertEquals("as it was: the two sit apart from their releases", listOf("1", "3", "2", "4", "5"), sortSongs(kept, "album").map { it.id })
+        assertEquals("as it was: the two sit apart from their releases", listOf("1", "3", "2", "4", "5"), sortTracks(kept, "album").map { it.id })
         val sorted = sortSongsAsNow(kept, "album", now = now)
         assertEquals(listOf("trees", "Western Medicine", "deleted scenes", "the comedown", "Barely"), sorted.map { it.title })
         assertSame("the playlist's own songs come back, not today's copies", kept[3], sorted[1])
@@ -31,7 +31,8 @@ class SortAsNowTest {
     @Test fun byArtistAndByPlaysGoByTodayToo() {
         assertEquals("one artist, however it was written then", listOf("b?", "b?", "b? Sides", "b? Sides", "words that end with wh(y)"),
             sortSongsAsNow(kept, "artist", now = now).map { now(it).album })
-        val plays = mapOf(songKey(t("x", "Western Medicine", "", "HOAX")) to 9)
-        assertEquals("4", sortSongsAsNow(kept, "plays", plays, now).first().id)
+        val d = SortData(plays = { if (it.title == "Western Medicine" && it.album == "b?") 9 else 0 })
+        assertEquals("4", sortSongsAsNow(kept, "plays", d, now).first().id)
+        assertEquals("and last when it's the least played first", "4", sortSongsAsNow(kept, "plays-least", d, now).last().id)
     }
 }

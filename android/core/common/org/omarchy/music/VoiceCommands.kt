@@ -464,7 +464,7 @@ object VoiceCommands {
         val who = WholeArtists.lead(t.artist)
         bg({
             val keys = runCatching { Dj.used }.getOrDefault(emptySet())   // (none of the last 300 played, when there are enough)
-            val all = Music.mySongs().filter { it.id != t.id && Music.creditsArtist(it, who) }.distinctBy { songKey(it) }
+            val all = Music.mySongs().filter { it.id != t.id && Music.creditsArtist(it, who) }.let(StreamLibraryRules::once)
             val fresh = all.filter { !(TrackKey.of(it) inAny keys) }
             (if (fresh.size >= 5) fresh else all).shuffled().take(15)
         }) { songs ->

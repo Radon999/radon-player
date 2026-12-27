@@ -106,7 +106,7 @@ fun AlbumsTab(ui: Ui, kind: String = "albums") {
     val split = kind == "albums" && !searching
     val bigAlbums = kind == "albums" && ui.albumsLow.not()
     val sized = if (!split || ui.albumsAll) all else all.filter { (_, songs) -> if (ui.albumsLow) songs.size <= LOW_COUNT else songs.size > LOW_COUNT }
-    val sorts = if (singles) org.omarchy.music.GROUP_SORTS - setOf("songs", "songs-least") else org.omarchy.music.GROUP_SORTS
+    val sorts = org.omarchy.music.groupSorts(withOrder = false, artist = true)
     val sort = sortNow(kind, sorts)
     val fitting = sized.filter { fits(ui, it.first.title, it.first.sub) }
     val albums = rememberSorted(fitting, sort) { d ->
@@ -905,7 +905,7 @@ fun ArtistFoldersView(ui: Ui, viewMenu: @Composable () -> Unit) {
 }
 
 /** Genres' and Folders' sorts: as they come (Default), or any of these. */
-private val GROUPS_SORTS = listOf("order") + (org.omarchy.music.GROUP_SORTS - setOf("artist", "artist-desc"))
+private val GROUPS_SORTS = org.omarchy.music.groupSorts(withOrder = true)
 
 /** Genres or Folders, as their Sort menu says. */
 @Composable
@@ -1002,14 +1002,14 @@ fun SongsPage(ui: Ui, page: Ui.Page.Songs) {
     val periodPlays = page.kind == "mood-plays"
     val list = favShown(tab, page.tracks)
     val songs = rememberSorted(list, sort) { d ->
-        org.omarchy.music.sortTracks(list, sort, if (periodPlays) org.omarchy.music.SortData(plays = { it.plays }, last = d.last) else d)
+        org.omarchy.music.sortTracks(list, sort, if (periodPlays && sort.startsWith("plays")) org.omarchy.music.SortData(plays = { it.plays }) else d)
     }
     PlaceColumn(Modifier.fillMaxSize()) {
         item {
             ListActions(songs, onDj = { ui.djFrom(Dj.From("songs", name = page.title, songs = list)) },
                 pin = if (page.id.isNotEmpty() && page.kind in setOf("genre", "folder")) Pin(page.kind, page.id, page.title) else null)
-            Row(Modifier.padding(horizontal = 10.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                SortMenu(tab, sorts, names = if (periodPlays) mapOf("order" to "Most played") else emptyMap())
+            Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 10.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                SortMenu(tab, sorts, names = if (periodPlays) mapOf("order" to "Most played in this time", "order way" to "Most first", "order-desc way" to "Least first") else emptyMap())
                 FavMenu(tab)
                 SelectAll(ui, songs)
             }
@@ -1368,16 +1368,16 @@ fun FlacTab(ui: Ui, bits: Int) {
         return
     }
     val formats = remember(all) { all.associate { it.first.id to it.second } }
-    val sorts = org.omarchy.music.songSorts(true, extra = listOf("rate", "rate-low"))
+    val sorts = org.omarchy.music.songSorts(true)
     val sort = sortNow("flac$bits", sorts)
     val plain = favShown("flac$bits", remember(all) { all.map { it.first } })
-    val songs = rememberSorted(plain, sort) { d -> org.omarchy.music.sortTracks(plain, sort, d) { t -> formats[t.id]?.rate ?: 0 } }
+    val songs = rememberSorted(plain, sort) { d -> org.omarchy.music.sortTracks(plain, sort, d) }
     PlaceColumn(Modifier.fillMaxSize()) {
         item {
             ListActions(songs, onDj = { ui.djFrom(Dj.From("songs", name = "$bits-bit FLACs", songs = songs)) })
             Section("${all.size} $bits-BIT FLAC${if (all.size != 1) "S" else ""}" +
                 (reading?.let { " · READING ${it.first} OF ${it.second}" } ?: ""))
-            Row(Modifier.padding(horizontal = 10.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { SortMenu("flac$bits", sorts); FavMenu("flac$bits"); SelectAll(ui, songs) }
+            Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 10.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { SortMenu("flac$bits", sorts); FavMenu("flac$bits"); SelectAll(ui, songs) }
         }
         favNone("flac$bits", songs)
         tracks(songs, ui, "flac$bits") { t -> formats[t.id]?.let { org.omarchy.music.FlacDepths.label(it) } ?: "" }
@@ -1402,15 +1402,15 @@ fun FileTypeTab(ui: Ui, key: String) {
         return
     }
     val formats = remember(all) { all.associate { it.first.id to it.second } }
-    val sorts = org.omarchy.music.songSorts(true, extra = listOf("rate", "rate-low"))
+    val sorts = org.omarchy.music.songSorts(true)
     val sort = sortNow(key, sorts)
     val plain = favShown(key, remember(all) { all.map { it.first } })
-    val songs = rememberSorted(plain, sort) { d -> org.omarchy.music.sortTracks(plain, sort, d) { t -> formats[t.id]?.rate ?: 0 } }
+    val songs = rememberSorted(plain, sort) { d -> org.omarchy.music.sortTracks(plain, sort, d) }
     PlaceColumn(Modifier.fillMaxSize()) {
         item {
             ListActions(songs, onDj = { ui.djFrom(Dj.From("songs", name = name, songs = songs)) })
             Section("${all.size} ${name.uppercase()}" + (reading?.let { " · READING ${it.first} OF ${it.second}" } ?: ""))
-            Row(Modifier.padding(horizontal = 10.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { SortMenu(key, sorts); FavMenu(key); SelectAll(ui, songs) }
+            Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 10.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { SortMenu(key, sorts); FavMenu(key); SelectAll(ui, songs) }
         }
         favNone(key, songs)
         tracks(songs, ui, key) { t -> formats[t.id]?.let { org.omarchy.music.FlacDepths.mark(it) } ?: "" }
@@ -1470,8 +1470,8 @@ fun DownloadsTab(ui: Ui) {
         item {
             ListActions(songs, onDj = { ui.djFrom(Dj.From("songs", name = "Downloads", songs = songs)) })
             Section("%,d SONG%s".format(songs.size, if (songs.size != 1) "S" else ""))
-            Row(Modifier.padding(horizontal = 10.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                SortMenu("downloads", sorts, names = mapOf("order" to "Newest download first"))
+            Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 10.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { SortMenu("downloads", sorts, names = newestFirst("When downloaded")) }
                 Spacer(Modifier.width(6.dp))
                 FavMenu("downloads")
                 Spacer(Modifier.width(6.dp))

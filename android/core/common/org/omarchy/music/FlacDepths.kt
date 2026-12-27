@@ -45,6 +45,14 @@ object FlacDepths {
         return f.kind.uppercase() + if (f.bits > 0 && f.kind in setOf("flac", "wav", "aiff", "aif")) " ${f.bits}" else ""
     }
 
+    /** How good a file sounds, for Sort › Sound quality: the lossless ones above the rest, then bits and sample rate; 0: not
+     *  read yet, or not a file here. */
+    fun rank(uri: String?): Double {
+        load()
+        val f = known[uri ?: return 0.0] ?: return 0.0
+        return (if (f.kind in setOf("flac", "wav", "aiff", "aif", "alac", "dsf")) 1e9 else 1.0) + f.bits * 1e6 + f.rate
+    }
+
     /** Your FLACs of bits per sample (24 or 32), with their formats, the highest sample rate first. */
     fun songs(bits: Int): List<Pair<Track, Format>> {
         load()

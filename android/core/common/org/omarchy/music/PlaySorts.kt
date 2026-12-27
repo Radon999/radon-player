@@ -8,15 +8,43 @@ object PlaySorts {
     fun of(tab: String, default: String, allowed: List<String>): String = pick(Music.tabSorts[tab], default, allowed)
     fun set(tab: String, sort: String) { Music.tabSorts[tab] = sort; Music.saveState() }
 
-    /** The sort a tab uses: the one kept for it when the tab allows it, else the tab's usual one. */
-    fun pick(kept: String?, default: String, allowed: List<String>): String = kept?.takeIf { it in allowed } ?: default
+    /** The sort a tab uses: the one kept for it when the tab allows it, else the tab's usual one. (Before 9.0.5 a release's
+     *  year was kept as "created".) */
+    fun pick(kept: String?, default: String, allowed: List<String>): String {
+        val k = if (kept in setOf("created", "created-old") && kept !in allowed) kept!!.replace("created", "year") else kept
+        return k?.takeIf { it in allowed } ?: default
+    }
 
-    /** (blocking) What sorting by plays needs: how often you played each song, and when last. */
+    /** (blocking) What the sort needs to know of each song ([SortData]): how often you played it, when last, its year… Each
+     *  is asked of your own copy of the song, where you have one. */
     fun data(sort: String): SortData {
-        if (!sortNeedsPlays(sort)) return SortData.NONE
-        val counts = runCatching { counts() }.getOrDefault(emptyMap())
+        if (sort.startsWith("album") || sort.startsWith("artist")) return PLACES
+        if (!sortNeedsFacts(sort)) return SortData.NONE
+        val counts = if (sort.startsWith("plays")) runCatching { counts() }.getOrDefault(emptyMap()) else emptyMap()
         val last = if (sort.startsWith("played")) runCatching { TasteService.lastHeardOf() }.getOrNull() else null
-        return SortData(plays = { counts[PlaysApart.playKey(it)] ?: it.plays }, last = { last?.invoke(it) ?: 0L })
+        fun <R> own(none: R, of: (Track) -> R): (Track) -> R = { t -> runCatching { of(Music.localOf(t)) }.getOrDefault(none) }
+        fun mine(t: Track) = t.isFile || Music.lib.has(t.id)
+        return SortData(
+            plays = { counts[PlaysApart.playKey(it)] ?: it.plays }, last = { last?.invoke(it) ?: 0L },
+            year = own(0) { SongYears.of(it) },
+            genre = own("") { t -> if (mine(t)) Music.genreOf(t).takeIf { it != ReleaseTabRules.UNKNOWN_GENRE }.orEmpty() else "" },
+            fav = { t -> if (t.source == SoundCloud.KEY) t.id in Music.liked else Music.favorites.has(t) },
+            skips = { Music.songStats.get(it).first }, heard = { Music.songStats.get(it).second },
+            energy = own(0) { t -> if (Moods.sound(t) == null && Moods.of(t) == null) 0 else Moods.energy(t) },
+            tempo = own(0.0) { t -> Moods.sound(t)?.bpm?.toDouble() ?: 0.0 },
+            quality = own(0.0) { t -> FlacDepths.rank(Music.lib.items[t.id]?.file ?: t.file) },
+            folder = own("") { t -> if (mine(t)) Music.folderOf(t) else "" })
+    }
+    /** Where each song is on its album, as your files say (disc, then track): an album's songs in its order. */
+    private val PLACES = SortData(place = { t -> t.file?.let { Music.local.extras[it] }?.let { it.disc * 1000 + it.track } ?: 0 })
+
+    /** What a sort's outcome goes by, besides the list: when it changes, the list is sorted again. */
+    internal fun stamp(sort: String): List<Any?> = listOf(Music.musicVersion, Music.savedVersion, nowVer) + when (sortBy(sort)?.first) {
+        "plays", "played" -> listOf(System.identityHashCode(Stats.songs))
+        "year" -> listOf(SongYears.version)
+        "rate" -> listOf(FlacDepths.version)
+        "energy", "tempo" -> listOf(Moods.version)
+        else -> emptyList()
     }
 
     /** song key -> how often you played it: the stats (Last.fm and Spotify too), else the plays here. */
@@ -65,10 +93,12 @@ object PlaySorts {
         anywhere?.forEach { (k, t) -> if (t > (here[k] ?: 0.0)) here[k] = t.toDouble() }
     }
 
-    /** A playlist's songs as the sort chips say. */
-    fun playlist(tracks: List<Track>, id: String? = null): List<Track> {
+    /** A playlist's songs as its Sort says. wait: sorted here and now, whatever has to be looked up (a widget's Play);
+     *  else a sort that needs that shows once it's ready ([SortedLists]). */
+    fun playlist(tracks: List<Track>, id: String? = null, wait: Boolean = false): List<Track> {
         val sort = playlistSortOf(id)
-        return sortSongsAsNow(tracks, sort, if (sort == "plays") counts() else emptyMap()) { asNow(it) }
+        fun sorted(d: SortData) = sortSongsAsNow(tracks, sort, d) { asNow(it) }
+        return if (wait) sorted(data(sort)) else SortedLists.of("playlist:" + id.orEmpty(), tracks, sort) { d -> sorted(if (d === SortData.NONE) data(sort) else d) }
     }
 
     // A sort of its own for each playlist (PlaylistSortRules): the one picked in it; else the last one picked anywhere

@@ -4,6 +4,15 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 9.0.5: Sort any list any way, the right one of two same-named songs plays, and playlists that know their songs (Android, Windows and Linux)
+
+- **Sort is a drop-down everywhere, with far more to sort by:** every list of songs now has the same choices: title, artist, album, recently added, most played, recently played, length, release year, genre, favorites first, most skipped, heard to the end, energy, tempo, sound quality, folder and shuffled, plus the list's own order. Albums, artists, genres, folders, moods and playlists share a full list of their own too. A playlist's row of sort buttons and the ones on Skips are gone: they use the drop-down.
+- **Every sort goes both ways:** the button beside it says which way the list goes ("↓ Newest first", "↑ A to Z") and turns it round with a tap. A playlist's own order can be turned round too. What a song doesn't have (a year, a tempo) stays at the end either way.
+- **The song you tap is the one that plays:** with two different songs of one name in a list, tapping the second played the first. The queue took them for one song listed twice. Both are in the queue now, and what you tap always plays.
+- **Never played no longer lists songs you've played:** a playlist kept each song's album as it was the day you put it in. When a file's tags changed later, its plays were counted under the new album, so the playlist showed none. Playlists now follow your files' tags.
+- **A playlist from your other device knows its songs here:** a file with no title in its tags was named differently on the phone and the PC, so a synced playlist said a song wasn't on this device when it was. Both now name it the same way ("Artist - Title" and "Title - Artist"), which also puts right songs that were named after their artist. A song that really is only on the other device still shows its cover.
+- **Delete the song that's playing:** it's now remembered and deleted as soon as you switch songs (**Keep it** in the note calls it off), even if the app was closed in between. On a phone without All files access, Android still asks first, once you're back in the app.
+
 ## 9.0.4: Two songs with the same name are two songs: moods, favorites, skips, last played and playing (Android, Windows and Linux)
 
 - **Mood is right / wrong goes by the album too:** with two different songs of one name by one artist, marking one no longer marks the other. The same recording on a single, a compilation or another edition still counts as one song.

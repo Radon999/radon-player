@@ -127,7 +127,7 @@ object Music {
     var shuffled: Boolean get() = PlaybackCore.shuffled; set(v) { PlaybackCore.shuffled = v }   // the queue was shuffled: repeat-all shuffles it again
     val tabSorts = androidx.compose.runtime.mutableStateMapOf<String, String>()   // each tab's sort (sortOf)
     val tabPicks = androidx.compose.runtime.mutableStateMapOf<String, String>()   // song file -> the tab you put it in (Tagger › Tab)
-    var playlistSort by mutableStateOf("order")   // how a playlist's songs are listed (PLAYLIST_SORTS)
+    var playlistSort by mutableStateOf("order")   // how a playlist's songs are listed (a key of SORT_NAMES)
     var browseLocal by mutableStateOf(false)   // Local picked in the source bar: your own songs, no Library tab
     var look by mutableStateOf("nowplaying")   // the app's colours: Light ("apple"), Dark ("apple-dark") or Now playing ("nowplaying")
     var npFallback by mutableStateOf("apple-dark")   // the Now playing look while nothing is playing
@@ -148,7 +148,7 @@ object Music {
     var autoplay by mutableStateOf(true)       // ∞: when the queue runs out, songs like the last one play on
     var wrappedStyle by mutableStateOf("classic")   // Wrapped's look
     var artistSort by mutableStateOf("album")   // an artist's page: their songs by album (unless you pick another: kept), most played, least, title, newest
-    var skipOrder by mutableStateOf("most")    // how Skips is sorted: most, least, heard
+    var skipOrder by mutableStateOf("most")    // how Skips was sorted before 9.0.5 (most, least, heard): what its Sort starts as
     var skipPeriod by mutableStateOf("all")    // …and over which time: week, month, year, all
     var bitPerfect by mutableStateOf(false)    // the DAC gets each song as it is: no EQ, no song volume, no speed
     var replayGain by mutableStateOf("off")    // off, track or album: the files' ReplayGain tags (not in bit-perfect)
@@ -647,7 +647,6 @@ object Music {
 
     fun refreshDownloads() = Upgrades.refresh()
 
-    fun chooseSkipOrder(s: String) { skipOrder = s; saveState() }
     fun chooseSkipPeriod(s: String) { skipPeriod = s; saveState() }
     /** When Skips counts from: a week, a month or a year ago, or all time (0). */
     fun skipsSince(): Long = when (skipPeriod) { "week" -> 7; "month" -> 30; "year" -> 365; else -> 0 }
@@ -918,7 +917,7 @@ object Music {
     fun setSort(tab: String, sort: String) = PlaySorts.set(tab, sort)
     fun sortData(sort: String): SortData = PlaySorts.data(sort)
     fun playCounts(): Map<Pair<String, String>, Int> = PlaySorts.counts()
-    fun sortedPlaylist(tracks: List<Track>, id: String? = null) = PlaySorts.playlist(tracks, id)
+    fun sortedPlaylist(tracks: List<Track>, id: String? = null, wait: Boolean = false) = PlaySorts.playlist(tracks, id, wait)
 }
 
 /** Something pinned: an artist, an album, a playlist (yours or a service's), a genre, a folder of songs,

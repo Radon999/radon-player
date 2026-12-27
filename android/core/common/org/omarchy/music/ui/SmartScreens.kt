@@ -78,8 +78,9 @@ internal fun LazyListScope.smartPlaylists(ui: Ui) {
             modifier = Modifier.padding(horizontal = 12.dp))
     }
     val plSort = sortNow("smartlists", PLAYLISTS_SORTS)
-    val shown = org.omarchy.music.sortGroups(org.omarchy.music.YourPlaylists.outsideFolders(lists).filter { fits(ui, it.name) }, plSort) { pl ->
-        org.omarchy.music.GroupFacts(pl.name, songs = songsOf(pl), created = pl.created, updated = pl.updated, added = pl.created) }
+    val fitting = org.omarchy.music.YourPlaylists.outsideFolders(lists).filter { fits(ui, it.name) }
+    val shown = org.omarchy.music.SortedLists.of("smartlists", fitting, plSort, extra = SmartLists.version) { d -> org.omarchy.music.sortGroups(fitting, plSort, d) { pl ->
+        org.omarchy.music.GroupFacts(pl.name, songs = songsOf(pl), created = pl.created, updated = pl.updated) } }
         .let { l -> ranked(ui, l) { it.name } }
     val picking = ui.pickingIn("smartlists")
     val picked = ui.albumsPicked
@@ -114,9 +115,9 @@ internal fun LazyListScope.smartPlaylists(ui: Ui) {
             "Edit" to { picked.keys.firstOrNull()?.let { Music.lists.get(it) }?.let { pl -> picked.clear(); ui.pickingAlbums = false; SmartEdit.start(pl) } },
             "Favorite" to { Music.setFavorite(picked.values.flatten().distinctBy { it.id }, true) },
         ))
-        else if (lists.isNotEmpty()) Row(Modifier.padding(horizontal = 10.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        else if (lists.isNotEmpty()) Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 10.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Chip("Select", false) { ui.startPick("smartlists") }
-            SortMenu("smartlists", PLAYLISTS_SORTS, names = mapOf("order" to "Last changed first"))
+            SortMenu("smartlists", PLAYLISTS_SORTS, names = newestFirst("When you changed it"))
         }
     }
     laidOutItems(shown, ui, key = { "spl-" + shown[it].id }, names = { shown[it].name }, row = { i ->
@@ -171,7 +172,7 @@ private fun LazyListScope.smartOpen(ui: Ui, open: Playlist) {
     when {
         songs == null -> item { Section("FINDING ITS SONGS…") }
         sorted.isEmpty() -> item { Empty("No songs fit yet", "None of your songs fits its rules now. Edit them, or wait: it fills itself as your music changes.") }
-        else -> { item { PlaylistSortChips(open.id, ui, sorted) }; tracks(sorted, ui, "smart", fav = playlistFavKey(open.id)) }
+        else -> { item { PlaylistSortRow(open.id, ui, sorted) }; tracks(sorted, ui, "smart", fav = playlistFavKey(open.id)) }
     }
 }
 
