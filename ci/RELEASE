@@ -1,0 +1,4 @@
+v9.1.4
+Radon Player 9.1.4: Show the songs with the same name by the same artist
+
+- **Show: Same name and artist:** in My music, and on every list with a Show menu. It lists the songs you have more than one of by the same name and artist, such as two "Clouds" on two albums, so you can find the ones that went missing from your playlists when the app took them for one song, and put them back. Only the name and the main artist count, not the album. Capitals, punctuation and "(feat. …)" make no difference; a live version or a remix is another name.
