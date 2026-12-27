@@ -4,9 +4,9 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
-## 9.1.3: Two recordings with nearly the same name are two songs (Android, Windows and Linux)
+## 9.1.3: Songs with nearly the same name are told apart by their album (Android, Windows and Linux)
 
-- **"Take Your Time" and "Take Your Txme" are two songs:** some albums come out again with an x in the names (Last Dinosaurs' Wellness and WELLNXSS). The app took the two for one song: a download of one could save the other's recording and cover, a sync left it out on your other device without a word, and **Copies: Replace** could take one away for the other. They're now always two songs. A swear word written with an x is still the same song.
+- **Two songs with nearly the same name on two albums are two songs:** Last Dinosaurs' "Take Your Time" is on Wellness and "Take Your Txme" on WELLNXSS, and the app took them for one song: a download could bring the other one, a sync left it out on your other device without a word, and **Copies: Replace** could take one away for the other. The album's name now tells them apart. Deluxe, special and anniversary editions are still one album, and songs with exactly the same name, singles, and songs with no album are matched as before.
 
 ## 9.1.2: Move your mood examples between phone and PC, and see which songs only one device counts (Android, Windows and Linux)
 

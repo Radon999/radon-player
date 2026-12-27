@@ -83,6 +83,18 @@ fun sureCopies(g: List<Track>): Boolean {
     return g.drop(1).all { t -> credits(t).any { it in first } && dupeNames(t).firstOrNull() == name }
 }
 
+/** (9.1.3, the owner's: an album's name is never changed, so it tells two songs apart where their names only nearly do.
+ *  Last Dinosaurs' "Take Your Time", on Wellness, and "Take Your Txme", on WELLNXSS, were taken for one song) Whether a
+ *  and b, two songs whose names are nearly the same but not quite, are two songs: both albums are known and aren't the
+ *  same one. An album's editions (deluxe, special, anniversary) are one album, and a song's own single tells nothing (the
+ *  song on it is the album's). Songs of exactly the same name are never told apart by this. */
+fun otherByAlbum(a: Track, b: Track): Boolean {
+    if (a.album.isBlank() || b.album.isBlank()) return false
+    if (squashKey(cleanTitle(a.title)) == squashKey(cleanTitle(b.title))) return false
+    fun single(t: Track) = PlaysApart.ownSingle(a.title, t.album) || PlaysApart.ownSingle(b.title, t.album)
+    return !single(a) && !single(b) && !MoodExampleRules.sameAlbum(a.album, b.album)
+}
+
 /** Whether a and b are likely the same song, to ask about: the same or nearly the same title by an
  *  artist they share (or nearly the same name), or nearly the same title on the same album. Lengths
  *  and other tags aren't looked at: they differ between copies of one song. */
@@ -90,12 +102,12 @@ fun maybeSame(a: Track, b: Track): Boolean {
     val ta = squashKey(cleanTitle(a.title))
     val tb = squashKey(cleanTitle(b.title))
     if (ta.isEmpty() || tb.isEmpty()) return false
-    if (Censored.otherByX(cleanTitle(a.title), cleanTitle(b.title))) return false   // ("Take Your Txme" isn't "Take Your Time")
     val digits = Regex("\\d+")
     if (digits.findAll(ta).map { it.value }.toList() != digits.findAll(tb).map { it.value }.toList()) return false
     val title = if (ta == tb) 1.0 else similar(ta, tb)
     val inside = minOf(ta.length, tb.length) >= 4 && (ta in tb || tb in ta)
     if (title < 0.75 && !inside) return false
+    if (otherByAlbum(a, b)) return false
     val aa = looseArtists(a)
     val ab = looseArtists(b)
     val artist = aa.any { it in ab } || aa.any { x -> ab.any { y ->
