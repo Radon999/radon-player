@@ -25,9 +25,11 @@ object Tags {
         t.isFile && !Music.lib.has(t.id) && FileTags.OWN_BY_TAGLIB && FileTags.canWrite(it)   // the phone: your own files, with All files access
     } ?: t.file?.takeIf {
         t.isFile && !Music.lib.has(t.id) && !it.startsWith("content:") &&
-            it.substringAfterLast('.').lowercase() in setOf("mp3", "m4a", "mp4", "aac", "ogg", "opus", "wma", "aiff", "aif", "wav", "dsf") &&
+            it.substringAfterLast('.').lowercase() in setOf("mp3", "m4a", "mp4", "m4b", "alac", "aac", "ogg", "oga", "opus", "wma", "aiff", "aif", "aifc", "wav", "dsf") &&
             FileTags.canWrite(it)
-    }
+    } ?: Music.lib.items[t.id]?.let { e -> e.file.takeIf { e.format != "flac" && FileTags.canChange(it) } }
+        // (9.0.5: a download that isn't a FLAC, an MP3 or an M4A the app saved, was no file at all here: it couldn't be
+        // cut ("this one is streamed") or have its tags edited)
 
     private fun isFlac(ctx: Ctx, uri: String) = runCatching {
         ctx.openIn(uri)!!.use { val b = ByteArray(4); it.read(b) == 4 && String(b, Charsets.ISO_8859_1) == "fLaC" }
@@ -55,7 +57,7 @@ object Tags {
 
     fun read(ctx: Ctx, uris: List<String>): Map<String, String?> = common(uris.map { u ->
         if (FileTags.OWN_BY_TAGLIB && Music.lib.items.values.none { it.file == u }) asComments(FileTags.read(ctx, u) ?: emptyMap())
-        else if (!u.startsWith("content:") && !isFlac(ctx, u)) asComments(FileTags.read(ctx, u) ?: emptyMap())
+        else if (!isFlac(ctx, u)) asComments(FileTags.read(ctx, u) ?: emptyMap())
         else runCatching { ctx.openIn(u)!!.buffered().use { Flac.comments(Flac.readHeader(it)) } }
             .getOrDefault(emptyMap())
     })
@@ -75,6 +77,11 @@ object Tags {
             val before = runCatching { FileTags.read(ctx, uri) }.getOrNull()
             if (!FileTags.write(ctx, uri, changes)) error("couldn't write its tags")
             before?.let { b -> TagSync.note(b["title"].orEmpty(), b["artist"].orEmpty(), changes) }   // for your other device (Sync)
+            return asComments(FileTags.read(ctx, uri) ?: emptyMap())
+        }
+        // The phone: a download that isn't a FLAC, through the tag library (it notes the change for Sync itself)
+        if (!isFlac(ctx, uri) && Music.lib.items.values.any { it.file == uri && it.format != "flac" }) {
+            if (!FileTags.write(ctx, uri, changes)) error("couldn't write its tags" + FileTags.whyNot(uri).let { if (it.isEmpty()) "" else ": $it" })
             return asComments(FileTags.read(ctx, uri) ?: emptyMap())
         }
         val cr = ctx

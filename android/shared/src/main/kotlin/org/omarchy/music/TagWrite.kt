@@ -128,6 +128,17 @@ object TagWrite {
         return s.substringBefore('\u0000').removePrefix("﻿").trim()
     }
 
+    /** A text frame's data. */
+    fun text(major: Int, s: String): ByteArray = byteArrayOf(enc(major)) + str(major, s, false)
+
+    private fun charset(b: Byte) = when (b.toInt()) { 1 -> Charsets.UTF_16; 2 -> Charsets.UTF_16BE; 3 -> Charsets.UTF_8; else -> Charsets.ISO_8859_1 }
+    /** What a named tag (TXXX) says; null: it isn't there. */
+    fun named(t: Id3, name: String): String? = t.frames.firstOrNull { it.first == "TXXX" && txxxName(it.third).equals(name, true) }
+        ?.let { String(it.third, 1, it.third.size - 1, charset(it.third[0])).substringAfter('\u0000').removePrefix("\uFEFF").trimEnd('\u0000').trim() }
+    /** The words in the lyrics frame; null: it isn't there. */
+    fun lyrics(t: Id3): String? = t.frames.firstOrNull { it.first == "USLT" && it.third.size > 4 }
+        ?.let { String(it.third, 4, it.third.size - 4, charset(it.third[0])).substringAfter('\u0000').removePrefix("\uFEFF").trimEnd('\u0000').trim() }
+
     /** Set the lyrics (null: leave them; "": take them off), named tags ("" takes one off) and the mood (null: leave
      *  it; "": take it off) in the tag. Only those frames change; every other one is kept as it is, in its place. */
     fun set(t: Id3, lyrics: String?, named: Map<String, String>, mood: String? = null) {

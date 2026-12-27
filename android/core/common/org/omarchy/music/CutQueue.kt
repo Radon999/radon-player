@@ -26,14 +26,18 @@ object CutQueue {
     /** Songs put on the list (once each; one waiting the other way moves over). Only songs whose file can be cut here:
      *  a stream has no file. */
     fun add(tracks: List<Track>, separate: Boolean) {
-        val can = tracks.filter { SongCutter.fileOf(it) != null }
+        // (9.0.5: your own copy of each, a file or a download: a list or the queue can hold the song as its service has it)
+        val mine = tracks.map { YourCopies.ownFile(it) ?: it }
+        val can = mine.filter { SongCutter.fileOf(it) != null }
+        val streams = mine.count { SongCutter.isStream(it) }
         val into = if (separate) SEPARATE else PREF; val other = if (separate) PREF else SEPARATE
         val songs = can.map { LyricsQueueRules.Item(it.title, it.artist, it.id, it.source, it.album) }
         val (now, new) = R.added(R.parse(Prefs.text(into)), songs)
         if (new > 0) save(into, now)
         val keys = songs.mapTo(HashSet()) { it.key }
         R.parse(Prefs.text(other)).let { o -> if (o.any { it.key in keys }) save(other, o.filter { it.key !in keys }) }
-        Music.toast(R.addedText(new, tracks.size - can.size, separate))
+        Music.toast(R.addedText(new, streams, separate, mine.size - can.size - streams,
+            mine.firstOrNull { it !in can && !SongCutter.isStream(it) }?.let { SongCutter.whyNot(it) }.orEmpty()))
     }
 
     fun remove(i: LyricsQueueRules.Item) { for (p in listOf(PREF, SEPARATE)) R.parse(Prefs.text(p)).let { l -> if (l.any { it.key == i.key }) save(p, l.filter { it.key != i.key }) } }

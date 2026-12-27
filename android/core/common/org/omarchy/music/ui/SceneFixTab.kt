@@ -107,7 +107,9 @@ fun androidx.compose.foundation.lazy.LazyListScope.sceneFixQueueView(ui: Ui) {
     if (count == 0) { item { Empty("No queued colour corrections", "Select songs and pick Queue a colour correction: they wait here until you have the time.") }; return }
     item { Section("%,d SONG%s".format(count, if (count != 1) "S" else "")) }
     if (rows == null) { item { Empty("Finding these songs…", "") }; return }
-    for (r in rows) item(key = "sf-" + r.item.title + "\t" + r.item.artist) { QueuedColourRow(ui, r) }
+    val fit = rows.filter { fits(ui, it.item.title, it.item.artist, it.track.album) }
+    if (fit.isEmpty()) noneFound(ui)
+    for (r in fit) item(key = "sf-" + r.item.title + "\t" + r.item.artist) { QueuedColourRow(ui, r) }
 }
 
 @Composable

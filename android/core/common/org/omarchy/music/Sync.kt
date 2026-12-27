@@ -958,6 +958,7 @@ object Sync {
      *  kept in its output's place, so each output's EQ is whole. */
     private fun stateJson(): JsonObject {
         val m = Music
+        picksSent = listOf(m.artistPicks, m.albumPicks, m.songPicks)
         val e = m.eq
         val outs = if (e.output.isNotEmpty()) e.outputs + (e.output to e.toOutput(e.outputs[e.output]?.label ?: e.output)) else e.outputs
         fun strs(x: Map<String, String>) = JsonObject(x.mapValues { JsonPrimitive(it.value) })
@@ -1069,6 +1070,9 @@ object Sync {
         runCatching { WakeWord.sync() }
     }
 
+    /** Your merges (artists, albums, songs) as the sync going took them. */
+    @Volatile private var picksSent: List<Map<String, String>>? = null
+
     private fun applyState(st: JsonObject) {
         val m = Music
         fun s(k: String) = st[k]?.str
@@ -1081,9 +1085,12 @@ object Sync {
             ?.takeIf { it != m.pins.toList() }?.let { m.pins.clear(); m.pins.addAll(it) }
         strs("tab_sorts")?.let { m.tabSorts.clear(); m.tabSorts.putAll(it) }
         strs("tab_picks")?.let { m.tabPicks.clear(); m.tabPicks.putAll(it) }
-        strs("artist_picks")?.let { m.artistPicks = it }
-        strs("album_picks")?.let { m.albumPicks = it }
-        strs("song_picks")?.let { m.songPicks = it }
+        // (9.0.5) a merge made while the sync ran stays: the sync's answer was worked out from the notes before it, and
+        // putting that in took the merge away again
+        val sent = picksSent
+        strs("artist_picks")?.let { m.artistPicks = SyncMerge.madeMeanwhile(sent?.get(0), m.artistPicks, it) }
+        strs("album_picks")?.let { m.albumPicks = SyncMerge.madeMeanwhile(sent?.get(1), m.albumPicks, it) }
+        strs("song_picks")?.let { m.songPicks = SyncMerge.madeMeanwhile(sent?.get(2), m.songPicks, it) }
         strs("stat_hides")?.let { StatHides.take(it) }
         strs("damaged_left")?.let { FileCheck.takeLeft(it) }
         list("similar_kept")?.let { m.similarKept = it }

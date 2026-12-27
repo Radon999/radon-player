@@ -47,7 +47,9 @@ fun androidx.compose.foundation.lazy.LazyListScope.lyricsQueueView(ui: Ui) {
     if (items.isEmpty()) { item { Empty("No queued lyrics edits", "Select songs and pick Queue a lyrics edit: they wait here until you have the time.") }; return }
     item { Section("%,d SONG%s".format(items.size, if (items.size != 1) "S" else "")) }
     if (rows == null) { item { Empty("Finding these songs…", "") }; return }
-    for (r in rows) item(key = "lq-" + r.item.title + "\t" + r.item.artist) { QueuedLyricsRow(ui, r) }
+    val fit = rows.filter { fits(ui, it.item.title, it.item.artist, it.track.album) }
+    if (fit.isEmpty()) noneFound(ui)
+    for (r in fit) item(key = "lq-" + r.item.title + "\t" + r.item.artist) { QueuedLyricsRow(ui, r) }
 }
 
 /** Whether a tap on a line in the lyrics editor moves the song to that line (on, until you untick it: kept). */

@@ -7,6 +7,8 @@ import java.io.File
 /** Lyrics and our own named tags (MOOD_LYRICS) for the files the app's own writers don't do (M4A, Ogg…), through
  *  the tag library: an M4A's ©lyr and iTunes "----" items, an Ogg's comments. (FLAC, MP3 and WAV: [LyricsTags.writeTags].) */
 object ExtraTags {
+    fun hasLyrics(ctx: Ctx, uri: String) = hasLyrics(File(if (uri.startsWith("file:")) java.net.URI(uri).path else uri))
+
     /** Lyrics (null: leave them) and named tags ("" takes one off) into the file; true if it wrote. */
     fun write(ctx: Ctx, uri: String, lyrics: String?, named: Map<String, String>): Boolean = runCatching {
         val real = File(if (uri.startsWith("file:")) java.net.URI(uri).path else uri)
@@ -15,6 +17,7 @@ object ExtraTags {
     }.getOrDefault(false)
 
     private fun into(f: File, lyrics: String?, named: Map<String, String>): Boolean {
+        if (MoreTags.has(f)) return MoreTags.write(f, named + (if (lyrics != null) mapOf("lyrics" to lyrics) else emptyMap()))   // Opus, AAC
         val af = AudioFileIO.read(f)
         val tag = af.tagOrCreateAndSetDefault
         if (lyrics != null) { if (lyrics.isEmpty()) tag.deleteField(FieldKey.LYRICS) else tag.setField(FieldKey.LYRICS, lyrics) }
@@ -33,4 +36,8 @@ object ExtraTags {
         af.commit()
         return true
     }
+
+    /** Whether the file has lyrics in it already (a kind of file only the tag library reads: WMA, DSF…). */
+    fun hasLyrics(f: File): Boolean = runCatching {
+        !(MoreTags.read(f)?.get("lyrics") ?: AudioFileIO.read(f).tag?.getFirst(FieldKey.LYRICS)).isNullOrBlank() }.getOrDefault(false)
 }

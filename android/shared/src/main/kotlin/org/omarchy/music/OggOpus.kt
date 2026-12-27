@@ -102,7 +102,7 @@ object OggOpus {
     }
 
     /** A FLAC PICTURE block's body (front cover), as Ogg files carry their cover. */
-    private fun pictureBlock(img: ByteArray): ByteArray = ByteArrayOutputStream().apply {
+    fun pictureBlock(img: ByteArray): ByteArray = ByteArrayOutputStream().apply {
         val png = img.size > 4 && img[0] == 0x89.toByte() && img[1] == 'P'.code.toByte()
         val mime = (if (png) "image/png" else "image/jpeg").toByteArray()
         be32(this, 3); be32(this, mime.size); write(mime); be32(this, 0)

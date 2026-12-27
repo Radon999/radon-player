@@ -510,7 +510,7 @@ fun LazyListScope.tracks(list: List<Track>, ui: Ui, kind: String = "", playlistI
     val src = if (fav != null) FavShown.only(fav, list) else list
     if (fav != null && src.isEmpty()) org.omarchy.music.FavShownRules.none(FavShown.of(fav)).takeIf { it.isNotEmpty() }?.let { none ->
         item { Text(none, style = T.sub, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) } }
-    val shown = if (ui.filter.isNullOrBlank() || !laidOut(ui)) src else ranked(ui, src.filter { trackFits(ui, it) }, by = { it.artist }, of = { it.album }) { it.title }
+    val shown = if (ui.filter.isNullOrBlank() || !searchable(ui)) src else ranked(ui, src.filter { trackFits(ui, it) }, by = { it.artist }, of = { it.album }) { it.title }
     // Keys unique on the page even when two lists of it hold the same song (an artist's songs of yours and their top songs)
     laidOutItems(shown, ui, key = { "$section:${shown[it].id}#$it" }, names = { shown[it].title },
         otherNames = listOf({ shown[it].artist }, { shown[it].album }), row = { i ->

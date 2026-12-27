@@ -14,7 +14,7 @@ import java.io.RandomAccessFile
  *  cuts what is left, WMA and files built in a way this doesn't know, with ffmpeg; the phone has no ffmpeg.) */
 object SongCut {
     /** The kinds cut here, by a file's ending. */
-    val KINDS = setOf("flac", "mp3", "wav", "m4a", "mp4", "m4b", "alac", "aac", "ogg", "opus", "oga", "aiff", "aif", "dsf")
+    val KINDS = setOf("flac", "mp3", "wav", "m4a", "mp4", "m4b", "alac", "aac", "ogg", "opus", "oga", "aiff", "aif", "aifc", "dsf")
     fun can(ext: String): Boolean = ext.lowercase() in KINDS
 
     class CantCut(what: String) : RuntimeException(what)
@@ -105,7 +105,7 @@ object SongCut {
         w.text(0, 4) == "DSD " -> "dsf"
         else -> when (ext.lowercase()) {
             "flac" -> "flac"; "mp3" -> "mp3"; "wav" -> "wav"; "aac" -> "aac"; "m4a", "mp4", "m4b", "alac" -> "mp4"
-            "ogg", "opus", "oga" -> "ogg"; "aiff", "aif" -> "aiff"; "dsf" -> "dsf"; else -> ""
+            "ogg", "opus", "oga" -> "ogg"; "aiff", "aif", "aifc" -> "aiff"; "dsf" -> "dsf"; else -> ""
         }
     }
 

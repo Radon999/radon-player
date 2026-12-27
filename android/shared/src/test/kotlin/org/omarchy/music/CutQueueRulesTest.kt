@@ -29,6 +29,9 @@ class CutQueueRulesTest {
     }
 
     @Test fun cutsAndSeparatesAreToldApart() {
+        assertEquals("This song can't be cut: the file is read-only", R.addedText(0, 0, files = 1, why = "the file is read-only"))
+        assertEquals("None of these can be cut: ${R.KIND}; the rest are streamed", R.addedText(0, 2, files = 1, why = R.KIND))
+        assertEquals("1 song put in Queued song cuts (Utilities) (1 left out: ${R.KIND})", R.addedText(1, 0, files = 1, why = R.KIND))
         assertEquals("2 songs put in Queued song cuts (Utilities), to separate", R.addedText(2, 0, separate = true))
         assertTrue(R.shows("all", true) && R.shows("all", false))
         assertTrue(R.shows("cut", false) && !R.shows("cut", true))

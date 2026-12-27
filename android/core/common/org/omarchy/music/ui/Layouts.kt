@@ -51,7 +51,10 @@ import org.omarchy.music.Track
 
 /** The pages that can be a list, a grid or a compact grid (and searched on their own). */
 private val LAID_OUT = setOf("all", "recent", "favorites", "unfavorited", "top", "skips", "playlists", "smartlists", "moodlists", "playlist", "pinned",
-    "library", "albums", "eps", "singles", "soundtracks", "artists", "genres", "moods", "folders", "unreleased", "downloads", "flac24", "flac32", "type-flac", "type-mp3", "type-m4a", "type-wav", "type-ogg", "type-other", "artist-page", "album-page", "songs-page", "repeat", "repeats", "neglected", "newreleases", "followed")
+    "library", "albums", "eps", "singles", "soundtracks", "artists", "genres", "moods", "folders", "unreleased", "downloads", "flac24", "flac32", "type-flac", "type-mp3", "type-m4a", "type-wav", "type-ogg", "type-other", "artist-page", "album-page", "songs-page", "repeat", "repeats", "neglected", "newreleases", "followed", "strays", "allplays", "later", "theirs")
+
+/** (9.0.5) The other pages that list something: no layout to pick, but a search of their own, like every list's. */
+private val SEARCHED = setOf("discovery", "milestones", "taste", "dupes", "twice", "notcopy", "moodqueue", "versionqueue", "lyricsqueue", "cutqueue", "colourqueue", "savedshares")
 
 /** Which page is in front, for its layout. */
 fun layoutKey(ui: Ui): String = when (ui.pages.lastOrNull()) {
@@ -68,6 +71,15 @@ fun layoutKey(ui: Ui): String = when (ui.pages.lastOrNull()) {
 
 /** The page in front has a layout to pick, and its own search. */
 fun laidOut(ui: Ui) = layoutKey(ui) in LAID_OUT
+
+/** (9.0.5, the owner's: "Any tab that has a search bar should be searching in that specific tab") The page in front has
+ *  a list to search: its header's search looks through that list only. Search in the ☰ menu (and the bar's Search) is the
+ *  one that looks everywhere; a page with nothing to look through has no search button. */
+fun searchable(ui: Ui) = layoutKey(ui).let { it in LAID_OUT || it in SEARCHED }
+
+/** Said in a page's list when what was typed fits nothing in it. */
+fun LazyListScope.noneFound(ui: Ui) { item(key = "none-found") { Empty("Nothing here fits “${ui.filter?.trim().orEmpty()}”",
+    "This search looks only through this list. Search in the ☰ menu looks through everything.") } }
 
 /** The page in front's layout: list, grid or compact. */
 fun layoutNow(ui: Ui): String = layoutKey(ui).let { if (it in LAID_OUT) Music.layoutOf(it) else "list" }

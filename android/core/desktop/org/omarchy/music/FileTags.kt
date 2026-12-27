@@ -31,9 +31,11 @@ object FileTags {
     fun pathOf(uri: String): String? = runCatching { file(uri).path }.getOrNull()
 
     fun canWrite(uri: String) = file(uri).let { it.isFile && it.canWrite() }
+    /** Whether the app can change the file at all (the phone tells its downloads apart here; the PC has nothing to). */
+    fun canChange(uri: String) = canWrite(uri)
 
     /** The file's tags (title, artist, albumartist, album, tracknumber, date, genre, mood), or null if unreadable. */
-    fun read(ctx: Ctx, uri: String): Map<String, String>? = (if (isWav(uri)) WavTags.read(file(uri)) else null) ?: runCatching {
+    fun read(ctx: Ctx, uri: String): Map<String, String>? = (if (isWav(uri)) WavTags.read(file(uri)) else MoreTags.read(file(uri))?.filterKeys { it in KEYS }) ?: runCatching {
         val tag = AudioFileIO.read(file(uri)).tag ?: return@runCatching emptyMap()
         KEYS.mapValues { (_, k) -> runCatching { tag.getAll(k).filter { it.isNotBlank() }.joinToString(", ") }.getOrDefault("") }
     }.getOrNull()
@@ -41,6 +43,7 @@ object FileTags {
     /** The disc the song is on, from its tags ("2", "2/3"); 0 when they don't say or it can't be read. */
     fun disc(ctx: Ctx, uri: String): Int = runCatching {
         if (isWav(uri)) return@runCatching 0
+        MoreTags.read(file(uri))?.let { return@runCatching SongExtraRules.number(it["disc"].orEmpty()) }
         val tag = AudioFileIO.read(file(uri)).tag ?: return@runCatching 0
         tag.getFirst(FieldKey.DISC_NO).trim().substringBefore('/').trim().toIntOrNull() ?: 0
     }.getOrDefault(0)
@@ -53,6 +56,7 @@ object FileTags {
      *  the first); true if it worked. */
     fun retitleFile(f: File, title: String): Boolean = runCatching {
         if (f.extension.equals("wav", true) && runCatching { WavTags.write(f, mapOf("title" to title)); true }.getOrDefault(false)) return@runCatching true
+        if (MoreTags.write(f, mapOf("title" to title))) return@runCatching true
         val af = AudioFileIO.read(f)
         af.tagOrCreateAndSetDefault.setField(FieldKey.TITLE, title)
         af.commit()
@@ -66,6 +70,7 @@ object FileTags {
         val real = file(uri)
         val ok = runCatching { SafeWrite.edit(ctx, real.path, real.extension.lowercase()) { f ->
             if (isWav(uri) && runCatching { WavTags.write(f, changes); true }.getOrDefault(false)) return@edit
+            if (MoreTags.write(f, changes.filterKeys { it in KEYS })) return@edit   // Opus, AAC: the tag library has no way into them
             val af = AudioFileIO.read(f)
             val tag = af.tagOrCreateAndSetDefault
             for ((k, v) in changes) {
@@ -86,6 +91,7 @@ object FileTags {
     fun writeCover(ctx: Ctx, uri: String, jpeg: ByteArray): Boolean = CoverGuard.allowed() &&   // Prevent album cover changes
         runCatching { file(uri).let { real -> SafeWrite.edit(ctx, real.path, real.extension.lowercase()) { f ->
             if (isWav(uri) && runCatching { WavTags.write(f, emptyMap(), jpeg); true }.getOrDefault(false)) return@edit
+            if (MoreTags.write(f, emptyMap(), jpeg)) return@edit
             val af = AudioFileIO.read(f)
             val tag = af.tagOrCreateAndSetDefault
             val art = org.jaudiotagger.tag.images.ArtworkFactory.getNew().apply { binaryData = jpeg; mimeType = "image/jpeg"; pictureType = 3 }

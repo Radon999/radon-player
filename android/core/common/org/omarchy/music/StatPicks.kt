@@ -13,7 +13,7 @@ object StatPicks {
         Music.toast("“${g[0].title}”: not a duplicate, remembered")
     }
 
-    fun addSongPicks(more: Map<String, String>) { Music.songPicks = Music.songPicks + more; Music.saveState(); Stats.refresh(force = true) }
+    fun addSongPicks(more: Map<String, String>) { Music.songPicks = Music.songPicks + more; Music.saveState(); Stats.refresh(force = true, kept = true) }
 
     fun keepApart(from: String, to: String) {
         val k = StatPickRules.apartKey(from, to)

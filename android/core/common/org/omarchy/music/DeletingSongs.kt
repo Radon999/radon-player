@@ -41,6 +41,7 @@ object DeletingSongs {
         if (ids.isEmpty()) return
         val songs = ids.mapNotNull { lib.items[it]?.track()?.slim() }
         val files = ids.associateWith { lib.items[it]?.file.orEmpty() }
+        SongMemory.deleting(songs)
         Music.bg({ ids.forEach { lib.remove(it) }; if (note) ids.filter { files[it]!!.isNotEmpty() && Music.ctx.uriExists(files[it]!!) } else emptyList() }) { left, err ->
             toast(if (err != null) "Couldn't delete them: ${err.message}" else deletedText(ids.size, "download"))
             Music.savedVersion++; Music.musicVersion++
@@ -58,6 +59,7 @@ object DeletingSongs {
      *  library too (everywhere), or the same song to stream in their place. */
     fun filesDeleted(tracks: List<Track>, everywhere: Boolean = false) {
         if (tracks.isEmpty()) return
+        SongMemory.deleting(tracks)
         FolderCleanup.afterSongs(tracks)   // their folders, if no music is left in them
         val ids = tracks.map { it.id }.toSet()
         Music.local.files = Music.local.files.filter { it.id !in ids }
@@ -86,6 +88,7 @@ object DeletingSongs {
             if (Music.current()?.id == t.id) { later(t, all); out[t.id] = SongDeleteRules.WAITING; continue }
             if (Music.lib.has(t.id)) {
                 val e = Music.lib.items[t.id]; val f = e?.file.orEmpty(); val song = e?.track()?.slim() ?: t.slim()
+                SongMemory.deleting(listOf(song))
                 val still = withContext(Dispatchers.IO) { runCatching { Music.lib.remove(t.id) }; f.isNotEmpty() && Music.ctx.uriExists(f) }
                 if (all) outOfEverything(listOf(song)) else StreamLibrary.keep(listOf(song))
                 out[t.id] = if (still) "its file couldn't be deleted there" else SongDeleteRules.GONE

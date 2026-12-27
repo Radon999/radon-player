@@ -101,7 +101,9 @@ object SyncRules {
         // (8.4.4) your mood examples (Mood is right / wrong), a line a song: both devices' kept
         MoodExampleRules.PREF, MoodExampleRules.MOVED,
         // (8.4.27) the streamed songs put in your library with Add to My Library, a line a song: both devices' kept
-        StreamLibraryRules.PREF)
+        StreamLibraryRules.PREF,
+        // (9.0.5) what is remembered of songs for when they're downloaded again: both devices' kept
+        SongMemoryRules.PREF)
     const val MOODS = "moods-backup.json"  // songs' moods, by song (Moods.backup): given to the same songs on the other device
 
     /** Never synced (kept for reference, and checked by the tests): your songs and where they are, sign-ins, the other
@@ -258,6 +260,16 @@ object SyncMerge {
             if (had == null || (o["secs"].dbl ?: 0.0) > (had["secs"].dbl ?: 0.0)) out[k] = o
         }
         return out.values.sortedBy { it["t"].long ?: 0L }.joinToString("") { it.toString() + "\n" }
+    }
+
+    /** What a sync came to, with what changed here since it took this device's side: [sent] as it was then (null: not
+     *  known, so the result as it is), [now], and the sync's [result]. Anything added, changed or taken away since stays so. */
+    fun madeMeanwhile(sent: Map<String, String>?, now: Map<String, String>, result: Map<String, String>): Map<String, String> {
+        if (sent == null || sent == now) return result
+        val out = LinkedHashMap(result)
+        for ((k, v) in now) if (sent[k] != v) out[k] = v
+        for (k in sent.keys) if (k !in now) out.remove(k)
+        return out
     }
 
     /** Every file both sides sent, merged. base: the result of the last sync between these two (null: never synced, so

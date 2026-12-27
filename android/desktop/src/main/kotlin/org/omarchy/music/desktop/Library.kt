@@ -17,7 +17,7 @@ data class Song(val file: File, val title: String, val artist: String, val album
 
 /** Your music folders, read: every song in them and below, by artist, album and track. */
 object Library {
-    val AUDIO = setOf("flac", "mp3", "m4a", "aac", "ogg", "opus", "wav", "aiff", "aif", "wma", "alac", "dsf")
+    val AUDIO = setOf("flac", "mp3", "m4a", "m4b", "aac", "ogg", "oga", "opus", "wav", "aiff", "aif", "aifc", "wma", "alac", "dsf")
 
     init {
         Logger.getLogger("org.jaudiotagger").level = Level.OFF   // it logs every file it reads

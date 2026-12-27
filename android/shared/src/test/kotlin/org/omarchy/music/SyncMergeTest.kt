@@ -230,4 +230,14 @@ class SyncMergeTest {
         val first = SyncMerge.mergeAll(null, phone, pc, preferLocal = true)[SyncRules.SWITCHES] as JsonObject
         assertEquals(3, first["cover_scenes_mine"].str!!.lines().size)
     }
+
+    /** (9.0.5) A merge made while a sync was running isn't undone by what the sync came to. */
+    @Test fun whatWasDoneWhileASyncRanStays() {
+        val sent = mapOf("a" to "1", "b" to "2", "c" to "3")
+        val result = mapOf("a" to "1", "b" to "2", "c" to "9", "pc" to "4")
+        assertEquals("nothing done since: the sync's", result, SyncMerge.madeMeanwhile(sent, sent, result))
+        assertEquals("not known: the sync's", result, SyncMerge.madeMeanwhile(null, mapOf("a" to "5"), result))
+        assertEquals(mapOf("a" to "8", "c" to "9", "pc" to "4", "new" to "7"),
+            SyncMerge.madeMeanwhile(sent, mapOf("a" to "8", "c" to "3", "new" to "7"), result))
+    }
 }

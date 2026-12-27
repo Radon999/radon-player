@@ -19,6 +19,15 @@ object SongCutter {
         Tags.editableAny(t)?.takeIf { f -> extOf(t, f).let { SongCut.can(it) || (AudioTools.CUTS_ANY && it.isNotEmpty()) } }
     }.getOrNull()
 
+    /** No file of yours at all: it only streams. */
+    fun isStream(t: Track): Boolean = !Music.lib.has(t.id) && !t.isFile
+
+    /** Why a song you do have can't be cut here, in words. */
+    fun whyNot(t: Track): String {
+        val f = Music.lib.items[t.id]?.file ?: t.file ?: return CutQueueRules.KIND
+        return if (Tags.editableAny(t) != null) CutQueueRules.KIND else runCatching { FileTags.whyNot(f) }.getOrDefault("").ifEmpty { CutQueueRules.KIND }
+    }
+
     /** (blocking) How long the song is, to the hundredth where its file says ([SongCut.length]); else as the app has it. */
     fun lengthOf(t: Track): Double {
         val file = fileOf(t) ?: return t.duration

@@ -103,21 +103,34 @@ object Stats {
             "Apple Music".takeIf { top.any { it.apple > 0 } }, "here".takeIf { top.any { it.here > 0 } })
     }
 
-    /** Add them up again, off the main thread, if they're stale. */
-    fun refresh(force: Boolean = false) {
+    /** (9.0.5) How many times the plays were added up again, whether or not that changed anything ([songs] stays the very
+     *  same list when it didn't, so it can't be asked), and why the last time failed (null: it didn't). */
+    var recounts by mutableStateOf(0)
+        private set
+    @Volatile var failed: Throwable? = null
+        private set
+    @Volatile private var quickNext = false
+
+    /** Add them up again, off the main thread, if they're stale. kept: from what this device has already, Last.fm not
+     *  asked first (9.0.5: a merge only moves plays that are here, so it never waits for the internet, or fails with it);
+     *  Last.fm is then asked as usual the next time they're stale. */
+    fun refresh(force: Boolean = false, kept: Boolean = false) {
         if (!::ctx.isInitialized) return
         // Asked for while one is running (a merge made during the recount of the merge before it): run once that one
         // is done. It was dropped, so the second merge changed nothing on the screen until something else recounted.
-        if (busy) { if (force) again = true; return }
+        if (busy) { if (force) { if (!again) quickNext = kept else if (!kept) quickNext = false; again = true }; return }
         if (!(force || sig != inputs() || now() - built > FOR)) return
         busy = true
-        Music.bg({ build() }) { s, err ->
+        val was = built
+        Music.bg({ build(kept) }) { s, err ->
             busy = false
-            if (again) { again = false; Music.scope.launch { refresh(force = true) } }
+            failed = err; recounts++
+            if (again) { again = false; val quick = quickNext; Music.scope.launch { refresh(force = true, kept = quick) } }
             if (s != null) {
                 songs = s.songs; artists = s.artists; periods = s.periods; built = s.built; sig = s.sig; time = s.time; milestones = s.milestones
                 PlaysApart.split = apartOf(s.apart); lastAt = lastOf(s.lastAt)
                 counted.clear(); counted += s.live
+                if (kept && was > 0) built = was   // (Last.fm is as old as it was)
                 runCatching { Music.prunePictures() }
             }
             else {
@@ -131,8 +144,13 @@ object Stats {
     }
 
     /** (blocking) Every play Last.fm has, with the ones just sent that its list doesn't show yet. */
-    private fun lastFmPlays(): List<SpotifyHistory.Play> {
-        val read = Wrapped.allScrobbles(ctx).map { SpotifyHistory.Play(it.t, it.artist, it.title, it.album) }
+    private fun lastFmPlays(kept: Boolean = false): List<SpotifyHistory.Play> {
+        // (9.0.5) Last.fm not answering, or refusing: the plays read from it before, rather than no count at all (every
+        // merge, rename and Refresh did nothing until it answered again, and said nothing about it)
+        val had = if (kept) Wrapped.keptScrobbles(ctx) else emptyList()
+        val rows = had.ifEmpty { try { Wrapped.allScrobbles(ctx) } catch (e: Exception) {
+            logWarn("stats: Last.fm", e); Wrapped.keptScrobbles(ctx).ifEmpty { throw e } } }
+        val read = rows.map { SpotifyHistory.Play(it.t, it.artist, it.title, it.album) }
         val new = LivePlays.notIn(read.mapTo(HashSet(read.size * 2)) { it.t })
         return if (new.isEmpty()) read else read + new.map { SpotifyHistory.Play(it.t, it.artist, it.title, it.album) }
     }
@@ -203,10 +221,10 @@ object Stats {
         return Plus(songs, artists, periods, split.takeIf { it !== split0 }, lastAt)
     }
 
-    private fun build(): Saved {
+    private fun build(kept: Boolean = false): Saved {
         val sig = inputs()
         val fm = LastFm.connected
-        val scrobbles = if (fm) lastFmPlays() else emptyList()
+        val scrobbles = if (fm) lastFmPlays(kept) else emptyList()
         val here = if (fm) emptyList() else Music.plays.items.values.map { it.track to it.plays }
         // (the plays here with their times, for the periods and the listening times: without Last.fm they are the only
         // record of what you played in this app, and they were left out of both)
@@ -261,7 +279,7 @@ object Stats {
     fun namesUnder(keys: Set<String>): Map<String, Pair<String, Int>> {
         if (keys.isEmpty()) return emptyMap()
         val fm = LastFm.connected
-        val plays = (if (fm) lastFmPlays() else emptyList()) +
+        val plays = (if (fm) lastFmPlays(kept = true) else emptyList()) +
             SpotifyHistory.plays + AppleHistory.timed() + OtherPlays.all
         val counted = HashMap<Triple<String, String, String>, Int>()
         for (p in plays) counted.merge(Triple(p.title, p.artist, p.album), 1, Int::plus)
@@ -278,6 +296,15 @@ object Stats {
         return names.mapValues { (_, m) -> m.maxByOrNull { it.value }!!.key to m.values.sum() }
     }
 
+    /** (blocking) Every name (title, artist) a play has in your histories, as they have it. */
+    fun playedNames(): Set<Pair<String, String>> {
+        val out = HashSet<Pair<String, String>>()
+        if (LastFm.connected) lastFmPlays(kept = true).forEach { out += it.title to it.artist }
+        for (l in listOf(SpotifyHistory.plays, AppleHistory.timed(), OtherPlays.all)) l.forEach { out += it.title to it.artist }
+        AppleHistory.rows.forEach { out += it.title to it.artist }
+        return out
+    }
+
     /** Whether the plays are being added up now (a merge's recount). */
     val counting: Boolean get() = busy
 
@@ -290,7 +317,7 @@ object Stats {
      *  from these why a merged row is still there. */
     fun rawGroups(): Map<String, Map<Triple<String, String, String>, Int>> {
         val fm = LastFm.connected
-        val plays = (if (fm) lastFmPlays() else emptyList()) +
+        val plays = (if (fm) lastFmPlays(kept = true) else emptyList()) +
             SpotifyHistory.plays + AppleHistory.timed() + OtherPlays.all
         val counted = HashMap<Triple<String, String, String>, Int>()
         for (p in plays) counted.merge(Triple(p.title, p.artist, p.album), 1, Int::plus)

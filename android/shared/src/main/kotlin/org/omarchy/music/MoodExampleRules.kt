@@ -54,7 +54,7 @@ object MoodExampleRules {
     }
 
     /** The album as a key has it ("-": none). */
-    fun albumPart(album: String): String = PlaysApart.albumKey(album).ifEmpty { album.trim().lowercase() }.ifEmpty { "-" }
+    fun albumPart(album: String): String = norm(albumBase(album)).ifEmpty { norm(album) }.ifEmpty { album.trim().lowercase() }.ifEmpty { "-" }   // (a name of only signs as it is: the examples kept have it so)
 
     /** How far apart (seconds) two copies on different albums may be and still be one recording (a single and its album's). */
     const val SAME_LENGTH = 4.0   // (as MoodBackup: two services, or a phone and a PC, give one song's length a bit apart)

@@ -28,7 +28,7 @@ object SongTransferRules {
             if (n != 1) "s" else "", if (n != 1) "their" else "its", if (n != 1) "s" else "", if (n != 1) "are" else "is", if (n != 1) "them" else "it")
 
     /** The song types a copied file may be (anything else isn't taken). */
-    val AUDIO = setOf("flac", "mp3", "m4a", "aac", "ogg", "opus", "wav", "aiff", "aif", "wma", "alac", "dsf")
+    val AUDIO = setOf("flac", "mp3", "m4a", "m4b", "aac", "ogg", "oga", "opus", "wav", "aiff", "aif", "aifc", "wma", "alac", "dsf")
 
     /** A file name's song type ("flac"), or null when it isn't a song file. */
     fun audioExt(name: String): String? = name.substringAfterLast('.', "").lowercase().takeIf { '.' in name && it in AUDIO }

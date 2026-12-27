@@ -17,15 +17,19 @@ object FileTags {
         "tracknumber" to org.jaudiotagger.tag.FieldKey.TRACK, "date" to org.jaudiotagger.tag.FieldKey.YEAR,
         "genre" to org.jaudiotagger.tag.FieldKey.GENRE, "mood" to org.jaudiotagger.tag.FieldKey.MOOD,
         "lyrics" to org.jaudiotagger.tag.FieldKey.LYRICS)
-    private val EXTS = setOf("flac", "mp3", "m4a", "mp4", "aac", "ogg", "opus", "wma", "aiff", "aif", "wav", "dsf")
+    private val EXTS = setOf("flac", "mp3", "m4a", "mp4", "m4b", "alac", "aac", "ogg", "oga", "opus", "wma", "aiff", "aif", "aifc", "wav", "dsf")
     private val setUp by lazy {
         runCatching { org.jaudiotagger.tag.TagOptionSingleton.getInstance().isAndroid = true }
         runCatching { java.util.logging.Logger.getLogger("org.jaudiotagger").level = java.util.logging.Level.OFF }
         true
     }
 
+    /** The tag library made ready for the phone. */
+    internal fun ready() { setUp }
+
     /** One of the app's own downloads (written its own way, as before). */
     private fun isDownload(uri: String) = Music.lib.items.values.any { it.file == uri }
+    private fun flacDownload(uri: String) = Music.lib.items.values.any { it.file == uri && it.format == "flac" }
 
     private val paths = java.util.concurrent.ConcurrentHashMap<String, String>()
     /** A song's real file (/storage/emulated/0/…), from its content:// address, or null. */
@@ -71,12 +75,18 @@ object FileTags {
     fun canWrite(uri: String) = Music.lib.items.values.any { it.file == uri && it.format == "flac" } ||
         (!isDownload(uri) && runCatching { ownFile(uri) != null }.getOrDefault(false))
 
+    /** Whether the app can change the file at all, one of its own downloads in any format included (an MP3 or M4A it
+     *  saved is written through the tag library, as a file of yours is). */
+    fun canChange(uri: String) = canWrite(uri) || fileOf(uri) != null
+
     /** WAVs are tagged by hand ([WavTags], as on the PC): their ID3 chunk (where the cover is) and LIST INFO, every other
      *  chunk kept. The tag library can read a WAV's LIST INFO only and write it back without its ID3 chunk, cover and all. */
     private fun isWav(f: java.io.File) = f.extension.equals("wav", true)
 
     fun read(ctx: Ctx, uri: String): Map<String, String>? = runCatching {
-        if (!isDownload(uri)) ownFile(uri)?.let { f ->
+        // (9.0.5: a download that isn't a FLAC too; its tags were looked for as a FLAC's, and none were found)
+        if (!flacDownload(uri)) fileOf(uri)?.let { f ->
+            MoreTags.read(f)?.let { m -> return@runCatching KEYS.keys.filter { it != "lyrics" }.associateWith { m[it].orEmpty() } }   // Opus, AAC
             if (isWav(f)) WavTags.read(f)?.let { w -> return@runCatching KEYS.keys.filter { it != "lyrics" }.associateWith { w[it].orEmpty() } }
             setUp
             val tag = org.jaudiotagger.audio.AudioFileIO.read(f).tag ?: return@runCatching KEYS.mapValues { "" }
@@ -90,9 +100,10 @@ object FileTags {
      *  files need All files access; the app's downloads are read their own way). */
     fun disc(ctx: Ctx, uri: String): Int = runCatching {
         fun num(s: String?) = s?.trim()?.substringBefore('/')?.trim()?.toIntOrNull() ?: 0
-        if (isDownload(uri)) return@runCatching num(Music.ctx.openIn(uri)!!.buffered().use { s -> Flac.comments(Flac.readHeader(s))["DISCNUMBER"]?.firstOrNull() })
-        val f = ownFile(uri) ?: return@runCatching 0
+        if (flacDownload(uri)) return@runCatching num(Music.ctx.openIn(uri)!!.buffered().use { s -> Flac.comments(Flac.readHeader(s))["DISCNUMBER"]?.firstOrNull() })
+        val f = fileOf(uri) ?: return@runCatching 0
         if (isWav(f)) return@runCatching 0
+        MoreTags.read(f)?.let { return@runCatching num(it["disc"]) }
         setUp
         val tag = org.jaudiotagger.audio.AudioFileIO.read(f).tag ?: return@runCatching 0
         num(tag.getFirst(org.jaudiotagger.tag.FieldKey.DISC_NO))
@@ -121,6 +132,7 @@ object FileTags {
                 (changes["lyrics"] == null || runCatching { TagWrite.wav(f, changes["lyrics"], emptyMap()) }.getOrDefault(false))
             if (ok) return
         }
+        if (MoreTags.write(f, changes.filterKeys { it in KEYS })) return   // Opus, AAC: the tag library has no way into them
         setUp
         val af = org.jaudiotagger.audio.AudioFileIO.read(f)
         val tag = af.tagOrCreateAndSetDefault
@@ -162,7 +174,7 @@ object FileTags {
 
     /** The file to write: a file of yours (with All files access), or one of the app's own downloads, which it may
      *  always change. */
-    private fun fileOf(uri: String): java.io.File? = ownFile(uri) ?: runCatching {
+    internal fun fileOf(uri: String): java.io.File? = ownFile(uri) ?: runCatching {
         if (!isDownload(uri)) return@runCatching null
         java.io.File(pathOf(uri) ?: return@runCatching null).takeIf { it.isFile && it.canWrite() && it.extension.lowercase() in EXTS }
     }.getOrNull()
@@ -174,11 +186,12 @@ object FileTags {
     fun hasCover(ctx: Ctx, uri: String) = cover(ctx, uri) != null
     fun writeCover(ctx: Ctx, uri: String, jpeg: ByteArray): Boolean =
         if (!CoverGuard.allowed()) false   // Prevent album cover changes
-        else if (!isDownload(uri) && ownFile(uri) != null) runCatching {
+        else if (!flacDownload(uri) && fileOf(uri) != null) runCatching {   // (9.0.5: a download in another format too)
             setUp
-            val real = ownFile(uri)!!
+            val real = fileOf(uri)!!
             SafeWrite.edit(Music.ctx, real.path, real.extension.lowercase()) { f ->   // on a copy, checked, then put over yours
                 if (isWav(f) && runCatching { WavTags.write(f, emptyMap(), jpeg); true }.getOrDefault(false)) return@edit
+                if (MoreTags.write(f, emptyMap(), jpeg)) return@edit
                 val af = org.jaudiotagger.audio.AudioFileIO.read(f)
                 val tag = af.tagOrCreateAndSetDefault
                 val art = org.jaudiotagger.tag.images.ArtworkFactory.getNew().apply { binaryData = jpeg; mimeType = "image/jpeg"; pictureType = 3 }

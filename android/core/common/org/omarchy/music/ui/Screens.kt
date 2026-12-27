@@ -703,7 +703,8 @@ fun MusicTab(ui: Ui) {
 
 /** Duplicates: songs you have more than once, each copy with what it is, to delete the ones you don't want. */
 private fun androidx.compose.foundation.lazy.LazyListScope.dupesView(ui: Ui) {
-    val groups = Music.dupes
+    val all = Music.dupes
+    val groups = all?.filter { g -> g.any { trackFits(ui, it) } }   // (what the search leaves; Remove takes only the ones shown)
     when {
         Music.dupesBusy -> item { Section("LOOKING FOR DUPLICATES…") }
         groups == null -> item {
@@ -711,6 +712,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.dupesView(ui: Ui) {
                 "You'll see each copy's name, artist and file, and say which to delete.")
             ActionRow("Look for duplicates  ›") { Music.findDupes() }
         }
+        groups.isEmpty() && all.isNotEmpty() -> noneFound(ui)
         groups.isEmpty() -> item {
             Empty("No duplicates", "Every song you have is there once.")
             ActionRow("Look again  ›") { Music.findDupes() }
@@ -751,12 +753,13 @@ private fun androidx.compose.foundation.lazy.LazyListScope.twiceView(ui: Ui) {
             value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
                 runCatching { org.omarchy.music.LibraryMatch.twiceHere() }.getOrDefault(emptyList()) }
         }
-        val g0 = groups
+        val g0 = groups?.filter { g -> g.any { trackFits(ui, it) } }   // (what the search leaves)
         Column {
             if (g0 == null) { Section("LOOKING FOR SONGS HERE TWICE…"); return@Column }
             // (8.4.22, the owner's) the ones marked Not a copy, to look over and unmark
             ActionRow("Marked Not a copy  ›") { goTo(ui, "music", "notcopy") }
-            if (g0.isEmpty()) { Empty("No song is here twice", "Every song on this $DEVICE is here once."); return@Column }
+            if (g0.isEmpty()) { Empty(if (groups.isNullOrEmpty()) "No song is here twice" else "Nothing here fits what you typed",
+                if (groups.isNullOrEmpty()) "Every song on this $DEVICE is here once." else "This search looks only through this list."); return@Column }
             Section("SONGS HERE TWICE · ${g0.size} SONG${if (g0.size != 1) "S" else ""} · ${g0.sumOf { it.size - 1 }} SECOND COP${if (g0.sumOf { it.size - 1 } != 1) "IES" else "Y"}")
             Text("Each song this $DEVICE has more than once (the same title and artist in another album, single or file), the copy " +
                 "most worth keeping first. ▶ plays a copy (with a seek bar to skip through it), so you can tell a real copy from a " +
@@ -795,10 +798,11 @@ private fun androidx.compose.foundation.lazy.LazyListScope.notCopyView(ui: Ui) {
             value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
                 runCatching { org.omarchy.music.LibraryMatch.markedNotACopy() }.getOrDefault(emptyList()) }
         }
-        val g0 = groups
+        val g0 = groups?.filter { g -> g.any { trackFits(ui, it) } }   // (what the search leaves)
         Column {
             ActionRow("‹  Songs here twice") { goTo(ui, "music", "twice") }
             if (g0 == null) { Section("LOOKING…"); return@Column }
+            if (g0.isEmpty() && !groups.isNullOrEmpty()) { Empty("Nothing here fits what you typed", "This search looks only through this list."); return@Column }
             if (g0.isEmpty()) { Empty("Nothing marked Not a copy", "Songs you mark Not a copy in Songs here twice are listed here, to unmark."); return@Column }
             Section("MARKED NOT A COPY · ${g0.size} SONG${if (g0.size != 1) "S" else ""}")
             Text("The songs you marked Not a copy in Songs here twice. ▶ plays a copy; Unmark puts the song back in Songs here " +
@@ -1185,8 +1189,10 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.folderView(ui: Ui, f
             Pill("Delete", quiet = true) { ui.confirm = "Delete the folder “${f.name}”? Its playlists stay where they are." to { Music.deleteFolder(f.id); ui.openFolder = null } }
         }
     }
-    val items = f.playlists.filter { it.kind != "mine" || Music.lists.get(it.id) != null }   // yours deleted since: gone
-    if (items.isEmpty()) { item { Empty("Nothing in it yet", "${LONG_PRESS.cap()} a playlist and pick this folder.") }; return }
+    val every = f.playlists.filter { it.kind != "mine" || Music.lists.get(it.id) != null }   // yours deleted since: gone
+    if (every.isEmpty()) { item { Empty("Nothing in it yet", "${LONG_PRESS.cap()} a playlist and pick this folder.") }; return }
+    val items = every.filter { fits(ui, (if (it.kind == "mine") Music.lists.get(it.id)?.name else null) ?: it.title) }
+    if (items.isEmpty()) { noneFound(ui); return }
     item { Section("${items.size} PLAYLIST${if (items.size != 1) "S" else ""}") }
     items(items.size, key = { "fi-${items[it].key}" }) { i ->
         val it = items[i]
@@ -2653,7 +2659,9 @@ fun androidx.compose.foundation.lazy.LazyListScope.discoveryView(ui: Ui) {
         ))
         else Row(Modifier.padding(horizontal = 10.dp, vertical = 2.dp)) { Chip("Select", false) { ui.startPick("discovery") } }
     }
-    for ((artist, disc, found) in pairs) {
+    val fit = pairs.filter { (artist, disc, found) -> fits(ui, artist, disc?.name.orEmpty(), found?.name.orEmpty()) }
+    if (fit.isEmpty()) noneFound(ui)
+    for ((artist, disc, found) in fit) {
         item(key = "dh-$artist") { Section(artist.uppercase()) }
         listOfNotNull(disc, found).forEach { pl ->
             item(key = "dp-${pl.id}") {
@@ -2758,10 +2766,12 @@ fun androidx.compose.foundation.lazy.LazyListScope.milestonesView(ui: Ui) {
             style = T.sub, modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
     }
     if (rows.isEmpty()) { item { Empty("None of these yet", "Try All.") }; return }
+    val fit = rows.filter { fits(ui, it.name, it.artist) }
+    if (fit.isEmpty()) noneFound(ui)
     // In sections: each year (newest first), or each number of plays (biggest first)
     val zone = java.time.ZoneId.systemDefault()
     var head = ""
-    for (m in rows) {
+    for (m in fit) {
         val h = if (milestonesBiggest) "%,d PLAYS".format(m.plays) else if (m.at <= 0) "UNDATED" else java.time.Instant.ofEpochSecond(m.at).atZone(zone).year.toString()
         if (h != head) { head = h; item { Section(h) } }
         item { MilestoneRow(ui, m) }
@@ -2791,11 +2801,12 @@ private fun MilestoneRow(ui: Ui, m: org.omarchy.music.Stats.Milestone) {
 /** Remembered merges: every merge the app keeps (one name's plays counted as another song's, or put on another
  *  album), each with the plays it carries. All are left as they are until ticked; the ticked ones are taken away and
  *  their plays counted where they were before. */
-private fun androidx.compose.foundation.lazy.LazyListScope.mergeNotesView() {
+private fun androidx.compose.foundation.lazy.LazyListScope.mergeNotesView(ui: Ui) {
     val S = org.omarchy.music.StrayPlays
     val N = org.omarchy.music.MergeNotes
-    val notes = S.notes()
-    val ticked = notes.count { S.noteTicks[it.key] == true }
+    val every = S.notes()
+    val notes = every.filter { n -> fits(ui, S.noteNames?.get(n.key)?.first ?: N.fromName(n), N.toName(n)) }   // (what the search leaves)
+    val ticked = every.count { S.noteTicks[it.key] == true }
     item {
         Text("Every merge the app remembers: plays under one name counted as another song's (from Duplicates, This is a song of mine…, or a song you renamed), " +
             "or put on another album. Each one is left as it is unless you tick it. Removing a merge takes nothing away from your plays: " +
@@ -2805,12 +2816,13 @@ private fun androidx.compose.foundation.lazy.LazyListScope.mergeNotesView() {
         Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Chip("‹  Back", false) { S.notesOn = false }
             if (notes.isNotEmpty()) {
-                val allIn = ticked == notes.size
-                Chip(if (allIn) "Deselect all" else "Select all", allIn) { if (allIn) S.noteTicks.clear() else notes.forEach { S.noteTicks[it.key] = true } }
+                val allIn = notes.all { S.noteTicks[it.key] == true }
+                Chip(if (allIn) "Deselect all" else "Select all", allIn) { if (allIn) notes.forEach { S.noteTicks.remove(it.key) } else notes.forEach { S.noteTicks[it.key] = true } }
             }
             if (ticked > 0) Pill("Remove $ticked and return their plays") { S.removeNotes() }
         }
     }
+    if (notes.isEmpty() && every.isNotEmpty()) { noneFound(ui); return }
     if (notes.isEmpty()) { item { Empty("No merges remembered", "Nothing is merged: every play is counted under the name it came with.") }; return }
     item { Section("%,d REMEMBERED · TICK THE ONES TO REMOVE, THE REST STAY AS THEY ARE".format(notes.size)) }
     val names = S.noteNames
@@ -2835,7 +2847,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.mergeNotesView() {
 fun androidx.compose.foundation.lazy.LazyListScope.strayPlaysView(ui: Ui) {
     val S = org.omarchy.music.StrayPlays
     Music.musicVersion; Music.savedVersion; org.omarchy.music.StatHides.version; org.omarchy.music.ScanIgnore.version
-    if (S.notesOn) { mergeNotesView(); return }
+    if (S.notesOn) { mergeNotesView(ui); return }
     val rows = runCatching { org.omarchy.music.MostPlayed.strays() }.getOrDefault(emptyList())
         .filter { s -> s.counts.none { org.omarchy.music.StatHides.play(it.title, it.artist, it.album) } }
     item {
@@ -2870,7 +2882,9 @@ fun androidx.compose.foundation.lazy.LazyListScope.strayPlaysView(ui: Ui) {
     if (found == null || S.looking) { item { Section("LOOKING THROUGH YOUR PLAYS…") }; return }
     // (what is still here: a song merged since has left the list, one marked Not the same isn't asked again)
     val here = rows.mapTo(HashSet()) { S.key(it) }
-    val shown = found.filter { S.key(it.stray) in here && !S.hidden(it.stray) }
+    val every = found.filter { S.key(it.stray) in here && !S.hidden(it.stray) }
+    val shown = every.filter { r -> r.stray.counts.any { fits(ui, it.title, it.artist, it.album) } || r.found.any { trackFits(ui, it.first) } }
+    if (shown.isEmpty() && every.isNotEmpty()) { noneFound(ui); return }
     if (shown.isEmpty()) { item { Empty("No duplicates found", "None of these plays looks like a song of yours under another name. " +
         "For one the search can't tell (a song you renamed entirely), $LONG_PRESS it in the list and pick This is a song of mine….") }; return }
     item { Section("%,d MAY BE A SONG OF YOURS · OPEN A GROUP, PICK THE SONG TO MERGE INTO, THEN MERGE".format(shown.size)) }

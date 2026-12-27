@@ -202,7 +202,7 @@ object YourCopies {
         val (song, onto) = StrayPlayRules.merge(t.title, t.artist, t.album, mine.title, mine.artist, mine.album)
         if (onto.isNotEmpty()) Music.albumPicks = Music.albumPicks + onto
         if (song != null) Music.addSongPicks(mapOf(song))
-        else if (onto.isNotEmpty()) { Music.saveState(); Stats.refresh(force = true) }
+        else if (onto.isNotEmpty()) { Music.saveState(); Stats.refresh(force = true, kept = true) }
         else Music.addSongPicks(mapOf(songPickKey(t.title, t.artist) to "${mine.title}\u0000${mine.artist}"))
         Music.musicVersion++
         return true
@@ -233,9 +233,11 @@ object YourCopies {
      *  has it under someone else ([namedOtherwise]), null for every other song. Each song worked out once. (blocking) */
     fun renamer(): (String, String) -> Pair<String, String>? {
         HistoryLengths.ensure()
-        val seen = HashMap<Pair<String, String>, Pair<String, String>?>()
+        // ("" to "": none. A map takes a null for a song not looked up yet, so every play of every song looked it up again)
+        val none = "" to ""
+        val seen = HashMap<Pair<String, String>, Pair<String, String>>()
         return { t, a -> synchronized(seen) { seen.getOrPut(Stats.statsKey(t, a)) {
-            saidToBe(t, a) ?: runCatching { namedOtherwise(t, a) }.getOrNull()?.takeIf { !noArtistNamed(it.artist) }?.let { it.title to it.artist } } } }
+            saidToBe(t, a) ?: runCatching { namedOtherwise(t, a) }.getOrNull()?.takeIf { !noArtistNamed(it.artist) }?.let { it.title to it.artist } ?: none } }.takeIf { it !== none } }
     }
 
     /** Of your songs of one name, the one that is this recording by its length ([SameLengthRules]); the length is the

@@ -4,8 +4,8 @@ import java.io.File
 
 /** Lyrics into the songs' own files, so they stay with them: a FLAC's LYRICS comment, an MP3's
  *  ID3 lyrics frame (USLT). Only the words go in (no annotations, no timings). A file that has
- *  lyrics already is left as it is. Other kinds of files (M4A, OGG…) are left alone. [writeTags] (the
- *  lyrics scanner, the words' mood) also does WAVs and, on the PC, M4As, and timed lyrics. */
+ *  lyrics already is left as it is. (9.0.5: every other kind too, M4A, Ogg, Opus, WAV…, through [writeTags], which the
+ *  lyrics scanner and the words' mood use.) */
 object LyricsTags {
     /** The words of what was found: the plain lyrics, else the timed ones without their timings. */
     fun words(g: Lyrics.Got): String? =
@@ -19,13 +19,16 @@ object LyricsTags {
         return when {
             String(head, 0, 4, Charsets.ISO_8859_1) == "fLaC" -> flac(ctx, uri)?.let { has -> if (has) false else { Tags.write(ctx, uri, mapOf("lyrics" to text)); true } } ?: false
             String(head, 0, 3, Charsets.ISO_8859_1) == "ID3" || (head[0].toInt() and 0xFF == 0xFF && head[1].toInt() and 0xE0 == 0xE0) -> mp3(ctx, uri, text)
-            else -> false
+            else -> {
+                val has = runCatching { cr.openIn(uri)!!.buffered().use { MoodTag.readTags(it, setOf(MoodTag.LYRICS)) } }.getOrNull()?.get(MoodTag.LYRICS)
+                if (!has.isNullOrBlank() || ExtraTags.hasLyrics(ctx, uri)) false else writeTags(ctx, uri, text, emptyMap())
+            }
         }
     }
 
     /** Lyrics (null: leave them as they are) and named tags of ours (MOOD_LYRICS; "" takes one off) written into the
      *  file at uri, replacing what's there (blocking): a FLAC's comments, an MP3's ID3 frames (USLT, TXXX), a WAV's ID3
-     *  chunk (the PC), others (M4A…) through the PC's tag library. Returns whether it wrote; throws if the write failed. */
+     *  chunk (the PC), others (M4A, Ogg, Opus…) through the tag library. Returns whether it wrote; throws if the write failed. */
     fun writeTags(ctx: Ctx, uri: String, lyrics: String?, named: Map<String, String>): Boolean {
         if (lyrics == null && named.isEmpty()) return false
         if (Music.inUse(uri)) return false   // the song playing (or next): not rewritten under the player; another time

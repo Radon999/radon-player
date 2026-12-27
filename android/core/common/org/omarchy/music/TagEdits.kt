@@ -137,8 +137,9 @@ object TagEdits {
     }
 
     /** Write changes {field: value} into the tags of tracks' downloaded FLACs, and show the new
-     *  names wherever the songs are. The playing song is left alone: its file is being read. */
-    fun editTags(tracks: List<Track>, changes: Map<String, String>, renameFiles: Boolean = false) {
+     *  names wherever the songs are. The playing song is left alone: its file is being read. said: what to say once it's
+     *  done, from the song's title, artist and album (else how many were written). */
+    fun editTags(tracks: List<Track>, changes: Map<String, String>, renameFiles: Boolean = false, said: ((Triple<String, String, String>) -> String)? = null) {
         val playing = current()?.id
         val todo = tracks.filter { Tags.editableAny(it) != null && it.id != playing }
         // The playing song's file is being read: its changes wait, and are written the moment it ends
@@ -204,7 +205,9 @@ object TagEdits {
             }
             if (failed.isNotEmpty()) toast("Couldn't write the tags: ${failed[0].take(100)}")
             val n = todo.size - failed.size
-            if (n > 0) toast("Tags written to $n song${if (n != 1) "s" else ""}")
+            if (n > 0) toast(said?.let { s -> renamed.values.firstOrNull()?.let(s) } ?: "Tags written to $n song${if (n != 1) "s" else ""}")
+            // Remembered, for when the song is deleted and downloaded again
+            runCatching { for (t in todo) renamed[t.id]?.let { SongMemory.edited(t, it, changes) } }.onFailure { logWarn("song memory", it) }
             savedVersion++; musicVersion++
         }
     }

@@ -65,7 +65,9 @@ fun androidx.compose.foundation.lazy.LazyListScope.moodQueueView(ui: Ui) {
     if (items.isEmpty()) { item { Empty("No queued mood edits", "Select songs and pick Queue a mood edit, or check moods against the sound.") }; return }
     item { Section("%,d SONG%s".format(items.size, if (items.size != 1) "S" else "")) }
     if (rows == null) { item { Empty("Finding your copies of these songs…", "") }; return }
-    for (r in rows) item(key = "mq-" + r.item.key) { QueuedMoodRow(r) }
+    val fit = rows.filter { fits(ui, it.item.title, it.item.artist, it.item.album) }
+    if (fit.isEmpty()) noneFound(ui)
+    for (r in fit) item(key = "mq-" + r.item.key) { QueuedMoodRow(r) }
 }
 
 @OptIn(ExperimentalLayoutApi::class)

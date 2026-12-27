@@ -52,7 +52,9 @@ fun androidx.compose.foundation.lazy.LazyListScope.cutQueueView(ui: Ui) {
         "Select songs and pick Queue a cut/separate: they wait here until you have the time.") }; return }
     item { Section("%,d SONG%s".format(items.size, if (items.size != 1) "S" else "")) }
     if (rows == null) { item { Empty("Finding these songs…", "") }; return }
-    for (r in rows) item(key = "cq-" + r.item.title + "\t" + r.item.artist) { QueuedCutRow(ui, r) }
+    val fit = rows.filter { fits(ui, it.item.title, it.item.artist, it.track?.album.orEmpty()) }
+    if (fit.isEmpty()) noneFound(ui)
+    for (r in fit) item(key = "cq-" + r.item.title + "\t" + r.item.artist) { QueuedCutRow(ui, r) }
 }
 
 /** Which of them the tab shows ([CutQueueRules.VIEWS]). */

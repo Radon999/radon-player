@@ -86,7 +86,9 @@ fun androidx.compose.foundation.lazy.LazyListScope.savedSharesView(ui: Ui) {
     }
     item { Section(SavedShareRules.heading(S.view, shown.size)) }
     val n = S.columns
-    shown.chunked(n).forEach { row ->
+    val fit = shown.filter { fits(ui, SavedShareRules.title(it.name)) }
+    if (fit.isEmpty()) noneFound(ui)
+    fit.chunked(n).forEach { row ->
         item(key = "saved-" + row.first().ref + row.first().at) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { s -> Box(Modifier.weight(1f)) { SavedTile(s) } }

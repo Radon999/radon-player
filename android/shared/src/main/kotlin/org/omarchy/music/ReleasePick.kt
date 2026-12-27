@@ -27,9 +27,14 @@ object ReleasePick {
 
     fun edition(r: Release): Boolean = EDITION.containsMatchIn(r.title)
 
-    /** The index of the release to take. from: the release's title you came from ("" if none). */
-    fun best(all: List<Release>, from: String = ""): Int {
+    /** The index of the release to take. from: the release's title you came from ("" if none). had: the one your copy was
+     *  from before you deleted it ("" not known): that very one when it's there, a single too (9.0.5, the owner's "Ride": a
+     *  single that came back as a song of an album). */
+    fun best(all: List<Release>, from: String = "", had: String = ""): Int {
         if (all.isEmpty()) return -1
+        val k = PlaysApart.albumKey(had)
+        if (k.isNotEmpty()) all.indices.filter { PlaysApart.albumKey(all[it].title) == k }
+            .minWithOrNull(compareBy<Int> { if (norm(all[it].title) == norm(had)) 0 else 1 }.thenBy { if (all[it].hires) 0 else 1 })?.let { return it }
         val f = norm(from)
         return all.indices.sortedWith(compareBy<Int> { kind(all[it]) }
             .thenBy { if (kind(all[it]) == 0 && edition(all[it])) 0 else 1 }

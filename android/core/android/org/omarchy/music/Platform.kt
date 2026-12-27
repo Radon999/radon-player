@@ -210,6 +210,7 @@ fun embeddedPicture(ctx: Ctx, uri: String): ByteArray? {
     val r = android.media.MediaMetadataRetriever()
     val own = try { runCatching { r.setDataSource(ctx, android.net.Uri.parse(uri)); r.embeddedPicture }.getOrNull() } finally { r.release() }
     return own ?: runCatching { ctx.openIn(uri)?.buffered()?.use { EmbeddedArt.picture(it) } }.getOrNull()
+        ?: runCatching { FileTags.pathOf(uri)?.let { MoreTags.picture(java.io.File(it)) } }.getOrNull()   // Opus
 }
 
 /** Desktops on this network with the remote on (they announce _omarchy-music._tcp): found(name, address). Looked for

@@ -32,13 +32,22 @@ object PlaysApart {
         if (album.isEmpty()) return ""
         albumKeys[album]?.let { return it }
         if (albumKeys.size > 50_000) albumKeys.clear()
-        return (norm(albumBase(album)).ifEmpty { norm(album) }).also { albumKeys[album] = it }
+        return albumBase(album).let { b -> norm(b).ifEmpty { signs(b) } }.ifEmpty { norm(album) }.also { albumKeys[album] = it }
     }
+
+    /** (9.0.5) A name of only signs (Kesha's ". (...)", Ed Sheeran's "÷"): the signs themselves, what is in brackets
+     *  aside when something is left without it. With no letter in it such an album had no name to compare: a song's plays
+     *  on it were never on the album of your own copy, and stood in Plays not in your music beside the song itself. */
+    private fun signs(name: String): String {
+        fun bare(s: String) = s.lowercase().filterNot { it.isWhitespace() }
+        return bare(IN_BRACKETS.replace(name, " ")).ifEmpty { bare(name) }
+    }
+    private val IN_BRACKETS = Regex("[(\\[][^)\\]]*[)\\]]")
 
     /** Whether the album is only the song's own single: named as the song is ("- Single" and editions aside). */
     fun ownSingle(title: String, album: String): Boolean {
         val a = albumKey(album)
-        return a.isNotEmpty() && (a == norm(cleanTitle(title)) || a == norm(title) || a == norm(bareTitle(title)))
+        return a.isNotEmpty() && (a == norm(cleanTitle(title)) || a == norm(title) || a == norm(bareTitle(title)) || (norm(title).isEmpty() && a == signs(title)))
     }
 
     /** Which of a song's albums album is: the same album (its editions as one), else one written a little another way

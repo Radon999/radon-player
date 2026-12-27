@@ -46,9 +46,9 @@ fun androidx.compose.foundation.lazy.LazyListScope.tasteView(ui: Ui) {
     when (tasteShow) {
         "phases" -> phases(ui)
         "skips" -> skipsByArtist(ui)
-        "finished" -> finished()
-        "found" -> discoveries()
-        else -> said()
+        "finished" -> finished(ui)
+        "found" -> discoveries(ui)
+        else -> said(ui)
     }
 }
 
@@ -69,7 +69,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.phases(ui: Ui) {
         Triple(HabitRules.FADED, "FADED", "Played a lot once, nothing in the last six months"))) {
         val who = habits.phase.filterValues { it == phase }.keys
             .map { k -> k to (habits.plays[k] ?: (0 to k)) }
-            .filter { (_, p) -> !org.omarchy.music.StatHides.artist(p.second) }
+            .filter { (_, p) -> !org.omarchy.music.StatHides.artist(p.second) && fits(ui, p.second) }
             .sortedByDescending { it.second.first }.take(30)
         if (who.isEmpty()) continue
         item { Section(title) }
@@ -96,26 +96,26 @@ private fun androidx.compose.foundation.lazy.LazyListScope.skipsByArtist(ui: Ui)
     if (rows.isEmpty() && early.isEmpty()) { item { Empty("Not enough skips yet", "An artist shows here after ten of their songs were skipped or heard out.") }; return }
     if (rows.isNotEmpty()) {
         item { Section("ARTISTS YOU SKIP MOST") }
-        for ((a, sk, fu) in rows) item { Line(a, "skipped %d%% · %,d skips, %,d heard out".format(sk * 100 / (sk + fu), sk, fu)) { ui.pages += Ui.Page.Artist(a, null) } }
+        for ((a, sk, fu) in rows.filter { fits(ui, it.first) }) item { Line(a, "skipped %d%% · %,d skips, %,d heard out".format(sk * 100 / (sk + fu), sk, fu)) { ui.pages += Ui.Page.Artist(a, null) } }
     }
     if (early.isNotEmpty()) {
         item { Section("SKIPPED IN THE FIRST SECONDS") }
         item { Text("Twice in two months and autoplay, radios and the DJ leave it out for a while.", style = T.sub, modifier = Modifier.padding(horizontal = 12.dp)) }
-        for (e in early) item { Line("“${e.title}”", "${e.artist} · %d×".format(e.early.size)) {} }
+        for (e in early.filter { fits(ui, it.title, it.artist) }) item { Line("“${e.title}”", "${e.artist} · %d×".format(e.early.size)) {} }
     }
 }
 
-private fun androidx.compose.foundation.lazy.LazyListScope.finished() {
+private fun androidx.compose.foundation.lazy.LazyListScope.finished(ui: Ui) {
     val rows = skipCounts().filter { it.third >= 3 }
         .sortedWith(compareByDescending<Triple<org.omarchy.music.Track, Int, Int>> { it.third * 1.0 / (it.third + it.second) }.thenByDescending { it.third }).take(80)
     if (rows.isEmpty()) { item { Empty("Nothing yet", "Songs you hear to the end three times or more show here.") }; return }
     item { Section("ALWAYS HEARD TO THE END") }
-    for ((t, skips, full) in rows) item {
+    for ((t, skips, full) in rows.filter { trackFits(ui, it.first) }) item {
         Line("“${t.title}”", "${t.artist} · heard out %,d× · skipped %,d×".format(full, skips)) { Music.playList(listOf(t)) }
     }
 }
 
-private fun androidx.compose.foundation.lazy.LazyListScope.discoveries() {
+private fun androidx.compose.foundation.lazy.LazyListScope.discoveries(ui: Ui) {
     val es = Signals.all().values.filter { it.introAt > 0 }.sortedByDescending { it.introAt }
     if (es.isEmpty()) { item { Empty("No discoveries yet", "Songs new to you that the DJ or autoplay plays show here, with how they went.") }; return }
     val kept = es.count { it.introOut == "kept" }; val heard = es.count { it.introOut == "heard" }; val skipped = es.count { it.introOut == "skipped" }
@@ -124,18 +124,18 @@ private fun androidx.compose.foundation.lazy.LazyListScope.discoveries() {
             "Artists whose new songs keep getting skipped aren't brought again.", style = T.sub, modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
     }
     val zone = java.time.ZoneId.systemDefault()
-    for (e in es.take(150)) item {
+    for (e in es.filter { fits(ui, it.title, it.artist) }.take(150)) item {
         val how = when (e.introOut) { "kept" -> "kept ✓"; "heard" -> "heard to the end"; "skipped" -> "skipped"; else -> "not finished" }
         val day = java.time.Instant.ofEpochSecond(e.introAt).atZone(zone).toLocalDate().format(java.time.format.DateTimeFormatter.ofPattern("d MMM"))
         Line("“${e.title}”", "${e.artist} · ${if (e.introVia == "dj") "the DJ" else "autoplay"} · $day · $how") {}
     }
 }
 
-private fun androidx.compose.foundation.lazy.LazyListScope.said() {
+private fun androidx.compose.foundation.lazy.LazyListScope.said(ui: Ui) {
     val es = Signals.all().entries.filter { (_, e) -> e.up > 0 || e.down > 0 || e.noAuto > 0 }.sortedByDescending { maxOf(it.value.up, it.value.down, it.value.noAuto) }
     if (es.isEmpty()) { item { Empty("Nothing said yet", "A song's or an artist's Options: More like this, Less like this, Not for autoplay.") }; return }
     item { Text("Tap one to undo it.", style = T.sub, modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) }
-    for ((k, e) in es) item {
+    for ((k, e) in es.filter { fits(ui, it.value.title, it.value.artist) }) item {
         val artist = k.startsWith("artist:")
         val what = listOfNotNull(
             when (SignalRules.thumb(e)) { 1 -> "More like this"; -1 -> "Less like this"; else -> null },

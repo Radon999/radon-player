@@ -668,24 +668,27 @@ private fun ScreenHeader(ui: Ui, page: Ui.Page?, title: String) {
             org.omarchy.music.RefreshRules.kind(ui.tab, ui.musicView, inside, Music.browseLocal)?.let { kind ->
                 IconButton(Ico.REFRESH, desc = "Refresh $title") { refreshTab(kind) }
             }
-            if (laidOut(ui)) {
-                // On a list, search looks through that list; Search in the menu searches the services.
+            // On a list, search looks through that list; Search in the menu looks through everything (9.0.5: on every list.
+            // On some, Plays not in your music and All plays among them, the button opened that Search instead)
+            if (searchable(ui)) {
                 IconButton(Ico.SEARCH, if (ui.filter != null) C.accent else C.fg, desc = "Search $title") {
                     ui.filter = if (ui.filter == null) "" else null
                 }
+            }
+            if (laidOut(ui)) {
                 val key = layoutKey(ui)
                 val now = Music.layoutOf(key)
                 IconButton(when (now) { "grid" -> Ico.GRID; "compact" -> Ico.GRID_SMALL; "large" -> Ico.GRID_LARGE; "huge" -> Ico.GRID_HUGE; else -> Ico.LIST },
                     desc = "Layout: " + when (now) { "grid" -> "grid"; "compact" -> "small grid"; "large" -> "big grid"; "huge" -> "biggest grid"; else -> "list" }) {
                     Music.setLayout(key, LAYOUTS[(LAYOUTS.indexOf(now) + 1) % LAYOUTS.size])
                 }
-            } else if (ui.tab != "search" || page != null) IconButton(Ico.SEARCH) { goTo(ui, "search") }
+            }
             // (9.0.5, the owner's) the ☰ always, here in the corner: inside a playlist or an album the gear stood in its place.
             // Settings is in the menu. (A layout with its ☰ on the left has it there until something is open, then here)
             if (inside || !(lay.headerMenu && !lay.menuRight)) IconButton(Ico.MENU, desc = "Menu") { ui.openDrawer() }
         }
         if (ui.tab == "search" && page == null) SearchField(ui)
-        else if (ui.filter != null && laidOut(ui)) FilterField(ui, title)
+        else if (ui.filter != null && searchable(ui)) FilterField(ui, title)
         if (ui.tab == "library" && page == null && !Music.browseLocal) SourceChips(ui, Modifier.padding(horizontal = 14.dp, vertical = 6.dp))
     }
 }

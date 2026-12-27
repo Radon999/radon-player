@@ -1,8 +1,44 @@
 package org.omarchy.music
 
-/** The PC writes lyrics and MOOD_LYRICS into M4As and Ogg files through its tag library. On the phone the app only
- *  changes its own downloads (FLACs, done by [LyricsTags.writeTags]), so there's nothing to do here. */
+import org.jaudiotagger.audio.AudioFileIO
+import org.jaudiotagger.tag.FieldKey
+import java.io.File
+
+/** Lyrics and our own named tags (MOOD_LYRICS) for the files the app's own writers don't do (M4A, Ogg, Opus…), as on the
+ *  PC (9.0.5: the phone left every one of them alone): a file of yours with All files access, or a download. */
 object ExtraTags {
-    @Suppress("UNUSED_PARAMETER")
-    fun write(ctx: Ctx, uri: String, lyrics: String?, named: Map<String, String>): Boolean = false
+    fun hasLyrics(ctx: Ctx, uri: String) = FileTags.fileOf(uri)?.let { hasLyrics(it) } ?: false
+
+    /** Lyrics (null: leave them) and named tags ("" takes one off) into the file; true if it wrote. */
+    fun write(ctx: Ctx, uri: String, lyrics: String?, named: Map<String, String>): Boolean = runCatching {
+        val real = FileTags.fileOf(uri) ?: return@runCatching false
+        FileTags.ready()
+        SafeWrite.edit(ctx, real.path, real.extension.lowercase(), unchanged = { !it }) { f -> into(f, lyrics, named) }
+            .also { if (it) FileTags.readAgain(uri) }
+    }.getOrDefault(false)
+
+    private fun into(f: File, lyrics: String?, named: Map<String, String>): Boolean {
+        if (MoreTags.has(f)) return MoreTags.write(f, named + (if (lyrics != null) mapOf("lyrics" to lyrics) else emptyMap()))   // Opus, AAC
+        val af = AudioFileIO.read(f)
+        val tag = af.tagOrCreateAndSetDefault
+        if (lyrics != null) { if (lyrics.isEmpty()) tag.deleteField(FieldKey.LYRICS) else tag.setField(FieldKey.LYRICS, lyrics) }
+        for ((k, v) in named) when (tag) {
+            is org.jaudiotagger.tag.mp4.Mp4Tag -> {
+                val id = "----:com.apple.iTunes:$k"
+                tag.deleteField(id)
+                if (v.isNotEmpty()) tag.setField(org.jaudiotagger.tag.mp4.field.Mp4TagReverseDnsField(id, "com.apple.iTunes", k, v))
+            }
+            is org.jaudiotagger.tag.vorbiscomment.VorbisCommentTag -> {
+                tag.deleteField(k)
+                if (v.isNotEmpty()) tag.setField(org.jaudiotagger.tag.vorbiscomment.VorbisCommentTagField(k, v))
+            }
+            else -> return false   // a kind of file we don't put named tags in
+        }
+        af.commit()
+        return true
+    }
+
+    /** Whether the file has lyrics in it already (a kind of file only the tag library reads: WMA, DSF…). */
+    fun hasLyrics(f: File): Boolean = runCatching {
+        !(MoreTags.read(f)?.get("lyrics") ?: AudioFileIO.read(f).tag?.getFirst(FieldKey.LYRICS)).isNullOrBlank() }.getOrDefault(false)
 }

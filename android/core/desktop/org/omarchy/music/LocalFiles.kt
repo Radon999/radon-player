@@ -74,7 +74,8 @@ class LocalFiles(private val ctx: Ctx) {
                 if (path in saved || FileKeys.key(path) in savedKeys || path in keep) return@forEach   // (a file is one song, however it was come by)
                 val mod = f.lastModified()
                 val old = seen[path]
-                val s = if (old != null && old.modified == mod && !again) old else read(f, mod, old?.added ?: if (first) mod / 1000.0 else now())
+                // (9.0.5: an Opus or AAC file read before the app could read their tags has no length: read again)
+                val s = if (old != null && old.modified == mod && !again && (old.duration > 0 || f.extension.lowercase() !in setOf("opus", "ogg", "aac"))) old else read(f, mod, old?.added ?: if (first) mod / 1000.0 else now())
                 keep[path] = s
                 where[path] = shown(f.parentFile)
                 if (s.genre.isNotEmpty()) genre[path] = s.genre
@@ -107,6 +108,12 @@ class LocalFiles(private val ctx: Ctx) {
     private fun read(f: File, mod: Long, added: Double): Seen {
         val (nameArtist, nameTitle) = f.nameWithoutExtension.replace(Regex("^\\d+[ .-]+"), "").split(" - ", limit = 2)
             .let { if (it.size == 2) it[0] to it[1] else "" to it[0] }
+        // (9.0.5) Opus and AAC, which the tag library can't read: they were all "Unknown artist", 0:00 long
+        MoreTags.read(f)?.let { m ->
+            fun tag(k: String) = m[k].orEmpty().trim()
+            return Seen(mod, added, tag("title").ifEmpty { nameTitle }, tag("artist").ifEmpty { nameArtist.ifEmpty { "Unknown artist" } }, tag("album"),
+                SongCut.length(f, f.extension.lowercase()) ?: 0.0, tag("genre"), tag("albumartist"), SongExtraRules.number(tag("tracknumber")), SongExtraRules.number(tag("disc")))
+        }
         return try {
             val a = org.jaudiotagger.audio.AudioFileIO.read(f)
             val t = a.tag
@@ -129,7 +136,7 @@ class LocalFiles(private val ctx: Ctx) {
     fun everywhere(): Map<String, Track> = files.associateBy { (paths[it.file] ?: "") + File(it.file ?: "").name }
 
     companion object {
-        val AUDIO = setOf("flac", "mp3", "m4a", "aac", "ogg", "opus", "wav", "aiff", "aif", "wma", "alac", "dsf")
+        val AUDIO = setOf("flac", "mp3", "m4a", "m4b", "aac", "ogg", "oga", "opus", "wav", "aiff", "aif", "aifc", "wma", "alac", "dsf")
         /** The PC has no media library numbers: a song is its path. */
         fun mediaId(uri: String): String? = uri.takeIf { it.isNotEmpty() }
         const val DOWNLOADS = "Music/Radon Player/"

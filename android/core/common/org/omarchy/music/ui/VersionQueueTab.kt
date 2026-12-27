@@ -75,7 +75,9 @@ fun androidx.compose.foundation.lazy.LazyListScope.versionQueueView(ui: Ui) {
     }
     if (items.isEmpty()) { item { Empty("No queued clean/explicit changes", "Select songs and pick Queue a clean/explicit change.") }; return }
     item { Section("%,d SONG%s".format(items.size, if (items.size != 1) "S" else "")) }
-    for (i in items) item(key = "vq-" + i.title + "\t" + i.artist) { QueuedVersionRow(i, want) }
+    val fit = items.filter { fits(ui, it.title, it.artist, it.album) }
+    if (fit.isEmpty()) noneFound(ui)
+    for (i in fit) item(key = "vq-" + i.title + "\t" + i.artist) { QueuedVersionRow(i, want) }
 }
 
 @OptIn(ExperimentalLayoutApi::class)

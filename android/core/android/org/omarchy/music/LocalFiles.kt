@@ -139,7 +139,7 @@ class LocalFiles(private val ctx: Context) {
      *  their numbers): by the file's kind, whatever the phone takes it for. what: its name and how the phone has it. */
     private fun others(listed: Set<String>, each: (android.database.Cursor, String, String, Long, String) -> Unit) {
         if (android.os.Build.VERSION.SDK_INT < 30) return   // (before Android 11 the list of all files has no artist or album to read)
-        val kinds = listOf("flac", "mp3", "m4a", "aac", "ogg", "opus", "wma", "aiff", "aif", "wav", "dsf")
+        val kinds = listOf("flac", "mp3", "m4a", "m4b", "aac", "ogg", "oga", "opus", "wma", "aiff", "aif", "aifc", "wav", "dsf")
         val cols = arrayOf(MediaStore.Audio.Media._ID, MediaStore.Audio.Media.TITLE, MediaStore.Audio.Media.ARTIST,
             MediaStore.Audio.Media.ALBUM, MediaStore.Audio.Media.DURATION, MediaStore.Audio.Media.RELATIVE_PATH,
             MediaStore.Audio.Media.DATE_MODIFIED, MediaStore.Audio.Media.DISPLAY_NAME, @Suppress("DEPRECATION") MediaStore.MediaColumns.DATA,

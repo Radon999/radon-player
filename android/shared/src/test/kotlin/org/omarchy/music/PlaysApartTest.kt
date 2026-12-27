@@ -40,4 +40,18 @@ class PlaysApartTest {
         org.junit.Assert.assertFalse("two songs of one name stay apart by their albums", PlaysApart.ownSingle("Yesterday", "Evolve"))
         org.junit.Assert.assertFalse(PlaysApart.ownSingle("Yesterday", ""))
     }
+
+    /** (9.0.5) Kesha's ". (...)": no letter in it, and the same album all the same. */
+    @Test fun anAlbumNamedByOnlySigns() {
+        val k = PlaysApart.albumKey(". (...)")
+        assertTrue(k.isNotEmpty())
+        assertEquals("its editions are one", k, PlaysApart.albumKey("."))
+        assertEquals(k, PlaysApart.versionOf(". (...)", listOf(listOf(k))))
+        assertTrue("another such name is another album", k != PlaysApart.albumKey("÷") && PlaysApart.albumKey("÷") != PlaysApart.albumKey("+"))
+        assertEquals("÷ (Deluxe) is ÷", PlaysApart.albumKey("÷"), PlaysApart.albumKey("÷ (Deluxe)"))
+        assertTrue("a name of only brackets still has one", PlaysApart.albumKey("( )").isNotEmpty())
+        assertEquals("", PlaysApart.albumKey("  "))
+        assertTrue(PlaysApart.ownSingle("...", "..."))
+        org.junit.Assert.assertFalse(PlaysApart.ownSingle("JOYRIDE.", ". (...)"))
+    }
 }

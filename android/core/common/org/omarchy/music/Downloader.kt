@@ -289,6 +289,12 @@ class Downloader(private val ctx: Ctx, private val lib: Library, val tidal: Tida
      *  it or isn't connected (youtubeToo: Keep, which saves what you play, leaves those). Returns its address. */
     fun download(t: Track, root: String? = null, youtubeToo: Boolean = true, final: JsonElement? = null, flac: Boolean = false): String {
         lib.items[t.id]?.let { return it.file }
+        val file = fetch(t, root, youtubeToo, final, flac)
+        runCatching { SongMemory.saved(t) }.onFailure { logWarn("song memory", it) }   // (had before: named as you had it)
+        return file
+    }
+
+    private fun fetch(t: Track, root: String?, youtubeToo: Boolean, final: JsonElement?, flac: Boolean): String {
         if (t.source == SoundCloud.KEY) throw NoLosslessMatch("SoundCloud songs can't be downloaded: they only stream")
         synchronized(active) { if (!active.add(t.id)) error("already downloading") }
         try {
@@ -400,14 +406,15 @@ class Downloader(private val ctx: Ctx, private val lib: Library, val tidal: Tida
     /** Which Tidal song is saved for t (the release and the clean or explicit version). */
     private fun tidalPick(t: Track, aac: Boolean, exact: JsonElement?, mark: Boolean = true): JsonElement {
         val found = exact ?: tidal.resolve(t, lossy = aac) ?: run { if (mark) lib.markMissing(t.id); throw NoLosslessMatch("not on Tidal" + if (aac) "" else " in lossless") }
+        val had = SongMemory.albumOf(t)   // (downloaded before, and deleted: from the release it was on)
         // Saved from the artist's own album (deluxe first), else EP, else single; a compilation only if nothing else has it
-        var match = runCatching { tidal.bestRelease(found, aac, t.album) }.getOrDefault(found)
+        var match = runCatching { tidal.bestRelease(found, aac, t.album, had) }.getOrDefault(found)
         // Explicit or Clean (the button beside the search bar): the other version of the song when this one isn't the one wanted
         // and Tidal has it (a song with only one version is saved as it is)
         val want = explicitWanted()
         if (exact == null && match["explicit"].bool == !want) runCatching {
             tidal.versionOf(Tidal.trackFromTidal(match).copy(album = t.album.ifEmpty { match.path("album", "title").str ?: "" }), want, aac)
-        }.getOrNull()?.let { alt -> match = runCatching { tidal.bestRelease(alt, aac, t.album) }.getOrDefault(alt) }
+        }.getOrNull()?.let { alt -> match = runCatching { tidal.bestRelease(alt, aac, t.album, had) }.getOrDefault(alt) }
         return match
     }
 

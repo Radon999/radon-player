@@ -297,6 +297,12 @@ fun fileFacts(u: String): List<Pair<String, String>> {
         val bits = h.bitsPerSample; val rate = h.sampleRateAsNumber
         if (bits > 0 && rate > 0) out += "Quality" to "$bits-bit/${"%.1f".format(rate / 1000.0).removeSuffix(".0")} kHz"
     }
+    // (Opus and AAC files, which the tag library can't read)
+    if (out.none { it.first == "Length" } && f.isFile) org.omarchy.music.SongCut.length(f, f.extension.lowercase())?.let { l ->
+        val sec = l.toInt()
+        out += "Format" to f.extension.uppercase(); out += "Length" to "%d:%02d".format(sec / 60, sec % 60)
+        if (sec > 0) out += "Bitrate" to "${(f.length() * 8 / 1000 / l).toInt()} kbps"
+    }
     return out
 }
 

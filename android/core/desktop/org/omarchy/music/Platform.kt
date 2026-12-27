@@ -162,6 +162,7 @@ fun songFolder(uri: String): File? = (if (!uri.startsWith("file:")) File(uri)
     else runCatching { File(java.net.URI(uri)) }.getOrNull() ?: File(uri.removePrefix("file://").removePrefix("file:"))).parentFile
 
 fun embeddedPicture(ctx: Ctx, uri: String): ByteArray? = runCatching {
+    File(pathOf(uri)).let { if (MoreTags.has(it)) return MoreTags.picture(it) }   // (Opus, AAC: the tag library can't read them)
     org.jaudiotagger.audio.AudioFileIO.read(File(pathOf(uri))).tag?.firstArtwork?.binaryData?.takeIf { it.isNotEmpty() }
 }.getOrNull() ?: runCatching {   // our own reader: WAV and AIFF ID3 chunks, M4A covr atoms, raw AAC (.aac) ID3 tags, FLAC pictures
     File(pathOf(uri)).takeIf { it.extension.lowercase() in setOf("wav", "aac", "m4a", "mp4", "aiff", "aif", "mp3", "flac") }?.inputStream()?.buffered()?.use { EmbeddedArt.picture(it) }
