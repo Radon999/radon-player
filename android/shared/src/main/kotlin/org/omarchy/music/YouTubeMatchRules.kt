@@ -14,6 +14,7 @@ object YouTubeMatchRules {
         fun artist(names: List<String>) = lead.flatMap { x -> artistNames(names).map { y -> similar(x, y) } }.maxOrNull() ?: 0.0
         fun of(title: String, names: List<String>): Double {
             val a = similar(cleanTitle(t.title), cleanTitle(title)); val b = artist(names)
+            if (Censored.otherByX(cleanTitle(t.title), cleanTitle(title))) return 0.0
             return if (a >= 0.75 && b >= 0.8) 0.6 * a + 0.4 * b else 0.0
         }
         val plain = of(c.title, c.artist.split(","))

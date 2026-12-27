@@ -2,6 +2,10 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 9.1.3: Two recordings with nearly the same name are two songs (Android, Windows and Linux)
+
+- **"Take Your Time" and "Take Your Txme" are two songs:** some albums come out again with an x in the names (Last Dinosaurs' Wellness and WELLNXSS). The app took the two for one song: a download of one could save the other's recording and cover, a sync left it out on your other device without a word, and **Copies: Replace** could take one away for the other. They're now always two songs. A swear word written with an x is still the same song.
+
 ## 9.1.2: Move your mood examples between phone and PC, and see which songs only one device counts (Android, Windows and Linux)
 
 - **Move mood examples without a Sync:** beside **Copy for Claude** on the Moods tab, the phone has **Move examples from phone to PC** and the PC has **Move examples from PC to phone**. Only the examples go across: they are put with the ones already there (a song marked on both keeps the newest), each song there gets their moods, and they stay on the device they came from too. From the phone it's done at once; from the PC, the phone takes them within about 20 seconds when the app is open on it.

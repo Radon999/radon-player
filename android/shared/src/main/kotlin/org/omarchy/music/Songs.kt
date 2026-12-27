@@ -141,6 +141,7 @@ fun bestMatch(hits: List<Track>, artist: String, title: String, seconds: Int): T
     var bestScore = 0.0
     for (h in hits) {
         if (seconds > 0 && h.duration > 0 && Math.abs(h.duration - seconds) > 8) continue
+        if (Censored.otherByX(cleanTitle(title), cleanTitle(h.title))) continue
         var score = similar(cleanTitle(title), cleanTitle(h.title))
         if (artist.isNotEmpty()) {
             val lead = artistNames(listOf(artist)).maxOfOrNull { x -> artistNames(h.artist.split(",")).maxOfOrNull { y -> similar(x, y) } ?: 0.0 } ?: 0.0

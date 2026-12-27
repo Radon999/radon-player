@@ -278,6 +278,7 @@ class Tidal(ctx: Ctx) : Source {
         val name = tidalTitle(c)
         val album = c.path("album", "title").str ?: ""
         if (VERSION_WORDS.any { w -> hasWord("$title ${t.album}".lowercase(), w) != hasWord("$name $album".lowercase(), w) }) return 0.0
+        if (Censored.otherByX(cleanTitle(title), cleanTitle(name))) return 0.0   // (another recording: "Take Your Txme" for "Take Your Time")
         val ts = similar(cleanTitle(title), cleanTitle(name))
         val theirs = artistNames(c["artists"].list.mapNotNull { it["name"].str }) + featured(name)
         fun found(a: String) = theirs.maxOfOrNull { similar(a, it) } ?: 0.0
@@ -287,7 +288,8 @@ class Tidal(ctx: Ctx) : Source {
         val ours = artistNames(artists) + featured(title)
         val credits = ours.sumOf { found(it) } / ours.size
         val closeness = if (dur > 0) 1 - off / tol else 0.5
-        val sameAlbum = if (t.album.isNotEmpty() && similar(t.album.lowercase(), album.lowercase()) > 0.8) 0.05 else 0.0
+        val sameAlbum = if (t.album.isNotEmpty() && similar(t.album.lowercase(), album.lowercase()) > 0.8 &&
+            !Censored.otherByX(cleanTitle(t.album), cleanTitle(album))) 0.05 else 0.0
         val hires = if ("HIRES_LOSSLESS" in c.path("mediaMetadata", "tags").list.map { it.str }) 0.04 else 0.0   // of two equal ones, the hi-res
         val onAlbum = if (onSingle(c)) 0.0 else 0.03   // …and the album's over the single's
         return 0.55 * ts + 0.2 * lead + 0.1 * credits + 0.15 * closeness + sameAlbum + hires + onAlbum

@@ -47,6 +47,19 @@ object Censored {
         return WORDS.firstOrNull { fits(censored, 0, it, 0) }
     }
 
+    /** (9.1.3, the owner's: Last Dinosaurs' "Take Your Time", on Wellness, and "Take Your Txme", its other recording on
+     *  WELLNXSS, were taken for one song) Whether two names (cleaned: [cleanTitle]) are the same but for vowels written as
+     *  an x in one of them: how a new version of an album names its songs, so they are two songs, however alike the
+     *  names look. A swear word written so ("fxck") is only censored: the same song. */
+    fun otherByX(a: String, b: String): Boolean {
+        if (a.length != b.length || a == b) return false
+        val x = a.split(' '); val y = b.split(' ')
+        if (x.size != y.size) return false
+        fun xed(c: String, w: String) = c.length == w.length && w !in WORDS && c.indices.all { c[it] == w[it] || (c[it] == 'x' && w[it] in "aeiouy") }
+        val apart = x.zip(y).filter { it.first != it.second }
+        return apart.isNotEmpty() && (apart.all { xed(it.first, it.second) } || apart.all { xed(it.second, it.first) })
+    }
+
     /** Whether the censored word c (from i on) can be the word w (from j on): a letter is itself; a run of signs is
      *  one letter or more, up to one more than there are signs ("f*ck", "f**k", "f***", "f*k" are all "fuck"). */
     private fun fits(c: String, i: Int, w: String, j: Int): Boolean {

@@ -90,6 +90,7 @@ fun maybeSame(a: Track, b: Track): Boolean {
     val ta = squashKey(cleanTitle(a.title))
     val tb = squashKey(cleanTitle(b.title))
     if (ta.isEmpty() || tb.isEmpty()) return false
+    if (Censored.otherByX(cleanTitle(a.title), cleanTitle(b.title))) return false   // ("Take Your Txme" isn't "Take Your Time")
     val digits = Regex("\\d+")
     if (digits.findAll(ta).map { it.value }.toList() != digits.findAll(tb).map { it.value }.toList()) return false
     val title = if (ta == tb) 1.0 else similar(ta, tb)
