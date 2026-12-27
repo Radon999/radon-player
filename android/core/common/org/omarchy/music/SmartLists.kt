@@ -49,9 +49,12 @@ object SmartLists {
         val need = SmartRules.needs(rules, sm.order)
         val songs = Music.mySongs()
         val counts = if ("plays" in need) runCatching { Music.playCounts() }.getOrDefault(emptyMap()) else emptyMap()
-        val heard = if ("lastplayed" in need) runCatching { TasteService.lastHeard() }.getOrDefault(emptyMap()) else emptyMap()
+        val heard = if ("lastplayed" in need) runCatching { TasteService.get() }.getOrNull() else null
+        val apart = heard?.apart ?: SongsApart.now   // (9.0.4: two songs of one name, each its own)
         val here = if ("lastplayed" in need) runCatching {
-            Music.plays.items.values.toList().associate { songKey(it.track) to it.last.toLong() } }.getOrDefault(emptyMap()) else emptyMap()
+            val m = HashMap<Pair<String, String>, Long>()
+            for (e in Music.plays.items.values.toList()) m.merge(apart.key(e.track), e.last.toLong(), ::maxOf)
+            m.toMap() }.getOrDefault(emptyMap()) else emptyMap()
         fun facts(t: Track): SongFacts {
             val (skips, full) = if ("skips" in need) Music.songStats.get(t) else (0 to 0)
             return SongFacts(
@@ -63,7 +66,7 @@ object SmartLists {
                 downloaded = Music.lib.has(t.id), myFile = t.isFile && !Music.lib.has(t.id),
                 favorite = "favorite" in need && Music.favorites.has(t),
                 plays = counts[PlaysApart.playKey(t)] ?: 0,
-                lastPlayed = maxOf(heard[Stats.statsKey(t.title, t.artist)] ?: 0L, here[songKey(t)] ?: 0L),
+                lastPlayed = if (heard == null && here.isEmpty()) 0L else apart.key(t).let { k -> maxOf(heard?.last?.get(k) ?: 0L, here[k] ?: 0L) },
                 added = t.added, skips = skips, heardOut = full, length = t.duration,
                 folder = if ("folder" in need) Music.folderOf(t) else "",
             )

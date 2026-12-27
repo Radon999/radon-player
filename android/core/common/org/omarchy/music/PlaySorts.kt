@@ -15,8 +15,8 @@ object PlaySorts {
     fun data(sort: String): SortData {
         if (!sortNeedsPlays(sort)) return SortData.NONE
         val counts = runCatching { counts() }.getOrDefault(emptyMap())
-        val last = if (sort.startsWith("played")) runCatching { TasteService.lastHeard() }.getOrDefault(emptyMap()) else emptyMap()
-        return SortData(plays = { counts[PlaysApart.playKey(it)] ?: it.plays }, last = { last[Stats.statsKey(it.title, it.artist)] ?: 0L })
+        val last = if (sort.startsWith("played")) runCatching { TasteService.lastHeardOf() }.getOrNull() else null
+        return SortData(plays = { counts[PlaysApart.playKey(it)] ?: it.plays }, last = { last?.invoke(it) ?: 0L })
     }
 
     /** song key -> how often you played it: the stats (Last.fm and Spotify too), else the plays here. */
@@ -105,13 +105,14 @@ object PlaySorts {
      *  heard in a while; null (plain chance) with it off. */
     fun shuffleWeight(): ((Track) -> Double)? {
         if (Neglected.mode() != RestedRules.SMART) return null
+        val apart = TasteService.current?.apart ?: SongsApart.now   // (9.0.4: two songs of one name, each its own)
         val plays = HashMap<Pair<String, String>, Int>()
-        for (st in Stats.songs.take(20000)) plays.putIfAbsent(Stats.statsKey(st.title, st.artist), st.plays)   // (most played first: a name's main song)
+        for (st in Stats.songs.take(20000)) plays.putIfAbsent(apart.key(st.title, st.artist, st.album), st.plays)   // (most played first: a name's main song)
         val last = HashMap<Pair<String, String>, Double>()
-        for (e in Music.plays.items.values) { val k = Stats.statsKey(e.track.title, e.track.artist); last[k] = maxOf(last[k] ?: 0.0, e.last) }
+        for (e in Music.plays.items.values) { val k = apart.key(e.track); last[k] = maxOf(last[k] ?: 0.0, e.last) }
         // …and when you last heard it anywhere (Last.fm, your imports), from what TasteService has now: never waited for
         latest(last, TasteService.current?.last)
         val now = System.currentTimeMillis() / 1000.0
-        return { t -> Stats.statsKey(t.title, t.artist).let { k -> smartWeight(plays[k] ?: 0, last[k] ?: 0.0, now) } }
+        return { t -> apart.key(t).let { k -> smartWeight(plays[k] ?: 0, last[k] ?: 0.0, now) } }
     }
 }

@@ -186,20 +186,23 @@ class Plays(ctx: Ctx) {
      *  ([PlayExportRules.merge]), a song you never played here added as it is. (songs changed, plays added). */
     @Synchronized
     fun mergeIn(theirs: List<PlayEntry>): Pair<Int, Int> {
-        val mine = HashMap<Pair<String, String>, String>()
-        for ((id, e) in items) mine.putIfAbsent(songKey(e.track), id)
+        // (9.0.4: two songs of one name are two: each one's plays go to its own)
+        val mine = HashMap<Pair<String, String>, MutableList<String>>()
+        for ((id, e) in items) mine.getOrPut(songKey(e.track)) { ArrayList(1) } += id
         var songs = 0; var plays = 0
         for (e in theirs) {
             if (e.plays <= 0 && e.at.isEmpty()) continue
-            val key = songKey(e.track)
-            val id = mine[key]
+            val ids = mine.getOrPut(songKey(e.track)) { ArrayList(1) }
+            val copy = StreamLibraryRules.copyOf(e.track)
+            val id = ids.getOrNull(StreamLibraryRules.which(copy, ids.map { StreamLibraryRules.copyOf(items.getValue(it).track) }))
             val old = id?.let { items[it] }
             val m = PlayExportRules.merge(PlayExportRules.Counted(old?.plays ?: 0, old?.at ?: emptyList()),
                 PlayExportRules.Counted(e.plays, e.at), 500)
             if (old != null && m.count == old.plays && m.times == old.at) continue
             songs++; plays += m.count - (old?.plays ?: 0)
             val t = old?.track ?: e.track
-            items[id ?: e.track.id.also { mine[key] = it }] = PlayEntry(m.count, maxOf(old?.last ?: 0.0, e.last), t, m.times)
+            val at = id ?: (if (e.track.id in items) StreamLibraryRules.apart(e.track.id, copy) else e.track.id).also { ids += it }
+            items[at] = PlayEntry(m.count, maxOf(old?.last ?: 0.0, e.last), t, m.times)
         }
         if (songs > 0) save()
         return songs to plays

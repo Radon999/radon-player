@@ -30,12 +30,15 @@ object Neglected {
     private fun key(t: Track): Pair<String, String> = Stats.statsKey(t.title, t.artist)
     private fun name(k: Pair<String, String>) = k.first + "|" + k.second
 
+    /** (9.0.4) Two songs of one name are two: what [lastNow] keeps each under. */
+    private fun apart(): NamesApart = TasteService.current?.apart ?: SongsApart.now
+
     /** When each song was last heard (seconds), from what is at hand now: never waited for (a shuffle starts at once). */
     private fun lastNow(): Map<Pair<String, String>, Long> {
-        val last = HashMap<Pair<String, String>, Long>()
+        val last = HashMap<Pair<String, String>, Long>(); val apart = apart()
         runCatching { TasteService.current?.last }.getOrNull()?.let { last.putAll(it) }
         for (e in runCatching { Music.plays.items.values.toList() }.getOrDefault(emptyList())) {
-            val k = key(e.track); val t = e.last.toLong()
+            val k = apart.key(e.track); val t = e.last.toLong()
             if (t > (last[k] ?: 0L)) last[k] = t
         }
         return last
@@ -55,8 +58,9 @@ object Neglected {
         if (s.floor <= 0) { s = s.copy(floor = nowS - RestedRules.RECENT); keep(s) }
         val last = lastNow()
         val keys = tracks.map { key(it) }
-        val got = RestedRules.order(tracks.size, { last[keys[it]] ?: 0L },
-            { RestedRules.heard(last[keys[it]] ?: 0L, s.released[name(keys[it])] ?: 0L, s.floor) }, rng)
+        val apart = apart(); val heardAs = if (apart.empty) keys else tracks.map { apart.key(it) }
+        val got = RestedRules.order(tracks.size, { last[heardAs[it]] ?: 0L },
+            { RestedRules.heard(last[heardAs[it]] ?: 0L, s.released[name(keys[it])] ?: 0L, s.floor) }, rng)
         // Every one of them had been heard: their round begins again now
         if (got.restarted) keep(s.copy(released = s.released + keys.associate { name(it) to nowS }))
         return got.order.map { tracks[it] }
@@ -86,7 +90,8 @@ object Neglected {
     /** (blocking) */
     private fun build(): List<Row> {
         val counts = runCatching { PlaySorts.counts() }.getOrDefault(emptyMap())
-        val hereLast = lastNow()
+        runCatching { TasteService.get() }
+        val hereLast = lastNow(); val apart = apart()
         val last = HashMap(hereLast)
         runCatching { TasteService.lastHeard() }.getOrNull()?.forEach { (k, t) -> if (t > (last[k] ?: 0L)) last[k] = t }
         // …and when it was last played as the stats count it (a song counted under your file's name, or one of two of
@@ -97,7 +102,7 @@ object Neglected {
             val k = PlaysApart.playKey(it)
             val counted = lastCounted[k]
             // the stats' own when there's one (it's the right song of the name); else what's heard here or anywhere
-            Row(it, counts[k] ?: it.plays, if (counted != null && counted > 0) maxOf(counted, hereLast[key(it)] ?: 0L) else last[key(it)] ?: 0L)
+            Row(it, counts[k] ?: it.plays, if (counted != null && counted > 0) maxOf(counted, hereLast[apart.key(it)] ?: 0L) else last[apart.key(it)] ?: 0L)
         }
     }
 

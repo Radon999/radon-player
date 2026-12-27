@@ -17,6 +17,18 @@ class StatsTest {
         assertEquals(listOf("Artist" to 14, "Band" to 1), artists.map { it.name to it.plays })
     }
 
+    /** (9.0.4, the owner's) Songs time: two songs of one name each have their own, by their own length. */
+    @Test fun listeningTimeIsEachSongsOwn() {
+        fun song(id: String, album: String, secs: Double) = Track(id, title = "Clouds", artist = "Made Up Band", album = album, duration = secs)
+        val names = NamesApart(listOf(song("a", "First Songs EP", 250.0), song("b", "Later Sessions", 100.0)), main = { it.id == "a" })
+        val at = System.currentTimeMillis() / 1000 - 1000
+        fun play(album: String) = SpotifyHistory.Play(at, "Made Up Band", "Clouds", album)
+        val lengths = mapOf(names.key("Clouds", "Made Up Band", "First Songs EP") to 250.0, names.key("Clouds", "Made Up Band", "Later Sessions") to 100.0)
+        val plays = List(2) { play("First Songs EP") } + List(3) { play("Later Sessions") }
+        assertEquals(setOf("First Songs EP" to 500L, "Later Sessions" to 300L), Stats.listenTime(plays, lengths, names).getValue("all").songs.map { it.album to it.secs }.toSet())
+        assertEquals("a name with one song: as ever, together", 1, Stats.listenTime(plays, emptyMap()).getValue("all").songs.size)
+    }
+
     @Test fun everyPlayCountsForItsAlbum() {
         // Imagine Dragons' two "Yesterday"s: 30 plays on Evolve, 4 on the EP sessions', 3 with no album (the main one's)
         fun on(album: String) = SpotifyHistory.Play(1, "Imagine Dragons", "Yesterday", album, 200_000)

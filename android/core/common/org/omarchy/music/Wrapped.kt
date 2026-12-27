@@ -925,23 +925,24 @@ object Wrapped {
         // Under the names the period's plays have (your own copy's: a song a history has under someone else), so a song
         // you played years ago under another name isn't "new to you"
         val asYours = runCatching { YourCopies.renamer() }.getOrNull()
-        fun see(t: Long, title0: String, artist0: String) {
+        val apart = runCatching { SongsApart.fresh() }.getOrDefault(NamesApart())   // (9.0.4: two songs of one name, each its own)
+        fun see(t: Long, title0: String, artist0: String, album: String) {
             if (t <= 0) return
             val (title, artist) = asYours?.let { runCatching { it(title0, artist0) }.getOrNull() } ?: (title0 to artist0)
-            val ks = Stats.statsKey(title, artist); val ka = ks.second.ifEmpty { artist.lowercase() }
+            val ks = apart.key(title, artist, album); val ka = NamesApart.plain(ks).second.ifEmpty { artist.lowercase() }
             if (t < (firstSong[ks] ?: Long.MAX_VALUE)) firstSong[ks] = t
             if (t < (firstArtist[ka] ?: Long.MAX_VALUE)) firstArtist[ka] = t
         }
-        keptScrobbles(ctx).forEach { see(it.t, it.title, it.artist) }
-        (SpotifyHistory.plays + OtherPlays.all + AppleHistory.timed()).forEach { see(it.t, it.title, it.artist) }
-        runCatching { Music.plays.items.values.toList() }.getOrDefault(emptyList()).forEach { e -> e.at.forEach { see(it, e.track.title, e.track.artist) } }
-        rows.forEach { see(it.t, it.title, it.artist) }
+        keptScrobbles(ctx).forEach { see(it.t, it.title, it.artist, it.album) }
+        (SpotifyHistory.plays + OtherPlays.all + AppleHistory.timed()).forEach { see(it.t, it.title, it.artist, it.album) }
+        runCatching { Music.plays.items.values.toList() }.getOrDefault(emptyList()).forEach { e -> e.at.forEach { see(it, e.track.title, e.track.artist, e.track.album) } }
+        rows.forEach { see(it.t, it.title, it.artist, it.album) }
         val earliest = firstSong.values.minOrNull() ?: return d
         if (earliest > start - 30 * 86_400L) return d   // no history from before it: everything would look new
         val songPlays = LinkedHashMap<Pair<String, String>, Int>(); val names = HashMap<Pair<String, String>, Pair<String, String>>()
         val artistPlays = LinkedHashMap<String, Int>(); val artistName = HashMap<String, String>()
         for (r in rows) {
-            val ks = Stats.statsKey(r.title, r.artist); val ka = ks.second.ifEmpty { r.artist.lowercase() }
+            val ks = apart.key(r.title, r.artist, r.album); val ka = NamesApart.plain(ks).second.ifEmpty { r.artist.lowercase() }
             if ((firstSong[ks] ?: 0L) >= start) { songPlays.merge(ks, 1, Int::plus); names.putIfAbsent(ks, r.title to r.artist) }
             if ((firstArtist[ka] ?: 0L) >= start) {
                 artistPlays.merge(ka, 1, Int::plus)

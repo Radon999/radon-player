@@ -87,7 +87,7 @@ object Stats {
         }
     }
 
-    private fun inputs() = listOf("v12", runCatching { Music.artistPicks.toSortedMap().toString() }.getOrDefault(""),
+    private fun inputs() = listOf("v13", runCatching { Music.artistPicks.toSortedMap().toString() }.getOrDefault(""),
         runCatching { Music.albumPicks.toSortedMap().toString() }.getOrDefault(""),
         runCatching { YourCopies.picks().toSortedMap().toString() }.getOrDefault(""), if (LastFm.connected) LastFm.user else "", SpotifyHistory.count, OtherPlays.count, AppleHistory.count,
         if (LastFm.connected) 0 else Music.plays.items.values.sumOf { it.plays }).joinToString("|")
@@ -152,8 +152,10 @@ object Stats {
                 deezer = deezer.filter { it.t >= start }, asYours = asYours, mains = mains).first   // (every song: past 5,000 a year's artist and mood totals had come out short)
                 .map { if (it.thumb.isEmpty()) it.copy(thumb = thumbs[statsKey(it.title, it.artist)] ?: "") else it }
         }
-        val lengths = runCatching { Music.mySongs().filter { it.duration > 0 }.associate { statsKey(it.title, it.artist) to it.duration } }.getOrDefault(emptyMap())
-        val time = listenTime(scrobbles + spotify + apple + deezer + hereTimed, lengths)
+        // (9.0.4) two songs of one name: each its own time, by its own length
+        val names = runCatching { SongsApart.of(apart) }.getOrDefault(NamesApart())
+        val lengths = runCatching { Music.mySongs().filter { it.duration > 0 }.associate { names.key(it) to it.duration } }.getOrDefault(emptyMap())
+        val time = listenTime(scrobbles + spotify + apple + deezer + hereTimed, lengths, names)
         // Each milestone dated by the play that got it there (Wrapped shows a year's).
         val timedPlays = scrobbles + spotify + apple + deezer + hereTimed
         // (each play under the very key it was counted under: your merges, your copies' names, the album it's on, the
@@ -294,7 +296,8 @@ object Stats {
 
     /** Listening time over each period (and all time): a play's length is what Spotify or Apple say it played, else the
      *  song's own length (your copy), else 3½ minutes. */
-    internal fun listenTime(plays: List<SpotifyHistory.Play>, lengths: Map<Pair<String, String>, Double>): Map<String, Time> {
+    internal fun listenTime(plays: List<SpotifyHistory.Play>, lengths: Map<Pair<String, String>, Double>,
+                            names: NamesApart = NamesApart()): Map<String, Time> {
         val resolve = resolver()
         val since = PERIODS.mapValues { (_, d) -> now() - d * 86400L } + ("all" to 0.0)
         class Acc { var secs = 0.0; val hours = DoubleArray(24); val days = DoubleArray(7)
@@ -305,7 +308,8 @@ object Stats {
         for (p0 in plays) {
             if (p0.t <= 0) continue
             val p = sameSong(p0.title, p0.artist).let { (t, a) -> p0.copy(title = t, artist = a, album = onto(p0.title, p0.artist, p0.album)) }
-            val secs = if (p.ms > 30_000) p.ms / 1000.0 else lengths[statsKey(p.title, p.artist)] ?: 210.0
+            val sk = names.key(p.title, p.artist, p.album)
+            val secs = if (p.ms > 30_000) p.ms / 1000.0 else lengths[sk] ?: 210.0
             val lead = resolve(p.artist).ifEmpty { splitArtists(p.artist).firstOrNull() ?: p.artist }; val ak = resolvedKey(lead)
             val (base, ed) = albumEdition(p.album)
             val bk = if (p.album.isNotBlank()) norm(cleanTitle(base)) + "|" + ak else ""
@@ -316,7 +320,6 @@ object Stats {
                 x.secs += secs; x.hours[d.hour] += secs; x.days[d.dayOfWeek.value - 1] += secs
                 x.artists.merge(ak, secs, Double::plus); x.names.putIfAbsent(ak, lead)
                 x.called.getOrPut(ak) { HashMap() }.merge(lead, 1, Int::plus)
-                val sk = statsKey(p.title, p.artist)
                 x.songs.merge(sk, secs, Double::plus); x.songNames.putIfAbsent(sk, SongTime(p.title, p.artist, p.album))
                 if (bk.isNotEmpty()) {
                     x.albums.merge(bk, secs, Double::plus)

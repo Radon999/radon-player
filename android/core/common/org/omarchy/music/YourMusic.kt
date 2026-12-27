@@ -111,9 +111,9 @@ object YourMusic {
 
     /** Your songs by the artist called name: saved, in your folders or playlists, or played. */
     fun songsBy(name: String): List<Track> {
-        val seen = HashSet<Pair<String, String>>()
+        val seen = StreamLibraryRules.Songs()
         return (songs() + Music.lists.items.flatMap { it.tracks } + Music.plays.recent(2000)).filter { t ->
-            creditNames(t.artist, name) && seen.add(songKey(t))
+            creditNames(t.artist, name) && seen.add(t)
         }
     }
 
@@ -121,18 +121,20 @@ object YourMusic {
      *  up: see [Stats]): the counted ones, then the rest of yours. */
     fun artistSongs(name: String): List<Track> {
         val mine = Music.songIndex()
-        val seen = HashSet<Pair<String, String>>()
+        val seen = StreamLibraryRules.Songs()   // (9.0.4: two songs of one name are both here, each with its plays)
+        val apart = SongsApart.now
         val out = ArrayList<Track>()
         for (s in Stats.artistSongs(name)) {
-            val t = Music.fmSong(s.title, s.artist, s.thumb, mine, s.album, sameArtistOnly = true).copy(plays = s.plays)
-            if (seen.add(songKey(t))) out += t
+            val t = (apart.song(s.title, s.artist, s.album) ?: Music.fmSong(s.title, s.artist, s.thumb, mine, s.album, sameArtistOnly = true)).copy(plays = s.plays)
+            if (seen.add(t)) out += t
         }
-        val here = Music.plays.items.values.associate { songKey(it.track) to it.plays }
+        val byName = Music.plays.items.values.groupBy { songKey(it.track) }
+        fun here(t: Track): Int? = byName[songKey(t)]?.filter { StreamLibraryRules.fits(it.track, t) }?.maxOfOrNull { it.plays }
         for (t0 in songsBy(name)) {
             // A playlist's or a played stream's copy of a song you have: yours instead (its file plays, its cover shows).
             val t = if (t0.isFile || t0.file != null || lib.has(t0.id)) t0
-                else Music.fmSong(t0.title, t0.artist, t0.thumb, mine, t0.album, sameArtistOnly = true).takeIf { it.isFile || it.file != null || lib.has(it.id) } ?: t0
-            if (seen.add(songKey(t))) out += t.copy(plays = here[songKey(t0)] ?: here[songKey(t)] ?: 0)
+                else Music.fmSong(t0.title, t0.artist, t0.thumb, mine, t0.album, sameArtistOnly = true).takeIf { (it.isFile || it.file != null || lib.has(it.id)) && StreamLibraryRules.fits(it, t0) } ?: t0
+            if (seen.add(t)) out += t.copy(plays = here(t0) ?: here(t) ?: 0)
         }
         return out
     }

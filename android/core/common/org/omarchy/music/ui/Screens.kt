@@ -3040,9 +3040,10 @@ private fun buildTimeItems(what: String, t: org.omarchy.music.Stats.Time): List<
         val pics = HashMap<Pair<String, String>, String>()
         for (s in Stats.periods[Music.topPeriod].orEmpty() + Stats.songs)
             if (s.thumb.isNotEmpty()) pics.putIfAbsent(Stats.statsKey(s.title, s.artist), s.thumb)
+        val apart = org.omarchy.music.SongsApart.now   // (9.0.4: two songs of one name, each as itself)
         return t.songs.map { s ->
-            val tr = Music.fmSong(s.title, s.artist, pics[Stats.statsKey(s.title, s.artist)].orEmpty(), mine, s.album)
-            TimeItem(s.title, s.artist, s.secs, listOf(tr), "s-" + s.title + "|" + s.artist)
+            val tr = apart.song(s.title, s.artist, s.album) ?: Music.fmSong(s.title, s.artist, pics[Stats.statsKey(s.title, s.artist)].orEmpty(), mine, s.album)
+            TimeItem(s.title, s.artist, s.secs, listOf(tr), "s-" + s.title + "|" + s.artist + "|" + s.album)
         }
     }
     val byKey = runCatching { Music.topAlbums(Music.topPeriod) }.getOrDefault(emptyList()).associateBy { it.key }

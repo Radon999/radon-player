@@ -41,7 +41,7 @@ object RepeatLoops {
 
     /** The song has just started over by itself (Repeat one). What there is to say about it, if anything. */
     fun again(t: Track): Remark? = runCatching {
-        val before = all().songs[RepeatLoopRules.key(t)]
+        val before = of(t)
         val now = System.currentTimeMillis()
         val s = RepeatLoopRules.add(saved(), t, day(now), now, java.time.Instant.ofEpochMilli(now).atZone(zone).hour)
         keep(s); version++
@@ -53,7 +53,7 @@ object RepeatLoops {
     fun moved() { val s = saved(); if (s.run != 0) keep(RepeatLoopRules.broke(s)) }
 
     /** How often this song was repeated, ever; its longest run; when it was last repeated (0: never). */
-    fun of(t: Track): RepeatLoopRules.Loop? = all().songs[RepeatLoopRules.key(t)]
+    fun of(t: Track): RepeatLoopRules.Loop? = RepeatLoopRules.of(all(), t)
 
     /** With the DJ off: a milestone or a new longest run as a note on the screen. */
     fun note(t: Track, r: Remark): String = when (r.kind) {
@@ -72,7 +72,7 @@ object RepeatLoops {
     /** How much history there is to look through, as one word: it changes when something is imported (Spotify, Deezer,
      *  YouTube Music, Tidal) or Last.fm is connected (or another account is). What is played from now on doesn't change
      *  it: those repeats are counted as they happen. */
-    private fun historyNow(): String = listOf(
+    private fun historyNow(): String = listOf("albums",   // (9.0.4: looked through once more, two songs of one name each on its own)
         runCatching { SpotifyHistory.plays.size }.getOrDefault(0), runCatching { DeezerHistory.plays.size }.getOrDefault(0),
         runCatching { YouTubeHistory.plays.size }.getOrDefault(0), runCatching { TidalHistory.plays.size }.getOrDefault(0), runCatching { AppleHistory.count }.getOrDefault(0), runCatching { AppleHistory.exactCount }.getOrDefault(0),
         if (LastFm.connected) "fm:" + LastFm.user.lowercase() else "").joinToString("|")
@@ -99,7 +99,7 @@ object RepeatLoops {
         historyBusy = true
         try {
             val looking = historyNow()
-            fun plays(l: List<SpotifyHistory.Play>) = l.filter { it.t > 0 }.sortedBy { it.t }.map { RepeatFactsRules.Play(it.title, it.artist, it.t, it.ms / 1000.0) }
+            fun plays(l: List<SpotifyHistory.Play>) = l.filter { it.t > 0 }.sortedBy { it.t }.map { RepeatFactsRules.Play(it.title, it.artist, it.t, it.ms / 1000.0, it.album) }
             val sources = listOf(
                 runCatching { plays(SpotifyHistory.plays) }.getOrDefault(emptyList()),
                 runCatching { plays(DeezerHistory.plays) }.getOrDefault(emptyList()),
@@ -111,15 +111,15 @@ object RepeatLoops {
                 // Last.fm: every scrobble (fetched year by year if Wrapped hasn't yet; the ones kept already if it can't be reached)
                 runCatching {
                     val rows = if (LastFm.connected) runCatching { Wrapped.allScrobbles(Music.ctx) }.getOrElse { Wrapped.keptScrobbles(Music.ctx) } else emptyList()
-                    rows.filter { it.t > 0 }.distinctBy { it.t to it.title }.sortedBy { it.t }.map { RepeatFactsRules.Play(it.title, it.artist, it.t, it.ms / 1000.0) }
+                    rows.filter { it.t > 0 }.distinctBy { it.t to it.title }.sortedBy { it.t }.map { RepeatFactsRules.Play(it.title, it.artist, it.t, it.ms / 1000.0, it.album) }
                 }.getOrDefault(emptyList()),
                 // What was played in this app before it counted repeats: its listening diary (when each play began and how
                 // long it was heard), and the times it keeps for each song's plays
-                runCatching { ListenLog.all().filter { it.t > 0 && it.title.isNotEmpty() }.sortedBy { it.t }.map { RepeatFactsRules.Play(it.title, it.artist, it.t, it.secs) } }.getOrDefault(emptyList()),
-                runCatching { Music.plays.items.values.toList().flatMap { e -> e.at.map { RepeatFactsRules.Play(e.track.title, e.track.artist, it) } }.sortedBy { it.t } }.getOrDefault(emptyList()),
+                runCatching { ListenLog.all().filter { it.t > 0 && it.title.isNotEmpty() }.sortedBy { it.t }.map { RepeatFactsRules.Play(it.title, it.artist, it.t, it.secs, it.album) } }.getOrDefault(emptyList()),
+                runCatching { Music.plays.items.values.toList().flatMap { e -> e.at.map { RepeatFactsRules.Play(e.track.title, e.track.artist, it, album = e.track.album) } }.sortedBy { it.t } }.getOrDefault(emptyList()),
             ).filter { it.isNotEmpty() }
             val before = saved().since.ifEmpty { day() }
-            val (songs, hours) = RepeatLoopRules.fromHistory(sources, { day(it * 1000) }, { java.time.Instant.ofEpochSecond(it).atZone(zone).hour }, before)
+            val (songs, hours) = RepeatLoopRules.fromHistory(sources, { day(it * 1000) }, { java.time.Instant.ofEpochSecond(it).atZone(zone).hour }, before, SongsApart.fresh())
             val s = saved()
             // the hours counted here (from the day counting began) stay; the history's are for the months before
             val mine = s.hours.filterKeys { it.take(7) >= before.take(7) }

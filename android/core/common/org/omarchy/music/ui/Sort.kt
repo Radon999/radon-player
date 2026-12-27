@@ -79,7 +79,7 @@ object FavShown {
 
     // When you last played each song (Not played in the last year): worked out away from the screen, the first time
     // it's asked for and again when your music changes; until it's ready nothing is shown as not played.
-    private var lastHeard by androidx.compose.runtime.mutableStateOf<Map<Pair<String, String>, Long>?>(null)
+    private var lastHeard by androidx.compose.runtime.mutableStateOf<((org.omarchy.music.Track) -> Long)?>(null)
     private var lastFor = -1
     private var lastBusy = false
     /** Changes when what's worked out in the background does (for what is kept from it). */
@@ -88,10 +88,10 @@ object FavShown {
         val v = Music.musicVersion
         if ((lastHeard == null || lastFor != v) && !lastBusy) {
             lastBusy = true; lastFor = v
-            Music.bg({ org.omarchy.music.TasteService.lastHeard() }) { m, _ -> lastBusy = false; lastHeard = m ?: emptyMap() }
+            Music.bg({ org.omarchy.music.TasteService.lastHeardOf() }) { m, _ -> lastBusy = false; lastHeard = m ?: { 0L } }
         }
         val m = lastHeard ?: return null
-        return m[org.omarchy.music.Stats.statsKey(t.title, t.artist)] ?: 0L
+        return m(t)
     }
 
     /** Whether a fact (see FavShownRules) is true of a song: of your own copy of it, where you have one. */

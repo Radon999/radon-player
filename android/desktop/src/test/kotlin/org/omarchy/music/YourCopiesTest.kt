@@ -139,4 +139,39 @@ class YourCopiesTest {
             assertEquals(3 to 0, Music.songStats.get(first)); assertEquals(0 to 1, Music.songStats.get(later))
         } finally { Harness.ui { Signals.thumb(later, null) } }
     }
+
+    /** (9.0.4, the owner's) When one of two songs of one name was last played, how often the DJ says it was, its repeats
+     *  and the plays another device's history brings are its own. */
+    @Test fun whatIsCountedOfOneIsntTheOthers() = withSaved(
+        saved("first", "Counted Twice", "Same Name Band", "First Songs EP", "flac").copy(duration = 251.0),
+        saved("later", "Counted Twice", "Same Name Band", "Later Sessions", "flac").copy(duration = 198.0)) {
+        val first = Music.mySongs().first { it.id == "copies-first" }; val later = Music.mySongs().first { it.id == "copies-later" }
+        val nowS = System.currentTimeMillis() / 1000
+        val was = Music.plays.items.keys.toSet()
+        TasteService.historyStandIn = { List(3) { Heard(nowS - 90 * 86_400L - it, "Same Name Band", "Counted Twice", "First Songs EP") } +
+            Heard(nowS - 60, "Same Name Band", "Counted Twice", "Later Sessions") }
+        TasteService.clear()
+        try {
+            val taste = TasteService.get()
+            assertEquals(3, taste.playsOf(first)); assertEquals(1, taste.playsOf(later))
+            assertEquals("not made recent by the other one", nowS - 90 * 86_400L, TasteService.lastHeardOf()(first))
+            assertEquals(nowS - 60, TasteService.lastHeardOf()(later))
+            assertEquals("Sort › Recently played", nowS - 90 * 86_400L, PlaySorts.data("played").last(first))
+            assertEquals("both are songs the DJ knows of", setOf("copies-first", "copies-later"), taste.all.filter { it.title == "Counted Twice" }.map { it.id }.toSet())
+            assertEquals("each as itself in what you played lately", listOf("copies-later"), taste.recent.filter { it.title == "Counted Twice" }.map { it.id })
+            assertEquals("never repeated", null, RepeatLoops.of(later))
+            repeat(2) { RepeatLoops.again(first) }; RepeatLoops.moved(); RepeatLoops.again(later)
+            assertEquals(2, RepeatLoops.of(first)?.n); assertEquals(1, RepeatLoops.of(later)?.n)
+            // the other device's history: both come under one made-up id, as the file names a song only by its name
+            fun theirs(t: Track, n: Int) = PlayEntry(n, 1000.0, Track("imp:counted", "lastfm", t.title, t.artist, album = t.album, duration = t.duration), List(n) { 1000L + it + t.duration.toLong() })
+            Music.plays.mergeIn(listOf(theirs(first, 5), theirs(later, 2)))
+            fun here(t: Track) = Music.plays.items.values.filter { it.track.title == t.title && it.track.album == t.album }.sumOf { it.plays }
+            assertEquals(5, here(first)); assertEquals(2, here(later))
+            Music.plays.mergeIn(listOf(theirs(first, 5), theirs(later, 2)))
+            assertEquals("brought in again: nothing twice", 5 to 2, here(first) to here(later))
+        } finally {
+            Music.plays.items.keys.filter { it !in was }.forEach { Music.plays.items.remove(it) }
+            TasteService.historyStandIn = null; TasteService.clear()
+        }
+    }
 }

@@ -110,7 +110,8 @@ object MostPlayed {
         // Never a song twice: your copy is in the list, so the same song as a stream isn't (MostPlayedRules)
         fun yours(t: Track) = t.isFile || t.file != null || runCatching { Music.lib.has(t.id) }.getOrDefault(false)
         val rows = MostPlayedRules.oneEach(at.values.toList(), ::yours, { Stats.statsKey(it.title, it.artist) }, { it.id },
-            { r -> Stats.statsKey(r.title, r.artist).let { k -> mine[k]?.takeIf { yours(it) && !thePart(k, it) }?.id } })
+            { r -> Stats.statsKey(r.title, r.artist).let { k -> mine[k]?.takeIf { yours(it) && !thePart(k, it) }?.id } },
+            { streamedOther(it.title, it.artist, it.album) != null })
         return rows.filter { it.plays > 0 }.sortedByDescending { it.plays }   // (plays taken off by hand, down to none: not played)
     }
 
@@ -121,6 +122,10 @@ object MostPlayed {
         mergedMade?.let { if (it.first === albums && it.second === songs) return it.third }
         return MergedAlbumRules.merged(albums, songs).also { mergedMade = Triple(albums, songs, it) }
     }
+
+    /** (9.0.4) The streamed song you know of this name on this album, when it's another song than your file of the name. */
+    private fun streamedOther(title: String, artist: String, album: String): Track? =
+        SongsApart.now.song(title, artist, album)?.takeIf { !yours(it) && album.isNotBlank() && sameAlbum(it.album, album) }
 
     /** The song a count is shown as: your copy of it, or (a song you haven't got, or on an album your copy isn't on) itself. */
     private fun rowFor(c: Stats.Song, mine: Map<Pair<String, String>, Track>, wholes: Map<Pair<String, String>, String>): Track {
@@ -133,7 +138,7 @@ object MostPlayed {
         // the merge was made on your other device, for its copy's album. MergedAlbumRules, 7.0.2)
         if (c.album.isNotBlank() && t.album.isNotBlank() && !sameAlbum(t.album, c.album) &&
             !PlaysApart.ownSingle(c.title, c.album) && !PlaysApart.ownSingle(t.title, t.album) &&
-            !MergedAlbumRules.has(mergedAlbums(), c.title, c.artist, c.album)) t = standIn(c)
+            !MergedAlbumRules.has(mergedAlbums(), c.title, c.artist, c.album)) t = streamedOther(c.title, c.artist, c.album) ?: standIn(c)
         return t
     }
 

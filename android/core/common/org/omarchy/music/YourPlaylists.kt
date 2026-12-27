@@ -98,7 +98,7 @@ object YourPlaylists {
             val t = TasteService.get()
             val at = now().toLong()
             val recentKeys = t.recent.map { songKey(it) }.toSet()
-            val songs = WeeklyMixRules.pick(t.recent, Music.mySongs(), { t.last[Stats.statsKey(it.title, it.artist)] }, at, { songKey(it).toString() }, at / (7 * 86_400L))
+            val songs = WeeklyMixRules.pick(t.recent, Music.mySongs(), { t.last[t.apart.key(it)] }, at, { songKey(it).toString() }, at / (7 * 86_400L))
             songs.map { Music.mineOf(it) } to songs.count { songKey(it) !in recentKeys }
         }) { r, err ->
             val (songs, old) = r ?: (emptyList<Track>() to 0)

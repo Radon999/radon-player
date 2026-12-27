@@ -51,13 +51,14 @@ object RepeatFactsRules {
         val top = counts.sortedWith(compareByDescending<Pair<Loop, Int>> { it.second }.thenByDescending { it.first.last })
         val total = counts.sumOf { it.second }
         val byDay = HashMap<String, Int>(); val daySong = HashMap<String, Pair<String, Int>>(); val weekdays = IntArray(7)
-        val monthSong = HashMap<String, Pair<Loop, Int>>(); val monthCount = HashMap<Pair<String, String>, Int>()
-        for ((l, _) in counts) for ((day, n) in l.days) {
+        val monthSong = HashMap<String, Pair<Loop, Int>>(); val monthCount = HashMap<Pair<String, Int>, Int>()
+        for ((i, c0) in counts.withIndex()) for ((day, n) in c0.first.days) {
+            val l = c0.first
             if (!inside(day, from, to)) continue
             byDay.merge(day, n, Int::plus)
             if (n > (daySong[day]?.second ?: 0)) daySong[day] = l.track.title to n
             runCatching { weekdays[java.time.LocalDate.parse(day).dayOfWeek.value - 1] += n }
-            val m = day.take(7); val k = m to RepeatLoopRules.key(l.track)
+            val m = day.take(7); val k = m to i
             val c = monthCount.merge(k, n, Int::plus)!!
             if (c > (monthSong[m]?.second ?: 0)) monthSong[m] = l to c
         }
@@ -91,22 +92,23 @@ object RepeatFactsRules {
 
     /** A play of an imported history: the song (title and artist), when it began (seconds), and how long it was played
      *  for (0: not known). */
-    data class Play(val title: String, val artist: String, val t: Long, val secs: Double = 0.0)
+    data class Play(val title: String, val artist: String, val t: Long, val secs: Double = 0.0, val album: String = "")
 
     /** No service's history says "this was on Repeat one". What it does show is the same song played again the moment
      *  it ended: the next play is the same song, it began within [GAP] seconds of where the one before stopped (or,
      *  when the history doesn't say how long a play was, within ten minutes of it), and the one before was played long
      *  enough to have been heard out (over half a minute). Each such play is taken for one repeat. It is a good guess,
      *  not a record: a song queued twice in a row looks the same.
-     *  plays: in order of time. Returns each repeat as (the play that repeated, its run so far). */
+     *  plays: in order of time. key: what a play's song is known by (two songs of one name, one after the other, are no
+     *  repeat). Returns each repeat as (the play that repeated, its run so far). */
     const val GAP = 20L
-    fun inferred(plays: List<Play>): List<Pair<Play, Int>> {
+    fun inferred(plays: List<Play>, key: (Play) -> Any = { statsKey(it.title, it.artist) }): List<Pair<Play, Int>> {
         val out = ArrayList<Pair<Play, Int>>()
         var prev: Play? = null; var inARow = 0
         for (p in plays) {
             val before = prev
             var again = false
-            if (before != null && p.t > before.t && statsKey(before.title, before.artist) == statsKey(p.title, p.artist)) {
+            if (before != null && p.t > before.t && key(before) == key(p)) {
                 val gap = p.t - before.t
                 // a history keeps either when each play began or when it stopped (Spotify's): either way round
                 again = if (before.secs > 0 || p.secs > 0)

@@ -7,7 +7,7 @@ import java.time.temporal.ChronoUnit
 import kotlin.math.abs
 
 /** One play of a song, from anywhere (Last.fm, an import, the app's own diary): when (seconds), and as it was named. */
-data class Heard(val t: Long, val artist: String, val title: String)
+data class Heard(val t: Long, val artist: String, val title: String, val album: String = "")
 
 /** What a listening history adds up to: every count the DJ's sets and facts are made from. A song is known by its
  *  stats key ([statsKey]: one song across Last.fm, the imports and your files), an artist by the lead name. */
@@ -57,8 +57,10 @@ object TasteRules {
     fun aroundHour(at: Int, hour: Int) = Math.floorMod(at - hour + 12, 24) - 12 in -1..1
 
     /** Adds up plays as of nowS (seconds), the hour and the day it is in zone. moodOf: the moods of a song of yours
-     *  by its stats key, every one of them (8.4.12, the owner's: not only its main one), empty for none (asked once per song). A play with no time is left out. */
+     *  by its key, every one of them (8.4.12, the owner's: not only its main one), empty for none (asked once per song). A play with no time is left out.
+     *  keyOf: what a play's song is known by (its stats key; another song of that name its own: [NamesApart]). */
     fun count(plays: Iterable<Heard>, nowS: Long, hour: Int, today: LocalDate, zone: ZoneId,
+              keyOf: (Heard) -> Pair<String, String> = { statsKey(it.title, it.artist) },
               moodOf: (Pair<String, String>) -> List<String>): TasteCounts {
         val c = TasteCounts()
         val moods = HashMap<Pair<String, String>, List<String>>()
@@ -66,7 +68,7 @@ object TasteRules {
             if (p.t <= 0) continue
             c.total++
             c.since = minOf(c.since, p.t)
-            val k = statsKey(p.title, p.artist)
+            val k = keyOf(p)
             c.names.putIfAbsent(k, p)
             c.last[k] = maxOf(c.last[k] ?: 0, p.t)
             val age = nowS - p.t

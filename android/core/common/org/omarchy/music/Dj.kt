@@ -471,7 +471,7 @@ object Dj {
     /** In a test: what your listening adds up to is made again at the next asking (after the plays were changed). */
     fun retaste() = TasteService.clear()
 
-    private fun lastPlayed(taste: Taste, t: Track) = taste.last[Stats.statsKey(t.title, t.artist)] ?: 0L
+    private fun lastPlayed(taste: Taste, t: Track) = taste.lastOf(t)
     /** The songs of a pool the DJ may play: all but its last 300 (see [SONG_GAP]). Skips never keep a song out of its
      *  sets (you may just not be in the mood for it); they're only counted, for Skips and the DJ's facts. */
     @Suppress("UNUSED_PARAMETER")
@@ -487,7 +487,7 @@ object Dj {
     // every kind of set with new songs asked for it again, keying every song of yours twice each time
     private fun known(taste: Taste): Set<Pair<String, String>> {
         val base = knownOf?.takeIf { it.first === taste }?.second
-            ?: (taste.mine.keys + taste.all.map { songKey(it) } + taste.all.map { Stats.statsKey(it.title, it.artist) } + taste.last.keys + taste.facts.count.keys)
+            ?: (taste.mine.keys + taste.all.map { songKey(it) } + taste.all.map { Stats.statsKey(it.title, it.artist) } + (taste.last.keys + taste.facts.count.keys).map { NamesApart.plain(it) })
                 .also { knownOf = taste to it }
         return base + playedHere()
     }
@@ -495,14 +495,14 @@ object Dj {
 
     /** A song's plays, from Last.fm and your imports (the plays here only when there are none of those at all; see
      *  loadTaste), matched as Most played matches songs (its lead artist, featurings and punctuation aside). */
-    private fun playsOf(taste: Taste, t: Track) = taste.facts.count[Stats.statsKey(t.title, t.artist)] ?: 0
+    private fun playsOf(taste: Taste, t: Track) = taste.playsOf(t)
 
     /** A song's plays as the DJ says them: its own. Two songs of one name on different albums (the two "Yesterday"s)
      *  each have theirs, as Most played and the rows show ([PlaysApart]); said from the name alone, the lesser one was
      *  given the other's plays ("your 300th play" of a song played four times). A song of one album: all its plays. */
     private fun saidPlays(taste: Taste, t: Track): Int {
         val k = Stats.statsKey(t.title, t.artist)
-        val all = taste.facts.count[k] ?: 0
+        val all = playsOf(taste, t)
         val counted = if ((PlaysApart.split[k]?.size ?: 0) < 2) all else runCatching { PlaySorts.counts()[PlaysApart.playKey(t)] }.getOrNull() ?: all
         return counted + playedSince(t)
     }
@@ -552,7 +552,7 @@ object Dj {
      *  songs share its name, with the plays here not added up yet. */
     private fun firstAndSince(taste: Taste, t: Track): Pair<Long, Int>? {
         val f = taste.facts
-        val k = Stats.statsKey(t.title, t.artist)
+        val k = taste.apart.key(t)
         val first = f.first[k] ?: return null
         val dated = f.timed[k] ?: return null
         if ((f.count[k] ?: 0) > dated) return null
@@ -849,7 +849,7 @@ object Dj {
             val (skips, full) = runCatching { Music.songStats.get(s) }.getOrDefault(0 to 0)
             return NewMusicRules.SeedCand(s, lately, plays = playsOf(taste, s), full = full, skips = skips,
                 up = SignalRules.thumb(Signals.of(s)) > 0, fav = runCatching { Music.favorites.has(s) }.getOrDefault(false),
-                loops = loops[RepeatLoopRules.key(s)]?.n ?: 0, phase = phase[statsKey("", s.artist).second].orEmpty())
+                loops = if (loops.isEmpty()) 0 else RepeatLoops.of(s)?.n ?: 0, phase = phase[statsKey("", s.artist).second].orEmpty())
         }
         val cands = (lately.map { cand(it, true) } + long.map { cand(it, false) }).filter { Signals.djMay(it.item) }
         return NewMusicRules.seeds(cands, n).ifEmpty { pick(taste.all.take(40), n, emptySet()) }
@@ -1173,7 +1173,7 @@ object Dj {
             }
             val albums = mine.filter { it.album.isNotBlank() }.map { norm(lead(it)) to albumBase(it.album) }.distinct().size
             if (albums >= 20) out["library-albums"] = say("v-library-albums", "There are ${num(albums)} albums and singles in your collection.", "Your collection holds ${num(albums)} albums and singles.")
-            val unplayed = mine.count { (f.count[Stats.statsKey(it.title, it.artist)] ?: 0) == 0 }
+            val unplayed = mine.count { playsOf(taste, it) == 0 }
             if (FactRules.unplayedTold(f.total, unplayed)) out["library-unplayed"] = say("v-library-unplayed", "${num(unplayed)} songs in your collection are still waiting for a first play.", "${num(unplayed)} songs you have haven't had their first play yet.")
             val added = FactRules.addedLately(mine.map { it.added }, nowS)
             if (added >= 5) out["library-added"] = say("v-library-added", "You've added ${num(added)} songs to your collection in the last month.", "${num(added)} new songs have joined your collection in the last month.")
@@ -2051,8 +2051,8 @@ object Dj {
                     "The songs from $name you play the most.")
             }
             "unplayed" -> {
-                val here = playedHere()
-                songs = fresh.filter { playsOf(taste, it) == 0 && lastPlayed(taste, it) == 0L && Stats.statsKey(it.title, it.artist) !in here }.shuffled().take(n)
+                val here = runCatching { Music.plays.items.values.filter { it.plays > 0 }.mapTo(HashSet()) { taste.apart.key(it.track) } }.getOrDefault(emptySet())
+                songs = fresh.filter { playsOf(taste, it) == 0 && lastPlayed(taste, it) == 0L && taste.apart.key(it) !in here }.shuffled().take(n)
                 if (songs.isNotEmpty()) line = say("from-unplayed",
                     "Some from $name you haven't played yet, starting with ${q(songs[0])} by ${by(songs[0])}.",
                     "Sitting in $name, never played. Starting with ${q(songs[0])}.",
@@ -2361,7 +2361,7 @@ object Dj {
                     val artists = sc.second.groupingBy { WholeArtists.lead(it.artist) }.eachCount().entries
                         .filter { it.key.isNotEmpty() }.sortedByDescending { it.value }.map { it.key }.take(20)
                     regularSet(k, Taste(taste.mine, sc.second.shuffled().take(20), sc.second, artists, taste.last, taste.hour, taste.years,
-                        taste.facts, taste.moods, taste.moodHour, taste.moodPlays, taste.dayAgo, taste.streak, taste.habits))
+                        taste.facts, taste.moods, taste.moodHour, taste.moodPlays, taste.dayAgo, taste.streak, taste.habits, taste.apart))
                 } else {
                     only.set(keys)
                     try {

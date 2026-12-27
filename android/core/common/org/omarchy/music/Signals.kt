@@ -90,8 +90,7 @@ object Signals {
     fun started(t: Track, kind: String) {
         if (kind != "dj" && kind != "radio") return
         if (t.isFile || Music.lib.has(t.id)) return
-        val k = Stats.statsKey(t.title, t.artist)
-        val played = TasteService.current?.facts?.count?.get(k) ?: 0
+        val played = TasteService.current?.playsOf(t) ?: 0
         if (played > 0) return
         if (of(t)?.introAt?.let { it > 0 } == true) return
         change(t) { it.copy(introAt = now().toLong(), introVia = kind) }
@@ -147,7 +146,7 @@ object Signals {
             AutoplayRules.Cand(key, lead, if (i < offered.size) i else offered.size / 2,
                 own = local.isFile, skips = skips, full = full, early = SignalRules.earlyLately(s, nowS),
                 thumb = SignalRules.thumb(s), blocked = (s?.noAuto ?: 0) > 0,
-                lastPlayed = taste?.last?.get(Stats.statsKey(t.title, t.artist)) ?: 0L,
+                lastPlayed = taste?.lastOf(t) ?: 0L,
                 artistPlays = artistPlays(taste?.facts?.artistAll, lead),
                 near = near[lead] ?: 0.0, after = after[key] ?: 0,
                 sound = if (seedSound != null && snd != null) AutoplayRules.soundClose(seedSound.bpm, seedSound.loud, snd.bpm, snd.loud) else null,

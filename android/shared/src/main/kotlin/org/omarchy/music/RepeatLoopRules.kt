@@ -24,9 +24,18 @@ object RepeatLoopRules {
 
     fun key(t: Track): String = statsKey(t.title, t.artist).let { it.first + "|" + it.second }
 
+    /** (9.0.4) The key a song has, or would have, among these: a second song of one name by one artist (another album and
+     *  another length: [SameName]) has its album in it, so each has its own repeats. */
+    fun keyIn(songs: Map<String, Loop>, t: Track): String {
+        val base = key(t)
+        val start = base + SameName.MARK
+        return SameName.key(base, listOf(base).filter { it in songs } + songs.keys.filter { it.startsWith(start) }, StreamLibraryRules.copyOf(t)) { StreamLibraryRules.copyOf(songs.getValue(it).track) }
+    }
+    fun of(s: Saved, t: Track): Loop? = s.songs[keyIn(s.songs, t)]
+
     /** A song has just played again by itself. day: "2026-11-18"; hour: of the day (-1: not kept). */
     fun add(s: Saved, t: Track, day: String, now: Long, hour: Int = -1): Saved {
-        val k = key(t)
+        val k = keyIn(s.songs, t)
         val run = if (s.lastKey == k) s.run + 1 else 1
         val old = s.songs[k]
         val days = (old?.days ?: emptyMap()) + (day to ((old?.days?.get(day) ?: 0) + 1))
@@ -45,26 +54,29 @@ object RepeatLoopRules {
     fun all(s: Saved): Saved {
         if (s.imports.isEmpty()) return s
         val out = HashMap(s.imports)
-        for ((k, l) in s.songs) out[k] = out[k]?.let { i ->
-            Loop(l.track, l.n + i.n, maxOf(l.best, i.best), maxOf(l.last, i.last), i.days + l.days, if (l.best >= i.best) l.bestDay else i.bestDay) } ?: l
+        // (the counted songs of a name by their keys, the plain one first: each finds its own among the history's)
+        for ((_, l) in s.songs.entries.sortedBy { it.key }) { val k = keyIn(out, l.track); out[k] = out[k]?.let { i ->
+            Loop(l.track, l.n + i.n, maxOf(l.best, i.best), maxOf(l.last, i.last), i.days + l.days, if (l.best >= i.best) l.bestDay else i.bestDay) } ?: l }
         return s.copy(songs = out, imports = emptyMap())
     }
 
     /** The repeats a history shows, as [Saved.imports]. sources: each service's plays on their own, in order of time
      *  (the same play in two of them, Spotify's and its Last.fm scrobble, is then one repeat, not two: a song's count
      *  for a day is the highest any one of them shows). dayOf: a time's day; before: only days before this one ("":
-     *  all). hours are added to [into]. */
-    fun fromHistory(sources: List<List<RepeatFactsRules.Play>>, dayOf: (Long) -> String, hourOf: (Long) -> Int, before: String): Pair<Map<String, Loop>, Map<String, Int>> {
-        class Got(val title: String, val artist: String) { val days = HashMap<String, Int>(); var best = 0; var bestDay = ""; var last = 0L }
+     *  all). hours are added to [into]. apart: the names of more than one song. */
+    fun fromHistory(sources: List<List<RepeatFactsRules.Play>>, dayOf: (Long) -> String, hourOf: (Long) -> Int, before: String,
+                    apart: NamesApart = NamesApart()): Pair<Map<String, Loop>, Map<String, Int>> {
+        fun keyOf(p: RepeatFactsRules.Play) = apart.key(p.title, p.artist, p.album)
+        class Got(val title: String, val artist: String, val song: Track?) { val days = HashMap<String, Int>(); var best = 0; var bestDay = ""; var last = 0L }
         val out = HashMap<String, Got>(); val hours = HashMap<String, Int>()
         var first = true
         for (plays in sources) {
             val mine = HashMap<String, HashMap<String, Int>>()
-            for ((p, run) in RepeatFactsRules.inferred(plays)) {
+            for ((p, run) in RepeatFactsRules.inferred(plays, ::keyOf)) {
                 val day = dayOf(p.t)
                 if (before.isNotEmpty() && day >= before) continue
-                val k = key(Track("", title = p.title, artist = p.artist))
-                val g = out.getOrPut(k) { Got(p.title, p.artist) }
+                val k = keyOf(p).let { it.first + "|" + it.second }
+                val g = out.getOrPut(k) { Got(p.title, p.artist, apart.song(p.title, p.artist, p.album)) }
                 mine.getOrPut(k) { HashMap() }.merge(day, 1, Int::plus)
                 if (run > g.best) { g.best = run; g.bestDay = day }
                 g.last = maxOf(g.last, p.t * 1000)
@@ -74,7 +86,7 @@ object RepeatLoopRules {
             if (mine.isNotEmpty()) first = false
         }
         return out.filterValues { it.days.isNotEmpty() }.mapValues { (k, g) ->
-            Loop(Track("repeat:$k", title = g.title, artist = g.artist), g.days.values.sum(), g.best, g.last, g.days, g.bestDay) } to hours
+            Loop(Track("repeat:$k", title = g.title, artist = g.artist, album = g.song?.album ?: "", duration = g.song?.duration ?: 0.0), g.days.values.sum(), g.best, g.last, g.days, g.bestDay) } to hours
     }
 
     /** A song's repeats since a day ("": ever). */
