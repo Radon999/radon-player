@@ -80,6 +80,62 @@ class MoodExampleSendTest {
         }
     }
 
+    /** (9.1.3, the owner's) Check phone and PC: the songs whose moods differ named on both; Make them match gives them the
+     *  leading device's (this PC's own when it follows; the phone's are handed to it when the PC leads). */
+    @Test fun moodsAreCheckedSongBySongAndMadeToMatch() {
+        val songs = Harness.files("moodcheck", 2).map { it.copy(album = "Check Album", duration = 200.0) }
+        val files = Music.local.files
+        val hadOn = Prefs.on(MoodMatch.ON); val hadMain = Prefs.text(MoodMatch.MAIN, "pc"); val hadTags = TagMatch.on
+        val list = kotlinx.serialization.builtins.ListSerializer(MoodBackupSong.serializer())
+        fun phone(vararg moods: List<String>) = JSON.encodeToString(list, songs.zip(moods).map { (t, m) -> MoodBackupSong(t.title, t.artist, t.album, t.duration, m, 0.9) })
+        fun check(phones: String, fix: Boolean, main: String): MoodCheckRules.Found {
+            val (code, r) = ask("/mood-check", "{\"songs\":$phones,\"fix\":$fix,\"main\":\"$main\"}")
+            assertEquals(r.toString(), 200, code)
+            val f = JSON.decodeFromJsonElement(MoodCheckRules.Found.serializer(), r["found"]!!)
+            return f.copy(rows = f.rows.filter { "Filed moodcheck" in it.song })   // (other tests' songs may be here too)
+        }
+        fun here(t: Track) = Moods.shownList().first { it.first == t.file }.second.moods
+        assertFalse("Tags match is off in the tests", hadTags)
+        try {
+            Harness.ui { Music.local.files = files + songs; Music.musicVersion++ }
+            Prefs.set(MoodMatch.ON, true); Prefs.setText(MoodMatch.MAIN, "phone")   // the phone leads: this PC follows
+            val phones = phone(listOf("Happy", "Energetic"), listOf("Calm"))
+            val f = check(phones, false, "phone")
+            assertEquals(2, f.rows.size); assertEquals(2, f.fixable); assertEquals(emptyList<String>(), here(songs[0]))   // only looked
+            val fixed = check(phones, true, "phone")
+            assertEquals(MoodCheckRules.text(fixed), 0, fixed.rows.size)
+            assertEquals(listOf("Happy", "Energetic"), here(songs[0])); assertEquals(listOf("Calm"), here(songs[1]))
+            // this PC leads: the phone's odd one out is told what it should have, and nothing changes here
+            Prefs.setText(MoodMatch.MAIN, "pc")
+            Moods.takeMain(songs.map { t -> t.file!! to MoodBackupSong(t.title, t.artist, moods = here(t)) })
+            val before = songs.map { here(it) }
+            val odd = check(phone(before[0], before[1] + "Groovy"), true, "pc")
+            assertEquals(MoodCheckRules.text(odd), 1, odd.rows.size)
+            assertEquals(1, odd.rows[0].at); assertEquals(before[1], odd.rows[0].give!!.moods); assertEquals(before, songs.map { here(it) })
+            // the two not agreeing on which one leads: named, but not put right
+            assertEquals(0, check(phone(before[0], before[1] + "Groovy"), true, "phone").fixable)
+            // tapped here: the phone is told, once
+            assertEquals("", ask("/sync/wanted").second["moodCheck"].str)
+            Harness.ui { MoodCheck.start() }
+            assertEquals("check", ask("/sync/wanted").second["moodCheck"].str)
+            check(phone(before[0], before[1] + "Groovy"), false, "pc")
+            Harness.until("the answer is shown here too") { MoodCheck.busy == null && (MoodCheck.found?.rows?.any { "Filed moodcheck 2" in it.song } == true) }
+            assertEquals("", ask("/sync/wanted").second["moodCheck"].str)
+            assertEquals(401, ask("/mood-check", "{\"songs\":[]}", "not-a-phone").first)
+            assertEquals(400, ask("/mood-check", "{}").first)
+            // how it looks (kept for the checks: build/shown-mood-check.png)
+            assertTrue(MoodCheck.possible)
+            val scene = Harness.ui { androidx.compose.ui.ImageComposeScene(900, 420) { org.omarchy.music.ui.MoodPairCheck() } }
+            try {
+                val img = Harness.ui { scene.render(0); scene.render(500_000_000) }
+                File("build").mkdirs(); File("build/shown-mood-check.png").writeBytes(img.encodeToData()!!.bytes)
+            } finally { Harness.ui { scene.close() } }
+        } finally {
+            Prefs.set(MoodMatch.ON, hadOn); Prefs.setText(MoodMatch.MAIN, hadMain)
+            Harness.ui { MoodCheck.cancel(); Music.local.files = files; Music.musicVersion++ }
+        }
+    }
+
     @Test fun theSongsCountedOnOneDeviceOnlyAreNamed() {
         Harness.foldersRead()
         val files = Music.local.files

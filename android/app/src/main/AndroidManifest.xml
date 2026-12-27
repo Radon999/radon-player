@@ -44,8 +44,10 @@
         <intent><action android:name="com.discord.socialsdk.rpc.IDiscordRpcService" /></intent>
     </queries>
 
+    <!-- (9.1.3) largeHeap: with thousands of songs a sync, a scan or a backup needs more than the usual 256 MB now and then -->
     <application
         android:name=".MusicApp"
+        android:largeHeap="true"
         android:label="Radon Player"
         android:icon="@drawable/ic_launcher"
         android:roundIcon="@drawable/ic_launcher"

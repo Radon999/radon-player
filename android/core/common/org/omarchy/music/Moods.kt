@@ -2267,6 +2267,39 @@ object Moods {
         return JSON.encodeToString(ListSerializer(MoodBackupSong.serializer()), out)
     }
 
+    /** (9.1.3) Check phone and PC ([MoodCheck]): every song here once (its file, or its stream), with the moods it shows. */
+    fun shownList(): List<Pair<String, MoodBackupSong>> {
+        load()
+        return moodSongs().mapNotNull { t -> pathOf(t)?.let { it to t } }.distinctBy { it.first }.map { (p, t) ->
+            val e = synchronized(lock) { known[p] }
+            val j = judge(t, p)   // (worked out now, not as remembered: moods may just have been given here)
+            p to MoodBackupSong(t.title, t.artist, t.album, t.duration, j.moods.map { it.first }, if (j.moods.isEmpty()) 0.0 else j.confidence,
+                picked = e?.picked?.isNotEmpty() == true)
+        }
+    }
+
+    /** (blocking, 9.1.3) Make them match ([MoodCheck]): these songs here given exactly the leading device's moods, as a
+     *  sync gives them ([applyRestored]), and written into their files. */
+    fun takeMain(songs: List<Pair<String, MoodBackupSong>>) {
+        load()
+        val byPath = moodSongs().mapNotNull { t -> pathOf(t)?.let { it to t } }.toMap()
+        val taken = ArrayList<Pair<String, Track>>()
+        for ((p, b) in songs) {
+            val t = byPath[p] ?: continue
+            val m = runCatching { modifiedOf(p) }.getOrNull() ?: continue
+            synchronized(lock) {
+                val e = known[p] ?: MoodEntry()
+                known[p] = e.copy(mtime = m, heard = true, len = t.duration, picked = if (b.picked) b.moods.joinToString(";") else "", soft = "",
+                    kept = b.moods, keptSure = b.sure, main = true, rules = RULES_NOW, looked = e.looked && e.mtime == m)
+            }
+            taken += p to t
+        }
+        if (taken.isEmpty()) return
+        runCatching { writeTaken(taken) }.onFailure { Crashes.caught(it, "Moods: made to match") }
+        save()
+        Music.scope.launch { version++ }
+    }
+
     /** (8.4.21) What became of the other device's moods at the last sync, in words ("" none yet). */
     @Volatile var lastOutcome: String = ""
     @Volatile private var justSynced = false

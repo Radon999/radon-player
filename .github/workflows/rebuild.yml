@@ -472,6 +472,7 @@ jobs:
           cp "$RUNNER_TEMP/linux-nowsize.jpg" linux-nowsize.jpg 2>/dev/null || true
           cp "$RUNNER_TEMP/linux-simplistic.jpg" linux-simplistic.jpg 2>/dev/null || true
           cp "$GITHUB_WORKSPACE"/android/desktop/build/card-simplistic-*.png . 2>/dev/null || true
+          cp "$GITHUB_WORKSPACE"/android/desktop/build/shown-*.png . 2>/dev/null || true
           if [ -d "$RUNNER_TEMP/gallery" ]; then mkdir -p gallery; [ -f "$RUNNER_TEMP/gallery/list-only.tsv" ] || find gallery -maxdepth 1 -type f -delete; cp -r "$RUNNER_TEMP/gallery/." gallery/; fi   # (the phone's pictures, gallery/m/, are left as they are)
           # The app's own compiled code (three small jars, made from this branch's source and nothing else: no keys, no
           # installer), so a test build already on the PC can be brought up to date without a download that needs signing in

@@ -211,9 +211,9 @@ object Sync {
             pcTook = back["downloadsTaken"]?.toString()?.toIntOrNull()?.let { n -> n to (back["downloadsTitles"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { it.str }.orEmpty() }
             answer = back["made"]?.toString().orEmpty()
             // The PC's result, on top of what was sent: anything changed here meanwhile (a play counted) stays too.
-            val sent = parse(mine)
-            val here = parse(files(songs)) + mapOf(SyncRules.STATE to st, SyncRules.SWITCHES to sw)
-            val result = SyncMerge.mergeAll(sent, here, parse(theirs), preferLocal = false)
+            // (9.1.3) one file at a time ([SyncMerge.mergeTexts]): all at once was more than Android gives an app
+            val done = SyncMerge.mergeTexts(mine, files(songs).apply { put(SyncRules.STATE, st.toString()); put(SyncRules.SWITCHES, sw.toString()) },
+                theirs, preferLocal = false)
             saveUndo(mine, with)
             theirs[DIARY]?.let { runCatching { ListenLog.mergeIn(it) } }   // the PC's stretches (each one once)
             // (8.4.18) the PC's tag changes and Tags & covers match: put into the files after the sync (TagJob), not
@@ -221,9 +221,9 @@ object Sync {
             TagJob.later(theirs[TAGS], theirs[TagMatch.FILE], with)
             val tagged = 0
             moreCovers = TagMatch.on && ((TagMatch.isMain && TagMatch.lastMore) || TagMatch.moreIn(theirs[TagMatch.FILE]))
-            val sum = SyncMerge.summary(result, here)
-            changesFound = runCatching { SyncChangesRules.lines(here, result) }.getOrDefault(emptyList()) + TagMatch.leftLines()
-            Done(result.mapValues { it.value.toString() }, result.filter { (n, v) -> here[n] != v }.keys,
+            val sum = done.summary
+            changesFound = done.lines + TagMatch.leftLines()
+            Done(done.files, done.changed,
                 sum.text() + (if (tagged > 0) " · tags changed on $tagged song${if (tagged != 1) "s" else ""}" else ""),
                 theirs[SyncRules.MOODS], sum.changed == 0 && tagged == 0, theirs[DOWNLOADS], tagged, theirs[SONGS_HERE])
         }) { d, err ->
@@ -321,9 +321,8 @@ object Sync {
             val mine = playlistFiles()
             val (back, theirs) = post(host, headers, head("phone", false, auto = true, only = true), mine)
             answer = back["made"]?.toString().orEmpty()
-            val sent = parse(mine); val here = parse(playlistFiles())
-            val result = SyncMerge.mergeAll(sent, here, parse(theirs.filterKeys { it == "playlists.json" || it == "favorites.json" }), preferLocal = false)
-            result.mapValues { it.value.toString() } to result.filter { (n, v) -> here[n] != v }.keys
+            SyncMerge.mergeTexts(mine, playlistFiles(), theirs.filterKeys { it == "playlists.json" || it == "favorites.json" }, preferLocal = false)
+                .let { it.files to it.changed }
         }) { d, _ ->
             running.set(false)
             if (d == null) return@bg   // (the PC couldn't be reached after all: tried again when it can)
@@ -509,6 +508,7 @@ object Sync {
             // (9.0.5) songs the PC asked to have deleted here (never while it still waits for copies of files from here)
             if ((s["deleteWanted"].long ?: 0L) > 0 && (s["copyWanted"].long ?: 0L) == 0L) SongDeletes.takeAsked()
             if (s["moodExamples"].bool == true) MoodExampleSend.fromPc()   // (9.1.2) Move examples from PC to phone, tapped on the PC
+            MoodCheck.fromPc(s["moodCheck"].str)   // (9.1.3) Check phone and PC (the Moods tab), tapped on the PC
             PersonalSend.fromPc(s["personal"].str)   // a Personalization transfer tapped on the PC
             val pcAt = s["playlistsAt"].long ?: 0L
             if (s["wanted"].bool == true) { justPaired = false; now(fromPc = true, pcCovers = s["covers"].bool) }
@@ -586,9 +586,7 @@ object Sync {
             val mine = files(songs).apply { put(SyncRules.STATE, st.toString()); put(SyncRules.SWITCHES, sw.toString()) }
             val (back, theirs) = post(host, headers, head("phone", songs, preview = if (forPc) "pc" else "phone"), mine)
             if (back["preview"].str == null) throw OldPc()
-            val here = parse(mine)
-            val result = SyncMerge.mergeAll(here, here, parse(theirs), preferLocal = false)
-            Preview(runCatching { SyncChangesRules.lines(here, result) }.getOrDefault(emptyList()),
+            Preview(SyncMerge.mergeTexts(mine, mine, theirs, preferLocal = false).lines,
                 (back["changes"] as? kotlinx.serialization.json.JsonArray).orEmpty().mapNotNull { it.str }, with)
         }) { p, err ->
             running.set(false); busy = null
@@ -953,7 +951,7 @@ object Sync {
     }
 
     private fun parse(files: Map<String, String>): Map<String, JsonElement> =
-        files.filterKeys { it != SyncRules.MOODS && it != DIARY && it != DOWNLOADS && it != SONGS_HERE && it != TAGS && it != TagMatch.FILE }.mapNotNull { (n, t) -> runCatching { n to JSON.parseToJsonElement(t) }.getOrNull() }.toMap()
+        files.filterKeys { it != SyncRules.MOODS && it != DIARY && it != DOWNLOADS && it != SONGS_HERE && it != TAGS && it != TagMatch.FILE }.mapNotNull { (n, t) -> try { n to JSON.parseToJsonElement(t) } catch (e: Exception) { null } }.toMap()   // (never out of memory taken for a file that can't be read)
 
     /** (the screen's thread) The settings of state.json that sync, from the app as it is now. The EQ playing now is
      *  kept in its output's place, so each output's EQ is whole. */

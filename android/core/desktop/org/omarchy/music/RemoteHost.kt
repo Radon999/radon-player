@@ -155,6 +155,7 @@ object RemoteHost {
                     put("copyWanted", SongCopy.wantedCount())
                     put("deleteWanted", SongDeletes.waiting)   // (and songs to delete on the phone: Other device's songs › Delete from your phone)
                     put("moodExamples", MoodExampleSend.wanted)   // (9.1.2) this PC's mood examples wait for the phone (the Moods tab)
+                    put("moodCheck", MoodCheck.wanted)   // (9.1.3) this PC wants the phone's moods checked against its own
                     put("personal", PersonalSend.wanted()) })   // (and a Personalization transfer tapped here: Settings › Personalization)   // (and song files asked of the phone: Other device's songs)
                 "/sync/result" -> syncResult(ex, q["made"] ?: "")
                 // (8.4.16) Cancel tapped on the phone: this PC stops the sync too (only that phone's, only that one)
@@ -200,6 +201,9 @@ object RemoteHost {
             { answer(ex, 200, it) }, { answer(ex, 400, err(it.message ?: "error")) })
         // (9.1.2) Move examples from phone to PC / from PC to phone (the Moods tab)
         if (path == "/mood-examples") return runCatching { onUi { MoodExampleSend.served(body) } }.fold(
+            { answer(ex, 200, it) }, { answer(ex, 400, err(it.message ?: "error")) })
+        // (9.1.3) Check phone and PC (the Moods tab): the phone's moods against this PC's
+        if (path == "/mood-check") return runCatching { MoodCheck.served(body) }.fold(
             { answer(ex, 200, it) }, { answer(ex, 400, err(it.message ?: "error")) })
         if (path == "/playlist/taken") { PlaylistSend.told(body); return answer(ex, 200, buildJsonObject { put("ok", true) }) }
         if (path == "/song-file/offered/taken") {

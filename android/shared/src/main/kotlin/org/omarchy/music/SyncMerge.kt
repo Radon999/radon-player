@@ -295,6 +295,36 @@ object SyncMerge {
         return out
     }
 
+    /** What [mergeTexts] came to. files: each merged file, ready to be kept; changed: the ones that aren't as they were
+     *  here; lines: what changed, in words ([SyncChangesRules]). */
+    class Outcome(val files: LinkedHashMap<String, String>, val changed: Set<String>, val summary: Summary, val lines: List<String>)
+
+    /** (9.1.3, the owner's: the phone ran out of memory merging a sync, and closed) [mergeAll] from the files' own text,
+     *  one file at a time: each is read, merged, counted and written out before the next is read, so only one file is ever
+     *  open. All of them read three times over at once (as sent, as they are now, the other device's) didn't fit in the
+     *  256 MB Android gives an app. sent: this device's as they were sent (the base); [local]: as they are now. A file that
+     *  can't be read is left out; running out of memory is never taken for that (a base left out counts plays twice). */
+    fun mergeTexts(sent: Map<String, String>, local: Map<String, String>, remote: Map<String, String>, preferLocal: Boolean): Outcome {
+        fun read(t: String?): JsonElement? = t?.let { try { org.omarchy.music.JSON.parseToJsonElement(it) } catch (e: Exception) { null } }
+        val files = LinkedHashMap<String, String>(); val changed = LinkedHashSet<String>()
+        val totals = ArrayList<Pair<String, Int>>(); var changes = 0
+        val lines = HashMap<String, List<String>>()
+        for (name in RULES.keys) {
+            val now = local[name] ?: continue
+            val l = read(now) ?: continue
+            val r = read(remote[name] ?: continue) ?: continue
+            val b = if (sent[name] == now) l else read(sent[name])   // (nothing changed since it was sent: the very same)
+            val before = mapOf(name to l)
+            val after = mergeAll(if (b == null) emptyMap() else mapOf(name to b), before, mapOf(name to r), preferLocal)
+            val v = after[name] ?: continue
+            if (v == l) files[name] = now else { files[name] = v.toString(); changed += name }
+            totals += totalsOf(name, v)
+            changes += diffCount(RULES.getValue(name), l, v)
+            runCatching { SyncChangesRules.lines(before, after) }.getOrNull()?.takeIf { it.isNotEmpty() }?.let { lines[name] = it }
+        }
+        return Outcome(files, changed, Summary(inOrder(totals), changes), SyncChangesRules.ORDER.flatMap { lines[it].orEmpty() })
+    }
+
     private class Merger(val preferLocal: Boolean) {
         fun merge(rule: Rule, b: JsonElement?, l0: JsonElement?, r0: JsonElement?, newer: Boolean?): JsonElement? {
             val l = l0.real(); val r = r0.real(); val base = b.real()
@@ -473,31 +503,34 @@ object SyncMerge {
         private fun one(what: String) = if (what == "songs' plays") "song's plays" else what.removeSuffix("s")
     }
 
+    /** What is counted, in the order it's said. */
+    private val COUNTED = listOf("playlists", "smart playlists", "song volumes", "Custom EQs", "Sound presets", "headphone corrections", "output EQs",
+        "output presets", "favorites", "pins", "playlist folders", "song speeds", "songs' plays")
+
+    /** How many of each thing one merged file holds. */
+    private fun totalsOf(name: String, v: JsonElement): List<Pair<String, Int>> = when (name) {
+        "playlists.json" -> (v as? JsonArray).orEmpty().filterIsInstance<JsonObject>().let { all ->
+            val smart = all.count { it["smart"].real() != null }; listOf("playlists" to all.size - smart, "smart playlists" to smart) }
+        "song-volume.json" -> listOf("song volumes" to size(v))
+        "song-volume-outputs.json" -> listOf("song volumes" to (v as? JsonObject).orNone().values.sumOf { size(it) })
+        "song-eq.json" -> listOf("Custom EQs" to (v as? JsonObject).orNone().values.sumOf { size(it) })
+        SyncRules.STATE -> { val st = v as? JsonObject; val eq = st?.get("eq") as? JsonObject
+            listOf("Sound presets" to size(eq?.get("myPresets")), "headphone corrections" to size(eq?.get("profiles")), "output EQs" to size(eq?.get("outputs")),
+                "output presets" to size(eq?.get("outputPresets")), "pins" to size(st?.get("pins"))) }
+        "favorites.json" -> listOf("favorites" to size(v))
+        "playlist-folders.json" -> listOf("playlist folders" to size(v))
+        "song-speeds.json" -> listOf("song speeds" to size(v))
+        "plays.json" -> listOf("songs' plays" to size(v))
+        else -> emptyList()
+    }
+
+    private fun inOrder(t: List<Pair<String, Int>>): List<Pair<String, Int>> =
+        COUNTED.mapNotNull { what -> t.filter { it.first == what }.takeIf { it.isNotEmpty() }?.let { l -> what to l.sumOf { it.second } } }
+
     fun summary(merged: Map<String, JsonElement>, local: Map<String, JsonElement>): Summary {
-        val t = ArrayList<Pair<String, Int>>()
-        val lists = (merged["playlists.json"] as? JsonArray).orEmpty().filterIsInstance<JsonObject>()
-        merged["playlists.json"]?.let { t += "playlists" to lists.count { it["smart"].real() == null } }
-        merged["playlists.json"]?.let { t += "smart playlists" to lists.count { it["smart"].real() != null } }
-        merged["song-volume.json"]?.let {
-            t += "song volumes" to size(it) + (merged["song-volume-outputs.json"] as? JsonObject).orNone().values.sumOf { o -> size(o) }
-        }
-        merged["song-eq.json"]?.let { t += "Custom EQs" to (it as? JsonObject).orNone().values.sumOf { o -> size(o) } }
-        val st = merged[SyncRules.STATE] as? JsonObject
-        val eq = st?.get("eq") as? JsonObject
-        if (st != null) {
-            t += "Sound presets" to size(eq?.get("myPresets"))
-            t += "headphone corrections" to size(eq?.get("profiles"))
-            t += "output EQs" to size(eq?.get("outputs"))
-            t += "output presets" to size(eq?.get("outputPresets"))
-        }
-        merged["favorites.json"]?.let { t += "favorites" to size(it) }
-        if (st != null) t += "pins" to size(st["pins"])
-        merged["playlist-folders.json"]?.let { t += "playlist folders" to size(it) }
-        merged["song-speeds.json"]?.let { t += "song speeds" to size(it) }
-        merged["plays.json"]?.let { t += "songs' plays" to size(it) }
         var changed = 0
         for ((name, v) in merged) RULES[name]?.let { changed += diffCount(it, local[name], v) }
-        return Summary(t, changed)
+        return Summary(inOrder(merged.flatMap { (name, v) -> totalsOf(name, v) }), changed)
     }
 
     /** How many items differ between a and b: each item of a list or a keyed object, each setting. */

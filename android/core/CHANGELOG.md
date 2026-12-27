@@ -2,8 +2,10 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
-## 9.1.3: Songs with nearly the same name are told apart by their album (Android, Windows and Linux)
+## 9.1.3: Check that phone and PC have the same moods, no more crash at the end of a sync, and songs with nearly the same name kept apart (Android, Windows and Linux)
 
+- **The same moods on phone and PC?** (Moods tab, with the two paired): **Check phone and PC** holds every song's moods on the phone against the PC's, right then and without a sync, and names each song that differs with what it has on each. It works from either device, and both show the answer. **Make them match** gives those songs the moods of your main device for moods (Settings › Remote & sync › Moods match). Songs that are on one device only, or on one twice, are named too, since they also make the counts differ. From the PC, the phone answers within about 20 seconds when the app is open on it.
+- **The phone no longer runs out of memory in a sync:** with thousands of songs, the phone app could close as a sync finished, before its own side of it was saved. It opened every synced file three times over and held them all at once, more than Android gives an app. It now does one file at a time. The next sync after such a crash brings what was missed.
 - **Two songs with nearly the same name on two albums are two songs:** Last Dinosaurs' "Take Your Time" is on Wellness and "Take Your Txme" on WELLNXSS, and the app took them for one song: a download could bring the other one, a sync left it out on your other device without a word, and **Copies: Replace** could take one away for the other. The album's name now tells them apart. Deluxe, special and anniversary editions are still one album, and songs with exactly the same name, singles, and songs with no album are matched as before.
 
 ## 9.1.2: Move your mood examples between phone and PC, and see which songs only one device counts (Android, Windows and Linux)

@@ -12,6 +12,9 @@ object SyncChangesRules {
         "song-speeds.json" to "Song speeds", "song-volume.json" to "Song volumes", "song-volume-outputs.json" to "Song volumes for each output",
         "song-eq.json" to "Custom EQs", SyncRules.STATE to "Settings, pins and Sound presets", SyncRules.SWITCHES to "Switches")
 
+    /** The files in the order [lines] says them. */
+    val ORDER = listOf("playlists.json", "favorites.json") + NAMES.keys
+
     private fun songs(n: Int) = "%,d song%s".format(n, if (n != 1) "s" else "")
     private fun lists(e: JsonElement?) = (e as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }.filter { it["id"].str != null }
     // (8.4.15, the owner's: "370 songs added, 370 taken out" for playlists the same on both) a song is the same song on

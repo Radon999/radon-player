@@ -665,6 +665,7 @@ fun MoodsTab(ui: Ui) {
                 "a few at a time with the Mood quiz.", style = T.sub,
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp))
             if (!picking) MoodExamplesRow()
+            if (!picking) MoodPairCheck()
             if (!picking) MoodsCheck(ui, check)
             if (!picking) MoodQuizButton(ui, check, remember(all) { all.flatMap { it.second }.distinctBy { it.id } })
             Section("${moods.size} MOOD${if (moods.size != 1) "S" else ""}")
@@ -842,6 +843,45 @@ private fun MoodExamplesRow() {
             // (9.1.2, the owner's) your examples to the other device by themselves, without a whole Sync
             if (send.busy == null) Pill(org.omarchy.music.MoodExampleRules.moveLabel(org.omarchy.music.platformName == "android")) { send.start() }
             else { Text(send.busy!!, style = T.sub); if (send.wanted) Pill("Cancel", quiet = true) { send.cancel() } }
+        }
+    }
+}
+
+/** (9.1.3, the owner's) Whether every song has the same moods on the phone and the PC, and which don't ([MoodCheck]). Only
+ *  with the two paired. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+fun MoodPairCheck() {
+    val c = org.omarchy.music.MoodCheck
+    if (!c.possible) return
+    val rules = org.omarchy.music.MoodCheckRules
+    val other = if (org.omarchy.music.platformName == "android") "PC" else "phone"
+    var all by remember { androidx.compose.runtime.mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp).clip(R.card).background(C.cardAt(0.6f))
+        .padding(horizontal = 12.dp, vertical = 10.dp)) {
+        Text("The same moods on phone and PC?", style = T.title)
+        val f = c.found
+        if (f == null) Text("Checks every song's moods here against the $other's and names the ones that differ. Nothing is changed.", style = T.sub)
+        else {
+            Text(rules.headline(f), style = T.sub.copy(color = C.fg))
+            (if (all) f.rows else f.rows.take(10)).forEach { Text("•  " + rules.line(it), style = T.sub, modifier = Modifier.padding(top = 2.dp)) }
+            if (f.rows.isNotEmpty()) {
+                val main = org.omarchy.music.MoodMatch
+                Text(if (f.fixable > 0) "Make them match gives these songs the ${main.mainName}'s moods on the ${if (main.mainName == "PC") "phone" else "PC"} (the ${main.mainName} is the main device for moods: Settings › Remote & sync › Moods match)."
+                    else if (!main.on) "To make them match, turn on Moods match (Settings › Remote & sync) and check again."
+                    else if (f.rows.all { it.phone == null || it.pc == null || it.note.isNotEmpty() }) "These aren't wrong moods: the songs themselves are on one device only, or there twice."
+                    else "The phone and the PC don't agree on the main device for moods: sync first, then check again.",
+                    style = T.sub, modifier = Modifier.padding(top = 4.dp))
+            }
+        }
+        androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (c.busy != null) { Text(c.busy!!, style = T.sub); if (c.wanted.isNotEmpty()) Pill("Cancel", quiet = true) { c.cancel() } }
+            else {
+                if (f != null && f.fixable > 0) Pill("Make them match") { c.start(fix = true) }
+                Pill(if (f == null) "Check phone and PC" else "Check again", quiet = f != null && f.fixable > 0) { c.start() }
+            }
+            if (f != null && f.rows.size > 10) Pill(if (all) "Show fewer" else "Show all %,d".format(f.rows.size), quiet = true) { all = !all }
+            if (f != null && f.rows.isNotEmpty()) Pill("Copy", quiet = true) { copyText("Moods that differ", rules.text(f)); Music.toast("Copied") }
         }
     }
 }
