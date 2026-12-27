@@ -178,8 +178,8 @@ private fun TaggerTags(ui: Ui, tracks: List<Track>) {
     // (9.1, the owner's) every artist these songs name, for One artist?
     var artistsNamed by remember { mutableStateOf<List<String>>(emptyList()) }
     LaunchedEffect(songs) { Music.bg({ org.omarchy.music.OneArtistRules.named(songs.map { t ->
-        val c = if (songs.size > 1) emptyMap() else Tags.read(Music.ctx, listOfNotNull(Tags.editableAny(t)))   // one song: its file as it is now
-        Triple(t.title, c["artist"]?.ifBlank { null } ?: t.artist, c["albumartist"] ?: runCatching { org.omarchy.music.Covers.albumArtistOf(t) }.getOrDefault("")) }) }) { l, _ -> artistsNamed = l.orEmpty() } }
+        val c: Map<String, String?> = if (songs.size > 1) emptyMap() else Tags.read(Music.ctx, listOfNotNull(Tags.editableAny(t)))   // one song: its file as it is now
+        Triple(t.title, c["artist"]?.ifBlank { null } ?: t.artist, c["albumartist"] ?: runCatching { org.omarchy.music.Covers.albumArtistOf(t) }.getOrNull().orEmpty()) }) }) { l, _ -> artistsNamed = l.orEmpty() } }
     LaunchedEffect(songs) { Music.bg({ Tags.read(Music.ctx, songs.mapNotNull { Tags.editableAny(it) }) }) { h, _ -> have = h ?: emptyMap() } }
     val h = have
     if (h == null) { Text("Reading the tags…", style = T.sub); return }
