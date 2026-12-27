@@ -105,7 +105,8 @@ fun AlbumsTab(ui: Ui, kind: String = "albums") {
     val searching = !ui.filter.isNullOrBlank()
     val split = kind == "albums" && !searching
     val bigAlbums = kind == "albums" && ui.albumsLow.not()
-    val sized = if (!split || ui.albumsAll) all else all.filter { (_, songs) -> if (ui.albumsLow) songs.size <= LOW_COUNT else songs.size > LOW_COUNT }
+    val kept = ShownGroups.of(kind, all) { { (_, songs) -> songs } }   // Show
+    val sized = if (!split || ui.albumsAll) kept else kept.filter { (_, songs) -> if (ui.albumsLow) songs.size <= LOW_COUNT else songs.size > LOW_COUNT }
     val sorts = org.omarchy.music.groupSorts(withOrder = false, artist = true)
     val sort = sortNow(kind, sorts)
     val fitting = sized.filter { fits(ui, it.first.title, it.first.sub) }
@@ -149,16 +150,18 @@ fun AlbumsTab(ui: Ui, kind: String = "albums") {
                     if (!ost) Chip("Collage of your top $noun…", false) { ui.collageFor = "$kind-all" }
                     Chip("Select", false) { ui.startPick(kind) }
                     SortMenu(kind, sorts)
+                    FavMenu(kind, noun = noun)
                 }
                 if (split) Row(Modifier.padding(horizontal = 10.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     // (8.4.48, the owner's: "a third option… all, mixing the low song count albums and the regular albums together")
-                    Chip("All (${all.size})", ui.albumsAll) { ui.albumsAll = true }
-                    Chip("Albums (${all.count { it.second.size > LOW_COUNT }})", !ui.albumsAll && !ui.albumsLow) { ui.albumsAll = false; ui.albumsLow = false }
-                    Chip("Low song count albums (${all.count { it.second.size <= LOW_COUNT }})", !ui.albumsAll && ui.albumsLow) { ui.albumsAll = false; ui.albumsLow = true }
+                    Chip("All (${kept.size})", ui.albumsAll) { ui.albumsAll = true }
+                    Chip("Albums (${kept.count { it.second.size > LOW_COUNT }})", !ui.albumsAll && !ui.albumsLow) { ui.albumsAll = false; ui.albumsLow = false }
+                    Chip("Low song count albums (${kept.count { it.second.size <= LOW_COUNT }})", !ui.albumsAll && ui.albumsLow) { ui.albumsAll = false; ui.albumsLow = true }
                 }
             }
             Section("${albums.size} ${if (ost) "SOUNDTRACK" else if (eps) "EP" else if (singles) "SINGLE" else if (split && !bigAlbums && !ui.albumsAll) "LOW SONG COUNT ALBUM" else "ALBUM"}${if (albums.size != 1) "S" else ""}")
         }
+        shownNote(kind, noun, albums)
         laidOutItems(albums, ui, key = { "al-" + albums[it].first.id }, names = { albums[it].first.title },
             otherNames = listOf({ albums[it].second.firstOrNull()?.artist.orEmpty() }), row = { i ->
             val (al, songs) = albums[i]
@@ -278,7 +281,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.groups(ui: Ui, kind: 
     }
     item { if (picking) PickBar(ui, if (kind == "genre") "genres" else "folders", extra = if (kind != "folder") emptyList() else
         listOf("Mark as soundtracks" to { markPicked(true) }, "Not soundtracks" to { markPicked(false) })) else Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 10.dp, vertical = 2.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp)) { head(); Chip("Select", false) { ui.startPick(kind) }; SortMenu(sortTab, GROUPS_SORTS) } }
+        horizontalArrangement = Arrangement.spacedBy(6.dp)) { head(); Chip("Select", false) { ui.startPick(kind) }; SortMenu(sortTab, GROUPS_SORTS); FavMenu(sortTab, noun = kind + "s") } }
+    shownNote(sortTab, kind + "s", list)
     laidOutItems(list, ui, key = { "$kind-" + list[it].first }, names = { name(list[it].first) }, row = { i ->
         val (id, songs) = list[i]
         GroupRow(ico, name(id), listOf(sub(id, songs), ShownPlays.allText(songs)).filter { it.isNotEmpty() }.joinToString(" · "), songs.size,
@@ -295,7 +299,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.groups(ui: Ui, kind: 
 fun GenresTab(ui: Ui) {
     val all = remember(Music.musicVersion, Music.savedVersion) { runCatching { Music.genres() }.getOrDefault(emptyList()) }
     if (all.isEmpty()) { Empty("No genres yet", "Your songs, by the genre their files give, show up here."); return }
-    val genres = ranked(ui, sortedGroups("genres", all.filter { fits(ui, it.first) }) { it }) { it.first }
+    val genres = ranked(ui, sortedGroups("genres", all) { it }.filter { fits(ui, it.first) }) { it.first }
     PlaceColumn(Modifier.fillMaxSize()) {
         item { Section("${genres.size} GENRES") }
         groups(ui, "genre", genres, { it }) { _, songs -> songs.take(3).joinToString { it.artist.split(",")[0] } }
@@ -629,7 +633,7 @@ fun MoodsTab(ui: Ui) {
         return
     }
     val sortTab = "moods"
-    val moods = ranked(ui, sortedGroups(sortTab, all.filter { fits(ui, it.first) }) { it }) { it.first }
+    val moods = ranked(ui, sortedGroups(sortTab, all) { it }.filter { fits(ui, it.first) }) { it.first }
     val picking = ui.pickingIn("mood")
     val picked = ui.albumsPicked
     fun open(mood: String, songs: List<Track>) {
@@ -646,7 +650,7 @@ fun MoodsTab(ui: Ui) {
             MoodsReading(ui, reading, counts)
             if (picking) PickBar(ui, "moods")
             else Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 10.dp, vertical = 2.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)) { Chip("Select", false) { ui.startPick("mood") }; SortMenu(sortTab, GROUPS_SORTS) }
+                horizontalArrangement = Arrangement.spacedBy(6.dp)) { Chip("Select", false) { ui.startPick("mood") }; SortMenu(sortTab, GROUPS_SORTS); FavMenu(sortTab, noun = "moods") }
             // Where to put a wrong mood right
             if (!picking) Box(Modifier.padding(horizontal = 14.dp)) { InfoRow("What puts a song in each mood", org.omarchy.music.MoodGuideRules.moods()) }
             if (!picking) Box(Modifier.padding(horizontal = 14.dp)) { MoodsGetBetterInfo() }
@@ -664,6 +668,7 @@ fun MoodsTab(ui: Ui) {
             if (!picking) MoodQuizButton(ui, check, remember(all) { all.flatMap { it.second }.distinctBy { it.id } })
             Section("${moods.size} MOOD${if (moods.size != 1) "S" else ""}")
         }
+        shownNote(sortTab, "moods", moods)
         laidOutItems(moods, ui, key = { "mood-" + moods[it].first }, names = { moods[it].first }, row = { i ->
             val (mood, songs) = moods[i]
             val lit = picking && mood in picked
@@ -898,7 +903,7 @@ fun ArtistFoldersView(ui: Ui, viewMenu: @Composable () -> Unit) {
         return
     }
     val name = { f: String -> f.substringAfterLast('/') }
-    val folders = ranked(ui, sortedGroups("artist-folders", all.filter { fits(ui, name(it.first)) }, name)) { name(it.first) }
+    val folders = ranked(ui, sortedGroups("artist-folders", all, name).filter { fits(ui, name(it.first)) }) { name(it.first) }
     PlaceColumn(Modifier.fillMaxSize()) {
         item { Section("${folders.size} ARTIST FOLDERS") }
         groups(ui, "folder", folders, name, sortTab = "artist-folders", pinnable = false, head = viewMenu) { _, songs -> "%,d songs".format(songs.size) }
@@ -910,7 +915,8 @@ private val GROUPS_SORTS = org.omarchy.music.groupSorts(withOrder = true)
 
 /** Genres or Folders, as their Sort menu says. */
 @Composable
-private fun sortedGroups(tab: String, list: List<Pair<String, List<Track>>>, name: (String) -> String): List<Pair<String, List<Track>>> {
+private fun sortedGroups(tab: String, all: List<Pair<String, List<Track>>>, name: (String) -> String): List<Pair<String, List<Track>>> {
+    val list = ShownGroups.of(tab, all) { { it.second } }   // Show
     val sort = sortNow(tab, GROUPS_SORTS)
     return rememberSorted(list, sort) { d -> org.omarchy.music.sortGroups(list, sort, d) { (id, songs) -> org.omarchy.music.GroupFacts(name(id), songs = songs) } }
 }
@@ -919,7 +925,7 @@ private fun sortedGroups(tab: String, list: List<Pair<String, List<Track>>>, nam
 fun FoldersTab(ui: Ui) {
     val all = remember(Music.musicVersion, Music.savedVersion) { runCatching { Music.folderSongs() }.getOrDefault(emptyList()) }
     if (all.isEmpty()) { Empty("No folders yet", "The folders your songs are in show up here."); return }
-    val folders = ranked(ui, sortedGroups("folders", all.filter { fits(ui, it.first) }) { f -> f.trimEnd('/').substringAfterLast('/').ifEmpty { f } }) { f -> f.first.trimEnd('/').substringAfterLast('/').ifEmpty { f.first } }
+    val folders = ranked(ui, sortedGroups("folders", all) { f -> f.trimEnd('/').substringAfterLast('/').ifEmpty { f } }.filter { fits(ui, it.first) }) { f -> f.first.trimEnd('/').substringAfterLast('/').ifEmpty { f.first } }
     PlaceColumn(Modifier.fillMaxSize()) {
         item { Section("${folders.size} FOLDERS") }
         groups(ui, "folder", folders, { f -> f.trimEnd('/').substringAfterLast('/').ifEmpty { f } }) { f, _ -> fullFolderPath(f.trimEnd('/')) }
@@ -940,7 +946,7 @@ fun UnreleasedTab(ui: Ui) {
         Empty("No unreleased music yet", "Songs in a folder named Unreleased (and the folders inside it) show up here by themselves. " +
             "${TAP.cap()} Folders… to put other folders of yours here too.")
     } else {
-        val folders = ranked(ui, sortedGroups("unreleased", all.filter { fits(ui, name(it.first)) }, name)) { name(it.first) }
+        val folders = ranked(ui, sortedGroups("unreleased", all, name).filter { fits(ui, name(it.first)) }) { name(it.first) }
         val songs = remember(folders) { folders.flatMap { it.second } }
         PlaceColumn(Modifier.fillMaxSize()) {
             item { ListActions(songs, onDj = { ui.djFrom(Dj.From("songs", name = "Unreleased", songs = songs)) }) }

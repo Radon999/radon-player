@@ -152,6 +152,11 @@ fun splitArtists(text: String?): List<String> {
     return out.toList()
 }
 
+/** Whether a credit is of more than one artist: "Cavetown, beabadoobee", "A feat. B", "A & B" (not a band named so,
+ *  "Mumford & Sons", nor a name that stays whole, "Tyler, The Creator"). */
+fun creditsSeveral(text: String?): Boolean =
+    WholeArtists.split(text ?: "") { it.split(SPLIT_ARTISTS) }.count { it.isNotBlank() } > 1 || ownArtists(text).size > 1
+
 /** Whether a credit names the artist: the whole credit ("Tyler, The Creator", "Earth, Wind & Fire"), or one of
  *  its artists by either way of telling them apart. */
 fun creditNames(credit: String?, artist: String): Boolean {

@@ -40,6 +40,17 @@ object ArtistSongs {
         return out.values.toList()
     }
 
+    /** (blocking) Your songs by each artist they are on ([norm] of the name): the ones named in the song's artist, each and
+     *  as they are written together, whose album it is, and the one a name was merged into. streams: your streamed library too. */
+    fun byArtist(streams: Boolean): Map<String, List<Track>> {
+        val merged = Music.artistPicks.filterValues { it.isNotEmpty() }
+        val out = HashMap<String, MutableList<Track>>()
+        for (t in Music.mySongs() + (if (streams) StreamLibrary.songs() else emptyList()))
+            (ownArtists(t.artist) + splitArtists(t.artist) + billedTo(t)).flatMap { listOfNotNull(it, merged[pairKey(it)]) }.mapTo(HashSet()) { norm(it) }
+                .forEach { k -> if (k !in NOBODY) out.getOrPut(k) { ArrayList() }.add(t) }
+        return out
+    }
+
     /** Every song of the artist's you have: downloaded or in your folders, the ones they're featured on too. */
     fun ownSongs(name: String): List<Track> = Music.mySongs().filter { credits(it, name) }
 

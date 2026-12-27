@@ -29,6 +29,8 @@ object FavShownRules {
     const val UNTAGGED = "untagged"
     /** (9.0.5, the owner's) In a playlist of yours only: the songs in your music that aren't in it, in place of its own. */
     const val OUTSIDE = "outside"
+    /** (9.0.5, the owner's) On lists of artists only: the ones whose plays and songs are under more than one artist. */
+    const val SEVERAL = "several"
     /** "Added in the last 30 days". */
     const val RECENT_DAYS = 30
 
@@ -94,15 +96,48 @@ object FavShownRules {
 
     private val OUT = Kind(OUTSIDE, "In my music, not in this playlist", OUTSIDE, true, "Every song in your music is in this playlist")
 
+    private val SEV = Kind(SEVERAL, "Several artists only", SEVERAL, true, "No artist here has songs tagged with several artists")
+
+    /** Whether an artist is under several names: their own is of several ("Cavetown, beabadoobee"), or the songs of
+     *  yours they are on are (credits: each one's artist), or say theirs in more than one way. */
+    fun several(name: String, credits: List<String>): Boolean = creditsSeveral(name) || credits.any { creditsSeveral(it) } ||
+        credits.map { it.trim() }.filter { it.isNotEmpty() }.distinct().size > 1
+
+    // ---- lists of artists, albums, genres, folders, moods and playlists ----
+    /** The kinds a whole one has to be: an album never played has no song that was. Every other kind asks for one such
+     *  song at least (an album with a song that has no lyrics is one to look at). */
+    private val WHOLE = setOf(NOT, STREAM, UNPLAYED, LOSSY, STALE)
+
+    /** Whether one of these is shown: by its songs' facts, an artist by [several] too. One with no song of yours
+     *  (an artist only your play history knows) is only of the streamed. */
+    fun <T> group(mode: String, name: String, songs: List<T>, artist: (T) -> String, fact: (String, T) -> Boolean): Boolean {
+        if (mode == SEVERAL) return several(name, songs.map(artist))
+        val k = kind(mode) ?: return true
+        if (songs.isEmpty()) return mode == STREAM
+        return if (mode in WHOLE) songs.all { fact(k.fact, it) == k.want } else songs.any { fact(k.fact, it) == k.want }
+    }
+
+    /** Whether one song is shown. */
+    fun <T> fits(mode: String, song: T, fact: (String, T) -> Boolean): Boolean = kind(mode)?.let { fact(it.fact, song) == it.want } ?: true
+
+    /** The line under the buttons while such a list is narrowed: what is left in it (noun: "artists", "albums"…). */
+    fun says(mode: String, noun: String): String = when {
+        mode == SEVERAL -> "Only the artists with a song of yours tagged with more than one artist, or with their name written more than one way. Their plays " +
+            "are split between those names: give the songs the one main artist (hold the artist › Options… › Tagger…) and they count together."
+        noun == "songs" || kind(mode) == null -> ""
+        mode in WHOLE -> "Only $noun where every song fits “${name(mode)}”"
+        else -> "Only $noun with at least one song that fits “${name(mode)}”"
+    }
+
     /** The menu's words for each. */
-    fun name(mode: String): String = if (mode == OUTSIDE) OUT.name else kind(mode)?.name ?: "All songs"
+    fun name(mode: String): String = if (mode == OUTSIDE) OUT.name else if (mode == SEVERAL) SEV.name else kind(mode)?.name ?: "All songs"
     /** The button's words: what is shown now. */
     fun chip(mode: String): String = when (mode) {
-        FAV -> "★ Favorites only ▾"; NOT -> "☆ Non-favorites only ▾"; OUTSIDE -> "Show: ${OUT.name} ▾"
+        FAV -> "★ Favorites only ▾"; NOT -> "☆ Non-favorites only ▾"; OUTSIDE -> "Show: ${OUT.name} ▾"; SEVERAL -> "Show: ${SEV.name} ▾"
         else -> kind(mode)?.let { "Show: ${it.name} ▾" } ?: "Show: All ▾"
     }
     /** What an empty list says while it's narrowed ("" when it isn't). */
-    fun none(mode: String): String = if (mode == OUTSIDE) OUT.none else kind(mode)?.none.orEmpty()
+    fun none(mode: String): String = if (mode == OUTSIDE) OUT.none else if (mode == SEVERAL) SEV.none else kind(mode)?.none.orEmpty()
 
     /** Whether a song added at [added] (seconds; 0: not known) came in the last [RECENT_DAYS] days before [now]. */
     fun recent(added: Double, now: Double): Boolean = added > 0 && now - added < RECENT_DAYS * 86_400.0

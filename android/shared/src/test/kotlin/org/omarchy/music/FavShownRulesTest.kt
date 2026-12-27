@@ -99,3 +99,38 @@ class FavShownSoundFeelTest {
         org.junit.Assert.assertEquals("Show: Only sound moods (Energetic, Calm, Dreamy, Groovy) ▾", FavShownRules.chip(FavShownRules.SOUND_ONLY))
     }
 }
+
+/** (9.0.5, the owner's) Show on lists of artists, albums, genres…, and Several artists. */
+class FavShownGroupsTest {
+    private val R = FavShownRules
+    @org.junit.Test fun anArtistUnderSeveralNames() {
+        org.junit.Assert.assertTrue("their name is two artists'", R.several("Cavetown, beabadoobee", emptyList()))
+        org.junit.Assert.assertTrue("a song of theirs is tagged with two", R.several("Cavetown", listOf("Cavetown", "Cavetown, beabadoobee")))
+        org.junit.Assert.assertTrue(R.several("Cavetown", listOf("Cavetown feat. beabadoobee")))
+        org.junit.Assert.assertTrue(R.several("Surfaces", listOf("Surfaces & Quinn XCII")))
+        org.junit.Assert.assertTrue("written two ways", R.several("K.Flay", listOf("K.Flay", "KFlay")))
+        org.junit.Assert.assertFalse(R.several("Bad Suns", listOf("Bad Suns", "Bad Suns ", "Bad Suns")))
+        org.junit.Assert.assertFalse("a band's own name", R.several("Mumford & Sons", listOf("Mumford & Sons")))
+        org.junit.Assert.assertFalse("only your history knows them", R.several("Blackbear", emptyList()))
+    }
+
+    private val played = setOf("a", "b")
+    private fun shown(mode: String, vararg songs: String) = R.group(mode, "", songs.toList(), { it }) { f, s -> f == "played" && s in played || f == "lyrics" && s == "a" }
+    @org.junit.Test fun aWholeAlbumNeverPlayedOrOneSongWithoutLyrics() {
+        org.junit.Assert.assertTrue("played: one song will do", shown(R.PLAYED, "a", "c"))
+        org.junit.Assert.assertFalse("never played: none of it was", shown(R.UNPLAYED, "a", "c"))
+        org.junit.Assert.assertTrue(shown(R.UNPLAYED, "c", "d"))
+        org.junit.Assert.assertTrue("without lyrics: one that lacks them", shown(R.NO_LYRICS, "a", "b"))
+        org.junit.Assert.assertFalse(shown(R.NO_LYRICS, "a"))
+        org.junit.Assert.assertTrue(shown(R.ALL, "c"))
+        org.junit.Assert.assertFalse("nothing in it", shown(R.PLAYED)); org.junit.Assert.assertTrue(shown(R.STREAM))
+    }
+
+    @org.junit.Test fun itSaysWhatIsLeft() {
+        org.junit.Assert.assertEquals("Show: Several artists only ▾", R.chip(R.SEVERAL))
+        org.junit.Assert.assertTrue(R.SEVERAL !in R.MODES)
+        org.junit.Assert.assertEquals("Only albums where every song fits “Never played only”", R.says(R.UNPLAYED, "albums"))
+        org.junit.Assert.assertEquals("Only albums with at least one song that fits “Favorites only”", R.says(R.FAV, "albums"))
+        org.junit.Assert.assertEquals("", R.says(R.FAV, "songs"))
+    }
+}

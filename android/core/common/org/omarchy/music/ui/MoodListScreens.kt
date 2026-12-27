@@ -55,7 +55,7 @@ internal fun LazyListScope.moodLists(ui: Ui) {
     if (open != null) { moodListOpen(ui, open); return }
     val all = Moods.ALL.map { it to MoodLists.songs(it) }
     val sort = sortNow("moodlists", MOODLIST_SORTS)
-    val fitting = all.filter { fits(ui, it.first) }
+    val fitting = ShownGroups.of("moodlists", all) { { it.second } }.filter { fits(ui, it.first) }   // Show
     val shown = org.omarchy.music.SortedLists.of("moodlists", fitting, sort, extra = MoodLists.version) { d -> sortGroups(fitting, sort, d) { (mood, songs) ->
         GroupFacts(mood, songs = songs, updated = MoodLists.refreshed(mood)) } }.let { l -> ranked(ui, l) { it.first } }
     val picking = ui.pickingIn("moodlists")
@@ -83,10 +83,12 @@ internal fun LazyListScope.moodLists(ui: Ui) {
             Chip(if (MoodLists.busy) "Refreshing…" else "Refresh all", false) { MoodLists.refresh(Moods.ALL) }
             Chip("Select", false) { ui.startPick("moodlists") }
             SortMenu("moodlists", MOODLIST_SORTS, names = MOODLIST_SORT_NAMES)
+            FavMenu("moodlists", noun = "mood lists")
         }
         if (!picking) Text("A playlist for each mood, with your songs in that mood. They stay as they are until you refresh " +
             "them: Refresh picks up the songs that got that mood since.", style = T.sub, modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp))
     }
+    shownNote("moodlists", "mood lists", shown)
     laidOutItems(shown, ui, key = { "ml-" + shown[it].first }, names = { shown[it].first }, row = { i ->
         val (mood, songs) = shown[i]
         MoodListRow(mood, countWords(mood, songs) + if (MoodLists.list(mood) != null) " · " + refreshedWords(mood).replaceFirstChar { it.lowercase() } else "",

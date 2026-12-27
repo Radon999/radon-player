@@ -79,7 +79,7 @@ internal fun LazyListScope.smartPlaylists(ui: Ui) {
             modifier = Modifier.padding(horizontal = 12.dp))
     }
     val plSort = sortNow("smartlists", PLAYLISTS_SORTS)
-    val fitting = org.omarchy.music.YourPlaylists.outsideFolders(lists).filter { fits(ui, it.name) }
+    val fitting = org.omarchy.music.YourPlaylists.outsideFolders(lists).let { l -> ShownGroups.of("smartlists", l) { { songsOf(it) } } }.filter { fits(ui, it.name) }
     val shown = org.omarchy.music.SortedLists.of("smartlists", fitting, plSort, extra = SmartLists.version) { d -> org.omarchy.music.sortGroups(fitting, plSort, d) { pl ->
         org.omarchy.music.GroupFacts(pl.name, songs = songsOf(pl), created = pl.created, updated = pl.updated) } }
         .let { l -> ranked(ui, l) { it.name } }
@@ -119,8 +119,10 @@ internal fun LazyListScope.smartPlaylists(ui: Ui) {
         else if (lists.isNotEmpty()) Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 10.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Chip("Select", false) { ui.startPick("smartlists") }
             SortMenu("smartlists", PLAYLISTS_SORTS, names = newestFirst("When you changed it"))
+            FavMenu("smartlists", noun = "playlists")
         }
     }
+    if (lists.isNotEmpty()) shownNote("smartlists", "playlists", shown)
     laidOutItems(shown, ui, key = { "spl-" + shown[it].id }, names = { shown[it].name }, row = { i ->
         val pl = shown[i]
         val songs = SmartLists.songs(pl)

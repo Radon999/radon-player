@@ -402,8 +402,9 @@ fun MusicTab(ui: Ui) {
         TopArt.tick
         LaunchedEffect(ui.musicView, songBase.size) { TopArt.lookUp { songBase } }
     }
-    val songFav = ui.musicView !in setOf("favorites", "unfavorited")   // Show: All / Favorites only / Non-favorites only
-    val songShown = if (songFav) favShown(songTab, songBase) else songBase
+    val songShown = favShown(songTab, songBase)   // Show
+    // (9.0.5: Show on Favorites and Not favorited too, without the kinds every song there is, or none)
+    val songNot = if (ui.musicView in setOf("favorites", "unfavorited")) setOf(org.omarchy.music.FavShownRules.FAV, org.omarchy.music.FavShownRules.NOT) else emptySet()
     val songSorted = rememberSorted(songShown, songSort) { d -> org.omarchy.music.sortTracks(songShown, songSort, d) }
     Column(Modifier.fillMaxSize()) {
         // Which of these is shown is picked from the library's list (Main.kt's categories).
@@ -497,18 +498,21 @@ fun MusicTab(ui: Ui) {
                     // The lists that hold both your own songs and streaming ones: everything, only your music, or only
                     // streaming, as the list's dropdown says (ListFrom)
                     val fromKey = ui.musicView.takeIf { it in setOf("recent", "favorites", "later", "top", "skips") }?.let { "music-$it" }
-                    val tracks = if (fromKey != null) ListFrom.filter(fromKey, tracksAll) else tracksAll
+                    val tracksHere = if (fromKey != null) ListFrom.filter(fromKey, tracksAll) else tracksAll
+                    // (9.0.5) Show on Skips and the stats' lists of songs too (the others were narrowed before they were sorted)
+                    val showHere = ui.musicView == "skips" || (topLike && (!topKinds || Music.topKind == "songs"))
+                    val tracks = if (showHere) ShownGroups.songs(songTab, tracksHere) else tracksHere
                     // Show left no song (Missing tags, when every song is tagged): the Sort and Show buttons stay, with why the
                     // list is empty. It was shown as "No music yet", with no button left to put the list back.
-                    if (songView && songFav && songBase.isNotEmpty() && tracksAll.isEmpty()) {
+                    if ((songView && songBase.isNotEmpty() && tracksAll.isEmpty()) || (showHere && tracksHere.isNotEmpty() && tracks.isEmpty())) {
                         item {
                             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 2.dp),
                                 horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                SortMenu(songTab, songOpts, songSort)
-                                FavMenu(songTab)
+                                if (songView) SortMenu(songTab, songOpts, songSort)
+                                FavMenu(songTab, without = songNot)
                             }
                         }
-                        favNone(songTab, tracksAll)
+                        if (showHere) shownNote(songTab, "songs", tracks) else favNone(songTab, tracksAll)
                     } else
                     if (tracksAll.isEmpty() && !(ui.musicView == "skips" && Music.skipPeriod != "all") && !(topLike && (Music.topPeriod != "all" || ui.musicView != "top"))) item {   // (a period with none: its chips stay)
                         val (t, b) = when (ui.musicView) {
@@ -554,6 +558,8 @@ fun MusicTab(ui: Ui) {
                                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 2.dp),
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     SortDrop(skipSort(), TOP_SORTS) { Music.setSort("skips", it) }
+                                    FavMenu(songTab)
+                                    SelectAll(ui, tracks)
                                 }
                             } else Section(when (ui.musicView) {
                                 "recent" -> "RECENTLY PLAYED · THE LAST ${tracks.size} SONG${if (tracks.size != 1) "S" else ""}"
@@ -619,6 +625,7 @@ fun MusicTab(ui: Ui) {
                             }
                             if (ui.musicView == "favorites" || ui.musicView == "unfavorited") Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 SortMenu(songTab, songOpts, songSort, names = if (ui.musicView == "favorites") newestFirst("When favorited") else mapOf("order" to "Usual order"))
+                                FavMenu(songTab, without = songNot)
                                 SelectAll(ui, tracks)
                             }
                             if (ui.musicView == "strays") {
@@ -660,6 +667,7 @@ fun MusicTab(ui: Ui) {
                                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 2.dp),
                                     horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                                     if (kind in setOf("songs", "albums", "artists")) SortMenu("music-" + ui.musicView, TOP_SORTS, "plays")
+                                    FavMenu(topShowTab(ui.musicView, kind), noun = kind.removePrefix("time_"))   // Show, each kind its own
                                     if (kind == "songs") SelectAll(ui, tracks)
                                     if (!kind.startsWith("time") && kind != "moods") Chip("Collage…", false) { org.omarchy.music.MostPlayed.viewing = ui.musicView; ui.collageFor = kind }
                                     if (kind != "moods") Chip("Share card…", false) { org.omarchy.music.MostPlayed.viewing = ui.musicView; ui.cardFor = kind }
@@ -1239,6 +1247,9 @@ internal val PLAYLISTS_SORTS = org.omarchy.music.groupSorts(withOrder = true, ma
 /** Artists' sorts: your most played first, or any of these. */
 private val ARTIST_SORTS = org.omarchy.music.groupSorts(withOrder = false)
 
+/** Show's key for a list of the stats: the songs' is the page's own, every other kind has one of its own. */
+private fun topShowTab(view: String, kind: String) = "music-$view" + if (kind == "songs") "" else "-$kind"
+
 /** A playlist's key for Show: All / Favorites only / Non-favorites only (see FavShown). */
 internal fun playlistFavKey(id: String?) = "pl:" + id.orEmpty()
 
@@ -1286,7 +1297,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.myPlaylists(ui: Ui, i
         }
         val plSort = sortNow("playlists", PLAYLISTS_SORTS)
         // A playlist in a folder shows in its folder only
-        val inOrder = PlaylistOrder.sorted(org.omarchy.music.YourPlaylists.outsideFolders(lists).filter { fits(ui, it.name) }) { pl -> pl.id }   // Your order: as you rearranged them
+        val inOrder = PlaylistOrder.sorted(org.omarchy.music.YourPlaylists.outsideFolders(lists).let { l -> ShownGroups.of("playlists", l) { { it.tracks } } }.filter { fits(ui, it.name) }) { pl -> pl.id }   // Your order: as you rearranged them
         val shown = org.omarchy.music.SortedLists.of("playlists", inOrder, plSort) { d -> org.omarchy.music.sortGroups(inOrder, plSort, d) { pl ->
             org.omarchy.music.GroupFacts(pl.name, songs = pl.tracks, created = pl.created, updated = pl.updated) } }
             .let { l -> ranked(ui, l) { it.name } }
@@ -1330,9 +1341,11 @@ private fun androidx.compose.foundation.lazy.LazyListScope.myPlaylists(ui: Ui, i
             else if (lists.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Chip("Select", false) { ui.startPick("playlists") }
                 SortMenu("playlists", PLAYLISTS_SORTS, names = mapOf("order" to "Your order"))
+                FavMenu("playlists", noun = "playlists")
                 if (plSort == "order") Chip("Rearrange…", false) { ui.rearrange = RearrangeWhat.Playlists }
             }
         }
+        if (lists.isNotEmpty()) shownNote("playlists", "playlists", shown)
         fun lay(some: List<org.omarchy.music.Playlist>) = laidOutItems(some, ui, key = { "pl-" + some[it].id }, names = { some[it].name }, row = { i ->
             val pl = some[i]
             val songs = pl.tracks
@@ -1517,7 +1530,7 @@ fun ArtistsTab(ui: Ui) {
         return
     }
     val sort = sortNow("artists", ARTIST_SORTS, "plays")
-    val fitting = top.filter { fits(ui, it.name) }
+    val fitting = ShownGroups.artists("artists", top) { it.name }.filter { fits(ui, it.name) }   // Show
     val shown = rememberSorted(fitting, sort, away = sort !in setOf("name", "name-desc", "random")) { d ->
         val own = HashMap<String, MutableList<Track>>()   // each artist's songs here
         if (sort !in setOf("name", "name-desc", "plays", "plays-least", "random"))
@@ -1566,8 +1579,10 @@ fun ArtistsTab(ui: Ui) {
                 Chip("Collage…", false) { ui.collageFor = "artists-all" }
                 Chip("Select", false) { ui.startPick("artists") }
                 SortMenu("artists", ARTIST_SORTS, "plays")
+                FavMenu("artists", noun = "artists")
             }
         }
+        shownNote("artists", "artists", shown)
         laidOutItems(shown, ui, key = { "ar-" + shown[it].name }, names = { shown[it].name }, row = { i ->
             val a = shown[i]
             Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 1.dp).clip(R.card)
@@ -2052,9 +2067,9 @@ private fun ArtistPage(ui: Ui, page: Ui.Page.Artist) {
             if (!(isOpen(fold) || picking)) continue
             if (picking && fold == kinds.firstOrNull { byKind[it.second].orEmpty().isNotEmpty() }?.first)
                 item { Section(if (pickedAlbums.isEmpty()) "PICK RELEASES: A TAP TICKS ONE" else "${pickedAlbums.size} PICKED") }
-            val shown = ranked(ui, these.filter { fits(ui, it.al.title, it.al.sub) }, by = { it.al.sub }) { it.al.title }
+            val shown = ranked(ui, ShownGroups.of("artist-albums", these, key = "artist-albums|${page.name}|$kind") { { it.own?.second.orEmpty() } }.filter { fits(ui, it.al.title, it.al.sub) }, by = { it.al.sub }) { it.al.title }
             if (!picking) item { Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Chip("Select", false) { ui.startPick("artist-albums") }; SortMenu("artist-albums", ARTIST_ALBUM_SORTS)
+                Chip("Select", false) { ui.startPick("artist-albums") }; SortMenu("artist-albums", ARTIST_ALBUM_SORTS); FavMenu("artist-albums", noun = "releases")
                 // Only what the service and you have: the releases only Genius lists hidden (shown when there are some)
                 if (geniusOnly > 0) Chip(if (hideGenius) "Genius-only hidden ($geniusOnly)" else "Hide Genius-only ($geniusOnly)", hideGenius) {
                     org.omarchy.music.Prefs.set(HIDE_GENIUS, !hideGenius) }
@@ -2062,6 +2077,7 @@ private fun ArtistPage(ui: Ui, page: Ui.Page.Artist) {
                 if (foldDupes > 0) Chip("Duplicates ($foldDupes)", showDupes) { showDupes = !showDupes }
                 // Select all: every release listed here ticked (this drop-down's only)
                 if (shown.isNotEmpty()) Chip("Select all", false) { ui.startPick("artist-albums"); shown.forEach { pickAlbum(it) } } } }
+            shownNote("artist-albums", "releases", shown, key = "artist-albums|${page.name}|$kind")
             // Hold a release: picking starts with it ticked (its own menu is then the bar's); picking, a tap ticks
             laidOutItems(shown, ui, key = { "a$fold-" + shown[it].al.id + "#" + it }, names = { shown[it].al.title }, row = { j ->
                 val a = shown[j]
@@ -2448,8 +2464,9 @@ private fun AlbumPage(ui: Ui, page: Ui.Page.AlbumPage) {
         if (t == null) item { Section("LOADING…") } else {
             item { ListActions(t, onDj = { ui.djFrom(Dj.From("songs", name = shown.title, songs = t)) },
                 pin = if (page.source.isEmpty()) null else org.omarchy.music.Pin("album", shown.id, shown.title, shown.sub, shown.thumb, page.source)) }
-            if (t.isNotEmpty()) item { Row(Modifier.padding(horizontal = 10.dp, vertical = 2.dp)) { SelectAll(ui, t) } }
-            tracks(t, ui, "album")
+            if (t.isNotEmpty()) item { Row(Modifier.padding(horizontal = 10.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FavMenu("album-page"); SelectAll(ui, FavShown.only("album-page", t)) } }
+            tracks(t, ui, "album", fav = "album-page")
             if (missing.isNotEmpty()) {
                 item { Section("MISSING FROM THIS ${if (kind == "ep") "EP" else "ALBUM"} · ${missing.size}" + if (streams.isNotEmpty()) " · TAP ONE TO STREAM IT" else "") }
                 // The ones found on your streaming service: rows like any streamed song's (play, queue, pick, playlists)
@@ -2963,7 +2980,9 @@ fun androidx.compose.foundation.lazy.LazyListScope.neglectedView(ui: Ui) {
     val all = N.rowsNow()
     if (all == null) { item { Section("ADDING UP YOUR PLAYS…") }; return }
     val nowS = System.currentTimeMillis() / 1000
-    val rows = N.shown(all, N.show, nowS).filter { !org.omarchy.music.StatHides.song(it.track) }
+    val found = N.shown(all, N.show, nowS).filter { !org.omarchy.music.StatHides.song(it.track) }
+    val left = FavShown.only("neglected", found.map { it.track }).let { l -> if (l.size == found.size) null else l.mapTo(HashSet()) { it.id } }   // Show
+    val rows = if (left == null) found else found.filter { it.track.id in left }
     val never = N.show == "unplayed"
     item {
         Text("Counted from your stats (Last.fm and your imported history) and the plays here: a song you played somewhere else that your stats know of isn't unplayed. " +
@@ -2974,6 +2993,9 @@ fun androidx.compose.foundation.lazy.LazyListScope.neglectedView(ui: Ui) {
             Pill("Shuffle", quiet = true) { Music.playList(rows.map { it.track }, shuffled = true) }
         }
     }
+    if (found.isNotEmpty()) item { Row(Modifier.padding(horizontal = 10.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        FavMenu("neglected", without = setOf(org.omarchy.music.FavShownRules.STALE)); SelectAll(ui, rows.map { it.track }) } }
+    if (rows.isEmpty() && found.isNotEmpty()) { favNone("neglected", rows); return }
     if (rows.isEmpty()) { item { Empty(if (never) "Nothing unplayed" else "Nothing neglected that long",
         if (never) "Every song of yours has been played at least once." else "No song of yours has gone that long without a play. Try a shorter time.") }; return }
     val span = RR.SPANS.firstOrNull { it.first == N.show }?.second?.uppercase().orEmpty()
@@ -3001,7 +3023,8 @@ fun androidx.compose.foundation.lazy.LazyListScope.repeatView(ui: Ui) {
             val days = org.omarchy.music.Repeat.PERIODS[Music.repeatPeriod]?.first ?: 7
             item { Section("YOUR TOP ${chart.size} · THE LAST $days DAYS") }
             val rank = chart.withIndex().associate { (i, t) -> t.id to i + 1 }
-            tracks(chart, ui, "repeat") { t -> "#${rank[t.id] ?: ""} · ${t.plays} play${if (t.plays != 1) "s" else ""}" }
+            item { Row(Modifier.padding(horizontal = 10.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { FavMenu("repeat"); SelectAll(ui, FavShown.only("repeat", chart)) } }
+            tracks(chart, ui, "repeat", fav = "repeat") { t -> "#${rank[t.id] ?: ""} · ${t.plays} play${if (t.plays != 1) "s" else ""}" }
         }
     }
 }
@@ -3200,12 +3223,14 @@ fun androidx.compose.foundation.lazy.LazyListScope.timeItems(ui: Ui, what: Strin
         Bars("By hour of the day", t.hours, List(24) { if (it % 3 == 0) "$it" else "" })
         Bars("By day of the week", t.days, listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"))
     }
+    val showTab = topShowTab(ui.musicView, "time_$what")
     if (what == "artists") {
-        val artists = ranked(ui, t.artists.filter { fits(ui, it.first) && !org.omarchy.music.StatHides.artist(it.first) }) { it.first }
+        val artists = ranked(ui, ShownGroups.artists(showTab, t.artists) { it.first }.filter { fits(ui, it.first) && !org.omarchy.music.StatHides.artist(it.first) }) { it.first }
         item {
             Section("${artists.size} ARTISTS · LISTENED TO LONGEST FIRST")
             LaunchedEffect(artists.size, Music.topPeriod) { Music.lookUpArtists(artists.take(400).map { it.first }) }
         }
+        shownNote(showTab, "artists", artists)
         laidOutItems(artists, ui, key = { "tta-" + artists[it].first }, names = { artists[it].first }, row = { i ->
             val (n, v) = artists[i]
             PlaylistRow(Album(n, n, fmtHours(v)), artistArt(n, ""), onLongClick = { artistMenu(ui, n, "") }) { ui.pages += Ui.Page.Artist(n) }
@@ -3215,7 +3240,7 @@ fun androidx.compose.foundation.lazy.LazyListScope.timeItems(ui: Ui, what: Strin
         }
         return
     }
-    val list = timeItemsOf(what, t).filter { fits(ui, it.title, it.artist) &&
+    val list = ShownGroups.of(showTab, timeItemsOf(what, t)) { { it.tracks } }.filter { fits(ui, it.title, it.artist) &&
         !(if (what == "songs") org.omarchy.music.StatHides.song(it.tracks.first().copy(title = it.title, artist = it.artist)) else org.omarchy.music.StatHides.album(it.title, it.artist)) }
         .let { l -> ranked(ui, l, by = { it.artist }) { it.title } }
     fun hide(x: TimeItem) {
@@ -3234,6 +3259,7 @@ fun androidx.compose.foundation.lazy.LazyListScope.timeItems(ui: Ui, what: Strin
         if (what == "songs") Music.playFrom(list.map { it.tracks.first() }, i, false)
         else ui.pages += Ui.Page.AlbumPage(Album("time-" + x.key, x.title, x.artist, x.tracks.first().thumb), "local", x.tracks)
     }
+    shownNote(showTab, what, list)
     laidOutItems(list, ui, key = { "tt-$what-" + list[it].key }, names = { list[it].title }, row = { i ->
         val x = list[i]
         Music.savedVersion   // (a song downloaded since loses its mark)
@@ -3285,13 +3311,15 @@ fun androidx.compose.foundation.lazy.LazyListScope.moodPlaysItems(ui: Ui) {
         if (rows != null && rows.isEmpty()) Text("Plays count here once your songs have moods (the Moods tab). Each play is matched to " +
             "your own copy of the song, from all your play history.", style = T.sub, modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp))
     }
-    val list = ranked(ui, rows.orEmpty().filter { fits(ui, it.mood) }) { it.mood }
+    val showTab = topShowTab(ui.musicView, "moods")
+    val list = ranked(ui, ShownGroups.of(showTab, rows.orEmpty()) { { r -> r.songs.map { it.first } } }.filter { fits(ui, it.mood) }) { it.mood }
     fun plays(n: Int) = "%,d play%s".format(n, if (n != 1) "s" else "")
     fun open(r: org.omarchy.music.MoodStats.Row) {
         // Each song with its plays in the period (shown on its row), most played first.
         val time = mapOf("week" to "this week", "month" to "this month", "year" to "this year")[period] ?: "all time"
         ui.pages += Ui.Page.Songs("${r.mood} · most played $time", r.songs.map { (t, n) -> t.copy(plays = n) }, "mood-plays", r.mood)
     }
+    if (!rows.isNullOrEmpty()) shownNote(showTab, "moods", list)
     laidOutItems(list, ui, key = { "mpl-" + list[it].mood }, names = { list[it].mood }, row = { i ->
         val r = list[i]
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp).clip(R.card).background(C.cardAt(0.6f))
@@ -3313,7 +3341,9 @@ fun androidx.compose.foundation.lazy.LazyListScope.moodPlaysItems(ui: Ui) {
 
 /** Most played albums: Most played's songs added up by album; an album opens its songs. */
 fun androidx.compose.foundation.lazy.LazyListScope.topAlbumsItems(ui: Ui, sort: String = "plays") {
+    val showTab = topShowTab(ui.musicView, "albums")
     val albums = runCatching { Music.topAlbums(Music.topPeriod) }.getOrDefault(emptyList())
+        .let { l -> ShownGroups.of(showTab, l) { { it.tracks } } }   // Show
         .let { l -> org.omarchy.music.MostPlayed.sortedGroups("top-albums", l, sort) { { org.omarchy.music.GroupFacts(it.title, it.artist, it.tracks, plays = it.plays) } } }   // the list's Sort
         .filter { fits(ui, it.title, it.artist) && !org.omarchy.music.StatHides.album(it.title, it.artist) }.let { l -> ranked(ui, l, by = { it.artist }) { it.title } }
     item {
@@ -3324,6 +3354,7 @@ fun androidx.compose.foundation.lazy.LazyListScope.topAlbumsItems(ui: Ui, sort: 
         ui.pages += Ui.Page.AlbumPage(Album("top-" + al.key, al.title, al.artist, al.tracks.first().thumb), "local", al.tracks)
     }
     fun plays(n: Int) = "%,d play%s".format(n, if (n != 1) "s" else "")
+    shownNote(showTab, "albums", albums)
     laidOutItems(albums, ui, key = { "tal-" + albums[it].key }, names = { albums[it].title }, row = { i ->
         val al = albums[i]
         PlaylistRow(Album(al.key, al.title, "${al.artist} · ${plays(al.plays)}"), topArt(TopArt.album(al.title, al.artist, al.tracks)),
@@ -3338,7 +3369,9 @@ fun androidx.compose.foundation.lazy.LazyListScope.topAlbumsItems(ui: Ui, sort: 
 
 /** Most played artists: every play of theirs over the period; an artist opens their page. */
 fun androidx.compose.foundation.lazy.LazyListScope.topArtistsItems(ui: Ui, sort: String = "plays") {
+    val showTab = topShowTab(ui.musicView, "artists")
     val artists = runCatching { Music.topArtists(Music.topPeriod) }.getOrDefault(emptyList())
+        .let { l -> ShownGroups.artists(showTab, l) { it.name } }   // Show
         .let { l -> org.omarchy.music.MostPlayed.sortedGroups("top-artists", l, sort, artists = true) {
             val own = HashMap<String, MutableList<Track>>()   // each artist's songs here
             for (t in Music.mySongs()) for (a in org.omarchy.music.ownArtists(t.artist)) own.getOrPut(norm(a)) { ArrayList() }.add(t)
@@ -3349,6 +3382,7 @@ fun androidx.compose.foundation.lazy.LazyListScope.topArtistsItems(ui: Ui, sort:
         LaunchedEffect(artists.size, Music.topPeriod) { Music.lookUpArtists(artists.take(400).map { it.name }) }
     }
     fun plays(n: Int) = "%,d play%s".format(n, if (n != 1) "s" else "")
+    shownNote(showTab, "artists", artists)
     laidOutItems(artists, ui, key = { "tar-" + artists[it].name }, names = { artists[it].name }, row = { i ->
         val a = artists[i]
         PlaylistRow(Album(a.name, a.name, plays(a.plays)), artistArt(a.name, a.thumb), onLongClick = { artistMenu(ui, a.name, a.thumb) }) { ui.pages += Ui.Page.Artist(a.name) }

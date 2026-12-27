@@ -95,10 +95,14 @@ object FavShown {
         Music.musicVersion; Music.savedVersion   // a star given or taken, a song downloaded: looked at again
         org.omarchy.music.LyricsScan.version; org.omarchy.music.FlacDepths.version; org.omarchy.music.SongYears.version
         org.omarchy.music.MoodExamples.version
+        return org.omarchy.music.FavShownRules.only(list, m, facts())
+    }
+    /** Tells whether a fact is true of a song, for one look through a list. */
+    fun facts(): (String, org.omarchy.music.Track) -> Boolean {
         val now = System.currentTimeMillis() / 1000.0
         // The songs in your playlists (not the smart ones, which fill themselves), worked out once a look
         val listed by lazy { Music.lists.all().filter { it.smart == null }.flatMapTo(HashSet()) { p -> p.tracks.map { org.omarchy.music.songKey(it) } } }
-        return org.omarchy.music.FavShownRules.only(list, m) { f, t -> runCatching { fact(f, t, now) { org.omarchy.music.songKey(it) in listed } }.getOrDefault(false) }
+        return { f, t -> runCatching { fact(f, t, now) { org.omarchy.music.songKey(it) in listed } }.getOrDefault(false) }
     }
 
     // When you last played each song (Not played in the last year): worked out away from the screen, the first time
@@ -158,7 +162,8 @@ fun favShown(tab: String, list: List<org.omarchy.music.Track>): List<org.omarchy
 /** "Show: All ▾" beside Sort: a tap asks which to show, all songs, favorites only or non-favorites only. Lit while
  *  the list is narrowed. */
 @Composable
-fun FavMenu(tab: String, inPlaylist: Boolean = false) {   // inPlaylist: a playlist of yours (what it lacks can be shown)
+fun FavMenu(tab: String, inPlaylist: Boolean = false, noun: String = "songs", without: Set<String> = emptySet()) {   // inPlaylist: a playlist of yours (what it lacks can be shown)
+    // noun: what the list is of ("artists", "albums"…: see ShownGroups); without: kinds that say nothing here
     var open by remember { mutableStateOf(false) }
     val now = FavShown.of(tab)
     val F = org.omarchy.music.FavShownRules
@@ -167,11 +172,12 @@ fun FavMenu(tab: String, inPlaylist: Boolean = false) {   // inPlaylist: a playl
     Box {
         Chip(F.chip(now) + (if (now.startsWith("decade:") && years != null) "  (reading ${years.first} of ${years.second})" else ""), now != F.ALL) { decades = false; open = true }
         DropdownMenu(open, { open = false }, containerColor = C.light) {
-            @Composable fun line(k: String) = DropdownMenuItem({ Text((if (k == now) "✓  " else "     ") + F.name(k), style = T.body) }, { open = false; FavShown.set(tab, k) })
+            @Composable fun line(k: String) = DropdownMenuItem({ Text((if (k == now) "✓  " else "     ") + (if (k == F.ALL) "All $noun" else F.name(k)), style = T.body) }, { open = false; FavShown.set(tab, k) })
             if (!decades) {
                 line(F.ALL)
                 if (inPlaylist) line(F.OUTSIDE)
-                F.MODES.forEach { if (it != F.ALL) line(it) }
+                if (noun == "artists") line(F.SEVERAL)
+                F.MODES.forEach { if (it != F.ALL && it !in without) line(it) }
                 DropdownMenuItem({ Text((if (now.startsWith("decade:")) "✓  " else "     ") + "By decade  ›", style = T.body) }, { decades = true })
             } else {
                 DropdownMenuItem({ Text("‹  Back", style = T.body.copy(color = C.muted)) }, { decades = false })
