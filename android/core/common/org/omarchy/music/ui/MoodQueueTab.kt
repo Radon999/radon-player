@@ -75,7 +75,7 @@ fun androidx.compose.foundation.lazy.LazyListScope.moodQueueView(ui: Ui) {
 private fun QueuedMoodRow(r: MoodQueue.Shown) {
     val i = r.item; val t = r.track; val now = r.now
     var picked by remember(i.key, now) { mutableStateOf(now) }
-    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).clip(RoundedCornerShape(12.dp)).background(C.light)
+    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).clip(RoundedCornerShape(12.dp)).background(C.card)
         .border(1.dp, C.line, RoundedCornerShape(12.dp)).padding(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             val art = remember(t) { t?.let { artModel(it) } }   // (it looks on disk: once, not at each redraw)

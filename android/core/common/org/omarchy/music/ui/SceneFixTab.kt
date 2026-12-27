@@ -115,7 +115,7 @@ fun androidx.compose.foundation.lazy.LazyListScope.sceneFixQueueView(ui: Ui) {
 @Composable
 private fun QueuedColourRow(ui: Ui, r: SceneFixQueue.Shown) {
     val i = r.item; val t = r.track
-    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).clip(RoundedCornerShape(12.dp)).background(C.light)
+    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).clip(RoundedCornerShape(12.dp)).background(C.card)
         .border(1.dp, C.line, RoundedCornerShape(12.dp)).padding(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             val art = remember(t) { artModel(t) }   // (it looks on disk: once, not at each redraw)

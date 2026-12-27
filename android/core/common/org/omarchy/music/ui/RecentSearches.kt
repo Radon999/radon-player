@@ -26,7 +26,7 @@ fun RecentSearches(place: String, onPick: (String) -> Unit) {
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("Recent", style = T.sub)
-        for (q in list) Row(Modifier.clip(R.pill).background(if (C.isLight) C.light else C.fg.copy(alpha = 0.07f)),
+        for (q in list) Row(Modifier.clip(R.pill).background(C.field),
             verticalAlignment = Alignment.CenterVertically) {
             Text(q, style = T.sub.copy(color = C.fg), maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.clip(R.pill).clickable { onPick(q) }.padding(start = 12.dp, end = 4.dp, top = 7.dp, bottom = 7.dp))

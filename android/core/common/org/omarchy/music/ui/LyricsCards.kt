@@ -112,7 +112,13 @@ object LyricsCards {
         return cache
     }
     fun all(): List<MyCard> = PRESETS + CLIPS + mine()
-    fun of(key: String): MyCard? = if (borrowed(key)) lent(key) else (listOfNotNull(draft) + all()).firstOrNull { it.key == key }
+    /** (9.1) Simplistic: the card as the app looks in Simplistic mode (the cover blurred behind a frosted panel, white
+     *  words, no effects), whichever mode is on. Its background is drawn from the song's cover ([Simplistic.backdropOf]). */
+    const val SIMPLE = org.omarchy.music.SimplisticRules.STYLE
+    val simple = MyCard(SIMPLE, org.omarchy.music.SimplisticRules.STYLE_NAME, 0xFF3A3C44, 0xFF1B1C21, 0xFFFFFFFF, 0.13f, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFD2D4DA, 0xFFFFFFFF)
+    /** The style a card is drawn in: Your look and Now playing are Simplistic too while the mode is on (as the app is). */
+    fun drawn(style: MyCard?): MyCard? = style ?: if (Simplistic.on) simple else null
+    fun of(key: String): MyCard? = if (key == SIMPLE) simple else if (borrowed(key)) lent(key) else (listOfNotNull(draft) + all()).firstOrNull { it.key == key }
 
     // ---- 8.2: any preset, scene or energy scene as a card (the Style menu's "Personalization presets", "Scenes", "Energy scenes") ----
     /** A style that is a preset ("from-preset:" and its key) or a scene ("from-scene:" and its row key) as a card: its
@@ -165,7 +171,7 @@ object LyricsCards {
             sceneSlot(c.key)?.let { org.omarchy.music.SceneBookRules.isEnergy(it) } == true) }.getOrNull()
 
     /** The Style menu: Your look, the ready-made ones, yours, then (8.2) every preset and scene as a card. */
-    fun menu(): List<Pair<String, String>> = listOf(LOOK to "Your look", NOW to "Now playing") + PRESETS.map { it.key to it.name } + CLIPS.map { it.key to it.name } +
+    fun menu(): List<Pair<String, String>> = listOf(LOOK to "Your look", NOW to "Now playing", SIMPLE to simple.name) + PRESETS.map { it.key to it.name } + CLIPS.map { it.key to it.name } +
         mine().map { it.key to "${it.name} (yours)" } + lentMenu().first
 
     /** The style in use (Your look when the one picked is gone). */
@@ -186,6 +192,7 @@ object LyricsCards {
     fun describe(key: String): String {
         if (key == LOOK) return "The card in the app's look in use: its colours, stars and effects"
         if (key == NOW) return "The card as the Now playing screen looks with the Now playing look: the cover's colours, with your effects"
+        if (key == SIMPLE) return "As the app looks in Simplistic mode: the cover blurred behind a see-through panel, white words, no effects"
         val c = of(key) ?: return ""
         val fx = LookFx.keys(c.fx).mapNotNull { k -> LookFx.ALL.firstOrNull { it.key == k }?.name }
         return (if (fx.isEmpty()) "No effects" else fx.joinToString(", ")) + (if (c.stars) ", stars" else "") +

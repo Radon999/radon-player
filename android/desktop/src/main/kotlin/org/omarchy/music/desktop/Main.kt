@@ -83,6 +83,7 @@ private fun startedAgainForItsDesktop(args: Array<String>): Boolean = runCatchin
 
 private fun app(args: Array<String>) = application {
     remember { org.omarchy.music.PcApp.start() }
+    remember { org.omarchy.music.ui.Simplistic.canSeeThrough = org.omarchy.music.ui.GlassWindow.possible; true }
     LaunchedEffect(Unit) { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { org.omarchy.music.Startup.moveOld() }; org.omarchy.music.Shortcuts.tidy() } }
     // Started with Windows (or Linux): in the tray. On a desktop with no tray (some Linux ones) its window opens
     // instead: started hidden there, nothing would show it was running.
@@ -158,29 +159,34 @@ private fun app(args: Array<String>) = application {
     // The app goes on with no window and no tray (hidden on such a desktop) until it is told to quit
     LaunchedEffect(Unit) { kotlinx.coroutines.awaitCancellation() }
     val mainWindow = rememberWindowState(width = 1100.dp, height = 800.dp)
-    if (shown && !PcWindows.mini) Window(onCloseRequest = {
+    val closeMain: () -> Unit = close@{
             // (8.4.40) a card or clip being saved counts as playing: the app stays to finish it
-            when (org.omarchy.music.OpeningRules.onClose(hasTray, noMinimize, playing = (!Music.paused && Music.current() != null) || org.omarchy.music.ui.ClipSaves.running > 0)) {
-                "minimize" -> { mainWindow.isMinimized = true; return@Window }
-                "quit" -> { quit(); return@Window }
-                // No tray and no minimized windows: hidden, the music goes on. Said once, by the desktop's own notes
-                "hide" -> { shown = false
-                    if (!org.omarchy.music.Prefs.on("hide_hint_shown")) { org.omarchy.music.Prefs.set("hide_hint_shown", true)
-                        runCatching { ProcessBuilder("notify-send", "-a", "Radon Player", "Radon Player is still playing",
-                            "Open it again to see its window. To close it for good, pause the music and close the window.").start() } }
-                    return@Window }
-            }
-            shown = false
-            if (bitPerfectOff()) tray.sendNotification(androidx.compose.ui.window.Notification("Bit-perfect turned off",
-                "So the PC's other sound is heard while Radon Player is in the tray. Turn it on again in Settings › Sound quality."))
-            // The first time: say where it went (the Python app's hint)
-            if (!org.omarchy.music.Prefs.on("tray_hint_shown")) {
-                org.omarchy.music.Prefs.set("tray_hint_shown", true)
-                tray.sendNotification(androidx.compose.ui.window.Notification("Radon Player is still playing",
-                    "It's in the system tray by the clock: click its icon to open it, or right-click to quit."))
-            }
-        }, title = "Radon Player", icon = AppIcon,
-        state = mainWindow,
+        when (org.omarchy.music.OpeningRules.onClose(hasTray, noMinimize, playing = (!Music.paused && Music.current() != null) || org.omarchy.music.ui.ClipSaves.running > 0)) {
+            "minimize" -> { mainWindow.isMinimized = true; return@close }
+            "quit" -> { quit(); return@close }
+            // No tray and no minimized windows: hidden, the music goes on. Said once, by the desktop's own notes
+            "hide" -> { shown = false
+                if (!org.omarchy.music.Prefs.on("hide_hint_shown")) { org.omarchy.music.Prefs.set("hide_hint_shown", true)
+                    runCatching { ProcessBuilder("notify-send", "-a", "Radon Player", "Radon Player is still playing",
+                        "Open it again to see its window. To close it for good, pause the music and close the window.").start() } }
+                return@close }
+        }
+        shown = false
+        if (bitPerfectOff()) tray.sendNotification(androidx.compose.ui.window.Notification("Bit-perfect turned off",
+            "So the PC's other sound is heard while Radon Player is in the tray. Turn it on again in Settings › Sound quality."))
+        // The first time: say where it went (the Python app's hint)
+        if (!org.omarchy.music.Prefs.on("tray_hint_shown")) {
+            org.omarchy.music.Prefs.set("tray_hint_shown", true)
+            tray.sendNotification(androidx.compose.ui.window.Notification("Radon Player is still playing",
+                "It's in the system tray by the clock: click its icon to open it, or right-click to quit."))
+        }
+    }
+    // (9.1) Simplistic mode's see-through window (Windows and macOS): the desktop shows through it, and the app draws its title
+    // bar. Turning it on or off opens the window anew (a window is one or the other from the start), in the same place
+    val glass = org.omarchy.music.ui.GlassWindow.on
+    LaunchedEffect(glass) { if (!glass) org.omarchy.music.ui.GlassWindow.leave(mainWindow) }
+    if (shown && !PcWindows.mini) androidx.compose.runtime.key(glass) { Window(onCloseRequest = closeMain, title = "Radon Player", icon = AppIcon,
+        undecorated = glass, transparent = glass, state = mainWindow,
         onPreviewKeyEvent = { e ->
             org.omarchy.music.ui.HeldKeys.ctrl = e.isCtrlPressed; org.omarchy.music.ui.HeldKeys.shift = e.isShiftPressed
             e.type == KeyEventType.KeyDown && e.key == Key.Escape && !org.omarchy.music.ui.Typing.now &&
@@ -201,8 +207,9 @@ private fun app(args: Array<String>) = application {
                 M.setFolders(Library.folders().map { it.path })
         }
         org.omarchy.music.ui.LayoutWindow("main", mainWindow)
-        org.omarchy.music.ui.UiSized { OmarchyTheme { App() } }
-    }
+        if (glass) org.omarchy.music.ui.GlassFrame(mainWindow, closeMain) { org.omarchy.music.ui.UiSized { OmarchyTheme { App() } } }
+        else org.omarchy.music.ui.UiSized { OmarchyTheme { App() } }
+    } }
     val miniWindow = rememberWindowState(size = DpSize(380.dp, 600.dp), position = WindowPosition(Alignment.BottomEnd))
     if (PcWindows.mini) Window(onCloseRequest = { PcWindows.mini = false }, title = "Radon Player", icon = AppIcon, alwaysOnTop = true,
         resizable = true, state = miniWindow) {

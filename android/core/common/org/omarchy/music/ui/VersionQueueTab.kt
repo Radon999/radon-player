@@ -89,7 +89,7 @@ private fun QueuedVersionRow(i: VersionQueue.Item, want: String) {
     }
     val f = VersionQueue.found[i.key]
     val st = VersionQueue.state[i.key]
-    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).clip(RoundedCornerShape(12.dp)).background(C.light)
+    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).clip(RoundedCornerShape(12.dp)).background(C.card)
         .border(1.dp, C.line, RoundedCornerShape(12.dp)).padding(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             val t = mine

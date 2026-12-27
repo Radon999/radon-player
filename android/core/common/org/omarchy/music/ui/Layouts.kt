@@ -154,7 +154,7 @@ fun Tile(art: Any?, title: String, sub: String, modifier: Modifier, compact: Boo
         .pressable(onClick = onClick, onLongClick = onLongClick)
         .padding(Themes.gap(if (compact) 3.dp else 4.dp) + if (Themes.current.cards != CardStyle.NONE) 3.dp else 0.dp),
         horizontalAlignment = if (round) Alignment.CenterHorizontally else Alignment.Start) {
-        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(shape).background(C.light), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(shape).background(C.card), contentAlignment = Alignment.Center) {
             Icon(ico, C.muted.copy(alpha = 0.5f), if (compact) 24.dp else 34.dp)
             if (art != null) AsyncImage(model = art, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             over()
@@ -234,7 +234,7 @@ fun FilterField(ui: Ui, title: String) {
     }
     Column {
         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp).clip(R.pill)
-            .background(if (C.isLight) C.light else C.fg.copy(alpha = 0.07f)), verticalAlignment = Alignment.CenterVertically) {
+            .background(C.field), verticalAlignment = Alignment.CenterVertically) {
             Icon(Ico.SEARCH, C.muted, 18.dp, Modifier.padding(start = 16.dp))
             Box(Modifier.weight(1f).padding(start = 10.dp, top = 12.dp, bottom = 12.dp)) {
                 if (ui.filter.isNullOrEmpty()) Text("Search $title", style = T.body.copy(color = C.muted), maxLines = 1, overflow = TextOverflow.Ellipsis)

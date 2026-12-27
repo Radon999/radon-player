@@ -89,7 +89,7 @@ import kotlin.math.roundToInt
 
 /** The Now playing look: this screen in the cover's colours, the cover faintly blurred behind. Any other look keeps
  *  its own background and colours here (no blurred cover, no colours from the cover). */
-private val coverLook: Boolean get() = Music.look == Looks.NOW_PLAYING
+private val coverLook: Boolean get() = Music.lookNow == Looks.NOW_PLAYING
 /** White on the Now playing look (the cover's colours); with any other look, Now playing's song name, buttons, seek bar and
  *  tools are all in the look's own colour (its accent), quieter text in its muted colour. */
 private val whiteText: Boolean get() = coverLook
@@ -205,8 +205,9 @@ private fun NowPlayingScreen(ui: Ui, lock: (() -> Unit)?) {
     // (It is asked for as the app starts now, with the rest: StartupPermissions. Asking here too put two questions at once.)
     // Settings › Look: the background (the cover's colours and the cover blurred, or plain black) and the visualizer behind.
     val cover = coverLook   // the Now playing look: the cover's colours here as on every screen (words and buttons white)
-    val visStyle = Vis.nowStyle()
-    val aroundOn = Around.on()   // Around the cover: the middle visualizers aren't drawn, the ones along the bottom are
+    val plain = Simplistic.on   // (9.1) no visualizers on Now playing in Simplistic mode (yours are kept)
+    val visStyle = if (plain) "off" else Vis.nowStyle()
+    val aroundOn = !plain && Around.on()   // Around the cover: the middle visualizers aren't drawn, the ones along the bottom are
     val vis = if ((micOk || Remote.active) && (visStyle != "off" || aroundOn)) rememberVis(on = true) else null
     val visCol = if (cover) cols.bars else VIS_LOOK   // the look's own visualizer colour (not the words' and buttons'), or the cover's
     val strength = Vis.nowStrength()
@@ -225,6 +226,7 @@ private fun NowPlayingScreen(ui: Ui, lock: (() -> Unit)?) {
         lock == null -> Modifier
         else -> Modifier.background(C.bg).then(C.gradient?.let { Modifier.background(Brush.linearGradient(it)) } ?: Modifier)
     })) {
+        if (lock != null && C.glass) SimplisticBackdrop()
         if (lock != null && C.stars) Stars()   // the look's stars on the lock screen too, as in the window
         if (lock != null) LookEffects(LookFx.behind(C.fx))
         // (a Dual one over the cover: its bottom style still along the bottom here)
@@ -233,7 +235,7 @@ private fun NowPlayingScreen(ui: Ui, lock: (() -> Unit)?) {
             visStyle, vis, visCol, strength, Modifier.align(Alignment.BottomCenter),
             bottomOnly = onCover || (fullOver && Vis.dual(visStyle)) || (aroundOn && Vis.dual(visStyle)))
         // Dual (picked on this screen): the bottom style along the bottom too, under the one in the middle
-        val second = Vis.nowSecond()
+        val second = if (plain) null else Vis.nowSecond()
         if (vis != null && second != null) NowVis(second, vis, visCol, strength, Modifier.align(Alignment.BottomCenter))
         val lay = if (lock != null) UiLayouts.BUILT_IN.first() else UiLayouts.current
         // What takes the middle: the queue, the lyrics, Personalization, the visualizer's settings, or the cover and song
@@ -245,12 +247,12 @@ private fun NowPlayingScreen(ui: Ui, lock: (() -> Unit)?) {
                     "lyrics" -> Box(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp).clip(R.big)
                         .background(when {
                             C.isLight -> C.light.copy(alpha = 0.94f)
-                            !cover -> C.light.copy(alpha = 0.6f)
+                            !cover -> C.cardAt(0.6f)
                             else -> Color.Black.copy(alpha = 0.25f)
                         })) { LyricsTab(ui) }
                     // Personalization in a card like the lyrics', over the screen it changes
                     "looks" -> Box(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp).clip(R.big)
-                        .background(if (C.isLight) C.light.copy(alpha = 0.94f) else C.bg.copy(alpha = 0.82f))) {
+                        .background(if (C.isLight) C.light.copy(alpha = 0.94f) else if (C.glass) Color.Black.copy(alpha = 0.30f) else C.bg.copy(alpha = 0.82f))) {
                         Column(Modifier.fillMaxSize()) {
                             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text("Personalization", style = T.title.copy(fontWeight = FontWeight.Bold), modifier = Modifier.weight(1f))
@@ -517,7 +519,7 @@ private fun BigCover(ui: Ui, art: Any?, playing: Boolean, modifier: Modifier, ov
             val side = (if (maxWidth < maxHeight) maxWidth else maxHeight) * scale * (if (bleed) 1f else sizeK * nowSize() * npCoverSize())
             // Around the cover: drawn under it, round its edges and out from them, in the cover's shape and size; it moves
             // with the cover's swipe and takes no taps
-            val aroundStyle = Around.style()
+            val aroundStyle = if (Simplistic.on) "" else Around.style()
             if (around != null && aroundStyle.isNotEmpty()) Box(Modifier.size(side).graphicsLayer(translationX = dx * 0.6f), contentAlignment = Alignment.Center) {
                 AroundTheCover(aroundStyle, around, visCol, strength, side, if (bleed) 0.dp else coverCorner(lay.x("artShape"), side), reachK = npVisSize())
             }
@@ -1116,8 +1118,8 @@ fun MiniNowPlaying(ui: Ui, back: () -> Unit) {
     var cols by remember { mutableStateOf(GREY) }
     LaunchedEffect(t?.id, Music.savedVersion) { cols = loadNowColors(art) ?: GREY }
     val cover = coverLook
-    val visStyle = Vis.nowStyle()
-    val aroundStyle = Around.style()
+    val visStyle = if (Simplistic.on) "off" else Vis.nowStyle()
+    val aroundStyle = if (Simplistic.on) "" else Around.style()
     val vis = if (visStyle != "off" || aroundStyle.isNotEmpty()) rememberVis(on = true) else null
     val visCol = if (cover) cols.bars else VIS_LOOK
     val strength = Vis.nowStrength()
@@ -1131,12 +1133,13 @@ fun MiniNowPlaying(ui: Ui, back: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     // The look's own background, the Now playing look's too (the cover's colours)
     Box(Modifier.fillMaxSize().background(C.bg).then(C.gradient?.let { Modifier.background(Brush.linearGradient(it)) } ?: Modifier)) {
+        if (C.glass) SimplisticBackdrop()
         if (C.stars) Stars()
         LookEffects(LookFx.behind(C.fx))
         // Along the bottom (and a Dual one's bottom style), as on Now playing
         if (vis != null && pane == "art" && (!round || Vis.dual(visStyle)))
             NowVis(visStyle, vis, visCol, strength, Modifier.align(Alignment.BottomCenter), bottomOnly = round)
-        if (vis != null && pane == "art") Vis.nowSecond()?.let { NowVis(it, vis, visCol, strength, Modifier.align(Alignment.BottomCenter)) }
+        if (vis != null && pane == "art" && !Simplistic.on) Vis.nowSecond()?.let { NowVis(it, vis, visCol, strength, Modifier.align(Alignment.BottomCenter)) }
         Column(Modifier.fillMaxSize().padding(top = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             // ↑ back to the big window
             Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), horizontalArrangement = Arrangement.End) {
@@ -1146,7 +1149,7 @@ fun MiniNowPlaying(ui: Ui, back: () -> Unit) {
                 when (pane) {
                     "queue" -> QueuePane(ui, n)
                     "lyrics" -> Box(Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 4.dp).clip(R.big)
-                        .background(if (C.isLight) C.light.copy(alpha = 0.94f) else if (cover) Color.Black.copy(alpha = 0.25f) else C.light.copy(alpha = 0.6f))) { LyricsTab(ui) }
+                        .background(if (C.isLight) C.light.copy(alpha = 0.94f) else if (cover) Color.Black.copy(alpha = 0.25f) else C.cardAt(0.6f))) { LyricsTab(ui) }
                     else -> BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
                         val side = if (maxWidth < maxHeight) maxWidth else maxHeight
                         // Around the cover, under it and round its edges, in its shape

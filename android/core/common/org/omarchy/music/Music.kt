@@ -626,12 +626,17 @@ object Music {
     fun chooseLook(l: String) {
         // (8.2) Scenes from the cover on: the look is locked to Now playing (a preset turns it off first, so presets still put theirs on)
         if (org.omarchy.music.ui.CoverScene.locks(l)) { toast(org.omarchy.music.ui.CoverScene.LOCKED); return }
-        org.omarchy.music.ui.CoverScene.unpin(); look = l; coverRgb = null; applyLook(); saveState()
+        org.omarchy.music.ui.CoverScene.unpin(); look = l; if (!org.omarchy.music.ui.Simplistic.on) coverRgb = null; applyLook(); saveState()
+        if (org.omarchy.music.ui.Simplistic.on) toast("Kept. It shows once Simplistic mode is off (Personalization)")
     }
     fun chooseNpFallback(l: String) { if (!org.omarchy.music.ui.Looks.knownFallback(l)) return; npFallback = l; if (look == "nowplaying") applyLook(); saveState() }
     /** The playing song's cover colour, for the Now playing look (null: none yet). */
     var coverRgb: Int? = null
+    /** The look as the screens go by it: Now playing's (the cover's colours) while Simplistic mode is on, whatever yours is. */
+    val lookNow: String get() = if (org.omarchy.music.ui.Simplistic.on) org.omarchy.music.ui.Looks.NOW_PLAYING else look
     fun applyLook() {
+        // (9.1) Simplistic mode: its own colours, from the cover, and nothing of the look, effects, scenes or vibrancy
+        if (org.omarchy.music.ui.Simplistic.on) { org.omarchy.music.ui.Looks.applyGlass(coverRgb); org.omarchy.music.ui.CoverScene.update(); return }
         if (look == "nowplaying") org.omarchy.music.ui.Looks.applyCover(org.omarchy.music.ui.CoverScene.pinRgb() ?: coverRgb, npFallback)
         else org.omarchy.music.ui.Looks.apply(look)
         org.omarchy.music.ui.LookFx.override()   // Personalization › Effects: your own pick over the look's

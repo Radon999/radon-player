@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.Shape
@@ -46,7 +47,18 @@ object C {
     var fx by mutableStateOf<Set<String>>(emptySet())    // a look of yours: its extras drawn over the background (LookEffects)
     var apple by mutableStateOf(false)                   // the Apple Music looks: plain pages, thin lines between rows
     /** Lines between rows and quiet borders (a theme can make them fainter, or take them away). */
-    val line get() = selection.copy(alpha = 0.45f * Themes.current.line)
+    val line get() = if (glass) fg.copy(alpha = 0.12f * Themes.current.line) else selection.copy(alpha = 0.45f * Themes.current.line)
+    /** (9.1) Simplistic mode: the playing song's cover, blurred, is behind every screen, and bars, cards and boxes are
+     *  see-through panes over it. */
+    var glass by mutableStateOf(false)
+    /** What a card, bar or box on a page is filled with: the look's card colour, a light see-through pane in Simplistic mode. */
+    val card: Color get() = cardAt(1f)
+    /** The same, faded as the page asks for (a of 1: as strong as it goes). */
+    fun cardAt(a: Float): Color = if (glass) Color.White.copy(alpha = 0.11f * a) else light.copy(alpha = a)
+    /** What floats over other things (not only over the background): nearly solid in Simplistic mode, so it reads. */
+    val over: Color get() = if (glass) lerp(bg, Color.White, 0.08f).copy(alpha = 0.94f) else light
+    /** The box you type a search in: darker than what's around it in Simplistic mode, as wells are in glass. */
+    val field: Color get() = if (glass) Color.Black.copy(alpha = 0.22f) else if (isLight) light else fg.copy(alpha = 0.07f)
     /** A soft glow under accent text, in a neon look. */
     val shadow get() = if (glow) Shadow(accent.copy(alpha = 0.8f), blurRadius = 14f) else null
 }
@@ -631,7 +643,19 @@ object Looks {
         C.gradient = listOf(shade(0.34f), shade(0.12f))
     }
 
+    /** (9.1) Simplistic mode's colours: from the playing cover (rgb null: no cover, a quiet grey), white writing, no
+     *  gradient, stars, glow or effects. The accent is nearly white with a breath of the cover's colour. */
+    fun applyGlass(rgb: Int?) {
+        applyCover(rgb ?: 0x6E7078, "apple-dark")
+        val hsl = FloatArray(3); colorToHsl(rgb ?: 0x6E7078, hsl)
+        val s = hsl[1].coerceAtMost(0.75f)
+        C.gradient = null; C.stars = false; C.fx = emptySet(); C.glow = false; C.glass = true
+        C.accent = lerp(Color.White, Color(hslToColor(hsl[0], s, 0.74f)), 0.22f)
+        C.muted = lerp(Color(0xFFF5F5F7), Color(hslToColor(hsl[0], s, 0.30f)), 0.30f)
+    }
+
     fun apply(look: String) {
+        C.glass = false
         val neon = NEON[look]?.second
         val styled = styledLook(look)
         C.isLight = look == "light" || styled?.isLight == true
@@ -926,11 +950,19 @@ object Themes {
 fun Modifier.themeCard(shape: Shape): Modifier = when (Themes.current.cards) {
     CardStyle.NONE -> this
     CardStyle.SOFT -> this.background(C.fg.copy(alpha = 0.05f), shape)
-    CardStyle.GLASS -> this.background(C.light.copy(alpha = 0.45f), shape).border(1.dp, C.fg.copy(alpha = 0.18f), shape)
+    CardStyle.GLASS -> this.background(C.cardAt(if (C.glass) 0.8f else 0.45f), shape).border(1.dp, C.fg.copy(alpha = 0.18f), shape)
     CardStyle.OUTLINE -> this.border(1.dp, C.fg.copy(alpha = 0.3f), shape)
-    CardStyle.RAISED -> this.shadow(4.dp, shape, clip = false).background(C.light, shape)
+    CardStyle.RAISED -> this.lift(4.dp, shape).background(C.card, shape)
         .then(if (C.isLight) Modifier else Modifier.border(1.dp, C.fg.copy(alpha = 0.08f), shape))   // shadows hardly show on dark
 }
+
+/** The thin light edge of a pane of glass, brighter at the top, in Simplistic mode; nothing otherwise. */
+fun Modifier.glassEdge(shape: Shape): Modifier = if (!C.glass) this else
+    this.border(0.7.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.30f), Color.White.copy(alpha = 0.08f))), shape)
+
+/** A shadow under something raised: left out in Simplistic mode, where it would show through the see-through pane. */
+fun Modifier.lift(elevation: Dp, shape: Shape, colour: Color = androidx.compose.ui.graphics.DefaultShadowColor): Modifier =
+    if (C.glass) this else this.shadow(elevation, shape, clip = false, ambientColor = colour, spotColor = colour)
 
 /** A frame the theme can thicken, thin or take away (a 0 width would still draw a hairline, so then none is drawn). */
 fun Modifier.themeBorder(width: Dp, color: Color, shape: Shape): Modifier =

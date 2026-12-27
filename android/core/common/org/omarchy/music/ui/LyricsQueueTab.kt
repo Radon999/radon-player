@@ -113,7 +113,7 @@ private fun QueuedLyricsRow(ui: Ui, r: LyricsQueue.Shown) {
     var mark by remember(i.key) { mutableStateOf<List<String>>(emptyList()) }
     var loading by remember(i.key) { mutableStateOf(false) }
     var saving by remember(i.key) { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).clip(RoundedCornerShape(12.dp)).background(C.light)
+    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).clip(RoundedCornerShape(12.dp)).background(C.card)
         .border(1.dp, C.line, RoundedCornerShape(12.dp)).padding(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             val art = remember(t) { artModel(t) }   // (it looks on disk: once, not at each redraw)

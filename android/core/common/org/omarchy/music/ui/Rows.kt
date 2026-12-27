@@ -52,6 +52,8 @@ class Ui {
     companion object {
         /** The window's Ui (the PC's keyboard shortcuts reach the screens through it). */
         var current: Ui? = null
+        /** The one the next window goes on with (the PC's window opened anew: [Simplistic]). */
+        var kept: Ui? = null
     }
     var albumsLow by mutableStateOf(false)             // Albums tab: the ones with six songs or fewer
     var albumsAll by mutableStateOf(false)             // Albums tab: All, both kinds together (8.4.48)
@@ -275,7 +277,7 @@ class Ui {
 
 @Composable
 fun ArtImage(model: Any?, size: Dp, modifier: Modifier = Modifier) {
-    Box(modifier.size(size).clip(if (size >= 120.dp) R.card else R.small).background(C.light), contentAlignment = Alignment.Center) {
+    Box(modifier.size(size).clip(if (size >= 120.dp) R.card else R.small).background(C.card), contentAlignment = Alignment.Center) {
         Icon(Ico.NOTE, C.muted.copy(alpha = 0.6f), size * 0.42f)   // under the cover: shows when there's none
         if (model != null) AsyncImage(model = model, contentDescription = null, contentScale = ContentScale.Crop,
             modifier = Modifier.size(size))

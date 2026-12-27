@@ -211,29 +211,31 @@ object MyWraps {
  *  too), Neon, Minimal, Paper, Mono, a neon one per colour (black slides lit by it), and the ones you made. */
 object WS {
     val STYLES: List<Pair<String, String>> get() = listOf("classic" to "Classic", "look" to "Your look", "neon" to "Neon",
-        "minimal" to "Minimal", "paper" to "Paper", "mono" to "Mono") + Looks.NEON.map { (k, v) -> k to "Neon ${v.first.lowercase()}" } +
+        "minimal" to "Minimal", "paper" to "Paper", "mono" to "Mono", org.omarchy.music.SimplisticRules.STYLE to org.omarchy.music.SimplisticRules.STYLE_NAME) + Looks.NEON.map { (k, v) -> k to "Neon ${v.first.lowercase()}" } +
         WRAPS_BUILT.map { it.key to it.name } + MyWraps.all().map { it.key to "${it.name} (yours)" }
     private val style get() = Music.wrappedStyle
     private val my: MyWrap? get() = MyWraps.draft ?: if (style.startsWith("mywrap-") || style.startsWith("wrap-")) MyWraps.style(style) else null
-    private val look get() = my == null && style == "look"
+    /** (9.1) Simplistic: the playing cover blurred behind see-through tiles, white writing (Your look too in Simplistic mode). */
+    val simple: Boolean get() = my == null && (style == org.omarchy.music.SimplisticRules.STYLE || (style == "look" && Simplistic.on))
+    private val look get() = my == null && style == "look" && !simple
     private val neon get() = if (my != null || look) null else Looks.NEON[style]?.second
-    private val black get() = my == null && !look && (style == "neon" || style == "mono" || neon != null)
-    val bg: Color get() = my?.let { Color(it.bg) } ?: if (look) C.bg else if (style == "paper") Color(0xFFF2EBDD) else if (black) Color.Black else C.darker
-    val fg: Color get() = my?.let { Color(it.fg) } ?: when { look -> C.fg; style == "paper" -> Color(0xFF1F1A14); style == "mono" -> Color.White; black -> Color(0xFFF5F2F2); else -> C.fg }
-    val muted: Color get() = my?.let { Color(it.muted) } ?: when { look -> C.muted; style == "paper" -> Color(0xFF6D6354); style == "mono" -> Color(0xFFB0B0B0)
+    private val black get() = my == null && !look && !simple && (style == "neon" || style == "mono" || neon != null)
+    val bg: Color get() = my?.let { Color(it.bg) } ?: if (simple) SIMPLE_BG else if (look) C.bg else if (style == "paper") Color(0xFFF2EBDD) else if (black) Color.Black else C.darker
+    val fg: Color get() = my?.let { Color(it.fg) } ?: when { simple -> Color(0xFFF5F5F7); look -> C.fg; style == "paper" -> Color(0xFF1F1A14); style == "mono" -> Color.White; black -> Color(0xFFF5F2F2); else -> C.fg }
+    val muted: Color get() = my?.let { Color(it.muted) } ?: when { simple -> Color(0xFFC9CBD2); look -> C.muted; style == "paper" -> Color(0xFF6D6354); style == "mono" -> Color(0xFFB0B0B0)
         neon != null -> lerp(Color(0xFF9A9A9A), neon!!, 0.3f); else -> C.muted }
-    val accent: Color get() = my?.let { Color(it.accent) } ?: if (look) C.accent else when (style) { "paper" -> Color(0xFFC2410C); "mono" -> Color.White; "minimal" -> C.fg
+    val accent: Color get() = my?.let { Color(it.accent) } ?: if (simple) Color.White else if (look) C.accent else when (style) { "paper" -> Color(0xFFC2410C); "mono" -> Color.White; "minimal" -> C.fg
         "neon" -> CYAN; else -> neon ?: C.accent }
-    val card: Color get() = if (my != null || look) fg.copy(alpha = 0.06f) else if (style == "paper") Color.White.copy(alpha = 0.55f) else if (black) Color.Black else C.bg
+    val card: Color get() = if (simple) Color.White.copy(alpha = 0.12f) else if (my != null || look) fg.copy(alpha = 0.06f) else if (style == "paper") Color.White.copy(alpha = 0.55f) else if (black) Color.Black else C.bg
     val line: Color get() = if (neon != null) neon!!.copy(alpha = 0.55f) else fg.copy(alpha = 0.15f)
     val shadow: Shadow? get() = if (my?.neonText == true || (look && C.glow) || (my == null && !look && (style == "neon" || neon != null)))
         Shadow(accent.copy(alpha = 0.85f), blurRadius = 18f) else null
-    val gradients get() = my?.gradients ?: (look || style !in setOf("minimal", "paper", "mono"))
+    val gradients get() = my?.gradients ?: (look || !simple && style !in setOf("minimal", "paper", "mono"))
     val tintAlpha get() = my?.glow ?: if (look) 0.35f else if (neon != null) 0.20f else if (style == "neon") 0.30f else 0.5f
     fun tint(i: Int): Color = my?.let { Color(it.slides[i % it.slides.size]) }
-        ?: if (look) hueStep(C.accent, i) else neon ?: if (style == "neon") NEON_SLIDE[i % 8] else SLIDE[i % 8]
+        ?: if (simple) SIMPLE_TINT else if (look) hueStep(C.accent, i) else neon ?: if (style == "neon") NEON_SLIDE[i % 8] else SLIDE[i % 8]
     fun glow(i: Int): Color = my?.let { Color(it.slides[(i + 1) % it.slides.size]) }
-        ?: if (look) hueStep(C.accent, i + 3) else neon ?: if (style == "neon") NEON_GLOW[i % 8] else GLOW[i % 8]
+        ?: if (simple) SIMPLE_TINT else if (look) hueStep(C.accent, i + 3) else neon ?: if (style == "neon") NEON_GLOW[i % 8] else GLOW[i % 8]
     /** The look's accent turned round the colour wheel a little for each slide, so the slides differ but stay its colours. */
     private fun hueStep(c: Color, i: Int): Color {
         val hsv = FloatArray(3); android_like_hsv(c, hsv)
@@ -258,6 +260,7 @@ object WS {
     val fx: Set<String> get() = my?.fx ?: if (look) C.fx else emptySet()
     val stars: Boolean get() = my?.stars ?: (look && C.stars)
 }
+private val SIMPLE_BG = Color(0xFF1B1C21); private val SIMPLE_TINT = Color(0xFFE8E9EE)
 private val KINDS = listOf("week" to "Week", "month" to "Month", "year" to "Year", "all" to "All time")
 
 private object W {
@@ -487,6 +490,7 @@ fun WrappedScreen(onClose: () -> Unit) {
                             }
                         }) {
                         // The style's stars and effects behind the slide (yours, or the look's with Your look)
+                        if (WS.simple) SimplisticBackdrop(picture = true)
                         if (WS.stars) Stars()
                         if (WS.fx.isNotEmpty()) LookEffects(WS.fx, accent = WS.accent, fg = WS.fg, bg = WS.bg)   // in the Wrapped style's colours
                         CompositionLocalProvider(LocalSharing provides Sharing({ menu = true }, busy)) {
@@ -500,6 +504,7 @@ fun WrappedScreen(onClose: () -> Unit) {
                 }
             }
             if (about) BoxWithConstraints(Modifier.fillMaxSize().background(WS.bg).pointerInput(Unit) { detectTapGestures { } }) {
+                if (WS.simple) SimplisticBackdrop(picture = true)
                 SlideScaled(maxWidth, maxHeight) {
                     SlideColumn(8.dp, centred = false) {
                         WhatCounts(data?.log?.since ?: 0L)
@@ -1616,6 +1621,7 @@ fun WrapSlidesPreview(modifier: Modifier, fallback: @Composable () -> Unit) {
                                     center = Offset(w * 0.92f, h * 0.08f), radius = maxOf(w, h) * 0.38f))
                                 .background(Brush.radialGradient(listOf(tint.copy(alpha = 0.22f * g), Color.Transparent),
                                     center = Offset(0f, h), radius = maxOf(w, h) * 0.45f))) {
+                                if (WS.simple) SimplisticBackdrop(picture = true)
                                 if (WS.stars) Stars()
                                 if (WS.fx.isNotEmpty()) LookEffects(WS.fx, accent = WS.accent, fg = WS.fg, bg = WS.bg)
                                 CompositionLocalProvider(LocalSlideInPreview provides true) {
@@ -1651,6 +1657,7 @@ fun WrapStylePreview(i: Int, modifier: Modifier) {
                 start = Offset(w * 0.4f, 0f), end = Offset(w * 0.6f + h * 0.27f, h)))
             .background(Brush.radialGradient(listOf(glow.copy(alpha = 0.30f * g), Color.Transparent), center = Offset(w * 0.92f, h * 0.08f), radius = maxOf(w, h) * 0.38f))
             .background(Brush.radialGradient(listOf(tint.copy(alpha = 0.22f * g), Color.Transparent), center = Offset(0f, h), radius = maxOf(w, h) * 0.45f))) {
+            if (WS.simple) SimplisticBackdrop(picture = true)
             if (WS.stars) Stars()
             if (WS.fx.isNotEmpty()) LookEffects(WS.fx, accent = WS.accent, fg = WS.fg, bg = WS.bg)   // in the Wrapped style's colours
             Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp * WS.spacing)) {
@@ -1669,13 +1676,15 @@ fun WrapStylePreview(i: Int, modifier: Modifier) {
  *  for the style in use, for style with look's colours. */
 private class WrapPal(val bg: Color, val fg: Color, val muted: Color, val accent: Color, val gradients: Boolean, val tintAlpha: Float,
                       val tint: Color, val glow: Color, val shadow: Shadow?, val heavy: Boolean, val scale: Float, val round: Boolean,
-                      val bar: Float, val fx: Set<String>, val stars: Boolean)
+                      val bar: Float, val fx: Set<String>, val stars: Boolean, val simple: Boolean = false)
 
 private fun wrapPal(style: String, c: Looks.LookColors): WrapPal {
     val my = if (style.startsWith("mywrap-") || style.startsWith("wrap-")) MyWraps.style(style) else null
     if (my != null) return WrapPal(Color(my.bg), Color(my.fg), Color(my.muted), Color(my.accent), my.gradients, my.glow,
         Color(my.slides[0]), Color(my.slides[1 % my.slides.size]), if (my.neonText) Shadow(Color(my.accent).copy(alpha = 0.85f), blurRadius = 18f) else null,
         my.heavy, my.textScale, my.roundCovers, my.bar, my.fx, my.stars)
+    if (style == org.omarchy.music.SimplisticRules.STYLE || (style == "look" && Simplistic.on)) return WrapPal(SIMPLE_BG, Color(0xFFF5F5F7), Color(0xFFC9CBD2), Color.White,
+        false, 0f, SIMPLE_TINT, SIMPLE_TINT, null, true, 1f, false, 5f, emptySet(), false, simple = true)
     val look = style == "look"
     val neon = if (look) null else Looks.NEON[style]?.second
     val black = !look && (style == "neon" || style == "mono" || neon != null)
@@ -1710,6 +1719,7 @@ fun WrapPresetSlide(style: String, look: String, modifier: Modifier) {
                 start = Offset(w * 0.4f, 0f), end = Offset(w * 0.6f + h * 0.27f, h)))
             .background(Brush.radialGradient(listOf(p.glow.copy(alpha = 0.30f * g), Color.Transparent), center = Offset(w * 0.92f, h * 0.08f), radius = maxOf(w, h) * 0.38f))
             .background(Brush.radialGradient(listOf(p.tint.copy(alpha = 0.22f * g), Color.Transparent), center = Offset(0f, h), radius = maxOf(w, h) * 0.45f))) {
+            if (p.simple) SimplisticBackdrop(picture = true)
             if (p.stars) Stars()
             if (p.fx.isNotEmpty()) LookEffects(p.fx, accent = p.accent, fg = p.fg, bg = p.bg)
             Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)) {
@@ -1758,6 +1768,7 @@ fun WrapPresetSlide2(style: String, look: String, modifier: Modifier, artist: Bo
         Box(Modifier.fillMaxSize()
             .background(Brush.linearGradient(0f to p.glow.copy(alpha = p.tintAlpha * g), 0.62f to p.bg.copy(alpha = 0f), start = Offset(w * 0.6f, 0f), end = Offset(w * 0.2f, h)))
             .background(Brush.radialGradient(listOf(p.tint.copy(alpha = 0.28f * g), Color.Transparent), center = Offset(w * 0.1f, h * 0.12f), radius = maxOf(w, h) * 0.4f))) {
+            if (p.simple) SimplisticBackdrop(picture = true)
             if (p.stars) Stars()
             if (p.fx.isNotEmpty()) LookEffects(p.fx, accent = p.accent, fg = p.fg, bg = p.bg)
             Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),

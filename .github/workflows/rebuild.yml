@@ -239,6 +239,30 @@ jobs:
                   echo "LINUX NOW PLAYING SIZE: Now playing at 100%, 70%, and with the cover at 60% and the visualizer at 150% (linux-nowsize.jpg)"
                 fi
                 DISPLAY=:99 timeout 20 "$exe" show now 100 >/dev/null 2>&1 || true
+                # Simplistic mode (9.1): a song with a cover playing, and the main screens with the mode on, on one sheet
+                # (linux-simplistic.jpg), then off again
+                sm="$RUNNER_TEMP/smshots"; mkdir -p "$sm"
+                if ffmpeg -loglevel error -y -f lavfi -i "gradients=s=600x600:c0=0x2B6FC0:c1=0xE0703A:c2=0xF2D08A:n=3:x0=0:y0=0:x1=600:y1=600:d=1" -frames:v 1 "$sm/c.jpg" 2>/dev/null \
+                  && ffmpeg -loglevel error -y -f lavfi -i "sine=frequency=330:duration=240" -i "$sm/c.jpg" -map 0:a -map 1:v -c:v copy -disposition:v attached_pic \
+                    -metadata title="A made-up song" -metadata artist="Nobody" -metadata album="Made up" "$RUNNER_TEMP/Simplistic song.flac" 2>/dev/null; then
+                  DISPLAY=:99 timeout 20 "$exe" "$RUNNER_TEMP/Simplistic song.flac" >/dev/null 2>&1 || true; sleep 3
+                  DISPLAY=:99 timeout 20 "$exe" show simplistic on >/dev/null 2>&1 || true; sleep 2
+                  n=10
+                  for t in now music albums playlists search "settings Personalization" "wrapped month" eq; do
+                    DISPLAY=:99 timeout 20 "$exe" show $t >/dev/null 2>&1 || true
+                    sleep 4
+                    DISPLAY=:99 import -window root "$sm/$n.png" 2>/dev/null || true
+                    n=$((n+1))
+                  done
+                  DISPLAY=:99 timeout 20 "$exe" show music >/dev/null 2>&1 || true; sleep 2
+                  DISPLAY=:99 xdotool key ctrl+m 2>/dev/null || true; sleep 3
+                  DISPLAY=:99 import -window root "$sm/$n.png" 2>/dev/null || true
+                  DISPLAY=:99 xdotool key ctrl+m 2>/dev/null || true
+                  if montage "$sm"/*.png -tile 3x -geometry 960x600+6+6 -background '#202020' "$RUNNER_TEMP/smsheet.png" 2>/dev/null && convert "$RUNNER_TEMP/smsheet.png" -quality 80 "$RUNNER_TEMP/linux-simplistic.jpg" 2>/dev/null; then
+                    echo "LINUX SIMPLISTIC: the main screens in Simplistic mode (linux-simplistic.jpg)"
+                  fi
+                  DISPLAY=:99 timeout 20 "$exe" show simplistic off >/dev/null 2>&1 || true
+                fi
                 # For the website's gallery (only when ci/GALLERY is in the tree): every ready-made preset and every ready-made
                 # scene put on the whole app in turn, Now playing in front with a made-up sound playing, and pictured
                 # (gallery/p-N.jpg, gallery/s-N.jpg, and list.tsv saying what each is)
@@ -442,6 +466,8 @@ jobs:
           rm -f linux-scenes*.jpg; cp "$RUNNER_TEMP"/linux-scenes-*.jpg . 2>/dev/null || true
           cp "$RUNNER_TEMP/linux-vis.mp4" linux-vis.mp4 2>/dev/null || true
           cp "$RUNNER_TEMP/linux-nowsize.jpg" linux-nowsize.jpg 2>/dev/null || true
+          cp "$RUNNER_TEMP/linux-simplistic.jpg" linux-simplistic.jpg 2>/dev/null || true
+          cp "$GITHUB_WORKSPACE"/android/desktop/build/card-simplistic-*.png . 2>/dev/null || true
           if [ -d "$RUNNER_TEMP/gallery" ]; then mkdir -p gallery; [ -f "$RUNNER_TEMP/gallery/list-only.tsv" ] || find gallery -maxdepth 1 -type f -delete; cp -r "$RUNNER_TEMP/gallery/." gallery/; fi   # (the phone's pictures, gallery/m/, are left as they are)
           # The app's own compiled code (three small jars, made from this branch's source and nothing else: no keys, no
           # installer), so a test build already on the PC can be brought up to date without a download that needs signing in

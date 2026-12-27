@@ -21,7 +21,7 @@ object ShareLabelRules {
         return when {
             key.startsWith(CardFavRules.FROM_PRESET) -> "Preset - ${if (key.removePrefix(CardFavRules.FROM_PRESET).startsWith("mypreset-")) "Custom" else "Default"} - $n"
             key.startsWith(CardFavRules.FROM_SCENE) -> "${if (energy) "Energy scene" else "Scene"} - ${if (key.removePrefix(CardFavRules.FROM_SCENE).startsWith("c:")) "Custom" else "Default"} - $n"
-            else -> "Card style - ${if (key.startsWith("card-") || key.startsWith("clip-")) "Default" else "Custom"} - $n"
+            else -> "Card style - ${if (key.startsWith("card-") || key.startsWith("clip-") || key == SimplisticRules.STYLE) "Default" else "Custom"} - $n"
         }
     }
 }

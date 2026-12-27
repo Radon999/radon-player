@@ -28,6 +28,7 @@ object WidgetLook {
 
     /** The look the widgets copy, said plainly (Settings): its name, and whether it takes the cover's colours itself. */
     fun copying(): String {
+        if (Simplistic.on) return "Copying Simplistic mode, which is in the colours of the cover playing, so the widgets are too"
         val name = Looks.ALL.firstOrNull { it.first == Music.look }?.second ?: Music.look
         return if (Music.look == Looks.NOW_PLAYING || CoverScene.on())
             "Copying “$name”, which is in the colours of the cover playing, so the widgets are too. Pick another look (or a " +
@@ -57,7 +58,7 @@ object WidgetLook {
         // live (the PC, whose window is always running): exactly the colours the app shows now, whatever made them (a
         // preset, Follows the cover, the Now playing look). The phone's widgets can be drawn while the app isn't, so
         // there the Now playing look is worked out from the widgets' own cover
-        val c = if (!live && Music.look == Looks.NOW_PLAYING && coverRgb != null) Looks.coverColors(coverRgb)
+        val c = if (!live && Music.lookNow == Looks.NOW_PLAYING && coverRgb != null) Looks.coverColors(coverRgb)
             else Looks.LookColors(C.bg, C.light, C.fg, C.muted, C.accent, C.gradient, false, C.glow)
         return Copied(c.bg, c.grad?.takeIf { it.size >= 2 }, c.card, c.fg, c.muted, c.accent, c.bg.luminance() > 0.45f)
     }

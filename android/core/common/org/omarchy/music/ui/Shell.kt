@@ -370,7 +370,7 @@ fun BottomNav(ui: Ui, l: UiLayout) {
     val float = l.x("barStyle") == "float"
     val fill = barFill(l, if (C.isLight) 0.96f else 0.9f)
     val row = if (float) Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 14.dp, vertical = 8.dp)
-        .shadow(10.dp, R.big).clip(R.big).background(fill).padding(horizontal = 4.dp, vertical = 2.dp)
+        .lift(10.dp, R.big).clip(R.big).background(fill).glassEdge(R.big).padding(horizontal = 4.dp, vertical = 2.dp)
     else Modifier.fillMaxWidth().background(fill).navigationBarsPadding()
     Row(row.padding(horizontal = 4.dp, vertical = if (l.labels) 4.dp else 6.dp), horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically) {
@@ -379,7 +379,7 @@ fun BottomNav(ui: Ui, l: UiLayout) {
 }
 
 /** The bar's or rail's background: solid, see-through or none (Make your own layout › More). */
-private fun barFill(l: UiLayout, solid: Float): androidx.compose.ui.graphics.Color = C.light.copy(alpha = when (l.x("barFill")) {
+private fun barFill(l: UiLayout, solid: Float): androidx.compose.ui.graphics.Color = C.cardAt(when (l.x("barFill")) {
     "clear" -> solid * 0.45f; "none" -> 0f; else -> solid })
 
 /** A rail down the side: icons (with their names when labels is on). */

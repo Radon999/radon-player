@@ -66,7 +66,7 @@ internal fun coverCardColours(art: ImageBitmap?): CoverCardColours {
  *  flowers, snow and lights are the size they are in the app (they were drawn as for a screen 1080 units wide: tiny). */
 const val CARD_FX_DENSITY = 2.75f
 
-fun lyricsCard(lines: List<String>, t: Track, style: MyCard? = LyricsCards.of(LyricsCards.picked()),
+fun lyricsCard(lines: List<String>, t: Track, asked: MyCard? = LyricsCards.of(LyricsCards.picked()),
                nowPlaying: Boolean = LyricsCards.picked() == LyricsCards.NOW, layer: CardLayer? = null,
                under: List<String?>? = null): ImageBitmap {
     val w = 1080; val h = 1920; val pad = 96f   // a phone's whole screen (9:16), as a story is: it was 1080×1350, shown with black bars above and below
@@ -74,6 +74,7 @@ fun lyricsCard(lines: List<String>, t: Track, style: MyCard? = LyricsCards.of(Ly
     val artPath = Music.lib.items[t.id]?.art?.takeIf { it.isNotEmpty() }
     val art = artPath?.let { runCatching { decodeImage(java.io.File(it).readBytes()) }.getOrNull() }
         ?: t.file?.let { f -> runCatching { org.omarchy.music.FileTags.cover(Music.ctx, f)?.let { decodeImage(it) } }.getOrNull() }   // your own file's cover
+    val style = LyricsCards.drawn(asked)
     if (style != null) return styledCard(pt, w, h, pad, lines, t, art, style, layer, under)
     // The cover's colours: its average colour, rich and deep enough for white words to read on
     val cover = coverCardColours(art)
@@ -161,7 +162,8 @@ private fun styledCard(pt: Painter, w: Int, h: Int, pad: Float, lines: List<Stri
                        under: List<String?>? = null): ImageBitmap {
     fun col(v: Long) = androidx.compose.ui.graphics.Color(v)
     fun ink(v: Long, alpha: Int) = Rgb.argb(alpha, ((v shr 16) and 0xFF).toInt(), ((v shr 8) and 0xFF).toInt(), (v and 0xFF).toInt())
-    if (layer?.front != true) pt.gradient(0f, 0f, w.toFloat(), h.toFloat(), ink(c.top, 255), ink(c.bottom, 255))
+    val simple = c.key == LyricsCards.SIMPLE
+    if (layer?.front != true) { if (simple) pt.simplisticBack(art) else pt.gradient(0f, 0f, w.toFloat(), h.toFloat(), ink(c.top, 255), ink(c.bottom, 255)) }
     val seeds = java.util.Random(11).let { r -> List(200) { floatArrayOf(r.nextFloat(), r.nextFloat(), r.nextFloat(), r.nextFloat()) } }
     val fx = LookFx.keys(c.fx); val tints = LookFx.colors(c.fx)
     layer?.set(c.fx, col(c.title), col(c.words), col(c.top))
@@ -180,7 +182,8 @@ private fun styledCard(pt: Painter, w: Int, h: Int, pad: Float, lines: List<Stri
     pt.block(cardArtist(t), 36f, false, ink(c.soft, 255), left, pad + 26f + th, w - left - pad, maxLines = 4)
     val cardTop = pad + 132f + 56f; val cardBottom = h - 130f
     val cardLeft = 48f; val cardRight = w - 48f
-    if (c.panelAlpha > 0.01f) pt.draw { drawRoundRect(col(c.panel).copy(alpha = c.panelAlpha.coerceIn(0f, 1f)), androidx.compose.ui.geometry.Offset(cardLeft, cardTop),
+    if (simple) pt.frosted(cardLeft, cardTop, cardRight - cardLeft, cardBottom - cardTop, c.corners)
+    else if (c.panelAlpha > 0.01f) pt.draw { drawRoundRect(col(c.panel).copy(alpha = c.panelAlpha.coerceIn(0f, 1f)), androidx.compose.ui.geometry.Offset(cardLeft, cardTop),
         androidx.compose.ui.geometry.Size(cardRight - cardLeft, cardBottom - cardTop), androidx.compose.ui.geometry.CornerRadius(c.corners.coerceIn(0f, 120f))) }
     pt.text("L Y R I C S", 26f, true, ink(c.soft, 230), cardLeft + 48f, cardTop + 40f, cardRight - cardLeft - 96f)
     val body = lines.joinToString("\n")
@@ -276,6 +279,7 @@ private fun cardWords(pt: Painter, lines: List<String>, under: List<String?>, st
 /** 8.3: the Style menu's choices, "Your look" saying what the look is right now (the scene on, else the preset in use). */
 @Composable
 private fun cardStyles(): List<Pair<String, String>> {
+    if (Simplistic.on) return LyricsCards.menu().map { if (it.first == LyricsCards.LOOK) it.first to org.omarchy.music.CardFavRules.lookLabel("Simplistic mode") else it }
     val scene = CoverScene.now?.takeIf { Music.look == Looks.NOW_PLAYING }?.name
     val name = scene ?: remember(Music.look, C.bg, C.accent) { runCatching { if (CoverScene.on() || CoverScene.glassOn()) null else MyPresets.current()?.name }.getOrNull() }
     return LyricsCards.menu().map { if (it.first == LyricsCards.LOOK) it.first to org.omarchy.music.CardFavRules.lookLabel(name) else it }

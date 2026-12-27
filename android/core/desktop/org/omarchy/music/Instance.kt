@@ -333,6 +333,8 @@ object Instance {
             ui.sheet = null
             org.omarchy.music.ui.SceneBook.gallery = names.ifEmpty { null }; return
         }
+        // "show simplistic on" (or off): Simplistic mode turned on or off (the checks picture it)
+        if (low == "simplistic" || low.startsWith("simplistic ")) { org.omarchy.music.ui.Simplistic.set(!low.endsWith("off")); return }
         // "show wrapped month": Wrapped on this week, this month, every year or a year
         if (low == "wrapped" || low.startsWith("wrapped ")) { openWrapped(ui, rest.drop(7).trim()); return }
         // "show pin Road trip": something pinned, opened where it lives (the Pinned widget's rows)

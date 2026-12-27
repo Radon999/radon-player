@@ -242,5 +242,33 @@ On: streamed songs are scanned on mobile data too.
 
 The PC is never on mobile data, so it scans them whenever you scan.
 """),
+        "Turn on Simplistic mode" to Info("""
+One plain look for the whole app, for when you don't want effects. The cover of the song playing is blurred behind every screen, in its own colours, and everything else sits over it on see-through panels with white writing. When the song changes, the background fades to the new cover.
+
+While it is on, these are not shown: your look, its effects, the scenes from the cover, the presets that change by time of day or shuffle, and the visualizers and shapes round the cover on Now playing. Nothing of yours is changed or lost. Turn Simplistic mode off and everything is back as it was.
+
+Theme and Layout still work. How rows and buttons are drawn, and where things are on the screen, stay what you picked, and you can change them at any time.
+
+The Visualizer tab still works when you open it yourself.
+
+Lyrics cards, song clips and Wrapped have a style called Simplistic too, under Basics in their menus. You can use it with this mode off. With the mode on, the styles Your look and Now playing look like it as well.
+
+This is set for each device on its own: a sync doesn't turn it on or off on the other one.
+""",
+            pc = """On Windows the window can also be see-through, so your desktop shows faintly behind the app: see See-through window, just below. On Linux the window stays solid, with the blurred cover behind everything."""),
+        "See-through window" to Info("""
+Simplistic mode on Windows (and macOS): the app's window is partly see-through, so your desktop, or whatever is behind the app, shows faintly through the blurred cover.
+
+Windows can't show its own title bar on a see-through window, so the app draws one. Drag it to move the window. Click it twice, or click its square, to fill the screen, and again to go back. Drag any edge to make the window bigger or smaller. Dragging the window to the edge of the screen to snap it there doesn't work while this is on.
+
+Off: the window is solid, with Windows' own title bar, and only the blurred cover is behind the app.
+
+Turning this on or off closes the window and opens it again in the same place. The music goes on.
+"""),
+        "How see-through" to Info("""
+How much of what is behind the window shows through it in Simplistic mode, from 5% to 80%. 35% is where it starts.
+
+Higher shows more of your desktop, but over a bright desktop the white writing gets harder to read, so turn it down if it does. It changes as you move the slider.
+"""),
     )
 }

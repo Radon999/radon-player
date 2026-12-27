@@ -73,16 +73,18 @@ object SongClips {
     private class Ink(val top: Int, val bottom: Int, val title: Int, val soft: Int, val brand: Int, val accent: Color, val fg: Color, val bg: Color,
                       val fx: Set<String>, val stars: Boolean, val round: Boolean,
                       /** the app's own screen background (the look's fade), drawn corner to corner as the screen has it, when the card takes it */
-                      val screen: List<Color>? = null)
+                      val screen: List<Color>? = null,
+                      /** Simplistic: the cover blurred behind everything */
+                      val simple: Boolean = false)
 
     private fun argb(c: Color, alpha: Int) = Rgb.argb(alpha, (c.red * 255).toInt(), (c.green * 255).toInt(), (c.blue * 255).toInt())
 
     /** The card's colours: a lyrics card style's, or the look's (the cover's own with the Now playing look or style). */
     private fun ink(styleKey: String, art: ImageBitmap?): Ink {
-        LyricsCards.of(styleKey)?.let { c ->
+        LyricsCards.drawn(LyricsCards.of(styleKey))?.let { c ->
             fun col(v: Long) = Color(0xFF000000L or (v and 0xFFFFFF))
             return Ink(argb(col(c.top), 255), argb(col(c.bottom), 255), argb(col(c.title), 255), argb(col(c.soft), 255), argb(col(c.brand), 200),
-                col(c.title), col(c.words), col(c.top), c.fx, c.stars, c.roundCover)
+                col(c.title), col(c.words), col(c.top), c.fx, c.stars, c.roundCover, simple = c.key == LyricsCards.SIMPLE)
         }
         if (Music.look == Looks.NOW_PLAYING || styleKey == LyricsCards.NOW) {
             // (the lyrics card's own colours, and with the Now playing look on, the screen's very background: as vivid as the app)
@@ -102,7 +104,8 @@ object SongClips {
         val art = art(t)
         val k = ink(styleKey, art)
         if (layer?.front != true) {
-            if (k.screen != null) pt.draw { drawRect(C.bg); drawRect(androidx.compose.ui.graphics.Brush.linearGradient(k.screen)) }
+            if (k.simple) pt.simplisticBack(art)
+            else if (k.screen != null) pt.draw { drawRect(C.bg); drawRect(androidx.compose.ui.graphics.Brush.linearGradient(k.screen)) }
             else pt.gradient(0f, 0f, W.toFloat(), H.toFloat(), k.top, k.bottom)
         }
         val seeds = java.util.Random(11).let { r -> List(200) { floatArrayOf(r.nextFloat(), r.nextFloat(), r.nextFloat(), r.nextFloat()) } }
@@ -126,7 +129,7 @@ object SongClips {
         pt.text(ClipRules.clock(startSecs), 30f, false, k.soft, BAR_X.toFloat(), BAR_Y + 62f, 400f)
         pt.text(ClipRules.clock(endSecs), 30f, false, k.soft, BAR_X + BAR_W - 400f, BAR_Y + 62f, 400f, right = true)
         // Under the website: the scene or preset this look is, when the card shows the app's own look (not a card style's)
-        val made = LyricsCards.of(styleKey)?.let { LyricsCards.shareLabel(it) } ?: MyPresets.shareLabel().takeIf { LyricsCards.of(styleKey) == null }   // (8.3.1: a style from the menu says what it is too)
+        val made = LyricsCards.drawn(LyricsCards.of(styleKey))?.let { LyricsCards.shareLabel(it) } ?: MyPresets.shareLabel().takeIf { LyricsCards.drawn(LyricsCards.of(styleKey)) == null }   // (8.3.1: a style from the menu says what it is too)
         pt.text(org.omarchy.music.ShareLink.BRAND, 30f, true, k.brand, 96f, H - (if (made != null) 78f else 60f), W - 192f)
         if (made != null) pt.text(made, 24f, false, k.brand, 96f, H - 40f, W - 192f)
         return pt.img to bar

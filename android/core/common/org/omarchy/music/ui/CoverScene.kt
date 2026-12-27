@@ -81,7 +81,7 @@ object CoverScene {
     var pinVersion by mutableStateOf(0)
         private set
     fun pinKey(): String = Prefs.text(PIN)
-    private fun pinned(): Pair<CoverSceneRules.Scene, Int>? = pinKey().takeIf { it.isNotEmpty() && Music.look == Looks.NOW_PLAYING }
+    private fun pinned(): Pair<CoverSceneRules.Scene, Int>? = (if (Simplistic.on) "" else pinKey()).takeIf { it.isNotEmpty() && Music.look == Looks.NOW_PLAYING }
         ?.let { org.omarchy.music.SceneBookRules.sceneOf(it, SceneBook.mine()) }
     /** The colour everything is drawn in while a scene is kept on (null: none is). */
     fun pinRgb(): Int? = pinned()?.let { SceneBook.slotRgb(it.second) }
@@ -112,6 +112,7 @@ object CoverScene {
 
     /** Worked out again: called whenever the look is put on, which is also each time the cover's colour changes. */
     fun update() {
+        if (Simplistic.on) { now = null; forRgb = null; glassNow = false; return }   // Simplistic mode: no scenes (yours are kept)
         pinned()?.let { now = it.first; last = it.first; glassNow = false; return }
         val rgb = Music.coverRgb
         val album = albumNow()

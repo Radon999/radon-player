@@ -40,7 +40,7 @@ private const val CLIP_AT = 0.4
 internal fun MoodQuizButton(ui: Ui, check: List<Pair<Track, org.omarchy.music.Moods.Judged>>, others: List<Track>) {
     var open by remember { mutableStateOf(false) }
     if (check.isEmpty() && others.isEmpty()) return
-    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp).clip(R.card).background(C.light.copy(alpha = 0.6f))
+    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp).clip(R.card).background(C.cardAt(0.6f))
         .clickable { open = true }.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(Ico.MOOD, C.accent, 20.dp)
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {

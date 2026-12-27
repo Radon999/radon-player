@@ -186,7 +186,7 @@ fun PickBar(ui: Ui, noun: String, extra: List<Pair<String, () -> Unit>> = emptyL
 fun PickDock(ui: Ui) {
     val picked = ui.albumsPicked
     val n = picked.values.sumOf { it.size }
-    Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp).shadow(10.dp, R.big).clip(R.big).background(C.light)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp).lift(10.dp, R.big).clip(R.big).background(C.card).glassEdge(R.big)) {
         Text(if (picked.isEmpty()) "Tap ${ui.pickNoun} to pick them" else "${picked.size} ${ui.pickNoun} picked · %,d song%s".format(n, if (n != 1) "s" else ""),
             style = T.sub, modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp))
         Row(Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 6.dp, vertical = 4.dp),
@@ -205,7 +205,7 @@ fun ReleaseDock(ui: Ui) {
     val nr = org.omarchy.music.NewReleases
     fun done() { nr.picked.clear(); nr.selecting = false }
     val n = nr.picked.size
-    Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp).shadow(10.dp, R.big).clip(R.big).background(C.light)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp).lift(10.dp, R.big).clip(R.big).background(C.card).glassEdge(R.big)) {
         Text(if (n == 0) "Tap releases or artists to pick them (on any tab)" else "$n picked (on any tab)",
             style = T.sub, modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp))
         Row(Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 6.dp, vertical = 4.dp),
@@ -230,7 +230,7 @@ fun ReleaseDock(ui: Ui) {
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun GroupRow(ico: Ico, name: String, sub: String, count: Int, onLongClick: () -> Unit, picked: Boolean = false, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp).clip(R.card).background(if (picked) C.accent.copy(alpha = 0.22f) else C.light.copy(alpha = 0.6f))
+    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp).clip(R.card).background(if (picked) C.accent.copy(alpha = 0.22f) else C.cardAt(0.6f))
         .pressable(onClick = onClick, onLongClick = onLongClick).padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(42.dp).clip(R.card).background(C.accent.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
@@ -667,7 +667,7 @@ fun MoodsTab(ui: Ui) {
             val (mood, songs) = moods[i]
             val lit = picking && mood in picked
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp).clip(R.card)
-                .background(if (lit) C.accent.copy(alpha = 0.22f) else C.light.copy(alpha = 0.6f))
+                .background(if (lit) C.accent.copy(alpha = 0.22f) else C.cardAt(0.6f))
                 .pressable(onClick = { open(mood, songs) }, onLongClick = { menu(mood, songs) }).padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 MoodSwatch(mood, Modifier.size(42.dp).clip(R.card), 22.dp)
@@ -708,7 +708,7 @@ fun MoodsTab(ui: Ui) {
             }
             items(mixes.size, key = { "mix-" + mixes[it].first }) { i ->
                 val (name, songs) = mixes[i]
-                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp).clip(R.card).background(C.light.copy(alpha = 0.6f))
+                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp).clip(R.card).background(C.cardAt(0.6f))
                     .pressable(onClick = { ui.pages += Ui.Page.Songs(name, songs, "mix", name) },
                         onLongClick = { ui.choices = name to listOf("Options…" to { ui.optionsFor(songs) }) })
                     .padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -732,9 +732,9 @@ private fun MoodsCheck(ui: Ui, list: List<Pair<Track, org.omarchy.music.Moods.Ju
     val moods = org.omarchy.music.Moods
     // (8.4.4, the owner's) Let the app choose: a tick that leaves the unsure songs to the app (Check these hidden)
     val appChooses = moods.appChooses
-    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp).clip(R.card).background(C.light.copy(alpha = 0.6f))
+    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp).clip(R.card).background(C.cardAt(0.6f))
         .clickable { moods.setAppChooses(!appChooses) }.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(22.dp).clip(R.card).background(if (appChooses) C.accent else C.light)
+        Box(Modifier.size(22.dp).clip(R.card).background(if (appChooses) C.accent else C.card)
             .border(1.5.dp, if (appChooses) C.accent else C.muted, R.card), contentAlignment = Alignment.Center) {
             if (appChooses) Icon(Ico.CHECK, C.bg, 16.dp)
         }
@@ -748,7 +748,7 @@ private fun MoodsCheck(ui: Ui, list: List<Pair<Track, org.omarchy.music.Moods.Ju
     if (list.isEmpty() || appChooses) return
     var open by remember { androidx.compose.runtime.mutableStateOf(false) }
     val edits = remember { androidx.compose.runtime.mutableStateMapOf<String, List<String>>() }
-    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp).clip(R.card).background(C.light.copy(alpha = 0.6f))
+    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp).clip(R.card).background(C.cardAt(0.6f))
         .clickable { open = !open }.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(Ico.CHECK, C.accent, 20.dp)
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
@@ -810,7 +810,7 @@ private fun MoodExamplesRow() {
     var busy by remember { androidx.compose.runtime.mutableStateOf(false) }
     // The file for Claude saved again each time the tab opens (examples synced from the other device included)
     androidx.compose.runtime.LaunchedEffect(Unit) { Music.bg({ org.omarchy.music.MoodExamples.saveForClaude(); Unit }) }
-    Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp).clip(R.card).background(C.light.copy(alpha = 0.6f))
+    Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp).clip(R.card).background(C.cardAt(0.6f))
         .padding(horizontal = 12.dp, vertical = 10.dp)) {
         Text(if (own.isEmpty()) "Your mood examples" else "Your mood examples (%,d right, %,d wrong)".format(r, w), style = T.title)
         Text("Select songs (one or many) › Mood is right, or Mood is wrong… to tick what they should be. Each one is kept as an " +
@@ -1086,7 +1086,7 @@ private fun QueueLine(ui: Ui, id: String, name: String, tracks: List<Track>, ind
 @Composable
 fun SelectBar(ui: Ui) {
     var adv by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp).shadow(10.dp, R.big).clip(R.big).background(C.light)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp).lift(10.dp, R.big).clip(R.big).background(C.over).glassEdge(R.big)) {
         Text("${ui.selected.size} song${if (ui.selected.size != 1) "s" else ""} selected", style = T.sub,
             modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp))
         Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp), horizontalArrangement = Arrangement.SpaceEvenly) {

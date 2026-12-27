@@ -110,7 +110,7 @@ private fun savedPicture(s: SavedShare, px: Int, keep: Boolean): ImageBitmap? {
 @Composable
 private fun SavedTile(s: SavedShare) {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { SavedShares.open = s }) {
-        Box(Modifier.fillMaxWidth().aspectRatio(9f / 16f).clip(RoundedCornerShape(10.dp)).background(C.light)
+        Box(Modifier.fillMaxWidth().aspectRatio(9f / 16f).clip(RoundedCornerShape(10.dp)).background(C.card)
             .border(1.dp, C.line, RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
             val bmp = savedPicture(s, 480, keep = true)
             if (bmp != null) Image(bmp, s.name, Modifier.fillMaxWidth().aspectRatio(9f / 16f), contentScale = ContentScale.Crop)

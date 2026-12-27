@@ -1479,7 +1479,7 @@ fun artistArt(name: String, fallback: String = ""): Any? =
 
 @Composable
 fun RoundArt(model: Any?, size: androidx.compose.ui.unit.Dp) {
-    Box(Modifier.size(size).clip(androidx.compose.foundation.shape.CircleShape).background(C.light), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(size).clip(androidx.compose.foundation.shape.CircleShape).background(C.card), contentAlignment = Alignment.Center) {
         if (model != null) AsyncImage(model = model, contentDescription = null,
             contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.size(size))
         else Text("♪", style = T.title.copy(color = C.muted))
@@ -2277,7 +2277,7 @@ private val artistOpen = HashMap<String, Set<String>>()
  *  as a section of Settings. */
 @Composable
 private fun ArtistFold(title: String, count: String, open: Boolean, onClick: () -> Unit) {
-    val bg = if (C.apple && C.isLight) androidx.compose.ui.graphics.Color(0xFFF2F2F7) else C.light
+    val bg = if (C.apple && C.isLight) androidx.compose.ui.graphics.Color(0xFFF2F2F7) else C.card
     Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp).clip(R.card).background(bg).clickable(onClick = onClick)
         .padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, style = T.body.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), modifier = Modifier.weight(1f))
@@ -3287,7 +3287,7 @@ fun androidx.compose.foundation.lazy.LazyListScope.moodPlaysItems(ui: Ui) {
     }
     laidOutItems(list, ui, key = { "mpl-" + list[it].mood }, names = { list[it].mood }, row = { i ->
         val r = list[i]
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp).clip(R.card).background(C.light.copy(alpha = 0.6f))
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp).clip(R.card).background(C.cardAt(0.6f))
             .clickable { open(r) }.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             MoodSwatch(r.mood, Modifier.size(42.dp).clip(R.card), 22.dp)
             Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {

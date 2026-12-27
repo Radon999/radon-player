@@ -305,7 +305,7 @@ private fun LyricsSearch(t: org.omarchy.music.Track, found: (Lyrics.Got?) -> Uni
     }
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
         listOf("Artist" to artist, "Title" to title).forEachIndexed { i, (hint, v) ->
-            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(R.pill).background(C.bg), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(R.pill).background(if (C.glass) C.field else C.bg), verticalAlignment = Alignment.CenterVertically) {
                 Icon(if (i == 0) Ico.PERSON else Ico.NOTE, C.muted, 16.dp, Modifier.padding(start = 12.dp))
                 Box(Modifier.weight(1f).padding(horizontal = 10.dp, vertical = 10.dp)) {
                     if (v.isEmpty()) androidx.compose.material3.Text(hint, style = T.body.copy(color = C.muted))

@@ -64,7 +64,7 @@ object Replaced {
         Favs.VIS -> key != "off" && key != "slim"
         Favs.VIS_COLOURS -> key != "auto" && key != "cover"
         Favs.WRAPPED -> MyWraps.style(key) != null
-        Favs.CARDS -> LyricsCards.of(key) != null
+        Favs.CARDS -> key != LyricsCards.SIMPLE && LyricsCards.of(key) != null
         else -> true
     }
     /** Edit on a ready-made one: its maker, started from it. */

@@ -579,7 +579,7 @@ private fun leftOutHere(name: String): Boolean {
 @Composable
 private fun SettingsSearchField(text: String, set: (String) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp).clip(R.pill)
-        .background(if (C.isLight) C.light else C.fg.copy(alpha = 0.07f)), verticalAlignment = Alignment.CenterVertically) {
+        .background(C.field), verticalAlignment = Alignment.CenterVertically) {
         Icon(Ico.SEARCH, C.muted, 18.dp, Modifier.padding(start = 16.dp))
         Box(Modifier.weight(1f).padding(start = 10.dp, top = 12.dp, bottom = 12.dp)) {
             if (text.isEmpty()) Text("Search Settings", style = T.body.copy(color = C.muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -1835,6 +1835,7 @@ private fun CustomizeCurrentLine(ui: Ui) {
 @Composable
 private fun PersonalizationBody(ui: Ui) {
             CustomizeCurrentLine(ui)
+            SubGroup("Simplistic mode", ui) { SimplisticLines() }
             SubGroup("Presets, look, theme and layout", ui) {
             TransferLine(ui, org.omarchy.music.PersonalSendRules.PRESETS)
             // Vibrancy: the app's own colours stronger, from as they are to as strong as they go
@@ -1853,7 +1854,7 @@ private fun PersonalizationBody(ui: Ui) {
             // Every theme and look of the app's screens in one place (the Visualizer's own looks stay on the Visualizer).
             PresetLines(ui)
             Line("Look", "",
-                false, note = Looks.describe(Music.look) + if (CoverScene.on()) "\n\nLocked to Now playing while Scenes from the cover is on (Effects, below)." else "") {
+                false, note = (if (Simplistic.on) "Simplistic mode is on, so the look picked here is kept and shows once that is turned off.\n\n" else "") + Looks.describe(Music.look) + if (CoverScene.on()) "\n\nLocked to Now playing while Scenes from the cover is on (Effects, below)." else "") {
                 // Right-click (or hold) one: ★ Favourite (to the top), or Delete one you made
                 ChoicePill(Favs.sorted(Favs.LOOKS, Looks.ALL), Music.look, group = { MenuGroups.look(it) }, always = listOf(MenuGroups.COPIED, MenuGroups.YOURS), twice = true, swatch = { k -> Looks.swatch(k).let { it.first to SolidColor(it.second) } },
                     describe = { lookDesc(it) }, preview = { LookPages(it) }, kind = Favs.LOOKS, menu = { k, l -> Favs.menu(Favs.LOOKS, k, l) }) { Music.chooseLook(it) }
@@ -2150,6 +2151,29 @@ private fun NowPlayingLookLines() {
                 modifier = Modifier.weight(1f))
             Text("$pct%", style = T.time, modifier = Modifier.width(52.dp).padding(start = 8.dp))
             if (pct != 50) Pill("50%", quiet = true) { org.omarchy.music.Prefs.setNum(Vis.NOW_STRENGTH, 0.5f) }
+        }
+    }
+}
+
+/** Settings › Personalization › Simplistic mode (9.1): its switch, and on the PC the see-through window. */
+@Composable
+private fun SimplisticLines() {
+    Line("Turn on Simplistic mode", "", Simplistic.on, note = if (Simplistic.on) "On: your look, effects, scenes and visualizers are kept and come back when you turn it off" else "") {
+        Switch(Simplistic.on, { Simplistic.set(it) }, colors = swColors())
+    }
+    if (!Simplistic.canSeeThrough) return
+    val see = Simplistic.seeThrough
+    Line("See-through window", "", see) { Switch(see, { Simplistic.setSeeThrough(it) }, colors = swColors()) }
+    if (see) {
+        val R = org.omarchy.music.SimplisticRules
+        var at by remember { mutableStateOf(Simplistic.seeAmount) }
+        Line("How see-through", "", false) {}
+        Row(Modifier.fillMaxWidth().padding(start = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Slider(at, { at = Math.round(it / 5f) * 5f; Simplistic.setSeeAmount(at) }, valueRange = R.SEE_LEAST..R.SEE_MOST, steps = 14,
+                colors = SliderDefaults.colors(thumbColor = C.accent, activeTrackColor = C.accent, inactiveTrackColor = C.fg.copy(alpha = 0.1f)),
+                modifier = Modifier.weight(1f))
+            Text("${at.toInt()}%", style = T.time, modifier = Modifier.width(52.dp).padding(start = 8.dp))
+            if (at != R.SEE_FIRST) Pill("${R.SEE_FIRST.toInt()}%", quiet = true) { at = R.SEE_FIRST; Simplistic.setSeeAmount(at) }
         }
     }
 }
@@ -2461,8 +2485,8 @@ private fun Group(title: String, ui: Ui, content: @Composable () -> Unit) {
     // Favorite settings (and the search) go through every section, open or shut, for their lines
     if (LocalFavOnly.current) { androidx.compose.runtime.CompositionLocalProvider(LocalSettingWhere provides title) { content() }; return }
     val open = title in ui.settingsOpen
-    val bg = if (C.apple && C.isLight) androidx.compose.ui.graphics.Color(0xFFF2F2F7) else C.light
-    Row(Modifier.fillMaxWidth().padding(top = 10.dp).clip(R.card).background(bg)
+    val bg = if (C.apple && C.isLight) androidx.compose.ui.graphics.Color(0xFFF2F2F7) else C.card
+    Row(Modifier.fillMaxWidth().padding(top = 10.dp).clip(R.card).background(bg).glassEdge(R.card)
         .clickable { if (open) ui.settingsOpen -= title else ui.settingsOpen += title }
         .padding(horizontal = 16.dp, vertical = 15.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, style = T.body.copy(fontSize = 16.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), modifier = Modifier.weight(1f))
@@ -2628,7 +2652,9 @@ private fun importSeen(kind: String): String = org.omarchy.music.ImportNotes.las
 @Composable
 fun FullScreen(title: String, close: () -> Unit, actions: @Composable () -> Unit = {}, content: @Composable () -> Unit) {
     PlatformBack { close() }
-    Column(Modifier.fillMaxSize().background(C.bg).then(C.gradient?.let { Modifier.background(androidx.compose.ui.graphics.Brush.linearGradient(it)) } ?: Modifier)
+    Box(Modifier.fillMaxSize()) {
+    if (C.glass) SimplisticBackdrop()   // Simplistic mode: the same background as the screens, in place of the one under it
+    Column(Modifier.fillMaxSize().then(if (C.glass) Modifier else Modifier.background(C.bg)).then(C.gradient?.let { Modifier.background(androidx.compose.ui.graphics.Brush.linearGradient(it)) } ?: Modifier)
         // Above the phone's own buttons too (Back, Home), so nothing at the bottom is under them
         .pointerInput(Unit) { detectTapGestures { } }.statusBarsPadding().navigationBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 8.dp, top = 6.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -2637,6 +2663,7 @@ fun FullScreen(title: String, close: () -> Unit, actions: @Composable () -> Unit
             actions()
         }
         content()
+    }
     }
 }
 
@@ -2647,7 +2674,7 @@ private fun DacEqRow() {
     val D = org.omarchy.music.DacPeq
     LaunchedEffect(Unit) { D.refresh() }
     val dac = D.dac ?: return
-    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp).clip(R.card).background(C.light).border(1.dp, C.line, R.card)
+    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp).clip(R.card).background(C.card).border(1.dp, C.line, R.card)
         .padding(horizontal = 14.dp, vertical = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).padding(end = 8.dp)) {
@@ -2737,7 +2764,7 @@ private fun EqSheet(ui: Ui) {
                 }
             }
           } else {
-            if (Music.bitPerfect) Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(R.card).background(C.light)
+            if (Music.bitPerfect) Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(R.card).background(C.card)
                 .border(1.dp, C.red, R.card).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(if (Music.bpTones) "Bit-perfect is on: only Bass and Treble (under Bass and treble) are heard, the rest of the " +
                     "equalizer and each song's volume are bypassed. With both at 0 dB the DAC gets the music untouched."
@@ -2758,7 +2785,7 @@ private fun EqSheet(ui: Ui) {
             val key = eq.output.ifEmpty { Music.outputNow.key }
             val label = eq.outputs[key]?.label?.ifEmpty { null } ?: if (key == Music.outputNow.key) Music.outputNow.label else Music.outLabel(key)
             Box {
-                Row(Modifier.fillMaxWidth().clip(R.card).background(C.light).border(1.dp, C.line, R.card).clickable { outs = true }
+                Row(Modifier.fillMaxWidth().clip(R.card).background(C.card).border(1.dp, C.line, R.card).clickable { outs = true }
                     .padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(outIcon(org.omarchy.music.Outputs.kindOf(key)), C.accent, 22.dp)
                     Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
@@ -2823,7 +2850,7 @@ private fun EqSheet(ui: Ui) {
             PresetTools(ui, eq)
             // The bands: one line each (31 fit this way), the frequency, the slider, the gain.
             val freqs = Eq.bandsFor(eq.count)
-            Column(Modifier.padding(top = 10.dp).clip(R.card).background(C.light.copy(alpha = if (C.isLight) 1f else 0.6f)).padding(vertical = 6.dp)) {
+            Column(Modifier.padding(top = 10.dp).clip(R.card).background(C.cardAt(if (C.isLight) 1f else 0.6f)).padding(vertical = 6.dp)) {
                 freqs.forEachIndexed { i, hz ->
                     val g = eq.bands.getOrElse(i) { 0.0 }
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 10.dp).height(if (eq.count > 15) 34.dp else 42.dp)) {
@@ -3190,7 +3217,7 @@ private fun CoverDialog(ui: Ui, albums: List<List<org.omarchy.music.Track>>) {
             val c = choices
             Column {
                 // Search by hand: "Artist - Album", or anything.
-                Row(Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(R.pill).background(C.bg), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(R.pill).background(if (C.glass) C.field else C.bg), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Ico.SEARCH, C.muted, 18.dp, Modifier.padding(start = 12.dp))
                     androidx.compose.foundation.text.BasicTextField(query, { query = it }, singleLine = true, textStyle = T.body,
                         cursorBrush = androidx.compose.ui.graphics.SolidColor(C.accent),

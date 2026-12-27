@@ -86,7 +86,7 @@ import org.omarchy.music.liveSearchWait
 
 @Composable
 fun App() {
-    val ui = remember { Ui() }
+    val ui = remember { Ui.kept?.also { Ui.kept = null } ?: Ui() }
     Ui.current = ui
     val snack = remember { SnackbarHostState() }
     // Every half minute on the screen: a backup or the day's new releases when due, the wake-up timer, the time of
@@ -94,7 +94,7 @@ fun App() {
     // screen nothing there needs it that often: every five minutes (cut short the moment the app is back), but every
     // half minute still while the wake-up timer is set, so it goes off on time.
     LaunchedEffect(Unit) { while (true) {
-        org.omarchy.music.Backup.tick(); org.omarchy.music.WakeUp.tick(); CoverScene.keepLook(); MyPresets.todTick(); MyPresets.shuffleTick(); org.omarchy.music.RepeatLoops.tick()
+        org.omarchy.music.Backup.tick(); org.omarchy.music.WakeUp.tick(); if (!Simplistic.on) { CoverScene.keepLook(); MyPresets.todTick(); MyPresets.shuffleTick() }; org.omarchy.music.RepeatLoops.tick()
         org.omarchy.music.AppVisible.nap(30_000, if (org.omarchy.music.Prefs.on(org.omarchy.music.WakeUp.ON)) 30_000 else 5 * 60_000)
     } }
     // Record slow frames (Settings › Problems), while it's on: each frame timed, with the screen on show
@@ -118,8 +118,8 @@ fun App() {
     // The Now playing look: every screen in the colours of what's playing's cover.
     val cur = if (Remote.active) Remote.status.track else Music.current()
     val tint: Pair<Color, Color>? = null
-    LaunchedEffect(cur?.id, Music.savedVersion, Music.look, Music.npFallback, org.omarchy.music.SceneFix.version, CoverScene.pinVersion) {
-        if (Music.look != "nowplaying") return@LaunchedEffect
+    LaunchedEffect(cur?.id, Music.savedVersion, Music.lookNow, Music.npFallback, org.omarchy.music.SceneFix.version, CoverScene.pinVersion) {
+        if (Music.lookNow != "nowplaying") return@LaunchedEffect
         // (8.2) a scene kept on from a playlist or the shuffle: its own colour, whatever the cover
         if (CoverScene.pinRgb() != null) { CoverScene.pinColours(); Music.applyLook(); return@LaunchedEffect }
         // (the colour you corrected its cover to, when you did: Scene colour correction)
@@ -138,7 +138,9 @@ fun App() {
     }
     // The playing song's cover colour, for "Album cover's colour" (a visualizer in it under any look)
     // (8.2) Personalization shuffle set to change with every song
-    LaunchedEffect(cur?.id) { MyPresets.shuffleSong(cur?.id) }
+    LaunchedEffect(cur?.id) { if (!Simplistic.on) MyPresets.shuffleSong(cur?.id) }
+    // (9.1) Simplistic mode turned on or off, here or by a restored backup: the colours put on afresh
+    LaunchedEffect(Simplistic.on) { if (Simplistic.on != C.glass) Music.applyLook() }
     LaunchedEffect(cur?.id, Music.savedVersion, org.omarchy.music.SceneFix.version, CoverScene.subsVersion, CoverScene.pinVersion, Music.look) {
         if (CoverScene.pinRgb() != null) { CoverScene.pinColours(); return@LaunchedEffect }
         // (the cover's main colour and sub-colours, read off it once: CoverReadRules)
@@ -241,7 +243,8 @@ fun App() {
     ModalNavigationDrawer(drawerState = drawer, gesturesEnabled = ui.drawer, scrimColor = Color.Black.copy(alpha = 0.35f),
         drawerContent = { androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides ltr) { DrawerSheet(ui, lay.menuRight) } }) {
         androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides ltr) {
-        Box(Modifier.fillMaxSize().background(bg).then(C.gradient?.let { Modifier.background(Brush.linearGradient(it)) } ?: Modifier)) {
+        Box(Modifier.fillMaxSize().then(if (C.glass) Modifier else Modifier.background(bg)).then(C.gradient?.let { Modifier.background(Brush.linearGradient(it)) } ?: Modifier)) {
+            if (C.glass) SimplisticBackdrop()   // Simplistic mode: the cover, blurred, in its own colours
             if (CoverScene.glassNow) CoverGlassBackdrop()   // Glass cover: the cover blurred behind every screen
             if (C.stars) Stars()
             LookEffects(LookFx.behind(C.fx))   // a look of yours: its effects (rain and snow go over everything, below)
@@ -526,14 +529,16 @@ internal fun menuEntryList(): List<List<String>> =
 
 @Composable
 private fun DrawerSheet(ui: Ui, right: Boolean = false) {
-    ModalDrawerSheet(drawerContainerColor = if (C.apple) (if (C.gradient != null) C.darker else C.bg) else C.light,
+    ModalDrawerSheet(drawerContainerColor = if (C.glass) Color.Transparent else if (C.apple) (if (C.gradient != null) C.darker else C.bg) else C.light,
         drawerShape = if (right) androidx.compose.foundation.shape.RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp)
             else androidx.compose.foundation.shape.RoundedCornerShape(topEnd = 28.dp, bottomEnd = 28.dp),
         modifier = Modifier.width(300.dp)) {
+        Box {
+        if (C.glass) SimplisticBackdrop(Modifier.matchParentSize(), deeper = 0.28f)
         Column(Modifier.fillMaxHeight().verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding()
             .padding(horizontal = 12.dp, vertical = 10.dp)) {
             // Where you browse: your own music on the phone, or a service.
-            Column(Modifier.fillMaxWidth().clip(R.card).background(C.bg).padding(12.dp)) {
+            Column(Modifier.fillMaxWidth().clip(R.card).background(if (C.glass) C.card else C.bg).glassEdge(R.card).padding(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(if (Music.browseLocal) Ico.NOTE else Ico.CLOUD, C.accent, 22.dp)
                     Text(if (Music.browseLocal) DEVICE_NAME else SOURCES[Music.source] ?: "", style = T.title.copy(fontSize = 17.sp),
@@ -583,6 +588,7 @@ private fun DrawerSheet(ui: Ui, right: Boolean = false) {
                 "Only press it when you are done with the app and don't plan to listen in the background. To keep the music playing, " +
                 (if (onPhone) "swipe the app away instead." else "press the window's X instead."),
                 style = T.sub.copy(fontSize = 11.sp), modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 10.dp))
+        }
         }
     }
 }
@@ -767,7 +773,7 @@ private fun SearchField(ui: Ui) {
         if (q != ui.searched) { ui.pages.clear(); runSearch(ui, quiet = true) }
     }
     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp).clip(R.pill)
-        .background(if (C.isLight) C.light else C.fg.copy(alpha = 0.07f)), verticalAlignment = Alignment.CenterVertically) {
+        .background(C.field), verticalAlignment = Alignment.CenterVertically) {
         Icon(Ico.SEARCH, C.muted, 18.dp, Modifier.padding(start = 16.dp))
         Box(Modifier.weight(1f).padding(start = 10.dp, top = 13.dp, bottom = 13.dp)) {
             if (ui.query.isEmpty()) Text("Songs, artists, albums or a link", style = T.body.copy(color = C.muted), maxLines = 1,
@@ -843,8 +849,8 @@ private fun MiniPlayer(ui: Ui, kind: MiniKind = MiniKind.FLOAT) {
     when (kind) {
         MiniKind.NONE -> Unit
         MiniKind.PILL -> Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-            Row(Modifier.shadow(10.dp, R.pill, ambientColor = C.accent.copy(alpha = 0.3f), spotColor = C.accent.copy(alpha = 0.3f))
-                .clip(R.pill).background(C.light).clickable(onClick = open).then(swipe).padding(start = 6.dp, end = 4.dp, top = 5.dp, bottom = 5.dp),
+            Row(Modifier.lift(10.dp, R.pill, C.accent.copy(alpha = 0.3f))
+                .clip(R.pill).background(C.card).glassEdge(R.pill).clickable(onClick = open).then(swipe).padding(start = 6.dp, end = 4.dp, top = 5.dp, bottom = 5.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(38.dp).clip(R.pill)) { ArtImage(if (n.remote) Remote.artModel(t) else artModel(t, 300), 38.dp) }
                 Text(t.title, style = T.title.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -859,7 +865,7 @@ private fun MiniPlayer(ui: Ui, kind: MiniKind = MiniKind.FLOAT) {
                 IconButton(Ico.NEXT, C.fg, 18.dp, 8.dp) { Music.appNext() }
             }
         }
-        MiniKind.BAR, MiniKind.TOP -> Column(Modifier.fillMaxWidth().background(C.light.copy(alpha = if (C.isLight) 0.97f else 0.85f))
+        MiniKind.BAR, MiniKind.TOP -> Column(Modifier.fillMaxWidth().background(C.cardAt(if (C.isLight) 0.97f else 0.85f))
             .clickable(onClick = open).then(swipe)) {
             if (kind == MiniKind.BAR) Box(Modifier.fillMaxWidth().height(2.dp).background(C.fg.copy(alpha = 0.06f))) {
                 Box(Modifier.fillMaxWidth(frac).height(2.dp).background(C.accent))
@@ -880,8 +886,8 @@ private fun MiniPlayer(ui: Ui, kind: MiniKind = MiniKind.FLOAT) {
             }
         }
         MiniKind.FLOAT -> Box(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp)) {
-            Column(Modifier.fillMaxWidth().shadow(14.dp, R.big, ambientColor = C.accent.copy(alpha = 0.3f), spotColor = C.accent.copy(alpha = 0.3f))
-                .clip(R.big).background(C.light).clickable(onClick = open).then(swipe)) {
+            Column(Modifier.fillMaxWidth().lift(14.dp, R.big, C.accent.copy(alpha = 0.3f))
+                .clip(R.big).background(C.card).glassEdge(R.big).clickable(onClick = open).then(swipe)) {
                 Row(Modifier.fillMaxWidth().padding(start = 10.dp, end = 6.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     ArtImage(if (n.remote) Remote.artModel(t) else artModel(t, 300), 50.dp)
                     Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
@@ -913,7 +919,7 @@ private fun DesktopVolume(modifier: Modifier) {
     LaunchedEffect(at) { if (at != 0L) { visible = true; kotlinx.coroutines.delay(1500); visible = false } }
     if (!visible || !Remote.hasVolume) return
     val v = if (Remote.status.muted) 0 else Remote.status.volume
-    Row(modifier.clip(R.pill).background(C.light).border(1.dp, C.line, R.pill).padding(horizontal = 16.dp, vertical = 10.dp),
+    Row(modifier.clip(R.pill).background(C.over).border(1.dp, C.line, R.pill).padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Text("Desktop volume", style = T.sub, modifier = Modifier.padding(end = 10.dp))
         Box(Modifier.width(120.dp).height(4.dp).clip(R.pill).background(C.line)) {
