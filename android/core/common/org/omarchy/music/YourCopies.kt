@@ -91,7 +91,7 @@ object YourCopies {
         val (k, loose) = mineKeys(t)
         // By its name and lead artist; else by its name and any other artist it is credited to (a history says
         // "hard life & BENEE", your file says "BENEE": the same song), either way round
-        val copies = byKey[k] ?: mineOfLoose[loose to k.second]
+        val copies = byKey[k] ?: mineOfLoose[loose to k.second]?.filterNot { apartByDash(it.title, t.title) }?.takeIf { it.isNotEmpty() }
             ?: creditKeys(t.title, t.artist).drop(1).firstNotNullOfOrNull { byKey[it] }
             ?: mineOfCredit[k]
             ?: mineOfName[k.first]   // your file of that name that has no artist in its tags

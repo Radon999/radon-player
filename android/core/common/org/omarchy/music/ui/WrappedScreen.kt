@@ -620,7 +620,7 @@ private object MyCopies {
             loose = map.values.associateBy { looseKey(it) }
             ver = v
         }
-        return map[org.omarchy.music.Stats.statsKey(t.title, t.artist)] ?: loose[looseKey(t)]
+        return map[org.omarchy.music.Stats.statsKey(t.title, t.artist)] ?: loose[looseKey(t)]?.takeIf { !org.omarchy.music.apartByDash(it.title, t.title) }
     }
 
     /** The cover the rest of the app shows for your file (the one saved when it was scanned), as a path: Wrapped's

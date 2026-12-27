@@ -86,4 +86,16 @@ class NamesTest {
         assertFalse(statsKey("Song", "Artist") == statsKey("Song (Dirty South Remix)", "Artist"))
         assertEquals("0:42", fmtTime(42.0))
     }
+
+    /** (9.1.3, the owner's) An album whose every song is named "Meteora - …". */
+    @org.junit.Test fun aNameAfterTheDashIsAnotherSong() {
+        val a = "Meteora - Don't Stay"
+        for (b in listOf("Meteora - Numb", "Meteora - From the Inside", "Meteora – Session", "Meteora - Numb (Live)")) {
+            org.junit.Assert.assertTrue(b, apartByDash(a, b) && apartByDash(b, a)) }
+        for (b in listOf(a, "Meteora - Dont Stay", "Meteora - Don’t Stay (Live)", "Meteora", "Don't Stay")) org.junit.Assert.assertFalse(b, apartByDash(a, b))
+        org.junit.Assert.assertFalse(apartByDash("Song - 2011 Remaster", "Song - Radio Edit"))
+        org.junit.Assert.assertFalse(apartByDash("Song", "Song - From the Film"))
+        val ix = StrayPlayRules.Index(listOf(a to "Linkin Park"))
+        org.junit.Assert.assertTrue(StrayPlayRules.find(ix, "Meteora - Numb", "Linkin Park").isEmpty())
+    }
 }

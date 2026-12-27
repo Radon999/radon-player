@@ -1080,7 +1080,7 @@ object Wrapped {
                 albums[albumKey(name)].orEmpty().firstOrNull { c -> norm(c.artist) in theirs || splitArtists(c.artist).any { norm(it) in theirs } }
             } else runCatching { Music.fmSong(name, artist, "", index) }.getOrNull()?.takeIf { !it.file.isNullOrEmpty() }
                 ?: byKey[Stats.statsKey(name, artist)]   // the same song under a slightly different title ("(LBP2 Version)")
-                ?: byLoose[looseTitle(name) to Stats.statsKey(name, artist).second]
+                ?: byLoose[looseTitle(name) to Stats.statsKey(name, artist).second]?.takeIf { !apartByDash(it.title, name) }
             val file = t?.file
             if (t == null || file.isNullOrEmpty()) Mine("", "") else Mine(file, saved(t))
         }

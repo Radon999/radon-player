@@ -42,7 +42,7 @@ fun duplicateSongsPlan(songs: List<Stats.Song>, picks: Map<String, String>): Lis
         if (g.size < 2) continue
         val to = g.maxWithOrNull(compareBy<Stats.Song>({ !SONG_VERSION.containsMatchIn(extra(it.title)) }, { it.plays }))!!
         for (x in g) {
-            if (x === to || songPickKey(x.title, x.artist) in picks) continue
+            if (x === to || songPickKey(x.title, x.artist) in picks || apartByDash(x.title, to.title)) continue
             out += DuplicateSong(x.title, x.artist, x.plays, Triple(to.title, to.artist, to.plays),
                 g.filter { it !== x && it !== to }.map { it.title }, SONG_VERSION.containsMatchIn(extra(x.title)))
         }

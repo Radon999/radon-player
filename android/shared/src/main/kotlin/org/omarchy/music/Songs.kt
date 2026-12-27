@@ -400,6 +400,27 @@ fun looseTitle(title: String): String {
     return NOT_LETTERS.replace(t, "")
 }
 
+/** What's after a title's dash, tidied ("Meteora - Don't Stay": "don t stay"); "" when there is none. */
+private fun afterDash(title: String): String {
+    val t = FEAT_REST.replace(BRACKETS.replace(Censored.plain(title.lowercase()), " "), " ")
+    return DASH_REST.find(t)?.let { norm(it.value) }.orEmpty()
+}
+/** Words that say which release or version a song is, not what it's called. */
+private val DASH_REMARK = Regex("\\b(remaster(ed)?|mono|stereo|single|album|original|bonus|track|from|radio|theme|soundtrack|ost|official|video|audio|" +
+    "lyrics?|explicit|clean|deluxe|anniversary|edition|studio|recorded|take|(19|20)\\d\\d)\\b")
+
+/** (9.1.3, the owner's: an album of 89 songs that was "Meteora - Don't Stay" 89 times) Two titles with one [looseTitle] that
+ *  are two songs all the same: each has a name of its own after the dash ("Meteora - Don't Stay", "Meteora - Numb"). What
+ *  only says the version or the release ("Song - 2011 Remaster", "Song - Radio Edit") doesn't set them apart. */
+fun apartByDash(a: String, b: String): Boolean {
+    val x = afterDash(a); if (x.isEmpty()) return false
+    val y = afterDash(b); if (y.isEmpty()) return false
+    fun letters(r: String) = r.replace(" ", "")   // ("Don’t" and "Don't")
+    if (letters(x) == letters(y)) return false
+    fun remark(r: String) = DASH_REMARK.containsMatchIn(r) || SONG_VERSION.containsMatchIn(r)
+    return !(remark(x) && remark(y))
+}
+
 /** A title without the track number a file's name starts with ("11 Ruby", "03 - Intro", "13. unconditional", "11_Ruby",
  *  "(11) Ruby", "1-11 Ruby"): what a file with no tags is called by its name alone. The title as it is when nothing but
  *  numbers would be left ("1-800-273-8255", "12-51", "1999"), or when no number leads it. ("24 Hours" loses its 24 too,

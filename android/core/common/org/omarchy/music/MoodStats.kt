@@ -55,7 +55,7 @@ object MoodStats {
         for (s in plays) {
             if (s.plays <= 0) continue
             val k = Stats.statsKey(s.title, s.artist)
-            val t = byApart[names.key(s.title, s.artist, s.album)] ?: byKey[k] ?: byLoose[looseTitle(s.title) to k.second] ?: continue
+            val t = byApart[names.key(s.title, s.artist, s.album)] ?: byKey[k] ?: byLoose[looseTitle(s.title) to k.second]?.takeIf { !apartByDash(it.title, s.title) } ?: continue
             // Every mood the song is in, not only its main one.
             for (mood in moodsOf.getOrPut(t.id) { runCatching { Moods.all(t) }.getOrDefault(emptyList()) }) {
                 val a = acc.getOrPut(mood) { Acc() }

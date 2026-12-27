@@ -15,6 +15,7 @@ object StrayPlayRules {
     class Index(names: List<Pair<String, String>>) {
         val keys = names.map { statsKey(it.first, it.second) }
         val loose = names.map { looseTitle(it.first) }
+        val titles = names.map { it.first }
         val versions = names.map { CopyRules.versionWords(it.first) }
         val byLoose = names.indices.groupBy { loose[it] }
         val byArtist = names.indices.groupBy { keys[it].second }
@@ -28,8 +29,8 @@ object StrayPlayRules {
         for (i in theirs) if (ix.keys[i] == k && ix.versions[i] == v) out.putIfAbsent(i, APART)
         // (only the same artist's: the same name under another artist is nearly always another song, rightly counted
         // for its own artist, and filled the list. The owner's rule, 5.3.29.)
-        if (l.length >= 2) for (i in ix.byLoose[l].orEmpty()) if (ix.versions[i] == v && ix.keys[i].second == k.second) out.putIfAbsent(i, WRITTEN)
-        for (i in theirs) if (ix.versions[i] == v && similar(l, ix.loose[i])) out.putIfAbsent(i, SIMILAR)
+        if (l.length >= 2) for (i in ix.byLoose[l].orEmpty()) if (ix.versions[i] == v && ix.keys[i].second == k.second && !apartByDash(ix.titles[i], title)) out.putIfAbsent(i, WRITTEN)
+        for (i in theirs) if (ix.versions[i] == v && similar(l, ix.loose[i]) && !apartByDash(ix.titles[i], title)) out.putIfAbsent(i, SIMILAR)
         return out.entries.take(max).map { Found(it.key, it.value) }
     }
 

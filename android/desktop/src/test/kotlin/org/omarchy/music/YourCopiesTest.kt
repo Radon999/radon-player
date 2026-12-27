@@ -174,4 +174,13 @@ class YourCopiesTest {
             TasteService.historyStandIn = null; TasteService.clear()
         }
     }
+
+    /** (9.1.3, the owner's) A streamed album whose songs are all named "Meteora - …", one of them yours: every row was that one. */
+    @Test fun anAlbumsNameBeforeEverySongDoesntMakeThemOneSong() = withSaved(
+        saved("dash", "Dashrecord - Don't Stay", "Dash Band", "Dashrecord", "flac"), saved("plain", "Plain Song", "Dash Band", "Dashrecord", "flac")) {
+        fun of(title: String) = Music.localOf(Track("dash-stream", "tidal", title, "Dash Band", "Dashrecord 20th Anniversary Edition")).let { it.id to it.title }
+        assertEquals("copies-dash", of("Dashrecord - Don't Stay").first)
+        for (t in listOf("Dashrecord - Numb", "Dashrecord - From the Inside", "Dashrecord - Session")) assertEquals("dash-stream" to t, of(t))
+        assertEquals("a song's release after the dash: still yours", "copies-plain", of("Plain Song - From the Film").first)
+    }
 }
