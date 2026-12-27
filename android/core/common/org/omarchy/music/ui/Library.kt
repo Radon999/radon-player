@@ -424,7 +424,7 @@ private fun MoodsReading(ui: Ui, reading: Pair<Int, Int>?, counts: org.omarchy.m
         }
     }
     Column(Modifier.padding(horizontal = 14.dp)) {
-        if (moods.writing) Text("Writing moods into the files… %,d of %,d".format(moods.writeProgress.first, moods.writeProgress.second), style = T.sub.copy(color = C.accent))
+        if (moods.writing && !moods.writingWords) Text("Writing moods into the files… %,d of %,d".format(moods.writeProgress.first, moods.writeProgress.second), style = T.sub.copy(color = C.accent))
         if (looking != null) Text("Looking at your files for moods already in them… %,d of %,d".format(looking.first, looking.second), style = T.sub)
         if (reading != null) {
             if (moods.readingNow.isNotEmpty()) Text(moods.readingNow, style = T.sub, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -473,6 +473,19 @@ private fun MoodsWords(ui: Ui, counts: org.omarchy.music.Moods.Counts) {
             Chip("Stop", false) { lyrics.stop() }
             Text("Finding lyrics… " + if (found.second > 0) "%,d of %,d".format(found.first, found.second) else "", style = T.sub)
         } else Chip("Find lyrics (into the files)…", false) { ui.tool = "lyrics" }
+    }
+    // (9.1.3, the owner's: 3,082 on the PC and 874 on the phone) what the words say, read on the other device and brought by a
+    // sync, was only ever kept in the app
+    if (moods.writingWords) Row(Modifier.padding(horizontal = 10.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Chip("Stop", false) { moods.stopWriting() }
+        Text("Writing the words read into the files… %,d of %,d".format(moods.writeProgress.first, moods.writeProgress.second) +
+            (moods.writeLeft?.let { " · " + moodsLeft(it) } ?: ""), style = T.sub.copy(color = C.accent))
+    } else if (counts.wordsToWrite > 0 && !moods.writing && words == null && moods.reading == null) Row(Modifier.padding(horizontal = 10.dp, vertical = 2.dp)) {
+        Chip("Write the words read into the files (%,d song%s)".format(counts.wordsToWrite, if (counts.wordsToWrite != 1) "s" else ""), false) {
+            ui.confirm = ("Write what the words of %,d song%s say (their mood and themes, not the lyrics) into %s? They are read already: this only " +
+                "keeps it in the file%s as well as in the app. No mood changes and nothing is read again. It can take a while: keep the app open. " +
+                "You can stop any time, and it carries on from there.").format(counts.wordsToWrite, if (counts.wordsToWrite != 1) "s" else "",
+                if (counts.wordsToWrite != 1) "their files" else "its file", if (counts.wordsToWrite != 1) "s" else "") to { moods.writeWordsRead() } }
     }
     Column(Modifier.padding(horizontal = 14.dp)) {
         if (words != null && moods.wordsNow.isNotEmpty()) Text(moods.wordsNow, style = T.sub, maxLines = 1, overflow = TextOverflow.Ellipsis)

@@ -45,8 +45,21 @@ object MoodWriteRules {
     }
 
     /** The whole of it, for Settings › Problems. */
-    fun note(failed: Int, whys: Map<String, Int>, examples: List<String>): String =
-        "Moods couldn't be written into %,d file%s. ".format(failed, if (failed != 1) "s" else "") +
+    fun note(failed: Int, whys: Map<String, Int>, examples: List<String>, what: String = "Moods"): String =
+        "$what couldn't be written into %,d file%s. ".format(failed, if (failed != 1) "s" else "") +
             whys.entries.sortedByDescending { it.value }.joinToString("; ") { "%,d × %s".format(it.value, it.key) } +
             (if (examples.isNotEmpty()) ". For example: " + examples.joinToString(", ") else "")
+
+    /** (9.1.3) The songs left for later because they're in the player (playing, paused or next): said, never skipped in
+     *  silence. what: "moods" or "words". */
+    fun waits(titles: List<String>, what: String): String = when (titles.size) {
+        0 -> ""
+        1 -> "“${titles[0]}” is in the player, so its $what go into its file once other songs are playing"
+        else -> "%,d songs are in the player, so their %s go into their files once other songs are playing".format(titles.size, what)
+    }
+
+    /** (9.1.3) What Write the words read into the files did. */
+    fun wordsSaid(done: Int, failed: Int, why: String, stopped: Boolean): String =
+        (if (stopped) "Stopped: " else "") + "What the words say is written into %,d file%s".format(done, if (done != 1) "s" else "") +
+            (if (failed > 0) " (%,d couldn't be written: %s. More in Settings › Problems)".format(failed, why) else "")
 }

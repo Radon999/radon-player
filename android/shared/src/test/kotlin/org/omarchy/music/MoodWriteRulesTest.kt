@@ -42,4 +42,13 @@ class MoodWriteRulesTest {
         assertEquals("Moods couldn't be written into 48 files. 44 × M4A: couldn't write its tags; 3 × MP3: its tag is of a kind the app leaves alone; " +
             "1 × OPUS: not allowed. For example: a.m4a, b.mp3", MoodWriteRules.note(48, whys, listOf("a.m4a", "b.mp3")))
     }
+
+    /** (9.1.3) the song in the player is said, not skipped in silence; and what Write the words read did. */
+    @Test fun whatWaitsIsSaid() {
+        assertEquals("", MoodWriteRules.waits(emptyList(), "moods"))
+        assertEquals("“Take Your Time” is in the player, so its moods go into its file once other songs are playing", MoodWriteRules.waits(listOf("Take Your Time"), "moods"))
+        assertEquals("2 songs are in the player, so their words go into their files once other songs are playing", MoodWriteRules.waits(listOf("A", "B"), "words"))
+        assertEquals("What the words say is written into 2,811 files", MoodWriteRules.wordsSaid(2811, 0, "", false))
+        assertEquals("Stopped: What the words say is written into 1 file (3 couldn't be written: no. More in Settings › Problems)", MoodWriteRules.wordsSaid(1, 3, "no", true))
+    }
 }

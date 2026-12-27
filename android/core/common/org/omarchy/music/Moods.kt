@@ -634,7 +634,9 @@ object Moods {
      *  this device (not by the AI). */
     data class Counts(val done: Int, val full: Int, val total: Int, val inFiles: Int = 0, val unlooked: Int = 0,
                       val words: Int = 0, val wordsInFiles: Int = 0, val noWords: Int = 0,
-                      val wordsOnDevice: Int = 0)
+                      val wordsOnDevice: Int = 0,
+                      /** (9.1.3) read, and kept in the app, but not in their files yet (streams, which have none, left out) */
+                      val wordsToWrite: Int = 0)
 
     fun counts(): Counts {
         load()
@@ -648,7 +650,8 @@ object Moods {
                 paths.count { known[it]?.lyr?.isNotEmpty() == true },
                 paths.count { known[it]?.lyrInFile == true },
                 paths.count { known[it]?.let { e -> e.lyr.isEmpty() && e.lyrTried > 0 } == true },
-                paths.count { known[it]?.lyr?.let { l -> LyricsReading.parse(l)?.let { r -> !r.instrumental && r.by != "ai" } } == true })
+                paths.count { known[it]?.lyr?.let { l -> LyricsReading.parse(l)?.let { r -> !r.instrumental && r.by != "ai" } } == true },
+                paths.count { p -> !isStream(p) && known[p]?.let { e -> e.lyr.isNotEmpty() && !e.lyrInFile } == true })
         }
     }
 
@@ -2198,8 +2201,10 @@ object Moods {
         writing = true
         Music.bg({
             keepBefore(if (differingOnly) "Overwrite the moods that differ" else "Write moods into the files")
-            val playing = runCatching { Music.current()?.let { pathOf(it) } }.getOrNull()
             var done = 0; var failed = 0
+            // (9.1.3, the owner's: "one song that refuses to let me write the moods into its file") the song in the player,
+            // paused too, was left out without a word, every time: now it's said, and written once another song plays
+            val waits = ArrayList<String>()
             // Why a file couldn't be written, counted: said afterwards, and noted in full (Settings › Problems), so a
             // failure is never just a number
             val whys = LinkedHashMap<String, Int>()
@@ -2211,7 +2216,7 @@ object Moods {
             Music.scope.launch { writeProgress = 0 to list.size; writeLeft = null }
             val writeBegan = System.currentTimeMillis()
             for ((p, m) in list) {
-                if (p == playing) continue
+                if (Music.inUse(p)) { waits += p; continue }
                 if ((done + failed) % 10 == 0) { val d = done + failed
                     val spent = (System.currentTimeMillis() - writeBegan) / 1000.0
                     val wl = if (d < 10) null else ((list.size - d) * spent / d).toLong()
@@ -2233,12 +2238,99 @@ object Moods {
             }
             save()
             if (failed > 0) runCatching { Crashes.note(MoodWriteRules.note(failed, whys, examples)) }
-            Triple(done, failed, MoodWriteRules.said(whys))
+            whenFree(waits, false)
+            Triple(done, failed, MoodWriteRules.said(whys)) to MoodWriteRules.waits(waits.map { titleOf(it) }, "moods")
         }) { r, _ ->
             writing = false; toWrite = 0; version++
-            val (done, failed, why) = r ?: Triple(0, 0, "")
+            val (done, failed, why) = r?.first ?: Triple(0, 0, "")
+            val waits = r?.second.orEmpty()
             if (done > 0 || failed > 0) Music.toast("Moods written into ${"%,d".format(done)} file${if (done != 1) "s" else ""}" +
-                if (failed > 0) " (${"%,d".format(failed)} couldn't be written: $why. More in Settings › Problems)" else "")
+                (if (failed > 0) " (${"%,d".format(failed)} couldn't be written: $why. More in Settings › Problems)" else "") + (if (waits.isNotEmpty()) ". $waits" else ""))
+            else if (waits.isNotEmpty()) Music.toast(waits)
+        }
+    }
+    private fun titleOf(p: String): String = runCatching { moodSongs().firstOrNull { pathOf(it) == p }?.title }.getOrNull() ?: "A song"
+
+    // ---- (9.1.3) files that were in the player when they were to be written: written once they're out of it ----
+    private val waiting = java.util.concurrent.ConcurrentHashMap<String, Boolean>()   // path: only its words' reading
+    @Volatile private var watching = false
+    private fun whenFree(paths: List<String>, onlyWords: Boolean) {
+        for (p in paths) waiting.merge(p, onlyWords) { a, b -> a && b }
+        if (watching || waiting.isEmpty()) return
+        watching = true
+        Music.scope.launch {
+            try {
+                var looks = 0
+                while (waiting.isNotEmpty() && looks++ < 720) {   // (three hours; what is left then waits for the button, or the next sync)
+                    kotlinx.coroutines.delay(FREE_MS)
+                    if (writing || running || wordsRunning) continue
+                    val free = waiting.filterKeys { !Music.inUse(it) }
+                    if (free.isEmpty()) continue
+                    free.keys.forEach { waiting.remove(it) }
+                    val done = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching {
+                        val byPath = moodSongs().mapNotNull { t -> pathOf(t)?.let { it to t } }.toMap()
+                        val n = free.entries.groupBy({ it.value }, { it.key }).entries.sumOf { (only, ps) ->
+                            writeTaken(ps.mapNotNull { p -> byPath[p]?.let { p to it } }, moods = !only, words = true) }
+                        if (n > 0) save()
+                        n
+                    }.onFailure { Crashes.caught(it, "Moods into the files, after the song") }.getOrDefault(0) }
+                    if (done > 0) version++
+                }
+            } finally { watching = false }
+        }
+    }
+    /** How often it's looked whether they're out of the player (shorter in the tests). */
+    @Volatile var FREE_MS = 15_000L
+
+    // ---- (9.1.3, the owner's) Write the words read into the files (the Moods tab) ----
+    /** While writing: it's the words' readings, not the moods. */
+    var writingWords by mutableStateOf(false)
+        private set
+    @Volatile private var writeStop = false
+    fun stopWriting() { writeStop = true }
+
+    /** What the words of your songs say (MOOD_LYRICS), read here or brought by a sync, written into the files that haven't
+     *  got it: a sync gave them to the app only. Nothing is read again, and no mood changes. */
+    fun writeWordsRead() {
+        if (writing || running || wordsRunning || removing != null) { Music.toast("Wait for the scan that's running to finish first"); return }
+        writing = true; writingWords = true; writeStop = false; writeProgress = 0 to 0; writeLeft = null
+        Music.bg({
+            load()
+            val list = moodSongs().mapNotNull { pathOf(it) }.distinct().filter { p -> !isStream(p) &&
+                synchronized(lock) { known[p] }?.let { it.lyr.isNotEmpty() && !it.lyrInFile } == true }
+            var done = 0; var failed = 0
+            val whys = LinkedHashMap<String, Int>(); val examples = ArrayList<String>(); val waits = ArrayList<String>()
+            val began = System.currentTimeMillis()
+            for ((i, p) in list.withIndex()) {
+                if (writeStop) break
+                if (i % 10 == 0) {
+                    val left = if (i < 10) null else ((list.size - i) * (System.currentTimeMillis() - began) / 1000.0 / i).toLong()
+                    Music.scope.launch { writeProgress = i to list.size; writeLeft = left }
+                }
+                if (Music.inUse(p)) { waits += p; continue }
+                val e = synchronized(lock) { known[p] } ?: continue
+                val ok = runCatching { if (!canWrite(p)) error("the app isn't allowed to change it") else writeTagsTo(p, null, mapOf(MoodTag.MOOD_LYRICS to e.lyr)) }
+                if (ok.getOrDefault(false)) {
+                    done++
+                    val mt = runCatching { modifiedOf(p) }.getOrNull()
+                    synchronized(lock) { known[p] = (known[p] ?: e).copy(mtime = mt ?: e.mtime, lyrInFile = true) }
+                    if (done % 50 == 0) save()
+                } else {
+                    failed++
+                    val why = MoodWriteRules.why(ok.exceptionOrNull()?.message, p)
+                    whys[why] = (whys[why] ?: 0) + 1
+                    if (examples.size < 4) examples += runCatching { FileTags.nameOf(p) }.getOrNull() ?: MoodWriteRules.fileName(p)
+                }
+            }
+            save()
+            if (failed > 0) runCatching { Crashes.note(MoodWriteRules.note(failed, whys, examples, "What the words say")) }
+            whenFree(waits, true)
+            MoodWriteRules.wordsSaid(done, failed, MoodWriteRules.said(whys), writeStop) +
+                MoodWriteRules.waits(waits.map { titleOf(it) }, "words").let { if (it.isNotEmpty()) ". $it" else "" }
+        }) { said, err ->
+            writing = false; writingWords = false; version++
+            if (err != null) Crashes.caught(err, "Words into the files")
+            Music.toast(said ?: "Something went wrong writing them (Settings › Problems)")
         }
     }
 
@@ -2683,12 +2775,21 @@ object Moods {
     /** (blocking) Moods match: the moods just taken from the main device written into these songs' files (the ones
      *  the app may change; not the song playing, and not while a scan is hearing songs: Scan moods writes the rest).
      *  How many files. */
-    private fun writeTaken(songs: List<Pair<String, Track>>): Int {
-        val playing = runCatching { Music.current()?.let { pathOf(it) } }.getOrNull()
+    private fun writeTaken(songs: List<Pair<String, Track>>, moods: Boolean = true, words: Boolean = false): Int {
         var wrote = 0
+        val waits = ArrayList<String>()
         for ((p, t) in songs) {
             if (running || writing) break
-            if (p == playing || !canWrite(p)) continue
+            if (!canWrite(p)) continue
+            if (Music.inUse(p)) { waits += p; continue }   // (9.1.3) the song in the player: once it's out of it
+            // (9.1.3) what its words say goes into the file with its moods (words: also when its moods are in it already)
+            fun wordsToo(x: MoodEntry): MoodEntry = if (x.lyr.isEmpty() || x.lyrInFile || !runCatching { writeTagsTo(p, null, mapOf(MoodTag.MOOD_LYRICS to x.lyr)) }.getOrDefault(false)) x
+                else x.copy(lyrInFile = true, mtime = runCatching { modifiedOf(p) }.getOrNull() ?: x.mtime).also { synchronized(lock) { known[p] = it } }
+            if (words) {
+                val x = synchronized(lock) { known[p] } ?: continue
+                if (wordsToo(x) !== x && !moods) wrote++
+            }
+            if (!moods) continue
             var e = synchronized(lock) { known[p] } ?: continue
             e = e.copy(wrote = e.inFile)   // whatever was in the file is the app's to replace now
             synchronized(lock) { known[p] = e }
@@ -2698,8 +2799,10 @@ object Moods {
                 e = e.copy(inFile = want, wrote = want, mtime = runCatching { modifiedOf(p) }.getOrNull() ?: e.mtime)
                 synchronized(lock) { known[p] = e }
                 wrote++
+                wordsToo(e)
             }
         }
+        whenFree(waits, !moods)
         return wrote
     }
 }
