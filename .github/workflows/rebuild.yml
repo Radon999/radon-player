@@ -21,6 +21,8 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+      - name: ffmpeg, for the tests that make and change real song files (they skip without it)
+        run: (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg) >/dev/null 2>&1 || true
       - name: The DJ's voice, for its test (PocketVoiceTest)
         run: |
           curl -sSL --retry 4 --retry-all-errors -o "$RUNNER_TEMP/voice.tar.bz2" https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/sherpa-onnx-pocket-tts-int8-2026-01-26.tar.bz2
@@ -428,6 +430,7 @@ jobs:
             echo "APP TESTS: $(count android/app/build/test-results/testDebugUnitTest)"
             echo "PC TESTS (the app's logic, started without a window): $(count android/desktop/build/test-results/test)"
             cat android/desktop/build/youtube-check.txt 2>/dev/null || true
+            echo "PC TESTS SKIPPED: $(grep -l '<skipped' android/desktop/build/test-results/test/*.xml 2>/dev/null | sed 's/.*TEST-org.omarchy.music.//; s/.xml//' | tr '\n' ' ')"
             echo "THE DJ'S VOICE (Pocket TTS, made for real): $(grep -ho 'POCKET VOICE:[^<]*' android/desktop/build/test-results/test/*.xml 2>/dev/null | head -1 || true)$(grep -l 'PocketVoiceTest' android/desktop/build/test-results/test/*.xml 2>/dev/null | xargs -r grep -o 'skipped="[1-9]' | head -1 | sed 's/.*/ (skipped: the voice was not fetched)/')"
             if [ -d android/desktop/build/classes/kotlin/main ]; then echo "PC COMPILES: yes"; else echo "PC COMPILES: no"; fi
             deb=$(ls android/desktop/build/compose/binaries/main/deb/*.deb 2>/dev/null | head -1)

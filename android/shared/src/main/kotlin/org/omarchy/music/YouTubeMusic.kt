@@ -139,6 +139,9 @@ class YouTubeMusic(private val cookie: String?) : Source {
         return songs(call("search", buildJsonObject { put("query", q); put("params", SONGS) })).take(30)
     }
 
+    /** (9.1) Videos called q: what a song that's only on YouTube as an upload is. */
+    fun videos(q: String): List<Track> = songs(call("search", buildJsonObject { put("query", q); put("params", VIDEOS) })).take(20)
+
     override fun find(q: String): Found {
         if (linkSource(q) != null) return Found(search(q))
         fun rows(params: String) = find(call("search", buildJsonObject { put("query", q); put("params", params) }), "musicResponsiveListItemRenderer")
@@ -257,6 +260,7 @@ class YouTubeMusic(private val cookie: String?) : Source {
     companion object {
         const val ORIGIN = "https://music.youtube.com"
         const val SONGS = "EgWKAQIIAWoMEA4QChADEAQQCRAF"
+        const val VIDEOS = "EgWKAQIQAWoMEA4QChADEAQQCRAF"
         const val ARTISTS = "EgWKAQIgAWoMEA4QChADEAQQCRAF"
         const val ALBUMS = "EgWKAQIYAWoMEA4QChADEAQQCRAF"
         const val PLAYLISTS = "Eg-KAQwIABAAGAAgACgBMABqChAEEAMQCRAFEAo="

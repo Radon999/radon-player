@@ -25,7 +25,7 @@ class YouTubeSaveTest {
             x.sendResponseHeaders(206, n.toLong()); x.responseBody.use { it.write(song, range[0].toInt(), n) }
         }
         server.start()
-        val f = File.createTempFile("yt", ".save")
+        val f = File.createTempFile("youtube", ".save")
         try {
             val base = "http://127.0.0.1:${server.address.port}"
             var renewed = 0
@@ -48,11 +48,18 @@ class YouTubeSaveTest {
             for (p in picks) {
                 val whole = runCatching { HTTP.newCall(Request.Builder().url(p.url).header("User-Agent", DESKTOP_UA).build()).execute().use { r -> "${r.code}, ${r.body?.contentLength()} bytes" } }.getOrElse { it.toString().take(120) }
                 line("${p.ext}, the whole file at once (as before): $whole")
-                val f = File.createTempFile("yt", "." + p.ext); val from = System.currentTimeMillis()
+                val f = File.createTempFile("youtube", "." + p.ext); val from = System.currentTimeMillis()
                 line("${p.ext}, a piece at a time: " + runCatching { YouTubeAudio.save(p.url, f) { null }; "${f.length()} bytes in ${(System.currentTimeMillis() - from) / 1000.0} s" }.getOrElse { it.toString().take(160) })
                 f.delete()
             }
         } catch (e: Exception) { line(e.toString().take(200)) }
+        // Whole downloads, as the app makes them: a YouTube result, a song looked up by name, and one there only as an upload
+        val asked = listOf(t, Track("yt-check-1", "apple", "Take On Me", "a-ha", duration = 225.0), Track("yt-check-2", "apple", "Me at the zoo", "jawed", duration = 19.0))
+        for (s in asked) {
+            val from = System.currentTimeMillis()
+            line("“${s.title}”: " + runCatching { val at = Music.dl.download(s); Music.lib.items[s.id]!!.let { "saved, ${it.quality}, ${File(at).length()} bytes in ${(System.currentTimeMillis() - from) / 1000.0} s" } }.getOrElse { it.toString().take(160) })
+            Harness.ui { Music.lib.items.remove(s.id)?.let { File(it.file).delete() } }
+        }
         File(System.getProperty("user.dir"), "build").apply { mkdirs() }.resolve("youtube-check.txt").writeText(said.toString())
     }
 }

@@ -429,6 +429,11 @@ class Downloader(private val ctx: Ctx, private val lib: Library, val tidal: Tida
         }
         val st = try { if (aac) tidal.stream(match, lossy = true, quality = "HIGH")
             else tidal.stream(match, quality = if (q == "flac24") Tidal.QUALITY else "LOSSLESS") } catch (e: NoLosslessMatch) { lib.markMissing(t.id); throw e }
+            catch (e: HttpError) {
+                // (9.1) Tidal lists the song but won't play it (not in your country, taken down): got from YouTube, as playing it is
+                if (e.code !in setOf(401, 403, 404, 451)) throw e
+                logWarn("Tidal has “${t.title}” by ${t.artist} but won't send it (${e.code})", e); throw NoLosslessMatch("Tidal won't play it here")
+            }
         val album = runCatching { tidal.albumJson(match.path("album", "id").long ?: 0) }.getOrNull()
         val cover = runCatching { httpBytes(Tidal.image(match.path("album", "cover").str, 1280)) }.getOrNull()
         val raw = File(ctx.cacheDir, "${safeName(t.id)}.part")

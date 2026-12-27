@@ -136,20 +136,10 @@ object YouTubeAudio {
 
     private fun search(t: Track): String? = searchAll(t).firstOrNull()
 
-    /** The videos that are this song, the likeliest first. */
+    /** The videos that are this song, the likeliest first: YouTube Music's songs, else (9.1) an upload that is it. */
     private fun searchAll(t: Track): List<String> {
         val ytm = Music.sources["ytm"] ?: return emptyList()
-        val lead = t.artist.split(",")[0].trim()
-        return ytm.search("$lead ${bareTitle(t.title)}").filter { c ->
-            t.duration <= 0 || c.duration <= 0 || kotlin.math.abs(c.duration - t.duration) <= 6
-        }.filter { c ->
-            // The same version: a live take, remix or sped-up one only for a song that is one (a length that isn't known
-            // can't tell them apart)
-            CopyRules.versionWords(c.title) == CopyRules.versionWords(t.title)
-        }.map { c ->
-            val title = similar(cleanTitle(t.title), cleanTitle(c.title))
-            val artist = artistNames(listOf(lead)).flatMap { x -> artistNames(c.artist.split(",")).map { y -> similar(x, y) } }.maxOrNull() ?: 0.0
-            c to (if (title >= 0.75 && artist >= 0.8) 0.6 * title + 0.4 * artist else 0.0)
-        }.filter { it.second > 0 }.sortedByDescending { it.second }.map { it.first.id }
+        val q = "${t.artist.split(",")[0].trim()} ${bareTitle(t.title)}"
+        return (YouTubeMatchRules.best(t, ytm.search(q)).ifEmpty { YouTubeMatchRules.best(t, (ytm as? YouTubeMusic)?.videos(q).orEmpty(), video = true) }).map { it.id }
     }
 }
