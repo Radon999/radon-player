@@ -1,42 +1,56 @@
-commit 77d5b6fd3d94e73a6a619ffc7145454301d1365c · run 52148755856 · Sun Dec 27 18:01:02 UTC 2026
+commit 056c1f81691e7ef0ed0afefe5dbada87dea534a4 · run 52149383332 · Sun Dec 27 18:14:46 UTC 2026
 SHARED TESTS: no results (it didn't get that far)
 APP TESTS: no results (it didn't get that far)
 PC TESTS (the app's logic, started without a window): no results (it didn't get that far)
 PC TESTS SKIPPED: 
 THE DJ'S VOICE (Pocket TTS, made for real): 
-PC COMPILES: yes
+PC COMPILES: no
 LINUX PACKAGE: not built
 LINUX START: no package to start
-VOICE ALONE: made (24000 Hz)
+ci/voice-check/VoiceCheck.java:1: error: package com.k2fsa.sherpa.onnx does not exist
+import com.k2fsa.sherpa.onnx.*;
+                       ^
+ci/voice-check/VoiceCheck.java:8: error: cannot find symbol
+        var pocket = OfflineTtsPocketModelConfig.builder().setLmMain(d + "lm_main.int8.onnx").setLmFlow(d + "lm_flow.int8.onnx")
+                     ^
+  symbol:   variable OfflineTtsPocketModelConfig
+  location: class VoiceCheck
+ci/voice-check/VoiceCheck.java:11: error: cannot find symbol
+        var model = OfflineTtsModelConfig.builder().setPocket(pocket).setNumThreads(2).build();
 --- errors
+* What went wrong:
+A problem occurred configuring root project 'OmarchyMusic'.
+> Could not resolve all artifacts for configuration ':classpath'.
+--
+BUILD FAILED in 3m 22s
 --- the end of the log
-> Task :ui-common:prepareComposeResourcesTaskForDesktopMain NO-SOURCE
-> Task :ui-common:generateResourceAccessorsForDesktopMain SKIPPED
-> Task :ui-common:generateActualResourceCollectorsForDesktopMain SKIPPED
-> Task :shared:compileKotlin
-> Task :ui-common:assembleDesktopMainResources
-> Task :ui-common:desktopProcessResources
-> Task :desktop:assembleMainResources
-> Task :desktop:writeBuildInfo
-> Task :desktop:processResources
-> Task :desktop:convertXmlValueResourcesForTest NO-SOURCE
-> Task :desktop:copyNonXmlValueResourcesForTest NO-SOURCE
-> Task :desktop:prepareComposeResourcesTaskForTest NO-SOURCE
-> Task :desktop:generateResourceAccessorsForTest SKIPPED
-> Task :desktop:assembleTestResources
-> Task :desktop:processTestResources
-> Task :ui-common:compileDebugKotlinAndroid
-> Task :ui-common:compileKotlinDesktop
-> Task :desktop:checkRuntime
-> Task :shared:compileJava NO-SOURCE
-> Task :shared:classes UP-TO-DATE
-> Task :shared:jar
-> Task :ui-common:compileDebugJavaWithJavac NO-SOURCE
-> Task :ui-common:processDebugJavaRes
-> Task :ui-common:desktopMainClasses
-> Task :ui-common:bundleLibCompileToJarDebug
-> Task :ui-common:bundleLibRuntimeToJarDebug
-> Task :ui-common:desktopJar
-> Task :desktop:createRuntimeImage
-> Task :desktop:prepareAppResources NO-SOURCE
-> Task :desktop:unpackDefaultComposeDesktopJvmApplicationResources
+            > Could not GET 'https://repo.maven.apache.org/maven2/commons-codec/commons-codec/1.10/commons-codec-1.10.pom'. Received status code 429 from server: Too Many Requests
+      > Could not resolve commons-codec:commons-codec:1.10.
+         > Could not get resource 'https://plugins.gradle.org/m2/commons-codec/commons-codec/1.10/commons-codec-1.10.pom'.
+            > Could not GET 'https://repo.maven.apache.org/maven2/commons-codec/commons-codec/1.10/commons-codec-1.10.pom'. Received status code 429 from server: Too Many Requests
+   > Could not resolve com.squareup:javawriter:2.5.0.
+     Required by:
+         project : > com.android.application:com.android.application.gradle.plugin:8.6.0 > com.android.tools.build:gradle:8.6.0 > com.android.tools.build:builder:8.6.0
+      > Could not resolve com.squareup:javawriter:2.5.0.
+         > Could not get resource 'https://repo.maven.apache.org/maven2/com/squareup/javawriter/2.5.0/javawriter-2.5.0.pom'.
+            > Could not GET 'https://repo.maven.apache.org/maven2/com/squareup/javawriter/2.5.0/javawriter-2.5.0.pom'. Received status code 429 from server: Too Many Requests
+      > Could not resolve com.squareup:javawriter:2.5.0.
+         > Could not get resource 'https://plugins.gradle.org/m2/com/squareup/javawriter/2.5.0/javawriter-2.5.0.pom'.
+            > Could not GET 'https://repo.maven.apache.org/maven2/com/squareup/javawriter/2.5.0/javawriter-2.5.0.pom'. Received status code 429 from server: Too Many Requests
+   > Could not resolve com.google.code.findbugs:jsr305:3.0.2.
+     Required by:
+         project : > com.android.application:com.android.application.gradle.plugin:8.6.0 > com.android.tools.build:gradle:8.6.0 > com.android.tools.build:builder:8.6.0 > com.android.tools.build:apkzlib:8.6.0
+      > Could not resolve com.google.code.findbugs:jsr305:3.0.2.
+         > Could not get resource 'https://repo.maven.apache.org/maven2/com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.pom'.
+            > Could not GET 'https://repo.maven.apache.org/maven2/com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.pom'. Received status code 429 from server: Too Many Requests
+      > Could not resolve com.google.code.findbugs:jsr305:3.0.2.
+         > Could not get resource 'https://plugins.gradle.org/m2/com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.pom'.
+            > Could not GET 'https://repo.maven.apache.org/maven2/com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.pom'. Received status code 429 from server: Too Many Requests
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights.
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 3m 22s
