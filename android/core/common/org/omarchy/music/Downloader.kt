@@ -493,21 +493,7 @@ class Downloader(private val ctx: Ctx, private val lib: Library, val tidal: Tida
     private fun fromYouTube(t: Track, root: String?, pick: YouTubeAudio.Pick): String {
         val raw = File(ctx.cacheDir, "${safeName(t.id)}.yt")
         try {
-            var ok = false
-            repeat(20) {   // YouTube's address answers only a moment after it's made
-                if (ok) return@repeat
-                ok = runCatching {
-                    raw.outputStream().use { o ->
-                        HTTP.newCall(okhttp3.Request.Builder().url(pick.url).header("User-Agent", DESKTOP_UA).build()).execute().use { r ->
-                            if (!r.isSuccessful) throw HttpError(r.code, "", pick.url)
-                            r.body!!.byteStream().copyTo(o, 1 shl 16)
-                        }
-                    }
-                    raw.length() > 0
-                }.getOrDefault(false)
-                if (!ok) Thread.sleep(500)
-            }
-            if (!ok) error("YouTube wouldn't send the audio")
+            YouTubeAudio.save(pick.url, raw) { runCatching { YouTubeAudio.forDownload(t).firstOrNull { it.ext == pick.ext }?.url }.getOrNull() }
             val cover = runCatching { httpBytes(sizedThumb(t.thumb, 544)) }.getOrNull()
             val ext = if (pick.ext == "webm") "opus" else pick.ext
             val (where, name) = place(t, root, null, null, ext)

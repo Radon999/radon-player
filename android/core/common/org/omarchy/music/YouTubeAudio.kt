@@ -38,12 +38,16 @@ object YouTubeAudio {
      *  or described language track, nor the quieter "stable volume" (DRC) copy YouTube also offers. */
     private fun best(vid: String): List<AudioStream> {
         synchronized(this) { if (!started) { NewPipe.init(Net); started = true } }
-        val info = StreamInfo.getInfo(ServiceList.YouTube, "https://www.youtube.com/watch?v=$vid")
+        val info = try { StreamInfo.getInfo(ServiceList.YouTube, "https://www.youtube.com/watch?v=$vid") }
+            catch (e: org.schabi.newpipe.extractor.exceptions.SignInConfirmNotBotException) { logWarn("YouTube", e); throw TurnedAway() }
         val all = info.audioStreams.filter { it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP && it.content.isNotEmpty() }
         val original = all.filter { it.audioTrackType?.name.let { n -> n == null || n == "ORIGINAL" } }.ifEmpty { all }
         val plain = original.filterNot { isDrc(it) }.ifEmpty { original }
         return plain.sortedWith(compareByDescending<AudioStream> { it.averageBitrate }.thenByDescending { isOpus(it) })
     }
+
+    /** YouTube asks this internet connection to sign in ("confirm you're not a bot"): for a while it gives it no audio at all. */
+    class TurnedAway : Exception("YouTube is turning this connection away for now. Try again later")
 
     private fun isDrc(a: AudioStream) = a.content.contains("drc%3D1") || a.content.contains("drc=1")
     private fun isOpus(a: AudioStream) = a.codec?.startsWith("opus") == true || a.format?.suffix == "opus"
@@ -77,8 +81,15 @@ object YouTubeAudio {
      *  the app can save as it is, so a later one stands in if the first fails. Empty if YouTube Music hasn't got it.
      *  YouTube has no lossless audio: this is the most it has, saved without converting (which would only lose). */
     fun forDownload(t: Track): List<Pick> {
-        val vid = if (t.source == "ytm") t.id else search(t) ?: return emptyList()
-        val all = best(vid)
+        // (9.1) The song's video; when YouTube won't give that one (taken down, for kids, not in this country), the same
+        // song's others
+        var last: Exception? = null
+        var all: List<AudioStream> = emptyList()
+        val tried = HashSet<String>()
+        fun look(vid: String) { if (all.isEmpty() && tried.add(vid)) try { all = best(vid) } catch (e: TurnedAway) { throw e } catch (e: Exception) { last = e; logWarn("YouTube audio of $vid", e) } }
+        if (t.source == "ytm") look(t.id)
+        if (all.isEmpty()) runCatching { searchAll(t) }.getOrElse { throw last ?: it }.take(3).forEach { look(it) }
+        if (all.isEmpty()) { last?.let { throw it }; return emptyList() }
         // AAC (.m4a) first: it plays and tags everywhere, as your M4As do (YouTube's best AAC, 256 kbps where offered,
         // else 128). Opus (.opus) only when YouTube has no AAC of it, or the AAC won't come.
         return (all.filter { isAac(it) }.take(1) + all.filter { isOpus(it) }.take(1)).distinct().map { a ->
@@ -86,8 +97,48 @@ object YouTubeAudio {
         }
     }
 
-    private fun search(t: Track): String? {
-        val ytm = Music.sources["ytm"] ?: return null
+    private const val PIECE = 1L shl 20
+    /** What the Apple Vision app's page says it is: the app YouTube's addresses are asked for as. */
+    private const val VISION_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 26_6_0) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15"
+
+    /** (blocking) (9.1) Save the audio at url, a megabyte at a time, as YouTube's own player asks for it: the whole file asked
+     *  for at once is refused (403) or sent at a crawl. A piece that doesn't come is asked for again, then from a fresh
+     *  address (again: made anew, null when it can't be) from where it stopped. */
+    fun save(url: String, to: java.io.File, again: () -> String?) {
+        var at = 0L; var total = -1L; var tries = 0; var renewed = false; var from = url; var why = ""
+        to.outputStream().use { out ->
+            while (total < 0 || at < total) {
+                val req = Request.Builder().url(from).header("User-Agent", if (tries % 2 == 0) DESKTOP_UA else VISION_UA).header("Range", "bytes=$at-${at + PIECE - 1}").build()
+                val got = try {
+                    HTTP.newCall(req).execute().use { r ->
+                        if (r.code == 206) {
+                            val size = YouTubePieces.total(r.header("Content-Range"))
+                            if (total >= 0 && size >= 0 && size != total) error("the file changed")   // (a fresh address of another file: not this one's rest)
+                            if (size >= 0) total = size
+                            val bytes = r.body!!.bytes(); out.write(bytes); at += bytes.size
+                            if (size < 0 && bytes.size < PIECE) total = at
+                            bytes.isNotEmpty()
+                        } else if (r.code == 200 && at == 0L) { at = r.body!!.byteStream().copyTo(out, 1 shl 16); total = at; at > 0 }
+                        else { why = "it answered ${r.code}"; false }
+                    }
+                } catch (e: java.io.IOException) { why = e.message ?: "the connection broke"; false }
+                if (got) { tries = 0; continue }
+                out.channel.truncate(at); out.channel.position(at)   // (nothing half-come is kept)
+                if (++tries >= (if (at == 0L) 12 else 5)) {   // (a new address answers only a moment after it's made)
+                    if (renewed) error("YouTube wouldn't send the audio ($why)")
+                    renewed = true; tries = 0
+                    from = again() ?: error("YouTube wouldn't send the audio ($why)")
+                }
+                Thread.sleep(500)
+            }
+        }
+    }
+
+    private fun search(t: Track): String? = searchAll(t).firstOrNull()
+
+    /** The videos that are this song, the likeliest first. */
+    private fun searchAll(t: Track): List<String> {
+        val ytm = Music.sources["ytm"] ?: return emptyList()
         val lead = t.artist.split(",")[0].trim()
         return ytm.search("$lead ${bareTitle(t.title)}").filter { c ->
             t.duration <= 0 || c.duration <= 0 || kotlin.math.abs(c.duration - t.duration) <= 6
@@ -99,6 +150,6 @@ object YouTubeAudio {
             val title = similar(cleanTitle(t.title), cleanTitle(c.title))
             val artist = artistNames(listOf(lead)).flatMap { x -> artistNames(c.artist.split(",")).map { y -> similar(x, y) } }.maxOrNull() ?: 0.0
             c to (if (title >= 0.75 && artist >= 0.8) 0.6 * title + 0.4 * artist else 0.0)
-        }.filter { it.second > 0 }.maxByOrNull { it.second }?.first?.id
+        }.filter { it.second > 0 }.sortedByDescending { it.second }.map { it.first.id }
     }
 }
