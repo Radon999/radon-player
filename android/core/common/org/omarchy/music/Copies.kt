@@ -249,7 +249,11 @@ object Copies {
             val kept = g.filter { it.id !in rm || it.id == keep.id }.mapNotNull { k -> (lib.items[k.id]?.file ?: k.file)?.takeIf { it.isNotEmpty() }?.let { FileKeys.key(it) } }.toSet()
             for (t in g) {
                 if (t.id !in rm || t.id == keep.id) continue
-                if (t.id == playing) { skipped = true; continue }
+                if (t.id == playing) {   // once another song is on
+                    skipped = true
+                    DeletingSongs.whenSwitched(t.id) { removeDupes(listOf(listOf(keep, t) to setOf(t.id))) }
+                    continue
+                }
                 val sameFile = (lib.items[t.id]?.file ?: t.file)?.takeIf { it.isNotEmpty() }?.let { FileKeys.key(it) in kept } == true
                 // one file named twice: only the second name goes, never the file the kept copy plays
                 if (sameFile) { if (lib.has(t.id)) lib.forget(t.id); retarget(listOf(t.id), keep); gone += t.id; continue }
@@ -263,7 +267,7 @@ object Copies {
         }
         if (files.isNotEmpty()) queueTrash(TrashJob(files, to, "${files.size} duplicate cop${if (files.size != 1) "ies" else "y"}"))
         val n = gone.size + files.size
-        toast((if (n > 0) "Removing $n cop${if (n != 1) "ies" else "y"}" else "Nothing to remove") + if (skipped) " · the playing one is left: skip it first" else "")
+        toast((if (n > 0) "Removing $n cop${if (n != 1) "ies" else "y"}" else if (skipped) "One copy" else "Nothing to remove") + if (skipped) " · the playing one goes as soon as you switch songs" else "")
     }
 
     // ---- A playlist's duplicates ----

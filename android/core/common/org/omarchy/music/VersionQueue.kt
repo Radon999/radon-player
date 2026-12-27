@@ -120,7 +120,7 @@ object VersionQueue {
 
     // ---- replacing ----
     /** Replace: the version found downloaded, then the version it replaces deleted ([oldGone]), the new one in its place
-     *  in your playlists, queue and plays; the song off the list. Not the song playing now: skip it first. */
+     *  in your playlists, queue and plays; the song off the list. The song playing now: once you've switched to another. */
     fun replace(i: Item) = replaceMany(listOf(i))
 
     /** Every song the scan found a version for: downloaded one after another, then the old versions deleted together
@@ -133,7 +133,11 @@ object VersionQueue {
             val c = f?.tidal; val newT = f?.track
             if (c == null || newT == null || state[i.key] == DOWNLOADING) return@mapNotNull null
             val old = song(i)
-            if (old != null && Music.current()?.id == old.id) { state[i.key] = "It's the song playing now: skip it first"; return@mapNotNull null }
+            if (old != null && Music.current()?.id == old.id) {
+                state[i.key] = "It's playing now: replaced as soon as you switch songs"
+                DeletingSongs.whenSwitched(old.id) { if (items().any { it.key == i.key }) replace(i) }
+                return@mapNotNull null
+            }
             if (previewing == i.key) stopPreview()
             state[i.key] = DOWNLOADING
             Triple(i, old, c to newT)

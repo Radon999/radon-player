@@ -23,6 +23,51 @@ class DeletingSongsTest {
         assertFalse(none)
     }
 
+    /** (9.0.5, the owner's) The song playing, deleted: its file stays while it plays and goes by itself once another song is
+     *  on; one you said to keep stays. */
+    @Test fun theSongPlayingIsDeletedOnceYouSwitch() {
+        Harness.ctx
+        val had = Music.local.files
+        val (a, b, c) = Harness.files("dellater", 3)
+        fun there(t: Track) = java.io.File(t.file!!).exists()
+        fun on(i: Int) = Harness.ui { Music.index = i; DeletingSongs.switched() }
+        try {
+            Harness.ui {
+                Music.local.files = had + listOf(a, b, c); Music.musicVersion++
+                Music.queue = listOf(a, b, c); Music.index = 0
+                DeletingSongs.later(a, everywhere = true)
+                assertTrue(DeletingSongs.isWaiting(a.id))
+                DeletingSongs.switched()   // (still the same song)
+            }
+            Thread.sleep(3500)
+            assertTrue("not while it plays", there(a)); assertTrue("still waiting", DeletingSongs.isWaiting(a.id))
+            on(1)
+            Harness.until("its file gone") { !there(a) }
+            Harness.until("and out of your music") { Harness.ui { Music.local.files.none { it.id == a.id } } }
+            Harness.ui {
+                assertFalse(DeletingSongs.isWaiting(a.id))
+                assertEquals("out of the queue, the song playing still the one playing", b.id, Music.current()?.id)
+                assertTrue(Music.queue.none { it.id == a.id })
+                DeletingSongs.later(b, everywhere = false); DeletingSongs.keep(b.id)
+            }
+            Harness.ui { Music.index = Music.queue.indexOfFirst { it.id == c.id }; DeletingSongs.switched() }
+            Thread.sleep(3500)
+            assertTrue("kept, as you said", there(b))
+        } finally {
+            Harness.ui { Music.queue = emptyList(); Music.index = -1; Music.local.files = had; Prefs.setText(DeleteLaterRules.PREF, ""); Music.musicVersion++ }
+        }
+    }
+
+    @Test fun whatWaitsIsRemembered() {
+        val x = DeleteLaterRules.Item(mine("later"), everywhere = true); val y = DeleteLaterRules.Item(mine("later2"))
+        val kept = DeleteLaterRules.parse(DeleteLaterRules.write(listOf(x, y)))
+        assertEquals(listOf(x, y), kept)
+        assertEquals("the newest answer counts", listOf(y, x.copy(everywhere = false)), DeleteLaterRules.add(kept, x.copy(everywhere = false)))
+        assertEquals(listOf(y), DeleteLaterRules.ready(kept, playing = x.track.id))
+        assertEquals("nothing playing: all of them", kept, DeleteLaterRules.ready(kept, playing = null))
+        assertEquals(emptyList<DeleteLaterRules.Item>(), DeleteLaterRules.parse("\nnot a song\n"))
+    }
+
     @Test fun whatItSays() {
         assertEquals("Deleted 1 download", DeletingSongs.deletedText(1, "download"))
         assertEquals("Deleted 3 songs", DeletingSongs.deletedText(3, "song"))

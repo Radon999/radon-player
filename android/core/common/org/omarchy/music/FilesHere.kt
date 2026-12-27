@@ -8,6 +8,13 @@ object FilesHere {
     private val seen = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, Boolean>>()
     private const val KEEP_MS = 15_000L
 
+    private val windows by lazy { System.getProperty("os.name").orEmpty().startsWith("Windows") }
+
+    /** Whether a song's file is one this device could have: a download here, or a file at one of its own addresses. (9.0.5)
+     *  Not the other device's file, in a playlist synced from there, of a song this one has no copy of: it plays as a stream. */
+    fun here(t: Track): Boolean = Music.lib.has(t.id) || t.isFile &&
+        (t.file?.let { MusicFolderRules.thisDevices(it, platformName == "android", windows) } ?: true)
+
     fun gone(uri: String?): Boolean {
         if (uri.isNullOrEmpty()) return false
         val now = System.currentTimeMillis()

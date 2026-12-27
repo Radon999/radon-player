@@ -155,6 +155,7 @@ fun Sheets(ui: Ui) {
     Music.upgradeKept?.let { kept -> UpgradeKeptDialog(kept) }
     Music.dupePrompt?.let { (new, dupes) -> DupeDownloadDialog(new, dupes) }
     Trasher()
+    LaterDeleter()
     Exporter(ui)
     ui.askName?.let { ask -> androidx.compose.runtime.key(ask) { val (title, start, done) = ask
         NameDialog(title, start, { ui.askName = null }) { ui.askName = null; done(it) } } }
@@ -3617,6 +3618,25 @@ private fun Trasher() {
     }
 }
 
+/** A file of yours deleted while it played, where Android has to ask first: asked once another song is on and the app is
+ *  on the screen ([org.omarchy.music.DeletingSongs.later]). */
+@Composable
+private fun LaterDeleter() {
+    var asked by remember { mutableStateOf<List<org.omarchy.music.DeleteLaterRules.Item>>(emptyList()) }
+    val ask = rememberFileRemoval(trash = false) { ok ->
+        val job = asked
+        asked = emptyList()
+        if (job.isNotEmpty()) org.omarchy.music.DeletingSongs.answered(job, ok)
+    }
+    val job = org.omarchy.music.DeletingSongs.toAsk
+    LaunchedEffect(job) {
+        if (job.isEmpty() || asked.isNotEmpty() || !canRemoveFiles) return@LaunchedEffect
+        org.omarchy.music.AppVisible.awaitShown()
+        val uris = job.mapNotNull { Music.phoneFile(it.track) }
+        if (uris.isNotEmpty()) { asked = job; ask(uris) }
+    }
+}
+
 /** Export: a playlist as an .m3u8 file, where you pick. */
 @Composable
 private fun Exporter(ui: Ui) {
@@ -3652,6 +3672,7 @@ private fun DeleteDialog(ui: Ui) {
     val downloads = tracks.filter { Music.lib.has(it.id) }
     val files = tracks.filter { Music.phoneFile(it) != null }
     val n = downloads.size + files.size
+    val playingNow = Music.current()?.id
     val close = { ui.deleteFor = null }
     // A few files: looked for on your streaming service now, so you know before you delete them
     var found by remember(tracks) { mutableStateOf("") }
@@ -3668,7 +3689,7 @@ private fun DeleteDialog(ui: Ui) {
         Music.deleteDownloads(downloads, all)
         val playing = Music.current()?.id
         val todo = files.filter { it.id != playing }
-        if (todo.size < files.size) Music.toast("The playing song is left as it is: skip it first")
+        files.firstOrNull { it.id == playing }?.let { org.omarchy.music.DeletingSongs.later(it, all) }   // once another song is on
         if (todo.isNotEmpty() && canRemoveFiles) {
             phone = todo
             ask(todo.mapNotNull { Music.phoneFile(it) })
@@ -3680,7 +3701,8 @@ private fun DeleteDialog(ui: Ui) {
         text = {
             Text(listOfNotNull(
                 if (downloads.isNotEmpty()) "${if (n == 1) "Its" else "${downloads.size}"} downloaded file${if (downloads.size > 1) "s" else ""} will be deleted for good (you can download ${if (downloads.size > 1) "them" else "it"} again)." else null,
-                if (files.isNotEmpty()) "${if (n == 1) "Its file" else "${files.size} files"} on the $DEVICE will be deleted" + if (onPhone) ": Android asks you once more." else " (into the Recycle Bin)." else null,
+                if (files.isNotEmpty()) "${if (n == 1) "Its file" else "${files.size} files"} on the $DEVICE will be deleted" + if (!onPhone) " (into the Recycle Bin)." else if (Music.canWriteOwnFiles() && files.all { it.id == playingNow }) "." else ": Android asks you once more." else null,
+                if (playingNow != null && (downloads + files).any { it.id == playingNow }) (if (n == 1) "It's playing now, so it goes" else "The one playing now goes") + " as soon as you switch songs." else null,
                 (tracks.size - n).takeIf { it > 0 }?.let { left ->
                     if (left == 1) "1 of the songs you picked has no file here: it stays." else "$left of the songs you picked have no file here: they stay."
                 },

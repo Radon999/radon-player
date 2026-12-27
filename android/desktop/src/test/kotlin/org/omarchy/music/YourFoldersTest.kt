@@ -73,6 +73,62 @@ class YourFoldersTest {
         }
     }
 
+    /** (9.0.5) A song tagged anew after it was put in a playlist: shown there as its file says now, so its plays (counted
+     *  under its album) are its own there too. The playlist itself isn't changed by it: nothing to sync. */
+    @Test fun aSongTaggedAnewIsShownSoInYourPlaylists() {
+        Harness.ctx
+        val had = Music.local.files
+        val name = "Your folders retagged playlist"
+        val old = mine("rt", "Retagged Song", "here").copy(album = "An EP")
+        val now = old.copy(album = "An Album", artist = "Folders Test Band, Guest")
+        try {
+            val (id, at) = Harness.ui {
+                Music.local.files = had + now; Music.musicVersion++
+                val p = Music.lists.create(name)
+                Music.lists.add(p.id, listOf(old))
+                YourFolders.followTags()
+                p.id to Music.lists.get(p.id)!!.updated
+            }
+            Harness.until("the playlist follows the file") { Harness.ui { Music.lists.get(id)!!.tracks[0].album == "An Album" } }
+            Harness.ui {
+                val p = Music.lists.get(id)!!
+                assertEquals(now.artist, p.tracks[0].artist); assertEquals(old.id, p.tracks[0].id)
+                assertEquals("not a change to the playlist", at, p.updated, 0.0)
+            }
+        } finally {
+            Harness.ui { Music.local.files = had; Music.lists.all().filter { it.name == name }.forEach { Music.lists.delete(it.id) }; Music.musicVersion++ }
+        }
+    }
+
+    /** (9.0.5) The phone's file in a synced playlist, here on the PC: one this PC names in its own way is linked to it; one it
+     *  hasn't got isn't called here, and one named only by its artist gets its name back from its file's. */
+    @Test fun theOtherDevicesFilesAreLinkedOrSaidNotToBeHere() {
+        Harness.ctx
+        val had = Music.local.files
+        val name = "Your folders other device playlist"
+        val who = "Folders Test Singer"
+        val theirs = Track("yf-o1", "file", "$who - Demo Song [DEMO]", who, file = "/storage/emulated/0/Music/$who - Demo Song [DEMO].mp3", duration = 100.0)
+        val nameless = Track("yf-o2", "file", who, who, file = "/storage/emulated/0/Music/Cloud Test Song - $who.mp3", duration = 222.0)
+        val here = Track("yf-o3", "file", "Demo Song [DEMO]", who, file = "/your-folders-test/$who - Demo Song [DEMO].mp3", duration = 100.0)
+        try {
+            Harness.ui {
+                Music.local.files = had + here; Music.musicVersion++
+                val id = Music.lists.create(name).id
+                Music.lists.add(id, listOf(theirs, nameless))
+                assertFalse(FilesHere.here(theirs)); assertTrue(FilesHere.here(here))
+                Prefs.set("adopt_files", true)
+                YourFolders.adoptFiles()
+                val now = Music.lists.get(id)!!.tracks
+                assertEquals("linked to this PC's file of it", here.id, now[0].id)
+                assertEquals("named as its file is", "Cloud Test Song", now[1].title)
+                assertFalse("and not said to be here", FilesHere.here(now[1]))
+            }
+        } finally {
+            Harness.ui { Prefs.set("adopt_files", false); Music.local.files = had
+                Music.lists.all().filter { it.name == name }.forEach { Music.lists.delete(it.id) }; Music.musicVersion++ }
+        }
+    }
+
     @Test fun aFileThatIsNotHereIsKnown() {
         Harness.ctx
         assertTrue("a stream has no file to miss", YourFolders.fileHere(Track("yf-stream", "tidal", "Stream", "Folders Test Band")))

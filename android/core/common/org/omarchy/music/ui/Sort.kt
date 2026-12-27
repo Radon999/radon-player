@@ -98,7 +98,7 @@ object FavShown {
     private fun fact(fact: String, t: org.omarchy.music.Track, now: Double, listed: (org.omarchy.music.Track) -> Boolean): Boolean {
         val F = org.omarchy.music.FavShownRules
         if (fact == "fav") return starred(t)
-        if (fact == "played") return ShownPlays.of(t) > 0 || t.plays > 0
+        if (fact == "played") return ShownPlays.of(t) > 0 || t.plays > 0 || ShownPlays.of(Music.localOf(t)) > 0   // (your copy's, as its row shows)
         if (fact == "stale") return lastOf(t)?.let { F.stale(it, now.toLong()) } ?: false
         if (fact == "skipped") return Music.songStats.get(t).let { (skips, full) -> F.oftenSkipped(skips, full) }
         val own = Music.localOf(t)

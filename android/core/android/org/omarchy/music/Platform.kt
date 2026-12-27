@@ -40,6 +40,14 @@ fun Ctx.deleteUri(uri: String) {
     if (uri.startsWith("/")) java.io.File(uri).delete() else contentResolver.delete(android.net.Uri.parse(uri), null, null)
 }
 
+/** (blocking) A file of yours deleted for good, where Android lets the app do it by itself (All files access). False: it's
+ *  still there, and Android has to ask you. */
+fun removeOwnFile(ctx: Ctx, uri: String): Boolean {
+    if (!canWriteOwnFiles(ctx)) return false
+    if (uri.startsWith("/")) java.io.File(uri).delete() else ctx.contentResolver.delete(android.net.Uri.parse(uri), null, null)
+    return ctx.uriMissing(uri)
+}
+
 fun logWarn(what: String, e: Throwable? = null) { android.util.Log.w("radon-player", what, e) }
 
 /** The keys for Tidal, built in (BuildConfig, from tools/tidal-keys.sh). */

@@ -338,6 +338,8 @@ object PlaybackCore {
     private var fadingId: String? = null
     private var fadeIn = 0.0
     private var fadeJob: kotlinx.coroutines.Job? = null
+    /** A crossfade's ending song is still being read from its file. */
+    val tailSounding: Boolean get() = fadingOut != null
     private var fadingOut: Engine? = null   // a crossfade's ending song, fading out in its own player
     private var crossTo: String? = null     // the song a crossfade is bringing in
 
@@ -599,6 +601,7 @@ object PlaybackCore {
         if (!Remote.active && repeat != "one") runCatching { TransitionPairs.queued(queue, index) }.getOrNull()?.let { queue = it; Music.saveState() }
         runCatching { AutoMono.check() }   // Songs excluded from Auto mono: this song may be one, or the last one was
         Music.heldTagsSoon()   // the song that was playing: its tag changes, once its file is free
+        DeletingSongs.switched()   // …or its file deleted, if you asked for that while it played
         // …and any other change that waited for it to finish (SafeWrite, lyrics), a moment after its file is let go
         Music.scope.launch { delay(2500); Music.bg({ SafeWrite.writeWaiting(Music.ctx); LyricsScan.writeHeld() }) }
         // A song you have yourself (a file or a download) plays from your copy, whatever list it came from (a queue

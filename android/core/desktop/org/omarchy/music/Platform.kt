@@ -40,6 +40,17 @@ fun Ctx.uriExists(uri: String): Boolean = File(pathOf(uri)).exists()
 /** Whether an address is surely gone (its file isn't there). */
 fun Ctx.uriMissing(uri: String): Boolean = !File(pathOf(uri)).exists()
 
+/** (blocking) A file of yours into the Recycle Bin (deleted where there is none). False: it's still there. */
+fun removeOwnFile(ctx: Ctx, uri: String): Boolean {
+    val f = File(pathOf(uri))
+    runCatching {
+        if (java.awt.Desktop.isDesktopSupported() && java.awt.Desktop.getDesktop().isSupported(java.awt.Desktop.Action.MOVE_TO_TRASH))
+            java.awt.Desktop.getDesktop().moveToTrash(f)
+        else f.delete()
+    }
+    return !f.exists()
+}
+
 fun Ctx.deleteUri(uri: String) { File(pathOf(uri)).delete() }
 
 /** (8.4.27) The PC is never on mobile data (mood scans of streamed songs go ahead). */

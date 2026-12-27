@@ -91,7 +91,10 @@ object MusicFolderRules {
      *  downloads that are there): the same name and lead artist ([looseKey]); else the same name with a leading track
      *  number or signs left out ([dupeNames]: "11 Ruby", "♡") by an artist they share; else, for a file that names no
      *  artist, the one song of yours of that name (none when two artists have a song of it). Null when there's none.
-     *  (9.0.4) Never another song of the same name: another album and another length ([StreamLibraryRules.fits]). */
+     *  (9.0.4) Never another song of the same name: another album and another length ([StreamLibraryRules.fits]).
+     *  (9.0.5) Else a file with no title in its tags, which the phone and the PC name each in its own way: "Jon Bellion -
+     *  Graveyard [DEMO]" on one is "Graveyard [DEMO]" on the other ([FileNameRules.withoutArtist]); and one that was read
+     *  as nothing but its artist's name is the one song of theirs named "… - Artist" that runs as long. */
     fun copyFinder(songs: List<Track>): (Track) -> Track? {
         val byKey = HashMap<Pair<String, String>, MutableList<Track>>()
         val byName = HashMap<String, MutableList<Track>>()
@@ -99,10 +102,17 @@ object MusicFolderRules {
             looseKey(s).takeIf { it.first.isNotEmpty() }?.let { byKey.getOrPut(it) { ArrayList(1) } += s }
             for (n in dupeNames(s)) byName.getOrPut(n) { ArrayList() } += s
         }
+        val byBare = HashMap<Pair<String, String>, MutableList<Track>>()
+        for (s in songs) FileNameRules.withoutArtist(s.title, s.artist)?.let { n -> byBare.getOrPut(looseKey(s.copy(title = n))) { ArrayList(1) } += s }
         fun artists(t: Track) = looseArtists(t.copy(artist = t.artist.replace(';', ','))) + looseKey(t).second
         fun best(l: List<Track>, t: Track) = l.getOrNull(StreamLibraryRules.which(StreamLibraryRules.copyOf(t), l.map { StreamLibraryRules.copyOf(it) }))
         return finder@{ t ->
             looseKey(t).takeIf { it.first.isNotEmpty() }?.let { k -> best(byKey[k].orEmpty().filter { it.id != t.id }, t)?.let { return@finder it } }
+            for (k in listOfNotNull(t, FileNameRules.withoutArtist(t.title, t.artist)?.let { t.copy(title = it) }).map { looseKey(it) }) if (k.first.isNotEmpty())
+                best((byBare[k].orEmpty() + byKey[k].orEmpty()).filter { it.id != t.id }, t)?.let { return@finder it }
+            if (t.duration > 0 && looseKey(t).let { (n, a) -> a.isNotEmpty() && n.removePrefix("the") == a })
+                byBare.filterKeys { it.second == looseKey(t).second }.values.flatten()
+                    .filter { it.id != t.id && kotlin.math.abs(it.duration - t.duration) <= FILE_LENGTH }.distinctBy { it.id }.singleOrNull()?.let { return@finder it }
             val named = dupeNames(t).flatMap { byName[it].orEmpty() }.filter { it.id != t.id && StreamLibraryRules.fits(it, t) }.distinctBy { it.id }
             if (named.isEmpty()) return@finder null
             if (noArtistNamed(t.artist)) {
@@ -114,10 +124,27 @@ object MusicFolderRules {
         }
     }
 
+    /** How close two devices' lengths of one file are (seconds): the PC counts whole seconds. */
+    private const val FILE_LENGTH = 1.5
+
     /** Whether so many of this device's song files in your lists are gone at once that it's more likely a folder isn't
      *  there for now (a memory card out, a drive not plugged in, the music not read yet) than songs you let go: then
      *  none is taken out of your lists or made a stream. */
     fun tooManyGone(gone: Int, files: Int): Boolean = gone > 25 && gone * 5 > files
+
+    /** The songs a list keeps (kept) whose tags have changed since: each as its file says now ([now]: your songs as they
+     *  are, by id), by id. A playlist kept a song's name and album from the day it was put in, so a song tagged anew
+     *  showed its old ones there, and no plays (they are counted under its album: Never played showed songs you play). */
+    fun retagged(kept: List<Track>, now: (String) -> Track?): Map<String, Track> {
+        val out = HashMap<String, Track>()
+        for (t in kept) {
+            if (t.id in out) continue
+            val n = now(t.id) ?: continue
+            if (n.title.isBlank() || (n.title == t.title && n.artist == t.artist && n.album == t.album)) continue
+            out[t.id] = n
+        }
+        return out
+    }
 
     fun goneText(linked: Int, streamed: Int, removed: Int): String = listOfNotNull(
         "$linked linked to your copies".takeIf { linked > 0 },

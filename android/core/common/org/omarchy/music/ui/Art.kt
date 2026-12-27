@@ -35,7 +35,10 @@ fun artModel(t: Track, px: Int = 226): Any? {
     if (t.thumb.isNotEmpty()) return pic(sizedThumb(t.thumb, px))
     // A song that isn't yours with no picture of its own (Last.fm's, a demo's): the cover looked up for it, else
     // its artist's picture (SongCovers), not the blank note.
-    if (t.file == null) org.omarchy.music.SongCovers.shown(t.title, t.artist).takeIf { it.isNotEmpty() }?.let { return pic(sizedThumb(it, px)) }
+    // (9.0.5) …and the other device's file, in a playlist synced from it: its cover can't be read here.
+    val theirs = t.isFile && !org.omarchy.music.FilesHere.here(t)
+    if (theirs) TopArt.tick   // (drawn again once it's found)
+    if (t.file == null || theirs) org.omarchy.music.SongCovers.shown(t.title, t.artist).takeIf { it.isNotEmpty() }?.let { return pic(sizedThumb(it, px)) }
     return t.file?.let { FileArt(it, old) }
 }
 

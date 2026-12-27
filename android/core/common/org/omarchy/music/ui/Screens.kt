@@ -1351,6 +1351,9 @@ private fun androidx.compose.foundation.lazy.LazyListScope.minePlaylist(ui: Ui, 
     // (its own songs and streaming ones: everything, only your music or only streaming, as its dropdown says)
     val sorted = Music.sortedPlaylist(ListFrom.filter("playlist", open.tracks), open.id)
     item {
+        // (9.0.5) songs whose file is only on the other device: their covers looked up, as for any song that streams
+        LaunchedEffect(open.id, Music.musicVersion) { TopArt.lookUp { open.tracks.filter { it.isFile && it.thumb.isEmpty() && !org.omarchy.music.FilesHere.here(it) }
+            .map { it.copy(source = "lastfm", file = null) } } }
         ListActions(FavShown.only(playlistFavKey(open.id), sorted), onDj = { ui.djFrom(Dj.From("playlist", id = open.id)) }, extra = listOfNotNull(
             // Its own order (the Order sort), put the way you want: drag the songs
             ("Rearrange songs" to { Music.pickPlaylistSort("order", open.id); ui.rearrange = RearrangeWhat.Songs(open.id) }).takeIf { open.tracks.size > 1 },

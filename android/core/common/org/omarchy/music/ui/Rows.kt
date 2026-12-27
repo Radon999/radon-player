@@ -440,7 +440,7 @@ internal fun downloadingIds(): Set<String> {
 }
 
 /** Whether a song (as [Music.localOf] gives it) is on this device, a file of yours or a download; if not it plays as a stream. */
-fun onThisDevice(own: Track): Boolean = own.isFile || Music.lib.has(own.id)
+fun onThisDevice(own: Track): Boolean = org.omarchy.music.FilesHere.here(own)
 
 /** A download's mark: its kind and, for FLAC, its bit depth from its quality ("24-bit/96 kHz"): "FLAC 24", "M4A". */
 fun formatBadge(format: String, quality: String): String? {

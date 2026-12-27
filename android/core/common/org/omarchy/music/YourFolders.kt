@@ -45,7 +45,9 @@ object YourFolders {
                 if (err == null) toast(ScanSummaryRules.text(ScanSummaryRules.found(was, words(local.files)), local.files.size, off))
             }
             adoptFiles()
+            followTags()   // songs tagged anew: your playlists show them as they are now
             tidyGone()   // songs you moved: your playlists follow them; songs gone for good: out of them
+            DeletingSongs.switched()   // a song deleted while it played, the app closed before it could go
             StreamInstead.run()   // songs you deleted to stream instead, not found yet
             YourPlaylists.localFirst()   // streaming songs in your playlists that you have: your own files in their place
             Music.accountsVersion++
@@ -232,25 +234,48 @@ object YourFolders {
 
     /** After a backup from the other device: its song files in your queue, playlists and favorites become the same
      *  songs of yours here, once this device has read its folders (until none are left to find). */
-    private fun adoptFiles() {
+    internal fun adoptFiles() {
         if (!Prefs.on("adopt_files") || local.files.isEmpty()) return
         val android = platformName == "android"
         val windows = System.getProperty("os.name").orEmpty().startsWith("Windows")
         val find = copyFinder()
         var found = 0
         var left = 0
+        var renamed = false
         fun fix(t: Track): Track {
             // (a Linux PC's /home/… is the other device's on the phone too: BackupMerge.fileHere took it for the phone's)
             if (!t.isFile || MusicFolderRules.thisDevices(t.file ?: return t, android, windows)) return t
-            val h = find(t) ?: run { left++; return t }
+            // (9.0.5) the PC may have called it by its artist's name alone ("Song - Artist.mp3"): as its file's name says
+            val said = FileNameRules.title(t.file.orEmpty().replace('\\', '/').substringAfterLast('/').substringBeforeLast('.'), t.title, t.artist)
+            val named = if (said == t.title) t else t.copy(title = said)
+            val h = find(named) ?: find(t) ?: run { left++; if (named !== t) renamed = true; return named }
             found++
             return h.slim().copy(queued = t.queued)
         }
         Music.queue = Music.queue.map(::fix)
         lists.remap(::fix)
         favorites.remap(::fix)
-        if (found > 0) { Music.saveState(); Music.musicVersion++; toast(MusicFolderRules.matchedText(found)) }
+        if (found > 0 || renamed) { Music.saveState(); Music.musicVersion++ }
+        if (found > 0) toast(MusicFolderRules.matchedText(found))
         if (left == 0) Prefs.set("adopt_files", false)
+    }
+
+    private var tagsBusy = false
+    /** (after your folders are read) Your files in your playlists whose tags changed since they were put in: shown there as
+     *  they are now ([MusicFolderRules.retagged]). Not a change to the playlist itself: nothing to sync. */
+    internal fun followTags() {
+        if (tagsBusy || local.files.isEmpty()) return
+        val kept = lists.items.flatMap { it.tracks }.filter { it.isFile }
+        if (kept.isEmpty()) return
+        tagsBusy = true
+        val mine = local.files
+        Music.bg({ val byId = mine.associateBy { it.id }; MusicFolderRules.retagged(kept) { byId[it] } }) { now, _ ->
+            tagsBusy = false
+            if (now.isNullOrEmpty()) return@bg
+            lists.retitle(now.keys) { x -> now[x.id]?.let { n -> x.copy(title = n.title, artist = n.artist, album = n.album,
+                duration = if (n.duration > 0) n.duration else x.duration) } ?: x }
+            Music.musicVersion++
+        }
     }
 
     /** A song file that isn't on this device (from the other one's backup, or since gone) in the queue: the same

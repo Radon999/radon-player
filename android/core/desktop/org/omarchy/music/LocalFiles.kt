@@ -79,7 +79,7 @@ class LocalFiles(private val ctx: Ctx) {
                 where[path] = shown(f.parentFile)
                 if (s.genre.isNotEmpty()) genre[path] = s.genre
                 if (s.albumArtist.isNotEmpty() || s.track > 0 || s.disc > 0) extra[path] = SongExtra(s.albumArtist, s.track, s.disc)
-                out += Track(id = "f" + path.hashCode().toUInt().toString(16), source = "file", title = s.title, artist = s.artist,
+                out += Track(id = "f" + path.hashCode().toUInt().toString(16), source = "file", title = FileNameRules.title(f.nameWithoutExtension, s.title, s.artist), artist = s.artist,
                     album = s.album, duration = s.duration, file = path, added = s.added)
             }
         }
@@ -99,7 +99,7 @@ class LocalFiles(private val ctx: Ctx) {
         val f = File(path).takeIf { it.isFile && it.extension.lowercase() in AUDIO } ?: return null
         files.firstOrNull { it.file == f.path }?.let { return it }
         val s = read(f, f.lastModified(), now())
-        return Track(id = "f" + f.path.hashCode().toUInt().toString(16), source = "file", title = s.title, artist = s.artist,
+        return Track(id = "f" + f.path.hashCode().toUInt().toString(16), source = "file", title = FileNameRules.title(f.nameWithoutExtension, s.title, s.artist), artist = s.artist,
             album = s.album, duration = s.duration, file = f.path, added = s.added)
     }
 
