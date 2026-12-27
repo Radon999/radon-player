@@ -1,0 +1,4 @@
+v9.1.5
+Radon Player 9.1.5: Friendship and Romantic on one song, when you pick both
+
+- **Friendship and Romantic together:** a few songs fit both. Tick both on a song and it keeps both, everywhere you can set moods; the Mood quiz used to untick one when you ticked the other, and moods read back from a file or an older backup could lose the second one. The scan still gives a song only one of the two, whichever its words say more.
