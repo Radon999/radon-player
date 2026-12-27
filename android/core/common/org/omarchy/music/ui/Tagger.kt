@@ -12,7 +12,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -91,7 +96,10 @@ fun TaggerSheet(ui: Ui, tracks: List<Track>) {
             horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf("tags" to "Tags", "cover" to "Cover", "info" to "Info", "lyrics" to "Lyrics", "tab" to "Tab").forEach { (k, l) -> Chip(l, tab == k) { tab = k } }
         }
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).navigationBarsPadding().padding(bottom = 24.dp),
+        // (9.1) a tap beside the boxes leaves the one being typed in, and its list of names goes
+        val focus = androidx.compose.ui.platform.LocalFocusManager.current
+        Column(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { focus.clearFocus() } }
+            .verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).navigationBarsPadding().padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(if (n == 1) tracks[0].title else "$n songs", style = T.title, modifier = Modifier.padding(top = 6.dp))
             if (n == 1) Text(listOf(tracks[0].artist, tracks[0].album).filter { it.isNotEmpty() }.joinToString(" · "), style = T.sub)
@@ -123,7 +131,8 @@ fun TaggerSheet(ui: Ui, tracks: List<Track>) {
 /** The names to suggest in the Tagger: (artists, albums) of your songs. */
 private fun suggestNames(): Pair<List<String>, List<String>> {
     val songs = runCatching { Music.mySongs() }.getOrDefault(emptyList())
-    val artists = songs.flatMap { org.omarchy.music.ownArtists(it.artist) + listOf(it.artist).filter { a -> "," !in a } }
+    // (each artist of a song by several, by themselves: "Juice WRLD, Seezyn" isn't a name to pick)
+    val artists = songs.flatMap { s -> org.omarchy.music.creditPieces(s.artist).let { p -> p.flatMap { org.omarchy.music.ownArtists(it) } + p } }
     return artists.filter { it.isNotBlank() }.distinctBy { org.omarchy.music.norm(it) } to
         songs.map { it.album }.filter { it.isNotBlank() }.distinctBy { org.omarchy.music.norm(it) }
 }
@@ -159,20 +168,24 @@ private fun TaggerTags(ui: Ui, tracks: List<Track>) {
     if (h == null) { Text("Reading the tags…", style = T.sub); return }
     if (songs.size < tracks.size) Text("${tracks.size - songs.size} of the songs ${if (onPhone) "aren't downloads of the app's" else "have no file that can be changed"}: they're left out.", style = T.sub)
     val names = remember { suggestNames() }
+    // (9.1, the owner's) the box whose names are listed: the one being typed in, till one is picked or it is left
+    var listFor by remember { mutableStateOf("") }
     Tags.FIELDS.forEach { (k, label) ->
         Text(label, style = T.sub, modifier = Modifier.padding(top = 2.dp))
-        Field(typed[k] ?: saved[k] ?: h[k] ?: "", if (saved[k] == null && h.containsKey(k) && h[k] == null) "Several (left as they are)" else "") { typed[k] = it }
+        Box(Modifier.onFocusChanged { if (!it.hasFocus && listFor == k) listFor = "" }) { Field(typed[k] ?: saved[k] ?: h[k] ?: "", if (saved[k] == null && h.containsKey(k) && h[k] == null) "Several (left as they are)" else "") { typed[k] = it; listFor = k } }
         // Artist, Album artist, Album: yours that match what you type, under it; a tap fills it in
         val pool = when (k) { "artist", "albumartist" -> names.first; "album" -> names.second; else -> null }
         val q = typed[k]
-        if (pool != null && !q.isNullOrBlank()) {
+        if (pool != null && listFor == k && !q.isNullOrBlank()) {
             val before = if (k == "artist") Regex("^(.*(?:,|\\s&)\\s*)[^,&]*$").find(q)?.groupValues?.get(1).orEmpty() else ""
             val part = org.omarchy.music.norm(q.removePrefix(before).trim())
             val hits = if (part.isEmpty()) emptyList() else pool.filter { part in org.omarchy.music.norm(it) && org.omarchy.music.norm(it) != org.omarchy.music.norm(q) }
                 .sortedWith(compareBy({ n -> org.omarchy.music.norm(n).let { if (it.startsWith(part)) 0 else if (it.split(" ").any { w -> w.startsWith(part) }) 1 else 2 } },
                     { org.omarchy.music.norm(it) })).take(6)
             hits.forEach { n ->
-                Text(n, style = T.body, modifier = Modifier.fillMaxWidth().clickable { typed[k] = before + n }.padding(horizontal = 12.dp, vertical = 8.dp))
+                Text(n, style = T.body, modifier = Modifier.fillMaxWidth()
+                    .focusProperties { canFocus = false }   // (a press on a name mustn't leave the box first: the list would go from under it)
+                    .clickable { typed[k] = before + n; listFor = "" }.padding(horizontal = 12.dp, vertical = 8.dp))
             }
         }
         if (k == "tracknumber") TaggerMood(tracks)   // Mood: right under Track, like the other fields
