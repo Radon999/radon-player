@@ -58,7 +58,7 @@ object Copies {
         if (e.file.isEmpty() || !runCatching { Music.ctx.uriMissing(e.file) }.getOrDefault(false)) return
         val found = runCatching { mySongs() }.getOrDefault(emptyList()).firstOrNull { s ->
             val f = s.file
-            s.isFile && f != null && f != e.file && CopyRules.sameSong(s.title, s.artist, e.title, e.artist) &&
+            s.isFile && f != null && f != e.file && CopyRules.sameSong(s.title, s.artist, e.title, e.artist) && StreamLibraryRules.fits(s, e.track()) &&
                 !runCatching { Music.ctx.uriMissing(f) }.getOrDefault(true)
         }
         if (found != null) lib.update(e.id) { it.copy(file = found.file!!, album = found.album.ifEmpty { it.album }) }
@@ -76,7 +76,9 @@ object Copies {
     }
 
     /** Your songs on the phone that are likely t (close is enough: it's asked about), t itself left out. */
-    fun copiesOf(t: Track): List<Track> = copyPool(t).filter { it.id != t.id && maybeSame(t, it) && (it.isFile || lib.has(it.id)) }
+    fun copiesOf(t: Track): List<Track> = copyPool(t).filter { it.id != t.id && maybeSame(t, it) &&
+        // (9.0.4) never another song of the very same name (with Replace it would be deleted for this one)
+        (!CopyRules.sameSong(t.title, t.artist, it.title, it.artist) || StreamLibraryRules.fits(it, t)) && (it.isFile || lib.has(it.id)) }
 
     /** Whether a song may be saved without asking (Keep, or a service's sync): yes unless you have it
      *  already and Copies says Ask (then it streams; Download asks). With Replace, your copy goes once it's in. */

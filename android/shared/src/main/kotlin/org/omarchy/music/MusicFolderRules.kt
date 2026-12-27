@@ -90,18 +90,20 @@ object MusicFolderRules {
     /** Finds your copy of a song whose file is gone (moved, renamed, tagged anew), among songs (your files and
      *  downloads that are there): the same name and lead artist ([looseKey]); else the same name with a leading track
      *  number or signs left out ([dupeNames]: "11 Ruby", "♡") by an artist they share; else, for a file that names no
-     *  artist, the one song of yours of that name (none when two artists have a song of it). Null when there's none. */
+     *  artist, the one song of yours of that name (none when two artists have a song of it). Null when there's none.
+     *  (9.0.4) Never another song of the same name: another album and another length ([StreamLibraryRules.fits]). */
     fun copyFinder(songs: List<Track>): (Track) -> Track? {
-        val byKey = HashMap<Pair<String, String>, Track>()
+        val byKey = HashMap<Pair<String, String>, MutableList<Track>>()
         val byName = HashMap<String, MutableList<Track>>()
         for (s in songs) {
-            looseKey(s).takeIf { it.first.isNotEmpty() }?.let { byKey.putIfAbsent(it, s) }
+            looseKey(s).takeIf { it.first.isNotEmpty() }?.let { byKey.getOrPut(it) { ArrayList(1) } += s }
             for (n in dupeNames(s)) byName.getOrPut(n) { ArrayList() } += s
         }
         fun artists(t: Track) = looseArtists(t.copy(artist = t.artist.replace(';', ','))) + looseKey(t).second
+        fun best(l: List<Track>, t: Track) = l.getOrNull(StreamLibraryRules.which(StreamLibraryRules.copyOf(t), l.map { StreamLibraryRules.copyOf(it) }))
         return finder@{ t ->
-            looseKey(t).takeIf { it.first.isNotEmpty() }?.let { k -> byKey[k]?.takeIf { it.id != t.id }?.let { return@finder it } }
-            val named = dupeNames(t).flatMap { byName[it].orEmpty() }.filter { it.id != t.id }.distinctBy { it.id }
+            looseKey(t).takeIf { it.first.isNotEmpty() }?.let { k -> best(byKey[k].orEmpty().filter { it.id != t.id }, t)?.let { return@finder it } }
+            val named = dupeNames(t).flatMap { byName[it].orEmpty() }.filter { it.id != t.id && StreamLibraryRules.fits(it, t) }.distinctBy { it.id }
             if (named.isEmpty()) return@finder null
             if (noArtistNamed(t.artist)) {
                 val leads = named.filter { !noArtistNamed(it.artist) }.ifEmpty { named }

@@ -57,7 +57,7 @@ object MoodExampleRules {
     fun albumPart(album: String): String = PlaysApart.albumKey(album).ifEmpty { album.trim().lowercase() }.ifEmpty { "-" }
 
     /** How far apart (seconds) two copies on different albums may be and still be one recording (a single and its album's). */
-    const val SAME_LENGTH = 2.0
+    const val SAME_LENGTH = 4.0   // (as MoodBackup: two services, or a phone and a PC, give one song's length a bit apart)
 
     /** (9.0.4, the owner's: marking one "Clouds" by Imagine Dragons marked the other too) Which example is a song's: the
      *  one made on its album; else the newest of the ones for any copy (from before albums were kept) and the ones made

@@ -96,4 +96,28 @@ class YourCopiesTest {
         assertEquals("svc-live", Music.localOf(Track("svc-live", "ytm", "Stage Song (Live)", "Stage Band")).id)
         assertEquals("another artist's song of the same name", "svc-other", Music.localOf(Track("svc-other", "ytm", "Stage Song", "Someone Else")).id)
     }
+
+    /** (9.0.4, the owner's) Your copy always comes first, but one song isn't taken for another of the same name: only when
+     *  both the album and the length are known, and both are another. */
+    @Test fun yourCopyComesFirstButNotForAnotherSongOfItsName() = withSaved(
+        saved("clouds", "Clouds", "Two Clouds Band", "First Songs EP", "flac").copy(duration = 251.0)) {
+        fun service(id: String, album: String, secs: Double) = Track(id, "td", "Clouds", "Two Clouds Band", album, secs)
+        assertEquals("the same album", "copies-clouds", Music.localOf(service("s1", "First Songs EP", 240.0)).id)
+        assertEquals("another album, the same length", "copies-clouds", Music.localOf(service("s2", "Best Of", 253.0)).id)
+        assertEquals("no album said", "copies-clouds", Music.localOf(service("s3", "", 198.0)).id)
+        assertEquals("no length said", "copies-clouds", Music.localOf(service("s4", "Later Sessions", 0.0)).id)
+        val other = service("s5", "Later Sessions", 198.0)
+        assertEquals("the other song plays as itself", "s5", Music.localOf(other).id)
+        assertEquals("and is shown as itself", "s5", Music.mineOf(other).id)
+        assertEquals("on its artist's page too", "s5", Music.yourCopies(listOf(other)).single().id)
+        assertEquals("and can be downloaded", null, Copies.ownCopy(other))
+        // starred on its own, and put in the library beside your file
+        val added = Prefs.text(StreamLibraryRules.PREF)
+        try {
+            Harness.ui { Music.favorites.set(listOf(other), true); Music.musicVersion++ }
+            assertTrue(Music.favorites.has(other)); assertTrue(!Music.favorites.has(Music.mySongs().first { it.id == "copies-clouds" }))
+            assertTrue(StreamLibrary.inLibrary(other)); assertTrue(StreamLibrary.songs().any { it.id == "s5" })
+            assertEquals("s5", YourCopies.moodSong(other)?.id)
+        } finally { Prefs.setText(StreamLibraryRules.PREF, added); Harness.ui { Music.favorites.set(listOf(other), false); Music.musicVersion++ } }
+    }
 }

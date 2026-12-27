@@ -118,16 +118,33 @@ private fun songId(t: Track) = songKey(t).let { "${it.first}|${it.second}" }
 data class Fav(val track: Track, val added: Double = 0.0)
 
 /** The songs you starred, kept by song (the same song from any service is one favorite): the
- *  Favorites and Not favorited lists. The desktop's favorites.json. */
+ *  Favorites and Not favorited lists. The desktop's favorites.json. (9.0.4, the owner's) Two songs of one name by one
+ *  artist are two: the second one starred has its album in its key ([FavoriteRules]). */
 class Favorites(private val file: File) {
     private val items = readMap(file, Fav.serializer())
+    @Volatile private var more: Map<String, List<String>> = others()   // name and artist: the keys with an album
+    private fun others() = items.keys.filter { FavoriteRules.MARK in it }.groupBy { it.substringBefore(FavoriteRules.MARK) }
 
-    fun has(t: Track) = songId(t) in items
+    /** The key a song is starred under, or would be. */
+    private fun keyOf(t: Track): String {
+        val base = songId(t)
+        val keys = (if (base in items) listOf(base) else emptyList()) + more[base].orEmpty()
+        if (keys.isEmpty()) return base
+        val c = StreamLibraryRules.copyOf(t)
+        return keys.getOrNull(StreamLibraryRules.which(c, keys.map { k -> items[k]?.let { StreamLibraryRules.copyOf(it.track) } ?: StreamLibraryRules.Copy() }))
+            ?: if (base in items) StreamLibraryRules.apart(base, c) else base
+    }
+
+    fun has(t: Track) = keyOf(t) in items
     val size get() = items.size
 
     @Synchronized
     fun set(tracks: List<Track>, on: Boolean) {
-        for (t in tracks) if (on) items.putIfAbsent(songId(t), Fav(t.slim(), now())) else items.remove(songId(t))
+        for (t in tracks) {
+            val k = keyOf(t)
+            if (on) items.putIfAbsent(k, Fav(t.slim(), now())) else items.remove(k)
+            if (FavoriteRules.MARK in k) more = others()
+        }
         writeAtomic(file, JSON.encodeToString(MapSerializer(String.serializer(), Fav.serializer()), items))
     }
 

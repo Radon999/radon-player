@@ -39,6 +39,17 @@ object StreamLibraryRules {
         kotlin.math.abs(a.length - b.length) <= MoodExampleRules.SAME_LENGTH
     fun same(a: Track, b: Track): Boolean = key(a) == key(b) && same(copyOf(a), copyOf(b))
 
+    /** (9.0.4, the owner's: your own copy always first, but never one "Clouds" for the other) Whether a song of yours may
+     *  stand for t, the two already found to have one name and artist: not when it's surely another song ([same]). */
+    fun fits(yours: Track, t: Track): Boolean = same(copyOf(yours), copyOf(t))
+
+    /** Which of these a copy is: the one on its album first, else the first it can't be told from; -1: none. */
+    fun which(c: Copy, all: List<Copy>): Int = (if (c.album.isBlank()) -1 else all.indexOfFirst { MoodExampleRules.sameAlbum(it.album, c.album) })
+        .let { i -> if (i >= 0) i else all.indexOfFirst { same(it, c) } }
+
+    /** What sets a second song of one name apart in a key kept by name and artist. */
+    fun apart(base: String, c: Copy) = base + "\u0001" + MoodExampleRules.albumPart(c.album)
+
     /** Songs, each once ([same]): the first of each is the one kept. */
     class Songs(tracks: List<Track> = emptyList()) {
         private val by = HashMap<String, MutableList<Track>>()
@@ -56,15 +67,14 @@ object StreamLibraryRules {
     /** (9.0.4) The key a copy's moods are kept by, base ([moodKey]) being the song's own: that one belongs to the copy it
      *  was first used for (owner; null: nobody yet); another song of the same name has its album added. */
     fun moodKeyFor(base: String, c: Copy, owner: Copy?): String =
-        if (owner == null || same(c, owner)) base else base + "\u0001" + MoodExampleRules.albumPart(c.album)
+        if (owner == null || same(c, owner)) base else apart(base, c)
 
     /** The key a song of the library's moods are kept by (null: it isn't in it). owner: the copy a base key belongs to. */
     fun moodKeyIn(t: Track, library: Songs, owner: (String) -> Copy?): String? {
         val k = key(t); val c = copyOf(t)
         val all = library.of(k)
         // (its own album's first: one that says its album but not its length is still the right one of the two)
-        val mine = (if (c.album.isBlank()) null else all.firstOrNull { MoodExampleRules.sameAlbum(it.album, c.album) })
-            ?: all.firstOrNull { same(copyOf(it), c) } ?: return null
+        val mine = all.getOrNull(which(c, all.map { copyOf(it) })) ?: return null
         val base = MOOD_KEY + k
         return moodKeyFor(base, copyOf(mine), owner(base) ?: copyOf(all[0]))
     }

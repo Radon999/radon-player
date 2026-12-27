@@ -103,7 +103,9 @@ object YourCopies {
         // length or format) or from before its tags changed: the file's own record is what is shown, with the marks
         // the list gave it. (Handing back the kept one left a WAV, whose cover isn't inside the file, with no cover.)
         if (!t.file.isNullOrEmpty()) copies.firstOrNull { it.file == t.file }?.let { same -> return asKept(same, t) }
-        return bestCopy(copies, t.album)
+        // (9.0.4, the owner's) your copy always, unless it's surely another song of that name: another album and another length
+        val fit = copies.filter { StreamLibraryRules.fits(it, t) }
+        return if (fit.isEmpty()) t else bestCopy(fit, t.album)
     }
 
     /** The copy of a song to play and show: the song itself when it's yours (a file or a download), else your own copy
@@ -310,7 +312,7 @@ object YourCopies {
         fun yours(t: Track) = t.isFile || t.file != null || lib.has(t.id)
         return tracks.map { t ->
             if (yours(t)) t
-            else fmSong(t.title, t.artist, t.thumb, mine, t.album, sameArtistOnly = true).takeIf { yours(it) }?.copy(plays = t.plays) ?: t
+            else fmSong(t.title, t.artist, t.thumb, mine, t.album, sameArtistOnly = true).takeIf { yours(it) && StreamLibraryRules.fits(it, t) }?.copy(plays = t.plays) ?: t
         }
     }
 }

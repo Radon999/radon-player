@@ -2,10 +2,13 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
-## 9.0.4: Two songs with the same name each have their own moods (Android, Windows and Linux)
+## 9.0.4: Two songs with the same name are two songs: moods, favorites and playing (Android, Windows and Linux)
 
 - **Mood is right / wrong goes by the album too:** with two different songs of one name by one artist, marking one no longer marks the other. The same recording on a single, a compilation or another edition still counts as one song.
 - **Streaming songs too:** two streaming songs of one name are now both in your library, each with its own moods, and taking one out leaves the other. The same song from Tidal and YouTube Music is still one. Queued mood edits now works for streaming songs as well.
+- **Favorites too:** adding one of two same-named songs to your favorites no longer adds the other, on this device or after a sync. If you had one of them in your favorites, only that one still is.
+- **Your own copy still comes first,** but it no longer plays in place of a different song with the same name. The app only calls them different when both the album and the length are known and neither matches.
+- **Deleting one never puts the other in its place** in your playlists, and a playlist that has both keeps both after a sync.
 - **Every mood example you made is kept:** the ones from before still count for every copy of their song. Mark one of two same-named songs again and only that one changes; the other keeps what it had.
 - **The album is shown** under each song in Mood is right / wrong, and in Queued mood edits, which now also keeps two songs of one name apart.
 

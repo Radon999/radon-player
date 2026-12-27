@@ -195,7 +195,9 @@ sealed class Rule {
     }
     /** A list of items, each found by key (playlists by id, songs by title and artist): as [ByKey], in order. newFirst:
      *  the other side's new ones go first (pins, newest first), else last. */
-    class ById(val key: (JsonObject) -> String, val child: Rule = Value, val newFirst: Boolean = false) : Rule()
+    class ById(val key: (JsonObject) -> String, val child: Rule = Value, val newFirst: Boolean = false,
+               /** Items of one key that are surely two things ([StreamLibraryRules.same]: two songs of one name) stay two. */
+               val copy: ((JsonObject) -> StreamLibraryRules.Copy)? = null) : Rule()
     /** A list of plain values, as a set (the never-show-again lists). */
     object Bag : Rule()
     /** A text of one item a line, as a set (the artists you follow, your favorite artists): each line added on either
@@ -222,7 +224,7 @@ object SyncMerge {
 
     /** Each file's rule. */
     val RULES: Map<String, Rule> = mapOf(
-        "playlists.json" to Rule.ById({ it["id"].str ?: "" }, Rule.Fields(mapOf("tracks" to Rule.ById(::playlistSong, Rule.Own)), ts = "updated")),
+        "playlists.json" to Rule.ById({ it["id"].str ?: "" }, Rule.Fields(mapOf("tracks" to Rule.ById(::playlistSong, Rule.Own, copy = { StreamLibraryRules.Copy(it["album"].str.orEmpty().trim(), it["duration"].dbl ?: 0.0) })), ts = "updated")),
         "playlist-folders.json" to Rule.ById({ it["id"].str ?: "" }, Rule.Fields(mapOf("playlists" to
             Rule.ById({ "${it["kind"].str}:${it["source"].str ?: ""}:${it["id"].str}" })))),
         "favorites.json" to Rule.ByKey(Rule.Fields(mapOf("track" to Rule.Own))),
@@ -268,6 +270,11 @@ object SyncMerge {
         for ((name, rule) in RULES) {
             val l = local[name] ?: continue
             val r = remote[name] ?: continue
+            if (name == "favorites.json" && l is JsonObject && r is JsonObject) {
+                val (b, mine, theirs) = FavoriteRules.aligned(base?.get(name) as? JsonObject, l, r)
+                out[name] = m.merge(rule, b, mine, theirs, null) ?: JsonObject(emptyMap())
+                continue
+            }
             out[name] = m.merge(rule, base?.get(name), l, r, null) ?: JsonObject(emptyMap())
         }
         return out
@@ -326,7 +333,9 @@ object SyncMerge {
         }
 
         fun byId(rule: Rule.ById, b: JsonArray?, l: JsonArray?, r: JsonArray?, newer: Boolean?): JsonArray {
-            val lm = keyed(rule, l); val rm = keyed(rule, r); val bm = keyed(rule, b)
+            // (9.0.4) two songs of one name in a playlist, told apart the same way on all three sides
+            val seen = HashMap<String, MutableList<StreamLibraryRules.Copy>>()
+            val lm = keyed(rule, l, seen); val rm = keyed(rule, r, seen); val bm = keyed(rule, b, seen)
             val merged = LinkedHashMap<String, JsonElement>()
             for (k in (lm.keys + rm.keys)) {
                 val lv = lm[k]; val rv = rm[k]; val bv = bm[k]
@@ -346,11 +355,16 @@ object SyncMerge {
             return JsonArray((if (rule.newFirst) added + main else main + added).map { merged[it]!! })
         }
 
-        private fun keyed(rule: Rule.ById, a: JsonArray?): LinkedHashMap<String, JsonElement> {
+        private fun keyed(rule: Rule.ById, a: JsonArray?, seen: MutableMap<String, MutableList<StreamLibraryRules.Copy>>): LinkedHashMap<String, JsonElement> {
             val out = LinkedHashMap<String, JsonElement>()
             for (e in a.orEmpty()) {
                 val o = e as? JsonObject ?: continue
-                val k0 = rule.key(o)
+                val k0 = rule.key(o).let { k ->
+                    val c = rule.copy?.invoke(o) ?: return@let k
+                    val all = seen.getOrPut(k) { ArrayList(1) }
+                    val i = StreamLibraryRules.which(c, all).let { i -> if (i >= 0) i else { all += c; all.size - 1 } }
+                    if (i == 0) k else "$k\u0001$i"
+                }
                 var k = k0; var n = 2
                 while (k in out) k = "$k0#${n++}"   // the same song twice in a playlist stays twice
                 out[k] = o

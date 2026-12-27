@@ -403,11 +403,11 @@ object Music {
     /** Every song in your library, for the DJ: your own files, your downloads and the songs you saved, and every song
      *  in your playlists (streams too), each once. */
     fun librarySongs(): List<Track> {
-        val seen = HashSet<Pair<String, String>>()
-        val mine = mySongs().filter { seen.add(songKey(it)) }
-        val listed = runCatching { lists.all().flatMap { it.tracks } }.getOrDefault(emptyList()).filter { seen.add(songKey(it)) }
+        val seen = StreamLibraryRules.Songs()   // (9.0.4: two songs of one name are two)
+        val mine = mySongs().filter { seen.add(it) }
+        val listed = runCatching { lists.all().flatMap { it.tracks } }.getOrDefault(emptyList()).filter { seen.add(it) }
         // (8.4.27, the owner's) and the streamed songs of your library: favorites and Add to My Library too
-        val streamed = runCatching { StreamLibrary.songs() }.getOrDefault(emptyList()).filter { seen.add(songKey(it)) }
+        val streamed = runCatching { StreamLibrary.songs() }.getOrDefault(emptyList()).filter { seen.add(it) }
         return mine + localsOf(listed) + streamed
     }
 
