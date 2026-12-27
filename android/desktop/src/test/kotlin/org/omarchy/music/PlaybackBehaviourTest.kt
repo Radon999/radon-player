@@ -90,7 +90,7 @@ class PlaybackBehaviourTest {
     private fun until(what: String, ms: Long = 8000, ok: () -> Boolean) {
         val end = System.currentTimeMillis() + ms
         while (System.currentTimeMillis() < end) { if (ok()) return; Thread.sleep(25) }
-        throw AssertionError("waited ${ms / 1000} s for: $what (loaded: ${engine.loads.map { it.id }}, index ${Music.index}, at ${engine.positionMs} ms)")
+        throw AssertionError("waited ${ms / 1000} s for: $what (loaded: ${engine.loads.map { it.id }}, index ${Music.index}, at ${engine.positionMs} ms, heard ${PlaybackCore.heardOfThis} s)")
     }
 
     private fun files(tag: String, n: Int = 3, album: String = ""): List<Track> {
@@ -399,14 +399,17 @@ class PlaybackBehaviourTest {
         val songs = start("skips")
         fun skips(t: Track) = Music.songStats.rows().firstOrNull { it.first.title == t.title }?.second ?: 0
         engine.durationMs = 200_000
-        until("a couple of seconds of the first heard") { engine.positionMs >= 2000 && ui { Music.position >= 1.5 } }   // (counted by the app too, on a slow computer)
+        // (9.1.5) The app frozen for two seconds, as a busy computer does: its clock takes that for a jump along the song,
+        // not for listening, so where the song is says nothing of what was heard. Next pressed then was no skip, and
+        // these checks failed now and then: they wait for what a skip goes by.
+        ui { Thread.sleep(2000) }
+        until("a second and a half of the first heard") { ui { PlaybackCore.heardOfThis >= 1.5 } }
         ui { Music.next() }
         until("the second song loaded") { engine.loads.lastOrNull()?.id == songs[1].id }
         until("the first counted as skipped") { skips(songs[0]) == 1 }
         // The second: left a second before its end
         engine.durationMs = 200_000
-        val from = engine.positionMs
-        until("a couple of seconds of the second heard") { engine.positionMs >= from + 2000 }
+        until("a second and a half of the second heard") { ui { PlaybackCore.heardOfThis >= 1.5 } }
         engine.positionMs = 199_000
         ui { Music.position = 199.0; Music.next() }
         until("the third song loaded") { engine.loads.lastOrNull()?.id == songs[2].id }
@@ -419,7 +422,7 @@ class PlaybackBehaviourTest {
     @Test fun goingBackToTheSongBeforeIsNotASkip() {
         val songs = start("back-skip", at = 1)
         engine.durationMs = 200_000
-        until("a couple of seconds heard") { engine.positionMs >= 2000 && ui { Music.position >= 1.5 } }
+        until("a second and a half heard") { ui { PlaybackCore.heardOfThis >= 1.5 } }
         ui { Music.previous() }
         until("the song before loaded") { engine.loads.lastOrNull()?.id == songs[0].id }
         Thread.sleep(800)   // (a skip would have been written by now)

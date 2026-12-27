@@ -383,6 +383,8 @@ object PlaybackCore {
     private class Listen(val id: String, val track: Track, var played: Double = 0.0, var counted: Boolean = false,
                          var sent: Boolean = true, val start: Double = now())
     private var listen: Listen? = null
+    /** Seconds of the song playing that were really heard (a jump along it isn't): what a play and a skip go by. */
+    val heardOfThis: Double get() = listen?.played ?: 0.0
 
     private fun beginListen(t: Track) {
         listen = Listen(t.id, t, sent = !LastFm.connected)
