@@ -1,3 +1,3 @@
 SIMPLISTIC PHONE: settings put in: 1
-SIMPLISTIC PHONE: the app says: paused 0.00 0.00		4 songs · its windows: 1
-SIMPLISTIC PHONE: 4 pictures, 0 left out
+SIMPLISTIC PHONE: the app says: paused 0.00 0.00		100 songs · its windows: 1
+SIMPLISTIC PHONE: 100 pictures, 0 left out
