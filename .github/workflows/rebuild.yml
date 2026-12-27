@@ -480,7 +480,12 @@ jobs:
           echo "$GITHUB_SHA" > jars/COMMIT; ls -la jars
           git add -A
           git -c user.name=Radon999 -c user.email=Radon999@users.noreply.github.com commit -qm "ci: rebuild result for ${GITHUB_SHA::7}" || true
-          git push -q origin rebuild-ci || true
+          # (a release's builds write there too: put on top of theirs and sent again, or this result is lost)
+          for n in 1 2 3 4 5; do
+            git push -q origin rebuild-ci && break
+            sleep $((n * 2)); git fetch -q origin rebuild-ci
+            git -c user.name=Radon999 -c user.email=Radon999@users.noreply.github.com rebase -q FETCH_HEAD || { git rebase --abort; break; }
+          done || true
   # The PC app on Windows: the same tests of the app's logic, and the installer built (not published). After the Linux
   # job, so the two don't write to rebuild-ci at once.
   windows:
@@ -537,4 +542,9 @@ jobs:
           cp "$here/result-windows.txt" result-windows.txt
           git add -A
           git -c user.name=Radon999 -c user.email=Radon999@users.noreply.github.com commit -qm "ci: rebuild result (Windows) for ${GITHUB_SHA::7}" || true
-          git push -q origin rebuild-ci || true
+          # (a release's builds write there too: put on top of theirs and sent again, or this result is lost)
+          for n in 1 2 3 4 5; do
+            git push -q origin rebuild-ci && break
+            sleep $((n * 2)); git fetch -q origin rebuild-ci
+            git -c user.name=Radon999 -c user.email=Radon999@users.noreply.github.com rebase -q FETCH_HEAD || { git rebase --abort; break; }
+          done || true

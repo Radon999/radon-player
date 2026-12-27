@@ -399,7 +399,7 @@ class PlaybackBehaviourTest {
         val songs = start("skips")
         fun skips(t: Track) = Music.songStats.rows().firstOrNull { it.first.title == t.title }?.second ?: 0
         engine.durationMs = 200_000
-        until("a couple of seconds of the first heard") { engine.positionMs >= 2000 }
+        until("a couple of seconds of the first heard") { engine.positionMs >= 2000 && ui { Music.position >= 1.5 } }   // (counted by the app too, on a slow computer)
         ui { Music.next() }
         until("the second song loaded") { engine.loads.lastOrNull()?.id == songs[1].id }
         until("the first counted as skipped") { skips(songs[0]) == 1 }

@@ -108,7 +108,7 @@ class DjFlowTest {
         assertEquals("off", Music.repeat)
         val order = Music.queue.map { it.id }
         Harness.ui { Music.shuffle() }
-        assertEquals(order, Music.queue.map { it.id })
+        assertEquals(order, Music.queue.map { it.id }.take(order.size))   // (the DJ's next set may have joined the end meanwhile)
     }
 
     /** Stays: with the DJ off, its first set is made ahead, so starting it is instant.
