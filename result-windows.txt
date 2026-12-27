@@ -1,16 +1,8 @@
-commit a5bafe213a08eaaddb93bb9759faac72bbf9c9ef · run 52060660388 · Sun Dec 27 05:31:29 UTC 2026
-PC TESTS ON WINDOWS: 56 suites, tests 241, failed 1
-THE DJ'S VOICE ON WINDOWS: POCKET VOICE: first line 2.0 s of speech in 1.7 s (with loading the voice); then 4.6 s of speech in 1.2 s (3.8x real time)
+commit 72012e3967b970728b4b0d5db9e7c7ea2bf82ca2 · run 52070254741 · Sun Dec 27 07:07:28 UTC 2026
+PC TESTS ON WINDOWS: 62 suites, tests 259, failed 1
+THE DJ'S VOICE ON WINDOWS: POCKET VOICE: first line 2.6 s of speech in 1.7 s (with loading the voice); then 5.1 s of speech in 1.0 s (4.9x real time)
 WINDOWS INSTALLER: Radon Player-9.0.4.msi, 105M
 --- errors
-e: The daemon has terminated unexpectedly on startup attempt #1 with error code: 0. The daemon process output:
-    1. Kotlin compile daemon is ready
-
-> Task :ui-common:assembleDesktopMainResources
-> Task :ui-common:desktopProcessResources
-> Task :desktop:assembleMainResources
-> Task :desktop:writeBuildInfo
---
 org.omarchy.music.YourFoldersTest > theOtherDevicesFilesAreLinkedOrSaidNotToBeHere FAILED
     java.lang.AssertionError
         at org.junit.Assert.fail(Assert.java:87)
@@ -31,14 +23,14 @@ Execution failed for task ':desktop:test'.
 > Run with --scan to get full insights.
 
 --
-BUILD FAILED in 7m 19s
+BUILD FAILED in 6m 33s
 21 actionable tasks: 21 executed
 --- the end of the log
         at org.junit.Assert.assertTrue(Assert.java:42)
         at org.junit.Assert.assertTrue(Assert.java:53)
         at org.omarchy.music.YourFoldersTest.theOtherDevicesFilesAreLinkedOrSaidNotToBeHere$lambda$23(YourFoldersTest.kt:118)
 
-241 tests completed, 1 failed
+259 tests completed, 1 failed, 3 skipped
 
 > Task :desktop:test FAILED
 
@@ -57,5 +49,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 7m 19s
+BUILD FAILED in 6m 33s
 21 actionable tasks: 21 executed
