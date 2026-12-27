@@ -64,7 +64,6 @@ class YourFoldersTest {
                 YourPlaylists.localFirst()
                 id
             }
-            Thread.sleep(1500); Harness.ui { println("local first: file listed ${Music.local.files.any { it.id == file.id }}, the stream's own copy ${Music.localOf(stream).id}, reading ${Music.local.scanning}, in it ${Music.lists.get(id)?.tracks?.map { it.id }}") }
             Harness.until("the stream swapped for the file") { Harness.ui { Music.lists.get(id)!!.tracks.any { it.id == file.id } } }
             Harness.ui {
                 assertEquals("your file in the stream's place; a song you don't have stays a stream", listOf(file.id, other.id), Music.lists.get(id)!!.tracks.map { it.id })

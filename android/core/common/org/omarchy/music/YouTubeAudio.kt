@@ -48,6 +48,9 @@ object YouTubeAudio {
         synchronized(this) { if (!started) { NewPipe.init(Net); started = true } }
         val info = try { StreamInfo.getInfo(ServiceList.YouTube, "https://www.youtube.com/watch?v=$vid") }
             catch (e: org.schabi.newpipe.extractor.exceptions.SignInConfirmNotBotException) { logWarn("YouTube", e); throw TurnedAway() }
+            // (a web page in place of its answer, or "too many requests": the same, said another way)
+            catch (e: org.schabi.newpipe.extractor.exceptions.ReCaptchaException) { logWarn("YouTube", e); throw TurnedAway() }
+            catch (e: org.schabi.newpipe.extractor.exceptions.ParsingException) { if (YouTubePieces.turnedAway(e.message)) { logWarn("YouTube", e); throw TurnedAway() } else throw e }
         val all = info.audioStreams.filter { it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP && it.content.isNotEmpty() }
         val original = all.filter { it.audioTrackType?.name.let { n -> n == null || n == "ORIGINAL" } }.ifEmpty { all }
         val plain = original.filterNot { isDrc(it) }.ifEmpty { original }

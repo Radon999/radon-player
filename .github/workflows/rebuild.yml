@@ -430,7 +430,6 @@ jobs:
             echo "APP TESTS: $(count android/app/build/test-results/testDebugUnitTest)"
             echo "PC TESTS (the app's logic, started without a window): $(count android/desktop/build/test-results/test)"
             cat android/desktop/build/youtube-check.txt 2>/dev/null || true
-            grep -h "^local first:" android/desktop/build/test-results/test/*.xml 2>/dev/null || true
             echo "PC TESTS SKIPPED: $(grep -l '<skipped' android/desktop/build/test-results/test/*.xml 2>/dev/null | sed 's/.*TEST-org.omarchy.music.//; s/.xml//' | tr '\n' ' ')"
             echo "THE DJ'S VOICE (Pocket TTS, made for real): $(grep -ho 'POCKET VOICE:[^<]*' android/desktop/build/test-results/test/*.xml 2>/dev/null | head -1 || true)$(grep -l 'PocketVoiceTest' android/desktop/build/test-results/test/*.xml 2>/dev/null | xargs -r grep -o 'skipped="[1-9]' | head -1 | sed 's/.*/ (skipped: the voice was not fetched)/')"
             if [ -d android/desktop/build/classes/kotlin/main ]; then echo "PC COMPILES: yes"; else echo "PC COMPILES: no"; fi
