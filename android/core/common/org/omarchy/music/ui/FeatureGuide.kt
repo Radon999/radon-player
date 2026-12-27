@@ -360,6 +360,7 @@ val CHANGELOG: String = listOf(
     "",
     "- **No burst of beeps while the DJ waits for you (phone):** a few seconds into a silence the phone made a run of beeps. They were Android's own speech recognition sounds, made each time it was started again, and it could be started several times a second. Those sounds are now quiet while the DJ listens (media and notification sounds are muted for those seconds, then put back), and it is started again far less often. You hear the app's beep when it starts listening and one more if it heard nothing.",
     "- **A song found when its name is heard a little off:** \"An American Dream by Hoax\" now finds Un-American Dream. A title within a letter or two of one of your songs is taken as that song, with the artist's name heard a little off too, or with no artist said (for a title of some length).",
+    "- **Moods the same after a sync, for songs you have twice:** when you have two copies of a song (clean and explicit, or an album in two folders) and each has its own moods, both copies on the phone were given the moods of the same one. Each copy now gets its own. A song whose length reads differently on the two devices (a stream on one, your file on the other) is matched too. A song that is only on one device still keeps its own moods; Settings › Problems names those after a sync.",
     "",
     "## 9.0.1: Hands-free listens once, and only when it is on (Android, Windows and Linux)",
     "",

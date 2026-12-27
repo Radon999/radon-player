@@ -55,4 +55,27 @@ class MoodBackupTest {
         val two = listOf(MoodBackupSong("Twin", "Band", "", 150.0, emptyList()), MoodBackupSong("Twin", "Band", "", 150.0, listOf("Calm")))
         assertEquals("Calm", MoodBackup.match(two, listOf(MoodSongHere("t", "Twin", "Band", "", 150.0)), withEmpty = true)["t"]!!.moods[0])
     }
+
+    /** (9.0.2) A song that's there twice, with other moods for each copy: each copy here gets its own, not both the same. */
+    @Test fun twoCopiesEachGetTheirOwn() {
+        val sent = listOf(MoodBackupSong("Twin", "Band", "Album", 315.0, listOf("Energetic")), MoodBackupSong("Twin", "Band", "Album", 315.0, listOf("Calm")))
+        val here = listOf(MoodSongHere("1", "Twin", "Band", "Album", 315.0), MoodSongHere("2", "Twin", "Band", "Album", 315.0))
+        val m = MoodBackup.match(sent, here, withEmpty = true)
+        assertEquals(setOf("Energetic", "Calm"), setOf(m["1"]!!.moods[0], m["2"]!!.moods[0]))
+        // a third copy, only here: one of theirs
+        assertEquals(3, MoodBackup.match(sent, here + MoodSongHere("3", "Twin", "Band", "Album", 315.0), withEmpty = true).size)
+        // told apart by how the title is written
+        val two = listOf(MoodBackupSong("Twin (Clean)", "Band", "Album", 200.0, listOf("Happy")), MoodBackupSong("Twin", "Band", "Album", 200.0, listOf("Sad")))
+        val t = MoodBackup.match(two, listOf(MoodSongHere("x", "Twin", "Band", "Album", 200.0), MoodSongHere("c", "Twin (Clean)", "Band", "Album", 200.0)), withEmpty = true)
+        assertEquals("Sad", t["x"]!!.moods[0]); assertEquals("Happy", t["c"]!!.moods[0])
+    }
+
+    /** (9.0.2) A sync: the one left on each side of a title and artist is the same song, though its length is apart. */
+    @Test fun syncMatchesTheOneLeftOver() {
+        val sent = listOf(MoodBackupSong("Far", "Band", "", 200.0, listOf("Happy")))
+        val here = listOf(MoodSongHere("f", "Far", "Band", "", 230.0))
+        assertEquals("Happy", MoodBackup.match(sent, here, withEmpty = true)["f"]!!.moods[0])
+        assertFalse("f" in MoodBackup.match(sent, here))                       // a backup: another recording
+        assertFalse("f" in MoodBackup.match(sent, here + MoodSongHere("g", "Far", "Band", "", 260.0), withEmpty = true))   // two here: which?
+    }
 }

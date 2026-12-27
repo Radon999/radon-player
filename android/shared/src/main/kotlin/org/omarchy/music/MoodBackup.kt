@@ -27,6 +27,13 @@ object MoodBackup {
     private fun artistKey(a: String) = norm(a.split(LEAD).firstOrNull().orEmpty().trim())
     private fun near(a: Double, b: Double) = a <= 0 || b <= 0 || kotlin.math.abs(a - b) <= SLACK
 
+    /** Pairs of a song here and one sent, the likest first: the title just as it's written, the closest length, one with
+     *  something to give, yours, heard whole, the surest. */
+    private val LIKEST: Comparator<Pair<MoodSongHere, MoodBackupSong>> = compareByDescending<Pair<MoodSongHere, MoodBackupSong>> { (h, b) -> h.title.trim().equals(b.title.trim(), true) }
+        .thenBy { (h, b) -> if (b.duration > 0 && h.duration > 0) kotlin.math.abs(b.duration - h.duration) else SLACK }
+        .thenByDescending { (_, b) -> b.moods.isNotEmpty() || b.lyrics.isNotEmpty() }
+        .thenByDescending { it.second.picked }.thenByDescending { it.second.full }.thenByDescending { it.second.sure }
+
     /** {song here's key: its backed-up moods}, for the songs here the backup has. */
     fun match(saved: List<MoodBackupSong>, here: List<MoodSongHere>, withEmpty: Boolean = false): Map<String, MoodBackupSong> {
         // (8.4.56, the owner's: after a sync the phone still had a few more songs in Happy, Energetic… than the PC) a
@@ -38,21 +45,37 @@ object MoodBackup {
         val exact = gives.groupBy { norm(cleanTitle(it.title)) to artistKey(it.artist) }
         val bare = gives.filter { it.duration > 0 }.groupBy { norm(bareTitle(it.title)) to artistKey(it.artist) }
         val out = HashMap<String, MoodBackupSong>()
+        // Each song here with every song sent that it could be (by title and lead artist, and the length)
+        val pairs = ArrayList<Pair<MoodSongHere, MoodBackupSong>>()
         for (h in here) {
             val a = artistKey(h.artist)
             val t = norm(cleanTitle(h.title))
             if (t.isEmpty()) continue
-            var cands = exact[t to a].orEmpty().filter { near(it.duration, h.duration) }
+            var c = exact[t to a].orEmpty().filter { near(it.duration, h.duration) }
             // "Song (2011 Remaster)" here and "Song" there: only when the length says it's the same recording
-            if (cands.isEmpty() && h.duration > 0) cands = bare[norm(bareTitle(h.title)) to a].orEmpty()
+            if (c.isEmpty() && h.duration > 0) c = bare[norm(bareTitle(h.title)) to a].orEmpty()
                 .filter { kotlin.math.abs(it.duration - h.duration) <= SLACK }.takeIf { it.size == 1 }.orEmpty()
-            if (cands.isEmpty()) continue
+            // the same album first: only its copies, when there are any
             val album = albumBase(h.album)
-            out[h.key] = cands.maxWith(compareBy<MoodBackupSong>(
-                { album.isNotEmpty() && albumBase(it.album) == album },        // the same album
-                { if (it.duration > 0 && h.duration > 0) -kotlin.math.abs(it.duration - h.duration) else -SLACK },   // the closest length
-                { it.moods.isNotEmpty() || it.lyrics.isNotEmpty() },            // one with something to give
-                { it.picked }, { it.full }, { it.sure }))
+            if (album.isNotEmpty()) c.filter { albumBase(it.album) == album }.takeIf { it.isNotEmpty() }?.let { c = it }
+            c.forEach { pairs += h to it }
+        }
+        // (9.0.2, the owner's: after a sync "a very small amount are still incorrect") A song you have twice (the clean
+        // and the explicit copy, an album in two folders) can have other moods for each copy, and both copies here were
+        // given the same one's. Each copy sent now goes to one copy here, the likest pairs first; a copy here with none
+        // left for it (it's there only once) has the likest one's too.
+        pairs.sortWith(LIKEST)
+        val used = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<MoodBackupSong, Boolean>())
+        for ((h, b) in pairs) if (h.key !in out && b !in used) { out[h.key] = b; used += b }
+        for ((h, b) in pairs) if (h.key !in out) out[h.key] = b
+        // (9.0.2) A sync, where every song of the main device's is sent: a song left over here and one left over there of
+        // the same title and artist, just one of each, are the same song though their lengths are apart (a stream here,
+        // your file there; a length read wrong)
+        if (withEmpty) {
+            fun k(title: String, artist: String) = norm(cleanTitle(title)) to artistKey(artist)
+            val there = saved.filter { it !in used }.groupBy { k(it.title, it.artist) }
+            for ((key, hs) in here.filter { it.key !in out }.groupBy { k(it.title, it.artist) })
+                if (key.first.isNotEmpty() && key.second.isNotEmpty() && hs.size == 1) there[key]?.singleOrNull()?.let { out[hs[0].key] = it }
         }
         return out
     }
