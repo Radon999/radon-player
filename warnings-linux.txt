@@ -1,0 +1,3 @@
+w: Kotlin Multiplatform <-> Android Gradle Plugin compatibility issue:
+w: android/ui-common/build.gradle.kts:12:9: Experimental API in the Kotlin Gradle Plugin: No stability guarantees can be provided. The API could get removed in the future without replacement
+w: android/ui-common/build.gradle.kts:15:9: Experimental API in the Kotlin Gradle Plugin: No stability guarantees can be provided. The API could get removed in the future without replacement

@@ -1,55 +1,70 @@
-commit c9fec4993bc83bcbd30f9f825a4f86a5245458ab · run 52058266340 · Sun Dec 27 04:46:36 UTC 2026
-SHARED TESTS: no results (it didn't get that far)
+commit 18aa7dfab8e58122864efdab9b00c75090786ef4 · run 52060051705 · Sun Dec 27 05:05:02 UTC 2026
+SHARED TESTS: 302 suites, 1475 tests, 1 failed
+  FAILED org.omarchy.music.SettingInfoTest.everySettingsRowIsExplained
 APP TESTS: no results (it didn't get that far)
 PC TESTS (the app's logic, started without a window): no results (it didn't get that far)
 THE DJ'S VOICE (Pocket TTS, made for real): 
-PC COMPILES: no
+PC COMPILES: yes
 LINUX PACKAGE: not built
 LINUX START: no package to start
-ci/voice-check/VoiceCheck.java:1: error: package com.k2fsa.sherpa.onnx does not exist
-import com.k2fsa.sherpa.onnx.*;
-                       ^
-ci/voice-check/VoiceCheck.java:8: error: cannot find symbol
-        var pocket = OfflineTtsPocketModelConfig.builder().setLmMain(d + "lm_main.int8.onnx").setLmFlow(d + "lm_flow.int8.onnx")
-                     ^
-  symbol:   variable OfflineTtsPocketModelConfig
-  location: class VoiceCheck
-ci/voice-check/VoiceCheck.java:11: error: cannot find symbol
-        var model = OfflineTtsModelConfig.builder().setPocket(pocket).setNumThreads(2).build();
+VOICE ALONE: made (24000 Hz)
 --- errors
-* What went wrong:
-A problem occurred configuring root project 'OmarchyMusic'.
-> Could not resolve all artifacts for configuration ':classpath'.
+> Task :shared:test FAILED
+
+org.omarchy.music.SettingInfoTest > everySettingsRowIsExplained FAILED
+    java.lang.AssertionError at SettingInfoTest.kt:31
+
 --
-BUILD FAILED in 3m 21s
+> Task :desktop:compileKotlin FAILED
+e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/SongDeletes.kt:97:39 Method 'contains' from ConcurrentHashMap might have unexpected semantics: it calls 'containsValue' instead of 'containsKey'. Use the explicit form of the call to 'containsKey'/'containsValue'/'contains' or cast the value to 'kotlin.collections.Map' instead. See https://youtrack.jetbrains.com/issue/KT-18053 for more details.
+
+> Task :app:compileDebugKotlin FAILED
+e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/SongDeletes.kt:97:39 Method 'contains' from ConcurrentHashMap might have unexpected semantics: it calls 'containsValue' instead of 'containsKey'. Use the explicit form of the call to 'containsKey'/'containsValue'/'contains' or cast the value to 'kotlin.collections.Map' instead. See https://youtrack.jetbrains.com/issue/KT-18053 for more details.
+
+FAILURE: Build completed with 3 failures.
+--
+* What went wrong:
+Execution failed for task ':shared:test'.
+> There were failing tests. See the report at: file:///home/runner/work/radon-player/radon-player/android/shared/build/reports/tests/test/index.html
+--
+* What went wrong:
+Execution failed for task ':desktop:compileKotlin'.
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
+--
+* What went wrong:
+Execution failed for task ':app:compileDebugKotlin'.
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
+--
+BUILD FAILED in 3m 30s
+49 actionable tasks: 49 executed
 --- the end of the log
-            > Could not GET 'https://repo.maven.apache.org/maven2/commons-codec/commons-codec/1.10/commons-codec-1.10.pom'. Received status code 429 from server: Too Many Requests
-      > Could not resolve commons-codec:commons-codec:1.10.
-         > Could not get resource 'https://plugins.gradle.org/m2/commons-codec/commons-codec/1.10/commons-codec-1.10.pom'.
-            > Could not GET 'https://repo.maven.apache.org/maven2/commons-codec/commons-codec/1.10/commons-codec-1.10.pom'. Received status code 429 from server: Too Many Requests
-   > Could not resolve com.squareup:javawriter:2.5.0.
-     Required by:
-         project : > com.android.application:com.android.application.gradle.plugin:8.6.0 > com.android.tools.build:gradle:8.6.0 > com.android.tools.build:builder:8.6.0
-      > Could not resolve com.squareup:javawriter:2.5.0.
-         > Could not get resource 'https://repo.maven.apache.org/maven2/com/squareup/javawriter/2.5.0/javawriter-2.5.0.pom'.
-            > Could not GET 'https://repo.maven.apache.org/maven2/com/squareup/javawriter/2.5.0/javawriter-2.5.0.pom'. Received status code 429 from server: Too Many Requests
-      > Could not resolve com.squareup:javawriter:2.5.0.
-         > Could not get resource 'https://plugins.gradle.org/m2/com/squareup/javawriter/2.5.0/javawriter-2.5.0.pom'.
-            > Could not GET 'https://repo.maven.apache.org/maven2/com/squareup/javawriter/2.5.0/javawriter-2.5.0.pom'. Received status code 429 from server: Too Many Requests
-   > Could not resolve com.google.code.findbugs:jsr305:3.0.2.
-     Required by:
-         project : > com.android.application:com.android.application.gradle.plugin:8.6.0 > com.android.tools.build:gradle:8.6.0 > com.android.tools.build:builder:8.6.0 > com.android.tools.build:apkzlib:8.6.0
-      > Could not resolve com.google.code.findbugs:jsr305:3.0.2.
-         > Could not get resource 'https://repo.maven.apache.org/maven2/com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.pom'.
-            > Could not GET 'https://repo.maven.apache.org/maven2/com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.pom'. Received status code 429 from server: Too Many Requests
-      > Could not resolve com.google.code.findbugs:jsr305:3.0.2.
-         > Could not get resource 'https://plugins.gradle.org/m2/com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.pom'.
-            > Could not GET 'https://repo.maven.apache.org/maven2/com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.pom'. Received status code 429 from server: Too Many Requests
 
 * Try:
 > Run with --stacktrace option to get the stack trace.
 > Run with --info or --debug option to get more log output.
 > Run with --scan to get full insights.
 > Get more help at https://help.gradle.org.
+==============================================================================
 
-BUILD FAILED in 3m 21s
+3: Task failed with an exception.
+-----------
+* What went wrong:
+Execution failed for task ':app:compileDebugKotlin'.
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
+   > Compilation error. See log for more details
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights.
+> Get more help at https://help.gradle.org.
+==============================================================================
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD FAILED in 3m 30s
+49 actionable tasks: 49 executed
