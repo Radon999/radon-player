@@ -809,6 +809,7 @@ private fun MoodsCheck(ui: Ui, list: List<Pair<Track, org.omarchy.music.Moods.Ju
  *  song's options), and Copy for Claude: them with what the app measured of each song, to send in so the scan is tuned
  *  from them for everyone (on the PC they're also saved as mood-examples.json beside the app's moods.json). Yours stay
  *  yours: only the owner's go out with the app. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun MoodExamplesRow() {
     org.omarchy.music.MoodExamples.version
