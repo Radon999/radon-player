@@ -4,6 +4,10 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 9.1.4: Show the songs with the same name by the same artist (Android, Windows and Linux)
+
+- **Show: Same name and artist:** in My music, and on every list with a Show menu. It lists the songs you have more than one of by the same name and artist, such as two "Clouds" on two albums, so you can find the ones that went missing from your playlists when the app took them for one song, and put them back. Only the name and the main artist count, not the album. Capitals, punctuation and "(feat. …)" make no difference; a live version or a remix is another name.
+
 ## 9.1.3: Check that phone and PC have the same moods, no more crash at the end of a sync, and songs with nearly the same name kept apart (Android, Windows and Linux)
 
 - **The Artists tab the same on phone and PC:** artists' pictures were never part of a sync, so pictures you put right on the PC stayed as they were on the phone. With **Tags match** on, every sync now gives the other device the main device's artist pictures (also with Sync album covers off). A picture you pick by hand on either device is never replaced by one the app found: it goes across, and the newer pick counts. The names follow too: "Wiz Khalifa, Someone" with 0 plays is no longer listed beside Wiz Khalifa, a download whose file was put right before no longer stays under its old artist in the app, and an artist the main device has under another name isn't listed twice.

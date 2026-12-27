@@ -3,7 +3,7 @@ package org.omarchy.music
 /** Show (the menu beside Sort on every list of songs): every song, or only one kind of them. Each kind is a fact
  *  about a song and whether it's wanted true or false: a favorite or not, on this device or streamed, played or
  *  never, with lyrics or without, lossless or not, with a mood or without, added lately, tagged or edited lately, not played in a year, often
- *  skipped, in no playlist, missing tags, a mood example or not, or of one decade ("decade:1990": the fact is the key itself). */
+ *  skipped, one of several with its name and artist, in no playlist, missing tags, a mood example or not, or of one decade ("decade:1990": the fact is the key itself). */
 object FavShownRules {
     const val ALL = "all"
     const val FAV = "fav"
@@ -26,6 +26,7 @@ object FavShownRules {
     const val EDITED = "edited"
     const val STALE = "stale"
     const val SKIPPED = "skipped"
+    const val SAME_NAME = "samename"
     const val NO_PLAYLIST = "noplaylist"
     const val UNTAGGED = "untagged"
     /** (9.0.5, the owner's) In a playlist of yours only: the songs in your music that aren't in it, in place of its own. */
@@ -66,6 +67,8 @@ object FavShownRules {
         Kind(EDITED, "Tagged or edited in the last $RECENT_DAYS days", "edited", true, "You haven't changed any of these songs' files in the last $RECENT_DAYS days"),
         Kind(STALE, "Not played in the last year", "stale", true, "You've played every song here in the last year"),
         Kind(SKIPPED, "Often skipped", "skipped", true, "No song here that you often skip"),
+        // (9.1.4, the owner's: songs of one name were taken for one song once, and are missing from playlists)
+        Kind(SAME_NAME, "Same name and artist (more than one song)", "samename", true, "No two songs here have the same name and artist"),
         Kind(NO_PLAYLIST, "Not in any playlist", "listed", false, "Every song here is in a playlist of yours"),
         Kind(UNTAGGED, "Missing tags", "untagged", true, "No song here is missing its title, artist or album"),
     )
@@ -85,6 +88,20 @@ object FavShownRules {
     fun inDecade(year: Int, start: Int): Boolean = year > 0 && (year / 10 * 10 == start || (start == DECADES.last() && year < start))
     /** The year in a file's date tag ("1997", "1997-05-12", "12/05/1997"); 0 when it has none. */
     fun yearOf(date: String?): Int = Regex("(?<!\\d)(1[5-9]\\d\\d|20\\d\\d)(?!\\d)").find(date.orEmpty())?.value?.toIntOrNull() ?: 0
+    /** A song's name and main artist, as Same name and artist compares them: capitals, punctuation, "(feat. …)" and
+     *  "(Remastered)" don't count, "(Live)" or "(Remix)" do; its album isn't looked at. null: it has no name or no artist. */
+    fun nameKey(title: String, artist: String): String? {
+        if (title.isBlank() || title == "Unknown" || noArtistNamed(artist)) return null
+        // (letters of other scripts are left out of the tidied name: put beside it, or every Japanese title would be one)
+        fun other(s: String) = s.lowercase().filter { it.isLetter() && it.code > 0x24F }
+        val (t, a) = statsKey(title, artist)
+        val name = (t + other(title)).ifEmpty { title.trim().lowercase() }
+        return name + "|" + (a + other(WholeArtists.lead(artist))).ifEmpty { artist.trim().lowercase() }
+    }
+    /** The names ([nameKey]) that more than one song of [songs] has. */
+    fun sharedNames(songs: List<Track>): Set<String> = songs.distinctBy { it.id }.mapNotNull { nameKey(it.title, it.artist) }
+        .groupingBy { it }.eachCount().filterValues { it > 1 }.keys
+
     /** Often skipped: skipped at least [SKIPS] times, and more often than heard to the end. */
     const val SKIPS = 3
     fun oftenSkipped(skips: Int, full: Int): Boolean = skips >= SKIPS && skips > full

@@ -102,7 +102,10 @@ object FavShown {
         val now = System.currentTimeMillis() / 1000.0
         // The songs in your playlists (not the smart ones, which fill themselves), worked out once a look
         val listed by lazy { Music.lists.all().filter { it.smart == null }.flatMapTo(HashSet()) { p -> p.tracks.map { org.omarchy.music.songKey(it) } } }
-        return { f, t -> runCatching { fact(f, t, now) { org.omarchy.music.songKey(it) in listed } }.getOrDefault(false) }
+        // The names more than one song of My music has (your files and your streamed library), once a look too
+        val shared by lazy { org.omarchy.music.FavShownRules.sharedNames(Music.mySongs() + org.omarchy.music.StreamLibrary.songs()) }
+        fun twice(t: org.omarchy.music.Track) = org.omarchy.music.FavShownRules.nameKey(t.title, t.artist)?.let { it in shared } ?: false
+        return { f, t -> runCatching { if (f == "samename") twice(t) else fact(f, t, now) { org.omarchy.music.songKey(it) in listed } }.getOrDefault(false) }
     }
 
     // When you last played each song (Not played in the last year): worked out away from the screen, the first time

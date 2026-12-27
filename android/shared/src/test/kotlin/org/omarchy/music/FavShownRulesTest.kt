@@ -138,3 +138,27 @@ class FavShownGroupsTest {
         org.junit.Assert.assertEquals("", R.says(R.FAV, "songs"))
     }
 }
+
+/** (9.1.4, the owner's) Show › Same name and artist: songs you have more than one of by that name, whatever the album. */
+class SameNameTest {
+    private val R = FavShownRules
+    private fun song(id: String, title: String, artist: String, album: String = "") = Track(id = id, source = "file", title = title, artist = artist, album = album)
+    private fun shown(vararg l: Track): List<String> { val both = R.sharedNames(l.toList())
+        return R.only(l.toList(), R.SAME_NAME) { f, t -> f == "samename" && R.nameKey(t.title, t.artist) in both }.map { it.id } }
+
+    @org.junit.Test fun twoSongsOfOneNameByOneArtist() {
+        org.junit.Assert.assertEquals(listOf("1", "2"), shown(song("1", "Made Up Sky", "Band One", "First"), song("2", "Made Up Sky", "Band One", "Second"),
+            song("3", "Made Up Sky", "Band Two", "First"), song("4", "Made Up Sea", "Band One", "First")))
+        org.junit.Assert.assertEquals("on one album too, in other letters, with a guest", listOf("1", "2", "3"),
+            shown(song("1", "Don't Go Now", "Band One", "A"), song("2", "DON’T GO NOW", "Band One", "A"), song("3", "Don't Go Now (feat. Someone)", "Band One, Someone")))
+        org.junit.Assert.assertEquals("one song listed twice is one song", emptyList<String>(), shown(song("1", "Made Up Sky", "Band One"), song("1", "Made Up Sky", "Band One")))
+    }
+
+    @org.junit.Test fun songsThatOnlyLookAlikeAreNot() {
+        org.junit.Assert.assertEquals("another version", emptyList<String>(), shown(song("1", "Made Up Sky", "Band One"), song("2", "Made Up Sky (Live)", "Band One"), song("3", "Made Up Sky (Remix)", "Band One")))
+        org.junit.Assert.assertEquals("titles in another script", emptyList<String>(), shown(song("1", "空の歌", "Band One"), song("2", "海の歌", "Band One")))
+        org.junit.Assert.assertEquals(listOf("1", "2"), shown(song("1", "空の歌", "Band One", "A"), song("2", "空の歌", "Band One", "B")))
+        org.junit.Assert.assertEquals("only signs", emptyList<String>(), shown(song("1", "???", "Band One"), song("2", "!!!", "Band One")))
+        org.junit.Assert.assertEquals("no artist, no name", emptyList<String>(), shown(song("1", "Track 1", "Unknown artist"), song("2", "Track 1", "Unknown artist"), song("3", "", "Band One"), song("4", "", "Band One")))
+    }
+}
