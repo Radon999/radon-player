@@ -4,9 +4,10 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
-## 9.1.1: Songs switch in one step in Simplistic mode (Android, Windows and Linux)
+## 9.1.1: Songs switch in one step in Simplistic mode, and selections close (Android, Windows and Linux)
 
 - **Switching songs in one step in Simplistic mode:** for about a second after a switch, the see-through window went more solid than your slider says and then jumped back, and the cover was blank for a moment. The new song's cover and background now appear together, exactly as they stay. The next songs' covers are read ahead, so a skip shows them at once, in every look.
+- **A selection closes once you've used it:** pick songs, artists, albums or playlists and use any option on them, and nothing stays selected afterwards. The options that open something (**Tagger…**, **Add to a playlist…**, **Custom EQ…**, **Mood is wrong…** and more) left everything selected, so the next thing you did could include songs you were done with. To use several options on the same songs, turn off **Close the selection after an option** at the bottom of Options.
 - **Controlling the PC from the phone:** the phone's Simplistic background and colors now follow the PC's own files' covers too, instead of staying grey.
 
 ## 9.1.0: Simplistic mode, Show on every list, and songs that remember what you fixed (Android, Windows and Linux)

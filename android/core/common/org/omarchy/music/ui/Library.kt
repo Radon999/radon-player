@@ -196,7 +196,7 @@ fun PickDock(ui: Ui) {
         Row(Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 6.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
             BarButton(Ico.MORE, "Options") { if (picked.isNotEmpty()) ui.optionsFor(picked.values.flatten()) }
-            if (picked.isNotEmpty()) for ((label, run) in ui.pickExtra) Chip(label, false) { run() }
+            if (picked.isNotEmpty()) for ((label, run) in ui.pickExtra) Chip(label, false) { ui.useOption(single = label == "Select all", run) }   // (Select all goes on picking)
             if (picked.isNotEmpty()) BarButton(Ico.SELECT, "Clear") { picked.clear() }
             BarButton(Ico.CLOSE, "Cancel") { picked.clear(); ui.pickingAlbums = false }
         }
@@ -221,7 +221,8 @@ fun ReleaseDock(ui: Ui) {
                 Chip("Add to favorite artists", false) { nr.setFavorite(names, true); done() }
                 Chip("Hide these artists", false) {
                     ui.confirm = "Hide ${names.size} artist${if (names.size != 1) "s" else ""} from New releases? They're unfollowed (Utilities › Followed artists)." to {
-                        org.omarchy.music.Follows.unfollow(names); done() }
+                        org.omarchy.music.Follows.unfollow(names) }
+                    done()
                 }
                 BarButton(Ico.SELECT, "Clear") { nr.picked.clear() }
             }
@@ -1349,9 +1350,7 @@ fun OptionsSheet(ui: Ui) {
                 Row(Modifier.fillMaxWidth().clickable {
                     val single = one != null
                     close()
-                    act()
-                    // The ones that open a dialog close the selection when they're done.
-                    if (!single && label.endsWith("…").not()) ui.afterOption()
+                    ui.useOption(single, act)
                 }.padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(ico, if (label.startsWith("Delete")) C.red else C.accent, 20.dp)
                     Text(label, style = T.body.copy(color = if (label.startsWith("Delete")) C.red else C.fg), modifier = Modifier.padding(start = 16.dp))

@@ -202,6 +202,11 @@ class Ui {
 
     /** An option was used on the songs picked: the selection closes, unless you keep it for more. */
     fun afterOption() { if (closeAfter) stopSelecting() }
+    /** (9.1.1, the owner's: "once you hit tagger or add to playlist or whatever button… it should unselect everything")
+     *  An option used: what it does, and then the selection closes, for the ones that open something too (the Tagger, Add
+     *  to a playlist…, Delete…: each has the songs it was opened for). It was left to those to close it when they were
+     *  done, and most never did. single: one song's own menu, or an option that only picks more: nothing closes. */
+    fun useOption(single: Boolean, act: () -> Unit) { act(); if (!single) afterOption() }
 
     /** What a picked row is known by: the song, and in the queue its place too (the same song can wait there twice:
      *  each is its own row, see [org.omarchy.music.SelectRules]). */
