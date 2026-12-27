@@ -74,6 +74,9 @@ dependencies {
     implementation("com.github.hypfvieh:dbus-java-transport-native-unixsocket:5.1.1")
     implementation("org.slf4j:slf4j-nop:2.0.13")
     testImplementation("junit:junit:4.13.2")
+    // The screens tried as you use them (OneArtistTest: typing, tapping, what shows)
+    @OptIn(org.jetbrains.compose.ExperimentalComposeLibrary::class)
+    testImplementation(compose.uiTest)
 }
 
 // The tests start the app's logic without a window (DjBehaviourTest's Harness): no screen needed, and a home folder
