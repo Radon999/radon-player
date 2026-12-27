@@ -138,7 +138,7 @@ object YouTubeAudio {
 
     /** The videos that are this song, the likeliest first: YouTube Music's songs, else (9.1) an upload that is it. */
     private fun searchAll(t: Track): List<String> {
-        val ytm = Music.sources["ytm"] ?: return emptyList()
+        val ytm = Music.sources["ytm"] ?: error("YouTube Music isn't connected yet. Try again in a moment")
         val q = "${t.artist.split(",")[0].trim()} ${bareTitle(t.title)}"
         return (YouTubeMatchRules.best(t, ytm.search(q)).ifEmpty { YouTubeMatchRules.best(t, (ytm as? YouTubeMusic)?.videos(q).orEmpty(), video = true) }).map { it.id }
     }

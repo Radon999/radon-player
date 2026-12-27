@@ -1,5 +1,7 @@
 package org.omarchy.music
 
+import kotlinx.coroutines.launch
+
 /** Your playlists and the folders you keep them in: making, naming, filling and deleting them, copying a service's
  *  playlist into yours, and downloading whole playlists. The playlists themselves are kept by [Playlists] and the
  *  folders by [PlaylistFolders]; this is what the screens ask for, with what it tells you. [Music] keeps the names
@@ -43,8 +45,9 @@ object YourPlaylists {
      *  the streamed one taken out. They came in as streams before you had the song, from the other device's copy of a
      *  synced playlist, or from a service's list. Run after your folders are read; the playlists changed sync. */
     private var localBusy = false
+    private var localAgain = false   // (asked for while it was at it: gone through once more after, or a song just added stayed a stream)
     fun localFirst() {
-        if (localBusy) return
+        if (localBusy) { localAgain = true; return }
         val streams = lists.items.flatMap { it.tracks }.filter { !it.isFile && !Music.lib.has(it.id) }.distinctBy { it.id }
         if (streams.isEmpty()) return
         localBusy = true
@@ -52,6 +55,7 @@ object YourPlaylists {
             streams.mapNotNull { t -> Music.localOf(t).takeIf { it.id != t.id && (it.isFile || Music.lib.has(it.id)) }?.let { t.id to it.slim() } }.toMap()
         }) { swap, _ ->
             localBusy = false
+            if (localAgain) { localAgain = false; Music.scope.launch { localFirst() } }   // (after this one's swaps are in)
             if (swap.isNullOrEmpty()) return@bg
             val had = lists.items.sumOf { p -> p.tracks.count { it.id in swap } }
             lists.remap({ t -> swap[t.id] ?: t }, touch = true)

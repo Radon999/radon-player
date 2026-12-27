@@ -54,6 +54,9 @@ class YouTubeSaveTest {
             }
         } catch (e: Exception) { line(e.toString().take(200)) }
         // Whole downloads, as the app makes them: a YouTube result, a song looked up by name, and one there only as an upload
+        val ytm = YouTubeMusic(null); Harness.ui { Music.sources["ytm"] = ytm }   // (the tests start no services)
+        for (q in listOf("a-ha Take On Me", "jawed Me at the zoo")) line("search “$q”: " + runCatching { "songs " + ytm.search(q).let { l -> "${l.size} " + l.take(3).map { "${it.title} · ${it.artist} · ${it.duration}" } } +
+            ", videos " + ytm.videos(q).let { l -> "${l.size} " + l.take(3).map { "${it.title} · ${it.artist} · ${it.duration}" } } }.getOrElse { it.toString().take(200) })
         val asked = listOf(t, Track("yt-check-1", "apple", "Take On Me", "a-ha", duration = 225.0), Track("yt-check-2", "apple", "Me at the zoo", "jawed", duration = 19.0))
         for (s in asked) {
             val from = System.currentTimeMillis()
