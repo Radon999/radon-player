@@ -15,6 +15,26 @@ class FriendshipMoodTest {
         assertTrue(MoodGuideRules.MOODS.any { it.first == "Friendship" })
     }
 
+    /** (9.1.5, the owner's) A song that fits both, picked by hand: both stay; the scan still gives one of them. */
+    @Test fun bothWhenPickedByHand() {
+        val both = listOf("Romantic", "Friendship", "Calm")
+        assertFalse(MoodRules.apartByHand("Friendship", "Romantic")); assertFalse(MoodRules.apartByHand("Romantic", "Friendship"))
+        assertEquals(both, MoodRules.shapeKept(both))
+        assertEquals(listOf("Romantic", "Calm"), MoodRules.shape(both))
+        // every other pair is as it was
+        for (a in MoodRules.ALL) for (b in MoodRules.ALL) if (setOf(a, b) != setOf("Friendship", "Romantic"))
+            assertEquals("$a $b", MoodRules.apart(a, b), MoodRules.apartByHand(a, b))
+        assertEquals(listOf("Happy"), MoodRules.shapeKept(listOf("Happy", "Sad")))
+        // as an example: kept, read back, and told to the AI with both
+        val e = MoodExampleRules.Example("Both Ways", "Test Band", listOf("Romantic", "Calm"), false, both, 5)
+        val back = MoodExampleRules.parse(MoodExampleRules.line(e))!!
+        assertEquals(both, MoodExampleRules.moodsOf(back))
+        assertTrue(MoodExampleRules.aiLine(back).contains("Romantic, Friendship, Calm"))
+        // the scan: words that say both plainly still give one
+        val got = MoodRules.judge(null, "", lyrics = mapOf("Friendship" to 0.8, "Romantic" to 0.8)).moods.map { it.first }
+        assertEquals(got.toString(), 1, got.count { it == "Friendship" || it == "Romantic" })
+    }
+
     @Test fun wordsAboutAFriendReadAsFriendship() {
         val r = LyricsMood.read("""
             When the lights go out, I'll go with you

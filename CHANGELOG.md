@@ -4,6 +4,10 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 9.1.5: Friendship and Romantic on one song, when you pick both (Android, Windows and Linux)
+
+- **Friendship and Romantic together:** a few songs fit both. Tick both on a song and it keeps both, everywhere you can set moods; the Mood quiz used to untick one when you ticked the other, and moods read back from a file or an older backup could lose the second one. The scan still gives a song only one of the two, whichever its words say more.
+
 ## 9.1.4: Show the songs with the same name by the same artist (Android, Windows and Linux)
 
 - **Show: Same name and artist:** in My music, and on every list with a Show menu. It lists the songs you have more than one of by the same name and artist, such as two "Clouds" on two albums, so you can find the ones that went missing from your playlists when the app took them for one song, and put them back. Only the name and the main artist count, not the album. Capitals, punctuation and "(feat. …)" make no difference; a live version or a remix is another name.

@@ -93,11 +93,19 @@ object MoodRules {
         "Groovy" to "Calm", "Groovy" to "Energetic", "Sad" to "Energetic", "Friendship" to "Romantic")
         .flatMap { (x, y) -> listOf(x to y, y to x) }.groupBy({ it.first }, { it.second }).mapValues { it.value.toSet() }
     fun apart(a: String, b: String): Boolean = canon(b) in APART[canon(a)].orEmpty()
+    /** (9.1.5, the owner's: a song that fits both) Moods the app never gives together by itself, but you can: Friendship
+     *  and Romantic. The scan keeps to [apart]. */
+    private val BY_HAND = setOf(FRIENDSHIP, "Romantic")
+    /** [apart], for moods picked by hand and ones already kept (in a file, a backup, from the other device). */
+    fun apartByHand(a: String, b: String): Boolean = apart(a, b) && setOf(canon(a), canon(b)) != BY_HAND
     /** A song's moods in the shape the rules allow: in order (the first, the one it is most, stands), each one left out
      *  that can't go with one before it; at most [MOST]. Merged moods as the mood they joined. */
-    fun shape(moods: List<String>, most: Int = MOST): List<String> {
+    fun shape(moods: List<String>, most: Int = MOST): List<String> = shaped(moods, most, ::apart)
+    /** [shape] for moods already kept, which can be ones you picked: Friendship and Romantic both stay ([apartByHand]). */
+    fun shapeKept(moods: List<String>, most: Int = MOST): List<String> = shaped(moods, most, ::apartByHand)
+    private fun shaped(moods: List<String>, most: Int, never: (String, String) -> Boolean): List<String> {
         val out = ArrayList<String>()
-        for (m in canonAll(moods)) if (out.size < most && out.none { apart(it, m) }) out += m
+        for (m in canonAll(moods)) if (out.size < most && out.none { never(it, m) }) out += m
         return out
     }
 

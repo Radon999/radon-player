@@ -97,7 +97,7 @@ private fun MoodQuiz(ui: Ui, songs: List<Track>, close: () -> Unit) {
                     for (m in moods.ALL) Chip(m, m in ticked) {
                         ticked = if (m in ticked) ticked - m
                         // Moods that never go together: ticking one unticks the other (Happy and Sad, Calm and Energetic)
-                        else (ticked.filterNot { org.omarchy.music.MoodRules.apart(it, m) } + m).take(org.omarchy.music.MoodRules.MOST)
+                        else (ticked.filterNot { org.omarchy.music.MoodRules.apartByHand(it, m) } + m).take(org.omarchy.music.MoodRules.MOST)
                     }
                 }
                 Text("Playing a clip or the song replaces what's playing.", style = T.sub)

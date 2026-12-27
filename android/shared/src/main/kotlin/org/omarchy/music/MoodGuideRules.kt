@@ -51,8 +51,8 @@ object MoodGuideRules {
             "about a friend or family isn't Romantic: it's Friendship.",
         "Friendship" to "Goes by the words: friends, a brother or sister, the people who stand by you and have your back, " +
             "going through things together, not a romantic relationship (My Blood by twenty one pilots). A Last.fm tag of " +
-            "friendship counts too. It can also be happy, sad, calm, groovy or energetic. Never with Romantic: whichever " +
-            "the words say more stands.",
+            "friendship counts too. It can also be happy, sad, calm, groovy or energetic. The app never gives a song both " +
+            "Friendship and Romantic (whichever the words say more stands), but you can tick both on a song that fits both.",
         "Sad" to "Mostly the words (loss, heartbreak, loneliness, hurting), and the sound plays a part: sad songs are " +
             "calm, slow ones, like Exhausted by chloe moriondo, or groovy ones (calm and energetic in one song). A song with " +
             "sad words that's energetic all through is Bittersweet " +

@@ -392,14 +392,14 @@ object Moods {
             fromExample != null -> fromExample.map { it to 1.0 }
             // (8.4.2) Moods match, this device following the other: the main device's moods, ahead of any in the file
             e != null && e.own.isEmpty() && e.kept.isNotEmpty() && MoodMatch.takes ->
-                MoodRules.shape(e.kept, MoodRules.MOST_TAGGED).mapIndexed { i, m -> m to (if (i == 0) e.keptSure else e.keptSure * 0.8) }
+                MoodRules.shapeKept(e.kept, MoodRules.MOST_TAGGED).mapIndexed { i, m -> m to (if (i == 0) e.keptSure else e.keptSure * 0.8) }
             // Several in the file: those, in the shape every song's moods take now (one of its own, Energetic beside it).
-            sures.size > 1 -> MoodRules.shape(sures).map { it to 1.0 }
+            sures.size > 1 -> MoodRules.shapeKept(sures).map { it to 1.0 }
             // One in the file (from another app, say): that's its main mood; Energetic too if that's worked out.
             sures.size == 1 -> MoodRules.shape(listOf(sures[0]) + j.moods.map { it.first }).map { it to (if (it == sures[0]) 1.0 else j.scores[it] ?: 0.5) }
             // From a backup, until it's heard here.
             e != null && e.kept.isNotEmpty() ->
-                MoodRules.shape(e.kept, MoodRules.MOST_TAGGED).mapIndexed { i, m -> m to (if (i == 0) e.keptSure else e.keptSure * 0.8) }
+                MoodRules.shapeKept(e.kept, MoodRules.MOST_TAGGED).mapIndexed { i, m -> m to (if (i == 0) e.keptSure else e.keptSure * 0.8) }
             else -> null
         }
         if (moods != null) return Judged(moods, if (sures.isNotEmpty()) 1.0 else e?.keptSure ?: 0.0, j.conflict, true, false)
