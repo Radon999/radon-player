@@ -21,7 +21,7 @@ adb shell cmd overlay enable com.android.internal.systemui.navbar.gestural >/dev
 adb shell settings put global sysui_demo_allowed 1
 demo() { adb shell am broadcast -a com.android.systemui.demo "$@" >/dev/null 2>&1; }
 demo -e command enter; demo -e command clock -e hhmm 0941; demo -e command notifications -e visible false
-demo -e command battery -e level 100 -e plugged false; demo -e command network -e wifi show -e level 4 -e mobile hide
+demo -e command battery -e level 100 -e plugged false; demo -e command network -e mobile hide; demo -e command network -e wifi show -e level 4 -e fully true
 adb shell mkdir -p /sdcard/Music/Radon; mkdir -p "$T/push"; cp "$S"/*.flac "$T/push/"; adb push "$T/push/." /sdcard/Music/Radon/ >/dev/null 2>&1
 adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null 2>&1; sleep 5
 adb shell am start -n $PKG/org.omarchy.music.MainActivity >/dev/null 2>&1; sleep 25
