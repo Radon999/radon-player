@@ -9,10 +9,11 @@ import kotlin.math.sqrt
  *  which syncs. up/down: when you said More like this / Less like this (seconds, 0: never); noAuto: when you said Not
  *  for autoplay (never put in by autoplay, radios or the DJ); early: when you skipped it in its first 30 seconds;
  *  intro*: a song new to you that the DJ or autoplay brought, and what came of it ("kept": saved, favourited or put
- *  in a playlist; "heard": heard to the end; "skipped"). */
+ *  in a playlist; "heard": heard to the end; "skipped"). album, length: which song of its name it is (9.0.4, [SameName]). */
 @Serializable
 data class SignalEntry(val title: String = "", val artist: String = "", val up: Long = 0, val down: Long = 0, val noAuto: Long = 0,
-                       val early: List<Long> = emptyList(), val introAt: Long = 0, val introVia: String = "", val introOut: String = "")
+                       val early: List<Long> = emptyList(), val introAt: Long = 0, val introVia: String = "", val introOut: String = "",
+                       val album: String = "", val length: Double = 0.0)
 
 object SignalRules {
     const val EARLY_SECS = 30.0

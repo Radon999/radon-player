@@ -270,8 +270,9 @@ object SyncMerge {
         for ((name, rule) in RULES) {
             val l = local[name] ?: continue
             val r = remote[name] ?: continue
-            if (name == "favorites.json" && l is JsonObject && r is JsonObject) {
-                val (b, mine, theirs) = FavoriteRules.aligned(base?.get(name) as? JsonObject, l, r)
+            val kind = SameName.KINDS[name]
+            if (kind != null && l is JsonObject && r is JsonObject) {
+                val (b, mine, theirs) = SameName.aligned(kind, base?.get(name) as? JsonObject, l, r)
                 out[name] = m.merge(rule, b, mine, theirs, null) ?: JsonObject(emptyMap())
                 continue
             }

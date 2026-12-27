@@ -120,4 +120,23 @@ class YourCopiesTest {
             assertEquals("s5", YourCopies.moodSong(other)?.id)
         } finally { Prefs.setText(StreamLibraryRules.PREF, added); Harness.ui { Music.favorites.set(listOf(other), false); Music.musicVersion++ } }
     }
+
+    /** (9.0.4, the owner's) What you do with one of two songs of one name is never taken for the other: its skips in the
+     *  first seconds (the DJ leaves a song out after two) and what you said of it. */
+    @Test fun whatTheDjKnowsOfOneIsntTheOthers() = withSaved(
+        saved("first", "Two Of Them", "Same Name Band", "First Songs EP", "flac").copy(duration = 251.0),
+        saved("later", "Two Of Them", "Same Name Band", "Later Sessions", "flac").copy(duration = 198.0)) {
+        val first = Music.mySongs().first { it.id == "copies-first" }; val later = Music.mySongs().first { it.id == "copies-later" }
+        try {
+            repeat(2) { Signals.leftAt(first, 4.0) }
+            assertTrue("skipped at once twice: left out for a while", !Signals.songMay(first))
+            assertTrue("the other one may still be played", Signals.songMay(later))
+            Harness.ui { Signals.thumb(later, true) }
+            assertEquals(1, SignalRules.thumb(Signals.of(later))); assertEquals(0, SignalRules.thumb(Signals.of(first)))
+            Signals.reload()
+            assertEquals(1, SignalRules.thumb(Signals.of(later))); assertEquals(2, Signals.of(first)!!.early.size)
+            repeat(3) { Music.songStats.skipped(first) }; Music.songStats.heardOut(later)
+            assertEquals(3 to 0, Music.songStats.get(first)); assertEquals(0 to 1, Music.songStats.get(later))
+        } finally { Harness.ui { Signals.thumb(later, null) } }
+    }
 }

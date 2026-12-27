@@ -15,13 +15,19 @@ object Signals {
 
     @Synchronized private fun map(): MutableMap<String, SignalEntry> = items ?: run {
         val m = runCatching { readText(file)?.let { JSON.decodeFromString(ser, it) } }.getOrNull()?.toMutableMap() ?: HashMap()
-        items = m; m
+        items = m; more = SameName.marked(m.keys); m
+    }
+    private var more: Map<String, List<String>> = emptyMap()   // (9.0.4) the second songs of a name ([SameName])
+    @Synchronized private fun keyOf(t: Track): String {
+        val m = map(); val base = SignalRules.songKey(t.title, t.artist)
+        return SameName.key(base, (if (base in m) listOf(base) else emptyList()) + more[base].orEmpty(), StreamLibraryRules.copyOf(t)) { k ->
+            m[k]?.let { StreamLibraryRules.Copy(it.album, it.length) } ?: StreamLibraryRules.Copy() }
     }
     @Synchronized private fun save() = runCatching { writeAtomic(file, JSON.encodeToString(ser, map())) }
     /** Read again (a sync brought the other device's). */
     @Synchronized fun reload() { items = null; Music.musicVersion++ }
 
-    @Synchronized fun of(t: Track): SignalEntry? = map()[SignalRules.songKey(t.title, t.artist)]
+    @Synchronized fun of(t: Track): SignalEntry? = map()[keyOf(t)]
     @Synchronized fun ofArtist(artist: String): SignalEntry? = map()[SignalRules.artistKey(lead(artist))]
     @Synchronized fun all(): Map<String, SignalEntry> = map().toMap()
 
@@ -30,15 +36,19 @@ object Signals {
     @Synchronized private fun change(key: String, title: String, artist: String, f: (SignalEntry) -> SignalEntry) {
         val m = map()
         val e = f(m[key] ?: SignalEntry(title, artist))
-        if (e == SignalEntry(e.title, e.artist)) m.remove(key) else m[key] = e
+        if (e.copy(album = "", length = 0.0) == SignalEntry(e.title, e.artist)) m.remove(key) else m[key] = e
+        if (SameName.MARK in key) more = SameName.marked(m.keys)
         save()
     }
+    /** …of a song: which one of its name it is is written down with it. */
+    @Synchronized private fun change(t: Track, f: (SignalEntry) -> SignalEntry) = change(keyOf(t), t.title, t.artist) { e ->
+        f(e.copy(album = e.album.ifBlank { t.album }, length = if (e.length > 0) e.length else t.duration)) }
 
     // ---- what you say ----
     /** More like this (on: true), Less like this (false), or neither again (null). */
     fun thumb(t: Track, on: Boolean?) {
         val at = now().toLong()
-        change(SignalRules.songKey(t.title, t.artist), t.title, t.artist) {
+        change(t) {
             when (on) { true -> it.copy(up = at, down = 0); false -> it.copy(down = at, up = 0); null -> it.copy(up = 0, down = 0) }
         }
         Music.musicVersion++
@@ -56,7 +66,7 @@ object Signals {
 
     /** Not for autoplay: never put in by autoplay, radios or the DJ (you can still play it yourself). */
     fun noAuto(t: Track, on: Boolean) {
-        change(SignalRules.songKey(t.title, t.artist), t.title, t.artist) { it.copy(noAuto = if (on) now().toLong() else 0) }
+        change(t) { it.copy(noAuto = if (on) now().toLong() else 0) }
         Music.musicVersion++
         Music.toast(if (on) "“${t.title}” won't be put in by autoplay, radios or the DJ" else "“${t.title}” can be put in by autoplay again")
     }
@@ -72,7 +82,7 @@ object Signals {
     /** You pressed Next this many seconds into it: in its first seconds, it's written down. */
     fun leftAt(t: Track, secs: Double) {
         if (secs >= SignalRules.EARLY_SECS) return
-        change(SignalRules.songKey(t.title, t.artist), t.title, t.artist) { SignalRules.withEarly(it, now().toLong()) }
+        change(t) { SignalRules.withEarly(it, now().toLong()) }
     }
 
     /** A song started: one the DJ or autoplay brought that's new to you (not yours, never played) is an introduction,
@@ -83,16 +93,14 @@ object Signals {
         val k = Stats.statsKey(t.title, t.artist)
         val played = TasteService.current?.facts?.count?.get(k) ?: 0
         if (played > 0) return
-        val key = SignalRules.songKey(t.title, t.artist)
-        if (map()[key]?.introAt?.let { it > 0 } == true) return
-        change(key, t.title, t.artist) { it.copy(introAt = now().toLong(), introVia = kind) }
+        if (of(t)?.introAt?.let { it > 0 } == true) return
+        change(t) { it.copy(introAt = now().toLong(), introVia = kind) }
     }
 
     private fun outcome(t: Track, what: String) {
-        val key = SignalRules.songKey(t.title, t.artist)
-        val e = synchronized(this) { map()[key] } ?: return
+        val e = of(t) ?: return
         if (e.introAt <= 0) return
-        change(key, t.title, t.artist) { it.copy(introOut = SignalRules.outcome(it.introOut, what)) }
+        change(t) { it.copy(introOut = SignalRules.outcome(it.introOut, what)) }
     }
     fun heardOut(t: Track) = outcome(t, "heard")
     fun skipped(t: Track) = outcome(t, "skipped")

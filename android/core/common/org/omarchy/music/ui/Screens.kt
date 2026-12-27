@@ -474,9 +474,9 @@ fun MusicTab(ui: Ui) {
                         .map { (t, k, f) -> Triple(Music.mineOf(t), k, f) }.filter { !org.omarchy.music.StatHides.song(it.first) }
                         // (one row a song: two counted songs that are one file of yours are added up. Shown apart, both
                         // rows carried the count of one of them, so a row sorted as 100 skips said 1.)
-                        .groupBy { org.omarchy.music.songKey(it.first) }.values.map { g -> Triple(g.first().first, g.sumOf { it.second }, g.sumOf { it.third }) }
+                        .let { l -> org.omarchy.music.StreamLibraryRules.bySong(l) { it.first } }.map { g -> Triple(g.first().first, g.sumOf { it.second }, g.sumOf { it.third }) }
                         else emptyList()
-                    val skipInfo = skipRows.associate { (t, k, f) -> org.omarchy.music.songKey(t) to (k to f) }
+                    val skipInfo = skipRows.associate { (t, k, f) -> (org.omarchy.music.songKey(t) to t.id) to (k to f) }   // (its id too: two songs of one name)
                     val tracksAll = when (ui.musicView) {
                         "all", "recent", "favorites", "unfavorited", "later", "theirs" -> songSorted
                         "skips" -> {
@@ -681,7 +681,7 @@ fun MusicTab(ui: Ui) {
                                 // (a song you have can be here twice: your copy with its count, and its plays counted on another album)
                                 "allplays" -> "${t.plays} play${if (t.plays != 1) "s" else ""}" + (if (t.id.startsWith("lfm-") && Music.localOf(t).let { it !== t && it.id != t.id })
                                     " · counted on ${t.album.ifBlank { "another album" }}, apart from your copy" else "")
-                                "skips" -> skipInfo[org.omarchy.music.songKey(t)]?.let { (k, f) ->
+                                "skips" -> skipInfo[org.omarchy.music.songKey(t) to t.id]?.let { (k, f) ->
                                     (if (k > 0) "$k skip${if (k != 1) "s" else ""}" else "never skipped") + if (f > 0) " · heard out ${f}×" else "" } ?: ""
                                 "theirs" -> org.omarchy.music.SongCopy.how(t)   // ⇄ from your PC
                                 else -> ""

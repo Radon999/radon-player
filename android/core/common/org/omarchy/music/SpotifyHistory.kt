@@ -93,15 +93,16 @@ object SpotifyHistory {
         private set
 
     /** What your Spotify history says of how you took each song: skipped, or heard to its end (the extended history
-     *  only; the past year's doesn't say). One entry a song, for [SongStats]; made once per history. */
+     *  only; the past year's doesn't say). One entry a song and album (9.0.4: two songs of one name), for [SongStats]; made once per history. */
     fun skipEntries(): List<SkipEntry> {
         val s = stored()
         skipsMade?.takeIf { it.first === s }?.let { return it.second }
         val made = (s.plays.asSequence().filter { it.how != 0 } + s.skips.asSequence().map { if (it.how == 0) it.copy(how = 2) else it })
-            .groupBy { statsKey(it.title, it.artist) }.map { (k, l) ->
+            .groupBy { statsKey(it.title, it.artist) to MoodExampleRules.albumPart(it.album) }.map { (key, l) ->
+                val (k, album) = key
                 val sk = l.filter { it.how == 2 }.map { it.t }; val fu = l.filter { it.how == 1 }.map { it.t }
                 val p = l.last()
-                SkipEntry(sk.size, fu.size, (sk.maxOrNull() ?: 0L).toDouble(), Track("sp-skip:${k.first}|${k.second}", "lastfm", p.title, p.artist, album = p.album), sk, fu)
+                SkipEntry(sk.size, fu.size, (sk.maxOrNull() ?: 0L).toDouble(), Track("sp-skip:${k.first}|${k.second}|$album", "lastfm", p.title, p.artist, album = p.album), sk, fu)
             }
         skipsMade = s to made
         return made

@@ -50,6 +50,17 @@ object StreamLibraryRules {
     /** What sets a second song of one name apart in a key kept by name and artist. */
     fun apart(base: String, c: Copy) = base + "\u0001" + MoodExampleRules.albumPart(c.album)
 
+    /** Things about songs (of: whose each is), one group a song, in the order they came. */
+    fun <T> bySong(things: List<T>, of: (T) -> Track): List<List<T>> {
+        val byName = LinkedHashMap<Pair<String, String>, MutableList<Pair<Copy, MutableList<T>>>>()
+        for (x in things) {
+            val t = of(x); val c = copyOf(t)
+            val songs = byName.getOrPut(songKey(t)) { ArrayList(1) }
+            songs.getOrNull(which(c, songs.map { it.first }))?.second?.add(x) ?: songs.add(c to mutableListOf(x))
+        }
+        return byName.values.flatMap { l -> l.map { it.second } }
+    }
+
     /** Songs, each once ([same]): the first of each is the one kept. */
     class Songs(tracks: List<Track> = emptyList()) {
         private val by = HashMap<String, MutableList<Track>>()

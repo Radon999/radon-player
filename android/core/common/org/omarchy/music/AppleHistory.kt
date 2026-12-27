@@ -92,15 +92,16 @@ object AppleHistory {
     }
     @Volatile private var skipsMade: Pair<Saved, List<SkipEntry>>? = null
 
-    /** Apple Music's skips and songs heard out (its Play Activity file's), one entry a song, as Spotify's are. */
+    /** Apple Music's skips and songs heard out (its Play Activity file's), one entry a song and album, as Spotify's are. */
     fun skipEntries(): List<SkipEntry> {
         if (!::file.isInitialized) return emptyList()
         val s = endsStored()
         skipsMade?.takeIf { it.first === s }?.let { return it.second }
-        val made = s.rows.groupBy { statsKey(it.title, it.artist) }.map { (k, l) ->
+        val made = s.rows.groupBy { statsKey(it.title, it.artist) to MoodExampleRules.albumPart(it.album) }.map { (key, l) ->
+            val (k, album) = key
             val sk = l.filter { it.end == 2 }.map { it.t }; val fu = l.filter { it.end == 1 }.map { it.t }
             val p = l.last()
-            SkipEntry(sk.size, fu.size, (sk.maxOrNull() ?: 0L).toDouble(), Track("am-skip:${k.first}|${k.second}", "lastfm", p.title, p.artist, album = p.album), sk, fu)
+            SkipEntry(sk.size, fu.size, (sk.maxOrNull() ?: 0L).toDouble(), Track("am-skip:${k.first}|${k.second}|$album", "lastfm", p.title, p.artist, album = p.album), sk, fu)
         }
         skipsMade = s to made
         return made

@@ -85,7 +85,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.phases(ui: Ui) {
  *  from your stats), one row a song of yours. They had been read straight from the file: old skips counted again. */
 private fun skipCounts(): List<Triple<org.omarchy.music.Track, Int, Int>> = Music.skipsVersion.let { _ -> runCatching { Music.songStats.rows(0) }.getOrDefault(emptyList()) }
     .map { (t, k, f) -> Triple(Music.mineOf(t), k, f) }.filter { !org.omarchy.music.StatHides.song(it.first) }
-    .groupBy { org.omarchy.music.songKey(it.first) }.values.map { g -> Triple(g.first().first, g.sumOf { it.second }, g.sumOf { it.third }) }
+    .let { l -> org.omarchy.music.StreamLibraryRules.bySong(l) { it.first } }.map { g -> Triple(g.first().first, g.sumOf { it.second }, g.sumOf { it.third }) }
 
 private fun androidx.compose.foundation.lazy.LazyListScope.skipsByArtist(ui: Ui) {
     // (by the lead artist, as the stats count them: "A & B" is A's)
@@ -141,7 +141,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.said() {
             when (SignalRules.thumb(e)) { 1 -> "More like this"; -1 -> "Less like this"; else -> null },
             "Not for autoplay".takeIf { e.noAuto > 0 }).joinToString(" · ")
         Line(if (artist) e.artist else "“${e.title}”", (if (artist) "Artist" else e.artist) + " · " + what) {
-            val t = org.omarchy.music.Track("", title = e.title, artist = e.artist)
+            val t = org.omarchy.music.Track("", title = e.title, artist = e.artist, album = e.album, duration = e.length)
             if (artist) { if (e.noAuto > 0) Signals.artistNoAuto(e.artist, false); if (SignalRules.thumb(e) != 0) Signals.artistThumb(e.artist, null) }
             else { if (e.noAuto > 0) Signals.noAuto(t, false); if (SignalRules.thumb(e) != 0) Signals.thumb(t, null) }
         }

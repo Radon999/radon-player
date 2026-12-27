@@ -119,20 +119,16 @@ data class Fav(val track: Track, val added: Double = 0.0)
 
 /** The songs you starred, kept by song (the same song from any service is one favorite): the
  *  Favorites and Not favorited lists. The desktop's favorites.json. (9.0.4, the owner's) Two songs of one name by one
- *  artist are two: the second one starred has its album in its key ([FavoriteRules]). */
+ *  artist are two: the second one starred has its album in its key ([SameName]). */
 class Favorites(private val file: File) {
     private val items = readMap(file, Fav.serializer())
-    @Volatile private var more: Map<String, List<String>> = others()   // name and artist: the keys with an album
-    private fun others() = items.keys.filter { FavoriteRules.MARK in it }.groupBy { it.substringBefore(FavoriteRules.MARK) }
+    @Volatile private var more = SameName.marked(items.keys)
 
     /** The key a song is starred under, or would be. */
     private fun keyOf(t: Track): String {
         val base = songId(t)
         val keys = (if (base in items) listOf(base) else emptyList()) + more[base].orEmpty()
-        if (keys.isEmpty()) return base
-        val c = StreamLibraryRules.copyOf(t)
-        return keys.getOrNull(StreamLibraryRules.which(c, keys.map { k -> items[k]?.let { StreamLibraryRules.copyOf(it.track) } ?: StreamLibraryRules.Copy() }))
-            ?: if (base in items) StreamLibraryRules.apart(base, c) else base
+        return SameName.key(base, keys, StreamLibraryRules.copyOf(t)) { k -> items[k]?.let { StreamLibraryRules.copyOf(it.track) } ?: StreamLibraryRules.Copy() }
     }
 
     fun has(t: Track) = keyOf(t) in items
@@ -143,7 +139,7 @@ class Favorites(private val file: File) {
         for (t in tracks) {
             val k = keyOf(t)
             if (on) items.putIfAbsent(k, Fav(t.slim(), now())) else items.remove(k)
-            if (FavoriteRules.MARK in k) more = others()
+            if (SameName.MARK in k) more = SameName.marked(items.keys)
         }
         writeAtomic(file, JSON.encodeToString(MapSerializer(String.serializer(), Fav.serializer()), items))
     }
@@ -169,15 +165,30 @@ data class SkipEntry(val skips: Int = 0, val full: Int = 0, val last_skip: Doubl
 
 /** How you take each song: how often you skipped it (went on to another with more than SKIP_LEFT
  *  seconds of it left) and how often you heard it to the end. Kept by song. Last.fm keeps no
- *  skips, so they're counted from the day this came in. The desktop's skips file. */
+ *  skips, so they're counted from the day this came in. The desktop's skips file. (9.0.4, the owner's) Two songs of one
+ *  name by one artist are counted apart: the second one's key has its album ([SameName]). */
 class SongStats(private val file: File) {
     private val items = readMap(file, SkipEntry.serializer())
+    private var more = SameName.marked(items.keys)
+
+    private fun copyOf(e: SkipEntry?) = e?.track?.let { StreamLibraryRules.copyOf(it) } ?: StreamLibraryRules.Copy()
+    /** The keys there are of a song's name; and the song's own (or the one it would be given). */
+    private fun keysOf(t: Track): List<String> = songId(t).let { base -> (if (base in items) listOf(base) else emptyList()) + more[base].orEmpty() }
+    private fun keyOf(t: Track, keys: List<String> = keysOf(t)) = SameName.key(songId(t), keys, StreamLibraryRules.copyOf(t)) { copyOf(items[it]) }
+    private fun put(key: String, e: SkipEntry) {
+        val new = key !in items
+        items[key] = e
+        if (new && SameName.MARK in key) more = SameName.marked(items.keys)
+    }
 
     private fun bump(t: Track, skip: Boolean) {
-        val e = items[songId(t)] ?: SkipEntry()
+        val k = keyOf(t)
+        val e = items[k] ?: SkipEntry()
         val at = now().toLong()
-        items[songId(t)] = if (skip) e.copy(skips = e.skips + 1, last_skip = now(), track = t.slim(), skips_at = (e.skips_at + at).takeLast(300))
-            else e.copy(full = e.full + 1, track = t.slim(), full_at = (e.full_at + at).takeLast(300))
+        // (the album and length it was first counted with stay: they say which song of its name this is)
+        val song = t.slim().let { s -> s.copy(album = e.track?.album?.ifBlank { null } ?: s.album, duration = e.track?.duration?.takeIf { it > 0 } ?: s.duration) }
+        put(k, if (skip) e.copy(skips = e.skips + 1, last_skip = now(), track = song, skips_at = (e.skips_at + at).takeLast(300))
+            else e.copy(full = e.full + 1, track = song, full_at = (e.full_at + at).takeLast(300)))
         writeAtomic(file, JSON.encodeToString(MapSerializer(String.serializer(), SkipEntry.serializer()), items))
     }
 
@@ -190,13 +201,14 @@ class SongStats(private val file: File) {
         var added = 0
         for (e in theirs) {
             val t = e.track ?: continue
-            val old = items[songId(t)]
+            val k = keyOf(t)
+            val old = items[k]
             val sk = PlayExportRules.merge(PlayExportRules.Counted(old?.skips ?: 0, old?.skips_at ?: emptyList()), PlayExportRules.Counted(e.skips, e.skips_at), 300)
             val fu = PlayExportRules.merge(PlayExportRules.Counted(old?.full ?: 0, old?.full_at ?: emptyList()), PlayExportRules.Counted(e.full, e.full_at), 300)
             val was = (old?.skips ?: 0) + (old?.full ?: 0)
             if (sk.count + fu.count == was && old != null && sk.times == old.skips_at && fu.times == old.full_at) continue
             added += sk.count + fu.count - was
-            items[songId(t)] = SkipEntry(sk.count, fu.count, maxOf(old?.last_skip ?: 0.0, e.last_skip), old?.track ?: t, sk.times, fu.times)
+            put(k, SkipEntry(sk.count, fu.count, maxOf(old?.last_skip ?: 0.0, e.last_skip), old?.track ?: t, sk.times, fu.times))
         }
         if (added > 0) writeAtomic(file, JSON.encodeToString(MapSerializer(String.serializer(), SkipEntry.serializer()), items))
         return added
@@ -206,15 +218,21 @@ class SongStats(private val file: File) {
     @Synchronized fun heardOut(t: Track) = bump(t, false)
 
     @Synchronized fun get(t: Track): Pair<Int, Int> {
-        val here = items[songId(t)]?.let { fresh(it) }?.let { it.skips to it.full } ?: (0 to 0)
-        val more = runCatching { imported() }.getOrDefault(emptyList())
-        if (more.isEmpty()) return here
-        if (more !== indexOf) { index = more.mapNotNull { e -> e.track?.let { statsKey(it.title, it.artist) to e } }.toMap(); indexOf = more }
-        val e = index[statsKey(t.title, t.artist)] ?: return here
-        return (here.first + e.skips) to (here.second + e.full)
+        val keys = keysOf(t); val k = keyOf(t, keys)
+        val here = items[k]?.let { fresh(it) }?.let { it.skips to it.full } ?: (0 to 0)
+        val told = runCatching { imported() }.getOrDefault(emptyList())
+        if (told.isEmpty()) return here
+        if (told !== indexOf) { index = told.filter { it.track != null }.groupBy { e -> e.track!!.let { statsKey(it.title, it.artist) } }; indexOf = told }
+        val es = index[statsKey(t.title, t.artist)] ?: return here
+        // (an import's count goes to the one song of that name it's likeliest of: by its album)
+        val c = StreamLibraryRules.copyOf(t)
+        val all = if (k in keys) keys else keys + k
+        val copies = all.map { x -> items[x]?.let { copyOf(it) } ?: c }
+        val own = es.filter { e -> all.getOrNull(StreamLibraryRules.which(copyOf(e), copies)) == k }
+        return (here.first + own.sumOf { it.skips }) to (here.second + own.sumOf { it.full })
     }
     private var indexOf: List<SkipEntry>? = null
-    private var index: Map<Pair<String, String>, SkipEntry> = emptyMap()
+    private var index: Map<Pair<String, String>, List<SkipEntry>> = emptyMap()
 
     /** Every song's counts as they are this moment: read while no skip is being written (the DJ and Wrapped read
      *  them off the main thread, while a song that ends is counted on it). */
@@ -241,15 +259,16 @@ class SongStats(private val file: File) {
      *  as the song is known here. */
     private fun merged(here: List<SkipEntry>, more: List<SkipEntry>): List<SkipEntry> {
         if (more.isEmpty()) return here
-        val out = LinkedHashMap<Pair<String, String>, SkipEntry>()
+        val out = LinkedHashMap<Pair<String, String>, MutableList<SkipEntry>>()
         for (e in here + more) {
             val t = e.track ?: continue
-            val k = statsKey(t.title, t.artist)
-            val a = out[k]
-            out[k] = if (a == null) e else a.copy(skips = a.skips + e.skips, full = a.full + e.full, last_skip = maxOf(a.last_skip, e.last_skip),
+            val songs = out.getOrPut(statsKey(t.title, t.artist)) { ArrayList(1) }
+            val i = if (songs.isEmpty()) -1 else StreamLibraryRules.which(copyOf(e), songs.map { copyOf(it) })
+            val a = songs.getOrNull(i)
+            if (a == null) songs += e else songs[i] = a.copy(skips = a.skips + e.skips, full = a.full + e.full, last_skip = maxOf(a.last_skip, e.last_skip),
                 skips_at = a.skips_at + e.skips_at, full_at = a.full_at + e.full_at)
         }
-        return out.values.toList() + here.filter { it.track == null }
+        return out.values.flatten() + here.filter { it.track == null }
     }
 
     /** (track, skips, heard out) of every song you've skipped or heard out. */

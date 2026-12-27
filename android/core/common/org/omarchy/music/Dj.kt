@@ -1007,7 +1007,6 @@ object Dj {
         val nowS = now().toLong()
         val out = LinkedHashMap<String, String>()   // key to what the DJ says
         val rows = runCatching { Music.songStats.rows() }.getOrDefault(emptyList())
-        val heard = rows.associate { songKey(it.first) to (it.second to it.third) }
         val artistRank = FactRules.artistRanks(shownArtists(f.artistAll))
         // A milestone coming up (a song's 100th play…) is always told
         for (s in next.take(4)) {
@@ -1060,7 +1059,7 @@ object Dj {
                     else -> {}
                 }
             }
-            heard[songKey(s)]?.let { (sk, full) ->
+            runCatching { Music.songStats.get(s) }.getOrNull()?.takeIf { it.first + it.second > 0 }?.let { (sk, full) ->
                 when (FactRules.skipsOf(sk, full)) {
                     "never" -> out["never-skipped:$id"] = say("v-never-skipped-song", "You've heard ${q(s)} all the way through ${num(full)} times, and never skipped it.", "${num(full)} full plays of ${q(s)}, and not one skip.", "You've never skipped ${q(s)}. ${num(full)} times, start to finish.")
                     "skipped" -> out["skipped:$id"] = say("v-skipped", "You've skipped ${q(s)} ${num(sk)} times. Maybe today it lands.", "${q(s)} has been skipped ${num(sk)} times. Here it is again.")
@@ -1544,7 +1543,7 @@ object Dj {
         val pool = rows.map { (t, _, full) ->
                 val (sk, all) = Music.songStats.get(t)
                 val w = KindRules.heardWeight(full, SongStats.rate(sk, all))
-                (taste.mine[songKey(t)] ?: t) to Math.pow(Random.nextDouble(), 1.0 / w.coerceAtLeast(0.01))
+                (taste.mine[songKey(t)]?.takeIf { StreamLibraryRules.fits(it, t) } ?: t) to Math.pow(Random.nextDouble(), 1.0 / w.coerceAtLeast(0.01))
             }.sortedByDescending { it.second }.map { it.first }
         val songs = ok(taste, pool).filter { songKey(it) !in used }.take(SET)
         if (songs.size < 3) return null
@@ -1567,7 +1566,7 @@ object Dj {
         fun skipped(since: Long) = KindRules.secondChances(runCatching { Music.songStats.rows(since) }.getOrDefault(emptyList()))
         var found = skipped(monthStart)
         if (found.size < 6) found = skipped(now().toLong() - 30 * 86_400L)
-        val pool = found.map { t -> taste.mine[songKey(t)] ?: t }
+        val pool = found.map { t -> taste.mine[songKey(t)]?.takeIf { StreamLibraryRules.fits(it, t) } ?: t }
         val songs = pick(ok(taste, pool).shuffled(), SET, used)
         if (songs.size < 3) return null
         val s = songs[0]
@@ -1587,7 +1586,7 @@ object Dj {
         if (counts.size < 3) return null
         val byKey = HashMap<Pair<String, String>, Track>()
         for (t in mySongs()) byKey.putIfAbsent(Stats.statsKey(t.title, t.artist), t)
-        val pool = counts.mapNotNull { (k, n) -> byKey[k]?.let { t -> (taste.mine[songKey(t)] ?: t) to Math.pow(Random.nextDouble(), 1.0 / n) } }
+        val pool = counts.mapNotNull { (k, n) -> byKey[k]?.let { t -> (taste.mine[songKey(t)]?.takeIf { StreamLibraryRules.fits(it, t) } ?: t) to Math.pow(Random.nextDouble(), 1.0 / n) } }
             .sortedByDescending { it.second }.map { it.first }
         val songs = pick(ok(taste, pool), SET, used)
         if (songs.size < 3) return null
@@ -1980,7 +1979,7 @@ object Dj {
         rankOf(taste, t).takeIf { KindRules.topTen(it, n) }?.let { i ->
             out["c-top:$id"] = if (i == 0) say("v-c-top-first", "Your most played song of all time, coming up.", "Coming up, the song you've played more than any other.") else say("v-c-top", "This one's in your all time top ten. Number ${ordinal(i + 1)}.", "This one is number ${ordinal(i + 1)} among your most played songs of all time.")
         }
-        Music.songStats.rows().firstOrNull { songKey(it.first) == songKey(t) }?.let { (_, sk, full) ->
+        Music.songStats.get(t).let { (sk, full) ->
             if (KindRules.neverSkipped(sk, full)) out["c-never:$id"] = say("v-c-never", "You've never skipped this one. ${num(full)} times, start to finish.", "${num(full)} plays of this one, and never a skip.")
         }
         firstAndSince(taste, t)?.let { (first, n) ->   // (n here: the plays since that first one)

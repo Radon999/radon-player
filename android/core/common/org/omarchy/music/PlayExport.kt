@@ -13,7 +13,8 @@ object PlayExport {
                             val plays: Int = 0, val last: Double = 0.0, val at: List<Long> = emptyList())
     @Serializable
     private data class Skips(val title: String, val artist: String, val album: String = "", val skips: Int = 0, val full: Int = 0,
-                             val last_skip: Double = 0.0, val skips_at: List<Long> = emptyList(), val full_at: List<Long> = emptyList())
+                             val last_skip: Double = 0.0, val skips_at: List<Long> = emptyList(), val full_at: List<Long> = emptyList(),
+                             val length: Double = 0.0)
     @Serializable
     private data class Whole(val radon_player_history: Int = 0, val made: Long = 0, val from: String = "", val version: String = "",
                              val plays: List<Song> = emptyList(), val skips: List<Skips> = emptyList(), val diary: String = "")
@@ -23,7 +24,7 @@ object PlayExport {
         val plays = Music.plays.items.values.toList().filter { it.plays > 0 }.map { e ->
             Song(e.track.title, e.track.artist, e.track.album, e.track.duration, e.plays, e.last, e.at) }
         val skips = Music.songStats.kept().mapNotNull { e -> e.track?.let { t ->
-            Skips(t.title, t.artist, t.album, e.skips, e.full, e.last_skip, e.skips_at, e.full_at) } }
+            Skips(t.title, t.artist, t.album, e.skips, e.full, e.last_skip, e.skips_at, e.full_at, t.duration) } }
         val whole = Whole(PlayExportRules.VERSION, now().toLong(), platformName, runCatching { appVersion }.getOrDefault(""),
             plays, skips, runCatching { ListenLog.syncText() }.getOrDefault(""))
         (ctx.openOut(uri, "w") ?: error("couldn't write there")).use { it.write(JSON.encodeToString(Whole.serializer(), whole).toByteArray()) }
@@ -43,7 +44,7 @@ object PlayExport {
         val (songs, plays) = Music.plays.mergeIn(w.plays.filter { it.title.isNotBlank() }.map { s ->
             PlayEntry(s.plays, s.last, track(s.title, s.artist, s.album, s.duration), s.at) })
         val skips = Music.songStats.mergeIn(w.skips.filter { it.title.isNotBlank() }.map { s ->
-            SkipEntry(s.skips, s.full, s.last_skip, track(s.title, s.artist, s.album, 0.0), s.skips_at, s.full_at) })
+            SkipEntry(s.skips, s.full, s.last_skip, track(s.title, s.artist, s.album, s.length), s.skips_at, s.full_at) })
         val before = runCatching { ListenLog.all().size }.getOrDefault(0)
         if (w.diary.isNotBlank()) runCatching { ListenLog.mergeIn(w.diary) }
         val diary = (runCatching { ListenLog.all().size }.getOrDefault(before) - before).coerceAtLeast(0)
