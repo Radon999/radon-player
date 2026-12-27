@@ -165,4 +165,23 @@ class MoodExampleRulesTest {
         assertEquals("", r.closeText(emptyList()))
         assertTrue(r.closeText(got).contains("NOT necessarily in mood"))
     }
+
+    /** (9.1.2) Examples moved between the phone and the PC: both devices' kept, the newest of a song on both. */
+    @Test fun movedToTheOtherDevice() {
+        val pcOnly = MoodExampleRules.Example("One", "A", listOf("Sad"), true, at = 1)
+        val older = MoodExampleRules.Example("Two", "B", listOf("Sad"), true, at = 2)
+        val newer = MoodExampleRules.Example("Two", "B", listOf("Sad"), false, listOf("Calm"), 5)
+        val phoneOnly = MoodExampleRules.Example("Three", "C", listOf("Happy"), true, at = 4)
+        val pc = r.add("", listOf(pcOnly, older)); val phone = r.add("", listOf(newer, phoneOnly))
+        val after = r.together(pc, phone)
+        assertEquals(listOf(newer, phoneOnly, pcOnly), r.all(after))
+        assertEquals(setOf(newer, phoneOnly), r.came(pc, after).toSet())
+        assertEquals("the same whichever way", r.all(after), r.all(r.together(phone, pc)))
+        // moved again: nothing new; and an older one never goes over a newer one
+        assertTrue(r.came(after, r.together(after, phone)).isEmpty())
+        assertTrue(r.came(phone, r.together(phone, r.line(older))).isEmpty())
+        assertEquals(pc.lines().toSet(), r.together(pc, "").lines().toSet())
+        assertEquals("2 mood examples moved to the PC (69 examples there now). They're kept here too", r.moved(2, 69, "the PC"))
+        assertEquals("the PC already had all of these mood examples (1 example there now)", r.moved(0, 1, "the PC"))
+    }
 }

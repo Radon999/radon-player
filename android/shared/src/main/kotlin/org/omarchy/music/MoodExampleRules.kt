@@ -117,6 +117,21 @@ object MoodExampleRules {
         return all(after).filter { had[it.key] != it }
     }
 
+    // ---- (9.1.2, the owner's) your examples given to the other device by themselves, without a Sync ----
+
+    /** Two devices' examples put together: every song's, the newest where both have one (the same moment: mine). */
+    fun together(mine: String, theirs: String): String = all(theirs + "\n" + mine).joinToString("\n") { line(it) }
+
+    /** The button: what it does, as this device is the phone or the PC. */
+    fun moveLabel(onPhone: Boolean) = if (onPhone) "Move examples from phone to PC" else "Move examples from PC to phone"
+
+    /** What is said when they're across. new: how many the other hadn't, or had an older one of; all: how many it has now. */
+    fun moved(new: Int, all: Int, to: String): String {
+        val has = "%,d example%s there now".format(all, if (all == 1) "" else "s")
+        return if (new == 0) "$to already had all of these mood examples ($has)"
+        else "%,d mood example%s moved to %s (%s). They're kept here too".format(new, if (new == 1) "" else "s", to, has)
+    }
+
     fun remove(text: String, key: Pair<String, String>): String = all(text).filter { it.key != key }.joinToString("\n") { line(it) }
 
     /** (8.4.11, the owner's) The moods an example says a song has: the ones it had when they were right, else the ones it

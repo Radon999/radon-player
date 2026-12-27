@@ -508,6 +508,7 @@ object Sync {
             if ((s["copyWanted"].long ?: 0L) > 0) SongCopy.sendWanted()   // song files the PC asked for (Other device's songs)
             // (9.0.5) songs the PC asked to have deleted here (never while it still waits for copies of files from here)
             if ((s["deleteWanted"].long ?: 0L) > 0 && (s["copyWanted"].long ?: 0L) == 0L) SongDeletes.takeAsked()
+            if (s["moodExamples"].bool == true) MoodExampleSend.fromPc()   // (9.1.2) Move examples from PC to phone, tapped on the PC
             PersonalSend.fromPc(s["personal"].str)   // a Personalization transfer tapped on the PC
             val pcAt = s["playlistsAt"].long ?: 0L
             if (s["wanted"].bool == true) { justPaired = false; now(fromPc = true, pcCovers = s["covers"].bool) }

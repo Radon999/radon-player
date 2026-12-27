@@ -39,10 +39,11 @@ object FavShownRules {
     class Kind(val key: String, val name: String, val fact: String, val want: Boolean, val none: String, val group: String = "")
 
     val KINDS = listOf(
+        // (9.1.2, the owner's: first, and in these words; "On this device only", further down, wasn't seen for what it is)
+        Kind(HERE, "Downloaded only (every file on this device)", "here", true, "None of these is a file on this device"),
+        Kind(STREAM, "Streaming only (not on this device)", "here", false, "Every song here is a file on this device"),
         Kind(FAV, "Favorites only", "fav", true, "No favorites here"),
         Kind(NOT, "Non-favorites only", "fav", false, "Every song here is a favorite"),
-        Kind(HERE, "On this device only", "here", true, "None of these is on this device"),
-        Kind(STREAM, "Streaming only", "here", false, "Every song here is on this device"),
         Kind(PLAYED, "Played only", "played", true, "You haven't played any of these"),
         Kind(UNPLAYED, "Never played only", "played", false, "You've played every song here"),
         Kind(LYRICS, "With lyrics only", "lyrics", true, "No song here has lyrics the app knows of"),
@@ -136,7 +137,7 @@ object FavShownRules {
     fun name(mode: String): String = if (mode == OUTSIDE) OUT.name else if (mode == SEVERAL) SEV.name else kind(mode)?.name ?: "All songs"
     /** The button's words: what is shown now. */
     fun chip(mode: String): String = when (mode) {
-        FAV -> "★ Favorites only ▾"; NOT -> "☆ Non-favorites only ▾"; OUTSIDE -> "Show: ${OUT.name} ▾"; SEVERAL -> "Show: ${SEV.name} ▾"
+        HERE -> "Show: Downloaded only ▾"; STREAM -> "Show: Streaming only ▾"; FAV -> "★ Favorites only ▾"; NOT -> "☆ Non-favorites only ▾"; OUTSIDE -> "Show: ${OUT.name} ▾"; SEVERAL -> "Show: ${SEV.name} ▾"
         else -> kind(mode)?.let { "Show: ${it.name} ▾" } ?: "Show: All ▾"
     }
     /** What an empty list says while it's narrowed ("" when it isn't). */

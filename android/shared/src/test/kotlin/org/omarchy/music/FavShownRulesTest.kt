@@ -68,6 +68,10 @@ class FavShownRulesTest {
         assertEquals("★ Favorites only ▾", R.chip(R.FAV))
         assertEquals("Show: Never played only ▾", R.chip(R.UNPLAYED))
         assertEquals("", R.none(R.ALL))
+        // (9.1.2, the owner's) first in the menu, in these words
+        assertEquals(listOf(R.ALL, R.HERE, R.STREAM), R.MODES.take(3))
+        assertEquals("Show: Downloaded only ▾", R.chip(R.HERE)); assertEquals("Show: Streaming only ▾", R.chip(R.STREAM))
+        assertEquals("Downloaded only (every file on this device)", R.name(R.HERE))
         assertEquals(R.MODES.size, R.MODES.distinct().size)
         for (m in R.MODES.drop(1)) { assertTrue(m, R.none(m).isNotEmpty()); assertTrue(m, R.name(m) != "All songs") }
     }

@@ -12,7 +12,9 @@ import kotlinx.coroutines.launch
  *  with its cover, into My music) or to leave out. Nothing is downloaded by itself. */
 object LibraryMatch {
     @Serializable
-    private data class Theirs(val from: String = "", val at: Long = 0, val songs: List<Track> = emptyList())
+    private data class Theirs(val from: String = "", val at: Long = 0, val songs: List<Track> = emptyList(),
+        /** (9.1.2) The streamed songs its My music counts too (null: from a version that doesn't say). */
+        val streams: List<Track>? = null)
 
     private val file get() = File(Music.ctx.filesDir, "other-library.json")
     private val leftOutFile get() = File(Music.ctx.filesDir, "other-library-left-out.json")
@@ -36,7 +38,8 @@ object LibraryMatch {
             Track(if (streamed) t.id else "", if (streamed) t.source else "file", t.title, t.artist, t.album, t.duration,
                 file = t.file ?: Music.lib.items[t.id]?.file?.takeIf { it.isNotEmpty() })
         }
-        return JSON.encodeToString(Theirs.serializer(), Theirs("", System.currentTimeMillis() / 1000, songs))
+        val streams = StreamLibrary.songs().map { Track(it.id, it.source, it.title, it.artist, it.album, it.duration) }
+        return JSON.encodeToString(Theirs.serializer(), Theirs("", System.currentTimeMillis() / 1000, songs, streams))
     }
 
     /** The other device's songs, as a Sync brought them: kept. Returns how many this device hasn't got. */
@@ -162,8 +165,16 @@ object LibraryMatch {
         val tl = LibraryMatchRules.tally(t.songs, mine, { it.title }, { it.artist }, notCopySongs(mine))
         val me = if (platformName == "android") "phone" else "PC"; val other = t.from.ifEmpty { "Your other device" }
         // (8.4.3) the short reason said on the line itself, the whole of it (with the songs there twice) in the ⓘ
-        return LibraryMatchRules.tallyShort(tl, me, other) to
-            LibraryMatchRules.tallyText(tl, me, other, Music.local.files.size, Music.lib.items.size)
+        // (9.1.2, the owner's) and by name, the songs My music counts on one of them only: its streamed songs too
+        val apart = t.streams?.let { st ->
+            val streamed = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<Track, Boolean>())
+            val here = StreamLibrary.songs(); streamed += here; streamed += st
+            LibraryMatchRules.apart(mine + here, t.songs + st, { it.title }, { it.artist }, { it in streamed })
+        }
+        return listOfNotNull(apart?.let { LibraryMatchRules.apartShort(it, me, other) }, LibraryMatchRules.tallyShort(tl, me, other))
+            .filter { it.isNotEmpty() }.joinToString(" ") to
+            LibraryMatchRules.tallyText(tl, me, other, Music.local.files.size, Music.lib.items.size) +
+                (apart?.let { LibraryMatchRules.apartText(it, me, other) } ?: "")
     }
 
     /** I have these here: the app took a song of yours for another one (named another way on the other device). They

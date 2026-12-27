@@ -824,7 +824,8 @@ private fun MoodExamplesRow() {
             "example: the app and its AI learn from yours, on this device and your synced one; they never change anyone else's app.", style = T.sub)
         // (8.4.27, the owner's) the examples Remove all moods › Every mood took away, kept to put back
         RestoreRemovedExamples()
-        if (own.isNotEmpty()) Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        val send = org.omarchy.music.MoodExampleSend
+        if (own.isNotEmpty()) androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (busy) Text("Getting them ready…", style = T.sub)
             else Pill("Copy for Claude") {
                 busy = true
@@ -837,6 +838,9 @@ private fun MoodExamplesRow() {
                     }
                 }
             }
+            // (9.1.2, the owner's) your examples to the other device by themselves, without a whole Sync
+            if (send.busy == null) Pill(org.omarchy.music.MoodExampleRules.moveLabel(org.omarchy.music.platformName == "android")) { send.start() }
+            else { Text(send.busy!!, style = T.sub); if (send.wanted) Pill("Cancel", quiet = true) { send.cancel() } }
         }
     }
 }

@@ -4,6 +4,12 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 9.1.2: Move your mood examples between phone and PC, and see which songs only one device counts (Android, Windows and Linux)
+
+- **Move mood examples without a Sync:** beside **Copy for Claude** on the Moods tab, the phone has **Move examples from phone to PC** and the PC has **Move examples from PC to phone**. Only the examples go across: they are put with the ones already there (a song marked on both keeps the newest), each song there gets their moods, and they stay on the device they came from too. From the phone it's done at once; from the PC, the phone takes them within about 20 seconds when the app is open on it.
+- **Which songs only one device counts:** My music could say 3,742 songs on the phone and 3,740 on the PC with nothing to show which two. **Compare songs** (Settings › Remote & sync › Other device's songs) now names them on both devices, and says which are streaming songs of your library: those are counted in My music but were left out of the comparison.
+- **Show: Downloaded only and Streaming only:** the two are now the first choices in every **Show** menu, in plain words. Downloaded only is every song that is a file on this device, whether the app downloaded it or you put it there (it was called On this device only).
+
 ## 9.1.1: Show recently edited songs, songs switch in one step in Simplistic mode, and selections close (Android, Windows and Linux)
 
 - **Show: Tagged or edited in the last 30 days:** in My music, and on every list with a Show menu. It lists the songs whose files you changed: tags, cover, lyrics, a cut or a separate, and the fixes you applied with the tools in Settings. What the app writes on its own (moods, lyrics while songs play, a sync) isn't counted. Tags you changed since 9.1.0 are in it from the start. It syncs, and is in backups.

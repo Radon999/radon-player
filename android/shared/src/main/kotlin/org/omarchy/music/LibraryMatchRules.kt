@@ -156,6 +156,43 @@ object LibraryMatchRules {
             list("On this $thisDevice, the songs there more than once", t.hereTwice) + list("On $device, the songs there more than once", t.thereTwice)
     }
 
+    /** (9.1.2, the owner's: 3,742 songs on the phone and 3,740 on the PC, and no way to see which two) The songs My music
+     *  counts on one device and not on the other, by name: a song there twice on one and once on the other is one of
+     *  them, and one named another way there isn't ([keys]). A streamed song of your library says so. */
+    data class Apart(val here: List<String>, val there: List<String>)
+    fun <T> apart(mine: List<T>, theirs: List<T>, title: (T) -> String, artist: (T) -> String, streamed: (T) -> Boolean): Apart {
+        fun by(l: List<T>) = l.groupByTo(LinkedHashMap()) { key(title(it), artist(it)) }
+        val a = by(mine); val b = by(theirs)
+        // the ones over on each side: the streamed ones first (a file both have is the one that matches)
+        fun over(x: Map<String, List<T>>, y: Map<String, List<T>>) = x.flatMap { (k, l) ->
+            l.sortedByDescending { streamed(it) }.take((l.size - (y[k]?.size ?: 0)).coerceAtLeast(0)) }
+        val here = over(a, b); val there = over(b, a).toMutableList()
+        // …without the pairs that are one song named two ways
+        val left = here.filter { h ->
+            val names = keys(title(h), artist(h))
+            val i = there.indexOfFirst { t -> keys(title(t), artist(t)).any { it in names } }
+            if (i >= 0) there.removeAt(i)
+            i < 0
+        }
+        val hereKeys = a.keys; val thereKeys = b.keys
+        fun name(t: T, other: Set<String>) = "${title(t)} · ${artist(t).split(",")[0].trim()}" + when {
+            streamed(t) -> " (streaming)"
+            key(title(t), artist(t)) in other -> " (one more copy)"
+            else -> " (a file)"
+        }
+        return Apart(left.map { name(it, thereKeys) }, there.map { name(it, hereKeys) })
+    }
+
+    /** That, on the line: a few by name (the rest are behind the ⓘ: [apartText]). */
+    fun apartShort(a: Apart, thisDevice: String, device: String): String {
+        fun some(l: List<String>) = l.take(3).joinToString(", ") + if (l.size > 3) " and %,d more (ⓘ)".format(l.size - 3) else ""
+        return listOfNotNull(
+            a.here.takeIf { it.isNotEmpty() }?.let { "Counted only on this $thisDevice: ${some(it)}." },
+            a.there.takeIf { it.isNotEmpty() }?.let { "Counted only on $device: ${some(it)}." }).joinToString(" ")
+    }
+    fun apartText(a: Apart, thisDevice: String, device: String): String =
+        list("In My music on this $thisDevice only", a.here) + list("In My music on $device only", a.there)
+
     private fun list(head: String, names: List<String>): String = if (names.isEmpty()) "" else
         "\n\n$head (${"%,d".format(names.size)}):\n" + names.take(60).joinToString("\n") { "•  $it" } +
             (if (names.size > 60) "\n…and %,d more".format(names.size - 60) else "")
