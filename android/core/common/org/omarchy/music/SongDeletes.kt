@@ -94,7 +94,7 @@ object SongDeletes {
         val out = LinkedHashMap<String, String>(); val go = LinkedHashMap<SongDeleteRules.Ask, Track>()
         for (a in asks) {
             val mine = own[a.ref]
-            if (mine == null && a.ref in gone) { out[a.ref] = SongDeleteRules.GONE; continue }
+            if (mine == null && gone.containsKey(a.ref)) { out[a.ref] = SongDeleteRules.GONE; continue }
             val no = SongDeleteRules.refused(a, mine)
             if (no != null) out[a.ref] = no else go[a] = mine!!
         }
