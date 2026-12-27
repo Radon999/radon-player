@@ -23,9 +23,9 @@ object FormerNameRules {
      *  the title is the same ("&" for "and"), or it runs as long and its album or its lead artist is the same. (A phone can
      *  give a deleted song's number to another file: then nothing of it is the same.) */
     fun wasThis(was: Track, now: Track): Boolean {
-        fun title(t: String) = looseTitle(t.replace("&", " and "))
-        val a = title(was.title)
-        if (a.isNotEmpty() && a == title(now.title)) return true
+        fun title(t: Track) = looseTitle(plainSongName(t.title, t.album, t.artist).replace("&", " and "))
+        val a = title(was)
+        if (a.isNotEmpty() && a == title(now) && !apartByDash(was.title, now.title)) return true
         if (was.duration <= 0 || now.duration <= 0 || kotlin.math.abs(was.duration - now.duration) > 2.0) return false
         return (was.album.isNotBlank() && now.album.isNotBlank() && MoodExampleRules.sameAlbum(was.album, now.album)) ||
             statsKey("", was.artist).second.let { it.isNotEmpty() && it == statsKey("", now.artist).second }

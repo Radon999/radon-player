@@ -14,7 +14,7 @@ object YourCopies {
         val mine = HashMap<Pair<String, String>, Track>()
         val copies = HashMap<Pair<String, String>, MutableList<Track>>()
         val byTitle = HashMap<String, MutableList<Track>>()
-        for (t in plays.items.values.map { it.track }) { mine[songKey(t)] = t; mine[Stats.statsKey(t.title, t.artist)] = t }
+        for (t in notHere(plays.items.values.map { it.track })) { mine[songKey(t)] = t; mine[Stats.statsKey(t.title, t.artist)] = t }
         for (t in mySongs()) {   // yours on the phone win over ones only played (streamed)
             val k = Stats.statsKey(t.title, t.artist)
             mine[songKey(t)] = t
@@ -71,7 +71,7 @@ object YourCopies {
                 val bare = withoutTrackNumber(s.title)
                 if (bare != s.title) byKey.getOrPut(Stats.statsKey(bare, s.artist)) { ArrayList() } += s
                 // …and one named with its album in front ("Meteora - Numb"): under its name without it too
-                val own = withoutAlbumName(s.title, s.album)
+                val own = plainSongName(s.title, s.album, s.artist)
                 if (own != s.title) byKey.getOrPut(Stats.statsKey(own, s.artist)) { ArrayList() } += s
                 if (noArtistNamed(s.artist)) for (n in listOf(s.title, bare).distinct()) byName.getOrPut(norm(cleanTitle(n))) { ArrayList() } += s
                 if (s.artist.any { it == '&' || it == ',' || it == ';' } || " x " in s.artist || "feat" in s.artist.lowercase() || " ft" in s.artist.lowercase() || " with " in s.artist.lowercase())
@@ -94,7 +94,7 @@ object YourCopies {
         val (k, loose) = mineKeys(t)
         // By its name and lead artist; else by its name and any other artist it is credited to (a history says
         // "hard life & BENEE", your file says "BENEE": the same song), either way round
-        val copies = byKey[k] ?: withoutAlbumName(t.title, t.album).takeIf { it != t.title }?.let { byKey[Stats.statsKey(it, t.artist)] }
+        val copies = byKey[k] ?: plainSongName(t.title, t.album, t.artist).takeIf { it != t.title }?.let { byKey[Stats.statsKey(it, t.artist)] }
             ?: mineOfLoose[loose to k.second]?.filterNot { apartByDash(it.title, t.title) }?.takeIf { it.isNotEmpty() }
             ?: creditKeys(t.title, t.artist).drop(1).firstNotNullOfOrNull { byKey[it] }
             ?: mineOfCredit[k]
@@ -300,14 +300,31 @@ object YourCopies {
             val want = norm(cleanTitle(album))
             copies = localByTitle[k.first].orEmpty().filter { norm(cleanTitle(it.album)) == want && (!sameArtistOnly || sameArtist(it.artist, artist)) }
         }
-        if (copies.isEmpty()) withoutAlbumName(name, album).takeIf { it != name }?.let { copies = localCopies[Stats.statsKey(it, artist)].orEmpty() }
+        if (copies.isEmpty()) plainSongName(name, album, artist).takeIf { it != name }?.let { copies = localCopies[Stats.statsKey(it, artist)].orEmpty() }
         // …or under someone who isn't on your file at all: your only song of that name and of that very length
         if (copies.isEmpty()) sameLength(name, artist, 0.0, localByTitle[k.first])?.let { copies = listOf(it) }
         if (copies.isNotEmpty()) return bestCopy(copies, album)
-        return mine[songKey(Track("", title = name, artist = artist))] ?: mine[k] ?: run {
-            val sha = java.security.MessageDigest.getInstance("SHA-1").digest("${norm(artist)}|${norm(name)}".toByteArray())
-            Track("lfm-" + sha.joinToString("") { "%02x".format(it) }.take(16), "lastfm", name, artist,
-                album = album, thumb = image.takeIf { it.isNotEmpty() && LASTFM_BLANK !in it } ?: SongCovers.known(name, artist))   // one looked up before
+        return mine[songKey(Track("", title = name, artist = artist))] ?: mine[k] ?: heard(name, artist, image, album)
+    }
+
+    /** A song you only played: by its name, nothing of it on this device. */
+    private fun heard(name: String, artist: String, image: String, album: String): Track {
+        val sha = java.security.MessageDigest.getInstance("SHA-1").digest("${norm(artist)}|${norm(name)}".toByteArray())
+        return Track("lfm-" + sha.joinToString("") { "%02x".format(it) }.take(16), "lastfm", name, artist,
+            album = album, thumb = image.takeIf { it.isNotEmpty() && LASTFM_BLANK !in it } ?: SongCovers.known(name, artist))   // one looked up before
+    }
+
+    /** (9.1.3, the owner's: a song not on this device, under Only my music on its artist's page) Songs as your plays or a
+     *  playlist kept them: one that says it's a file, of a file that isn't in your music any more, is a song you only
+     *  played ([heard]). As they are while no folder has been read yet. */
+    fun notHere(tracks: List<Track>): List<Track> {
+        if (tracks.none { it.isFile || !it.file.isNullOrEmpty() } || runCatching { Music.local.files.isEmpty() }.getOrDefault(true)) return tracks
+        val songs = runCatching { mySongs() }.getOrDefault(emptyList())
+        val ids = songs.mapTo(HashSet()) { it.id }
+        val files = songs.mapNotNullTo(HashSet()) { s -> s.file?.takeIf { it.isNotEmpty() }?.let { FileKeys.key(it) } }
+        return tracks.map { t ->
+            if (!(t.isFile || !t.file.isNullOrEmpty()) || t.id in ids || lib.has(t.id) || t.file?.let { it.isNotEmpty() && FileKeys.key(it) in files } == true) t
+            else heard(t.title, t.artist, t.thumb, t.album).copy(duration = t.duration, plays = t.plays)
         }
     }
 

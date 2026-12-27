@@ -26,7 +26,7 @@ object SongsApart {
     /** (blocking) Made with these albums of each song (the stats', as they're being added up). */
     fun of(split: Map<Pair<String, String>, List<List<String>>>): NamesApart {
         val songs = runCatching { Music.mySongs() }.getOrDefault(emptyList()) + StreamLibrary.songs() +
-            runCatching { Music.plays.items.values.toList().map { it.track } }.getOrDefault(emptyList())
+            runCatching { YourCopies.notHere(Music.plays.items.values.toList().map { it.track }) }.getOrDefault(emptyList())
         return NamesApart(songs) { t -> Stats.statsKey(t.title, t.artist).let { it == PlaysApart.key(it, t.title, t.artist, t.album, split) } }
     }
 }

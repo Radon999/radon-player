@@ -161,4 +161,28 @@ class ArtistSongsTest {
             Harness.ui { m.plays.items.remove(now.id); m.local.files = files; if (list.isNotEmpty()) m.lists.delete(list); m.musicVersion++; Stats.refresh(force = true) }
         }
     }
+
+    /** (9.1.3, the owner's) A play kept of a file that isn't here any more was under Only my music: it's a song only played. One
+     *  named "Artist - Song" is your "Song" now: that card has its play, and there is no second one. */
+    @Test fun aFileThatIsGoneIsntAmongYourSongs() {
+        Harness.foldersRead()
+        val m = Music
+        val now = Harness.files("ghost", 1)[0].copy(title = "Pagetest Cloud", artist = "Jontest Bell", album = "Cloud Album", duration = 201.0)
+        val old = Track("file-ghost-old", "file", "Jontest Bell - Pagetest Cloud", "Jontest Bell", "", 201.0, file = "/music/gone/old.mp3")
+        val lost = Track("file-ghost-lost", "file", "Pagetest Lost", "Jontest Bell", "", 150.0, file = "/music/gone/lost.mp3")
+        val files = m.local.files; val picks = m.songPicks
+        fun page() = m.artistSongs("Jontest Bell")
+        fun yours(t: Track) = t.isFile || t.file != null || m.lib.has(t.id)
+        try {
+            Harness.ui { m.plays.add(old); m.plays.add(lost); m.local.files = files + now; m.musicVersion++; Stats.refresh(force = true) }
+            Harness.until("the plays are added up") { Stats.songs.any { it.title == lost.title } && Stats.songs.any { it.title == old.title } }
+            assertEquals("only what is here is yours", listOf(now.id to 1), page().filter { yours(it) }.map { it.id to it.plays })
+            assertEquals("the lost one is a song you played", listOf(lost.title), page().filterNot { yours(it) }.map { it.title })
+            Harness.ui { SongMemory.formerNames() }
+            Harness.until("its play counts for your song everywhere") { m.playCounts()[PlaysApart.playKey(now)] == 1 }
+            assertEquals(listOf(now.title to 1, lost.title to 1), page().sortedBy { !yours(it) }.map { it.title to it.plays })
+        } finally {
+            Harness.ui { m.plays.items.remove(old.id); m.plays.items.remove(lost.id); m.local.files = files; m.songPicks = picks; m.musicVersion++; Stats.refresh(force = true) }
+        }
+    }
 }

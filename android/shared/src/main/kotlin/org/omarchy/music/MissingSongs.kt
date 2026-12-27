@@ -29,9 +29,9 @@ object MissingSongs {
         val on = album.firstOrNull { it.album.isNotBlank() }?.album.orEmpty()
         val left = all.filter { m ->
             // (the tracklist's "Meteora - Numb" is your "Numb": the album's name in front left out)
-            val title = withoutAlbumName(m.title, on)
-            val ks = listOf(key(title), key(withoutAlbumName(m.short, on)), norm(cleanTitle(title)).replace(Regex("[^\\p{L}\\p{N}]"), ""))
-            val hit = yours.firstOrNull { y -> val yk = key(withoutAlbumName(y.title, y.album)); ks.any { same(it, yk) } }
+            val title = plainSongName(m.title, on)
+            val ks = listOf(key(title), key(plainSongName(m.short, on)), norm(cleanTitle(title)).replace(Regex("[^\\p{L}\\p{N}]"), ""))
+            val hit = yours.firstOrNull { y -> val yk = key(plainSongName(y.title, y.album)); ks.any { same(it, yk) } }
             if (hit != null) { unmatched.remove(hit); false } else true
         }
         return left.filter { m ->

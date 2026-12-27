@@ -112,7 +112,7 @@ object YourMusic {
     /** Your songs by the artist called name: saved, in your folders or playlists, or played. */
     fun songsBy(name: String): List<Track> {
         val seen = StreamLibraryRules.Songs()
-        return (songs() + Music.lists.items.flatMap { it.tracks } + Music.plays.recent(2000)).filter { t ->
+        return (songs() + YourCopies.notHere(Music.lists.items.flatMap { it.tracks } + Music.plays.recent(2000))).filter { t ->
             (creditNames(t.artist, name) || ArtistSongs.billedFor(t).any { norm(it) == norm(name) }) && seen.add(t)   // (9.0.5: or the album's artist)
         }
     }

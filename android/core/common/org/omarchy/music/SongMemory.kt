@@ -82,7 +82,11 @@ object SongMemory {
     fun formerNames() {
         Music.bg({
             val songs = Music.mySongs(); val byId = songs.associateBy { it.id }
-            val pairs = Music.plays.items.toMap().mapNotNull { (id, e) -> byId[id]?.let { e.track to it } }
+            // (…and a file that's gone, named with its artist or album in front: your one song of that name is what it became)
+            val byName = songs.groupBy { songPickKey(it.title, it.artist) }
+            fun became(t: Track): Track? = plainSongName(t.title, t.album, t.artist).takeIf { t.isFile && it != t.title }
+                ?.let { byName[songPickKey(it, t.artist)]?.singleOrNull() }
+            val pairs = Music.plays.items.toMap().mapNotNull { (id, e) -> (byId[id] ?: became(e.track))?.let { e.track to it } }
                 .filter { (was, now) -> songPickKey(was.title, was.artist) != songPickKey(now.title, now.artist) }
             if (pairs.isEmpty()) emptyMap() else FormerNameRules.missed(Music.songPicks, pairs, songs.mapTo(HashSet()) { songPickKey(it.title, it.artist) })
         }) { add, err ->

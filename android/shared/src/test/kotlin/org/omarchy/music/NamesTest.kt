@@ -102,13 +102,17 @@ class NamesTest {
     /** (9.1.3, the owner's) …and one of those songs is yours under its own name, "Don't Stay". */
     @org.junit.Test fun theAlbumsNameInFrontOfATitleIsLeftOut() {
         val ed = "Meteora 20th Anniversary Edition"
-        fun same(want: String, title: String, album: String) = org.junit.Assert.assertEquals("$title on $album", want, withoutAlbumName(title, album))
+        fun same(want: String, title: String, album: String) = org.junit.Assert.assertEquals("$title on $album", want, plainSongName(title, album))
         same("Don't Stay", "Meteora - Don't Stay", ed); same("Numb", "Meteora – Numb", "Meteora"); same("Session", "Meteora - Session", "Meteora (Deluxe)")
         for ((t, a) in listOf("Numb - Live" to "Meteora", "Meteora - Numb" to "", "Meteora - Numb" to "Hybrid Theory", "Meteora" to "Meteora", "Met - Numb" to "Meteora", "Numb" to ed)) same(t, t, a)
         fun song(title: String, album: String) = Track("x", "tidal", title, "Linkin Park", album)
         org.junit.Assert.assertTrue(CopyRules.sameSong(song("Meteora - Don't Stay", ed), song("Don't Stay", "Meteora")))
         org.junit.Assert.assertFalse(CopyRules.sameSong(song("Meteora - Numb", ed), song("Don't Stay", "Meteora")))
         org.junit.Assert.assertFalse(CopyRules.sameSong(song("Don't Stay (Live in Texas)", ed), song("Don't Stay", "Meteora")))
+        // …and the artist's
+        org.junit.Assert.assertEquals("Meet You on Our Cloud", plainSongName("Jon Bellion - Meet You on Our Cloud", "", "Jon Bellion"))
+        org.junit.Assert.assertEquals("Somebody - Meet You", plainSongName("Somebody - Meet You", "", "Jon Bellion"))
+        org.junit.Assert.assertTrue(FormerNameRules.wasThis(Track("f1", "file", "Jon Bellion - Meet You on Our Cloud", "Jon Bellion"), Track("f2", "file", "Meet You On Our Cloud", "Jon Bellion")))
         val all = listOf("Foreword", "Don't Stay", "Numb").mapIndexed { i, n -> MissingSong(i + 1, "Meteora - $n", "Meteora - $n", 100 + i * 40) }
         val mine = listOf(song("Don't Stay", ed))
         org.junit.Assert.assertEquals(listOf(1, 3), MissingSongs.from(all, mine, mine).map { it.n })

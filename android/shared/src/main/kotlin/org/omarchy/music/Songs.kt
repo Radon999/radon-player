@@ -423,12 +423,13 @@ fun apartByDash(a: String, b: String): Boolean {
 
 private val LEAD_DASH = Regex("^\\s*(.+?)\\s[-–—]\\s+(\\S.*)$")
 /** (9.1.3, the owner's: "Meteora - Don't Stay" on Meteora 20th Anniversary Edition is their Don't Stay) A title without its own
- *  album's name in front of it; the title as it is when it has no such thing there. */
-fun withoutAlbumName(title: String, album: String): String {
-    if (album.isBlank()) return title
+ *  album's or artist's name in front of it ("Jon Bellion - Meet You on Our Cloud"); as it is when it has no such thing there. */
+fun plainSongName(title: String, album: String, artist: String = ""): String {
+    if (album.isBlank() && artist.isBlank()) return title
     val m = LEAD_DASH.find(title) ?: return title
     val lead = norm(m.groupValues[1])
-    return if (lead.isNotEmpty() && (lead == norm(album) || lead == albumBase(album))) m.groupValues[2].trim() else title
+    fun artistKey(a: String) = statsKey("", a).second
+    return if (lead.isNotEmpty() && (lead == norm(album) || lead == albumBase(album) || (artist.isNotBlank() && artistKey(lead) == artistKey(artist)))) m.groupValues[2].trim() else title
 }
 
 /** A title without the track number a file's name starts with ("11 Ruby", "03 - Intro", "13. unconditional", "11_Ruby",
