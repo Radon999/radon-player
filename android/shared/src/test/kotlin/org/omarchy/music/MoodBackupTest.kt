@@ -78,4 +78,16 @@ class MoodBackupTest {
         assertFalse("f" in MoodBackup.match(sent, here))                       // a backup: another recording
         assertFalse("f" in MoodBackup.match(sent, here + MoodSongHere("g", "Far", "Band", "", 260.0), withEmpty = true))   // two here: which?
     }
+
+    /** (9.0.2) A sync: one left on each side whose artist, or title, the two devices read otherwise. */
+    @Test fun syncMatchesWhatIsReadOtherwise() {
+        val sent = listOf(MoodBackupSong("Harbor Lights", "Paper Kites", "Docks", 201.0, listOf("Sad")), MoodBackupSong("Tuesday", "Ninth Floor", "Stairs", 180.0, listOf("Calm")),
+            MoodBackupSong("Friday", "Ninth Floor", "Stairs", 240.0, listOf("Happy")))
+        val here = listOf(MoodSongHere("a", "Harbor Lights", "Unknown artist", "Docks", 201.4), MoodSongHere("t", "Track 04", "Ninth Floor", "Stairs", 180.2),
+            MoodSongHere("n", "Something Else", "Nobody", "Nowhere", 90.0))
+        val m = MoodBackup.match(sent, here, withEmpty = true)
+        assertEquals("Sad", m["a"]!!.moods[0]); assertEquals("Calm", m["t"]!!.moods[0])
+        assertFalse("n" in m)                                                  // only here: its own moods
+        assertEquals(0, MoodBackup.match(sent, here).size)                     // a backup: only surely the same song
+    }
 }

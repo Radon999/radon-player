@@ -60,7 +60,7 @@ object MoodBackup {
             if (album.isNotEmpty()) c.filter { albumBase(it.album) == album }.takeIf { it.isNotEmpty() }?.let { c = it }
             c.forEach { pairs += h to it }
         }
-        // (9.0.2, the owner's: after a sync "a very small amount are still incorrect") A song you have twice (the clean
+        // (9.0.2, the owner's: after a sync "a very small amount are still incorrect") A song that is there twice (the clean
         // and the explicit copy, an album in two folders) can have other moods for each copy, and both copies here were
         // given the same one's. Each copy sent now goes to one copy here, the likest pairs first; a copy here with none
         // left for it (it's there only once) has the likest one's too.
@@ -68,14 +68,26 @@ object MoodBackup {
         val used = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<MoodBackupSong, Boolean>())
         for ((h, b) in pairs) if (h.key !in out && b !in used) { out[h.key] = b; used += b }
         for ((h, b) in pairs) if (h.key !in out) out[h.key] = b
-        // (9.0.2) A sync, where every song of the main device's is sent: a song left over here and one left over there of
-        // the same title and artist, just one of each, are the same song though their lengths are apart (a stream here,
-        // your file there; a length read wrong)
+        // (9.0.2) A sync, where every song of the main device's is sent: the few left over here are looked for among the
+        // few left over there, by what the two devices may read differently (they kept their own moods before). Only when
+        // there's just one of it on each side: by title and artist though the lengths are apart (a stream here, your file
+        // there); by title and length though the artist is written otherwise; by artist, album and length though the title is
         if (withEmpty) {
-            fun k(title: String, artist: String) = norm(cleanTitle(title)) to artistKey(artist)
-            val there = saved.filter { it !in used }.groupBy { k(it.title, it.artist) }
-            for ((key, hs) in here.filter { it.key !in out }.groupBy { k(it.title, it.artist) })
-                if (key.first.isNotEmpty() && key.second.isNotEmpty() && hs.size == 1) there[key]?.singleOrNull()?.let { out[hs[0].key] = it }
+            fun leftOver(hereKey: (MoodSongHere) -> List<String>?, thereKey: (MoodBackupSong) -> List<String>?, fits: (MoodSongHere, MoodBackupSong) -> Boolean) {
+                val h = here.filter { it.key !in out }
+                if (h.isEmpty()) return
+                val there = saved.filter { it !in used }.groupBy { thereKey(it) }
+                for ((k, hs) in h.groupBy { hereKey(it) }) {
+                    if (k == null || k.any { it.isEmpty() }) continue
+                    val bs = there[k].orEmpty()
+                    val found = hs.mapNotNull { x -> bs.filter { fits(x, it) }.singleOrNull()?.let { x to it } }
+                    for ((x, b) in found) if (found.count { it.second === b } == 1) { out[x.key] = b; used += b }
+                }
+            }
+            fun close(h: MoodSongHere, b: MoodBackupSong, secs: Double) = h.duration > 0 && b.duration > 0 && kotlin.math.abs(h.duration - b.duration) <= secs
+            leftOver({ listOf(norm(cleanTitle(it.title)), artistKey(it.artist)) }, { listOf(norm(cleanTitle(it.title)), artistKey(it.artist)) }) { _, _ -> true }
+            leftOver({ listOf(norm(bareTitle(it.title))) }, { listOf(norm(bareTitle(it.title))) }) { h, b -> close(h, b, SLACK) }
+            leftOver({ listOf(artistKey(it.artist), albumBase(it.album)) }, { listOf(artistKey(it.artist), albumBase(it.album)) }) { h, b -> close(h, b, 1.5) }
         }
         return out
     }
