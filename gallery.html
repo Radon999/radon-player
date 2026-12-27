@@ -6,7 +6,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Radon Player">
 <meta property="og:title" content="Radon Player gallery">
-<meta property="og:description" content="Every ready-made preset, scene from the cover and energy scene in Radon Player, pictured in the app.">
+<meta property="og:description" content="Every ready-made preset, scene from the cover and energy scene in Radon Player, and Simplistic mode in 100 colours, pictured in the app.">
 <meta property="og:url" content="https://radon999.github.io/radon-player/gallery.html">
 <meta property="og:image" content="https://radon999.github.io/radon-player/og.jpg">
 <meta property="og:image:width" content="1200">
@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://radon999.github.io/radon-player/og.jpg">
 <title>Radon Player gallery</title>
-<meta name="description" content="Every ready-made preset, scene from the cover and energy scene in Radon Player, pictured in the app.">
+<meta name="description" content="Every ready-made preset, scene from the cover and energy scene in Radon Player, and Simplistic mode in 100 colours, pictured in the app.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
 <style>
   :root { --bg:#0f141b; --surface:#171d27; --fg:#e8edf4; --muted:#97a2b4; --line:#262e3b; --accent:#5fd0c4; --accent-fg:#06211f; --chip:#1d2733;
@@ -82,12 +82,19 @@
   #big { padding-top:calc(64px + env(safe-area-inset-top, 0px)) }
   #big img { max-height:calc(100% - 50px) }
   #big .shut:hover { background:rgba(255,255,255,.3) }
+  /* Simplistic mode: the PC's pictures with the see-through window off or on, the same colours in both */
+  .see { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; margin:14px 0 10px; color:var(--muted) }
+  .see .sw { display:inline-flex; background:var(--chip); border:1px solid var(--line); border-radius:999px; padding:3px }
+  .see .sw button { border:0; background:none; color:var(--fg); font:inherit; font-size:.9rem; font-weight:600; padding:6px 18px; border-radius:999px; cursor:pointer }
+  .see .sw button[aria-pressed="true"] { background:var(--accent); color:var(--accent-fg) }
+  #big .flip { border:0; border-radius:999px; background:var(--accent); color:var(--accent-fg); font:600 16px/1 system-ui, sans-serif; padding:12px 20px; cursor:pointer }
+  body.mobile .see { display:none }
 </style>
 </head>
 <body>
 <header class="wrap top">
   <a class="back" href="./">← Radon Player</a>
-  <h1>Presets, scenes and energy scenes</h1>
+  <h1>Presets, scenes, energy scenes and Simplistic mode</h1>
   <p class="lead">Every ready-made preset, every scene from the cover and every energy scene, pictured in the app itself: the same Now playing screen, <span id="where">on the computer</span>. Tap a picture to see it bigger.</p>
   <p class="note"><b>These are still pictures.</b> Each one catches the visualizer at one moment of a song; in the app the visualizers and many of the effects move to the music. The song playing is "Little Bit" by Futuristik (feat. Sethh), an NCS (NoCopyrightSounds) release. Where a preset or scene shows a shape around the album cover, that is its own visualizer drawn round the cover; a few calm scenes have no visualizer at all.</p>
   <div class="note three"><div><p><b>The app takes in three colours.</b> From every cover it reads one main colour and up to two sub-colours. These previews only show the main colours and what each would look like. If your album has sub-colours, the app finds those too: it gives you a scene from the cover's main colour, but mixes all three colours together to make the actual theme and look of the scene.</p>
@@ -96,7 +103,7 @@
 </header>
 <nav aria-label="Jump to"><div class="wrap">
   <span class="seg" role="group" aria-label="Which app"><button data-mode="pc" aria-pressed="true">PC</button><button data-mode="mobile" aria-pressed="false">Mobile</button></span>
-  <a class="main" href="#presets">Presets · 187</a><a class="main" href="#scenes">Scenes · 322</a><a class="main" href="#energy">Energy scenes · 46</a>
+  <a class="main" href="#presets">Presets · 187</a><a class="main" href="#scenes">Scenes · 322</a><a class="main" href="#energy">Energy scenes · 46</a><a class="main" href="#simple">Simplistic mode · 100</a>
   <a href="#c-black-and-white"><i style="background:#1A1A1A"></i>Black and white</a>
   <a href="#c-grey"><i style="background:#808080"></i>Grey</a>
   <a href="#c-misty"><i style="background:#E0E0E0"></i>Misty</a>
@@ -825,6 +832,111 @@
     <figure><a href="gallery/s-367.jpg?v=3"><img loading="lazy" width="960" height="600" src="gallery/s-367.jpg?v=3" alt="The Grand finale energy scene (Energy 10: All out)"></a><figcaption>Grand finale</figcaption></figure>
   </div>
   </details>
+  <h2 id="simple">Simplistic mode</h2>
+  <p class="sub">The calm look: no effects, scenes or visualizers, just the playing song's cover, blurred, behind frosted glass. Here it is with a hundred covers made up for these pictures, each a main colour with its own sub-colours. It's under Settings › Personalization › Simplistic mode.</p>
+  <div class="see"><span>See-through window (Windows)</span><span class="sw" role="group" aria-label="See-through window"><button type="button" data-on="0" aria-pressed="true">Off</button><button type="button" data-on="1" aria-pressed="false">On</button></span><span>The same 100 colours either way.</span></div>
+  <div class="grid">
+    <figure><a href="gallery/c-001.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-001.jpg" alt="Simplistic mode with a cover in coral, teal and gold"></a><figcaption>Coral, teal and gold</figcaption></figure>
+    <figure><a href="gallery/c-002.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-002.jpg" alt="Simplistic mode with a cover in electric blue and hot pink"></a><figcaption>Electric blue and hot pink</figcaption></figure>
+    <figure><a href="gallery/c-003.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-003.jpg" alt="Simplistic mode with a cover in tangerine and violet"></a><figcaption>Tangerine and violet</figcaption></figure>
+    <figure><a href="gallery/c-004.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-004.jpg" alt="Simplistic mode with a cover in lime and deep green"></a><figcaption>Lime and deep green</figcaption></figure>
+    <figure><a href="gallery/c-005.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-005.jpg" alt="Simplistic mode with a cover in magenta, orange and plum"></a><figcaption>Magenta, orange and plum</figcaption></figure>
+    <figure><a href="gallery/c-006.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-006.jpg" alt="Simplistic mode with a cover in aqua and royal blue"></a><figcaption>Aqua and royal blue</figcaption></figure>
+    <figure><a href="gallery/c-007.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-007.jpg" alt="Simplistic mode with a cover in crimson and midnight"></a><figcaption>Crimson and midnight</figcaption></figure>
+    <figure><a href="gallery/c-008.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-008.jpg" alt="Simplistic mode with a cover in sunflower and turquoise"></a><figcaption>Sunflower and turquoise</figcaption></figure>
+    <figure><a href="gallery/c-009.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-009.jpg" alt="Simplistic mode with a cover in orchid and mint"></a><figcaption>Orchid and mint</figcaption></figure>
+    <figure><a href="gallery/c-010.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-010.jpg" alt="Simplistic mode with a cover in peach, rose and lilac"></a><figcaption>Peach, rose and lilac</figcaption></figure>
+    <figure><a href="gallery/c-011.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-011.jpg" alt="Simplistic mode with a cover in emerald and gold"></a><figcaption>Emerald and gold</figcaption></figure>
+    <figure><a href="gallery/c-012.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-012.jpg" alt="Simplistic mode with a cover in ultraviolet and cyan"></a><figcaption>Ultraviolet and cyan</figcaption></figure>
+    <figure><a href="gallery/c-013.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-013.jpg" alt="Simplistic mode with a cover in cherry and amber"></a><figcaption>Cherry and amber</figcaption></figure>
+    <figure><a href="gallery/c-014.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-014.jpg" alt="Simplistic mode with a cover in ice blue and lavender"></a><figcaption>Ice blue and lavender</figcaption></figure>
+    <figure><a href="gallery/c-015.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-015.jpg" alt="Simplistic mode with a cover in flamingo and sky"></a><figcaption>Flamingo and sky</figcaption></figure>
+    <figure><a href="gallery/c-016.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-016.jpg" alt="Simplistic mode with a cover in rust and teal"></a><figcaption>Rust and teal</figcaption></figure>
+    <figure><a href="gallery/c-017.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-017.jpg" alt="Simplistic mode with a cover in neon green and purple"></a><figcaption>Neon green and purple</figcaption></figure>
+    <figure><a href="gallery/c-018.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-018.jpg" alt="Simplistic mode with a cover in ruby and pink"></a><figcaption>Ruby and pink</figcaption></figure>
+    <figure><a href="gallery/c-019.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-019.jpg" alt="Simplistic mode with a cover in cobalt and orange"></a><figcaption>Cobalt and orange</figcaption></figure>
+    <figure><a href="gallery/c-020.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-020.jpg" alt="Simplistic mode with a cover in grape and coral"></a><figcaption>Grape and coral</figcaption></figure>
+    <figure><a href="gallery/c-021.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-021.jpg" alt="Simplistic mode with a cover in turquoise and coral"></a><figcaption>Turquoise and coral</figcaption></figure>
+    <figure><a href="gallery/c-022.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-022.jpg" alt="Simplistic mode with a cover in sunset red and indigo"></a><figcaption>Sunset red and indigo</figcaption></figure>
+    <figure><a href="gallery/c-023.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-023.jpg" alt="Simplistic mode with a cover in honey and burgundy"></a><figcaption>Honey and burgundy</figcaption></figure>
+    <figure><a href="gallery/c-024.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-024.jpg" alt="Simplistic mode with a cover in seafoam and navy"></a><figcaption>Seafoam and navy</figcaption></figure>
+    <figure><a href="gallery/c-025.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-025.jpg" alt="Simplistic mode with a cover in violet and gold"></a><figcaption>Violet and gold</figcaption></figure>
+    <figure><a href="gallery/c-026.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-026.jpg" alt="Simplistic mode with a cover in hot pink and lime"></a><figcaption>Hot pink and lime</figcaption></figure>
+    <figure><a href="gallery/c-027.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-027.jpg" alt="Simplistic mode with a cover in cyan and scarlet"></a><figcaption>Cyan and scarlet</figcaption></figure>
+    <figure><a href="gallery/c-028.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-028.jpg" alt="Simplistic mode with a cover in bronze and forest"></a><figcaption>Bronze and forest</figcaption></figure>
+    <figure><a href="gallery/c-029.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-029.jpg" alt="Simplistic mode with a cover in candy pink and aqua"></a><figcaption>Candy pink and aqua</figcaption></figure>
+    <figure><a href="gallery/c-030.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-030.jpg" alt="Simplistic mode with a cover in midnight blue and lemon"></a><figcaption>Midnight blue and lemon</figcaption></figure>
+    <figure><a href="gallery/c-031.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-031.jpg" alt="Simplistic mode with a cover in orange, pink and blue"></a><figcaption>Orange, pink and blue</figcaption></figure>
+    <figure><a href="gallery/c-032.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-032.jpg" alt="Simplistic mode with a cover in jade and violet"></a><figcaption>Jade and violet</figcaption></figure>
+    <figure><a href="gallery/c-033.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-033.jpg" alt="Simplistic mode with a cover in fire and ash"></a><figcaption>Fire and ash</figcaption></figure>
+    <figure><a href="gallery/c-034.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-034.jpg" alt="Simplistic mode with a cover in raspberry and peach"></a><figcaption>Raspberry and peach</figcaption></figure>
+    <figure><a href="gallery/c-035.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-035.jpg" alt="Simplistic mode with a cover in royal purple and teal"></a><figcaption>Royal purple and teal</figcaption></figure>
+    <figure><a href="gallery/c-036.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-036.jpg" alt="Simplistic mode with a cover in azure and white gold"></a><figcaption>Azure and white gold</figcaption></figure>
+    <figure><a href="gallery/c-037.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-037.jpg" alt="Simplistic mode with a cover in vermilion and turquoise"></a><figcaption>Vermilion and turquoise</figcaption></figure>
+    <figure><a href="gallery/c-038.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-038.jpg" alt="Simplistic mode with a cover in mint and rose"></a><figcaption>Mint and rose</figcaption></figure>
+    <figure><a href="gallery/c-039.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-039.jpg" alt="Simplistic mode with a cover in indigo and apricot"></a><figcaption>Indigo and apricot</figcaption></figure>
+    <figure><a href="gallery/c-040.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-040.jpg" alt="Simplistic mode with a cover in chartreuse and blue"></a><figcaption>Chartreuse and blue</figcaption></figure>
+    <figure><a href="gallery/c-041.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-041.jpg" alt="Simplistic mode with a cover in lava and purple"></a><figcaption>Lava and purple</figcaption></figure>
+    <figure><a href="gallery/c-042.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-042.jpg" alt="Simplistic mode with a cover in teal and tangerine"></a><figcaption>Teal and tangerine</figcaption></figure>
+    <figure><a href="gallery/c-043.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-043.jpg" alt="Simplistic mode with a cover in bubblegum and blue"></a><figcaption>Bubblegum and blue</figcaption></figure>
+    <figure><a href="gallery/c-044.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-044.jpg" alt="Simplistic mode with a cover in pine and sunrise"></a><figcaption>Pine and sunrise</figcaption></figure>
+    <figure><a href="gallery/c-045.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-045.jpg" alt="Simplistic mode with a cover in plum and electric green"></a><figcaption>Plum and electric green</figcaption></figure>
+    <figure><a href="gallery/c-046.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-046.jpg" alt="Simplistic mode with a cover in sapphire and ruby"></a><figcaption>Sapphire and ruby</figcaption></figure>
+    <figure><a href="gallery/c-047.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-047.jpg" alt="Simplistic mode with a cover in papaya and lagoon"></a><figcaption>Papaya and lagoon</figcaption></figure>
+    <figure><a href="gallery/c-048.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-048.jpg" alt="Simplistic mode with a cover in lilac and sunflower"></a><figcaption>Lilac and sunflower</figcaption></figure>
+    <figure><a href="gallery/c-049.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-049.jpg" alt="Simplistic mode with a cover in wine and rose gold"></a><figcaption>Wine and rose gold</figcaption></figure>
+    <figure><a href="gallery/c-050.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-050.jpg" alt="Simplistic mode with a cover in neon orange and cyan"></a><figcaption>Neon orange and cyan</figcaption></figure>
+    <figure><a href="gallery/c-051.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-051.jpg" alt="Simplistic mode with a cover in spring green and pink"></a><figcaption>Spring green and pink</figcaption></figure>
+    <figure><a href="gallery/c-052.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-052.jpg" alt="Simplistic mode with a cover in deep teal and magenta"></a><figcaption>Deep teal and magenta</figcaption></figure>
+    <figure><a href="gallery/c-053.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-053.jpg" alt="Simplistic mode with a cover in marigold and purple"></a><figcaption>Marigold and purple</figcaption></figure>
+    <figure><a href="gallery/c-054.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-054.jpg" alt="Simplistic mode with a cover in glacier and coral"></a><figcaption>Glacier and coral</figcaption></figure>
+    <figure><a href="gallery/c-055.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-055.jpg" alt="Simplistic mode with a cover in scarlet and gold"></a><figcaption>Scarlet and gold</figcaption></figure>
+    <figure><a href="gallery/c-056.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-056.jpg" alt="Simplistic mode with a cover in periwinkle and peach"></a><figcaption>Periwinkle and peach</figcaption></figure>
+    <figure><a href="gallery/c-057.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-057.jpg" alt="Simplistic mode with a cover in emerald and royal blue"></a><figcaption>Emerald and royal blue</figcaption></figure>
+    <figure><a href="gallery/c-058.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-058.jpg" alt="Simplistic mode with a cover in fuchsia and midnight"></a><figcaption>Fuchsia and midnight</figcaption></figure>
+    <figure><a href="gallery/c-059.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-059.jpg" alt="Simplistic mode with a cover in amber and ocean"></a><figcaption>Amber and ocean</figcaption></figure>
+    <figure><a href="gallery/c-060.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-060.jpg" alt="Simplistic mode with a cover in watermelon"></a><figcaption>Watermelon</figcaption></figure>
+    <figure><a href="gallery/c-061.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-061.jpg" alt="Simplistic mode with a cover in purple haze"></a><figcaption>Purple haze</figcaption></figure>
+    <figure><a href="gallery/c-062.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-062.jpg" alt="Simplistic mode with a cover in arctic green"></a><figcaption>Arctic green</figcaption></figure>
+    <figure><a href="gallery/c-063.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-063.jpg" alt="Simplistic mode with a cover in blood orange and pink"></a><figcaption>Blood orange and pink</figcaption></figure>
+    <figure><a href="gallery/c-064.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-064.jpg" alt="Simplistic mode with a cover in tropical punch"></a><figcaption>Tropical punch</figcaption></figure>
+    <figure><a href="gallery/c-065.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-065.jpg" alt="Simplistic mode with a cover in blue lagoon"></a><figcaption>Blue lagoon</figcaption></figure>
+    <figure><a href="gallery/c-066.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-066.jpg" alt="Simplistic mode with a cover in cinnamon and cream"></a><figcaption>Cinnamon and cream</figcaption></figure>
+    <figure><a href="gallery/c-067.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-067.jpg" alt="Simplistic mode with a cover in galaxy"></a><figcaption>Galaxy</figcaption></figure>
+    <figure><a href="gallery/c-068.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-068.jpg" alt="Simplistic mode with a cover in kiwi and strawberry"></a><figcaption>Kiwi and strawberry</figcaption></figure>
+    <figure><a href="gallery/c-069.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-069.jpg" alt="Simplistic mode with a cover in denim and copper"></a><figcaption>Denim and copper</figcaption></figure>
+    <figure><a href="gallery/c-070.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-070.jpg" alt="Simplistic mode with a cover in dragon fruit"></a><figcaption>Dragon fruit</figcaption></figure>
+    <figure><a href="gallery/c-071.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-071.jpg" alt="Simplistic mode with a cover in opal"></a><figcaption>Opal</figcaption></figure>
+    <figure><a href="gallery/c-072.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-072.jpg" alt="Simplistic mode with a cover in volcano"></a><figcaption>Volcano</figcaption></figure>
+    <figure><a href="gallery/c-073.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-073.jpg" alt="Simplistic mode with a cover in aurora"></a><figcaption>Aurora</figcaption></figure>
+    <figure><a href="gallery/c-074.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-074.jpg" alt="Simplistic mode with a cover in pacific sunset"></a><figcaption>Pacific sunset</figcaption></figure>
+    <figure><a href="gallery/c-075.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-075.jpg" alt="Simplistic mode with a cover in lemon and lavender"></a><figcaption>Lemon and lavender</figcaption></figure>
+    <figure><a href="gallery/c-076.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-076.jpg" alt="Simplistic mode with a cover in jungle and mango"></a><figcaption>Jungle and mango</figcaption></figure>
+    <figure><a href="gallery/c-077.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-077.jpg" alt="Simplistic mode with a cover in cotton candy"></a><figcaption>Cotton candy</figcaption></figure>
+    <figure><a href="gallery/c-078.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-078.jpg" alt="Simplistic mode with a cover in garnet and teal"></a><figcaption>Garnet and teal</figcaption></figure>
+    <figure><a href="gallery/c-079.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-079.jpg" alt="Simplistic mode with a cover in hyper violet"></a><figcaption>Hyper violet</figcaption></figure>
+    <figure><a href="gallery/c-080.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-080.jpg" alt="Simplistic mode with a cover in ocean and coral reef"></a><figcaption>Ocean and coral reef</figcaption></figure>
+    <figure><a href="gallery/c-081.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-081.jpg" alt="Simplistic mode with a cover in olive and tangerine"></a><figcaption>Olive and tangerine</figcaption></figure>
+    <figure><a href="gallery/c-082.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-082.jpg" alt="Simplistic mode with a cover in pink lemonade"></a><figcaption>Pink lemonade</figcaption></figure>
+    <figure><a href="gallery/c-083.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-083.jpg" alt="Simplistic mode with a cover in steel blue and crimson"></a><figcaption>Steel blue and crimson</figcaption></figure>
+    <figure><a href="gallery/c-084.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-084.jpg" alt="Simplistic mode with a cover in peacock"></a><figcaption>Peacock</figcaption></figure>
+    <figure><a href="gallery/c-085.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-085.jpg" alt="Simplistic mode with a cover in apricot and berry"></a><figcaption>Apricot and berry</figcaption></figure>
+    <figure><a href="gallery/c-086.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-086.jpg" alt="Simplistic mode with a cover in neon mint and hot pink"></a><figcaption>Neon mint and hot pink</figcaption></figure>
+    <figure><a href="gallery/c-087.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-087.jpg" alt="Simplistic mode with a cover in saffron and royal"></a><figcaption>Saffron and royal</figcaption></figure>
+    <figure><a href="gallery/c-088.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-088.jpg" alt="Simplistic mode with a cover in rose and emerald"></a><figcaption>Rose and emerald</figcaption></figure>
+    <figure><a href="gallery/c-089.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-089.jpg" alt="Simplistic mode with a cover in moonlit violet"></a><figcaption>Moonlit violet</figcaption></figure>
+    <figure><a href="gallery/c-090.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-090.jpg" alt="Simplistic mode with a cover in paprika and mint"></a><figcaption>Paprika and mint</figcaption></figure>
+    <figure><a href="gallery/c-091.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-091.jpg" alt="Simplistic mode with a cover in lake and gold"></a><figcaption>Lake and gold</figcaption></figure>
+    <figure><a href="gallery/c-092.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-092.jpg" alt="Simplistic mode with a cover in magenta and teal"></a><figcaption>Magenta and teal</figcaption></figure>
+    <figure><a href="gallery/c-093.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-093.jpg" alt="Simplistic mode with a cover in sherbet"></a><figcaption>Sherbet</figcaption></figure>
+    <figure><a href="gallery/c-094.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-094.jpg" alt="Simplistic mode with a cover in black cherry and blue"></a><figcaption>Black cherry and blue</figcaption></figure>
+    <figure><a href="gallery/c-095.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-095.jpg" alt="Simplistic mode with a cover in tiger lily"></a><figcaption>Tiger lily</figcaption></figure>
+    <figure><a href="gallery/c-096.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-096.jpg" alt="Simplistic mode with a cover in ivy and lilac"></a><figcaption>Ivy and lilac</figcaption></figure>
+    <figure><a href="gallery/c-097.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-097.jpg" alt="Simplistic mode with a cover in laser red and blue"></a><figcaption>Laser red and blue</figcaption></figure>
+    <figure><a href="gallery/c-098.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-098.jpg" alt="Simplistic mode with a cover in pistachio and plum"></a><figcaption>Pistachio and plum</figcaption></figure>
+    <figure><a href="gallery/c-099.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-099.jpg" alt="Simplistic mode with a cover in deep sea glow"></a><figcaption>Deep sea glow</figcaption></figure>
+    <figure><a href="gallery/c-100.jpg" data-see><img loading="lazy" width="1280" height="800" src="gallery/c-100.jpg" alt="Simplistic mode with a cover in rainbow sherbet"></a><figcaption>Rainbow sherbet</figcaption></figure>
+  </div>
 </main>
 <footer class="wrap"><a href="./">← Back to Radon Player</a> · <a href="https://github.com/Radon999/radon-player/releases/latest">Download from GitHub</a></footer>
 <div id="pick" role="dialog" aria-label="PC or mobile">
@@ -835,7 +947,7 @@
   </div>
   <p class="sub">You can switch at any time at the top of the page.</p>
 </div>
-<div id="big" hidden role="dialog" aria-label="Picture, bigger"><button class="shut" aria-label="Back">&#8592; Back</button><button class="nav prev" aria-label="The picture before">&#8249;</button><img alt=""><p></p><button class="nav next" aria-label="The next picture">&#8250;</button></div>
+<div id="big" hidden role="dialog" aria-label="Picture, bigger"><button class="shut" aria-label="Back">&#8592; Back</button><button class="nav prev" aria-label="The picture before">&#8249;</button><img alt=""><p></p><button class="flip" type="button" hidden></button><button class="nav next" aria-label="The next picture">&#8250;</button></div>
 <script>
   const big = document.getElementById('big'), bi = big.querySelector('img'), bp = big.querySelector('p');
   // the phone's own back button closes the picture instead of leaving the page; ← Back does the same
@@ -853,16 +965,19 @@
       a.href = 'gallery/' + (mob ? 'm/' : '') + f; i.src = 'gallery/' + (mob ? 'm/t-' : '') + f;
       i.width = mob ? 360 : 960; i.height = mob ? 800 : 600; });
     document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m));
+    if (!mob) setSee(seeOn);
     document.getElementById('where').textContent = mob ? 'on the phone' : 'on the computer';
     pick.hidden = true;
   }
   function show(i) { at = (i + all.length) % all.length; const a = all[at];
-    bi.src = a.href; bi.alt = a.firstChild.alt; bp.textContent = a.parentNode.querySelector('figcaption').textContent + '  ·  ' + (at + 1) + ' of ' + all.length; openBig(); }
+    bi.src = a.href; bi.alt = a.firstChild.alt; bp.textContent = a.parentNode.querySelector('figcaption').textContent + '  ·  ' + (at + 1) + ' of ' + all.length; seeBig(a); openBig(); }
   document.addEventListener('click', e => {
     const m = e.target.closest('[data-mode]');
     if (m) { setMode(m.dataset.mode); return; }
     if (!pick.hidden) return;
     if (e.target.closest('#big .shut')) { closeBig(); return; }
+    if (e.target.closest('#big .flip')) { setSee(!seeOn); show(at); return; }
+    const w = e.target.closest('.sw button'); if (w) { setSee(w.dataset.on === '1'); return; }
     const n = e.target.closest('#big .nav');
     if (n) { show(at + (n.classList.contains('next') ? 1 : -1)); return; }
     const a = e.target.closest('figure a');
@@ -873,6 +988,13 @@
     if (e.key === 'Escape') closeBig();
     else if (e.key === 'ArrowRight') { e.preventDefault(); show(at + 1); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); show(at - 1); } });
+  // Simplistic mode on the PC: the same picture with the see-through window off or on (the switch over the pictures, and the button under a big one)
+  let seeOn = false; const seeAll = [...document.querySelectorAll('a[data-see]')], flip = big.querySelector('.flip');
+  function seeSrc(p, on) { return p.replace(/c-(on-)?(\d+)/, on ? 'c-on-$2' : 'c-$2'); }
+  function setSee(on) { seeOn = on;
+    seeAll.forEach(a => { if (document.body.classList.contains('mobile')) return; const i = a.firstChild; a.href = seeSrc(a.getAttribute('href'), on); i.src = seeSrc(i.getAttribute('src'), on); });
+    document.querySelectorAll('.sw button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.on === '1') === on))); }
+  function seeBig(a) { const pc = a.hasAttribute('data-see') && !document.body.classList.contains('mobile'); flip.hidden = !pc; if (pc) flip.textContent = 'See-through window: ' + (seeOn ? 'on' : 'off') + ' (tap to switch)'; }
   let x0 = null;
   big.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
   big.addEventListener('touchend', e => { if (x0 === null) return; const d = e.changedTouches[0].clientX - x0; x0 = null;
