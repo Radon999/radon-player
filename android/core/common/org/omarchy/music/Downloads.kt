@@ -121,6 +121,7 @@ object Downloads {
             }
         }
         Music.downloads = Music.downloads + new
+        runCatching { OneArtist.starting(new) }.onFailure { logWarn("one artist", it) }   // which of a song's artists it goes under
         keepQueue()
         toast("Downloading ${new.size} song${if (new.size != 1) "s" else ""} ${qualityNote()}" + if (Remote.active) " to this phone" else "")
         Music.savedVersion++

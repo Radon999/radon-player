@@ -50,6 +50,10 @@ object SongMemory {
     fun albumOf(t: Track): String = runCatching {
         R.find(all(), idsOf(t), listOfNotNull(t.title to t.artist, counts(t.title, t.artist)), t.album, t.duration)?.album.orEmpty() }.getOrDefault("")
 
+    /** The artist a song about to be downloaded was under when you had it; "" when that isn't known. */
+    fun artistOf(t: Track): String = runCatching { val named = counts(t.title, t.artist)
+        R.find(all(), idsOf(t), listOfNotNull(t.title to t.artist, named), t.album, t.duration)?.set?.get("artist") ?: named?.second.orEmpty() }.getOrDefault("")
+
     /** (blocking) t was just downloaded: what is remembered of it goes into its file and its lists. */
     fun saved(t: Track) {
         val e = Music.lib.items[t.id] ?: return
@@ -60,10 +64,12 @@ object SongMemory {
         // (you have the song your plays count for as well: then this is another one)
         val other = named != null && Music.mySongs().any { it.id != t.id && it.file != e.file && songPickKey(it.title, it.artist) == songPickKey(named.first, named.second) }
         val changes = R.changes(tags + ("title" to title) + ("artist" to artist), known, named.takeIf { !other })
-        if (changes.isEmpty()) return
         Music.scope.launch {
+            // One main artist (Settings › Your files): a song by several goes under the one you picked
+            val one = OneArtist.saved(t, changes["artist"] ?: artist, changes["albumartist"] ?: tags["albumartist"].orEmpty())
             val now = Music.lib.items[t.id]?.track() ?: return@launch
-            TagEdits.editTags(listOf(now), changes, said = { (a, b, c) -> R.told(a, b, c) })
+            if (changes.isEmpty() && one.isEmpty()) return@launch
+            TagEdits.editTags(listOf(now), changes + one, said = { (a, b, c) -> if (changes.isEmpty()) "“$a” is under $b" else R.told(a, b, c) })
         }
     }
 }

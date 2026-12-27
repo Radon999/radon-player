@@ -322,6 +322,7 @@ class Downloader(private val ctx: Ctx, private val lib: Library, val tidal: Tida
                 try { fromYouTube(old.track(), null, pick) } catch (e: Exception) { lib.items[id] = old; throw e }
             }
             if (uri != old.file && lib.items.values.none { it.file == old.file }) runCatching { ctx.deleteUri(old.file) }
+            runCatching { SongMemory.saved(old.track()) }.onFailure { logWarn("song memory", it) }   // (named as you had it)
             return true
         } finally {
             synchronized(active) { active.remove(id) }

@@ -125,6 +125,16 @@ Marked to sync does not mean sent as you go. A synced playlist goes across when 
 
 Either way, every playlist has its own switch in Settings › Remote & sync › Playlists that sync, and every list of playlists marks which ones sync and which are this device's only. Playlists you already have are not changed by this switch."""),
 
+        "One main artist for downloads" to Info("""For keeping every song under one artist only, instead of “Artist A, Artist B”, which splits their plays and songs between several names. Off to begin with.
+
+Off: downloads are tagged as the service has them, with every artist.
+
+On: when you download a song by several artists, the app shows all their names and asks which one it goes under. The one you tap is written into the song's tags alone, as its artist and its album artist, and its file goes in that artist's folder. Several songs by the same artists get one answer. The download doesn't wait for you: if it's in before you answer, it's tagged when you do. The playing song's file is tagged once it ends.
+
+You aren't asked when the song was listed under just one of its artists where you tapped Download (it goes under that one), or when you had it before and had put it under one. Leave as it is keeps every name. A duo or band that should never be split goes in Names that stay whole.
+
+Songs you already have aren't changed. To find those, open Artists and pick Show › Several artists only."""),
+
         "Fix albums and artists" to Info("""Tidies how your songs are grouped into albums and artists, by correcting the tags inside their files.
 
 It looks for:

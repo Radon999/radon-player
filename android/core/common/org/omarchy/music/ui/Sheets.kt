@@ -156,6 +156,7 @@ fun Sheets(ui: Ui) {
     if (ui.damagedOpen) DamagedDialog(ui)
     Music.upgradeKept?.let { kept -> UpgradeKeptDialog(kept) }
     Music.dupePrompt?.let { (new, dupes) -> DupeDownloadDialog(new, dupes) }
+    if (org.omarchy.music.OneArtist.asks.isNotEmpty() && Music.dupePrompt == null) OneArtistDialog()
     Trasher()
     LaterDeleter()
     Exporter(ui)
@@ -1007,6 +1008,11 @@ private fun ToolLines(ui: Ui) {
     val auto = org.omarchy.music.Prefs.on(org.omarchy.music.SyncPlaylists.AUTO, true)
     Line("New playlists sync", "", auto) {
         Switch(auto, { org.omarchy.music.Prefs.set(org.omarchy.music.SyncPlaylists.AUTO, it); Music.musicVersion++ }, colors = swColors())
+    }
+    // (9.1, the owner's) a download by several artists: asked which one it goes under
+    val one = org.omarchy.music.OneArtist.on
+    Line("One main artist for downloads", "", one) {
+        Switch(one, { org.omarchy.music.Prefs.set(org.omarchy.music.OneArtistRules.PREF, it); Music.musicVersion++ }, colors = swColors())
     }
     // The file scans are on both: on the phone your own files are changed with All files access (Settings › Tagger),
     // through the same safe writes as everywhere (a copy, checked, one at a time). Files are only moved on the PC, and
@@ -3679,6 +3685,38 @@ private fun DupeDownloadDialog(new: List<org.omarchy.music.Track>, dupes: List<P
         },
         confirmButton = { TextButton({ Music.answerDupesEach(choices.toMap()) }) { Text(R.said(asked, ids, choices), color = C.accent) } },
         dismissButton = { TextButton({ Music.answerDupes("cancel") }) { Text("Cancel", color = C.muted) } })
+}
+
+/** Songs by several artists being downloaded (Settings › Your files › One main artist for downloads): which one each goes
+ *  under. One answer for all the songs credited the same way; a tap answers. */
+@Composable
+private fun OneArtistDialog() {
+    val O = org.omarchy.music.OneArtist
+    val groups = org.omarchy.music.OneArtistRules.grouped(O.asks) { it.credit }
+    // (only its buttons close it: a stray tap beside it would leave every song as it is)
+    AlertDialog(onDismissRequest = {}, containerColor = C.light,
+        title = { Text("Which artist?", style = T.title) },
+        text = {
+            Column {
+                Text((if (O.asks.size == 1) "This song is" else "These songs are") + " by several artists. Tap the one to put " + (if (O.asks.size == 1) "it" else "them") +
+                    " under: their name alone goes into the artist and the album artist. The download goes on meanwhile.", style = T.sub)
+                androidx.compose.foundation.lazy.LazyColumn(Modifier.padding(top = 4.dp).fillMaxWidth().heightIn(max = 360.dp)) {
+                    items(groups.size, key = { groups[it].first }) { i ->
+                        val (credit, songs) = groups[i]
+                        Column(Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                            Text(songs.take(3).joinToString(", ") { "“${it.song.title}”" } + (if (songs.size > 3) " and ${songs.size - 3} more" else ""), style = T.body)
+                            Text(credit, style = T.sub)
+                            org.omarchy.music.OneArtistRules.names(credit).forEach { name ->
+                                Row(Modifier.padding(top = 5.dp)) { Pill(name) { O.answer(credit, name) } }
+                            }
+                            Row(Modifier.padding(top = 5.dp)) { Pill("Leave as it is", quiet = true) { O.answer(credit, "") } }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton({ groups.forEach { O.answer(it.first, "") } }) { Text(if (groups.size > 1) "Leave them all as they are" else "Cancel", color = C.muted) } })
 }
 
 /** Your files Android is asked to put in its trash (Upgrade, Replace, Duplicates): it asks you, then they go. */
