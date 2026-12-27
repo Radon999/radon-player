@@ -4,7 +4,7 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
-## 9.1.1: Songs switch in one step in Simplistic mode, and selections close (Android, Windows and Linux)
+## 9.1.1: Show recently edited songs, songs switch in one step in Simplistic mode, and selections close (Android, Windows and Linux)
 
 - **Show: Tagged or edited in the last 30 days:** in My music, and on every list with a Show menu. It lists the songs whose files you changed: tags, cover, lyrics, a cut or a separate, and the fixes you applied with the tools in Settings. What the app writes on its own (moods, lyrics while songs play, a sync) isn't counted. Tags you changed since 9.1.0 are in it from the start. It syncs, and is in backups.
 - **Switching songs in one step in Simplistic mode:** for about a second after a switch, the see-through window went more solid than your slider says and then jumped back, and the cover was blank for a moment. The new song's cover and background now appear together, exactly as they stay. The next songs' covers are read ahead, so a skip shows them at once, in every look.
