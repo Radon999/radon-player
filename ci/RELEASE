@@ -1,0 +1,7 @@
+v9.0.3
+Radon Player 9.0.3: Delete a song from your device and keep streaming it
+
+- **Deleting a song no longer takes it out of your playlists:** Delete permanently now asks if you also want the song out of all your playlists, your favorites and your library. No deletes only the file, and the song stays where it was as a streaming song, with its plays and moods. Yes removes it from all of them. Remove download asks the same.
+- **It tells you first if a song can be streamed:** the question says whether the song was found on your streaming service (for up to 25 files at once). Offline, the stream is looked for when you're back online. A song no service has keeps its place in your playlists but can't play.
+- **Songs in your playlists are in My music:** a streaming song you put in a playlist (or favorite) is in your library by itself and now shows in My music. Listen later and the discovery playlists still don't count, since they are for trying songs out.
+- **Remove from My Library asks first:** it takes the song out of My music, your favorites and every playlist it is in, and names those playlists before you say yes.
