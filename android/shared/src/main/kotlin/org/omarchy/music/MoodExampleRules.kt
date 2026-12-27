@@ -21,7 +21,7 @@ object MoodExampleRules {
         /** Made before albums were kept (or on a song that says neither its album nor its length): for every song of that name. */
         val anyCopy get() = album.isBlank() && length <= 0
         /** One example per key: the song, told apart by its album when that's known. */
-        val key by lazy(LazyThreadSafetyMode.PUBLICATION) { song.let { if (anyCopy) it else it.first to it.second + "\u0001" + PlaysApart.albumKey(album).ifEmpty { "-" } } }
+        val key by lazy(LazyThreadSafetyMode.PUBLICATION) { song.let { if (anyCopy) it else it.first to it.second + "\u0001" + albumPart(album) } }
         /** The moods it had that it shouldn't (wrong only). */
         val wrongOnes get() = if (right) emptyList() else had.filter { it !in should }
         /** The moods it should have that it didn't. */
@@ -49,8 +49,12 @@ object MoodExampleRules {
     /** Two copies on the same album (its editions as one; both with none said counts too). */
     fun sameAlbum(a: String, b: String): Boolean {
         val x = PlaysApart.albumKey(a); val y = PlaysApart.albumKey(b)
+        if (x.isEmpty() && y.isEmpty()) return a.trim().equals(b.trim(), ignoreCase = true)   // (albums named only by a sign: "+", "÷")
         return x == y || (x.isNotEmpty() && y.isNotEmpty() && PlaysApart.versionOf(a, listOf(listOf(y))) != null)
     }
+
+    /** The album as a key has it ("-": none). */
+    fun albumPart(album: String): String = PlaysApart.albumKey(album).ifEmpty { album.trim().lowercase() }.ifEmpty { "-" }
 
     /** How far apart (seconds) two copies on different albums may be and still be one recording (a single and its album's). */
     const val SAME_LENGTH = 2.0

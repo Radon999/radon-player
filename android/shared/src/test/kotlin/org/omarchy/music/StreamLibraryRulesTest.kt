@@ -81,4 +81,46 @@ class StreamLibraryRulesTest {
         assertTrue(StreamMoodsText.waiting(1).startsWith("1 streamed song in your library waits"))
         assertTrue(StreamMoodsText.waiting(3).startsWith("3 streamed songs in your library wait "))
     }
+
+    // (9.0.4, the owner's: two songs of one name each with their own moods, "even the type that doesn't download their music")
+    private val old = Track("td-a", source = "td", title = "Clouds", artist = "Made Up Band", album = "First Songs EP", duration = 251.0)
+    private val session = Track("td-b", source = "td", title = "Clouds", artist = "Made Up Band", album = "Later Sessions", duration = 198.0)
+
+    @Test
+    fun twoSongsOfOneNameAreBothInTheLibrary() {
+        assertEquals(listOf(old, session), R.streamed(emptyList(), listOf(old, session, old.copy(id = "yt-a", album = "")), emptyList()) { false })
+        val text = R.add(R.add("", listOf(old), 1), listOf(session), 2)
+        assertEquals(listOf("td-b", "td-a"), R.parse(text).map { it.track.id })
+        assertEquals("only the one taken out goes", listOf("td-b"), R.parse(R.remove(text, listOf(old))).map { it.track.id })
+    }
+
+    @Test
+    fun theSameSongFromAnotherServiceIsStillOne() {
+        assertTrue("no album said", R.same(old, old.copy(id = "yt", album = "", duration = 240.0)))
+        assertTrue("no length said", R.same(old, session.copy(duration = 0.0)))
+        assertTrue("its single: the same recording", R.same(old, old.copy(album = "Clouds - Single", duration = 252.0)))
+        assertTrue("another edition", R.same(old, old.copy(album = "First Songs EP (Deluxe)", duration = 300.0)))
+        assertFalse(R.same(old, session))
+        assertFalse("albums named by a sign are told apart", R.same(old.copy(album = "+"), session.copy(album = "÷")))
+    }
+
+    @Test
+    fun eachHasItsOwnMoodKeyAndKeepsIt() {
+        val base = R.moodKey(old)
+        val nobody = { _: String -> null as R.Copy? }
+        assertEquals("one song of that name: the key it always had", base, R.moodKeyIn(old, R.Songs(listOf(old)), nobody))
+        val both = R.Songs(listOf(old, session))
+        val other = R.moodKeyIn(session, both, nobody)!!
+        assertEquals(base, R.moodKeyIn(old, both, nobody))
+        assertTrue(other != base && R.isMoodKey(other))
+        // the key is the first one's from then on: whichever is listed first, and when only the other is left
+        val owned = { k: String -> if (k == base) R.copyOf(old) else null }
+        val turned = R.Songs(listOf(session, old))
+        assertEquals(base, R.moodKeyIn(old, turned, owned)); assertEquals(other, R.moodKeyIn(session, turned, owned))
+        assertEquals(other, R.moodKeyIn(session, R.Songs(listOf(session)), owned))
+        // one that isn't in the library has none, though the other of its name is
+        assertEquals(null, R.moodKeyIn(session, R.Songs(listOf(old)), owned))
+        // another service's copy goes by the song it is in the library
+        assertEquals(other, R.moodKeyIn(session.copy(id = "yt", album = "Later Sessions (Deluxe)", duration = 0.0), both, owned) ?: "")
+    }
 }

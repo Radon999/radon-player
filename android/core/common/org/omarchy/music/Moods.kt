@@ -43,7 +43,10 @@ data class MoodEntry(val mtime: Long = 0, val sound: SoundFeatures? = null, val 
                      /** (8.4.55, the owner's: "there shouldn't be a single song that has a different mood than the PC
                       *  does after a sync") its moods are exactly the main device's, as the last sync brought them
                       *  ([kept]; none when empty): shown as they are on a device that follows the main one */
-                     val main: Boolean = false) {
+                     val main: Boolean = false,
+                     /** (9.0.4) a file's album and length, beside [song]: when it goes, its moods go to that very song's
+                      *  stream, not to another one of the same name */
+                     val onAlbum: String = "", val onLength: Double = 0.0) {
     /** (8.4.3) Moods you chose that a scan may change: shown as yours until a rescan, a reset or Moods match. */
     val own: String get() = picked.ifEmpty { soft }
     /** The mood that's settled, not worked out: yours, or one in the file that the app didn't put there. */
@@ -54,7 +57,9 @@ data class MoodEntry(val mtime: Long = 0, val sound: SoundFeatures? = null, val 
  *  file: mood to nudge, see [MoodLearn]), and the songs you said look right (Check these). */
 @Serializable
 internal data class MoodStore(val songs: Map<String, MoodEntry> = emptyMap(), val artists: Map<String, Map<String, Int>> = emptyMap(),
-                              val bias: Map<String, Map<String, Double>> = emptyMap(), val ok: List<String> = emptyList())
+                              val bias: Map<String, Map<String, Double>> = emptyMap(), val ok: List<String> = emptyList(),
+                              /** (9.0.4) which copy each streamed song's key belongs to (stream-moods.json) */
+                              val owners: Map<String, StreamLibraryRules.Copy> = emptyMap())
 
 /** Moods: every song of yours (files and downloads) gets every mood that fits it (Chill, Happy, Sad…; the best fit is
  *  its main mood), each with its own score, from its sound
@@ -115,6 +120,9 @@ object Moods {
     private val known = HashMap<String, MoodEntry>()
     private val artists = HashMap<String, Map<String, Int>>()
     private val bias = HashMap<String, Map<String, Double>>()   // learnt from your fixes, see [learn]
+    /** (9.0.4) The copy (album and length) each streamed song's key was first used for: another song of the same name
+     *  gets a key of its own ([StreamLibraryRules.moodKeyFor]), and keeps it whichever of the two leaves your library. */
+    private val owners = java.util.concurrent.ConcurrentHashMap<String, StreamLibraryRules.Copy>()
     private val ok = HashSet<String>()                          // songs you said look right (Check these)
     @Volatile private var loaded = false
     @Volatile private var running = false
@@ -163,7 +171,7 @@ object Moods {
                 known.putAll(it.songs); artists.putAll(it.artists); bias.putAll(it.bias); ok.addAll(it.ok)
             }
             runCatching { readText(streamFile)?.let { JSON.decodeFromString(MoodStore.serializer(), it) } }.getOrNull()?.let {
-                known.putAll(it.songs.filterKeys { k -> isStream(k) }); ok.addAll(it.ok.filter { k -> isStream(k) })
+                known.putAll(it.songs.filterKeys { k -> isStream(k) }); ok.addAll(it.ok.filter { k -> isStream(k) }); owners.putAll(it.owners)
             }
             // (8.4.3, once) Every mood picked before stops being for good: still shown, but the next scan may change it,
             // and the file's MOOD tag counts as the app's own so a rescan can replace it
@@ -197,14 +205,26 @@ object Moods {
 
     private val saving = Any()   // the scan, writing files and a restore can save at once: one at a time
 
+    /** (9.0.4) Whose each streamed song's key is, for the ones not said yet. How many were. */
+    private fun ownKeys(): Int {
+        val open = synchronized(lock) { known.keys.filter { isStream(it) && '\u0001' !in it && !owners.containsKey(it) } }
+        var n = 0
+        for (k in open) {
+            val c = StreamLibrary.named(k.removePrefix(StreamLibraryRules.MOOD_KEY)).firstOrNull()?.let { StreamLibraryRules.copyOf(it) } ?: continue
+            if (c.known) { owners[k] = c; n++ }
+        }
+        return n
+    }
+
     private fun save() = runCatching {
+        runCatching { ownKeys() }
         synchronized(saving) {
             // Copied under the lock (quick), turned into text outside it: the text of every song's moods takes a while,
             // and anything showing a mood on screen waited for the lock that long, each time the scan saved
             val (store, streams) = synchronized(lock) {
                 val (st, files) = known.entries.partition { isStream(it.key) }
                 MoodStore(files.associate { it.key to it.value }, artists.toMap(), bias.toMap(), ok.filterNot { isStream(it) }) to
-                    MoodStore(st.associate { it.key to it.value }, ok = ok.filter { isStream(it) })
+                    MoodStore(st.associate { it.key to it.value }, ok = ok.filter { isStream(it) }, owners = owners.toMap())
             }
             val text = JSON.encodeToString(MoodStore.serializer(), store)
             writeAtomic(file, text)
@@ -216,7 +236,7 @@ object Moods {
     /** A song's file (its own, or its download's), or null when it has none. */
     private fun pathOf(t: Track): String? = t.file?.takeIf { it.isNotEmpty() }
         ?: runCatching { Music.lib.items[t.id]?.file }.getOrNull()?.takeIf { it.isNotEmpty() }
-        ?: StreamLibrary.moodKey(t)   // (8.4.27) a streamed song in your library: its moods by the song, in stream-moods.json
+        ?: StreamLibrary.moodKey(t) { load(); owners[it] }   // (8.4.27) a streamed song in your library: its moods by the song, in stream-moods.json
 
     // ---- (8.4.27, the owner's) streamed songs in your library: moods with no file ----
 
@@ -239,14 +259,16 @@ object Moods {
      *  moods (what was heard, its words' reading, yours) go with it, into the file too, and out of stream-moods.json. */
     fun adopt() = runCatching {
         load()
-        var moved = 0
+        var moved = ownKeys()
         val here = HashSet<String>()
         for (t in Music.mySongs()) {
             val p = t.file?.takeIf { it.isNotEmpty() } ?: runCatching { Music.lib.items[t.id]?.file }.getOrNull()?.takeIf { it.isNotEmpty() } ?: continue
             here += p
             // which song each file is, kept with its moods (for when the file goes: see below)
-            synchronized(lock) { known[p]?.let { e -> if (e.song.isEmpty()) { known[p] = e.copy(song = StreamLibraryRules.key(t)); moved++ } } }
-            val k = StreamLibraryRules.moodKey(t)
+            val copy = StreamLibraryRules.copyOf(t)
+            synchronized(lock) { known[p]?.let { e -> if (e.song.isEmpty() || e.onAlbum != copy.album || e.onLength != copy.length) {
+                known[p] = e.copy(song = e.song.ifEmpty { StreamLibraryRules.key(t) }, onAlbum = copy.album, onLength = copy.length); moved++ } } }
+            val k = StreamLibraryRules.moodKey(t).let { StreamLibraryRules.moodKeyFor(it, copy, owners[it]) }
             val se = synchronized(lock) { known[k] } ?: continue
             val had = synchronized(lock) { known[p] }
             synchronized(lock) {
@@ -257,7 +279,7 @@ object Moods {
             // the file's own moods (heard here already, or yours) stay as they are
             if (had != null && (had.heard || had.own.isNotEmpty() || had.confirmed.isNotEmpty())) continue
             val m = modifiedOf(p) ?: continue
-            var e = se.copy(mtime = m, looked = true, inFile = "", wrote = "", lyrInFile = false, wiped = false, song = StreamLibraryRules.key(t))
+            var e = se.copy(mtime = m, looked = true, inFile = "", wrote = "", lyrInFile = false, wiped = false, song = StreamLibraryRules.key(t), onAlbum = copy.album, onLength = copy.length)
             synchronized(lock) { known[p] = e }
             if (canWrite(p)) {
                 val want = moodsFor(t, e)
@@ -275,7 +297,11 @@ object Moods {
             (e.heard || e.own.isNotEmpty() || e.lyr.isNotEmpty() || e.kept.isNotEmpty() || e.confirmed.isNotEmpty()) }.map { it.key to it.value } }
         for ((p, e) in gone) {
             if (!runCatching { Music.ctx.uriMissing(p) }.getOrDefault(false)) continue
-            val k = StreamLibraryRules.MOOD_KEY + e.song
+            val copy = StreamLibraryRules.Copy(e.onAlbum, e.onLength)
+            val k = (StreamLibraryRules.MOOD_KEY + e.song).let { base ->
+                if (copy.known) owners.putIfAbsent(base, copy)
+                StreamLibraryRules.moodKeyFor(base, copy, owners[base])
+            }
             synchronized(lock) {
                 known.remove(p)
                 val had = known[k]
@@ -916,7 +942,7 @@ object Moods {
             if (mode != REMOVE_SCANNED) runCatching {
                 val mine = synchronized(lock) { known.entries.filter { (p, e) -> p !in keep && e.own.isNotEmpty() }.map { it.key to it.value } }
                     .map { (p, e) -> MineBackupRules.Mine(e.song.ifEmpty { songs.firstOrNull { it.first == p }?.second?.let { StreamLibraryRules.key(it) }.orEmpty() },
-                        if (isStream(p)) "" else p, e.picked, e.soft) }
+                        if (isStream(p) && '\u0001' !in p) "" else p, e.picked, e.soft) }
                 if (mine.isNotEmpty()) {
                     Prefs.setText(MineBackupRules.PREF, MineBackupRules.keep(Prefs.text(MineBackupRules.PREF), mine))
                     Prefs.setText(MoodExamples.REMOVED_AT, (System.currentTimeMillis() / 1000).toString())
@@ -1967,11 +1993,14 @@ object Moods {
         Prefs.setText(MineBackupRules.PREF, "")
         if (list.isEmpty()) return 0
         load()
-        val bySong = runCatching { moodSongs() }.getOrDefault(emptyList()).associateBy { StreamLibraryRules.key(it) }
+        val songs = runCatching { moodSongs() }.getOrDefault(emptyList())
+        val bySong = songs.associateBy { StreamLibraryRules.key(it) }
+        val here = songs.mapNotNullTo(HashSet()) { pathOf(it) }
         var n = 0
         for (m in list) {
             val t = bySong[m.song]
-            val p = t?.let { pathOf(it) } ?: m.path.takeIf { it.isNotEmpty() && synchronized(lock) { known.containsKey(it) } }
+            // (9.0.4) the very file or stream it was first: another song of the same name isn't it
+            val p = m.path.takeIf { it in here } ?: t?.let { pathOf(it) } ?: m.path.takeIf { it.isNotEmpty() && synchronized(lock) { known.containsKey(it) } }
                 ?: m.song.takeIf { it.isNotEmpty() }?.let { StreamLibraryRules.MOOD_KEY + it } ?: continue
             val e = synchronized(lock) { known[p] } ?: MoodEntry(mtime = if (isStream(p)) 1L else 0L, song = m.song)
             if (e.own.isNotEmpty()) continue

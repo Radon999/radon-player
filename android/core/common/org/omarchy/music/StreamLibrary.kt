@@ -5,7 +5,7 @@ import org.omarchy.music.StreamLibraryRules as R
 /** (8.4.27, the owner's) Your library, for streaming ([StreamLibraryRules]): the streamed songs that are yours all the
  *  same (favorites, playlists you made, Add to My Library). They get moods and the DJ's Only my library plays them. */
 object StreamLibrary {
-    private class Memo(val stamp: Triple<Int, Int, String>, val songs: List<Track>, val keys: Set<String>)
+    private class Memo(val stamp: Triple<Int, Int, String>, val songs: List<Track>, val index: R.Songs)
     @Volatile private var memo: Memo? = null
 
     /** The songs put in with Add to My Library, the last added first. */
@@ -30,9 +30,9 @@ object StreamLibrary {
 
     /** What Remove from My Library warns of: the playlists the songs are in, and your favorites. */
     fun removeAsk(tracks: List<Track>): String {
-        val keys = tracks.mapTo(HashSet()) { R.key(it) }
-        return StreamInsteadRules.removeAsk(tracks.map { it.title }, Music.lists.items.filter { p -> p.tracks.any { R.key(it) in keys } }.map { it.name },
-            tracks.any { Music.favorites.has(it) })
+        val out = R.Songs(tracks)
+        return StreamInsteadRules.removeAsk(tracks.map { it.title }, Music.lists.items.filter { p -> p.tracks.any { it in out } }.map { it.name },
+            Music.favorites.tracks().any { it in out })
     }
 
     /** Remove from My Library (asked first: [removeAsk]): out of My music, your favorites and every playlist. */
@@ -48,13 +48,13 @@ object StreamLibrary {
         val ids = tracks.mapTo(HashSet()) { it.id }
         val owned = ownedKeys()
         val whole = tracks.filter { songKey(it) !in owned && Stats.statsKey(it.title, it.artist) !in owned }
-        val keys = whole.mapTo(HashSet()) { R.key(it) }
+        val gone = R.Songs(whole)   // (9.0.4: never another song of the same name)
         for (p in Music.lists.items.toList()) {
-            val out = p.tracks.filter { it.id in ids || R.key(it) in keys }.mapTo(HashSet()) { it.id }
+            val out = p.tracks.filter { it.id in ids || it in gone }.mapTo(HashSet()) { it.id }
             if (out.isNotEmpty()) Music.lists.remove(p.id, out)
         }
         if (whole.isNotEmpty()) {
-            Music.favorites.set(whole, false)
+            Music.favorites.set(Music.favorites.tracks().filter { it in gone }, false)
             Prefs.setText(R.PREF, R.remove(Prefs.text(R.PREF), whole))
         }
         changed()
@@ -90,17 +90,21 @@ object StreamLibrary {
         val lists = runCatching { Music.lists.items.filter { R.countsAsLibrary(it.smart != null, it.discovery != null, it.name, it.id == later) }.flatMap { it.tracks } }.getOrDefault(emptyList())
         val owned = ownedKeys()
         val songs = R.streamed(favs, lists, R.parse(text).map { it.track }) { yours(it, owned) }
-        return Memo(stamp, songs, songs.mapTo(HashSet()) { R.key(it) }).also { memo = it }
+        return Memo(stamp, songs, R.Songs(songs)).also { memo = it }
     }
 
     /** The streamed songs of your library (not yours as files or downloads), each once. */
     fun songs(): List<Track> = runCatching { now().songs }.getOrDefault(emptyList())
 
     /** Whether a streamed song is in your library (false for one that's yours as a file or download). */
-    fun inLibrary(t: Track): Boolean = !t.isFile && t.file.isNullOrEmpty() && runCatching { R.key(t) in now().keys }.getOrDefault(false)
+    fun inLibrary(t: Track): Boolean = !t.isFile && t.file.isNullOrEmpty() && runCatching { t in now().index }.getOrDefault(false)
 
-    /** The key a streamed library song's moods are kept by, or null when it isn't one. */
-    fun moodKey(t: Track): String? = if (inLibrary(t)) R.moodKey(t) else null
+    /** The key a streamed library song's moods are kept by, or null when it isn't one. owner: the copy a key belongs to. */
+    fun moodKey(t: Track, owner: (String) -> R.Copy?): String? =
+        if (t.isFile || !t.file.isNullOrEmpty()) null else runCatching { R.moodKeyIn(t, now().index, owner) }.getOrNull()
+
+    /** The songs of your streamed library of a name and artist ([StreamLibraryRules.key]), the first one listed first. */
+    fun named(key: String): List<Track> = runCatching { now().index.of(key) }.getOrDefault(emptyList())
 
     /** Whether mood scans may fetch streamed songs now: on the PC always; on the phone on Wi-Fi, or on mobile data
      *  when that's allowed (Settings). */

@@ -25,18 +25,61 @@ object StreamLibraryRules {
     fun moodKey(t: Track): String = MOOD_KEY + key(t)
     fun isMoodKey(k: String) = k.startsWith(MOOD_KEY)
 
+    /** (9.0.4) Which copy of a song something is about: its album and its length (seconds). */
+    @Serializable
+    data class Copy(val album: String = "", val length: Double = 0.0) {
+        val known get() = album.isNotBlank() && length > 0
+    }
+    fun copyOf(t: Track) = Copy(t.album.trim(), t.duration)
+
+    /** (9.0.4, the owner's: two songs of one name each with their own moods, streamed ones too) Whether two songs of the
+     *  same [key] are one song. They're two only when that's sure: both albums and both lengths known, another album AND
+     *  another length. The same song from another service (often with no album) stays one. */
+    fun same(a: Copy, b: Copy): Boolean = !a.known || !b.known || MoodExampleRules.sameAlbum(a.album, b.album) ||
+        kotlin.math.abs(a.length - b.length) <= MoodExampleRules.SAME_LENGTH
+    fun same(a: Track, b: Track): Boolean = key(a) == key(b) && same(copyOf(a), copyOf(b))
+
+    /** Songs, each once ([same]): the first of each is the one kept. */
+    class Songs(tracks: List<Track> = emptyList()) {
+        private val by = HashMap<String, MutableList<Track>>()
+        init { tracks.forEach { add(it) } }
+        /** Put in, unless it's there already (false). */
+        fun add(t: Track): Boolean {
+            val l = by.getOrPut(key(t)) { ArrayList(1) }
+            return if (l.any { same(copyOf(it), copyOf(t)) }) false else l.add(t)
+        }
+        /** The songs of that key, as they came. */
+        fun of(key: String): List<Track> = by[key].orEmpty()
+        operator fun contains(t: Track) = copyOf(t).let { c -> of(key(t)).any { same(copyOf(it), c) } }
+    }
+
+    /** (9.0.4) The key a copy's moods are kept by, base ([moodKey]) being the song's own: that one belongs to the copy it
+     *  was first used for (owner; null: nobody yet); another song of the same name has its album added. */
+    fun moodKeyFor(base: String, c: Copy, owner: Copy?): String =
+        if (owner == null || same(c, owner)) base else base + "\u0001" + MoodExampleRules.albumPart(c.album)
+
+    /** The key a song of the library's moods are kept by (null: it isn't in it). owner: the copy a base key belongs to. */
+    fun moodKeyIn(t: Track, library: Songs, owner: (String) -> Copy?): String? {
+        val k = key(t); val c = copyOf(t)
+        val all = library.of(k)
+        // (its own album's first: one that says its album but not its length is still the right one of the two)
+        val mine = (if (c.album.isBlank()) null else all.firstOrNull { MoodExampleRules.sameAlbum(it.album, c.album) })
+            ?: all.firstOrNull { same(copyOf(it), c) } ?: return null
+        val base = MOOD_KEY + k
+        return moodKeyFor(base, copyOf(mine), owner(base) ?: copyOf(all[0]))
+    }
+
     /** The songs put in with Add to My Library, the last added first, each once. */
     fun parse(text: String): List<Added> {
-        val by = LinkedHashMap<String, Added>()
+        val all = ArrayList<Added>()
         for (line in text.lineSequence()) {
             if (line.isBlank()) continue
             val a = runCatching { JSON.decodeFromString(Added.serializer(), line) }.getOrNull() ?: continue
             if (a.track.title.isBlank()) continue
-            val k = key(a.track)
-            val had = by[k]
-            if (had == null || a.at > had.at) by[k] = a
+            all += a
         }
-        return by.values.sortedByDescending { it.at }
+        val once = Songs()
+        return all.sortedByDescending { it.at }.filter { once.add(it.track) }
     }
 
     private fun write(list: List<Added>): String = list.joinToString("\n") { JSON.encodeToString(Added.serializer(), it) }
@@ -44,15 +87,15 @@ object StreamLibraryRules {
     /** These songs in (ones in already stay as they were). */
     fun add(text: String, tracks: List<Track>, now: Long): String {
         val have = parse(text)
-        val keys = have.mapTo(HashSet()) { key(it.track) }
-        val more = tracks.filter { it.title.isNotBlank() && keys.add(key(it)) }.map { Added(it.slim().copy(file = null), now) }
+        val there = Songs(have.map { it.track })
+        val more = tracks.filter { it.title.isNotBlank() && there.add(it) }.map { Added(it.slim().copy(file = null), now) }
         return if (more.isEmpty()) text else write(more + have)
     }
 
     /** These songs out. */
     fun remove(text: String, tracks: List<Track>): String {
-        val out = tracks.mapTo(HashSet()) { key(it) }
-        return write(parse(text).filter { key(it.track) !in out })
+        val out = Songs(tracks)
+        return write(parse(text).filter { it.track !in out })
     }
 
     /** Which of your playlists count as your library: the ones you made (not smart playlists, nor the ones the app
@@ -66,9 +109,9 @@ object StreamLibraryRules {
     /** The streamed songs of your library: favorites, playlists' songs and added songs, each once, less the ones that
      *  are yours as files or downloads (yours: by the same key). */
     fun streamed(favorites: List<Track>, playlists: List<Track>, added: List<Track>, yours: (Track) -> Boolean): List<Track> {
-        val seen = HashSet<String>()
+        val seen = Songs()
         return (added + favorites + playlists).filter { t ->
-            t.title.isNotBlank() && !t.isFile && t.file.isNullOrEmpty() && seen.add(key(t)) && !yours(t)
+            t.title.isNotBlank() && !t.isFile && t.file.isNullOrEmpty() && seen.add(t) && !yours(t)
         }
     }
 

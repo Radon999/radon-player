@@ -34,7 +34,7 @@ object MoodQueue {
     fun add(tracks: List<Track>) {
         val now = items()
         val have = now.map { it.key }.toSet()
-        val new = tracks.filter { it.title.isNotBlank() }.map { item(it) }.distinctBy { it.key }.filter { it.key !in have && it.song !in have }
+        val new = tracks.filter { it.title.isNotBlank() }.map { item(YourCopies.moodSong(it) ?: it) }.distinctBy { it.key }.filter { it.key !in have && it.song !in have }
         save(now + new)
         Music.toast(if (new.isEmpty()) "Already in Queued mood edits" else
             "%,d song%s put in Queued mood edits (Utilities)".format(new.size, if (new.size != 1) "s" else ""))
@@ -50,13 +50,15 @@ object MoodQueue {
     fun remove(i: Item) = save(items().filter { it.key != i.key })
     fun clear() = Prefs.setText(PREF, "")
 
-    /** Your copy of the song (the one whose file gets the moods), or null when it isn't on this device. */
+    /** Your copy of the song (the one whose file gets the moods; (9.0.4) or the streamed song in your library), or null
+     *  when it isn't on this device. */
     fun song(i: Item): Track? = runCatching { copyOf(i, Music.songIndex()) }.getOrNull()
 
     /** The copy on its album first (index: [Music.songIndex], just read). */
     private fun copyOf(i: Item, index: Map<Pair<String, String>, Track>): Track? =
-        (if (i.album.isBlank()) null else YourCopies.localCopies[i.song]?.firstOrNull { it.isFile && MoodExampleRules.sameAlbum(it.album, i.album) })
-            ?: index[i.song]?.takeIf { it.isFile }
+        (YourCopies.localCopies[i.song].orEmpty() + listOfNotNull(index[i.song]) + StreamLibrary.named(StreamLibraryRules.key(Track("", title = i.title, artist = i.artist))))
+            .firstOrNull { t -> (i.album.isBlank() || t.album.isBlank() || MoodExampleRules.sameAlbum(t.album, i.album)) && YourCopies.moodSong(t) != null }
+            ?.let { YourCopies.moodSong(it) }
 
     // ---- what the screen shows ----
     /** A song on the list as the screen shows it: your copy of it (null: not on this device) and its moods now. */

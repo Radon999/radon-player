@@ -21,6 +21,6 @@ object MineBackupRules {
     /** The backup to keep: these, or (none taken away this time) the one already kept, so an empty removal never wipes it. */
     fun keep(old: String, removed: List<Mine>): String {
         val good = removed.filter { (it.song.isNotEmpty() || it.path.isNotEmpty()) && (it.picked.isNotEmpty() || it.soft.isNotEmpty()) }
-        return if (good.isEmpty()) old else json.encodeToString(ser, good.distinctBy { it.song.ifEmpty { it.path } })
+        return if (good.isEmpty()) old else json.encodeToString(ser, good.distinctBy { it.song to it.path })
     }
 }

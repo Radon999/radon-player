@@ -109,7 +109,7 @@ private fun QueuedMoodRow(r: MoodQueue.Shown) {
             for (m in MoodRules.ALL) Chip(m, m in picked) { picked = if (m in picked) picked - m else (picked + m).take(MoodRules.MOST) }
         }
         Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Pill(if (picked == now) "Keep as it is" else "Save to the file") {
+            Pill(if (picked == now) "Keep as it is" else if (t.isFile) "Save to the file" else "Save") {
                 if (picked == now) MoodQueue.remove(i) else MoodQueue.write(i, picked, t, KeepChoice.forGood)
             }
             Pill("Take off the list", quiet = true) { MoodQueue.remove(i) }
