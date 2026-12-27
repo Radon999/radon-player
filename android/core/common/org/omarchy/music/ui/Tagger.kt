@@ -137,6 +137,18 @@ private fun suggestNames(): Pair<List<String>, List<String>> {
         songs.map { it.album }.filter { it.isNotBlank() }.distinctBy { org.omarchy.music.norm(it) }
 }
 
+/** One artist? beside Artist and Album artist: the artists the songs name, one tap puts that one alone in the box. */
+@Composable
+private fun OneArtistChip(names: List<String>, pick: (String) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        Chip("One artist?", open) { open = true }
+        DropdownMenu(open, { open = false }, containerColor = C.light) {
+            for (n in names) DropdownMenuItem({ Text(n, style = T.body) }, { open = false; pick(n) })
+        }
+    }
+}
+
 @Composable
 private fun TaggerTags(ui: Ui, tracks: List<Track>) {
     var tick by remember { mutableStateOf(0) }
@@ -163,6 +175,11 @@ private fun TaggerTags(ui: Ui, tracks: List<Track>) {
     // What you saved here: it stays in the fields (the files are written a moment later, and may move to another
     // folder, so reading them again at once showed the old tags and looked like the save hadn't taken)
     val saved = remember { mutableStateMapOf<String, String>() }
+    // (9.1, the owner's) every artist these songs name, for One artist?
+    var artistsNamed by remember { mutableStateOf<List<String>>(emptyList()) }
+    LaunchedEffect(songs) { Music.bg({ org.omarchy.music.OneArtistRules.named(songs.map { t ->
+        val c = if (songs.size > 1) emptyMap() else Tags.read(Music.ctx, listOfNotNull(Tags.editableAny(t)))   // one song: its file as it is now
+        Triple(t.title, c["artist"]?.ifBlank { null } ?: t.artist, c["albumartist"] ?: runCatching { org.omarchy.music.Covers.albumArtistOf(t) }.getOrDefault("")) }) }) { l, _ -> artistsNamed = l.orEmpty() } }
     LaunchedEffect(songs) { Music.bg({ Tags.read(Music.ctx, songs.mapNotNull { Tags.editableAny(it) }) }) { h, _ -> have = h ?: emptyMap() } }
     val h = have
     if (h == null) { Text("Reading the tags…", style = T.sub); return }
@@ -171,7 +188,12 @@ private fun TaggerTags(ui: Ui, tracks: List<Track>) {
     // (9.1, the owner's) the box whose names are listed: the one being typed in, till one is picked or it is left
     var listFor by remember { mutableStateOf("") }
     Tags.FIELDS.forEach { (k, label) ->
-        Text(label, style = T.sub, modifier = Modifier.padding(top = 2.dp))
+        if ((k == "artist" || k == "albumartist") && artistsNamed.isNotEmpty())
+            Row(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(label, style = T.sub)
+                OneArtistChip(artistsNamed) { typed[k] = it; listFor = "" }
+            }
+        else Text(label, style = T.sub, modifier = Modifier.padding(top = 2.dp))
         Box(Modifier.onFocusChanged { if (!it.hasFocus && listFor == k) listFor = "" }) { Field(typed[k] ?: saved[k] ?: h[k] ?: "", if (saved[k] == null && h.containsKey(k) && h[k] == null) "Several (left as they are)" else "") { typed[k] = it; listFor = k } }
         // Artist, Album artist, Album: yours that match what you type, under it; a tap fills it in
         val pool = when (k) { "artist", "albumartist" -> names.first; "album" -> names.second; else -> null }

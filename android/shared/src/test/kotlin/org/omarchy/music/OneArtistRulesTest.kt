@@ -23,6 +23,13 @@ class OneArtistRulesTest {
         assertEquals(OneArtistRules.Write(mapOf("albumartist" to "Bad Suns")), R.about("Bad Suns", "Bad Suns", "Bad Suns, Other"))
         assertEquals(OneArtistRules.Write(emptyMap()), R.about("x", "Mumford & Sons", "Mumford & Sons"))
     }
+    @Test fun theTaggersListHasEveryArtistNamed() {
+        assertEquals(listOf("Internet Money", "Trippie Redd", "Diplo", "Juice WRLD"),
+            R.named(listOf(Triple("Blastoff (feat. Juice WRLD)", "Internet Money, Trippie Redd, Diplo, Juice WRLD", "Internet Money"))))
+        assertEquals("named only in the title", listOf("Internet Money", "Juice WRLD"), R.named(listOf(Triple("Blastoff [ft. Juice WRLD]", "Internet Money", "Various Artists"))))
+        assertEquals("most songs' first", listOf("B Two", "A One"), R.named(listOf(Triple("x", "A One, B Two", ""), Triple("y", "B Two", "B Two"))))
+        assertEquals(emptyList<String>(), R.named(listOf(Triple("x", "Unknown artist", ""))))
+    }
     @Test fun bothTagsAreWritten() {
         assertEquals(mapOf("artist" to "beabadoobee", "albumartist" to "beabadoobee"), R.changes("Cavetown, beabadoobee", "Cavetown", "beabadoobee"))
         assertEquals(mapOf("artist" to "Cavetown"), R.changes("Cavetown, beabadoobee", "Cavetown", "Cavetown"))

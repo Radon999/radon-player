@@ -13,6 +13,20 @@ object OneArtistRules {
         return (each + pairs).distinctBy { norm(it).ifEmpty { it } }
     }
 
+    private val FEAT = Regex("[(\\[]\\s*(?:feat\\.?|ft\\.?|featuring|with)\\s+([^)\\]]+)[)\\]]", RegexOption.IGNORE_CASE)
+    private val NOBODY = setOf("", "various artists", "various", "va", "unknown artist")
+
+    /** The Tagger's One artist?: every artist these songs name, in their artists, their album artists and a title's
+     *  "(feat. …)"; the ones most of the songs name first. */
+    fun named(songs: List<Triple<String, String, String>>): List<String> {   // title, artist, album artist
+        val shown = LinkedHashMap<String, String>(); val count = HashMap<String, Int>()
+        for ((title, artist, albumArtist) in songs)
+            (names(artist) + names(albumArtist) + FEAT.findAll(title).flatMap { names(it.groupValues[1]) }).distinctBy { norm(it) }.forEach { n ->
+                val k = norm(n); if (k in NOBODY) return@forEach
+                shown.getOrPut(k) { n }; count.merge(k, 1, Int::plus) }
+        return shown.keys.sortedByDescending { count[it] }.map { shown.getValue(it) }
+    }
+
     /** What to do about a song just downloaded: write these tags (none: it is under one artist already), or ask. */
     sealed interface Do
     data class Write(val changes: Map<String, String>) : Do
