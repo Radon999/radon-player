@@ -12,7 +12,8 @@ object Pictures {
     @Serializable
     data class Artist(val image: String = "", val imageFrom: String = "", val bio: String = "", val bioFrom: String = "",
                       val bioUrl: String = "", val chosen: Boolean = false, val t: Double = 0.0, val v: Int = 0,
-                      val failed: Boolean = false, val saved: String = "")   // saved: the picture's copy on the phone
+                      val failed: Boolean = false, val saved: String = "",   // saved: the picture's copy on the phone
+                      val bioV: Int = 0, val bioPick: String = "")   // the rule the bio was found by, and the bio you picked then (ArtistBioRules)
 
     /** A picture to pick from, and where it's from ("Google", "Genius", "Wikipedia"). */
     data class Choice(val url: String, val thumb: String, val from: String)
@@ -102,12 +103,65 @@ object Pictures {
 
     private data class GeniusArtist(val id: Long, val name: String, val image: String, val url: String)
 
-    private fun geniusArtist(name: String): GeniusArtist? {
-        val hits = fetch("https://genius.com/api/search/artist?q=${enc(name)}&per_page=5", emptyMap())
-            .path("response", "sections", 0, "hits").list.map { it["result"] }.filter { it["name"].str != null }
-        val best = bestNamed(hits, name) { it["name"].str ?: "" } ?: return null
-        val img = best["image_url"].str ?: ""
-        return GeniusArtist(best["id"].long ?: 0, best["name"].str ?: name, if (GENIUS_BLANK in img) "" else img, best["url"].str ?: "")
+    private fun geniusArtists(q: String, n: Int): List<GeniusArtist> =
+        fetch("https://genius.com/api/search/artist?q=${enc(q)}&per_page=$n", emptyMap())
+            .path("response", "sections", 0, "hits").list.map { it["result"] }.filter { it["name"].str != null }.map { a ->
+                val img = a["image_url"].str ?: ""
+                GeniusArtist(a["id"].long ?: 0, a["name"].str ?: "", if (GENIUS_BLANK in img) "" else img, a["url"].str ?: "")
+            }
+
+    /** The artist of this very name on Genius (9.0.5: a name only close to it is someone else's, ArtistBioRules). */
+    private fun geniusArtist(name: String): GeniusArtist? = geniusArtists(name, 10).firstOrNull { ArtistBioRules.same(name, it.name) }
+
+    // ---- whose bio ----
+    /** A bio to pick from: what's kept for it (ArtistBioRules), whose it is, its words, where it's from and its page. */
+    data class Bio(val pick: String, val name: String, val text: String, val from: String, val url: String)
+
+    /** The bio you picked for this artist, else the one of the Genius artist their songs are sorted with; "": found by itself. */
+    internal var bioPick: (String) -> String = { n -> Prefs.text(ArtistBioRules.key(n)).ifEmpty { GeniusArtists.picked(n)?.let { ArtistBioRules.genius(it) } ?: "" } }
+    /** Whether you picked it yourself. */
+    fun bioIsPicked(name: String): Boolean = Prefs.text(ArtistBioRules.key(name)).isNotEmpty()
+
+    /** (blocking) The bio picked ([pick]), or with nothing picked the one found by itself: Wikipedia's, else Genius's.
+     *  null: there is none. A service that can't be reached is an error. */
+    private fun bioOf(name: String, pick: String): Bio? {
+        if (pick == ArtistBioRules.NONE) return null
+        val (from, id) = ArtistBioRules.read(pick) ?: run {
+            wikiArtist(name)?.takeIf { it.bio.isNotEmpty() }?.let { return Bio("", it.title, it.bio, "Wikipedia", it.url) }
+            val g = geniusArtist(name)?.takeIf { it.id > 0 } ?: return null
+            return geniusBio(g.id).takeIf { it.isNotEmpty() }?.let { Bio("", g.name, it, "Genius", g.url) }
+        }
+        if (from == "wiki") return wikiPages("titles=${enc(id)}").firstOrNull()?.let(::wikiPage)?.takeIf { it.bio.isNotEmpty() }?.let { Bio(pick, it.title, it.bio, "Wikipedia", it.url) }
+        val a = fetch("https://genius.com/api/artists/${enc(id)}?text_format=plain", emptyMap()).path("response", "artist")
+        val text = a.path("description", "plain").str?.trim().orEmpty()
+        return if (text.isEmpty() || text == "?") null else Bio(pick, a["name"].str ?: name, text, "Genius", a["url"].str ?: "")
+    }
+
+    /** (blocking) An artist's kept bio read again if it's due: found by the looser rule before 9.0.5, or you (or your
+     *  other device) picked another since. Whether it changed. Unreachable: what's kept stays. */
+    fun checkBio(name: String): Boolean {
+        val have = known(name) ?: return false
+        val pick = runCatching { bioPick(name) }.getOrDefault("")
+        if (!ArtistBioRules.again(have.bioV, have.bioPick, pick)) return false
+        val b = try { bioOf(name, pick) } catch (e: Exception) { tried("bio") { throw e }; return false }
+        synchronized(this) {
+            val now = artists[norm(name)] ?: return false
+            artists[norm(name)] = now.copy(bio = b?.text.orEmpty(), bioFrom = b?.from.orEmpty(), bioUrl = b?.url.orEmpty(), bioV = ArtistBioRules.V, bioPick = pick)
+        }
+        save()
+        return true
+    }
+
+    /** (blocking) Bios to pick from for what's typed: Genius's artists and Wikipedia's musicians found for it, the ones of
+     *  that very name first. Only ones that have a bio. */
+    fun bioChoices(q: String): List<Bio> {
+        val out = ArrayList<Bio>()
+        for (p in tried("wikipedia") { wikiPages("generator=search&gsrsearch=${enc("$q musician")}&gsrlimit=5") }.orEmpty())
+            if (p["pageprops"]["disambiguation"] == null && MUSIC_WORDS.containsMatchIn(about(p))) tried("wikipedia") { wikiPage(p) }?.takeIf { it.bio.isNotEmpty() }
+                ?.let { out += Bio(ArtistBioRules.wikipedia(it.title), it.title, it.bio, "Wikipedia", it.url) }
+        for (g in tried("genius") { geniusArtists(q, 10) }.orEmpty().filter { it.id > 0 }.sortedBy { !ArtistBioRules.same(q, it.name) }.take(8))
+            tried("genius bio") { geniusBio(g.id) }?.takeIf { it.isNotEmpty() }?.let { out += Bio(ArtistBioRules.genius(g.id.toString()), g.name, it, "Genius", g.url) }
+        return out.sortedBy { !ArtistBioRules.same(q, it.name) }
     }
 
     private fun geniusBio(id: Long): String {
@@ -127,30 +181,32 @@ object Pictures {
                 else Choice(img, r["cover_art_thumbnail_url"].str ?: img, "Genius")
             }
 
-    private data class WikiPage(val bio: String, val image: String, val url: String)
+    private data class WikiPage(val bio: String, val image: String, val url: String, val title: String = "")
 
-    /** The article a search for q finds that's titled name (near enough) and whose short description has one of words. */
-    private fun wikipedia(q: String, name: String, words: Regex): WikiPage? {
-        val hdr = mapOf("User-Agent" to APP_UA)
-        val res = fetch("$WIKI_API?action=query&format=json&generator=search&gsrsearch=${enc(q)}&gsrlimit=5" +
+    private val WIKI_HDR = mapOf("User-Agent" to APP_UA)
+    /** Wikipedia's articles for a search ("generator=search&…") or by name ("titles=…"), as it orders them. */
+    private fun wikiPages(which: String): List<JsonElement> =
+        fetch("$WIKI_API?action=query&format=json&$which" +
             "&prop=extracts%7Cpageimages%7Cpageprops&exintro=1&explaintext=1&exlimit=max&piprop=original" +
-            "&ppprop=wikibase-shortdesc%7Cpage_image%7Cdisambiguation&redirects=1", hdr)
-        val pages = res.path("query", "pages").obj?.values.orEmpty().sortedBy { it["index"].long ?: 99 }
-        for (p in pages) {
-            val props = p["pageprops"]
-            val title = (p["title"].str ?: "").replace(Regex("\\s*\\([^)]*\\)$"), "")
-            val about = props["wikibase-shortdesc"].str ?: (p["extract"].str ?: "").take(200)
-            if (props["disambiguation"] != null || similar(norm(title), norm(name)) < 0.85 || !words.containsMatchIn(about)) continue
-            var image = p.path("original", "source").str ?: ""
-            val file = props["page_image"].str
-            if (image.isEmpty() && file != null)   // a cover that isn't free: pageimages leaves it out
-                image = fetch("$WIKI_API?action=query&format=json&prop=imageinfo&iiprop=url&titles=${enc("File:$file")}", hdr)
-                    .path("query", "pages").obj?.values?.firstNotNullOfOrNull { it.path("imageinfo", 0, "url").str } ?: ""
-            val t = p["title"].str ?: ""
-            return WikiPage(wikiText(p["extract"].str ?: ""), image, "https://en.wikipedia.org/wiki/" + enc(t.replace(' ', '_')))
-        }
-        return null
+            "&ppprop=wikibase-shortdesc%7Cpage_image%7Cdisambiguation&redirects=1", WIKI_HDR)
+            .path("query", "pages").obj?.values.orEmpty().sortedBy { it["index"].long ?: 99 }
+    /** What an article is about, in a few words. */
+    private fun about(p: JsonElement): String = p["pageprops"]["wikibase-shortdesc"].str ?: (p["extract"].str ?: "").take(200)
+    private fun wikiPage(p: JsonElement): WikiPage {
+        var image = p.path("original", "source").str ?: ""
+        val file = p["pageprops"]["page_image"].str
+        if (image.isEmpty() && file != null)   // a cover that isn't free: pageimages leaves it out
+            image = fetch("$WIKI_API?action=query&format=json&prop=imageinfo&iiprop=url&titles=${enc("File:$file")}", WIKI_HDR)
+                .path("query", "pages").obj?.values?.firstNotNullOfOrNull { it.path("imageinfo", 0, "url").str } ?: ""
+        val t = p["title"].str ?: ""
+        return WikiPage(wikiText(p["extract"].str ?: ""), image, "https://en.wikipedia.org/wiki/" + enc(t.replace(' ', '_')), t)
     }
+
+    /** The article a search for q finds whose title is the one asked for (named) and whose short description has one of words. */
+    private fun wikipedia(q: String, words: Regex, named: (String) -> Boolean): WikiPage? =
+        wikiPages("generator=search&gsrsearch=${enc(q)}&gsrlimit=5").firstOrNull { p ->
+            p["pageprops"]["disambiguation"] == null && named((p["title"].str ?: "").replace(Regex("\\s*\\([^)]*\\)$"), "")) && words.containsMatchIn(about(p))
+        }?.let(::wikiPage)
 
     /** An article's opening without its pronunciation guides ("(BYURK; Icelandic: [pjœr̥k])"). */
     internal fun wikiText(text: String): String {
@@ -161,9 +217,12 @@ object Pictures {
         return (cut + if (rest.isNotEmpty()) "\n$rest" else "").replace(Regex("  +"), " ").trim()
     }
 
-    private fun wikiArtist(name: String) = wikipedia("$name musician", name, MUSIC_WORDS) ?: wikipedia(name, name, MUSIC_WORDS)
+    private fun wikiArtist(name: String): WikiPage? {
+        val named = { t: String -> ArtistBioRules.same(name, t) }
+        return wikipedia("$name musician", MUSIC_WORDS, named) ?: wikipedia(name, MUSIC_WORDS, named)
+    }
 
-    private fun wikiAlbum(artist: String, album: String) = wikipedia("${bareTitle(album)} $artist album", bareTitle(album), ALBUM_WORDS)
+    private fun wikiAlbum(artist: String, album: String) = wikipedia("${bareTitle(album)} $artist album", ALBUM_WORDS) { similar(norm(it), norm(bareTitle(album))) >= 0.85 }
 
     // ---- what the app asks for ----
     /** The artist's picture kept on the phone (downloaded once, then shown from there): its file, or null. */
@@ -223,7 +282,14 @@ object Pictures {
         if (out.image.isEmpty() && !genius?.image.isNullOrEmpty()) out = out.copy(image = genius!!.image, imageFrom = "Genius")
         val wiki = tried("wikipedia") { wikiArtist(name) }
         if (out.image.isEmpty() && !wiki?.image.isNullOrEmpty()) out = out.copy(image = wiki!!.image, imageFrom = "Wikipedia")
-        if (wiki != null && wiki.bio.isNotEmpty()) out = out.copy(bio = wiki.bio, bioFrom = "Wikipedia", bioUrl = wiki.url)
+        // The bio you picked; else Wikipedia's, else Genius's. (Yours can't be had now: asked again when the page is next opened.)
+        val pick = runCatching { bioPick(name) }.getOrDefault("")
+        out = out.copy(bioV = ArtistBioRules.V, bioPick = pick)
+        if (pick.isNotEmpty()) {
+            val b = tried("bio picked") { listOf(bioOf(name, pick)) }
+            if (b == null) out = out.copy(bioV = 0)
+            b?.firstOrNull()?.let { out = out.copy(bio = it.text, bioFrom = it.from, bioUrl = it.url) }
+        } else if (wiki != null && wiki.bio.isNotEmpty()) out = out.copy(bio = wiki.bio, bioFrom = "Wikipedia", bioUrl = wiki.url)
         else if (genius != null && genius.id > 0)
             tried("genius bio") { geniusBio(genius.id) }?.takeIf { it.isNotEmpty() }?.let { out = out.copy(bio = it, bioFrom = "Genius", bioUrl = genius.url) }
         synchronized(this) {

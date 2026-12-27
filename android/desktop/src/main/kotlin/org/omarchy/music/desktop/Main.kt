@@ -36,6 +36,7 @@ import androidx.compose.ui.window.rememberWindowState
 import org.omarchy.music.Music
 import org.omarchy.music.ui.Back
 import org.omarchy.music.ui.C
+import org.omarchy.music.ui.GlassFrame
 import org.omarchy.music.ui.Ico
 import org.omarchy.music.ui.OmarchyTheme
 import org.omarchy.music.ui.PcWindows
@@ -207,7 +208,7 @@ private fun app(args: Array<String>) = application {
                 M.setFolders(Library.folders().map { it.path })
         }
         org.omarchy.music.ui.LayoutWindow("main", mainWindow)
-        if (glass) org.omarchy.music.ui.GlassFrame(mainWindow, closeMain) { org.omarchy.music.ui.UiSized { OmarchyTheme { App() } } }
+        if (glass) GlassFrame(mainWindow, closeMain) { org.omarchy.music.ui.UiSized { OmarchyTheme { App() } } }
         else org.omarchy.music.ui.UiSized { OmarchyTheme { App() } }
     } }
     val miniWindow = rememberWindowState(size = DpSize(380.dp, 600.dp), position = WindowPosition(Alignment.BottomEnd))

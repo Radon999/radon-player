@@ -19,12 +19,15 @@ fun coverFit(wantTitle: String, wantArtist: String, title: String?, artist: Stri
 /** Of a service's results (title, artist, album, cover), the cover of the one that fits best: the same song name
  *  first, then the one on the same album; "" if none fits or the one that fits has no cover. */
 fun bestCover(wantTitle: String, wantArtist: String, wantAlbum: String, found: List<List<String?>>): String {
-    val album = norm(cleanTitle(wantAlbum))
+    // (9.0.5) A song released as a single is wanted on its single ("Ride - Single", which services name "Ride"), not on an
+    // album that happens to have a song of that name too: Ride had the cover of Warm
+    val album = PlaysApart.albumKey(wantAlbum)
+    val single = PlaysApart.ownSingle(wantTitle, wantAlbum)
     return found.mapNotNull { r ->
         val fit = coverFit(wantTitle, wantArtist, r.getOrNull(0), r.getOrNull(1))
         val cover = r.getOrNull(3).orEmpty()
         if (fit == 0 || cover.isEmpty()) null
-        else Triple(fit, album.isNotEmpty() && norm(cleanTitle(r.getOrNull(2).orEmpty())) == album, cover)
+        else Triple(fit, album.isNotEmpty() && r.getOrNull(2).orEmpty().let { PlaysApart.albumKey(it) == album || (single && PlaysApart.ownSingle(wantTitle, it)) }, cover)
     }.sortedWith(compareBy({ -it.first }, { !it.second })).firstOrNull()?.third ?: ""
 }
 

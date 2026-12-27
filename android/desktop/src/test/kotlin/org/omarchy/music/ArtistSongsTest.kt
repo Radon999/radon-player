@@ -49,4 +49,16 @@ class ArtistSongsTest {
         assertEquals("Updated the playlist Artist Test Band (12 songs): only yours, the services couldn't be reached",
             ArtistSongs.madeText("Artist Test Band", 12, updated = true, unreachable = true))
     }
+
+    /** (9.0.5) Ride: its album is Forrest Frank's, its artist Forrest. Forrest Frank is an artist of yours, with a page. */
+    @Test fun whoAnAlbumIsBilledToIsAnArtistToo() {
+        val ride = song("r", "Ride", "Forrest", "Ride"); val warm = song("w", "Warm", "Forrest", "Warm"); val mix = song("m", "Mix", "Somebody", "Hits")
+        val billed = { t: Track -> when (t.id) { "as-r" -> listOf("Forrest Frank"); "as-w" -> listOf("forrest."); else -> emptyList() } }
+        assertEquals(listOf("Forrest", "Somebody", "Forrest Frank"), ArtistSongs.others(listOf(ride, warm, mix), emptySet(), emptyMap(), billed))
+        assertEquals("the ones listed already aren't again", listOf("Somebody"), ArtistSongs.others(listOf(ride, warm, mix), setOf("forrest", "forrest frank"), emptyMap(), billed))
+        assertEquals("merged: under the one it was merged into", listOf("Forrest", "Somebody"),
+            ArtistSongs.others(listOf(ride, warm, mix), emptySet(), mapOf(pairKey("Forrest Frank") to "Forrest"), billed))
+        assertTrue(ArtistSongs.credits(ride, "Forrest Frank", emptyMap(), listOf("Forrest Frank")))
+        assertFalse(ArtistSongs.credits(warm, "Forrest Frank", emptyMap(), listOf("forrest.")))
+    }
 }

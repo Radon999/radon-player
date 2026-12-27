@@ -128,6 +128,7 @@ fun AlbumsTab(ui: Ui, kind: String = "albums") {
         val isOst = ost || org.omarchy.music.Soundtracks.has(al, songs)
         ui.choices = al.title to listOfNotNull(pinChoice(pin(al)), "Options…" to { ui.optionsFor(songs) },
             "Select" to { ui.startPick(kind, al.id, songs) },
+            *org.omarchy.music.splitArtists(al.sub).take(3).map { n -> "Go to $n" to { ui.pages += Ui.Page.Artist(n); Unit } }.toTypedArray(),
             // Soundtracks: in or out of that tab, whatever its name says (not a song with no album)
             if (al.id.startsWith("single:") && !ost) null else (if (isOst) "Not a soundtrack" else "Mark as a soundtrack") to {
                 org.omarchy.music.Soundtracks.mark(listOf(al to songs), !isOst) })
@@ -1231,8 +1232,6 @@ private fun allSongOptions(ui: Ui, one: Track?, picked: List<Track>, place: RowP
         if (one != null) {
             if (Music.favorites.has(one)) add(Triple(Ico.STAR_LINE, "Remove from favorites") { Music.setFavorite(picked, false) })
             else add(Triple(Ico.STAR, "Add to favorites") { Music.setFavorite(picked, true) })
-            org.omarchy.music.splitArtists(one.artist).take(3).forEach { n ->
-                add(Triple(Ico.PERSON, "Go to $n") { ui.pages += Ui.Page.Artist(n, one.source) }) }
         } else {
             add(Triple(Ico.STAR, "Add to favorites") { Music.setFavorite(picked, true) })
             add(Triple(Ico.STAR_LINE, "Remove from favorites") { Music.setFavorite(picked, false) })
@@ -1257,6 +1256,9 @@ private fun allSongOptions(ui: Ui, one: Track?, picked: List<Track>, place: RowP
         add(Triple(Ico.CLOCK, "Speed…") { ui.speedFor = picked })
         if (Music.upgrading == null && picked.any { org.omarchy.music.upgradable(it) })
             add(Triple(Ico.SPARKLE, "Upgrade to FLAC…") { ui.upgradeFor = picked.filter { org.omarchy.music.upgradable(it) } })
+        // Go to its artists (up to 3; 9.0.5: also for songs picked by holding them, and the album's artist when that is another)
+        picked.flatMap { t -> org.omarchy.music.splitArtists(t.artist).take(3) + org.omarchy.music.ArtistSongs.billedTo(t) }.distinctBy { org.omarchy.music.norm(it) }
+            .takeIf { it.size in 1..4 }?.forEach { n -> add(Triple(Ico.PERSON, "Go to $n") { ui.pages += Ui.Page.Artist(n, picked[0].source) }) }
         picked.filter { it.album.isNotBlank() }.distinctBy { org.omarchy.music.norm(org.omarchy.music.bareTitle(it.album)) }
             .takeIf { it.size in 1..3 }?.forEach { t ->   // the albums the songs are on (up to 3): go to one
                 add(Triple(Ico.DISC, "Go to album “${t.album.trim()}”") { goToAlbum(ui, t) }) }

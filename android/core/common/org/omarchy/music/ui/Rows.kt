@@ -138,6 +138,7 @@ class Ui {
     val dupeRemove = androidx.compose.runtime.mutableStateMapOf<String, Boolean>()   // Duplicates: Remove (true) or Keep, by copy
     var coverFor by mutableStateOf<List<List<Track>>?>(null)   // the albums still to pick a cover for
     var artistPictureFor by mutableStateOf<String?>(null)
+    var artistBioFor by mutableStateOf<String?>(null)   // Change bio…: this artist
     var mergeArtist by mutableStateOf<String?>(null)   // Merge into…: this artist
     var mySongFor by mutableStateOf<Track?>(null)       // This is a song of mine…: this song
     var filter by mutableStateOf<String?>(null)        // the page's own search (null: closed)

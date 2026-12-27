@@ -33,4 +33,12 @@ class CoverMatchTest {
         assertEquals("https://is1-ssl.mzstatic.com/image/thumb/Music/x/600x600bb.jpg",
             itunesBig("https://is1-ssl.mzstatic.com/image/thumb/Music/x/100x100bb.jpg"))
     }
+
+    /** (9.0.5) A single's cover is its own, not that of an album with a song of the same name (Ride and Warm). */
+    @Test fun aSinglesCoverIsTheSingles() {
+        val found = listOf(listOf("Ride", "forrest.", "Warm", "warm"), listOf("Ride", "forrest.", "Ride", "single"))
+        assertEquals("single", bestCover("Ride", "Forrest", "Ride - Single", found))
+        assertEquals("warm", bestCover("Ride", "Forrest", "Warm", found))
+        assertEquals("the only one there is", "warm", bestCover("Ride", "Forrest", "Ride - Single", found.take(1)))
+    }
 }

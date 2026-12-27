@@ -58,6 +58,24 @@ object ArtistLookups {
         }
     }
 
+    /** (9.0.5) An artist's page is open: their bio is read again if it's due (Pictures.checkBio). */
+    fun checkBio(name: String) = Music.bg({ Pictures.checkBio(name) }) { changed, _ -> if (changed == true) Music.artistsVersion++ }
+
+    /** Whose bio this artist's page shows from now on: one of [Pictures.bioChoices], ArtistBioRules.NONE for no bio, or
+     *  null: the one found by itself again. */
+    fun pickBio(name: String, pick: String?) {
+        Prefs.setText(ArtistBioRules.key(name), pick.orEmpty())
+        Music.bg({ if (Pictures.known(name) == null) Pictures.artist(name); Pictures.checkBio(name); Pictures.known(name) }) { a, err ->
+            Music.toast(when {
+                err != null || a == null || a.bioV < ArtistBioRules.V || (pick != null && a.bioPick != pick) -> "Couldn't be reached: $name's bio is changed when you next open their page"
+                pick == ArtistBioRules.NONE -> "No bio for $name"
+                a.bio.isEmpty() -> "No bio was found for $name"
+                else -> "$name's bio is now ${a.bioFrom}'s"
+            })
+            Music.artistsVersion++
+        }
+    }
+
     /** The one of several same-named artists you picked: (the service, its id for them), or null. */
     fun picked(name: String): Pair<String, String>? = ArtistLookupRules.readPick(Prefs.text(ArtistLookupRules.pickKey(name)))
 

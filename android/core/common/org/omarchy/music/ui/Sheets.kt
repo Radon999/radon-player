@@ -146,6 +146,7 @@ fun Sheets(ui: Ui) {
     Music.importReport?.let { ImportReportDialog(it) }
     ui.coverFor?.let { albums -> CoverDialog(ui, albums) }
     ui.artistPictureFor?.let { name -> ArtistPictureDialog(ui, name) }
+    ui.artistBioFor?.let { name -> ArtistBioDialog(ui, name) }
     ui.mergeArtist?.let { name -> MergeArtistDialog(ui, name) }
     ui.mySongFor?.let { t -> MySongDialog(ui, t) }
     ui.speedFor?.let { tracks -> if (tracks.isNotEmpty()) SpeedDialog(ui, tracks) else ui.speedFor = null }
@@ -3305,6 +3306,52 @@ private fun ArtistPictureDialog(ui: Ui, name: String) {
             }
         },
         confirmButton = { TextButton({ pick.launch(arrayOf("image/*")) }) { Text("Pick a picture…", color = C.accent) } },
+        dismissButton = { TextButton(close) { Text("Cancel", color = C.muted) } })
+}
+
+/** Change bio… (9.0.5): whose bio the artist's page shows. Every one Genius and Wikipedia have for a name, the name being
+ *  yours to change (Forrest is Forrest Frank there); or none, or the one found by itself again. */
+@Composable
+private fun ArtistBioDialog(ui: Ui, name: String) {
+    var typed by remember(name) { mutableStateOf(name) }
+    var asked by remember(name) { mutableStateOf(name) }
+    var found by remember(name) { mutableStateOf<List<org.omarchy.music.Pictures.Bio>?>(null) }
+    val close = { ui.artistBioFor = null }
+    val now = remember(name) { org.omarchy.music.Prefs.text(org.omarchy.music.ArtistBioRules.key(name)) }
+    val use = { pick: String? -> close(); org.omarchy.music.ArtistLookups.pickBio(name, pick) }
+    LaunchedEffect(typed) { kotlinx.coroutines.delay(700); if (typed.isNotBlank()) asked = typed.trim() }
+    LaunchedEffect(asked) { found = null; val q = asked
+        Music.bg({ org.omarchy.music.Pictures.bioChoices(q) }) { c, _ -> if (asked == q) found = c ?: emptyList() } }
+    AlertDialog(onDismissRequest = close, containerColor = C.light,
+        title = { Text("Whose bio is $name's?", style = T.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        text = {
+            Column {
+                Text("Not here? Search the name they go by now", style = T.sub, modifier = Modifier.padding(bottom = 4.dp))
+                Row(Modifier.fillMaxWidth().clip(R.pill).background(if (C.glass) C.field else C.bg), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Ico.SEARCH, C.muted, 18.dp, Modifier.padding(start = 12.dp))
+                    BasicTextField(typed, { typed = it }, singleLine = true, textStyle = T.body, cursorBrush = SolidColor(C.accent),
+                        modifier = Modifier.weight(1f).padding(horizontal = 10.dp, vertical = 11.dp).typing())
+                    if (typed.isNotEmpty()) IconButton(Ico.CLOSE, C.muted, 14.dp, 8.dp) { typed = "" }
+                }
+                val c = found
+                LazyColumn(Modifier.padding(top = 8.dp).heightIn(max = 380.dp)) {
+                    if (c == null) item { Text("Looking on Genius and Wikipedia…", style = T.sub, modifier = Modifier.padding(vertical = 8.dp)) }
+                    else if (c.isEmpty()) item { Text("Nobody with a bio was found for “$asked”", style = T.sub, modifier = Modifier.padding(vertical = 8.dp)) }
+                    items(c.orEmpty().size) { i ->
+                        val b = c!![i]
+                        Column(Modifier.fillMaxWidth().clickable { use(b.pick) }.padding(vertical = 8.dp)) {
+                            Text((if (b.pick == now) "✓  " else "") + b.name + " · " + b.from, style = T.body.copy(color = C.accent))
+                            Text(b.text, style = T.sub, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                    item { Text((if (now == org.omarchy.music.ArtistBioRules.NONE) "✓  " else "") + "No bio", style = T.body,
+                        modifier = Modifier.fillMaxWidth().clickable { use(org.omarchy.music.ArtistBioRules.NONE) }.padding(vertical = 10.dp)) }
+                    if (now.isNotEmpty()) item { Text("Find it by itself again", style = T.body,
+                        modifier = Modifier.fillMaxWidth().clickable { use(null) }.padding(vertical = 10.dp)) }
+                }
+            }
+        },
+        confirmButton = {},
         dismissButton = { TextButton(close) { Text("Cancel", color = C.muted) } })
 }
 

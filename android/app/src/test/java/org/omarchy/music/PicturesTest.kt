@@ -54,6 +54,38 @@ class PicturesTest {
     @Before fun setUp() {
         Pictures.fetch = { url, _ -> answer(url) }
         Pictures.keys = { keys }
+        Pictures.bioPick = { bioPick }
+    }
+    private var bioPick = ""
+
+    /** (9.0.5) Forrest had the bio of FØRREST, a band from Kyiv: a name only close to theirs is someone else's. */
+    @Test fun aBioOfSomeoneElseIsNotShown() {
+        val a = Pictures.artist("Jojii", refresh = true)
+        assertEquals("" to "", a.bio to a.image)
+    }
+
+    @Test fun theBioYouPickedIsShown() {
+        assertEquals("Wikipedia", Pictures.artist("Joji", refresh = true).bioFrom)
+        assertTrue("nothing changed: not asked again", !Pictures.checkBio("Joji"))
+        bioPick = ArtistBioRules.genius("1")
+        assertTrue(Pictures.checkBio("Joji"))
+        assertEquals("Joji makes music." to "Genius", Pictures.known("Joji")!!.let { it.bio to it.bioFrom })
+        assertEquals("and kept when they're looked up again", "Genius", Pictures.artist("Joji", refresh = true).bioFrom)
+        bioPick = ArtistBioRules.wikipedia("Joji (musician)")
+        assertTrue(Pictures.checkBio("Joji"))
+        assertEquals("Wikipedia", Pictures.known("Joji")!!.bioFrom)
+        down = setOf("genius"); bioPick = ArtistBioRules.genius("1")
+        assertTrue("out of reach: what's kept stays", !Pictures.checkBio("Joji"))
+        assertEquals("Wikipedia", Pictures.known("Joji")!!.bioFrom)
+        bioPick = ArtistBioRules.NONE
+        assertTrue(Pictures.checkBio("Joji"))
+        assertEquals("", Pictures.known("Joji")!!.bio)
+    }
+
+    @Test fun biosToPickFrom() {
+        val got = Pictures.bioChoices("Joji")
+        assertEquals(listOf("wiki:Joji (musician)", "genius:1", "genius:2"), got.map { it.pick })
+        assertTrue(got.all { it.text.isNotEmpty() })
     }
 
     @Test fun withoutAGoogleKeyGeniusThenWikipedia() {

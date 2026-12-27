@@ -206,6 +206,10 @@ object TagEdits {
             if (failed.isNotEmpty()) toast("Couldn't write the tags: ${failed[0].take(100)}")
             val n = todo.size - failed.size
             if (n > 0) toast(said?.let { s -> renamed.values.firstOrNull()?.let(s) } ?: "Tags written to $n song${if (n != 1) "s" else ""}")
+            // (9.0.5) An artist you name by hand is that artist: merged into another one before, they are their own again
+            // (Ride set to Forrest Frank, merged into Forrest once, stayed on Forrest's page and there was no Forrest Frank)
+            if (said == null && n > 0) runCatching {
+                for (k in listOf("artist", "albumartist")) changes[k]?.let { ownArtists(it) }?.forEach { StatPicks.unmergeArtist(it) } }
             // Remembered, for when the song is deleted and downloaded again
             runCatching { for (t in todo) renamed[t.id]?.let { SongMemory.edited(t, it, changes) } }.onFailure { logWarn("song memory", it) }
             savedVersion++; musicVersion++

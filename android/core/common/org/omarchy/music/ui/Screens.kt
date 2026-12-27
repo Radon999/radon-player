@@ -893,7 +893,10 @@ private fun androidx.compose.foundation.lazy.LazyListScope.playlistDupesView(ui:
                         Music.removePlaylistDupes(picks); ui.dupeRemove.keys.removeAll { it.startsWith("pl:") } }
                 }
             }
-            groups.forEach { g ->
+            // The page's search: only the duplicates here (9.0.5)
+            val here = groups.filter { g -> g.any { d.tracks[it].let { t -> fits(ui, t.title, t.artist, t.album) } } }
+            if (here.isEmpty()) item { Empty("None of these fit your search", "") }
+            here.forEach { g ->
                 item(key = "pldupe-head-${g[0]}") { DupeGroupHead(d.tracks[g[0]], sure[g] == true) { Music.playlistNotDupe(g) } }
                 g.forEachIndexed { j, i ->
                     item(key = "pldupe-$i") {
@@ -1460,7 +1463,7 @@ fun artistMenu(ui: Ui, name: String, thumb: String) {
         // New releases looks for the artists you follow
         if (org.omarchy.music.Follows.isFollowed(name)) "Unfollow (no new releases)" to { org.omarchy.music.Follows.unfollow(listOf(name)) }
         else "Follow (their new releases)" to { org.omarchy.music.Follows.follow(listOf(name)) },
-        "Change picture…" to { ui.artistPictureFor = name }, "Merge into…" to { ui.mergeArtist = name },
+        "Change picture…" to { ui.artistPictureFor = name }, "Change bio…" to { ui.artistBioFor = name }, "Merge into…" to { ui.mergeArtist = name },
         if (org.omarchy.music.StatHides.artist(name)) "Show in stats again" to { org.omarchy.music.StatHides.show(org.omarchy.music.StatHideRules.artist(name)) }
         else "Hide from stats" to { org.omarchy.music.StatHides.hideArtist(name); Music.toast("$name is hidden from the stats lists. Settings › Hidden from stats brings it back") })
 }
@@ -1498,19 +1501,13 @@ fun ArtistsTab(ui: Ui) {
     val stats = org.omarchy.music.Stats.artists
     // Your most played (120 of them), then every other artist you have songs of: by plays, then name.
     val top = remember(stats, Music.musicVersion, Music.savedVersion, Music.artistPicks) {
-        val merged = Music.artistPicks.filterValues { it.isNotEmpty() }   // Merge into…: shown under the one merged into
         val first = stats.take(120)
         val have = first.mapTo(HashSet()) { norm(it.name) }
         val plays = stats.associateBy { norm(it.name) }
-        val rest = LinkedHashMap<String, org.omarchy.music.Stats.ArtistPlays>()
-        for (t in runCatching { Music.mySongs() }.getOrDefault(emptyList()))
-            for (own in org.omarchy.music.ownArtists(t.artist)) {
-                val n = merged[org.omarchy.music.pairKey(own)] ?: own
-                val k = norm(n)
-                if (k.isEmpty() || k in have || k in rest || n == "Unknown artist" || k in setOf("various artists", "various", "va")) continue
-                rest[k] = plays[k] ?: org.omarchy.music.Stats.ArtistPlays(n)
-            }
-        first + rest.values.sortedWith(compareBy({ -it.plays }, { norm(it.name) }))
+        // (Merge into…: shown under the one merged into)
+        val rest = org.omarchy.music.ArtistSongs.others(runCatching { Music.mySongs() }.getOrDefault(emptyList()), have, Music.artistPicks)
+            .map { n -> plays[norm(n)] ?: org.omarchy.music.Stats.ArtistPlays(n) }
+        first + rest.sortedWith(compareBy({ -it.plays }, { norm(it.name) }))
     }
     @Suppress("UNUSED_VARIABLE") val v = Music.artistsVersion   // redraw as pictures come in
     LaunchedEffect(top) { Music.lookUpArtists(top.map { it.name }) }
@@ -1625,6 +1622,7 @@ private fun ArtistPage(ui: Ui, page: Ui.Page.Artist) {
     val gId = gPick ?: gChoices.singleOrNull()?.id
     var gAlbums by remember(page, gId) { mutableStateOf<List<Album>>(snap?.takeIf { it.gId == gId }?.gAlbums ?: emptyList()) }
     LaunchedEffect(page, gId) { if (gId != null && gAlbums.isEmpty()) Music.bg({ org.omarchy.music.GeniusArtists.albums(gId) }) { a, _ -> gAlbums = a.orEmpty() } }
+    LaunchedEffect(page, gPick) { org.omarchy.music.ArtistLookups.checkBio(page.name) }
     LaunchedEffect(page, gPick) {
         if (gPick != null && gSongs == null) Music.bg({ org.omarchy.music.GeniusArtists.songs(gPick) }) { got, _ -> gSongs = got.orEmpty(); gFailed = got.isNullOrEmpty() }
     }
@@ -2013,6 +2011,8 @@ private fun ArtistPage(ui: Ui, page: Ui.Page.Artist) {
                             modifier = Modifier.padding(top = 6.dp).clickable { morePics = !morePics })
                         if (pics!!.bioUrl.isNotEmpty()) Text("More on ${pics.bioFrom.ifEmpty { "the web" }}", style = T.sub.copy(color = C.accent),
                             modifier = Modifier.padding(top = 4.dp).clickable { links.openUri(pics.bioUrl) })
+                        if (!remember(page, v) { org.omarchy.music.Pictures.bioIsPicked(page.name) }) Text("Wrong artist? Pick the right bio…", style = T.sub.copy(color = C.accent),
+                            modifier = Modifier.padding(top = 4.dp).clickable { ui.artistBioFor = page.name })
                     } else if (pics == null) Text("Looking for their bio…", style = T.sub, modifier = Modifier.padding(top = 6.dp))
                 }
             }
@@ -2026,9 +2026,14 @@ private fun ArtistPage(ui: Ui, page: Ui.Page.Artist) {
                 }
                 PinPill(org.omarchy.music.Pin("artist", page.name, page.name, thumb = i?.thumb ?: "", source = page.prefer ?: ""))
                 Pill("Change picture…", quiet = true) { ui.artistPictureFor = page.name }
+                Pill("Change bio…", quiet = true) { ui.artistBioFor = page.name }
                 Pill("Discovery playlist", quiet = true) { askDiscovery(ui, page.name) }
                 Pill("Create artist playlist", quiet = true) { askArtistPlaylist(ui, page.name) }
                 Pill("Merge into…", quiet = true) { ui.mergeArtist = page.name }
+                // (9.0.5) …and taken back: each artist merged into this one can be their own again
+                for (was in remember(page.name, Music.artistPicks, Music.musicVersion) { org.omarchy.music.StatPicks.mergedInto(page.name) })
+                    Pill("Separate $was again", quiet = true) { ui.confirm = ("$was was merged into ${page.name}. Make $was an artist of their own again? Their plays count as theirs again, " +
+                        "and they get their own page. Your files stay as they are.") to { org.omarchy.music.StatPicks.unmergeArtist(was); Music.toast("$was is an artist of their own again") } }
             }
         }
         // Their albums, singles and EPs first (8.4.48, the owner's: "an albums drop down, a singles drop down, and an EPs
@@ -2428,7 +2433,9 @@ private fun AlbumPage(ui: Ui, page: Ui.Page.AlbumPage) {
                 ArtImage(page.album.thumb.ifEmpty { null } ?: (tracks ?: page.tracks)?.firstOrNull()?.let { artModel(it) }, 96.dp)
                 Column(Modifier.padding(start = 12.dp)) {
                     Text(shown.title, style = T.title.copy(fontSize = T.title.fontSize * 1.2f))
-                    if (shown.sub.isNotEmpty()) Text(shown.sub, style = T.sub)
+                    // (9.0.5) the artist's name opens their page, as on a song
+                    if (shown.sub.isNotEmpty()) { if (local) ArtistLinks(shown.sub, ui, null) else Text(shown.sub, style = T.sub,
+                        modifier = if (artist.isEmpty()) Modifier else Modifier.clickable { ui.pages += Ui.Page.Artist(artist, page.source.takeIf { it in SOURCES }) }) }
                 }
             }
         }

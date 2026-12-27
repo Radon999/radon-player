@@ -119,7 +119,7 @@ object Covers {
         return SongExtraRules.albumOwner(aa, t.artist, owners()[albumBase(t.album)].orEmpty())
     }
 
-    private fun albumArtistOf(t: Track) = t.file?.let { f -> runCatching { Music.local.extras[f]?.albumArtist }.getOrNull() }
+    internal fun albumArtistOf(t: Track) = t.file?.let { f -> runCatching { Music.local.extras[f]?.albumArtist }.getOrNull() }
 
     // Who each album of yours is by (album -> owner and songs), worked out once for the music as it is now: so a song
     // with a guest and no album artist in its file stays on its album (SongExtraRules.albumOwner).

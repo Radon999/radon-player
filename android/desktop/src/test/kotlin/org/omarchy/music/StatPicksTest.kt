@@ -40,6 +40,23 @@ class StatPicksTest {
         }
     }
 
+    /** (9.0.5) An artist merged into another can be their own again. */
+    @Test fun aMergedArtistIsSeparatedAgain() {
+        Harness.ctx
+        val had = Music.artistPicks
+        try {
+            Harness.ui {
+                StatPicks.setArtistPick("Picks Test Frank", "Picks Test")
+                assertEquals(listOf("Picks Test Frank"), StatPicks.mergedInto("picks test"))
+                StatPicks.unmergeArtist("Picks Test Frank")
+                assertEquals("", Music.artistPicks[pairKey("Picks Test Frank")])
+                assertTrue(StatPicks.mergedInto("Picks Test").isEmpty())
+            }
+        } finally {
+            Harness.ui { Music.artistPicks = had; Music.saveState() }
+        }
+    }
+
     @Test fun eachFilesCoverHasItsOwnNameInTheCache() {
         val a = NowArt.cacheName("/music/a/song.flac"); val b = NowArt.cacheName("/music/b/song.flac")
         assertNotEquals(a, b)

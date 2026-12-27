@@ -11,12 +11,33 @@ object ArtistSongs {
 
     /** Whether the song is the artist's: one of its credited artists (featured ones too, in the credit or the title's
      *  "feat."), or one merged into them (Merge into…: picks, a credit's key to the name its plays count for). */
-    fun credits(t: Track, name: String, picks: Map<String, String> = Music.artistPicks): Boolean {
+    fun credits(t: Track, name: String, picks: Map<String, String> = Music.artistPicks, billed: List<String> = billedTo(t)): Boolean {
         val want = bare(name)
         if (want.isEmpty()) return false
-        return (splitArtists(t.artist) + ownArtists(t.artist) + featured(t.title)).any { n ->
+        return (splitArtists(t.artist) + ownArtists(t.artist) + featured(t.title) + billed).any { n ->
             bare(n) == want || picks[pairKey(n)]?.let { it.isNotEmpty() && bare(it) == want } == true
         }
+    }
+
+    /** (9.0.5) Who the song's album is billed to in its file (the album artist): an artist of yours too, so a song whose
+     *  album is Forrest Frank's has a Forrest Frank to go to, whatever its artist says. Not "Various Artists". */
+    fun billedTo(t: Track): List<String> = runCatching { ownArtists(Covers.albumArtistOf(t)) }.getOrDefault(emptyList())
+        .filter { norm(it) !in NOBODY }
+    val NOBODY = setOf("", "various artists", "various", "va", "unknown artist")
+
+    /** Your artists by the songs you have, each once: [own], then the ones only an album is billed to, each under the one
+     *  you merged it into (Merge into…), without the ones in have (keys: [norm]). */
+    fun others(songs: List<Track>, have: Set<String>, picks: Map<String, String>, billed: (Track) -> List<String> = ::billedTo): List<String> {
+        val merged = picks.filterValues { it.isNotEmpty() }
+        val out = LinkedHashMap<String, String>(); val bares = have.mapTo(HashSet()) { bare(it) }
+        fun put(own: String, alsoLike: Boolean) {
+            val n = merged[pairKey(own)] ?: own; val k = norm(n)
+            if (k in NOBODY || k in have || k in out || (alsoLike && bare(n) in bares)) return   // (an album artist written another way is no other artist)
+            out[k] = n; bares += bare(n)
+        }
+        for (t in songs) for (a in ownArtists(t.artist)) put(a, false)
+        for (t in songs) for (a in billed(t)) put(a, true)
+        return out.values.toList()
     }
 
     /** Every song of the artist's you have: downloaded or in your folders, the ones they're featured on too. */

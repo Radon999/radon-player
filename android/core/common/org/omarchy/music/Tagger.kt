@@ -6,7 +6,7 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.launch
 import java.io.File
 
-/** The desktop's tagger, for the FLACs the app downloaded: genre, composer, label, barcode, original
+/** The desktop's tagger, for the songs the app downloaded (a FLAC gets all of this, any other kind its genre and lyrics): genre, composer, label, barcode, original
  *  date and track total (Apple's catalogue, by ISRC), the MusicBrainz recording, the lyrics, and
  *  Genius's notes on them. Tag now shows what changes first; songs coming in (downloads, an
  *  upgrade) are tagged together once the last one is in. */
@@ -28,7 +28,10 @@ object Tagger {
     private val fresh = HashSet<String>()   // songs to tag from scratch (Retag)
     private var running = false
 
-    private fun taggable(e: LibEntry?) = e != null && e.format == "flac" && Tags.writable(e.file)
+    private fun taggable(e: LibEntry?) = e != null && (if (e.format == "flac") Tags.writable(e.file) else FileTags.canChange(e.file))
+    /** (9.0.5) What goes into a download that isn't a FLAC (MP3, M4A, Opus…): the ones every kind of file has a place for. */
+    private val EVERY_KIND = setOf("genre", "lyrics")
+    private fun flac(id: String) = Music.lib.items[id]?.format == "flac"
 
     fun untagged(): List<String> = Music.lib.items.values.filter { taggable(it) && it.tagged < VERSION }.map { it.id }
 
@@ -42,7 +45,7 @@ object Tagger {
         val e = Music.lib.items[id]?.takeIf { taggable(it) } ?: return null
         val t = e.track()
         val m = songMeta(Music.ctx, Music.lib, t)
-        val old = m.tags
+        val old = if (e.format == "flac") m.tags else FileTags.read(Music.ctx, e.file).orEmpty().filterValues { it.isNotBlank() }.mapValues { listOf(it.value) }
         val new = LinkedHashMap<String, List<String>>()
         val isrc = old["isrc"]?.firstOrNull() ?: e.isrc ?: ""
         if (!light && isrc.isNotEmpty()) {
@@ -74,13 +77,17 @@ object Tagger {
             if (notes.isNotEmpty()) new["genius_notes"] = listOf(notesText(notes))
         }
         // Keep what the file says already (Tidal's names, numbers, date); add the rest.
-        val fill = new.filter { (k, v) -> (k in setOf("lyrics", "genre", "genius_notes") || old[k].isNullOrEmpty()) && old[k] != v }
+        val fill = new.filterKeys { e.format == "flac" || it in EVERY_KIND }.filter { (k, v) -> (k in setOf("lyrics", "genre", "genius_notes") || old[k].isNullOrEmpty()) && old[k] != v }
         return Plan(id, e.file, old, fill)
     }
 
     /** (blocking) Put plan into its file, and the library. */
     fun write(p: Plan) {
-        if (p.fill.isNotEmpty()) {
+        if (p.fill.isNotEmpty() && !flac(p.id)) {
+            if (Music.inUse(p.uri)) return   // the song playing: another time (it stays untagged till then)
+            p.fill["genre"]?.firstOrNull()?.let { Tags.write(Music.ctx, p.uri, mapOf("genre" to it)) }
+            p.fill["lyrics"]?.firstOrNull()?.let { LyricsTags.write(Music.ctx, p.uri, it) }   // (only where it has none)
+        } else if (p.fill.isNotEmpty()) {
             val cr = Music.ctx
             SafeWrite.edit(cr, p.uri, "flac") { copy ->   // on a checked copy, then put over the file: never half a file
                 val made = File(copy.path + ".new")

@@ -25,6 +25,24 @@ object StatPicks {
         Music.saveState()
     }
 
+    /** (9.0.5) The artists you merged into this one, as they were written if a song of yours or a play still says so. */
+    fun mergedInto(name: String): List<String> {
+        val keys = Music.artistPicks.filter { (k, v) -> v.isNotEmpty() && norm(v) == norm(name) && k != pairKey(name) }.keys
+        if (keys.isEmpty()) return emptyList()
+        val known = HashMap<String, String>()
+        for (t in runCatching { Music.mySongs() }.getOrDefault(emptyList())) for (a in ownArtists(t.artist) + ArtistSongs.billedTo(t)) if (pairKey(a) in keys) known.putIfAbsent(pairKey(a), a)
+        return keys.map { k -> known[k] ?: k.split(' ').joinToString(" ") { w -> w.replaceFirstChar { it.uppercase() } } }.sorted()
+    }
+
+    /** Merge into… taken back: name is an artist of their own again, with their own plays (kept as "" and not just
+     *  forgotten, so your other device doesn't bring the merge back). The songs' tags stay as they are. */
+    fun unmergeArtist(name: String) {
+        if (Music.artistPicks[pairKey(name)].isNullOrEmpty()) return
+        setArtistPick(name, "")
+        Stats.refresh(force = true, kept = true)
+        Music.artistsVersion++; Music.musicVersion++
+    }
+
     /** Merge into…: name's plays count as to's from now on, and name's songs the app downloaded get to in their tags
      *  (name's part of a pair's credit, or the whole credit). The desktop's merge_artist. */
     fun mergeArtist(name: String, to: String) {
