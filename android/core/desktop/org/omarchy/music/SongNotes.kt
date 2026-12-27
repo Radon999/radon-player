@@ -10,6 +10,10 @@ object SongNotes {
     /** (title, words) to say, the oldest first (taken by the window). */
     var toSay by mutableStateOf<List<Pair<String, String>>>(emptyList())
         private set
-    @Synchronized fun say(title: String, text: String) { toSay = toSay + (title to text) }
+    /** What a note is of (the phone keeps a kind of notification for each; here they look the same). */
+    const val DELETED = "deleted"
+    const val EXAMPLES = "examples"
+    @Suppress("UNUSED_PARAMETER")
+    @Synchronized fun say(title: String, text: String, kind: String = DELETED) { toSay = toSay + (title to text) }
     @Synchronized fun take(): List<Pair<String, String>> = toSay.also { toSay = emptyList() }
 }

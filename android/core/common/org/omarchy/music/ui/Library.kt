@@ -678,6 +678,7 @@ fun MoodsTab(ui: Ui) {
                 "a few at a time with the Mood quiz.", style = T.sub,
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp))
             if (!picking) MoodExamplesRow()
+            if (!picking) MoodExampleWarnRow(ui)
             if (!picking) MoodPairCheck()
             if (!picking) MoodsCheck(ui, check)
             if (!picking) MoodQuizButton(ui, check, remember(all) { all.flatMap { it.second }.distinctBy { it.id } })
@@ -858,6 +859,39 @@ private fun MoodExamplesRow() {
             else { Text(send.busy!!, style = T.sub); if (send.wanted) Pill("Cancel", quiet = true) { send.cancel() } }
         }
     }
+}
+
+/** (9.1.6, the owner's) The switch for a notification when more than 50 songs aren't a mood example yet, with its ⓘ, how
+ *  many there are now, and the way to them. */
+@Composable
+internal fun MoodExampleWarnRow(ui: Ui) {
+    val rules = org.omarchy.music.MoodExampleWarnRules
+    val warn = org.omarchy.music.MoodExampleWarn
+    val on = warn.on
+    val count by androidx.compose.runtime.produceState<Int?>(null, on, Music.songsVersion, Music.savedVersion, org.omarchy.music.MoodExamples.version) {
+        if (on) value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { runCatching { warn.songs().size }.getOrNull() }
+    }
+    var asked by remember { androidx.compose.runtime.mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp).clip(R.card).background(C.cardAt(0.6f))
+        .padding(horizontal = 12.dp, vertical = 10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1f).padding(end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(rules.NAME, style = T.title, modifier = Modifier.weight(1f, fill = false))
+                InfoDot(false, rules.NAME) { asked = true }
+            }
+            androidx.compose.material3.Switch(on, { warn.set(it) }, colors = swColors())
+        }
+        Text(rules.line(on, count), style = T.sub)
+        Music.resumed   // (back from Android's settings: looked at again)
+        if (on && !Music.notificationsOn()) {
+            Text("Notifications are turned off for this app, so the warning can't be shown.", style = T.sub.copy(color = C.red), modifier = Modifier.padding(top = 4.dp))
+            Pill("Turn on notifications…") { openSystemSettings("notifications") }
+        }
+        if (on && (count ?: 0) > 0) Row(Modifier.padding(top = 6.dp)) {
+            Pill("Show them", quiet = true) { FavShown.set("music-all", org.omarchy.music.FavShownRules.NO_EXAMPLE); goTo(ui, "music", "all") }
+        }
+    }
+    if (asked) InfoDialog(rules.NAME, rules.ABOUT, "") { asked = false }
 }
 
 /** (9.1.3, the owner's) Whether every song has the same moods on the phone and the PC, and which don't ([MoodCheck]). Only

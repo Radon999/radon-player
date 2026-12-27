@@ -268,6 +268,7 @@ object Music {
         // (9.0, the owner's) …and only with the DJ's own screen open (DjDirector.djScreen): it was made every half hour
         // the app was open, the DJ never started.
         scope.launch { delay(20_000); while (true) { AppVisible.awaitShown(); runCatching { if (DjDirector.djScreen) djWarm() }; delay(10 * 60_000L) } }
+        scope.launch { MoodExampleWarn.watch() }   // (9.1.6) more than 50 songs without a mood example, if you asked to be told
         PlaybackCore.start()   // the clock of what's playing: the position, what counts as played, crossfade, the watches
     }
 
