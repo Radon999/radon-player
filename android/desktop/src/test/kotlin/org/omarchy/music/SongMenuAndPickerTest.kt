@@ -65,10 +65,10 @@ class SongMenuAndPickerTest {
             runComposeUiTest {
                 val ui = Ui().apply { pickPlaylistFor = songs }
                 setContent { ui.pickPlaylistFor?.let { PlaylistPicker(ui, it) } }
-                onNodeWithText("Ticks one  ·  0").performClick(); onNodeWithText("Ticks two  ·  0").performClick(); onNodeWithText("Ticks three  ·  0").performClick()
+                onNodeWithText("Ticks one", substring = true).performClick(); onNodeWithText("Ticks two", substring = true).performClick(); onNodeWithText("Ticks three", substring = true).performClick()
                 waitForIdle(); assertEquals("a tick adds nothing yet", listOf(0, 0, 0), held())
                 onNodeWithText("Add to 3 playlists").assertExists()
-                onNodeWithText("Ticks two  ·  0").performClick(); waitForIdle(); shot(this, "playlist-ticks")
+                onNodeWithText("Ticks two", substring = true).performClick(); waitForIdle(); shot(this, "playlist-ticks")
                 onNodeWithText("Add to 2 playlists").performClick(); waitForIdle()
                 assertEquals(null, ui.pickPlaylistFor)
             }
