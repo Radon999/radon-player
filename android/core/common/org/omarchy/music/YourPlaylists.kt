@@ -28,15 +28,30 @@ object YourPlaylists {
         else -> "$new songs added to “$name”" + if (new < asked) " (${asked - new} were in it)" else ""
     }
 
-    fun add(id: String, tracks: List<Track>) {
-        val pl = lists.get(id) ?: return
+    /** The same for several playlists at once: added is each one's name and how many of the songs were new to it. */
+    fun addedText(asked: Int, added: List<Pair<String, Int>>): String {
+        if (added.size == 1) return addedText(added[0].first, asked, added[0].second)
+        val (got, had) = added.partition { it.second > 0 }
+        fun names(l: List<Pair<String, Int>>) = l.take(3).joinToString(", ") { "“${it.first}”" } + if (l.size > 3) " and ${l.size - 3} more" else ""
+        if (got.isEmpty()) return "Already in " + names(had)
+        return (if (asked == 1) "Added to " else "$asked songs added to ") + names(got) + when {
+            had.isNotEmpty() -> " (already in ${names(had)})"
+            got.any { it.second < asked } -> " (without the ones already there)"
+            else -> ""
+        }
+    }
+
+    fun add(id: String, tracks: List<Track>) = addAll(listOf(id), tracks)
+
+    /** The songs into each of these playlists (9.1.7, the owner's: several ticked at once). */
+    fun addAll(ids: List<String>, tracks: List<Track>) {
+        val to = ids.distinct().mapNotNull { lists.get(it) }.ifEmpty { return }
         if (tracks.any { it.source == SoundCloud.KEY }) toast("SoundCloud songs can't go in your playlists: like them on SoundCloud instead")
         // A streaming song you have as your own file (or a download) goes in as yours: your files come first, and the
         // same song can't be in a playlist twice, once streamed and once yours
         val ok = tracks.filter { it.source != SoundCloud.KEY }.map { Music.localOf(it) }
         if (ok.isEmpty()) return
-        val n = lists.add(id, ok)
-        toast(addedText(pl.name, ok.size, n))
+        toast(addedText(ok.size, to.map { it.name to lists.add(it.id, ok) }))
         changed()
     }
 

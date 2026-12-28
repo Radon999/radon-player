@@ -29,14 +29,13 @@ import androidx.compose.ui.unit.dp
 import org.omarchy.music.MenuOptionsRules
 import org.omarchy.music.Prefs
 
-/** Song options menu (Settings › Personalization, and the menu's own foot): every option that can be left out of the
- *  menu, ticked while it is in it ([MenuOptionsRules]). Saved as it is ticked. */
+/** Song options menu (Settings › Personalization, and the menu's own foot): every option of the menu, in any place, ticked while it is in it ([MenuOptionsRules]). Saved as it is ticked. */
 @Composable
 internal fun MenuOptionsDialog(ui: Ui) {
     val R = MenuOptionsRules
-    var hidden by remember { mutableStateOf(R.parse(Prefs.text(R.PREF))) }
+    var hidden by remember { mutableStateOf(org.omarchy.music.SongMenu.hidden()) }
     var order by remember { mutableStateOf(R.order(Prefs.text(R.ORDER))) }
-    fun set(h: Set<String>) { hidden = h; Prefs.setText(R.PREF, R.write(h)) }
+    fun set(h: Set<String>) { hidden = h; org.omarchy.music.SongMenu.hide(h) }
     fun move(id: String, by: Int) { order = R.moved(order, id, by); Prefs.setText(R.ORDER, R.writeOrder(order)) }
     fun drag(id: String, steps: Int) { order = R.dragged(order, id, steps); Prefs.setText(R.ORDER, R.writeOrder(order)) }
     val rowH = 48.dp
@@ -67,7 +66,7 @@ internal fun MenuOptionsDialog(ui: Ui) {
                             contentAlignment = Alignment.Center) { Icon(Ico.GRIP, C.muted, 20.dp) }
                     }
                 } }
-                Text("Play, Select… and the options of the place you are in keep their own places in the menu.", style = T.sub, modifier = Modifier.padding(top = 6.dp))
+                Text("Every option there is, for any song, selection or place. One that belongs to a place (Remove from this playlist) shows only there, where you put it.", style = T.sub, modifier = Modifier.padding(top = 6.dp))
                 Text("Some options only show for certain songs (Download for a song you haven't got, Cut/Separate… for a file of yours).", style = T.sub, modifier = Modifier.padding(top = 6.dp))
             }
             }

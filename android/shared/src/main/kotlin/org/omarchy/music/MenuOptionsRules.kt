@@ -1,22 +1,29 @@
 package org.omarchy.music
 
 /** The song options menu made your own (Settings › Personalization › Song options menu): the options you never use
- *  left out of it, so it is shorter. Nothing is taken away: an option left out comes back with a tick, and the menu
- *  says at its foot how many are hidden. Play, Select… and the options that belong to where you are (Remove from this
- *  playlist, Remove from the queue, Hide from stats…) are always there. A setting (the ids left out, a line each). */
+ *  left out of it, so it is shorter, and the rest in your order. Nothing is taken away: an option left out comes back
+ *  with a tick, and the menu says at its foot how many are hidden. (9.1.7, the owner's) Every option there is, in any
+ *  place and for any selection: one that belongs to a place (Remove from this playlist…) keeps the place you gave it,
+ *  and simply isn't there where it doesn't apply. A setting (the ids left out, a line each). */
 object MenuOptionsRules {
-    const val PREF = "menu_hidden"
+    const val PREF = "song_menu_hidden"
+    /** Where it was kept until 9.1.6: the ☰ menu's hidden entries are kept under that name too, so each wiped the other's. */
+    const val OLD = "menu_hidden"
+    private const val NONE = "none"
     /** The order you put the options in (their ids, a line each; "": the app's own order). */
     const val ORDER = "menu_order"
     /** The row at the menu's foot while some are left out (it opens the list to tick them back). */
     const val FOOT = "Customize this menu…"
 
-    /** An option that can be left out: its name in the list, and how its rows in the menu start (it may have two
+    /** An option of the menu: its name in the list, and how its rows in the menu start (it may have two
      *  faces: Add to favorites, Remove from favorites). */
     class Option(val id: String, val name: String, vararg val starts: String)
 
-    /** In the menu's own order. (Earlier ones are tried first: "Go to album" before "Go to".) */
+    /** In the menu's own order. (A row is the option with the longest start it has: "Go to album", not "Go to ".) */
     val ALL = listOf(
+        Option("play_now", "Play now (in the queue)", "Play now"),
+        Option("unqueue", "Remove from the queue", "Remove from the queue"),
+        Option("play", "Play", "Play"),
         Option("shuffle", "Shuffle play", "Shuffle play"),
         Option("radio", "Song radio", "Song radio"),
         Option("more", "More like this", "More like this"),
@@ -25,6 +32,8 @@ object MenuOptionsRules {
         Option("next", "Play after the current song", "Play after the current song"),
         Option("queue", "Add to the queue", "Add to the queue"),
         Option("playlist", "Add to a playlist…", "Add to a playlist"),
+        Option("pair", "Create a transition pair", "Create a transition pair"),
+        Option("not_mood", "Not this mood…", "Not this mood"),
         Option("my_library", "Add to / Remove from My Library", "Add to My Library", "Remove from My Library"),   // (8.4.27) streamed songs
         Option("mood_right", "Mood is right", "Mood is right"),
         Option("mood_wrong", "Mood is wrong…", "Mood is wrong"),
@@ -38,11 +47,16 @@ object MenuOptionsRules {
         Option("colour", "Scene colour correction…", "Scene colour correction"),
         Option("length", "Correct the length", "Correct the length"),
         Option("plays", "Edit plays…", "Edit plays"),
-        Option("later", "Add to Listen later playlist", "Add to Listen later"),
+        Option("plays_why", "Copy where these plays come from (in stats lists)", "Copy where these plays"),
+        Option("have_here", "I have this here (in the other device's songs)", "I have this here"),
+        Option("unstat", "Hide from stats (in stats lists)", "Hide from stats"),
+        Option("later", "Add to / Remove from Listen later", "Add to Listen later", "Remove from Listen later"),
         Option("later_album", "Listen later: the album's songs I don't have", "Listen later: the album"),
         Option("fav", "Add to / Remove from favorites", "Add to favorites", "Remove from favorites"),
         Option("album", "Go to album", "Go to album"),
         Option("artist", "Go to the artist", "Go to "),
+        Option("copy_there", "Copy from the other device", "Copy from "),
+        Option("delete_there", "Delete from the other device…", "Delete from "),
         Option("download", "Download / Remove download", "Download", "Remove download"),
         Option("tagger", "Tagger…", "Tagger"),
         Option("volume", "Volume…", "Volume"),
@@ -52,6 +66,10 @@ object MenuOptionsRules {
         Option("discovery", "Discovery playlist for the artist", "Discovery playlist for"),
         Option("location", "File location", "File location"),
         Option("mine", "This is a song of mine…", "This is a song of mine"),
+        Option("mine_undo", "Undo: other songs counted as this one", "Undo: "),
+        Option("artist_page", "Hide from / Show on the artist's page", "Hide from ", "Show on "),
+        Option("add_open", "Add to the open playlist (in its songs not in it)", "Add to “"),
+        Option("unlist", "Remove from this playlist (in a playlist)", "Remove from this playlist"),
         Option("identify", "Identify by sound…", "Identify by sound"),
         Option("credits", "Credits…", "Credits"),
         Option("discord", "Wrong Discord cover displayed…", "Wrong Discord cover"),
@@ -62,13 +80,18 @@ object MenuOptionsRules {
         Option("share", "Share (the file)", "Share"),
         Option("delete", "Delete permanently…", "Delete permanently"),
         Option("follow", "Follow / Unfollow the artist", "Follow ", "Unfollow "),
+        Option("select", "Select…", "Select…"),
     )
 
-    /** Which option a row of the menu is; null: one that is always there. */
-    fun idOf(label: String): String? = ALL.firstOrNull { o -> o.starts.any { label.startsWith(it) } }?.id
+    private val STARTS = ALL.flatMap { o -> o.starts.map { it to o.id } }.sortedByDescending { it.first.length }
+    /** Which option a row of the menu is; null: none of them (the menu's own foot). */
+    fun idOf(label: String): String? = STARTS.firstOrNull { label.startsWith(it.first) }?.second
 
     fun parse(text: String): Set<String> = text.lines().map { it.trim() }.filter { id -> ALL.any { it.id == id } }.toSet()
     fun write(hidden: Set<String>) = ALL.map { it.id }.filter { it in hidden }.joinToString("\n")
+    /** The options left out, as they are kept now ([PREF]), else as they were before ([OLD]). */
+    fun hidden(now: String, before: String): Set<String> = if (now.isNotBlank()) parse(now) else parse(before.replace(';', '\n'))
+    fun keep(hidden: Set<String>) = write(hidden).ifEmpty { NONE }
     fun toggled(hidden: Set<String>, id: String): Set<String> = if (id in hidden) hidden - id else hidden + id
 
     /** The menu's rows as they are shown: without the ones left out; and how many rows that took off. */
@@ -78,11 +101,15 @@ object MenuOptionsRules {
         return kept to rows.size - kept.size
     }
 
-    /** The options in your order: the ids kept, the ones it doesn't name (new in a later version) after them, as the app has them. */
+    /** The options in your order: the ids kept, and each one it doesn't name (new in a later version) right after the one
+     *  it follows in the app's own order, so Play is still at the top of an order made before it could be moved. */
     fun order(text: String): List<String> {
         val ids = ALL.map { it.id }
         val mine = text.lines().map { it.trim() }.filter { it in ids }.distinct()
-        return mine + ids.filter { it !in mine }
+        if (mine.isEmpty()) return ids
+        val out = mine.toMutableList()
+        ids.forEachIndexed { i, id -> if (id !in out) out.add(if (i == 0) 0 else out.indexOf(ids[i - 1]) + 1, id) }
+        return out
     }
     fun writeOrder(order: List<String>) = if (order == ALL.map { it.id }) "" else order.joinToString("\n")
     /** The order with the option one place up (by = -1) or down (+1); as it is at either end. */
@@ -99,8 +126,7 @@ object MenuOptionsRules {
     }
     fun byId(id: String): Option? = ALL.firstOrNull { it.id == id }
 
-    /** The menu's rows in your order: the options that can be moved change places among themselves; the ones that are
-     *  always there (Play, Select…, the place's own) stay where they are. */
+    /** The menu's rows in your order; a row that is no option stays where it is. */
     fun <T> ordered(rows: List<T>, order: List<String>, label: (T) -> String): List<T> {
         val rank = order.withIndex().associate { it.value to it.index }
         val ids = rows.map { idOf(label(it)) }

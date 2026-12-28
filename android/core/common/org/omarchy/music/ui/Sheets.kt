@@ -223,6 +223,8 @@ private fun AccountsSheet(ui: Ui) {
             }
             // (General's own line, with its other switches: it was put under Support and clean-up in 7.0.4)
             Line("Back arrow", "", BackArrow.on) { Switch(BackArrow.on, { BackArrow.set(it) }, colors = swColors()) }
+            // (9.1.7, the owner's) what a selection does once an option is used on it: goes away, or stays for another
+            Line("Keep selections after an option", "", !ui.closeAfter) { Switch(!ui.closeAfter, { ui.closeAfter = !it }, colors = swColors()) }
             SubGroup("Size", ui) {
             // Size of everything: text and all the rest bigger or smaller together
             val sizeKept = org.omarchy.music.UiSizeRules.percent(org.omarchy.music.Prefs.text(org.omarchy.music.UiSizeRules.PREF)).toString()
@@ -1899,7 +1901,7 @@ private fun PersonalizationBody(ui: Ui) {
 private fun SongMenuLine() {
     // Song options menu: the options you never use left out of it
     run {
-        val left = org.omarchy.music.MenuOptionsRules.parse(org.omarchy.music.Prefs.text(org.omarchy.music.MenuOptionsRules.PREF))
+        val left = org.omarchy.music.SongMenu.hidden()
         Line("Song options menu", "",
             left.isNotEmpty(), note = org.omarchy.music.MenuOptionsRules.note(left, org.omarchy.music.MenuOptionsRules.order(org.omarchy.music.Prefs.text(org.omarchy.music.MenuOptionsRules.ORDER)))) {
             Pill("Choose…") { Ui.current?.menuEdit = true }
@@ -2942,19 +2944,23 @@ private fun ChipRow(items: List<Pair<String, String>>, on: String, pick: (String
     }
 }
 
+/** Add to a playlist…: a tick for each playlist the songs are to go into, then Add. */
 @Composable
-private fun PlaylistPicker(ui: Ui, tracks: List<org.omarchy.music.Track>) {
+internal fun PlaylistPicker(ui: Ui, tracks: List<org.omarchy.music.Track>) {
     val then = ui.pickPlaylistThen
     val close = { ui.pickPlaylistFor = null; ui.pickPlaylistThen = null }
+    // (9.1.7, the owner's) ticks: the songs go into every playlist ticked, at once
+    val ticked = remember(tracks) { androidx.compose.runtime.mutableStateListOf<String>() }
+    fun add(ids: List<String>) { close(); Music.addToPlaylists(ids, tracks); then?.invoke() }
     AlertDialog(onDismissRequest = close, containerColor = C.light,
         title = { Text(if (tracks.size == 1) "Add “${tracks[0].title}” to…" else "Add ${tracks.size} songs to…", style = T.title,
             maxLines = 2, overflow = TextOverflow.Ellipsis) },
         text = {
             LazyColumn {
                 item {
-                    Text("＋  New playlist", style = T.body.copy(color = C.accent), modifier = Modifier.fillMaxWidth().clickable {
-                        close()
-                        ui.askName = Triple("New playlist", "") { n -> Music.addToPlaylist(Music.newPlaylist(n), tracks); then?.invoke() }
+                    // (named, it's made and gets the songs at once, with the ones ticked; Cancel there comes back to the ticks)
+                    Text(if (ticked.isEmpty()) "＋  New playlist" else "＋  New playlist, and the ones ticked", style = T.body.copy(color = C.accent), modifier = Modifier.fillMaxWidth().clickable {
+                        ui.askName = Triple("New playlist", "") { n -> add(ticked.toList() + Music.newPlaylist(n)) }
                     }.padding(vertical = 10.dp))
                 }
                 // Not the ones the app fills itself (discovery pairs, artist playlists, weekly mixes, smart playlists, Listen later): AddToRules
@@ -2962,13 +2968,19 @@ private fun PlaylistPicker(ui: Ui, tracks: List<org.omarchy.music.Track>) {
                     org.omarchy.music.AddToRules.offered(pl.name, pl.discovery != null, pl.tracks.map { it.artist }, smart = pl.smart != null) }
                 items(lists.size) { i ->
                     val pl = lists[i]
-                    Text("${pl.shown}  ·  ${pl.tracks.size}", style = T.body, modifier = Modifier.fillMaxWidth().clickable {
-                        close(); Music.addToPlaylist(pl.id, tracks); then?.invoke()
-                    }.padding(vertical = 10.dp))
+                    val on = pl.id in ticked
+                    fun flip() { if (on) ticked.remove(pl.id) else ticked.add(pl.id) }
+                    Row(Modifier.fillMaxWidth().clickable { flip() }, verticalAlignment = Alignment.CenterVertically) {
+                        androidx.compose.material3.Checkbox(on, { flip() },
+                            colors = androidx.compose.material3.CheckboxDefaults.colors(checkedColor = C.accent, uncheckedColor = C.muted, checkmarkColor = C.light))
+                        Text("${pl.shown}  ·  ${pl.tracks.size}", style = T.body, modifier = Modifier.weight(1f))
+                    }
                 }
             }
         },
-        confirmButton = { TextButton(close) { Text("Cancel", color = C.muted) } })
+        confirmButton = { TextButton({ add(ticked.toList()) }, enabled = ticked.isNotEmpty()) {
+            Text(if (ticked.size > 1) "Add to ${ticked.size} playlists" else "Add", color = if (ticked.isEmpty()) C.muted else C.accent) } },
+        dismissButton = { TextButton(close) { Text("Cancel", color = C.muted) } })
 }
 
 /** Long-press on a playlist: which folder to put it in (or a new one). */
@@ -3844,7 +3856,7 @@ private fun DeleteThereDialog(ui: Ui) {
     val R = org.omarchy.music.SongDeleteRules
     val other = org.omarchy.music.SongCopy.other
     val close = { ui.deleteThereFor = null }
-    fun delete(everywhere: Boolean) { close(); ui.afterOption(); org.omarchy.music.SongDeletes.ask(tracks, everywhere) }
+    fun delete(everywhere: Boolean) { close(); ui.stopSelecting(); org.omarchy.music.SongDeletes.ask(tracks, everywhere) }
     AlertDialog(onDismissRequest = close, containerColor = C.light,
         title = { Text(R.question(tracks.size, tracks.firstOrNull()?.title.orEmpty(), other), style = T.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         text = { Text(R.warning(tracks.size, other), style = T.body) },

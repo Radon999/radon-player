@@ -450,7 +450,7 @@ private fun sectionsBuilt(): List<Triple<String, String, List<Entry>>> = listOf(
 object MenuHidden {
     private const val PREF = "menu_hidden"
     private var version by androidx.compose.runtime.mutableStateOf(0)
-    fun all(): Set<String> = version.let { org.omarchy.music.Prefs.text(PREF).split(';').filter { it.isNotBlank() }.toSet() }
+    fun all(): Set<String> = version.let { org.omarchy.music.Prefs.text(PREF).split(';').filter { '|' in it }.toSet() }   // (an entry's key has a |: the song menu's options were kept here too until 9.1.6)
     fun toggle(key: String) {
         val now = all(); org.omarchy.music.Prefs.setText(PREF, (if (key in now) now - key else now + key).joinToString(";")); version++
     }

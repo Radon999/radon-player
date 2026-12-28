@@ -50,6 +50,7 @@ data class RowPlace(val group: List<Track>, val index: Int, val kind: String = "
 /** What the screens share: the tab, the open pages, what's selected, the open sheets. */
 class Ui {
     companion object {
+        const val CLOSE_AFTER = "close_after"
         /** The window's Ui (the PC's keyboard shortcuts reach the screens through it). */
         var current: Ui? = null
         /** The one the next window goes on with (the PC's window opened anew: [Simplistic]). */
@@ -85,7 +86,10 @@ class Ui {
     // Options can be used one after another on it (unless "close after an option" is on).
     val selected = androidx.compose.runtime.mutableStateMapOf<String, Track>()
     var selectPool by mutableStateOf(listOf<Track>())  // the list in front, to select from
-    var closeAfter by mutableStateOf(org.omarchy.music.Prefs.on("close_after", true))   // kept, as the PC app does
+    /** Whether an option used on what's picked closes the selection (Settings › General › Keep selections: the other way round). */
+    var closeAfter: Boolean
+        get() = org.omarchy.music.Prefs.on(CLOSE_AFTER, true)
+        set(v) = org.omarchy.music.Prefs.set(CLOSE_AFTER, v)
     var showOptions by mutableStateOf(false)
     var selectPlace by mutableStateOf<RowPlace?>(null)
     var query by mutableStateOf("")

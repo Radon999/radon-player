@@ -172,6 +172,15 @@ With the setting off, you can always press Escape on the desktop or use the back
 
 Escape and the phone's back arrow still work when the back arrow button is on.
 """),
+        "Keep selections after an option" to Info("""
+What happens to the songs, albums, artists or playlists you selected once you use an option on them, such as Add to a playlist or Tagger.
+
+Off: they are unselected, so you are back in the normal list. This is how it starts.
+
+On: they stay selected, so you can use another option on the same ones. Cancel in the bar at the bottom ends the selection. Deleting what you selected always ends it.
+
+The list of options for several songs has the same choice at its foot: change it in either place. Each device has its own.
+"""),
         "Smoothest screen" to Info("""
 Shown only on a phone whose screen can show more than 60 pictures a second; the number in the name is your screen's highest rate.
 
@@ -378,7 +387,7 @@ Choose… lists every option. Untick the ones you never use and the menu gets sh
 
 Nothing is taken away for good: a tick puts an option back, and the menu itself says at its foot when some are hidden there, with a way to open this list.
 
-Play, Select… and the options that belong to the place you are in (Remove from this playlist, Remove from the queue and the like) are always there and can't be hidden.
+It has every option there is, for one song or several, wherever you are. Some belong to one place: Remove from this playlist is only in a playlist, Remove from the queue only in the queue. Put one where you like: it shows in that spot where it applies, and isn't there elsewhere.
 
 The row says how many options are left out, and whether they are in your own order.
 """),

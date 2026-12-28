@@ -142,8 +142,7 @@ fun AlbumsTab(ui: Ui, kind: String = "albums") {
         item {
             if (picking) PickBar(ui, noun, extra = listOf((if (ost) "Not soundtracks" else "Mark as soundtracks") to {
                 val them = all.filter { it.first.id in picked && (ost || !it.first.id.startsWith("single:")) }
-                if (them.isNotEmpty()) org.omarchy.music.Soundtracks.mark(them, !ost)
-                ui.pickingAlbums = false; picked.clear()
+                if (them.isNotEmpty()) org.omarchy.music.Soundtracks.mark(them, !ost)   // (the bar closes the selection, or keeps it)
             }))   // Select: tap albums, then Options for all their songs
             else {
                 Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 10.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -207,7 +206,8 @@ fun PickDock(ui: Ui) {
 @Composable
 fun ReleaseDock(ui: Ui) {
     val nr = org.omarchy.music.NewReleases
-    fun done() { nr.picked.clear(); nr.selecting = false }
+    fun close() { nr.picked.clear(); nr.selecting = false }
+    fun done() { if (ui.closeAfter) close() }   // (an option used: closed, unless you keep selections, Settings › General)
     val n = nr.picked.size
     Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp).lift(10.dp, R.big).clip(R.big).background(C.card).glassEdge(R.big)) {
         Text(if (n == 0) "Tap releases or artists to pick them (on any tab)" else "$n picked (on any tab)",
@@ -226,7 +226,7 @@ fun ReleaseDock(ui: Ui) {
                 }
                 BarButton(Ico.SELECT, "Clear") { nr.picked.clear() }
             }
-            BarButton(Ico.CLOSE, "Cancel") { done() }
+            BarButton(Ico.CLOSE, "Cancel") { close() }
         }
     }
 }
@@ -278,7 +278,6 @@ private fun androidx.compose.foundation.lazy.LazyListScope.groups(ui: Ui, kind: 
     fun markPicked(on: Boolean) {
         val them = albumsIn(picked.values.flatten())
         if (them.isNotEmpty()) org.omarchy.music.Soundtracks.mark(them, on)
-        ui.pickingAlbums = false; picked.clear()
     }
     item { if (picking) PickBar(ui, if (kind == "genre") "genres" else "folders", extra = if (kind != "folder") emptyList() else
         listOf("Mark as soundtracks" to { markPicked(true) }, "Not soundtracks" to { markPicked(false) })) else Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 10.dp, vertical = 2.dp),
@@ -1193,7 +1192,7 @@ fun songOptions(ui: Ui, one: Track?, picked: List<Track>, place: RowPlace?): Lis
     // …and the rest are in the order you put them in
     val M = org.omarchy.music.MenuOptionsRules
     val all = allSongOptions(ui, one, picked, place).let { rows -> org.omarchy.music.Prefs.text(M.ORDER).let { o -> if (o.isBlank()) rows else M.ordered(rows, M.order(o)) { it.second } } }
-    val (shown, off) = M.shown(all, M.parse(org.omarchy.music.Prefs.text(M.PREF))) { it.second }
+    val (shown, off) = M.shown(all, org.omarchy.music.SongMenu.hidden()) { it.second }
     return if (off == 0) shown else shown + Triple(Ico.SETTINGS, org.omarchy.music.MenuOptionsRules.footText(off)) { ui.menuEdit = true }
 }
 
@@ -1420,11 +1419,11 @@ fun OptionsSheet(ui: Ui) {
                 }
             }
             if (one == null) item {
-                Row(Modifier.fillMaxWidth().clickable { ui.closeAfter = !ui.closeAfter; org.omarchy.music.Prefs.set("close_after", ui.closeAfter) }.padding(horizontal = 12.dp, vertical = 8.dp),
+                Row(Modifier.fillMaxWidth().clickable { ui.closeAfter = !ui.closeAfter }.padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically) {
-                    androidx.compose.material3.Checkbox(ui.closeAfter, { ui.closeAfter = it; org.omarchy.music.Prefs.set("close_after", it) },
+                    androidx.compose.material3.Checkbox(!ui.closeAfter, { ui.closeAfter = !it },
                         colors = androidx.compose.material3.CheckboxDefaults.colors(checkedColor = C.accent, checkmarkColor = C.light))
-                    Text("Close the selection after an option (off: use several options on the same songs)", style = T.sub)
+                    Text("Keep these selected after an option, to use several on them (also in Settings › General)", style = T.sub)
                 }
             }
         }

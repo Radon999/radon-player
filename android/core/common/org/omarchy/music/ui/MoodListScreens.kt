@@ -77,7 +77,7 @@ internal fun LazyListScope.moodLists(ui: Ui) {
         ui.openMine = mood
     }
     item {
-        if (picking) PickBar(ui, "mood lists", listOf("Refresh" to { MoodLists.refresh(picked.keys.toList()); picked.clear(); ui.pickingAlbums = false }))
+        if (picking) PickBar(ui, "mood lists", listOf("Refresh" to { MoodLists.refresh(picked.keys.toList()) }))
         else Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 2.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Chip(if (MoodLists.busy) "Refreshing…" else "Refresh all", false) { MoodLists.refresh(Moods.ALL) }

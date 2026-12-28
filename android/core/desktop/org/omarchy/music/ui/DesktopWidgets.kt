@@ -584,8 +584,13 @@ private fun SongMenu(menu: Pair<Track?, List<Track>>?, place: RowPlace, picks: W
     val (one, picked) = menu ?: return
     val opts = remember(menu) {
         if (picked.isEmpty()) emptyList()   // (a release with no songs to be had: only the list's own, Not my artist…)
-        else songOptions(Ui.current ?: Ui(), one, picked, place).filter { it.second != "Select…" &&
-            !(one == null && it.second == "Remove from the queue") }   // (the app's own picking: done here instead)
+        else songOptions(Ui.current ?: Ui(), one, picked, place).mapNotNull { o -> when {
+            // Picking starts in the widget itself (ticks on its rows), never in the app's window: this row first
+            o.second == "Select…" -> Triple(Ico.SELECT, o.second) { if (select != null) select() else { picks.at.clear(); picks.at += place.index; picks.from = place.index } }
+            // Several picked in the queue: those rows out of it (the app's own option goes by its own picking)
+            one == null && o.second == "Remove from the queue" -> queueAt?.let { at -> Triple(Ico.CLOSE, o.second) { Music.unqueueMany(picks.at.map(at)); picks.at.clear() } }
+            else -> o
+        } }.let { rows -> if (org.omarchy.music.SongMenu.ordered) rows else rows.sortedBy { it.second != "Select…" } }   // (first here, unless you ordered the menu yourself)
     }
     androidx.compose.material3.DropdownMenu(true, close, containerColor = C.light) {
         // Its name, and ✕ at the top right to close it (a small widget is all list: nowhere else to click)
@@ -597,22 +602,15 @@ private fun SongMenu(menu: Pair<Track?, List<Track>>?, place: RowPlace, picks: W
         // The list's own (a release's: Not my artist…), first
         extra.forEach { (label, act) -> androidx.compose.material3.DropdownMenuItem({ Text(label, style = T.body) }, { close(); act() },
             leadingIcon = { Icon(Ico.PERSON, C.accent, 18.dp) }) }
-        if (one != null) androidx.compose.material3.DropdownMenuItem({ Text("Select…", style = T.body) },
-            // Picking starts in the widget itself (ticks on its rows), never in the app's window: this row first
-            { close(); if (select != null) select() else { picks.at.clear(); picks.at += place.index; picks.from = place.index } },
-            leadingIcon = { Icon(Ico.SELECT, C.accent, 18.dp) })
-        // Several picked in the queue: those rows out of it (the app's own option goes by its own picking)
-        if (one == null && queueAt != null) androidx.compose.material3.DropdownMenuItem({ Text("Remove from the queue", style = T.body) }, {
-            close(); Music.unqueueMany(picks.at.map(queueAt)); picks.at.clear() }, leadingIcon = { Icon(Ico.CLOSE, C.accent, 18.dp) })
         opts.forEach { (ico, label, _) ->
             androidx.compose.material3.DropdownMenuItem({ Text(label, style = T.body.copy(color = if (label.startsWith("Delete")) C.red else C.fg)) }, {
                 close()
                 // Those that open something open it in the app's window, with its screens; the rest are done here
-                val inWindow = label.endsWith("…") || label.startsWith("Go to") || label.startsWith("Remove download") ||
+                val inWindow = (label.endsWith("…") && label != "Select…") || label.startsWith("Go to") || label.startsWith("Remove download") ||
                     label.startsWith("Remove from this playlist")
                 if (inWindow) inApp { ui -> songOptions(ui, one, picked, place).firstOrNull { it.second == label }?.third?.invoke() }
                 else opts.firstOrNull { it.second == label }?.third?.invoke()
-                if (one == null) picks.at.clear()
+                if (one == null && Prefs.on(Ui.CLOSE_AFTER, true)) picks.at.clear()
             }, leadingIcon = { Icon(ico, if (label.startsWith("Delete")) C.red else C.accent, 18.dp) })
         }
     }
