@@ -535,8 +535,10 @@ jobs:
             msi=$(ls android/desktop/build/compose/binaries/main/msi/*.msi 2>/dev/null | head -1)
             if [ -n "$msi" ]; then echo "WINDOWS INSTALLER: $(basename "$msi"), $(du -h "$msi" | cut -f1)"; else echo "WINDOWS INSTALLER: not built"; fi
             # The icon Windows shows for the program (and so for its shortcuts): kept as a picture
-            app=$(ls android/desktop/build/compose/binaries/main/app/*/*.exe 2>/dev/null | head -1)
-            if [ -n "$app" ] && powershell -NoProfile -Command "Add-Type -AssemblyName System.Drawing; [Drawing.Icon]::ExtractAssociatedIcon('$(cygpath -w "$PWD/$app")').ToBitmap().Save('$(cygpath -w "$PWD/windows-icon.png")')"; then
+            # (out of the installer itself, unpacked: msiexec /a installs nothing)
+            un="$(cygpath -u "$RUNNER_TEMP")/unpacked"; [ -n "$msi" ] && powershell -NoProfile -Command "Start-Process msiexec -Wait -ArgumentList '/a \"$(cygpath -w "$PWD/$msi")\" /qn TARGETDIR=\"$(cygpath -w "$un")\"'"
+            app=$(find "$un" -name "Radon Player.exe" 2>/dev/null | head -1)
+            if [ -n "$app" ] && powershell -NoProfile -Command "Add-Type -AssemblyName System.Drawing; [Drawing.Icon]::ExtractAssociatedIcon('$(cygpath -w "$app")').ToBitmap().Save('$(cygpath -w "$PWD/windows-icon.png")')"; then
               echo "WINDOWS ICON: taken from $(basename "$app") (windows-icon.png)"; else echo "WINDOWS ICON: not read"; fi
             echo "--- errors"
             grep -E "^e: |error:|What went wrong|FAILED" -A6 build-win.log | grep -v "^w: " | head -120
