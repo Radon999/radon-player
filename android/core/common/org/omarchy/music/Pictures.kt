@@ -524,6 +524,9 @@ object SongCovers {
     /** The cover found for the song before ("" if none yet): no network. */
     fun known(title: String, artist: String): String = synchronized(this) { found[key(title, artist)]?.url ?: "" }
 
+    /** The address found for the song doesn't open any more: forgotten, so it's looked up anew. */
+    fun forget(title: String, artist: String) { synchronized(this) { if (found.remove(key(title, artist)) != null) dirty++ } }
+
     /** Whether the song needn't be looked up (again): found, or nothing found lately. */
     fun settled(title: String, artist: String): Boolean = synchronized(this) {
         val f = found[key(title, artist)] ?: return false

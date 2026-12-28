@@ -4,8 +4,10 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
-## 9.1.6: A warning when more than 50 songs have no mood example (Android, Windows and Linux)
+## 9.1.6: Your files' covers on Discord, and a warning when more than 50 songs have no mood example (Android, Windows and Linux)
 
+- **Upload covers for Discord:** a new switch under Discord in Settings › Remote & sync, off at first. Discord can only show a picture that is on the internet, so the app looks each cover up online, and an unreleased song had none, or another version's. With the switch on, the cover in your file is what shows: the one found online is used only if it is the same picture, else a small copy of your file's cover is put on uguu.se for a few hours, a free site that then deletes it. Nothing but the picture is sent. Its ⓘ explains what is sent, and what to know about copyright. Each device has its own switch.
+- **No more grey "?" for a dead address:** the app checks that a cover's address opens before giving it to Discord. If it doesn't, it looks for another one, else shows Radon Player's icon.
 - **Warn me about songs without an example:** a new switch on the Moods tab, off at first, for people who want to make a mood example of every song they have. With it on, you get a notification when more than 50 of your songs aren't a mood example yet, and again once a day while there are more than 50. The row says how many there are now, and **Show them** opens My music with just those songs. The ⓘ explains who it's for: the scan will never be 100% correct, but if it's correct enough for you, leave this off, or you would get the warning almost all the time. The switch goes to your other device with a sync, and each device counts the songs it has. On the PC the notification is a note by the clock.
 
 ## 9.1.5: Friendship and Romantic on one song, when you pick both (Android, Windows and Linux)

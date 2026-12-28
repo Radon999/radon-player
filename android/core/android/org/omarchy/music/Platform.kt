@@ -201,6 +201,24 @@ fun toJpeg(b: ByteArray): ByteArray? {
     return java.io.ByteArrayOutputStream().also { bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 92, it) }.toByteArray()
 }
 
+/** Picture bytes as a JPEG of px across at most, with nothing in it but the picture; null if they aren't one. A big
+ *  cover is never opened at its full size (it would take a hundred times the memory). */
+fun smallJpeg(b: ByteArray, px: Int): ByteArray? = runCatching {
+    val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    android.graphics.BitmapFactory.decodeByteArray(b, 0, b.size, o)
+    val side = maxOf(o.outWidth, o.outHeight)
+    if (side <= 0) return null
+    var step = 1
+    while (side / (step * 2) >= px) step *= 2
+    val bmp = android.graphics.BitmapFactory.decodeByteArray(b, 0, b.size, android.graphics.BitmapFactory.Options().apply { inSampleSize = step }) ?: return null
+    val k = minOf(1f, px.toFloat() / maxOf(bmp.width, bmp.height))
+    val out = if (k >= 1f) bmp else android.graphics.Bitmap.createScaledBitmap(bmp, (bmp.width * k).toInt().coerceAtLeast(1), (bmp.height * k).toInt().coerceAtLeast(1), true)
+    val bytes = java.io.ByteArrayOutputStream().also { out.compress(android.graphics.Bitmap.CompressFormat.JPEG, 88, it) }.toByteArray()
+    if (out !== bmp) out.recycle()
+    bmp.recycle()
+    bytes
+}.getOrNull()
+
 /** The folder a song of yours is in, as files (null when its real place isn't known): for the cover beside it. */
 fun songFolder(uri: String): java.io.File? = FileTags.pathOf(uri)?.let { java.io.File(it).parentFile }
 

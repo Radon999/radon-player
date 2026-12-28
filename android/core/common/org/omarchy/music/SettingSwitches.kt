@@ -39,6 +39,7 @@ object SettingSwitches {
         Item(WakeRules.BUTTONS_ONLY, "Wake word listening", "DJ", get = { !WakeWord.buttonsOnly }, set = { WakeWord.chooseButtonsOnly(!it) }),
         Item("dj_voice", "The DJ's voice", "DJ", get = { Music.djVoice }, set = { Music.chooseDjVoice(it) }),
         Item("discord", "Show on Discord", "Other", get = { Discord.on }, set = { Discord.setOn(it) }),
+        Item(DiscordCoverRules.PREF, DiscordCoverRules.NAME, "Other", get = { DiscordCovers.on }, set = { DiscordCovers.set(it) }),
         pref(BatterySaverRules.PREF, "Battery saver", "Other"),
         pref(SyncPlaylists.AUTO_SYNC, "Auto playlist sync", "Other", after = { Music.musicVersion++ }),
         Item("lyrics_translate", "Translate other languages (lyrics)", "Other", get = { Music.lyricsTranslate }, set = { Music.setTranslateLyrics(it) }),

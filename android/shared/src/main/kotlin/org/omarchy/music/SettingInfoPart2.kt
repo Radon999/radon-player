@@ -315,9 +315,21 @@ Off to begin with. Each device has its own switch: it is not synced and not put 
             phone = """On the phone it also comes on by itself whenever Android's own battery saver is on, whatever this switch says. The row says so when that is the case.""",
             pc = """On the PC it matters for a laptop running on its battery. A desktop PC always counts as plugged in, so there it changes nothing."""),
 
+        "Upload covers for Discord" to Info("""Discord can only show a picture that is on the internet. It can't take the cover out of your song's file. So the app looks for the song's cover online and gives Discord its address. That works for nearly every released song, but an unreleased one usually isn't there, or another version's cover comes up.
+
+With this on, the app compares the cover it found with the one in your file. If they are the same picture, nothing is uploaded. If they aren't, or none was found, the cover in your file is put on uguu.se, a free site that keeps files for a few hours and then deletes them, and Discord shows it from there. While you keep listening it is put there again when it runs out.
+
+What is sent: a small copy of the cover, and nothing else. Not the song, its name, your name or anything about your account. As with any website, uguu.se sees your internet address when the picture is sent. Anyone who has the picture's address can open it until it is deleted.
+
+About copyright: a cover belongs to whoever made it, and uguu.se asks you to upload only what you have the right to publish. A picture is taken down if its owner asks the site. Whether you use this is up to you, which is why it is off to begin with.
+
+Off: a song whose cover isn't found online shows Radon Player's icon. If uguu.se can't be reached, the icon shows then too, and the app tries again ten minutes later.
+
+Each device has its own switch. It isn't synced, and a backup from your other device doesn't turn it on."""),
+
         "Discord" to Info("""Shows the song you are playing on your Discord profile, the way Spotify does: the song's title and artist, its cover, and how many times you have played it. When the DJ put the song on, it says so. It is cleared when you pause or stop.
 
-It works through the Discord app on this device. Nothing is sent anywhere else, and Radon Player never asks for your Discord password. Off to begin with, and each device has its own switch.
+It works through the Discord app on this device. Nothing is sent anywhere else (only a cover, if you turn on Upload covers for Discord under it), and Radon Player never asks for your Discord password. Off to begin with, and each device has its own switch.
 
 Once it is on, Show it as chooses how Discord lists it:
 • Listening to (the one to begin with): “Listening to Radon Player”, as Spotify shows. A game you play shows over it.

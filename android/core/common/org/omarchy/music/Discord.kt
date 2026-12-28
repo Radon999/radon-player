@@ -13,7 +13,7 @@ import kotlinx.serialization.json.putJsonObject
 class DiscordRefused(msg: String) : Exception(msg)
 
 /** What you're playing on your Discord profile, as Spotify does ("Listening to …"), through the Discord app on this
- *  device (nothing goes anywhere else, and no sign-in passes through here): on the PC its Rich Presence socket, as the
+ *  device (nothing goes anywhere else but a cover, with Upload covers for Discord on; no sign-in passes through here): on the PC its Rich Presence socket, as the
  *  Python app does; on the phone the Rich Presence service the Discord app has for other apps ([DiscordLink] is each
  *  device's way to it; what is said is the same). Paused or stopped, it's cleared. With Discord closed it looks for
  *  it again every so often, and it finds Discord again after a restart.
@@ -220,28 +220,9 @@ object Discord {
     /** "Nothing changed": stands for what was sent last. */
     private val SAME = buildJsonObject { }
 
-    /** A picture's address Discord takes: on the web, 256 characters at most (a longer one makes it refuse the whole activity). */
-    private fun usable(u: String?) = u?.takeIf { it.startsWith("https://") && it.length <= 256 }
-
-    /** Covers looked up for songs without a web picture (your files): song -> address ("" while looking, or none). */
-    private val covers = java.util.concurrent.ConcurrentHashMap<String, String>()
-
-    /** The song's cover as an address Discord can show, or null (not known yet: looked up in the background, and the
-     *  activity is sent again once it's found). Streamed songs have theirs; your files' covers are found online
-     *  (their service, Deezer, Last.fm, iTunes), once, and kept (SongCovers). */
-    private fun coverUrl(t: Track): String? {
-        usable(t.thumb)?.let { return it }
-        usable(runCatching { sizedThumb(t.thumb, 640) }.getOrNull())?.let { return it }
-        val k = norm(t.artist) + "|" + norm(t.title)
-        covers[k]?.let { return usable(it) }
-        usable(runCatching { SongCovers.known(t.title, t.artist) }.getOrNull())?.let { covers[k] = it; return it }
-        covers[k] = ""
-        Thread({
-            val u = runCatching { SongCovers.look(t.copy(source = if (t.isFile) "lastfm" else t.source)) }.getOrDefault("")
-            covers[k] = usable(u).orEmpty()
-        }, "discord-cover").apply { isDaemon = true }.start()
-        return null
-    }
+    /** The song's cover as an address Discord can show, or null (none, or not known yet: looked up in the background,
+     *  and the activity is sent again once it's found). See [DiscordCovers]. */
+    private fun coverUrl(t: Track): String? = DiscordCovers.of(t)
 
     /** A problem written to Settings › Problems (Crashes), once each, so it can be seen and sent; Discord simply not
      *  being open isn't one. */

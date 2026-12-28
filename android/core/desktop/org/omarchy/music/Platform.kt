@@ -157,6 +157,20 @@ fun toJpeg(b: ByteArray): ByteArray? {
     return java.io.ByteArrayOutputStream().also { javax.imageio.ImageIO.write(rgb, "jpg", it) }.toByteArray()
 }
 
+/** Picture bytes as a JPEG of px across at most, with nothing in it but the picture; null if they aren't one. */
+fun smallJpeg(b: ByteArray, px: Int): ByteArray? {
+    fun small(from: ByteArray) = org.jetbrains.skia.Image.makeFromEncoded(from).use { img ->
+        val k = minOf(1f, px.toFloat() / maxOf(img.width, img.height))
+        val w = (img.width * k).toInt().coerceAtLeast(1); val h = (img.height * k).toInt().coerceAtLeast(1)
+        org.jetbrains.skia.Surface.makeRasterN32Premul(w, h).use { s ->
+            s.canvas.drawImageRect(img, org.jetbrains.skia.Rect.makeWH(img.width.toFloat(), img.height.toFloat()),
+                org.jetbrains.skia.Rect.makeWH(w.toFloat(), h.toFloat()), org.jetbrains.skia.SamplingMode.MITCHELL, null, true)
+            s.makeImageSnapshot().use { it.encodeToData(org.jetbrains.skia.EncodedImageFormat.JPEG, 88)?.bytes }
+        }
+    }
+    return runCatching { small(b) }.getOrNull() ?: toJpeg(b)?.let { runCatching { small(it) }.getOrNull() }   // (some JPEGs only Java reads)
+}
+
 /** The folder a song of yours is in, as files: for the cover beside it. */
 fun songFolder(uri: String): File? = (if (!uri.startsWith("file:")) File(uri)
     else runCatching { File(java.net.URI(uri)) }.getOrNull() ?: File(uri.removePrefix("file://").removePrefix("file:"))).parentFile
