@@ -21,12 +21,12 @@ LINUX NOW PLAYING SIZE: Now playing at 100%, 70%, and with the cover at 60% and 
 LINUX SIMPLISTIC: the main screens in Simplistic mode (linux-simplistic.jpg)
 LINUX LINKS: Tidal's sign-in was asked for, and the desktop's opener was handed: https://login.tidal.com/authorize
 --- what the app wrote as it started
-<html lang="en">
-  <head>
-    <meta charset="UTF-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content
-radon-player: shown as paused while the player played (put right for the picture): java.lang.Exception: shown as paused while the player played (put right for the picture)
+radon-player: YouTube: org.schabi.newpipe.extractor.exceptions.SignInConfirmNotBotException: YouTube probably temporarily blocked anonymous watch access with this IP , got error LOGIN_REQUIRED: "Sign in to confirm that you're not a bot"
+radon-player: YouTube: org.schabi.newpipe.extractor.exceptions.SignInConfirmNotBotException: YouTube probably temporarily blocked anonymous watch access with this IP , got error LOGIN_REQUIRED: "Sign in to confirm that you're not a bot"
+radon-player: YouTube: org.schabi.newpipe.extractor.exceptions.SignInConfirmNotBotException: YouTube probably temporarily blocked anonymous watch access with this IP , got error LOGIN_REQUIRED: "Sign in to confirm that you're not a bot"
+radon-player: YouTube: org.schabi.newpipe.extractor.exceptions.SignInConfirmNotBotException: YouTube probably temporarily blocked anonymous watch access with this IP , got error LOGIN_REQUIRED: "Sign in to confirm that you're not a bot"
+radon-player: YouTube: org.schabi.newpipe.extractor.exceptions.SignInConfirmNotBotException: YouTube probably temporarily blocked anonymous watch access with this IP , got error LOGIN_REQUIRED: "Sign in to confirm that you're not a bot"
+radon-player: YouTube: org.schabi.newpipe.extractor.exceptions.SignInConfirmNotBotException: YouTube probably temporarily blocked anonymous watch access with this IP , got error LOGIN_REQUIRED: "Sign in to confirm that you're not a bot"
 radon-player: shown as paused while the player played (put right for the picture): java.lang.Exception: shown as paused while the player played (put right for the picture)
 radon-player: song covers: genius: org.omarchy.music.HttpError: HTTP 403 from https://genius.com/api/search/song: <!DOCTYPE html>
 <html lang="en">
@@ -62,4 +62,4 @@ radon-player: song covers: genius: org.omarchy.music.HttpError: HTTP 403 from ht
 	at java.desktop/java.awt.EventDispatchThread.run(Unknown Source)
 
 
---- the files it made: 72
+--- the files it made: 67
