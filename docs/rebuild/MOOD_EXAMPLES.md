@@ -338,6 +338,8 @@ The owner can also move them by hand: the red ⓘ › For the creator… (a pass
 1. Read `%APPDATA%\Radon Player\mood-examples.json` (the app saves it after every Mood is right / wrong, and each
    time the Moods tab opens). It holds the owner's examples not yet in the shipped list, each with `at` and what the
    app measured (`measured`: sound, the words' reading, tags; no file paths).
+   (9.1.8) Go by its `examples` only: `own`, `moved` and `base_app` beside it are the lines a restore reads (all the
+   owner made, and the base app's: in the shipped list already).
 2. Add each as a line to `docs/mood-examples.tsv` (title, artist, had, right|wrong, should, at), keeping `at` as it is.
    (9.0.4) One with `"made_on": true` was made on one album's copy: add three more columns, words (or empty), `album` and
    `length`, so another song of the same name isn't given its moods. Without `made_on`, `album` is only for information.

@@ -272,7 +272,9 @@ object MoodExamples {
 
     /** Your examples with what the app measured of each song (its sound, its words' reading, its tags; never where the
      *  file is), as JSON: what the scan is tuned from. */
-    fun forClaude(): String {
+    fun forClaude(): String = JsonObject(claudeParts()).toString()
+
+    private fun claudeParts(): Map<String, kotlinx.serialization.json.JsonElement> {
         val index = runCatching { Music.songIndex() }.getOrDefault(emptyMap())
         // (all of yours not in the app's own file yet: ones moved by hand too, until they really are in it)
         val items = MoodExampleRules.current(MoodExampleRules.yours(own(), shipped())).map { e ->
@@ -292,13 +294,47 @@ object MoodExamples {
             }
             JsonObject(m)
         }
-        return JsonObject(mapOf("app" to JsonPrimitive("Radon Player mood examples"), "count" to JsonPrimitive(items.size),
-            "examples" to JsonArray(items))).toString()
+        return mapOf("app" to JsonPrimitive(MoodExampleFileRules.APP), "count" to JsonPrimitive(items.size), "examples" to JsonArray(items))
+    }
+
+    // ---- as a file: backed up and restored (9.1.8, the owner's: MoodExampleFileRules) ----
+
+    /** What there is here: all you made (those in the base app now too), the ones moved by hand, and the base app's. */
+    fun held(withBase: Boolean) = MoodExampleFileRules.Held(own(), MoodExampleRules.all(Prefs.text(MoodExampleRules.MOVED)), if (withBase) shipped() else emptyList())
+
+    /** (blocking) Back up examples…: the file written to where you chose; what went in. */
+    fun backUp(uri: String, withBase: Boolean): MoodExampleFileRules.Held {
+        val h = held(withBase)
+        val text = JsonObject(claudeParts() + MoodExampleFileRules.parts(h)).toString()
+        Music.ctx.openOut(uri)!!.use { it.write(text.toByteArray()) }
+        return h
+    }
+
+    /** (blocking) Restore examples…: a file's put with the ones here, their moods given to their songs. What to say. */
+    fun restore(uri: String): String {
+        val file = MoodExampleFileRules.read(Music.ctx.openIn(uri)!!.use { it.readBytes() }.decodeToString()) ?: return MoodExampleFileRules.NOT_ONE
+        val before = held(true); val after = MoodExampleFileRules.restored(before, file)
+        val new = MoodExampleFileRules.new(before, after)
+        if (new == 0) return MoodExampleFileRules.said(0, file)
+        fun text(l: List<MoodExampleRules.Example>) = l.joinToString("\n") { MoodExampleRules.line(it) }
+        val came = MoodExampleRules.came(text(before.own), text(after.own))
+        if (came.isNotEmpty()) Prefs.setText(MoodExampleRules.PREF, text(after.own))
+        if (after.moved.toSet() != before.moved.toSet()) Prefs.setText(MoodExampleRules.MOVED, text(after.moved))
+        // (the base app's from a newer app than this one: kept as the fetched ones are)
+        if (after.base.toSet() != before.base.toSet()) Prefs.setText(LIVE_KEY, text(after.base))
+        Moods.takeExamples(came)
+        changed()
+        return MoodExampleFileRules.said(new, file)
     }
 
     /** The file [forClaude] is saved to (on the PC: %APPDATA%\Radon Player\mood-examples.json). */
     val file: File get() = File(Music.ctx.filesDir, "mood-examples.json")
 
-    /** (blocking) Saves [forClaude] to [file]; returns its text. */
-    fun saveForClaude(): String = forClaude().also { runCatching { writeAtomic(file, it) } }
+    /** (blocking) Saves [forClaude] to [file], with every example you and the base app have (9.1.8: the file is a backup too,
+     *  see [restore]); returns only [forClaude]'s text, to copy. */
+    fun saveForClaude(): String {
+        val parts = claudeParts()
+        runCatching { writeAtomic(file, JsonObject(parts + MoodExampleFileRules.parts(held(true))).toString()) }
+        return JsonObject(parts).toString()
+    }
 }

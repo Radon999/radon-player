@@ -793,7 +793,7 @@ private fun MoodsCheck(ui: Ui, list: List<Pair<Track, org.omarchy.music.Moods.Ju
  *  yours: only the owner's go out with the app. */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun MoodExamplesRow() {
+internal fun MoodExamplesRow() {
     org.omarchy.music.MoodExamples.version
     val own = remember(org.omarchy.music.MoodExamples.version) { org.omarchy.music.MoodExamples.yours() }
     val (r, w) = org.omarchy.music.MoodExampleRules.counts(own)
@@ -802,7 +802,10 @@ private fun MoodExamplesRow() {
     androidx.compose.runtime.LaunchedEffect(Unit) { Music.bg({ org.omarchy.music.MoodExamples.saveForClaude(); Unit }) }
     Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp).clip(R.card).background(C.cardAt(0.6f))
         .padding(horizontal = 12.dp, vertical = 10.dp)) {
-        Text(if (own.isEmpty()) "Your mood examples" else "Your mood examples (%,d right, %,d wrong)".format(r, w), style = T.title)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(if (own.isEmpty()) "Your mood examples" else "Your mood examples (%,d right, %,d wrong)".format(r, w), style = T.title, modifier = Modifier.weight(1f, fill = false))
+            MoodExamplesInfo()   // (9.1.8, the owner's) where their file is, and backing it up
+        }
         Text("Select songs (one or many) › Mood is right, or Mood is wrong… to tick what they should be. Each one is kept as an " +
             "example: the app and its AI learn from yours, on this device and your synced one; they never change anyone else's app.", style = T.sub)
         // (8.4.27, the owner's) the examples Remove all moods › Every mood took away, kept to put back
@@ -825,6 +828,7 @@ private fun MoodExamplesRow() {
             if (send.busy == null) Pill(org.omarchy.music.MoodExampleRules.moveLabel(org.omarchy.music.platformName == "android")) { send.start() }
             else { Text(send.busy!!, style = T.sub); if (send.wanted) Pill("Cancel", quiet = true) { send.cancel() } }
         }
+        MoodExamplesBackup()
     }
 }
 
