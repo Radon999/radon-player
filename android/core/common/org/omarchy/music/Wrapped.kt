@@ -486,7 +486,7 @@ object Wrapped {
         val cache = readText(file)?.let { runCatching { JSON.decodeFromString(tagSer, it) }.getOrNull() }?.toMutableMap() ?: mutableMapOf()
         val score = LinkedHashMap<String, Double>()
         for ((name, plays) in artists.take(30)) {
-            val all = cache[name.lowercase()] ?: if (lastFmDown) continue else runCatching { LastFm.artistTags(name) }.getOrDefault(emptyList()).also { cache[name.lowercase()] = it }
+            val all = cache[name.lowercase()]?.takeIf { it.isNotEmpty() } ?: (LastFmKept.tags(name) ?: continue).also { cache[name.lowercase()] = it }   // (9.1.9: not reached is not "no tags": that was kept for good)
             val tags = all.filter { isGenre(it.first, name) }.take(4)
             val total = tags.sumOf { it.second }.takeIf { it > 0 } ?: 1
             for ((t, c) in tags) score.merge(t.lowercase(), plays.toDouble() * c / total, Double::plus)
@@ -501,9 +501,8 @@ object Wrapped {
         if (!LastFm.connected) return emptyList()
         val dir = File(ctx.filesDir, "wrapped")
         val me = safeName(LastFm.user.lowercase())
-        return dir.listFiles { f -> Regex("${Regex.escape(me)}-\\d{4}\\.json").matches(f.name) }.orEmpty().flatMap { f ->
-            readText(f)?.let { runCatching { JSON.decodeFromString(Saved.serializer(), it).rows }.getOrNull() }.orEmpty()
-        }
+        return dir.listFiles().orEmpty().mapNotNull { f -> LastFmKeepRules.yearOf(f.name, me)?.let { it to f } }.sortedBy { it.first }
+            .flatMap { (_, f) -> savedOf(f).rows }
     }
 
     // (9.0, the owner's: the DJ used a lot of battery and mobile data) The DJ reads your whole history again about
@@ -562,7 +561,17 @@ object Wrapped {
         val dir = File(ctx.filesDir, "wrapped").apply { mkdirs() }
         // (9.0) your Last.fm profile (when you joined, how many scrobbles): asked once every six hours, not every set
         val me = profile?.takeIf { it.first == LastFm.user && System.currentTimeMillis() - profileAt < 6 * 3_600_000L }?.second
-            ?: LastFm.info().also { profile = LastFm.user to it; profileAt = System.currentTimeMillis() }
+            ?: run {
+                // (9.1.9, the owner's) Last.fm out of reach (no internet): every scrobble kept here, all but the newest. The
+                // DJ got none at all: this one question failing threw them all away
+                fun kept(e: Exception) = keptScrobbles(ctx).ifEmpty { throw e }
+                if (lastFmDown || LastFm.away) return kept(java.io.IOException("Last.fm isn't answering"))
+                try { LastFm.info() } catch (e: Exception) {
+                    if (e is LastFmError && e.code !in setOf(8, 11, 16, 29)) throw e
+                    lastFmDown = true
+                    return kept(e)
+                }.also { profile = LastFm.user to it; profileAt = System.currentTimeMillis() }
+            }
         val now = LocalDate.now().year
         val first = me.registered.takeIf { it > 0 }?.let { local(it).year } ?: now
         val rows = ArrayList<Row>()
@@ -644,8 +653,15 @@ object Wrapped {
         return if (!StatHides.any) all else all.filter { !StatHides.play(it.title, it.artist, it.album) }
     }
 
-    /** Last.fm didn't answer while Wrapped was loading (it showed what's kept here). */
-    @Volatile private var lastFmDown = false
+    /** Last.fm didn't answer: what's kept here is shown and counted, and it's asked again in two minutes, or once it has
+     *  answered anything. (9.1.9: it stayed so until Wrapped was opened or the app started again, so after one moment
+     *  with no signal the DJ and your stats read no new scrobbles.) */
+    @Volatile private var downAt = 0L
+    private var lastFmDown: Boolean
+        get() = downAt > 0 && LastFm.away
+        set(v) { downAt = if (v) now().toLong() else 0L }
+    /** In a test: nothing remembered of the last answer, as after a start. */
+    internal fun forgetProfile() { profile = null; profileAt = 0; downAt = 0; keptRows.clear() }
 
     /** Your Last.fm profile, kept so Wrapped opens (from your saved scrobbles) while Last.fm is down. */
     @kotlinx.serialization.Serializable
@@ -676,7 +692,7 @@ object Wrapped {
             lastFmDown = true
             loadNow(ctx, period, progress)
         }
-        if (lastFmDown) Music.toast("Last.fm isn't answering right now, so Wrapped shows the scrobbles saved on this device and your imports. Try again later for the newest.")
+        if (downAt > 0) Music.toast("Last.fm isn't answering right now, so Wrapped shows the scrobbles saved on this device and your imports. Try again later for the newest.")
         return data
     }
 

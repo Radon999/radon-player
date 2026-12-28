@@ -63,7 +63,7 @@ object TasteService {
         // Last.fm's scrobbles and your imports (Spotify, Apple Music, Deezer, YouTube Music, Tidal): what every count,
         // set and fact is made from. The plays here only when there's none of those at all (a fallback).
         val out = ArrayList<Heard>()
-        if (LastFm.connected) runCatching { Wrapped.allScrobbles(Music.ctx).forEach { out += Heard(it.t, it.artist, it.title, it.album) } }
+        if (LastFm.connected) runCatching { runCatching { Wrapped.allScrobbles(Music.ctx) }.getOrElse { Wrapped.keptScrobbles(Music.ctx) }.forEach { out += Heard(it.t, it.artist, it.title, it.album) } }
         for (p in SpotifyHistory.plays + OtherPlays.all + AppleHistory.timed()) out += Heard(p.t, p.artist, p.title, p.album)
         // Last.fm connected: it is the account of everything you play (the plays here are in it). Not connected: the
         // app's own account of your plays, with your imports. (They were left out whenever there was an import at all,

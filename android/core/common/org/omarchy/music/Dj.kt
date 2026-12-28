@@ -677,7 +677,7 @@ object Dj {
         val k = norm(lead)
         if (k.isEmpty() || LastFm.key.isEmpty()) return emptyList()
         artistMoodCache[k]?.let { return it }
-        val tags = runCatching { LastFm.artistTags(lead) }.getOrNull() ?: return emptyList()
+        val tags = LastFmKept.tags(lead) ?: return emptyList()
         val got = MoodRules.decide(null, "", tags.filter { it.first.isNotBlank() && it.second > 0 && it.first.lowercase() !in JUNK_TAGS }
             .associate { it.first.lowercase() to it.second / 100.0 }).map { it.first }
         artistMoodCache[k] = got
@@ -904,7 +904,7 @@ object Dj {
         if (LastFm.key.isEmpty()) return null
         val lead = taste.artists.take(3)
         // An artist whose tags couldn't be had brings none: the other artists' tags then
-        val weight = KindRules.tagWeights(lead.map { name -> runCatching { LastFm.artistTags(name) }.getOrDefault(emptyList()) }, JUNK_TAGS)
+        val weight = KindRules.tagWeights(lead.map { name -> LastFmKept.tags(name).orEmpty() }, JUNK_TAGS)
         if (weight.isEmpty()) return null
         val tag = KindRules.topThree(weight).random()
         val songs = tagSongs(tag, taste)
@@ -1308,8 +1308,8 @@ object Dj {
     /** In a test: the artists like an artist, in place of asking Last.fm and Deezer (null in the app). */
     @Volatile var similarStandIn: ((String) -> List<Pair<String, Double>>)? = null
     /** (blocking) Artists like name, each with how alike (0–1): Last.fm's similar artists, else Deezer's related ones;
-     *  kept for a month. */
-    private fun similarTo(name: String): List<Pair<String, Double>> {
+     *  kept for a month (and used however old while neither can be reached). */
+    internal fun similarTo(name: String): List<Pair<String, Double>> {
         similarStandIn?.let { return it(name) }
         synchronized(similarCache) {
             if (!similarLoaded) {
@@ -1318,18 +1318,22 @@ object Dj {
             }
         }
         val key = norm(name)
-        similarCache[key]?.takeIf { now().toLong() - it.at < 30 * 86_400L }?.let { return it.names }
+        val had = similarCache[key]
+        if (had != null && LastFmKeepRules.fresh(had.at, now().toLong(), had.names.isEmpty())) return had.names
+        var answered = false   // (9.1.9: neither reached: not kept as "nobody's like them", for a month)
         var got: List<Pair<String, Double>> = emptyList()
-        if (LastFm.key.isNotEmpty()) got = runCatching {
+        if (LastFm.key.isNotEmpty() && !LastFm.away) got = runCatching {
             LastFm.call("artist.getSimilar", params = mapOf("artist" to name, "limit" to 30, "autocorrect" to 1)).path("similarartists", "artist").list
                 .mapNotNull { a -> (a["name"].str ?: return@mapNotNull null) to (a["match"].str?.toDoubleOrNull() ?: a["match"].dbl ?: 0.5) }
-        }.getOrDefault(emptyList())
+        }.onSuccess { answered = true }.onFailure { if (it is LastFmError && it.code == 6) answered = true }.getOrDefault(emptyList())   // (6: it doesn't know them)
+        if (LastFm.away && had != null && had.names.isNotEmpty()) return had.names
         if (got.isEmpty()) got = runCatching {
-            val id = deezer("https://api.deezer.com/search/artist?q=${java.net.URLEncoder.encode(name, "UTF-8")}&limit=3")!!["data"].list
+            val id = deezer("https://api.deezer.com/search/artist?q=${java.net.URLEncoder.encode(name, "UTF-8")}&limit=3")!!.also { answered = true }["data"].list
                 .firstOrNull { norm(it["name"].str ?: "") == key }?.let { it["id"].long } ?: return@runCatching emptyList()
             deezer("https://api.deezer.com/artist/$id/related?limit=25")!!["data"].list.mapIndexedNotNull { i, a ->
                 (a["name"].str ?: return@mapIndexedNotNull null) to (1.0 - i / 30.0) }
         }.getOrDefault(emptyList())
+        if (!answered) return had?.names.orEmpty()
         similarCache[key] = Similar(now().toLong(), got)
         runCatching { writeAtomic(similarFile, JSON.encodeToString(SIMILAR_MAP, similarCache.toMap())) }
         return got

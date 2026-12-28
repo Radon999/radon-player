@@ -160,6 +160,7 @@ Short sets from your own listening, with a voice like a radio host's.
 ## Stats & Wrapped
 
 - **Your plays, from everywhere:** Last.fm and the histories you import (Spotify, Apple Music, Deezer, YouTube Music, Tidal), added together and never twice; a song is one song across all of them. Without Last.fm, the app's own plays count.
+- **Last.fm with no internet** (9.1.9): your scrobbles, the artists like yours and the artists' tags are saved on the device, so the DJ and your stats use them offline. Only new plays are missing, and they're read when Last.fm can be reached again (tried again every two minutes or more, when something needs it).
 - **Bring your history:** Settings › Last.fm & your stats takes each service's data file (it says where to get it). Importing again adds only new plays; **Reset plays** undoes a wrong import. Spotify's history also brings your skips.
 - **Most played:** top songs, albums, artists and moods for any period, by plays or time, with charts of when you listen. **Sort** it by plays or anything else a list sorts by. Plus Milestones, Skips, On this day and **On repeat**.
 - **Repeats:** each time a song starts over on Repeat one counts, with its longest run, for all time, a year, 30 or 7 days, every song repeated in that time listed, and a collage. Older repeats are worked out from your history (Apple Music only from its Play Activity file, the one with exact times).

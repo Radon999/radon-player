@@ -60,6 +60,18 @@ object LastFm {
     private fun save() = writeAtomic(file, JSON.encodeToString(Saved.serializer(), Saved(key, secret, session, user)))
     private fun saveQueue() = synchronized(pending) { writeAtomic(queueFile, JSON.encodeToString(ListSerializer(Scrobble.serializer()), pending)) }
 
+    @Volatile private var failedAt = 0L
+    @Volatile private var answeredAt = 0L
+    /** (9.1.9) Last.fm couldn't be reached a moment ago ([LastFmKeepRules.away]): what was got before is used, and it's
+     *  asked again in two minutes, or as soon as it has answered anything. */
+    val away: Boolean get() = LastFmKeepRules.away(failedAt, answeredAt, now().toLong())
+    /** In a test: Last.fm's answers, in place of asking it (null in the app). */
+    @Volatile internal var standIn: ((method: String, params: Map<String, Any?>) -> JsonElement)? = null
+    /** In a test: an account, connected (null: none). */
+    internal fun testAccount(name: String?) { key = if (name == null) "" else "k"; secret = key; session = key; user = name.orEmpty(); failedAt = 0; answeredAt = 0 }
+    /** In a test: two minutes later. */
+    internal fun testLater() { failedAt = 0 }
+
     fun call(method: String, signed: Boolean = false, post: Boolean = false, params: Map<String, Any?> = emptyMap()): JsonElement {
         val p = sortedMapOf<String, String>()
         params.forEach { (k, v) -> if (v != null && v.toString().isNotEmpty() && v != 0) p[k] = v.toString() }
@@ -78,17 +90,22 @@ object LastFm {
         while (true) {
             try {
                 val res = try {
-                    if (post) httpJson(API, hdr, form(*p.map { it.key to it.value }.toTypedArray()))
+                    standIn?.invoke(method, params) ?: if (post) httpJson(API, hdr, form(*p.map { it.key to it.value }.toTypedArray()))
                     else httpJson(API + "?" + p.entries.joinToString("&") { "${enc(it.key)}=${enc(it.value)}" }, hdr)
                 } catch (e: HttpError) {   // Last.fm explains what went wrong in the body
                     runCatching { JSON.parseToJsonElement(e.body) }.getOrNull()?.takeIf { it["error"] != null } ?: throw e
                 }
-                res["error"].long?.let { throw LastFmError(it.toInt(), res["message"].str ?: "") }
+                val wrong = res["error"].long?.toInt()
+                if (wrong == null || wrong !in setOf(8, 11, 16, 29)) { answeredAt = now().toLong(); failedAt = 0 }   // (a no is an answer)
+                if (wrong != null) throw LastFmError(wrong, res["message"].str ?: "")
                 return res
             } catch (e: Exception) {
                 val busy = (e is HttpError && (e.code >= 500 || e.code == 429)) || (e is LastFmError && e.code in setOf(8, 11, 16, 29)) ||
                     (e is java.io.IOException && e !is HttpError)
-                if (!busy || post || attempt >= 2) throw e
+                // (9.1.9: out of reach a moment ago: asked once, not three times over with waits: offline, the DJ sat through
+                // those for every artist it looked up)
+                if (busy && (post || attempt >= 2 || away)) failedAt = now().toLong()
+                if (!busy || post || attempt >= 2 || away) throw e
                 attempt++
                 Thread.sleep(if (attempt == 1) 1500L else 4000L)
             }

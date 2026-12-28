@@ -2,6 +2,14 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 9.1.9: The DJ keeps your Last.fm history with no internet (Android, Windows and Linux)
+
+- **Fixed: with no internet, the DJ forgot your Last.fm history.** Started offline, the app didn't use the scrobbles it had already saved, so the DJ's sets and facts went without them. It uses everything saved now; only the newest plays are missing until you're back online.
+- **Fixed: after one moment without signal, new plays weren't read from Last.fm** until you opened Wrapped or started the app again. Last.fm is asked again two minutes later, or as soon as it answers anything.
+- **More of Last.fm is saved:** the tags of the artists the DJ looks up are kept on the device for a month, and longer while there's no internet, so it also asks Last.fm less. They're in your backups too, with the similar artists.
+- **Fixed: "couldn't reach Last.fm" was saved as "nothing found".** Similar artists could stay empty for a month, and an artist's genres in Wrapped for good. Those are looked up again by themselves.
+- **Fewer waits offline:** the DJ no longer tries Last.fm three times over for every artist when it can't be reached.
+
 ## 9.1.8: Back up your mood examples, one icon on phone and PC, and Discord right after the PC app starts (Android, Windows and Linux)
 
 - **Fixed: nothing on Discord after starting the PC app.** The part that talks to Discord looked at its switch a moment before the app had read it, took it for off, and slept for five minutes: your music showed only then, or when you pressed Refresh. It shows within seconds now. (Since 9.0; the phone app doesn't start that way and wasn't affected.)
