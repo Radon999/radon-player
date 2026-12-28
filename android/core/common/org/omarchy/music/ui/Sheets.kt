@@ -1337,7 +1337,7 @@ private fun DiscordLine() {
 @Composable
 internal fun DiscordCoverLine() {
     val c = org.omarchy.music.DiscordCovers
-    Line("Upload covers for Discord", org.omarchy.music.DiscordCoverRules.line(c.on), c.on) {
+    Line("Upload covers for Discord", org.omarchy.music.DiscordCoverRules.line(c.on, c.problem), c.on && c.problem.isEmpty()) {
         Switch(c.on, { c.set(it) }, colors = swColors())
     }
 }

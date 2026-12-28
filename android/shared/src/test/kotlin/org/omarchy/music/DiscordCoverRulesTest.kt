@@ -9,12 +9,17 @@ import org.omarchy.music.DiscordCoverRules as R
 /** (9.1.6, the owner's) Putting a cover online for Discord: what is taken as an address and as a picture. */
 class DiscordCoverRulesTest {
     @Test fun theSitesAnswerIsRead() {
-        assertEquals("https://d.uguu.se/abcdefgh.jpg", R.uploaded("""{"success":true,"files":[{"hash":"x","name":"cover.jpg","url":"https:\/\/d.uguu.se\/abcdefgh.jpg","size":123}]}"""))
-        assertEquals(null, R.uploaded("""{"success":false,"errorcode":415,"description":"Filetype not allowed"}"""))
-        assertEquals(null, R.uploaded("""{"success":true,"files":[]}"""))
-        assertEquals(null, R.uploaded("<html>busy</html>")); assertEquals(null, R.uploaded(""))
-        assertEquals("another site's address isn't taken", null, R.uploaded("""{"success":true,"files":[{"url":"https://uguu.se.example.com/a.jpg"}]}"""))
-        assertEquals("not a safe one", null, R.uploaded("""{"success":true,"files":[{"url":"http://uguu.se/a.jpg"}]}"""))
+        assertEquals("https://litter.catbox.moe/abc123.jpg", R.uploaded("https://litter.catbox.moe/abc123.jpg\n"))
+        assertEquals(null, R.uploaded("Invalid uploader")); assertEquals(null, R.uploaded("<html>busy</html>")); assertEquals(null, R.uploaded(""))
+        assertEquals("another site's address isn't taken", null, R.uploaded("https://catbox.moe.example.com/a.jpg"))
+        assertEquals("not a safe one", null, R.uploaded("http://litter.catbox.moe/a.jpg"))
+        assertEquals("only the address", null, R.uploaded("https://litter.catbox.moe/a.jpg was saved"))
+    }
+
+    @Test fun aNoFromTheSiteIsSaidUnderTheSwitch() {
+        assertTrue("refuses some internet connections" in R.line(true, R.why(true)))
+        assertTrue("can't be reached" in R.line(true, R.why(false)))
+        assertTrue("off, nothing is wrong", R.line(false, R.why(true)).startsWith("Off."))
     }
 
     @Test fun onlyAPictureCounts() {
@@ -37,5 +42,5 @@ class DiscordCoverRulesTest {
         assertEquals("its own backup brings it back", true, BackupMerge.switchesToRestore(b, crossDevice = false)[R.PREF])
     }
 
-    @Test fun theUploadedAddressIsRenewedBeforeItIsDeleted() = assertTrue(R.KEEP_MS < 3 * 60 * 60_000L)
+    @Test fun theUploadedAddressIsRenewedBeforeItIsDeleted() = assertTrue(R.KEEP_MS < R.TIME.removeSuffix("h").toLong() * 60 * 60_000L)
 }

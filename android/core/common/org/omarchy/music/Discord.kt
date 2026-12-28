@@ -82,6 +82,7 @@ object Discord {
     fun refresh() {
         if (!DiscordLink.isOpen || status != "on") redo = true
         plain = false; fellBackNow = false; sentKey = ""; logged = ""
+        DiscordCovers.again()
         runCatching { thread?.interrupt() }
     }
 

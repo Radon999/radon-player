@@ -14,11 +14,18 @@ import org.omarchy.music.DiscordCoverRules as Rules
 /** The playing song's cover as an address Discord can show. A streamed song has one; a song of yours has its cover
  *  looked up online ([SongCovers]). An address that doesn't open isn't given to Discord (it showed a grey "?").
  *  (9.1.6, the owner's) With Upload covers for Discord on, a song with a file has the cover in the file: the address
- *  found is used only when it is the same picture, else the file's own is put online for a few hours ([Rules]). */
+ *  found is used only when it is the same picture, else the file's own is put online for a day ([Rules]). */
 object DiscordCovers {
     private var now by mutableStateOf<Boolean?>(null)
     val on: Boolean get() = now ?: Prefs.on(Rules.PREF)
-    fun set(v: Boolean) { Prefs.set(Rules.PREF, v); now = v }
+    fun set(v: Boolean) { Prefs.set(Rules.PREF, v); now = v; again() }
+    /** Tried again now, not in ten minutes (the switch turned, or Refresh under Discord). */
+    fun again() { problem = ""; restUntil = 0; got.values.removeIf { it.url.isEmpty() } }
+    /** Why the last cover couldn't be put online ("" when it could): Settings says it under the switch. */
+    var problem by mutableStateOf("")
+        private set
+    /** After a no from the site nothing is sent to it until then, whatever the song. */
+    @Volatile private var restUntil = 0L
 
     /** What was found for a song ("" nothing) and until when it holds (the clock, ms). */
     private class Got(val url: String, val until: Long)
@@ -35,7 +42,7 @@ object DiscordCovers {
     internal var fetch: (String) -> ByteArray? = { u -> CoverCache.bytes(u) { httpBytes(it) } }
     internal var send: (ByteArray) -> String = { sendNow(it) }
 
-    internal fun clear() { got.clear(); sent.clear(); told = false }
+    internal fun clear() { got.clear(); sent.clear(); told = false; problem = ""; restUntil = 0 }
 
     private fun fileOf(t: Track): String? = t.file?.takeIf { it.isNotEmpty() } ?: Music.lib.items[t.id]?.file?.takeIf { it.isNotEmpty() }
     private fun thumb(t: Track): String? = Rules.usable(t.thumb) ?: Rules.usable(runCatching { sizedThumb(t.thumb, 640) }.getOrNull())
@@ -47,7 +54,7 @@ object DiscordCovers {
         val had = got[k]
         if (had != null && clock() < had.until) return had.url.ifEmpty { null }
         if (looking.add(k)) Thread({
-            try { got[k] = runCatching { find(t, file) }.getOrElse { problem(it); none() } } finally { looking.remove(k) }
+            try { got[k] = runCatching { find(t, file) }.getOrElse { note(it); none() } } finally { looking.remove(k) }
         }, "discord-cover").apply { isDaemon = true }.start()
         // A streamed song's own cover shows at once (it opens nearly always) and is taken back if it doesn't open; an
         // uploaded one keeps showing while it's put there again
@@ -105,19 +112,27 @@ object DiscordCovers {
         val id = java.security.MessageDigest.getInstance("SHA-1").digest(jpeg).joinToString("") { "%02x".format(it) }
         sent[id]?.takeIf { clock() < it.until }?.let { return it }
         if (!on) return none()   // (turned off meanwhile)
-        val u = Rules.uploaded(send(jpeg)) ?: throw java.io.IOException("${Rules.SITE} didn't take the picture")
+        if (clock() < restUntil) return Got("", restUntil)
+        val u = try { Rules.uploaded(send(jpeg)) ?: throw HttpError(200, "no address in its answer", Rules.UPLOAD) } catch (e: java.io.IOException) {
+            problem = Rules.why(refused = e is HttpError)
+            restUntil = clock() + Rules.RETRY_MS
+            note(e)
+            return Got("", restUntil)
+        }
+        problem = ""
         Got(u, clock() + Rules.KEEP_MS).also { sent[id] = it }
     }
 
     /** Said in Settings › Problems, once until the app starts again (the icon shows meanwhile). */
-    private fun problem(e: Throwable) {
+    private fun note(e: Throwable) {
         if (told) return
         told = true
         runCatching { logWarn("A cover for Discord", e as? Exception ?: Exception(e)) }
     }
 
     private fun sendNow(jpeg: ByteArray): String = http(Rules.UPLOAD, mapOf("User-Agent" to APP_UA), MultipartBody.Builder().setType(MultipartBody.FORM)
-        .addFormDataPart("files[]", "cover.jpg", jpeg.toRequestBody("image/jpeg".toMediaType())).build())
+        .addFormDataPart("reqtype", "fileupload").addFormDataPart("time", Rules.TIME)
+        .addFormDataPart("fileToUpload", "cover.jpg", jpeg.toRequestBody("image/jpeg".toMediaType())).build())
 
     /** (only its first bytes are read: enough to tell, and next to no data) */
     private fun opensNow(url: String): Boolean? = try {

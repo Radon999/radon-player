@@ -317,13 +317,15 @@ Off to begin with. Each device has its own switch: it is not synced and not put 
 
         "Upload covers for Discord" to Info("""Discord can only show a picture that is on the internet. It can't take the cover out of your song's file. So the app looks for the song's cover online and gives Discord its address. That works for nearly every released song, but an unreleased one usually isn't there, or another version's cover comes up.
 
-With this on, the app compares the cover it found with the one in your file. If they are the same picture, nothing is uploaded. If they aren't, or none was found, the cover in your file is put on uguu.se, a free site that keeps files for a few hours and then deletes them, and Discord shows it from there. While you keep listening it is put there again when it runs out.
+With this on, the app compares the cover it found with the one in your file. If they are the same picture, nothing is uploaded. If they aren't, or none was found, the cover in your file is put on Litterbox (litterbox.catbox.moe), a free site that deletes it after a day, and Discord shows it from there. If you still listen to the song after that, it is put there again.
 
-What is sent: a small copy of the cover, and nothing else. Not the song, its name, your name or anything about your account. As with any website, uguu.se sees your internet address when the picture is sent. Anyone who has the picture's address can open it until it is deleted.
+What is sent: a small copy of the cover, and nothing else. Not the song, its name, your name or anything about your account. Litterbox keeps your internet address with the picture, as its own rules say. Anyone who has the picture's address can open it until it is deleted.
 
-About copyright: a cover belongs to whoever made it, and uguu.se asks you to upload only what you have the right to publish. A picture is taken down if its owner asks the site. Whether you use this is up to you, which is why it is off to begin with.
+About copyright: a cover belongs to whoever made it, not to you or to Radon Player. Litterbox deletes a file that infringes copyright when its owner asks, and can stop taking files from someone it happens to again and again. Whether you use this is up to you, which is why it is off to begin with.
 
-Off: a song whose cover isn't found online shows Radon Player's icon. If uguu.se can't be reached, the icon shows then too, and the app tries again ten minutes later.
+Litterbox refuses some internet connections, a VPN for one. The setting says so when it happens, and Radon Player's icon shows on Discord instead. The app tries again every ten minutes, or at once when you tap Refresh.
+
+Off: a song whose cover isn't found online shows Radon Player's icon.
 
 Each device has its own switch. It isn't synced, and a backup from your other device doesn't turn it on."""),
 
