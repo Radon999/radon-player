@@ -315,29 +315,17 @@ Off to begin with. Each device has its own switch: it is not synced and not put 
             phone = """On the phone it also comes on by itself whenever Android's own battery saver is on, whatever this switch says. The row says so when that is the case.""",
             pc = """On the PC it matters for a laptop running on its battery. A desktop PC always counts as plugged in, so there it changes nothing."""),
 
-        "Upload covers for Discord" to Info("""Discord can only show a picture that is on the internet. It can't take the cover out of your song's file. So the app looks for the song's cover online and gives Discord its address. That works for nearly every released song, but an unreleased one usually isn't there, or another version's cover comes up.
-
-With this on, the app compares the cover it found with the one in your file. If they are the same picture, nothing is uploaded. If they aren't, or none was found, the cover in your file is put on Litterbox (litterbox.catbox.moe), a free site that deletes it after a day, and Discord shows it from there. If you still listen to the song after that, it is put there again.
-
-What is sent: a small copy of the cover, and nothing else. Not the song, its name, your name or anything about your account. Litterbox keeps your internet address with the picture, as its own rules say. Anyone who has the picture's address can open it until it is deleted.
-
-About copyright: a cover belongs to whoever made it, not to you or to Radon Player. Litterbox deletes a file that infringes copyright when its owner asks, and can stop taking files from someone it happens to again and again. Whether you use this is up to you, which is why it is off to begin with.
-
-Litterbox refuses some internet connections, a VPN for one. The setting says so when it happens, and Radon Player's icon shows on Discord instead. The app tries again every ten minutes, or at once when you tap Refresh.
-
-Off: a song whose cover isn't found online shows Radon Player's icon.
-
-Each device has its own switch. It isn't synced, and a backup from your other device doesn't turn it on."""),
-
         "Discord" to Info("""Shows the song you are playing on your Discord profile, the way Spotify does: the song's title and artist, its cover, and how many times you have played it. When the DJ put the song on, it says so. It is cleared when you pause or stop.
 
-It works through the Discord app on this device. Nothing is sent anywhere else (only a cover, if you turn on Upload covers for Discord under it), and Radon Player never asks for your Discord password. Off to begin with, and each device has its own switch.
+It works through the Discord app on this device. Nothing is sent anywhere else, and Radon Player never asks for your Discord password. Off to begin with, and each device has its own switch.
 
 Once it is on, Show it as chooses how Discord lists it:
 • Listening to (the one to begin with): “Listening to Radon Player”, as Spotify shows. A game you play shows over it.
 • Like a game: “Playing Radon Player”. Discord shows one Playing at a time, the latest, so a game started after it takes its place.
 • Always on top: “Competing in Radon Player”. Nothing shows over it, not a game and not Go Live.
 If your Discord won't take the one you picked, it shows as Listening to and the setting says so; pick it again to retry.
+
+The cover: Discord can only show a picture that is on the internet, so it can't take the one in your song's file. The app finds the same cover online and gives Discord its address: the song's album on Deezer first, then the song itself on Deezer, your services and Genius. An album of sessions or demos (“Smoke + Mirrors - Sessions”) shows the cover of the album it belongs to, or its own if Genius has it. When nothing is found, Radon Player's icon shows. If the cover is wrong or missing, long-press (or right-click) the song or album, open Options and pick Wrong Discord cover displayed…: tap the right cover, or paste the address of a picture you found. Once is enough for the whole album.
 
 Under it you can enter a Discord application ID of your own, which changes the name Discord shows.
 

@@ -54,6 +54,7 @@ object MenuOptionsRules {
         Option("mine", "This is a song of mine…", "This is a song of mine"),
         Option("identify", "Identify by sound…", "Identify by sound"),
         Option("credits", "Credits…", "Credits"),
+        Option("discord", "Wrong Discord cover displayed…", "Wrong Discord cover"),
         Option("copy", "Copy the names", "Copy the names"),
         Option("card", "Share as a picture card…", "Share as a picture card"),
         Option("clip", "Share a clip with sound…", "Share a clip"),

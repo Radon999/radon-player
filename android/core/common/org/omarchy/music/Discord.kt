@@ -13,7 +13,7 @@ import kotlinx.serialization.json.putJsonObject
 class DiscordRefused(msg: String) : Exception(msg)
 
 /** What you're playing on your Discord profile, as Spotify does ("Listening to …"), through the Discord app on this
- *  device (nothing goes anywhere else but a cover, with Upload covers for Discord on; no sign-in passes through here): on the PC its Rich Presence socket, as the
+ *  device (nothing goes anywhere else, and no sign-in passes through here): on the PC its Rich Presence socket, as the
  *  Python app does; on the phone the Rich Presence service the Discord app has for other apps ([DiscordLink] is each
  *  device's way to it; what is said is the same). Paused or stopped, it's cleared. With Discord closed it looks for
  *  it again every so often, and it finds Discord again after a restart.

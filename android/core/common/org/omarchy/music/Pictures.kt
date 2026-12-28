@@ -487,11 +487,12 @@ object SongCovers {
     private data class Found(val url: String = "", val t: Double = 0.0, val failed: Boolean = false, val v: Int = 0)
     private const val V = 2   // 2: a song nothing was found for before is looked for again, once (the search asks plainly first now)
     @Serializable
-    private data class Saved(val songs: Map<String, Found> = emptyMap())
+    private data class Saved(val songs: Map<String, Found> = emptyMap(), val albums: Map<String, Found> = emptyMap())
 
     private const val RETRY = 3 * 86400   // nothing found: looked for again after this long
     private const val RETRY_FAILED = 600   // …or after this long, when a service couldn't be reached
     private val found = HashMap<String, Found>()
+    private val albums = HashMap<String, Found>()   // an album's cover, by service, artist and name ([ofAlbum])
     private var file: File? = null
     private var dirty = 0
 
@@ -509,13 +510,13 @@ object SongCovers {
         val f = File(appCtx(c).filesDir, "song-covers.json")
         file = f
         Music.bg({ readText(f)?.let { runCatching { JSON.decodeFromString(Saved.serializer(), it) }.getOrNull() } }) { s, _ ->
-            if (s != null) synchronized(this) { s.songs.forEach { (k, v) -> found.putIfAbsent(k, v) } }
+            if (s != null) synchronized(this) { s.songs.forEach { (k, v) -> found.putIfAbsent(k, v) }; s.albums.forEach { (k, v) -> albums.putIfAbsent(k, v) } }
         }
     }
 
     private fun save() {
         val f = file ?: return
-        val text = synchronized(this) { dirty = 0; JSON.encodeToString(Saved.serializer(), Saved(found.toMap())) }
+        val text = synchronized(this) { dirty = 0; JSON.encodeToString(Saved.serializer(), Saved(found.toMap(), albums.toMap())) }
         writeAtomic(f, text)
     }
 
@@ -572,6 +573,39 @@ object SongCovers {
         if (url.isNotEmpty() || n >= 5) save()
         return url
     }
+
+    /** (blocking; 9.1.7) The cover of the artist's album of this name on Deezer or Genius ([genius]): its address, "" when
+     *  it isn't there, null when the service couldn't be asked. Kept, as the songs' are. */
+    fun ofAlbum(artist: String, album: String, genius: Boolean): String? {
+        val who = lead(artist)
+        val k = (if (genius) "genius|" else "deezer|") + norm(who) + "|" + album.trim().lowercase()
+        synchronized(this) { albums[k] }?.let { if (it.url.isNotEmpty() || now() - it.t < RETRY) return it.url }
+        val url = try { if (genius) geniusAlbum(who, album) else deezerAlbum(who, album) } catch (e: Exception) {
+            runCatching { logWarn("album covers: $e") }
+            return null
+        }
+        synchronized(this) { albums[k] = Found(url, now(), v = V) }
+        save()
+        return url
+    }
+
+    private fun deezerAlbum(who: String, album: String): String {
+        val name = album.replace("\"", "")
+        for (q in listOf("artist:\"$who\" album:\"$name\"", "$who $name")) {
+            Pictures.deezerPace()
+            val res = fetch("https://api.deezer.com/search/album?q=${enc(q)}&limit=15", emptyMap())
+            if (res["error"] is kotlinx.serialization.json.JsonObject && res["data"] == null)
+                throw java.io.IOException("Deezer: ${res["error"]["message"].str ?: "busy"}")
+            AlbumCoverRules.pick(who, album, res["data"].list.map { d ->
+                AlbumCoverRules.Found(d["title"].str ?: "", d.path("artist", "name").str ?: "", d["cover_xl"].str ?: d["cover_big"].str ?: "") })?.let { return it }
+        }
+        return ""
+    }
+
+    private fun geniusAlbum(who: String, album: String): String =
+        AlbumCoverRules.pick(who, album, fetch("https://genius.com/api/search/album?q=${enc("$who $album")}&per_page=10", emptyMap())
+            .path("response", "sections", 0, "hits").list.map { h -> val r = h["result"]
+                AlbumCoverRules.Found(r["name"].str ?: "", r.path("artist", "name").str ?: "", r["cover_art_url"].str ?: "") }) ?: ""
 
     /** (blocking) Save what's been looked up and not saved yet. */
     fun flush() { if (synchronized(this) { dirty } > 0) save() }

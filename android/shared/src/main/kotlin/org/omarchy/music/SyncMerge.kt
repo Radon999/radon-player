@@ -105,7 +105,9 @@ object SyncRules {
         // (9.0.5) what is remembered of songs for when they're downloaded again: both devices' kept
         SongMemoryRules.PREF,
         // (9.1.1) the songs whose files you changed lately: both devices' kept
-        EditedRules.PREF)
+        EditedRules.PREF,
+        // (9.1.7) the picture you gave Discord for an album, a line an album: both devices' kept
+        DiscordPickRules.PREF)
     const val MOODS = "moods-backup.json"  // songs' moods, by song (Moods.backup): given to the same songs on the other device
 
     /** Never synced (kept for reference, and checked by the tests): your songs and where they are, sign-ins, the other

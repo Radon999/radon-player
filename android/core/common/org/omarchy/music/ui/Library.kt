@@ -308,7 +308,7 @@ fun GenresTab(ui: Ui) {
 }
 
 /** Each mood's colour, for its tile and row. */
-internal fun moodColor(mood: String): androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color(when (mood.substringBefore(" + ")) {
+internal fun moodColor(mood: String): androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color(when (mood) {
     "Happy" -> 0xFFF6C343; "Energetic" -> 0xFFFF7A30; "Groovy" -> 0xFF26A69A
     "Calm" -> 0xFF66BB6A; "Dreamy" -> 0xFF9575CD; "Focus" -> 0xFF42A5F5
     "Romantic" -> 0xFFF06292; "Friendship" -> 0xFFFFA726; "Sad" -> 0xFF5C7AA8; "Bittersweet" -> 0xFFE8A0A8
@@ -319,10 +319,7 @@ internal fun moodColor(mood: String): androidx.compose.ui.graphics.Color = andro
 @Composable
 internal fun MoodSwatch(mood: String, modifier: Modifier, iconSize: androidx.compose.ui.unit.Dp) {
     val c = moodColor(mood)
-    // (8.4.3) A mixed list ("Calm + Groovy"): its moods' colours across it
-    val parts = mood.split(" + ").map { moodColor(it) }
-    val fill = if (parts.size > 1) parts else listOf(c, c.copy(alpha = 0.45f))
-    Box(modifier.background(androidx.compose.ui.graphics.Brush.linearGradient(fill)), contentAlignment = Alignment.Center) {
+    Box(modifier.background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(c, c.copy(alpha = 0.45f)))), contentAlignment = Alignment.Center) {
         Icon(Ico.MOOD, androidx.compose.ui.graphics.Color.White.copy(alpha = 0.9f), iconSize)
     }
 }
@@ -343,8 +340,7 @@ private fun moodsLeft(secs: Long): String = when {
 
 /** What the Moods tab shows, worked out from all your songs: kept from one opening of the tab to the next. */
 private class MoodsView(val all: List<Pair<String, List<Track>>>, val counts: org.omarchy.music.Moods.Counts,
-                        val check: List<Pair<Track, org.omarchy.music.Moods.Judged>>,
-                        val mixes: List<Pair<String, List<Track>>> = emptyList())
+                        val check: List<Pair<Track, org.omarchy.music.Moods.Judged>>)
 private var moodsView: Pair<String, MoodsView>? = null
 private class MoodNums(val left: Pair<Int, Long>, val scanned: Int, val toWrite: Int, val toFill: Int, val differ: Int = 0)
 private var moodNums = MoodNums(0 to 0L, 0, 0, 0)
@@ -617,11 +613,7 @@ fun MoodsTab(ui: Ui) {
                 runCatching { org.omarchy.music.Moods.ALL.map { it to org.omarchy.music.Moods.songs(it) }.filter { it.second.isNotEmpty() } }.getOrDefault(emptyList()),
                 runCatching { org.omarchy.music.Moods.counts() }.getOrDefault(org.omarchy.music.Moods.Counts(0, 0, 0)),
                 // Songs whose moods may well be wrong (after the moods above, so they're worked out already: cheap)
-                runCatching { org.omarchy.music.Moods.checkThese() }.getOrDefault(emptyList()),
-                // (8.4.3) The mixed lists: the songs of a few moods together
-                runCatching { org.omarchy.music.MoodRules.MIXES.map { ms -> org.omarchy.music.MoodRules.mixName(ms) to
-                    org.omarchy.music.MoodRules.mixSongs(ms.map { org.omarchy.music.Moods.songs(it) }) { it.id } }.filter { it.second.isNotEmpty() } }
-                    .getOrDefault(emptyList()))
+                runCatching { org.omarchy.music.Moods.checkThese() }.getOrDefault(emptyList()))
         }
         moodsView = key to made
         value = made
@@ -718,30 +710,6 @@ fun MoodsTab(ui: Ui) {
                     MoodSwatch(mood, Modifier.fillMaxSize(), if (compact) 26.dp else 40.dp)
                     MoodSetMark(songs, if (compact) 14.dp else 18.dp, Modifier.align(Alignment.TopEnd).padding(6.dp))   // (8.4.27)
                 } }) { open(mood, songs) }
-        }
-        // (8.4.3, the owner's) Mixed lists, after a line: the songs of a few moods together (not moods of their own)
-        val mixes = shownView.mixes
-        if (!picking && mixes.isNotEmpty()) {
-            item {
-                androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp).height(1.dp).background(C.line))
-                Section("MIXED LISTS")
-                Text("Not moods of their own: each holds the songs of the moods in its name, together.", style = T.sub,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 2.dp))
-            }
-            items(mixes.size, key = { "mix-" + mixes[it].first }) { i ->
-                val (name, songs) = mixes[i]
-                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp).clip(R.card).background(C.cardAt(0.6f))
-                    .pressable(onClick = { ui.pages += Ui.Page.Songs(name, songs, "mix", name) },
-                        onLongClick = { ui.choices = name to listOf("Options…" to { ui.optionsFor(songs) }) })
-                    .padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    MoodSwatch(name, Modifier.size(42.dp).clip(R.card), 22.dp)
-                    Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-                        Text(name, style = T.title, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Text("Mixed list", style = T.sub)
-                    }
-                    Text("%,d".format(songs.size), style = T.sub)
-                }
-            }
         }
     }
 }
@@ -1391,6 +1359,9 @@ private fun allSongOptions(ui: Ui, one: Track?, picked: List<Track>, place: RowP
         if (org.omarchy.music.AudioTools.supported && picked.size == 1 && (picked[0].file ?: Music.lib.items[picked[0].id]?.file) != null)
             add(Triple(Ico.SEARCH, "Identify by sound…") { ui.identifyFor = picked[0] })
         if (one != null) add(Triple(Ico.PERSON, "Credits…") { ui.creditsFor = one })   // who wrote, produced and played on it
+        // (9.1.7, the owner's) the picture Discord shows for the song's album, put right by hand: one song, or songs of one album
+        if (org.omarchy.music.Discord.on && picked.isNotEmpty() && org.omarchy.music.DiscordCovers.oneAlbum(picked))
+            add(Triple(Ico.DISC, org.omarchy.music.DiscordPickRules.OPTION) { ui.discordCoverFor = picked })
         add(Triple(Ico.COPY, "Copy the names") {   // "Title — Artist", a line each
             copyText("Songs", picked.joinToString("\n") { "${it.title} — ${it.artist}" }); Music.toast("Copied ${picked.size} name${if (picked.size != 1) "s" else ""}")
         })

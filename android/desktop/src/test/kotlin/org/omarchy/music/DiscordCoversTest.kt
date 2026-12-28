@@ -1,15 +1,16 @@
 package org.omarchy.music
 
+import androidx.compose.ui.graphics.toAwtImage
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.performClick
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.awt.Color
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import java.io.File
 
-/** (9.1.6, the owner's) The cover Discord is given for a song of yours. Nothing here goes online. */
+/** The cover Discord is given for a song of yours. Nothing here goes online. */
 class DiscordCoversTest {
     /** A picture of soft shapes, the same for the same seed at every size. */
     private fun picture(seed: Int, side: Int = 600, type: String = "jpg"): ByteArray {
@@ -22,118 +23,135 @@ class DiscordCoversTest {
         return ByteArrayOutputStream().also { javax.imageio.ImageIO.write(img, type, it) }.toByteArray()
     }
 
-    private class Web { val pages = HashMap<String, ByteArray>(); val dead = HashSet<String>(); val sent = ArrayList<ByteArray>(); var down = false; var refuses = false; var time = 1_000_000L }
+    /** The web, made up: albums and songs on Deezer and Genius, and the pictures that open. */
+    private class Web { val deezerAlbums = ArrayList<Triple<String, String, String>>(); val geniusAlbums = ArrayList<Triple<String, String, String>>()
+        val songs = ArrayList<List<String>>(); val pages = HashMap<String, ByteArray>(); val asked = ArrayList<String>(); var down = false; var time = 1_000_000L }
 
-    /** With the web made up: what Deezer answers for any song is [found]. */
-    private fun with(found: String?, work: (Web) -> Unit) {
+    private fun with(work: (Web) -> Unit) {
         Harness.ctx
         val w = Web(); val c = DiscordCovers
-        val clock = c.clock; val opens = c.opens; val fetch = c.fetch; val send = c.send
-        val look = SongCovers.fetch; val service = SongCovers.fromService; val last = SongCovers.lastFmInfo
+        val clock = c.clock; val opens = c.opens; val fetch = c.fetch
+        val pictures = Pictures.fetch; val look = SongCovers.fetch; val service = SongCovers.fromService; val last = SongCovers.lastFmInfo
+        fun q(s: String) = "\"" + s.replace("\"", "\\\"") + "\""
         try {
             c.clear()
-            c.clock = { w.time }; c.opens = { u -> if (w.down) null else u in w.pages && u !in w.dead }
-            c.fetch = { u -> w.pages[u] }
-            c.send = { b -> if (w.refuses) throw HttpError(412, "Invalid uploader", DiscordCoverRules.UPLOAD); if (w.down) throw java.io.IOException("no network"); w.sent += b
-                val u = "https://litter.catbox.moe/up${w.sent.size}.jpg"; w.pages[u] = b; u }
-            SongCovers.fromService = { null }; SongCovers.lastFmInfo = { _, _ -> null }
-            SongCovers.fetch = { u, _ -> JSON.parseToJsonElement(if ("deezer" !in u || found == null) "{}" else {
-                val q = java.net.URLDecoder.decode(u, "UTF-8"); val n = Regex("Unheard (\\w+)").find(q)?.groupValues?.get(1).orEmpty()
-                """{"data":[{"title":"Unheard $n","artist":{"name":"Nobody $n"},"album":{"title":"X","cover_xl":"$found"}}]}""" }) }
+            c.clock = { w.time }; c.opens = { u -> if (w.down) null else u in w.pages }; c.fetch = { u -> w.pages[u] }
+            Pictures.fetch = { _, _ -> JSON.parseToJsonElement("{}") }; SongCovers.fromService = { null }; SongCovers.lastFmInfo = { _, _ -> null }
+            SongCovers.fetch = { u, _ ->
+                w.asked += java.net.URLDecoder.decode(u, "UTF-8")
+                if (w.down) throw java.io.IOException("no network")
+                JSON.parseToJsonElement(when {
+                    "deezer.com/search/album" in u -> """{"data":[${w.deezerAlbums.joinToString { (t, a, p) -> """{"title":${q(t)},"artist":{"name":${q(a)}},"cover_xl":${q(p)}}""" }}]}"""
+                    "genius.com/api/search/album" in u -> """{"response":{"sections":[{"hits":[${w.geniusAlbums.joinToString { (t, a, p) -> """{"result":{"name":${q(t)},"artist":{"name":${q(a)}},"cover_art_url":${q(p)}}}""" }}]}]}}"""
+                    "deezer.com/search/track" in u -> """{"data":[${w.songs.joinToString { (t, a, al, p) -> """{"title":${q(t)},"artist":{"name":${q(a)}},"album":{"title":${q(al)},"cover_xl":${q(p)}}}""" }}]}"""
+                    else -> "{}"
+                })
+            }
             work(w)
         } finally {
-            Harness.ui { c.set(false) }; c.clear()
-            c.clock = clock; c.opens = opens; c.fetch = fetch; c.send = send
-            SongCovers.fetch = look; SongCovers.fromService = service; SongCovers.lastFmInfo = last
+            c.clear(); c.clock = clock; c.opens = opens; c.fetch = fetch
+            Pictures.fetch = pictures; SongCovers.fetch = look; SongCovers.fromService = service; SongCovers.lastFmInfo = last
         }
     }
 
-    private fun song(n: String, cover: ByteArray?): Track {
-        val dir = File(Harness.ctx.filesDir, "discord-$n").apply { mkdirs() }
+    /** A song of yours by a band of the test's own (what's found is kept by artist and album). */
+    private fun song(band: String, album: String, cover: ByteArray? = null, title: String = "Despair"): Track {
+        val dir = File(Harness.ctx.filesDir, "discord-$band").apply { mkdirs() }
         cover?.let { File(dir, "cover.jpg").writeBytes(it) }
-        return Track("file-discord-$n", "file", "Unheard $n", "Nobody $n", file = File(dir, "$n.flac").apply { writeBytes(ByteArray(0)) }.path)
+        return Track("file-discord-$band-$title", "file", title, band, album, file = File(dir, "$title.flac").apply { writeBytes(ByteArray(0)) }.path)
     }
-    private fun shown(t: Track, want: String?) = Harness.until("$want for ${t.title}, not ${DiscordCovers.of(t)}") { DiscordCovers.of(t) == want }
-    /** Still nothing after a look has had the time to end. */
+    private fun shown(t: Track, want: String?) { DiscordCovers.of(t); Harness.until("$want for ${t.artist}, not ${DiscordCovers.of(t)}") { DiscordCovers.of(t) == want } }
     private fun nothing(t: Track) { DiscordCovers.of(t); Thread.sleep(500); assertEquals(null, DiscordCovers.of(t)) }
 
-    @Test fun offNothingIsUploaded() = with(null) { w ->
-        assertFalse(DiscordCovers.on)
-        nothing(song("a", picture(1))); assertTrue(w.sent.isEmpty())
+    /** The owner's song: on sessions of an album Deezer has, and not on Deezer itself. */
+    @Test fun sessionsShowTheCoverOfTheirAlbum() = with { w ->
+        w.deezerAlbums += Triple("Smoke + Mirrors Live", "Band One", "https://e/live.jpg"); w.deezerAlbums += Triple("Smoke + Mirrors", "Band One", "https://e/sm.jpg")
+        w.pages["https://e/live.jpg"] = picture(1); w.pages["https://e/sm.jpg"] = picture(2)
+        shown(song("Band One", "Smoke + Mirrors - Sessions", picture(2, 900, "png")), "https://e/sm.jpg")
+        // with another picture in the file it's still the best there is
+        w.deezerAlbums += Triple("Smoke + Mirrors", "Band Two", "https://e/sm2.jpg"); w.pages["https://e/sm2.jpg"] = picture(3)
+        shown(song("Band Two", "Smoke and Mirrors Sessions", picture(4)), "https://e/sm2.jpg")
     }
 
-    @Test fun aSongThatIsntOnlineShowsTheCoverOfItsFile() = with(null) { w ->
-        Harness.ui { DiscordCovers.set(true) }
-        val t = song("b", picture(2, 1500, "png"))
-        shown(t, "https://litter.catbox.moe/up1.jpg")
-        val img = javax.imageio.ImageIO.read(w.sent[0].inputStream())
-        assertEquals("made small", 512, img.width); assertTrue("a JPEG", w.sent[0][0] == 0xff.toByte() && w.sent[0].size < 200_000)
-        // the album's other song: the same picture isn't sent twice
-        shown(t.copy(id = "file-discord-b2", title = "Unheard b2"), "https://litter.catbox.moe/up1.jpg"); assertEquals(1, w.sent.size)
-        // it runs out: put there again
-        w.time += DiscordCoverRules.KEEP_MS + 1
-        assertEquals("the old one meanwhile", "https://litter.catbox.moe/up1.jpg", DiscordCovers.of(t))
-        shown(t, "https://litter.catbox.moe/up2.jpg")
+    @Test fun theAlbumItselfIsAskedForOnceForAllItsSongs() = with { w ->
+        w.deezerAlbums += Triple("Loom", "Band Three", "https://e/loom.jpg"); w.pages["https://e/loom.jpg"] = picture(5)
+        shown(song("Band Three", "Loom"), "https://e/loom.jpg"); val n = w.asked.size
+        shown(song("Band Three", "Loom", title = "Another"), "https://e/loom.jpg"); assertEquals(n, w.asked.size)
     }
 
-    @Test fun theSamePictureOnlineIsUsedWithNothingUploaded() = with("https://e.cdn/c.jpg") { w ->
-        w.pages["https://e.cdn/c.jpg"] = picture(3, 1000)
-        Harness.ui { DiscordCovers.set(true) }
-        shown(song("c", picture(3, 400, "png")), "https://e.cdn/c.jpg"); assertTrue(w.sent.isEmpty())
+    @Test fun geniusHasTheSessionsOwnCover() = with { w ->
+        w.deezerAlbums += Triple("Loom", "Band Four", "https://e/l4.jpg"); w.pages["https://e/l4.jpg"] = picture(6)
+        w.geniusAlbums += Triple("Loom - Sessions", "Band Four", "https://g/ls.jpg"); w.pages["https://g/ls.jpg"] = picture(7)
+        shown(song("Band Four", "Loom - Sessions", picture(7, 800)), "https://g/ls.jpg")   // it's the one in the file
+        // an album no shop sells
+        w.geniusAlbums += Triple("Lost Tapes", "Band Five", "https://g/lt.jpg"); w.pages["https://g/lt.jpg"] = picture(8)
+        shown(song("Band Five", "Lost Tapes"), "https://g/lt.jpg")
     }
 
-    @Test fun anotherPictureOnlineIsntShownForYours() = with("https://e.cdn/d.jpg") { w ->
-        w.pages["https://e.cdn/d.jpg"] = picture(4)
-        val t = song("d", picture(5))
-        shown(t, "https://e.cdn/d.jpg"); assertTrue("off: the one found, as before", w.sent.isEmpty())
-        Harness.ui { DiscordCovers.set(true) }
-        shown(t, "https://litter.catbox.moe/up1.jpg")
-    }
-
-    @Test fun anAddressThatDoesntOpenIsntGivenToDiscord() = with("https://e.cdn/gone.jpg") { w ->
-        w.dead += "https://e.cdn/gone.jpg"; w.pages["https://e.cdn/gone.jpg"] = picture(6)
-        nothing(song("e", picture(6)))
+    @Test fun nothingFoundOrAnAddressThatDoesntOpenShowsTheIcon() = with { w ->
+        nothing(song("Band Six", "Nowhere - Demos", picture(9)))
+        w.deezerAlbums += Triple("Gone", "Band Seven", "https://e/gone.jpg")   // (no picture there)
+        nothing(song("Band Seven", "Gone"))
         // a streamed song's own cover shows at once, and is taken back
-        val s = Track("s-gone", "ytm", "Unheard s", "Nobody s", thumb = "https://i.cdn/s.jpg")
+        val s = Track("s-gone", "ytm", "Despair", "Band Eight", thumb = "https://i.cdn/s.jpg")
         assertEquals("https://i.cdn/s.jpg", DiscordCovers.of(s)); shown(s, null)
     }
 
-    @Test fun theSiteDownShowsTheIconAndTriesAgainLater() = with(null) { w ->
-        Harness.ui { DiscordCovers.set(true) }
+    /** The owner's: one address given for an album is every song's of it; taken back, the app finds the cover again. */
+    @Test fun thePictureYouGiveAnAlbum() = with { w ->
+        val had = Prefs.text(DiscordPickRules.PREF)
+        try {
+            w.deezerAlbums += Triple("Loom", "Band Ten", "https://e/l10.jpg"); w.pages["https://e/l10.jpg"] = picture(11); w.pages["https://mine/a.jpg"] = picture(12)
+            val a = song("Band Ten", "Loom - Sessions"); val b = song("Band Ten", "Loom - Sessions", title = "Another"); val c = song("Band Ten", "Loom", title = "Third")
+            shown(a, "https://e/l10.jpg")
+            assertEquals("", DiscordCovers.check("https://mine/a.jpg")); assertEquals(DiscordPickRules.NO_PICTURE, DiscordCovers.check("https://mine/page.html"))
+            DiscordCovers.setPicked(listOf(a), "https://mine/a.jpg")
+            assertEquals("at once", "https://mine/a.jpg", DiscordCovers.of(a)); shown(b, "https://mine/a.jpg"); shown(c, "https://e/l10.jpg")
+            assertEquals(true, DiscordCovers.oneAlbum(listOf(a, b))); assertEquals(false, DiscordCovers.oneAlbum(listOf(a, c)))
+            w.pages.remove("https://mine/a.jpg"); DiscordCovers.clear(); shown(b, "https://e/l10.jpg")   // the picture is gone from the web
+            DiscordCovers.setPicked(listOf(b), ""); assertEquals(null, DiscordCovers.picked(a)); shown(a, "https://e/l10.jpg")
+        } finally { Prefs.setText(DiscordPickRules.PREF, had) }
+    }
+
+    /** How its window looks (build/shown-discord-cover.png), and that a tap on a found cover chooses it. */
+    @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
+    @Test fun itsWindow() = with { w ->
+        val had = Prefs.text(DiscordPickRules.PREF)
+        try {
+            val t = song("Band Eleven", "Smoke + Mirrors - Sessions")
+            val files = listOf(13, 14).map { File(Harness.ctx.filesDir, "found-$it.jpg").apply { writeBytes(picture(it)) } }
+            w.deezerAlbums += Triple("Smoke + Mirrors", "Band Eleven", "https://e/w.jpg"); w.pages["https://e/w.jpg"] = files[0].readBytes()
+            shown(t, "https://e/w.jpg")
+            assertEquals(listOf("https://e/w.jpg"), DiscordCovers.choices(t).filter { it.from == "Deezer" }.map { it.url })
+            androidx.compose.ui.test.runComposeUiTest {
+                val ui = org.omarchy.music.ui.Ui().apply { discordCoverFor = listOf(t) }
+                setContent { ui.discordCoverFor?.let { org.omarchy.music.ui.DiscordCoverDialog(ui, it) } }
+                fun has(s: String) = onAllNodes(androidx.compose.ui.test.hasText(s)).fetchSemanticsNodes().isNotEmpty()
+                waitUntil("the cover found", 15000) { has("Deezer") }
+                val out = File(System.getProperty("user.dir"), "build").apply { mkdirs() }
+                onAllNodes(androidx.compose.ui.test.isRoot()).fetchSemanticsNodes().indices.last().let { i ->
+                    javax.imageio.ImageIO.write(onAllNodes(androidx.compose.ui.test.isRoot())[i].captureToImage().toAwtImage(), "png", File(out, "shown-discord-cover.png")) }
+                onAllNodes(androidx.compose.ui.test.hasText("Deezer"))[0].performClick()
+                waitUntil("chosen, and closed", 8000) { ui.discordCoverFor == null }
+            }
+            assertEquals("https://e/w.jpg", DiscordCovers.picked(t))
+        } finally { Prefs.setText(DiscordPickRules.PREF, had) }
+    }
+
+    /** It is in a song's Options only while Discord is on. */
+    @Test fun itIsInTheOptionsWithDiscordOn() {
+        Harness.ctx
+        val songs = Harness.files("discordopt", 1); val was = Discord.on
+        fun offered(on: Boolean) = Harness.ui { Discord.setOn(on); org.omarchy.music.ui.songOptions(org.omarchy.music.ui.Ui(), songs[0], songs, null).any { it.second == DiscordPickRules.OPTION } }
+        try { assertEquals("on", true, offered(true)); assertEquals("off", false, offered(false)) } finally { Harness.ui { Discord.setOn(was) } }
+    }
+
+    @Test fun offlineItIsLookedForAgainLater() = with { w ->
         w.down = true
-        val t = song("f", picture(7)); nothing(t)
+        w.deezerAlbums += Triple("Later", "Band Nine", "https://e/later.jpg"); w.pages["https://e/later.jpg"] = picture(10)
+        val t = song("Band Nine", "Later"); nothing(t)
         w.down = false; nothing(t)
         w.time += DiscordCoverRules.RETRY_MS + 1
-        shown(t, "https://litter.catbox.moe/up1.jpg")
-    }
-
-    /** (it refuses some connections: this is what it answers then) Said under the switch, and not asked again for each song. */
-    @Test fun aSiteThatRefusesIsSaidAndLeftAlone() = with(null) { w ->
-        Harness.ui { DiscordCovers.set(true) }
-        w.refuses = true
-        nothing(song("g", picture(8))); assertEquals(DiscordCoverRules.why(true), DiscordCovers.problem)
-        row("refused")
-        w.refuses = false
-        val h = song("h", picture(9)); nothing(h); assertTrue("left alone for ten minutes", w.sent.isEmpty())
-        w.time += DiscordCoverRules.RETRY_MS + 1
-        shown(h, "https://litter.catbox.moe/up1.jpg"); assertEquals("", DiscordCovers.problem)
-    }
-
-    /** How the row looks (kept for the checks: build/shown-discord-covers-*.png). */
-    @Test fun theSwitchTurnsItOn() = with(null) { _ ->
-        for (v in listOf(false, true)) {
-            Harness.ui { DiscordCovers.set(v) }
-            assertEquals(v, Prefs.on(DiscordCoverRules.PREF))
-            row(if (v) "on" else "off")
-        }
-    }
-
-    private fun row(name: String) {
-        val scene = Harness.ui { androidx.compose.ui.ImageComposeScene(900, 120) { org.omarchy.music.ui.DiscordCoverLine() } }
-        try {
-            Harness.ui { scene.render(0) }; Thread.sleep(500)
-            val img = Harness.ui { scene.render(700_000_000); scene.render(1_400_000_000) }
-            File("build").mkdirs(); File("build/shown-discord-covers-$name.png").writeBytes(img.encodeToData()!!.bytes)
-        } finally { Harness.ui { scene.close() } }
+        shown(t, "https://e/later.jpg")
     }
 }

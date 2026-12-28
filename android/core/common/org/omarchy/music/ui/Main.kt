@@ -344,6 +344,7 @@ fun App() {
             ui.lyricsCard?.let { (t, g) -> LyricsCardDialog(ui, t, g) }
             ui.songCard?.let { SongCardDialog(ui, it) }
             ui.creditsFor?.let { CreditsDialog(ui, it) }
+            ui.discordCoverFor?.let { DiscordCoverDialog(ui, it) }
             ui.presetEdit?.let { PresetEditDialog(ui, it) }
             ui.songClip?.let { SongClipDialog(ui, it) }
             // A playlist's Set a cover…: the picture picker, opened when a playlist asks for one

@@ -2,6 +2,13 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 9.1.7: The right covers on Discord with nothing uploaded, and no more mixed lists (Android, Windows and Linux)
+
+- **Sessions and demos show their album's cover on Discord:** a song on "Smoke + Mirrors - Sessions" wasn't found online, though "Smoke + Mirrors" is on Deezer. The app now looks for the album by name: the very same one first, then without "Sessions", "Demos", "Unreleased", "Outtakes" and the like, on Deezer and then on Genius. If it finds several, the one that looks like the cover in your file is used. With nothing found, Radon Player's icon shows. Your albums' names and your stats aren't changed: sessions stay an album of their own.
+- **Wrong Discord cover displayed…:** a new choice in a song's or an album's Options (long-press or right-click) while Discord is on. It shows the picture Discord shows now, with covers found online to tap, and a box for any picture's address; **Search Google Images** opens the search in your browser. Do it once and every song on that album shows it. **Let the app find it** undoes it. It syncs to your other device and is in backups.
+- **Upload covers for Discord is gone:** the site it used refused the pictures, so it never worked. The app no longer uploads anything.
+- **The mixed lists are gone from the Moods tab** (Happy + Bittersweet, Calm + Groovy and the others). The moods themselves and your songs' moods are as they were.
+
 ## 9.1.6: Your files' covers on Discord, and a warning when more than 50 songs have no mood example (Android, Windows and Linux)
 
 - **Upload covers for Discord:** a new switch under Discord in Settings › Remote & sync, off at first. Discord can only show a picture that is on the internet, so the app looks each cover up online, and an unreleased song had none, or another version's. With the switch on, the cover in your file is what shows: the one found online is used only if it is the same picture, else a small copy of your file's cover is put on Litterbox (litterbox.catbox.moe), a free site that deletes it after a day. Nothing but the picture is sent. Its ⓘ explains what is sent, and what to know about copyright. If the site refuses your internet connection (a VPN, for one), the setting says so and the app's icon shows. Each device has its own switch.

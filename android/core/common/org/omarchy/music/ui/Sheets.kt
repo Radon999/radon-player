@@ -1329,17 +1329,7 @@ private fun DiscordLine() {
         Chip("Listening to", d.kind == d.LISTEN) { d.setKind(d.LISTEN) }
         Chip("Auto", d.kind == d.AUTO) { d.setKind(d.AUTO) }
     }
-    DiscordCoverLine()
     DiscordAppId()
-}
-
-/** (9.1.6, the owner's) Under Discord: whether a cover that isn't online is put there for Discord to show. */
-@Composable
-internal fun DiscordCoverLine() {
-    val c = org.omarchy.music.DiscordCovers
-    Line("Upload covers for Discord", org.omarchy.music.DiscordCoverRules.line(c.on, c.problem), c.on && c.problem.isEmpty()) {
-        Switch(c.on, { c.set(it) }, colors = swColors())
-    }
 }
 
 
