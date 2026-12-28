@@ -27,7 +27,7 @@ class MoodExampleFileAppTest {
         val had = keys.map { Prefs.text(it) }; val files = Music.local.files
         val song = Track("mood-file-a", "file", "Backed Song", "Mood File Band", "An Album", 200.0, file = "/mood-file-test/a.flac")
         val mine = rules.of(song, listOf("Sad"), false, listOf("Happy"), 20)
-        val moved = rules.Example("Moved By Hand", "File Band", listOf("Calm"), true, at = 10)
+        val moved = MoodExampleRules.Example("Moved By Hand", "File Band", listOf("Calm"), true, at = 10)
         val both = File.createTempFile("mood-both", ".json"); val only = File.createTempFile("mood-only", ".json")
         try {
             Harness.ui { Music.local.files = files + song; Music.musicVersion++ }
@@ -67,7 +67,7 @@ class MoodExampleFileAppTest {
     @Test fun howItLooks() {
         val had = Prefs.text(MoodExampleRules.PREF)
         try {
-            Prefs.setText(MoodExampleRules.PREF, rules.line(rules.Example("One", "Band", listOf("Calm"), true, at = 9)))
+            Prefs.setText(MoodExampleRules.PREF, rules.line(MoodExampleRules.Example("One", "Band", listOf("Calm"), true, at = 9)))
             Harness.ui { MoodExamples.touched() }
             picture("examples-row") { MoodExamplesRow() }
             picture("examples-info-pc") { MoodExamplesInfoDialog("C:\\Users\\You\\AppData\\Roaming\\Radon Player\\mood-examples.json", false) {} }
