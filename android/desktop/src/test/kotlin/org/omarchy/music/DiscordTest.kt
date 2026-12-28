@@ -22,7 +22,8 @@ class DiscordTest {
             Harness.ui { Discord.setOn(false) }
             val window = androidx.compose.runtime.snapshots.Snapshot.takeMutableSnapshot()
             window.enter { Discord.setOn(true); assertEquals("its own thread sees it; the screen's state isn't there yet", true to false, seen()) }
-            window.apply(); window.dispose()
+            window.dispose()   // (left, not applied: its thread, awake now, writes its status too, and the two could clash)
+            Harness.ui { Discord.setOn(true) }
             assertEquals(true to true, seen())
         } finally { Harness.ui { Discord.setOn(was) } }
     }

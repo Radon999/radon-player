@@ -67,7 +67,7 @@ object MoodExampleFileRules {
     const val BOTH = "The base app's and yours"
     /** made: how many you made; inBase: how many of those are the base app's now. */
     fun mineLine(made: Int, inBase: Int) = if (made == 0) "You haven't made any yet." else
-        "The ${"%,d".format(made)} you made yourself" + (if (inBase > 0) ", with the ${"%,d".format(inBase)} of them that are in the base app now." else ".")
+        (if (made == 1) "The one" else "The ${"%,d".format(made)}") + " you made yourself" + (if (inBase > 0) ", the ${"%,d".format(inBase)} that are in the base app now included." else ".")
     fun bothLine(base: Int) = "The same, and the ${"%,d".format(base)} that come with the app."
 
     /** The ⓘ, before the file's place. */
