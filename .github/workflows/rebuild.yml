@@ -59,6 +59,9 @@ jobs:
               sudo apt-get install -y -qq "./$deb" >/dev/null 2>&1 || sudo dpkg -i "$deb" >/dev/null 2>&1 || true
               echo "LINUX MPV: $(command -v mpv >/dev/null 2>&1 && mpv --version 2>/dev/null | head -1 || echo 'not installed by the package')"
               pkg=$(dpkg-deb -f "$deb" Package)
+              # Its icon in the menu: the one the installed launcher names is the phone's (desktop/icons)
+              icon=$(dpkg -L "$pkg" 2>/dev/null | grep '\.desktop$' | head -1 | xargs -r -d '\n' sed -n 's/^Icon=//p')
+              echo "LINUX ICON: $icon, $(cmp -s "$icon" android/desktop/icons/radon-player.png && echo "the phone's" || echo "NOT the phone's")"
               exe=$(dpkg -L "$pkg" 2>/dev/null | grep -E '/bin/[^/]+$' | head -1)
               if [ -z "$exe" ]; then
                 echo "LINUX START: the package installed, but no program was found in it ($pkg)"
@@ -438,7 +441,7 @@ jobs:
             if [ -d android/desktop/build/classes/kotlin/main ]; then echo "PC COMPILES: yes"; else echo "PC COMPILES: no"; fi
             deb=$(ls android/desktop/build/compose/binaries/main/deb/*.deb 2>/dev/null | head -1)
             if [ -n "$deb" ]; then echo "LINUX PACKAGE: $(basename "$deb"), $(du -h "$deb" | cut -f1)"; else echo "LINUX PACKAGE: not built"; fi
-            grep -aE '^LINUX (START|PLAY|DISCORD|MPV|PACKAGE NEEDS|SCREENS|MEDIA KEYS|LINKS|GALLERY)' "$RUNNER_TEMP/linux-start.txt" 2>/dev/null || echo "LINUX START: not tried"
+            grep -aE '^LINUX (START|PLAY|DISCORD|ICON|MPV|PACKAGE NEEDS|SCREENS|MEDIA KEYS|LINKS|GALLERY)' "$RUNNER_TEMP/linux-start.txt" 2>/dev/null || echo "LINUX START: not tried"
             head -10 "$RUNNER_TEMP/voice-alone.txt" 2>/dev/null
             echo "--- errors"
             grep -E "^e: |error:|What went wrong|FAILED" -A2 "$RUNNER_TEMP/build.log" | grep -v "^w: " | head -120
@@ -531,6 +534,10 @@ jobs:
             echo "THE DJ'S VOICE ON WINDOWS: $(grep -ho 'POCKET VOICE:[^<]*' android/desktop/build/test-results/test/*.xml 2>/dev/null | head -1 || echo 'not made (skipped or failed)')"
             msi=$(ls android/desktop/build/compose/binaries/main/msi/*.msi 2>/dev/null | head -1)
             if [ -n "$msi" ]; then echo "WINDOWS INSTALLER: $(basename "$msi"), $(du -h "$msi" | cut -f1)"; else echo "WINDOWS INSTALLER: not built"; fi
+            # The icon Windows shows for the program (and so for its shortcuts): kept as a picture
+            app=$(ls android/desktop/build/compose/binaries/main/app/*/*.exe 2>/dev/null | head -1)
+            if [ -n "$app" ] && powershell -NoProfile -Command "Add-Type -AssemblyName System.Drawing; [Drawing.Icon]::ExtractAssociatedIcon('$(cygpath -w "$PWD/$app")').ToBitmap().Save('$(cygpath -w "$PWD/windows-icon.png")')"; then
+              echo "WINDOWS ICON: taken from $(basename "$app") (windows-icon.png)"; else echo "WINDOWS ICON: not read"; fi
             echo "--- errors"
             grep -E "^e: |error:|What went wrong|FAILED" -A6 build-win.log | grep -v "^w: " | head -120
             echo "--- the end of the log"
@@ -544,6 +551,7 @@ jobs:
           git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
           if git fetch -q origin rebuild-ci; then git checkout -q -b rebuild-ci FETCH_HEAD; else git checkout -q --orphan rebuild-ci; fi
           cp "$here/result-windows.txt" result-windows.txt
+          cp "$here/windows-icon.png" windows-icon.png 2>/dev/null || true
           git add -A
           git -c user.name=Radon999 -c user.email=Radon999@users.noreply.github.com commit -qm "ci: rebuild result (Windows) for ${GITHUB_SHA::7}" || true
           # (a release's builds write there too: put on top of theirs and sent again, or this result is lost)

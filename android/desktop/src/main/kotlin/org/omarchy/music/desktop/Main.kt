@@ -12,13 +12,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.inset
-import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -34,23 +27,13 @@ import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import org.omarchy.music.Music
+import org.omarchy.music.ui.AppIcon
 import org.omarchy.music.ui.Back
 import org.omarchy.music.ui.C
 import org.omarchy.music.ui.GlassFrame
-import org.omarchy.music.ui.Ico
 import org.omarchy.music.ui.OmarchyTheme
 import org.omarchy.music.ui.PcWindows
 import org.omarchy.music.ui.App
-import org.omarchy.music.ui.drawIco
-
-/** The app's icon (the tray's, the windows'): a note on the accent colour. */
-private object AppIcon : Painter() {
-    override val intrinsicSize = Size(64f, 64f)
-    override fun DrawScope.onDraw() {
-        drawCircle(C.accent, size.minDimension / 2, Offset(size.width / 2, size.height / 2))
-        inset(size.width * 0.2f) { scale(size.width / 24f, size.height / 24f, Offset.Zero) { drawIco(Ico.NOTE, Color.White) } }
-    }
-}
 
 /** Radon Player on the PC: the phone's own screens (the shared code), played through mpv. Esc is the phone's back.
  *  Closing the window keeps the music going in the tray (Quit there ends it), as the Python app does. */

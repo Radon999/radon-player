@@ -112,7 +112,10 @@ compose.desktop {
             description = "Radon Player, rebuilt on one codebase with the phone"
             // mpv and ffmpeg, which the Windows build puts in resources/windows (see Bins): the installer brings its own
             project.layout.projectDirectory.dir("resources").takeIf { it.asFile.isDirectory }?.let { appResourcesRootDir.set(it) }
+            // (9.1.8) the phone app's icon, on the desktop, in the Start menu and on the taskbar (icons/make-icon.js makes it)
+            linux { iconFile.set(project.file("icons/radon-player.png")) }
             windows {
+                iconFile.set(project.file("icons/radon-player.ico"))
                 menuGroup = "Radon Player"
                 upgradeUuid = "8f3b3a52-6a8e-4b8f-9a55-2f1d0d6c3a71"
                 shortcut = true; menu = true

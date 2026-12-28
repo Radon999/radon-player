@@ -4,12 +4,13 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
-## 9.1.8: Back up your mood examples, and Discord shows your music right after the PC app starts (Android, Windows and Linux)
+## 9.1.8: Back up your mood examples, one icon on phone and PC, and Discord right after the PC app starts (Android, Windows and Linux)
 
 - **Fixed: nothing on Discord after starting the PC app.** The part that talks to Discord looked at its switch a moment before the app had read it, took it for off, and slept for five minutes: your music showed only then, or when you pressed Refresh. It shows within seconds now. (Since 9.0; the phone app doesn't start that way and wasn't affected.)
 - **A problem in putting together what Discord shows is written down** in Settings › Problems, not passed over in silence.
 - **Back up and restore your mood examples:** Back up examples… on the Moods tab saves them to a file where you choose, and asks whether you want only yours or the base app's too. Restore examples… takes the file in, on this device or the other, so it also moves them from the PC to the phone. Nothing you have is removed: a song with an example in both keeps the newest.
 - **Where your mood examples are:** a new ⓘ beside Your mood examples shows exactly where mood-examples.json is, in case you want to back it up yourself. That file holds the base app's examples now too.
+- **One icon for the PC, the same as the phone's:** the tray icon by the clock is the purple tile with the white note now, always the same: it doesn't change colour with your theme or preset any more (in Simplistic mode it was a plain white circle). The desktop shortcut, the Start menu, the taskbar and the windows have it too, in place of the coloured K. (Linux: the menu entry and the tray too.)
 - **182 newer mood examples come with the app:** the scan learns from them, and two songs of one name each have their own. Your own count under Your mood examples goes back to 0 by itself, as they are in the app now.
 
 ## 9.1.7: The right covers on Discord, a song menu fully your own, and songs into several playlists at once (Android, Windows and Linux)
