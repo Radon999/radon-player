@@ -7,7 +7,7 @@ package org.omarchy.music
 object MoodExamplesShipped {
     // (in parts of 80 lines: one long chain of + made the compiler run out of stack)
     val TEXT: String get() = PARTS
-    private val PARTS: String by lazy { listOf(p0(), p1(), p2(), p3(), p4(), p5(), p6(), p7(), p8(), p9(), p10(), p11(), p12(), p13()).joinToString("") }
+    private val PARTS: String by lazy { listOf(p0(), p1(), p2(), p3(), p4(), p5(), p6(), p7(), p8(), p9(), p10(), p11(), p12(), p13(), p14(), p15()).joinToString("") }
 
     private fun p0(): String = "Beautiful Day\tSurfaces\tGroovy\tright\t\t1797292800000\n" +
         "Listerine\tHippo Campus\tGroovy\tright\t\t1797292800000\tA person trapped in an unhealthy relationship, unable to escape their own damage despite attempts to change.\n" +
@@ -1079,5 +1079,189 @@ object MoodExamplesShipped {
         "Cross Bridges\tJune\tFocus;Energetic;Happy\twrong\tHappy;Groovy;Focus\t1798246679053\tPush through fear and inaction to face what you've been avoiding.\n" +
         "Break\tJuice WRLD\tEnergetic;Focus\tright\t\t1798246401786\tFlexing wealth, power, and control over rivals and romantic interests.\n" +
         "Celebrate\tJuice WRLD\tEnergetic;Focus\tright\t\t1798246398795\tChanneling pain and trauma into unstoppable aggression and street dominance.\n" +
-        "Bad Boy\tJuice WRLD\tEnergetic;Focus\tright\t\t1798245994365\tFlexing wealth, power and unstoppable confidence as an unbeatable force.\n"
+        "Bad Boy\tJuice WRLD\tEnergetic;Focus\tright\t\t1798245994365\tFlexing wealth, power and unstoppable confidence as an unbeatable force.\n" +
+        "Meteor Shower\tOwl City\tRomantic;Happy;Energetic\twrong\tBittersweet;Groovy;Dreamy\t1798427176664\tFinding spiritual or romantic renewal and belonging through another's presence.\tOcean Eyes (Deluxe Version)\t134\n" +
+        "Mystery Girl\tBad Suns\tRomantic;Energetic;Happy\twrong\tBittersweet;Energetic;Romantic\t1798426757527\tA fast-paced, flirty encounter with someone captivating and emotionally complex.\tAccelerator\t219\n" +
+        "Don't Let Me Down\tSurfaces\tRomantic;Happy;Energetic\twrong\tHappy;Groovy;Romantic\t1798426283650\tA lover begging their partner not to abandon them, devoted and yearning.\tGood Morning\t169\n" +
+        "Where the Wild Things Are\tBryce Vine\tEnergetic;Happy\twrong\tBittersweet;Energetic\t1798426239818\tCelebrating wild abandon and feeling alive despite chaos and self-destruction.\tLazy Fair - EP\t188\n" +
+        "Rock That Body\tBlack Eyed Peas\tEnergetic;Happy\twrong\tHappy;Energetic;Romantic\t1798426007951\tPure celebration and dancing without worry or inhibition.\tTHE END (THE ENERGY NEVER DIES)\t269\n" +
+        "Pop\tHarry Styles\tRomantic;Happy;Energetic\twrong\tBittersweet;Groovy;Romantic\t1798425961406\tDrawn to someone magnetic, losing control and doing it again.\tKiss All The Time Disco, Occasionally\t216\n" +
+        "The World and I\tBad Suns\tEnergetic;Happy;Romantic\twrong\tBittersweet;Energetic;Romantic\t1798425727148\tA tense relationship fracturing as communication breaks down and someone moves on.\tMystic Truth\t172\n" +
+        "Wow, I'm Not Crazy\tAJR\tEnergetic;Romantic;Happy\twrong\tHappy;Groovy;Romantic\t1798423191773\tFinding someone who understands your weirdness and makes you feel less alone.\tNeotheater\t197\n" +
+        "Sour Patch Kids\tBryce Vine\tEnergetic;Happy\tright\t\t1798421173106\tEscaping adult stress by yearning for childhood simplicity and innocent pastimes.\tLazy Fair - EP\t253\n" +
+        "Ventura Highway\tAmerica\tHappy;Groovy\tright\t\t1798421092139\tA friend's carefree escape to find freedom and adventure on Ventura Highway.\tHomecoming\t212\n" +
+        "Maniac\tConan Gray\tEnergetic;Happy;Romantic\twrong\tBittersweet;Energetic;Romantic\t1798421049148\tA ex who won't let go keeps coming back despite cruel games and lies.\tKid Krow\t186\n" +
+        "Avalonia\tKeith Tenniswood\tEnergetic;Happy\twrong\tHappy;Energetic;Dreamy;Focus\t1798420727951\t\tLittleBigPlanet 2 (Original Game Soundtrack)\t225\n" +
+        "Tattoos Together\tLauv\tRomantic;Happy;Groovy\tright\t\t1798420681944\tFalling fast for someone and committing to them through shared tattoos as a symbol of love.\t~How I'm Feeling~\t187\n" +
+        "One Tribe\tBlack Eyed Peas\tHappy;Calm\tright\t\t1798420625564\tA call for humanity to unite beyond race, borders, and conflict through shared consciousness.\tTHE END (THE ENERGY NEVER DIES)\t281\n" +
+        "Silver Surfer, Ghost Rider Go!!!\tTrentemøller\tEnergetic;Happy\twrong\tHappy;Energetic;Focus\t1798420598366\t\tInto the Great Wide Yonder\t260\n" +
+        "I'm Ready\tAJR\tRomantic;Energetic;Happy\twrong\tHappy;Groovy;Romantic\t1798420579368\tFlirtation and excitement about an intimate night ahead with someone attractive.\tLiving Room\t227\n" +
+        "Out of My League\tFitz and The Tantrums\tRomantic;Happy;Energetic\tright\t\t1798420518780\tAmazement at finding someone you thought was impossibly out of reach.\tMore Than Just a Dream (Deluxe Edition)\t209\n" +
+        "Backseat\tBalu Brigada\tEnergetic;Happy\twrong\tBittersweet;Groovy;Romantic\t1798420419885\tPushing away from an unrequited relationship while reclaiming control.\tPortal\t383\n" +
+        "Superfast Jellyfish (feat Gruff Rhys and De La Soul)\tGorillaz\tHappy;Energetic\twrong\tBittersweet;Groovy\t1798420142650\tPlayful, surreal mockery of consumer culture wrapped in joyful, chaotic energy.\tPlastic Beach (Deluxe Version)\t175\n" +
+        "Common (feat Big Sean)\tQuinn XCII\tRomantic;Happy;Energetic\twrong\tHappy;Groovy;Romantic\t1798420090942\tCelebrating a deep bond with someone who accepts and supports you unconditionally.\tThe People's Champ (Extended Version)\t159\n" +
+        "Dip You in Honey\tThe Wombats\tRomantic;Happy;Energetic\twrong\tBittersweet;Groovy;Romantic\t1798420054375\tWanting to merge with someone despite the darkness between you.\tBeautiful People Will Ruin Your Life (Extended Version)\t188\n" +
+        "Rosie\tCastlecomer\tRomantic;Happy;Energetic\tright\t\t1798419925500\tA playful, energetic song about pursuing and flirting with someone you're attracted to.\tLone Survivor EP 2013\t187\n" +
+        "Steady Hand\tSaint Motel\tRomantic;Happy;Energetic\twrong\tHappy;Groovy;Romantic\t1798419870910\tUnwavering commitment to be there for someone through every moment, forever.\tSaint Motel & the Symphony in the Sky\t252\n" +
+        "A Head Full of Dreams\tColdplay\tHappy;Energetic\twrong\tHappy;Groovy;Dreamy\t1798419795324\tWonder and possibility of transformation through dreams and open-hearted living.\tA Head Full of Dreams\t224\n" +
+        "HandClap\tFitz and The Tantrums\tHappy;Romantic;Energetic\twrong\tBittersweet;Energetic;Romantic\t1798419670450\tFlirty desire and confident seduction wrapped in infectious, celebratory energy.\tHandClap - Single\t193\n" +
+        "Moonlight\tXXXTENTACION\tRomantic;Happy;Groovy\twrong\tBittersweet;Groovy\t1798419402895\tFlexing swagger and dismissing haters while admiring someone's beauty.\t? (Deluxe)\t135\n" +
+        "Pure Gold\thalf•alive\tHappy;Calm\twrong\tHappy;Groovy\t1798419320105\tAwakening to your own inherent value and beauty through spiritual recognition.\tNow, Not Yet\t214\n" +
+        "It Only Takes Two\tSurfaces\tRomantic;Happy;Groovy\tright\t\t1798419217030\tTwo people meeting and falling into an instant romantic connection.\tHidden Youth\t159\n" +
+        "Birds\tColdplay\tRomantic;Happy;Energetic\tright\t\t1798419177383\tWanting to break free from constraint and fly away together with someone you love.\tA Head Full of Dreams\t229\n" +
+        "Sing\tEd Sheeran\tRomantic;Happy;Energetic\tright\t\t1798418962514\tA night of connection and attraction, letting loose and falling for someone in the moment.\tx (Deluxe Edition)\t235\n" +
+        "By the Way\tRed Hot Chili Peppers\tRomantic;Energetic;Happy\twrong\tBittersweet;Energetic;Romantic\t1798418904726\tExcited about seeing someone special at a show, trying to express feelings.\tBy the Way (Deluxe Edition)\t217\n" +
+        "Good Day\tSurfaces\tHappy;Romantic;Calm\twrong\tHappy;Calm\t1798418467201\tEnjoying a perfect day of simple pleasures and presence with someone.\tHorizons\t173\n" +
+        "My Year\tJuice WRLD\tHappy;Groovy\twrong\tGroovy;Focus\t1798418446040\tCelebrating a year of success, wealth, and living without limits or regrets.\tWRLD ON DRUGS (Sessions)\t149\n" +
+        "Thankful\tSurfaces\tRomantic;Happy;Groovy\twrong\tHappy;Calm;Romantic\t1798417900169\tGrateful for a partner who calls you out and loves you enough to help you grow.\tThankful - Single\t210\n" +
+        "Honolulu\tLast Dinosaurs\tRomantic;Energetic;Happy\twrong\tBittersweet;Energetic;Romantic\t1798417714860\tCelebrating a new love and commitment to build a lasting life together.\tBack from the Dead - EP\t241\n" +
+        "Late Night Talking\tHarry Styles\tHappy;Romantic;Energetic\twrong\tHappy;Groovy;Romantic\t1798417505844\tBeing devoted to someone you care about and can't stop thinking of.\tHarry's House\t178\n" +
+        "A Driver Saved My Night\tSigrid\tHappy;Energetic\twrong\tHappy;Groovy\t1798417425878\tA song's healing power transforms loneliness into hope and connection.\tHow To Let Go (Special Edition)\t167\n" +
+        "Simple Season\tHippo Campus\tRomantic;Happy;Energetic\twrong\tHappy;Groovy;Romantic\t1798417214310\tCherishing a fleeting, simple season of youth and togetherness in nature.\tLandmark\t207\n" +
+        "Green\tImagine Dragons\tHappy;Energetic\twrong\tBittersweet;Groovy\t1798417167728\tFeeling lost and ordinary, seeking guidance while doubting self-worth.\tMercury - Sessions\t174\n" +
+        "Can't Live Without You\tOwl City\tBittersweet;Groovy;Romantic\twrong\tBittersweet;Energetic;Romantic\t1798417080316\tDesperate love for someone who saves and completes the singer's life.\tMobile Orchestra\t192\n" +
+        "Back Home (feat Jake Owen)\tOwl City\tHappy;Groovy\tright\t\t1798416859895\tEscaping city life to return to cherished memories and simple rural happiness.\tMobile Orchestra\t190\n" +
+        "Communicating\tBad Suns\tRomantic;Happy;Energetic\twrong\tBittersweet;Groovy;Romantic\t1798416694991\tPlayful uncertainty in a budding romantic connection where mixed signals create tension.\tAccelerator\t188\n" +
+        "Better Days\tImagine Dragons\tHappy;Calm\twrong\tHappy;Groovy\t1798416619104\tPushing through tough times toward a brighter future with self-belief.\tEvolve - Sessions\t210\n" +
+        "Look How Far We've Come\tQuinn XCII\tRomantic;Happy;Calm\twrong\tHappy;Calm\t1798416495559\tReflecting fondly on youthful freedom and marveling at how much life has changed since then.\tChange of Scenery II\t203\n" +
+        "Just the Way You Are\tBruno Mars\tRomantic;Happy;Energetic\twrong\tHappy;Groovy;Romantic\t1798416318885\tCelebrating a partner's beauty and reassuring them they're perfect as they are.\tDoo-Wops & Hooligans (Deluxe)\t221\n" +
+        "Champagne\tSurfaces\tRomantic;Happy;Energetic\twrong\tHappy;Groovy;Friendship\t1798416054784\tReliving carefree moments with someone you care about, enjoying life together.\tHidden Youth\t161\n" +
+        "Despair\tImagine Dragons\tHappy;Calm\twrong\tBittersweet;Groovy\t1798415808605\tStruggling with fear and uncertainty, seeking escape through surrender to detachment.\tSmoke + Mirrors - Sessions\t161\n" +
+        "Only a Fool\tGalantis\tEnergetic;Romantic;Happy\twrong\tHappy;Groovy;Romantic\t1798415532225\tPassionate devotion to someone flawed, refusing to let them go despite everything.\tOnly a Fool - Single\t167\n" +
+        "I Like Me Better\tLauv\tRomantic;Happy;Calm\tright\t\t1798415448537\tBeing in love transforms you into your best self.\tI met you when I was 18 (the playlist)\t197\n" +
+        "RINGING IN MY HEAD\tKFlay\tEnergetic;Happy\twrong\tHappy;Groovy\t1798415216017\tLetting loose and feeling the euphoria of music and freedom all night long.\tSPECIAL FEELINGS\t236\n" +
+        "High Hopes\tPanic! At the Disco\tEnergetic;Happy\twrong\tHappy;Energetic;Focus\t1798415161211\tNever give up on your dreams, manifest your destiny through determination and vision.\tPray for the Wicked\t191\n" +
+        "Things That Make It Warm\tCavetown\tHappy;Calm\tright\t\t1798415139411\tFinding comfort and home in a small, temporary refuge with someone you love.\tSleepyhead\t186\n" +
+        "still feel\thalf•alive\tHappy;Energetic\twrong\tHappy;Groovy;Focus\t1798414947350\tPushing through despair to reclaim your identity and refuse to be defeated.\tNow, Not Yet\t248\n" +
+        "Dancing In the Dark\tImagine Dragons\tRomantic;Happy;Calm\twrong\tBittersweet;Calm;Romantic\t1798414653804\tAn invitation to join someone in solitary, carefree movement and peace.\tEvolve\t234\n" +
+        "Deja Vu (feat Justin Bieber)\tPost Malone\tRomantic;Happy;Groovy\twrong\tBittersweet;Groovy;Romantic\t1798414610971\tA man pursued by someone he's attracted to, playing with the tension of repeated temptation.\tStoney (Deluxe)\t234\n" +
+        "In My Zone (feat Mike Posner & BoB)\tRittz\tEnergetic;Happy\twrong\tCalm;Focus\t1798414373060\tCelebrating self-assurance and rising above struggle to reach personal triumph.\tNext to Nothing (Deluxe Edition)\t298\n" +
+        "If It Kills Me\tJason Mraz\tRomantic;Happy;Groovy\twrong\tBittersweet;Groovy;Romantic\t1798414310278\tDesperate romantic longing for someone you can't confess love to, masked as friendship.\tWe Sing We Dance We Steal Things\t274\n" +
+        "Bad Vibes\tKFlay\tEnergetic;Happy\twrong\tBittersweet;Groovy\t1798413373911\tRejecting someone's negative influence and refusing to be dragged down by their bad energy.\tSolutions\t186\n" +
+        "Carolina\tHarry Styles\tRomantic;Happy;Energetic\twrong\tHappy;Groovy;Romantic\t1798413136757\tEnchantment with a captivating woman who felt like home despite distance.\tHarry Styles\t190\n" +
+        "Galway Girl\tEd Sheeran\tRomantic;Happy;Energetic\tright\t\t1798413037987\tA joyful night of spontaneous romance and dancing with a charming Irish woman.\t÷ (Deluxe)\t171\n" +
+        "Sideways\tBalu Brigada\tHappy;Energetic\twrong\tBittersweet;Energetic;Romantic\t1798412615862\tFrustration with someone's judgment and desire to move past unresolved tension.\tPortal\t188\n" +
+        "Look For the Good\tJason Mraz\tHappy;Energetic\twrong\tHappy;Groovy\t1798412598708\tFind goodness in everyone and everything, even when hardship makes it seem impossible.\tLook For the Good (Deluxe Edition)\t310\n"
+
+    private fun p14(): String = "She Knows My Heart\tJon Bellion\tRomantic;Happy;Energetic\twrong\tHappy;Calm;Romantic\t1798412407186\tA man celebrates his partner's ability to see him truly and love him anyway.\tScattered Thoughts Vol. 1\t164\n" +
+        "I Don't Cry Like I Used To\tSurfaces\tRomantic;Happy;Groovy\twrong\tHappy;Calm;Romantic\t1798412282769\tFinding peace and joy through deep romantic love and presence with someone.\tGood Morning\t170\n" +
+        "Cinema (feat. Gary Go) (Extended)\tJuice WRLD\tEnergetic;Romantic;Happy\tright\t\t1798412018245\t\tCinema (feat. Gary Go) - EP\t296\n" +
+        "I Need a Minute\tImagine Dragons\tHappy;Energetic\twrong\tBittersweet;Energetic\t1798411961965\tFeeling overwhelmed by judgment and pressure, needing space to find balance.\tImagine Dragons EP\t207\n" +
+        "Don't Ask Cuz I Don't Know\tJon Bellion\tHappy;Energetic\twrong\tHappy;Groovy;Dreamy\t1798411940311\tCelebrating the hustle and dream-chasing while embracing not knowing what comes next.\tTranslations Through Speakers\t196\n" +
+        "When Can I See You Again\tOwl City\tHappy;Energetic\twrong\tHappy;Energetic;Romantic\t1798411867513\tCelebrating a great time with a friend before parting ways, eager for reunion.\tWreck-It Ralph (Original Score)\t218\n" +
+        "Lucid Dream\tOwl City\tEnergetic;Happy\twrong\tHappy;Groovy;Dreamy\t1798411839127\tCelebrating the power of imagination and dreams to transcend reality and discover endless possibilities.\tCinematic\t261\n" +
+        "Subliminal\thalf•alive\tRomantic;Happy;Energetic\twrong\tBittersweet;Energetic;Romantic\t1798411719820\tPleading with someone too afraid of pain to let love in.\tSubliminal - Single\t165\n" +
+        "The Zephyr Song\tRed Hot Chili Peppers\tEnergetic;Happy;Romantic\twrong\tHappy;Groovy;Romantic\t1798411489059\tPlayful, flirtatious invitation to fly away together in perfect weather and live forever.\tBy the Way\t232\n" +
+        "Round And Round\tImagine Dragons\tEnergetic;Happy\twrong\tBittersweet;Groovy\t1798411296417\tFinding purpose and refusing to give up despite feeling lost and trapped in routine.\tNight Visions (Expanded Edition) [Super Deluxe]\t197\n" +
+        "La La La (Everything's Okay)\tLouis The Child\tEnergetic;Happy\twrong\tHappy;Energetic;Dreamy;Focus\t1798411211495\tA warm, playful reassurance that everything is okay, sung as a new big brother greets his baby brother.\tHere For Now\t184\n" +
+        "Safe and Sound\tCapital Cities\tHappy;Romantic;Energetic\twrong\tHappy;Groovy;Romantic\t1798411177844\tA devoted lover promises to lift and protect their partner, so that together they will be safe even if the world falls apart.\tIn A Tidal Wave of Mystery\t193\n" +
+        "Schedules\tSigrid\tRomantic;Happy;Energetic\tright\t\t1798411107150\tA playful, carefree attraction to someone, happy to misbehave and have fun together.\tRaw\t181\n" +
+        "Feeling This\tblink-182\tEnergetic;Happy;Romantic\twrong\tBittersweet;Energetic;Romantic\t1798410482913\tA giddy, reckless night with someone, mixed with fading summer romance and lingering longing.\tblink-182\t173\n" +
+        "Night & Day (feat. Wiz Khalifa , Problem)\tBerner\tEnergetic;Focus\twrong\tGroovy;Focus\t1798410374156\tRappers boast about money, weed and haters, shrugging off critics while getting rich and partying.\tDrugstore Cowboy - Deluxe Edition\t255\n" +
+        "Jet Lag (feat. Young Scooter)\tFuture\tEnergetic;Focus\twrong\tGroovy;Focus\t1798410308531\tBoasting about drug-dealing hustle, spending big, and flexing wealth and status without any jet lag.\tFuture & Juice WRLD Present... WRLD ON DRUGS\t271\n" +
+        "Where U Been?\t2 Chainz\tEnergetic;Focus\tright\t\t1798410036373\tBoastful flex about getting rich and rejecting a woman who didn't stick around.\tB.O.A.T.S. II #METIME\t231\n" +
+        "Don't Go\tBusta Rhymes\tFocus;Groovy\twrong\tCalm;Focus\t1798410022779\tBusta Rhymes boasts he is the best emcee, leaving the game while rivals beg him to stay.\tExtinction Level Event 2: The Wrath of God\t229\n" +
+        "Out The Mud\tJarren Benton\tFocus;Energetic\tright\t\t1798409854117\tA rapper boasts of rising from the streets and rough past to wealth and power.\tYuck Fou\t188\n" +
+        "Godzilla\tJarren Benton\tFocus;Energetic\twrong\tGroovy;Focus\t1798409716284\tBoastful flexing about wealth, women, and dominance, with reckless swagger and aggressive bravado.\tYuck Fou\t216\n" +
+        "Chewbacca\tJarren Benton\tFocus;Energetic\tright\t\t1798409666335\tBoastful flex about money, status, and fearless living, with violent and profane bravado.\tYuck Fou\t181\n" +
+        "Flex (feat. Juice WRLD)\tPolo G\tEnergetic;Focus\tright\t\t1798409657942\tBoastful flexing of wealth, status, and street success, with swagger and unbothered confidence.\tTHE GOAT\t164\n" +
+        "But I'm Bulletproof\tYoung Dolph\tEnergetic;Focus\tright\t\t1798409650623\tBoastful flexing of money, jewelry, women and invincibility, with a playful, reckless swagger.\tBulletproof\t201\n" +
+        "Nuketown (feat. Juice WRLD)\tSki Mask The Slump God\tEnergetic;Focus\tright\t\t1798409644259\tAggressive bravado and boasts about violence, money, and dominance over rivals with a reckless, careless swagger.\tSTOKELEY\t166\n" +
+        "O\tColdplay\tDreamy;Romantic;Bittersweet;Calm\twrong\tBittersweet;Calm;Romantic\t1798409581972\tYearning to be free and to fly with someone, watching birds that come and go while praying for hope.\tGhost Stories\t467\n" +
+        "Holiday House\tBeach House\tDreamy;Bittersweet;Romantic;Calm\twrong\tBittersweet;Calm;Dreamy\t1798409250330\tNostalgic, hazy drive toward a remembered holiday house of friends, love and youth, lost in memory.\tBecome\t306\n" +
+        "Wildflower\tBeach House\tDreamy;Romantic;Bittersweet;Calm\tright\t\t1798408861479\tHazy, surreal devotion to a lover who lives in the singer's head, ending with a declaration of being theirs.\tDepression Cherry\t219\n" +
+        "The Traveller\tBeach House\tBittersweet;Dreamy;Romantic;Energetic\twrong\tCalm;Dreamy;Romantic;Sad\t1798408690679\tA lonely traveller comes home to a cold, listless partner and feels life slipping away.\tThank Your Lucky Stars\t244\n" +
+        "BLAHBLAHBLAH DEMO\tJoji\tRomantic;Dreamy;Bittersweet;Calm\twrong\tCalm;Romantic;Sad\t1798408285216\tWanting closeness with someone despite the world pulling you apart.\tSMITHEREENS\t143\n" +
+        "Garland\tDirty Heads\tRomantic;Dreamy;Calm\twrong\tHappy;Calm;Romantic\t1798408159401\tA hazy, dreamlike night in a garden with a lover who calms and reassures the singer.\tHome | Phantoms of Summer: The Acoustic Sessions\t230\n" +
+        "Fireflies\tOwl City\tHappy;Dreamy;Groovy\tright\t\t1798407998036\tFinding magic and beauty in imagination to escape loneliness and exhaustion.\tOcean Eyes (Deluxe Version)\t228\n" +
+        "untitled\tmxmtoon\tFriendship;Bittersweet;Calm\twrong\tBittersweet;Calm;Romantic;Friendship\t1798407827270\tGrowing apart from someone, feeling lonely, but learning to be okay and getting through it.\tthe masquerade\t183\n" +
+        "Partners In Crime\tThe Strokes\tFriendship;Energetic\twrong\tBittersweet;Energetic\t1798407762953\tFriends heading out together in a restless, absurd night, half-joking about not belonging anywhere.\tComedown Machine\t202\n" +
+        "creep\tmxmtoon\tSad;Romantic;Groovy\tright\t\t1798407404640\tFeeling like a creep who doesn't belong, longing to be special and noticed by someone.\ttrue colors (from Life is Strange)\t211\n" +
+        "Window\tJoji\tRomantic;Sad;Calm\twrong\tCalm;Sad\t1798407341907\tExhausted and numb, the singer longs to sleep forever and escape reality, refusing any cure.\tIn Tongues (Deluxe)\t152\n" +
+        "How Could You Leave Us\tNF\tSad;Groovy\tright\t\t1798407299080\tA child grieves a mother who left them through pill addiction and died, feeling abandoned.\tTherapy Session\t323\n" +
+        "Dirty Harry\tGorillaz\tBittersweet;Calm\twrong\tBittersweet;Groovy\t1798407282430\tA detached, numb figure justifies carrying a gun amid war and poverty, dancing away the horror.\tDemon Days\t224\n" +
+        "She's So Lovely\tBeach House\tSad;Dreamy;Romantic;Calm\tright\t\t1798406945460\tHazy, uneasy fixation on a lovely woman, ending with a cold instruction to stay away.\tThank Your Lucky Stars\t262\n" +
+        "Saturday Night\tBrick + Mortar\tSad;Calm\twrong\tGroovy;Sad\t1798406800887\tA weekend-to-weekend cycle of getting high to escape misery, with prayer going unanswered.\tMeta Meta Etc.\t174\n" +
+        "Self Care\tMac Miller\tSad;Romantic;Calm\twrong\tBittersweet;Groovy;Focus\t1798406553988\tStruggling with mental health and reckless escape, numbing pain with drugs while hoping to be alright.\tSwimming\t345\n" +
+        "Colours Fly\tThe Smile\tSad;Calm\twrong\tBittersweet;Groovy\t1798406329335\tA family strained by change and conflict, ending with a bleak, resigned goodnight.\tCutouts\t296\n" +
+        "Implicit Demand For Proof\ttwenty one pilots\tSad;Calm\twrong\tBittersweet;Groovy\t1798405811933\tA tormented plea to God to strike and destroy him, questioning why divine power is misused.\tTwenty One Pilots\t292\n" +
+        "Sunrise\tColdplay\tCalm;Sad\tright\t\t1798405488119\t\tEveryday Life\t151\n" +
+        "Open The Floodgates\tThe Smile\tSad;Groovy\twrong\tCalm;Sad\t1798405227472\tImpatient demands for painless joy, while pleading to be led out of darkness.\tA Light for Attracting Attention\t269\n" +
+        "Stoned - Bonus Track\tEd Sheeran\tSad;Calm\tright\t\t1798405066320\tFeeling isolated and hopeless while dancing alone, numbed by drugs as friends have moved on.\t-\t197\n" +
+        "The Slip\tThe Smile\tDreamy;Sad;Calm\twrong\tBittersweet;Groovy\t1798404974211\tA person slipping away into darkness and freezing, planning to vanish unseen while the world collapses around them.\tCutouts\t270\n" +
+        "Bluebird\tBeach House\tSad;Dreamy;Calm\twrong\tBittersweet;Calm;Dreamy\t1798404723297\tHazy, surreal longing as scenes and light slip away before they are over.\tDepression Cherry\t235\n" +
+        "Bitter Fuck\tJoji\tRomantic;Sad;Calm\twrong\tCalm;Sad\t1798404473027\tBitter and angry at someone who hurt him, feeling he's become someone worse because of it.\tIn Tongues (Deluxe)\t154\n" +
+        "Daydreaming\tRadiohead\tSad;Calm\twrong\tCalm;Dreamy;Sad\t1798404309134\tDreamers never learn, and by the time the damage is done it is too late, a bleak, ironic servitude.\tA Moon Shaped Pool\t384\n" +
+        "Glimpse of Us\tJoji\tRomantic;Sad;Calm\tright\t\t1798404144217\tStill longing for an ex while with someone new, seeing glimpses of the past in her eyes.\tSMITHEREENS\t233\n" +
+        "Saturn Song\tBeach House\tSad;Dreamy;Calm\tright\t\t1798404122984\tSearching for something real, disillusioned by fake pleasures, feeling alone and cut off.\tB-Sides and Rarities\t273\n" +
+        "The Mother Lode\tThom Yorke\tSad;Calm\twrong\tGroovy;Sad\t1798404062262\tA clown-like man falls hopelessly, feeling hollow, unseen, and doomed to a futile performance.\tTomorrow's Modern Boxes\t367\n" +
+        "feelings are fatal\tmxmtoon\tSad;Calm\twrong\tCalm;Romantic;Sad\t1798403976112\tHiding constant sadness and breaking inside, unable to open up to anyone because feelings feel fatal.\tplum blossom\t125\n" +
+        "Clouds\tImagine Dragons\tBittersweet;Dreamy\twrong\tBittersweet;Groovy\t1798344963956\tPushing through depression and hardship to find change within yourself.\tEvolve - Sessions\t227\n" +
+        "Clouds\tImagine Dragons\tBittersweet;Groovy\tright\t\t1798344956686\tSurrendering pain and finding peace through acceptance and release.\tSpeak To Me\t298\n" +
+        "Hurt Me\tJuice WRLD\tGroovy\twrong\tGroovy;Focus\t1798343074861\tClaiming invulnerability through drugs and refusing to let anyone hurt you.\n" +
+        "wav NEW GIRL\tJuice WRLD\tCalm\twrong\tGroovy;Focus\t1798342967761\tFlexing wealth and power while spiraling through drugs and hollow relationships.\n" +
+        "Doormat\tOliver Tree\tCalm\twrong\tBittersweet;Calm;Romantic\t1798342835230\tBreaking free from mistreatment and reclaiming power after abuse.\n" +
+        "No Trespassing\tJuice WRLD\tEnergetic\twrong\tBittersweet;Groovy\t1798342612287\tSeeking escape and privacy while battling addiction and inner demons.\n" +
+        "Obituary\tCarpenter Brut\tGroovy\twrong\tGroovy;Focus\t1798342474562\n" +
+        "Fire In My Lungs\tJuice WRLD\tGroovy\twrong\tBittersweet;Groovy\t1798342418835\tFighting inner demons through substance use while pushing through adversity.\n" +
+        "Out My Face\tJuice WRLD\tGroovy;Sad\twrong\tGroovy;Romantic;Sad\t1798342343225\tPushing away negative people while asserting confidence in one's own path.\n" +
+        "our painted family (from Clair Obscur- Expedition 33)\tFantastikku\tCalm\twrong\tCalm;Sad\t1798342168535\n" +
+        "23\tNoah Kahan\tCalm\twrong\tCalm;Romantic;Sad\t1798342142446\tHaunted by a past lover, unable to move on despite desperate attempts to escape the memory.\n" +
+        "Tonight (feat. Valee) [v2]\tJuice WRLD\tEnergetic\twrong\tGroovy;Sad\t1798341999523\tFeeling disconnected from yourself, torn between bravado and inner pain.\n" +
+        "Rental (v1)\tJuice WRLD\tEnergetic\twrong\tBittersweet;Groovy;Focus\t1798341749816\tEmotionally guarded pursuit of pleasure and success despite pain and addiction.\n" +
+        "Thunder\tImagine Dragons\tEnergetic\twrong\tHappy;Energetic;Focus\t1798341546569\tRising from underdog to achieving your dreams despite others' mockery.\n" +
+        "Overnight Celebrity (feat Miri Ben-Ari)\tTwista\tEnergetic\twrong\tGroovy;Focus\t1798341505311\tA playboy boasts he can make an attractive woman famous through charm, money, and connections.\n" +
+        "Destiny\tImagine Dragons\tGroovy\twrong\tBittersweet;Groovy\t1798341446175\tTaking control of your life and creating your own path forward.\n" +
+        "Crazy\tNothing But Thieves\tGroovy\twrong\tGroovy;Romantic;Sad\t1798341192692\tReflecting on a past mental or emotional breakdown with dark irony and defiant acceptance.\n" +
+        "FATHER FIGURE\tJon Bellion\tEnergetic\twrong\tBittersweet;Energetic\t1798341010233\tRejecting a failed father figure while vowing to be better for the next generation.\n" +
+        "Listerine\tHippo Campus\tGroovy\twrong\tGroovy;Romantic;Sad\t1798340987597\tBeing emotionally trapped and corrupted by someone you can't leave.\n" +
+        "Doubting Me\tJuice WRLD\tEnergetic\twrong\tBittersweet;Groovy\t1798340845120\n" +
+        "Turbo Penguin\tNitro Fun\tEnergetic\twrong\tHappy;Energetic;Focus\t1798340519916\n" +
+        "Mr. Heartbreak (v2)\tJuice WRLD\tEnergetic\twrong\tBittersweet;Energetic;Romantic\t1798340513104\tA man numbs heartbreak and betrayal through substance abuse and emotional distance.\n" +
+        "Vignette\ttwenty one pilots\tEnergetic\twrong\tBittersweet;Energetic\t1798340397654\tWatching someone's mental unraveling while refusing to admit it's happening.\n" +
+        "Hollow Life\tCoast Modern\tBittersweet;Energetic\twrong\tBittersweet;Energetic;Romantic\t1798340278746\tRejecting superficiality and chasing something more meaningful than a hollow existence.\n" +
+        "Roaring 20s\tPanic! At the Disco\tEnergetic\twrong\tBittersweet;Energetic\t1798340112342\n" +
+        "Rose Petals\tJuice WRLD\tCalm\twrong\tBittersweet;Groovy\t1798339804130\tRising from hardship to claim dominance and success despite being underestimated.\n" +
+        "Noctournal Rainbows\tHopsin\tEnergetic\twrong\tEnergetic;Focus\t1798339693454\tQuestioning society's control while asserting individuality through self-discipline and hard work.\n"
+
+    private fun p15(): String = "Doesn't Make You Right\tDirty Heads\tEnergetic\twrong\tHappy;Calm\t1798339537507\tStanding firm against judgment and bullying, being yourself matters more than proving critics wrong.\n" +
+        "How Am I Not Myself\tBad Suns\tEnergetic\twrong\tBittersweet;Energetic\t1798339499543\tQuestioning one's sense of self while trapped in cycles, but determined to break free.\n" +
+        "(Jibberish Jungle) The Darktoon Chase\tChristophe Héral, Billy Martin\tEnergetic\twrong\tHappy;Groovy;Focus\t1798339102138\n" +
+        "In My Head\tJuice WRLD\tEnergetic\twrong\tGroovy;Sad\t1798339081087\tTrapped by past trauma and mental anguish, seeking escape through substances.\n" +
+        "I've Just Begun\tImagine Dragons\tGroovy\twrong\tBittersweet;Groovy\t1798338827709\tStarting a relentless push forward with unwavering commitment and unstoppable momentum.\n" +
+        "Yo-yo\tJuice WRLD\tEnergetic\twrong\tGroovy;Focus\t1798338617053\tHigh and reckless, flaunting wealth while spiraling into dark thoughts and aggression.\n" +
+        "Anxiety\tJuice WRLD\tBittersweet\twrong\tBittersweet;Groovy;Romantic\t1798338519206\tAcknowledging pain while finding strength and purpose beyond material success.\n" +
+        "Black & Blue\tMiike Snow\tBittersweet\twrong\tBittersweet;Groovy\t1798338389447\tExhausted by recurring confusion and emotional pain in a cyclical relationship.\n" +
+        "All 4 Nothing (I'm So In Love)\tLauv\tBittersweet;Romantic\twrong\tBittersweet;Groovy;Romantic\t1798337944257\tCelebrating deep love and commitment to someone who changed everything.\n" +
+        "Silly Girl\tchloe moriondo\tSad\twrong\tCalm;Romantic;Sad\t1798337855850\tA girl realizes her idealized crush doesn't see her, she made him perfect in her mind.\n" +
+        "daisies\tguardin\tBittersweet\twrong\tBittersweet;Groovy\t1798337814898\tStruggling with pain and intrusive thoughts but refusing to give up or lose yourself.\n" +
+        "Cigarette Daydreams\tCage the Elephant\tBittersweet\twrong\tBittersweet;Groovy;Romantic\t1798337599112\tRemembering a fleeting, bittersweet romance and the yearning that remains.\n" +
+        "Whatever\tJuice WRLD\tBittersweet;Romantic\twrong\tGroovy;Romantic;Sad\t1798337505269\tFlexing wealth, drugs, and control with relentless confidence and bravado.\n" +
+        "Backbone\tDROELOE\tBittersweet\twrong\tEnergetic;Focus\t1798337272645\tPushing through despair and weakness to find inner strength and stand tall.\n" +
+        "SAD!\tXXXTENTACION\tSad\twrong\tGroovy;Romantic;Sad\t1798337138199\tDrowning in heartbreak and unable to let go of someone who left.\n" +
+        "first\tmxmtoon\tBittersweet\twrong\tBittersweet;Calm;Romantic\t1798337104351\tLooking back fondly on a ended relationship, grateful despite the pain.\n" +
+        "Fog\tRadiohead\tBittersweet\twrong\tGroovy;Sad\t1798336687328\tWatching childhood innocence fade into darkness and irreversible damage.\n" +
+        "Banana Bread\tCavetown\tSad\twrong\tCalm;Sad\t1798336413916\tStruggling with deep self-doubt while loving someone you feel unworthy of.\n" +
+        "Archipelago\tMiike Snow\tBittersweet\twrong\tBittersweet;Groovy;Dreamy\t1798336351148\tEscaping into surreal imagery to process grief, internal turmoil, and loss.\n" +
+        "All Alright\tFun.\tBittersweet\twrong\tBittersweet;Groovy\t1798336276694\tLearning to accept loss and mistakes while finding comfort in someone who stayed.\n" +
+        "Church\tColdplay\tBittersweet\twrong\tBittersweet;Groovy;Romantic\t1798336020054\tFinding solace and worship in a person who heals emotional pain.\n" +
+        "Adam, Check Please\tOwl City\tHappy;Groovy;Focus\twrong\tHappy;Groovy\t1798335920875\tLooking back fondly on a first job that taught humility, work ethic, and the joy of helping others.\n" +
+        "World Map\tRémi Gazel & VA\tHappy\twrong\tHappy;Groovy;Dreamy;Focus\t1798335889724\n" +
+        "Cinematic\tOwl City\tHappy\twrong\tHappy;Groovy;Focus\t1798335856337\tLife is your starring role, chase your dreams with passion and be yourself.\n" +
+        "Dreams and Disasters\tOwl City\tHappy;Energetic;Romantic\twrong\tHappy;Energetic;Focus;Romantic\t1798335642109\tChasing thrills and pushing forward to feel truly alive\n" +
+        "Bubbly\tColbie Caillat\tHappy\twrong\tHappy;Calm;Romantic\t1798335527314\tCelebrating the warm, effortless joy of being in love with someone.\n" +
+        "Big White Bed\tAJR\tHappy\twrong\tBittersweet;Calm;Romantic\t1798335505039\tTender devotion and domestic bliss with someone you deeply love.\n" +
+        "The Lotto\tIngrid Michaelson, AJR\tHappy\twrong\tHappy;Groovy\t1798335452456\n" +
+        "Cloud Nine\tOwl City\tHappy\twrong\tHappy;Groovy;Romantic\t1798335394428\tBeing in love lifts you above life's troubles, making everything magical.\n" +
+        "Dance No More\tHarry Styles\tHappy\twrong\tBittersweet;Groovy\t1798335353699\tLetting loose and dancing freely with friends, feeling the joy of music.\n" +
+        "Arctic Tundra (v3)\tJuice WRLD\tBittersweet;Energetic;Focus\twrong\tEnergetic;Focus\t1798335223654\tFlexing wealth, status, and sexual conquest with unflinching arrogance.\n" +
+        "Barcelona\tEd Sheeran\tHappy;Romantic;Energetic\twrong\tHappy;Groovy;Romantic\t1798334193598\tDancing and falling in love on a magical night away in Barcelona.\n" +
+        "Again & Again\tOliver Tree\tEnergetic;Happy\twrong\tBittersweet;Energetic\t1798334160558\tPush through repeated failures and keep moving forward despite doubt.\n" +
+        "Techno Fan\tThe Wombats\tHappy;Energetic\twrong\tBittersweet;Energetic;Romantic\t1798334111151\tSurrendering to a night out, finding joy in unexpected places and people.\n" +
+        "Sunshine\tOneRepublic\tHappy;Energetic\tright\t\t1798331259417\tFinding joy and making the most of life despite its chaos and struggles.\n" +
+        "Pistol Whip\tImagine Dragons\tEnergetic;Happy\twrong\tBittersweet;Energetic\t1798330113279\tStanding up against deception and emotional pain with aggressive determination.\n" +
+        "Budapest\tGeorge Ezra\tRomantic;Happy;Groovy\twrong\tBittersweet;Calm;Romantic\t1798329950944\tWilling to give up everything for the person you love.\n" +
+        "Alligator Sky (feat. Shawn Chrystopher)\tOwl City\tEnergetic;Happy\twrong\tHappy;Energetic;Dreamy;Focus\t1798329919467\tTranscending reality through imagination and boundless optimism.\n" +
+        "Verge (feat Aloe Blacc)\tOwl City\tHappy;Energetic\twrong\tHappy;Energetic;Focus\t1798329750781\tStanding at life's threshold with confidence, ready to seize the moment and commit to your best self.\n" +
+        "Semi Pro\tHippo Campus\tHappy;Energetic\twrong\tBittersweet;Groovy\t1798329714654\tBreaking free from past mistakes and embracing self-improvement with swagger.\n"
 }

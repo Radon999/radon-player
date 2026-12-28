@@ -374,6 +374,7 @@ val CHANGELOG: String = listOf(
     "",
     "- **Fixed: nothing on Discord after starting the PC app.** The part that talks to Discord looked at its switch a moment before the app had read it, took it for off, and slept for five minutes: your music showed only then, or when you pressed Refresh. It shows within seconds now. (Since 9.0; the phone app doesn't start that way and wasn't affected.)",
     "- **A problem in putting together what Discord shows is written down** in Settings › Problems, not passed over in silence.",
+    "- **182 newer mood examples come with the app:** the scan learns from them, and two songs of one name each have their own. Your own count under Your mood examples goes back to 0 by itself, as they are in the app now.",
     "",
     "## 9.1.7: The right covers on Discord, a song menu fully your own, and songs into several playlists at once (Android, Windows and Linux)",
     "",

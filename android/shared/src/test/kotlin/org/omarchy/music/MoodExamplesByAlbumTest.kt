@@ -44,18 +44,28 @@ class MoodExamplesByAlbumTest {
     @Test fun everyExampleThatComesWithTheAppIsStillFound() {
         val all = r.all(MoodExamplesShipped.TEXT)
         val l = MoodExampleRules.Lookup(all)
+        // (from 9.1.8 some were made on one album's copy: those are found on their album, and only there or on a copy of that length)
+        val byAlbum = all.filter { !it.anyCopy }.map { it.song }.toSet()
+        assertTrue(byAlbum.size >= 100)
         for (e in all) {
-            assertTrue(e.anyCopy)
-            assertEquals(e.title, e, l.find(e.title, e.artist, "Whatever Album", 123.0))
-            assertEquals(e.title, e, l.find(e.title, e.artist, "", 0.0))
+            if (!e.anyCopy) assertEquals(e.title, e, l.find(e.title, e.artist, e.album, e.length.toDouble()))
+            else if (e.song !in byAlbum) {
+                assertEquals(e.title, e, l.find(e.title, e.artist, "Whatever Album", 123.0))
+                assertEquals(e.title, e, l.find(e.title, e.artist, "", 0.0))
+            }
         }
+        // the owner's two Clouds: each its own moods
+        assertEquals(listOf("Bittersweet", "Groovy"), l.find("Clouds", "Imagine Dragons", "Evolve - Sessions", 227.0)!!.should)
+        assertTrue(l.find("Clouds", "Imagine Dragons", "Speak To Me", 298.0)!!.right)
         // and written again, each line is what it was
         assertEquals(all, r.all(r.add("", all)))
-        assertEquals(all.size, r.current(all).size)
+        val plain = all.filter { it.anyCopy }
+        assertEquals("a song's example for any copy gives way to a newer one made on an album", emptyList<String>(),
+            all.filter { it !in r.current(all) && (!it.anyCopy || all.none { o -> !o.anyCopy && o.song == it.song && o.at >= it.at }) }.map { it.title })
         // re-marking every one of them on its album loses none
-        val again = r.add(r.add("", all), all.map { r.of(Track("x", title = it.title, artist = it.artist, album = "Album", duration = 100.0), listOf("Calm"), true, at = Long.MAX_VALUE) })
-        assertEquals(all.map { it.key }.toSet(), r.all(again).filter { it.anyCopy }.map { it.key }.toSet())
-        assertEquals(all.size, r.current(r.all(again)).size)
+        val again = r.add(r.add("", plain), plain.map { r.of(Track("x", title = it.title, artist = it.artist, album = "Album", duration = 100.0), listOf("Calm"), true, at = Long.MAX_VALUE) })
+        assertEquals(plain.map { it.key }.toSet(), r.all(again).filter { it.anyCopy }.map { it.key }.toSet())
+        assertEquals(plain.size, r.current(r.all(again)).size)
     }
 
     @Test fun theSameRecordingElsewhereIsTheSameSong() {
