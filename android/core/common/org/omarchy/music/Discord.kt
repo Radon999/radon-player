@@ -30,6 +30,11 @@ object Discord {
     private const val DOWNLOAD = "https://github.com/Radon999/radon-player/releases/latest"
     private var onNow by mutableStateOf(false)
     val on: Boolean get() = onNow
+    /** The same for its own thread. (9.1.8) The PC starts all this while its window is being put together, and what is
+     *  written to the screen's state then isn't seen by other threads until that is done: the thread's first look said
+     *  "off", and it slept five minutes, with nothing on Discord until then or Refresh. */
+    @Volatile internal var awake = false
+        private set
     /** For Settings: "" (not tried yet), "on", or why not. */
     var status by mutableStateOf("")
         private set
@@ -66,7 +71,7 @@ object Discord {
     fun init() {
         if (started) return
         started = true
-        onNow = Prefs.on("discord", DiscordLink.DEFAULT_ON)
+        awake = Prefs.on("discord", DiscordLink.DEFAULT_ON); onNow = awake
         idNow = Prefs.text(APP_ID_KEY).trim()
         kindNow = Prefs.text(KIND_KEY, LISTEN).takeIf { it in KINDS } ?: LISTEN
         thread = Thread({ run() }, "discord").apply { isDaemon = true; start() }
@@ -74,7 +79,7 @@ object Discord {
     private var thread: Thread? = null
 
     /** (turned on: looked at now, not at the thread's next look) */
-    fun setOn(v: Boolean) { onNow = v; Prefs.set("discord", v); status = ""; runCatching { thread?.interrupt() } }
+    fun setOn(v: Boolean) { awake = v; onNow = v; Prefs.set("discord", v); status = ""; runCatching { thread?.interrupt() } }
 
     /** (8.4.46, the owner's: "a refresh button for Discord… that would do something similar to what restarting the
      *  phone did") The song sent again at once, with the kind and the full activity tried again. The connection is
@@ -164,7 +169,7 @@ object Discord {
      *  every Discord takes (no buttons, links or the newer fields), for when it refused the full one. */
     private fun wanted(basic: Boolean, unlessKey: String? = null): Pair<JsonObject?, String> {
         val t = Music.current()
-        if (!on || t == null || Music.paused) return null to ""
+        if (!awake || t == null || Music.paused) return null to ""
         val start = System.currentTimeMillis() - (Music.position * 1000).toLong()
         // (9.0, the owner's: the app used a lot of battery) asked every look, the whole of what Discord is shown was
         // put together to tell whether anything had changed. The few things that tell it are looked at first now, and
@@ -257,10 +262,10 @@ object Discord {
             try {
                 // (9.0, the owner's: "check every 5 seconds instead of 1.5") while playing it looked every 1.5 seconds; a new
                 // song, a pause or a seek shows on Discord up to five seconds later now
-                Thread.sleep(when { on && !runCatching { Music.paused }.getOrDefault(true) -> 5000; on -> maxOf(DiscordLink.IDLE_MS, 5000L); else -> 5 * 60_000L })   // (off: asleep; turning it on wakes this at once)
+                Thread.sleep(when { awake && !runCatching { Music.paused }.getOrDefault(true) -> 5000; awake -> maxOf(DiscordLink.IDLE_MS, 5000L); else -> 5 * 60_000L })   // (off: asleep; turning it on wakes this at once)
             } catch (_: InterruptedException) {}   // the switch was turned: now
             if (redo) { redo = false; close() }   // a new application ID: a new handshake
-            var (want, key) = runCatching { wanted(plain, unlessKey = sentKey) }.getOrElse { null to "" }
+            var (want, key) = runCatching { wanted(plain, unlessKey = sentKey) }.getOrElse { log(RuntimeException("what to show couldn't be put together: $it", it)); null to "" }
             // Sent again every half minute while playing even if nothing changed: a Discord that restarted (or a lost
             // connection) is found and shown the song again, not only at the next song
             val stale = want != null && System.currentTimeMillis() - last > 30_000

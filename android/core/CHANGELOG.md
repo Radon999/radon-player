@@ -2,6 +2,11 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 9.1.8: Discord shows your music right after the PC app starts (Android, Windows and Linux)
+
+- **Fixed: nothing on Discord after starting the PC app.** The part that talks to Discord looked at its switch a moment before the app had read it, took it for off, and slept for five minutes: your music showed only then, or when you pressed Refresh. It shows within seconds now. (Since 9.0; the phone app doesn't start that way and wasn't affected.)
+- **A problem in putting together what Discord shows is written down** in Settings › Problems, not passed over in silence.
+
 ## 9.1.7: The right covers on Discord, a song menu fully your own, and songs into several playlists at once (Android, Windows and Linux)
 
 - **Sessions and demos show their album's cover on Discord:** a song on "Smoke + Mirrors - Sessions" wasn't found online, though "Smoke + Mirrors" is on Deezer. The app now looks for the album by name: the very same one first, then without "Sessions", "Demos", "Unreleased", "Outtakes" and the like, on Deezer and then on Genius. If it finds several, the one that looks like the cover in your file is used. With nothing found, Radon Player's icon shows. Your albums' names and your stats aren't changed: sessions stay an album of their own.

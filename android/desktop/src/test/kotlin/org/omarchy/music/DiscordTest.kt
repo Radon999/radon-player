@@ -13,6 +13,20 @@ class DiscordTest {
         assertEquals("not played yet: the title alone", "Halo", Discord.details("Halo", 0))
     }
 
+    /** (9.1.8) The PC starts it while the window is being put together: its thread knows it's on all the same, and doesn't sleep. */
+    @Test fun itsThreadSeesItIsOnWhileTheWindowIsMade() {
+        Harness.ctx
+        val was = Harness.ui { Discord.on }
+        fun seen(): Pair<Boolean, Boolean> { var r = false to false; Thread { r = Discord.awake to Discord.on }.apply { start(); join() }; return r }
+        try {
+            Harness.ui { Discord.setOn(false) }
+            val window = androidx.compose.runtime.snapshots.Snapshot.takeMutableSnapshot()
+            window.enter { Discord.setOn(true); assertEquals("its own thread sees it; the screen's state isn't there yet", true to false, seen()) }
+            window.apply(); window.dispose()
+            assertEquals(true to true, seen())
+        } finally { Harness.ui { Discord.setOn(was) } }
+    }
+
     @Test fun theArtistIsBetweenTheTitleAndThePlaysAndTheDjIsFirst() {
         assertEquals("Halo - Beyoncé - 12 plays", Discord.details("Halo", 12, "Beyoncé"))
         assertEquals("Halo - Beyoncé", Discord.details("Halo", 0, "Beyoncé"))
