@@ -1,1 +1,2 @@
-9.1.8
+6.2.5
+The install-over build: the real apps with this version, kept with the run, not released (see .github/workflows/candidate.yml).
