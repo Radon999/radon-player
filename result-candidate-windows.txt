@@ -1,19 +1,12 @@
-commit 33ed9ba6002b6341d7b354e2c6b7702c8f354274 · run 52197064740 · Mon Dec 28 00:52:24 UTC 2026
-PC INSTALL-OVER: made, Radon Player-9.1.6.msi, 223M
+commit 2c9bbb6dbba93c64faacd1128b997d3bc7ca3b64 · run 52198654223 · Mon Dec 28 01:03:20 UTC 2026
+PC INSTALL-OVER: made, Radon Player-6.2.5.msi, 223M
 BRINGS: ffmpeg.exe mpv.exe radon-media.exe 
-DOWNLOAD: https://github.com/Radon999/radon-player/actions/runs/52197064740/artifacts/18011526988
+DOWNLOAD: https://github.com/Radon999/radon-player/actions/runs/52198654223/artifacts/18011816375
 --- errors
-e: The daemon has terminated unexpectedly on startup attempt #1 with error code: 0. The daemon process output:
-    1. Kotlin compile daemon is ready
-
-> Task :ui-common:assembleDesktopMainResources
-> Task :ui-common:desktopProcessResources
-> Task :desktop:assembleMainResources
-> Task :desktop:writeBuildInfo
 --- the end of the log
 > Task :desktop:jar
 > Task :desktop:packageMsi
-The distribution is written to D:\a\radon-player\radon-player\android\desktop\build\compose\binaries\main\msi\Radon Player-9.1.6.msi
+The distribution is written to D:\a\radon-player\radon-player\android\desktop\build\compose\binaries\main\msi\Radon Player-6.2.5.msi
 
 Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
 
@@ -21,5 +14,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 6m 57s
+BUILD SUCCESSFUL in 4m 48s
 18 actionable tasks: 18 executed
