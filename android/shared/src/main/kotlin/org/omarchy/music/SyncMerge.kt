@@ -8,6 +8,8 @@ import kotlinx.serialization.json.JsonPrimitive
 
 /** The files that hold a sign-in: never in a backup, a sync or Android's own backup (the app's backup_rules.xml). */
 object SignInFiles {
+    /** The AI key and the sign-ins pasted on the PC ([BackupMerge.isSignIn]), apart from the other switches: Prefs. */
+    const val PREFS = "sign-ins"
     val ALL = listOf("tidal.json", "spotify.json", "soundcloud.json", "lastfm.json", "apple-token.json", "remote.json", DiscordWebClient.FILE)
 }
 
@@ -119,7 +121,7 @@ object SyncRules {
      *  device's pairing, imported histories (big, and imported per device or brought by a backup), caches. */
     val NOT_FILES = listOf("library.json", "missing.json", "remote.json", "remote-tokens.json", "spotify-history.json",
         "apple-history.json", "deezer-history.json", "youtube-history.json", "tidal-history.json", "new-releases.json",
-        "scrobbles.json", "stats.json", "tidal-matches.json") + SignInFiles.ALL
+        "scrobbles.json", "stats.json", "tidal-matches.json") + SignInFiles.ALL + "${SignInFiles.PREFS}.json"
 
     /** state.json's settings that sync: how lists are sorted and shown, the looks, the DJ's "new songs too", tabs you put
      *  releases in, what you kept apart or told never to show again, pins, and the equalizer's presets and outputs. */

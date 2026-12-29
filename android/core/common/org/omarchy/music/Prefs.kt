@@ -6,15 +6,31 @@ import androidx.compose.runtime.mutableStateMapOf
  *  turn them on (but the ones in ON_AT_FIRST: the sound ones, and Smart transitions). Read in Compose, a change shows straight away. */
 object Prefs {
     private var store: PrefsStore? = null
+    private var signIns: PrefsStore? = null
     private val values = mutableStateMapOf<String, Any>()
 
     fun init(ctx: Ctx) {
         if (store != null) return
-        store = PrefsStore(ctx, "radon-2").also { values.putAll(it.load()) }
+        val main = PrefsStore(ctx, "radon-2"); val own = PrefsStore(ctx, SignInFiles.PREFS)
+        values.putAll(open(main, own))
+        store = main; signIns = own
         // (Loudness compensation starts off. Until 5.3 a line here switched it on for anyone who had settings but had never
         // set it, to keep it for those who'd had it from the start: it also caught every new install at its second
         // start. Everyone who had it from the start has had it written down long since.)
     }
+
+    /** (9.1.11, the owner's: "make sure that the API key for AI does not get saved in backups") The AI key and the
+     *  pages' sign-ins are in a file of their own, which Android's own backup leaves out (backup_rules.xml): in with the
+     *  switches, they went along with them. The ones there from before are moved: written in their own file first, only
+     *  then taken out of the other. All of both, back. */
+    internal fun open(main: PrefsStore, own: PrefsStore): Map<String, Any> {
+        val all = main.load(); val mine = own.load()
+        for ((k, v) in all) if (BackupMerge.isSignIn(k)) {
+            if (k in mine || own.putNow(k, v)) main.remove(k)
+        }
+        return all + mine
+    }
+    private fun put(key: String, v: Any) { (if (BackupMerge.isSignIn(key)) signIns else store)?.put(key, v) }
 
     /** Switches on from the start (until you turn them off), so a new install sounds its best without a look at
      *  Settings: Clip guard, Smooth distortion on loud songs, Dither, HQ resampling, Detail. (Loudness compensation
@@ -22,17 +38,17 @@ object Prefs {
     private val ON_AT_FIRST get() = setOf(CLIP_GUARD, SMOOTH_PEAKS, DITHER, HQ_RESAMPLE, DETAIL, BP_AUTO, SMART_TRANSITIONS)   // (Smart transitions: 6.2.1)
 
     fun on(key: String, default: Boolean = false): Boolean = values[key] as? Boolean ?: (default || key in ON_AT_FIRST)
-    fun set(key: String, on: Boolean) { values[key] = on; store?.put(key, on) }
+    fun set(key: String, on: Boolean) { values[key] = on; put(key, on) }
     fun num(key: String, default: Float): Float = (values[key] as? Float) ?: default
-    fun setNum(key: String, v: Float) { values[key] = v; store?.put(key, v) }
+    fun setNum(key: String, v: Float) { values[key] = v; put(key, v) }
     fun text(key: String, default: String = ""): String = values[key] as? String ?: default
-    fun setText(key: String, v: String) { values[key] = v; store?.put(key, v) }
+    fun setText(key: String, v: String) { values[key] = v; put(key, v) }
     fun all(): Map<String, Any> = values.toMap()
     fun restore(m: Map<String, Any?>) {
         for ((k, v) in m) when (v) {
-            is Boolean -> { values[k] = v; store?.put(k, v) }
-            is Number -> { values[k] = v.toFloat(); store?.put(k, v.toFloat()) }
-            is String -> { values[k] = v; store?.put(k, v) }
+            is Boolean -> { values[k] = v; put(k, v) }
+            is Number -> { values[k] = v.toFloat(); put(k, v.toFloat()) }
+            is String -> { values[k] = v; put(k, v) }
         }
     }
 

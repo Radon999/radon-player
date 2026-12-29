@@ -211,8 +211,11 @@ class PrefsStore(ctx: Ctx, name: String) {
 
     /** One at a time: two threads saving a switch at the same moment wrote the same temporary file, and one of them
      *  failed (or the file was left half written). The file always has the newest of every value. */
-    @Synchronized fun put(key: String, v: Any) {
-        values[key] = v
+    @Synchronized fun put(key: String, v: Any) { values[key] = v; write() }
+    /** Whether it was written. */
+    fun putNow(key: String, v: Any): Boolean = runCatching { put(key, v) }.isSuccess
+    @Synchronized fun remove(key: String) { if (values.remove(key) != null) write() }
+    private fun write() {
         val o = kotlinx.serialization.json.JsonObject(values.mapValues { (_, x) ->
             when (x) { is Boolean -> kotlinx.serialization.json.JsonPrimitive(x); is Number -> kotlinx.serialization.json.JsonPrimitive(x)
                 else -> kotlinx.serialization.json.JsonPrimitive(x.toString()) }

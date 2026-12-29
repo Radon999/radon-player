@@ -8,5 +8,6 @@
     <exclude domain="file" path="apple-token.json" />
     <exclude domain="file" path="remote.json" />
     <exclude domain="file" path="discord-sign-in.json" />
+    <exclude domain="sharedpref" path="sign-ins.xml" />
     <exclude domain="root" path="app_webview" />
 </full-backup-content>

@@ -275,11 +275,13 @@ fun imageWithAuth(ctx: Ctx, url: String, auth: String): Any =
 class PrefsStore(ctx: Ctx, name: String) {
     private val sp = ctx.getSharedPreferences(name, android.content.Context.MODE_PRIVATE)
     fun load(): Map<String, Any> = sp.all.filterValues { it != null }.mapValues { it.value!! }
-    fun put(key: String, v: Any) {
-        val e = sp.edit()
-        when (v) { is Boolean -> e.putBoolean(key, v); is Float -> e.putFloat(key, v); is String -> e.putString(key, v) }
-        e.apply()
+    private fun edit(key: String, v: Any) = sp.edit().apply {
+        when (v) { is Boolean -> putBoolean(key, v); is Float -> putFloat(key, v); is String -> putString(key, v) }
     }
+    fun put(key: String, v: Any) { edit(key, v).apply() }
+    /** Written before this returns: whether it was. */
+    fun putNow(key: String, v: Any): Boolean = edit(key, v).commit()
+    fun remove(key: String) { sp.edit().remove(key).apply() }
 }
 
 /** The bits of a PCM encoding (media3's C.ENCODING_PCM_…). */

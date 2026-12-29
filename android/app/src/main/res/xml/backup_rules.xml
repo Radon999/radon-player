@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Android's own backup (Google's), Android 12 on: all as before, but the sign-ins (9.1.11): they stay on this phone, as
-     they stay out of the app's own backups. app_webview: the cookies of YouTube Music, Apple Music and Deezer. Moving
+     they stay out of the app's own backups. sign-ins.xml: the AI key; app_webview: the cookies of YouTube Music, Apple Music and Deezer. Moving
      straight to a new phone brings them along, all but Discord's (its key is renewed: two phones can't share one). -->
 <data-extraction-rules>
     <cloud-backup>
@@ -11,6 +11,7 @@
         <exclude domain="file" path="apple-token.json" />
         <exclude domain="file" path="remote.json" />
         <exclude domain="file" path="discord-sign-in.json" />
+        <exclude domain="sharedpref" path="sign-ins.xml" />
         <exclude domain="root" path="app_webview" />
     </cloud-backup>
     <device-transfer>
