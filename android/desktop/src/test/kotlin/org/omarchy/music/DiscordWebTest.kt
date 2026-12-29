@@ -54,6 +54,7 @@ class DiscordWebTest {
                 approved = true
                 waitUntil("signed in, by itself", 15000) { has("Signed in as listener") }
                 assertFalse("its window is gone", has("ABCD-EFGH"))
+                waitForIdle(); Thread.sleep(500); waitForIdle()   // (its window has faded away)
                 picture("shown-discord-signed.png")
             }
             assertTrue(DiscordWeb.ready)

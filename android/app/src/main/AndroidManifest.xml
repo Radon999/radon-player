@@ -53,6 +53,8 @@
         android:roundIcon="@drawable/ic_launcher"
         android:theme="@style/Theme.OmarchyMusic"
         android:networkSecurityConfig="@xml/network_security"
+        android:dataExtractionRules="@xml/backup_rules"
+        android:fullBackupContent="@xml/backup_rules_old"
         android:requestLegacyExternalStorage="true"
         android:supportsRtl="true">
 

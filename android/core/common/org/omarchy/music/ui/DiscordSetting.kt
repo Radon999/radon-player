@@ -96,7 +96,7 @@ private fun DiscordSignInDialog(close: () -> Unit) {
                     code != null -> {
                         Text("On Discord's page, check that this is the code, then approve it:", style = T.sub)
                         Text(code.user, style = T.title, color = C.accent, modifier = Modifier.padding(vertical = 10.dp))
-                        Text("Then come back here. This closes by itself once you've approved it.", style = T.sub)
+                        Text("Then come back here. This closes by itself once you've approved it.\n\nNever approve a code someone else sends you, and only type your password on a page whose address is discord.com.", style = T.sub)
                         Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.End) {
                             Pill("Copy the code", quiet = true) { clip.setText(AnnotatedString(code.user)); Music.toast("Code copied") }
                         }

@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The same, up to Android 11 (backup_rules.xml is the newer one's). -->
+<full-backup-content><exclude domain="file" path="discord-sign-in.json" /></full-backup-content>
