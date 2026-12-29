@@ -114,7 +114,8 @@ object SyncRules {
      *  device's pairing, imported histories (big, and imported per device or brought by a backup), caches. */
     val NOT_FILES = listOf("library.json", "missing.json", "remote.json", "remote-tokens.json", "spotify-history.json",
         "apple-history.json", "deezer-history.json", "youtube-history.json", "tidal-history.json", "new-releases.json",
-        "tidal.json", "spotify.json", "lastfm.json", "apple-token.json", "scrobbles.json", "stats.json", "tidal-matches.json")
+        "tidal.json", "spotify.json", "lastfm.json", "apple-token.json", "scrobbles.json", "stats.json", "tidal-matches.json",
+        DiscordWebClient.FILE)
 
     /** state.json's settings that sync: how lists are sorted and shown, the looks, the DJ's "new songs too", tabs you put
      *  releases in, what you kept apart or told never to show again, pins, and the equalizer's presets and outputs. */

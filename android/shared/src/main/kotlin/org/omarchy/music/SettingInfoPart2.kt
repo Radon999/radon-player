@@ -317,7 +317,11 @@ Off to begin with. Each device has its own switch: it is not synced and not put 
 
         "Discord" to Info("""Shows the song you are playing on your Discord profile, the way Spotify does: the song's title and artist, its cover, and how many times you have played it. When the DJ put the song on, it says so. It is cleared when you pause or stop.
 
-It works through the Discord app on this device. Nothing is sent anywhere else, and Radon Player never asks for your Discord password. Off to begin with, and each device has its own switch.
+It works without signing in: your songs go through the Discord app on this device, and show while it is running. Off to begin with on the phone, on to begin with on the PC, and each device has its own switch.
+
+Always show (optional): sign in to Discord only if you want your songs to show even when the Discord app is closed. You sign in once, on Discord's own page, by approving a short code the app shows you; Radon Player never sees your password. Your songs then go straight to Discord, so it needs the internet, and pausing takes them away. Discord's page also mentions your friends list, because Discord has no smaller permission for this: Radon Player only sends the song and reads your name. Discord doesn't publish how this works, so it may change; if it stops working, your songs go through the Discord app again by themselves, and the setting says so. The sign-in stays on this device: it isn't in backups and doesn't sync, so sign in on each device you want it on. Sign out is in the same place.
+
+Refresh makes a new connection and sends the song again, for when it isn't showing.
 
 Once it is on, Show it as chooses how Discord lists it:
 • Listening to (the one to begin with): “Listening to Radon Player”, as Spotify shows. A game you play shows over it.
@@ -332,7 +336,8 @@ Under it you can enter a Discord application ID of your own, which changes the n
 Change the name: Discord shows the name of the Discord application the app uses, and it can only be set on Discord's site. To have it say "Listening to Radon Player":
 1. Open discord.com/developers/applications and sign in with your Discord account.
 2. Tap New Application, name it Radon Player and create it.
-3. Copy its Application ID (on its General Information page), tap Change the name here, paste it and tap Save.""",
+3. Copy its Application ID (on its General Information page), tap Change the name here, paste it and tap Save.
+To sign in with an application of your own, also turn on Public Client for it (on its OAuth2 page).""",
             phone = """How to set it up on the phone:
 1. Install Discord from the Play Store, or update it if you have it (it needs a 2026 version). Get or update Discord, under this setting, opens its page.
 2. Open Discord and sign in.

@@ -25,6 +25,10 @@ object DiscordLink {
         }
         return game
     }
+    /** (9.1.11) What this device is to Discord; the name is the application's here, and a link stays good until it's lost. */
+    const val PLATFORM = "desktop"
+    const val NAMED = false
+    const val NEW_AFTER_MS = Long.MAX_VALUE
     /** Reasons that are no problem to write down (Settings › Problems). */
     val QUIET = emptySet<String>()
 

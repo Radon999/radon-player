@@ -1291,6 +1291,8 @@ private fun BatterySaverLine() {
 @Composable
 private fun DiscordLine() {
     val d = org.omarchy.music.Discord
+    org.omarchy.music.DiscordWeb.version
+    val straight = org.omarchy.music.DiscordWeb.ready
     val shownAs = if (!d.on) "" else (when (d.kind) {
         d.TOP -> "Shown as Always on top: \"Competing in Radon Player\", the song and its plays under it: nothing shows over it on Discord, not a game, not Go Live"
         d.GAME -> "Shown as Like a game: \"Playing Radon Player\": Discord shows one Playing at a time, the latest, so a game started after it takes its place"
@@ -1300,6 +1302,8 @@ private fun DiscordLine() {
     } + if (d.fellBack && d.kind != d.LISTEN) "\n\nYour Discord didn't take this one, so it shows as \"Listening to\" instead. Pick it again to try once more" else "")
     Line(if (onPhone) "Show on Discord" else "Discord", when {
         !d.on -> ""
+        straight && d.status == "on" -> "Showing what you play on your Discord profile, with the Discord app closed too"
+        straight && d.status.isEmpty() -> "On: it shows once a song is playing"
         d.status == "on" -> "Showing what you play on your Discord profile"
         onPhone && d.status.isEmpty() -> "On: it shows once a song is playing"
         d.status.isEmpty() || d.status == "Discord isn't open" -> "On, but Discord isn't open: open the Discord app (or Vesktop) on this PC and it shows up"
@@ -1309,13 +1313,14 @@ private fun DiscordLine() {
     }
     // (8.4.46, the owner's) Refresh: the song sent to Discord again, when it isn't showing what you play
     val links = androidx.compose.ui.platform.LocalUriHandler.current
-    val getIt = onPhone && (!d.on || d.status.let { it.isNotEmpty() && it != "on" })
+    val getIt = onPhone && !straight && (!d.on || d.status.let { it.isNotEmpty() && it != "on" })
     if (d.on || getIt) Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), horizontalArrangement = Arrangement.End) {
         if (getIt) Pill("Get or update Discord", quiet = true) { runCatching { links.openUri("https://play.google.com/store/apps/details?id=com.discord") } }
         if (getIt && d.on) Spacer(Modifier.width(6.dp))
         if (d.on) Pill("Refresh") { d.refresh(); Music.toast("Sending the song to Discord again: it shows in a few seconds while a song plays") }
     }
     if (!d.on) return
+    DiscordSignIn()
     // How it shows: Discord puts the kinds in its own order (Competing, Streaming, Playing, then Listening), so only
     // Competing stays above a game or a Go Live
     // (8.4.47, the owner's) an ⓘ that says what each way does, and why you'd want a game or on top

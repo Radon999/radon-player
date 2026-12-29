@@ -24,6 +24,10 @@ object DiscordLink {
     const val IDLE_MS = 6000L
     /** (8.4.46) Auto: the phone doesn't look for games (you're rarely in one while listening there), so Listening to. */
     fun gameOn(): Boolean = false
+    /** (9.1.11) What this device is to Discord, whether the app's name is sent along, and how old a link may be for the first song after a rest. */
+    const val PLATFORM = "android"
+    const val NAMED = true
+    const val NEW_AFTER_MS = 10 * 60_000L
     const val NOT_INSTALLED = "The Discord app isn't on this phone"
     const val TOO_OLD = "The Discord app on this phone is too old: update it"
     /** Reasons that are no problem to write down (Settings › Problems): Discord just isn't set up yet. */
@@ -33,7 +37,7 @@ object DiscordLink {
     private const val PACKAGE = "com.discord"
     private const val CLOSED = "\u0000closed"
 
-    private val frames = LinkedBlockingQueue<String>()
+    @Volatile private var frames = LinkedBlockingQueue<String>()
     @Volatile private var conn: IDiscordRpcConnection? = null
     @Volatile private var bound: ServiceConnection? = null
     @Volatile private var why = ""   // why Discord closed it
@@ -41,10 +45,12 @@ object DiscordLink {
     val isOpen: Boolean get() = conn != null
     fun pid(): Long = android.os.Process.myPid().toLong()
 
-    private val callback = object : IDiscordRpcCallback.Stub() {
+    /** One for each link (9.1.11): an old link's goodbye used to arrive as the new one's, and Discord was given the same
+     *  one again and again, which it can take for the link it was just letting go. */
+    private fun callback(frames: LinkedBlockingQueue<String>) = object : IDiscordRpcCallback.Stub() {
         override fun onFrame(frame: String?) { if (frame != null) frames.offer(frame) }
         override fun onClose(code: Int, reason: String?) {
-            why = if (code == 4000) "Discord doesn't know this application ID" else "Discord closed the connection" + (reason?.takeIf { it.isNotBlank() }?.let { ": $it" } ?: "")
+            if (frames === this@DiscordLink.frames) why = if (code == 4000) "Discord doesn't know this application ID" else "Discord closed the connection" + (reason?.takeIf { it.isNotBlank() }?.let { ": $it" } ?: "")
             frames.offer(CLOSED)
         }
     }
@@ -59,14 +65,14 @@ object DiscordLink {
             throw IOException(if (there) TOO_OLD else NOT_INSTALLED)
         }
         val up = CountDownLatch(1)
+        val mine = LinkedBlockingQueue<String>(); frames = mine; why = ""
         var binder: IBinder? = null
         val sc = object : ServiceConnection {
             override fun onServiceConnected(name: ComponentName?, service: IBinder?) { binder = service; up.countDown() }
-            override fun onServiceDisconnected(name: ComponentName?) { why = "The Discord app stopped"; frames.offer(CLOSED) }
-            override fun onBindingDied(name: ComponentName?) { why = "The Discord app stopped"; frames.offer(CLOSED) }
+            override fun onServiceDisconnected(name: ComponentName?) { if (mine === frames) why = "The Discord app stopped"; mine.offer(CLOSED) }
+            override fun onBindingDied(name: ComponentName?) { if (mine === frames) why = "The Discord app stopped"; mine.offer(CLOSED) }
             override fun onNullBinding(name: ComponentName?) { up.countDown() }
         }
-        frames.clear(); why = ""
         // (8.4.45) IMPORTANT: while the music plays, Android keeps the Discord app awake for us, as it does this app, and
         // doesn't freeze it (a Discord app not opened in a while had let the activity go)
         val ok = try { ctx.bindService(intent, sc, Context.BIND_AUTO_CREATE or Context.BIND_IMPORTANT) } catch (e: SecurityException) { false }
@@ -74,7 +80,7 @@ object DiscordLink {
         if (!ok) { close(); throw IOException("Android didn't let the app reach Discord") }
         if (!up.await(30, TimeUnit.SECONDS) || binder == null) { close(); throw IOException("The Discord app didn't answer") }
         val c = try {
-            IDiscordRpcService.Stub.asInterface(binder).connect(appId.toLongOrNull() ?: 0L, "1", callback)
+            IDiscordRpcService.Stub.asInterface(binder).connect(appId.toLongOrNull() ?: 0L, "1", callback(mine))
         } catch (e: Exception) { close(); throw IOException("The Discord app wouldn't connect: ${e.message ?: e.javaClass.simpleName}") }
         if (c == null) { close(); throw IOException("The Discord app wouldn't connect") }
         conn = c

@@ -4,6 +4,13 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 9.1.11: Your songs always on Discord, if you sign in, and a Refresh that works (Android, Windows and Linux)
+
+- **Always show on Discord (optional):** you don't need to sign in to Discord: your songs show while the Discord app is running, as before. If you want them to show with the Discord app closed too, sign in once under Discord in Settings › Remote & sync. The app gives you a short code, you approve it on Discord's own page, and from then on your songs go straight to Discord while you listen. Pausing takes them away. Radon Player never sees your password.
+- **What it asks for:** Discord's page also mentions your friends list, because Discord has no smaller permission for this. Radon Player only sends the song and reads your name. The sign-in stays on the device: it isn't in backups and doesn't sync. Discord doesn't publish how this works; if it stops working, your songs go through the Discord app again by themselves, and Settings says so.
+- **Fixed: Refresh didn't bring the song back on Discord.** It used the same connection again, which can look fine while Discord shows nothing; only force stopping Radon Player helped. Refresh now makes a new connection, and on the phone so does the first song after a long pause.
+- **"Listening to Game" on the phone:** the app now sends its name with the song, so your own Discord profile should say Radon Player.
+
 ## 9.1.10: Sound and hands-free on your headphones while the car is ignored, and a truer energy number (Android, Windows and Linux)
 
 - **Fixed: hands-free listened through the car you ignore.** With Ignore Bluetooth devices on, the music was on your headphones, but the microphone used was the car's. An ignored device's microphone is never used now, by hands-free or by voice search.
