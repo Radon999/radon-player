@@ -45,13 +45,20 @@ object BtActive {
     }
     private val again = Runnable { runCatching { BtRoute.check() } }
 
+    /** A route's device by its own name, as the outputs and your ignored devices have it ([BtIgnoreRules.ownName]). */
+    @android.annotation.SuppressLint("MissingPermission")
+    private fun own(r: MediaRoute2Info): String = BtIgnoreRules.ownName(r.name.toString(), runCatching {
+        Music.ctx.getSystemService(android.bluetooth.BluetoothManager::class.java)?.adapter?.bondedDevices.orEmpty()
+            .map { it.name.orEmpty().trim() to it.alias.orEmpty().trim() }
+    }.getOrDefault(emptyList()))
+
     /** The connected Bluetooth devices that aren't ignored, as Android's routes name them (the earbuds the car pushed
      *  aside among them). Empty when there are none, or it can't be told. */
     private fun others(ignored: Set<String>): List<MediaRoute2Info> {
         val r = start() ?: return emptyList()
         if (Build.VERSION.SDK_INT < 34) return emptyList()
         return runCatching { r.routes.filter { it.isSystemRoute && it.type in setOf(TYPE_A2DP, TYPE_BLE, TYPE_HEARING_AID) &&
-            it.name.toString().trim() !in ignored } }.getOrDefault(emptyList())
+            own(it) !in ignored } }.getOrDefault(emptyList())
     }
 
     /** Android's routes are known (they come a moment after the first look): only then is "no headphones" true. Looking
@@ -61,7 +68,7 @@ object BtActive {
         return Build.VERSION.SDK_INT >= 34 && runCatching { r.routes.any { it.isSystemRoute } }.getOrDefault(false)
     }
 
-    fun otherNames(ignored: Set<String>): List<String> = others(ignored).map { it.name.toString().trim() }
+    fun otherNames(ignored: Set<String>): List<String> = others(ignored).map(::own)
 
     /** Ask Android to play on your headphones ([prefer]: the ones the music was on, when they're there) and not on the
      *  ignored device that has it. The name asked for; null when there are none, it can't be done, or it has been asked
@@ -70,8 +77,8 @@ object BtActive {
         val r = start() ?: return null
         if (Build.VERSION.SDK_INT < 34) return null
         val list = others(ignored)
-        val to = list.firstOrNull { it.name.toString().trim() == prefer } ?: list.firstOrNull() ?: return null
-        val name = to.name.toString().trim()
+        val to = list.firstOrNull { own(it) == prefer } ?: list.firstOrNull() ?: return null
+        val name = own(to)
         val now = android.os.SystemClock.elapsedRealtime()
         when (val wait = asks.next(now)) {
             HandBackAsks.ASK -> {}

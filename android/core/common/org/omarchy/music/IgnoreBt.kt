@@ -98,12 +98,18 @@ object IgnoreBt {
         runCatching { Music.outputChanged() }
     }
 
+    /** The phone's own speaker, as Outputs names it. */
+    const val SPEAKER = "the phone's speaker"
+    /** (9.1.10) The music is on the phone's own speaker as nothing else will do: said, with what to do about it. */
+    fun onSpeaker(others: String) { if (here.isNotEmpty()) Music.toast(BtIgnoreRules.speakerText(here, others)) }
+
     /** What BtRoute found (each time it looks): shown in Settings, and said once when it changes. */
     fun report(ignoredHere: String, kept: String, reason: String) {
         val changed = ignoredHere != here || kept != keptOn || reason != why
         here = ignoredHere; keptOn = kept; why = reason
         if (!changed || ignoredHere.isEmpty()) return
-        if (kept.isNotEmpty()) Music.toast("$ignoredHere is ignored: the music stays on $kept")
+        if (kept == SPEAKER) onSpeaker("")
+        else if (kept.isNotEmpty()) Music.toast("$ignoredHere is ignored: the music stays on $kept")
         else if (reason.isNotEmpty()) Music.toast("$ignoredHere connected and the music went there: $reason")
     }
 }

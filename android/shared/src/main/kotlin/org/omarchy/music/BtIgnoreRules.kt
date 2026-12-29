@@ -133,6 +133,21 @@ object BtIgnoreRules {
         known -> Aside.SPEAKER
         else -> Aside.LEAVE
     }
+
+    /** (9.1.10) A Bluetooth device's own name, from the one Android's list of outputs gives it: that is the name you gave
+     *  it on the phone ("my WF-1000XM6"), and everywhere else it goes by its own ("WF-1000XM6"), so the headphones to
+     *  ask for and the devices you ignore weren't recognized there. paired: (own name, name given) of each paired device. */
+    fun ownName(shown: String, paired: List<Pair<String, String>>): String {
+        val n = shown.trim()
+        if (paired.any { it.first == n }) return n
+        return paired.firstOrNull { it.second == n && it.first.isNotEmpty() }?.first ?: n
+    }
+
+    /** (9.1.10, the owner's) Why the music is on the phone's own speaker, said as it goes there and at each Play (it's
+     *  often turned right down: the song plays on with no sound to be heard). others: headphones connected all the same. */
+    fun speakerText(ignored: String, others: String): String =
+        (if (others.isEmpty()) "No headphones are connected" else "The phone won't play on $others") +
+            " and $ignored is ignored, so the music is on the phone's own speaker. To hear it in the car, turn Ignore Bluetooth devices off."
 }
 
 /** (9.1.10) How often Android is asked to give your headphones the music back: a few seconds apart, three times a minute

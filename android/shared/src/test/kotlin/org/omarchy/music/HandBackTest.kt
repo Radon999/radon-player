@@ -37,6 +37,20 @@ class HandBackTest {
         a.goOn(); assertEquals(HandBackAsks.ASK, a.next(now + 600_000))
     }
 
+    /** Renamed on the phone: "my WF-1000XM6" in Android's Bluetooth list, "WF-1000XM6" among the outputs. */
+    @Test fun aDeviceYouRenamedIsStillItself() {
+        val paired = listOf("CHEVROLET1512" to "CHEVROLET1512", "WF-1000XM6" to "my WF-1000XM6", "Truck stereo" to "My truck", "" to "Nameless")
+        assertEquals("WF-1000XM6", BtIgnoreRules.ownName("my WF-1000XM6 ", paired))
+        assertEquals("WF-1000XM6", BtIgnoreRules.ownName("WF-1000XM6", paired))
+        assertEquals("Truck stereo", BtIgnoreRules.ownName("My truck", paired))
+        assertEquals("not paired, or no name of its own: as shown", listOf("Other", "Nameless"), listOf("Other", "Nameless").map { BtIgnoreRules.ownName(it, paired) })
+    }
+
+    @Test fun whyItIsOnTheSpeaker() {
+        assertTrue(BtIgnoreRules.speakerText("CHEVROLET1512", "").startsWith("No headphones are connected and CHEVROLET1512 is ignored"))
+        assertTrue(BtIgnoreRules.speakerText("CHEVROLET1512", "WF-1000XM6").startsWith("The phone won't play on WF-1000XM6"))
+    }
+
     @Test fun yourPlayAsksAtOnce() {
         val a = HandBackAsks()
         for (t in listOf(0L, 4_200L, 8_400L)) assertEquals(HandBackAsks.ASK, a.next(t))

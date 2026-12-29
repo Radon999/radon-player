@@ -183,8 +183,10 @@ object BtRoute {
         if (!IgnoreBt.on) return
         h.post {
             BtActive.fresh()
+            val said = Music.toastAt
             check()
             if (stirred(PLAY_ANEW_MS)) runCatching { Outputs.onMoved?.invoke() }
+            if (routed?.kind == "speaker" && Music.toastAt == said) IgnoreBt.onSpeaker(BtActive.otherNames(IgnoreBt.ignored().toSet()).firstOrNull().orEmpty())
         }
     }
     private const val PLAY_ANEW_MS = 300_000L
@@ -332,7 +334,7 @@ object BtRoute {
         hide(carAhead && d != null)
         val here = if (IgnoreBt.on) bt.filter { it in ignored }.joinToString(", ") else ""
         IgnoreBt.report(here, routed?.label ?: "", when {
-            here.isEmpty() || d != null -> ""
+            here.isEmpty() || d != null -> ""   // (on the speaker: IgnoreBt.report says why)
             auto -> "Android Auto is connected, and its sound can't be moved"
             else -> why
         })
