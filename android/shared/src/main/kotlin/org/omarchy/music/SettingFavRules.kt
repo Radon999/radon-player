@@ -4,6 +4,12 @@ package org.omarchy.music
  *  beside a setting's name puts it there; it stays in its own section as well. Kept by name, one a line, in the order
  *  they were starred. */
 object SettingFavRules {
+    /** Settings that were called something else once: one starred under its old name stays starred. */
+    private val CALLED = mapOf("Queues" to "Multiple queues", "Presets by time of day" to "Presets, scenes and playlists by time of day",
+        "Transfer scenes and effects" to "Transfer scenes",
+        "Transfer presets, looks, themes and layouts" to "Transfer presets, looks, themes, layouts and effects")
+    fun nowCalled(name: String): String = CALLED[name] ?: name
+
     fun read(text: String): Set<String> = text.lines().map { it.trim() }.filter { it.isNotEmpty() }.toCollection(LinkedHashSet())
     fun write(names: Set<String>): String = names.joinToString("\n")
     fun toggled(names: Set<String>, name: String): Set<String> {

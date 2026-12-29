@@ -2014,7 +2014,7 @@ fun VisualizerTab() {
             Spacer(Modifier.width(4.dp))
             val accent = C.accent
             ChoicePill(Favs.sorted(Favs.VIS_COLOURS, VIS_COLORS), colorKey, group = { MenuGroups.visColour(it) }, subgroup = { MenuGroups.visColourFold(it) }, swatch = { visSwatch(it, accent) },
-                kind = Favs.VIS_COLOURS, menu = { k, l -> Favs.menu(Favs.VIS_COLOURS, k, l) }) { Prefs.setText(Vis.COLOR, it) }
+                kind = Favs.VIS_COLOURS, menu = { k, l -> Favs.menu(Favs.VIS_COLOURS, k, l) }) { CoverScene.letGo(); Prefs.setText(Vis.COLOR, it) }
         }
         val accent = C.accent
         val fg = C.fg

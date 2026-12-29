@@ -407,9 +407,10 @@ fun LookMaker(ui: Ui, editing: String?) {
         grad?.long() ?: 0L, glow, stars, fx)
     // Tried out live: the draft is kept (under its own key) while you work on it, so the whole app shows it
     fun tryIt() { val d = MyLooks.save(draft()); if (Music.look != d.key) Music.chooseLook(d.key) else Music.applyLook() }
+    val scenes = remember { CoverScene.on() }   // (trying a look out turns them off: back on if you close without saving)
     val close = {
         if (editing == null) MyLooks.delete("mylook-draft")
-        Music.chooseLook(before.takeIf { Looks.known(it) } ?: "apple-dark")
+        if (scenes) CoverScene.set(true) else Music.chooseLook(before.takeIf { Looks.known(it) } ?: "apple-dark")
         ui.sheet = null
     }
     FullScreen(if (editing == null) "Make your own look" else "Change your look", close, actions = {
@@ -1007,7 +1008,7 @@ fun VisMaker(ui: Ui, editing: String?) {
                     dual = draftStyle.dual && !around, full = draftStyle.full && !around))
                 Replaced.done(Favs.VIS, kept.key)
                 if (around) {
-                    Around.set(kept.key)
+                    CoverScene.letGoFor("ring"); Around.set(kept.key)
                     Music.toast("Saved “${kept.name}”: it's in Around the cover, and on now")
                 } else {
                     Music.chooseVisPreset(kept.key)
@@ -1015,7 +1016,7 @@ fun VisMaker(ui: Ui, editing: String?) {
                 }
             } else {
                 val kept = MyVis.saveColor(draftColor.copy(key = editing?.takeIf { it.startsWith("mycol-") } ?: "new", name = n))
-                Prefs.setText(Vis.COLOR, kept.key)
+                CoverScene.letGo(); Prefs.setText(Vis.COLOR, kept.key)
                 Replaced.done(Favs.VIS_COLOURS, kept.key)
                 Music.toast("Saved “${kept.name}”: it's in the Visualizer's colours")
             }

@@ -9,7 +9,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/** Transfer (6.0.1; Settings › Personalization, in Scenes and effects and in Presets, look, theme and layout): one group
+/** Transfer (6.0.1; Settings › Personalization, in Scenes and in Presets, look, theme, layout and effects): one group
  *  of Personalization ([PersonalSendRules]) copied whole from the device you pick to the other, over the pairing, with
  *  nothing else synced. The phone always does the asking (POST /personal on the PC): tapped on the PC, the phone is told
  *  the next time it checks (GET /sync/wanted, within 20 seconds with the app open on it). */

@@ -10,7 +10,7 @@ class PersonalSendRulesTest {
     private val R = PersonalSendRules
 
     @Test fun `each group has its own keys and none in common`() {
-        assertTrue("cover_scenes_mine" in R.keys(R.SCENES)); assertTrue("hidden_fav_effects" in R.keys(R.SCENES))
+        assertTrue("cover_scenes_mine" in R.keys(R.SCENES)); assertTrue("effects go with the looks", "hidden_fav_effects" in R.keys(R.PRESETS))
         assertTrue("preset_edits" in R.keys(R.PRESETS)); assertTrue("ui_themes_mine" in R.keys(R.PRESETS))
         assertTrue(R.keys(R.SCENES).intersect(R.keys(R.PRESETS).toSet()).isEmpty())
         assertTrue(R.keys("other").isEmpty()); assertFalse(R.known("other"))
@@ -22,13 +22,13 @@ class PersonalSendRulesTest {
     }
 
     @Test fun `the main device gives every key, empty for the unset ones`() {
-        val g = R.given(R.SCENES) { if (it == "fav_effects") "rain;snow" else "" }
-        assertEquals(R.keys(R.SCENES).toSet() - R.MERGED, g.keys); assertEquals("rain;snow", g["fav_effects"]); assertEquals("", g["cover_scenes_mine"])
+        val g = R.given(R.SCENES) { if (it == "cover_scenes_fav") "rain;snow" else "" }
+        assertEquals(R.keys(R.SCENES).toSet() - R.MERGED, g.keys); assertEquals("rain;snow", g["cover_scenes_fav"]); assertEquals("", g["cover_scenes_mine"])
     }
 
     @Test fun `only the group's keys are taken`() {
-        val t = R.taken(R.SCENES, mapOf("fav_effects" to "rain", "ui_theme" to "glass", "my_presets" to "p1|x"), "")
-        assertEquals(mapOf("fav_effects" to "rain"), t)
+        val t = R.taken(R.SCENES, mapOf("cover_scenes_fav" to "rain", "ui_theme" to "glass", "my_presets" to "p1|x"), "")
+        assertEquals(mapOf("cover_scenes_fav" to "rain"), t)
     }
 
     @Test fun `one deleted here that comes from the main device is no longer deleted`() {

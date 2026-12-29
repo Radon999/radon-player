@@ -545,9 +545,10 @@ object SettingFavs {
     var version by mutableStateOf(0)
         private set
     // ("Queues" is "Multiple queues" since 6.2.3: one starred under its old name stays starred)
-    fun of(): Set<String> = org.omarchy.music.SettingFavRules.read(org.omarchy.music.Prefs.text(PREF)).mapTo(LinkedHashSet()) { if (it == "Queues") "Multiple queues" else if (it == "Presets by time of day") "Presets, scenes and playlists by time of day" else it }
+    fun of(): Set<String> = org.omarchy.music.SettingFavRules.read(org.omarchy.music.Prefs.text(PREF)).mapTo(LinkedHashSet(), org.omarchy.music.SettingFavRules::nowCalled)
     /** The drop-downs you made in Favorite settings ([org.omarchy.music.FavFoldRules]). */
     fun folds(): List<org.omarchy.music.FavFoldRules.Fold> = org.omarchy.music.FavFoldRules.parse(org.omarchy.music.Prefs.text(org.omarchy.music.FavFoldRules.PREF))
+        .map { f -> f.copy(items = f.items.map(org.omarchy.music.SettingFavRules::nowCalled)) }
     fun saveFolds(f: List<org.omarchy.music.FavFoldRules.Fold>) { org.omarchy.music.Prefs.setText(org.omarchy.music.FavFoldRules.PREF, org.omarchy.music.FavFoldRules.write(f)); version++ }
     fun toggle(name: String) {
         val now = of(); val on = name !in now
@@ -1851,7 +1852,7 @@ private fun CustomizeCurrentLine(ui: Ui) {
 private fun PersonalizationBody(ui: Ui) {
             CustomizeCurrentLine(ui)
             SubGroup("Simplistic mode", ui) { SimplisticLines() }
-            SubGroup("Presets, look, theme and layout", ui) {
+            SubGroup("Presets, look, theme, layout and effects", ui) {
             TransferLine(ui, org.omarchy.music.PersonalSendRules.PRESETS)
             // Vibrancy: the app's own colours stronger, from as they are to as strong as they go
             run {
@@ -1869,7 +1870,7 @@ private fun PersonalizationBody(ui: Ui) {
             // Every theme and look of the app's screens in one place (the Visualizer's own looks stay on the Visualizer).
             PresetLines(ui)
             Line("Look", "",
-                false, note = (if (Simplistic.on) "Simplistic mode is on, so the look picked here is kept and shows once that is turned off.\n\n" else "") + Looks.describe(Music.look) + if (CoverScene.on()) "\n\nLocked to Now playing while Scenes from the cover is on (Effects, below)." else "") {
+                false, note = (if (Simplistic.on) "Simplistic mode is on, so the look picked here is kept and shows once that is turned off.\n\n" else "") + Looks.describe(Music.look) + if (CoverScene.on()) "\n\nScenes from the cover is on (Scenes, below). Picking another look turns it off." else "") {
                 // Right-click (or hold) one: ★ Favourite (to the top), or Delete one you made
                 ChoicePill(Favs.sorted(Favs.LOOKS, Looks.ALL), Music.look, group = { MenuGroups.look(it) }, always = listOf(MenuGroups.COPIED, MenuGroups.YOURS), twice = true, swatch = { k -> Looks.swatch(k).let { it.first to SolidColor(it.second) } },
                     describe = { lookDesc(it) }, preview = { LookPages(it) }, kind = Favs.LOOKS, menu = { k, l -> Favs.menu(Favs.LOOKS, k, l) }) { pickLook(ui, it) }
@@ -1892,10 +1893,12 @@ private fun PersonalizationBody(ui: Ui) {
                     preview = { k -> of(k)?.let { LayoutPages(it) } }, thumb = { k -> of(k)?.let { LayoutThumb(it) } },
                     later = true, kind = Favs.LAYOUTS, menu = { k, l -> Favs.menu(Favs.LAYOUTS, k, l) }) { UiLayouts.choose(it) }
             }
+            // (29 Dec 2026, the owner's: effects go with any look, so they are here and not with the scenes)
+            EffectsLines()
             }
             // (8.2) Presets by time of day and the shuffle, moved here, with your playlists of presets and scenes
             SubGroup("Shuffle and custom playlists", ui) { ShufflePlaylistLines(ui) }
-            SubGroup("Scenes and effects", ui) { TransferLine(ui, org.omarchy.music.PersonalSendRules.SCENES); EffectsLines() }
+            SubGroup("Scenes", ui) { TransferLine(ui, org.omarchy.music.PersonalSendRules.SCENES); ScenesLines() }
             ColoursLines(ui)
             SubGroup("Now playing's visualizer", ui) { NowPlayingLookLines() }
             SubGroup("Wrapped, lyrics cards and clips", ui) { CardStyleLines() }
@@ -1917,7 +1920,6 @@ private fun SongMenuLine() {
     }
 }
 
-/** Settings › Personalization › Effects: the looks' own effects, or any of them with any look or theme. */
 /** Transfer: this group of Personalization copied whole from the phone or the PC to the other, with nothing else synced
  *  (PersonalSend). You pick which one is the main one: the other's are replaced by its. */
 @Composable
@@ -1925,7 +1927,7 @@ private fun TransferLine(ui: Ui, group: String) {
     val R = org.omarchy.music.PersonalSendRules
     val send = org.omarchy.music.PersonalSend
     val scenes = group == R.SCENES
-    Line(if (scenes) "Transfer scenes and effects" else "Transfer presets, looks, themes and layouts",
+    Line(if (scenes) "Transfer scenes" else "Transfer presets, looks, themes, layouts and effects",
         "",
         true, note = send.busy ?: "") {
         if (send.busy != null && !onPhone) Pill("Cancel", quiet = true) { send.cancel() }
@@ -1939,8 +1941,9 @@ private fun TransferLine(ui: Ui, group: String) {
     }
 }
 
+/** Settings › Personalization › Scenes. */
 @Composable
-private fun EffectsLines() {
+private fun ScenesLines() {
     // Scenes from the cover: with the Now playing look, each song's cover picks the effects and the two visualizers too
     // (8.2.1) while Personalization shuffle runs, this stays as you set it and does nothing: it is back when the shuffle is off
     MyPresets.applied
@@ -1987,15 +1990,20 @@ private fun EffectsLines() {
             }
         }
     }
+}
+
+/** Settings › Personalization › Presets, look, theme, layout and effects: the looks' own effects, or any of them with any look or theme. */
+@Composable
+private fun EffectsLines() {
     var own by remember { mutableStateOf(LookFx.ownOn()) }
     var picked by remember { mutableStateOf(LookFx.picked()) }
     Line("Look's own effects", "", own) {
-        Switch(own, { own = it; LookFx.setOwn(it) }, colors = swColors())
+        Switch(own, { CoverScene.letGo(); own = it; LookFx.setOwn(it) }, colors = swColors())
     }
     if (!own) Line("Effects", if (picked.isEmpty()) "None picked" else "${picked.size} picked", false) {
         ChoicePill(Favs.sorted(Favs.EFFECTS, LookFx.MENU), "", group = { MenuGroups.effect(it) }, describe = { LookFx.describe(it) }, preview = { FxPages(it, with = picked) }, chosen = LookFx.keys(picked),
             kind = Favs.EFFECTS, menu = { k, l -> Favs.menu(Favs.EFFECTS, k, l) }) {
-            LookFx.toggle(it); picked = LookFx.picked(); fxTick++
+            CoverScene.letGo(); LookFx.toggle(it); picked = LookFx.picked(); fxTick++
         }
     }
 }
@@ -2011,10 +2019,10 @@ private var fxTick by mutableStateOf(0)
 private fun ColoursLines(ui: Ui) = SubGroup("Colours", ui) {
     fxTick; MyPresets.applied
     InfoRow("How these colours work", listOf(
-        if (CoverScene.now != null) "Scenes from the cover is on: the effects and visualizers take the cover's colour. The colours you set here come back when it's off." else "",
+        if (CoverScene.now != null) "Scenes from the cover is on: the effects and visualizers take the cover's colour. Setting a colour here turns it off." else "",
         "Each visualizer in use has its own colour here, and Every visualizer sets them all at once. A visualizer's colour here goes over the one it was made with; As it comes puts that back.",
-        if (LookFx.ownOn()) "Effects: each look's own effects keep the look's colours. Switch Look's own effects off (in Scenes and effects) to pick effects of your own and colour each one here."
-        else "Effects: the effects you have on each get their own colour here. With none on, pick some under Effects (in Scenes and effects) first.").filter { it.isNotEmpty() }.joinToString("\n\n"))
+        if (LookFx.ownOn()) "Effects: each look's own effects keep the look's colours. Switch Look's own effects off (in Presets, look, theme, layout and effects) to pick effects of your own and colour each one here."
+        else "Effects: the effects you have on each get their own colour here. With none on, pick some under Effects (in Presets, look, theme, layout and effects) first.").filter { it.isNotEmpty() }.joinToString("\n\n"))
     var all by remember { mutableStateOf(org.omarchy.music.Prefs.text(Vis.COLOR)) }
     val accent = C.accent
     Line("Every visualizer", "", false) {
@@ -2022,7 +2030,7 @@ private fun ColoursLines(ui: Ui) = SubGroup("Colours", ui) {
         val shown = Vis.nowStyle().takeIf { it != "slim" && it != "off" } ?: Vis.style()
         ChoicePill(Favs.sorted(Favs.VIS_COLOURS, VIS_COLORS), all.ifEmpty { Vis.color() }, group = { MenuGroups.visColour(it) }, subgroup = { MenuGroups.visColourFold(it) }, swatch = { visSwatch(it, accent) },
             preview = { VisColourPages(shown, it) },
-            kind = Favs.VIS_COLOURS, menu = { k, l -> Favs.menu(Favs.VIS_COLOURS, k, l) }) { org.omarchy.music.Prefs.setText(Vis.COLOR, it); all = it }
+            kind = Favs.VIS_COLOURS, menu = { k, l -> Favs.menu(Favs.VIS_COLOURS, k, l) }) { CoverScene.letGo(); org.omarchy.music.Prefs.setText(Vis.COLOR, it); all = it }
     }
     // Each visualizer in use, once (one may be in two places)
     fun name(k: String) = NP_VIS_STYLES.firstOrNull { it.first == k }?.second ?: k
@@ -2044,7 +2052,7 @@ private fun ColoursLines(ui: Ui) = SubGroup("Colours", ui) {
     val picked = LookFx.picked()
     if (LookFx.ownOn()) Unit
     else if (LookFx.keys(picked).any { it != "stars" }) FxColors(picked) { p ->
-        org.omarchy.music.Prefs.setText(LookFx.PICK, p.joinToString(";")); fxTick++; org.omarchy.music.Music.applyLook()
+        CoverScene.letGo(); org.omarchy.music.Prefs.setText(LookFx.PICK, p.joinToString(";")); fxTick++; org.omarchy.music.Music.applyLook()
     }
 }
 
@@ -2060,7 +2068,7 @@ private fun VisColourLine(title: String, key: String, made: String) {
         ChoicePill(listOf("" to comes) + Favs.sorted(Favs.VIS_COLOURS, VIS_COLORS), set, swatch = { k -> if (k.isEmpty()) null else visSwatch(k, accent) },
             preview = { k -> val c = k.ifEmpty { made.ifEmpty { Vis.color() } }
                 if (Around.isAround(style)) AroundPreview(style, c) else VisColourPages(style, c) }, favKind = Favs.VIS_COLOURS) {
-            Vis.setColorFor(key, it); set = it }
+            CoverScene.letGo(); Vis.setColorFor(key, it); set = it }
     }
 }
 
@@ -2068,7 +2076,7 @@ private fun VisColourLine(title: String, key: String, made: String) {
  *  specifically") A look picked in the menu: the Simplistic one asks which window first, where it can be see-through
  *  (Windows and macOS). Cancel leaves the look you had. */
 internal fun pickLook(ui: Ui, k: String) {
-    if (k != Looks.SIMPLISTIC || !Simplistic.canSeeThrough || CoverScene.locks(k)) { Music.chooseLook(k); return }
+    if (k != Looks.SIMPLISTIC || !Simplistic.canSeeThrough) { Music.chooseLook(k); return }
     ui.choices = "Simple: which window?" to listOf(
         "See-through window (your desktop shows faintly behind the app)" to { Simplistic.choose(see = true) },
         "Solid window (only the blurred cover behind the app)" to { Simplistic.choose(see = false) })
@@ -2131,6 +2139,13 @@ private fun WidgetLines() {
     }
 }
 
+/** One of Now playing's visualizers picked: Scenes from the cover, which brings its own, is turned off first (then the
+ *  whole page is drawn anew, as the other rows here showed the scene's). [style]: the one picked (null: Dual's switch). */
+private fun pickNowVis(style: String?, put: () -> Unit) {
+    val let = if (style != null) CoverScene.letGoFor(style) else CoverScene.letGoFor("ring") || CoverScene.letGoFor("slim")
+    put(); if (let) MyPresets.applied++
+}
+
 @Composable
 private fun NowPlayingLookLines() {
     // Dual: a style in the middle and one along the bottom at once. With it on,
@@ -2140,18 +2155,18 @@ private fun NowPlayingLookLines() {
     // Around the cover: thirty visualizers made to go round the cover, never over it; on, no middle one is drawn
     // (With Dual on, In the middle offers these too, so the switch is only here without it)
     if (!dual) Line("Around the cover", "", around.isNotEmpty()) {
-        Switch(around.isNotEmpty(), { on -> val k = if (on) AROUND_STYLES.first().first else ""; Around.set(k); around = k }, colors = swColors())
+        Switch(around.isNotEmpty(), { on -> val k = if (on) AROUND_STYLES.first().first else ""; pickNowVis("ring") { Around.set(k); around = k } }, colors = swColors())
     }
     if (!dual && around.isNotEmpty()) Line("Round the cover", "", false) {
-        AroundPicker(around) { around = it }
+        AroundPicker(around) { pickNowVis("ring") { around = it } }
     }
     if (!dual) Line("Now playing visualizer", "", false) {
         var now by remember { mutableStateOf(Vis.nowStyle()) }
         ChoicePill(Favs.sorted(Favs.VIS, NP_VIS_STYLES), now, group = { MenuGroups.vis(it) }, preview = { VisPages(it) },
-            kind = Favs.VIS, menu = { k, l -> if (k == "slim" || k == "off") emptyList() else Favs.menu(Favs.VIS, k, l) }) { org.omarchy.music.Prefs.setText(Vis.NOW, it); now = it }
+            kind = Favs.VIS, menu = { k, l -> if (k == "slim" || k == "off") emptyList() else Favs.menu(Favs.VIS, k, l) }) { pickNowVis(it) { org.omarchy.music.Prefs.setText(Vis.NOW, it); now = it } }
     }
     Line("Dual visualizer", if (around.isNotEmpty()) "With Around the cover on, only the bottom one is drawn" else "", dual) {
-        Switch(dual, { dual = it; Vis.setNowDual(it) }, colors = swColors())
+        Switch(dual, { pickNowVis(null) { dual = it; Vis.setNowDual(it) } }, colors = swColors())
     }
     // Dual's middle: one over the cover, or one that goes round it and never over it (Around the cover's, yours too)
     if (dual) Line("In the middle", "", false) {
@@ -2159,14 +2174,16 @@ private fun NowPlayingLookLines() {
         ChoicePill(Favs.sorted(Favs.VIS, Vis.MIDDLE_STYLES + AROUND_ALL), mid, group = { if (Around.isAround(it)) "Around the cover" else MenuGroups.vis(it) },
             preview = { k -> if (Around.isAround(k)) AroundPreview(k) else VisPages(k) },
             menu = { k, l -> if (k.startsWith("myvis-")) Favs.menu(Favs.VIS, k, l) else emptyList() }, favKind = Favs.VIS) { k ->
-            if (Around.isAround(k)) { Around.set(k); around = k }
-            else { org.omarchy.music.Prefs.setText(Vis.NOW, k); Around.set(""); around = "" }
-            mid = k
+            pickNowVis("ring") {
+                if (Around.isAround(k)) { Around.set(k); around = k }
+                else { org.omarchy.music.Prefs.setText(Vis.NOW, k); Around.set(""); around = "" }
+                mid = k
+            }
         }
     }
     if (dual) Line("Along the bottom", "", false) {
         var bottom by remember { mutableStateOf(Vis.nowBottom()) }
-        ChoicePill(Favs.sorted(Favs.VIS, Vis.BOTTOM_STYLES), bottom, group = { MenuGroups.vis(it) }, preview = { NowVisPreview(it) }, favKind = Favs.VIS) { org.omarchy.music.Prefs.setText(Vis.NOW_BOTTOM, it); bottom = it }
+        ChoicePill(Favs.sorted(Favs.VIS, Vis.BOTTOM_STYLES), bottom, group = { MenuGroups.vis(it) }, preview = { NowVisPreview(it) }, favKind = Favs.VIS) { pickNowVis("slim") { org.omarchy.music.Prefs.setText(Vis.NOW_BOTTOM, it); bottom = it } }
     }
     // How strongly it shows (was on Now playing's visualizer button, which opens the Visualizer tab now): 10% … 100%
     run {
@@ -4221,7 +4238,7 @@ private fun ShufflePlaylistLines(ui: Ui) {
     }
 }
 
-/** Settings › Personalization › Presets, look, theme and layout: what presets leave as you set it. */
+/** Settings › Personalization › Presets, look, theme, layout and effects: what presets leave as you set it. */
 @Composable
 private fun PresetVisKeepLines() {
     // Presets and your visualizers: a preset (picked, shuffled, by the time of day, or a scene from the cover) leaves

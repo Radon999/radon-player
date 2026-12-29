@@ -126,16 +126,24 @@ object CoverScene {
         glassNow = glassOn() && Music.look == Looks.NOW_PLAYING
     }
 
-    /** (8.2) On: the look becomes Now playing with it, and stays Now playing for as long as this is on ([locks]). */
+    /** (8.2) On: the look becomes Now playing with it, and stays Now playing for as long as this is on: another look turns it off ([letGo]). */
     fun set(on: Boolean) {
         if (on) unpin()
         Prefs.set(ON, on)
         if (on && Music.look != Looks.NOW_PLAYING) Music.chooseLook(Looks.NOW_PLAYING) else Music.applyLook()
     }
-    /** Whether choosing look l is refused: Scenes from the cover is on, which only works with the Now playing look. */
-    fun locks(l: String): Boolean = on() && l != Looks.NOW_PLAYING
-    const val LOCKED = "Scenes from the cover is on, so the look stays Now playing. Turn it off (Personalization › Effects) to use another look."
-    /** On from before the lock (or from a sync) with another look in use: the look is put right. */
+    /** Something was picked that can't be seen with the scenes on (another look, an effect, one of Now playing's
+     *  visualizers, a colour): the scenes are turned off for it, and said so. true: they were on. (Until 9.1.12 another
+     *  look was refused instead.) Called before the pick is put on. */
+    fun letGo(): Boolean {
+        if (!on()) return false
+        set(false); Music.toast(LET_GO); return true
+    }
+    /** The same for a visualizer of Now playing's: not when "Presets leave my … visualizer" keeps yours over the scenes. */
+    fun letGoFor(style: String): Boolean =
+        if (Prefs.on(if (Vis.isBottomStyle(style)) org.omarchy.music.PresetVisRules.KEEP_BOTTOM else org.omarchy.music.PresetVisRules.KEEP_MIDDLE)) false else letGo()
+    const val LET_GO = "Scenes from the cover turned off, so your pick shows"
+    /** On (from a sync) with another look in use: the look is put right. */
     fun keepLook() { if (on() && Music.look != Looks.NOW_PLAYING) Music.chooseLook(Looks.NOW_PLAYING) }
 
     /** A scene put on whatever the cover's colour (the checks picture every ready-made one for the website): it stays

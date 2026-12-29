@@ -115,7 +115,7 @@ This and Presets, scenes and playlists by time of day can't both be on, as they 
         "What it shuffles" to Info("""What Personalization shuffle goes through:
 
 • Personalization preset shuffle: presets only, as it always did.
-• Scene shuffle: the scenes made for covers' colours (the ones in Preview under Scenes and effects).
+• Scene shuffle: the scenes made for covers' colours (the ones in Preview under Scenes).
 • Energy scene shuffle: the energy scenes.
 • Shuffle all: presets, scenes and energy scenes together.
 
@@ -131,7 +131,7 @@ With Every song change, a new one is put on each time another song starts playin
 
         "Shuffle from" to Info("""Where Personalization shuffle takes its presets and scenes from.
 
-Favourites (★): your favourite presets (starred in Personalization presets) and your favourite scenes and energy scenes (starred in Preview, under Scenes and effects). This is how it starts.
+Favourites (★): your favourite presets (starred in Personalization presets) and your favourite scenes and energy scenes (starred in Preview, under Scenes). This is how it starts.
 
 Or tick one or more of your playlists (made under Custom playlists, below): then it goes through what is in those, and your favourites are left out of it. Tick Favourites again to go back.
 
@@ -141,7 +141,7 @@ What it shuffles, above, still decides the kind: with Scene shuffle, only the sc
 
 New… makes one. To put things in it:
 • a preset: in Personalization presets, right-click it (on the phone, tap its ⋯), then Add to a playlist…
-• a scene or an energy scene: in Preview (under Scenes and effects), the same way
+• a scene or an energy scene: in Preview (under Scenes), the same way
 • several at once: Select several in either menu, tick them, then Add to a playlist…
 
 Looks, themes and layouts can't be put in one by themselves; save them as a preset first.

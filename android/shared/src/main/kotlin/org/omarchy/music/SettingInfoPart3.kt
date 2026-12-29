@@ -326,11 +326,11 @@ With a big library the look takes a few minutes in the background; the artists y
 
 Off (as it starts): nothing is looked for until you press a look yourself on the New releases screen.
 """),
-        // ---- Personalization › Presets, look, theme and layout ----
-        "Transfer presets, looks, themes and layouts" to Info("""
+        // ---- Personalization › Presets, look, theme, layout and effects ----
+        "Transfer presets, looks, themes, layouts and effects" to Info("""
 Copies this group of Personalization from the phone to the PC or the other way, without syncing anything else.
 
-What goes across: the presets, looks, themes and layouts you made, the ready-made presets as you edited them, your saved look colours, and each menu's favourites and hidden choices.
+What goes across: the presets, looks, themes and layouts you made, the ready-made presets as you edited them, your saved look colours, and each menu's favourites and hidden choices (the effects' too).
 
 You pick which device is the main one, the one to copy from. The other device's are replaced by the main one's: anything of this group that only the other device had is gone, so pick carefully. You are asked to confirm first.
 
@@ -340,10 +340,10 @@ The phone must be paired with the PC (Settings › Remote & sync) and both on th
 """, pc = """
 Started on the PC, it waits up to five minutes for the phone: open Radon Player on the phone and it is done. Cancel stops the wait.
 """),
-        "Transfer scenes and effects" to Info("""
+        "Transfer scenes" to Info("""
 Copies this group of Personalization from the phone to the PC or the other way, without syncing anything else.
 
-What goes across: the scenes you made and the ready-made ones you edited, the scenes you took out of the rotation, your favourite scenes, and your favourite and hidden effects.
+What goes across: the scenes you made and the ready-made ones you edited, the scenes you took out of the rotation, and your favourite scenes.
 
 You pick which device is the main one, the one to copy from. The other device's are replaced by the main one's: anything of this group that only the other device had is gone. You are asked to confirm first.
 
@@ -371,7 +371,7 @@ The Now playing look takes its colours from the cover of the song that is playin
 
 The Simple look, under Basics, puts the cover of the song playing, blurred, behind every screen, with see-through panels over it. It always follows the album cover's colours, no matter what else you pick: every song brings its own, and a song with no cover gets a quiet grey. It is how Simplistic mode looks, but your effects, visualizers and Vibrancy stay on. On Windows it asks whether you want a see-through window or a solid one when you pick it. On the phone and on Linux the window is always solid.
 
-While Scenes from the cover is on (Effects, further down) the look is locked to Now playing, since the scenes only work with it: turn that off first to pick another.
+Scenes from the cover (under Scenes, further down) only works with the Now playing look, so picking any other look while it is on turns it off, with a note that it did.
 
 In the menu, tap a look once to see it, with pictures of the app in it, and again to pick it. Hold one (on the PC, right-click) to make it a favourite, which puts it at the top, or to delete one you made. The line under the name describes the look in use.
 
@@ -397,6 +397,26 @@ It is separate from Look (the colours) and Theme (how things are drawn): any lay
 
 In the menu each layout has a small picture; tap one once to see it larger and again to pick it. Hold one (on the PC, right-click) to make it a favourite. The line under the name says what the layout in use is like.
 """),
+        "Look's own effects" to Info("""
+Some looks come with effects of their own: the galaxy looks have their stars, and a look you made keeps the effects you gave it.
+
+On (as it starts): each look shows its own effects, and looks without any show none.
+
+Off: the ready-made looks' own effects are not drawn. An Effects row appears underneath instead, where you pick the effects yourself, and those go with any look, theme and layout.
+
+While Scenes from the cover is in use, the scene's effects take the place of both. Changing this, or picking an effect, turns it off so you see your own.
+"""),
+        "Effects" to Info("""
+Shown while Look's own effects is off. The effects you pick here are drawn over the background, behind everything else, whatever ready-made look, theme and layout you use. A look you made yourself keeps its own effects.
+
+There are dozens: stars, rain, snow, aurora, fireflies, film grain, a city skyline and many more. Pick as many as you like; they are drawn together. Tap one to see it, and again to pick it or take it off. Hold one (on the PC, right-click) to make it a favourite. The row says how many are picked.
+
+Some effects move, and some move to the music. Many at once on an older device can make scrolling less smooth and use more battery: take a few off if so.
+
+Their colours can be changed under Colours, below. While Scenes from the cover is in use, the scene's effects are shown instead; picking one here turns it off, so yours show.
+""", pc = """
+On the PC, pointing at an effect in the menu shows it before you pick it.
+"""),
         // ---- Personalization › Menus ----
         "Song options menu" to Info("""
 The menu that opens for a song (⋯, a long press, a right-click), or for the songs you selected, has a lot in it. Here you make it your own.
@@ -409,7 +429,7 @@ It has every option there is, for one song or several, wherever you are. Some be
 
 The row says how many options are left out, and whether they are in your own order.
 """),
-        // ---- Personalization › Scenes and effects ----
+        // ---- Personalization › Scenes ----
         "Scenes from the cover" to Info("""
 With the Now playing look on, each song's cover picks a whole scene, not just the colours: the effects drawn behind everything and Now playing's two visualizers, all in the cover's colour. The app changes with every album.
 
@@ -417,11 +437,11 @@ There are 340 ready-made colour scenes: twenty for each of twelve colours, and t
 
 Change scene type, under this row, switches to energy scenes: there the scene is picked by how lively the song is and not by the cover's colour.
 
-Nothing of yours is overwritten. The effects and visualizers you picked yourself are kept and come back when this is off, when another look is put on, or when nothing is playing.
+Nothing of yours is overwritten. The effects and visualizers you picked yourself are kept and come back when this is off or when nothing is playing.
 
 While Personalization shuffle is on, the shuffle decides what is shown: this switch stays as you set it but does nothing, and works again by itself when the shuffle is turned off.
 
-It only works with the Now playing look, so turning it on puts that look on by itself, and the look stays locked to Now playing for as long as this is on: picking another look under Look, above, is refused with a note. Turn this off, or put on a preset (any preset but Follows the cover turns it off), to use another look. The row names the scene on now.
+It only works with the Now playing look, so turning it on puts that look on by itself, and picking something that can't show while the scenes are on turns this off by itself, with a note: another look, an effect, one of Now playing's visualizers, or a colour under Colours. (A visualizer you keep with Presets leave my middle or bottom visualizer shows over the scenes, so picking that one leaves this on.) A preset turns it off too, any but Follows the cover. The row names the scene on now.
 
 Under the switch, Preview lists every scene: tap one to see it. From its menu a scene can be taken out of the rotation, edited or made a favourite. Custom makes a scene of your own for a colour you pick. Off to begin with.
 
@@ -450,26 +470,6 @@ On (as it starts): the backdrop runs from the main colour, at the top and most o
 Off: the backdrop is the main colour alone, so the whole scene is one colour. The row then says Main colour only.
 
 Turning it off loses nothing. The sub-colours are still read and kept, including the ones you gave a song in Scene colour correction, and come back when this is on again.
-"""),
-        "Look's own effects" to Info("""
-Some looks come with effects of their own: the galaxy looks have their stars, and a look you made keeps the effects you gave it.
-
-On (as it starts): each look shows its own effects, and looks without any show none.
-
-Off: the ready-made looks' own effects are not drawn. An Effects row appears underneath instead, where you pick the effects yourself, and those go with any look, theme and layout.
-
-While Scenes from the cover is in use, the scene's effects take the place of both.
-"""),
-        "Effects" to Info("""
-Shown while Look's own effects is off. The effects you pick here are drawn over the background, behind everything else, whatever ready-made look, theme and layout you use. A look you made yourself keeps its own effects.
-
-There are dozens: stars, rain, snow, aurora, fireflies, film grain, a city skyline and many more. Pick as many as you like; they are drawn together. Tap one to see it, and again to pick it or take it off. Hold one (on the PC, right-click) to make it a favourite. The row says how many are picked.
-
-Some effects move, and some move to the music. Many at once on an older device can make scrolling less smooth and use more battery: take a few off if so.
-
-Their colours can be changed under Colours, below. While Scenes from the cover is in use, the scene's effects are shown instead and yours come back after.
-""", pc = """
-On the PC, pointing at an effect in the menu shows it before you pick it.
 """),
         // ---- Personalization › Colours ----
         "Every visualizer" to Info("""

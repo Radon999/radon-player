@@ -63,9 +63,9 @@ object ShareCodes {
             Favs.LOOKS -> Looks.known(key).also { if (it) Music.chooseLook(key) }
             Favs.THEMES -> Themes.known(key).also { if (it) { Prefs.setText(Themes.PREF, key); Music.applyLook() } }
             Favs.LAYOUTS -> UiLayouts.all().any { it.key == key }.also { if (it) UiLayouts.choose(key) }
-            Favs.EFFECTS -> LookFx.MENU.any { it.first == key }.also { if (it) { if (LookFx.ownOn()) LookFx.setOwn(false); if (!LookFx.has(LookFx.picked(), key)) LookFx.toggle(key) } }
-            Favs.VIS -> NP_VIS_STYLES.any { it.first == key }.also { if (it) Prefs.setText(Vis.NOW, key) }
-            Favs.VIS_COLOURS -> key.isNotBlank().also { if (it) Prefs.setText(Vis.COLOR, key) }
+            Favs.EFFECTS -> LookFx.MENU.any { it.first == key }.also { if (it) { CoverScene.letGo(); if (LookFx.ownOn()) LookFx.setOwn(false); if (!LookFx.has(LookFx.picked(), key)) LookFx.toggle(key) } }
+            Favs.VIS -> NP_VIS_STYLES.any { it.first == key }.also { if (it) { CoverScene.letGoFor(key); Prefs.setText(Vis.NOW, key) } }
+            Favs.VIS_COLOURS -> key.isNotBlank().also { if (it) { CoverScene.letGo(); Prefs.setText(Vis.COLOR, key) } }
             Favs.WRAPPED -> WS.STYLES.any { it.first == key }.also { if (it) Music.chooseWrappedStyle(key) }
             Favs.CARDS -> (key == LyricsCards.LOOK || key == LyricsCards.NOW || LyricsCards.of(key) != null).also { if (it) LyricsCards.pick(key) }
             else -> false
@@ -86,7 +86,7 @@ object ShareCodes {
             Prefs.setText(pref, if (old.isBlank()) m.line else old + "\n" + m.line)
         }
         val picked = p.picks.count { pick(it.first, it.second) }
-        p.effects?.let { Prefs.set(LookFx.OWN, it.substringBefore('|') == "1"); Prefs.setText(LookFx.PICK, it.substringAfter('|', "")); Music.applyLook() }
+        p.effects?.let { CoverScene.letGo(); Prefs.set(LookFx.OWN, it.substringBefore('|') == "1"); Prefs.setText(LookFx.PICK, it.substringAfter('|', "")); Music.applyLook() }
         MyPresets.applied++
         val said = ShareCodeRules.added(made.filter { it.main }.map { ShareCodeRules.nameOf(it.line) }, picked, p.effects != null)
         return said.ifEmpty { "The code's choices aren't in this version of the app" }

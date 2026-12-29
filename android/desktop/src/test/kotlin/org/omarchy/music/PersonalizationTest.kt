@@ -239,10 +239,20 @@ class PersonalizationTest {
         LL.setKind(LookListRules.ALL); assertEquals(2, LL.pool().size)
         LL.delete(pl.id); LL.setKind(LookListRules.PRESETS)
         assertTrue("a deleted playlist is no longer shuffled from", LL.from().isEmpty())
-        // (8.2) Scenes from the cover on: the look becomes Now playing and is locked there until it is off (or a preset is put on)
+        // (8.2) Scenes from the cover on: the look becomes Now playing; anything picked that can't show with them turns them off (29 Dec 2026)
         Music.chooseLook("apple-dark"); CS.set(true)
         assertEquals("turning it on puts the Now playing look on", Looks.NOW_PLAYING, Music.look)
-        Music.chooseLook("apple-dark"); assertEquals("another look is refused while it is on", Looks.NOW_PLAYING, Music.look)
+        for (k in listOf("apple-dark", Looks.SIMPLISTIC)) {
+            Music.chooseLook(k); assertEquals("another look goes on", k, Music.look)
+            assertTrue("and the scenes are off", !CS.on() && CS.now == null)
+            CS.set(true); assertEquals("the scenes turned on again bring Now playing", Looks.NOW_PLAYING, Music.look)
+        }
+        Music.chooseLook(Looks.NOW_PLAYING); assertTrue("Now playing itself leaves them on", CS.on())
+        // a visualizer of yours that is kept over the scenes leaves them on; without that it turns them off
+        val KM = org.omarchy.music.PresetVisRules.KEEP_MIDDLE; val km = Prefs.on(KM)
+        Prefs.set(KM, true); assertTrue(!CS.letGoFor("ring")); assertTrue(CS.on())
+        Prefs.set(KM, false); assertTrue(CS.letGoFor("ring")); assertTrue(!CS.on()); assertTrue("nothing to turn off", !CS.letGo())
+        Prefs.set(KM, km); CS.set(true)
         org.omarchy.music.ui.MyPresets.apply("preset-5"); assertTrue("a preset turns it off and puts its own look on", !CS.on())
         CS.set(false); Music.chooseLook("apple-dark"); assertEquals("apple-dark", Music.look)
         // a part of the day's playlist is what is gone through while By time of day is on

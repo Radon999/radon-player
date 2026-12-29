@@ -626,8 +626,9 @@ object Music {
 
 
     fun chooseLook(l: String) {
-        // (8.2) Scenes from the cover on: the look is locked to Now playing (a preset turns it off first, so presets still put theirs on)
-        if (org.omarchy.music.ui.CoverScene.locks(l)) { toast(org.omarchy.music.ui.CoverScene.LOCKED); return }
+        // (8.2: Scenes from the cover only works with the Now playing look. The owner's, 29 Dec 2026: "If I select something
+        //  that requires scenes from the cover to be off, I would like it to automatically turn it off")
+        if (l != org.omarchy.music.ui.Looks.NOW_PLAYING) org.omarchy.music.ui.CoverScene.letGo()
         val was = lookNow
         org.omarchy.music.ui.CoverScene.unpin(); org.omarchy.music.ui.Simplistic.reopening { look = l }
         // (from one look in the cover's colours to another: the colour is known already, and isn't read again until the next song)

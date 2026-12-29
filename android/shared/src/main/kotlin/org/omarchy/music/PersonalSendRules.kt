@@ -1,6 +1,6 @@
 package org.omarchy.music
 
-/** Transfer (Settings › Personalization, in Scenes and effects and in Presets, look, theme and layout): one group of what
+/** Transfer (Settings › Personalization, in Scenes and in Presets, look, theme, layout and effects): one group of what
  *  you made and marked in Personalization copied whole from the device you pick (the main one) to the other, with no
  *  sync of anything else. It replaces the other device's: its own of that group go, the main one's take their place
  *  (but for the cover colours you corrected, which are put together: [MERGED]).
@@ -18,16 +18,16 @@ object PersonalSendRules {
     val MADE = setOf("my_presets", "my_looks", "ui_themes_mine", "ui_layouts_mine", "saved_look_colours")
 
     private val GROUPS = linkedMapOf(
-        // Scenes and effects: your scenes and the edited ready-made ones, the ones out of the rotation, the favourite
-        // scenes, the cover colours you corrected (and the songs put aside to correct), the favourite and hidden effects
-        SCENES to listOf("cover_scenes_mine", "cover_scenes_out", "cover_scenes_fav", "scene_colour_fixes", "scene_colour_queue",
-            "fav_effects", HIDDEN + "fav_effects"),
-        // Presets, look, theme and layout: yours of each, the ready-made presets as you edited them, the saved look
+        // Scenes: your scenes and the edited ready-made ones, the ones out of the rotation, the favourite
+        // scenes, the cover colours you corrected (and the songs put aside to correct)
+        SCENES to listOf("cover_scenes_mine", "cover_scenes_out", "cover_scenes_fav", "scene_colour_fixes", "scene_colour_queue"),
+        // Presets, look, theme, layout and effects: yours of each, the ready-made presets as you edited them, the saved look
         // colours, and each menu's favourites and hidden choices
         PRESETS to listOf("my_presets", "preset_edits", "fav_presets", HIDDEN + "fav_presets",
             "my_looks", "fav_looks", HIDDEN + "fav_looks", "saved_look_colours", "fav_look_colours",
             "ui_themes_mine", "fav_themes", HIDDEN + "fav_themes",
-            "ui_layouts_mine", "fav_layouts", HIDDEN + "fav_layouts"))
+            "ui_layouts_mine", "fav_layouts", HIDDEN + "fav_layouts",
+            "fav_effects", HIDDEN + "fav_effects"))
 
     /** The cover colours you corrected (and the songs put aside to correct) are never replaced: the two devices' are
      *  put together, so none made on either is lost, and both end up with all of them ([merged]). */
@@ -43,7 +43,7 @@ object PersonalSendRules {
 
     fun known(group: String) = group in GROUPS
     fun keys(group: String): List<String> = GROUPS[group].orEmpty()
-    fun name(group: String) = if (group == SCENES) "scenes and effects" else "presets, looks, themes and layouts"
+    fun name(group: String) = if (group == SCENES) "scenes" else "presets, looks, themes, layouts and effects"
 
     /** The main device's side of a group: every key of it, empty for the ones it hasn't set (so they empty there too). */
     fun given(group: String, text: (String) -> String): Map<String, String> = keys(group).filter { it !in MERGED }.associateWith { text(it) }
