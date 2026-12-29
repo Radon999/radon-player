@@ -337,6 +337,7 @@ object Instance {
         if (low.startsWith("simplistic look")) {
             val S = org.omarchy.music.ui.Simplistic; val F = org.omarchy.music.ui.LookFx
             S.set(false); S.choose(S.sees(false)); F.setOwn(false)
+            ui.sheet = null   // (the Equalizer or Settings left open would cover the screens)
             low.drop(15).split(",").map { it.trim() }.filter { k -> F.ALL.any { it.key == k } && org.omarchy.music.ui.C.fx.none { F.keyOf(it) == k } }.forEach { F.toggle(it) }
             return
         }
