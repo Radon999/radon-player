@@ -413,3 +413,25 @@ to have it done again on the whole library, once their examples are finished.
 7. **Every scan hears the whole song** (the owner, 29 Dec 2026: "It needs to listen to the full song no matter what scan
    is used"). Scan moods already did; Check moods against the sound heard only a minute from the middle of a song not
    scanned yet, and now hears it whole. The one-minute code is gone. For the notes of the next release.
+
+### On the full songs (29 Dec 2026)
+
+The owner's PC sent 1,407 whole songs' measurements and lyrics (radon-listen-1 to 3); 1,280 have an example, 1,203 a
+complete one. Each song guessed by a scan that wasn't given its answer. One score per mood (found and right together, F):
+
+| | Happy | Bittersweet | Sad | Romantic | Focus | Dreamy | Friendship | Calm | Groovy | Energetic | All ten |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| The app when they were marked | 72 | 39 | 79 | 81 | 87 | 74 | 80 | 72 | 52 | 82 | 72 |
+| Best recipe, whole songs | 79 | 64 | 81 | 83 | 87 | 76 | 75 | 77 | 70 | 83 | 78 |
+
+- The best recipe: today's sound numbers + the 138 new ones from the whole song, the words' reading, tags, simple counts in
+  the lyrics, and the owner's marks on the same album; two kinds of trees voting (`fin.py`). Friendship: keep today's.
+- Calm / Groovy / Energetic right in 77 of 100 songs (the app: 70), calm taken for energetic or back: 2 songs (35 before).
+- Half the examples give 76 for all ten, all of them 78: more examples help a little.
+- A strong AI that studied 420 examples and read the lyrics of 160 other songs scored 79, the measurements 79 on the same
+  songs, both together 79. A small, cheap one 54. Two unlike ways stopping at the same place: about the limit for guessing.
+- Where both are sure and agree (3 in 4 answers) 97 in 100 match the owner's mark. So: say how sure the scan is, and put
+  the unsure songs first in Check these.
+- Tried with no gain: parts of a song as a distribution, 16 other questions about the words (better only for Romantic and
+  Friendship), deciding all ten together, the artist's other songs.
+- Not built: the owner decides.
