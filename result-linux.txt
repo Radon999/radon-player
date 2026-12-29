@@ -1,19 +1,19 @@
-commit b976af3da6e1bcfb573f10101d0e9ee0ddffa3c9 · run 52595439908 · Tue Dec 29 19:39:21 UTC 2026
+commit c67a0a1e12b0833be03950c8edc296ddede2562d · run 52601373430 · Tue Dec 29 20:24:37 UTC 2026
 SHARED TESTS: 329 suites, 1610 tests, 0 failed
 APP TESTS: 20 suites, 62 tests, 0 failed
 PC TESTS (the app's logic, started without a window): 79 suites, 313 tests, 0 failed
 YOUTUBE: streams: AAC 128 kbps m4a, Opus 160 kbps webm
 YOUTUBE: m4a, the whole file at once (as before): 200, 3449447 bytes
-YOUTUBE: m4a, a piece at a time: 3449447 bytes in 0.406 s
+YOUTUBE: m4a, a piece at a time: 3449447 bytes in 0.494 s
 YOUTUBE: webm, the whole file at once (as before): 200, 3433755 bytes
-YOUTUBE: webm, a piece at a time: 3433755 bytes in 0.378 s
-YOUTUBE: search “a-ha Take On Me”: songs 20 [Take on Me · a-ha · 226.0, I've Been Losing You · a-ha · 265.0, Living a Boy's Adventure Tale · a-ha · 304.0], videos 20 [Take On Me · a-ha · 244.0, a-ha ➡️  Take On Me  (Unplugged)ᴴᴰ · Rewind 70s 80s 90s  · 214.0, A-ha  - Take On Me (Official 1984 Music Video) · Old But Gold - Musik Nostalgie · 203.0]
-YOUTUBE: search “jawed Me at the zoo”: songs 20 [Father, Guide Me, Teach Me · The Pilgrimairs · 130.0, Narayan Mil Jayega · Jubin Nautiyal · 281.0, Follow Me - Faith · Sunday Service Choir · 422.0], videos 20 [Me at the Zoo - Jawed Karim (The first video ever on Youtube) · Kixjo · 20.0, Da Mayen Wale Belegi (Official Video) · Javed Amirkhil · 244.0, Most Viewed 2005 · Shandog NZ · 855.0]
-YOUTUBE: “Never Gonna Give You Up”: saved, YouTube · AAC 128 kbps, 3449447 bytes in 1.003 s
+YOUTUBE: webm, a piece at a time: 3433755 bytes in 0.252 s
+YOUTUBE: search “a-ha Take On Me”: songs 20 [Take on Me · a-ha · 226.0, I've Been Losing You · a-ha · 265.0, We're Looking for the Whales · a-ha · 224.0], videos 20 [Take On Me · a-ha · 244.0, A-ha  - Take On Me (Official 1984 Music Video) · Old But Gold - Musik Nostalgie · 203.0, A-ha - Take On Me (stage mix) | 아하 - 테이크온미 · 김살구 · 230.0]
+YOUTUBE: search “jawed Me at the zoo”: songs 20 [Me at the Zoo (Live) · Jawed Karim · 154.0, Follow Me - Faith · Sunday Service Choir · 422.0, Narayan Mil Jayega · Jubin Nautiyal · 281.0], videos 20 [Me at the Zoo - Jawed Karim (The first video ever on Youtube) · Kixjo · 20.0, Da Mayen Wale Belegi (Official Video) · Javed Amirkhil · 244.0, Most Viewed 2005 · Shandog NZ · 855.0]
+YOUTUBE: “Never Gonna Give You Up”: saved, YouTube · AAC 128 kbps, 3449447 bytes in 1.389 s
 YOUTUBE: “Take On Me”: org.omarchy.music.YouTubeAudio$TurnedAway: YouTube is turning this connection away for now. Try again later
 YOUTUBE: “Me at the zoo”: org.omarchy.music.NoLosslessMatch: not on YouTube Music
 PC TESTS SKIPPED: 
-THE DJ'S VOICE (Pocket TTS, made for real): POCKET VOICE: first line 2.1 s of speech in 1.2 s (with loading the voice); then 4.8 s of speech in 1.0 s (5.0x real time)
+THE DJ'S VOICE (Pocket TTS, made for real): POCKET VOICE: first line 2.2 s of speech in 1.6 s (with loading the voice); then 5.0 s of speech in 1.6 s (3.2x real time)
 PC COMPILES: yes
 LINUX PACKAGE: radon-player_9.1.12_amd64.deb, 99M
 LINUX PACKAGE NEEDS: libasound2t64, libbrotli1, libbz2-1.0, libc6, libexpat1, libfontconfig1, libfreetype6, libgl1, libglvnd0, libglx0, libpng16-16t64, libx11-6, libxau6, libxcb1, libxdmcp6, libxext6, libxi6, libxrender1, libxtst6, xdg-utils, zlib1g, mpv, ffmpeg
@@ -36,10 +36,10 @@ LINUX LINKS: Tidal's sign-in was asked for, and the desktop's opener was handed:
 VOICE ALONE: made (24000 Hz)
 --- errors
 --- the end of the log
-> Task :desktop:classes
+> Task :app:compileDebugJavaWithJavac
+> Task :app:processDebugJavaRes
 > Task :app:bundleDebugClassesToRuntimeJar
 > Task :app:bundleDebugClassesToCompileJar
-> Task :desktop:jar
 
 > Task :app:compileDebugUnitTestKotlin
 w: Class androidx.media3.common.util.UnstableApi is not an opt-in requirement marker
@@ -64,5 +64,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 8m 58s
+BUILD SUCCESSFUL in 10m 58s
 60 actionable tasks: 60 executed
