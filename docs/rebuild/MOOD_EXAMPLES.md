@@ -394,3 +394,19 @@ to have it done again on the whole library, once their examples are finished.
    artist's other songs. Past about 500 examples, more of them stopped helping on clips. Feelings (Happy /
    Bittersweet / Sad / none), from the readings the scan already has: 71% to 75%, Bittersweet found 28% to 53%.
    Still to try: the songs whole, and their lyrics read again.
+6. **The goal is every mood** (the owner, 29 Dec 2026): about 90% for each, or as high as it goes; then a release with
+   the new scan, and the same again once every song has an example. Every mood on 29 Dec, on 1,097 examples (clips for
+   some of them): of the owner's songs, how many were found / when the scan says it, how often it's right:
+
+   | Mood | Today's scan | Best then |
+   |---|---|---|
+   | Happy | 87% / 59% | 80% / 73% |
+   | Sad | 83% / 75% | 81% / 78% |
+   | Bittersweet | 28% / 77% | 71% / 50% |
+   | Romantic | 76% / 82% | 87% / 80% |
+   | Focus | 88% / 88% | 94% / 84% |
+   | Dreamy | 70% / 82% | 71% / 80% |
+   | Friendship | 82% / 82% | 78% / 78% (keep today's) |
+   | Calm | 88% / 65% | 78% / 78% |
+   | Groovy | 41% / 84% | 79% / 59% |
+   | Energetic | 94% / 77% | 87% / 79% |
