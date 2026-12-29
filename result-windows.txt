@@ -1,7 +1,7 @@
-commit d3322e9f5545bb73dbd82cf6f1cd0690d5fd52c8 · run 52556935358 · Tue Dec 29 16:30:19 UTC 2026
-PC TESTS ON WINDOWS: 77 suites, tests 302, failed 0
-THE DJ'S VOICE ON WINDOWS: POCKET VOICE: first line 2.3 s of speech in 2.4 s (with loading the voice); then 4.6 s of speech in 1.4 s (3.2x real time)
-WINDOWS INSTALLER: Radon Player-9.1.10.msi, 106M
+commit 72b7563f92f2d58a626e916f1ce5d0382501b8e6 · run 52572724502 · Tue Dec 29 17:47:47 UTC 2026
+PC TESTS ON WINDOWS: 79 suites, tests 309, failed 0
+THE DJ'S VOICE ON WINDOWS: POCKET VOICE: first line 2.9 s of speech in 3.7 s (with loading the voice); then 5.0 s of speech in 2.4 s (2.1x real time)
+WINDOWS INSTALLER: Radon Player-9.1.11.msi, 106M
 WINDOWS ICON: taken from Radon Player.exe (windows-icon.png)
 --- errors
 --- the end of the log
@@ -13,7 +13,7 @@ w: file:///D:/a/radon-player/radon-player/android/core/desktop/org/omarchy/music
 > Task :desktop:jar
 > Task :desktop:compileTestKotlin
 > Task :desktop:packageMsi
-The distribution is written to D:\a\radon-player\radon-player\android\desktop\build\compose\binaries\main\msi\Radon Player-9.1.10.msi
+The distribution is written to D:\a\radon-player\radon-player\android\desktop\build\compose\binaries\main\msi\Radon Player-9.1.11.msi
 
 > Task :desktop:compileTestJava NO-SOURCE
 > Task :desktop:testClasses
@@ -28,5 +28,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 11m 41s
+BUILD SUCCESSFUL in 10m 13s
 21 actionable tasks: 21 executed
