@@ -172,7 +172,21 @@ object BtRoute {
         runCatching { BtLeftOff.check() }
     }
 
+    /** (9.1.10) Whether a Bluetooth device may be used: it isn't one you ignore (the car, with Android Auto the one ignored). */
+    fun may(name: String?): Boolean = BtIgnoreRules.mayPlayOn(name, true, IgnoreBt.on, IgnoreBt.ignored().toSet()) { IgnoreBt.likelyCar(it) }
+
+    /** (9.1.10) Your headphones by name, best first: the ones the music is kept on, then any it could play on (the ones the
+     *  car pushed aside too). None while it's kept on wired ones: Android listens through those, or the phone, by itself. */
+    fun headphones(): List<String> {
+        val on = routed
+        if (on != null && on.kind != "bluetooth" && on.kind != "speaker") return emptyList()
+        val am = Music.ctx.getSystemService(AudioManager::class.java)
+        val outs = runCatching { am!!.getDevices(AudioManager.GET_DEVICES_OUTPUTS).filter { it.type in BT }.mapNotNull { name(it) } }.getOrDefault(emptyList())
+        return (listOfNotNull(on?.takeIf { it.kind == "bluetooth" }?.label?.trim()) + outs + BtActive.otherNames(IgnoreBt.ignored().toSet())).distinct().filter { may(it) }
+    }
+
     private fun look() {
+        if (IgnoreBt.on) BtMic.prepare()
         val am = Music.ctx.getSystemService(AudioManager::class.java) ?: return
         val outs = runCatching { am.getDevices(AudioManager.GET_DEVICES_OUTPUTS).toList() }.getOrDefault(emptyList())
             .filter { (it.type in BT || it.type in WIRED) && key(it) != null }

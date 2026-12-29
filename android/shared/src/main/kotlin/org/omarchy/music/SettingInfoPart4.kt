@@ -195,6 +195,8 @@ Ignoring comes before Newest Bluetooth device wins and Car always wins: an ignor
 """, phone = """
 On the phone, calls and Android Auto's maps still use the car. With Android Auto (wired or wireless) and the car picked here, the map and calls stay on the car's screen while the music and the DJ play on your headphones. With no headphones connected, the music plays from the phone's own speaker.
 
+Hands-free and voice search don't use an ignored device's microphone either: they use your headphones', or the phone's own with none connected. After that, phone calls may go to your headphones instead of the car until the car connects again.
+
 Phones decide how Bluetooth works, so this may not work on every phone. Many play to only one Bluetooth device at a time and put the car in front of your headphones. The app then asks Android to play on your headphones again, which needs Android 14 or later and the Nearby devices permission (the app only sees which Bluetooth devices are connected and does not look for new ones), and can take a few seconds.
 
 Each time an ignored device connects or drops, Android moves the sound to it and back, so the music can stutter for a moment and then carries on by itself. To never have that, open Android's Bluetooth settings, tap the cog beside the device and turn off Media audio (Audio on a Samsung), leaving Calls on. The device then never plays music at all.
@@ -202,6 +204,8 @@ Each time an ignored device connects or drops, Android moves the sound to it and
 If you switch this off, the car gets the music: the app pauses and plays once a few seconds after the car connects so the car's sound starts. If the car still plays nothing, pause and play, and the sound comes back.
 """, pc = """
 On the PC the system decides its default output and the app looks every few seconds, so the ignored device may have the sound for a moment first. The music then goes back to the output it was on, as long as that output is still there.
+
+Hearing "Hey DJ, listen" doesn't use an ignored device's microphone either. What you say after the beep on Windows is heard by Windows' own speech recognition, which always uses the microphone set as default in Windows' sound settings.
 """),
         "Is this a car?" to Info("""
 Tells the app whether the Bluetooth device the music is playing on right now is your car. The row only appears on the phone, while music is playing on a Bluetooth device, and it names that device.

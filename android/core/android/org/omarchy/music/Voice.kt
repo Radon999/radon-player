@@ -452,19 +452,43 @@ object Voice {
         // car) with a microphone: the answer is heard through theirs, not the phone's, which may be in a pocket or across
         // the room. Android lends an app a Bluetooth microphone only over the call link, so the headphones switch to it
         // while the DJ listens (the music is paused then) and back after.
-        val undo = headsetMicOn()
-        callLink = undo != null
-        val main = android.os.Handler(android.os.Looper.getMainLooper())
-        val start = { answerNow { t ->
+        // (9.1.10) …and with Ignore Bluetooth devices, never through the ignored one's ([headsetMic])
+        headsetMic { mic ->
+          callLink = mic?.link == true
+          answerNow { t ->
             WakeWord.hold(false)
             callLink = false
-            if (undo == null) done(t)
+            if (mic == null) done(t)
             // (8.4.36, the owner's, in the car: "sometimes… the AI doesn't respond… or it takes a while… then finally says
             // something") the reply waited until the car was back from the call link to music: said while it was still
             // switching, it was lost, or came seconds late
-            else { undo(); whenBack { musicKick { done(t) } } }
-        } }
-        if (undo == null) start() else main.postDelayed(start, SCO_MS)
+            else { mic.undo(); whenBack { musicKick { done(t) } } }
+          }
+        }
+    }
+
+    /** A Bluetooth microphone taken for listening: link, whether it's open (else it was tried, and the phone's is used); undo:
+     *  given back. */
+    class Mic(val link: Boolean, val undo: () -> Unit)
+
+    /** (9.1.10, the owner's: "the mic is connected to the car, even though the sound is connected to the headphones") The
+     *  microphone to listen with, then ready(it), on the main thread: your Bluetooth headphones' or the car's, never an
+     *  ignored device's; when Android has only the ignored car's to give, the headphones' is asked for by name ([BtMic]).
+     *  Null: the phone's own. taking: called first when a Bluetooth one is being switched to (the music is to pause). */
+    fun headsetMic(taking: () -> Unit = {}, ready: (Mic?) -> Unit) {
+        val main = android.os.Handler(android.os.Looper.getMainLooper())
+        main.post {
+            if (!Prefs.on(WakeRules.HEADSET_MIC, true)) { ready(null); return@post }
+            val undo = headsetMicOn()
+            if (undo != null) { taking(); main.postDelayed({ ready(Mic(true, undo)) }, SCO_MS); return@post }
+            val other = runCatching { BtMic.other() }.getOrNull()
+            if (other == null) { if (IgnoreBt.on) SoundLog.note("listening through the phone's microphone"); ready(null); return@post }
+            taking()
+            BtMic.take(other) { open ->
+                if (open) ready(Mic(true) { BtMic.give(other) })
+                else whenBack { ready(Mic(false) {}) }
+            }
+        }
     }
 
     /** How long Bluetooth headphones (or a car) take to go back from the call link to music. */
@@ -515,14 +539,13 @@ object Voice {
 
     /** Bluetooth headphones or a car with a microphone, connected: their microphone used for listening. Returns how to
      *  switch back, or null (none connected, or Android wouldn't). */
-    fun headsetMicOn(): (() -> Unit)? = runCatching {
+    private fun headsetMicOn(): (() -> Unit)? = runCatching {
         // (8.4.34) DJ tab › Hands-free: "Answer through the headphones' or car's microphone" off: the phone's, no call link
         if (!Prefs.on(WakeRules.HEADSET_MIC, true)) return@runCatching null
         val am = Music.ctx.getSystemService(android.media.AudioManager::class.java) ?: return@runCatching null
         if (android.os.Build.VERSION.SDK_INT >= 31) {
-            val d = am.availableCommunicationDevices.firstOrNull {
-                it.type == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO || it.type == android.media.AudioDeviceInfo.TYPE_BLE_HEADSET
-            } ?: return@runCatching null
+            val d = MicRules.pick(am.availableCommunicationDevices.filter { it.type in BtMic.LINKS }, { it.productName?.toString()?.trim() },
+                BtRoute.headphones(), BtRoute::may) ?: return@runCatching null
             if (!am.setCommunicationDevice(d)) { SoundLog.note("couldn't listen through ${d.productName}'s microphone: the phone's instead"); return@runCatching null }
             SoundLog.note("listening through ${d.productName}'s microphone")
             val undo: () -> Unit = { runCatching { am.clearCommunicationDevice() } }
@@ -530,6 +553,7 @@ object Voice {
         } else {
             val bt = am.getDevices(android.media.AudioManager.GET_DEVICES_INPUTS).firstOrNull { it.type == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO }
                 ?: return@runCatching null
+            if (!BtRoute.may(bt.productName?.toString()?.trim())) return@runCatching null
             if (!am.isBluetoothScoAvailableOffCall) return@runCatching null
             @Suppress("DEPRECATION") am.startBluetoothSco()
             @Suppress("DEPRECATION") am.isBluetoothScoOn = true
@@ -674,6 +698,7 @@ object Voice {
 
     /** A short beep: the DJ is listening. */
     fun beep() {
+        if (!callLink && tone(listOf(1200 to 250))) return
         runCatching {
             // (8.4.35, the owner's: "the beep is not playing in the car") with the car's or headphones' microphone in
             // use, they're on the call link and the music's sound isn't heard there: the beep goes out as the call's
@@ -689,11 +714,40 @@ object Voice {
     /** (8.4.36, the owner's: "I want to make sure I always get a response on any command… some sort of confirmation
      *  sound") A two-note "done", for when the DJ's voice can't say so. */
     fun confirm() {
+        if (tone(listOf(1200 to 110, 0 to 50, 1600 to 140))) return
         runCatching {
             val g = android.media.ToneGenerator(android.media.AudioManager.STREAM_MUSIC, android.media.ToneGenerator.MAX_VOLUME)
             g.startTone(android.media.ToneGenerator.TONE_PROP_ACK, 300)
             android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ runCatching { g.release() } }, 600)
         }
+    }
+
+    /** (9.1.10) A beep on the output the music is kept on (Ignore Bluetooth devices), as the DJ's voice is: Android's own
+     *  tones can't be sent there, and went to the car. notes: (how high, how many ms). False: the music isn't kept
+     *  anywhere (or it couldn't be made), so Android's tone is right. */
+    private fun tone(notes: List<Pair<Int, Int>>): Boolean {
+        val to = BtRoute.voiceDevice() ?: return false
+        return runCatching {
+            val rate = 48_000
+            val pcm = notes.flatMap { (hz, ms) ->
+                val n = rate * ms / 1000; val edge = rate / 200
+                List(n) { i ->
+                    val fade = minOf(1.0, i / edge.toDouble(), (n - i) / edge.toDouble())
+                    (if (hz == 0) 0.0 else Math.sin(2 * Math.PI * hz * i / rate) * 0.8 * fade * 32767).toInt().toShort()
+                }
+            }.toShortArray()
+            val t = android.media.AudioTrack.Builder()
+                .setAudioAttributes(BtRoute.voice(android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)).build())
+                .setAudioFormat(android.media.AudioFormat.Builder().setEncoding(android.media.AudioFormat.ENCODING_PCM_16BIT)
+                    .setSampleRate(rate).setChannelMask(android.media.AudioFormat.CHANNEL_OUT_MONO).build())
+                .setTransferMode(android.media.AudioTrack.MODE_STATIC).setBufferSizeInBytes(pcm.size * 2).build()
+            t.setPreferredDevice(to)
+            t.write(pcm, 0, pcm.size)
+            t.play()
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ runCatching { t.release() } }, notes.sumOf { it.second } + 1000L)
+            true
+        }.getOrDefault(false)
     }
 
     fun hush() {

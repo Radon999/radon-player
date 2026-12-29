@@ -2,6 +2,13 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 9.1.10: Hands-free through your headphones while the car is ignored (Android, Windows and Linux)
+
+- **Fixed: hands-free listened through the car you ignore.** With Ignore Bluetooth devices on, the music was on your headphones, but the microphone used was the car's. An ignored device's microphone is never used now, by hands-free or by voice search.
+- **Your headphones' microphone instead:** the app asks Android for theirs, and the car stays connected for Android Auto and its maps. It needs Nearby devices allowed, and phone calls may go to the headphones too until the car connects again. With no headphones connected, or if they won't open their microphone, the phone's own listens.
+- **Fixed: the beep could play in the ignored car.** It plays where the music does.
+- **On the PC,** hearing "Hey DJ, listen" keeps off an ignored device's microphone too. What you say after the beep on Windows still uses the microphone Windows has as its default.
+
 ## 9.1.9: The DJ keeps your Last.fm history with no internet (Android, Windows and Linux)
 
 - **Fixed: with no internet, the DJ forgot your Last.fm history.** Started offline, the app didn't use the scrobbles it had already saved, so the DJ's sets and facts went without them. It uses everything saved now; only the newest plays are missing until you're back online.

@@ -3429,6 +3429,11 @@ internal const val HEADSET_MIC_INFO = "On: with Bluetooth headphones or a car co
     "is heard through their microphone, which hears you best. Android lets an app use a Bluetooth microphone only as a call " +
     "(the same goes for Google's voice typing), so the car or headphones switch to a call for those few seconds and back. " +
     "The music is paused meanwhile, and paused and played once more after, so it never comes back silent.\n\n" +
+    "With Ignore Bluetooth devices on, the ignored device's microphone is never used. Your headphones' is, while the car " +
+    "stays connected for its maps: the app asks Android for theirs, which needs Nearby devices allowed (Settings › " +
+    "Playback, under Ignore Bluetooth devices) and can take a few seconds longer before the beep. Phone calls may then go to " +
+    "the headphones too, until the car connects again. With no headphones connected, or if they won't open theirs, the " +
+    "phone's own microphone listens.\n\n" +
     "Off: the phone's own microphone, no call. Fine when the phone is near you (in a holder, in your hand).\n\n" +
     "\"Hey DJ, listen\" is always heard by the phone's own microphone. In a loud car, pause and press Next " +
     "instead: the music stops, so you're heard easily."

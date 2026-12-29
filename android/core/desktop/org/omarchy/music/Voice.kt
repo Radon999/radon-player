@@ -388,7 +388,7 @@ object Voice {
         if (!LyricHearing.ready(Music.ctx)) return null
         val rate = LyricHearing.RATE.toFloat()
         val fmt = javax.sound.sampled.AudioFormat(rate, 16, 1, true, false)
-        val line = javax.sound.sampled.AudioSystem.getTargetDataLine(fmt)
+        val line = PcMic.line(fmt)
         val chunk = ByteArray((rate / 10).toInt() * 2)   // a tenth of a second
         val all = java.io.ByteArrayOutputStream()
         try {

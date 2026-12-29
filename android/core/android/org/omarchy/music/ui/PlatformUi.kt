@@ -416,14 +416,14 @@ fun rememberVoiceInput(onText: (String) -> Unit): (() -> Unit)? {
                 .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                 .putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Say it")
             val launch = { runCatching { l.launch(i) }.onFailure { after[0]?.invoke(); after[0] = null; Music.toast("This phone has no speech recognition (Google's app gives it)") } }
-            val undo = org.omarchy.music.Voice.headsetMicOn()
-            if (undo == null) launch()
-            else {
+            var wasPlaying = false
+            org.omarchy.music.Voice.headsetMic(taking = {
                 val p = Music.player
-                val wasPlaying = p != null && (p.isPlaying || p.playWhenReady)
+                wasPlaying = p != null && (p.isPlaying || p.playWhenReady)
                 if (wasPlaying) p?.pause()
-                after[0] = { undo(); if (wasPlaying) org.omarchy.music.Voice.whenBack { Music.player?.play(); org.omarchy.music.Voice.musicKick() } }
-                android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ launch() }, org.omarchy.music.Voice.SCO_MS)
+            }) { mic ->
+                if (mic != null) after[0] = { mic.undo(); if (wasPlaying) org.omarchy.music.Voice.whenBack { Music.player?.play(); org.omarchy.music.Voice.musicKick() } }
+                launch()
             }
         }
     }

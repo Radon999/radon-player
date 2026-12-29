@@ -38,7 +38,7 @@ object WakeListen {
             while (!stop()) {
                 if (paused()) { close(); Thread.sleep(200); continue }
                 if (line == null) {
-                    val l = runCatching { javax.sound.sampled.AudioSystem.getTargetDataLine(format).apply { open(format, n * 8); start() } }.getOrNull()
+                    val l = runCatching { PcMic.line(format).apply { open(format, n * 8); start() } }.getOrNull()
                     if (l == null) { Thread.sleep(3000); continue }
                     line = l
                     stream.release(); stream = ks.createStream()
