@@ -7,7 +7,7 @@ import kotlin.math.roundToInt
 
 /** (9.1) Simplistic mode's background, worked out from the playing song's cover: the cover made very small and very soft,
  *  in its own colours, only as dark as white writing over it needs. Drawn big behind every screen (and on the lyrics cards,
- *  clips and Wrapped in the Simplistic look), so the blurring is done once a song, not at every frame, and it is the same on
+ *  clips and Wrapped in the Simplistic style), so the blurring is done once a song, not at every frame, and it is the same on
  *  a phone too old to blur pictures. Pure. */
 object SimplisticRules {
     /** Whether the mode is on (each device's own). */
@@ -15,7 +15,7 @@ object SimplisticRules {
     /** The PC: the window see-through while it is on, and by how much (percent). */
     const val SEE = "pc_simplistic_see"
     const val SEE_AMOUNT = "pc_simplistic_see_amount"
-    /** The same for the Simplistic look, asked when you pick it (each its own: picking a solid window for the look leaves
+    /** The same for the Simple look, asked when you pick it (each its own: picking a solid window for the look leaves
      *  the mode's as it is). How see-through is one slider for both. */
     const val SEE_LOOK = "pc_simplistic_look_see"
     const val SEE_FIRST = 35f

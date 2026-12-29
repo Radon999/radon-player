@@ -644,7 +644,7 @@ object Music {
     fun applyLook() {
         // (9.1) Simplistic mode: its own colours, from the cover, and nothing of the look, effects, scenes or vibrancy
         if (org.omarchy.music.ui.Simplistic.on) { org.omarchy.music.ui.Looks.applyGlass(coverRgb); org.omarchy.music.ui.CoverScene.update(); return }
-        // (9.1.12) the Simplistic look: the same colours, and then your effects and vibrancy as with any look
+        // (9.1.12) the Simple look: the same colours, and then your effects and vibrancy as with any look
         if (org.omarchy.music.ui.Simplistic.look) org.omarchy.music.ui.Looks.applyGlass(coverRgb)
         else if (look == "nowplaying") org.omarchy.music.ui.Looks.applyCover(org.omarchy.music.ui.CoverScene.pinRgb() ?: coverRgb, npFallback)
         else org.omarchy.music.ui.Looks.apply(look)

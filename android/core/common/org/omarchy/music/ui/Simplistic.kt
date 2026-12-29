@@ -37,7 +37,7 @@ object Simplistic {
     var canSeeThrough = false
     /** The window about to be opened anew is on the same screen as this one. */
     private fun samePlace() { if (canSeeThrough) Ui.kept = Ui.current }
-    /** The Simplistic look is the one picked (it shows while the mode is off). */
+    /** The Simple look is the one picked (it shows while the mode is off). */
     val look: Boolean get() = Music.look == Looks.SIMPLISTIC
     /** The blurred cover is behind the screens: by the mode, or by the look. */
     val shown: Boolean get() = on || look
@@ -115,7 +115,7 @@ fun SimplisticBackdrop(modifier: Modifier = Modifier.fillMaxSize(), deeper: Floa
     }
 }
 
-/** A lyrics card's or clip's background and frosted panel in the Simplistic look (sizes in the picture's pixels). */
+/** A lyrics card's or clip's background and frosted panel in the Simplistic style (sizes in the picture's pixels). */
 internal fun Painter.simplisticBack(art: ImageBitmap?) = draw { fillWith(Simplistic.backdropOf(art)) }
 internal fun Painter.frosted(x: Float, y: Float, w: Float, h: Float, corners: Float) = draw {
     val r = androidx.compose.ui.geometry.CornerRadius(corners)

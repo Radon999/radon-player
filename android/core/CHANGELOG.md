@@ -2,9 +2,9 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
-## 9.1.12: Simplistic as a look, with your effects and visualizers (Android, Windows and Linux)
+## 9.1.12: A Simple look that follows the album cover, with your effects and visualizers (Android, Windows and Linux)
 
-- **New look: Simplistic.** The playing song's cover, blurred, behind every screen, with see-through panels over it, as in Simplistic mode, but your effects, visualizers and vibrancy stay on. It's in the Look menu, under Basics. "Your look" on lyrics cards, clips and Wrapped follows it too.
+- **New look: Simple.** It always follows the album cover's colors: the playing song's cover, blurred, behind every screen, with see-through panels over it, as in Simplistic mode, but your effects, visualizers and vibrancy stay on. It's in the Look menu, under Basics. "Your look" on lyrics cards, clips and Wrapped follows it too.
 - **See-through or solid:** on Windows, picking it asks whether you want a see-through window or a solid one. You can change it later just under Look, with the slider for how see-through. On the phone and on Linux the window is always solid.
 - **Simplistic mode is as it was:** it still turns effects and visualizers off, and has its own see-through switch.
 

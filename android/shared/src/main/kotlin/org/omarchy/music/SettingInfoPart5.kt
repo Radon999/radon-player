@@ -251,7 +251,7 @@ Theme and Layout still work. How rows and buttons are drawn, and where things ar
 
 The Visualizer tab still works when you open it yourself.
 
-To have the same blurred cover with your effects and visualizers, leave this off and pick Simplistic in the Look menu instead, under Basics.
+To have the same blurred cover with your effects and visualizers, leave this off and pick Simple in the Look menu instead, under Basics.
 
 Lyrics cards, song clips and Wrapped have a style called Simplistic too, under Basics in their menus. You can use it with this mode off. With the mode on, the styles Your look and Now playing look like it as well.
 
@@ -259,7 +259,7 @@ This is set for each device on its own: a sync doesn't turn it on or off on the 
 """,
             pc = """On Windows the window can also be see-through, so your desktop shows faintly behind the app: see See-through window, just below. On Linux the window stays solid, with the blurred cover behind everything."""),
         "See-through window" to Info("""
-Simplistic mode, and the Simplistic look, on Windows (and macOS): the app's window is partly see-through, so your desktop, or whatever is behind the app, shows faintly through the blurred cover.
+Simplistic mode, and the Simple look, on Windows (and macOS): the app's window is partly see-through, so your desktop, or whatever is behind the app, shows faintly through the blurred cover.
 
 Windows can't show its own title bar on a see-through window, so the app draws one. Drag it to move the window. Click it twice, or click its square, to fill the screen, and again to go back. Drag any edge to make the window bigger or smaller. Dragging the window to the edge of the screen to snap it there doesn't work while this is on.
 
@@ -267,10 +267,10 @@ Off: the window is solid, with Windows' own title bar, and only the blurred cove
 
 Turning this on or off closes the window and opens it again in the same place. The music goes on.
 
-Simplistic mode and the Simplistic look each have their own switch, so one can be see-through and the other solid. The look asks you which you want when you pick it, and its switch is under Look while it is on.
+Simplistic mode and the Simple look each have their own switch, so one can be see-through and the other solid. The look asks you which you want when you pick it, and its switch is under Look while it is on.
 """),
         "How see-through" to Info("""
-How much of what is behind the window shows through it in Simplistic mode and with the Simplistic look, from 5% to 80%. It is one setting for both. 35% is where it starts.
+How much of what is behind the window shows through it in Simplistic mode and with the Simple look, from 5% to 80%. It is one setting for both. 35% is where it starts.
 
 Higher shows more of your desktop, but over a bright desktop the white writing gets harder to read, so turn it down if it does. It changes as you move the slider.
 """),

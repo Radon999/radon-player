@@ -333,7 +333,7 @@ object Instance {
             ui.sheet = null
             org.omarchy.music.ui.SceneBook.gallery = names.ifEmpty { null }; return
         }
-        // "show simplistic look rain,twinkle": the Simplistic look instead, with those effects over it
+        // "show simplistic look rain,twinkle": the Simple look instead, with those effects over it
         if (low.startsWith("simplistic look")) {
             val S = org.omarchy.music.ui.Simplistic; val F = org.omarchy.music.ui.LookFx
             S.set(false); S.choose(S.sees(false)); F.setOwn(false)

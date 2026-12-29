@@ -48,7 +48,7 @@ object C {
     var apple by mutableStateOf(false)                   // the Apple Music looks: plain pages, thin lines between rows
     /** Lines between rows and quiet borders (a theme can make them fainter, or take them away). */
     val line get() = if (glass) fg.copy(alpha = 0.12f * Themes.current.line) else selection.copy(alpha = 0.45f * Themes.current.line)
-    /** (9.1) Simplistic mode, or the Simplistic look: the playing song's cover, blurred, is behind every screen, and bars, cards and boxes are
+    /** (9.1) Simplistic mode, or the Simple look: the playing song's cover, blurred, is behind every screen, and bars, cards and boxes are
      *  see-through panes over it. */
     var glass by mutableStateOf(false)
     /** What a card, bar or box on a page is filled with: the look's card colour, a light see-through pane in Simplistic mode. */
@@ -369,7 +369,7 @@ object Looks {
 
     /** What each look in the Look menu is, in a line (shown under Look in Settings). */
     private val DESC = mapOf(
-        SIMPLISTIC to "The playing song's cover, blurred, behind every screen, with see-through panels over it. Your effects and visualizers stay on",
+        SIMPLISTIC to "Always follows the album cover's colours, no matter what: the cover of the song playing, blurred, is behind every screen. Your effects and visualizers stay on",
         "beachdusk" to "The last light over the water, waves running up the sand along the bottom",
         "goldenhour" to "The sun going down into the sea, its light a path on the water",
         "downtown" to "A city at night, its windows lit, under a deep blue sky",
@@ -589,7 +589,7 @@ object Looks {
 
     /** The Look menu: Light, Dark, Now playing (every screen in the colours of the song playing, the way Now playing
      *  is; Light or Dark while nothing is), then the themes. The other looks stay for the Visualizer and Wrapped. */
-    private val BUILT: List<Pair<String, String>> = listOf(SIMPLISTIC to "Simplistic", "apple" to "Light", "apple-dark" to "Dark", "nowplaying" to "Now playing") +
+    private val BUILT: List<Pair<String, String>> = listOf(SIMPLISTIC to "Simple", "apple" to "Light", "apple-dark" to "Dark", "nowplaying" to "Now playing") +
         THEMES.map { it to (STYLED[it]?.first ?: it) }
     /** ... and then the looks you made. */
     val ALL: List<Pair<String, String>> get() = BUILT + customs().map { (k, v) -> k to "${v.first} (yours)" }
@@ -652,7 +652,7 @@ object Looks {
         C.gradient = listOf(shade(0.34f), shade(0.12f))
     }
 
-    /** (9.1) Simplistic mode's colours, and the Simplistic look's: from the playing cover (rgb null: no cover, a quiet
+    /** (9.1) Simplistic mode's colours, and the Simple look's: from the playing cover (rgb null: no cover, a quiet
      *  grey), white writing, no gradient, stars, glow or effects (the look gets the ones you picked after this). The accent is nearly white with a breath of the cover's colour. */
     fun applyGlass(rgb: Int?) {
         applyCover(rgb ?: 0x6E7078, "apple-dark")

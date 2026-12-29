@@ -60,6 +60,7 @@ class SimplisticTest {
             assertEquals("the cover's colour is known already, so it isn't lost until the next song", 0xC03040, Music.coverRgb)
             assertEquals("screens go by the cover, as in the mode", Looks.NOW_PLAYING, Music.lookNow)
             assertTrue(C.glass); assertTrue(C.bg.red > C.bg.blue); assertEquals(setOf("twinkle"), C.fx); assertTrue(C.stars); assertEquals(null, C.gradient)
+            assertEquals("Simple", Looks.ALL.first { it.first == Looks.SIMPLISTIC }.second); assertTrue("it says it follows the cover", "album cover" in Looks.describe(Looks.SIMPLISTIC))
             // cards in Your look: Simplistic with those effects; the Now playing style and a style of its own stay what they are
             val card = LyricsCards.drawn(null)
             assertEquals(LyricsCards.SIMPLE, card?.key); assertEquals(setOf("twinkle"), card?.fx); assertEquals(null, LyricsCards.drawn(null, now = true))

@@ -217,7 +217,7 @@ object WS {
     private val my: MyWrap? get() = MyWraps.draft ?: if (style.startsWith("mywrap-") || style.startsWith("wrap-")) MyWraps.style(style) else null
     /** (9.1) Simplistic: the playing cover blurred behind see-through tiles, white writing (Your look too in Simplistic mode). */
     val simple: Boolean get() = my == null && (style == org.omarchy.music.SimplisticRules.STYLE || (style == "look" && Simplistic.shown))
-    /** The Simplistic look (not the mode) as Your look: your stars and effects are over it. */
+    /** The Simple look (not the mode) as Your look: your stars and effects are over it. */
     private val simpleLook get() = my == null && style == "look" && Simplistic.look && !Simplistic.on
     private val look get() = my == null && style == "look" && !simple
     private val neon get() = if (my != null || look) null else Looks.NEON[style]?.second

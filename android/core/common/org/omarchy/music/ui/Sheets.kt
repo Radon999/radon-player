@@ -1873,7 +1873,7 @@ private fun PersonalizationBody(ui: Ui) {
                 ChoicePill(Favs.sorted(Favs.LOOKS, Looks.ALL), Music.look, group = { MenuGroups.look(it) }, always = listOf(MenuGroups.COPIED, MenuGroups.YOURS), twice = true, swatch = { k -> Looks.swatch(k).let { it.first to SolidColor(it.second) } },
                     describe = { lookDesc(it) }, preview = { LookPages(it) }, kind = Favs.LOOKS, menu = { k, l -> Favs.menu(Favs.LOOKS, k, l) }) { pickLook(ui, it) }
             }
-            // (the Simplistic look's window: what you answered as you picked it, to change here)
+            // (the Simple look's window: what you answered as you picked it, to change here)
             if (Simplistic.look && !Simplistic.on) SeeThroughLines(mode = false)
             // The app's style, apart from its colours: kept with the other settings (so backups and Sync carry it too).
             val theme = org.omarchy.music.Prefs.text(Themes.PREF, Themes.STANDARD).takeIf { Themes.known(it) } ?: Themes.STANDARD
@@ -2068,7 +2068,7 @@ private fun VisColourLine(title: String, key: String, made: String) {
  *  (Windows and macOS). Cancel leaves the look you had. */
 internal fun pickLook(ui: Ui, k: String) {
     if (k != Looks.SIMPLISTIC || !Simplistic.canSeeThrough || CoverScene.locks(k)) { Music.chooseLook(k); return }
-    ui.choices = "Simplistic: which window?" to listOf(
+    ui.choices = "Simple: which window?" to listOf(
         "See-through window (your desktop shows faintly behind the app)" to { Simplistic.choose(see = true) },
         "Solid window (only the blurred cover behind the app)" to { Simplistic.choose(see = false) })
 }
@@ -2190,7 +2190,7 @@ private fun SimplisticLines() {
     SeeThroughLines(mode = true)
 }
 
-/** The PC's see-through window (Windows and macOS), for the mode or for the Simplistic look: its switch, and how much. */
+/** The PC's see-through window (Windows and macOS), for the mode or for the Simple look: its switch, and how much. */
 @Composable
 private fun SeeThroughLines(mode: Boolean) {
     if (!Simplistic.canSeeThrough) return
