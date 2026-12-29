@@ -269,6 +269,19 @@ jobs:
                   if montage "$sm"/*.png -tile 3x -geometry 960x600+6+6 -background '#202020' "$RUNNER_TEMP/smsheet.png" 2>/dev/null && convert "$RUNNER_TEMP/smsheet.png" -quality 80 "$RUNNER_TEMP/linux-simplistic.jpg" 2>/dev/null; then
                     echo "LINUX SIMPLISTIC: the main screens in Simplistic mode (linux-simplistic.jpg)"
                   fi
+                  # ... and the Simplistic look (9.1.12): the same with effects and a visualizer over it (linux-simplistic-look.jpg)
+                  sl="$RUNNER_TEMP/slshots"; mkdir -p "$sl"
+                  DISPLAY=:99 timeout 20 "$exe" show simplistic look twinkle,mountains >/dev/null 2>&1 || true; sleep 2
+                  n=10
+                  for t in now music albums "settings Personalization" "wrapped month"; do
+                    DISPLAY=:99 timeout 20 "$exe" show $t >/dev/null 2>&1 || true
+                    sleep 4
+                    DISPLAY=:99 import -window root "$sl/$n.png" 2>/dev/null || true
+                    n=$((n+1))
+                  done
+                  if montage "$sl"/*.png -tile 3x -geometry 960x600+6+6 -background '#202020' "$RUNNER_TEMP/slsheet.png" 2>/dev/null && convert "$RUNNER_TEMP/slsheet.png" -quality 80 "$RUNNER_TEMP/linux-simplistic-look.jpg" 2>/dev/null; then
+                    echo "LINUX SIMPLISTIC LOOK: the main screens in the Simplistic look, with effects (linux-simplistic-look.jpg)"
+                  fi
                   DISPLAY=:99 timeout 20 "$exe" show simplistic off >/dev/null 2>&1 || true
                 fi
                 # For the website's gallery (only when ci/GALLERY is in the tree): every ready-made preset and every ready-made
@@ -477,6 +490,7 @@ jobs:
           cp "$RUNNER_TEMP/linux-vis.mp4" linux-vis.mp4 2>/dev/null || true
           cp "$RUNNER_TEMP/linux-nowsize.jpg" linux-nowsize.jpg 2>/dev/null || true
           cp "$RUNNER_TEMP/linux-simplistic.jpg" linux-simplistic.jpg 2>/dev/null || true
+          cp "$RUNNER_TEMP/linux-simplistic-look.jpg" linux-simplistic-look.jpg 2>/dev/null || true
           cp "$GITHUB_WORKSPACE"/android/desktop/build/card-simplistic-*.png . 2>/dev/null || true
           cp "$GITHUB_WORKSPACE"/android/desktop/build/shown-*.png . 2>/dev/null || true
           if [ -d "$RUNNER_TEMP/gallery" ]; then mkdir -p gallery; [ -f "$RUNNER_TEMP/gallery/list-only.tsv" ] || find gallery -maxdepth 1 -type f -delete; cp -r "$RUNNER_TEMP/gallery/." gallery/; fi   # (the phone's pictures, gallery/m/, are left as they are)

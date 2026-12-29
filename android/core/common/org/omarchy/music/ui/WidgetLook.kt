@@ -30,7 +30,7 @@ object WidgetLook {
     fun copying(): String {
         if (Simplistic.on) return "Copying Simplistic mode, which is in the colours of the cover playing, so the widgets are too"
         val name = Looks.ALL.firstOrNull { it.first == Music.look }?.second ?: Music.look
-        return if (Music.look == Looks.NOW_PLAYING || CoverScene.on())
+        return if (Music.look == Looks.NOW_PLAYING || Simplistic.look || CoverScene.on())
             "Copying “$name”, which is in the colours of the cover playing, so the widgets are too. Pick another look (or a " +
                 "preset without Follows the cover) to have them in other colours"
         else "Copying “$name”"

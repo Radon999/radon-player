@@ -353,6 +353,8 @@ How the app is coloured: Light, Dark, Now playing, or one of the many others, fr
 
 The Now playing look takes its colours from the cover of the song that is playing, so every screen changes with each song, the way the Now playing screen does. Every other look keeps its own colours.
 
+The Simplistic look, under Basics, puts the cover of the song playing, blurred, behind every screen, with see-through panels over it. It is how Simplistic mode looks, but your effects, visualizers and Vibrancy stay on. On Windows it asks whether you want a see-through window or a solid one when you pick it. On the phone and on Linux the window is always solid.
+
 While Scenes from the cover is on (Effects, further down) the look is locked to Now playing, since the scenes only work with it: turn that off first to pick another.
 
 In the menu, tap a look once to see it, with pictures of the app in it, and again to pick it. Hold one (on the PC, right-click) to make it a favourite, which puts it at the top, or to delete one you made. The line under the name describes the look in use.

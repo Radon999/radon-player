@@ -333,6 +333,13 @@ object Instance {
             ui.sheet = null
             org.omarchy.music.ui.SceneBook.gallery = names.ifEmpty { null }; return
         }
+        // "show simplistic look rain,twinkle": the Simplistic look instead, with those effects over it
+        if (low.startsWith("simplistic look")) {
+            val S = org.omarchy.music.ui.Simplistic; val F = org.omarchy.music.ui.LookFx
+            S.set(false); S.choose(S.sees(false)); F.setOwn(false)
+            low.drop(15).split(",").map { it.trim() }.filter { k -> F.ALL.any { it.key == k } && org.omarchy.music.ui.C.fx.none { F.keyOf(it) == k } }.forEach { F.toggle(it) }
+            return
+        }
         // "show simplistic on" (or off): Simplistic mode turned on or off (the checks picture it)
         if (low == "simplistic" || low.startsWith("simplistic ")) { org.omarchy.music.ui.Simplistic.set(!low.endsWith("off")); return }
         // "show wrapped month": Wrapped on this week, this month, every year or a year

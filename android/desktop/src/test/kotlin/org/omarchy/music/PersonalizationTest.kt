@@ -82,7 +82,8 @@ class PersonalizationTest {
             assertTrue("$what: no section longer than $most: ${by.mapValues { it.value.size }}", by.values.all { it.size <= most })
         }
         // (8.2, the owner's wish) Looks are only Light and Dark, Themes one section; the menus add Favourites, Not favourites, Yours and Hidden themselves
-        assertEquals(setOf("Light", "Dark"), Looks.ALL.map { MenuGroups.look(it.first) }.toSet())
+        assertEquals(setOf("Basics", "Light", "Dark"), Looks.ALL.map { MenuGroups.look(it.first) }.toSet())
+        assertEquals("only Simplistic is a basic one", listOf(Looks.SIMPLISTIC), Looks.ALL.map { it.first }.filter { MenuGroups.look(it) == "Basics" })
         assertEquals("Light", MenuGroups.look("apple")); assertEquals("Dark", MenuGroups.look("apple-dark")); assertEquals("Dark", MenuGroups.look(Looks.NOW_PLAYING))
         assertEquals(setOf(MenuGroups.THEMES), Themes.MENU.map { MenuGroups.theme(it.first) }.toSet())
         // Presets: the first thirty and the music scenes are Basics, every other ready-made one a place or a moment

@@ -216,7 +216,9 @@ object WS {
     private val style get() = Music.wrappedStyle
     private val my: MyWrap? get() = MyWraps.draft ?: if (style.startsWith("mywrap-") || style.startsWith("wrap-")) MyWraps.style(style) else null
     /** (9.1) Simplistic: the playing cover blurred behind see-through tiles, white writing (Your look too in Simplistic mode). */
-    val simple: Boolean get() = my == null && (style == org.omarchy.music.SimplisticRules.STYLE || (style == "look" && Simplistic.on))
+    val simple: Boolean get() = my == null && (style == org.omarchy.music.SimplisticRules.STYLE || (style == "look" && Simplistic.shown))
+    /** The Simplistic look (not the mode) as Your look: your stars and effects are over it. */
+    private val simpleLook get() = my == null && style == "look" && Simplistic.look && !Simplistic.on
     private val look get() = my == null && style == "look" && !simple
     private val neon get() = if (my != null || look) null else Looks.NEON[style]?.second
     private val black get() = my == null && !look && !simple && (style == "neon" || style == "mono" || neon != null)
@@ -257,8 +259,8 @@ object WS {
     val coverSize: Float get() = my?.coverSize ?: 1f
     val spacing: Float get() = my?.spacing ?: 1f
     /** The stars and effects behind every slide: yours, or the look's with Your look. */
-    val fx: Set<String> get() = my?.fx ?: if (look) C.fx else emptySet()
-    val stars: Boolean get() = my?.stars ?: (look && C.stars)
+    val fx: Set<String> get() = my?.fx ?: if (look || simpleLook) C.fx else emptySet()
+    val stars: Boolean get() = my?.stars ?: ((look || simpleLook) && C.stars)
 }
 private val SIMPLE_BG = Color(0xFF1B1C21); private val SIMPLE_TINT = Color(0xFFE8E9EE)
 private val KINDS = listOf("week" to "Week", "month" to "Month", "year" to "Year", "all" to "All time")
@@ -1678,12 +1680,12 @@ private class WrapPal(val bg: Color, val fg: Color, val muted: Color, val accent
                       val tint: Color, val glow: Color, val shadow: Shadow?, val heavy: Boolean, val scale: Float, val round: Boolean,
                       val bar: Float, val fx: Set<String>, val stars: Boolean, val simple: Boolean = false)
 
-private fun wrapPal(style: String, c: Looks.LookColors): WrapPal {
+private fun wrapPal(style: String, c: Looks.LookColors, key: String = ""): WrapPal {
     val my = if (style.startsWith("mywrap-") || style.startsWith("wrap-")) MyWraps.style(style) else null
     if (my != null) return WrapPal(Color(my.bg), Color(my.fg), Color(my.muted), Color(my.accent), my.gradients, my.glow,
         Color(my.slides[0]), Color(my.slides[1 % my.slides.size]), if (my.neonText) Shadow(Color(my.accent).copy(alpha = 0.85f), blurRadius = 18f) else null,
         my.heavy, my.textScale, my.roundCovers, my.bar, my.fx, my.stars)
-    if (style == org.omarchy.music.SimplisticRules.STYLE || (style == "look" && Simplistic.on)) return WrapPal(SIMPLE_BG, Color(0xFFF5F5F7), Color(0xFFC9CBD2), Color.White,
+    if (style == org.omarchy.music.SimplisticRules.STYLE || (style == "look" && (Simplistic.on || key == Looks.SIMPLISTIC))) return WrapPal(SIMPLE_BG, Color(0xFFF5F5F7), Color(0xFFC9CBD2), Color.White,
         false, 0f, SIMPLE_TINT, SIMPLE_TINT, null, true, 1f, false, 5f, emptySet(), false, simple = true)
     val look = style == "look"
     val neon = if (look) null else Looks.NEON[style]?.second
@@ -1708,7 +1710,7 @@ private fun wrapPal(style: String, c: Looks.LookColors): WrapPal {
 @Composable
 fun WrapPresetSlide(style: String, look: String, modifier: Modifier) {
     val c = remember(look) { Looks.colors(look) }
-    val p = wrapPal(style, c)
+    val p = wrapPal(style, c, look)
     fun k(v: Float) = (v * p.scale).sp
     val wt = { heavy: FontWeight, light: FontWeight -> if (p.heavy) heavy else light }
     BoxWithConstraints(modifier.clip(RoundedCornerShape(18.dp)).background(p.bg)) {
@@ -1759,7 +1761,7 @@ fun WrapPresetSlide(style: String, look: String, modifier: Modifier) {
 @Composable
 fun WrapPresetSlide2(style: String, look: String, modifier: Modifier, artist: Boolean) {
     val c = remember(look) { Looks.colors(look) }
-    val p = wrapPal(style, c)
+    val p = wrapPal(style, c, look)
     fun k(v: Float) = (v * p.scale).sp
     val wt = { heavy: FontWeight, light: FontWeight -> if (p.heavy) heavy else light }
     BoxWithConstraints(modifier.clip(RoundedCornerShape(18.dp)).background(p.bg)) {

@@ -17,9 +17,11 @@ object MenuGroups {
     /** (8.2) One of yours: under Yours when you made it, under Copied from other sources when it is a copy of another kind (Copy to…). */
     private fun yoursOr(k: String) = if (Copied.of(k) != null) COPIED else YOURS
 
-    /** (8.2, the owner's wish) Only Light and Dark: every ready-made look under the one it is. */
+    /** (8.2, the owner's wish) Only Light and Dark: every ready-made look under the one it is. (9.1.12, the owner's:
+     *  Simplistic "would be in the basic area of looks") */
     fun look(k: String): String = when {
         yours(k) -> yoursOr(k)
+        k == Looks.SIMPLISTIC -> "Basics"
         k == "apple" || k == "light" || Looks.isLight(k) -> "Light"
         else -> "Dark"
     }

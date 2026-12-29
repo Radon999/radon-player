@@ -81,7 +81,7 @@ object SongClips {
 
     /** The card's colours: a lyrics card style's, or the look's (the cover's own with the Now playing look or style). */
     private fun ink(styleKey: String, art: ImageBitmap?): Ink {
-        LyricsCards.drawn(LyricsCards.of(styleKey))?.let { c ->
+        LyricsCards.drawn(LyricsCards.of(styleKey), styleKey == LyricsCards.NOW)?.let { c ->
             fun col(v: Long) = Color(0xFF000000L or (v and 0xFFFFFF))
             return Ink(argb(col(c.top), 255), argb(col(c.bottom), 255), argb(col(c.title), 255), argb(col(c.soft), 255), argb(col(c.brand), 200),
                 col(c.title), col(c.words), col(c.top), c.fx, c.stars, c.roundCover, simple = c.key == LyricsCards.SIMPLE)
@@ -129,7 +129,7 @@ object SongClips {
         pt.text(ClipRules.clock(startSecs), 30f, false, k.soft, BAR_X.toFloat(), BAR_Y + 62f, 400f)
         pt.text(ClipRules.clock(endSecs), 30f, false, k.soft, BAR_X + BAR_W - 400f, BAR_Y + 62f, 400f, right = true)
         // Under the website: the scene or preset this look is, when the card shows the app's own look (not a card style's)
-        val made = LyricsCards.drawn(LyricsCards.of(styleKey))?.let { LyricsCards.shareLabel(it) } ?: MyPresets.shareLabel().takeIf { LyricsCards.drawn(LyricsCards.of(styleKey)) == null }   // (8.3.1: a style from the menu says what it is too)
+        val made = LyricsCards.drawn(LyricsCards.of(styleKey), styleKey == LyricsCards.NOW)?.let { LyricsCards.shareLabel(it) } ?: MyPresets.shareLabel().takeIf { LyricsCards.drawn(LyricsCards.of(styleKey), styleKey == LyricsCards.NOW) == null }   // (8.3.1: a style from the menu says what it is too)
         pt.text(org.omarchy.music.ShareLink.BRAND, 30f, true, k.brand, 96f, H - (if (made != null) 78f else 60f), W - 192f)
         if (made != null) pt.text(made, 24f, false, k.brand, 96f, H - 40f, W - 192f)
         return pt.img to bar

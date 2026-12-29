@@ -140,7 +140,7 @@ fun App() {
     // (8.2) Personalization shuffle set to change with every song
     LaunchedEffect(cur?.id) { if (!Simplistic.on) MyPresets.shuffleSong(cur?.id) }
     // (9.1) Simplistic mode turned on or off, here or by a restored backup: the colours put on afresh
-    LaunchedEffect(Simplistic.on) { if (Simplistic.on != C.glass) Music.applyLook() }
+    LaunchedEffect(Simplistic.on, Simplistic.shown) { if (Simplistic.shown != C.glass || Simplistic.look) Music.applyLook() }
     LaunchedEffect(cur?.id, Music.savedVersion, org.omarchy.music.SceneFix.version, CoverScene.subsVersion, CoverScene.pinVersion, Music.look) {
         if (CoverScene.pinRgb() != null) { CoverScene.pinColours(); return@LaunchedEffect }
         // (the cover's main colour and sub-colours, read off it once: CoverReadRules)
@@ -245,7 +245,7 @@ fun App() {
         drawerContent = { androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides ltr) { DrawerSheet(ui, lay.menuRight) } }) {
         androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides ltr) {
         Box(Modifier.fillMaxSize().then(if (C.glass) Modifier else Modifier.background(bg)).then(C.gradient?.let { Modifier.background(Brush.linearGradient(it)) } ?: Modifier)) {
-            if (C.glass) SimplisticBackdrop()   // Simplistic mode: the cover, blurred, in its own colours
+            if (C.glass) SimplisticBackdrop()   // Simplistic mode or look: the cover, blurred, in its own colours
             if (CoverScene.glassNow) CoverGlassBackdrop()   // Glass cover: the cover blurred behind every screen
             if (C.stars) Stars()
             LookEffects(LookFx.behind(C.fx))   // a look of yours: its effects (rain and snow go over everything, below)

@@ -39,13 +39,13 @@ import androidx.compose.ui.window.FrameWindowScope
 import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.WindowState
 
-/** (9.1) The PC's main window while Simplistic mode is on and the window is see-through (Windows and macOS): a window the
+/** (9.1) The PC's main window while Simplistic mode or the Simplistic look is on and the window is see-through (Windows and macOS): a window the
  *  desktop shows through can't have the system's own title bar, so the app draws one: drag it to move the window, twice
  *  clicked (or its square) it fills the screen, and the edges size it as ever. On Linux see-through windows were never
  *  shown on some desktops (see [DesktopWidgets]), so there the window stays as it was, the blurred cover behind it all. */
 object GlassWindow {
     val possible = System.getProperty("os.name").lowercase().let { "win" in it || "mac" in it }
-    val on: Boolean get() = possible && Simplistic.on && Simplistic.seeThrough
+    val on: Boolean get() = possible && Simplistic.shown && Simplistic.seeThrough
 
     /** Where the window was before it filled the screen (null: it doesn't). */
     private var before by mutableStateOf<java.awt.Rectangle?>(null)

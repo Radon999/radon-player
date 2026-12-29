@@ -116,8 +116,10 @@ object LyricsCards {
      *  words, no effects), whichever mode is on. Its background is drawn from the song's cover ([Simplistic.backdropOf]). */
     const val SIMPLE = org.omarchy.music.SimplisticRules.STYLE
     val simple = MyCard(SIMPLE, org.omarchy.music.SimplisticRules.STYLE_NAME, 0xFF3A3C44, 0xFF1B1C21, 0xFFFFFFFF, 0.13f, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFD2D4DA, 0xFFFFFFFF)
-    /** The style a card is drawn in: Your look and Now playing are Simplistic too while the mode is on (as the app is). */
-    fun drawn(style: MyCard?): MyCard? = style ?: if (Simplistic.on) simple else null
+    /** The style a card is drawn in: Your look and Now playing are Simplistic too while the mode is on (as the app is).
+     *  With the Simplistic look, Your look is, with your stars and effects over it. now: the Now playing style was asked for. */
+    fun drawn(style: MyCard?, now: Boolean = false): MyCard? = style ?: if (Simplistic.on) simple
+        else if (Simplistic.look && !now) simple.copy(fx = C.fx, stars = C.stars) else null
     fun of(key: String): MyCard? = if (key == SIMPLE) simple else if (borrowed(key)) lent(key) else (listOfNotNull(draft) + all()).firstOrNull { it.key == key }
 
     // ---- 8.2: any preset, scene or energy scene as a card (the Style menu's "Personalization presets", "Scenes", "Energy scenes") ----

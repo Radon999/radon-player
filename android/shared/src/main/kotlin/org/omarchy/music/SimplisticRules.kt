@@ -15,6 +15,9 @@ object SimplisticRules {
     /** The PC: the window see-through while it is on, and by how much (percent). */
     const val SEE = "pc_simplistic_see"
     const val SEE_AMOUNT = "pc_simplistic_see_amount"
+    /** The same for the Simplistic look, asked when you pick it (each its own: picking a solid window for the look leaves
+     *  the mode's as it is). How see-through is one slider for both. */
+    const val SEE_LOOK = "pc_simplistic_look_see"
     const val SEE_FIRST = 35f
     const val SEE_LEAST = 5f
     const val SEE_MOST = 80f

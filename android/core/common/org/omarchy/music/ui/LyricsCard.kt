@@ -74,7 +74,7 @@ fun lyricsCard(lines: List<String>, t: Track, asked: MyCard? = LyricsCards.of(Ly
     val artPath = Music.lib.items[t.id]?.art?.takeIf { it.isNotEmpty() }
     val art = artPath?.let { runCatching { decodeImage(java.io.File(it).readBytes()) }.getOrNull() }
         ?: t.file?.let { f -> runCatching { org.omarchy.music.FileTags.cover(Music.ctx, f)?.let { decodeImage(it) } }.getOrNull() }   // your own file's cover
-    val style = LyricsCards.drawn(asked)
+    val style = LyricsCards.drawn(asked, nowPlaying)
     if (style != null) return styledCard(pt, w, h, pad, lines, t, art, style, layer, under)
     // The cover's colours: its average colour, rich and deep enough for white words to read on
     val cover = coverCardColours(art)

@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
@@ -26,7 +27,9 @@ import org.omarchy.music.SimplisticRules
  *  in its own colours, is behind every screen, and everything sits over it on see-through panes with white writing. No
  *  effects, scenes or visualizers behind the screens. The theme (how things are drawn) and the layout stay your choice.
  *  Nothing of yours is overwritten: your look, effects, scenes and visualizers are only not used while it is on, and are
- *  back as they were the moment it is turned off. */
+ *  back as they were the moment it is turned off.
+ *  (9.1.12, the owner's) The same is a look too ([Looks.SIMPLISTIC]), outside the mode: there your effects, visualizers and
+ *  vibrancy are over it, as over any look. */
 object Simplistic {
     const val PREF = SimplisticRules.PREF
     val on: Boolean get() = Prefs.on(PREF)
@@ -34,11 +37,23 @@ object Simplistic {
     var canSeeThrough = false
     /** The window about to be opened anew is on the same screen as this one. */
     private fun samePlace() { if (canSeeThrough) Ui.kept = Ui.current }
-    fun set(v: Boolean) { if (seeThrough) samePlace(); Prefs.set(PREF, v); Music.applyLook(); MyPresets.applied++ }
+    /** The Simplistic look is the one picked (it shows while the mode is off). */
+    val look: Boolean get() = Music.look == Looks.SIMPLISTIC
+    /** The blurred cover is behind the screens: by the mode, or by the look. */
+    val shown: Boolean get() = on || look
+    /** The main window is see-through now. */
+    val glassy: Boolean get() = canSeeThrough && shown && seeThrough
+    /** Something changed that the window may have to be opened anew for: if so, on the same screen. */
+    fun reopening(change: () -> Unit) { val was = glassy; change(); if (glassy != was) samePlace() }
+    fun set(v: Boolean) { reopening { Prefs.set(PREF, v) }; Music.applyLook(); MyPresets.applied++ }
+    /** The look put on, with a see-through window or a solid one (asked on the PC as you pick it). */
+    fun choose(see: Boolean) { setSees(false, see); Music.chooseLook(Looks.SIMPLISTIC) }
 
     /** The PC (Windows and macOS): the window see-through too, so the desktop shows faintly behind the app. */
-    val seeThrough: Boolean get() = Prefs.on(SimplisticRules.SEE, true)
-    fun setSeeThrough(v: Boolean) { if (on) samePlace(); Prefs.set(SimplisticRules.SEE, v) }
+    val seeThrough: Boolean get() = sees(on)
+    /** The mode's own switch for it (true), or the look's. */
+    fun sees(mode: Boolean): Boolean = Prefs.on(if (mode) SimplisticRules.SEE else SimplisticRules.SEE_LOOK, true)
+    fun setSees(mode: Boolean, v: Boolean) = reopening { Prefs.set(if (mode) SimplisticRules.SEE else SimplisticRules.SEE_LOOK, v) }
     val seeAmount: Float get() = Prefs.num(SimplisticRules.SEE_AMOUNT, SimplisticRules.SEE_FIRST).coerceIn(SimplisticRules.SEE_LEAST, SimplisticRules.SEE_MOST)
     fun setSeeAmount(v: Float) = Prefs.setNum(SimplisticRules.SEE_AMOUNT, v)
 
@@ -49,6 +64,12 @@ object Simplistic {
         val (px, w, h) = art?.let { pixelsOf(it) } ?: Triple(IntArray(0), 0, 0)
         picture(SimplisticRules.backdrop(px, w, h))
     }.getOrElse { picture(SimplisticRules.backdrop(IntArray(0), 0, 0)) }
+
+    /** The background with its colours as strong as Vibrancy says (the look only: the mode takes no vibrancy). */
+    fun vivid(img: ImageBitmap, amount: Float): ImageBitmap = runCatching {
+        val (px, _, _) = pixelsOf(img)
+        picture(IntArray(px.size) { org.omarchy.music.VibrancyRules.boost(px[it], amount) })
+    }.getOrDefault(img)
 
     private fun picture(colours: IntArray): ImageBitmap {
         val n = SimplisticRules.SIDE
@@ -82,7 +103,9 @@ fun DrawScope.fillWith(img: ImageBitmap, alpha: Float = 1f, above: Float = 0f, b
 @Composable
 fun SimplisticBackdrop(modifier: Modifier = Modifier.fillMaxSize(), deeper: Float = 0f, picture: Boolean = false) {
     val t = if (Remote.active) Remote.status.track else Music.current()
-    val img = SongLook.of(t)?.back   // (always the whole of it at the slider's level: no fade, see SongLook)
+    val plain = SongLook.of(t)?.back
+    val strong = if (picture || Simplistic.on) 0f else Vibrancy.amount
+    val img = remember(plain, strong) { if (plain == null || strong <= 0f) plain else Simplistic.vivid(plain, strong) }   // (always the whole of it at the slider's level: no fade, see SongLook)
     val solid = if (picture) 1f else LocalSolid.current
     val above = if (picture) 0f else LocalGlassTop.current; val below = if (picture) 0f else LocalGlassBelow.current
     Canvas(modifier.clipToBounds()) {

@@ -60,7 +60,7 @@ object Replaced {
     val KINDS: Set<String> get() = setOf(Favs.LOOKS, Favs.LAYOUTS, Favs.THEMES, Favs.VIS, Favs.VIS_COLOURS, Favs.WRAPPED, Favs.CARDS)
     /** Whether Edit makes sense for this ready-made choice (not "Look's colour", "Off" and the like, which are no one thing). */
     fun canEdit(kind: String, key: String): Boolean = kind in KINDS && key.isNotEmpty() && !key.startsWith("my") && !key.startsWith("mine-") && when (kind) {
-        Favs.LOOKS -> key != Looks.NOW_PLAYING
+        Favs.LOOKS -> key != Looks.NOW_PLAYING && key != Looks.SIMPLISTIC
         Favs.VIS -> key != "off" && key != "slim"
         Favs.VIS_COLOURS -> key != "auto" && key != "cover"
         Favs.WRAPPED -> MyWraps.style(key) != null

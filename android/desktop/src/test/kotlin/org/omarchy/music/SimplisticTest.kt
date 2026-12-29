@@ -15,13 +15,17 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.omarchy.music.ui.C
 import org.omarchy.music.ui.LocalSolid
+import org.omarchy.music.ui.LookFx
+import org.omarchy.music.ui.Looks
 import org.omarchy.music.ui.LyricsCards
 import org.omarchy.music.ui.MenuGroups
 import org.omarchy.music.ui.Simplistic
 import org.omarchy.music.ui.SimplisticBackdrop
 import org.omarchy.music.ui.SongClips
+import org.omarchy.music.ui.Ui
 import org.omarchy.music.ui.WS
 import org.omarchy.music.ui.lyricsCard
+import org.omarchy.music.ui.pickLook
 
 /** (9.1) Simplistic mode: what is yours stays yours while it is on, nothing of the look or its effects is drawn, and the
  *  cards made in it are pictures of the cover blurred with a frosted panel (kept for the checks: build/card-simplistic-*.png). */
@@ -43,6 +47,58 @@ class SimplisticTest {
             assertFalse(C.glass); assertEquals(accent, C.accent); assertTrue(C.glow); assertEquals(1f, C.card.alpha)
             Music.coverRgb = null; Music.chooseLook(was)
         }
+    }
+
+    /** (9.1.12, the owner's: "I want the simplistic mode look to be possible with effects, with visualizers, and all") */
+    @Test fun asALookYourEffectsAreOverIt() {
+        Harness.ctx
+        val was = Music.look; val own = Prefs.on(LookFx.OWN, true); val pick = Prefs.text(LookFx.PICK)
+        Harness.ui { try {
+            Simplistic.set(false); Prefs.setText(LookFx.PICK, "twinkle;stars"); Prefs.set(LookFx.OWN, false)
+            Music.chooseLook("apple-dark"); Music.chooseLook(Looks.NOW_PLAYING); Music.coverRgb = 0xC03040; Music.applyLook()
+            Music.chooseLook(Looks.SIMPLISTIC)
+            assertEquals("the cover's colour is known already, so it isn't lost until the next song", 0xC03040, Music.coverRgb)
+            assertEquals("screens go by the cover, as in the mode", Looks.NOW_PLAYING, Music.lookNow)
+            assertTrue(C.glass); assertTrue(C.bg.red > C.bg.blue); assertEquals(setOf("twinkle"), C.fx); assertTrue(C.stars); assertEquals(null, C.gradient)
+            // cards in Your look: Simplistic with those effects; the Now playing style and a style of its own stay what they are
+            val card = LyricsCards.drawn(null)
+            assertEquals(LyricsCards.SIMPLE, card?.key); assertEquals(setOf("twinkle"), card?.fx); assertEquals(null, LyricsCards.drawn(null, now = true))
+            assertTrue("the Simplistic style itself has none", LyricsCards.of(LyricsCards.SIMPLE)!!.fx.isEmpty())
+            // the mode over it takes them away, and gives them back
+            Simplistic.set(true); assertTrue(C.glass); assertTrue(C.fx.isEmpty()); assertFalse(C.stars); assertTrue(LyricsCards.drawn(null)!!.fx.isEmpty())
+            Simplistic.set(false); assertTrue(C.glass); assertEquals(setOf("twinkle"), C.fx)
+            Music.chooseLook("apple"); assertFalse(C.glass); assertTrue(C.isLight); assertEquals(null, Music.coverRgb)
+            assertTrue("it is one to pick, not one to fall back to", Looks.known(Looks.SIMPLISTIC) && !Looks.knownFallback(Looks.SIMPLISTIC))
+        } finally { Prefs.setText(LookFx.PICK, pick); Prefs.set(LookFx.OWN, own); Music.coverRgb = null; Music.chooseLook(was) } }
+    }
+
+    /** (9.1.12, the owner's: "it will ask you if you want it to be the see-through window or if you want it to be solid, for PC") */
+    @Test fun pickingTheLookAsksWhichWindowOnThePc() {
+        Harness.ctx
+        val was = Music.look; val could = Simplistic.canSeeThrough; val kept = Ui.kept
+        Harness.ui { try {
+            Simplistic.set(false); Music.chooseLook("apple-dark"); val ui = Ui()
+            Simplistic.canSeeThrough = true
+            pickLook(ui, "apple"); assertEquals("only this look asks", null, ui.choices); assertEquals("apple", Music.look)
+            pickLook(ui, Looks.SIMPLISTIC); assertEquals("nothing until you answer", "apple", Music.look)
+            val (see, solid) = ui.choices!!.second; assertTrue(see.first.startsWith("See-through")); assertTrue(solid.first.startsWith("Solid"))
+            solid.second(); assertEquals(Looks.SIMPLISTIC, Music.look); assertFalse(Simplistic.glassy); assertTrue("the mode's own is as it was", Simplistic.sees(true))
+            see.second(); assertTrue(Simplistic.glassy)
+            Simplistic.setSees(true, false); assertTrue("the mode's switch doesn't touch the look's", Simplistic.glassy)
+            Simplistic.set(true); assertFalse(Simplistic.glassy); Simplistic.set(false); assertTrue(Simplistic.glassy)
+            // where a window can't be see-through (the phone, Linux) there is nothing to ask
+            Simplistic.canSeeThrough = false; Music.chooseLook("apple-dark"); ui.choices = null
+            pickLook(ui, Looks.SIMPLISTIC); assertEquals(null, ui.choices); assertEquals(Looks.SIMPLISTIC, Music.look); assertFalse(Simplistic.glassy)
+        } finally { Prefs.set(SimplisticRules.SEE, true); Prefs.set(SimplisticRules.SEE_LOOK, true); Simplistic.canSeeThrough = could; Ui.kept = kept; Music.chooseLook(was) } }
+    }
+
+    /** Vibrancy makes the look's background stronger too, never brighter: white writing still reads on it. */
+    @Test fun vibrancyIsOnTheLooksBackground() {
+        Harness.ctx
+        val cover = java.awt.image.BufferedImage(8, 8, java.awt.image.BufferedImage.TYPE_INT_RGB).also { b -> for (x in 0..7) for (y in 0..7) b.setRGB(x, y, 0x5070A0) }
+        val plain = Simplistic.backdropOf(cover.toComposeImageBitmap()); val a = plain.toAwtImage().getRGB(20, 20); val b = Simplistic.vivid(plain, 1f).toAwtImage().getRGB(20, 20)
+        assertTrue("more colour: ${Integer.toHexString(a)} ${Integer.toHexString(b)}", (b and 255) - (b shr 16 and 255) > (a and 255) - (a shr 16 and 255))
+        assertTrue(SimplisticRules.luminance(b) <= SimplisticRules.luminance(a) + 0.002)
     }
 
     @Test fun itIsAStyleUnderBasicsEverywhere() {

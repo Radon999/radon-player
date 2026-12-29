@@ -1871,8 +1871,10 @@ private fun PersonalizationBody(ui: Ui) {
                 false, note = (if (Simplistic.on) "Simplistic mode is on, so the look picked here is kept and shows once that is turned off.\n\n" else "") + Looks.describe(Music.look) + if (CoverScene.on()) "\n\nLocked to Now playing while Scenes from the cover is on (Effects, below)." else "") {
                 // Right-click (or hold) one: ★ Favourite (to the top), or Delete one you made
                 ChoicePill(Favs.sorted(Favs.LOOKS, Looks.ALL), Music.look, group = { MenuGroups.look(it) }, always = listOf(MenuGroups.COPIED, MenuGroups.YOURS), twice = true, swatch = { k -> Looks.swatch(k).let { it.first to SolidColor(it.second) } },
-                    describe = { lookDesc(it) }, preview = { LookPages(it) }, kind = Favs.LOOKS, menu = { k, l -> Favs.menu(Favs.LOOKS, k, l) }) { Music.chooseLook(it) }
+                    describe = { lookDesc(it) }, preview = { LookPages(it) }, kind = Favs.LOOKS, menu = { k, l -> Favs.menu(Favs.LOOKS, k, l) }) { pickLook(ui, it) }
             }
+            // (the Simplistic look's window: what you answered as you picked it, to change here)
+            if (Simplistic.look && !Simplistic.on) SeeThroughLines(mode = false)
             // The app's style, apart from its colours: kept with the other settings (so backups and Sync carry it too).
             val theme = org.omarchy.music.Prefs.text(Themes.PREF, Themes.STANDARD).takeIf { Themes.known(it) } ?: Themes.STANDARD
             Line("Theme", "",
@@ -2061,6 +2063,16 @@ private fun VisColourLine(title: String, key: String, made: String) {
     }
 }
 
+/** (9.1.12, the owner's: "it will ask you if you want it to be the see-through window or if you want it to be solid, for PC
+ *  specifically") A look picked in the menu: the Simplistic one asks which window first, where it can be see-through
+ *  (Windows and macOS). Cancel leaves the look you had. */
+internal fun pickLook(ui: Ui, k: String) {
+    if (k != Looks.SIMPLISTIC || !Simplistic.canSeeThrough || CoverScene.locks(k)) { Music.chooseLook(k); return }
+    ui.choices = "Simplistic: which window?" to listOf(
+        "See-through window (your desktop shows faintly behind the app)" to { Simplistic.choose(see = true) },
+        "Solid window (only the blurred cover behind the app)" to { Simplistic.choose(see = false) })
+}
+
 /** A look's description for its menu (the Now playing look's own, and yours). */
 private fun lookDesc(k: String): String = Looks.describe(k).ifEmpty {
     if (k == Looks.NOW_PLAYING) "Every screen takes the colours of the cover of the song that's playing" else "" }
@@ -2175,9 +2187,15 @@ private fun SimplisticLines() {
     Line("Turn on Simplistic mode", "", Simplistic.on, note = if (Simplistic.on) "On: your look, effects, scenes and visualizers are kept and come back when you turn it off" else "") {
         Switch(Simplistic.on, { Simplistic.set(it) }, colors = swColors())
     }
+    SeeThroughLines(mode = true)
+}
+
+/** The PC's see-through window (Windows and macOS), for the mode or for the Simplistic look: its switch, and how much. */
+@Composable
+private fun SeeThroughLines(mode: Boolean) {
     if (!Simplistic.canSeeThrough) return
-    val see = Simplistic.seeThrough
-    Line("See-through window", "", see) { Switch(see, { Simplistic.setSeeThrough(it) }, colors = swColors()) }
+    val see = Simplistic.sees(mode)
+    Line("See-through window", "", see) { Switch(see, { Simplistic.setSees(mode, it) }, colors = swColors()) }
     if (see) {
         val R = org.omarchy.music.SimplisticRules
         var at by remember { mutableStateOf(Simplistic.seeAmount) }
