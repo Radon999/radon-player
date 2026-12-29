@@ -81,10 +81,10 @@ class PersonalizationTest {
             assertTrue("$what in ${by.size} sections: ${by.mapValues { it.value.size }}", by.size in 3..10)
             assertTrue("$what: no section longer than $most: ${by.mapValues { it.value.size }}", by.values.all { it.size <= most })
         }
-        // (8.2, the owner's wish) Looks are only Light and Dark, Themes one section; the menus add Favourites, Not favourites, Yours and Hidden themselves
+        // (8.2, the owner's wish) Looks are Basics (Simple and Now Playing), Light and Dark, Themes one section; the menus add Favourites, Not favourites, Yours and Hidden themselves
         assertEquals(setOf("Basics", "Light", "Dark"), Looks.ALL.map { MenuGroups.look(it.first) }.toSet())
         assertEquals("only Simple and Now Playing are basic ones", setOf(Looks.SIMPLISTIC, Looks.NOW_PLAYING), Looks.ALL.map { it.first }.filter { MenuGroups.look(it) == "Basics" }.toSet())
-        assertEquals("Light", MenuGroups.look("apple")); assertEquals("Dark", MenuGroups.look("apple-dark")); assertEquals("Dark", MenuGroups.look(Looks.NOW_PLAYING))
+        assertEquals("Light", MenuGroups.look("apple")); assertEquals("Dark", MenuGroups.look("apple-dark"))
         assertEquals(setOf(MenuGroups.THEMES), Themes.MENU.map { MenuGroups.theme(it.first) }.toSet())
         // Presets: the first thirty and the music scenes are Basics, every other ready-made one a place or a moment
         assertEquals(setOf("Basics", MenuGroups.PLACES_MOMENTS), MyPresets.BUILT.map { MenuGroups.preset(it.key) }.toSet())
