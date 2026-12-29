@@ -4,8 +4,8 @@ w: android/app/src/main/java/org/omarchy/music/PlayerWidget.kt:150:15 '@Deprecat
 w: android/core/android/org/omarchy/music/ui/MusicAccess.kt:47:17 '@property:Deprecated(...) val LocalLifecycleOwner: ProvidableCompositionLocal<LifecycleOwner>' is deprecated. Moved to lifecycle-runtime-compose library in androidx.lifecycle.compose package.
 w: android/core/common/org/omarchy/music/DjVoices.kt:28:28 '@Deprecated(...) constructor(p0: String!): URL' is deprecated. Deprecated in Java.
 w: android/core/common/org/omarchy/music/Lyrics.kt:241:39 Java type mismatch: inferred type is 'kotlin.Boolean?', but 'kotlin.Boolean' was expected.
-w: android/core/common/org/omarchy/music/Moods.kt:1298:142 Java type mismatch: inferred type is 'kotlin.Boolean?', but 'kotlin.Boolean' was expected.
-w: android/core/common/org/omarchy/music/Moods.kt:1698:138 Java type mismatch: inferred type is 'kotlin.Boolean?', but 'kotlin.Boolean' was expected.
+w: android/core/common/org/omarchy/music/Moods.kt:1270:142 Java type mismatch: inferred type is 'kotlin.Boolean?', but 'kotlin.Boolean' was expected.
+w: android/core/common/org/omarchy/music/Moods.kt:1552:138 Java type mismatch: inferred type is 'kotlin.Boolean?', but 'kotlin.Boolean' was expected.
 w: android/core/common/org/omarchy/music/Pictures.kt:701:66 'val id: Long' is deprecated. Deprecated in Java.
 w: android/core/common/org/omarchy/music/PlaybackCore.kt:1011:51 Condition is always 'true'.
 w: android/core/common/org/omarchy/music/PlaybackCore.kt:893:23 Condition is always 'false'.
