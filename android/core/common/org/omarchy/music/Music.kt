@@ -895,7 +895,7 @@ object Music {
 
     var output by mutableStateOf("")   // the headphones the sound goes to now ("" for the phone's own speaker)
         internal set
-    fun outputChanged() = EqControl.outputChanged()
+    fun outputChanged() { EqControl.outputChanged(); runCatching { PauseOn.look() } }
     fun setEqPreset(key: String) = EqControl.setPreset(key)
     fun setEqBand(i: Int, gain: Double) = EqControl.setBand(i, gain)
     fun setEqCount(n: Int) = EqControl.setCount(n)

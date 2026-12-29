@@ -125,6 +125,34 @@ class PlaybackBehaviourTest {
         assertTrue(engine.playWhenReady)
     }
 
+    /** Pause on these devices: paused as the sound comes to a device picked, on again by itself as it soon moves to one
+     *  that isn't, and played there when you press Play. */
+    @Test fun theMusicPausesOnADevicePickedAndGoesOnElsewhere() {
+        start("pauseon")
+        val buds = Outputs.Out("bt:Test Buds", "Test Buds", "bluetooth"); val box = Outputs.Out("bt:Test Box", "Test Box", "bluetooth")
+        val was = Prefs.text(Prefs.PAUSE_ON)
+        try {
+            ui {
+                Prefs.setText(Prefs.PAUSE_ON, "")
+                assertTrue("nothing is picked on the PC at first", PauseOn.picked().isEmpty())
+                PauseOn.pick("Test Box", true)
+                PauseOn.look(buds)
+                assertTrue("plays on where nothing is picked", engine.playWhenReady)
+                PauseOn.look(box)
+                assertFalse("paused on the one picked", engine.playWhenReady)
+                PauseOn.look(buds)
+            }
+            until("on again on the other") { engine.playWhenReady }
+            ui {
+                PauseOn.look(box)
+                assertFalse(engine.playWhenReady)
+                Music.paused = true; engine.play(); Music.paused = false   // Play pressed there
+                PauseOn.look(box)
+                assertTrue("plays there once Play is pressed", engine.playWhenReady)
+            }
+        } finally { ui { PauseOn.look(buds); Prefs.setText(Prefs.PAUSE_ON, was) } }
+    }
+
     @Test fun nextPlaysTheNextSong() {
         val songs = start("next")
         ui { Music.next() }

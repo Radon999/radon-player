@@ -89,7 +89,7 @@ object BtRoute {
         if (runCatching { Music.djTalking || Music.usbDirect || Music.cast != null }.getOrDefault(false)) return@Runnable
         SoundLog.note("the car has the music: paused and played once, for its sound to start")
         playing.forEach { runCatching { it.pause() } }
-        h.postDelayed({ playing.forEach { runCatching { it.play() } } }, 400)
+        h.postDelayed({ if (!runCatching { PauseOn.holdsBack() }.getOrDefault(false)) playing.forEach { runCatching { it.play() } } }, 400)
     }
 
     /** One of the app's players (the main one, crossfade's second): it plays where the music's kept too. */
@@ -173,8 +173,14 @@ object BtRoute {
         // (9.1.10) Moved by a look of its own (the switch, Android's answer, the second look), not by a device coming or
         // going (watchOutputs says that one): the sound is started again there too
         if (was.isNotEmpty() && runCatching { Outputs.now(Music.ctx).key }.getOrDefault(was) != was) runCatching { Outputs.onMoved?.invoke() }
+        runCatching { PauseOn.look() }
         runCatching { BtLeftOff.check() }
     }
+
+    /** Bit-perfect is taking the USB DAC from Android, or handing it back: Android's list isn't to go by for a moment. */
+    fun settling(): Boolean = runCatching { usbMoving?.invoke() ?: false }.getOrDefault(false)
+    /** Set by MusicService (bit-perfect's USB side is the app's own). */
+    var usbMoving: (() -> Boolean)? = null
 
     /** (9.1.10, the owner's) Play was pressed: with an ignored device about, that's what one does when there's no sound. So
      *  the outputs are looked at again, your headphones asked for afresh if they were pushed aside, and, with the devices

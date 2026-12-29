@@ -165,6 +165,22 @@ Off: Android's own way. The music pauses whenever another app takes the sound, e
 
 Turn it off if you would rather the music stopped whenever you start a video or another player.
 """),
+        "Pause on these devices" to Info("""
+Pick the devices the music should pause for, instead of playing on, when the sound moves to them. Tap a name to pick it, tap it again to take it off. The list has this device's own speaker and every Bluetooth device that has been connected while the app was running.
+
+• When the sound moves to a device you picked, the music pauses there. It plays on that device once you press Play.
+• Between devices you didn't pick (the car and your headphones, say), the music keeps playing as it always did.
+• If the sound moves on to a device you didn't pick within a minute (you switch the car off, then put your headphones on), the music goes on by itself.
+• Pressing Play on a picked device plays normally until the sound moves again.
+
+It works whether Keep playing is on or off, and each device has its own list: it doesn't sync.
+""", phone = """
+On the phone this starts with the phone's own speaker picked: when your headphones or the car disconnect, the music doesn't play on out of the phone without you noticing and count plays you never heard.
+
+Many cars and some speakers press Play by themselves as they connect. For about 8 seconds after a picked Bluetooth device connects, a Play from outside the app is ignored for that reason. The app's own Play button always works.
+""", pc = """
+On the computer nothing is picked at first. The computer is asked every few seconds which device it plays on, so the pause can come up to about 3 seconds after the sound moves.
+"""),
         "Back arrow" to Info("""
 Creates a back shortcut at the top left of the screen.
 

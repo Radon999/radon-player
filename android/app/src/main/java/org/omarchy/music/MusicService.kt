@@ -357,7 +357,7 @@ class MusicService : MediaLibraryService() {
                 val h = android.os.Handler(mainLooper)
                 fun look(tries: Int) {
                     if (noisyPause != stoppedAt || exo.playWhenReady) return   // started again, or paused again, meanwhile
-                    if (placeToPlay(am)) {
+                    if (placeToPlay(am) && !PauseOn.holdsBack()) {
                         SoundLog.note("the sound moved to another device mid-song (not an unplug): the music went on by itself")
                         noisyPause = 0L
                         exo.play()
@@ -389,9 +389,10 @@ class MusicService : MediaLibraryService() {
                 }.also { h.postDelayed(it, 900) }
             }
         }
+        BtRoute.usbMoving = { UsbDirect.ownsOrJustMoved() && UsbDirect.device() != null }
         BtRoute.onStir = {
             val am = getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
-            if (!exo.playWhenReady && BtIgnoreRules.near(outsidePauseAt, BtRoute.stirAt) && placeToPlay(am)) {
+            if (!exo.playWhenReady && BtIgnoreRules.near(outsidePauseAt, BtRoute.stirAt) && placeToPlay(am) && !PauseOn.holdsBack()) {
                 outsidePauseAt = 0L
                 SoundLog.note("a Pause from outside the app just as a device you ignore came or went: the music plays on")
                 exo.play()
@@ -511,6 +512,11 @@ class MusicService : MediaLibraryService() {
             if (p is androidx.media3.exoplayer.ExoPlayer && BtIgnoreRules.carsOwnPlay(IgnoreBt.on, p.playWhenReady,
                     BtRoute.stirred(BtIgnoreRules.PLAY_STIRRED_MS), placeToPlay(getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager))) {
                 SoundLog.note("a Play from outside the app just as a device you ignore came or went, with nowhere to play but the phone's speaker: left alone")
+                return
+            }
+            // Pause on these devices: a car or a speaker you picked sends a Play of its own as it connects. Left alone.
+            if (p is androidx.media3.exoplayer.ExoPlayer && !p.playWhenReady && PauseOn.ownPlay()) {
+                SoundLog.note("a Play from outside the app just as a device you picked to pause on connected: left alone")
                 return
             }
             if (p is RemotePlayer || Music.current() == null) super.play() else Music.sessionPlay()

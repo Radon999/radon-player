@@ -1705,6 +1705,7 @@ private fun PlaybackLines(ui: Ui) {
     if (onPhone) Line("Keep playing", "", keepOn) {
         Switch(keepOn, { P.set(P.KEEP_PLAYING, it) }, colors = swColors())
     }
+    PauseOnLines()
     if (onPhone) SubGroup("Lock screen and notification", ui) {
     val lock = P.on(P.LOCK_SCREEN)
     val allowed = org.omarchy.music.LockScreen.allowed(ctx)
@@ -2294,6 +2295,21 @@ private fun AutoMonoLines() {
                 Chip(name, name == picked) { P.setText(P.AUTO_MONO_DEVICE, name); org.omarchy.music.AutoMono.check() }
             }
         }
+    }
+}
+
+/** Pause on these devices (beside Keep playing): tap the ones the music pauses for as the sound moves to them. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PauseOnLines() {
+    val on = org.omarchy.music.PauseOn
+    val picked = on.picked()
+    val choices = on.choices()
+    Line("Pause on these devices", org.omarchy.music.PauseOnRules.said(choices.filter { it.first in picked }.map { (k, n) ->
+        if (k == org.omarchy.music.PauseOnRules.SPEAKER) n.replaceFirstChar { it.lowercase() } else n }), picked.isNotEmpty()) {}
+    androidx.compose.foundation.layout.FlowRow(Modifier.padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        choices.forEach { (key, name) -> Chip(name, key in picked) { on.pick(key, key !in picked) } }
     }
 }
 

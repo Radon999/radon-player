@@ -312,7 +312,7 @@ object PlaybackCore {
     private var pausedState by mutableStateOf(true)
     var paused: Boolean
         get() = pausedState
-        set(v) { pausedState = v; if (!v) clockWake.trySend(Unit) }   // playing again: the clock (see start) at once
+        set(v) { if (pausedState && !v) PauseOn.played(); pausedState = v; if (!v) clockWake.trySend(Unit) }   // playing again: the clock (see start) at once
     var position by mutableStateOf(0.0)
     var duration by mutableStateOf(0.0)
     var streaming by mutableStateOf(false)

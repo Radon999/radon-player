@@ -13,6 +13,9 @@ object BtRoute {
     @Volatile var routed: Outputs.Out? = null
         private set
 
+    /** (the phone's: bit-perfect taking the USB DAC) */
+    fun settling(): Boolean = false
+
     /** Look again: remember a Bluetooth default output, keep mpv off an ignored one if its previous output is still there. */
     fun check() {
         val sys = Outputs.system(Music.ctx)

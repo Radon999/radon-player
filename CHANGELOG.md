@@ -4,11 +4,14 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
-## 9.1.12: A Simple look that follows the album cover, with your effects and visualizers (Android, Windows and Linux)
+## 9.1.12: A Simple look that follows the album cover, and the music pauses when it lands on the phone's speaker (Android, Windows and Linux)
 
 - **New look: Simple.** It always follows the album cover's colors: the playing song's cover, blurred, behind every screen, with see-through panels over it, as in Simplistic mode, but your effects, visualizers and vibrancy stay on. It's in the Look menu, under Basics. "Your look" on lyrics cards, clips and Wrapped follows it too.
 - **See-through or solid:** on Windows, picking it asks whether you want a see-through window or a solid one. You can change it later just under Look, with the slider for how see-through. On the phone and on Linux the window is always solid.
 - **Simplistic mode is as it was:** it still turns effects and visualizers off, and has its own see-through switch.
+- **Pause on these devices:** a new setting in Settings › Playback, under Keep playing. Pick the devices the music should pause for when the sound moves to them: the phone's speaker, or any Bluetooth device you've connected. On those it plays only once you press Play. Between all the others, such as the car and your headphones, the music keeps playing as before.
+- **No more plays you never heard:** on the phone, its own speaker is picked from the start, so when the car or your headphones disconnect the music pauses instead of playing on unnoticed. If you put your headphones on within a minute, it goes on by itself.
+- **On the computer:** the same setting, with nothing picked at first. The pause can come up to about 3 seconds after the sound moves.
 
 ## 9.1.11: Your songs always on Discord, if you sign in, and a Refresh that works (Android, Windows and Linux)
 

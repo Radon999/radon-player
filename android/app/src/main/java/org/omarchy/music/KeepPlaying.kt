@@ -169,6 +169,8 @@ class KeepPlaying(ctx: Context, private val exo: ExoPlayer) {
     private fun playAfterCall() {
         pausedForCall = false
         aside(false)
+        // (the headphones put away during the call: the sound is on a device you picked to pause on)
+        if (runCatching { PauseOn.holdsBack() }.getOrDefault(false)) { SoundLog.note("the call is over: the music waits for your Play here"); return }
         SoundLog.note("the call is over: the music plays again")
         exo.play()
         // (8.4.20, the owner's: after a Discord call the car stayed silent with the music playing) the car's stereo is

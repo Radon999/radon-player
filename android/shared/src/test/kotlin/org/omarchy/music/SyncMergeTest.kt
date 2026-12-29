@@ -51,7 +51,7 @@ class SyncMergeTest {
         assertTrue(SyncRules.prefSyncs("fav_settings")); assertTrue(SyncRules.prefSyncs("preset_edits")); assertTrue(SyncRules.prefSyncs("hidden_looks"))
         assertTrue(SyncRules.prefSyncs("shuffle_mode")); assertFalse(SyncRules.prefSyncs("ui_size"))
         assertFalse(SyncRules.prefSyncs("ytm_cookie")); assertFalse(SyncRules.prefSyncs("sync_last"))
-        assertFalse(SyncRules.prefSyncs("ignore_bt_devices")); assertFalse(SyncRules.prefSyncs("stream_quality"))
+        assertFalse(SyncRules.prefSyncs("ignore_bt_devices")); assertFalse(SyncRules.prefSyncs("pause_on_devices")); assertFalse(SyncRules.prefSyncs("stream_quality"))
         assertTrue(SyncRules.prefSyncs("crossfade")); assertTrue(SyncRules.prefSyncs("dj_voice")); assertTrue(SyncRules.prefSyncs("dl_quality"))
         assertTrue(SyncRules.prefSyncs("live_kept")); assertTrue(SyncRules.prefSyncs("ignore_singles"))
         // no file is both synced and not
