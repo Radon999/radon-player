@@ -6,6 +6,11 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
+/** The files that hold a sign-in: never in a backup, a sync or Android's own backup (the app's backup_rules.xml). */
+object SignInFiles {
+    val ALL = listOf("tidal.json", "spotify.json", "soundcloud.json", "lastfm.json", "apple-token.json", "remote.json", DiscordWebClient.FILE)
+}
+
 /** Sync with phone/PC (Settings › Play on): what of the app's data goes across, and what stays the device's own.
  *  Everything here is listed by name on purpose: a new file or setting stays put until it's added here. */
 object SyncRules {
@@ -114,8 +119,7 @@ object SyncRules {
      *  device's pairing, imported histories (big, and imported per device or brought by a backup), caches. */
     val NOT_FILES = listOf("library.json", "missing.json", "remote.json", "remote-tokens.json", "spotify-history.json",
         "apple-history.json", "deezer-history.json", "youtube-history.json", "tidal-history.json", "new-releases.json",
-        "tidal.json", "spotify.json", "lastfm.json", "apple-token.json", "scrobbles.json", "stats.json", "tidal-matches.json",
-        DiscordWebClient.FILE)
+        "scrobbles.json", "stats.json", "tidal-matches.json") + SignInFiles.ALL
 
     /** state.json's settings that sync: how lists are sorted and shown, the looks, the DJ's "new songs too", tabs you put
      *  releases in, what you kept apart or told never to show again, pins, and the equalizer's presets and outputs. */
