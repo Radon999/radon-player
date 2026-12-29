@@ -18,10 +18,11 @@ object MenuGroups {
     private fun yoursOr(k: String) = if (Copied.of(k) != null) COPIED else YOURS
 
     /** (8.2, the owner's wish) Only Light and Dark: every ready-made look under the one it is. (9.1.12, the owner's:
-     *  Simple (the look of Simplistic mode) "would be in the basic area of looks") */
+     *  Simple (the look of Simplistic mode) "would be in the basic area of looks"; and Now Playing, 29 Dec 2026: it's
+     *  neither Dark nor Light, it takes the cover's colours) */
     fun look(k: String): String = when {
         yours(k) -> yoursOr(k)
-        k == Looks.SIMPLISTIC -> "Basics"
+        k == Looks.SIMPLISTIC || k == Looks.NOW_PLAYING -> "Basics"
         k == "apple" || k == "light" || Looks.isLight(k) -> "Light"
         else -> "Dark"
     }
