@@ -10,4 +10,6 @@ release; the lines go in both changelogs.
   visualizers or a colour turns it off, with a note, so the pick shows. Before, another look was refused.
 - **Effects moved:** Look's own effects and Effects are now in Personalization › Presets, look, theme, layout and effects.
   Scenes has a section of its own. Transfer moves the effects' favourites with the looks. Starred settings stay starred.
+- **Effects in presets:** saved with a preset (they were already), but not when Look's own effects is on as it's saved; such
+  a preset no longer replaces the effects you had picked.
 - The new mood scan (docs/rebuild/MOOD_EXAMPLES.md): not built yet.

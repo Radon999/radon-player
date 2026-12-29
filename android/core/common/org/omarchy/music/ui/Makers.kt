@@ -1487,7 +1487,8 @@ object MyPresets {
     fun now(name: String, key: String = "") = Preset(key, name, Music.look,
         Prefs.text(Themes.PREF, Themes.STANDARD).takeIf { Themes.known(it) } ?: Themes.STANDARD,
         // (the visualizer around the cover is the middle one when it is on: a preset saved with it kept the one under it instead)
-        UiLayouts.current.key, LookFx.ownOn(), Prefs.text(LookFx.PICK), Music.npFallback, Around.style().ifEmpty { Vis.nowStyle() },
+        // (the effects picked, with their colours; with Look's own effects on none are part of it, as the owner asked, 29 Dec 2026)
+        UiLayouts.current.key, LookFx.ownOn(), if (LookFx.ownOn()) "" else Prefs.text(LookFx.PICK), Music.npFallback, Around.style().ifEmpty { Vis.nowStyle() },
         Vis.nowDual(), Vis.nowBottom(), Music.wrappedStyle, LyricsCards.picked(), Prefs.text(Vis.COLOR))
 
     /** A scene from Scenes from the cover kept as a preset of yours, to use outside the scenes: its effects and two
@@ -1544,7 +1545,7 @@ object MyPresets {
         Prefs.set(CoverScene.GLASS, p.key == CoverScene.GLASS_PRESET)   // Glass cover: the cover blurred behind everything
         val skip = if (cover) skip + "layout" else skip
         if ("theme" !in skip && Themes.known(p.theme)) Prefs.setText(Themes.PREF, p.theme)
-        if ("effects" !in skip && !cover) { Prefs.set(LookFx.OWN, p.own); Prefs.setText(LookFx.PICK, p.fx) }
+        if ("effects" !in skip && !cover) { Prefs.set(LookFx.OWN, p.own); if (!p.own) Prefs.setText(LookFx.PICK, p.fx) }   // (saved with the look's own: your picks stay as they are)
         // (8.2.2) Glass cover: the effects and the visualizer round the cover left on by the preset before it are cleared
         // (it wore that preset's kites and outline). Your own visualizers and layout still stay; if the one before
         // had only a visualizer round the cover, the ring comes back so there is one.

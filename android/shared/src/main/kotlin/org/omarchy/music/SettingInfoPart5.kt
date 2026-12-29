@@ -178,7 +178,7 @@ With only this switch on, you get a preset's middle visualizer over your own bot
 
 In the menu, tap a preset to see its pictures (Now playing, Wrapped and its lyrics card: swipe through them), and tap it again to put it on. If what is on now matches a preset, the menu shows its name; otherwise it says Pick one.
 
-Save as a preset keeps what is on now under a name you give. Save edits to… saves what is on now over one of your own presets, keeping its name; the one put on last is offered first.
+Save as a preset keeps what is on now under a name you give. The effects you picked, and their colours, are saved with it, unless Look's own effects is on: then the preset uses its look's own, and putting it on leaves the effects you picked as they are. Save edits to… saves what is on now over one of your own presets, keeping its name; the one put on last is offered first.
 
 Hold a preset or tap its ⋯ to edit, favourite or delete it. While you edit one, change anything on the tab, then Save changes, Save as new, or Cancel. Favourites (★) come first in the menu and are the ones Personalization shuffle goes through.
 
