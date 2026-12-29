@@ -99,12 +99,12 @@ fun DrawScope.fillWith(img: ImageBitmap, alpha: Float = 1f, above: Float = 0f, b
 }
 
 /** Simplistic mode's background: the playing song's cover, blurred, in its own colours. deeper: that much darker (the ☰
- *  menu's). picture: it is part of a picture (a Wrapped slide, a preview), so never see-through. In a see-through window it takes the place of what is under it, so pages over pages stay clear to read. */
+ *  menu's). picture: it is part of a picture (a Wrapped slide, a preview), so never see-through; vivid: with Vibrancy. In a see-through window it takes the place of what is under it, so pages over pages stay clear to read. */
 @Composable
-fun SimplisticBackdrop(modifier: Modifier = Modifier.fillMaxSize(), deeper: Float = 0f, picture: Boolean = false) {
+fun SimplisticBackdrop(modifier: Modifier = Modifier.fillMaxSize(), deeper: Float = 0f, picture: Boolean = false, vivid: Boolean = !picture) {
     val t = if (Remote.active) Remote.status.track else Music.current()
     val plain = SongLook.of(t)?.back
-    val strong = if (picture || Simplistic.on) 0f else Vibrancy.amount
+    val strong = if (!vivid || Simplistic.on) 0f else Vibrancy.amount
     val img = remember(plain, strong) { if (plain == null || strong <= 0f) plain else Simplistic.vivid(plain, strong) }   // (always the whole of it at the slider's level: no fade, see SongLook)
     val solid = if (picture) 1f else LocalSolid.current
     val above = if (picture) 0f else LocalGlassTop.current; val below = if (picture) 0f else LocalGlassBelow.current
@@ -115,8 +115,9 @@ fun SimplisticBackdrop(modifier: Modifier = Modifier.fillMaxSize(), deeper: Floa
     }
 }
 
-/** A lyrics card's or clip's background and frosted panel in the Simplistic style (sizes in the picture's pixels). */
-internal fun Painter.simplisticBack(art: ImageBitmap?) = draw { fillWith(Simplistic.backdropOf(art)) }
+/** A lyrics card's or clip's background and frosted panel in the Simplistic style (sizes in the picture's pixels).
+ *  strong: Vibrancy, on Your look with the Simple look (as the app's own background has it). */
+internal fun Painter.simplisticBack(art: ImageBitmap?, strong: Float = 0f) = draw { fillWith(Simplistic.backdropOf(art).let { if (strong > 0f) Simplistic.vivid(it, strong) else it }) }
 internal fun Painter.frosted(x: Float, y: Float, w: Float, h: Float, corners: Float) = draw {
     val r = androidx.compose.ui.geometry.CornerRadius(corners)
     drawRoundRect(Color.White.copy(alpha = 0.13f), Offset(x, y), Size(w, h), r)

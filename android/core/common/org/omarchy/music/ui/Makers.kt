@@ -173,50 +173,60 @@ fun randomColor(r: kotlin.random.Random = kotlin.random.Random, dark: Boolean = 
     if (dark) Color.hsv(r.nextFloat() * 360f, 0.3f + r.nextFloat() * 0.5f, 0.06f + r.nextFloat() * 0.14f)
     else Color.hsv(r.nextFloat() * 360f, 0.55f + r.nextFloat() * 0.45f, 0.7f + r.nextFloat() * 0.3f)
 
-/** Each effect that's on, with its colour: tap one to change its colour with the picker, Look's colours to put its usual
- *  colours back, Randomize colours for a random colour on each. fx: the effects (with their colours, see LookFx). */
+/** Each effect that's on, with its colour: tap one to change it. Default (what every effect is on until you change it) is
+ *  the colour it comes in, white or black for many; Look's colour follows the look's, the cover's with a look in the
+ *  cover's colours, changing with it; or any colour from the picker. Randomize colours: a random one on each.
+ *  whose: whose colour they follow here ("Look's", a scene's "Cover's", a card's own); look: that colour now. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun FxColors(fx: Set<String>, from: String = "look's", onChange: (Set<String>) -> Unit) {
+fun FxColors(fx: Set<String>, whose: String = "Look's", look: Color = LookFx.lookColour(), onChange: (Set<String>) -> Unit) {
     val on = LookFx.ALL.filter { LookFx.has(fx, it.key) }
     if (on.isEmpty()) return
     val cols = LookFx.colors(fx)
     var editing by remember { mutableStateOf<String?>(null) }
     val accent = C.accent; val fg = C.fg
+    fun shown(k: String) = if (LookFx.follows(fx, k)) look else cols[k] ?: LookFx.defaultColor(k, accent, fg)
     Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
         Text("Effects' colours: tap one to change its colour", style = T.sub)
         Spacer(Modifier.height(6.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             on.forEach { e ->
-                val c = cols[e.key] ?: LookFx.defaultColor(e.key, accent, fg)
                 Row(Modifier.clip(R.pill).background(if (editing == e.key) C.accent.copy(alpha = 0.16f) else C.fg.copy(alpha = 0.05f))
                     .clickable { editing = if (editing == e.key) null else e.key }.padding(horizontal = 10.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(16.dp).clip(R.pill).background(c).border(1.dp, C.line, R.pill))
-                    Text(e.name + if (cols.containsKey(e.key)) "" else " ($from)", style = T.tab.copy(color = if (editing == e.key) C.accent else C.fg),
-                        modifier = Modifier.padding(start = 6.dp))
+                    Box(Modifier.size(16.dp).clip(R.pill).background(shown(e.key)).border(1.dp, C.line, R.pill))
+                    Text(e.name + when { LookFx.follows(fx, e.key) -> " ($whose colour)"; cols.containsKey(e.key) -> ""; else -> " (Default)" },
+                        style = T.tab.copy(color = if (editing == e.key) C.accent else C.fg), modifier = Modifier.padding(start = 6.dp))
                 }
             }
         }
-        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // the one tapped: Default, the look's colour, or any other
+        editing?.takeIf { k -> on.any { it.key == k } }?.let { k ->
+            val follows = LookFx.follows(fx, k)
+            Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Chip("Default", !follows && !cols.containsKey(k)) { onChange(LookFx.withColor(fx, k, null)) }
+                Chip("$whose colour", follows) { onChange(LookFx.withLook(fx, k)) }
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                ColourBrush(shown(k)) { c -> onChange(LookFx.withColor(fx, k, c)) }
+                Text("A colour from the library, or save this one", style = T.sub, modifier = Modifier.padding(start = 4.dp))
+            }
+            ColorPicker(shown(k)) { c -> onChange(LookFx.withColor(fx, k, c)) }
+        }
+        FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (on.any { !LookFx.follows(fx, it.key) }) Pill("All in the ${whose.lowercase()} colour", quiet = true) {
+                var next = fx; on.forEach { e -> next = LookFx.withLook(next, e.key) }; onChange(next)
+            }
+            if (LookFx.tintWords(fx).isNotEmpty()) Pill("All back to Default", quiet = true) {
+                var next = fx; on.forEach { e -> next = LookFx.withColor(next, e.key, null) }; editing = null; onChange(next)
+            }
             Pill("Randomize colours", quiet = true) {
                 val r = kotlin.random.Random
                 var next = fx
                 on.forEach { e -> next = LookFx.withColor(next, e.key, randomColor(r)) }
                 onChange(next)
             }
-            if (cols.isNotEmpty()) Pill(if (from == "look's") "Look's colours" else "The $from colours", quiet = true) {
-                var next = fx; on.forEach { e -> next = LookFx.withColor(next, e.key, null) }; editing = null; onChange(next)
-            }
-        }
-        editing?.takeIf { k -> on.any { it.key == k } }?.let { k ->
-            Spacer(Modifier.height(8.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                ColourBrush(cols[k] ?: LookFx.defaultColor(k, accent, fg)) { c -> onChange(LookFx.withColor(fx, k, c)) }
-                Text("A colour from the library, or save this one", style = T.sub, modifier = Modifier.padding(start = 4.dp))
-            }
-            ColorPicker(cols[k] ?: LookFx.defaultColor(k, accent, fg)) { c -> onChange(LookFx.withColor(fx, k, c)) }
-            if (cols.containsKey(k)) Box(Modifier.padding(top = 6.dp)) { Pill("Back to the $from colour", quiet = true) { onChange(LookFx.withColor(fx, k, null)) } }
         }
     }
 }
@@ -2091,7 +2101,7 @@ fun WrapMaker(ui: Ui, editing: String?) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     LookFx.ALL.forEach { e -> Chip(e.name, LookFx.has(fx, e.key)) { fx = LookFx.flip(fx, e.key) } }
                 }
-                FxColors(fx) { fx = it }
+                FxColors(fx, "Style's", accent) { fx = it }
                 if (start != null) Box(Modifier.padding(top = 16.dp)) {
                     Pill("Delete it", quiet = true) { ui.confirm = "Delete “${start.name}”?" to { MyWraps.delete(start.key); ui.sheet = null } }
                 }
@@ -2229,7 +2239,7 @@ fun CardMaker(ui: Ui, editing: String?) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     LookFx.ALL.forEach { e -> Chip(e.name, LookFx.has(fx, e.key)) { fx = LookFx.flip(fx, e.key) } }
                 }
-                FxColors(fx) { fx = it }
+                FxColors(fx, "Card's", title) { fx = it }
                 if (start != null) Box(Modifier.padding(top = 16.dp)) {
                     Pill("Delete it", quiet = true) { ui.confirm = "Delete “${start.name}”?" to { LyricsCards.delete(start.key); ui.sheet = null } }
                 }

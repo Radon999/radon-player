@@ -12,4 +12,9 @@ release; the lines go in both changelogs.
   Scenes has a section of its own. Transfer moves the effects' favourites with the looks. Starred settings stay starred.
 - **Effects in presets:** saved with a preset (they were already), but not when Look's own effects is on as it's saved; such
   a preset no longer replaces the effects you had picked.
+- **Effects' colours:** each effect is Default (white, black for the vignette, or the colour it comes in) or in the Look's
+  colour, the one the visualizers use: with the Simple look and Now playing it is the cover's and changes with each song.
+  All stay on Default until changed; one button puts them all in the look's colour, another all back.
+- **Your look on lyrics cards, clips and Wrapped, with the Simple look:** it came out grey and white. Its background now has
+  the app's Vibrancy, and the effects set to the look's colour are in the cover's colour.
 - The new mood scan (docs/rebuild/MOOD_EXAMPLES.md): not built yet.

@@ -75,22 +75,27 @@ object SongClips {
                       /** the app's own screen background (the look's fade), drawn corner to corner as the screen has it, when the card takes it */
                       val screen: List<Color>? = null,
                       /** Simplistic: the cover blurred behind everything */
-                      val simple: Boolean = false)
+                      val simple: Boolean = false,
+                      /** the colour of the effects that follow the look; how strong Simplistic's background is (Vibrancy) */
+                      val follow: Color = accent, val strong: Float = 0f)
 
     private fun argb(c: Color, alpha: Int) = Rgb.argb(alpha, (c.red * 255).toInt(), (c.green * 255).toInt(), (c.blue * 255).toInt())
 
     /** The card's colours: a lyrics card style's, or the look's (the cover's own with the Now playing look or style). */
-    private fun ink(styleKey: String, art: ImageBitmap?): Ink {
+    private fun ink(styleKey: String, art: ImageBitmap?, t: Track): Ink {
         LyricsCards.drawn(LyricsCards.of(styleKey), styleKey == LyricsCards.NOW)?.let { c ->
             fun col(v: Long) = Color(0xFF000000L or (v and 0xFFFFFF))
+            val own = LyricsCards.asSimpleLook(LyricsCards.of(styleKey), styleKey == LyricsCards.NOW)
             return Ink(argb(col(c.top), 255), argb(col(c.bottom), 255), argb(col(c.title), 255), argb(col(c.soft), 255), argb(col(c.brand), 200),
-                col(c.title), col(c.words), col(c.top), c.fx, c.stars, c.roundCover, simple = c.key == LyricsCards.SIMPLE)
+                col(c.title), col(c.words), col(c.top), c.fx, c.stars, c.roundCover, simple = c.key == LyricsCards.SIMPLE,
+                follow = if (own) LyricsCards.lookColour(t, art) else col(c.title), strong = if (own) Vibrancy.amount else 0f)
         }
         if (Music.look == Looks.NOW_PLAYING || styleKey == LyricsCards.NOW) {
             // (the lyrics card's own colours, and with the Now playing look on, the screen's very background: as vivid as the app)
             val c = coverCardColours(art); val top = c.top; val bottom = c.bottom; val accent = c.accent
             return Ink(top, bottom, Rgb.argb(255, 255, 255, 255), Rgb.argb(190, 255, 255, 255), Rgb.argb(140, 255, 255, 255), accent, Color.White,
-                Color(bottom), C.fx, C.stars, false, C.gradient?.takeIf { it.size > 1 && Music.look == Looks.NOW_PLAYING })
+                Color(bottom), C.fx, C.stars, false, C.gradient?.takeIf { it.size > 1 && Music.look == Looks.NOW_PLAYING },
+                follow = if (Music.look == Looks.NOW_PLAYING) LyricsCards.lookColour(t, art) else accent)
         }
         val grad = C.gradient
         return Ink((grad?.firstOrNull() ?: C.bg).toArgb(), (grad?.lastOrNull() ?: C.bg).toArgb(), argb(C.accent, 255), argb(C.muted, 230), argb(C.accent, 200),
@@ -102,15 +107,15 @@ object SongClips {
     fun card(t: Track, styleKey: String, startSecs: Double, endSecs: Double, fill: Float, layer: CardLayer? = null): Pair<ImageBitmap, ClipRules.Bar> {
         val pt = Painter(W, H)
         val art = art(t)
-        val k = ink(styleKey, art)
+        val k = ink(styleKey, art, t)
         if (layer?.front != true) {
-            if (k.simple) pt.simplisticBack(art)
+            if (k.simple) pt.simplisticBack(art, k.strong)
             else if (k.screen != null) pt.draw { drawRect(C.bg); drawRect(androidx.compose.ui.graphics.Brush.linearGradient(k.screen)) }
             else pt.gradient(0f, 0f, W.toFloat(), H.toFloat(), k.top, k.bottom)
         }
         val seeds = java.util.Random(11).let { r -> List(200) { floatArrayOf(r.nextFloat(), r.nextFloat(), r.nextFloat(), r.nextFloat()) } }
-        val fx = LookFx.keys(k.fx); val tints = LookFx.colors(k.fx)
-        layer?.set(k.fx, k.accent, k.fg, k.bg)
+        val fx = LookFx.keys(k.fx); val tints = LookFx.tints(k.fx, k.follow)
+        layer?.set(k.fx, k.accent, k.fg, k.bg, k.follow)
         val bar = ClipRules.Bar(BAR_X, BAR_Y, BAR_W, BAR_H, k.accent.toArgb() and 0xFFFFFF)
         if (layer?.front != true) pt.drawAt(CARD_FX_DENSITY) {
             if (k.stars) for (i in 0 until 70) { val p = seeds[i]
@@ -284,8 +289,9 @@ fun SongClipDialog(ui: Ui, t: Track) {
  *  its stars) and what is over them (front true: the cover, the words, their panel, on nothing). The card's own drawing
  *  fills in which effects go between and in which colours. */
 class CardLayer(val front: Boolean) {
-    var fx: Set<String> = emptySet(); var accent: Color = Color.White; var fg: Color = Color.White; var bg: Color = Color.Black
-    fun set(fx: Set<String>, accent: Color, fg: Color, bg: Color) { this.fx = fx; this.accent = accent; this.fg = fg; this.bg = bg }
+    var fx: Set<String> = emptySet(); var accent: Color = Color.White; var fg: Color = Color.White; var bg: Color = Color.Black; var follow: Color = Color.White
+    /** follow: the colour of the effects that follow the look. */
+    fun set(fx: Set<String>, accent: Color, fg: Color, bg: Color, follow: Color = accent) { this.fx = fx; this.accent = accent; this.fg = fg; this.bg = bg; this.follow = follow }
 }
 
 /** The tick box of a card's or a clip's box: its effects moving in the video (it takes longer to make), or standing still. */
@@ -315,7 +321,7 @@ fun movingCard(bar: ClipRules.Bar?, secs: Double, draw: (CardLayer) -> ImageBitm
     val canvas = androidx.compose.ui.graphics.Canvas(out)
     val scope = androidx.compose.ui.graphics.drawscope.CanvasDrawScope()
     val seeds = java.util.Random(11).let { r -> List(200) { floatArrayOf(r.nextFloat(), r.nextFloat(), r.nextFloat(), r.nextFloat()) } }
-    val on = LookFx.keys(back.fx); val keys = LookFx.ORDER.filter { it in on }; val tints = LookFx.colors(back.fx)
+    val on = LookFx.keys(back.fx); val keys = LookFx.ORDER.filter { it in on }; val tints = LookFx.tints(back.fx, back.follow)
     val accentBar = bar?.let { Color(0xFF000000L or (it.rgb.toLong() and 0xFFFFFF)) }
     val s = w.toFloat() / bg.width
     return ClipFrames(w, h, fps) { i ->

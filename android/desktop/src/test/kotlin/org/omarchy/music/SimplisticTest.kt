@@ -73,6 +73,55 @@ class SimplisticTest {
         } finally { Prefs.setText(LookFx.PICK, pick); Prefs.set(LookFx.OWN, own); Music.coverRgb = null; Music.chooseLook(was) } }
     }
 
+    /** (The owner's, 29 Dec 2026) Your look on a lyrics card with the Simple look came out grey, its effects white: the card
+     *  has the app's background (Vibrancy too), and an effect is Default (white, a vignette black) or in the look's colour,
+     *  which is the cover's, as Now playing's visualizers have it. */
+    @Test fun yourLookOnACardIsInTheCoversColour() {
+        Harness.ctx
+        val was = Music.look; val own = Prefs.on(LookFx.OWN, true); val pick = Prefs.text(LookFx.PICK); val vib = Prefs.num(VibrancyRules.PREF, 0f)
+        val out = java.io.File(System.getProperty("user.dir"), "build").apply { mkdirs() }
+        val art = java.awt.image.BufferedImage(500, 500, java.awt.image.BufferedImage.TYPE_INT_RGB).also { b -> val g = b.createGraphics()
+            g.paint = java.awt.GradientPaint(0f, 0f, java.awt.Color(0x3A, 0x2A, 0x70), 500f, 500f, java.awt.Color(0x4A, 0x34, 0x88)); g.fillRect(0, 0, 500, 500)
+            g.color = java.awt.Color(0x70, 0x28, 0x20); g.fillOval(180, 180, 140, 140); g.dispose() }
+        val dir = kotlin.io.path.createTempDirectory("yourlook").toFile(); val jpg = java.io.File(dir, "c.jpg"); javax.imageio.ImageIO.write(art, "jpg", jpg)
+        val flac = java.io.File(dir, "song.flac")
+        val made = runCatching { ProcessBuilder("ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "sine=d=1", "-i", jpg.path, "-map", "0:a", "-map", "1:v", "-c:v", "copy",
+            "-disposition:v", "attached_pic", flac.path).inheritIO().start().waitFor() == 0 }.getOrDefault(false)
+        val song = Track("test-yourlook", "ytm", "A made-up song", "Nobody").let { if (made) it.copy(file = flac.path) else it }
+        val words = listOf("Made-up words go here", "one line under another")
+        fun draw(name: String) = lyricsCard(words, song, null, false).toAwtImage().also { javax.imageio.ImageIO.write(it, "png", java.io.File(out, "card-yourlook-$name.png")) }
+        fun blue(c: Int) = (c and 255) - (c shr 8 and 255)   // how much more blue than green: a purple's, near nothing for white, grey and black
+        Harness.ui { try {
+            Simplistic.set(false); Prefs.setNum(VibrancyRules.PREF, 0f); Prefs.set(LookFx.OWN, false); Prefs.setText(LookFx.PICK, "vignette;frame;notes;facets")
+            Music.chooseLook(Looks.SIMPLISTIC); Music.coverRgb = 0x42307C; Music.applyLook()
+            val dull = draw("default-0")
+            Prefs.setNum(VibrancyRules.PREF, 1f); Music.applyLook()
+            assertTrue("the look's colour is the cover's, not white: ${LookFx.lookColour()}", LookFx.lookColour().let { it.blue - it.green } > 0.15f)
+            val plain = draw("default-100")
+            Prefs.setText(LookFx.PICK, "vignette;frame@look;notes@look;facets@look"); Music.applyLook()
+            assertEquals("Default has no colour of its own; the others follow the look", setOf("frame", "notes", "facets"), LookFx.tints(C.fx, LookFx.lookColour()).keys)
+            val purple = draw("follows-100")
+            javax.imageio.ImageIO.write(SongClips.card(song, LyricsCards.LOOK, 10.0, 25.0, 0.4f).first.toAwtImage(), "png", java.io.File(out, "card-yourlook-clip.png"))
+            // the neon frame's bright line is at the card's very edge
+            assertTrue("Default: near white", blue(plain.getRGB(1, 960)) < 60)
+            assertTrue("following the look: the cover's colour (${Integer.toHexString(purple.getRGB(1, 960))})", blue(purple.getRGB(1, 960)) > blue(plain.getRGB(1, 960)) + 25)
+            if (made) assertTrue("the background as strong as Vibrancy says", blue(plain.getRGB(24, 300)) > blue(dull.getRGB(24, 300)))
+        } finally { Prefs.setNum(VibrancyRules.PREF, vib); Prefs.setText(LookFx.PICK, pick); Prefs.set(LookFx.OWN, own); Music.coverRgb = null; Music.chooseLook(was) } }
+        dir.deleteRecursively()
+    }
+
+    @Test fun anEffectsColourIsDefaultTheLooksOrItsOwn() {
+        val fx = setOf("rain", "notes@ff112233", "frame")
+        assertEquals(setOf("rain", "notes@ff112233", "frame@look"), LookFx.withLook(fx, "frame"))
+        val f = LookFx.withLook(fx, "frame"); assertTrue(LookFx.follows(f, "frame")); assertFalse(LookFx.follows(f, "rain")); assertTrue(LookFx.has(f, "frame"))
+        assertEquals("no colour picked for one that follows", setOf("notes"), LookFx.colors(f).keys)
+        assertEquals("and it is kept as it is in an edited preset", mapOf("notes" to "ff112233", "frame" to "look"), LookFx.tintWords(f))
+        assertEquals("a song's colour changes it, not the others", Color.Red, LookFx.tints(f, Color.Red)["frame"])
+        assertEquals("Default again", setOf("rain", "notes@ff112233", "frame"), LookFx.withColor(f, "frame", null))
+        assertEquals("taken off, whatever its colour", setOf("rain", "notes@ff112233"), LookFx.flip(f, "frame"))
+        val e = PresetEditRules.Edit("p", fxAdd = setOf("frame"), tints = LookFx.tintWords(f)); assertEquals(e, PresetEditRules.decode(PresetEditRules.encode(e))["p"])
+    }
+
     /** (9.1.12, the owner's: "it will ask you if you want it to be the see-through window or if you want it to be solid, for PC") */
     @Test fun pickingTheLookAsksWhichWindowOnThePc() {
         Harness.ctx

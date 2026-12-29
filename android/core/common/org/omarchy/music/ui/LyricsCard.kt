@@ -75,7 +75,7 @@ fun lyricsCard(lines: List<String>, t: Track, asked: MyCard? = LyricsCards.of(Ly
     val art = artPath?.let { runCatching { decodeImage(java.io.File(it).readBytes()) }.getOrNull() }
         ?: t.file?.let { f -> runCatching { org.omarchy.music.FileTags.cover(Music.ctx, f)?.let { decodeImage(it) } }.getOrNull() }   // your own file's cover
     val style = LyricsCards.drawn(asked, nowPlaying)
-    if (style != null) return styledCard(pt, w, h, pad, lines, t, art, style, layer, under)
+    if (style != null) return styledCard(pt, w, h, pad, lines, t, art, style, layer, under, LyricsCards.asSimpleLook(asked, nowPlaying))
     // The cover's colours: its average colour, rich and deep enough for white words to read on
     val cover = coverCardColours(art)
     val coverTop = cover.top; val coverBottom = cover.bottom
@@ -101,9 +101,10 @@ fun lyricsCard(lines: List<String>, t: Track, asked: MyCard? = LyricsCards.of(Ly
     // as well (the ones picked in Personalization, in the cover's colours)
     run {
         val seeds = java.util.Random(11).let { r -> List(200) { floatArrayOf(r.nextFloat(), r.nextFloat(), r.nextFloat(), r.nextFloat()) } }
-        val fx = LookFx.keys(C.fx); val tints = LookFx.colors(C.fx)
         val acc = if (coverLook) coverAccent else C.accent; val fg = C.fg; val bgc = C.bg
-        layer?.set(C.fx, acc, fg, bgc)
+        val follow = if (nowPlaying && Music.look != Looks.NOW_PLAYING) acc else LyricsCards.lookColour(t, art)
+        val fx = LookFx.keys(C.fx); val tints = LookFx.tints(C.fx, follow)
+        layer?.set(C.fx, acc, fg, bgc, follow)
         if (layer?.front != true) pt.drawAt(CARD_FX_DENSITY) {
             if (C.stars) for (i in 0 until 70) { val p = seeds[i]
                 drawCircle(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.25f + p[3] * 0.5f), (1f + p[2] * 2.2f) * 1.6f, androidx.compose.ui.geometry.Offset(p[0] * size.width, p[1] * size.height)) }
@@ -159,14 +160,15 @@ fun lyricsCard(lines: List<String>, t: Track, asked: MyCard? = LyricsCards.of(Ly
 
 /** A card in one of the lyrics card styles (a ready-made one or yours): laid out as the look's card is. */
 private fun styledCard(pt: Painter, w: Int, h: Int, pad: Float, lines: List<String>, t: Track, art: ImageBitmap?, c: MyCard, layer: CardLayer? = null,
-                       under: List<String?>? = null): ImageBitmap {
+                       under: List<String?>? = null, simpleLook: Boolean = false): ImageBitmap {
     fun col(v: Long) = androidx.compose.ui.graphics.Color(v)
     fun ink(v: Long, alpha: Int) = Rgb.argb(alpha, ((v shr 16) and 0xFF).toInt(), ((v shr 8) and 0xFF).toInt(), (v and 0xFF).toInt())
     val simple = c.key == LyricsCards.SIMPLE
-    if (layer?.front != true) { if (simple) pt.simplisticBack(art) else pt.gradient(0f, 0f, w.toFloat(), h.toFloat(), ink(c.top, 255), ink(c.bottom, 255)) }
+    if (layer?.front != true) { if (simple) pt.simplisticBack(art, if (simpleLook) Vibrancy.amount else 0f) else pt.gradient(0f, 0f, w.toFloat(), h.toFloat(), ink(c.top, 255), ink(c.bottom, 255)) }
     val seeds = java.util.Random(11).let { r -> List(200) { floatArrayOf(r.nextFloat(), r.nextFloat(), r.nextFloat(), r.nextFloat()) } }
-    val fx = LookFx.keys(c.fx); val tints = LookFx.colors(c.fx)
-    layer?.set(c.fx, col(c.title), col(c.words), col(c.top))
+    val follow = if (simpleLook) LyricsCards.lookColour(t, art) else col(c.title)
+    val fx = LookFx.keys(c.fx); val tints = LookFx.tints(c.fx, follow)
+    layer?.set(c.fx, col(c.title), col(c.words), col(c.top), follow)
     if (layer?.front != true) pt.drawAt(CARD_FX_DENSITY) {
         if (c.stars) for (i in 0 until 70) { val p = seeds[i]
             drawCircle(col(c.words).copy(alpha = 0.25f + p[3] * 0.5f), (1f + p[2] * 2.2f), androidx.compose.ui.geometry.Offset(p[0] * size.width, p[1] * size.height)) }
@@ -352,7 +354,7 @@ fun LyricsCardDialog(ui: Ui, t: Track, got: Lyrics.Got) {
     // The card's style: Your look, a ready-made one or yours (the last one picked stays)
     var styleKey by remember { mutableStateOf(LyricsCards.picked()) }
     val mine = LyricsCards.mine()
-    val bmp = remember(lines.toList(), t.id, Music.look, C.bg, C.fg, C.accent, styleKey, mine, under) { lyricsCard(lines.toList(), t, LyricsCards.of(styleKey), styleKey == LyricsCards.NOW, under = under) }
+    val bmp = remember(lines.toList(), t.id, LyricsCards.lookStamp(), C.bg, C.fg, C.accent, styleKey, mine, under) { lyricsCard(lines.toList(), t, LyricsCards.of(styleKey), styleKey == LyricsCards.NOW, under = under) }
     val box = CheckboxDefaults.colors(checkedColor = C.accent, checkmarkColor = C.darker, uncheckedColor = C.muted)
     AlertDialog(onDismissRequest = { ui.lyricsCard = null }, containerColor = C.light,
         title = { Text("Lyrics card", style = T.head) },
@@ -448,7 +450,7 @@ fun LyricsCardDialog(ui: Ui, t: Track, got: Lyrics.Got) {
                     ChoicePill(Favs.sorted(Favs.CARDS, cardStyles()), styleKey, group = { MenuGroups.card(it) }, subgroup = { MenuGroups.cardFold(it) }, always = listOf(MenuGroups.COPIED, MenuGroups.YOURS), twice = true, describe = { LyricsCards.describe(it) },
                         // (8.2.1: made off the screen's thread; made on it, each style the pointer came to held the menu for a moment)
                         preview = { k -> val st = LyricsCards.of(k); val three = lines.toList().take(3)
-                            LaterPicture("card|$k|${t.id}|${three.hashCode()}|${Music.look}|${st.hashCode()}", Modifier.size(102.dp, 181.dp)) { lyricsCard(three, t, st, k == LyricsCards.NOW) } },
+                            LaterPicture("card|$k|${t.id}|${three.hashCode()}|${LyricsCards.lookStamp()}|${st.hashCode()}", Modifier.size(102.dp, 181.dp)) { lyricsCard(three, t, st, k == LyricsCards.NOW) } },
                         kind = Favs.CARDS, menu = { k, l -> Favs.menu(Favs.CARDS, k, l) }) {
                         styleKey = it; LyricsCards.pick(it)
                     }
@@ -488,7 +490,7 @@ fun SongCardDialog(ui: Ui, t: Track) {
     var styleKey by remember { mutableStateOf(LyricsCards.picked()) }
     val mine = LyricsCards.mine()
     val lines = listOf(line.trim().ifEmpty { "Listening to" })
-    val bmp = remember(lines, t.id, Music.look, C.bg, C.fg, C.accent, styleKey, mine) { lyricsCard(lines, t, LyricsCards.of(styleKey), styleKey == LyricsCards.NOW) }
+    val bmp = remember(lines, t.id, LyricsCards.lookStamp(), C.bg, C.fg, C.accent, styleKey, mine) { lyricsCard(lines, t, LyricsCards.of(styleKey), styleKey == LyricsCards.NOW) }
     AlertDialog(onDismissRequest = { ui.songCard = null }, containerColor = C.light,
         title = { Text("Picture card", style = T.head) },
         text = {
@@ -509,7 +511,7 @@ fun SongCardDialog(ui: Ui, t: Track) {
                     Text("Style", style = T.sub, modifier = Modifier.padding(end = 8.dp))
                     ChoicePill(Favs.sorted(Favs.CARDS, cardStyles()), styleKey, group = { MenuGroups.card(it) }, subgroup = { MenuGroups.cardFold(it) }, always = listOf(MenuGroups.COPIED, MenuGroups.YOURS), twice = true, describe = { LyricsCards.describe(it) },
                         preview = { k -> val st = LyricsCards.of(k)
-                            LaterPicture("card|$k|${t.id}|${lines.hashCode()}|${Music.look}|${st.hashCode()}", Modifier.size(102.dp, 181.dp)) { lyricsCard(lines, t, st, k == LyricsCards.NOW) } },
+                            LaterPicture("card|$k|${t.id}|${lines.hashCode()}|${LyricsCards.lookStamp()}|${st.hashCode()}", Modifier.size(102.dp, 181.dp)) { lyricsCard(lines, t, st, k == LyricsCards.NOW) } },
                         kind = Favs.CARDS, menu = { k, l -> Favs.menu(Favs.CARDS, k, l) }) { styleKey = it; LyricsCards.pick(it) }
                 }
                 Row {

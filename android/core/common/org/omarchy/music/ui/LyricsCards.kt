@@ -3,6 +3,8 @@ package org.omarchy.music.ui
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import org.omarchy.music.Music
 import org.omarchy.music.Prefs
 
 /** A lyrics card's style: its background (a fade from top to bottom), the card behind the words (its colour, how see-through,
@@ -120,6 +122,25 @@ object LyricsCards {
      *  With the Simple look, Your look is, with your stars and effects over it. now: the Now playing style was asked for. */
     fun drawn(style: MyCard?, now: Boolean = false): MyCard? = style ?: if (Simplistic.on) simple
         else if (Simplistic.look && !now) simple.copy(name = "Simple", fx = C.fx, stars = C.stars) else null
+    /** Whether that is the Simple look as Your look: its background as strong as Vibrancy says, as the app's own is. */
+    fun asSimpleLook(style: MyCard?, now: Boolean): Boolean = style == null && !now && Simplistic.look && !Simplistic.on
+    /** The colour of a card's effects that follow the look, on Your look: with a look in the cover's colours (Simple, Now
+     *  playing) this song's cover's, as Now playing's visualizers have it, else the look's. */
+    fun lookColour(t: org.omarchy.music.Track, art: androidx.compose.ui.graphics.ImageBitmap?): Color {
+        if (Music.lookNow != Looks.NOW_PLAYING) return C.accent
+        val rgb = org.omarchy.music.SceneFix.rgbOf(t) ?: Music.coverRgb?.takeIf { Music.current()?.id == t.id } ?: art?.let { Tint.artColor(small(it)) } ?: return LookFx.lookColour()
+        return Vibrancy.of(coverBars(rgb))
+    }
+    /** A cover small, as its colour is read from (64 across). */
+    private fun small(art: androidx.compose.ui.graphics.ImageBitmap): androidx.compose.ui.graphics.ImageBitmap {
+        if (art.width <= 64 && art.height <= 64) return art
+        val out = androidx.compose.ui.graphics.ImageBitmap(64, 64)
+        androidx.compose.ui.graphics.Canvas(out).drawImageRect(art, dstSize = androidx.compose.ui.unit.IntSize(64, 64),
+            paint = androidx.compose.ui.graphics.Paint().apply { filterQuality = androidx.compose.ui.graphics.FilterQuality.Medium })
+        return out
+    }
+    /** What Your look is drawn from now, for a picture of it kept to be made again when any of it changes. */
+    fun lookStamp(): String = "${Music.look}|${C.accent.hashCode()}|${C.fx.hashCode()}|${C.stars}|${Vibrancy.amount}"
     fun of(key: String): MyCard? = if (key == SIMPLE) simple else if (borrowed(key)) lent(key) else (listOfNotNull(draft) + all()).firstOrNull { it.key == key }
 
     // ---- 8.2: any preset, scene or energy scene as a card (the Style menu's "Personalization presets", "Scenes", "Energy scenes") ----
@@ -192,7 +213,7 @@ object LyricsCards {
     }
     /** One style's few words for its menu. */
     fun describe(key: String): String {
-        if (key == LOOK) return "The card in the app's look in use: its colours, stars and effects"
+        if (key == LOOK) return "The card in the app's look in use: its background, colours, stars and effects"
         if (key == NOW) return "The card as the Now playing screen looks with the Now playing look: the cover's colours, with your effects"
         if (key == SIMPLE) return "As the app looks in Simplistic mode: the cover blurred behind a see-through panel, white words, no effects"
         val c = of(key) ?: return ""

@@ -490,6 +490,8 @@ jobs:
           cp "$RUNNER_TEMP/linux-vis.mp4" linux-vis.mp4 2>/dev/null || true
           cp "$RUNNER_TEMP/linux-nowsize.jpg" linux-nowsize.jpg 2>/dev/null || true
           cp "$RUNNER_TEMP/linux-simplistic.jpg" linux-simplistic.jpg 2>/dev/null || true
+          # (lyrics cards and a clip in Your look with the Simple look, drawn by SimplisticTest)
+          montage "$GITHUB_WORKSPACE"/android/desktop/build/card-yourlook-*.png -tile 4x -geometry 432x768+6+6 -background '#202020' -quality 88 linux-yourlook.jpg 2>/dev/null || true
           cp "$RUNNER_TEMP/linux-simplistic-look.jpg" linux-simplistic-look.jpg 2>/dev/null || true
           cp "$GITHUB_WORKSPACE"/android/desktop/build/card-simplistic-*.png . 2>/dev/null || true
           cp "$GITHUB_WORKSPACE"/android/desktop/build/shown-*.png . 2>/dev/null || true

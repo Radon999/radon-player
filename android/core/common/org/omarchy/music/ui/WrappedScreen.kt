@@ -218,7 +218,7 @@ object WS {
     /** (9.1) Simplistic: the playing cover blurred behind see-through tiles, white writing (Your look too in Simplistic mode). */
     val simple: Boolean get() = my == null && (style == org.omarchy.music.SimplisticRules.STYLE || (style == "look" && Simplistic.shown))
     /** The Simple look (not the mode) as Your look: your stars and effects are over it. */
-    private val simpleLook get() = my == null && style == "look" && Simplistic.look && !Simplistic.on
+    val simpleLook: Boolean get() = my == null && style == "look" && Simplistic.look && !Simplistic.on
     private val look get() = my == null && style == "look" && !simple
     private val neon get() = if (my != null || look) null else Looks.NEON[style]?.second
     private val black get() = my == null && !look && !simple && (style == "neon" || style == "mono" || neon != null)
@@ -261,6 +261,8 @@ object WS {
     /** The stars and effects behind every slide: yours, or the look's with Your look. */
     val fx: Set<String> get() = my?.fx ?: if (look || simpleLook) C.fx else emptySet()
     val stars: Boolean get() = my?.stars ?: ((look || simpleLook) && C.stars)
+    /** The colour of the effects that follow the look. */
+    val follow: Color get() = if (my == null && (look || simpleLook)) LookFx.lookColour() else accent
 }
 private val SIMPLE_BG = Color(0xFF1B1C21); private val SIMPLE_TINT = Color(0xFFE8E9EE)
 private val KINDS = listOf("week" to "Week", "month" to "Month", "year" to "Year", "all" to "All time")
@@ -492,9 +494,9 @@ fun WrappedScreen(onClose: () -> Unit) {
                             }
                         }) {
                         // The style's stars and effects behind the slide (yours, or the look's with Your look)
-                        if (WS.simple) SimplisticBackdrop(picture = true)
+                        if (WS.simple) SimplisticBackdrop(picture = true, vivid = WS.simpleLook)
                         if (WS.stars) Stars()
-                        if (WS.fx.isNotEmpty()) LookEffects(WS.fx, accent = WS.accent, fg = WS.fg, bg = WS.bg)   // in the Wrapped style's colours
+                        if (WS.fx.isNotEmpty()) LookEffects(WS.fx, accent = WS.accent, fg = WS.fg, bg = WS.bg, look = WS.follow)   // in the Wrapped style's colours
                         CompositionLocalProvider(LocalSharing provides Sharing({ menu = true }, busy)) {
                             // Bigger in a big window (the PC's): the slide fills it. A long slide (a top 15) scrolls; a
                             // short one sits in the middle as before
@@ -506,7 +508,7 @@ fun WrappedScreen(onClose: () -> Unit) {
                 }
             }
             if (about) BoxWithConstraints(Modifier.fillMaxSize().background(WS.bg).pointerInput(Unit) { detectTapGestures { } }) {
-                if (WS.simple) SimplisticBackdrop(picture = true)
+                if (WS.simple) SimplisticBackdrop(picture = true, vivid = WS.simpleLook)
                 SlideScaled(maxWidth, maxHeight) {
                     SlideColumn(8.dp, centred = false) {
                         WhatCounts(data?.log?.since ?: 0L)
@@ -1623,9 +1625,9 @@ fun WrapSlidesPreview(modifier: Modifier, fallback: @Composable () -> Unit) {
                                     center = Offset(w * 0.92f, h * 0.08f), radius = maxOf(w, h) * 0.38f))
                                 .background(Brush.radialGradient(listOf(tint.copy(alpha = 0.22f * g), Color.Transparent),
                                     center = Offset(0f, h), radius = maxOf(w, h) * 0.45f))) {
-                                if (WS.simple) SimplisticBackdrop(picture = true)
+                                if (WS.simple) SimplisticBackdrop(picture = true, vivid = WS.simpleLook)
                                 if (WS.stars) Stars()
-                                if (WS.fx.isNotEmpty()) LookEffects(WS.fx, accent = WS.accent, fg = WS.fg, bg = WS.bg)
+                                if (WS.fx.isNotEmpty()) LookEffects(WS.fx, accent = WS.accent, fg = WS.fg, bg = WS.bg, look = WS.follow)
                                 CompositionLocalProvider(LocalSlideInPreview provides true) {
                                     SlideScaled(fullW, fullH) { SlideColumn(10.dp, centred = true, content = sl.content) }
                                 }
@@ -1659,9 +1661,9 @@ fun WrapStylePreview(i: Int, modifier: Modifier) {
                 start = Offset(w * 0.4f, 0f), end = Offset(w * 0.6f + h * 0.27f, h)))
             .background(Brush.radialGradient(listOf(glow.copy(alpha = 0.30f * g), Color.Transparent), center = Offset(w * 0.92f, h * 0.08f), radius = maxOf(w, h) * 0.38f))
             .background(Brush.radialGradient(listOf(tint.copy(alpha = 0.22f * g), Color.Transparent), center = Offset(0f, h), radius = maxOf(w, h) * 0.45f))) {
-            if (WS.simple) SimplisticBackdrop(picture = true)
+            if (WS.simple) SimplisticBackdrop(picture = true, vivid = WS.simpleLook)
             if (WS.stars) Stars()
-            if (WS.fx.isNotEmpty()) LookEffects(WS.fx, accent = WS.accent, fg = WS.fg, bg = WS.bg)   // in the Wrapped style's colours
+            if (WS.fx.isNotEmpty()) LookEffects(WS.fx, accent = WS.accent, fg = WS.fg, bg = WS.bg, look = WS.follow)   // in the Wrapped style's colours
             Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp * WS.spacing)) {
                 Text("YOUR TOP SONGS", style = W.kicker)
                 Text("Your year in music", style = W.big)

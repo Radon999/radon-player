@@ -2022,7 +2022,7 @@ private fun ColoursLines(ui: Ui) = SubGroup("Colours", ui) {
         if (CoverScene.now != null) "Scenes from the cover is on: the effects and visualizers take the cover's colour. Setting a colour here turns it off." else "",
         "Each visualizer in use has its own colour here, and Every visualizer sets them all at once. A visualizer's colour here goes over the one it was made with; As it comes puts that back.",
         if (LookFx.ownOn()) "Effects: each look's own effects keep the look's colours. Switch Look's own effects off (in Presets, look, theme, layout and effects) to pick effects of your own and colour each one here."
-        else "Effects: the effects you have on each get their own colour here. With none on, pick some under Effects (in Presets, look, theme, layout and effects) first.").filter { it.isNotEmpty() }.joinToString("\n\n"))
+        else "Effects: the effects you have on each get their own colour here. Default is the colour an effect comes in (white for many, black for the vignette). Look's colour is the one the visualizers use; with the Simple look and Now playing it is the album cover's, and changes with each song. With none on, pick some under Effects (in Presets, look, theme, layout and effects) first.").filter { it.isNotEmpty() }.joinToString("\n\n"))
     var all by remember { mutableStateOf(org.omarchy.music.Prefs.text(Vis.COLOR)) }
     val accent = C.accent
     Line("Every visualizer", "", false) {

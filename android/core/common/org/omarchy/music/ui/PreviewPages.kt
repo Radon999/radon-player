@@ -121,7 +121,7 @@ fun MusicPagePreview(look: String, theme: String = org.omarchy.music.Prefs.text(
     }
     Box(Modifier.size(w, h).clip(shape).background(back).border(1.dp, C.line, shape)) {
         if (c.stars) Stars()
-        if (effects.isNotEmpty()) LookEffects(effects, accent = c.accent, fg = c.fg, bg = c.bg)
+        if (effects.isNotEmpty()) LookEffects(effects, accent = c.accent, fg = c.fg, bg = c.bg, look = if (look == Music.look) LookFx.lookColour() else c.accent)
         Row(Modifier.fillMaxSize()) {
             if (layout.nav == NavKind.RAIL) bar(down = true)
             Column(Modifier.weight(1f).fillMaxHeight()) {

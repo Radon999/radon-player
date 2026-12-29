@@ -111,7 +111,20 @@ object LookFx {
     fun moves(fx: Set<String>) = keys(fx).let { k -> ALL.any { it.moves && it.key in k } }
     fun hears(fx: Set<String>) = keys(fx).any { it.startsWith("beat-") }
 
-    // An effect's own colour rides in its entry: "rain@ff4fd8ff" (ARGB hex); a plain "rain" draws in the look's colours.
+    // An effect's own colour rides in its entry: "rain@ff4fd8ff" (ARGB hex). A plain "rain" is Default: the colour it comes
+    // in (white or black for many). "rain@look" follows the look's colour (the owner's, 29 Dec 2026).
+    const val FOLLOWS = "look"
+    fun follows(fx: Set<String>, k: String) = "$k@$FOLLOWS" in fx
+    fun withLook(fx: Set<String>, k: String): Set<String> = fx.map { if (keyOf(it) == k) "$k@$FOLLOWS" else it }.toSet()
+    /** What each effect with a colour of its own carries, as it is written: an "AARRGGBB", or [FOLLOWS]. */
+    fun tintWords(fx: Set<String>): Map<String, String> = fx.mapNotNull { e -> e.substringAfter('@', "").takeIf { it.isNotEmpty() }?.let { keyOf(e) to it } }.toMap()
+    /** The look's colour as the visualizers have it: the look's accent; with the looks in the cover's colours (Simple, Now
+     *  playing), whose accent is near white or their own, the cover's bright shade. As strong as Vibrancy says. */
+    fun lookColour(): Color { val rgb = org.omarchy.music.Music.coverRgb
+        return if (rgb != null && org.omarchy.music.Music.lookNow == Looks.NOW_PLAYING) Vibrancy.of(coverBars(rgb)) else C.accent }
+    /** The colours to draw with: an effect's own as strong as Vibrancy says, look for the ones that follow the look. */
+    fun tints(fx: Set<String>, look: Color): Map<String, Color> =
+        colors(fx).mapValues { Vibrancy.of(it.value) } + fx.filter { it.endsWith("@$FOLLOWS") }.associate { keyOf(it) to look }
     fun keyOf(e: String) = e.substringBefore('@')
     fun keys(fx: Set<String>): Set<String> = fx.map { keyOf(it) }.toSet()
     fun colors(fx: Set<String>): Map<String, Color> = fx.mapNotNull { e ->
@@ -121,7 +134,7 @@ object LookFx {
     private val OVER = setOf("rain", "snow")
     fun behind(fx: Set<String>): Set<String> = fx.filter { keyOf(it) !in OVER }.toSet()
     fun over(fx: Set<String>): Set<String> = fx.filter { keyOf(it) in OVER }.toSet()
-    /** The effects with k's colour set (null: back to the look's colours). */
+    /** The effects with k's colour set (null: back to Default). */
     fun withColor(fx: Set<String>, k: String, c: Color?): Set<String> = fx.map { e ->
         if (keyOf(e) != k) e else if (c == null) k else k + "@" + (c.toArgb().toLong() and 0xFFFFFFFFL).toString(16) }.toSet()
     /** Turns k on or off, keeping the others (and their colours). */
@@ -189,7 +202,8 @@ internal fun DrawScope.fxReach(): Float = fxCentre().let { c -> maxOf(kotlin.mat
 /** The look's effects over the background (C.fx in the colours of the look in use). */
 @Composable
 fun LookEffects(fx: Set<String> = C.fx, modifier: Modifier = Modifier.fillMaxSize(),
-                accent: Color = C.accent, fg: Color = C.fg, bg: Color = C.bg) {   // a Wrapped style passes its own colours
+                accent: Color = C.accent, fg: Color = C.fg, bg: Color = C.bg,   // a Wrapped style passes its own colours
+                look: Color = if (accent == C.accent) LookFx.lookColour() else accent) {   // the colour of the ones that follow the look
     if (fx.isEmpty()) return
     // The time is read while drawing, not while composing: a moving effect redraws each frame without recomposing anything
     val time: androidx.compose.runtime.State<Float>? = if (LookFx.moves(fx)) {
@@ -199,7 +213,7 @@ fun LookEffects(fx: Set<String> = C.fx, modifier: Modifier = Modifier.fillMaxSiz
     val seeds = remember { java.util.Random(11).let { r -> List(200) { floatArrayOf(r.nextFloat(), r.nextFloat(), r.nextFloat(), r.nextFloat()) } } }
     val keys = remember(fx) { LookFx.keys(fx).let { on -> LookFx.ORDER.filter { it in on } } }
     val together = remember(keys) { keys.toSet() }
-    val tints = remember(fx) { LookFx.colors(fx) }
+    val tints = remember(fx, look, Vibrancy.amount) { LookFx.tints(fx, look) }
     // With something moving, the still ones are kept as pictures and not drawn again each frame (FxStillRules); with
     // nothing moving the canvas is only drawn when something changes anyway
     // (8.4.8, the owner's) Off: every effect is drawn live at every frame again, as before 7.0. Keeping the still ones as
@@ -273,8 +287,7 @@ internal fun DrawScope.drawFx(k: String, t: Float, s: List<FloatArray>, lookAcce
                                together: Set<String> = emptySet()) {   // every effect on with it (Wind blows the falling ones: drawFx5)
     val W = size.width; val H = size.height; val d = fxUnit()
     // Its own colour (Effects › its colour) in place of its usual main colour
-    // (an effect's own colour as strong as Personalization › Vibrancy says; the look's colours already are)
-    val tint = tint?.let { Vibrancy.of(it) }
+    // (already as strong as Personalization › Vibrancy says: LookFx.tints)
     val accent = tint ?: lookAccent
     fun m(def: Color) = tint ?: def
     val light = lerp(accent, Color.White, 0.5f)

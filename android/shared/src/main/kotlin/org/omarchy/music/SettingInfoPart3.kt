@@ -413,7 +413,9 @@ There are dozens: stars, rain, snow, aurora, fireflies, film grain, a city skyli
 
 Some effects move, and some move to the music. Many at once on an older device can make scrolling less smooth and use more battery: take a few off if so.
 
-Their colours can be changed under Colours, below. While Scenes from the cover is in use, the scene's effects are shown instead; picking one here turns it off, so yours show.
+Each comes in its Default colour: white for many, black for the vignette, or its own. Under Colours, below, any of them can be put in the look's colour instead, or in a colour you pick. The look's colour is the one the visualizers use: with the Simple look and Now playing it is the album cover's, and changes with each song.
+
+While Scenes from the cover is in use, the scene's effects are shown instead; picking one here turns it off, so yours show.
 """, pc = """
 On the PC, pointing at an effect in the menu shows it before you pick it.
 """),

@@ -283,7 +283,7 @@ internal fun SceneEditBody(start: SceneBookRules.Mine, close: () -> Unit) {
             group = { if (it.isEmpty()) "Basics" else MenuGroups.visColour(it) }, subgroup = { MenuGroups.visColourFold(it) },
             swatch = { k -> if (k.isEmpty()) null else visSwatch(k, acc) }, favKind = Favs.VIS_COLOURS) { m = m.copy(visColor = it) }
     }
-    FxColors(m.fx.toSet(), from = "cover's") { m = m.copy(fx = it.toList()) }
+    FxColors(m.fx.toSet(), "Cover's") { m = m.copy(fx = it.toList()) }
     if (start.energy) SceneBackground(m.bg) { m = m.copy(bg = it) }
     else Text("The background of a colour scene is always the cover's own colours. In an energy scene (Change scene type) it can be changed too.", style = T.sub, modifier = Modifier.padding(top = 6.dp))
     Box(Modifier.fillMaxWidth().padding(top = 10.dp), contentAlignment = Alignment.Center) { ScenePreview(m.scene, m.slot) }

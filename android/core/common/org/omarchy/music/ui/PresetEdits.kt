@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -179,7 +178,7 @@ fun PresetEditDialog(ui: Ui, keys: List<String>) {
                 // each effect it will have (the ones it came with less the ones taken off, and the ones added), with its colour
                 if (one != null) {
                     val has = (came.filter { it !in off } + add.filter { it !in came }).map { k -> tints[k]?.let { "$k@$it" } ?: k }.toSet()
-                    FxColors(has) { now -> tints = LookFx.colors(now).mapValues { (_, c) -> "%08x".format(c.toArgb()) } }
+                    FxColors(has) { now -> tints = LookFx.tintWords(now) }
                     // (what it will look like, live, as every other menu shows what it changes: Now playing with these effects,
                     // visualizers and colours)
                     Box(Modifier.fillMaxWidth().padding(top = 6.dp), contentAlignment = Alignment.Center) {

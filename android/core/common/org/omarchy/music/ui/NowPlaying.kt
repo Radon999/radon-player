@@ -165,6 +165,9 @@ private fun nowColors(rgb: Int): NowColors {
     return NowColors(shade(0.46f), shade(0.20f), shade(0.80f, min(1f, s + 0.1f)))
 }
 
+/** The cover's bright shade that Now playing's visualizers are drawn in, from the cover's main colour. */
+internal fun coverBars(rgb: Int): Color = nowColors(rgb).bars
+
 private suspend fun loadNowColors(model: Any?): NowColors? = Tint.rgbOf(model)?.let { nowColors(it) }
 
 /** lock: on the lock screen (LockScreenActivity): no menu or settings at the top, an arrow down to the phone's own

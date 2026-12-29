@@ -66,7 +66,7 @@ fun LookPreview(key: String, wide: Boolean = !onPhone, fx: Set<String>? = null, 
             repeat(40) { drawCircle(Color.White.copy(alpha = 0.3f + r.nextFloat() * 0.6f), (0.5f + r.nextFloat()) * density,
                 Offset(r.nextFloat() * size.width, r.nextFloat() * size.height)) }
         }
-        if (effects.isNotEmpty()) LookEffects(effects, accent = c.accent, fg = c.fg, bg = c.bg)
+        if (effects.isNotEmpty()) LookEffects(effects, accent = c.accent, fg = c.fg, bg = c.bg, look = if (key == org.omarchy.music.Music.look) LookFx.lookColour() else c.accent)
         // The Now playing visualizer you use, in this look's own visualizer colour, behind the song as on Now playing
         // (a preset's: its own, and Dual's second one along the bottom)
         val around = Around.isAround(visStyle)
