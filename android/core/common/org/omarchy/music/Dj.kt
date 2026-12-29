@@ -1704,7 +1704,7 @@ object Dj {
     }
 
     /** What the DJ says as a song starts over with Repeat one (RepeatFactsRules.remark says when): three or five in a
-     *  row, a milestone, a new longest run, or, after a long run, an offer to move on. */
+     *  row, a milestone, a new longest run (and every five after it), or, after a long run, an offer to move on. */
     fun loopLine(kind: String, t: Track, run: Int, total: Int): String = when (kind) {
         "milestone" -> say("loop-milestone",
             "That makes ${num(total)} times you've let ${q(t)} play again. It's clearly a keeper.",
@@ -1715,6 +1715,10 @@ object Dj {
             "New record. ${q(t)}, $run times in a row. The old one was ${run - 1}.",
             "That's $run in a row for ${q(t)}, the longest you've ever kept it going.",
             "You've just beaten your own record with ${q(t)}: $run times in a row.")
+        "roll" -> say("loop-roll",
+            "You're on a roll. ${q(t)}, $run times in a row, and the record keeps going up.",
+            "$run in a row for ${q(t)} now. Every one of them is a new record.",
+            "Still going with ${q(t)}: $run times in a row, further than you've ever taken it.")
         "nudge" -> say("loop-nudge",
             "$run times in a row now. Whenever you want a change, switch repeat off and I'll carry on from here.",
             "Still ${q(t)}, $run times running. No complaints from me, but I've got more when you're ready.",

@@ -9,16 +9,25 @@ object RepeatFactsRules {
     /** A song's repeats worth telling as it reaches them. */
     val MILESTONES = setOf(10, 25, 50, 100, 250, 500, 1000, 2500, 5000)
 
+    /** Past the record, a word again every this many repeats. */
+    const val ROLL_EVERY = 5
+
     /** As a song starts over: what there is to say, or null. run: how many times in a row now; total: its repeats ever
      *  (this one counted); bestBefore: its longest run before this one began. "milestone" (it reached 10, 25, 50…),
-     *  "record" (this run has just passed its longest, said once), "nudge" (a long run: something else is offered, only
-     *  with [nudge]), "run" (three, then five in a row). */
-    fun remark(run: Int, total: Int, bestBefore: Int, nudge: Boolean): String? = when {
-        total in MILESTONES -> "milestone"
-        bestBefore >= 3 && run == bestBefore + 1 -> "record"
-        nudge && run in setOf(8, 12, 20, 30) -> "nudge"
-        run == 3 || run == 5 -> "run"
-        else -> null
+     *  "record" (this run has just passed its longest, said once), "roll" (every five after that: still beating it),
+     *  "nudge" (a long run short of its record: something else is offered, only with [nudge]), "run" (three, then five
+     *  in a row). A song with no record worth the name (under three) is on a roll from five on. (9.1.10, the owner's:
+     *  the record was told at every repeat, and "it can get annoying hearing it every time") */
+    fun remark(run: Int, total: Int, bestBefore: Int, nudge: Boolean): String? {
+        val since = if (bestBefore >= 3) run - (bestBefore + 1) else run - 5   // how far past the record, or past five
+        return when {
+            total in MILESTONES -> "milestone"
+            since == 0 && bestBefore >= 3 -> "record"
+            since > 0 -> if (since % ROLL_EVERY == 0) "roll" else null
+            nudge && run in setOf(8, 12, 20, 30) -> "nudge"
+            run == 3 || run == 5 -> "run"
+            else -> null
+        }
     }
 
     /** A stretch of time's repeats, for Wrapped. */

@@ -36,17 +36,17 @@ object RepeatLoops {
     /** What there is to say as a song starts over ([RepeatFactsRules.remark]). */
     class Remark(val kind: String, val run: Int, val total: Int, val best: Int)
 
-    const val NOTES = "repeat_notes"   // a note at a song's 10th, 25th, 50th… repeat and at a new longest run, with the DJ off
+    const val NOTES = "repeat_notes"   // a note at a song's 10th, 25th, 50th… repeat, at a new longest run and every five after it, with the DJ off
     const val NUDGE = "repeat_nudge"   // the DJ offers something else after a long run
 
     /** The song has just started over by itself (Repeat one). What there is to say about it, if anything. */
     fun again(t: Track): Remark? = runCatching {
         val before = of(t)
         val now = System.currentTimeMillis()
-        val s = RepeatLoopRules.add(saved(), t, day(now), now, java.time.Instant.ofEpochMilli(now).atZone(zone).hour)
+        val s = RepeatLoopRules.add(saved(), t, day(now), now, java.time.Instant.ofEpochMilli(now).atZone(zone).hour, before?.best ?: 0)
         keep(s); version++
         val total = (before?.n ?: 0) + 1
-        RepeatFactsRules.remark(s.run, total, before?.best ?: 0, Prefs.on(NUDGE, true))?.let { Remark(it, s.run, total, maxOf(before?.best ?: 0, s.run)) }
+        RepeatFactsRules.remark(s.run, total, s.record, Prefs.on(NUDGE, true))?.let { Remark(it, s.run, total, maxOf(before?.best ?: 0, s.run)) }
     }.getOrNull()
 
     /** Another song began: the run in one go is over. */
@@ -59,6 +59,7 @@ object RepeatLoops {
     fun note(t: Track, r: Remark): String = when (r.kind) {
         "milestone" -> "“${t.title}” has now been ${RepeatLoopRules.times(r.total)}"
         "record" -> "A new longest run for “${t.title}”: ${r.run} times in a row"
+        "roll" -> "You're on a roll: “${t.title}”, ${r.run} times in a row, your longest run yet"
         else -> ""
     }
 

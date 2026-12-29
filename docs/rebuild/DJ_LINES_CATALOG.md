@@ -433,6 +433,9 @@ The lines about songs let play again with Repeat one. In `Dj.kt`: the four sets 
 | loop-record | New record. ${q(t)}, $run times in a row. The old one was ${run - 1}. |
 | loop-record | That's $run in a row for ${q(t)}, the longest you've ever kept it going. |
 | loop-record | You've just beaten your own record with ${q(t)}: $run times in a row. |
+| loop-roll | You're on a roll. ${q(t)}, $run times in a row, and the record keeps going up. |
+| loop-roll | $run in a row for ${q(t)} now. Every one of them is a new record. |
+| loop-roll | Still going with ${q(t)}: $run times in a row, further than you've ever taken it. |
 | loop-nudge | $run times in a row now. Whenever you want a change, switch repeat off and I'll carry on from here. |
 | loop-nudge | Still ${q(t)}, $run times running. No complaints from me, but I've got more when you're ready. |
 | loop-nudge | That's $run in a row. I can keep this up as long as you can. Switch repeat off when you want something else. |

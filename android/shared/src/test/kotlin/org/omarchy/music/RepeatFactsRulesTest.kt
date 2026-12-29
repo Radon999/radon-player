@@ -17,6 +17,22 @@ class RepeatFactsRulesTest {
         assertNull("not with the nudge off", RepeatFactsRules.remark(8, 32, 20, false))
     }
 
+    /** Untitled on repeat: a new record told at every single repeat. */
+    @Test fun aRecordIsToldOnceThenEveryFive() {
+        fun told(best: Int, before: Int, times: Int): Map<Int, String> {
+            val t = Track("x", "Untitled", "Someone")
+            var s = RepeatLoopRules.Saved(songs = if (before == 0) emptyMap() else mapOf(RepeatLoopRules.key(t) to RepeatLoopRules.Loop(t, before, best)))
+            return (1..times).mapNotNull { n ->
+                s = RepeatLoopRules.add(s, t, "2026-12-29", n * 1000L)
+                RepeatFactsRules.remark(s.run, before + n, s.record, true)?.let { n to it }
+            }.toMap()
+        }
+        assertEquals("a record of 4 to beat", mapOf(3 to "run", 5 to "record", 10 to "roll", 15 to "roll", 20 to "roll"), told(4, 101, 22))
+        assertEquals("never on repeat before", mapOf(3 to "run", 5 to "run", 10 to "milestone", 15 to "roll", 20 to "roll", 25 to "milestone"), told(0, 0, 26))
+        val t = Track("x", "Untitled", "Someone")
+        assertEquals("the longest run of your history counts", 7, RepeatLoopRules.add(RepeatLoopRules.Saved(), t, "2026-12-29", 1, best = 7).record)
+    }
+
     @Test fun aHistoryShowsTheSameSongPlayedAgainTheMomentItEnded() {
         val plays = listOf(
             Play("Blood", "K.Flay", 1000, 200.0),      // began at 1000, ran 200 s

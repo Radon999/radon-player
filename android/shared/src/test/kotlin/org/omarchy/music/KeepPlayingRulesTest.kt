@@ -16,6 +16,14 @@ class KeepPlayingRulesTest {
         assertEquals("and back up", Act.UNDUCK, KeepPlayingRules.act(Change.GAIN, false, true, false))
     }
 
+    /** Quiet long after the voice typing was over, then loud again by itself. */
+    @Test fun theMusicIsDownOnlyWhileThereIsAVoice() {
+        assertTrue("voice typing", KeepPlayingRules.turnDown(aside = true, recording = true, speaking = false))
+        assertTrue("a spoken direction", KeepPlayingRules.turnDown(true, false, true))
+        assertFalse("done, but the app kept the sound (or a notification's ding)", KeepPlayingRules.turnDown(true, false, false))
+        assertFalse("nobody took the sound", KeepPlayingRules.turnDown(false, true, true))
+    }
+
     @Test fun aCallIsTheOnlyPauseAndTheMusicComesBackAfterIt() {
         assertEquals(Act.PAUSE_FOR_CALL, KeepPlayingRules.act(Change.LOSS_TRANSIENT, inCall = true, playing = true, pausedForCall = false))
         assertEquals(Act.PAUSE_FOR_CALL, KeepPlayingRules.act(Change.LOSS, inCall = true, playing = true, pausedForCall = false))

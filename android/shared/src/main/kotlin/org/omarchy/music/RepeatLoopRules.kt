@@ -16,9 +16,10 @@ object RepeatLoopRules {
                     val bestDay: String = "")
 
     /** songs: counted here. imports: worked out from your imported history and scrobbles. hours: repeats by month and
-     *  hour of the day ("2026-11|21"). since: the day counting began here ("": not yet). */
+     *  hour of the day ("2026-11|21"). since: the day counting began here ("": not yet). record: the song's longest run
+     *  before the run going on now began (what that run has to beat: the song's own [Loop.best] goes up with it). */
     @Serializable
-    data class Saved(val songs: Map<String, Loop> = emptyMap(), val lastKey: String = "", val run: Int = 0,
+    data class Saved(val songs: Map<String, Loop> = emptyMap(), val lastKey: String = "", val run: Int = 0, val record: Int = 0,
                      val imports: Map<String, Loop> = emptyMap(), val hours: Map<String, Int> = emptyMap(), val since: String = "",
                      val looked: String = "")   // the history that was last looked through (how much of each there was): looked again only when it changes
 
@@ -33,8 +34,9 @@ object RepeatLoopRules {
     }
     fun of(s: Saved, t: Track): Loop? = s.songs[keyIn(s.songs, t)]
 
-    /** A song has just played again by itself. day: "2026-11-18"; hour: of the day (-1: not kept). */
-    fun add(s: Saved, t: Track, day: String, now: Long, hour: Int = -1): Saved {
+    /** A song has just played again by itself. day: "2026-11-18"; hour: of the day (-1: not kept). best: its longest run
+     *  so far, with your history's (-1: the counted one). */
+    fun add(s: Saved, t: Track, day: String, now: Long, hour: Int = -1, best: Int = -1): Saved {
         val k = keyIn(s.songs, t)
         val run = if (s.lastKey == k) s.run + 1 else 1
         val old = s.songs[k]
@@ -43,6 +45,7 @@ object RepeatLoopRules {
         val loop = Loop(t.slim(), (old?.n ?: 0) + 1, maxOf(old?.best ?: 0, run), now, days, if (better) day else old?.bestDay ?: "")
         val hk = day.take(7) + "|" + hour
         return s.copy(songs = s.songs + (k to loop), lastKey = k, run = run,
+            record = if (run == 1) maxOf(best, old?.best ?: 0) else s.record,
             hours = if (hour in 0..23) s.hours + (hk to ((s.hours[hk] ?: 0) + 1)) else s.hours, since = s.since.ifEmpty { day })
     }
 

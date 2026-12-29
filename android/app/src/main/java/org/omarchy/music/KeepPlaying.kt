@@ -23,7 +23,9 @@ class KeepPlaying(ctx: Context, private val exo: ExoPlayer) {
     private val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
         .setAudioAttributes(android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_MEDIA)
             .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC).build())
-        .setWillPauseWhenDucked(false)   // a spoken direction: Android turns the music down by itself
+        // The app is told, and decides itself ([look]). false: Android turned the music down to a fifth by itself, for as
+        // long as another app kept the sound, whether it said anything or not (and faded it out for one that took it for good)
+        .setWillPauseWhenDucked(true)
         .setOnAudioFocusChangeListener({ changed(it) }, h)
         .build()
 
@@ -51,7 +53,7 @@ class KeepPlaying(ctx: Context, private val exo: ExoPlayer) {
     /** (8.4.19) A call's sound is really going: an app is using the microphone, or playing call sound. Android says
      *  which (not whose) without any permission. If it can't be told: yes (a call is never missed). */
     private fun voiceLive(): Boolean = runCatching {
-        am.activeRecordingConfigurations.isNotEmpty() ||
+        am.activeRecordingConfigurations.any { it.clientAudioSessionId != BtMic.wakeSession } ||   // (not the app's own wake words)
             (android.os.Build.VERSION.SDK_INT >= 26 && am.activePlaybackConfigurations.any {
                 it.audioAttributes.usage == android.media.AudioAttributes.USAGE_VOICE_COMMUNICATION })
     }.getOrDefault(true)
@@ -80,7 +82,7 @@ class KeepPlaying(ctx: Context, private val exo: ExoPlayer) {
     private fun drop() {
         if (held) runCatching { am.abandonAudioFocusRequest(request) }
         held = false
-        Music.eqProcessor.focusTarget = 1.0
+        aside(false)
         // Nothing to watch for while it's paused (not for a call): told of the phone's mode again once it plays
         if (!pausedForCall && android.os.Build.VERSION.SDK_INT >= 31) {
             modes?.let { runCatching { am.removeOnModeChangedListener(it) }; modes = null }
@@ -100,13 +102,61 @@ class KeepPlaying(ctx: Context, private val exo: ExoPlayer) {
         if (change == KeepPlayingRules.Change.LOSS) held = false
         if (change == KeepPlayingRules.Change.GAIN) held = true
         when (KeepPlayingRules.act(change, inCall(), exo.playWhenReady, pausedForCall)) {
-            KeepPlayingRules.Act.PLAY_ON -> { Music.eqProcessor.focusTarget = 1.0; SoundLog.note("another app took the sound: the music plays on (Keep playing)") }
-            KeepPlayingRules.Act.DUCK -> { Music.eqProcessor.focusTarget = KeepPlayingRules.DUCKED; SoundLog.note("another app has the sound for a moment: the music is turned down") }
-            KeepPlayingRules.Act.UNDUCK -> { if (Music.eqProcessor.focusTarget != 1.0) SoundLog.note("the sound is the music's again: turned back up"); Music.eqProcessor.focusTarget = 1.0 }
+            KeepPlayingRules.Act.PLAY_ON -> { aside(false); SoundLog.note("another app took the sound: the music plays on (Keep playing)") }
+            KeepPlayingRules.Act.DUCK -> aside(true)
+            KeepPlayingRules.Act.UNDUCK -> aside(false)
             KeepPlayingRules.Act.PAUSE_FOR_CALL -> pauseForCall()
             KeepPlayingRules.Act.PLAY_AFTER_CALL -> if (!inCall()) playAfterCall()
             KeepPlayingRules.Act.NOTHING -> {}
         }
+    }
+
+    // ---- another app has the sound for a moment: the music down only while there's a voice (KeepPlayingRules.turnDown) ----
+    private var isAside = false
+    private val up = Runnable { full("the voice is over") }
+    private val again = Runnable { look() }
+    private val playing = object : AudioManager.AudioPlaybackCallback() {
+        override fun onPlaybackConfigChanged(configs: MutableList<android.media.AudioPlaybackConfiguration>?) = look()
+    }
+    private val recording = object : AudioManager.AudioRecordingCallback() {
+        override fun onRecordingConfigChanged(configs: MutableList<android.media.AudioRecordingConfiguration>?) = look()
+    }
+
+    private fun full(why: String) {
+        h.removeCallbacks(up); h.removeCallbacks(again)
+        if (Music.eqProcessor.focusTarget != 1.0) SoundLog.note("$why: the music is turned back up")
+        Music.eqProcessor.focusTarget = 1.0
+    }
+
+    /** Another app took the sound for a moment (true), or it's the music's again. Told of what records and plays only
+     *  in between. */
+    private fun aside(now: Boolean) {
+        if (now != isAside) {
+            isAside = now
+            runCatching { if (now) am.registerAudioPlaybackCallback(playing, h) else am.unregisterAudioPlaybackCallback(playing) }
+            runCatching { if (now) am.registerAudioRecordingCallback(recording, h) else am.unregisterAudioRecordingCallback(recording) }
+        }
+        if (now) look() else full("the sound is the music's again")
+    }
+
+    private fun look() {
+        if (!isAside) return
+        val rec = runCatching { am.activeRecordingConfigurations.any { it.clientAudioSessionId != BtMic.wakeSession && !it.isClientSilenced } }.getOrDefault(false)
+        val says = runCatching { am.activePlaybackConfigurations.any { it.audioAttributes.let { a -> a.usage in SPOKEN ||
+            (a.contentType == android.media.AudioAttributes.CONTENT_TYPE_SPEECH && !Music.djTalking) } } }.getOrDefault(false)   // (the DJ turns the music down itself)
+        h.removeCallbacks(again)
+        if (KeepPlayingRules.turnDown(isAside, rec, says)) {
+            h.removeCallbacks(up)
+            if (Music.eqProcessor.focusTarget == 1.0) SoundLog.note("another app has the sound for a moment (${if (rec) "it's recording" else "a voice"}): the music is turned down")
+            Music.eqProcessor.focusTarget = KeepPlayingRules.DUCKED
+            h.postDelayed(again, 2_000)   // (in case Android doesn't say when it's over)
+        } else if (Music.eqProcessor.focusTarget != 1.0 && !h.hasCallbacks(up)) h.postDelayed(up, KeepPlayingRules.UP_AFTER_MS)
+    }
+
+    private companion object {
+        /** Sounds that are a voice: a direction, the assistant, a screen reader, a call. */
+        val SPOKEN = setOf(android.media.AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE, android.media.AudioAttributes.USAGE_ASSISTANT,
+            android.media.AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY, android.media.AudioAttributes.USAGE_VOICE_COMMUNICATION)
     }
 
     private fun pauseForCall() {
@@ -118,7 +168,7 @@ class KeepPlaying(ctx: Context, private val exo: ExoPlayer) {
 
     private fun playAfterCall() {
         pausedForCall = false
-        Music.eqProcessor.focusTarget = 1.0
+        aside(false)
         SoundLog.note("the call is over: the music plays again")
         exo.play()
         // (8.4.20, the owner's: after a Discord call the car stayed silent with the music playing) the car's stereo is
