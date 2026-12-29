@@ -1,0 +1,25 @@
+commit fe1d7a51860b79cae7a6d36234262169b72ccf90
+LISTEN: 8 of 8 songs, radon-listen-1.zip 30265
+Radon Player is going to listen to your songs. It only reads them.
+If you close this window, run it again later: it goes on where it stopped.
+8 songs to listen to, all the way through. You can keep using the PC.
+
+  1 of 8, about 1 min left      
+  2 of 8, about 1 min left      
+  3 of 8, about 1 min left      
+  4 of 8, about 1 min left      
+  5 of 8, about 1 min left      
+  6 of 8, about 1 min left      
+  7 of 8, about 1 min left      
+  8 of 8, about 0 min left      
+Done: 8 songs, 1 file to send.
+
+la la 2
+la la 5
+la la 1
+la la 3
+la la 7
+la la 6
+la la 8
+la la 4
+
