@@ -1,7 +1,7 @@
-commit 249ddd51c448352a1428a76347f85c3f2f33585d · run 52400905257 · Mon Dec 28 23:27:28 UTC 2026
+commit eb50c9916012cc99142bb8fdc7aecd7a98bb817d · run 52548651746 · Tue Dec 29 15:41:02 UTC 2026
 PC TESTS ON WINDOWS: 77 suites, tests 302, failed 0
-THE DJ'S VOICE ON WINDOWS: POCKET VOICE: first line 1.9 s of speech in 2.1 s (with loading the voice); then 4.5 s of speech in 1.5 s (3.0x real time)
-WINDOWS INSTALLER: Radon Player-9.1.9.msi, 106M
+THE DJ'S VOICE ON WINDOWS: POCKET VOICE: first line 2.2 s of speech in 2.4 s (with loading the voice); then 5.0 s of speech in 1.8 s (2.7x real time)
+WINDOWS INSTALLER: Radon Player-9.1.10.msi, 106M
 WINDOWS ICON: taken from Radon Player.exe (windows-icon.png)
 --- errors
 --- the end of the log
@@ -13,7 +13,7 @@ w: file:///D:/a/radon-player/radon-player/android/core/desktop/org/omarchy/music
 > Task :desktop:jar
 > Task :desktop:compileTestKotlin
 > Task :desktop:packageMsi
-The distribution is written to D:\a\radon-player\radon-player\android\desktop\build\compose\binaries\main\msi\Radon Player-9.1.9.msi
+The distribution is written to D:\a\radon-player\radon-player\android\desktop\build\compose\binaries\main\msi\Radon Player-9.1.10.msi
 
 > Task :desktop:compileTestJava NO-SOURCE
 > Task :desktop:testClasses
