@@ -1,0 +1,45 @@
+# Tries android/tools/listen (the file the owner double-clicks to have their songs heard for the mood scan's tuning) on
+# Windows, on made-up tones. The result: result-listen.txt on the rebuild-ci branch.
+name: Listening tool (PC)
+on:
+  push:
+    branches: [rebuild]
+    paths: [android/tools/listen/**, .github/workflows/listen-tool.yml]
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - name: ffmpeg
+        run: choco install ffmpeg -y --no-progress | Select-Object -Last 2
+      - name: Try it
+        shell: pwsh
+        run: |
+          $w = Join-Path $env:RUNNER_TEMP "It's a test"; $m = "$w\Music\Tone & Co\Album (Deluxe) 1"; $d = "$w\data"
+          New-Item -ItemType Directory -Force $m, $d | Out-Null
+          $songs = [ordered]@{}; $ex = @(); $base = @()
+          foreach ($i in 1..8) {
+            $p = "$m\0$i Tone $i é.$(if ($i % 2) {'flac'} else {'mp3'})"
+            ffmpeg -loglevel error -y -f lavfi -i "sine=frequency=$(200 * $i):duration=200" -metadata lyrics="la la $i" $p
+            $songs[$p] = [ordered]@{ mtime = 1; sound = @{ loud = -8.0 }; song = "tone $i|tone" }
+            if ($i -le 4) { $ex += [ordered]@{ title = "Tone $i"; artist = "Tone, Other" } } else { $base += "Tone $i`tTone`tCalm`tright" }
+          }
+          [IO.File]::WriteAllText("$d\moods.json", ([ordered]@{ songs = $songs } | ConvertTo-Json -Depth 6 -Compress))
+          [IO.File]::WriteAllText("$d\mood-examples.json", ([ordered]@{ app = "x"; examples = $ex; base_app = $base } | ConvertTo-Json -Depth 6 -Compress))
+          python android/tools/listen/build.py "$w\Radon Player listening.cmd"
+          $env:RADON_DATA = $d; $env:RADON_LISTEN_OUT = "$w\out"; $env:RADON_LISTEN_TEST = "100"
+          $log = cmd /c "`"$w\Radon Player listening.cmd`"" 2>&1 | Out-String
+          $n = (Get-ChildItem "$w\out\songs\*.bin" -ErrorAction SilentlyContinue).Count
+          $z = Get-ChildItem "$w\out\*.zip" -ErrorAction SilentlyContinue | ForEach-Object { "$($_.Name) $($_.Length)" }
+          "LISTEN: $n of 8 songs, $z`n$log`n$(Get-Content "$w\out\songs\*.txt" -ErrorAction SilentlyContinue | Out-String)" | Set-Content result-listen.txt
+          Get-Content result-listen.txt
+      - name: The result, for Claude
+        if: always()
+        shell: bash
+        run: |
+          cp result-listen.txt "$RUNNER_TEMP/r.txt" || echo "LISTEN: no result" > "$RUNNER_TEMP/r.txt"
+          git config user.name Radon999; git config user.email Radon999@users.noreply.github.com
+          for i in 1 2 3 4; do git fetch -q origin rebuild-ci && git checkout -q -B rebuild-ci FETCH_HEAD && (echo "commit $GITHUB_SHA"; cat "$RUNNER_TEMP/r.txt") > result-listen.txt && git add result-listen.txt && git commit -qm "Listening tool: result" && git push -q origin rebuild-ci && break; sleep 5; done

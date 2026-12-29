@@ -369,3 +369,20 @@ model, then free (no AI), so the two scores compare fairly. Nothing written; bac
 Once both runs are done (the owner asked, 26 Dec): a comparison of the two, side by side: each score (exact / close /
 wrong, overall and per mood), and the songs where they differ: the ones only the AI got right, the ones only the free
 scan got right, and the ones both got wrong. Kept in the test build, so the first run's results wait for the second.
+
+## Tuning the scan on the owner's examples (asked for on 29 Dec 2026; again when every song has an example)
+
+The owner wants the scan's own guess (no example given to it) right for 85-90% of their songs or more: Calm / Groovy /
+Energetic first (the weakest), then the words (Bittersweet most of all). Any measurement may be used, not only
+loudness, brightness and speed. **Nothing goes into the app until they say so.** They asked to be reminded of this, and
+to have it done again on the whole library, once their examples are finished.
+
+1. The songs are heard whole, on the owner's PC: `python3 android/tools/listen/build.py "Radon Player listening.cmd"`
+   makes one file they double-click. It only reads their music, and leaves `radon-listen-N.zip` files on the Desktop
+   (measurements, the words in the files, `moods.json`, `mood-examples.json`), which they send. Never commit those.
+   `.github/workflows/listen-tool.yml` tries it on Windows.
+2. Every way of deciding is tested with each song's answer hidden from it (10 parts, each guessed from the other nine),
+   and shown separately for songs the scan had right when they were marked and songs the owner put right: the first
+   kind flatters whatever the scan did at the time.
+3. Examples made before 20 Dec 2026 name only some of a song's moods: use them for the mood they name, not the rest.
+4. The same song marked twice agrees on Calm / Groovy / Energetic about 3 times in 4 (13 of 17), so 100% can't be had.
