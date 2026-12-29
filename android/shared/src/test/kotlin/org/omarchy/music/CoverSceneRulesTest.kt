@@ -100,17 +100,12 @@ class CoverSceneRulesTest {
         assertEquals("every scene of either kind has a name of its own", 368, every.map { it.name }.toSet().size)
         assertEquals("the calmest", "Quiet shore", EnergySceneRules.scenes(1)[0].name)
         assertEquals("the liveliest", "Disco inferno", EnergySceneRules.scenes(10)[0].name)
-        // liveliness to a step: the Mood check's calm line is 3, its lively line 8, the ends 1 and 10
-        assertEquals(1, EnergySceneRules.step(0.0)); assertEquals(3, EnergySceneRules.step(0.28)); assertEquals(8, EnergySceneRules.step(0.68)); assertEquals(10, EnergySceneRules.step(1.0))
-        var last = 0
-        for (i in 0..100) { val st = EnergySceneRules.step(i / 100.0); assertTrue(st in 1..10 && st >= last); last = st }
         // a song not listened to yet: by its moods, else the middle
         assertEquals(5, EnergySceneRules.step(null)); assertEquals(8, EnergySceneRules.step(null, listOf("Party", "Happy"))); assertEquals(3, EnergySceneRules.step(null, listOf("Chill")))
         assertEquals(5, EnergySceneRules.step(null, listOf("Chill", "Hype")))
         val loudFast = SoundFeatures(loud = -7.0, range = 6.0, bpm = 150.0, beat = 0.9, onsets = 6.0)
         val softSlow = SoundFeatures(loud = -28.0, range = 4.0, bpm = 70.0, beat = 0.1, onsets = 0.5)
-        assertTrue("a loud fast song is near the top: " + EnergySceneRules.step(loudFast), EnergySceneRules.step(loudFast) >= 8)
-        assertTrue("a soft slow one near the bottom: " + EnergySceneRules.step(softSlow), EnergySceneRules.step(softSlow) <= 3)
+        assertEquals("a fast song is near the top", 8, EnergySceneRules.step(loudFast)); assertEquals("a slow one near the bottom", 3, EnergySceneRules.step(softSlow))
         assertEquals("Energy 3: Gentle", EnergySceneRules.name(3))
     }
 }

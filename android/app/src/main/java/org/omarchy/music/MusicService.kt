@@ -146,6 +146,7 @@ class MusicService : MediaLibraryService() {
 
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
                 Music.trace("player: play-when-ready=$playWhenReady (reason $reason)")
+                if (playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST) BtRoute.played()   // (9.1.10) no sound after the car came: looked at again
                 // (2 and 3 are Android taking the sound for another app, for good or for a moment; 1 is the app or you)
                 if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS || reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY)
                     // (the phone doing what it should: another app started playing, a call, the car or the headphones

@@ -14,14 +14,12 @@ import android.os.Build
 object BtActive {
     const val CONNECT = "android.permission.BLUETOOTH_CONNECT"
     const val SCAN = "android.permission.BLUETOOTH_SCAN"
-    private const val EVERY_MS = 4_000L      // between two asks
-    private const val MOST = 3               // asks a minute: a car that takes it back each time is left with it
     private const val TYPE_A2DP = 8          // MediaRoute2Info.TYPE_BLUETOOTH_A2DP
     private const val TYPE_HEARING_AID = 23
     private const val TYPE_BLE = 26          // MediaRoute2Info.TYPE_BLE_HEADSET
 
     private var router: MediaRouter2? = null
-    private val asks = ArrayList<Long>()
+    private val asks = HandBackAsks()
     private val h by lazy { android.os.Handler(android.os.Looper.getMainLooper()) }
 
     private fun has(p: String) = androidx.core.content.ContextCompat.checkSelfPermission(Music.ctx, p) ==
@@ -67,7 +65,7 @@ object BtActive {
 
     /** Ask Android to play on your headphones ([prefer]: the ones the music was on, when they're there) and not on the
      *  ignored device that has it. The name asked for; null when there are none, it can't be done, or it has been asked
-     *  enough ([MOST] times within the minute). The outputs change when Android has done it, and BtRoute looks again. */
+     *  enough for now ([HandBackAsks]: it looks again by itself later). The outputs change when Android has done it, and BtRoute looks again. */
     fun handBack(prefer: String?, ignored: Set<String>): String? {
         val r = start() ?: return null
         if (Build.VERSION.SDK_INT < 34) return null
@@ -75,13 +73,20 @@ object BtActive {
         val to = list.firstOrNull { it.name.toString().trim() == prefer } ?: list.firstOrNull() ?: return null
         val name = to.name.toString().trim()
         val now = android.os.SystemClock.elapsedRealtime()
-        asks.removeAll { now - it > 60_000 }
-        if (asks.isNotEmpty() && now - asks.last() < EVERY_MS) return name   // asked a moment ago: Android is at it
-        if (asks.size >= MOST) return null
-        asks += now
+        when (val wait = asks.next(now)) {
+            HandBackAsks.ASK -> {}
+            HandBackAsks.BUSY -> return name   // asked a moment ago: Android is at it
+            HandBackAsks.ENOUGH -> { SoundLog.note("Android won't play on $name: not asked again until you press Play"); return null }
+            else -> { h.removeCallbacks(again); h.postDelayed(again, wait); return null }
+        }
         SoundLog.note("asked Android to play on $name, not on the device you ignore")
         runCatching { r.transferTo(to) }.onFailure { SoundLog.note("Android refused: ${it.javaClass.simpleName}") }
-        h.postDelayed(again, EVERY_MS + 200)   // still on the ignored device then: asked again, or given up
+        h.postDelayed(again, HandBackAsks.EVERY_MS + 200)   // still on the ignored device then: asked again, or given up
         return name
     }
+
+    /** The headphones have the music, or a device came or went: asking may go on. */
+    fun goOn() = asks.goOn()
+    /** You pressed Play: they're asked for again at once. */
+    fun fresh() = asks.fresh(android.os.SystemClock.elapsedRealtime())
 }

@@ -167,10 +167,27 @@ object BtRoute {
      *  A let-go still waiting for its second look and not asked for again is dropped. */
     fun check() {
         asked = false
+        val was = runCatching { Outputs.now(Music.ctx).key }.getOrDefault("")
         look()
         if (holding && !asked) { holding = false; h.removeCallbacks(secondLook) }
+        // (9.1.10) Moved by a look of its own (the switch, Android's answer, the second look), not by a device coming or
+        // going (watchOutputs says that one): the sound is started again there too
+        if (was.isNotEmpty() && runCatching { Outputs.now(Music.ctx).key }.getOrDefault(was) != was) runCatching { Outputs.onMoved?.invoke() }
         runCatching { BtLeftOff.check() }
     }
+
+    /** (9.1.10, the owner's) Play was pressed: with an ignored device about, that's what one does when there's no sound. So
+     *  the outputs are looked at again, your headphones asked for afresh if they were pushed aside, and, with the devices
+     *  having stirred lately, the sound output is made anew (a pause and play alone keeps the old one). */
+    fun played() {
+        if (!IgnoreBt.on) return
+        h.post {
+            BtActive.fresh()
+            check()
+            if (stirred(PLAY_ANEW_MS)) runCatching { Outputs.onMoved?.invoke() }
+        }
+    }
+    private const val PLAY_ANEW_MS = 300_000L
 
     /** (9.1.10) Whether a Bluetooth device may be used: it isn't one you ignore (the car, with Android Auto the one ignored). */
     fun may(name: String?): Boolean = BtIgnoreRules.mayPlayOn(name, true, IgnoreBt.on, IgnoreBt.ignored().toSet()) { IgnoreBt.likelyCar(it) }
@@ -238,6 +255,7 @@ object BtRoute {
             stirAt = android.os.SystemClock.elapsedRealtime()
             onStir?.let { runCatching { it() } }
         }
+        if (ignoredHere != lastIgnored) BtActive.goOn()
         lastAll = all; lastIgnored = ignoredHere
         // Newest Bluetooth device wins: of the ones connected (Android Auto too), the last to come has the music. An
         // ignored one never does (Ignore Bluetooth devices first); with fewer than two left, the usual rules decide.
@@ -306,16 +324,8 @@ object BtRoute {
         if (d == null && ignoring && bt.any { it in ignored }) {
             d = outs.firstOrNull { key(it) !in ignored }
             if (d == null) {
-                val asked = BtActive.handBack(previous, ignored)
-                val others = if (asked == null) BtActive.otherNames(ignored) else emptyList()
-                when {
-                    asked != null -> why = "Android is being asked to play on $asked"
-                    others.isNotEmpty() -> why = "the phone keeps giving it the music, not ${others.first()}"
-                    BtActive.known -> d = speaker(am)
-                    BtActive.can -> {}   // its routes are still coming: it looks again when they have
-                    BtActive.there -> why = "allow Nearby devices below, and the app can give your headphones the music back"
-                    else -> why = "your headphones aren't connected (or the phone let them go when it connected)"
-                }
+                val (to, say) = pushedAside(am, ignored, false)
+                d = to; why = say
             }
         }
         use(d)
@@ -332,11 +342,33 @@ object BtRoute {
      *  and kept from Android Auto. With none connected, the phone's own speaker. */
     private fun keepFromAuto(outs: List<AudioDeviceInfo>, ignored: Set<String>, here: List<String>) {
         val am = Music.ctx.getSystemService(AudioManager::class.java)
-        val d = outs.firstOrNull { it.type in BT && key(it) !in ignored } ?: outs.firstOrNull { it.type in WIRED } ?: am?.let { speaker(it) }
+        var d = outs.firstOrNull { it.type in BT && key(it) !in ignored } ?: outs.firstOrNull { it.type in WIRED }
+        var why = ""
+        // (9.1.10, the owner's) The car's Bluetooth pushes the headphones aside with Android Auto too: they're asked for
+        // first. It went straight to the phone's speaker, turned right down: the music played on with no sound anywhere.
+        if (d == null && am != null) pushedAside(am, ignored, true).let { (to, say) -> d = to; why = say }
         use(d)
-        hide(d != null)
+        hide(d != null || why.isNotEmpty())   // (while Android is being asked, kept from Android Auto as well)
         val car = (here.filter { it in ignored } + listOf(AUTO)).first()
-        IgnoreBt.report(car, routed?.label ?: "", if (d == null) "your headphones aren't connected" else "")
+        IgnoreBt.report(car, routed?.label ?: "", if (d != null) "" else why.ifEmpty { "your headphones aren't connected" })
+    }
+
+    /** The headphones aren't among the outputs with an ignored device here: asked for, when they're connected behind it.
+     *  Where the music goes meanwhile (null: where Android puts it), and why, to say in Settings. */
+    private fun pushedAside(am: AudioManager, ignored: Set<String>, auto: Boolean): Pair<AudioDeviceInfo?, String> {
+        val asked = BtActive.handBack(previous, ignored)
+        val others = if (asked == null) BtActive.otherNames(ignored) else emptyList()
+        return when (BtIgnoreRules.pushedAside(asked != null, others.isNotEmpty(), BtActive.known, auto)) {
+            // (on the speaker already: there until they have it, not to and fro)
+            BtIgnoreRules.Aside.WAIT -> device?.takeIf { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER } to "Android is being asked to play on $asked"
+            BtIgnoreRules.Aside.SPEAKER -> speaker(am) to ""
+            BtIgnoreRules.Aside.LEAVE -> null to when {
+                others.isNotEmpty() -> "the phone keeps giving it the music, not ${others.first()}"
+                BtActive.can -> ""   // its routes are still coming: it looks again when they have
+                BtActive.there -> "allow Nearby devices below, and the app can give your headphones the music back"
+                else -> "your headphones aren't connected (or the phone let them go when it connected)"
+            }
+        }
     }
 
     /** The phone's own speaker, to play on while a device you ignore is the only other place (not while bit-perfect has
@@ -357,6 +389,7 @@ object BtRoute {
         if (d == null && held()) return  // let go of a device still connected: after the second look (see HOLD_MS)
         device = d
         routed = d?.let { out(it) }
+        if (d != null && d.type != AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) BtActive.goOn()
         SoundLog.note(if (d == null) "music left where Android puts it" else "music kept on ${routed?.label} (type ${d.type})")
         players.keys.toList().forEach { p -> runCatching { p.setPreferredAudioDevice(d) } }
     }

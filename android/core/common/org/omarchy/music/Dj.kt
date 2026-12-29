@@ -2010,9 +2010,13 @@ object Dj {
             "Happy and sad at the same time, this one.")
         if (songAboutOn && meaning.isNotEmpty() && meaning.length <= 140 && !MoodRules.splitsHappySad(meaning)) out["c-meaning:$id"] = say("v-c-meaning", "What this one's about: $meaning", "The story here: $meaning")
         val step = runCatching { Moods.energy(t) }.getOrDefault(EnergySceneRules.UNKNOWN)
-        if (Moods.sound(t) != null && (step >= 9 || step <= 2)) out["c-energy:$id"] = if (step >= 9) say("v-c-energy-high",
-            "Turn it up. This is one of your liveliest songs, energy ${step} out of 10.", "Energy ${step} out of 10 on this one. Here we go.")
-            else say("v-c-energy-low", "Something gentle now. One of your calmest, energy $step out of 10.", "A quiet one. Energy $step out of 10.")
+        // (9.1.10, the owner's) 9 and 10 are only ever songs in Energetic, 1 and 2 only ones in Calm (EnergySceneRules)
+        if (Moods.sound(t) != null && (step >= 9 || step <= 2)) out["c-energy:$id"] = when (step) {
+            10 -> say("v-c-energy-top", "Turn it up. This is one of your liveliest songs, energy 10 out of 10.", "Energy 10 out of 10 on this one. Here we go.")
+            1 -> say("v-c-energy-calmest", "Something gentle now. One of your calmest, energy 1 out of 10.", "About as quiet as your music gets. Energy 1 out of 10.")
+            else -> if (step >= 9) say("v-c-energy-high", "Here's a lively one. Energy $step out of 10.", "Energy $step out of 10 on this one. Here we go.")
+                else say("v-c-energy-low", "A calm one now. Energy $step out of 10.", "A quiet one. Energy $step out of 10.")
+        }
         loopArtist()?.let { (a, times) ->
             if (norm(a) == norm(WholeArtists.lead(t.artist))) out["c-loopartist:${norm(a)}"] = say("v-c-loopartist", "You put $a on repeat more than anyone else. ${num(times)} times so far.", "Nobody gets repeated by you more than $a. ${num(times)} times so far.")
         }

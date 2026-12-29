@@ -693,9 +693,13 @@ calendar fact, and the DJ talking about a song's mood.
 | v-c-moodclash-up | A sad sound, but happy words. Listen closely. |
 | v-c-meaning | What this one's about: $meaning |
 | v-c-meaning | The story here: $meaning |
-| v-c-energy-high | Turn it up. This is one of your liveliest songs, energy ${step} out of 10. |
-| v-c-energy-high | Energy ${step} out of 10 on this one. Here we go. |
-| v-c-energy-low | Something gentle now. One of your calmest, energy $step out of 10. |
+| v-c-energy-top | Turn it up. This is one of your liveliest songs, energy 10 out of 10. |
+| v-c-energy-top | Energy 10 out of 10 on this one. Here we go. |
+| v-c-energy-high | Here's a lively one. Energy $step out of 10. |
+| v-c-energy-high | Energy $step out of 10 on this one. Here we go. |
+| v-c-energy-calmest | Something gentle now. One of your calmest, energy 1 out of 10. |
+| v-c-energy-calmest | About as quiet as your music gets. Energy 1 out of 10. |
+| v-c-energy-low | A calm one now. Energy $step out of 10. |
 | v-c-energy-low | A quiet one. Energy $step out of 10. |
 
 ## Hands-free (8.4.33)

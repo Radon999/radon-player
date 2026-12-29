@@ -601,7 +601,8 @@ fun appPermissions(): List<AppPerm> {
         if (org.omarchy.music.BtActive.there) add(AppPerm("Nearby devices", "Only which Bluetooth devices are connected; never where you are",
             org.omarchy.music.BtActive.can, "app", listOf(
             "Ignore Bluetooth devices (Settings): when your car (or another device you picked) takes the sound, the music " +
-                "goes back to your headphones"), listOf(Perm.NEARBY, Perm.NEARBY_SCAN)))
+                "goes back to your headphones",
+            "Hands-free and speaking a search with that switch on: your headphones' microphone, not the car's"), listOf(Perm.NEARBY, Perm.NEARBY_SCAN)))
         if (sdk >= 34) add(AppPerm("Full-screen notifications", "Only for the lock screen player",
             runCatching { c.getSystemService(android.app.NotificationManager::class.java).canUseFullScreenIntent() }.getOrDefault(false), "fullscreen", listOf(
             "The lock screen player: Now playing over the lock screen when the screen turns on (its switch in Settings)")))

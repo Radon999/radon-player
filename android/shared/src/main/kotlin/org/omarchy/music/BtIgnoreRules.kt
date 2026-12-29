@@ -111,4 +111,68 @@ object BtIgnoreRules {
         val n = name ?: return true
         return n !in ignored && !(AUTO in ignored && isCar(n))
     }
+
+    /** (9.1.10, the owner's: the car connected, and the music played on with no sound anywhere) What to do with the music
+     *  when an ignored device has pushed the headphones off the outputs. */
+    enum class Aside {
+        /** Android was just asked to give the headphones the music back: left where Android puts it until it has. */
+        WAIT,
+        /** No headphones to be had: the phone's own speaker. */
+        SPEAKER,
+        /** Left where Android puts it: it can't be moved, or can't be told yet. */
+        LEAVE }
+
+    /** asked: Android was asked for the headphones; others: some are connected, but it wasn't (asked enough for now);
+     *  known: which devices are connected can be told; auto: Android Auto is on and the car is ignored (the music is kept
+     *  from it, so there it's never left to the car). With Android Auto the headphones weren't asked for at all: the
+     *  music went to the phone's speaker, often turned right down, and pausing and playing changed nothing. */
+    fun pushedAside(asked: Boolean, others: Boolean, known: Boolean, auto: Boolean): Aside = when {
+        asked -> Aside.WAIT
+        auto -> Aside.SPEAKER
+        others -> Aside.LEAVE
+        known -> Aside.SPEAKER
+        else -> Aside.LEAVE
+    }
+}
+
+/** (9.1.10) How often Android is asked to give your headphones the music back: a few seconds apart, three times a minute
+ *  at most (a car that takes it back each time isn't fought over), and again a minute later, for some minutes. It was
+ *  three times and never again, and the music stayed on a car that wasn't playing it. Your own Play starts it afresh:
+ *  pausing and playing is what one does when there's no sound. */
+class HandBackAsks {
+    companion object {
+        const val EVERY_MS = 4_000L
+        const val MINUTE_MS = 60_000L
+        const val MOST = 3
+        /** In all, until something changes (the headphones got the music, a device came or went, you pressed Play). */
+        const val MOST_ALL = 12
+        const val FRESH_MS = 15_000L
+        const val ASK = 0L
+        const val BUSY = -1L
+        const val ENOUGH = -2L
+    }
+    private val asks = ArrayList<Long>()
+    private var all = 0
+    private var freshAt = Long.MIN_VALUE
+
+    /** [ASK]: ask now (counted); [BUSY]: asked a moment ago, Android is at it; [ENOUGH]: no more; else how long until
+     *  it may be asked again (ms). */
+    fun next(now: Long): Long {
+        asks.removeAll { now - it > MINUTE_MS }
+        if (asks.isNotEmpty() && now - asks.last() < EVERY_MS) return BUSY
+        if (all >= MOST_ALL) return ENOUGH
+        if (asks.size >= MOST) return MINUTE_MS - (now - asks.first()) + 200
+        asks += now; all++
+        return ASK
+    }
+
+    /** Something changed: it may go on asking (still three times a minute at most). */
+    fun goOn() { all = 0 }
+
+    /** You pressed Play: asked again at once. At most every [FRESH_MS] (the app presses Play itself as devices move). */
+    fun fresh(now: Long) {
+        all = 0
+        if (freshAt != Long.MIN_VALUE && now - freshAt < FRESH_MS) return
+        freshAt = now; asks.clear()
+    }
 }

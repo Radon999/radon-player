@@ -2,12 +2,16 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
-## 9.1.10: Hands-free through your headphones while the car is ignored (Android, Windows and Linux)
+## 9.1.10: Sound and hands-free on your headphones while the car is ignored, and a truer energy number (Android, Windows and Linux)
 
 - **Fixed: hands-free listened through the car you ignore.** With Ignore Bluetooth devices on, the music was on your headphones, but the microphone used was the car's. An ignored device's microphone is never used now, by hands-free or by voice search.
 - **Your headphones' microphone instead:** the app asks Android for theirs, and the car stays connected for Android Auto and its maps. It needs Nearby devices allowed, and phone calls may go to the headphones too until the car connects again. With no headphones connected, or if they won't open their microphone, the phone's own listens.
 - **Fixed: the beep could play in the ignored car.** It plays where the music does.
 - **On the PC,** hearing "Hey DJ, listen" keeps off an ignored device's microphone too. What you say after the beep on Windows still uses the microphone Windows has as its default.
+- **Fixed: no sound anywhere after the ignored car connected.** With Android Auto on, headphones the car had pushed aside weren't asked for: the music went to the phone's own speaker, which is often turned right down. The app asks Android to give your headphones the music back there too now, and tries again a minute later when the phone doesn't do it, not only three times.
+- **Pausing and playing brings the sound back:** with Ignore Bluetooth devices on, your Play looks at what's connected again, asks for your headphones at once, and starts the sound afresh if a device has just come or gone.
+- **A song's energy (1 to 10) follows its moods, yours first:** Calm is 1 to 4, Groovy 4 to 7, Energetic 7 to 10. Where in that range goes by how fast its notes and hits come, its BPM and how strong its beat is, never by how loud or bright it is. Before, a calm song that was mastered loud could be a 10. The energy scenes, sorting by energy and the DJ's sets use the same number.
+- **The DJ only calls a song one of your liveliest at a 10,** or one of your calmest at a 1, so only for songs in Energetic or Calm.
 
 ## 9.1.9: The DJ keeps your Last.fm history with no internet (Android, Windows and Linux)
 

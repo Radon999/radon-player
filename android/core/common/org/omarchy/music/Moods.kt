@@ -468,8 +468,6 @@ object Moods {
     /** The song's sound as heard by the mood scan (tempo, loudness…), or null: for autoplay to keep the flow. */
     fun sound(t: Track): SoundFeatures? = pathOf(t)?.let { p -> load(); synchronized(lock) { known[p] }?.sound }
 
-    /** (8.4, the owner's) One energy number for a song, 1 (calmest) to 10 (liveliest): from its sound when heard, else its
-     *  moods. The same number everywhere (song info, energy scenes, the DJ's sets). */
     /** (8.4, the owner's) What the DJ can say about a song's mood: how it sounds (Happy or Sad, by the sound alone, when
      *  plainly one), what its words lean to (Happy, Sad, Romantic…), and what they mean in a few words (the AI
      *  reading's), each "" when not known. */
@@ -487,6 +485,9 @@ object Moods {
         pathOf(t)?.let { p -> load(); synchronized(lock) { known[p] }?.lyr }?.takeIf { it.isNotEmpty() }?.let { LyricsReading.parse(it)?.themes }
     }.getOrNull().orEmpty()
 
+    /** (8.4, the owner's) One energy number for a song, 1 (calmest) to 10 (liveliest). The same number everywhere (song
+     *  info, energy scenes, the DJ's sets). (9.1.10) Its moods set its part of the scale (yours first: what you picked,
+     *  then your mood examples, then the scan's), how fast it moves where on it ([EnergySceneRules.step]). */
     fun energy(t: Track): Int = runCatching { EnergySceneRules.step(sound(t), all(t)) }.getOrDefault(EnergySceneRules.UNKNOWN)
 
     /** (8.4, the owner's) "Why this mood?": each of the song's moods with what put it there, what the sound is like, and
