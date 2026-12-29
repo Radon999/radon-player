@@ -14,38 +14,9 @@ import kotlin.math.sqrt
 /** A stretch of a song's sound, in one channel: samples (-1..1), [rate] of them a second. */
 class Pcm(val samples: FloatArray, val rate: Int)
 
-/** Turns decoded sound (any rate, any number of channels, interleaved) into one channel at about [want] samples a
- *  second (the file's own rate when that's lower), keeping at most [secs] seconds. It averages the samples in between,
- *  which is plenty for hearing a song's mood, and keeps memory low: only the small result is held. */
-class MonoDown(private val inRate: Int, private val channels: Int, want: Int, secs: Int) {
-    val rate = minOf(inRate, want).coerceAtLeast(1)
-    private val out = FloatArray(rate * secs)
-    private var n = 0
-    private var acc = 0.0; private var k = 0; private var phase = 0L
-    private var frame = 0.0; private var ch = 0
-    val full get() = n >= out.size
-
-    fun feed(buf: FloatArray, count: Int) {
-        val chs = channels.coerceAtLeast(1)
-        for (i in 0 until count) {
-            frame += buf[i]; ch++
-            if (ch < chs) continue
-            acc += frame / chs; k++; frame = 0.0; ch = 0
-            phase += rate
-            if (phase >= inRate) {
-                phase -= inRate
-                if (n < out.size) out[n++] = (acc / k).toFloat()
-                acc = 0.0; k = 0
-            }
-        }
-    }
-
-    fun result() = Pcm(out.copyOf(n), rate)
-}
-
 /** Splits a whole song's decoded sound (any rate, any number of channels, interleaved) into windows of [secs] seconds
  *  in one channel at about [want] samples a second, handing each to [each] as it fills (the last, shorter one on
- *  [finish]). Only one window is held at a time, so a long song never fills memory (Moods' Full scan). */
+ *  [finish]). Only one window is held at a time, so a long song never fills memory (Moods). */
 class MonoWindows(private val inRate: Int, private val channels: Int, want: Int, secs: Int, private val each: (Pcm) -> Unit) {
     val rate = minOf(inRate, want).coerceAtLeast(1)
     private val out = FloatArray(rate * secs)
@@ -75,7 +46,7 @@ class MonoWindows(private val inRate: Int, private val channels: Int, want: Int,
     fun finish() { if (n > 0) { heard += n.toDouble() / rate; each(Pcm(out.copyOf(n), rate)); n = 0 } }
 }
 
-/** What a song sounds like: from a minute of its middle (Scan moods), or the whole song (Full scan).
+/** What a song sounds like, from the whole song (songs heard before 8.4: from a minute of its middle).
  *  loud: average loudness (dBFS, about -8 for a loud modern master, -25 for a quiet one); range: how much louder its
  *  loud parts are than its quiet ones (dB); bpm: its tempo (0: no steady beat found); beat: how clear that beat is
  *  (0–1); bright: where its sound sits (the spectral centroid, Hz: low and warm to bright and sharp); onsets: notes

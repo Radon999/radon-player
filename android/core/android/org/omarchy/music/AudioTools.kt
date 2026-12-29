@@ -31,9 +31,8 @@ object AudioTools {
     }.getOrNull() else java.io.File(path).takeIf { it.isFile }?.lastModified()
 
     /** Decode [path] to floats (-1..1), interleaved, a block at a time; stop after [maxSecs] (0: the whole song).
-     *  [block] gets (samples, count, sampleRate, channels). [middle]: the [maxSecs] around the song's middle instead of
-     *  its start (for Moods), when the file says how long it is. */
-    private fun decode(path: String, maxSecs: Int, middle: Boolean = false, lastSecs: Int = 0, block: (FloatArray, Int, Int, Int) -> Unit) {
+     *  [block] gets (samples, count, sampleRate, channels). [lastSecs]: only the song's end. */
+    private fun decode(path: String, maxSecs: Int, lastSecs: Int = 0, block: (FloatArray, Int, Int, Int) -> Unit) {
         val ex = MediaExtractor()
         try {
             ex.setDataSource(Music.ctx, android.net.Uri.parse(path), null)
@@ -41,10 +40,6 @@ object AudioTools {
                 ?: error("no sound in the file")
             ex.selectTrack(track)
             val inFmt = ex.getTrackFormat(track)
-            if (middle && maxSecs > 0 && inFmt.containsKey(MediaFormat.KEY_DURATION)) {
-                val from = inFmt.getLong(MediaFormat.KEY_DURATION) / 2 - maxSecs * 500_000L
-                if (from > 0) ex.seekTo(from, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
-            }
             // (8.4.17) only the song's last [lastSecs] seconds (gapless's silence cut)
             if (lastSecs > 0 && inFmt.containsKey(MediaFormat.KEY_DURATION)) {
                 val from = inFmt.getLong(MediaFormat.KEY_DURATION) - lastSecs * 1_000_000L
@@ -157,18 +152,6 @@ object AudioTools {
         return QualityResult(clipped, peakDb?.let { Math.round(it * 100) / 100.0 }, fake.joinToString(", "))
     }
 
-    /** (blocking) [secs] seconds from the middle of a song (a minute, for Scan moods), in one channel at about [rate]
-     *  samples a second, for Moods. Decoded a block at a time and averaged down as it goes, so only the small result is kept in memory.
-     *  songSecs isn't needed here: the file says how long it is. */
-    fun moodPcm(path: String, songSecs: Double, secs: Int, rate: Int): Pcm {
-        var down: MonoDown? = null
-        decode(path, secs, middle = true) { buf, count, r, ch ->
-            val d = down ?: MonoDown(r, ch, rate, secs).also { down = it }
-            if (!d.full) d.feed(buf, count)
-        }
-        return down?.result() ?: error("couldn't hear the song")
-    }
-
     /** (blocking) (8.4.17) Gapless's silence cut: seconds of silence before the song's first sound and after its last,
      *  and its length ([GapTrimRules]). (8.4.20) The whole song, start to end, so only silence that runs to the very end
      *  counts: decoded a block at a time, only the loudest sample of each hundredth of a second kept. A song over
@@ -190,7 +173,7 @@ object AudioTools {
 
     private class Stopped : RuntimeException()
 
-    /** (blocking) The whole song, start to end, for Moods' Full scan: decoded a block at a time and cut into windows
+    /** (blocking) The whole song, start to end, for Moods: decoded a block at a time and cut into windows
      *  (one channel, about [rate] samples a second), each heard and let go, so memory stays low however long the song
      *  is. null: it couldn't be heard, or [stop] said to stop (checked as it goes). */
     fun moodWhole(path: String, rate: Int, stop: () -> Boolean): SoundFeatures? {

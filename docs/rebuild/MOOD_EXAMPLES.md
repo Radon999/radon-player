@@ -410,3 +410,6 @@ to have it done again on the whole library, once their examples are finished.
    | Calm | 88% / 65% | 78% / 78% |
    | Groovy | 41% / 84% | 79% / 59% |
    | Energetic | 94% / 77% | 87% / 79% |
+7. **Every scan hears the whole song** (the owner, 29 Dec 2026: "It needs to listen to the full song no matter what scan
+   is used"). Scan moods already did; Check moods against the sound heard only a minute from the middle of a song not
+   scanned yet, and now hears it whole. The one-minute code is gone. For the notes of the next release.

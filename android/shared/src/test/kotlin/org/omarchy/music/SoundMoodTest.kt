@@ -78,18 +78,6 @@ class SoundMoodTest {
         assertNull(feat(FloatArray(rate) { 0.5f }))
     }
 
-    @Test fun monoDownHalvesTheRate() {
-        val d = MonoDown(44100, 2, 22050, 5)
-        val buf = FloatArray(44100 * 2 * 6) { sin(2 * PI * 1000 * (it / 2) / 44100).toFloat() }
-        d.feed(buf, buf.size)
-        val p = d.result()
-        assertEquals(22050, p.rate)
-        assertEquals(22050 * 5, p.samples.size)
-        assertTrue(d.full)
-        // A low file rate stays as it is
-        assertEquals(8000, MonoDown(8000, 1, 22050, 1).rate)
-    }
-
     @Test fun moodsFromGenreAndTags() {
         assertEquals("Energetic", MoodRules.decide(null, "Death Metal").first().first)   // (8.4: Intense is Sad, metal Energetic)
         assertEquals("Energetic", MoodRules.decide(null, "Hip-Hop/Rap").first().first)   // (8.4: Hype is Energetic)

@@ -15,7 +15,7 @@ import java.util.concurrent.ConcurrentHashMap
 
 /** What Moods knows of one song file: when the file last changed (to read it again if it does), its sound (null: it
  *  couldn't be heard), whether that was tried, and Last.fm's tags of it (tag to Last.fm's count, 0–100) if fetched.
- *  full: the sound is the whole song's (Full scan), not a minute of it. len: the song's length when it was heard (a
+ *  full: the sound is the whole song's (always, since 8.4), not a minute of it (before). len: the song's length when it was heard (a
  *  file changed but just as long only had its tags changed, so its sound is kept). looked: the file's own MOOD tag
  *  looked for (at this mtime); inFile: the mood that tag gives ("" none); wrote: the mood the app last wrote into the
  *  file. picked: the mood you gave it (Tagger). kept/keptSure: moods from a backup, used until it's heard here.
@@ -63,7 +63,7 @@ internal data class MoodStore(val songs: Map<String, MoodEntry> = emptyMap(), va
 
 /** Moods: every song of yours (files and downloads) gets every mood that fits it (Chill, Happy, Sad…; the best fit is
  *  its main mood), each with its own score, from its sound
- *  (a minute from its middle, or the whole song with Full scan, analysed on the device), its file's genre, and
+ *  (always the whole song, analysed on the device), its file's genre, and
  *  Last.fm's tags of it and its artist when there's a Last.fm key. The rules are in [MoodRules]. A mood you pick
  *  (Tagger) or one already in the file's MOOD tag is the song's mood. Each file is read once (again only when it
  *  changes), in the background, a song at a time at low priority, and kept in moods.json. A song not read yet still
@@ -102,18 +102,17 @@ object Moods {
         private set
 
     // How fast the scans went last time on this device, kept so a scan can say how long it will take before it starts:
-    // seconds per song (a minute's scan, words on the device or by the AI, writing a file) and, for Full scan, seconds
-    // taken per second of music.
-    private const val RATE_MIN = "mood_rate_minute"; private const val RATE_FULL = "mood_rate_full"
+    // seconds per song (words on the device or by the AI, writing a file) and, for hearing the songs, seconds taken per
+    // second of music (always whole songs).
+    private const val RATE_FULL = "mood_rate_full"
     private const val RATE_WORDS = "mood_rate_words"; private const val RATE_AI = "mood_rate_ai"; private const val RATE_WRITE = "mood_rate_write"
     private fun rate(key: String, v: Double) { if (v > 0 && v.isFinite()) Prefs.setNum(key, v.toFloat()) }
     private fun rateOf(key: String, guess: Float) = Prefs.num(key, -1f).takeIf { it > 0 } ?: guess
     /** About how long a scan would take, in seconds, for n songs (full: hearing whole songs of about secsOfMusic). */
     fun estimate(kind: String, n: Int, secsOfMusic: Double = 0.0): Long = when (kind) {
-        "full" -> (secsOfMusic * rateOf(RATE_FULL, 0.25f)).toLong()
         "words" -> (n * rateOf(if (aiOn()) RATE_AI else RATE_WORDS, if (aiOn()) 3f else 1.2f)).toLong()
         "write" -> (n * rateOf(RATE_WRITE, 0.4f)).toLong()
-        else -> (n * rateOf(RATE_MIN, if (org.omarchy.music.platformName == "android") 6f else 3f)).toLong()
+        else -> (secsOfMusic * rateOf(RATE_FULL, 0.25f)).toLong()   // "full"
     }
 
     private val lock = Any()
@@ -446,16 +445,18 @@ object Moods {
     /** Whether the song's moods are yours for good (no scan changes them), not only until a scan. */
     fun forGood(t: Track): Boolean = pathOf(t)?.let { p -> load(); synchronized(lock) { known[p] }?.picked?.isNotEmpty() } == true
 
-    /** (blocking) The song's sound (a minute of its middle), heard now if it hasn't been: only the sound, no words read and
-     *  nothing asked of the AI or Last.fm. Kept with the song, its moods left as they are. For the sound check. */
-    fun soundOrHear(t: Track): SoundFeatures? {
+    /** (blocking) The song's sound, heard now if it hasn't been: the whole song, always (the owner's, 29 Dec 2026: never a
+     *  part of it, whichever scan it is). Only the sound: no words read and nothing asked of the AI or Last.fm. Kept with
+     *  the song, its moods left as they are. For the sound check. [stop]: said to stop (checked as it hears). */
+    fun soundOrHear(t: Track, stop: () -> Boolean = { false }): SoundFeatures? {
         load()
         val p = pathOf(t) ?: return null
-        synchronized(lock) { known[p] }?.sound?.let { return it }
-        if (streamWaits(p)) return null
-        val m = runCatching { modifiedOf(p) }.getOrNull() ?: return null
-        val sound = runCatching { SoundMood.features(AudioTools.moodPcm(soundFrom(p, t), t.duration, SECS, RATE)) }.getOrNull() ?: return null
-        synchronized(lock) { val e = known[p] ?: fresh(p, t, m); known[p] = e.copy(sound = sound) }
+        val had = synchronized(lock) { known[p] }
+        had?.sound?.let { if (had.full) return it }   // (one heard before 8.4, a minute of it: heard whole now)
+        if (streamWaits(p)) return had?.sound
+        val m = runCatching { modifiedOf(p) }.getOrNull() ?: return had?.sound
+        val sound = runCatching { AudioTools.moodWhole(soundFrom(p, t), RATE, stop) }.getOrNull() ?: return had?.sound
+        synchronized(lock) { val e = known[p] ?: fresh(p, t, m); known[p] = e.copy(sound = sound, full = true, len = t.duration) }
         if (++heardForCheck % 25 == 0) save()
         // Gentle, as the scan is: a pause between songs, longer while music plays, so playback never stutters
         Thread.sleep(if (Music.paused) 40 else 300)
@@ -759,35 +760,6 @@ object Moods {
         }, "moods-restore").apply { isDaemon = true; priority = Thread.MIN_PRIORITY; start() }
     }
 
-    /** Rescan moods: 0 none; 1 hearing every song again; 2 then reading every song's words again; afterwards the
-     *  moods go into the files (when writing moods into files is on). */
-    @Volatile private var rescanStage = 0
-
-    /** Rescan moods (the Moods tab, only for when moods are lost or spoilt): everything the scans worked out is
-     *  forgotten and every song is heard again and its words read again (by the AI when it's on, else on the device),
-     *  then the new moods replace the ones the last scan put into the files. Moods you picked yourself (Tagger) stay. */
-    fun rescan() {
-        if (running || wordsRunning || writing) { Music.toast("Wait for the scan that's running to finish first"); return }
-        Music.bg({
-            load()
-            synchronized(lock) {
-                for ((p, e) in known.entries.toList()) known[p] = MoodEntry(mtime = e.mtime, looked = e.looked, tags = e.tags, fm = e.fm,
-                    picked = e.picked, len = e.len,
-                    // What's in the file now is treated as the app's own (the last scan's), so it's replaced, not kept
-                    inFile = e.inFile, wrote = if (e.picked.isEmpty()) e.inFile else e.wrote)
-                ok.clear()
-            }
-            restoreFile.delete()
-            Prefs.set(RESCAN_PENDING_KEY, true)
-            save()
-        }) { _, _ ->
-            version++
-            rescanStage = 1
-            start(auto = false, full = false)
-            if (!running) { rescanStage = 2; readWords() }   // nothing to hear (no songs): straight to the words
-        }
-    }
-
     /** Reset the mood and lyrics scans (Settings): everything the scans found (each song's sound, Last.fm's tags, its words'
      *  reading, the songs said to look right, a backup's moods waiting) is forgotten, without scanning, so the scans can
      *  be done again from the start. The moods the scans wrote into the files are treated as the app's own, so the next
@@ -1019,7 +991,7 @@ object Moods {
         }
     }
 
-    /** Scan moods (the Moods tab): a minute from the middle of every song not read yet, now. */
+    /** Scan moods (the Moods tab): every song not scanned yet, heard whole, now. */
     fun find() = scan()
 
     /** Scan moods (the Moods tab), the one scan: each song not scanned yet is heard whole (its sound) and its words are
@@ -1384,38 +1356,6 @@ object Moods {
 
     val busy get() = running
 
-    private fun start(auto: Boolean, full: Boolean) {
-        if (running || BatterySaver.holdsScan("the mood scan", quiet = auto)) return
-        val list = runCatching { moodSongs() }.getOrDefault(emptyList()).mapNotNull { t -> pathOf(t)?.let { it to t } }.distinctBy { it.first }
-        if (list.isEmpty()) return
-        running = true; stopAsked = false
-        if (!auto) { reading = 0 to list.size; readingFull = full; readingNow = ""; readingLeft = null }
-        Thread({
-            var finished = false
-            if (!auto) keepBefore(if (full) "Full scan" else "Scan moods")
-            try { adopt(); finished = work(list, auto, full) } catch (e: Throwable) { Crashes.caught(e) }
-            finally {
-                running = false
-                // Newly heard songs can be nudged by your fixes too.
-                runCatching { if (synchronized(lock) { known.values.any { it.picked.isNotEmpty() } }) learn() }.onFailure { Crashes.caught(it) }
-                save()
-                if (full && finished) { Prefs.set(FULL_DONE_KEY, true); Prefs.set(CLEARED_KEY, false) }
-                if (finished) checkRescanned()
-                val waiting = runCatching { if (writeOn()) writable().size else 0 }.getOrDefault(0)
-                Music.scope.launch {
-                    reading = null; readingNow = ""; readingLeft = null; version++
-                    toWrite = waiting
-                    if (rescanStage == 1) {   // Rescan: the words next, the files after that
-                        if (finished) { rescanStage = 2; readWords() } else rescanStage = 0
-                        return@launch
-                    }
-                    if (waiting > ASK_OVER && !auto) askWrite = waiting
-                    if (waiting in 1..ASK_OVER) writeFiles()   // a few (new songs): no need to ask
-                }
-            }
-        }, "moods").apply { isDaemon = true; priority = Thread.MIN_PRIORITY; start() }
-    }
-
     /** The file's own MOOD tag, as one of the moods ("" none or none of ours), and its MOOD_LYRICS line ("" none).
      *  Read straight from the file (no tag library), so it works for every file the app can open, on the phone too. */
     /*  null: the file couldn't be read just now (busy, a slow or unplugged drive): that says nothing about its tags. */
@@ -1455,86 +1395,6 @@ object Moods {
         return now
     }
 
-    /** Reads what needs reading; true if it went through all of it (not stopped). */
-    private fun work(list: List<Pair<String, Track>>, auto: Boolean, full: Boolean): Boolean {
-        load()
-        val fmKey = LastFm.key.isNotEmpty()
-        // Each file looked at first (cheap: when it changed, and its own MOOD tag if it did).
-        val todo = ArrayList<Triple<String, Track, Long>>()
-        for ((p, t) in list) {
-            if (stopAsked || (auto && !AudioTools.canRunNow())) return false
-            if (streamWaits(p)) continue   // (8.4.27) a streamed song on the phone's mobile data: on Wi-Fi
-            val m = runCatching { modifiedOf(p) }.getOrNull() ?: continue   // gone
-            val e = fresh(p, t, m)
-            // A song whose file already has a MOOD tag has its mood: neither scan hears it again.
-            // (Unless the app put it there itself: a reset makes the file's moods the app's own, so they're heard again.)
-            // (A mood the app wrote itself doesn't stop Full scan hearing the whole song: only one from elsewhere does.)
-            val need = if (e.inFile.isNotEmpty() && e.inFile != e.wrote) false
-                else if (full) !e.full
-                else if (e.inFile.isNotEmpty() && e.heard) false else
-                (!e.heard && e.confirmed.isEmpty() && e.kept.isEmpty()) || (fmKey && !e.fm)   // settled moods needn't be heard
-            if (need) todo += Triple(p, t, m)
-        }
-        Music.scope.launch { version++ }
-        if (todo.isEmpty()) {
-            if (!auto) Music.toast(if (full) "Every song has been heard whole already" else "Every song's mood is found already")
-            return true
-        }
-        Music.scope.launch { reading = 0 to todo.size }
-        var heardAny = false; var fails = 0
-        val began = System.currentTimeMillis()
-        var audioDone = 0.0   // seconds of songs heard so far (Full scan: for the time left)
-        for ((i, x) in todo.withIndex()) {
-            if (stopAsked || (auto && !AudioTools.canRunNow())) return false
-            val (p, t, m) = x
-            if (!auto) Music.scope.launch { readingNow = "${t.title} · ${t.artist.split(",")[0].trim()}" }
-            val old = synchronized(lock) { known[p] }
-            val reuse = !full && old != null && old.heard && old.sound != null   // only Last.fm's tags needed
-            val sound = when {
-                full -> runCatching { AudioTools.moodWhole(soundFrom(p, t), RATE) { stopAsked } }.getOrNull()
-                reuse -> old?.sound
-                else -> runCatching { SoundMood.features(AudioTools.moodPcm(soundFrom(p, t), t.duration, SECS, RATE)) }.getOrNull()
-            }
-            if (stopAsked) return false   // stopped in the middle of a song: it's heard again next time
-            var tags = old?.tags.orEmpty()
-            var fm = old?.fm == true
-            if (fmKey && !fm) {
-                runCatching { tags = trackTags(t) ; fm = true }
-                val a = lead(t.artist)
-                if (a.isNotEmpty() && synchronized(lock) { a !in artists }) runCatching {
-                    val got = LastFm.artistTags(t.artist.split(",")[0].trim()).filter { it.first.isNotBlank() && it.second > 0 }
-                        .associate { it.first.lowercase() to it.second }
-                    synchronized(lock) { artists[a] = got }
-                }
-            }
-            if (sound != null) heardAny = true else fails++
-            val base = old ?: MoodEntry(mtime = m, looked = true)
-            // Heard: the new sound (a whole song's replaces a minute's). Not heard: as it was, so a minute's result
-            // isn't lost when the whole song can't be heard. Nothing heard at all yet (no decoder for it, ffmpeg
-            // missing): not marked as read, so it's tried again later.
-            val entry = if (reuse) base.copy(mtime = m, tags = tags, fm = fm)
-                else if (sound != null) base.copy(mtime = m, sound = sound, heard = true, full = full, len = t.duration, tags = tags, fm = fm, rules = RULES_NOW,
-                    kept = if (MoodMatch.takes) base.kept else emptyList())   // (8.4.2) Moods match: the main device's moods stay
-                else base.copy(mtime = m, heard = base.heard || heardAny, tags = tags, fm = fm)
-            synchronized(lock) { known[p] = entry }
-            if (!heardAny && fails >= 8) { Music.scope.launch { Music.toast("Couldn't hear your songs to find their moods") }; return false }
-            val done = i + 1
-            audioDone += t.duration.takeIf { it > 0 } ?: 200.0
-            // Time left: from how fast it's gone so far (by songs for a minute each, by length for whole songs).
-            val spent = (System.currentTimeMillis() - began) / 1000.0
-            val left = if (done < 2 && spent < 20) null else if (full) {
-                val audioLeft = todo.drop(done).sumOf { it.second.duration.takeIf { d -> d > 0 } ?: 200.0 }
-                (audioLeft * spent / audioDone).toLong()
-            } else ((todo.size - done) * spent / done).toLong()
-            Music.scope.launch { reading = done to todo.size; readingLeft = left; if (full || done % 10 == 0) version++ }
-            if (done >= 3 && done % 5 == 0) rate(if (full) RATE_FULL else RATE_MIN, if (full) spent / audioDone else spent / done)
-            if (done % (if (full) 5 else 25) == 0) save()
-            // Gentle: a pause between songs, longer while music plays, so playback never stutters.
-            Thread.sleep(if (Music.paused) 40 else 300)
-        }
-        return true
-    }
-
     /** Last.fm's tags of a song (tag to count, 0–100), the ones that say something. */
     private fun trackTags(t: Track): Map<String, Int> =
         LastFm.call("track.getTopTags", params = mapOf("artist" to t.artist.split(",")[0].trim(), "track" to t.title, "autocorrect" to 1))
@@ -1543,7 +1403,6 @@ object Moods {
                 if (name.isEmpty() || n <= 0) null else name to n }
             .toMap()
 
-    private const val SECS = 60      // seconds of each song heard by Scan moods (from its middle)
     private const val RATE = 22050   // samples a second they're heard at
 
     // ---- moods already in the files ----
@@ -1647,11 +1506,6 @@ object Moods {
                 val (read, none, wrote) = stats
                 Music.scope.launch {
                     wordsReading = null; wordsNow = ""; version++
-                    if (rescanStage == 2) {   // Rescan done: the new moods into the files (over the last scan's)
-                        rescanStage = 0
-                        if (all && writeOn()) writeFiles()
-                        Music.toast(if (all) "Moods rescanned" else "Rescan stopped: Scan moods carries on from there")
-                    }
                     if (read + none > 0) Music.toast("Words read for %,d song%s".format(read, if (read != 1) "s" else "") +
                         (if (wrote > 0) " (%,d written into the files)".format(wrote) else "") +
                         (if (none > 0) ". %,d have no lyrics to be found".format(none) else ""))

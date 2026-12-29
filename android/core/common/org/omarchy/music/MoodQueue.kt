@@ -106,7 +106,7 @@ object MoodQueue {
     @Volatile private var stop = false
     fun stopCheck() { stop = true }
 
-    /** Goes through every song of yours with moods, hears the ones whose sound isn't known yet (no words read, nothing
+    /** Goes through every song of yours with moods, hears the ones whose sound isn't known yet, the whole song (no words read, nothing
      *  asked of the AI or Last.fm: only the sound), and puts on the list the ones whose sound plainly says otherwise of
      *  their moods (MoodRules.soundCheck), with what they should be. */
     fun checkSound() {
@@ -120,7 +120,7 @@ object MoodQueue {
                 if (i % 10 == 0) Music.scope.launch { checking = i to songs.size }
                 val moods = runCatching { Moods.all(t) }.getOrDefault(emptyList())
                 if (moods.isEmpty()) continue
-                val sound = Moods.soundOrHear(t) ?: continue
+                val sound = Moods.soundOrHear(t) { stop } ?: continue
                 MoodRules.soundCheck(moods, sound)?.let { found += Triple(t, it.moods, it.why) }
             }
             Moods.keepNow()
