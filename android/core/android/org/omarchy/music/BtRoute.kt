@@ -180,6 +180,7 @@ object BtRoute {
      *  the outputs are looked at again, your headphones asked for afresh if they were pushed aside, and, with the devices
      *  having stirred lately, the sound output is made anew (a pause and play alone keeps the old one). */
     fun played() {
+        BtMic.unstick()   // (whatever the switch: a call link left open mutes the car and the headphones alike)
         if (!IgnoreBt.on) return
         h.post {
             BtActive.fresh()
@@ -205,7 +206,7 @@ object BtRoute {
     }
 
     private fun look() {
-        if (IgnoreBt.on) BtMic.prepare()
+        BtMic.prepare()
         val am = Music.ctx.getSystemService(AudioManager::class.java) ?: return
         val outs = runCatching { am.getDevices(AudioManager.GET_DEVICES_OUTPUTS).toList() }.getOrDefault(emptyList())
             .filter { (it.type in BT || it.type in WIRED) && key(it) != null }

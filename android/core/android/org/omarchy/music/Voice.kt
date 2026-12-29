@@ -467,6 +467,10 @@ object Voice {
         }
     }
 
+    /** When the app last began to take a Bluetooth microphone (elapsed ms), until it's given back; 0: it has none. */
+    @Volatile var micSince = 0L
+        private set
+
     /** A Bluetooth microphone taken for listening: link, whether it's open (else it was tried, and the phone's is used); undo:
      *  given back. */
     class Mic(val link: Boolean, val undo: () -> Unit)
@@ -475,9 +479,15 @@ object Voice {
      *  microphone to listen with, then ready(it), on the main thread: your Bluetooth headphones' or the car's, never an
      *  ignored device's; when Android has only the ignored car's to give, the headphones' is asked for by name ([BtMic]).
      *  Null: the phone's own. taking: called first when a Bluetooth one is being switched to (the music is to pause). */
-    fun headsetMic(taking: () -> Unit = {}, ready: (Mic?) -> Unit) {
+    fun headsetMic(taking: () -> Unit = {}, ready0: (Mic?) -> Unit) {
         val main = android.os.Handler(android.os.Looper.getMainLooper())
+        // (9.1.10) while one is had: not taken for a call link left open; given back, looked at whether it really closed
+        val ready = { m: Mic? ->
+            if (m == null) micSince = 0L
+            ready0(m?.let { Mic(it.link) { it.undo(); micSince = 0L; BtMic.unstick() } })
+        }
         main.post {
+            micSince = android.os.SystemClock.elapsedRealtime()
             if (!Prefs.on(WakeRules.HEADSET_MIC, true)) { ready(null); return@post }
             val undo = headsetMicOn()
             if (undo != null) { taking(); main.postDelayed({ ready(Mic(true, undo)) }, SCO_MS); return@post }

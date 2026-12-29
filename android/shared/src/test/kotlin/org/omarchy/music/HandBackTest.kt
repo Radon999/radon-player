@@ -51,6 +51,15 @@ class HandBackTest {
         assertTrue(BtIgnoreRules.speakerText("CHEVROLET1512", "WF-1000XM6").startsWith("The phone won't play on WF-1000XM6"))
     }
 
+    /** No sound in the headphones nor the truck until Bluetooth was turned off and on. */
+    @Test fun aCallLinkLeftOpenIsSeen() {
+        fun stuck(open: Boolean = true, mine: Long = -1, mode: Int = 0, mic: Boolean = false, voice: Boolean = false) = MicRules.linkStuck(open, mine, mode, mic, voice)
+        assertTrue(stuck()); assertTrue("an app that hung up and didn't say so", stuck(mode = 3))
+        assertTrue("the app's own, never given back", stuck(mine = 200_000))
+        for (no in listOf(stuck(open = false), stuck(mine = 0), stuck(mine = 40_000), stuck(mode = 1), stuck(mode = 2), stuck(mic = true), stuck(voice = true)))
+            assertEquals("a call, or someone listening", false, no)
+    }
+
     @Test fun yourPlayAsksAtOnce() {
         val a = HandBackAsks()
         for (t in listOf(0L, 4_200L, 8_400L)) assertEquals(HandBackAsks.ASK, a.next(t))

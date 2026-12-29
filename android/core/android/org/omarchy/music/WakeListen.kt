@@ -39,7 +39,7 @@ object WakeListen {
         var rec: android.media.AudioRecord? = null
         val boost = WakeRules.Boost()   // (8.4.34) a far-away voice brought up
         val gate = WakeRules.Gate()     // (9.0) silence isn't given to the model: the battery kept
-        fun close() { runCatching { rec?.stop() }; runCatching { rec?.release() }; rec = null }
+        fun close() { runCatching { rec?.stop() }; runCatching { rec?.release() }; rec = null; BtMic.wakeSession = 0 }
         try {
             while (!stop()) {
                 if (paused()) { close(); Thread.sleep(200); continue }
@@ -49,7 +49,7 @@ object WakeListen {
                         android.media.AudioFormat.CHANNEL_IN_MONO, android.media.AudioFormat.ENCODING_PCM_16BIT, maxOf(min, n * 4))
                     if (r.state != android.media.AudioRecord.STATE_INITIALIZED) { runCatching { r.release() }; Thread.sleep(2000); continue }
                     r.startRecording()
-                    rec = r
+                    rec = r; BtMic.wakeSession = r.audioSessionId
                     stream.release(); stream = ks.createStream("")   // fresh after a pause
                     gate.reset()
                 }

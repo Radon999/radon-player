@@ -16,6 +16,16 @@ object MicRules {
     fun ask(connected: List<String>, playsOn: List<String>, may: (String?) -> Boolean): String? =
         playsOn.firstOrNull { it in connected && may(it) }
 
+    /** (9.1.10, the owner's: no sound in the headphones nor the truck until Bluetooth was turned off and on) A Bluetooth
+     *  call link (what a headset's or car's microphone is heard over) left open with nobody on it: the car takes it for a
+     *  call and mutes the music, and Android holds back the music to headphones, whatever one pauses, plays or switches.
+     *  open: a link is open; mineFor: how long the app has had one open to listen (ms; under 0: it hasn't); mode: the
+     *  phone's (0 normal, 3 an app says it's on a voice call); mic: any app is recording; voice: any call's sound plays. */
+    fun linkStuck(open: Boolean, mineFor: Long, mode: Int, mic: Boolean, voice: Boolean): Boolean =
+        open && mineFor !in 0..LISTEN_MOST_MS && (mode == 0 || mode == 3) && !mic && !voice
+    /** The longest the app listens (ten seconds to begin, a minute to speak), and the link's opening and closing. */
+    const val LISTEN_MOST_MS = 90_000L
+
     /** The PC: of its microphones by name, the one to listen with instead of its default one; null: the default. Only while
      *  an ignored device has a microphone among them: the one of the output the music is on, else one that is no
      *  Bluetooth device's ([bluetooth]: those seen before). Windows names both "Headphones (Name)", "Headset (Name)". */

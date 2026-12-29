@@ -24,7 +24,7 @@ object BtMic {
 
     private fun allowed() = Build.VERSION.SDK_INT >= 31 && Music.ctx.checkSelfPermission(BtActive.CONNECT) == android.content.pm.PackageManager.PERMISSION_GRANTED
 
-    /** Android's list of headsets, asked for ahead (it comes a moment later): BtRoute, each time it looks while ignoring. */
+    /** Android's list of headsets, asked for ahead (it comes a moment later): BtRoute, each time it looks. */
     fun prepare() {
         if (asked || !allowed()) return
         runCatching {
@@ -81,6 +81,54 @@ object BtMic {
     fun give(d: BluetoothDevice) {
         if (Build.VERSION.SDK_INT >= 31) runCatching { Music.ctx.getSystemService(AudioManager::class.java)?.clearCommunicationDevice() }
         runCatching { headset?.stopVoiceRecognition(d) }
+    }
+
+    /** The wake words' own recording (its audio session; 0: not listening). */
+    @Volatile var wakeSession = 0
+    private var looking = false
+    private fun open(): BluetoothDevice? = runCatching { headset?.let { hs -> hs.connectedDevices.firstOrNull { hs.isAudioConnected(it) } } }.getOrNull()
+    private fun stuck(am: AudioManager): BluetoothDevice? {
+        val d = open() ?: return null
+        val mine = Voice.micSince.let { if (it > 0) android.os.SystemClock.elapsedRealtime() - it else -1 }
+        // (someone heard over a Bluetooth link: not the wake words' own listening, which is always on, nor the phone's microphone)
+        val mic = runCatching { am.activeRecordingConfigurations.any { c ->
+            c.clientAudioSessionId != wakeSession && (c.audioDevice?.type ?: AudioDeviceInfo.TYPE_BLUETOOTH_SCO) in LINKS } }.getOrDefault(true)
+        val voice = runCatching { am.activePlaybackConfigurations.any { it.audioAttributes.usage == android.media.AudioAttributes.USAGE_VOICE_COMMUNICATION } }.getOrDefault(true)
+        return d.takeIf { MicRules.linkStuck(true, mine, am.mode, mic, voice) }
+    }
+
+    /** (9.1.10, the owner's: silent in the headphones and in the truck until Bluetooth was turned off and on) A moment from
+     *  now (a Play, or the microphone given back): a call link left open with nobody on it ([MicRules.linkStuck]) is
+     *  closed, and the music started again. What the app asked for is taken back first; then the headset is asked to
+     *  listen, at which Android closes a link left over (and which is taken back at once if it opens one). A link that
+     *  stays open is another app's or the phone's own: said, with what does help. */
+    fun unstick() {
+        if (looking || !allowed()) return
+        val am = Music.ctx.getSystemService(AudioManager::class.java) ?: return
+        looking = true
+        fun end() { looking = false }
+        fun closed(n: String, how: String) { SoundLog.note("$n's call link was open with nobody on it: closed ($how)"); end(); Voice.musicKick() }
+        h.postDelayed({
+            if (stuck(am) == null) { end(); return@postDelayed }
+            h.postDelayed({   // (twice, a moment apart: not one only just closing, or a call only just starting)
+                val d = stuck(am) ?: run { end(); return@postDelayed }
+                give(d)
+                h.postDelayed({
+                    if (open() == null) { closed(name(d), "the app's own"); return@postDelayed }
+                    if (stuck(am) == null) { end(); return@postDelayed }
+                    if (am.mode == AudioManager.MODE_NORMAL && runCatching { headset?.startVoiceRecognition(d) }.getOrNull() == true) give(d)
+                    h.postDelayed({
+                        if (open() == null) closed(name(d), "left over") else {
+                            if (stuck(am) != null) {
+                                SoundLog.note("${name(d)}'s call link is open with nobody on it, and won't close")
+                                Music.toast("${name(d)} is stuck as if on a call, so the music can't be heard: turn the phone's Bluetooth off and on")
+                            }
+                            end()
+                        }
+                    }, 1_500)
+                }, 1_000)
+            }, 1_500)
+        }, 1_500)
     }
 
     val LINKS = setOf(AudioDeviceInfo.TYPE_BLUETOOTH_SCO, AudioDeviceInfo.TYPE_BLE_HEADSET)
