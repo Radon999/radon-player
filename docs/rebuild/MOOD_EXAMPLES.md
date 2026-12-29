@@ -386,3 +386,11 @@ to have it done again on the whole library, once their examples are finished.
    kind flatters whatever the scan did at the time.
 3. Examples made before 20 Dec 2026 name only some of a song's moods: use them for the mood they name, not the rest.
 4. The same song marked twice agrees on Calm / Groovy / Energetic about 3 times in 4 (13 of 17), so 100% can't be had.
+5. Where it stood on 29 Dec 2026 (814 songs heard as 30-second clips, plus what the scan had measured of them whole;
+   nothing in the app changed). Calm / Groovy / Energetic right: today's rule 74% (Groovy 40%); onsets + BPM + beat
+   alone about 55%; about 140 new measurements (bands, drum-likeness, how each band jumps, timbre, change from part to
+   part) with three ways of deciding voting (boosted trees, random trees, an SVM) 78-79% (Groovy 62-66%), and Calm
+   swapped with Energetic 2 times, not 16. A ready-made music neural network (musicnn) added nothing, nor did the
+   artist's other songs. Past about 500 examples, more of them stopped helping on clips. Feelings (Happy /
+   Bittersweet / Sad / none), from the readings the scan already has: 71% to 75%, Bittersweet found 28% to 53%.
+   Still to try: the songs whole, and their lyrics read again.

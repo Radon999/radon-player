@@ -42,4 +42,4 @@ jobs:
         run: |
           cp result-listen.txt "$RUNNER_TEMP/r.txt" || echo "LISTEN: no result" > "$RUNNER_TEMP/r.txt"
           git config user.name Radon999; git config user.email Radon999@users.noreply.github.com
-          for i in 1 2 3 4; do git fetch -q origin rebuild-ci && git checkout -q -B rebuild-ci FETCH_HEAD && (echo "commit $GITHUB_SHA"; cat "$RUNNER_TEMP/r.txt") > result-listen.txt && git add result-listen.txt && git commit -qm "Listening tool: result" && git push -q origin rebuild-ci && break; sleep 5; done
+          for i in 1 2 3 4; do git fetch -q origin rebuild-ci && git checkout -qf -B rebuild-ci FETCH_HEAD && (echo "commit $GITHUB_SHA"; cat "$RUNNER_TEMP/r.txt") > result-listen.txt && git add result-listen.txt && git commit -qm "Listening tool: result" && git push -q origin rebuild-ci && break; sleep 5; done
