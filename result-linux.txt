@@ -1,21 +1,21 @@
-commit 249ddd51c448352a1428a76347f85c3f2f33585d · run 52400905257 · Mon Dec 28 23:13:41 UTC 2026
-SHARED TESTS: 324 suites, 1566 tests, 0 failed
+commit eb50c9916012cc99142bb8fdc7aecd7a98bb817d · run 52548651746 · Tue Dec 29 15:27:12 UTC 2026
+SHARED TESTS: 325 suites, 1570 tests, 0 failed
 APP TESTS: 19 suites, 61 tests, 0 failed
 PC TESTS (the app's logic, started without a window): 77 suites, 302 tests, 0 failed
 YOUTUBE: streams: AAC 128 kbps m4a, Opus 160 kbps webm
 YOUTUBE: m4a, the whole file at once (as before): 200, 3449447 bytes
-YOUTUBE: m4a, a piece at a time: 3449447 bytes in 0.151 s
+YOUTUBE: m4a, a piece at a time: 3449447 bytes in 0.37 s
 YOUTUBE: webm, the whole file at once (as before): 200, 3433755 bytes
-YOUTUBE: webm, a piece at a time: 3433755 bytes in 0.138 s
-YOUTUBE: search “a-ha Take On Me”: songs 20 [Take on Me · a-ha · 226.0, I've Been Losing You · a-ha · 265.0, Stay on These Roads · a-ha · 285.0], videos 20 [Take On Me · a-ha · 244.0, A-ha - Take On Me (stage mix) | 아하 - 테이크온미 · 김살구 · 230.0, A-ha  - Take On Me (Official 1984 Music Video) · Old But Gold - Musik Nostalgie · 203.0]
-YOUTUBE: search “jawed Me at the zoo”: songs 20 [Me at the Zoo (Live) · Jawed Karim · 154.0, kiss me thru the phone · squee · 169.0, She Only Loves Me · Generator · 197.0], videos 20 [Me at the Zoo - Jawed Karim (The first video ever on Youtube) · Kixjo · 20.0, Da Mayen Wale Belegi (Official Video) · Javed Amirkhil · 244.0, Most Viewed 2005 · Shandog NZ · 855.0]
-YOUTUBE: “Never Gonna Give You Up”: saved, YouTube · AAC 128 kbps, 3449447 bytes in 0.891 s
+YOUTUBE: webm, a piece at a time: 3433755 bytes in 0.371 s
+YOUTUBE: search “a-ha Take On Me”: songs 20 [Take on Me · a-ha · 226.0, I've Been Losing You · a-ha · 265.0, Living a Boy's Adventure Tale · a-ha · 304.0], videos 20 [A-ha - Take On Me (stage mix) | 아하 - 테이크온미 · 김살구 · 230.0, Take On Me · a-ha · 244.0, A-ha  - Take On Me (Official 1984 Music Video) · Old But Gold - Musik Nostalgie · 203.0]
+YOUTUBE: search “jawed Me at the zoo”: songs 20 [Follow Me - Faith · Sunday Service Choir · 422.0, Narayan Mil Jayega · Jubin Nautiyal · 281.0, Hanging On (Film Version) · Jerry Goldsmith · 133.0], videos 20 [Me at the Zoo - Jawed Karim (The first video ever on Youtube) · Kixjo · 20.0, My First video!!!!:) · Zendaya · 35.0, "Me at the Zoo"  Before YouTube Became YouTube… There Was One Video | Jawed Kari —Original Fan Song · CreatorRiff · 178.0]
+YOUTUBE: “Never Gonna Give You Up”: saved, YouTube · AAC 128 kbps, 3449447 bytes in 1.402 s
 YOUTUBE: “Take On Me”: org.omarchy.music.YouTubeAudio$TurnedAway: YouTube is turning this connection away for now. Try again later
 YOUTUBE: “Me at the zoo”: org.omarchy.music.NoLosslessMatch: not on YouTube Music
 PC TESTS SKIPPED: 
-THE DJ'S VOICE (Pocket TTS, made for real): POCKET VOICE: first line 2.1 s of speech in 1.8 s (with loading the voice); then 4.7 s of speech in 1.5 s (3.1x real time)
+THE DJ'S VOICE (Pocket TTS, made for real): POCKET VOICE: first line 2.1 s of speech in 1.8 s (with loading the voice); then 5.0 s of speech in 1.7 s (3.0x real time)
 PC COMPILES: yes
-LINUX PACKAGE: radon-player_9.1.9_amd64.deb, 99M
+LINUX PACKAGE: radon-player_9.1.10_amd64.deb, 99M
 LINUX PACKAGE NEEDS: libasound2t64, libbrotli1, libbz2-1.0, libc6, libexpat1, libfontconfig1, libfreetype6, libgl1, libglvnd0, libglx0, libpng16-16t64, libx11-6, libxau6, libxcb1, libxdmcp6, libxext6, libxi6, libxrender1, libxtst6, xdg-utils, zlib1g, mpv, ffmpeg
 LINUX MPV: mpv v0.41.0 Copyright © 2000-2025 mpv/MPlayer/mplayer2 projects
 LINUX ICON: /opt/radon-player/lib/Radon_Player.png, the phone's
@@ -36,17 +36,17 @@ LINUX LINKS: Tidal's sign-in was asked for, and the desktop's opener was handed:
 VOICE ALONE: made (24000 Hz)
 --- errors
 --- the end of the log
-> Task :desktop:classes
+> Task :app:compileDebugJavaWithJavac
+> Task :app:processDebugJavaRes
 > Task :app:bundleDebugClassesToRuntimeJar
 > Task :app:bundleDebugClassesToCompileJar
-> Task :desktop:jar
 
 > Task :app:compileDebugUnitTestKotlin
 w: Class androidx.media3.common.util.UnstableApi is not an opt-in requirement marker
 
 > Task :desktop:compileTestKotlin
 > Task :desktop:packageDeb
-The distribution is written to /home/runner/work/radon-player/radon-player/android/desktop/build/compose/binaries/main/deb/radon-player_9.1.9_amd64.deb
+The distribution is written to /home/runner/work/radon-player/radon-player/android/desktop/build/compose/binaries/main/deb/radon-player_9.1.10_amd64.deb
 
 > Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
 > Task :app:processDebugUnitTestJavaRes
@@ -64,5 +64,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 10m 48s
+BUILD SUCCESSFUL in 10m 43s
 60 actionable tasks: 60 executed
