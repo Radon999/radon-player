@@ -66,7 +66,8 @@ class FakeEngine : Engine {
     private var queuedStarted: (() -> Unit)? = null
     @Volatile var queuedStartMs = 0L
     @Volatile var skips = 0
-    override fun queueNext(item: PlayItem?, startMs: Long): Boolean { if (!native) return false; queued = item; queuedStartMs = startMs; return true }
+    override fun queueNext(item: PlayItem?, startMs: Long): Boolean { if (!native) return false; queued = item; queuedStartMs = startMs; if (atOnce && item != null) moveOnByItself(); return true }
+    @Volatile var atOnce = false   // it goes on to the song in line the very moment it's put there
     override fun skipToQueued(): Boolean { if (queued == null) return false; skips++; moveOnByItself(); return true }
     override fun onQueuedStarted(run: (() -> Unit)?) { queuedStarted = run }
     /** This song ran out and the player went straight on to the one in line, by itself (no load, no ENDED). */
@@ -272,6 +273,23 @@ class PlaybackBehaviourTest {
             assertEquals(songs[1].id, Music.current()?.id)
             assertTrue("still playing", engine.playWhenReady)
         } finally { ui { Prefs.set(Prefs.GAPLESS, false) } }
+    }
+
+    /** (9.1.11) The player going on to the next song the very moment it's put in line: the app goes with it. It listened
+     *  for that only after putting the song in line, so it could miss it and stay on the song before. */
+    @Test fun gaplessFollowsAPlayerThatMovesOnAtOnce() {
+        val songs = start("native at once")
+        try {
+            engine.native = true; engine.atOnce = true
+            ui { Prefs.set(Prefs.CROSSFADE, false); Prefs.set(Prefs.GAPLESS, true) }
+            val loadsBefore = engine.loads.size
+            engine.durationMs = 60_000
+            engine.positionMs = 54_000
+            until("the app moved on with the player", 10_000) { Music.index == 1 }
+            assertEquals(songs[1].id, Music.current()?.id)
+            Thread.sleep(500)
+            assertEquals("never loaded again", loadsBefore, engine.loads.size)
+        } finally { engine.atOnce = false; ui { Prefs.set(Prefs.GAPLESS, false) } }
     }
 
     /** (8.4.17, the owner's: "it should be detecting silence in songs and cutting those seconds off… to where there's

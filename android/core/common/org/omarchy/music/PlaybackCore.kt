@@ -1257,11 +1257,17 @@ object PlaybackCore {
         if (ends == null && endAt - position > 3.0) return true
         val from = GapTrimRules.startMs(ends?.lead)
         val art = runCatching { Music.nowArt(nxt) }.getOrNull()
-        if (!runCatching { p.queueNext(PlayItem(uri, nxt.id, null, nxt.title, nxt.artist, nxt.album, art), from) }.getOrDefault(false)) { nativeNo = p; return false }
-        if (from > 0) step("gapless: “${nxt.title.take(30)}” starts ${"%.2f".format(java.util.Locale.ROOT, from / 1000.0)} s in, past the silence at its start")
-        nativeFor = t.id; nativeNext = nxt.id
+        // (9.1.11) listened for before it's put in line: a player that moved on right between the two wasn't heard, and
+        // the app stayed on the song before
         val was = t.id; val nextId = nxt.id
+        nativeFor = was; nativeNext = nextId
         p.onQueuedStarted { queuedStarted(was, nextId) }
+        if (!runCatching { p.queueNext(PlayItem(uri, nxt.id, null, nxt.title, nxt.artist, nxt.album, art), from) }.getOrDefault(false)) {
+            nativeFor = null; nativeNext = null
+            runCatching { p.onQueuedStarted(null) }
+            nativeNo = p; return false
+        }
+        if (from > 0) step("gapless: “${nxt.title.take(30)}” starts ${"%.2f".format(java.util.Locale.ROOT, from / 1000.0)} s in, past the silence at its start")
         step("gapless: “${nxt.title.take(30)}” in line in the player")
         return true
     }
