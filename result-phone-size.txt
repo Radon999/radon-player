@@ -5,3 +5,6 @@ PHONE SOUND: playing: the music PLAYS, foreground: true, player notifications: 1
 PHONE SOUND: paused: output playing=false type=null · equalizer on speaker (shown: speaker) · meant speaker
 PHONE SOUND: playing again: output playing=true type=2 · equalizer on speaker (shown: speaker) · meant speaker
 PHONE SOUND: another song: output playing=true type=2 · equalizer on speaker (shown: speaker) · meant speaker
+PHONE SOUND: before listening: muted: nothing
+PHONE SOUND: listening: muted: media, notifications, system
+PHONE SOUND: after: muted: nothing
