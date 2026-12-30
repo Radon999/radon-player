@@ -1,19 +1,19 @@
-commit 253b6d0db94ebff99167871e9fece54bebf6234e · run 52826371047 · Wed Dec 30 20:11:31 UTC 2026
-SHARED TESTS: 343 suites, 1675 tests, 0 failed
+commit a471ea050288635f3f3881400004faaeee3351d5 · run 52833133498 · Wed Dec 30 20:48:41 UTC 2026
+SHARED TESTS: 343 suites, 1687 tests, 0 failed
 APP TESTS: 20 suites, 62 tests, 0 failed
-PC TESTS (the app's logic, started without a window): 94 suites, 366 tests, 0 failed
+PC TESTS (the app's logic, started without a window): 94 suites, 371 tests, 0 failed
 YOUTUBE: streams: AAC 128 kbps m4a, Opus 160 kbps webm
 YOUTUBE: m4a, the whole file at once (as before): 200, 3449447 bytes
-YOUTUBE: m4a, a piece at a time: 3449447 bytes in 0.131 s
+YOUTUBE: m4a, a piece at a time: 3449447 bytes in 0.192 s
 YOUTUBE: webm, the whole file at once (as before): 200, 3433755 bytes
-YOUTUBE: webm, a piece at a time: 3433755 bytes in 0.123 s
-YOUTUBE: search “a-ha Take On Me”: songs 20 [Take on Me · a-ha · 226.0, I've Been Losing You · a-ha · 265.0, Living a Boy's Adventure Tale · a-ha · 304.0], videos 20 [Take On Me · a-ha · 244.0, A-ha - Take On Me (stage mix) | 아하 - 테이크온미 · 김살구 · 230.0, A-ha  - Take On Me (Official 1984 Music Video) · Old But Gold - Musik Nostalgie · 203.0]
+YOUTUBE: webm, a piece at a time: 3433755 bytes in 0.24 s
+YOUTUBE: search “a-ha Take On Me”: songs 20 [Take on Me · a-ha · 226.0, Take on Me · a-ha · 228.0, I've Been Losing You · a-ha · 265.0], videos 20 [A-ha - Take On Me (stage mix) | 아하 - 테이크온미 · 김살구 · 230.0, A-ha  - Take On Me (Official 1984 Music Video) · Old But Gold - Musik Nostalgie · 203.0, Take On Me · a-ha · 244.0]
 YOUTUBE: search “jawed Me at the zoo”: songs 20 [Me at the Zoo (Live) · Jawed Karim · 154.0, Narayan Mil Jayega · Jubin Nautiyal · 281.0, KISS ME THRU THE PHONE · FREE.99 · 68.0], videos 20 [Me at the Zoo - Jawed Karim (The first video ever on Youtube) · Kixjo · 20.0, Me at the zoo part 2 · jawed · 213.0, "Me at the Zoo"  Before YouTube Became YouTube… There Was One Video | Jawed Kari —Original Fan Song · CreatorRiff · 178.0]
-YOUTUBE: “Never Gonna Give You Up”: saved, YouTube · AAC 128 kbps, 3449447 bytes in 1.028 s
+YOUTUBE: “Never Gonna Give You Up”: saved, YouTube · AAC 128 kbps, 3449447 bytes in 0.971 s
 YOUTUBE: “Take On Me”: org.omarchy.music.YouTubeAudio$TurnedAway: YouTube is turning this connection away for now. Try again later
 YOUTUBE: “Me at the zoo”: org.omarchy.music.NoLosslessMatch: not on YouTube Music
 PC TESTS SKIPPED: 
-THE DJ'S VOICE (Pocket TTS, made for real): POCKET VOICE: first line 2.4 s of speech in 1.9 s (with loading the voice); then 5.2 s of speech in 1.6 s (3.2x real time)
+THE DJ'S VOICE (Pocket TTS, made for real): POCKET VOICE: first line 2.1 s of speech in 2.0 s (with loading the voice); then 5.0 s of speech in 1.8 s (2.9x real time)
 PC COMPILES: yes
 LINUX PACKAGE: radon-player_9.2.4_amd64.deb, 100M
 LINUX PACKAGE NEEDS: libasound2t64, libbrotli1, libbz2-1.0, libc6, libexpat1, libfontconfig1, libfreetype6, libgl1, libglvnd0, libglx0, libpng16-16t64, libx11-6, libxau6, libxcb1, libxdmcp6, libxext6, libxi6, libxrender1, libxtst6, xdg-utils, zlib1g, mpv, ffmpeg
@@ -65,5 +65,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 12m 55s
+BUILD SUCCESSFUL in 13m 18s
 61 actionable tasks: 61 executed

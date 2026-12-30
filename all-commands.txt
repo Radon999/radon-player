@@ -10,6 +10,16 @@ Every command, and every way the DJ understands it, word for word. (The Hands-fr
 
 <this song> means any of: "this" · "this song" · "this one" · "this track" · "it" · "the song" · "the playing song" · "the current song" · "the song playing" · "what's playing" · "the current track".
 
+<play> means any of: "play" · "put on" · "throw on" · "throw in" · "put in" · "give" · "get" · "gimme" · "let me hear" · "let me get" · "let me have" · "let's hear" · "hear" · "listen to" · "I want" · "I need" · "I'd like" · "I'd love" · "I'd love to hear" · "I could use" · "I'm craving" · "I feel like" · "I feel like hearing" · "can I get" · "can I hear" · "can I have" · "can we get" · "can we hear" · "add" · "queue" · "queue up" · "line up" · "start" · "start playing" · "spin" · "blast" · "bump" · "shuffle" · "hit me with", with "me" or "us" after it or not.
+
+<a lot> means any of: "[a / an / quite a / such a] [(whole / big / huge / giant / good / great / large / long / massive / solid / decent / fair / serious / crazy / ridiculous / insane / awful / real)] (lot / bunch / ton / load / heap / pile / stack / slew / boatload / truckload)" · "(a / an) (whole / big / huge / giant / good / great / large / long / massive / solid / decent / fair / serious / crazy / ridiculous / insane / awful / real) (amount / number / deal / bit / few / dose / helping / batch / chunk / block / set)" · "quite a bit" · "quite a few" · "alot" · "lots" · "bunches" · "tons" · "loads" · "heaps" · "piles" · "stacks" · "boatloads" · "truckloads" · "oodles" · "plenty".
+
+<songs> means any of: "songs" · "music" · "tracks" · "stuff" · "hits" · "tunes" · "jams".
+
+<undo> means any of: "undo" · "remove" · "clear" · "clear out" · "cancel" · "delete" · "drop" · "empty" · "erase" · "wipe" · "reset" · "scrap" · "dump" · "ditch" · "unqueue" · "get rid of" · "take out" · "take away" · "take off" · "take back" · "throw out" · "end" · "stop" · "exit" · "leave" · "skip" · "forget".
+
+<hands-free queue> means any of: "hands free [mode] (queue / queues / song(s) / music / track(s) / ones / list / additions / requests / picks / stuff)".
+
 A letter in round brackets, "second(s)": with it or without it.
 
 AROUND ANY COMMAND, you can also say:
@@ -215,7 +225,7 @@ So "can you please skip this song for me" is "skip this song".
    "keep going"
    "unpause"
    "continue"
-   "keep playing"
+   "keep playing [[the] music]"
    "play [the] music"
    "start [the] music"
    "resume [the] music"
@@ -273,6 +283,21 @@ So "can you please skip this song for me" is "skip this song".
    "remove the next (song / one / track)"
    "take [out] the next (song / one) out"
    "don't play the next (song / one)"
+
+• Undo the hands-free queue (the songs you asked for that haven't played yet go, your own queue or the DJ's set goes on; the song that's on finishes)
+   "<undo> [all] [of] [the / my] <hands-free queue> [(from / out of / off / in) [the / my] queue]"
+   "(undo / clear / cancel / remove / reset) [the / my] hands free [mode]"
+   "take [all] [of] [the / my] <hands-free queue> (out / off / away / back / back out) [of [the / my] queue]"
+   "<undo> (everything / all / what / whatever / [all] [of] [the] (songs / music / tracks / stuff / ones / things)) [that] I ['ve / have] [just] (added / queued / queued up / asked for / requested / put in / put on / played) [(from / out of / off / in) [the / my] queue] [to [the / my] queue] (with / using / by / through / via / in / on) [the] (hands free [mode] / my voice / voice / voice command(s))"
+   "<undo> (everything / all / [all] [of] [the] (songs / music / tracks / stuff / ones / things)) [that] I ['ve / have] [just] (asked for / requested / asked you for / asked you to play / told you to play) [(from / out of / off / in) [the / my] queue]"
+   "(no more / enough / enough of the / I'm done with the / done with the) <hands-free queue>"
+   "[(go / get / switch / take me / bring me / get me / put me)] back to (my / the) (normal / regular / original / usual / old / main / first / real / other) (queue / list / songs / music / playlist)"
+   "(return to / resume / play / continue / restore / bring back) (my / the) (normal / regular / original / usual / old / main / real) queue"
+   "[go / get / switch / take me / bring me] back to (my / the) queue"
+   "return to (my / the) queue"
+   "[go / get / switch] back to [the] (DJ's / djs) (set / songs / queue / picks / music / list)"
+   "(put / set) (my / the) queue back [(to normal / how it was / like it was / the way it was / to how it was)]"
+   "(make / get) (my / the) queue [back to] normal [again]"
 
 • The song before
    "go back"
@@ -486,15 +511,33 @@ So "can you please skip this song for me" is "skip this song".
    "play the album"
 
 • Songs by an artist
-   "(play / put on / give me / I want / hear / let me hear) [some / a / any / another / one more / a few / other / some other] (song(s) / music / track(s) / stuff / something / something else / anything) (by / from) <artist>"
+   "<play> [some / a / any / another / one more / a few / a couple / a couple of / a handful of / several / other / some other] (song(s) / music / track(s) / stuff / something / something else / anything) (by / from) <artist>"
 
 • A lot of an artist: 10 songs (or of a genre, a mood, a vibe)
-   "[(play / put on / give me / I want / I'd like / let me hear / can I get / can I hear / hear / listen to / throw on / play me / add / queue / queue up)] (a lot / a whole lot / alot / lots / a bunch / a whole bunch / a ton / tons / loads) (more [of / by / from] / of) [(songs / music / tracks / stuff / hits) [by / from / of]] <artist>"
-   "[(play / put on / give me / I want / I'd like / let me hear / can I get / can I hear / hear / listen to / throw on / play me / add / queue / queue up)] (a lot / a whole lot / alot / lots / a bunch / a whole bunch / a ton / tons / loads) by <artist>"
+   "[<play>] <a lot> (more [of / by / from] / of) [<songs> [by / from / of]] <artist>"
+   "[<play>] <a lot> by <artist>"
+   "[<play>] <a lot> <songs> (by / from / of) <artist>"
+   "[<play>] (way / much / far / so much / many / so many) more [of / by / from] [<songs> [by / from / of]] <artist>"
+   "[<play>] [so / a good / a great] (many / multiple / numerous) <songs> (by / from / of) <artist>"
+   "[<play>] [so / a good / a great] (many / multiple / numerous) <artist> <songs>"
+   "[<play>] (as much / as many) [of] <artist> as (you can / you can find / you have / you've got / you got / I have / I've got / possible / there is / there are / you want / you like)"
+   "[<play>] [a / an] marathon of <artist>"
+   "[<play> / do / have] [a / an] <artist> marathon"
+   "binge [on] <artist>"
+   "(fill / load / pack / stack / flood) [up] [the / my] queue [up] with [<a lot> of / some / more] <artist>"
+   "(load / fill / stock) [me] up (on / with) [<a lot> of / some / more] <artist>"
+   "go (heavy / hard / big / all in / all out / crazy) on <artist>"
+   "keep playing <artist>"
+   "keep [the / that] <artist> coming"
+   "<play> <artist> (a lot / a whole lot / a bunch / a ton)"
+
+• A number of songs by an artist (2 to 50)
+   "[<play>] (<number> / (a dozen / half a dozen / two dozen)) [more] <songs> (by / from / of) <artist>"
+   "[<play>] (<number> / (a dozen / half a dozen / two dozen)) more <artist> <songs>"
 
 • More of an artist (or of a genre, a mood, a vibe)
-   "[(play / put on / give me / I want / I'd like / let me hear / can I get / can I hear / hear / listen to / throw on / play me / add / queue / queue up)] [some / a little / a bit / even] more [(songs / music / tracks / stuff / hits)] (by / from / of) <artist>"
-   "[(play / put on / give me / I want / I'd like / let me hear / can I get / can I hear / hear / listen to / throw on / play me / add / queue / queue up)] [some / a little / a bit / even] more <artist>"
+   "[<play>] [some / a little / a little bit / a bit / a few / a couple / a couple of / even] more [(songs / music / tracks / stuff / hits)] (by / from / of) <artist>"
+   "[<play>] [some / a little / a little bit / a bit / a few / a couple / a couple of / even] more <artist>"
 
 • More by this song's artist
    "more (from / by) this artist"
