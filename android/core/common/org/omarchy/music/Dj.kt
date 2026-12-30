@@ -2348,7 +2348,7 @@ object Dj {
                 val said = k.substringAfterLast(':')
                 val who = if (taste.all.any { byArtist(it, said) }) said
                     else taste.all.map { WholeArtists.lead(it.artist) }.filter { it.isNotBlank() }.distinct()
-                        .let { names -> SoundAlike.best(said, names)?.let { names[it] } } ?: said
+                        .let { names -> SoundAlike.best(said, names)?.let { names[it] } ?: ArtistHearing.meant(said, names.map { ArtistHearing.Artist(it) })?.name } ?: said
                 val k2 = k.substringBeforeLast(':') + ":" + who
                 when {
                     k2.startsWith("mostplayedby:") -> setMostPlayedBy(taste, who)

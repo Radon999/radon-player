@@ -136,6 +136,24 @@ class VoiceMoreTest {
         assertEquals("a number of them", 7, say("play seven songs by $band").size)
     }
 
+    /** (9.2.6, the owner's: "it couldn't find an artist named Hopes… it should understand what artist I'm talking about") */
+    @Test fun anArtistHeardALittleWrongIsStillTheirs() {
+        ready(14)
+        for (s in listOf("play ten songs by quill feather tandom", "play a lot of quilfether tandem", "play 10 songs by quillfeather tandems"))
+            say(s).let { got -> assertTrue("“$s” added only theirs", got.all { it.artist == band }); assertEquals("“$s”", 10, got.size) }
+        assertEquals("the answer names them as they are", band, HeardNames.right("quilfether tandem"))
+        assertEquals("topby:5:$band", HeardNames.right("topby:5:quilfether tandem"))
+        for (s in listOf("something chill", "the 90s", "indie rock", band.lowercase(), "taylor swift")) assertEquals(s, HeardNames.right(s))
+    }
+
+    /** (9.2.6, the owner's: "Can I ask it to play as many as I want?") */
+    @Test fun asManyAsAskedForOrAllOfThem() {
+        ready(70)
+        assertEquals(60, say("play 60 songs by $band").size)
+        assertEquals(70, say("play every song by $band").size)
+        assertEquals("no more than there are", 70, say("play 200 songs by $band").size)
+    }
+
     /** A song of yours called what was said is that song. */
     @Test fun aSongCalledThatIsStillFound() {
         ready()

@@ -347,7 +347,10 @@ class VoiceCommandRulesTest {
     @Test fun aNumberOfSongsByAnArtist() {
         fun n(s: String) = p(s).let { if (it.kind == "ask" && it.a == "owl city" && it.b == "lot") it.n else -1 }
         assertEquals(10, n("play ten songs by Owl City")); assertEquals(20, n("queue up 20 songs by Owl City")); assertEquals(5, n("give me five more Owl City songs"))
-        assertEquals(12, n("play a dozen songs by Owl City")); assertEquals(6, n("half a dozen songs by Owl City")); assertEquals(50, n("play a hundred songs by Owl City"))
+        assertEquals(12, n("play a dozen songs by Owl City")); assertEquals(6, n("half a dozen songs by Owl City")); assertEquals(100, n("play a hundred songs by Owl City"))
+        // (9.2.6, the owner's: "Can I ask it to play as many as I want?")
+        for (all in listOf("play every song by Owl City", "play all songs by Owl City", "queue up all the songs by Owl City")) { assertEquals(all, VoiceCommandRules.MOST, n(all)); assertEquals("owl city", p(all).a) }
+        assertEquals(VoiceCommandRules.MOST, n("play 9999 songs by Owl City"))
         // a number that is part of a name
         assertEquals("21 savage", p("play a bunch of 21 Savage").a); assertEquals("21 savage", p("play ten songs by 21 Savage").a)
         assertEquals("title", p("play Twenty One Pilots").b)
