@@ -456,4 +456,33 @@ without its own answer. **Not reachable by guessing**, on these examples or by t
 - **Asking gets there.** The scan knows which songs it is unsure of. With the owner answering the least sure ones (an
   answer gives all of a song's moods): about a third of the songs without an example for 80% or more on every mood, just
   under half (45%) for 85% or more. Asking 1 in 10: Bittersweet 68, Groovy 73, the others 78 to 89.
-- Not built: the owner decides.
+- Built on 30 Dec 2026, when the owner said to (next section).
+
+### Built: the new scan (30 Dec 2026)
+
+`SongEar.kt` measures 138 numbers of the whole song (kept as 186 letters in `SoundFeatures.ear`, so they are in moods.json,
+backups, syncs and Copy for Claude), `MoodModel.kt` says how likely each mood is and settles the song's moods, and
+`mood-model.bin` holds what was learnt. Songs without the new numbers, and soundtracks, go by `MoodRules`; so does Friendship.
+A song whose words the AI hasn't read takes only Calm, Groovy or Energetic from the model.
+
+The app's own code on songs held back from the teaching (1,194 songs, 4 parts):
+
+| | Happy | Bittersweet | Energetic | Calm | Groovy | Dreamy | Focus | Romantic | Friendship | Sad | All ten | Exactly right |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Rules before | 71 | 33 | 80 | 71 | 48 | 75 | 86 | 80 | 76 | 75 | 70 | 38% |
+| New scan | 79 | 62 | 83 | 73 | 69 | 74 | 87 | 82 | 76 | 79 | 76 | 47% |
+| and the least sure 20% set right | 85 | 76 | 86 | 83 | 75 | 85 | 90 | 89 | 90 | 89 | 85 | 62% |
+| and the least sure third | 89 | 84 | 89 | 87 | 81 | 90 | 92 | 92 | 95 | 92 | 89 | 71% |
+
+Fixes nudging songs that sound alike (`MoodLearn`) made it slightly worse at full strength; half is about even, so half, and
+none for Calm, Groovy and Energetic. Other tests are above.
+
+**Teaching it again** (when the owner says their examples are done; needs no listening tool any more):
+1. The owner's exported examples (Copy for Claude, or mood-examples.json) hold each song's entry with `sound.ear`, its words'
+   reading, genre and artist tags. The first 1,203 songs' numbers are only on the owner's PC until those songs are heard by
+   the new scan (songs with an example are skipped by it): keep the radon-listen files until then.
+2. Make rows.json (`id`, `truth`, `sound`) and table.csv (`id`, then `MoodModel.inputs(...)` from the app's own code, a small
+   Kotlin main over the shared jar). Neither is ever committed.
+3. `python3 android/tools/moodmodel/teach.py rows.json table.csv android/shared/src/main/resources/mood-model.bin check.csv`:
+   about half a minute; prints how right it is on songs not given. Compare check.csv with `MoodModel.likely`.
+4. Set `MoodModel.UNSURE` so about a third is asked, and raise `RULES` in Moods.kt. No song needs hearing again.

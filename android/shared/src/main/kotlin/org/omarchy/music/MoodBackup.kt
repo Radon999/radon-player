@@ -11,7 +11,9 @@ data class MoodBackupSong(val title: String, val artist: String, val album: Stri
                           val picked: Boolean = false, val sound: SoundFeatures? = null,
                           val lyrics: String = "",   // what its words say: the MOOD_LYRICS line (LyricsReading.tag), "" none
                           // (8.4.32) Tidal's tempo for it, when it was looked up, and the tempo measured before Tidal's replaced it
-                          val tidalBpm: Double = 0.0, val tempoAt: Long = 0, val bpmHeard: Double = 0.0)
+                          val tidalBpm: Double = 0.0, val tempoAt: Long = 0, val bpmHeard: Double = 0.0,
+                          // What the scan isn't sure of in its moods ("": sure enough): Check these on the device that gets it too
+                          val unsure: String = "")
 
 /** A song on this device, for matching a backup's moods to it: [key] is how the caller finds it again (its file). */
 data class MoodSongHere(val key: String, val title: String, val artist: String, val album: String = "", val duration: Double = 0.0)

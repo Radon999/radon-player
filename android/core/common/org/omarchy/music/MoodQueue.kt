@@ -121,6 +121,8 @@ object MoodQueue {
                 val moods = runCatching { Moods.all(t) }.getOrDefault(emptyList())
                 if (moods.isEmpty()) continue
                 val sound = Moods.soundOrHear(t) { stop } ?: continue
+                // (moods the new scan gave were weighed with the whole sound already: only moods from elsewhere are checked)
+                if (Moods.byModel(t)) continue
                 MoodRules.soundCheck(moods, sound)?.let { found += Triple(t, it.moods, it.why) }
             }
             Moods.keepNow()

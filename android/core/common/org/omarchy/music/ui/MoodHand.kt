@@ -51,20 +51,22 @@ internal fun PreviewSeek(t: Track?) {
     }
 }
 
-/** (8.4.3, the owner's) In red, right in the Moods and DJ tabs (not behind an ⓘ): a full rescan is recommended, until one
- *  has gone through by 8.4.3's rules ([org.omarchy.music.Moods.rescanDue]). */
+/** (8.4.3, the owner's) In red, right in the Moods and DJ tabs (not behind an ⓘ): Scan moods is to be run once for the
+ *  new scan, until every song has been heard by it ([org.omarchy.music.Moods.rescanDue]). */
 @Composable
 internal fun RescanNotice(inset: Boolean = true) {
     val v = org.omarchy.music.Moods.version
-    val due by androidx.compose.runtime.produceState(false, v, org.omarchy.music.Moods.reading == null) {
-        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { org.omarchy.music.Moods.rescanDue() }
+    val due by androidx.compose.runtime.produceState<Int?>(null, v, org.omarchy.music.Moods.reading == null) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            if (org.omarchy.music.Moods.rescanDue()) org.omarchy.music.Moods.toHearAgain() else null
+        }
     }
-    if (!due) return
-    Text("Highly recommended: clear your moods completely (from the files too: Settings › Scanner › Lyrics & moods › Remove all moods) and do a " +
-        "complete rescan (Scan moods). In 8.4.3 the way the scan decides moods has been greatly overhauled for better " +
-        "results, and some changes are so big that the moods found before don't match them. If you're happy with where " +
-        "your moods are, you can leave them as they are, but for the best results do a complete rescan. This goes away " +
-        "once a complete rescan has been done.",
+    val n = due ?: return
+    Text("Highly recommended: tap Scan moods once (the Moods tab). The scan is new: it has learnt from over a thousand songs " +
+        "whose moods were set by hand, and it listens for much more in each song, so your songs need to be heard once more" +
+        (if (n > 0) " (%,d left)".format(n) else "") + ". Don't reset or remove anything first: what the words mean is kept as it was read, " +
+        "and songs whose moods you chose are left alone. Until a song is heard again it keeps its moods. This goes away " +
+        "once they're done.",
         style = T.sub.copy(color = C.red), modifier = Modifier.padding(horizontal = if (inset) 14.dp else 0.dp, vertical = 6.dp))
 }
 

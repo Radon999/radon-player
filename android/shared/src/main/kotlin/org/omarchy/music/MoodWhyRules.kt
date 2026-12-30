@@ -25,9 +25,11 @@ object MoodWhyRules {
 
     /** Each mood shown, with what put it there: "Sad: the sound 55%, the words 30%, Last.fm's tags 15%". Only clues that
      *  pushed it up count; a mood with nothing to show says so. */
-    fun lines(moods: List<String>, why: Map<String, Map<String, Double>>): List<String> = moods.map { m ->
+    fun lines(moods: List<String>, why: Map<String, Map<String, Double>>, words: Boolean = true): List<String> = moods.map { m ->
         val parts = why[m].orEmpty().filterValues { it > 0.01 }
         val total = parts.values.sum()
+        parts[MoodModel.LEARNT]?.let { return@map "$m: ${(it * 100).roundToInt()}% likely, by its whole sound" + (if (words) ", its words" else "") +
+            " and its artist, learnt from over a thousand songs marked by hand" }
         if (total <= 0) "$m: what the song's other moods leave room for"
         else "$m: " + CLUE.keys.filter { (parts[it] ?: 0.0) > 0 }.sortedByDescending { parts[it] }
             .joinToString(", ") { "${CLUE[it]} ${((parts[it] ?: 0.0) / total * 100).roundToInt()}%" }

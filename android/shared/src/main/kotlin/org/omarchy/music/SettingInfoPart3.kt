@@ -445,7 +445,7 @@ Energy scenes: how lively the song is picks the scene, on ten steps. Energy 1 is
 
 Either kind is drawn in the cover's own colours: its main colour and sub-colours still colour the backdrop, the effects and the visualizers. Only the choice of scene changes.
 
-How lively a song is comes from the Mood scan (Tools › Scan moods), which listens to how loud, how fast and how busy each song is and how clear its beat. No other scan is needed. A song the scan has not reached yet goes by its mood if it has one (a Party or Hype song counts as lively, a Chill or Calm one as calm), and otherwise sits in the middle, at 5.
+How lively a song is comes from the Mood scan (Tools › Scan moods), from its moods (Calm 1 to 4, Groovy 4 to 7, Energetic 7 to 10) and from how fast its notes and hits come, its tempo and how strong its beat is. No other scan is needed. A song the scan has not reached yet and that has no mood sits in the middle, at 5.
 
 Preview and Custom under this row follow the type: with Energy scenes on they list the energy scenes, folded by step, and Custom asks which step from 1 to 10 your scene is for. In an energy scene of your own every colour can be set, the background too; in a colour scene of your own the effects' and visualizers' colours can be set and the background stays the cover's.
 

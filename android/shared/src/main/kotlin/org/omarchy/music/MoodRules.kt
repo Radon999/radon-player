@@ -26,12 +26,14 @@ object MoodRules {
 
     /** (8.4.22, the owner's) What Scan moods is about to do: the new songs it hears, the songs whose words it reads (never
      *  read before), and the rest only have their moods written into their files. */
-    fun scanPlanText(hear: Int, read: Int, all: Int): String {
+    fun scanPlanText(hear: Int, read: Int, all: Int, again: Int = 0): String {
         val f = java.util.Locale.ENGLISH
         fun n(x: Int, one: String, many: String) = String.format(f, "%,d %s", x, if (x == 1) one else many)
         val write = (all - maxOf(hear, read)).coerceAtLeast(0)
         val parts = listOfNotNull(
-            if (hear > 0) n(hear, "new song", "new songs") + " to hear" else null,
+            if (hear > again) n(hear - again, "new song", "new songs") + " to hear" else null,
+            // (the new scan measures more: songs heard before it are heard once more, their words kept as they were read)
+            if (again > 0) n(again, "song", "songs") + " to hear once more for the new scan" else null,
             if (read > 0) n(read, "song's words", "songs' words") + " to read" else null,
             if (write > 0) n(write, "file", "files") + " to write the moods into (nothing heard again)" else null)
         return if (parts.isEmpty()) "nothing to do" else parts.joinToString(", ")
@@ -537,7 +539,9 @@ object MoodRules {
                          /** (8.4) For each mood, where its points came from ("sound", "words", "tags", "artist", "genre"). */
                          val why: Map<String, Map<String, Double>> = emptyMap(),
                          /** (8.4) The moods Last.fm's tags for the song plainly name (kept whatever the sound check says). */
-                         val fromTags: List<String> = emptyList()) {
+                         val fromTags: List<String> = emptyList(),
+                         /** Given by the model learnt from the owner's examples ([MoodModel]), and what it isn't sure of ("": sure enough). */
+                         val byModel: Boolean = false, val unsure: String = "") {
         val main: String? get() = moods.firstOrNull()?.first
     }
 

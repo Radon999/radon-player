@@ -66,7 +66,10 @@ data class SoundFeatures(val loud: Double = -60.0, val range: Double = 0.0, val 
                          val calm: Double = -1.0, val lively: Double = -1.0,
                          /** (8.4, whole songs) How much it builds: how much livelier its last third is than its first
                           *  (-1 … 1; above [MoodRules.BUILDS] it builds up, below minus that it winds down); 0: even or not known. */
-                         val build: Double = 0.0) {
+                         val build: Double = 0.0,
+                         /** The new scan's numbers ([SongEar], written small by [EarCode]); "": heard before there were any, so
+                          *  the next scan hears the song again. */
+                         val ear: String = "") {
     /** Heard whole the 8.4 way: how much of it is calm and how much lively is known. */
     val parts: Boolean get() = calm >= 0 && lively >= 0
 }

@@ -742,7 +742,7 @@ private fun MoodsCheck(ui: Ui, list: List<Pair<Track, org.omarchy.music.Moods.Ju
         Icon(Ico.CHECK, C.accent, 20.dp)
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
             Text("Check these (%,d)".format(list.size), style = T.title)
-            Text("Songs whose sound and words disagree, or that the app isn't sure about", style = T.sub)
+            Text("Songs the scan isn't sure about, the least sure first", style = T.sub)
         }
         Icon(if (open) Ico.UP else Ico.DOWN, C.muted, 16.dp)
     }
@@ -778,7 +778,7 @@ private fun MoodsCheck(ui: Ui, list: List<Pair<Track, org.omarchy.music.Moods.Ju
                 LyricsButton(t)
                 if (edits[t.id] != null) Pill("Save") { val got = edits.remove(t.id).orEmpty(); org.omarchy.music.MoodExamples.learnFrom(listOf(t), got); moods.pick(listOf(t), got.ifEmpty { null }, KeepChoice.forGood) }
                 Pill("Tagger…", quiet = true) { ui.taggerFor = listOf(t) }
-                Pill("Looks right", quiet = true) { edits.remove(t.id); moods.looksRight(t) }
+                Pill("Looks right", quiet = true) { edits.remove(t.id); org.omarchy.music.MoodExamples.markRight(listOf(t)) }
             }
             PreviewSeek(t)
         }

@@ -34,4 +34,16 @@ release; the lines go in both changelogs.
   Copy to… where they fit), so one can be made a favourite without ticking it first. Before, many had no ⋯: Dual's Along the
   bottom, each visualizer's own colour, the widgets, the song clip style, and the menus inside the makers and editors. In
   others it only offered Select. They also fold into the same sections. The PC shows the ⋯ too (right-click still works).
-- The new mood scan (docs/rebuild/MOOD_EXAMPLES.md): not built yet.
+- **A new mood scan:** it has learnt from over 1,200 songs whose moods were set by hand, instead of going by fixed rules. It
+  listens to much more of each song, start to end, and weighs it with the words, the genre and the artist's tags. On songs it
+  was never told about: Bittersweet 62% right (33% before), Groovy 69% (48%), Happy 79% (71%), Romantic 82%, Focus 87%,
+  Energetic 83%, Sad 79%, Friendship 76%, Dreamy 74%, Calm 73%. About half of all songs come out exactly right (38% before).
+- **Tap Scan moods once, on the device that scans:** songs are heard once more. Don't reset or remove anything first: the AI's
+  readings of the words are kept and not paid for again, and mood examples and your own moods are skipped.
+- **Check these goes by how sure the scan is:** about the least sure third of the songs, the least sure first, each saying
+  what it isn't sure of. With those set right, nearly 9 in 10 moods are right.
+- **Check these on the phone too:** a device that takes its moods from the other one showed no list. After a sync both show
+  the same songs.
+- **Looks right makes a mood example** (Check these and the Mood quiz), as Mood is right does.
+- **The phone hears songs as loud as the PC does:** stereo songs measured quieter on the phone, so a phone's own scan could
+  give other moods.

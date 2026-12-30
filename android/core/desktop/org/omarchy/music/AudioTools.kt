@@ -56,16 +56,15 @@ object AudioTools {
         return QualityResult(clipped, peak?.let { Math.round(it * 100) / 100.0 }, fake.joinToString(", "))
     }
 
-    /** (blocking) The whole song, start to end, for Moods: ffmpeg decodes it to one channel at [rate]
-     *  samples a second, read a block at a time and cut into windows, each heard and let go, so memory stays low
+    /** (blocking) The whole song, start to end, for Moods: ffmpeg decodes it to two channels at [SongEar.RATE]
+     *  samples a second, read and heard a block at a time ([SongHearing]), so memory stays low
      *  however long the song is. null: it couldn't be heard, or [stop] said to stop (checked as it goes). */
-    fun moodWhole(path: String, rate: Int, stop: () -> Boolean): SoundFeatures? {
-        val p = ProcessBuilder(ffmpeg(), "-v", "error", "-nostdin", "-i", path, "-vn", "-ac", "1", "-ar", rate.toString(),
+    fun moodWhole(path: String, stop: () -> Boolean): SoundFeatures? {
+        val p = ProcessBuilder(ffmpeg(), "-v", "error", "-nostdin", "-i", path, "-vn", "-ac", "2", "-ar", SongEar.RATE.toString(),
             "-f", "f32le", "-acodec", "pcm_f32le", "-")
             .redirectInput(ProcessBuilder.Redirect.from(File(if (windows) "NUL" else "/dev/null")))
             .redirectError(ProcessBuilder.Redirect.DISCARD).start()
-        val song = WholeSong()
-        val win = MonoWindows(rate, 1, rate, WholeSong.WINDOW) { song.add(it) }
+        val song = SongHearing(SongEar.RATE, 2)
         try {
             val ins = p.inputStream
             val bytes = ByteArray(1 shl 16); val floats = FloatArray(bytes.size / 4)
@@ -76,13 +75,11 @@ object AudioTools {
                 if (n <= 0) break
                 val have = keep + n; val count = have / 4
                 java.nio.ByteBuffer.wrap(bytes, 0, count * 4).order(java.nio.ByteOrder.LITTLE_ENDIAN).asFloatBuffer().get(floats, 0, count)
-                win.feed(floats, count)
+                song.feed(floats, count)
                 keep = have - count * 4
                 if (keep > 0) System.arraycopy(bytes, count * 4, bytes, 0, keep)
             }
-            win.finish()
         } finally { p.destroy(); p.waitFor(5, java.util.concurrent.TimeUnit.SECONDS) }
-        if (win.heard < 1) return null
         return song.result()
     }
 

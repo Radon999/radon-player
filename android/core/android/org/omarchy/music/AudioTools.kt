@@ -173,22 +173,18 @@ object AudioTools {
 
     private class Stopped : RuntimeException()
 
-    /** (blocking) The whole song, start to end, for Moods: decoded a block at a time and cut into windows
-     *  (one channel, about [rate] samples a second), each heard and let go, so memory stays low however long the song
+    /** (blocking) The whole song, start to end, for Moods: decoded and heard a block at a time
+     *  ([SongHearing]: the same numbers as the PC gets), so memory stays low however long the song
      *  is. null: it couldn't be heard, or [stop] said to stop (checked as it goes). */
-    fun moodWhole(path: String, rate: Int, stop: () -> Boolean): SoundFeatures? {
-        val song = WholeSong()
-        var win: MonoWindows? = null
+    fun moodWhole(path: String, stop: () -> Boolean): SoundFeatures? {
+        var song: SongHearing? = null
         try {
             decode(path, 0) { buf, count, r, ch ->
                 if (stop()) throw Stopped()
-                val w = win ?: MonoWindows(r, ch, rate, WholeSong.WINDOW) { song.add(it) }.also { win = it }
-                w.feed(buf, count)
+                (song ?: SongHearing(r, ch).also { song = it }).feed(buf, count)
             }
         } catch (_: Stopped) { return null }
-        val w = win ?: return null
-        w.finish()
-        return song.result()
+        return song?.result()
     }
 
     /** (blocking) The whole song in one channel at [rate] samples a second, for auto-sync to listen to (LyricsAutoSync):
