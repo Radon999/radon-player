@@ -64,6 +64,9 @@ object SongLook {
         if (made.size > KEPT) made.keys.toList().filter { it != key && it !in wanted }.take(made.size - KEPT).forEach { made.remove(it) }
     }
 
+    /** Whether this song's own cover is ready to be shown (a check's: GalleryHook's "skips"). */
+    fun ready(t: Track?): Boolean = made[keyOf(t)]?.cover != null
+
     /** The song's look (null: nothing read yet at all). */
     @Composable
     fun of(t: Track?): Look? {

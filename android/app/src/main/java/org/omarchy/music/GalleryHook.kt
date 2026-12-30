@@ -50,6 +50,29 @@ object GalleryHook {
                     "clip\t%.0f s at %d a second made in %.1f s (drawing a picture: %.1f ms), %d KB; this coder's sound comes %d ms late".format(java.util.Locale.ROOT, secs, f.fps, took / 1000.0, each, mp4.length() / 1024, ClipMaker.soundLate / 1000)
                 }.fold({ say(c, it) }, { say(c, "clip failed\t" + it) })
             }
+            // "skips 20 250": the songs whose albums are named "Skip …" played, and skipped through that many times, that many ms apart (for
+            // ci/phone-skip.sh): how long each one's own cover took to be there, and how long the screen stood still
+            low.startsWith("skips ") -> Music.scope.launch {
+                val (n, gap) = ask.drop(6).trim().split(" ").map { it.toInt() }
+                val list = Music.local.files.filter { it.album.startsWith("Skip ") }.sortedBy { it.album }
+                if (list.size <= n) { Music.rescan(); say(c, "notfound\t" + list.size + " songs"); return@launch }
+                if (Music.queue.map { it.id } != list.map { it.id } || Music.index != 0) Music.playList(list)
+                kotlinx.coroutines.delay(6000)
+                val frames = ArrayList<Long>(); var last = 0L; var on = true
+                val watch = object : android.view.Choreographer.FrameCallback { override fun doFrame(t: Long) { if (last != 0L) frames += (t - last) / 1_000_000; last = t; if (on) android.view.Choreographer.getInstance().postFrameCallback(this) } }
+                android.view.Choreographer.getInstance().postFrameCallback(watch)
+                val waits = ArrayList<Long>(); var held = 0L
+                repeat(n) {
+                    val at = System.nanoTime(); Music.next(); held = maxOf(held, (System.nanoTime() - at) / 1_000_000)
+                    var there = -1L
+                    while (System.nanoTime() - at < gap * 1_000_000L) { if (there < 0 && org.omarchy.music.ui.SongLook.ready(Music.current())) there = (System.nanoTime() - at) / 1_000_000; kotlinx.coroutines.delay(4) }
+                    waits += there
+                }
+                val landed = System.nanoTime(); while (!org.omarchy.music.ui.SongLook.ready(Music.current()) && System.nanoTime() - landed < 10_000_000_000L) kotlinx.coroutines.delay(4)
+                val end = (System.nanoTime() - landed) / 1_000_000; on = false
+                say(c, "skips\t$n skips $gap ms apart: cover there at once ${waits.count { it in 0..20 }}, later ${waits.count { it > 20 }} (longest ${waits.max()} ms), not before the next skip ${waits.count { it < 0 }}; the last one's $end ms after; " +
+                    "pictures of the screen ${frames.size}, over 50 ms ${frames.count { it > 50 }}, over 100 ms ${frames.count { it > 100 }}, longest ${frames.maxOrNull()} ms; Next itself at most $held ms; each: $waits")
+            }
             low == "status" -> say(c, levels() + "\t" + (Music.current()?.title ?: "") + "\t" + Music.local.files.size + " songs")
             // "play A red cover": that song of the phone's, by its album's name
             low.startsWith("play ") -> {
