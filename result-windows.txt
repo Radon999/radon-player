@@ -1,24 +1,24 @@
-commit d6288c393f42d505e4c3d765b69e7997992df6a8 · run 52674946279 · Wed Dec 30 04:32:36 UTC 2026
-PC TESTS ON WINDOWS: 85 suites, tests 333, failed 2
-THE DJ'S VOICE ON WINDOWS: POCKET VOICE: first line 2.2 s of speech in 2.4 s (with loading the voice); then 4.4 s of speech in 1.5 s (2.9x real time)
+commit 6ae9f342ac4fc5ca2644e81ca2fb7ce9fdf75efe · run 52678385522 · Wed Dec 30 05:11:04 UTC 2026
+PC TESTS ON WINDOWS: 87 suites, tests 337, failed 2
+THE DJ'S VOICE ON WINDOWS: POCKET VOICE: first line 2.0 s of speech in 2.6 s (with loading the voice); then 4.7 s of speech in 1.5 s (3.1x real time)
 WINDOWS INSTALLER: Radon Player-9.2.0.msi, 106M
 WINDOWS ICON: taken from Radon Player.exe (windows-icon.png)
 --- errors
-org.omarchy.music.DjLastKindsTest > aRestartDoesntStartTheKindsOver FAILED
-    java.lang.AssertionError: several kinds: [onehit, mix]
+org.omarchy.music.EdgeAndHeadingTest > theNeonFrameRoundTheCoverBumpsWithTheMusic FAILED
+    java.lang.AssertionError: and leaps out: [31, 27, 21, 17, 15, 13, 12, 11, 10, 10, 27, 23, 17, 13, 11, 9, 8, 8, 8, 8]
         at org.junit.Assert.fail(Assert.java:89)
         at org.junit.Assert.assertTrue(Assert.java:42)
-        at org.omarchy.music.DjLastKindsTest.aRestartDoesntStartTheKindsOver(DjLastKindsTest.kt:122)
+        at org.omarchy.music.EdgeAndHeadingTest.theNeonFrameRoundTheCoverBumpsWithTheMusic(EdgeAndHeadingTest.kt:71)
 
-org.omarchy.music.DjLastKindsTest > rediscoverIsWhatYouPlayedALotButNotForThreeMonths STARTED
+org.omarchy.music.EdgeAndHeadingTest > theNeonFrameFollowsTheScreensCorners STARTED
 --
-org.omarchy.music.DjLastKindsTest > theGenresTakeTurns FAILED
-    java.lang.AssertionError: not played a lot lately: You've been deep in pop lately. Here's more of yours.
+org.omarchy.music.SimplisticTest > wrappedInYourLookHasYourEffects FAILED
+    java.lang.AssertionError: in Simplistic mode: none
         at org.junit.Assert.fail(Assert.java:89)
         at org.junit.Assert.assertTrue(Assert.java:42)
-        at org.omarchy.music.DjLastKindsTest.theGenresTakeTurns$lambda$37(DjLastKindsTest.kt:94)
-        at org.omarchy.music.DjLastKindsTest.withPlayed(DjLastKindsTest.kt:24)
-        at org.omarchy.music.DjLastKindsTest.theGenresTakeTurns(DjLastKindsTest.kt:89)
+        at org.omarchy.music.SimplisticTest.wrappedInYourLookHasYourEffects$lambda$14(SimplisticTest.kt:146)
+
+org.omarchy.music.SimplisticTest > yourLookOnACardIsInTheCoversColour STARTED
 --
 > Task :desktop:test FAILED
 
@@ -32,14 +32,14 @@ Execution failed for task ':desktop:test'.
 > Run with --scan to get full insights.
 
 --
-BUILD FAILED in 13m 12s
+BUILD FAILED in 13m 10s
 22 actionable tasks: 22 executed
 --- the end of the log
 org.omarchy.music.YourPlaylistsTest > whatImportingSays STARTED
 
 org.omarchy.music.YourPlaylistsTest > aServicesPlaylistIsCopiedOnceAndImportedAgainOnlyGetsWhatsNew STARTED
 
-333 tests completed, 2 failed
+337 tests completed, 2 failed
 
 > Task :desktop:test FAILED
 
@@ -58,5 +58,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 13m 12s
+BUILD FAILED in 13m 10s
 22 actionable tasks: 22 executed
