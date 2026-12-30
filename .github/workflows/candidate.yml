@@ -26,7 +26,7 @@ jobs:
               r=E.parse(p).getroot(); print('TEST',r.get('name'),r.get('tests'),'failed',r.get('failures'),r.get('errors'))
               for f in r.iter('failure'): print('TEST',(f.get('message') or '')[:400])
           Q
-          for f in desktop/build/shown-queue-history.png desktop/build/shown-queue-history-closed.png desktop/build/shown-radon-history.png; do [ -f $f ] && { convert $f -resize 50% -quality 70 o.jpg 2>/dev/null || python3 -c "import sys"; echo "PIC $(basename $f) $(base64 -w0 o.jpg)"; }; done
+          sudo apt-get install -y imagemagick >/dev/null 2>&1; for f in desktop/build/shown-queue-history.png desktop/build/shown-queue-history-closed.png desktop/build/shown-radon-history.png; do [ -f $f ] && { convert $f -resize 50% -quality 70 o.jpg 2>/dev/null || python3 -c "import sys"; echo "PIC $(basename $f) $(base64 -w0 o.jpg)"; }; done
           exit $r
       - if: always()
         uses: actions/upload-artifact@v4
