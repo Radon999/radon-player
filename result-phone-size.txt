@@ -12,5 +12,9 @@ PHONE READY: paused past its time, the screen off: the music doesn't play (state
 PHONE READY: …then Play on the headphones: the music PLAYS, foreground: true, player notifications: 1, the app: running
 PHONE READY: swiped away while paused: the music doesn't play (state=PAUSED(2)), foreground: true, player notifications: 1, the app: running
 PHONE READY: …then Play on the headphones: the music PLAYS, foreground: true, player notifications: 1, the app: running
-PHONE READY: closed by the system (it was 2405, now: )
-PHONE READY: …then Play on the headphones: the music doesn't play (state=PAUSED(2)), foreground: true, player notifications: 1, the app: running
+PHONE READY: closed by the system, the switch turned on in this very run, 20 seconds ago (it was 2393, now: 2946)
+PHONE READY: …then Play on the headphones: the music PLAYS, foreground: true, player notifications: 1, the app: running
+PHONE READY: closed by the system, the app opened since the switch was turned on, 1 seconds ago (it was 3068, now: )
+PHONE READY: …then Play on the headphones: the music PLAYS, foreground: true, player notifications: 1, the app: running
+PHONE READY: closed by the system, again, 20 seconds ago (it was 3202, now: 3317)
+PHONE READY: …then Play on the headphones: the music PLAYS, foreground: true, player notifications: 1, the app: running
