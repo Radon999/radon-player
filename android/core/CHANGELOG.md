@@ -2,6 +2,12 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 9.2.2: The neon ring stays on the cover, and previews show the visualizers you really have (Android, Windows and Linux)
+
+- **Neon frame around the cover:** the bright line now stays right on the cover however loud the song is. Its soft glow swells out with the music and settles back, and never comes away from the line.
+- **Fixed: previews showed a visualizer that isn't on.** With a visualizer around the cover, the previews in Personalization drew the middle one picked before it (Vinyl, for one). They now show exactly what Now playing shows, with the bottom visualizer too, and their cover has your layout's shape.
+- **Visualizer tab and Visualizer widget:** Same as Now playing had the same fault. There is no cover there to go around, so with a visualizer around the cover they show your bottom one, or the Visualizer tab's own style if there is none.
+
 ## 9.2.1: Lyrics cards that move smoothly with the beat, sizes in your presets, and the DJ's genres take turns (Android, Windows and Linux)
 
 - **Lyrics cards move smoothly:** the bottom visualizer on a card saved with its sound was choppy and a little ahead of the music. The video now has 60 pictures a second, its bars move as they do on Now playing, and they land on the beat. The files are somewhat bigger.
