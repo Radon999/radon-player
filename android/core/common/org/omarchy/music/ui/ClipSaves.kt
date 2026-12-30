@@ -71,7 +71,7 @@ object ClipSaves {
                         // how far it is: by the pictures drawn (each is drawn once, in order)
                         val n = kotlin.math.ceil((end - start) * f.fps).toInt().coerceAtLeast(1)
                         var last = -1
-                        ClipFrames(f.w, f.h, f.fps) { i ->
+                        ClipFrames(f.w, f.h, f.fps, f.bits) { i ->
                             val pct = (i * 100 / n).coerceIn(0, 99)
                             if (pct != last) { last = pct; Music.scope.launch { now = title to pct / 100f; keep() } }
                             f.frame(i)

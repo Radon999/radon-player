@@ -479,7 +479,7 @@ fun navBarBottom(): androidx.compose.ui.unit.Dp {
 fun makeClip(card: ImageBitmap, bar: org.omarchy.music.ClipRules.Bar?, source: String, startSecs: Double, secs: Double, name: String, frames: ClipFrames? = null): java.io.File {
     val dir = java.io.File(Music.ctx.cacheDir, "shared").apply { mkdirs(); listFiles()?.forEach { it.delete() } }   // only the latest one is kept
     val out = java.io.File(dir, "$name.mp4")
-    if (frames != null) org.omarchy.music.ClipMaker.makeMoving(frames.w, frames.h, frames.fps, { plainBitmap(frames.frame(it)) }, source, startSecs, secs, out)
+    if (frames != null) org.omarchy.music.ClipMaker.makeMoving(frames.w, frames.h, frames.fps, frames.bits, { plainBitmap(frames.frame(it)) }, source, startSecs, secs, out)
     else org.omarchy.music.ClipMaker.make(plainBitmap(card), bar, source, startSecs, secs, out)
     return out
 }

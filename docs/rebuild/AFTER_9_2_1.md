@@ -1,6 +1,6 @@
 # What goes into 9.2.2 (on the branch claude/speaker-dac)
 
-The owner's go-ahead (30 Dec 2026): release it if hands-free through the DAC works; if 9.2.2 then has no issues, the deep code clean is next.
+The owner's go-ahead (30 Dec 2026): release it if hands-free through the DAC works ("flawlessly", the same day); if 9.2.2 then has no issues, the deep code clean is next.
 
 - **Confirmed by the owner in 9.2.1 (30 Dec 2026):** the Neon frame effect round the screen ("looks really good. I love it"); changing
   sizes no longer stops the visualizer ("did not bug it out this time. Everything worked correctly"); "Your queues" is whole; the previews have the song's colours and your effects.
@@ -12,3 +12,7 @@ The owner's go-ahead (30 Dec 2026): release it if hands-free through the DAC wor
   and the previews drew. `Vis.onNow()` says what Now playing shows; the look and effects previews, the Colours menu's, the Visualizer tab's "Same as Now
   playing" and the PC's Visualizer widget all ask it. The last two have no cover to go round, so they show the one along the bottom (none: the Visualizer
   tab's own). The previews' cover has the layout's shape (a circle, square…), and the one along the bottom shows with it.
+- **Card videos on Facebook ("still a little choppy", smooth when the file is played):** it is said to show 30 pictures a second at most (guides by others; no
+  page of Meta's was found, and nobody has measured it here), and leaves out half of 60. `ClipRules.SHARED_FPS`: one made for it has 30, each two of the sixty
+  blended, the sound's levels spread (`Spectrum.spread`). Measured on a made-up beat: the biggest leaps 0.25 of the height, 0.27 at 60, 0.45 with half left out.
+  The phone's pictures are now all the same time apart (the first stood 45 ms longer). **To confirm: how it looks on Facebook itself.**

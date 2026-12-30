@@ -36,13 +36,13 @@ object GalleryHook {
             // "hub": how the visualizer's listening stands; "size 125": Size of everything set to that, as its menu does
             low == "hub" -> say(c, levels() + "\t" + org.omarchy.music.ui.SpectrumHub.state())
             low.startsWith("size ") -> { Prefs.setText(UiSizeRules.PREF, ask.drop(5).trim()); say(c, "size\t" + ask.drop(5).trim()); org.omarchy.music.ui.uiSizeChanged() }
-            // "clip 10": the first 10 seconds of the song playing as a lyrics card with the visualizer, made as Save makes it
+            // "clip 10" (or "clip 10 shared": as made for Facebook): the first 10 seconds of the song playing as a lyrics card with the visualizer, made as Save makes it
             // (radon-clip.mp4, for ci/clip-beat.py); answered when it is made, with how long that took
             low.startsWith("clip ") -> Music.scope.launch(kotlinx.coroutines.Dispatchers.IO) {
                 runCatching {
-                    val t = Music.current() ?: error("nothing playing"); val secs = ask.drop(5).trim().toDouble(); val src = org.omarchy.music.ui.SongClips.source(t); val words = listOf("Made-up words")
+                    val t = Music.current() ?: error("nothing playing"); val them = "shared" in low; val secs = ask.drop(5).substringBefore(" shared").trim().toDouble(); val src = org.omarchy.music.ui.SongClips.source(t); val words = listOf("Made-up words")
                     val began = System.currentTimeMillis()
-                    val f = org.omarchy.music.ui.movingCard(null, secs, { fps -> org.omarchy.music.ui.clipLevels(src, 0.0, secs, fps) }) { l -> org.omarchy.music.ui.lyricsCard(words, t, null, true, l, visualizer = true) } ?: error("nothing moves on it")
+                    val f = org.omarchy.music.ui.movingCard(null, secs, { fps -> org.omarchy.music.ui.clipLevels(src, 0.0, secs, fps) }, them) { l -> org.omarchy.music.ui.lyricsCard(words, t, null, true, l, visualizer = true) } ?: error("nothing moves on it")
                     val drawn = System.currentTimeMillis(); for (i in 0 until 60) f.frame(i); val each = (System.currentTimeMillis() - drawn) / 60.0
                     val mp4 = org.omarchy.music.ui.makeClip(org.omarchy.music.ui.lyricsCard(words, t, null, true), null, src, 0.0, secs, "beat", f)
                     val took = System.currentTimeMillis() - began - (each * 60).toLong()

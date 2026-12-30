@@ -40,6 +40,20 @@ class CardVideoBeatTest {
             println("CARD VIDEO: the bars after the beat, ms: ${apart.map { it.toInt() }}")
             assertTrue("with the beat: ${apart.map { it.toInt() }} ms", abs(apart.average()) < 30 && apart.all { abs(it) < 45 })
             assertTrue("and no later at the end than at the start", abs(apart.takeLast(3).average() - apart.take(3).average()) < 15)
+            // Made for Facebook (9.2.2): 30 a second, on the beat too, and no bigger jumps than its sixty with half left out, as they do
+            val g = movingCard(null, secs, { fps -> clipLevels(wav.path, start, secs, fps) }, shared = true) { l -> lyricsCard(listOf("Made-up words"), song, null, false, l, visualizer = true) }!!
+            assertEquals(30, g.fps)
+            val them = makeClip(lyricsCard(listOf("Made-up words"), song, null, false), null, wav.path, start, secs, "beat test shared", g)
+            val times = String(read("ffmpeg", "-nostdin", "-v", "error", "-i", them.path, "-an", "-f", "framecrc", "-")).lines().filter { it.isNotBlank() && !it.startsWith("#") }.map { it.split(",")[2].trim().toLong() }
+            assertTrue("240 pictures, evenly apart: ${times.size}", abs(times.size - 240) <= 1 && times.zipWithNext { a, b -> b - a }.distinct().size == 1)
+            val pics2 = read("ffmpeg", "-nostdin", "-v", "error", "-i", them.path, "-vf", "scale=$w:$h", "-pix_fmt", "gray", "-f", "rawvideo", "-"); val n2 = pics2.size / (w * h)
+            val foot2 = FloatArray(n2) { i -> var s = 0L; for (y in h * 3 / 4 until h) for (x in 0 until w) s += pics2[(i * h + y) * w + x].toInt() and 0xFF; s.toFloat() }
+            val apart2 = (2..13).map { 0.5 * it - 0.25 }.map { b -> (rise(foot2, 30.0, b) - rise(loud, 500.0, b)) * 1000 }
+            fun most(x: List<Float>) = x.zipWithNext { a, b -> abs(b - a) }.sorted().takeLast(12).average()
+            val dropped = most(foot.filterIndexed { i, _ -> i % 2 == 0 }); val blended = most(foot2.toList())
+            println("CARD VIDEO FOR FACEBOOK: after the beat, ms: ${apart2.map { it.toInt() }}; the biggest jumps $blended, with half left out $dropped, ${them.length() / 1024} KB")
+            assertTrue("with the beat: ${apart2.map { it.toInt() }} ms", abs(apart2.average()) < 35 && apart2.all { abs(it) < 60 })
+            assertTrue("smoother: $blended and $dropped", blended < dropped)
         } finally { Prefs.setText(Vis.NOW, now); Prefs.set(Vis.NOW_DUAL, dual); dir.deleteRecursively() }
     }
 }

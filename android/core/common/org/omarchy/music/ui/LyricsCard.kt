@@ -328,6 +328,8 @@ fun LyricsCardDialog(ui: Ui, t: Track, got: Lyrics.Got) {
     var movingOn by remember { mutableStateOf(org.omarchy.music.Prefs.on(ClipRules.CARD_MOVING, true)) }
     // The bottom visualizer on the card (30 Dec 2026, the owner's)
     var visOn by remember { mutableStateOf(org.omarchy.music.Prefs.on(ClipRules.CARD_VIS)) }
+    // Made for Facebook and Instagram (9.2.2): whatever is saved or shared from here; their own buttons always do it
+    var forShare by remember { mutableStateOf(org.omarchy.music.Prefs.on(ClipRules.CARD_SHARED)) }
     // The timed lyrics: the ones that came with the lyrics shown, else looked up when the sound is ticked (a song whose
     // words are in its file is shown those, with no times)
     var found by remember(got) { mutableStateOf<String?>(null) }
@@ -443,6 +445,11 @@ fun LyricsCardDialog(ui: Ui, t: Track, got: Lyrics.Got) {
                         else "The bottom visualizer, as Now playing (or the preset or scene picked as the style) has it: see-through where it is behind the lyrics. With the song's sound and Moving effects it moves to the song",
                         style = T.sub.copy(color = if (visHere) C.muted else C.accent), modifier = Modifier.weight(1f))
                 }
+                if (visOn && visHere && sound && movingOn) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(forShare, { forShare = it; org.omarchy.music.Prefs.set(ClipRules.CARD_SHARED, it) }, colors = box)
+                    Text("Made for Facebook and Instagram: they show fewer pictures a second than this video has, which makes the bars choppy there. Tick this for a video with as many as they show, blended so the bars still flow" +
+                        (if (onPhone) ". The Facebook and Instagram buttons always make it so: tick it for a video you save and post yourself" else ", when you save one to post there"), style = T.sub.copy(color = C.muted), modifier = Modifier.weight(1f))
+                }
                 }
                 if (sound) {
                     val sliders = SliderDefaults.colors(thumbColor = C.accent, activeTrackColor = C.accent, inactiveTrackColor = C.fg.copy(alpha = 0.15f))
@@ -484,23 +491,24 @@ fun LyricsCardDialog(ui: Ui, t: Track, got: Lyrics.Got) {
                 // With the song's sound: the card made a video first (the lines ticked say where it starts and ends)
                 // (8.3) the one made is kept by what you chose (lines, style, start and end), not by the picture, which is drawn
                 // again whenever the app's colours move: Save then Share (or the other way) made the clip twice
-                val clip: ((java.io.File) -> Unit) -> Unit = { then -> make(listOf(lines.toList(), t.id, styleKey, movingOn, range.first, range.second, under, visOn), bmp, null, { src -> if (movingOn) movingCard(null, range.second - range.first, { fps -> clipLevels(src, range.first, range.second - range.first, fps) }) { l -> lyricsCard(lines.toList(), t, LyricsCards.of(styleKey), styleKey == LyricsCards.NOW, l, under, visOn) } else null }, { SongClips.source(t) }, range.first, range.second, clipName, then) }
+                // (made for them or not: another video, so another key. One without the visualizer is the same either way)
+                val clip: (Boolean, (java.io.File) -> Unit) -> Unit = { them, then -> val sh = them && visOn && movingOn; make(listOf(lines.toList(), t.id, styleKey, movingOn, range.first, range.second, under, visOn, sh), bmp, null, { src -> if (movingOn) movingCard(null, range.second - range.first, { fps -> clipLevels(src, range.first, range.second - range.first, fps) }, sh) { l -> lyricsCard(lines.toList(), t, LyricsCards.of(styleKey), styleKey == LyricsCards.NOW, l, under, visOn) } else null }, { SongClips.source(t) }, range.first, range.second, clipName, then) }
                 if (onPhone) Row {
-                    TextButton({ if (sound) clip { f -> if (!shareClip(f, clipName, "com.instagram.android")) Music.toast("Instagram isn't on this $DEVICE") }
+                    TextButton({ if (sound) clip(true) { f -> if (!shareClip(f, clipName, "com.instagram.android")) Music.toast("Instagram isn't on this $DEVICE") }
                         else if (!sharePicture(bmp, "${t.title} lyrics", "com.instagram.android")) Music.toast("Instagram isn't on this $DEVICE") }, enabled = !busy) {
                         Text("Instagram", color = C.accent) }
-                    TextButton({ if (sound) clip { f -> if (!shareClip(f, clipName, "com.facebook.katana")) Music.toast("Facebook isn't on this $DEVICE") }
+                    TextButton({ if (sound) clip(true) { f -> if (!shareClip(f, clipName, "com.facebook.katana")) Music.toast("Facebook isn't on this $DEVICE") }
                         else if (!sharePicture(bmp, "${t.title} lyrics", "com.facebook.katana")) Music.toast("Facebook isn't on this $DEVICE") }, enabled = !busy) {
                         Text("Facebook", color = C.accent) }
                 }
                 Row {
                     // (8.4.40, the owner's) with sound: saved in the background, so the box (and the app) can be closed meanwhile
-                    TextButton({ if (sound) { val ls = lines.toList(); val sk = styleKey; val mv = movingOn; val (a, b) = range; val en = under; val vz = visOn
-                            ClipSaves.save("${t.title} lyrics card", listOf(ls, t.id, sk, mv, a, b, en, vz), bmp, null, { src -> if (mv) movingCard(null, b - a, { fps -> clipLevels(src, a, b - a, fps) }) { l -> lyricsCard(ls, t, LyricsCards.of(sk), sk == LyricsCards.NOW, l, en, vz) } else null },
+                    TextButton({ if (sound) { val ls = lines.toList(); val sk = styleKey; val mv = movingOn; val (a, b) = range; val en = under; val vz = visOn; val sh = forShare && vz && mv
+                            ClipSaves.save("${t.title} lyrics card", listOf(ls, t.id, sk, mv, a, b, en, vz, sh), bmp, null, { src -> if (mv) movingCard(null, b - a, { fps -> clipLevels(src, a, b - a, fps) }, sh) { l -> lyricsCard(ls, t, LyricsCards.of(sk), sk == LyricsCards.NOW, l, en, vz) } else null },
                                 { SongClips.source(t) }, a, b, clipName) }
                         else Music.toast(if (savePicture(bmp, "${t.title} lyrics")) savedPictureNote() else "Couldn't save it") }, enabled = !busy) {
                         Text("Save", color = C.muted) }
-                    TextButton({ if (sound) clip { f -> if (!shareClip(f, clipName, null)) Music.toast("Couldn't share it") }
+                    TextButton({ if (sound) clip(forShare) { f -> if (!shareClip(f, clipName, null)) Music.toast("Couldn't share it") }
                         else { sharePicture(bmp, "${t.title} lyrics", null) } }, enabled = !busy) { Text(if (onPhone) "Messages & more…" else SHARE_PICTURE, color = C.accent) }
                 }
             }

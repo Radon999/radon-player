@@ -51,10 +51,13 @@ ffmpeg -nostdin -loglevel error -y -f lavfi -i "aevalsrc='0.8*sin(2*PI*90*t)*exp
   -c:a flac -c:v copy -disposition:v attached_pic -metadata title="A beat" -metadata artist="Nobody" -metadata album="Radon beat" "$T/beat.flac"
 adb push "$T/beat.flac" /sdcard/Music/Radon/ >/dev/null 2>&1; adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null 2>&1
 ask "fx " >/dev/null; ask "vis bars" >/dev/null; play "Radon beat"; sleep 3
-adb shell rm -f $F1 $F2; adb shell "am broadcast -a org.omarchy.music.GALLERY -p $PKG --es do 'clip 20'" >/dev/null 2>&1
-r=""; for i in $(seq 1 150); do r=$(adb shell "cat $F1 2>/dev/null || cat $F2 2>/dev/null" | tr -d '\r'); [ -n "$r" ] && break; sleep 2; done
-say "CARD VIDEO: ${r:-no answer}"
-adb pull /sdcard/Android/data/$PKG/files/radon-clip.mp4 "$T/clip.mp4" >/dev/null 2>&1
-[ -s "$T/clip.mp4" ] && { python3 "$(dirname "$0")/clip-beat.py" "$T/clip.mp4" 2>&1 | while read -r l; do say "CARD VIDEO: $l"; done
-  ffmpeg -nostdin -loglevel error -y -ss 4.95 -i "$T/clip.mp4" -frames:v 9 -vf "scale=240:-2,tile=9x1" "$g/9-card.jpg"; }
+card() { # $1: what to ask for, $2: its name here
+  adb shell rm -f $F1 $F2; adb shell "am broadcast -a org.omarchy.music.GALLERY -p $PKG --es do '$1'" >/dev/null 2>&1
+  r=""; for i in $(seq 1 150); do r=$(adb shell "cat $F1 2>/dev/null || cat $F2 2>/dev/null" | tr -d '\r'); [ -n "$r" ] && break; sleep 2; done
+  say "$2: ${r:-no answer}"; rm -f "$T/clip.mp4"
+  adb pull /sdcard/Android/data/$PKG/files/radon-clip.mp4 "$T/clip.mp4" >/dev/null 2>&1
+  [ -s "$T/clip.mp4" ] && { python3 "$(dirname "$0")/clip-beat.py" "$T/clip.mp4" 2>&1 | while read -r l; do say "$2: $l"; done
+    ffmpeg -nostdin -loglevel error -y -ss 4.95 -i "$T/clip.mp4" -frames:v 9 -vf "scale=240:-2,tile=9x1" "$g/$3.jpg"; }; }
+card "clip 20" "CARD VIDEO" 9-card
+card "clip 20 shared" "CARD VIDEO FOR FACEBOOK" 9-card-shared
 adb logcat -d | grep -iE "visualizer|AudioEffect|EffectModule|AudioFlinger.*effect|AndroidRuntime" | tail -60 | cut -c1-220

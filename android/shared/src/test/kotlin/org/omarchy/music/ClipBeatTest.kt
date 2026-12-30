@@ -22,9 +22,9 @@ class ClipBeatTest {
         for (b in 0..31) { val at = (b * 0.25 * rate).toInt(); for (k in 0 until rate / 12) if (at + k < x.size) x[at + k] += (0.15 * exp(-k / (0.02 * rate)) * rnd.nextGaussian()).toFloat() }
     }
     /** The bars at each picture. */
-    private fun bars(fps: Int): List<FloatArray> {
+    private fun bars(fps: Int, first: (List<FloatArray>) -> List<FloatArray> = { it }): List<FloatArray> {
         val steps = 60 / fps; val now = FloatArray(Spectrum.BANDS); val up = 1 - 0.3f; val down = 1 - 0.7f
-        return Spectrum.levels(sound.size, rate, fps, secs) { sound[it] }.map { want ->
+        return first(Spectrum.levels(sound.size, rate, fps, secs) { sound[it] }).map { want ->
             repeat(steps) { for (b in now.indices) now[b] += (want[b] - now[b]) * (if (want[b] > now[b]) up else down) }; now.copyOf() }
     }
 
@@ -46,5 +46,24 @@ class ClipBeatTest {
                 (from + part.indexOfFirst { it > half }) / fps.toDouble() - b }
             assertTrue("$fps a second: ${late.map { (it * 1000).toInt() }} ms", abs(late.average()) < 0.02 && late.all { abs(it) < 0.036 })
         }
+    }
+
+    /** (9.2.2: "when I share it to Facebook, it's still a little choppy") Half the pictures left out, and each two of the sixty blended. */
+    @Test fun oneMadeForFacebookGoesLessFarBetweenPictures() {
+        fun leap(x: List<FloatArray>) = (1 until x.size).map { i -> x[i].indices.maxOf { abs(x[i][it] - x[i - 1][it]) } }.sorted().let { it[it.size * 98 / 100] }
+        fun half(x: List<FloatArray>) = x.chunked(2).map { (a, b) -> FloatArray(a.size) { (a[it] + b[it]) / 2 } }
+        val whole = bars(60); val made = half(bars(60) { Spectrum.spread(it) }); assertEquals(240, made.size)
+        val left = (0..1).map { ph -> leap(whole.filterIndexed { i, _ -> i % 2 == ph }) }.average()
+        assertTrue("its biggest leaps ${leap(made)}, with half left out $left, at 60 ${leap(whole)}", leap(made) < left * 0.65 && leap(made) < leap(whole) * 1.1)
+        // still tall, and still on the beat
+        fun low(x: List<FloatArray>) = x.map { (it[0] + it[1] + it[2] + it[3]) / 4 }
+        fun tall(x: List<Float>, fps: Int) = beats.map { b -> x.subList(((b - 0.1) * fps).toInt(), ((b + 0.2) * fps).toInt()).let { it.max() - it.min() } }.average()
+        assertTrue("${tall(low(made), 30)} of ${tall(low(whole), 60)}", tall(low(made), 30) > tall(low(whole), 60) * 0.85)
+        val v = low(made); val late = beats.map { b -> val from = ((b - 0.1) * 30).toInt(); val part = v.subList(from, from + 7); val mid = (part.min() + part.max()) / 2; (from + part.indexOfFirst { it > mid }) / 30.0 - b }
+        assertTrue("${late.map { (it * 1000).toInt() }} ms", abs(late.average()) < 0.02)
+    }
+    @Test fun aVideoWhoseSoundComesLateHasItsBarsAsLate() {
+        val late = 0.05; fun at(l: Double) = Spectrum.levels(sound.size, rate, 60, secs, l) { sound[it] }
+        val a = at(0.0); val b = at(late); for (i in 30 until 400) for (k in 0 until Spectrum.BANDS) assertEquals(a[i][k], b[i + 3][k], 0.001f)
     }
 }

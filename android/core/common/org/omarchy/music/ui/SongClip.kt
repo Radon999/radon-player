@@ -310,7 +310,7 @@ fun MovingEffectsBox(on: Boolean, set: (Boolean) -> Unit) {
 
 /** A clip's pictures, one after another: [frame] draws the picture at a place (0, 1, 2…) and hands back the same
  *  bitmap each time (w × h, the video's size), drawn anew. */
-class ClipFrames(val w: Int, val h: Int, val fps: Int, val frame: (Int) -> ImageBitmap)
+class ClipFrames(val w: Int, val h: Int, val fps: Int, val bits: Int = ClipRules.bits(fps, false), val frame: (Int) -> ImageBitmap)
 
 /** The pictures of a clip whose card's effects move as they do in the app (snow falling, rain, lights drifting): the
  *  card's background, its effects at each moment, then the rest of the card over them, and the seek bar filled to where
@@ -318,14 +318,16 @@ class ClipFrames(val w: Int, val h: Int, val fps: Int, val frame: (Int) -> Image
  *  However long the clip is (a whole song): each picture is drawn as it is asked for, none are kept. draw: the card, a layer at a time. */
 fun movingCard(bar: ClipRules.Bar?, secs: Double,
                /** what the song sounds like at each picture (so many a second), for the card's visualizer; asked only when it has one */
-               heard: (Int) -> List<FloatArray>? = { null }, draw: (CardLayer) -> ImageBitmap): ClipFrames? {
+               heard: (Int) -> List<FloatArray>? = { null },
+               /** made for Facebook or Instagram ([ClipRules.SHARED_FPS]): only one with the visualizer differs */
+               shared: Boolean = false, draw: (CardLayer) -> ImageBitmap): ClipFrames? {
     val back = CardLayer(false); val bg = draw(back)
     val vis = back.vis
     if (vis == null && !LookFx.moves(back.fx)) return null
     val panel = if (vis != null) draw(CardLayer(true, words = false)) else null
     val front = CardLayer(true, words = if (vis != null) true else null); val fg = draw(front)
     val fps = ClipRules.movingFps(vis != null)
-    val state = if (vis != null) CardVis.moving(runCatching { heard(fps) }.getOrNull()?.takeIf { it.isNotEmpty() }, fps) else null
+    val state = if (vis != null) CardVis.moving(runCatching { heard(fps) }.getOrNull()?.takeIf { it.isNotEmpty() }?.let { if (shared) org.omarchy.music.Spectrum.spread(it) else it }, fps) else null
     val w = ClipRules.WIDTH; val h = ClipRules.height(bg.width, bg.height)
     val out = ImageBitmap(w, h, androidx.compose.ui.graphics.ImageBitmapConfig.Argb8888)
     val canvas = androidx.compose.ui.graphics.Canvas(out)
@@ -348,7 +350,7 @@ fun movingCard(bar: ClipRules.Bar?, secs: Double,
     val over = still(null, fg)
     val plain = androidx.compose.ui.graphics.Paint()
     fun scaled(part: androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit) { canvas.save(); canvas.scale(s, s); scope.draw(density, ltr, canvas, size, part); canvas.restore() }
-    return ClipFrames(w, h, fps) { i ->
+    fun paint(i: Int): ImageBitmap {
         // (3 seconds in, where the still card's effects stand: the clip starts as the card you saw)
         val t = 3f + i.toFloat() / fps
         scaled { drawRect(back.bg) }   // (the picture before is under this one: nothing of it may show through)
@@ -359,6 +361,12 @@ fun movingCard(bar: ClipRules.Bar?, secs: Double,
         canvas.drawImage(over, Offset.Zero, plain)
         if (bar != null && accentBar != null) scaled { drawRect(accentBar, Offset(bar.x.toFloat(), bar.y.toFloat()),
             Size(ClipRules.filled((i + 1).toDouble() / fps, secs, bar.w).toFloat(), bar.h.toFloat())) }
-        out
+        return out
     }
+    if (vis == null || !shared) return ClipFrames(w, h, fps) { paint(it) }
+    val mix = ImageBitmap(w, h, androidx.compose.ui.graphics.ImageBitmapConfig.Argb8888); val onto = androidx.compose.ui.graphics.Canvas(mix)
+    val half = androidx.compose.ui.graphics.Paint().apply { alpha = 0.5f }
+    return ClipFrames(w, h, ClipRules.SHARED_FPS, ClipRules.bits(ClipRules.SHARED_FPS, true)) { i ->
+        onto.drawImage(paint(2 * i), Offset.Zero, plain); onto.drawImage(paint(2 * i + 1), Offset.Zero, half)
+        mix }
 }

@@ -44,10 +44,10 @@ object ClipMaker {
 
     /** (blocking) A clip whose pictures are drawn one by one (the card's effects moving): [frame] gives the picture at
      *  a place (w × h, drawn anew each time), [fps] a second. Throws, with why in words. */
-    fun makeMoving(w: Int, h: Int, fps: Int, frame: (Int) -> Bitmap, source: String, startSecs: Double, secs: Double, out: File) {
+    fun makeMoving(w: Int, h: Int, fps: Int, bits: Int, frame: (Int) -> Bitmap, source: String, startSecs: Double, secs: Double, out: File) {
         val pcm = decode(source, startSecs, secs)
         val audio = encodeAudio(pcm.first, pcm.second, pcm.third)
-        val video = encodeMoving(w, h, fps, frame, secs, soundLate)
+        val video = encodeMoving(w, h, fps, bits, frame, secs)
         write(video, audio, out)
     }
 
@@ -56,7 +56,7 @@ object ClipMaker {
         val (pcm, rate, ch) = decode(source, startSecs, secs)
         val n = pcm.size / ch
         if (n < rate / 10) return null
-        return Spectrum.levels(n, rate, fps, secs) { i -> if (ch < 2) pcm[i] / 32768f else (pcm[i * ch] + pcm[i * ch + 1]) / 65536f }
+        return Spectrum.levels(n, rate, fps, secs, soundLate / 1_000_000.0) { i -> if (ch < 2) pcm[i] / 32768f else (pcm[i * ch] + pcm[i * ch + 1]) / 65536f }
     }
 
     private fun write(video: Coded, audio: Coded, out: File) {
@@ -78,15 +78,16 @@ object ClipMaker {
     }
 
     /** Pictures that each differ, as video: every one is turned into the video's own kind of picture (brightness and
-     *  two colour planes) and handed to the coder. One is drawn while the one before it is turned and coded. late: how
-     *  long after its place the sound is heard in the finished clip ([soundLate]), so the pictures wait that long too. */
-    private fun encodeMoving(w: Int, h: Int, fps: Int, frame: (Int) -> Bitmap, secs: Double, late: Long): Coded {
+     *  two colour planes) and handed to the coder. One is drawn while the one before it is turned and coded. They are
+     *  all the same time apart, the first too (9.2.2: they waited for the sound ([soundLate]) and the first stood longer, an uneven
+     *  video to one that makes it over; now what the visualizer hears is that much later instead, in [levels]). */
+    private fun encodeMoving(w: Int, h: Int, fps: Int, bits: Int, frame: (Int) -> Bitmap, secs: Double): Coded {
         val cw = w / 2; val chh = h / 2
         val px = Array(2) { IntArray(w * h) }
         val y = ByteArray(w * h); val u = ByteArray(cw * chh); val v = ByteArray(cw * chh)
         fun asked(rate: Int) = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, w, h).apply {
             setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible)
-            setInteger(MediaFormat.KEY_BIT_RATE, if (fps > 30) 5_000_000 else 3_500_000)
+            setInteger(MediaFormat.KEY_BIT_RATE, bits)
             setInteger(MediaFormat.KEY_FRAME_RATE, rate)
             setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
             setInteger(MediaFormat.KEY_PRIORITY, 1)   // not made as it is watched: no picture need be left out to keep up
@@ -105,7 +106,7 @@ object ClipMaker {
             val frames = (secs * fps).toInt().coerceAtLeast(1)
             val out = ArrayList<Sample>(); val info = MediaCodec.BufferInfo()
             var format: MediaFormat? = null; var done = false
-            val time: (Int) -> Long = { if (it == 0) 0L else it * 1_000_000L / fps + late }
+            val time: (Int) -> Long = { it * 1_000_000L / fps }
             fun turn(p: IntArray, from: Int, to: Int) {
                 var at = from * w
                 for (j in from until to) {
