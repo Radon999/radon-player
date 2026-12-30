@@ -199,6 +199,10 @@
                 <action android:name="android.media.browse.MediaBrowserService" />
             </intent-filter>
         </service>
+        <!-- (9.2.4) A headphone button with the app closed: switched on only with "Always show the player notification" -->
+        <receiver android:name=".HeadsetStart" android:exported="true" android:enabled="false">
+            <intent-filter><action android:name="android.intent.action.MEDIA_BUTTON" /></intent-filter>
+        </receiver>
         <!-- (8.4) Answering the DJ by voice with another app in front (a map): the microphone, only after the DJ asks something -->
         <service
             android:name="org.omarchy.music.DjMicService"

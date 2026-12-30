@@ -104,6 +104,8 @@ object Prefs {
     const val LOCK_SCREEN = "lock_screen_player"
     /** The phone: Keep playing, no other app taking the sound pauses the music, only a call (KeepPlayingRules). On at first. */
     const val KEEP_PLAYING = "keep_playing"
+    /** The phone: Always show the player notification, paused for however long (KeepReadyRules). Off at first. */
+    const val KEEP_READY = "keep_player_ready"
     /** Pause on these devices: the outputs the music pauses for (PauseOnRules.join); this device's own, never synced. */
     const val PAUSE_ON = "pause_on_devices"
     /** On (as it always was): Shuffle beside Repeat in the notification and on the lock screen; off: Download in its place. */

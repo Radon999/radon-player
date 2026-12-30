@@ -34,6 +34,7 @@ object SettingSwitches {
         pref(Prefs.QUEUE_MOVE, "Move, don't duplicate", "Playback"),
         pref(Prefs.CONTINUE, "Continue where you left off", "Playback"),
         pref(Prefs.KEEP_PLAYING, "Keep playing", "Playback", default = true, pc = false),
+        pref(Prefs.KEEP_READY, "Always show the player notification", "Playback", pc = false),
         Item("multi_queue", "Multiple queues", "Playback", get = { Music.multiQueue }, set = { Music.setMultiQueue(it) }),
         pref(Prefs.NOTIF_SHUFFLE, "Shuffle button in the notification", "Playback", pc = false, after = { Music.musicVersion++ }),
         Item(WakeRules.BUTTONS_ONLY, "Wake word listening", "DJ", get = { !WakeWord.buttonsOnly }, set = { WakeWord.chooseButtonsOnly(!it) }),

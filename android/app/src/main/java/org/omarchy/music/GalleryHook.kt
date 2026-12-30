@@ -35,6 +35,8 @@ object GalleryHook {
             low == "colours" -> say(c, org.omarchy.music.ui.GalleryShow.colours())
             // "hub": how the visualizer's listening stands; "size 125": Size of everything set to that, as its menu does
             low == "hub" -> say(c, levels() + "\t" + org.omarchy.music.ui.SpectrumHub.state())
+            // "ready on 40": Always show the player notification on or off, and how many seconds paused it lets go after without it (ci/phone-ready.sh)
+            low.startsWith("ready ") -> { val (on, s) = low.drop(6).trim().split(" "); MusicService.keepPaused = s.toLong() * 1000; Prefs.set(Prefs.KEEP_READY, on == "on"); say(c, "ready $on") }
             low.startsWith("size ") -> { Prefs.setText(UiSizeRules.PREF, ask.drop(5).trim()); say(c, "size\t" + ask.drop(5).trim()); org.omarchy.music.ui.uiSizeChanged() }
             // "clip 10" (or "clip 10 shared": as made for Facebook): the first 10 seconds of the song playing as a lyrics card with the visualizer, made as Save makes it
             // (radon-clip.mp4, for ci/clip-beat.py); answered when it is made, with how long that took

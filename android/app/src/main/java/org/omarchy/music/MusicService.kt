@@ -409,6 +409,7 @@ class MusicService : MediaLibraryService() {
             override fun onForegroundServiceStartNotAllowedException() =
                 Crashes.note("Android didn't let the music keep the app in the foreground")
         })
+        HeadsetStart.apply(this)
         val s = MediaLibrarySession.Builder(this, if (Remote.active) remote else local, Car.callback).setSessionActivity(open).build()
         session = s
         val cast = castPlayer()?.let { queueAware(it) }
@@ -421,6 +422,14 @@ class MusicService : MediaLibraryService() {
         // The notification's and lock screen's Repeat and Favorite show how they stand.
         Music.scope.launch {
             snapshotFlow { listOf(Music.repeat, Music.current()?.id, Music.musicVersion, Music.savedVersion, Music.downloads.size, Prefs.on(Prefs.NOTIF_SHUFFLE, true)) }.collect { runCatching { Car.refresh(s) } }
+        }
+        // (9.2.4) Always show the player notification: as it's switched, the notification stays or may go
+        Music.scope.launch {
+            snapshotFlow { Prefs.on(Prefs.KEEP_READY) }.collect {
+                HeadsetStart.apply(this@MusicService)
+                session?.let { s -> val p = s.player
+                    if (isSessionAdded(s)) onUpdateNotification(s, p.playWhenReady && (p.playbackState == Player.STATE_READY || p.playbackState == Player.STATE_BUFFERING)) }
+            }
         }
         Music.player = ExoEngine(exo, this, Music.eqProcessor)
         // Keep playing (Settings › Playback): the sound held by the app, not the player; set again when it's switched
@@ -590,7 +599,7 @@ class MusicService : MediaLibraryService() {
     private var pausedAt = 0L
     private val later = Handler(android.os.Looper.getMainLooper())
 
-    /** The app stays a foreground music player for [KEEP_PAUSED] after a pause (a pause between the DJ's sets, a call,
+    /** The app stays a foreground music player for [keepPaused] after a pause (a pause between the DJ's sets, a call,
      *  you pausing for a moment): Android doesn't let an app in the background become one again (it said
      *  "startForegroundService() not allowed" and the music stopped), so Play from the headphones, the car or the
      *  DJ going on after a pause would fail with the screen off. After that long paused, it lets go as before. */
@@ -602,27 +611,34 @@ class MusicService : MediaLibraryService() {
         if (fromWidget && !startInForegroundRequired) return
         val p = session.player
         val since = android.os.SystemClock.elapsedRealtime() - pausedAt
-        val keep = startInForegroundRequired || (p.mediaItemCount > 0 && !p.playWhenReady && pausedAt > 0 && since < KEEP_PAUSED &&
-            p.playbackState != Player.STATE_IDLE)
+        val always = Prefs.on(Prefs.KEEP_READY)   // (9.2.4) Always show the player notification: never let go
+        val keep = KeepReadyRules.foreground(startInForegroundRequired, p.mediaItemCount > 0 && p.playbackState != Player.STATE_IDLE,
+            p.playWhenReady, if (pausedAt > 0) since else null, always, keepPaused)
         try {
             super.onUpdateNotification(session, keep)
         } catch (e: Exception) {
             Crashes.note("The music's notification couldn't be shown: ${e.message}")
         }
         if (fromWidget) WidgetStart.handedOver(this)
-        if (keep && !startInForegroundRequired) {   // let go once it's been paused that long
+        if (always) later.removeCallbacksAndMessages(null)
+        else if (keep && !startInForegroundRequired) {   // let go once it's been paused that long
             later.removeCallbacksAndMessages(null)
-            later.postDelayed({ this.session?.let { s -> if (!s.player.playWhenReady) onUpdateNotification(s, false) } }, KEEP_PAUSED - since + 1000)
+            later.postDelayed({ this.session?.let { s -> if (!s.player.playWhenReady) onUpdateNotification(s, false) } }, keepPaused - since + 1000)
         }
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         // Swiped away while paused: stop; while playing, the music keeps going.
         val p = session?.player
+        // (9.2.4) Always show the player notification: it stays, and the headphones' Play with it
+        if (p != null && p.mediaItemCount > 0 && Prefs.on(Prefs.KEEP_READY)) return
         if (p == null || !p.playWhenReady || p.mediaItemCount == 0) stopSelf()
     }
 
-    companion object { private const val KEEP_PAUSED = 10 * 60 * 1000L }
+    companion object {
+        /** How long the paused music stays in the foreground without that switch (a test build's checks make it short). */
+        @Volatile var keepPaused = KeepReadyRules.KEEP_PAUSED
+    }
 
     override fun onDestroy() {
         later.removeCallbacksAndMessages(null)
