@@ -349,6 +349,22 @@ The owner can also move them by hand: the red ⓘ › For the creator… (a pass
 4. Release: everyone's "Base app mood examples" goes up by that many; the owner's "Your mood examples" goes to 0 by
    itself (matched by song + `at`).
 
+## The plan once every song has an example (the owner's new order, 30 Dec 2026; replaces the order in the two sections below)
+
+The owner makes an example for every song first, and waits with any test of the new scan until then. When they say they are done:
+
+1. **Find the best way of deciding** (the section "Tuning the scan on the owner's examples"): as many ways as there are of hearing a
+   song and reading its words, each tried on songs whose example it isn't given, every mood. The best one is settled with the owner.
+2. **Then a test build** (`ci/CANDIDATE`, never a release) with that way in it, in which mood examples aren't acknowledged at all: not
+   the song's own, not the base app's, not shown to the AI, no nudges from fixes, nothing read back from the files' own mood tags.
+   It must not write to their files or touch the real app's moods. The owner scans with it themselves, with their own AI key.
+   What was learnt in 1 comes from these same examples, so a song must be judged by a copy that wasn't taught it (ten copies, each
+   taught on nine tenths), or the score flatters the scan. The build says the cost first.
+3. **The owner sends the test build's moods; compare them with the examples in the real app:** each mood, exact / close / wrong, and the
+   songs it got wrong.
+
+Still no reminders about making examples.
+
 ## Plan for testing the AI against the owner's examples (21 Dec 2026, waiting on the owner)
 
 1. The owner makes an example for every song in their library (days of work).

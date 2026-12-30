@@ -120,6 +120,9 @@ class SetRulesTest {
         assertEquals("mostplayed", SetRules.canon("loved"))
         assertEquals("mostplayed", SetRules.canon("favorites"))
         assertEquals(listOf("hour", "loved"), SetRules.kindsToTry(listOf("loved", "hour"), listOf("hour", "mostplayed"), { false }, null, Random(1)))
+        // Few sets played so far: the last one is still behind every kind that hasn't had a turn
+        for (seed in 0 until 200) for (h in listOf(listOf("hour"), listOf("repeat", "hour")))
+            assertEquals("hour", SetRules.kindsToTry(listOf("hour", "repeat", "throwback"), h, { false }, null, Random(seed)).last())
     }
 
     // ---- the part of the day ----

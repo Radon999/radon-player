@@ -102,11 +102,12 @@ object SetRules {
 
     /** The kinds of set to try next, best first: the one played longest ago first (history: the kinds played, oldest
      *  first), so none comes back until every other kind has had its turn. A kind never played yet takes a place at
-     *  random among the rest (new kinds don't all come at once). Kinds that are dead (couldn't make a set lately) after
+     *  random among the rest (new kinds don't all come at once), but never behind the last one played: with few sets played
+     *  so far, that one came twice running. Kinds that are dead (couldn't make a set lately) after
      *  them, and avoid (the kind playing now) last of all. */
     fun kindsToTry(order: List<String>, history: List<String>, dead: (String) -> Boolean, avoid: String?, rng: Random = Random.Default): List<String> {
         val kinds = order.distinct()
-        val rank = kinds.associateWith { k -> history.lastIndexOf(canon(k)).let { if (it >= 0) it.toDouble() else rng.nextDouble(-1.0, history.size.toDouble()) } }
+        val rank = kinds.associateWith { k -> history.lastIndexOf(canon(k)).let { if (it >= 0) it.toDouble() else rng.nextDouble(-1.0, maxOf(0.0, history.size - 1.0)) } }
         val usable = kinds.filter { !dead(it) }
         var tries = usable.shuffled(rng).sortedBy { rank.getValue(it) } + kinds.filter { it !in usable }.sortedBy { rank.getValue(it) }
         if (avoid != null) tries = tries.filter { it != avoid } + tries.filter { it == avoid }

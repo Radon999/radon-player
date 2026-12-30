@@ -75,7 +75,7 @@ class DiscordWebTest {
         DiscordWeb.standIn = ::discord; approved = true
         try {
             Harness.ui { DiscordWeb.signIn() }
-            Harness.until("signed in") { DiscordWeb.client.signedIn && DiscordWeb.ready }
+            Harness.until("signed in") { DiscordWeb.client.signedIn && DiscordWeb.ready && DiscordWeb.step == DiscordWeb.Step.None }   // (all of the sign-in done)
             Harness.ui { DiscordWeb.away("403") }
             assertFalse(DiscordWeb.ready); assertTrue(DiscordWeb.client.signedIn); assertTrue(DiscordWeb.note.contains("through the Discord app"))
             Harness.ui { Discord.refresh() }
