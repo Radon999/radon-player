@@ -486,7 +486,11 @@ So "can you please skip this song for me" is "skip this song".
    "play the album"
 
 • Songs by an artist
-   "(play / put on / give me / I want) [some] (songs / music / tracks / stuff / something) (by / from) <artist>"
+   "(play / put on / give me / I want / hear / let me hear) [some / a / any / another / one more / a few / other / some other] (song(s) / music / track(s) / stuff / something / something else / anything) (by / from) <artist>"
+
+• More of an artist (or of a genre, a mood, a vibe)
+   "[(play / put on / give me / I want / I'd like / let me hear / can I get / can I hear / hear / throw on / play me / add / queue / queue up)] [some / a little / a bit / a lot / even] more [(songs / music / tracks / stuff / hits)] (by / from / of) <artist>"
+   "[(play / put on / give me / I want / I'd like / let me hear / can I get / can I hear / hear / throw on / play me / add / queue / queue up)] [some / a little / a bit / a lot / even] more <artist>"
 
 • More by this song's artist
    "more (from / by) this artist"
@@ -503,6 +507,7 @@ So "can you please skip this song for me" is "skip this song".
    "radio from this [song]"
    "play songs like this [one]"
    "play more songs like this"
+   "play more (like / of) this [one]"
    "similar songs"
    "songs like this"
 
@@ -525,6 +530,7 @@ So "can you please skip this song for me" is "skip this song".
 
 • Anything the DJ picks
    "surprise me"
+   "play [some] more [music / songs]"
    "play anything"
    "play something random"
    "random set"
@@ -791,6 +797,8 @@ So "can you please skip this song for me" is "skip this song".
    "I want more like this"
    "more of this kind"
    "more songs like this one"
+   "more of this"
+   "I want more of this"
 
 • Less like it
    "less like this"
