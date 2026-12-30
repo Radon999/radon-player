@@ -17,6 +17,7 @@ import org.omarchy.music.ui.Vis
 /** (The owner's, 30 Dec 2026) Personalization transfer: the other device is made just like the main one, and can undo it. */
 class PersonalTransferTest {
     @Test fun everyListTheAppKeepsIsInIt() {
+        Harness.ctx
         val R = PersonalSendRules
         assertEquals("everything you can make", MadeSync.KEYS.toSet(), R.MADE)
         for (k in Hidden.KINDS) { assertTrue(k, k in R.KEYS); assertTrue(k, PresetEditRules.HIDDEN + k in R.KEYS) }
@@ -25,6 +26,7 @@ class PersonalTransferTest {
     }
 
     @Test fun theOtherDeviceEndsUpTheSameAndCanUndo() {
+        Harness.ctx
         Harness.ui {
             val start = PersonalSend.mine(); val size = Prefs.num("ui_size", 1f)
             try {
