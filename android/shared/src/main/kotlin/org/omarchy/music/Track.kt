@@ -22,9 +22,13 @@ data class Track(
     val added: Double = 0.0,           // when it came into your music
     val plays: Int = 0,                // Most played: how often
     val dj: Int = 0,                   // the DJ's set it is in (0: none)
+    val handsFree: Boolean = false,    // (9.2.5) put in the queue by a hands-free command
+    val from: String = "",             // (9.2.5) put in the queue by hand: the list it was taken from
 ) {
     /** As a playlist or the play history keeps it: enough to show and play it again. */
-    fun slim() = copy(queued = false, plays = 0, added = 0.0, dj = 0)
+    fun slim() = copy(queued = false, plays = 0, added = 0.0, dj = 0, handsFree = false, from = "")
+    /** This song in o's place in the queue: with the marks o has there. */
+    fun inPlaceOf(o: Track) = copy(queued = o.queued, dj = o.dj, plays = o.plays, handsFree = o.handsFree, from = o.from)
     val isFile get() = source == "file"
 }
 

@@ -187,7 +187,8 @@ object BtRoute {
      *  having stirred lately, the sound output is made anew (a pause and play alone keeps the old one). */
     fun played() {
         BtMic.unstick()   // (whatever the switch: a call link left open mutes the car and the headphones alike)
-        if (!IgnoreBt.on) return
+        // (9.2.5) Car always wins: the car asked for again at once, if the headphones have it
+        if (!IgnoreBt.on) { if (IgnoreBt.carFirst) h.post { BtActive.carFresh(); check() }; return }
         BtMic.heard("after your Play")
         h.post {
             BtActive.fresh()
@@ -299,6 +300,7 @@ object BtRoute {
             val ign = if (IgnoreBt.on) ignored else emptySet()
             val car = outs.firstOrNull { it.type in BT && key(it) !in ign &&
                 key(it) in known }   // the ones you said are your car
+            val coming = if (car != null) { BtActive.carGoOn(); false } else bringCar(am, known, ign, bt, auto && !carIgnored)
             if (car != null || (auto && !carIgnored)) {
                 use(car)          // the car's Bluetooth; with only Android Auto, where Android puts it (the car)
                 hide(false)
@@ -307,6 +309,7 @@ object BtRoute {
                 IgnoreBt.report("", routed?.label ?: name, "")
                 return
             }
+            if (coming) { use(null); hide(false); return }   // (it's among the outputs in a moment, and this looks again)
         }
         if (IgnoreBt.newestOn) {
             val ign = (if (IgnoreBt.on) ignored else emptySet()) + (if (carIgnored) setOf(AUTO) else emptySet())
@@ -356,6 +359,30 @@ object BtRoute {
             auto -> "Android Auto is connected, and its sound can't be moved"
             else -> why
         })
+    }
+
+    /** (9.2.5, the owner's: after voice typing the music stayed on the headphones on the dashboard) Your car is connected, but
+     *  the phone plays on the headphones: Android is asked for the car. Not while a call link is open (someone is being heard
+     *  through the headphones: voice typing, a call); right after it. With Android Auto on ([auto]), only when the music
+     *  really goes to headphones. True: it's on its way. */
+    private fun bringCar(am: AudioManager, cars: Set<String>, ignored: Set<String>, bt: List<String>, auto: Boolean): Boolean {
+        val name = BtIgnoreRules.carToBring(cars, ignored, bt, BtActive.connected()) ?: return false
+        if (auto && !onHeadphones(am)) return false
+        if (BtMic.linked() || Voice.micSince > 0 || am.mode == AudioManager.MODE_RINGTONE || am.mode == AudioManager.MODE_IN_CALL) {
+            SoundLog.note("$name is pushed aside while something listens: asked for once that's over")
+            BtActive.lookIn(2_500)
+            return true
+        }
+        return BtActive.bring(name)
+    }
+
+    /** Whether Android sends media to Bluetooth headphones now (Android 13 on; false when it can't be told). */
+    private fun onHeadphones(am: AudioManager): Boolean {
+        if (android.os.Build.VERSION.SDK_INT < 33) return false
+        val media = android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+            .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC).build()
+        val d = runCatching { am.getAudioDevicesForAttributes(media) }.getOrNull()?.firstOrNull() ?: return false
+        return d.type in BT && key(d)?.let { !IgnoreBt.isCar(it) } ?: true
     }
 
     /** Android Auto is on and the car is ignored: the music on your headphones (Bluetooth ones not ignored, else wired)
@@ -454,8 +481,9 @@ object BtRoute {
     private fun musicSide(): AudioDeviceInfo? {
         val am = Music.ctx.getSystemService(AudioManager::class.java) ?: return null
         val ignored = runCatching { if (IgnoreBt.on) IgnoreBt.ignored().toSet() else emptySet() }.getOrDefault(emptySet())
-        return runCatching { am.getDevices(AudioManager.GET_DEVICES_OUTPUTS).toList() }.getOrDefault(emptyList())
-            .filter { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP }.firstOrNull { d -> key(d)?.let { it !in ignored } ?: true }
+        val outs = runCatching { am.getDevices(AudioManager.GET_DEVICES_OUTPUTS).toList() }.getOrDefault(emptyList())
+            .filter { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP }
+        return outs.getOrNull(BtIgnoreRules.musicSide(outs.map { key(it) }, ignored, IgnoreBt.carFirst, Outputs.carProjecting && !hidden) { IgnoreBt.likelyCar(it) })
     }
 
     /** The car (or headphones) given one pause and play a moment from now, for its sound to start again: only with a

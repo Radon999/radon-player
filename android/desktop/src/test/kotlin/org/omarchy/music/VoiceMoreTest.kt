@@ -29,6 +29,7 @@ class VoiceMoreTest {
             Music.lyricsToFiles = false; Music.autoplay = false; Music.repeat = "off"
             Music.chooseDjVoice(false)
             Music.djStop()
+            Music.clearQueued()   // (a song still queued by the test before comes along into the next queue)
             Prefs.setText(DjCommandRules.BEHAVIOR_KEY, "")
         }
         // As with the DJ on "Only my songs": your library, and nothing from anywhere else
@@ -141,5 +142,47 @@ class VoiceMoreTest {
         val song = Harness.files("vmoreton", 1).map { it.copy(title = "A Ton of Feathers", artist = "Ostrel Vane") }
         Harness.ui { Music.local.files = Music.local.files + song; Music.musicVersion++ }
         assertEquals(listOf("A Ton of Feathers"), say("play a ton of feathers").map { it.title })
+    }
+
+    private fun undo(what: String) = Harness.ui { VoiceCommands.heard(what) }
+    private fun coming() = Music.queue.drop(Music.index + 1).map { it.id }
+
+    /** (9.2.5, the owner's: "undo hands-free queue… remove all songs that have been added to the queue using hands-free and go
+     *  back to the normal queue. The current playing song, if it was one, would finish") */
+    @Test fun undoHandsFreeQueueLeavesYourOwn() {
+        ready(14)
+        val rest = Harness.files("vrest", 6)
+        say("play a lot of $band")
+        val byHand = Harness.files("vhand", 1)
+        Harness.ui { Music.listName = "Gym"; Music.enqueue(byHand); VoiceCommands.heard("play More by Ostrel Vane") }
+        Harness.until("both asked for") { Music.queue.count { it.handsFree } == 11 }
+        assertEquals("the one put in by hand says where from", "Gym", Music.queue.first { it.id == byHand[0].id }.from)
+        Harness.ui { Music.next() }
+        Harness.until("one of them on") { Music.current()?.handsFree == true }
+        val on = Music.current()!!.id
+        undo("undo hands-free queue")
+        Harness.until("they're gone") { Music.queue.drop(Music.index + 1).none { it.handsFree } }
+        assertEquals("it finishes", on, Music.current()?.id)
+        assertEquals("then your own, in order", byHand.map { it.id } + rest.drop(1).map { it.id }, coming())
+        assertTrue("the queue's own Undo brings them back", "hands-free" in PlaybackCore.undoLabel)
+        Harness.ui { Music.undoQueue() }
+        assertEquals(10, Music.queue.drop(Music.index + 1).count { it.handsFree })
+        Harness.ui { Music.clearQueued() }
+    }
+
+    /** In the DJ: the set asked for gives way to the songs it had coming. */
+    @Test fun undoHandsFreeQueueGoesBackToTheDjsSet() {
+        ready(14)
+        val sets = Harness.files("vsets", 6).mapIndexed { i, t -> t.copy(dj = if (i < 4) 1 else 2) }
+        Harness.ui {
+            Music.playFrom(sets, 0, radio = false)
+            DjDirector.dj = Dj.State(on = true, sets = mapOf("1" to Dj.Info("ask", "One."), "2" to Dj.Info("ask", "Two.")))
+            VoiceCommands.heard("play a lot of $band")
+        }
+        Harness.until("the set asked for") { Music.queue.count { it.handsFree } == 10 }
+        assertTrue("the DJ's, and asked for", Music.queue.filter { it.handsFree }.all { it.dj == 3 })
+        undo("go back to my normal queue")
+        Harness.until("they're gone") { Music.queue.none { it.handsFree } }
+        assertEquals("the DJ's own songs are back", sets.drop(1).map { it.id }, coming().take(5))
     }
 }

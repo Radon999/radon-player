@@ -383,4 +383,23 @@ class VoiceCommandRulesTest {
         assertEquals(2, SetRules.filled(emptyList(), all.take(2), 6).size)
         assertEquals(all.take(6), SetRules.filled(all.take(6), all, 6))
     }
+
+    /** (9.2.5, the owner's: "add several ways of saying it to undo hands-free queue") */
+    @Test fun undoHandsFreeQueueHoweverItsSaid() {
+        all("undo_hands", "undo hands-free queue", "undo hands free cue", "undo the handsfree queue", "undo my hands-free Q", "undo hands-free", "undo hand free queue",
+            "can you please undo the hands-free queue", "clear the hands-free queue", "clear out the hands-free songs", "cancel the hands-free queue", "remove the hands-free songs",
+            "remove all hands-free songs", "remove all of the hands-free songs from the queue", "delete the hands-free songs", "get rid of the hands-free songs", "take out the hands-free songs",
+            "take the hands-free songs out", "take all the hands-free songs out of the queue", "unqueue the hands-free songs", "skip the hands-free songs", "no more hands-free songs",
+            "undo hands-free mode queue", "undo everything I added with hands-free", "remove the songs I queued with hands-free", "remove all the songs I've added to the queue using hands-free",
+            "take out everything I queued up with my voice", "remove everything I asked for", "clear the songs I asked for", "undo everything I've requested",
+            "go back to my normal queue", "go back to the normal cue", "back to my regular queue", "return to my normal queue", "take me back to the original queue", "resume my normal queue",
+            "go back to my queue", "back to the queue", "go back to the DJ's set", "put my queue back to normal", "put the queue back how it was")
+    }
+
+    @Test fun undoHandsFreeTakesNothingElse() {
+        all("prev", "go back", "back one"); all("next", "skip this song"); all("sleep_off", "cancel the sleep timer"); all("play", "back to the music")
+        assertEquals("voiceasked", p("my requests").a)
+        for (s in listOf("play Undo", "play Back to the Queue", "play my road trip playlist", "remove the next song", "take the next song out", "play the queue"))
+            assertTrue("“$s” isn't it: ${p(s)}", p(s).kind != "undo_hands")
+    }
 }

@@ -29,6 +29,8 @@ class AllCommandsTest {
         // (9.2.5) every way to say "a lot of", and what <a lot> and <play> stand for
         for (s in listOf("\"plenty\"", "[a / an / quite a / such a]", "/ bunch / ton /", "\"put on\"", "<artist> marathon", "keep playing <artist>", "[<play>] <a lot> by <artist>"))
             assertTrue("the list has $s", s in all)
+        for (s in listOf("<hands-free queue>", "<undo>", "Undo the hands-free queue", "(normal / regular / original")) assertTrue("the list has $s", s in all)
+        assertTrue("undo hands-free queue" in VoiceCommandRules.HELP)
         assertTrue("play a bunch of <artist>" in VoiceCommandRules.HELP && "ten songs by" in VoiceCommandRules.HELP)
         assertTrue("it is long: every way (${all.length} letters)", all.length > VoiceCommandRules.HELP.length * 2)
         // Kept for the checks to show (the shared module's build folder)

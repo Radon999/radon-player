@@ -74,4 +74,10 @@ class DiscordTest {
         assertTrue(Discord.kindTaken(5, answer("""{"cmd":"SET_ACTIVITY","evt":null}""")))
         assertTrue(Discord.kindTaken(5, answer("""{"cmd":"SET_ACTIVITY","data":{"details":"Halo"},"evt":null}""")))
     }
+
+    /** (9.2.5, the owner's) The end of the line says where it was queued from. */
+    @Test fun whereItWasQueuedFromIsLast() {
+        assertEquals("Halo - Beyoncé - 12 plays - queued from Only bangers", Discord.details("Halo", 12, "Beyoncé", queued = "queued from Only bangers"))
+        assertEquals("DJ · Halo - Beyoncé - queued with hands-free mode", Discord.details("Halo", 0, "Beyoncé", dj = true, queued = "queued with hands-free mode"))
+    }
 }

@@ -667,7 +667,7 @@ object DjDirector {
             if (!dj.on) return@bg
             if (t == null) { djSay(Spoken.humanize(Dj.addNotFound(a.title, a.artist), filler = 0.0)); return@bg }
             ListenLog.askedByVoice(listOf(t))   // (8.4.41) a song asked for by name
-            Music.enqueue(listOf(t), "next")
+            Music.enqueue(listOf(t), "next", handsFree = true)
             djAsk(Dj.addedNext(t), OPEN + "2")
         }
     }
@@ -687,14 +687,14 @@ object DjDirector {
 
     /** (8.4.32) What you asked for after a question, as the next set: after the song that's on (and any you queued),
      *  not in place of it. */
-    private fun djAskNext(text: String) = djSetAfter(null, text) { res ->
+    private fun djAskNext(text: String) = djSetAfter(null, text, handsFree = true) { res ->
         djSay(Spoken.humanize(if (res == null) Dj.askNothing(text.trim()) else if (VoiceCommands.playNow) Dj.askNow() else Dj.askQueued(), filler = 0.0))
     }
 
     /** (8.4.33, the owner's: hands-free) A set of kind, or of what was asked (ask), or one of the DJ's choosing (both
      *  null), as the DJ's next set: after the song that's on and any you queued, never cutting it (that's its load
      *  time too). done(the set, or null: nothing found, or the DJ off or busy). */
-    fun djSetAfter(kind: String?, ask: String?, lead: String? = null, n: Int = 0, done: (Dj.Built?) -> Unit) {
+    fun djSetAfter(kind: String?, ask: String?, lead: String? = null, n: Int = 0, handsFree: Boolean = false, done: (Dj.Built?) -> Unit) {
         if (djBusy != null || !dj.on || Remote.active) { done(null); return }
         djBusy = if (ask != null) "Looking for ${ask.trim()}…" else "Picking your next set…"
         val coming = coming()
@@ -708,18 +708,21 @@ object DjDirector {
             val queued = queue.drop(index + 1).filter { it.queued }
             val stays = Dj.keysOf(keep.takeLast(1) + queued)
             val songs = djTag(res, after = (keep + queued).lastOrNull()).filter { t -> TrackKey.of(t).let { it.song !in stays && it.stats !in stays } }
+                .let { l -> if (handsFree) l.map { it.copy(handsFree = true) } else l }
             if (songs.isEmpty()) { done(null); return@bg }
             // (8.4.35, the owner's: "if I were in the DJ and I added something and it played immediately… once those
             // songs finish, it would still continue the DJ's original list") Command behavior: Play now. The set at
             // once, and after it the rest of the DJ's list as it was
             if (VoiceCommands.playNow && current() != null) {
                 val ids = songs.mapTo(HashSet()) { it.id }
+                if (handsFree) PlaybackCore.setAside { it.id in ids }
                 queue = keep + songs + queue.drop(index + 1).filter { it.id !in ids }
                 afterQueueChange()
                 done(res)
                 PlaybackCore.next(byUser = false)
                 return@bg
             }
+            if (handsFree) PlaybackCore.setAside { !it.queued }   // (what "undo hands-free queue" brings back)
             queue = keep + queued + songs
             afterQueueChange()
             done(res)
@@ -903,6 +906,7 @@ object DjDirector {
         }
         override fun queueRanOut() { djWaiting = true; djMore() }
         override fun songEnded() = djKeepGoing()
+        override fun thinned() { if (dj.on && !djWaiting && index >= queue.size - 2) djMore() }
         override fun loopRemark(t: Track, kind: String, run: Int, total: Int) {
             if (dj.on) djSay(Spoken.humanize(Dj.loopLine(kind, t, run, total), filler = 0.0))
         }

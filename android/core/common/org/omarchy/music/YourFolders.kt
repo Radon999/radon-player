@@ -145,7 +145,7 @@ object YourFolders {
     /** Songs whose files moved: each old one (by id) becomes the new one in the queue, your playlists and favorites. */
     fun relink(moved: Map<String, Track>) {
         if (moved.isEmpty()) return
-        fun fix(x: Track): Track = moved[x.id]?.slim()?.copy(queued = x.queued) ?: x
+        fun fix(x: Track): Track = moved[x.id]?.slim()?.inPlaceOf(x) ?: x
         Music.queue = Music.queue.map(::fix)
         lists.remap(::fix)
         favorites.remap(::fix)
@@ -251,7 +251,7 @@ object YourFolders {
             val named = if (said == t.title) t else t.copy(title = said)
             val h = find(named) ?: find(t) ?: run { left++; if (named !== t) renamed = true; return named }
             found++
-            return h.slim().copy(queued = t.queued)
+            return h.slim().inPlaceOf(t)
         }
         Music.queue = Music.queue.map(::fix)
         lists.remap(::fix)
@@ -285,7 +285,7 @@ object YourFolders {
         val at = Music.index
         fun swap(n: Track) {
             if (Music.index != at || Music.current()?.id != t.id) return
-            Music.queue = Music.queue.toMutableList().also { it[at] = n.copy(queued = false) }
+            Music.queue = Music.queue.toMutableList().also { it[at] = n.inPlaceOf(it[at]).copy(queued = false) }
             Music.loadCurrent(autoplay)
         }
         hereCopy(t)?.let { swap(it); return }

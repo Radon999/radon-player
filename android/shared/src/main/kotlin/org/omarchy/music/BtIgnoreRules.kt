@@ -134,6 +134,22 @@ object BtIgnoreRules {
         else -> Aside.LEAVE
     }
 
+    /** (9.2.5, the owner's: voice typing with the car on and the headphones on the dashboard, and the music went to the
+     *  headphones and stayed, with Car always wins on) The car to ask Android for: one of yours ([cars]) that's connected
+     *  but not among the outputs, as a phone plays to one Bluetooth device at a time and the headphones have been made that
+     *  one. Null: the car is there to play on already, isn't connected, or is one you ignore. */
+    fun carToBring(cars: Set<String>, ignored: Set<String>, outputs: Collection<String>, connected: Collection<String>): String? =
+        if (outputs.any { it in cars && it !in ignored }) null else connected.firstOrNull { it in cars && it !in ignored }
+
+    /** (9.2.5) Which Bluetooth output (its place in [outputs], -1: none) the music is asked onto when an app left the phone set
+     *  for a call: not one you ignore; the car when Car always wins; and with Android Auto on, never headphones (it has the
+     *  music, and headphones asked for by name take it away from the car). */
+    fun musicSide(outputs: List<String?>, ignored: Set<String>, carFirst: Boolean, auto: Boolean, isCar: (String) -> Boolean): Int {
+        val may = outputs.indices.filter { outputs[it]?.let { n -> n !in ignored } ?: true }
+        val car = may.firstOrNull { i -> outputs[i]?.let(isCar) == true }
+        return (if (auto) car else if (carFirst) car ?: may.firstOrNull() else may.firstOrNull()) ?: -1
+    }
+
     /** (9.1.10) A Bluetooth device's own name, from the one Android's list of outputs gives it: that is the name you gave
      *  it on the phone ("my WF-1000XM6"), and everywhere else it goes by its own ("WF-1000XM6"), so the headphones to
      *  ask for and the devices you ignore weren't recognized there. paired: (own name, name given) of each paired device. */

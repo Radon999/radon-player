@@ -237,6 +237,8 @@ The news card itself is Android Auto's, not Radon Player's: the app can't turn i
         "Car always wins" to Info("""
 On: whenever your car is connected, by its own Bluetooth or by Android Auto, the car has the music and the car's equalizer, even when headphones are connected too. It is a failsafe for an earbud left in a pocket or on the seat taking the music away from the car. This setting is on the phone only.
 
+A phone plays to one Bluetooth device at a time, and headphones can be made that one without you asking: by connecting, or by voice typing, which listens through their microphone. The app then asks the phone for the car again, within a few seconds, once the listening is over. If the music is ever on the headphones all the same, Play asks again at once. This needs Android 14 or newer and Nearby devices allowed for Radon Player.
+
 The app has to know which Bluetooth device is your car. Android Auto always counts. For the car's own Bluetooth, turn on Is this a car? (just below, shown while the music plays on a Bluetooth device). The row names the devices you have marked.
 
 Order of the three settings: Ignore Bluetooth devices comes first, so a car you ignore never gets the music. Car always wins comes next, before Newest Bluetooth device wins.

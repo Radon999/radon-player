@@ -14,6 +14,7 @@ object QueueUndoRules {
         "move" -> "Undo: song moved"
         "remove" -> if (n > 1) "Undo: %,d songs removed".format(n) else "Undo: song removed"
         "add" -> if (n > 1) "Undo: %,d songs added".format(n) else "Undo: song added"
+        "hands_free" -> if (n > 1) "Undo: %,d hands-free songs removed".format(n) else "Undo: hands-free song removed"
         else -> "Undo"
     }
 
@@ -35,6 +36,7 @@ object QueueUndoRules {
         "move" -> "The song is back where it was"
         "remove" -> "Back in the queue"
         "add" -> "Taken out of the queue again"
+        "hands_free" -> "The songs you asked for hands-free are back"
         else -> "The queue is back as it was"
     }
 }

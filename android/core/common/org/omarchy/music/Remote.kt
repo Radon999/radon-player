@@ -304,8 +304,8 @@ object Remote {
         }
     }
 
-    fun enqueue(tracks: List<Track>, how: String) {
-        Music.bg({ playable(tracks).filterNotNull() }) { ok, _ -> if (!ok.isNullOrEmpty()) cmd("enqueue", "tracks" to ok, "how" to how) }
+    fun enqueue(tracks: List<Track>, how: String, handsFree: Boolean = false) {
+        Music.bg({ playable(tracks).filterNotNull() }) { ok, _ -> if (!ok.isNullOrEmpty()) cmd("enqueue", "tracks" to ok, "how" to how, "hands_free" to handsFree) }
     }
 
     /** A desktop song's art: its picture on the web, or the desktop's copy (songs from its folders). */

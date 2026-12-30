@@ -147,7 +147,7 @@ object VoiceCommands {
     private fun addNext(songs: List<Track>, now: Boolean = true) {
         if (songs.isEmpty()) return
         val had = Music.current() != null
-        Music.enqueue(songs, "next")
+        Music.enqueue(songs, "next", handsFree = true)
         // (8.4.35, the owner's: "instead of adding it next in the queue, it will immediately play. But… it still keeps
         // you in the current queue") Play now: on to the first of them at once; the rest of the queue still follows
         if (now && playNow && had) PlaybackCore.next(byUser = false)
@@ -191,6 +191,10 @@ object VoiceCommands {
                 val i = PlaybackCore.index + 1
                 val n = PlaybackCore.queue.getOrNull(i)
                 if (n == null) reply("nothing_next") else { reply("remove_next", n); Music.unqueueMany(listOf(i)) }
+            }
+            "undo_hands" -> {
+                added.clear()   // (their sets are over: nothing to say about them any more)
+                when (val n = PlaybackCore.undoHandsFree()) { 0 -> reply("undo_hands_none"); 1 -> reply("undo_hands_one"); else -> reply("undo_hands", n = n) }
             }
             "volume" -> { org.omarchy.music.ui.SysVolume.set(c.n / 100f); reply("volume", n = c.n) }
             "volume_up" -> { val v = org.omarchy.music.ui.SysVolume.get(); org.omarchy.music.ui.SysVolume.set((v + 0.1f).coerceAtMost(1f)); reply("volume_up") }
@@ -284,7 +288,7 @@ object VoiceCommands {
             // ---- songs, albums, playlists ----
             "play_song", "add_next", "add_end" -> song(c)
             "add_title" -> byTitle(c.a, if (c.n == 1) "end" else "next", orAsk = false)
-            "again_later" -> { Music.enqueue(listOf(t!!), "queue"); reply("again_later") }
+            "again_later" -> { Music.enqueue(listOf(t!!), "queue", handsFree = true); reply("again_later") }
             "this_album" -> thisAlbum(t!!)
             "this_artist" -> thisArtist(t!!)
             "album" -> album(c.a, c.b)
@@ -370,7 +374,7 @@ object VoiceCommands {
         val name = setName(kind, ask)
         if (inDj) {
             whenFree {
-                DjDirector.djSetAfter(kind, ask, n = n) { res ->
+                DjDirector.djSetAfter(kind, ask, n = n, handsFree = true) { res ->
                     if (res == null) reply("not_found", name = name)
                     else reply(key ?: if (ask != null) "ask_dj" else "set_dj", name = name)
                 }
@@ -422,7 +426,7 @@ object VoiceCommands {
         // an album, a playlist or a set: those aren't songs asked for one by one)
         ListenLog.askedByVoice(listOf(s))
         when (how) {
-            "end" -> { Music.enqueue(listOf(s), "queue"); reply("add_end", s) }
+            "end" -> { Music.enqueue(listOf(s), "queue", handsFree = true); reply("add_end", s) }
             else -> {
                 val had = Music.current()
                 addNext(listOf(s), now = how == "play")   // ("add <song> next" is always next)

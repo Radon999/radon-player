@@ -741,7 +741,7 @@ object Music {
     fun setMultiQueue(on: Boolean) = PlaybackCore.chooseMultiQueue(on)
 
     /** "next" plays the songs right after this one, "queue" after the songs you queued before. */
-    fun enqueue(tracks: List<Track>, how: String = "queue") = PlaybackCore.enqueue(tracks, how)
+    fun enqueue(tracks: List<Track>, how: String = "queue", handsFree: Boolean = false) = PlaybackCore.enqueue(tracks, how, handsFree)
 
     fun unqueueMany(indices: Collection<Int>) = PlaybackCore.unqueueMany(indices)
 

@@ -86,4 +86,36 @@ class QueueRulesTest {
         assertEquals("all", QueueRules.repeatAfterSkip("all", dj = false))
         assertEquals("off", QueueRules.repeatAfterSkip("off", dj = false))
     }
+
+    // ---- (9.2.5) undo hands-free queue ----
+    private fun ids(l: List<Track>) = l.joinToString(" ") { it.id.drop(1) }
+    private fun asked(n: Int) = song(n).copy(queued = true, handsFree = true)
+
+    @Test fun theHandsFreeSongsGoAndTheRestStays() {
+        val q = listOf(song(1), song(2), asked(20), asked(21), song(9).copy(queued = true), song(3), asked(22), song(4))
+        assertEquals("1 2 9 3 4", ids(QueueRules.withoutHandsFree(q, 1)))
+        assertEquals("the one playing finishes, and what has played stays", "1 2 20 9 3 4", ids(QueueRules.withoutHandsFree(q, 2)))
+        assertEquals("none of them: as it is", "1 2 3", ids(QueueRules.withoutHandsFree((1..3).map { song(it) }, 0)))
+    }
+
+    /** With Move, don't duplicate, a song of the list asked for left its place: it's back there after. */
+    @Test fun aSongMovedUpGoesBackToItsPlace() {
+        val list = (1..8).map { song(it) }
+        val add = listOf(asked(4), asked(5), asked(8))
+        val going = add.map { it.id }.toSet()
+        val aside = QueueRules.setAside(list, 0) { it.id in going }
+        val with = QueueRules.enqueued(list, 0, add, next = true, move = true)
+        assertEquals("1 4 5 8 2 3 6 7", ids(with))
+        assertEquals("1 2 3 4 5 6 7 8", ids(QueueRules.withoutHandsFree(with, 0, aside)))
+        assertEquals("heard already: not again", "1 4 2 3 5 6 7 8", ids(QueueRules.withoutHandsFree(with, 1, aside)))
+    }
+
+    /** The DJ's next songs, which gave way to a set asked for, are back after what you queued by hand. */
+    @Test fun theDjsSongsComeBack() {
+        val was = listOf(song(1).copy(dj = 1), song(9).copy(queued = true), song(2).copy(dj = 1), song(3).copy(dj = 1), song(4).copy(dj = 2))
+        val aside = QueueRules.setAside(was, 0) { !it.queued }
+        val with = was.take(2) + listOf(asked(20).copy(queued = false, dj = 3), asked(21).copy(queued = false, dj = 3))
+        assertEquals("1 9 2 3 4", ids(QueueRules.withoutHandsFree(with, 0, aside)))
+        assertEquals("1 9 20 2 3 4", ids(QueueRules.withoutHandsFree(with, 2, aside)))
+    }
 }
