@@ -167,17 +167,7 @@ private fun AccountsSheet(ui: Ui) {
             val everything: @Composable () -> Unit = {
             Group("General", ui) {
             val v = Updater.latest
-            if (v != null) Line("Update", when (Updater.state) {
-                "" -> "Radon Player $v is out (you have ${Updater.version})"
-                "working" -> "Downloading Radon Player $v…"
-                "confirm" -> "Radon Player $v is downloaded: tap Install"
-                else -> Updater.state
-            }, false) {
-                when (Updater.state) {
-                    "working" -> Unit
-                    "confirm" -> Pill("Install") { Updater.askAgain(activity) }
-                    else -> Pill("Update") { Updater.install() }
-                }
+            if (v != null) { UpdateRow(v, activity)
             } else Line("Version", if (Updater.checking) "${Updater.version} · checking for a newer version…"
                 else Updater.checkError.ifEmpty { "${Updater.version} · the latest version" }.let { if (it.startsWith("couldn't")) "${Updater.version} · $it" else it }, false) {
                 if (!Updater.checking) Pill("Check", quiet = true) { Updater.check(quiet = false) }

@@ -217,5 +217,10 @@
             android:name="org.omarchy.music.ClipSaveService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+        <!-- Downloading the app's own update with another app in front, or this one closed: a notification with a bar -->
+        <service
+            android:name=".UpdateService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
     </application>
 </manifest>
