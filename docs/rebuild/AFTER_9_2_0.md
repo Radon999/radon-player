@@ -6,7 +6,7 @@
   hold on the output is lent while the voice or the beep sounds (`MpvEngine.lend`).
 - **A speaker's pause, skip and back:** the app now writes down each press that reaches it (Sound lately). Phone: silence
   played Android's way as bit-perfect music starts, so Android gives the buttons to this app. Windows: mpv no longer signs
-  up for the media buttons itself. **Open:** the owner's speaker (wired, through a DAC) with bit-perfect off: its Pause
-  stopped the sound while the app played on, so it seems to silence itself and send nothing. Not proven: ask whether
-  another app's seek bar goes on too.
+  up for the media buttons itself. **Settled (30 Dec 2026):** the
+  owner's speaker (wired, through a DAC) does the same in Tidal: Pause stops the sound while the seek bar goes on, skip and
+  back do nothing. It silences itself and sends nothing over that cable, so there is nothing to fix in the app for it.
 - Not compiled for the phone or the PC yet, and not tried on a real DAC.
