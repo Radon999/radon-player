@@ -21,7 +21,7 @@ ask() { adb shell rm -f $F1 $F2 >/dev/null 2>&1; adb shell "am broadcast -a org.
   for i in $(seq 1 ${2:-60}); do r=$(adb shell "cat $F1 2>/dev/null || cat $F2 2>/dev/null" | tr -d '\r'); [ -n "$r" ] && { printf '%s' "$r"; return 0; }; sleep 0.5; done; return 1; }
 for i in 1 2 3 4 5 6; do r=$(ask "play Skip 01" 20); case "$r" in playing*) break;; esac; sleep 5; done; say "$r"
 case "$r" in playing*) ;; *) adb exec-out screencap -p > "$T/g.png"; convert "$T/g.png" -quality 88 "$g/skip.jpg"; adb logcat -d | grep -E "AndroidRuntime" | tail -20 | cut -c1-220 | tee -a "$O"; exit 0;; esac
-ask "look simplistic" >/dev/null; ask "fx notes" >/dev/null; ask "vis bars" >/dev/null; ask player >/dev/null; sleep 4
+ask "look simplistic" >/dev/null; ask "fx notes" >/dev/null; ask "vis ring" >/dev/null; sleep 5; say "a visualizer over the cover: $(adb shell pidof $PKG >/dev/null && echo "the app is still running" || echo "THE APP STOPPED")"; ask "vis bars" >/dev/null; ask player >/dev/null; sleep 4
 for s in "15 1500" "20 400" "20 150"; do ask "play Skip 01" >/dev/null; sleep 2; say "$(ask "skips $s" 160)"; sleep 2; done
 adb exec-out screencap -p > "$T/g.png"; convert "$T/g.png" -quality 88 "$g/skip.jpg"
 adb logcat -d | grep -E "AndroidRuntime|OutOfMemory" | tail -20 | cut -c1-220 | tee -a "$O"; true
