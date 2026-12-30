@@ -1,4 +1,5 @@
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
+import java.time.Duration
 import java.util.Properties
 
 // Radon Player on the PC, in Compose like the phone's app, on the shared code. It grows screen by screen
@@ -86,7 +87,9 @@ tasks.withType<Test> {
     // PocketVoiceTest: the DJ's voice made for real, where the checks have fetched it (RADON_VOICE_DIR); skipped elsewhere
     System.getenv("RADON_VOICE_DIR")?.let { environment("RADON_VOICE_DIR", it) }
     systemProperty("user.home", layout.buildDirectory.dir("test-home").get().asFile.apply { mkdirs() }.path)
-    testLogging { events("failed"); exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
+    // A test that never ends: the run is stopped, and the log's last "STARTED" line says which one it was
+    timeout.set(Duration.ofMinutes(40))
+    testLogging { events("started", "failed"); exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
     // Each test class in a fresh Java of its own: on Linux the DJ's voice (sherpa-onnx) crashed the whole test run when
     // an earlier class had loaded other native code in the same Java (made on its own, it works: ci/voice-check)
     forkEvery = 1
