@@ -121,11 +121,13 @@ class CardVis private constructor(private val style: String, private val part: I
          *  steady beat). The pictures come in order; asked for an earlier one again, it starts over. */
         fun moving(levels: List<FloatArray>?, fps: Int): (Int) -> VisState {
             var s = VisState(); var at = -1
+            // (its easing is made for 60 a second: as many steps for each picture as make that up)
+            val steps = kotlin.math.round(60f / fps).toInt().coerceAtLeast(1)
             val beat = FloatArray(org.omarchy.music.Spectrum.BANDS)
             fun target(i: Int): FloatArray = levels?.getOrNull(i) ?: levels?.lastOrNull() ?: beat.also { sampleLevels(i.toFloat() / fps, it) }
             return { i ->
                 if (i < at || at < 0) { s = VisState(); at = -1; repeat(12) { s.step(target(0), false, 1f / 60f) } }
-                while (at < i) { at++; repeat(2) { s.step(target(at), false, 0.5f / fps) } }
+                while (at < i) { at++; repeat(steps) { s.step(target(at), false, 1f / fps / steps) } }
                 s
             }
         }

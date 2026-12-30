@@ -40,6 +40,12 @@ this go into a version and get released, when they say so; they test this too; t
   `seenLook`), and every preview is drawn from it: Simple's and Now playing's were a made-up cover's; every look's visualizer was in the
   colour across the wheel; the visualizers', effects', themes' and layouts' pictures had a flat colour where Simple has the blurred
   cover. Presets, Looks, Themes, Layouts, Effects, Colours, Visualizers, Wrapped's Your look, the preset's lyrics card, the menu's dots.
+- **A lyrics card's visualizer moves smoothly and with the beat** (the owner's, 30 Dec 2026: "extremely choppy and seemingly not timed
+  correctly"): its video has 60 pictures a second, not 24 (30 for a card whose effects move without a visualizer); the bars ease as on Now
+  playing instead of trembling (`Spectrum.levels`); each picture has the sound of its own moment (they came 40 ms early), and on the phone
+  the pictures wait for the silence its sound coder puts first (`ClipMaker.soundLate`). The card's still parts are brought down once, not
+  for every picture. Checked by ClipBeatTest, CardVideoBeatTest (PC) and `ci/phone-size.sh` with `ci/clip-beat.py` (Android). The video's
+  file is somewhat bigger. FEATURES/changelog: say 60 a second.
 - **The visualizers go on after Size of everything is changed on the phone** (the owner's, 30 Dec 2026): Android remakes the screen in one
   go, and Now playing asked for the sound in the moment the app wasn't "on the screen" yet: nothing asked again (`SpectrumHub.acquire`).
   Checked on Android by `ci/phone-size.sh` (phone-gallery.yml, check: phone-size).

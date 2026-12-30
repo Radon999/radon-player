@@ -552,7 +552,7 @@ private fun makeMovingClip(frames: ClipFrames, source: String, startSecs: Double
     for (codec in R.CODECS) {
         out.delete(); log.delete()
         val said = runCatching {
-            val p = ProcessBuilder(R.ffmpegMovingArgs(org.omarchy.music.Bins.ffmpeg, audio, out.path, startSecs, secs, frames.w, frames.h, codec))
+            val p = ProcessBuilder(R.ffmpegMovingArgs(org.omarchy.music.Bins.ffmpeg, audio, out.path, startSecs, secs, frames.w, frames.h, codec, frames.fps))
                 .redirectErrorStream(true).redirectOutput(log).start()
             // (ffmpeg stopping early, a coder it doesn't have, shows as its input closing: what it said is in its log)
             runCatching { java.io.BufferedOutputStream(p.outputStream, 1 shl 20).use { o ->

@@ -56,11 +56,13 @@ class ClipRulesTest {
     @Test fun aMovingClipsPicturesComeInOneByOne() {
         val a = ClipRules.ffmpegMovingArgs("ffmpeg", "song.flac", "out.mp4", 42.5, 15.0, 720, 900, "libx264")
         val s = a.joinToString(" ")
-        assertTrue("the pictures on its input, as they are, at the video's size", "-f rawvideo -pix_fmt bgra -s 720x900 -framerate 24 -i pipe:0" in s)
+        assertTrue("the pictures on its input, as they are, at the video's size", "-f rawvideo -pix_fmt bgra -s 720x900 -framerate 30 -i pipe:0" in s)
         assertTrue("the song from where the clip starts", "-ss 42.500 -t 15.000 -i song.flac" in s)
         assertTrue("-map 0:v:0 -map 1:a:0" in s)
         assertEquals("out.mp4", a.last())
         assertTrue("no still picture's tuning: the pictures move", "stillimage" !in s)
+        val v = ClipRules.ffmpegMovingArgs("ffmpeg", "song.flac", "out.mp4", 0.0, 15.0, 720, 1280, "libx264", ClipRules.movingFps(true)).joinToString(" ")
+        assertTrue("with the visualizer: 60 a second, in and out", "-framerate 60 -i pipe:0" in v && "-r 60" in v)
     }
     @Test fun aSongClipIsAsLongAsYouSetItTheWholeSongEven() {
         assertEquals(10.0 to 200.0, ClipRules.bounds(10.0, 200.0, 240.0))

@@ -46,4 +46,15 @@ adb shell input keyevent KEYCODE_HOME; sleep 3; adb shell am start -n $PKG/org.o
 ask "look simplistic" >/dev/null; ask "fx frame;notes" >/dev/null; ask "vis ar-neon" >/dev/null; ask player >/dev/null; sleep 2
 for i in 1 2 3 4 5; do snap "7-frame-$i"; sleep 0.2; done
 say "SUMMARY: $bad of 6 looks silent"
+# a lyrics card's video with the visualizer (the owner's, 30 Dec 2026: choppy, and off the beat): made here, read back
+ffmpeg -nostdin -loglevel error -y -f lavfi -i "aevalsrc='0.8*sin(2*PI*90*t)*exp(-12*mod(t,0.5))*gte(t,0.5)+0.004*sin(2*PI*600*t)':d=60:s=44100" -i "$T/c1.jpg" -map 0:a -map 1:v \
+  -c:a flac -c:v copy -disposition:v attached_pic -metadata title="A beat" -metadata artist="Nobody" -metadata album="Radon beat" "$T/beat.flac"
+adb push "$T/beat.flac" /sdcard/Music/Radon/ >/dev/null 2>&1; adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null 2>&1
+ask "fx " >/dev/null; ask "vis bars" >/dev/null; play "Radon beat"; sleep 3
+adb shell rm -f $F1 $F2; adb shell "am broadcast -a org.omarchy.music.GALLERY -p $PKG --es do 'clip 20'" >/dev/null 2>&1
+r=""; for i in $(seq 1 150); do r=$(adb shell "cat $F1 2>/dev/null || cat $F2 2>/dev/null" | tr -d '\r'); [ -n "$r" ] && break; sleep 2; done
+say "CARD VIDEO: ${r:-no answer}"
+adb pull /sdcard/Android/data/$PKG/files/radon-clip.mp4 "$T/clip.mp4" >/dev/null 2>&1
+[ -s "$T/clip.mp4" ] && { python3 "$(dirname "$0")/clip-beat.py" "$T/clip.mp4" 2>&1 | while read -r l; do say "CARD VIDEO: $l"; done
+  ffmpeg -nostdin -loglevel error -y -ss 4.95 -i "$T/clip.mp4" -frames:v 9 -vf "scale=240:-2,tile=9x1" "$g/9-card.jpg"; }
 adb logcat -d | grep -iE "visualizer|AudioEffect|EffectModule|AudioFlinger.*effect|AndroidRuntime" | tail -60 | cut -c1-220

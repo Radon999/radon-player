@@ -324,8 +324,9 @@ fun movingCard(bar: ClipRules.Bar?, secs: Double,
     if (vis == null && !LookFx.moves(back.fx)) return null
     val panel = if (vis != null) draw(CardLayer(true, words = false)) else null
     val front = CardLayer(true, words = if (vis != null) true else null); val fg = draw(front)
-    val state = if (vis != null) CardVis.moving(runCatching { heard(ClipRules.MOVING_FPS) }.getOrNull()?.takeIf { it.isNotEmpty() }, ClipRules.MOVING_FPS) else null
-    val w = ClipRules.WIDTH; val h = ClipRules.height(bg.width, bg.height); val fps = ClipRules.MOVING_FPS
+    val fps = ClipRules.movingFps(vis != null)
+    val state = if (vis != null) CardVis.moving(runCatching { heard(fps) }.getOrNull()?.takeIf { it.isNotEmpty() }, fps) else null
+    val w = ClipRules.WIDTH; val h = ClipRules.height(bg.width, bg.height)
     val out = ImageBitmap(w, h, androidx.compose.ui.graphics.ImageBitmapConfig.Argb8888)
     val canvas = androidx.compose.ui.graphics.Canvas(out)
     val scope = androidx.compose.ui.graphics.drawscope.CanvasDrawScope()
@@ -333,21 +334,31 @@ fun movingCard(bar: ClipRules.Bar?, secs: Double,
     val on = LookFx.keys(back.fx); val keys = LookFx.ORDER.filter { it in on }; val tints = LookFx.tints(back.fx, back.follow)
     val accentBar = bar?.let { Color(0xFF000000L or (it.rgb.toLong() and 0xFFFFFF)) }
     val s = w.toFloat() / bg.width
+    val size = Size(bg.width.toFloat(), bg.height.toFloat())
+    val density = androidx.compose.ui.unit.Density(CARD_FX_DENSITY); val ltr = androidx.compose.ui.unit.LayoutDirection.Ltr
+    // What stands still in the clip, brought down to the video's size once (it was done anew for every picture, which was
+    // most of the time a clip took): the card's background, its words' panel (on the background itself when no effect
+    // moves between the two) and the rest.
+    fun still(on: Color?, vararg layers: ImageBitmap): ImageBitmap = ImageBitmap(w, h, androidx.compose.ui.graphics.ImageBitmapConfig.Argb8888).also { b ->
+        val c = androidx.compose.ui.graphics.Canvas(b); c.scale(s, s)
+        androidx.compose.ui.graphics.drawscope.CanvasDrawScope().draw(density, ltr, c, size) { on?.let { drawRect(it) }; for (l in layers) drawImage(l) }
+    }
+    val under = if (keys.isEmpty() && panel != null) still(back.bg, bg, panel) else still(back.bg, bg)
+    val between = if (keys.isEmpty() || panel == null) null else still(null, panel)
+    val over = still(null, fg)
+    val plain = androidx.compose.ui.graphics.Paint()
+    fun scaled(part: androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit) { canvas.save(); canvas.scale(s, s); scope.draw(density, ltr, canvas, size, part); canvas.restore() }
     return ClipFrames(w, h, fps) { i ->
         // (3 seconds in, where the still card's effects stand: the clip starts as the card you saw)
         val t = 3f + i.toFloat() / fps
-        canvas.save(); canvas.scale(s, s)
-        scope.draw(androidx.compose.ui.unit.Density(CARD_FX_DENSITY), androidx.compose.ui.unit.LayoutDirection.Ltr, canvas, Size(bg.width.toFloat(), bg.height.toFloat())) {
-            drawRect(back.bg)   // (the picture before is under this one: nothing of it may show through)
-            drawImage(bg)
-            for (k in keys) drawFx(k, t, seeds, back.accent, back.fg, back.bg, tints[k], on)
-            if (panel != null) drawImage(panel)
-            if (vis != null && state != null) vis.draw(this, state(i), front.wordsTop, front.wordsBottom)
-            drawImage(fg)
-            if (bar != null && accentBar != null) drawRect(accentBar, Offset(bar.x.toFloat(), bar.y.toFloat()),
-                Size(ClipRules.filled((i + 1).toDouble() / fps, secs, bar.w).toFloat(), bar.h.toFloat()))
-        }
-        canvas.restore()
+        scaled { drawRect(back.bg) }   // (the picture before is under this one: nothing of it may show through)
+        canvas.drawImage(under, Offset.Zero, plain)
+        if (keys.isNotEmpty()) scaled { for (k in keys) drawFx(k, t, seeds, back.accent, back.fg, back.bg, tints[k], on) }
+        if (between != null) canvas.drawImage(between, Offset.Zero, plain)
+        if (vis != null && state != null) scaled { vis.draw(this, state(i), front.wordsTop, front.wordsBottom) }
+        canvas.drawImage(over, Offset.Zero, plain)
+        if (bar != null && accentBar != null) scaled { drawRect(accentBar, Offset(bar.x.toFloat(), bar.y.toFloat()),
+            Size(ClipRules.filled((i + 1).toDouble() / fps, secs, bar.w).toFloat(), bar.h.toFloat())) }
         out
     }
 }

@@ -36,6 +36,20 @@ object GalleryHook {
             // "hub": how the visualizer's listening stands; "size 125": Size of everything set to that, as its menu does
             low == "hub" -> say(c, levels() + "\t" + org.omarchy.music.ui.SpectrumHub.state())
             low.startsWith("size ") -> { Prefs.setText(UiSizeRules.PREF, ask.drop(5).trim()); say(c, "size\t" + ask.drop(5).trim()); org.omarchy.music.ui.uiSizeChanged() }
+            // "clip 10": the first 10 seconds of the song playing as a lyrics card with the visualizer, made as Save makes it
+            // (radon-clip.mp4, for ci/clip-beat.py); answered when it is made, with how long that took
+            low.startsWith("clip ") -> Music.scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching {
+                    val t = Music.current() ?: error("nothing playing"); val secs = ask.drop(5).trim().toDouble(); val src = org.omarchy.music.ui.SongClips.source(t); val words = listOf("Made-up words")
+                    val began = System.currentTimeMillis()
+                    val f = org.omarchy.music.ui.movingCard(null, secs, { fps -> org.omarchy.music.ui.clipLevels(src, 0.0, secs, fps) }) { l -> org.omarchy.music.ui.lyricsCard(words, t, null, true, l, visualizer = true) } ?: error("nothing moves on it")
+                    val drawn = System.currentTimeMillis(); for (i in 0 until 60) f.frame(i); val each = (System.currentTimeMillis() - drawn) / 60.0
+                    val mp4 = org.omarchy.music.ui.makeClip(org.omarchy.music.ui.lyricsCard(words, t, null, true), null, src, 0.0, secs, "beat", f)
+                    val took = System.currentTimeMillis() - began - (each * 60).toLong()
+                    mp4.copyTo(java.io.File(c.getExternalFilesDir(null), "radon-clip.mp4"), overwrite = true)
+                    "clip\t%.0f s at %d a second made in %.1f s (drawing a picture: %.1f ms), %d KB; this coder's sound comes %d ms late".format(java.util.Locale.ROOT, secs, f.fps, took / 1000.0, each, mp4.length() / 1024, ClipMaker.soundLate / 1000)
+                }.fold({ say(c, it) }, { say(c, "clip failed\t" + it) })
+            }
             low == "status" -> say(c, levels() + "\t" + (Music.current()?.title ?: "") + "\t" + Music.local.files.size + " songs")
             // "play A red cover": that song of the phone's, by its album's name
             low.startsWith("play ") -> {

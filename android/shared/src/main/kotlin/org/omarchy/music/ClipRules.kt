@@ -17,9 +17,13 @@ object ClipRules {
     /** The video: 720 wide (the cards are drawn 1080 wide and brought down), 12 pictures a second (a bar filling). */
     const val WIDTH = 720
     const val FPS = 12
-    /** A clip whose card's effects move (snow, rain…): 24 pictures a second, however long it is (every
+    /** A clip whose card's effects move (snow, rain…): 30 pictures a second, however long it is (every
      *  picture is drawn as it is asked for). */
-    const val MOVING_FPS = 24
+    const val MOVING_FPS = 30
+    /** …and one with the visualizer on it: 60, as it moves on Now playing (30 Dec 2026, the owner's: "extremely choppy" at
+     *  24: the bars went two and a half times as far from each picture to the next as they do in the app). */
+    const val VIS_FPS = 60
+    fun movingFps(visualizer: Boolean): Int = if (visualizer) VIS_FPS else MOVING_FPS
     /** How long a clip is when the box opens, if nothing else is set (Settings › Personalization › Song clip length). */
     const val LENGTH = "clip_length"
     val LENGTHS = listOf(15, 30, 45, 60, 90, 120)
@@ -107,16 +111,16 @@ object ClipRules {
     }
 
     /** What the PC's ffmpeg is told for a clip whose pictures are drawn one by one (the effects moving): the pictures
-     *  come in on its input as they are drawn (bgra, w×h, [MOVING_FPS] a second), the song from [start] for [secs]. */
-    fun ffmpegMovingArgs(ffmpeg: String, audio: String, out: String, start: Double, secs: Double, w: Int, h: Int, codec: String): List<String> {
-        val a = mutableListOf(ffmpeg, "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgra", "-s", "${w}x$h", "-framerate", MOVING_FPS.toString(), "-i", "pipe:0",
+     *  come in on its input as they are drawn (bgra, w×h, [fps] a second), the song from [start] for [secs]. */
+    fun ffmpegMovingArgs(ffmpeg: String, audio: String, out: String, start: Double, secs: Double, w: Int, h: Int, codec: String, fps: Int = MOVING_FPS): List<String> {
+        val a = mutableListOf(ffmpeg, "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgra", "-s", "${w}x$h", "-framerate", fps.toString(), "-i", "pipe:0",
             "-ss", num(start), "-t", num(secs), "-i", audio, "-map", "0:v:0", "-map", "1:a:0", "-c:v", codec)
         a += when (codec) {
             "libx264" -> listOf("-preset", "veryfast", "-crf", "21")
             "mpeg4" -> listOf("-q:v", "4")
             else -> listOf("-b:v", "3500k")
         }
-        a += listOf("-pix_fmt", "yuv420p", "-r", MOVING_FPS.toString(), "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2",
+        a += listOf("-pix_fmt", "yuv420p", "-r", fps.toString(), "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2",
             "-t", num(secs), "-movflags", "+faststart", out)
         return a
     }

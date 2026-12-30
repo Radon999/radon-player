@@ -49,13 +49,25 @@ object Spectrum {
         return out
     }
 
-    /** What the visualizers hear at each picture of a video ([fps] a second, for [secs]): the bands of the sound playing at
-     *  that moment. samples: how many there are; sample: one of them, one channel. */
+    /** What the visualizers hear at each picture of a video ([fps] a second, for [secs]). samples: how many there are; sample:
+     *  one of them, one channel. As on Now playing, the sound is listened to [HEARD] times a second and the bars ease from one
+     *  to the next; between two they go in a straight line. (30 Dec 2026, the owner's: each picture had a spectrum of its own,
+     *  and the bars trembled.) Each picture is given the sound of its own middle, less [LAG]: with the easing after it, a
+     *  beat's bars are half up as it is heard (they came 40 ms before it). */
     fun levels(samples: Int, rate: Int, fps: Int, secs: Double, sample: (Int) -> Float): List<FloatArray> {
         val size = if (rate <= 24000) 512 else 1024
+        fun heard(i: Int): FloatArray {
+            val from = (i.toLong() * rate / HEARD).toInt() - size / 2
+            return bands(capture(size) { k -> val at = from + k; if (at in 0 until samples) sample(at) else 0f }, rate)
+        }
+        var n = 0; var here = heard(0); var next = heard(1)
         return List((secs * fps).toInt().coerceAtLeast(1)) { i ->
-            val from = ((i + 1L) * rate / fps).toInt() - size / 2
-            bands(capture(size) { k -> val at = from + k; if (at in 0 until samples) sample(at) else 0f }, rate)
+            val t = (((i + 0.5) / fps - LAG) * HEARD).coerceAtLeast(0.0)
+            while (t >= n + 1) { n++; here = next; next = heard(n + 1) }
+            val part = (t - n).toFloat(); val a = here; val b = next
+            FloatArray(BANDS) { k -> a[k] + (b[k] - a[k]) * part }
         }
     }
+    private const val HEARD = 20
+    private const val LAG = 0.012
 }

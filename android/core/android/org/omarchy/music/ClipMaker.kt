@@ -47,7 +47,7 @@ object ClipMaker {
     fun makeMoving(w: Int, h: Int, fps: Int, frame: (Int) -> Bitmap, source: String, startSecs: Double, secs: Double, out: File) {
         val pcm = decode(source, startSecs, secs)
         val audio = encodeAudio(pcm.first, pcm.second, pcm.third)
-        val video = encodeMoving(w, h, fps, frame, secs)
+        val video = encodeMoving(w, h, fps, frame, secs, soundLate)
         write(video, audio, out)
     }
 
@@ -78,58 +78,116 @@ object ClipMaker {
     }
 
     /** Pictures that each differ, as video: every one is turned into the video's own kind of picture (brightness and
-     *  two colour planes) and handed to the coder. */
-    private fun encodeMoving(w: Int, h: Int, fps: Int, frame: (Int) -> Bitmap, secs: Double): Coded {
-        val px = IntArray(w * h)
+     *  two colour planes) and handed to the coder. One is drawn while the one before it is turned and coded. late: how
+     *  long after its place the sound is heard in the finished clip ([soundLate]), so the pictures wait that long too. */
+    private fun encodeMoving(w: Int, h: Int, fps: Int, frame: (Int) -> Bitmap, secs: Double, late: Long): Coded {
         val cw = w / 2; val chh = h / 2
+        val px = Array(2) { IntArray(w * h) }
         val y = ByteArray(w * h); val u = ByteArray(cw * chh); val v = ByteArray(cw * chh)
-        val fmt = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, w, h)
-        fmt.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible)
-        fmt.setInteger(MediaFormat.KEY_BIT_RATE, 3_500_000)
-        fmt.setInteger(MediaFormat.KEY_FRAME_RATE, fps)
-        fmt.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
-        val codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
+        fun asked(rate: Int) = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, w, h).apply {
+            setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible)
+            setInteger(MediaFormat.KEY_BIT_RATE, if (fps > 30) 5_000_000 else 3_500_000)
+            setInteger(MediaFormat.KEY_FRAME_RATE, rate)
+            setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
+            setInteger(MediaFormat.KEY_PRIORITY, 1)   // not made as it is watched: no picture need be left out to keep up
+        }
+        var codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
+        val lanes = (Runtime.getRuntime().availableProcessors() - 1).coerceIn(1, 4)
+        val rows = java.util.concurrent.Executors.newFixedThreadPool(lanes); val coder = java.util.concurrent.Executors.newSingleThreadExecutor()
         try {
-            codec.configure(fmt, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE); codec.start()
+            try { codec.configure(asked(fps), null, null, MediaCodec.CONFIGURE_FLAG_ENCODE) } catch (e: Exception) {
+                if (fps <= 30) throw e
+                // (a coder that won't be told 60: the pictures' own times say how fast they go)
+                runCatching { codec.release() }; codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
+                codec.configure(asked(30), null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+            }
+            codec.start()
             val frames = (secs * fps).toInt().coerceAtLeast(1)
             val out = ArrayList<Sample>(); val info = MediaCodec.BufferInfo()
-            var format: MediaFormat? = null; var sent = 0; var done = false; var idle = 0
-            val time: (Int) -> Long = { it * 1_000_000L / fps }
-            while (!done) {
-                if (sent <= frames) {
-                    val i = codec.dequeueInputBuffer(10_000)
-                    if (i >= 0) {
-                        if (sent == frames) { codec.queueInputBuffer(i, 0, 0, time(sent), MediaCodec.BUFFER_FLAG_END_OF_STREAM); sent++ }
-                        else {
-                            val bmp = frame(sent)
-                            if (bmp.width != w || bmp.height != h) error("a picture of the clip came out the wrong size")
-                            bmp.getPixels(px, 0, w, 0, 0, w, h)
-                            var at = 0
-                            for (j in 0 until h) {
-                                val even = j % 2 == 0 && j / 2 < chh; val crow = j / 2 * cw
-                                for (k in 0 until w) {
-                                    val p = px[at]; val r = (p shr 16) and 0xFF; val g = (p shr 8) and 0xFF; val b = p and 0xFF
-                                    y[at++] = (((66 * r + 129 * g + 25 * b + 128) shr 8) + 16).toByte()   // (16 to 235: always inside a byte)
-                                    if (even && k % 2 == 0 && k / 2 < cw) {
-                                        u[crow + k / 2] = (((-38 * r - 74 * g + 112 * b + 128) shr 8) + 128).toByte()
-                                        v[crow + k / 2] = (((112 * r - 94 * g - 18 * b + 128) shr 8) + 128).toByte()
-                                    }
-                                }
-                            }
-                            val img = codec.getInputImage(i) ?: error("the phone's video coder can't take pictures this way")
-                            put(img.planes[0], y, w, h); put(img.planes[1], u, cw, chh); put(img.planes[2], v, cw, chh)
-                            codec.queueInputBuffer(i, 0, w * h * 3 / 2, time(sent), 0); sent++
+            var format: MediaFormat? = null; var done = false
+            val time: (Int) -> Long = { if (it == 0) 0L else it * 1_000_000L / fps + late }
+            fun turn(p: IntArray, from: Int, to: Int) {
+                var at = from * w
+                for (j in from until to) {
+                    val even = j % 2 == 0 && j / 2 < chh; val crow = j / 2 * cw
+                    for (k in 0 until w) {
+                        val c = p[at]; val r = (c shr 16) and 0xFF; val g = (c shr 8) and 0xFF; val b = c and 0xFF
+                        y[at++] = (((66 * r + 129 * g + 25 * b + 128) shr 8) + 16).toByte()   // (16 to 235: always inside a byte)
+                        if (even && k % 2 == 0 && k / 2 < cw) {
+                            u[crow + k / 2] = (((-38 * r - 74 * g + 112 * b + 128) shr 8) + 128).toByte()
+                            v[crow + k / 2] = (((112 * r - 94 * g - 18 * b + 128) shr 8) + 128).toByte()
                         }
                     }
                 }
-                val (f, end) = drain(codec, info, out, if (sent > frames) 5_000 else 0, time)
-                if (f != null) format = f
-                done = end
-                if (sent > frames && !end && ++idle > 600) break
             }
+            fun taken(wait: Long) { val (f, end) = drain(codec, info, out, wait, time); if (f != null) format = f; if (end) done = true }
+            /** One picture to the coder (null: that was the last). */
+            fun send(n: Int, p: IntArray?) {
+                if (p != null) rows.invokeAll((0 until lanes).map { l -> java.util.concurrent.Callable { turn(p, h * l / lanes, h * (l + 1) / lanes) } }).forEach { it.get() }
+                var tries = 0
+                while (true) {
+                    val i = codec.dequeueInputBuffer(5_000)
+                    if (i >= 0) {
+                        if (p == null) codec.queueInputBuffer(i, 0, 0, time(n), MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+                        else {
+                            val img = codec.getInputImage(i) ?: error("the phone's video coder can't take pictures this way")
+                            put(img.planes[0], y, w, h); put(img.planes[1], u, cw, chh); put(img.planes[2], v, cw, chh)
+                            codec.queueInputBuffer(i, 0, w * h * 3 / 2, time(n), 0)
+                        }
+                        taken(0); return
+                    }
+                    taken(0)
+                    if (++tries > 2000) error("the phone's video coder stopped")
+                }
+            }
+            var before: java.util.concurrent.Future<*>? = null
+            fun wait() { try { before?.get() } catch (e: java.util.concurrent.ExecutionException) { throw e.cause ?: e } }
+            for (n in 0 until frames) {
+                val bmp = frame(n)
+                if (bmp.width != w || bmp.height != h) error("a picture of the clip came out the wrong size")
+                val p = px[n % 2]   // (the other one may still be being turned)
+                bmp.getPixels(p, 0, w, 0, 0, w, h)
+                wait(); before = coder.submit { send(n, p) }
+            }
+            wait(); send(frames, null)
+            var idle = 0
+            while (!done && ++idle <= 600) taken(5_000)
             if (out.isEmpty()) error("the phone couldn't make the clip's picture")
             return Coded(format ?: error("the phone couldn't make the clip's picture"), out)
-        } finally { runCatching { codec.stop() }; codec.release() }
+        } finally {
+            coder.shutdownNow(); rows.shutdownNow()
+            runCatching { coder.awaitTermination(5, java.util.concurrent.TimeUnit.SECONDS) }   // (never let go of while it is at work)
+            runCatching { codec.stop() }; codec.release()
+        }
+    }
+
+    /** How long after its place this phone's own sound coder makes a clip's sound come, in millionths of a second: these
+     *  coders put a little silence first (about a twentieth of a second) and the .mp4 doesn't say so, and the pictures were
+     *  that much ahead of the song. Found once, by a short tone coded and read back. */
+    val soundLate: Long by lazy {
+        runCatching {
+            val rate = 48000; val at = rate / 4; val long = rate / 20
+            val tone = ShortArray(rate * 2)
+            for (i in 0 until long) { val s = (24000 * kotlin.math.sin(2 * Math.PI * 1000 * i / rate)).toInt().toShort(); tone[(at + i) * 2] = s; tone[(at + i) * 2 + 1] = s }
+            /** Where the tone begins: the first sample a third as loud as the loudest, in seconds. */
+            fun begins(p: ShortArray, r: Int, ch: Int): Double {
+                var top = 0; for (s in p) top = maxOf(top, kotlin.math.abs(s.toInt()))
+                if (top < 3000) error("the tone wasn't there")
+                return p.indexOfFirst { kotlin.math.abs(it.toInt()) * 3 >= top } / ch / r.toDouble()
+            }
+            val f = File(Music.ctx.cacheDir, "clip-tone.mp4")
+            try {
+                val a = encodeAudio(tone, rate, 2); f.delete()
+                val mux = MediaMuxer(f.path, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+                try {
+                    val t = mux.addTrack(a.format); mux.start(); val info = MediaCodec.BufferInfo()
+                    for (s in a.samples) { info.set(0, s.data.size, s.timeUs, s.flags); mux.writeSampleData(t, ByteBuffer.wrap(s.data), info) }
+                    mux.stop()
+                } finally { runCatching { mux.release() } }
+                val (back, r, ch) = decode(f.path, 0.0, 0.9)
+                ((begins(back, r, ch) - begins(tone, rate, 2)) * 1_000_000).toLong().coerceIn(0, 120_000)
+            } finally { f.delete() }
+        }.getOrDefault(0L)
     }
 
     /** The song's sound from [startSecs] for [secs]: 16-bit samples, interleaved, with their rate and channels (one or
@@ -228,7 +286,11 @@ object ClipMaker {
             if (info.size > 0 && (info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == 0) {
                 val bb = codec.getOutputBuffer(o)!!
                 val data = ByteArray(info.size); bb.position(info.offset); bb.get(data)
-                into += Sample(data, time?.invoke(into.size) ?: info.presentationTimeUs, info.flags and MediaCodec.BUFFER_FLAG_KEY_FRAME)
+                // A picture's time is the one it was handed in with, as the coder gives it back; by its place only when the
+                // coder's makes no sense. (By its place always, a picture the coder left out put every one after it too early.)
+                val at = if (time == null) info.presentationTimeUs else info.presentationTimeUs.takeIf { t -> into.isEmpty() && t == 0L || into.isNotEmpty() && t > into.last().timeUs && t < into.last().timeUs + 1_000_000 }
+                    ?: time(into.size).coerceAtLeast((into.lastOrNull()?.timeUs ?: -1L) + 1)
+                into += Sample(data, at, info.flags and MediaCodec.BUFFER_FLAG_KEY_FRAME)
             }
             codec.releaseOutputBuffer(o, false)
             if (end) return format to true
