@@ -1,0 +1,15 @@
+v9.2.1
+Radon Player 9.2.1: Lyrics cards that move smoothly with the beat, sizes in your presets, and the DJ's genres take turns
+
+- **Lyrics cards move smoothly:** the bottom visualizer on a card saved with its sound was choppy and a little ahead of the music. The video now has 60 pictures a second, its bars move as they do on Now playing, and they land on the beat. The files are somewhat bigger.
+- **The DJ's genre sets take turns:** genre sets were nearly always one of the three genres you play most. Now every genre with three songs or more has its set before one comes back, and the DJ remembers whose turn it is after a restart. It says you've been playing a lot of a genre lately only when you have.
+- **Hands-free through a USB DAC:** with Bit-perfect on, the beep and the DJ's voice are now heard through the DAC, and the paused song carries on from the same place.
+- **Fixed: visualizers disappearing on the phone** after changing Size of everything, until the app was force stopped.
+- **Previews show your real colors:** with the Simple look and Now playing, the previews of looks, presets, themes, layouts, effects, colors and visualizers use the playing song's colors, with your visualizer and effects as they'd really look. Your look in Wrapped's Style menu shows your effects too.
+- **Neon frame fits the screen:** the effect follows the screen's round corners (Android 12 and up, and the window's corners on the PC), with nothing cut off, and it's thicker with a soft glow.
+- **Neon frame around the cover moves more:** it leaps out with each beat, in loud songs too, where it used to stand nearly still.
+- **Sizes are part of your presets:** Size of everything, Now playing, its visualizer and the album cover are now in Personalization › Size. A preset you save keeps the phone's and the PC's sizes apart, and sizes still don't sync. Presets saved before leave your sizes as they are.
+- **Song clips up to 2 minutes:** 90 seconds and 2 minutes are new choices.
+- **Settings moved:** Vibrancy is in Colours. Both Presets leave my visualizer switches are with Now playing's visualizer. Multiple queues is in Playback › Queue and shuffle. Folders is in Your music by itself. Wrapped, Lyrics card and Song clip style are with the presets, and the section they were in is now Lyrics cards and clips settings. Starred settings stay starred.
+- **Fixed: the Your queues heading was cut off** with a theme of round corners.
+- **Few songs in Friendship?** The words of songs the AI read before Friendship was a mood were never checked for it, and a rescan keeps those readings. Read the words again (review), in Settings › Moods, asks again: it says the cost first, and nothing changes until you choose. Its ⓘ explains this now.
