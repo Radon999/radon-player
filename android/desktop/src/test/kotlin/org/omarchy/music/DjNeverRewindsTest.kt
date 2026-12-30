@@ -69,7 +69,7 @@ class DjNeverRewindsTest {
         val q = ready(10)
         assertEquals("the song at 6 again", q[5].id, Music.current()?.id)
         Harness.ui { wakes = WakeWord.on; Prefs.set(WakeRules.PREF, true) }
-        Harness.until("it plays") { !Music.paused }
+        Harness.ui { PlaybackCore.paused = false }   // (the test's player never says so itself; paused, Next would ask the DJ)
         go { PlayButtons.next() }
         assertEquals(11, Music.index)
         go { PlayButtons.previous() }
