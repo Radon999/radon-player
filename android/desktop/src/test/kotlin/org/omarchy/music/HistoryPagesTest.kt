@@ -3,6 +3,9 @@ package org.omarchy.music
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.runtime.remember
+import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.test.ComposeUiTest
@@ -12,6 +15,7 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -21,6 +25,8 @@ import org.omarchy.music.ui.ApplePlayer
 import org.omarchy.music.ui.C
 import org.omarchy.music.ui.MusicTab
 import org.omarchy.music.ui.Ui
+import org.omarchy.music.ui.queueHistoryButton
+import org.omarchy.music.ui.queueHistoryRows
 import java.io.File
 
 /** (9.2.4) Queue History, above Your queues, and Radon Player History, at the bottom of Statistics: what they hold, and how
@@ -32,6 +38,14 @@ class HistoryPagesTest {
     private fun shot(test: ComposeUiTest, name: String) = with(test) {
         val out = File(System.getProperty("user.dir"), "build").apply { mkdirs() }
         javax.imageio.ImageIO.write(onAllNodes(isRoot())[0].captureToImage().toAwtImage(), "png", File(out, "shown-$name.png"))
+    }
+    /** Now playing with its queue open, drawn as the app draws it. */
+    private fun nowPlaying(name: String) = Harness.ui {
+        val s = ImageComposeScene(920, 1800, Density(2f)) { Box(Modifier.size(460.dp, 900.dp).background(C.bg)) { ApplePlayer(remember { Ui().apply { pane = "queue" } }) } }
+        try {
+            for (i in 0L..20L) { s.render(i * 50_000_000); Thread.sleep(20) }
+            File(System.getProperty("user.dir"), "build").apply { mkdirs() }.resolve("shown-$name.png").writeBytes(s.render(1_100_000_000).encodeToData()!!.bytes)
+        } finally { s.close() }
     }
     private fun go(what: () -> Unit) {
         val n = engine.loads.size
@@ -61,16 +75,18 @@ class HistoryPagesTest {
             go { Music.switchQueue(first) }
             assertEquals(a.take(3).map { it.id }, played())
             // the page: shown, a song tapped in it, hidden again
-            runComposeUiTest {
-                val ui = Ui().apply { pane = "queue" }
-                setContent { Box(Modifier.size(460.dp, 900.dp).background(C.bg)) { ApplePlayer(ui) } }
+            nowPlaying("queue-history-closed")
+            Harness.ui { QueueHistory.shown = true }; nowPlaying("queue-history"); Harness.ui { QueueHistory.shown = false }
+            runComposeUiTest {   // (the rows alone: Now playing's own screen is always moving, and a test waits for it to be still)
+                val ui = Ui()
+                setContent { Box(Modifier.size(460.dp, 900.dp).background(C.bg)) { LazyColumn {
+                    queueHistoryButton(QueueHistory.before.size); queueHistoryRows(QueueHistory.before, Music.current(), ui) } } }
                 onNodeWithText("Queue History · 3", substring = true).assertExists()
                 onNodeWithText("Already played").assertDoesNotExist()
                 onNodeWithText("Queue History · 3", substring = true).performClick(); waitForIdle()
                 assertTrue(QueueHistory.shown)
                 onNodeWithText("Playing now").assertExists()
                 onNodeWithText(a[2].title).assertExists()
-                shot(this, "queue-history")
                 val n = engine.loads.size
                 onNodeWithText(a[2].title).performClick(); waitForIdle()
                 Harness.until("back to the song tapped") { engine.loads.size > n && Music.current()?.id == a[2].id && Music.index == 2 }
