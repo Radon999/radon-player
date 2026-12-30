@@ -20,3 +20,22 @@ The owner's go-ahead (30 Dec 2026): release it if hands-free through the DAC wor
   and `MyVis.part` were one for the whole app, set by the screen's drawing while the video was drawn on another thread; each thread has its own now (`PerThread`).
 - **Seen, not done:** the effects that move to the beat (`FxSound`) follow what is playing while a card's video is made, not the video's own sound.
 - **Only Facebook gets the 30:** Instagram and the rest looked "really smooth" to the owner at 60, and they want to keep it there.
+
+## Smoothness (the owner's, 30 Dec 2026: "a deep dive into the app… buttery smooth in every aspect")
+
+Read through by two helpers (lists and screens; effects and visualizers), each find checked in the code before it was changed. How skipping is timed: `ci/phone-skip.sh`
+(dispatch phone-gallery.yml with `check=phone-skip`; 24 songs with 3,000-pixel covers, skipped every 1.5 s, 0.4 s and 0.15 s).
+
+- **Covers when skipping:** a cover inside a file wasn't kept in memory at all; in a playlist the song read ahead was the entry as the playlist kept it, not your song as it is
+  now, so its cover was got ready under another key. `CoverStamp` (a cover's edition), `FileArtFetcher.Key`, `SongLook` (what's around the song, read in order).
+- **The whole window made again at each frame for 0.7 s a song:** the window's background colour was read while composing (Main.kt). It's read where it's painted now. The slim
+  bars, the mini player's line and the timed lyrics had the same fault on a smaller scale.
+- **A look is put on in one go** (`C.together`): it was set to a plain look, then to the cover's, twice a song, and with Scenes the last cover's colours showed behind the new one first.
+- **Functions too long to be compiled:** drawVis, drawVis2, drawVis3, drawFx, drawFx2, 3, 4, 6, 7 and 8 are in parts. `DrawnEachFrameTest` fails if one drawn each frame reaches
+  8,000 bytes again (Java's limit; Android's is 10,000 instructions).
+- **Still effects** (mountains, grain, honeycomb…) are drawings of their own beside the moving ones, not worked out each frame. No pictures: those made the scene stop at a new song (8.4.8).
+- **Lists:** `rememberAway` gathers what goes through all your music away from the screen, showing what the page showed last meanwhile. Most hung on `musicVersion`, which a counted
+  play bumps too, so they were made again in the middle of every song; `songsVersion` is only your songs.
+- **Switches** (`Prefs`): one map to Compose, so any switch written redrew everything that reads any. Each has its own mark now. The PC writes the file 0.12 s later, once.
+- **Found, not done** (small, or not measured): the Glass cover's blur on the PC may be worked out each frame; `YourCopies`' lists are made by whoever asks first after a change to your music,
+  sometimes the screen; the effects' clock starts again every ten minutes; Compose's strong skipping is off (a wide switch: with the code clean, if at all).
