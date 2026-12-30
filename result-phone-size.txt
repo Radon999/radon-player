@@ -1,16 +1,16 @@
 Success
-PHONE READY: notfound	2 songs
+PHONE READY: playing	Ready song 1
 PHONE READY: --- the switch off
-PHONE READY: playing: the music doesn't play (state=NONE(0)), foreground: , player notifications: 0, the app: running
-PHONE READY: paused past its time, the screen off: the music doesn't play (state=NONE(0)), foreground: , player notifications: 0, the app: running
-PHONE READY: …then Play on the headphones: the music doesn't play (state=NONE(0)), foreground: , player notifications: 0, the app: running
-PHONE READY: swiped away while paused: the music doesn't play (), foreground: , player notifications: 0, the app: closed
-PHONE READY: …then Play on the headphones: the music doesn't play (), foreground: , player notifications: 0, the app: closed
+PHONE READY: playing: the music PLAYS, foreground: true, player notifications: 1, the app: running
+PHONE READY: paused past its time, the screen off: the music doesn't play (state=PAUSED(2)), foreground: , player notifications: 1, the app: running
+PHONE READY: …then Play on the headphones: the music PLAYS, foreground: true, player notifications: 1, the app: running
+PHONE READY: swiped away while paused: the music doesn't play (), foreground: , player notifications: 0, the app: running
+PHONE READY: …then Play on the headphones: the music doesn't play (), foreground: , player notifications: 0, the app: running
 PHONE READY: --- the switch on
-PHONE READY: playing: the music doesn't play (state=NONE(0)), foreground: , player notifications: 0, the app: running
-PHONE READY: paused past its time, the screen off: the music doesn't play (state=NONE(0)), foreground: , player notifications: 0, the app: running
-PHONE READY: …then Play on the headphones: the music doesn't play (state=NONE(0)), foreground: , player notifications: 0, the app: running
-PHONE READY: swiped away while paused: the music doesn't play (), foreground: , player notifications: 0, the app: closed
-PHONE READY: …then Play on the headphones: the music doesn't play (), foreground: , player notifications: 0, the app: closed
-PHONE READY: closed by the system (it was 2957, now: )
-PHONE READY: …then Play on the headphones: the music doesn't play (), foreground: , player notifications: 0, the app: closed
+PHONE READY: playing: the music PLAYS, foreground: true, player notifications: 1, the app: running
+PHONE READY: paused past its time, the screen off: the music doesn't play (state=PAUSED(2)), foreground: true, player notifications: 1, the app: running
+PHONE READY: …then Play on the headphones: the music PLAYS, foreground: true, player notifications: 1, the app: running
+PHONE READY: swiped away while paused: the music doesn't play (state=PAUSED(2)), foreground: true, player notifications: 1, the app: running
+PHONE READY: …then Play on the headphones: the music PLAYS, foreground: true, player notifications: 1, the app: running
+PHONE READY: closed by the system (it was 2405, now: )
+PHONE READY: …then Play on the headphones: the music doesn't play (state=PAUSED(2)), foreground: true, player notifications: 1, the app: running
