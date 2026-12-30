@@ -123,14 +123,27 @@ object LyricsCards {
     fun drawn(style: MyCard?, now: Boolean = false): MyCard? = style ?: if (Simplistic.on) simple
         else if (Simplistic.look && !now) simple.copy(name = "Simple", fx = C.fx, stars = C.stars) else null
     /** Whether that is the Simple look as Your look: its background as strong as Vibrancy says, as the app's own is. */
-    fun asSimpleLook(style: MyCard?, now: Boolean): Boolean = style == null && !now && Simplistic.look && !Simplistic.on
+    fun asSimpleLook(style: MyCard?, now: Boolean): Boolean = (style == null && !now && Simplistic.look && !Simplistic.on) || simplePreset(style)
+    /** A preset's card, the preset being on the Simple look: drawn as that look is (it was plain grey), with the preset's effects. */
+    fun simplePreset(style: MyCard?): Boolean = style != null && presetLook(style) == Looks.SIMPLISTIC
+    private fun presetLook(style: MyCard): String? = if (style.key.startsWith(FROM_PRESET)) { lentMenu(); lentPresets[style.key]?.look } else null
+    /** The colour of the effects that follow the look, on a card in this style: the cover's for Your look (as [lookColour] has
+     *  it) and for a preset on a look in the cover's colours, else the style's own bright colour. */
+    fun followColour(style: MyCard?, own: Boolean, plain: Color, t: org.omarchy.music.Track, art: androidx.compose.ui.graphics.ImageBitmap?): Color = when {
+        style?.let { presetLook(it) } in setOf(Looks.SIMPLISTIC, Looks.NOW_PLAYING) -> coverRgbOf(t, art)?.let { Vibrancy.of(coverBars(it)) } ?: plain
+        own -> lookColour(t, art)
+        else -> plain
+    }
     /** The colour of a card's effects that follow the look, on Your look: with a look in the cover's colours (Simple, Now
      *  playing) this song's cover's, as Now playing's visualizers have it, else the look's. */
     fun lookColour(t: org.omarchy.music.Track, art: androidx.compose.ui.graphics.ImageBitmap?): Color {
         if (Music.lookNow != Looks.NOW_PLAYING) return C.accent
-        val rgb = org.omarchy.music.SceneFix.rgbOf(t) ?: Music.coverRgb?.takeIf { Music.current()?.id == t.id } ?: art?.let { Tint.artColor(small(it)) } ?: return LookFx.lookColour()
+        val rgb = coverRgbOf(t, art) ?: return LookFx.lookColour()
         return Vibrancy.of(coverBars(rgb))
     }
+    /** A song's cover's main colour, as the app reads it (null: no cover). */
+    fun coverRgbOf(t: org.omarchy.music.Track, art: androidx.compose.ui.graphics.ImageBitmap?): Int? =
+        org.omarchy.music.SceneFix.rgbOf(t) ?: Music.coverRgb?.takeIf { Music.current()?.id == t.id } ?: art?.let { Tint.artColor(small(it)) }
     /** A cover small, as its colour is read from (64 across). */
     private fun small(art: androidx.compose.ui.graphics.ImageBitmap): androidx.compose.ui.graphics.ImageBitmap {
         if (art.width <= 64 && art.height <= 64) return art

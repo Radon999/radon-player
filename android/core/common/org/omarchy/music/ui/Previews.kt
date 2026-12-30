@@ -384,6 +384,17 @@ private fun DrawScope.drawNowPlaying(lay: UiLayout, fill: Boolean = true) {
 
 // ───────────────────────────── Moving samples ─────────────────────────────
 
+/** Made-up music at t seconds: a steady beat (120 a minute), the bass loudest. */
+internal fun sampleLevels(t: Float, target: FloatArray) {
+    val kick = kotlin.math.exp(-((t * 2f) % 1f) * 6f)
+    for (b in target.indices) {
+        val f = b.toFloat() / target.size
+        val wave = (kotlin.math.sin(t * 3f + b * 0.6f) + 1f) / 2f
+        target[b] = ((0.5f * (1 - f) + 0.12f + 0.3f * wave * (0.6f + 0.4f * f) + 0.5f * kick * (1 - f) * (1 - f)) *
+            (0.8f + 0.2f * kotlin.math.sin(t * 0.7f + b))).coerceIn(0f, 1f)
+    }
+}
+
 /** A visualizer moving to made-up music (a steady beat, the bass loudest), for the pictures in the menus, so a style or
  *  colour can be seen without anything playing. */
 @Composable
@@ -395,13 +406,7 @@ internal fun rememberSampleVis(): VisState {
         while (true) androidx.compose.runtime.withFrameNanos { now ->
             val dt = if (last == 0L) 1f / 60f else ((now - last) / 1e9f).coerceIn(0.001f, 0.1f)
             last = now; t += dt
-            val kick = kotlin.math.exp(-((t * 2f) % 1f) * 6f)   // 120 beats a minute
-            for (b in target.indices) {
-                val f = b.toFloat() / target.size
-                val wave = (kotlin.math.sin(t * 3f + b * 0.6f) + 1f) / 2f
-                target[b] = ((0.5f * (1 - f) + 0.12f + 0.3f * wave * (0.6f + 0.4f * f) + 0.5f * kick * (1 - f) * (1 - f)) *
-                    (0.8f + 0.2f * kotlin.math.sin(t * 0.7f + b))).coerceIn(0f, 1f)
-            }
+            sampleLevels(t, target)
             if (s.step(target, false, dt)) s.frame++
         }
     }

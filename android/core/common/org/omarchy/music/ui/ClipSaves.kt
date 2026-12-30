@@ -46,7 +46,7 @@ object ClipSaves {
 
     /** Save a clip in the background. title: what it is, in words ("Shine On Top lyrics card"). key: what it's made of
      *  (the box's Share uses the same, so a clip made once isn't made again). */
-    fun save(title: String, key: Any, card: ImageBitmap, bar: ClipRules.Bar?, moving: () -> ClipFrames?, source: () -> String,
+    fun save(title: String, key: Any, card: ImageBitmap, bar: ClipRules.Bar?, moving: (String) -> ClipFrames?, source: () -> String,
              start: Double, end: Double, name: String) {
         // made already (Share first, or saved before): saved as it is
         ready(key)?.let { f ->
@@ -67,7 +67,7 @@ object ClipSaves {
                 now = title to null; keep()
                 withContext(Dispatchers.IO) { runCatching {
                     val src = source()
-                    val frames = runCatching { moving() }.getOrNull()?.let { f ->
+                    val frames = runCatching { moving(src) }.getOrNull()?.let { f ->
                         // how far it is: by the pictures drawn (each is drawn once, in order)
                         val n = kotlin.math.ceil((end - start) * f.fps).toInt().coerceAtLeast(1)
                         var last = -1

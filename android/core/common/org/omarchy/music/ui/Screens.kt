@@ -3443,7 +3443,8 @@ internal const val SONG_ABOUT_INFO = "Between songs, the DJ sometimes tells you 
     "whenever you like it."
 internal const val MOOD_SETS_INFO = "Moods are in beta. Want their sets in the DJ? If not, turn this off.\n\n" +
     "Off, the DJ leaves out its mood sets (Happy songs, Calm songs…), the sets made from a song's mood (more of the same mood, " +
-    "the opposite mood, the mood you played a year ago), and its mood turns (reading the room, asking if you'd like a change). " +
+    "the opposite mood, a journey from one mood to another, the mood you played a year ago), and its mood turns (reading the room, asking if you'd like a change). " +
+    "It also says nothing about moods: not that a song is bittersweet, not how calm or lively it is, not which moods you play most. Ask it by voice what a song's mood is, and it still tells you. " +
     "Every other set plays as before. Turn it on again whenever the moods suit you."
 
 

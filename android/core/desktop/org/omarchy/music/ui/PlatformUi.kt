@@ -513,6 +513,16 @@ fun makeClip(card: ImageBitmap, bar: org.omarchy.music.ClipRules.Bar?, source: S
     error("ffmpeg couldn't make the video" + if (why.isNotEmpty()) ": $why" else "")
 }
 
+/** (blocking) What a clip's song sounds like at each of its pictures ([org.omarchy.music.Spectrum.levels]): for the card's visualizer. */
+fun clipLevels(source: String, startSecs: Double, secs: Double, fps: Int): List<FloatArray>? {
+    val rate = 44100; val audio = if (source.startsWith("file:")) java.net.URI(source).path else source
+    val p = ProcessBuilder(org.omarchy.music.Bins.ffmpeg, "-v", "error", "-nostdin", "-ss", startSecs.toString(), "-i", audio, "-t", secs.toString(), "-vn", "-ac", "1", "-ar", rate.toString(), "-f", "s16le", "-")
+        .redirectError(ProcessBuilder.Redirect.DISCARD).start()
+    val bytes = try { p.inputStream.readBytes() } finally { p.destroy() }
+    val n = bytes.size / 2; if (n < rate / 10) return null
+    return org.omarchy.music.Spectrum.levels(n, rate, fps, secs) { i -> ((bytes[2 * i].toInt() and 0xFF) or (bytes[2 * i + 1].toInt() shl 8)) / 32768f }
+}
+
 /** (blocking) A clip whose pictures are drawn one by one (the card's effects moving): each is handed to ffmpeg as it is
  *  drawn, with the song's sound. Throws, with why in words. */
 private fun makeMovingClip(frames: ClipFrames, source: String, startSecs: Double, secs: Double, name: String): File {

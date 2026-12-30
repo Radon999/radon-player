@@ -1293,7 +1293,9 @@ object MyPresets {
                  val dual: Boolean = false, val npBottom: String = "", val wrapped: String = "", val card: String = "",
                  val visColor: String = "",
                  /** (8.2) one of yours made from a scene: that scene's row key ("d:Embers", "c:s3"), which it follows. */
-                 val from: String = "") {
+                 val from: String = "",
+                 /** Vibrancy, the visualizers' strength and their own colours, the clip style (null: saved before a preset held them). */
+                 val more: org.omarchy.music.PresetMoreRules.More? = null) {
         val mine get() = key.startsWith("mypreset-")
     }
 
@@ -1412,7 +1414,8 @@ object MyPresets {
 
     private fun clean(s: String) = s.replace('|', '/').replace('\n', ' ')
     private fun encode(p: Preset) = listOf(p.key, clean(p.name), p.look, p.theme, p.layout, if (p.own) "1" else "0",
-        clean(p.fx), p.npFallback, p.npVis, if (p.dual) "1" else "0", p.npBottom, p.wrapped, p.card, p.visColor).joinToString("|") + (if (p.from.isEmpty()) "" else "|" + clean(p.from))
+        clean(p.fx), p.npFallback, p.npVis, if (p.dual) "1" else "0", p.npBottom, p.wrapped, p.card, p.visColor).joinToString("|") +
+        (if (p.from.isEmpty() && p.more == null) "" else "|" + clean(p.from)) + (p.more?.let { "|" + org.omarchy.music.PresetMoreRules.write(it).joinToString("|") } ?: "")
 
     /** A preset as the line it is kept in (a share code carries it). */
     fun line(p: Preset): String = encode(p)
@@ -1429,7 +1432,7 @@ object MyPresets {
                 val next = list.map { p -> if (p.look != Looks.NOW_PLAYING || p.own || p.from.isNotEmpty()) p else {
                     val key = yours.firstOrNull { it.name == p.name }?.key
                         ?: org.omarchy.music.CoverSceneRules.ALL.firstOrNull { it.name == p.name }?.let { org.omarchy.music.SceneBookRules.defaultKey(it.name) }
-                    if (key == null) p else Preset(p.key, p.name, p.look, p.theme, p.layout, p.own, p.fx, p.npFallback, p.npVis, p.dual, p.npBottom, p.wrapped, p.card, p.visColor, key) } }
+                    if (key == null) p else Preset(p.key, p.name, p.look, p.theme, p.layout, p.own, p.fx, p.npFallback, p.npVis, p.dual, p.npBottom, p.wrapped, p.card, p.visColor, key, p.more) } }
                 Prefs.setText(PREF, next.joinToString("\n") { encode(it) })
             }
         }
@@ -1437,7 +1440,7 @@ object MyPresets {
     }
     private fun stored(): List<Preset> = Prefs.text(PREF).lines().mapNotNull { l -> runCatching { val f = l.split("|")
         Preset(f[0], f[1], f[2], f[3], f[4], f[5] == "1", f[6], f[7], f[8], f.getOrNull(9) == "1", f.getOrElse(10) { "" },
-            f.getOrElse(11) { "" }, f.getOrElse(12) { "" }, f.getOrElse(13) { "" }, f.getOrElse(14) { "" }) }.getOrNull() }
+            f.getOrElse(11) { "" }, f.getOrElse(12) { "" }, f.getOrElse(13) { "" }, f.getOrElse(14) { "" }, org.omarchy.music.PresetMoreRules.read(f.drop(15))) }.getOrNull() }
     /** The ready-made ones, then yours. */
     fun all(): List<Preset> = BUILT.map { edited(it) } + mine().map { followed(it) }
     /** A scene's effects and visualizers as a preset keeps them: (effects, visualizer, Dual, bottom). */
@@ -1453,7 +1456,8 @@ object MyPresets {
         if (p.from.isEmpty()) return p
         val s = runCatching { org.omarchy.music.SceneBookRules.sceneOf(p.from, SceneBook.mine())?.first }.getOrNull() ?: return p
         val (fx, vis, dual, bottom) = sceneParts(s)
-        return Preset(p.key, p.name, p.look, p.theme, p.layout, p.own, fx as String, p.npFallback, vis as String, dual as Boolean, bottom as String, p.wrapped, p.card, p.visColor, p.from)
+        return Preset(p.key, p.name, p.look, p.theme, p.layout, p.own, fx as String, p.npFallback, vis as String, dual as Boolean, bottom as String, p.wrapped, p.card, p.visColor, p.from,
+            p.more?.copy(one = null, part = null, bottom = null))   // (its visualizers and their colour are the scene's)
     }
     /** A ready-made preset as it came (null: not one of them). */
     fun raw(key: String): Preset? = BUILT.firstOrNull { it.key == key }
@@ -1474,7 +1478,8 @@ object MyPresets {
         return presets.firstOrNull { p -> p.look == here.look && p.theme == here.theme && p.layout == here.layout &&
             p.own == here.own && (p.own || p.fx == here.fx) && p.npVis == here.npVis && p.dual == here.dual &&
             (!p.dual || p.npBottom == here.npBottom) && (p.wrapped.isEmpty() || p.wrapped == here.wrapped) &&
-            (p.card.isEmpty() || p.card == here.card) && (p.visColor.isEmpty() || p.visColor == here.visColor) }
+            (p.card.isEmpty() || p.card == here.card) && (p.visColor.isEmpty() || p.visColor == here.visColor) &&
+            p.more?.matches(here.more) != false }
     }
     /** What a shared card or clip that shows the app's look says under the website ([org.omarchy.music.ShareLabelRules]):
      *  the scene from the cover that is on, else the preset in use; null with neither. */
@@ -1493,13 +1498,20 @@ object MyPresets {
         return key in set
     }
 
+    /** The rest of what a preset holds, as it is now ([org.omarchy.music.PresetMoreRules]). */
+    private fun moreNow(): org.omarchy.music.PresetMoreRules.More {
+        val one = Around.style().ifEmpty { Vis.nowStyle() }
+        return org.omarchy.music.PresetMoreRules.More(percent(Vibrancy.amount), percent(Vis.nowStrength()), Prefs.text(org.omarchy.music.ClipRules.STYLE),
+            Vis.colorSet(one), if (Vis.dual(one)) Vis.colorSet("$one#bottom") else null, if (Vis.nowDual()) Vis.colorSet(Vis.nowBottom()) else null)
+    }
+    private fun percent(v: Float) = Math.round(v * 100)
     /** What's picked on the tab now, as a preset (not saved). */
     fun now(name: String, key: String = "") = Preset(key, name, Music.look,
         Prefs.text(Themes.PREF, Themes.STANDARD).takeIf { Themes.known(it) } ?: Themes.STANDARD,
         // (the visualizer around the cover is the middle one when it is on: a preset saved with it kept the one under it instead)
         // (the effects picked, with their colours; with Look's own effects on none are part of it, as the owner asked, 29 Dec 2026)
         UiLayouts.current.key, LookFx.ownOn(), if (LookFx.ownOn()) "" else Prefs.text(LookFx.PICK), Music.npFallback, Around.style().ifEmpty { Vis.nowStyle() },
-        Vis.nowDual(), Vis.nowBottom(), Music.wrappedStyle, LyricsCards.picked(), Prefs.text(Vis.COLOR))
+        Vis.nowDual(), Vis.nowBottom(), Music.wrappedStyle, LyricsCards.picked(), Prefs.text(Vis.COLOR), more = moreNow())
 
     /** A scene from Scenes from the cover kept as a preset of yours, to use outside the scenes: its effects and two
      *  visualizers, on the Now playing look in the cover's colours (as the scene is drawn); the theme, layout, Wrapped and
@@ -1511,7 +1523,7 @@ object MyPresets {
         if (list.any { it.name == name }) return false
         val n = now(name, "mypreset-" + System.currentTimeMillis().toString(36))
         val (fx, vis, dual, bottom) = sceneParts(s)
-        val p = Preset(n.key, n.name, Looks.NOW_PLAYING, n.theme, n.layout, false, fx as String, n.npFallback, vis as String, dual as Boolean, bottom as String, n.wrapped, n.card, s.visColor.ifEmpty { "cover" }, from)
+        val p = Preset(n.key, n.name, Looks.NOW_PLAYING, n.theme, n.layout, false, fx as String, n.npFallback, vis as String, dual as Boolean, bottom as String, n.wrapped, n.card, s.visColor.ifEmpty { "cover" }, from, n.more?.copy(one = null, part = null, bottom = null))
         Prefs.setText(PREF, (list + p).joinToString("\n") { encode(it) })
         Copied.mark(p.key, Copied.SCENE)   // (8.2: listed under "Scenes copied to presets")
         applied++
@@ -1545,7 +1557,7 @@ object MyPresets {
         // (8.0: a ready-made look, theme, layout, visualizer, colour, Wrapped style or card you edited: yours is put on in its place)
         val p = Preset(p0.key, p0.name, Replaced.of(Favs.LOOKS, p0.look), Replaced.of(Favs.THEMES, p0.theme), Replaced.of(Favs.LAYOUTS, p0.layout), p0.own, p0.fx,
             p0.npFallback, Replaced.of(Favs.VIS, p0.npVis), p0.dual, Replaced.of(Favs.VIS, p0.npBottom), Replaced.of(Favs.WRAPPED, p0.wrapped), Replaced.of(Favs.CARDS, p0.card),
-            Replaced.of(Favs.VIS_COLOURS, p0.visColor))
+            Replaced.of(Favs.VIS_COLOURS, p0.visColor), more = p0.more)
         lastApplied = key
         CoverScene.unpin()   // (8.2: a scene kept on from a playlist gives way to the preset)
         // Follows the cover: its scenes on (any other preset: off). It changes colours, effects and visualizers with each
@@ -1585,6 +1597,18 @@ object MyPresets {
                 Prefs.setText(Vis.NOW, t.now); Prefs.set(Vis.NOW_DUAL, t.dual); Prefs.setText(Vis.NOW_BOTTOM, t.bottom)
             }
         }
+        // Vibrancy, the visualizers' strength and own colours, the clip style. A ready-made one has none: yours stay (while the
+        // shuffle runs, the ones you had when it was turned on, not the last preset's)
+        val kept = if (p.more == null && shuffleOn()) before() else emptyMap()
+        val keepOne = Prefs.on(org.omarchy.music.PresetVisRules.KEEP_MIDDLE); val keepTwo = Prefs.on(org.omarchy.music.PresetVisRules.KEEP_BOTTOM)
+        if ("look" !in skip) (p.more?.vibrancy ?: kept["vib"]?.toIntOrNull())?.let { Prefs.setNum(org.omarchy.music.VibrancyRules.PREF, it / 100f) }
+        if ("visualizer" !in skip && !cover && !(keepOne && keepTwo)) (p.more?.strength ?: kept["strength"]?.toIntOrNull())?.let { Prefs.setNum(Vis.NOW_STRENGTH, it / 100f) }
+        if ("viscolor" !in skip && !cover) p.more?.let { m ->
+            fun put(style: String, c: String?, kept: Boolean) { if (c != null && style.isNotBlank() && !kept) Vis.setColorFor(style, Replaced.of(Favs.VIS_COLOURS, c)) }
+            val low = Vis.isBottomStyle(p.npVis)
+            put(p.npVis, m.one, if (low) keepTwo else keepOne); put(p.npVis + "#bottom", m.part, keepTwo); put(p.npBottom, m.bottom, keepTwo)
+        }
+        if ("card" !in skip) p.more?.clip?.let { Prefs.setText(org.omarchy.music.ClipRules.STYLE, it) }
         if ("wrapped" !in skip && p.wrapped.isNotBlank() && WS.STYLES.any { it.first == p.wrapped }) Music.chooseWrappedStyle(p.wrapped)
         if ("card" !in skip && p.card.isNotBlank()) LyricsCards.pick(p.card)
         // (one of yours saved with the visualizer's own colour puts that back; a ready-made one with none leaves yours)
@@ -1631,6 +1655,7 @@ object MyPresets {
             "own" to (if (LookFx.ownOn()) "1" else "0"), "fx" to clean(Prefs.text(LookFx.PICK)), "fallback" to Music.npFallback,
             "around" to Prefs.text(Around.PREF), "vis" to Prefs.text(Vis.NOW, "slim"), "dual" to (if (Prefs.on(Vis.NOW_DUAL)) "1" else "0"), "bottom" to Prefs.text(Vis.NOW_BOTTOM, "slim"),
             "wrapped" to Music.wrappedStyle, "card" to LyricsCards.picked(), "viscolor" to Prefs.text(Vis.COLOR),
+            "vib" to percent(Vibrancy.amount).toString(), "strength" to percent(Vis.nowStrength()).toString(), "clip" to Prefs.text(org.omarchy.music.ClipRules.STYLE), "viscolors" to Prefs.text(Vis.COLOR_FOR),
             B_SCENES to (if (CoverScene.on()) "1" else "0"), "glass" to (if (CoverScene.glassOn()) "1" else "0"), "pin" to CoverScene.pinKey())
         Prefs.setText(BEFORE, m.entries.joinToString("\n") { it.key + "=" + it.value })
     }
@@ -1653,6 +1678,8 @@ object MyPresets {
         m["around"]?.let { Around.set(it) }; m["vis"]?.let { Prefs.setText(Vis.NOW, it) }
         m["dual"]?.let { Prefs.set(Vis.NOW_DUAL, it == "1") }; m["bottom"]?.let { Prefs.setText(Vis.NOW_BOTTOM, it) }
         m["viscolor"]?.let { Prefs.setText(Vis.COLOR, it) }
+        m["vib"]?.toIntOrNull()?.let { Prefs.setNum(org.omarchy.music.VibrancyRules.PREF, it / 100f) }; m["strength"]?.toIntOrNull()?.let { Prefs.setNum(Vis.NOW_STRENGTH, it / 100f) }
+        m["clip"]?.let { Prefs.setText(org.omarchy.music.ClipRules.STYLE, it) }; m["viscolors"]?.let { Prefs.setText(Vis.COLOR_FOR, it) }
         m["wrapped"]?.takeIf { w -> WS.STYLES.any { it.first == w } }?.let { Music.chooseWrappedStyle(it) }
         m["card"]?.takeIf { it.isNotBlank() }?.let { LyricsCards.pick(it) }
         m["fallback"]?.let { Music.chooseNpFallback(it) }
@@ -1727,8 +1754,9 @@ object MyPresets {
     /** Everything a preset holds, in words: what saving one now would keep, and so what putting it on changes. */
     fun holds(p: Preset): String {
         val lay = UiLayouts.all().firstOrNull { it.key == p.layout }?.name ?: p.layout
-        val n = LookFx.keys(p.fx.split(';').map { it.trim() }.filter { it.isNotEmpty() }.toSet()).size
-        val fx = if (p.own) "the look's own effects" else if (n == 0) "no effects" else "$n effect${if (n != 1) "s" else ""}"
+        val names = LookFx.keys(p.fx.split(';').map { it.trim() }.filter { it.isNotEmpty() }.toSet()).map { k -> LookFx.MENU.firstOrNull { it.first == k }?.second ?: k }
+        val fx = if (p.own) "the look's own effects" else if (names.isEmpty()) "no effects"
+            else "${names.size} effect${if (names.size != 1) "s" else ""}, each with its colour (${names.joinToString(", ")})"
         val look = Looks.ALL.firstOrNull { it.first == p.look }?.second ?: p.look
         fun vis(k: String) = when {
             k.isBlank() -> "none"
@@ -1737,8 +1765,8 @@ object MyPresets {
         }
         return listOfNotNull("$look look", "${Themes.of(p.theme)?.name ?: p.theme} theme", "$lay layout", fx,
             "Now playing's visualizer: ${vis(p.npVis)}", if (p.dual) "a second one at the bottom: ${vis(p.npBottom)}" else null,
-            if (p.visColor.isBlank()) "the visualizer's own colour" else "your visualizer colour",
-            "your Wrapped and lyrics card styles").joinToString(" · ")
+            "the visualizers' colours" + (p.more?.strength?.let { " and strength ($it%)" } ?: ""), p.more?.vibrancy?.let { "Vibrancy at $it%" },
+            if (p.more?.clip != null) "your Wrapped, lyrics card and song clip styles" else "your Wrapped and lyrics card styles").joinToString(" · ")
     }
 
     /** One preset's short summary for its menu. */

@@ -453,6 +453,9 @@ fun makeClip(card: ImageBitmap, bar: org.omarchy.music.ClipRules.Bar?, source: S
     return out
 }
 
+/** (blocking) What a clip's song sounds like at each of its pictures ([org.omarchy.music.Spectrum.levels]): for the card's visualizer. */
+fun clipLevels(source: String, startSecs: Double, secs: Double, fps: Int): List<FloatArray>? = org.omarchy.music.ClipMaker.levels(source, startSecs, secs, fps)
+
 /** A clip saved to the phone: Movies › Radon Player (in the Gallery and Photos). */
 @Volatile private var clipSavedFrom: Pair<String, Long>? = null
 fun saveClip(f: java.io.File): Boolean = runCatching {

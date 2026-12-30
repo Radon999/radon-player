@@ -41,7 +41,8 @@ object Dj {
         "journey", "nightdrive", "samemood", "opposite", "tempo", "about", "moodyearago").filter { moodSetsOn || it !in MOOD_BASED } +
         (if (moodSetsOn) MOOD_KINDS else emptyList())
     /** (8.4.5, the owner's) Mood sets on (the DJ tab's switch; on at first): moods are in beta, so they can be left out
-     *  of the DJ: its mood sets, the sets made from a song's mood, and its mood turns (read the room, "a change?"). */
+     *  of the DJ: its mood sets, the sets made from a song's mood, its mood turns (read the room, "a change?"),
+     *  and everything it says about a song's mood or yours ([MoodTalkRules]). */
     const val MOOD_SETS_KEY = "dj_mood_sets"
     val moodSetsOn: Boolean get() = Prefs.on(MOOD_SETS_KEY, true)
     /** (8.4.42, the owner's: "a toggleable switch in the DJ tab… to disable the DJ telling you what a song is about…
@@ -50,7 +51,7 @@ object Dj {
     const val SONG_ABOUT_KEY = "dj_song_about"
     val songAboutOn: Boolean get() = Prefs.on(SONG_ABOUT_KEY, true)
     /** The sets that go by moods (left out with the mood sets). */
-    private val MOOD_BASED = setOf("samemood", "opposite", "moodyearago")
+    private val MOOD_BASED = setOf("samemood", "opposite", "moodyearago", "journey")
     /** The kinds made for songs you picked (a playlist, a folder, an album), from only those songs. */
     private val FROM_KINDS = listOf("mostplayed", "unplayed", "hour", "artist", "throwback", "mix")
     /** The kinds that bring songs new to you (not from what the DJ plays from). */
@@ -1144,6 +1145,7 @@ object Dj {
         FactRules.heardOutPercent(skips, outs)?.let { percent -> out["heard-out"] = say("v-heard-out", "You hear $percent percent of songs all the way through.", "$percent percent of the songs you start, you finish.") }
         collectionFacts(taste, nowS, next, out)
         // The subjects take turns (FactTopics): skips, moods, an artist, your collection… each waits for the others
+        if (!moodSetsOn) out.keys.removeAll { MoodTalkRules.tells(it) }
         val key = NoRepeat.pickTurn(out.keys.toList(), said(FACT_HISTORY), FactTopics::of, NO_REPEAT) ?: return@runCatching null
         remember(FACT_HISTORY, key)
         out.getValue(key)
@@ -2012,7 +2014,8 @@ object Dj {
         if (bitter || (sounds == "Happy" && words == "Sad") || (sounds == "Sad" && words == "Happy")) out["c-moodclash:$id"] = say("v-c-bittersweet",
             "This one's bittersweet. Happy and sad, both at once.", "A bittersweet one: a little happy, a little sad.",
             "Happy and sad at the same time, this one.")
-        if (songAboutOn && meaning.isNotEmpty() && meaning.length <= 140 && !MoodRules.splitsHappySad(meaning)) out["c-meaning:$id"] = say("v-c-meaning", "What this one's about: $meaning", "The story here: $meaning")
+        if (songAboutOn && meaning.isNotEmpty() && meaning.length <= 140 && !MoodRules.splitsHappySad(meaning) &&
+            (moodSetsOn || !MoodTalkRules.namesMood(meaning))) out["c-meaning:$id"] = say("v-c-meaning", "What this one's about: $meaning", "The story here: $meaning")
         val step = runCatching { Moods.energy(t) }.getOrDefault(EnergySceneRules.UNKNOWN)
         // (9.1.10, the owner's) 9 and 10 are only ever songs in Energetic, 1 and 2 only ones in Calm (EnergySceneRules)
         if (Moods.sound(t) != null && (step >= 9 || step <= 2)) out["c-energy:$id"] = when (step) {
@@ -2024,6 +2027,7 @@ object Dj {
         loopArtist()?.let { (a, times) ->
             if (norm(a) == norm(WholeArtists.lead(t.artist))) out["c-loopartist:${norm(a)}"] = say("v-c-loopartist", "You put $a on repeat more than anyone else. ${num(times)} times so far.", "Nobody gets repeated by you more than $a. ${num(times)} times so far.")
         }
+        if (!moodSetsOn) out.keys.removeAll { MoodTalkRules.tells(it) }
         val key = NoRepeat.pickTurn(out.keys.toList(), said(FACT_HISTORY), FactTopics::of, NO_REPEAT) ?: return null
         remember(FACT_HISTORY, key)
         out.getValue(key)

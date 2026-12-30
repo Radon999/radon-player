@@ -87,8 +87,8 @@ object SongClips {
             fun col(v: Long) = Color(0xFF000000L or (v and 0xFFFFFF))
             val own = LyricsCards.asSimpleLook(LyricsCards.of(styleKey), styleKey == LyricsCards.NOW)
             return Ink(argb(col(c.top), 255), argb(col(c.bottom), 255), argb(col(c.title), 255), argb(col(c.soft), 255), argb(col(c.brand), 200),
-                col(c.title), col(c.words), col(c.top), c.fx, c.stars, c.roundCover, simple = c.key == LyricsCards.SIMPLE,
-                follow = if (own) LyricsCards.lookColour(t, art) else col(c.title), strong = if (own) Vibrancy.amount else 0f)
+                col(c.title), col(c.words), col(c.top), c.fx, c.stars, c.roundCover, simple = c.key == LyricsCards.SIMPLE || LyricsCards.simplePreset(c),
+                follow = LyricsCards.followColour(c, own, col(c.title), t, art), strong = if (own) Vibrancy.amount else 0f)
         }
         if (Music.look == Looks.NOW_PLAYING || styleKey == LyricsCards.NOW) {
             // (the lyrics card's own colours, and with the Now playing look on, the screen's very background: as vivid as the app)
@@ -158,7 +158,7 @@ internal fun cardArtist(t: Track): String {
  *  and ends), the one already made is handed on at once, so it can go to Instagram, then Facebook, then be saved without
  *  being made each time. Changing anything makes a new one; leaving the box throws the kept one away (a saved copy stays). */
 @Composable
-internal fun rememberClipMaker(): Pair<Boolean, (Any, ImageBitmap, ClipRules.Bar?, () -> ClipFrames?, () -> String, Double, Double, String, (java.io.File) -> Unit) -> Unit> {
+internal fun rememberClipMaker(): Pair<Boolean, (Any, ImageBitmap, ClipRules.Bar?, (String) -> ClipFrames?, () -> String, Double, Double, String, (java.io.File) -> Unit) -> Unit> {
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val kept = remember { arrayOfNulls<Any>(2) }   // the key of the clip that was made, and its file
@@ -185,7 +185,7 @@ internal fun rememberClipMaker(): Pair<Boolean, (Any, ImageBitmap, ClipRules.Bar
                 val made = ClipSaves.lock.withLock { withContext(Dispatchers.IO) { runCatching {
                     val src = file()
                     // The card's effects moving, as they do in the app (5.3.20); if that can't be made here, the card standing still, as before
-                    val frames = runCatching { moving() }.getOrNull()
+                    val frames = runCatching { moving(src) }.getOrNull()
                     if (frames == null) makeClip(card, bar, src, start, end - start, name)
                     else runCatching { makeClip(card, bar, src, start, end - start, name, frames) }.getOrElse { e ->
                         runCatching { org.omarchy.music.Crashes.note("A clip's moving effects couldn't be made (the card stands still in it): " + (e.message ?: e.javaClass.simpleName)) }
@@ -288,7 +288,11 @@ fun SongClipDialog(ui: Ui, t: Track) {
 /** A card drawn in two layers for a clip whose effects move: what is behind the effects (front false: the background and
  *  its stars) and what is over them (front true: the cover, the words, their panel, on nothing). The card's own drawing
  *  fills in which effects go between and in which colours. */
-class CardLayer(val front: Boolean) {
+class CardLayer(val front: Boolean,
+                /** with a visualizer between them, what is over the effects comes in two: the words' panel (false), then the rest (true); null: both at once */
+                val words: Boolean? = null) {
+    /** the card's bottom visualizer, and where its words are (filled in by the card's drawing) */
+    var vis: CardVis? = null; var wordsTop = 0f; var wordsBottom = 0f
     var fx: Set<String> = emptySet(); var accent: Color = Color.White; var fg: Color = Color.White; var bg: Color = Color.Black; var follow: Color = Color.White
     /** follow: the colour of the effects that follow the look. */
     fun set(fx: Set<String>, accent: Color, fg: Color, bg: Color, follow: Color = accent) { this.fx = fx; this.accent = accent; this.fg = fg; this.bg = bg; this.follow = follow }
@@ -312,10 +316,15 @@ class ClipFrames(val w: Int, val h: Int, val fps: Int, val frame: (Int) -> Image
  *  card's background, its effects at each moment, then the rest of the card over them, and the seek bar filled to where
  *  the clip is. null when there is nothing to move (no effect that moves on this card): then the card stands still.
  *  However long the clip is (a whole song): each picture is drawn as it is asked for, none are kept. draw: the card, a layer at a time. */
-fun movingCard(bar: ClipRules.Bar?, secs: Double, draw: (CardLayer) -> ImageBitmap): ClipFrames? {
+fun movingCard(bar: ClipRules.Bar?, secs: Double,
+               /** what the song sounds like at each picture (so many a second), for the card's visualizer; asked only when it has one */
+               heard: (Int) -> List<FloatArray>? = { null }, draw: (CardLayer) -> ImageBitmap): ClipFrames? {
     val back = CardLayer(false); val bg = draw(back)
-    if (!LookFx.moves(back.fx)) return null
-    val fg = draw(CardLayer(true))
+    val vis = back.vis
+    if (vis == null && !LookFx.moves(back.fx)) return null
+    val panel = if (vis != null) draw(CardLayer(true, words = false)) else null
+    val front = CardLayer(true, words = if (vis != null) true else null); val fg = draw(front)
+    val state = if (vis != null) CardVis.moving(runCatching { heard(ClipRules.MOVING_FPS) }.getOrNull()?.takeIf { it.isNotEmpty() }, ClipRules.MOVING_FPS) else null
     val w = ClipRules.WIDTH; val h = ClipRules.height(bg.width, bg.height); val fps = ClipRules.MOVING_FPS
     val out = ImageBitmap(w, h, androidx.compose.ui.graphics.ImageBitmapConfig.Argb8888)
     val canvas = androidx.compose.ui.graphics.Canvas(out)
@@ -332,6 +341,8 @@ fun movingCard(bar: ClipRules.Bar?, secs: Double, draw: (CardLayer) -> ImageBitm
             drawRect(back.bg)   // (the picture before is under this one: nothing of it may show through)
             drawImage(bg)
             for (k in keys) drawFx(k, t, seeds, back.accent, back.fg, back.bg, tints[k], on)
+            if (panel != null) drawImage(panel)
+            if (vis != null && state != null) vis.draw(this, state(i), front.wordsTop, front.wordsBottom)
             drawImage(fg)
             if (bar != null && accentBar != null) drawRect(accentBar, Offset(bar.x.toFloat(), bar.y.toFloat()),
                 Size(ClipRules.filled((i + 1).toDouble() / fps, secs, bar.w).toFloat(), bar.h.toFloat()))

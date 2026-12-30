@@ -1039,7 +1039,7 @@ private fun NowVis(style: String, s: VisState, bars: Color, strength: Float, mod
 }
 
 /** The visualizer styles that fall from the top: they fill Now playing's whole height. */
-private val RAIN_STYLES = setOf("rain", "matrix")
+internal val RAIN_STYLES = setOf("rain", "matrix")
 
 /** A style around a middle (Vis.OVER_COVER) over the big cover: brighter than behind, still see-through so the cover shows.
  *  A plain Canvas takes no taps, so they reach the cover under it. */

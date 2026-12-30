@@ -45,7 +45,7 @@ object PersonalSendRules {
         // Now playing's visualizers and the colours
         "np_vis", "np_vis_strength", "np_vis_dual", "np_vis_bottom", "np_vis_around", "vis_color", "vis_color_for", "vis_same_as_now",
         // Wrapped, lyrics cards and clips; the widgets' look; the menus
-        "lyric_card_style", ClipRules.STYLE, ClipRules.LENGTH, ClipRules.CARD_PLAYS, ClipRules.CARD_SOUND, ClipRules.CARD_MOVING, "card_english",
+        "lyric_card_style", ClipRules.STYLE, ClipRules.LENGTH, ClipRules.CARD_PLAYS, ClipRules.CARD_SOUND, ClipRules.CARD_MOVING, ClipRules.CARD_VIS, "card_english",
         "widget_look", MenuOptionsRules.PREF, MenuOptionsRules.OLD, MenuOptionsRules.ORDER, MenuOrderRules.PREF)).distinct()
 
     /** The two devices' of a [MERGED] key put together: every correction of both; a song corrected on both keeps the

@@ -118,7 +118,8 @@ object Convert {
         val t = PresetVisRules.join(r.middle, r.below, n.npBottom)
         Copied.mark(look.key, r.kind); Copied.mark(n.key, r.kind)
         MyPresets.add(MyPresets.Preset(n.key, n.name, look.key, n.theme, n.layout, true, "", n.npFallback, if (r.middle == null && r.below == null) n.npVis else t.now,
-            if (r.middle == null && r.below == null) n.dual else t.dual, if (r.middle == null && r.below == null) n.npBottom else t.bottom, n.wrapped, n.card, r.visColor.ifEmpty { n.visColor }))
+            if (r.middle == null && r.below == null) n.dual else t.dual, if (r.middle == null && r.below == null) n.npBottom else t.bottom, n.wrapped, n.card, r.visColor.ifEmpty { n.visColor },
+            more = n.more?.copy(one = null, part = null, bottom = null)))
         return true
     }
 }

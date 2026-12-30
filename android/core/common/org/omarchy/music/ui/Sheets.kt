@@ -4298,7 +4298,7 @@ fun PresetLines(ui: Ui) {
                             text = { Text(p.name + if (p.key == last) " (put on last)" else "", style = T.body) },
                             onClick = {
                                 open = false
-                                ui.confirm = "Save what's on now over “${p.name}”? Its look, theme, layout, effects, visualizers, Wrapped and lyrics card styles become what you have on now; its name stays." to {
+                                ui.confirm = "Save what's on now over “${p.name}”? Its look, theme, layout, effects, visualizers, all their colours, Vibrancy, and Wrapped, lyrics card and clip styles become what you have on now; its name stays." to {
                                     MyPresets.save(p.name, p.key); MyPresets.applied++; Music.toast("Saved your edits to “${p.name}”") }
                             })
                     }

@@ -68,14 +68,18 @@ const val CARD_FX_DENSITY = 2.75f
 
 fun lyricsCard(lines: List<String>, t: Track, asked: MyCard? = LyricsCards.of(LyricsCards.picked()),
                nowPlaying: Boolean = LyricsCards.picked() == LyricsCards.NOW, layer: CardLayer? = null,
-               under: List<String?>? = null): ImageBitmap {
+               under: List<String?>? = null,
+               /** the bottom visualizer on it ([CardVis]) */
+               visualizer: Boolean = false): ImageBitmap {
     val w = 1080; val h = 1920; val pad = 96f   // a phone's whole screen (9:16), as a story is: it was 1080×1350, shown with black bars above and below
     val pt = Painter(w, h)
     val artPath = Music.lib.items[t.id]?.art?.takeIf { it.isNotEmpty() }
     val art = artPath?.let { runCatching { decodeImage(java.io.File(it).readBytes()) }.getOrNull() }
         ?: t.file?.let { f -> runCatching { org.omarchy.music.FileTags.cover(Music.ctx, f)?.let { decodeImage(it) } }.getOrNull() }   // your own file's cover
+    val vis = if (visualizer) CardVis.of(t, art, asked, nowPlaying) else null
+    layer?.vis = vis
     val style = LyricsCards.drawn(asked, nowPlaying)
-    if (style != null) return styledCard(pt, w, h, pad, lines, t, art, style, layer, under, LyricsCards.asSimpleLook(asked, nowPlaying))
+    if (style != null) return styledCard(pt, w, h, pad, lines, t, art, style, layer, under, LyricsCards.asSimpleLook(asked, nowPlaying), vis)
     // The cover's colours: its average colour, rich and deep enough for white words to read on
     val cover = coverCardColours(art)
     val coverTop = cover.top; val coverBottom = cover.bottom
@@ -112,6 +116,19 @@ fun lyricsCard(lines: List<String>, t: Track, asked: MyCard? = LyricsCards.of(Ly
         }
     }
     if (layer?.front == false) return pt.img
+    // As the Lyrics screen looks: the words on a rounded card in the look's colours (over its background, stars and
+    // effects), a small LYRICS heading at the card's top, and the song above it.
+    val cardTop = pad + 132f + 56f; val cardBottom = h - 130f
+    val cardLeft = 48f; val cardRight = w - 48f
+    val panel = when {
+        plain -> androidx.compose.ui.graphics.Color.White.copy(alpha = 0.07f)
+        coverLook -> androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.25f)
+        C.isLight -> C.light.copy(alpha = 0.94f)
+        else -> C.light.copy(alpha = 0.6f)
+    }
+    if (layer?.words != true) pt.draw { drawRoundRect(panel, androidx.compose.ui.geometry.Offset(cardLeft, cardTop),
+        androidx.compose.ui.geometry.Size(cardRight - cardLeft, cardBottom - cardTop), androidx.compose.ui.geometry.CornerRadius(44f)) }
+    if (layer?.words == false) return pt.img
     fun ink(c: androidx.compose.ui.graphics.Color, alpha: Int) = Rgb.argb(alpha, (c.red * 255).toInt(), (c.green * 255).toInt(), (c.blue * 255).toInt())
     var left = pad
     if (art != null) {
@@ -124,18 +141,6 @@ fun lyricsCard(lines: List<String>, t: Track, asked: MyCard? = LyricsCards.of(Ly
     val soft = if (coverLook) white(190) else ink(C.muted, 230)
     val th = pt.block(t.title, 44f, true, titleInk, left, pad + 18f, w - left - pad, maxLines = 4)
     pt.block(cardArtist(t), 36f, false, soft, left, pad + 26f + th, w - left - pad, maxLines = 4)
-    // As the Lyrics screen looks: the words on a rounded card in the look's colours (over its background, stars and
-    // effects), a small LYRICS heading at the card's top, and the song above it.
-    val cardTop = pad + 132f + 56f; val cardBottom = h - 130f
-    val cardLeft = 48f; val cardRight = w - 48f
-    val panel = when {
-        plain -> androidx.compose.ui.graphics.Color.White.copy(alpha = 0.07f)
-        coverLook -> androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.25f)
-        C.isLight -> C.light.copy(alpha = 0.94f)
-        else -> C.light.copy(alpha = 0.6f)
-    }
-    pt.draw { drawRoundRect(panel, androidx.compose.ui.geometry.Offset(cardLeft, cardTop),
-        androidx.compose.ui.geometry.Size(cardRight - cardLeft, cardBottom - cardTop), androidx.compose.ui.geometry.CornerRadius(44f)) }
     pt.text("L Y R I C S", 26f, true, soft, cardLeft + 48f, cardTop + 40f, cardRight - cardLeft - 96f)
     val body = lines.joinToString("\n")
     val inner = cardRight - cardLeft - 96f
@@ -143,11 +148,12 @@ fun lyricsCard(lines: List<String>, t: Track, asked: MyCard? = LyricsCards.of(Ly
     val room = cardBottom - (cardTop + 110f) - 40f
     // As many lines as you tick (6.2.2; it was 25): the type goes on getting smaller, and the room between lines with it,
     // until they all fit
-    if (under != null && under.any { it != null }) cardWords(pt, lines, under, size, false, words, soft, cardLeft + 48f, cardTop + 110f, inner, room)
+    if (under != null && under.any { it != null }) cardWords(pt, lines, under, size, false, words, soft, cardLeft + 48f, cardTop + 110f, inner, room) { a, b -> beforeWords(pt, vis, layer, a, b) }
     else {
     while (size > 6f && pt.blockHeight(body, size, false, inner, spacing = cardGap(size)) > room) size -= if (size > 20f) 2f else 1f
     val bh = pt.blockHeight(body, size, false, inner, spacing = cardGap(size))
     val y = cardTop + 110f + maxOf(0f, (room - bh) / 2f)
+    beforeWords(pt, vis, layer, y, y + bh)
     pt.block(body, size, false, words, cardLeft + 48f, y, inner, spacing = cardGap(size))
     }
     // Under the website: the scene or preset this look is (the app's own look is what this card shows)
@@ -160,13 +166,13 @@ fun lyricsCard(lines: List<String>, t: Track, asked: MyCard? = LyricsCards.of(Ly
 
 /** A card in one of the lyrics card styles (a ready-made one or yours): laid out as the look's card is. */
 private fun styledCard(pt: Painter, w: Int, h: Int, pad: Float, lines: List<String>, t: Track, art: ImageBitmap?, c: MyCard, layer: CardLayer? = null,
-                       under: List<String?>? = null, simpleLook: Boolean = false): ImageBitmap {
+                       under: List<String?>? = null, simpleLook: Boolean = false, vis: CardVis? = null): ImageBitmap {
     fun col(v: Long) = androidx.compose.ui.graphics.Color(v)
     fun ink(v: Long, alpha: Int) = Rgb.argb(alpha, ((v shr 16) and 0xFF).toInt(), ((v shr 8) and 0xFF).toInt(), (v and 0xFF).toInt())
-    val simple = c.key == LyricsCards.SIMPLE
+    val simple = c.key == LyricsCards.SIMPLE || LyricsCards.simplePreset(c)
     if (layer?.front != true) { if (simple) pt.simplisticBack(art, if (simpleLook) Vibrancy.amount else 0f) else pt.gradient(0f, 0f, w.toFloat(), h.toFloat(), ink(c.top, 255), ink(c.bottom, 255)) }
     val seeds = java.util.Random(11).let { r -> List(200) { floatArrayOf(r.nextFloat(), r.nextFloat(), r.nextFloat(), r.nextFloat()) } }
-    val follow = if (simpleLook) LyricsCards.lookColour(t, art) else col(c.title)
+    val follow = LyricsCards.followColour(c, simpleLook, col(c.title), t, art)
     val fx = LookFx.keys(c.fx); val tints = LookFx.tints(c.fx, follow)
     layer?.set(c.fx, col(c.title), col(c.words), col(c.top), follow)
     if (layer?.front != true) pt.drawAt(CARD_FX_DENSITY) {
@@ -175,6 +181,13 @@ private fun styledCard(pt: Painter, w: Int, h: Int, pad: Float, lines: List<Stri
         if (layer == null) for (k in LookFx.ORDER.filter { it in fx }) drawFx(k, 3f, seeds, col(c.title), col(c.words), col(c.top), tints[k], fx)
     }
     if (layer?.front == false) return pt.img
+    val cardTop = pad + 132f + 56f; val cardBottom = h - 130f
+    val cardLeft = 48f; val cardRight = w - 48f
+    if (layer?.words == true) Unit   // (drawn already, under the visualizer)
+    else if (simple) pt.frosted(cardLeft, cardTop, cardRight - cardLeft, cardBottom - cardTop, c.corners)
+    else if (c.panelAlpha > 0.01f) pt.draw { drawRoundRect(col(c.panel).copy(alpha = c.panelAlpha.coerceIn(0f, 1f)), androidx.compose.ui.geometry.Offset(cardLeft, cardTop),
+        androidx.compose.ui.geometry.Size(cardRight - cardLeft, cardBottom - cardTop), androidx.compose.ui.geometry.CornerRadius(c.corners.coerceIn(0f, 120f))) }
+    if (layer?.words == false) return pt.img
     var left = pad
     if (art != null) {
         pt.picture(art, pad, pad, 132f, if (c.roundCover) 66f else 14f)
@@ -182,11 +195,6 @@ private fun styledCard(pt: Painter, w: Int, h: Int, pad: Float, lines: List<Stri
     }
     val th = pt.block(t.title, 44f, true, ink(c.title, 255), left, pad + 18f, w - left - pad, maxLines = 4)
     pt.block(cardArtist(t), 36f, false, ink(c.soft, 255), left, pad + 26f + th, w - left - pad, maxLines = 4)
-    val cardTop = pad + 132f + 56f; val cardBottom = h - 130f
-    val cardLeft = 48f; val cardRight = w - 48f
-    if (simple) pt.frosted(cardLeft, cardTop, cardRight - cardLeft, cardBottom - cardTop, c.corners)
-    else if (c.panelAlpha > 0.01f) pt.draw { drawRoundRect(col(c.panel).copy(alpha = c.panelAlpha.coerceIn(0f, 1f)), androidx.compose.ui.geometry.Offset(cardLeft, cardTop),
-        androidx.compose.ui.geometry.Size(cardRight - cardLeft, cardBottom - cardTop), androidx.compose.ui.geometry.CornerRadius(c.corners.coerceIn(0f, 120f))) }
     pt.text("L Y R I C S", 26f, true, ink(c.soft, 230), cardLeft + 48f, cardTop + (if (simple) 62f else 40f), cardRight - cardLeft - 96f)
     val body = lines.joinToString("\n")
     val inner = cardRight - cardLeft - 96f
@@ -196,11 +204,12 @@ private fun styledCard(pt: Painter, w: Int, h: Int, pad: Float, lines: List<Stri
     var size = base * c.textScale.coerceIn(0.7f, 1.4f)
     // As many lines as you tick (6.2.2; it was 25): the type goes on getting smaller, and the room between lines with it,
     // until they all fit
-    if (under != null && under.any { it != null }) cardWords(pt, lines, under, size, c.heavy, ink(c.words, 255), ink(c.soft, 255), cardLeft + 48f, cardTop + 110f, inner, room)
+    if (under != null && under.any { it != null }) cardWords(pt, lines, under, size, c.heavy, ink(c.words, 255), ink(c.soft, 255), cardLeft + 48f, cardTop + 110f, inner, room) { a, b -> beforeWords(pt, vis, layer, a, b) }
     else {
     while (size > 6f && pt.blockHeight(body, size, c.heavy, inner, spacing = cardGap(size)) > room) size -= if (size > 20f) 2f else 1f
     val bh = pt.blockHeight(body, size, c.heavy, inner, spacing = cardGap(size))
     val y = cardTop + 110f + maxOf(0f, (room - bh) / 2f)
+    beforeWords(pt, vis, layer, y, y + bh)
     pt.block(body, size, c.heavy, ink(c.words, 255), cardLeft + 48f, y, inner, spacing = cardGap(size))
     }
     // (8.3.1) under the website, as the look's card has it: the preset, scene or card style this one is
@@ -256,13 +265,20 @@ fun LyricsHelp(t: Track, got: Lyrics.Got, isTimed: Boolean, looking: Boolean, on
     }
 }
 
+/** The bottom visualizer, over the panel and under the words, whose place is told: on a still card drawn here; for a video
+ *  the place is noted, and it is drawn at each picture ([movingCard]). */
+private fun beforeWords(pt: Painter, vis: CardVis?, layer: CardLayer?, top: Float, bottom: Float) {
+    if (layer != null) { layer.wordsTop = top; layer.wordsBottom = bottom }
+    else if (vis != null) { val s = CardVis.still(); pt.drawAt(CARD_FX_DENSITY) { vis.draw(this, s, top, bottom) } }
+}
+
 /** The room between a card's lines: 14 at normal sizes, less once the type is small (many lines). */
 private fun cardGap(size: Float) = if (size >= 20f) 14f else 14f * size / 20f
 
 /** (8.4.52, the owner's) The ticked lines with each one's English under it, smaller, slanted and softer: each line of the
  *  song stays one line of its own, its English right below it. Smaller type until they all fit, centred in the room. */
 private fun cardWords(pt: Painter, lines: List<String>, under: List<String?>, start: Float, heavy: Boolean, ink: Int, soft: Int,
-                      x: Float, top: Float, inner: Float, room: Float) {
+                      x: Float, top: Float, inner: Float, room: Float, before: (Float, Float) -> Unit) {
     fun small(size: Float) = size * 0.62f
     fun height(size: Float): Float = lines.indices.sumOf { i ->
         val gap = if (i < lines.lastIndex) cardGap(size) * 1.6f else 0f
@@ -271,6 +287,7 @@ private fun cardWords(pt: Painter, lines: List<String>, under: List<String?>, st
     var size = start * 0.9f
     while (size > 6f && height(size) > room) size -= if (size > 20f) 2f else 1f
     var y = top + maxOf(0f, (room - height(size)) / 2f)
+    before(y, y + height(size))
     lines.forEachIndexed { i, l ->
         y += pt.block(l, size, heavy, ink, x, y, inner)
         under.getOrNull(i)?.let { y += size * 0.12f; y += pt.block(it, small(size), false, soft, x, y, inner, italic = true) }
@@ -309,6 +326,8 @@ fun LyricsCardDialog(ui: Ui, t: Track, got: Lyrics.Got) {
     var soundOn by remember { mutableStateOf(org.omarchy.music.Prefs.on(ClipRules.CARD_SOUND)) }
     // Moving effects: only a video can move, so ticking it ticks the sound too (a card without the sound is a picture)
     var movingOn by remember { mutableStateOf(org.omarchy.music.Prefs.on(ClipRules.CARD_MOVING, true)) }
+    // The bottom visualizer on the card (30 Dec 2026, the owner's)
+    var visOn by remember { mutableStateOf(org.omarchy.music.Prefs.on(ClipRules.CARD_VIS)) }
     // The timed lyrics: the ones that came with the lyrics shown, else looked up when the sound is ticked (a song whose
     // words are in its file is shown those, with no times)
     var found by remember(got) { mutableStateOf<String?>(null) }
@@ -354,7 +373,8 @@ fun LyricsCardDialog(ui: Ui, t: Track, got: Lyrics.Got) {
     // The card's style: Your look, a ready-made one or yours (the last one picked stays)
     var styleKey by remember { mutableStateOf(LyricsCards.picked()) }
     val mine = LyricsCards.mine()
-    val bmp = remember(lines.toList(), t.id, LyricsCards.lookStamp(), C.bg, C.fg, C.accent, styleKey, mine, under) { lyricsCard(lines.toList(), t, LyricsCards.of(styleKey), styleKey == LyricsCards.NOW, under = under) }
+    val bmp = remember(lines.toList(), t.id, LyricsCards.lookStamp(), C.bg, C.fg, C.accent, styleKey, mine, under, if (visOn) CardVis.stamp() else "") { lyricsCard(lines.toList(), t, LyricsCards.of(styleKey), styleKey == LyricsCards.NOW, under = under, visualizer = visOn) }
+    val visHere = remember(visOn, styleKey, t.id, CardVis.stamp(), mine) { !visOn || CardVis.has(t, LyricsCards.of(styleKey), styleKey == LyricsCards.NOW) }
     val box = CheckboxDefaults.colors(checkedColor = C.accent, checkmarkColor = C.darker, uncheckedColor = C.muted)
     AlertDialog(onDismissRequest = { ui.lyricsCard = null }, containerColor = C.light,
         title = { Text("Lyrics card", style = T.head) },
@@ -390,7 +410,7 @@ fun LyricsCardDialog(ui: Ui, t: Track, got: Lyrics.Got) {
                         }
                     }
                 }
-                // (8.2) the card's own two options, set apart from the lines: a rule, a heading and a box of their own, so they
+                // (8.2) the card's own options, set apart from the lines: a rule, a heading and a box of their own, so they
                 // are not taken for two more lines of the song
                 androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 8.dp).height(1.dp).background(C.line))
                 Text("OPTIONS FOR THE CARD (NOT LYRICS)", style = T.sub.copy(color = C.accent, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
@@ -416,6 +436,12 @@ fun LyricsCardDialog(ui: Ui, t: Track, got: Lyrics.Got) {
                 MovingEffectsBox(sound && movingOn) {
                     movingOn = it; org.omarchy.music.Prefs.set(ClipRules.CARD_MOVING, it)
                     if (it && !soundOn) { soundOn = true; org.omarchy.music.Prefs.set(ClipRules.CARD_SOUND, true) }
+                }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(visOn, { visOn = it; org.omarchy.music.Prefs.set(ClipRules.CARD_VIS, it) }, colors = box)
+                    Text(if (!visHere) "The bottom visualizer: this style has none along the bottom, so the card has none. Now playing's Dual, or another style, gives it one"
+                        else "The bottom visualizer, as Now playing (or the preset or scene picked as the style) has it: see-through where it is behind the lyrics. With the song's sound and Moving effects it moves to the song",
+                        style = T.sub.copy(color = if (visHere) C.muted else C.accent), modifier = Modifier.weight(1f))
                 }
                 }
                 if (sound) {
@@ -450,7 +476,7 @@ fun LyricsCardDialog(ui: Ui, t: Track, got: Lyrics.Got) {
                     ChoicePill(Favs.sorted(Favs.CARDS, cardStyles()), styleKey, group = { MenuGroups.card(it) }, subgroup = { MenuGroups.cardFold(it) }, always = listOf(MenuGroups.COPIED, MenuGroups.YOURS), twice = true, describe = { LyricsCards.describe(it) },
                         // (8.2.1: made off the screen's thread; made on it, each style the pointer came to held the menu for a moment)
                         preview = { k -> val st = LyricsCards.of(k); val three = lines.toList().take(3)
-                            LaterPicture("card|$k|${t.id}|${three.hashCode()}|${LyricsCards.lookStamp()}|${st.hashCode()}", Modifier.size(102.dp, 181.dp)) { lyricsCard(three, t, st, k == LyricsCards.NOW) } },
+                            LaterPicture("card|$k|${t.id}|${three.hashCode()}|${LyricsCards.lookStamp()}|${st.hashCode()}|${if (visOn) CardVis.stamp() else ""}", Modifier.size(102.dp, 181.dp)) { lyricsCard(three, t, st, k == LyricsCards.NOW, visualizer = visOn) } },
                         kind = Favs.CARDS, menu = { k, l -> Favs.menu(Favs.CARDS, k, l) }) {
                         styleKey = it; LyricsCards.pick(it)
                     }
@@ -458,7 +484,7 @@ fun LyricsCardDialog(ui: Ui, t: Track, got: Lyrics.Got) {
                 // With the song's sound: the card made a video first (the lines ticked say where it starts and ends)
                 // (8.3) the one made is kept by what you chose (lines, style, start and end), not by the picture, which is drawn
                 // again whenever the app's colours move: Save then Share (or the other way) made the clip twice
-                val clip: ((java.io.File) -> Unit) -> Unit = { then -> make(listOf(lines.toList(), t.id, styleKey, movingOn, range.first, range.second, under), bmp, null, { if (movingOn) movingCard(null, range.second - range.first) { l -> lyricsCard(lines.toList(), t, LyricsCards.of(styleKey), styleKey == LyricsCards.NOW, l, under) } else null }, { SongClips.source(t) }, range.first, range.second, clipName, then) }
+                val clip: ((java.io.File) -> Unit) -> Unit = { then -> make(listOf(lines.toList(), t.id, styleKey, movingOn, range.first, range.second, under, visOn), bmp, null, { src -> if (movingOn) movingCard(null, range.second - range.first, { fps -> clipLevels(src, range.first, range.second - range.first, fps) }) { l -> lyricsCard(lines.toList(), t, LyricsCards.of(styleKey), styleKey == LyricsCards.NOW, l, under, visOn) } else null }, { SongClips.source(t) }, range.first, range.second, clipName, then) }
                 if (onPhone) Row {
                     TextButton({ if (sound) clip { f -> if (!shareClip(f, clipName, "com.instagram.android")) Music.toast("Instagram isn't on this $DEVICE") }
                         else if (!sharePicture(bmp, "${t.title} lyrics", "com.instagram.android")) Music.toast("Instagram isn't on this $DEVICE") }, enabled = !busy) {
@@ -469,8 +495,8 @@ fun LyricsCardDialog(ui: Ui, t: Track, got: Lyrics.Got) {
                 }
                 Row {
                     // (8.4.40, the owner's) with sound: saved in the background, so the box (and the app) can be closed meanwhile
-                    TextButton({ if (sound) { val ls = lines.toList(); val sk = styleKey; val mv = movingOn; val (a, b) = range; val en = under
-                            ClipSaves.save("${t.title} lyrics card", listOf(ls, t.id, sk, mv, a, b, en), bmp, null, { if (mv) movingCard(null, b - a) { l -> lyricsCard(ls, t, LyricsCards.of(sk), sk == LyricsCards.NOW, l, en) } else null },
+                    TextButton({ if (sound) { val ls = lines.toList(); val sk = styleKey; val mv = movingOn; val (a, b) = range; val en = under; val vz = visOn
+                            ClipSaves.save("${t.title} lyrics card", listOf(ls, t.id, sk, mv, a, b, en, vz), bmp, null, { src -> if (mv) movingCard(null, b - a, { fps -> clipLevels(src, a, b - a, fps) }) { l -> lyricsCard(ls, t, LyricsCards.of(sk), sk == LyricsCards.NOW, l, en, vz) } else null },
                                 { SongClips.source(t) }, a, b, clipName) }
                         else Music.toast(if (savePicture(bmp, "${t.title} lyrics")) savedPictureNote() else "Couldn't save it") }, enabled = !busy) {
                         Text("Save", color = C.muted) }

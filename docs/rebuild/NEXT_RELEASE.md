@@ -20,4 +20,14 @@ release; the lines go in both changelogs.
   All stay on Default until changed; one button puts them all in the look's colour, another all back.
 - **Your look on lyrics cards, clips and Wrapped, with the Simple look:** it came out grey and white. Its background now has
   the app's Vibrancy, and the effects set to the look's colour are in the cover's colour.
+- **A preset holds everything:** Vibrancy, how strongly the visualizers show, each visualizer's own colour and the song clip
+  style are now saved with it too, beside the effects and their colours. A preset saved before keeps leaving those as they
+  are until it is saved again (put it on, then Save edits to…).
+- **Bottom visualizer on lyrics cards:** a third tick box, off at first. On, the visualizer along the bottom is on the card as
+  Now playing shows it, in the same colour (a scene's or preset's own on their cards), see-through where it covers the words.
+  Saved with the song's sound and Moving effects, it moves to the song.
+- **Presets and scenes as a card's style, with the Simple look:** a preset saved with Simple gave a plain card; it now has
+  that look.
+- **The DJ and moods:** with Mood sets off, the DJ no longer says anything about moods (that a song is bittersweet, how calm
+  or lively it is, which moods you play most), and leaves out mood journeys. On, nothing changes.
 - The new mood scan (docs/rebuild/MOOD_EXAMPLES.md): not built yet.

@@ -31,4 +31,31 @@ object Spectrum {
         }
         return out
     }
+
+    /** The spectrum of [size] samples of sound (-1..1) in the form Android's visualizer gives it: DC, Nyquist, then the real and
+     *  imaginary bytes of each bin (for [bands]). size: a power of two. */
+    fun capture(size: Int = 1024, sample: (Int) -> Float): ByteArray {
+        val re = DoubleArray(size); val im = DoubleArray(size)
+        for (i in 0 until size) {
+            val w = 0.5 - 0.5 * kotlin.math.cos(2 * Math.PI * i / (size - 1))   // Hann
+            re[i] = sample(i) * 128.0 * w
+        }
+        SoundMood.fft(re, im)
+        val k = 4.0 / size   // a full-scale sine's bin about 128, as Android's
+        fun b(x: Double) = (x * k).toInt().coerceIn(-128, 127).toByte()
+        val out = ByteArray(size)
+        out[0] = b(re[0]); out[1] = b(re[size / 2])
+        for (i in 1 until size / 2) { out[2 * i] = b(re[i]); out[2 * i + 1] = b(im[i]) }
+        return out
+    }
+
+    /** What the visualizers hear at each picture of a video ([fps] a second, for [secs]): the bands of the sound playing at
+     *  that moment. samples: how many there are; sample: one of them, one channel. */
+    fun levels(samples: Int, rate: Int, fps: Int, secs: Double, sample: (Int) -> Float): List<FloatArray> {
+        val size = if (rate <= 24000) 512 else 1024
+        return List((secs * fps).toInt().coerceAtLeast(1)) { i ->
+            val from = ((i + 1L) * rate / fps).toInt() - size / 2
+            bands(capture(size) { k -> val at = from + k; if (at in 0 until samples) sample(at) else 0f }, rate)
+        }
+    }
 }

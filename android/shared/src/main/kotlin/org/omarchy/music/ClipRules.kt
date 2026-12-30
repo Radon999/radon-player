@@ -31,6 +31,8 @@ object ClipRules {
     const val CARD_SOUND = "card_sound"
     /** A card's or clip's video has its effects moving (on unless switched off; off: the card stands still, made sooner). */
     const val CARD_MOVING = "card_moving"
+    /** A lyrics card has the bottom visualizer on it (off unless ticked in the card's box). */
+    const val CARD_VIS = "card_visualizer"
 
     /** The seek bar's place on the picture (pixels) and its filled colour (0xRRGGBB). */
     data class Bar(val x: Int, val y: Int, val w: Int, val h: Int, val rgb: Int) {

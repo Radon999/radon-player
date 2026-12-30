@@ -51,6 +51,14 @@ object ClipMaker {
         write(video, audio, out)
     }
 
+    /** (blocking) The bands of the song's sound at each picture of a clip (null: nothing to hear). */
+    fun levels(source: String, startSecs: Double, secs: Double, fps: Int): List<FloatArray>? {
+        val (pcm, rate, ch) = decode(source, startSecs, secs)
+        val n = pcm.size / ch
+        if (n < rate / 10) return null
+        return Spectrum.levels(n, rate, fps, secs) { i -> if (ch < 2) pcm[i] / 32768f else (pcm[i * ch] + pcm[i * ch + 1]) / 65536f }
+    }
+
     private fun write(video: Coded, audio: Coded, out: File) {
         out.parentFile?.mkdirs(); out.delete()
         val mux = MediaMuxer(out.path, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
