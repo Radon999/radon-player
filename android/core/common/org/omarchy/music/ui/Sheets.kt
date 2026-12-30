@@ -2060,9 +2060,9 @@ private fun VisColourLine(title: String, key: String, made: String) {
     Line(title, "", false, infoKey = "A visualizer's own colour") {
         // Each colour shown first on this visualizer (tap once to see it, again to pick it); As it comes in its own colour
         val style = key.substringBefore('#')
-        ChoicePill(listOf("" to comes) + Favs.sorted(Favs.VIS_COLOURS, VIS_COLORS), set, swatch = { k -> if (k.isEmpty()) null else visSwatch(k, accent) },
+        ChoicePill(listOf("" to comes) + Favs.sorted(Favs.VIS_COLOURS, VIS_COLORS), set, group = { if (it.isEmpty()) "Basics" else MenuGroups.visColour(it) }, subgroup = { MenuGroups.visColourFold(it) }, swatch = { k -> if (k.isEmpty()) null else visSwatch(k, accent) },
             preview = { k -> val c = k.ifEmpty { made.ifEmpty { Vis.color() } }
-                if (Around.isAround(style)) AroundPreview(style, c) else VisColourPages(style, c) }, favKind = Favs.VIS_COLOURS) {
+                if (Around.isAround(style)) AroundPreview(style, c) else VisColourPages(style, c) }, kind = Favs.VIS_COLOURS) {
             CoverScene.letGo(); Vis.setColorFor(key, it); set = it }
     }
 }
@@ -2158,7 +2158,7 @@ private fun NowPlayingLookLines() {
     if (!dual) Line("Now playing visualizer", "", false) {
         var now by remember { mutableStateOf(Vis.nowStyle()) }
         ChoicePill(Favs.sorted(Favs.VIS, NP_VIS_STYLES), now, group = { MenuGroups.vis(it) }, preview = { VisPages(it) },
-            kind = Favs.VIS, menu = { k, l -> if (k == "slim" || k == "off") emptyList() else Favs.menu(Favs.VIS, k, l) }) { pickNowVis(it) { org.omarchy.music.Prefs.setText(Vis.NOW, it); now = it } }
+            kind = Favs.VIS) { pickNowVis(it) { org.omarchy.music.Prefs.setText(Vis.NOW, it); now = it } }
     }
     Line("Dual visualizer", if (around.isNotEmpty()) "With Around the cover on, only the bottom one is drawn" else "", dual) {
         Switch(dual, { pickNowVis(null) { dual = it; Vis.setNowDual(it) } }, colors = swColors())
@@ -2168,7 +2168,7 @@ private fun NowPlayingLookLines() {
         var mid by remember { mutableStateOf(around.ifEmpty { Vis.nowStyle() }) }
         ChoicePill(Favs.sorted(Favs.VIS, Vis.MIDDLE_STYLES + AROUND_ALL), mid, group = { if (Around.isAround(it)) "Around the cover" else MenuGroups.vis(it) },
             preview = { k -> if (Around.isAround(k)) AroundPreview(k) else VisPages(k) },
-            menu = { k, l -> if (k.startsWith("myvis-")) Favs.menu(Favs.VIS, k, l) else emptyList() }, favKind = Favs.VIS) { k ->
+            favKind = Favs.VIS) { k ->
             pickNowVis("ring") {
                 if (Around.isAround(k)) { Around.set(k); around = k }
                 else { org.omarchy.music.Prefs.setText(Vis.NOW, k); Around.set(""); around = "" }
@@ -2242,7 +2242,7 @@ private fun CardStyleLines() {
     Line("Song clip style", "", false) {
         var clip by remember { mutableStateOf(P.text(CR.STYLE)) }
         ChoicePill(listOf("" to "Same as the lyrics card") + Favs.sorted(Favs.CARDS, LyricsCards.menu()), clip, group = { if (it.isEmpty()) "Basics" else MenuGroups.card(it) }, subgroup = { MenuGroups.cardFold(it) }, always = listOf(MenuGroups.COPIED, MenuGroups.YOURS),
-            describe = { if (it.isEmpty()) "Whatever style the lyrics card has" else LyricsCards.describe(it) }, favKind = Favs.CARDS) { P.setText(CR.STYLE, it); clip = it }
+            describe = { if (it.isEmpty()) "Whatever style the lyrics card has" else LyricsCards.describe(it) }, twice = true, preview = { k -> PresetCard(k.ifEmpty { LyricsCards.picked() }) }, favKind = Favs.CARDS) { P.setText(CR.STYLE, it); clip = it }
     }
     Line("Song clip length", "", false) {
         var len by remember { mutableStateOf(SongClips.length()) }
@@ -4165,7 +4165,7 @@ private fun ShufflePlaylistLines(ui: Ui) {
                     subgroup = { k -> if (TD.kind(k) == TD.SCENE_KIND) sceneGroup[k]?.second.orEmpty() else "" },
                     always = listOf("Custom playlists"), notFavSkip = setOf("No change", "Custom playlists", "Scenes", "Energy scenes"),
                     preview = { k -> when (TD.kind(k)) { TD.PRESET_KIND -> PresetPreview(k); TD.SCENE_KIND -> ScenePreviewOf(TD.keyOf(k)); else -> Unit } },
-                    favKind = Favs.PRESETS) { picked = it; MyPresets.setTodPreset(part, it) }
+                    editor = { k, done -> SceneEditInline(TD.keyOf(k), done) }, favKind = Favs.PRESETS) { picked = it; MyPresets.setTodPreset(part, it) }
             }
         }
     }

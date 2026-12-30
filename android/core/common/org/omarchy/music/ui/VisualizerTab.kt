@@ -1560,9 +1560,15 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
                always: List<String> = emptyList(),   // (8.2) sections that are always there, empty or not ("Yours", "Copied from other sources")
                favSection: String? = null,    // (8.2) a menu with a favourites section of its own (the scenes'): its name; "☆ Not favourites" comes after it
                notFavSkip: Set<String> = emptySet(),   // (8.2) the sections whose choices are not listed under "☆ Not favourites" (the scenes' Off)
+               making: Boolean = false,       // a menu inside a maker or an editor: its ⋯ has nothing that would leave what is being made (Edit, Delete, Copy to…)
                pick: (String) -> Unit) {
     // 8.0: every menu of a kind's choices can hide them, not only the kind's own Personalization menu (a maker's, a widget's, a scene's)
     @Suppress("NAME_SHADOWING") val kind = kind ?: favKind?.takeIf { it in Hidden.KINDS }
+    // (The owner's, 30 Dec 2026: "there should always be the 3-dot button to favorite, etc.") Every menu of a kind's choices has ⋯
+    // on each of them without having to ask for it: Favourite, Copy code, Hide, and Edit and the rest outside a maker
+    val rowKind = kind ?: favKind
+    @Suppress("NAME_SHADOWING") val menu: ((String, String) -> List<Pair<String, () -> Unit>>)? = menu ?: rowKind?.let { rk -> { k: String, l: String -> Favs.rowMenu(rk, k, l, making) } }
+    fun dots(k: String) = menu != null && (rowKind == null || Favs.choice(k))   // (not on "Pick one", "Off", "As it comes")
     Box {
         var open by remember { mutableStateOf(false) }
         // Right-click (the PC) or a long press (the phone) on one: its little menu (Favourite, Delete…); that press doesn't pick it
@@ -1631,8 +1637,8 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
                     if (pickedMany.isEmpty()) Music.toast("Tap some first") else { act(pickedMany.toList()); pickedMany.clear(); selecting = false } } }
                 (kind ?: favKind)?.let { fk ->
                     // (never the rows that aren't choices of the kind: "Same as the middle one", "None")
-                    many("★ Favourite") { Favs.setMany(fk, it.filter { k -> k.isNotBlank() && k != "off" }, true) }
-                    many("☆ Unfavourite") { Favs.setMany(fk, it.filter { k -> k.isNotBlank() && k != "off" }, false) }
+                    many("★ Favourite") { Favs.setMany(fk, it.filter { k -> Favs.choice(k) }, true) }
+                    many("☆ Unfavourite") { Favs.setMany(fk, it.filter { k -> Favs.choice(k) }, false) }
                 }
                 several?.forEach { (what, act) -> many(what, act) }
                 if (kind != null) Pill("Hide") {
@@ -1707,15 +1713,15 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
                             // Holding one starts Select several with it ticked (5.3.18), as holding a song does; ⋯ is its own menu
                             if (kind != null || favKind != null || several != null) { if (!selecting) { selecting = true; pickedMany.clear() }; if (k !in pickedMany) pickedMany.add(k); peek = k; ctx = null }
                             else ctx = if (ctx == k) null else k })
-                            .padding(start = 12.dp, top = 12.dp, bottom = 12.dp, end = if (menu == null) 12.dp else 0.dp), verticalAlignment = Alignment.CenterVertically,
+                            .padding(start = 12.dp, top = 12.dp, bottom = 12.dp, end = if (!dots(k)) 12.dp else 0.dp), verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             lead?.invoke()
                             Box(Modifier.weight(1f)) { text() }
                             // ⋯ opens the same choices with a plain tap, for when a hold isn't caught
-                            if (menu != null) Text("\u22EF", style = T.title.copy(color = if (ctx == k) C.accent else C.muted),
+                            if (dots(k)) Text("\u22EF", style = T.title.copy(color = if (ctx == k) C.accent else C.muted),
                                 modifier = Modifier.clip(R.pill).clickable { ctx = if (ctx == k) null else k }.padding(horizontal = 12.dp, vertical = 6.dp))
                         }
-                        if (ctx == k && menu != null) Row(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 10.dp)
+                        if (ctx == k && menu != null && dots(k)) Row(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 10.dp)
                             .horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (sure == k) {
                                 Text("Delete it?", style = T.body.copy(color = C.red), modifier = Modifier.align(Alignment.CenterVertically))
@@ -1731,7 +1737,10 @@ fun ChoicePill(options: List<Pair<String, String>>, current: String, prefix: Str
                                 Pill("Cancel", quiet = true) { ctx = null }
                             }
                         }
-                    } else DropdownMenuItem(text = text, onClick = tap, leadingIcon = lead, modifier = hover)
+                    } else DropdownMenuItem(text = text, onClick = tap, leadingIcon = lead, modifier = hover,
+                        // the PC: the same ⋯ (a right-click opens the same)
+                        trailingIcon = if (!dots(k)) null else ({ Text("\u22EF", style = T.title.copy(color = if (ctx == k) C.accent else C.muted),
+                            modifier = Modifier.clip(R.pill).clickable { ctx = if (ctx == k) null else k }.padding(horizontal = 10.dp, vertical = 4.dp)) }))
                     if ((menu != null || canSelect) && ctx == k && !onPhone) DropdownMenu(true, { ctx = null; skip = null; sure = null }, containerColor = C.light) {
                         Text(label.removePrefix("★ "), style = T.sub, modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp))
                         if (canSelect && !selecting && sure != k) DropdownMenuItem(text = { Text("Select", style = T.body) },
@@ -2014,6 +2023,7 @@ fun VisualizerTab() {
             Spacer(Modifier.width(4.dp))
             val accent = C.accent
             ChoicePill(Favs.sorted(Favs.VIS_COLOURS, VIS_COLORS), colorKey, group = { MenuGroups.visColour(it) }, subgroup = { MenuGroups.visColourFold(it) }, swatch = { visSwatch(it, accent) },
+                preview = { VisColourPages(Vis.style(), it) },
                 kind = Favs.VIS_COLOURS, menu = { k, l -> Favs.menu(Favs.VIS_COLOURS, k, l) }) { CoverScene.letGo(); Prefs.setText(Vis.COLOR, it) }
         }
         val accent = C.accent

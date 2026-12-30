@@ -30,4 +30,8 @@ release; the lines go in both changelogs.
   that look.
 - **The DJ and moods:** with Mood sets off, the DJ no longer says anything about moods (that a song is bittersweet, how calm
   or lively it is, which moods you play most), and leaves out mood journeys. On, nothing changes.
+- **Every Personalization menu works the same:** each choice has ⋯ beside it (Select, Favourite, Copy code, Hide, and Edit or
+  Copy to… where they fit), so one can be made a favourite without ticking it first. Before, many had no ⋯: Dual's Along the
+  bottom, each visualizer's own colour, the widgets, the song clip style, and the menus inside the makers and editors. In
+  others it only offered Select. They also fold into the same sections. The PC shows the ⋯ too (right-click still works).
 - The new mood scan (docs/rebuild/MOOD_EXAMPLES.md): not built yet.

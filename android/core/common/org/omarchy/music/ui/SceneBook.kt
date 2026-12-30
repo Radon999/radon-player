@@ -262,18 +262,18 @@ internal fun SceneEditBody(start: SceneBookRules.Mine, close: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("Effects", style = T.body, modifier = Modifier.weight(1f))
         ChoicePill(Favs.sorted(Favs.EFFECTS, fxOptions), "", group = { MenuGroups.effect(it) }, describe = { LookFx.describe(it) }, preview = { k -> ScenePreview((if (k == "stars") m.copy(stars = true) else if (LookFx.has(m.fx.toSet(), k)) m else m.copy(fx = m.fx + k)).scene, m.slot) },
-            chosen = m.fx.map { LookFx.keyOf(it) }.toSet() + (if (m.stars) setOf("stars") else emptySet()), favKind = Favs.EFFECTS) { k ->
+            chosen = m.fx.map { LookFx.keyOf(it) }.toSet() + (if (m.stars) setOf("stars") else emptySet()), favKind = Favs.EFFECTS, making = true) { k ->
             // (8.0: an effect may carry a colour of its own, "key@colour": told apart by its key)
             m = if (k == "stars") m.copy(stars = !m.stars) else if (LookFx.has(m.fx.toSet(), k)) m.copy(fx = m.fx.filter { LookFx.keyOf(it) != k }) else m.copy(fx = m.fx + k)
         }
     }
     Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("Round the cover", style = T.body, modifier = Modifier.weight(1f))
-        ChoicePill((if (m.vis.isBlank()) NONE_YET else emptyList()) + NO_VIS + Favs.sorted(Favs.VIS, centred), m.vis, group = { if (it.startsWith(org.omarchy.music.CoverSceneRules.AROUND)) "Round the cover's edge" else MenuGroups.vis(it) }, preview = { k -> ScenePreview(m.copy(vis = k).scene, m.slot) }, favKind = Favs.VIS) { if (it.isNotBlank()) m = m.copy(vis = it) }
+        ChoicePill((if (m.vis.isBlank()) NONE_YET else emptyList()) + NO_VIS + Favs.sorted(Favs.VIS, centred), m.vis, group = { if (it.startsWith(org.omarchy.music.CoverSceneRules.AROUND)) "Round the cover's edge" else MenuGroups.vis(it) }, preview = { k -> ScenePreview(m.copy(vis = k).scene, m.slot) }, favKind = Favs.VIS, making = true) { if (it.isNotBlank()) m = m.copy(vis = it) }
     }
     Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("Along the bottom", style = T.body, modifier = Modifier.weight(1f))
-        ChoicePill((if (m.bottom.isBlank()) NONE_YET else emptyList()) + NO_VIS + Favs.sorted(Favs.VIS, bottoms), m.bottom, group = { MenuGroups.vis(it) }, preview = { k -> ScenePreview(m.copy(bottom = k).scene, m.slot) }, favKind = Favs.VIS) { if (it.isNotBlank()) m = m.copy(bottom = it) }
+        ChoicePill((if (m.bottom.isBlank()) NONE_YET else emptyList()) + NO_VIS + Favs.sorted(Favs.VIS, bottoms), m.bottom, group = { MenuGroups.vis(it) }, preview = { k -> ScenePreview(m.copy(bottom = k).scene, m.slot) }, favKind = Favs.VIS, making = true) { if (it.isNotBlank()) m = m.copy(bottom = it) }
     }
     // 8.0, colours: the visualizers' (from the cover, or any colour or blend), each effect's, and, an energy scene's alone, the background's
     val acc = C.accent
@@ -281,7 +281,7 @@ internal fun SceneEditBody(start: SceneBookRules.Mine, close: () -> Unit) {
         Text("Visualizers' colour", style = T.body, modifier = Modifier.weight(1f))
         ChoicePill(listOf("" to "From the cover") + Favs.sorted(Favs.VIS_COLOURS, VIS_COLORS.filter { it.first != "auto" && it.first != "cover" }), m.visColor,
             group = { if (it.isEmpty()) "Basics" else MenuGroups.visColour(it) }, subgroup = { MenuGroups.visColourFold(it) },
-            swatch = { k -> if (k.isEmpty()) null else visSwatch(k, acc) }, favKind = Favs.VIS_COLOURS) { m = m.copy(visColor = it) }
+            swatch = { k -> if (k.isEmpty()) null else visSwatch(k, acc) }, favKind = Favs.VIS_COLOURS, making = true) { m = m.copy(visColor = it) }
     }
     FxColors(m.fx.toSet(), "Cover's") { m = m.copy(fx = it.toList()) }
     if (start.energy) SceneBackground(m.bg) { m = m.copy(bg = it) }

@@ -453,7 +453,7 @@ fun LookMaker(ui: Ui, editing: String?) {
             Row(Modifier.padding(bottom = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically) {
             ChoicePill(Favs.sorted(Favs.LOOKS, Looks.FALLBACK.filter { it.first != "mylook-draft" && it.first != editing }.map { it.first to "Start from: " + it.second }), "",
-                describe = { Looks.describe(it) }, preview = { LookPages(it) }, favKind = Favs.LOOKS) { k -> use(Looks.colors(k)) }
+                group = { MenuGroups.look(it) }, describe = { Looks.describe(it) }, preview = { LookPages(it) }, favKind = Favs.LOOKS, making = true) { k -> use(Looks.colors(k)) }
             Replaced.Start { k -> name = Looks.FALLBACK.firstOrNull { it.first == k }?.second ?: name; use(Looks.colors(k)) }
             Pill("Copy my look", quiet = true) { use(mine) }
             Pill("Randomize") {
@@ -605,7 +605,7 @@ fun LayoutMaker(ui: Ui, editing: String?) {
             Row(Modifier.padding(bottom = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically) {
             ChoicePill(Favs.sorted(Favs.LAYOUTS, UiLayouts.MENU.filter { it.first != "mine-draft" && it.first != l.key }.map { it.first to "Start from: " + it.second }), "",
-                preview = { k -> UiLayouts.all().firstOrNull { it.key == k }?.let { LayoutPages(it) } }, later = onPhone, favKind = Favs.LAYOUTS) { k ->
+                group = { MenuGroups.layout(it) }, preview = { k -> UiLayouts.all().firstOrNull { it.key == k }?.let { LayoutPages(it) } }, later = onPhone, favKind = Favs.LAYOUTS, making = true) { k ->
                 UiLayouts.all().firstOrNull { it.key == k }?.let { use(it) }
             }
             Replaced.Start { k -> UiLayouts.all().firstOrNull { it.key == k }?.let { p -> use(p); l = l.copy(name = p.name) } }
@@ -838,7 +838,7 @@ fun ThemeMaker(ui: Ui, editing: String?) {
             Row(Modifier.padding(bottom = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 ChoicePill(Favs.sorted(Favs.THEMES, Themes.menu().filter { it.first != MyThemes.DRAFT && it.first != editing }.map { it.first to "Start from: " + it.second }), "",
-                    group = { MenuGroups.theme(it) }, preview = { ThemePages(it) }, later = onPhone, favKind = Favs.THEMES) { k ->
+                    group = { MenuGroups.theme(it) }, preview = { ThemePages(it) }, later = onPhone, favKind = Favs.THEMES, making = true) { k ->
                     s = MyThemes.specOf(k, s.key, s.name)
                 }
                 Replaced.Start { k -> s = MyThemes.specOf(k, s.key, Themes.menu().firstOrNull { it.first == k }?.second ?: s.name) }
@@ -1087,13 +1087,13 @@ fun VisMaker(ui: Ui, editing: String?) {
                     val yours = MyVis.styles().filter { it.base.startsWith("ar-") == around && it.key != editing }.map { it.key to it.name + " (yours)" }
                     ChoicePill(Favs.sorted(Favs.VIS, ((if (around) AROUND_STYLES else VIS_BASES) + yours).map { it.first to "Start from: " + it.second }), "",
                         group = if (around) null else { k: String -> MenuGroups.vis(k) },
-                        preview = { k -> if (around) AroundPreview(k) else VisPages(k) }, favKind = Favs.VIS) { useStyle(it) }
+                        preview = { k -> if (around) AroundPreview(k) else VisPages(k) }, favKind = Favs.VIS, making = true) { useStyle(it) }
                     // (a visualizer has no colours of the look's to copy: this is the visualizer you have on now)
                     Pill("Copy my visualizer", quiet = true) { useStyle(if (around) Around.style().ifEmpty { AROUND_STYLES.first().first } else Vis.style()) }
                 } else {
                     val acc = C.accent
                     ChoicePill(Favs.sorted(Favs.VIS_COLOURS, VIS_COLORS.filter { it.first != "auto" && it.first != "cover" && it.first != editing }.map { it.first to "Start from: " + it.second }), "",
-                        swatch = { k -> visSwatch(k, acc) }, favKind = Favs.VIS_COLOURS) { useColour(it) }
+                        group = { MenuGroups.visColour(it) }, subgroup = { MenuGroups.visColourFold(it) }, swatch = { k -> visSwatch(k, acc) }, favKind = Favs.VIS_COLOURS, making = true) { useColour(it) }
                     // Your look's colours as a blend: its fade (if it has one), its accent and its text colour
                     Pill("Copy my look", quiet = true) {
                         val got = listOfNotNull(C.gradient?.firstOrNull { it != C.bg }, C.accent, C.fg).distinct()
@@ -1146,7 +1146,7 @@ fun VisMaker(ui: Ui, editing: String?) {
                         SliderLine("Strength", amp, 0.5f..2f, "%.1f×".format(amp)) { amp = it }
                         Heading("Its colour", "Its own, or whatever the Visualizer's colour is (Colours changes it later too)")
                         val acc = C.accent
-                        ChoicePill(listOf("" to "The Visualizer's colour") + Favs.sorted(Favs.VIS_COLOURS, VIS_COLORS), ownColor, swatch = { k -> if (k.isEmpty()) null else visSwatch(k, acc) }, favKind = Favs.VIS_COLOURS) { ownColor = it }
+                        ChoicePill(listOf("" to "The Visualizer's colour") + Favs.sorted(Favs.VIS_COLOURS, VIS_COLORS), ownColor, group = { if (it.isEmpty()) "Basics" else MenuGroups.visColour(it) }, subgroup = { MenuGroups.visColourFold(it) }, swatch = { k -> if (k.isEmpty()) null else visSwatch(k, acc) }, favKind = Favs.VIS_COLOURS, making = true) { ownColor = it }
                     } else {
                     Toggle("Dual", "Two at once: one in the middle (over the cover on Now playing) and one along the bottom", dual) { on ->
                         dual = on
@@ -1181,7 +1181,7 @@ fun VisMaker(ui: Ui, editing: String?) {
                     SliderLine("Strength", amp, 0.5f..2f, "%.1f×".format(amp)) { amp = it }
                     Heading(if (dual) "Its colour: the middle one" else "Its colour", "Its own, or whatever the Visualizer's colour is")
                     val acc = C.accent
-                    ChoicePill(listOf("" to "The Visualizer's colour") + Favs.sorted(Favs.VIS_COLOURS, VIS_COLORS), ownColor, swatch = { k -> if (k.isEmpty()) null else visSwatch(k, acc) }, favKind = Favs.VIS_COLOURS) { ownColor = it }
+                    ChoicePill(listOf("" to "The Visualizer's colour") + Favs.sorted(Favs.VIS_COLOURS, VIS_COLORS), ownColor, group = { if (it.isEmpty()) "Basics" else MenuGroups.visColour(it) }, subgroup = { MenuGroups.visColourFold(it) }, swatch = { k -> if (k.isEmpty()) null else visSwatch(k, acc) }, favKind = Favs.VIS_COLOURS, making = true) { ownColor = it }
                     if (dual) {
                         // The bottom one, shaped and coloured on its own
                         Heading("Shape it: the bottom one")
@@ -1192,7 +1192,7 @@ fun VisMaker(ui: Ui, editing: String?) {
                         SliderLine("Spin", spin2, 0f..1f, if (spin2 < 0.05f) "off" else "%.0f%%".format(spin2 * 100)) { spin2 = it }
                         SliderLine("Strength", amp2, 0.5f..2f, "%.1f×".format(amp2)) { amp2 = it }
                         Heading("Its colour: the bottom one", "Its own, or the same as the middle one")
-                        ChoicePill(listOf("" to "Same as the middle one") + Favs.sorted(Favs.VIS_COLOURS, VIS_COLORS), color2, swatch = { k -> if (k.isEmpty()) null else visSwatch(k, acc) }, favKind = Favs.VIS_COLOURS) { color2 = it }
+                        ChoicePill(listOf("" to "Same as the middle one") + Favs.sorted(Favs.VIS_COLOURS, VIS_COLORS), color2, group = { if (it.isEmpty()) "Basics" else MenuGroups.visColour(it) }, subgroup = { MenuGroups.visColourFold(it) }, swatch = { k -> if (k.isEmpty()) null else visSwatch(k, acc) }, favKind = Favs.VIS_COLOURS, making = true) { color2 = it }
                     }
                     }   // (not Around the cover)
                 } else {
@@ -1844,6 +1844,11 @@ object Favs {
     }
     /** Several made favourites (or taken off) at once: Select several in a menu. */
     fun setMany(kind: String, keys: List<String>, on: Boolean) {
+        // (the time-of-day menus have scenes beside the presets: those are favourites of the scenes')
+        val TD = org.omarchy.music.TimeOfDayRules
+        if (kind == PRESETS) keys.filter { TD.kind(it) == TD.SCENE_KIND }.takeIf { it.isNotEmpty() }?.let { sc ->
+            SceneBook.favMany(sc.map { TD.keyOf(it) }, on); setMany(kind, keys - sc.toSet(), on); return }
+        if (keys.isEmpty()) return
         val now = of(kind)
         if (on) Prefs.setText(kind, (stored(kind) + keys).joinToString(";")) else takeOff(kind, keys)
         val next = of(kind)
@@ -1856,10 +1861,22 @@ object Favs {
         if (f.isEmpty()) return options
         return options.filter { it.first in f }.map { it.first to "★ ${it.second}" } + options.filter { it.first !in f }
     }
+    /** Whether a menu's row is one of a kind's choices, to favourite and hide ("Pick one", "Off", "None", "Same as…" are not, nor a playlist). */
+    fun choice(key: String): Boolean = key.isNotBlank() && key != "off" && key != org.omarchy.music.CoverSceneRules.NONE && key != org.omarchy.music.WidgetVisRules.TAB &&
+        org.omarchy.music.TimeOfDayRules.kind(key) != org.omarchy.music.TimeOfDayRules.LIST_KIND
+    /** The ⋯ of a row in any menu of a kind's choices. making: inside a maker or an editor, where Edit, Delete and Copy to… would
+     *  leave what is being made, so they are left out. */
+    fun rowMenu(kind: String, key: String, label: String, making: Boolean = false): List<Pair<String, () -> Unit>> {
+        if (!choice(key)) return emptyList()
+        val TD = org.omarchy.music.TimeOfDayRules
+        if (kind == PRESETS && TD.kind(key) == TD.SCENE_KIND) return SceneBook.menu(TD.keyOf(key))
+        val all = menu(kind, key, label)
+        return if (making) all.filter { it.first == "★ Favourite" || it.first == "☆ Take off favourites" || it.first == "Copy code" || it.first == "Hide" } else all
+    }
     /** What right-click (or holding a finger on it) offers for a look, layout or visualizer: Favourite for all of them,
      *  Delete for the ones you made. */
     fun menu(kind: String, key: String, label: String): List<Pair<String, () -> Unit>> {
-        val name = label.removePrefix("★ ").removeSuffix(" (yours)")
+        val name = label.removePrefix("★ ").removePrefix("Start from: ").removeSuffix(" (yours)")
         val fav = (if (isFav(kind, key)) "☆ Take off favourites" else "★ Favourite") to { toggle(kind, key) }
         // Hide: out of its menu, kept under Hidden at the menu's end (a Personalization menu's choices only)
         val hide: List<Pair<String, () -> Unit>> = if (kind !in Hidden.KINDS) emptyList() else listOf("Hide" to {
@@ -2039,7 +2056,7 @@ fun WrapMaker(ui: Ui, editing: String?) {
                 Row(Modifier.padding(bottom = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     // Start from any of the ready-made styles (or yours), then change what you like
                     ChoicePill(Favs.sorted(Favs.WRAPPED, WS.STYLES.filter { it.first != editing && it.first != "mywrap-draft" && MyWraps.style(it.first) != null }
-                        .map { it.first to "Start from: " + it.second }), "", preview = { k -> WrapPages(k) }, favKind = Favs.WRAPPED) { k -> useWrap(k) }
+                        .map { it.first to "Start from: " + it.second }), "", group = { MenuGroups.wrapped(it) }, preview = { k -> WrapPages(k) }, favKind = Favs.WRAPPED, making = true) { k -> useWrap(k) }
                     Replaced.Start { k -> useWrap(k); name = MyWraps.style(k)?.name ?: name }
                     // Your look's colours (its background, text, soft text and accent, the slides in shades of its accent),
                     // its glow, stars and effects: a start to add your own effects and changes on top of
@@ -2198,7 +2215,7 @@ fun CardMaker(ui: Ui, editing: String?) {
                 Row(Modifier.padding(bottom = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     // Start from any of the ready-made ones (or yours), then change what you like
-                    ChoicePill(Favs.sorted(Favs.CARDS, LyricsCards.all().map { it.key to "Start from: " + it.name }), "", describe = { LyricsCards.describe(it) }, preview = { k -> PresetCard(k) }, favKind = Favs.CARDS) { k ->
+                    ChoicePill(Favs.sorted(Favs.CARDS, LyricsCards.all().map { it.key to "Start from: " + it.name }), "", group = { MenuGroups.card(it) }, subgroup = { MenuGroups.cardFold(it) }, describe = { LyricsCards.describe(it) }, preview = { k -> PresetCard(k) }, favKind = Favs.CARDS, making = true) { k ->
                         LyricsCards.all().firstOrNull { it.key == k }?.let { use(it) }
                     }
                     Replaced.Start { k -> LyricsCards.all().firstOrNull { it.key == k }?.let { use(it); name = it.name } }
