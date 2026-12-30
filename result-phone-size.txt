@@ -1,40 +1,7 @@
 Success
-PHONE UPDATE: in now: lastUpdateTime=2026-12-30 19:23:14
-PHONE UPDATE: update 99.0.0
-PHONE UPDATE: Update pressed | in front: org.omarchy.music/.MainActivity | the app runs: yes | notifications: android.title=String (Downloading Radon Player 99.0.0) android.text=String (8% (11 of 138 MB)) android.progress=Integer (8) android.title=String (Downloading Radon Player 99.0.0) android.text=String (9% (12 of 138 MB)) android.progress=Integer (9) 
-PHONE UPDATE: another app in front | in front: com.android.settings/.homepage.SettingsHomepageActivity | the app runs: yes | notifications: android.title=String (Downloading Radon Player 99.0.0) android.text=String (17% (23 of 138 MB)) android.progress=Integer (17) android.title=String (Downloading Radon Player 99.0.0) android.text=String (18% (25 of 138 MB)) android.progress=Integer (18) 
-PHONE UPDATE: swiped away | in front: com.android.settings/.homepage.SettingsHomepageActivity | the app runs: yes | notifications: android.title=String (Downloading Radon Player 99.0.0) android.text=String (33% (46 of 138 MB)) android.progress=Integer (33) 
-PHONE UPDATE: the screen off | in front: com.android.settings/.homepage.SettingsHomepageActivity | the app runs: yes | notifications: android.title=String (Downloading Radon Player 99.0.0) android.text=String (47% (65 of 138 MB)) android.progress=Integer (47) 
-PHONE UPDATE: the screen off | in front: com.android.settings/.homepage.SettingsHomepageActivity | the app runs: yes | notifications: android.title=String (Downloading Radon Player 99.0.0) android.text=String (64% (88 of 138 MB)) android.progress=Integer (64) android.title=String (Downloading Radon Player 99.0.0) android.text=String (65% (90 of 138 MB)) android.progress=Integer (65) 
-PHONE UPDATE: the screen off | in front: com.android.settings/.homepage.SettingsHomepageActivity | the app runs: yes | notifications: android.title=String (Downloading Radon Player 99.0.0) android.text=String (82% (113 of 138 MB)) android.progress=Integer (82) android.title=String (Downloading Radon Player 99.0.0) android.text=String (83% (115 of 138 MB)) android.progress=Integer (83) 
-PHONE UPDATE: done | in front: com.android.settings/.homepage.SettingsHomepageActivity | the app runs: yes | notifications: android.title=String (Radon Player 99.0.0 is downloaded) android.text=String (Tap to install it. The music stops while it goes in.) 
-PHONE UPDATE: the note tapped | in front: com.android.packageinstaller/.PackageInstallerActivity | the app runs: yes | notifications: 
-PHONE UPDATE: in now: lastUpdateTime=2026-12-30 19:24:48
-PHONE UPDATE: opened after | in front: org.omarchy.music/.MainActivity | the app runs: yes | notifications: 
-PHONE UPDATE: it says:  |  | null
-PHONE UPDATE: update 99.0.1
-PHONE UPDATE: on the screen the whole time | in front: com.android.packageinstaller/.PackageInstallerActivity | the app runs: yes | notifications: 
-PHONE UPDATE: the server was asked:
-/app.apk from 0
-cut at 55541298
-/app.apk from 55541298
-/app.apk from 0
-cut at 55541298
-/app.apk from 55541298
-12-30 19:23:44.574  2380  2380 I omarchy-music: update: installing http://10.0.2.2:8765/app.apk over 9.2.4
-12-30 19:23:44.599  2380  2558 I omarchy-music: update: installing 99.0.0 from http://10.0.2.2:8765/app.apk
-12-30 19:24:32.803  2380  2380 I omarchy-music: update: installer says -1 
-12-30 19:24:38.263  2737  2737 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
-12-30 19:24:38.267  2737  2737 I AndroidRuntime: Using default boot image
-12-30 19:24:38.267  2737  2737 I AndroidRuntime: Leaving lock profiling enabled
-12-30 19:24:38.384  2737  2737 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
-12-30 19:24:39.469  2737  2737 D AndroidRuntime: Shutting down VM
-12-30 19:24:45.883  2794  2794 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
-12-30 19:24:45.886  2794  2794 I AndroidRuntime: Using default boot image
-12-30 19:24:45.886  2794  2794 I AndroidRuntime: Leaving lock profiling enabled
-12-30 19:24:45.952  2794  2794 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
-12-30 19:24:46.972  2794  2794 D AndroidRuntime: Shutting down VM
-12-30 19:24:49.768  2828  2828 I omarchy-music: update: installer says 0 INSTALL_SUCCEEDED: Session installed
-12-30 19:25:12.406  2828  2828 I omarchy-music: update: installing http://10.0.2.2:8765/app.apk over 9.2.4
-12-30 19:25:12.438  2828  2958 I omarchy-music: update: installing 99.0.1 from http://10.0.2.2:8765/app.apk
-12-30 19:26:00.690  2828  2828 I omarchy-music: update: installer says -1 
+PHONE SOUND: playing	Ready song 1
+PHONE SOUND: playing: output playing=true type=2 · equalizer on speaker (shown: speaker) · meant speaker
+PHONE SOUND: playing: the music PLAYS, foreground: true, player notifications: 1, the app: running
+PHONE SOUND: paused: output playing=false type=null · equalizer on speaker (shown: speaker) · meant speaker
+PHONE SOUND: playing again: output playing=true type=2 · equalizer on speaker (shown: speaker) · meant speaker
+PHONE SOUND: another song: output playing=true type=2 · equalizer on speaker (shown: speaker) · meant speaker
