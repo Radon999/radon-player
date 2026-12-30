@@ -1,5 +1,8 @@
 # For the version after 9.2.0 (on the branch claude/speaker-dac, not in 9.2.0)
 
+**Order the owner set (30 Dec 2026):** 9.2.0 comes out with a list of everything to test in it; they test it; only then does
+this go into a version and get released, when they say so; they test this too; then the code clean. Do not release this before.
+
 - **Hands-free through a USB DAC with bit-perfect:** the beep (and the "done" sound) goes to the DAC as the DJ's voice does
   (`BeepRules`, `Voice.dacTone`); listening starts once it was heard; the paused song keeps its queue and its place
   (`UsbDirect.songFrames`); the volume isn't read while the app has the phone's sounds muted to listen. PC: bit-perfect's
