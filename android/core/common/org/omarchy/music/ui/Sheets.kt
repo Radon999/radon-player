@@ -1842,7 +1842,7 @@ private fun PersonalizationBody(ui: Ui) {
             Line("Look", "",
                 false, note = (if (Simplistic.on) "Simplistic mode is on, so the look picked here is kept and shows once that is turned off.\n\n" else "") + Looks.describe(Music.look) + if (CoverScene.on()) "\n\nScenes from the cover is on (Scenes, below). Picking another look turns it off." else "") {
                 // Right-click (or hold) one: ★ Favourite (to the top), or Delete one you made
-                ChoicePill(Favs.sorted(Favs.LOOKS, Looks.ALL), Music.look, group = { MenuGroups.look(it) }, always = listOf(MenuGroups.COPIED, MenuGroups.YOURS), twice = true, swatch = { k -> Looks.swatch(k).let { it.first to SolidColor(it.second) } },
+                ChoicePill(Favs.sorted(Favs.LOOKS, Looks.ALL), Music.look, group = { MenuGroups.look(it) }, always = listOf(MenuGroups.COPIED, MenuGroups.YOURS), twice = true, swatch = { k -> SeenLooks.swatch(k).let { it.first to SolidColor(it.second) } },
                     describe = { lookDesc(it) }, preview = { LookPages(it) }, kind = Favs.LOOKS, menu = { k, l -> Favs.menu(Favs.LOOKS, k, l) }) { pickLook(ui, it) }
             }
             // (the Simple look's window: what you answered as you picked it, to change here)

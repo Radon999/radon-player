@@ -224,9 +224,9 @@ object WS {
     private val black get() = my == null && !look && !simple && (style == "neon" || style == "mono" || neon != null)
     val bg: Color get() = my?.let { Color(it.bg) } ?: if (simple) SIMPLE_BG else if (look) C.bg else if (style == "paper") Color(0xFFF2EBDD) else if (black) Color.Black else C.darker
     val fg: Color get() = my?.let { Color(it.fg) } ?: when { simple -> Color(0xFFF5F5F7); look -> C.fg; style == "paper" -> Color(0xFF1F1A14); style == "mono" -> Color.White; black -> Color(0xFFF5F2F2); else -> C.fg }
-    val muted: Color get() = my?.let { Color(it.muted) } ?: when { simple -> Color(0xFFC9CBD2); look -> C.muted; style == "paper" -> Color(0xFF6D6354); style == "mono" -> Color(0xFFB0B0B0)
+    val muted: Color get() = my?.let { Color(it.muted) } ?: when { simple -> if (style == "look") C.muted else Color(0xFFC9CBD2); look -> C.muted; style == "paper" -> Color(0xFF6D6354); style == "mono" -> Color(0xFFB0B0B0)
         neon != null -> lerp(Color(0xFF9A9A9A), neon!!, 0.3f); else -> C.muted }
-    val accent: Color get() = my?.let { Color(it.accent) } ?: if (simple) Color.White else if (look) C.accent else when (style) { "paper" -> Color(0xFFC2410C); "mono" -> Color.White; "minimal" -> C.fg
+    val accent: Color get() = my?.let { Color(it.accent) } ?: if (simple) (if (style == "look") C.accent else Color.White) else if (look) C.accent else when (style) { "paper" -> Color(0xFFC2410C); "mono" -> Color.White; "minimal" -> C.fg
         "neon" -> CYAN; else -> neon ?: C.accent }
     val card: Color get() = if (simple) Color.White.copy(alpha = 0.12f) else if (my != null || look) fg.copy(alpha = 0.06f) else if (style == "paper") Color.White.copy(alpha = 0.55f) else if (black) Color.Black else C.bg
     val line: Color get() = if (neon != null) neon!!.copy(alpha = 0.55f) else fg.copy(alpha = 0.15f)
@@ -1685,10 +1685,7 @@ private class WrapPal(val bg: Color, val fg: Color, val muted: Color, val accent
 /** The look a sample slide is drawn in. live: the app as it is now, its effects, stars and the cover's colours too (Your
  *  look in Wrapped's Style menu came out as plain as Simplistic mode with the Simple look: 30 Dec 2026, the owner's). */
 @Composable
-private fun wrapLook(look: String, live: Boolean): Looks.LookColors {
-    val made = remember(look) { Looks.colors(look) }
-    return if (live) Looks.LookColors(C.bg, C.light, C.fg, C.muted, C.accent, C.gradient, C.stars, C.glow, C.fx) else made
-}
+private fun wrapLook(look: String, live: Boolean): SeenLook = seenLook(look, here = live)
 
 /** fx: the effects a preset has, in place of the look's own (null: the look's). */
 private fun wrapPal(style: String, c: Looks.LookColors, key: String = "", fx: Set<String>? = null): WrapPal {
@@ -1700,7 +1697,7 @@ private fun wrapPal(style: String, c: Looks.LookColors, key: String = "", fx: Se
         my.heavy, my.textScale, my.roundCovers, my.bar, my.fx, my.stars)
     // (the Simple look, not the mode: your effects and stars are over it, as WS has them)
     val simpleLook = style == "look" && key == Looks.SIMPLISTIC && !Simplistic.on
-    if (style == org.omarchy.music.SimplisticRules.STYLE || (style == "look" && Simplistic.on) || simpleLook) return WrapPal(SIMPLE_BG, Color(0xFFF5F5F7), Color(0xFFC9CBD2), Color.White,
+    if (style == org.omarchy.music.SimplisticRules.STYLE || (style == "look" && Simplistic.on) || simpleLook) return WrapPal(SIMPLE_BG, Color(0xFFF5F5F7), if (style == "look") c.muted else Color(0xFFC9CBD2), if (style == "look") c.accent else Color.White,
         false, 0f, SIMPLE_TINT, SIMPLE_TINT, null, true, 1f, false, 5f,
         if (simpleLook) fxHere else emptySet(), simpleLook && starsHere, simple = true, vivid = simpleLook)
     val look = style == "look"
@@ -1725,8 +1722,9 @@ private fun wrapPal(style: String, c: Looks.LookColors, key: String = "", fx: Se
 /** A preset's Wrapped: one slide (your top songs) in its Wrapped style and look, as a picture to swipe to. */
 @Composable
 fun WrapPresetSlide(style: String, look: String, modifier: Modifier, fx: Set<String>? = null, live: Boolean = false) {
-    val p = wrapPal(style, wrapLook(look, live), look, fx)
-    val follow = if (style == "look" && look == Music.look) LookFx.lookColour() else p.accent   // (the effects set to the look's colour)
+    val seen = wrapLook(look, live); val p = wrapPal(style, seen.c, look, fx)
+    val follow = if (style == "look") seen.follow else p.accent   // (the effects set to the look's colour)
+    val thumb = if (style == "look" && seen.cover) seen.follow else p.accent   // (the sample covers: in the playing one's colour, not white)
     fun k(v: Float) = (v * p.scale).sp
     val wt = { heavy: FontWeight, light: FontWeight -> if (p.heavy) heavy else light }
     BoxWithConstraints(modifier.clip(RoundedCornerShape(18.dp)).background(p.bg)) {
@@ -1751,7 +1749,7 @@ fun WrapPresetSlide(style: String, look: String, modifier: Modifier, fx: Set<Str
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("${i + 1}", style = T.body.copy(color = p.accent, fontWeight = wt(FontWeight.Black, FontWeight.Medium), fontSize = k(14f), shadow = p.shadow))
                             Box(Modifier.size(30.dp).clip(if (p.round) CircleShape else RoundedCornerShape(6.dp))
-                                .background(Brush.linearGradient(listOf(p.accent, p.tint.copy(alpha = 0.6f), p.bg))))
+                                .background(Brush.linearGradient(listOf(thumb, p.tint.copy(alpha = 0.6f), p.bg))))
                             Column(Modifier.weight(1f)) {
                                 Text(song, style = T.body.copy(color = p.fg, fontWeight = wt(FontWeight.Bold, FontWeight.Normal), fontSize = k(12f)), maxLines = 1)
                                 Text(who, style = T.body.copy(color = p.muted, fontSize = k(10f)), maxLines = 1)
@@ -1776,8 +1774,9 @@ fun WrapPresetSlide(style: String, look: String, modifier: Modifier, fx: Set<Str
  *  cover, the plays, the hours you listen at), or your year in numbers (minutes, songs, a mood, the months as bars). */
 @Composable
 fun WrapPresetSlide2(style: String, look: String, modifier: Modifier, artist: Boolean, fx: Set<String>? = null, live: Boolean = false) {
-    val p = wrapPal(style, wrapLook(look, live), look, fx)
-    val follow = if (style == "look" && look == Music.look) LookFx.lookColour() else p.accent   // (the effects set to the look's colour)
+    val seen = wrapLook(look, live); val p = wrapPal(style, seen.c, look, fx)
+    val follow = if (style == "look") seen.follow else p.accent   // (the effects set to the look's colour)
+    val thumb = if (style == "look" && seen.cover) seen.follow else p.accent   // (the sample covers: in the playing one's colour, not white)
     fun k(v: Float) = (v * p.scale).sp
     val wt = { heavy: FontWeight, light: FontWeight -> if (p.heavy) heavy else light }
     BoxWithConstraints(modifier.clip(RoundedCornerShape(18.dp)).background(p.bg)) {
@@ -1794,7 +1793,7 @@ fun WrapPresetSlide2(style: String, look: String, modifier: Modifier, artist: Bo
                 Text(if (artist) "YOUR TOP ARTIST" else "YOUR YEAR", style = T.body.copy(color = p.fg.copy(alpha = 0.72f), fontWeight = wt(FontWeight.ExtraBold, FontWeight.SemiBold),
                     letterSpacing = 2.sp, fontSize = k(10f)))
                 if (artist) {
-                    Box(Modifier.size(96.dp).clip(if (p.round) CircleShape else RoundedCornerShape(14.dp)).background(Brush.linearGradient(listOf(p.accent, p.tint.copy(alpha = 0.6f), p.bg))))
+                    Box(Modifier.size(96.dp).clip(if (p.round) CircleShape else RoundedCornerShape(14.dp)).background(Brush.linearGradient(listOf(thumb, p.tint.copy(alpha = 0.6f), p.bg))))
                     Text("An artist", style = T.body.copy(color = p.fg, fontSize = k(24f), fontWeight = wt(FontWeight.Black, FontWeight.Light), shadow = p.shadow))
                     Text("1,204 plays · 61 hours", style = T.body.copy(color = p.muted, fontSize = k(11f)))
                     // the hours of the day you listen at, as bars

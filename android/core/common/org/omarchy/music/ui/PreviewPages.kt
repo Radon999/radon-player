@@ -82,12 +82,11 @@ fun PreviewPager(key: Any, names: List<String>, w: Dp, h: Dp, page: @Composable 
  *  type, cards and lines, and a layout's bar of buttons and mini player. Sample songs; nothing of yours is read. */
 @Composable
 fun MusicPagePreview(look: String, theme: String = org.omarchy.music.Prefs.text(Themes.PREF, Themes.STANDARD), layout: UiLayout = UiLayouts.current,
-                     fx: Set<String>? = null, w: Dp = 240.dp, h: Dp = 300.dp, albums: Boolean = false) {
-    val c = remember(look) { Looks.colors(look) }
+                     fx: Set<String>? = null, w: Dp = 240.dp, h: Dp = 300.dp, albums: Boolean = false, here: Boolean = false) {
+    val seen = seenLook(look, here); val c = seen.c
     val s = Themes.of(theme) ?: Themes.ALL.getValue(Themes.STANDARD)
-    val back = c.grad?.takeIf { it.size > 1 }?.let { Brush.linearGradient(it) } ?: Brush.linearGradient(listOf(c.bg, c.bg))
     val shape = RoundedCornerShape(12.dp)
-    val effects = fx ?: c.fx
+    val effects = (fx ?: c.fx).filter { LookFx.keyOf(it) != "stars" }.toSet()
     val line = c.fg.copy(alpha = 0.14f)
     val cardBack = when (s.cards) {
         CardStyle.NONE, CardStyle.OUTLINE -> Color.Transparent; CardStyle.SOFT -> c.fg.copy(alpha = 0.07f)
@@ -113,15 +112,16 @@ fun MusicPagePreview(look: String, theme: String = org.omarchy.music.Prefs.text(
         val m = when (layout.mini) { MiniKind.NONE -> return; MiniKind.PILL -> Modifier.padding(horizontal = 50.dp).clip(RoundedCornerShape(50))
             MiniKind.FLOAT -> Modifier.padding(horizontal = 6.dp).clip(s.cardShape); else -> Modifier }
         Row(m.fillMaxWidth().background(c.card).padding(5.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(18.dp).clip(s.smallShape).background(Brush.linearGradient(listOf(c.accent, c.card))))
+            Box(Modifier.size(18.dp).clip(s.smallShape).background(Brush.linearGradient(listOf(if (seen.cover) seen.follow else c.accent, c.card))))
             if (layout.mini != MiniKind.PILL) Text("Song title", style = text(9f, 600, c.fg), modifier = Modifier.padding(start = 6.dp).weight(1f), maxLines = 1)
             else Spacer(Modifier.weight(1f))
             Box(Modifier.size(12.dp).clip(CircleShape).background(c.accent))
         }
     }
-    Box(Modifier.size(w, h).clip(shape).background(back).border(1.dp, C.line, shape)) {
-        if (c.stars) Stars()
-        if (effects.isNotEmpty()) LookEffects(effects, accent = c.accent, fg = c.fg, bg = c.bg, look = if (look == Music.look) LookFx.lookColour() else c.accent)
+    Box(Modifier.size(w, h).clip(shape).border(1.dp, C.line, shape)) {
+        SeenBack(seen, now = here || look == Music.look)
+        if (fx?.let { LookFx.has(it, "stars") } ?: c.stars) Stars()
+        if (effects.isNotEmpty()) LookEffects(effects, accent = c.accent, fg = c.fg, bg = c.bg, look = seen.follow)
         Row(Modifier.fillMaxSize()) {
             if (layout.nav == NavKind.RAIL) bar(down = true)
             Column(Modifier.weight(1f).fillMaxHeight()) {
@@ -147,7 +147,7 @@ fun MusicPagePreview(look: String, theme: String = org.omarchy.music.Prefs.text(
                         repeat(3) { i -> Column(Modifier.weight(1f).clip(s.cardShape).background(cardBack)
                             .then(if (s.cards == CardStyle.OUTLINE || s.cards == CardStyle.GLASS) Modifier.border((1.dp * s.border).coerceAtLeast(0.5.dp), line, s.cardShape) else Modifier).padding(3.dp)) {
                             Box(Modifier.fillMaxWidth().height(44.dp * s.art.coerceIn(0.7f, 1.3f)).clip(s.cardShape)
-                                .background(Brush.linearGradient(listOf(c.accent.copy(alpha = 0.9f - (r * 3 + i) * 0.1f), c.card))))
+                                .background(Brush.linearGradient(listOf((if (seen.cover) seen.follow else c.accent).copy(alpha = 0.9f - (r * 3 + i) * 0.1f), c.card))))
                             Text(listOf("An album", "Another", "Live", "Deluxe", "Singles", "Early")[r * 3 + i], style = text(9f, 600, c.fg), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text("Artist", style = text(7.5f, 400 + s.quietWeight, s.quietColor(c.muted, c.fg)), maxLines = 1)
                         } }
@@ -158,7 +158,7 @@ fun MusicPagePreview(look: String, theme: String = org.omarchy.music.Prefs.text(
                         Row(Modifier.fillMaxWidth().clip(s.cardShape).background(cardBack)
                             .then(if (s.cards == CardStyle.OUTLINE || s.cards == CardStyle.GLASS) Modifier.border((1.dp * s.border).coerceAtLeast(0.5.dp), line, s.cardShape) else Modifier)
                             .padding(3.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(22.dp * s.art.coerceIn(0.6f, 1.4f)).clip(s.smallShape).background(Brush.linearGradient(listOf(c.accent.copy(alpha = 0.95f - i * 0.12f), c.card))))
+                            Box(Modifier.size(22.dp * s.art.coerceIn(0.6f, 1.4f)).clip(s.smallShape).background(Brush.linearGradient(listOf((if (seen.cover) seen.follow else c.accent).copy(alpha = 0.95f - i * 0.12f), c.card))))
                             Column(Modifier.padding(start = 6.dp).weight(1f)) {
                                 Text(name, style = text(10.5f, 500, if (i == 1) c.accent else c.fg), maxLines = 1)
                                 Text(who, style = text(8.5f, 400 + s.quietWeight, s.quietColor(c.muted, c.fg)), maxLines = 1)
@@ -197,8 +197,8 @@ fun LookPages(key: String) = PreviewPager(key, listOf("Now playing", "My music",
 @Composable
 fun ThemePages(key: String) = PreviewPager(key, listOf("My music", "Albums", "Rows"), PW, PH) { i ->
     when (i) {
-        0 -> MusicPagePreview(Music.look, theme = key, w = PW, h = PH)
-        1 -> MusicPagePreview(Music.look, theme = key, w = PW, h = PH, albums = true)
+        0 -> MusicPagePreview(Music.look, theme = key, w = PW, h = PH, here = true)
+        1 -> MusicPagePreview(Music.look, theme = key, w = PW, h = PH, albums = true, here = true)
         else -> ThemePreview(key, PW, PH)
     }
 }
@@ -209,8 +209,8 @@ fun ThemePages(key: String) = PreviewPager(key, listOf("My music", "Albums", "Ro
 fun LayoutPages(lay: UiLayout) = PreviewPager(lay.key, listOf("Plan", "My music", "Albums"), PW, PH) { i ->
     when (i) {
         0 -> LayoutPreview(lay, height = PH * 0.8f)
-        1 -> MusicPagePreview(Music.look, layout = lay, w = PW, h = PH)
-        else -> MusicPagePreview(Music.look, layout = lay, w = PW, h = PH, albums = true)
+        1 -> MusicPagePreview(Music.look, layout = lay, w = PW, h = PH, here = true)
+        else -> MusicPagePreview(Music.look, layout = lay, w = PW, h = PH, albums = true, here = true)
     }
 }
 
@@ -224,11 +224,12 @@ fun FxPages(key: String, with: Set<String> = emptySet()) = PreviewPager(key, lis
     val drawn = all.filter { LookFx.keyOf(it) != "stars" }.toSet()   // the stars are drawn on their own
     when (i) {
         0 -> Box(Modifier.size(PW, PH).clip(RoundedCornerShape(12.dp))
-            .background(C.gradient?.takeIf { it.size > 1 }?.let { Brush.linearGradient(it) } ?: Brush.linearGradient(listOf(C.bg, C.bg))).border(1.dp, C.line, RoundedCornerShape(12.dp))) {
+            .border(1.dp, C.line, RoundedCornerShape(12.dp))) {
+            SeenBack(seenLook(Music.look, here = true), now = true)
             if (LookFx.has(all, "stars")) Stars()
             if (drawn.isNotEmpty()) LookEffects(drawn) }
-        1 -> LookPreview(Music.look, wide = false, fx = drawn, pw = PW, ph = PH)
-        else -> MusicPagePreview(Music.look, fx = drawn, w = PW, h = PH)
+        1 -> LookPreview(Music.look, wide = false, fx = all, pw = PW, ph = PH, here = true)
+        else -> MusicPagePreview(Music.look, fx = all, w = PW, h = PH, here = true)
     }
 }
 
@@ -236,19 +237,21 @@ fun FxPages(key: String, with: Set<String> = emptySet()) = PreviewPager(key, lis
  *  VIS_COLORS key, drawn as it is (not the colour set for the style now). */
 @Composable
 fun VisColourPages(style: String, colour: String) = PreviewPager("$style|$colour", listOf("Now playing", "By itself"), PW, PH) { i ->
-    if (i == 0) LookPreview(Music.look, wide = false, visStyle = style, visColor = "!$colour", pw = PW, ph = PH)
+    if (i == 0) LookPreview(Music.look, wide = false, visStyle = style, visColor = "!$colour", pw = PW, ph = PH, here = true)
     else Box(Modifier.size(PW, PH).clip(RoundedCornerShape(12.dp))
-        .background(C.gradient?.takeIf { it.size > 1 }?.let { Brush.linearGradient(it) } ?: Brush.linearGradient(listOf(C.bg, C.bg))).border(1.dp, C.line, RoundedCornerShape(12.dp))) {
-        NowVisSample(style, VIS_LOOK, Modifier.fillMaxSize(), colorKey = "!$colour") }
+        .border(1.dp, C.line, RoundedCornerShape(12.dp))) {
+        SeenBack(seenLook(Music.look, here = true), now = true)
+        NowVisSample(style, VIS_NOW, Modifier.fillMaxSize(), colorKey = "!$colour") }
 }
 
 /** A visualizer style in its menu: Now playing with it moving, and by itself over the look's background. */
 @Composable
 fun VisPages(style: String) = PreviewPager(style, listOf("Now playing", "By itself"), PW, PH) { i ->
-    if (i == 0) LookPreview(Music.look, wide = false, visStyle = style, pw = PW, ph = PH)
+    if (i == 0) LookPreview(Music.look, wide = false, visStyle = style, pw = PW, ph = PH, here = true)
     else Box(Modifier.size(PW, PH).clip(RoundedCornerShape(12.dp))
-        .background(C.gradient?.takeIf { it.size > 1 }?.let { Brush.linearGradient(it) } ?: Brush.linearGradient(listOf(C.bg, C.bg))).border(1.dp, C.line, RoundedCornerShape(12.dp))) {
-        NowVisSample(style, VIS_LOOK, Modifier.fillMaxSize()) }
+        .border(1.dp, C.line, RoundedCornerShape(12.dp))) {
+        SeenBack(seenLook(Music.look, here = true), now = true)
+        NowVisSample(style, VIS_NOW, Modifier.fillMaxSize()) }
 }
 
 /** A Wrapped style in its menu: three different slides in it. */

@@ -172,13 +172,13 @@ private fun styledCard(pt: Painter, w: Int, h: Int, pad: Float, lines: List<Stri
     val simple = c.key == LyricsCards.SIMPLE || LyricsCards.simplePreset(c)
     if (layer?.front != true) { if (simple) pt.simplisticBack(art, if (simpleLook) Vibrancy.amount else 0f) else pt.gradient(0f, 0f, w.toFloat(), h.toFloat(), ink(c.top, 255), ink(c.bottom, 255)) }
     val seeds = java.util.Random(11).let { r -> List(200) { floatArrayOf(r.nextFloat(), r.nextFloat(), r.nextFloat(), r.nextFloat()) } }
-    val follow = LyricsCards.followColour(c, simpleLook, col(c.title), t, art)
+    val follow = LyricsCards.followColour(c, simpleLook, col(c.title), t, art); val fxAcc = LyricsCards.fxAccent(simpleLook, col(c.title), t, art)
     val fx = LookFx.keys(c.fx); val tints = LookFx.tints(c.fx, follow)
-    layer?.set(c.fx, col(c.title), col(c.words), col(c.top), follow)
+    layer?.set(c.fx, fxAcc, col(c.words), col(c.top), follow)
     if (layer?.front != true) pt.drawAt(CARD_FX_DENSITY) {
         if (c.stars) for (i in 0 until 70) { val p = seeds[i]
             drawCircle(col(c.words).copy(alpha = 0.25f + p[3] * 0.5f), (1f + p[2] * 2.2f), androidx.compose.ui.geometry.Offset(p[0] * size.width, p[1] * size.height)) }
-        if (layer == null) for (k in LookFx.ORDER.filter { it in fx }) drawFx(k, 3f, seeds, col(c.title), col(c.words), col(c.top), tints[k], fx)
+        if (layer == null) for (k in LookFx.ORDER.filter { it in fx }) drawFx(k, 3f, seeds, fxAcc, col(c.words), col(c.top), tints[k], fx)
     }
     if (layer?.front == false) return pt.img
     val cardTop = pad + 132f + 56f; val cardBottom = h - 130f

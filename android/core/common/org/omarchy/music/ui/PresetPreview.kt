@@ -18,7 +18,8 @@ import org.omarchy.music.Music
 fun PresetPreview(key: String) {
     val p = MyPresets.of(key) ?: return
     val pw = 240.dp; val ph = 300.dp
-    val fx = remember(p.key, p.fx, p.own) { if (p.own) null else p.fx.split(';').map { it.trim() }.filter { it.isNotEmpty() }.toSet() }
+    // ("Look's own effects": that look's, not the ones on now when it is the look in use)
+    val fx = remember(p.key, p.fx, p.own, p.look) { if (p.own) Looks.colors(p.look).let { l -> l.fx + (if (l.stars) setOf("stars") else emptySet()) } else p.fx.split(';').map { it.trim() }.filter { it.isNotEmpty() }.toSet() }
     val lay = remember(p.layout) { UiLayouts.all().firstOrNull { it.key == p.layout } ?: UiLayouts.BUILT_IN.first() }
     val wrap = p.wrapped.ifEmpty { Music.wrappedStyle }
     // Every screen the preset changes, live: Now playing with its visualizers moving, the lists in its look, theme and
@@ -33,7 +34,9 @@ fun PresetPreview(key: String) {
             3 -> WrapPresetSlide(wrap, p.look, Modifier.size(pw, ph), fx)
             4 -> WrapPresetSlide2(wrap, p.look, Modifier.size(pw, ph), artist = true, fx = fx)
             5 -> WrapPresetSlide2(wrap, p.look, Modifier.size(pw, ph), artist = false, fx = fx)
-            else -> PresetCard(p.card.ifEmpty { LyricsCards.picked() })
+            // (Your look on its card is this preset's look, not the one the app is in now)
+            else -> PresetCard(p.card.ifEmpty { LyricsCards.picked() }.let { k -> if (k == LyricsCards.LOOK && MyPresets.current()?.key != p.key &&
+                LyricsCards.of(LyricsCards.FROM_PRESET + p.key) != null) LyricsCards.FROM_PRESET + p.key else k })
         }
     }
 }
@@ -43,7 +46,7 @@ fun PresetPreview(key: String) {
 internal fun PresetCard(card: String) {
     val song = Music.current() ?: org.omarchy.music.Track("sample", title = "Song title", artist = "Artist")
     val style = LyricsCards.of(card)
-    LaterPicture("preset-card|$card|${song.id}|${Music.look}|${style.hashCode()}", Modifier.size(169.dp, 300.dp).clip(RoundedCornerShape(12.dp)), "Lyrics card") {
+    LaterPicture("preset-card|$card|${song.id}|${Music.look}|${style.hashCode()}|${Music.coverRgb}|${CoverColour.rgb}|${Vibrancy.amount}|${C.fx}|${CardVis.stamp()}", Modifier.size(169.dp, 300.dp).clip(RoundedCornerShape(12.dp)), "Lyrics card") {
         lyricsCard(listOf("Your words go here", "on the card you share", "in this preset's style"), song, style, card == LyricsCards.NOW) }
 }
 

@@ -87,7 +87,7 @@ object SongClips {
             fun col(v: Long) = Color(0xFF000000L or (v and 0xFFFFFF))
             val own = LyricsCards.asSimpleLook(LyricsCards.of(styleKey), styleKey == LyricsCards.NOW)
             return Ink(argb(col(c.top), 255), argb(col(c.bottom), 255), argb(col(c.title), 255), argb(col(c.soft), 255), argb(col(c.brand), 200),
-                col(c.title), col(c.words), col(c.top), c.fx, c.stars, c.roundCover, simple = c.key == LyricsCards.SIMPLE || LyricsCards.simplePreset(c),
+                LyricsCards.fxAccent(own, col(c.title), t, art), col(c.words), col(c.top), c.fx, c.stars, c.roundCover, simple = c.key == LyricsCards.SIMPLE || LyricsCards.simplePreset(c),
                 follow = LyricsCards.followColour(c, own, col(c.title), t, art), strong = if (own) Vibrancy.amount else 0f)
         }
         if (Music.look == Looks.NOW_PLAYING || styleKey == LyricsCards.NOW) {

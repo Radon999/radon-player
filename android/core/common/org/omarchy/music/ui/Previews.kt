@@ -35,7 +35,6 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -50,23 +49,23 @@ import androidx.compose.ui.unit.coerceAtLeast
  *  Wide like the PC's window on the PC, tall like a phone's screen on the phone. */
 @Composable
 fun LookPreview(key: String, wide: Boolean = !onPhone, fx: Set<String>? = null, visStyle: String = Vis.nowStyle(),
-                bottom: String? = null, visColor: String = Vis.color(), pw: Dp? = null, ph: Dp? = null) {
-    val c = remember(key) { Looks.colors(key) }
+                bottom: String? = null, visColor: String = Vis.color(), pw: Dp? = null, ph: Dp? = null, here: Boolean = false) {
+    val seen = seenLook(key, here); val c = seen.c
     val backs = listOf(c.bg) + (c.grad ?: emptyList())
-    val word = remember(key) { readableOn(c.accent, backs, 3.2f) }
-    val soft = remember(key) { readableOn(c.muted, backs, 2.6f) }
-    val vis = remember(key) { visColourFor(c.accent, backs, c.bg.luminance() > 0.5f) }
-    val back = c.grad?.takeIf { it.size > 1 }?.let { Brush.linearGradient(it) } ?: Brush.linearGradient(listOf(c.bg, c.bg))
+    val word = seen.words
+    val soft = readableOn(c.muted, backs, 2.6f)
+    val vis = seen.vis   // (as Now playing draws it: it was the look's colour turned round the colour wheel, which the app left off long ago)
     val shape = RoundedCornerShape(12.dp)
     val w = pw ?: if (wide) 360.dp else 200.dp; val h = ph ?: if (wide) 220.dp else 340.dp
-    val effects = fx ?: c.fx
-    Box(Modifier.size(w, h).clip(shape).background(back).border(1.dp, C.line, shape)) {
-        if (c.stars) Canvas(Modifier.fillMaxSize()) {
+    val effects = (fx ?: c.fx).filter { LookFx.keyOf(it) != "stars" }.toSet()
+    Box(Modifier.size(w, h).clip(shape).border(1.dp, C.line, shape)) {
+        SeenBack(seen, now = here || key == org.omarchy.music.Music.look)
+        if (fx?.let { LookFx.has(it, "stars") } ?: c.stars) Canvas(Modifier.fillMaxSize()) {
             val r = java.util.Random(3)
             repeat(40) { drawCircle(Color.White.copy(alpha = 0.3f + r.nextFloat() * 0.6f), (0.5f + r.nextFloat()) * density,
                 Offset(r.nextFloat() * size.width, r.nextFloat() * size.height)) }
         }
-        if (effects.isNotEmpty()) LookEffects(effects, accent = c.accent, fg = c.fg, bg = c.bg, look = if (key == org.omarchy.music.Music.look) LookFx.lookColour() else c.accent)
+        if (effects.isNotEmpty()) LookEffects(effects, accent = c.accent, fg = c.fg, bg = c.bg, look = seen.follow)
         // The Now playing visualizer you use, in this look's own visualizer colour, behind the song as on Now playing
         // (a preset's: its own, and Dual's second one along the bottom)
         val around = Around.isAround(visStyle)
@@ -83,8 +82,7 @@ fun LookPreview(key: String, wide: Boolean = !onPhone, fx: Set<String>? = null, 
                     if (sample.frame < 0) return@Canvas
                     drawAround(visStyle, sample, VisPalette.of(visStyle, visColor, vis, sample.phase), s.toPx(), 8.dp.toPx(), 0.9f)
                 }
-                Box(Modifier.size(s).clip(RoundedCornerShape(8.dp))
-                    .background(Brush.linearGradient(listOf(c.accent, c.card, c.accent.copy(alpha = 0.5f)))))
+                SeenCover(seen, Modifier.size(s).clip(RoundedCornerShape(8.dp)))
             }
         }
         val song: @Composable () -> Unit = {
@@ -132,7 +130,9 @@ fun ThemePreview(key: String, width: Dp = if (onPhone) 220.dp else 340.dp, heigh
         CardStyle.NONE -> Color.Transparent; CardStyle.SOFT -> C.fg.copy(alpha = 0.06f); CardStyle.GLASS -> Color.White.copy(alpha = 0.08f)
         CardStyle.OUTLINE -> Color.Transparent; CardStyle.RAISED -> C.light
     }
-    Column(Modifier.size(width, height).clip(RoundedCornerShape(10.dp)).background(C.bg).border(1.dp, C.line, RoundedCornerShape(10.dp))
+    Box(Modifier.size(width, height).clip(RoundedCornerShape(10.dp)).background(C.bg)) {
+    if (C.glass) SimplisticBackdrop(picture = true, vivid = true)
+    Column(Modifier.fillMaxSize().border(1.dp, C.line, RoundedCornerShape(10.dp))
         .padding(8.dp * s.space.coerceIn(0.6f, 1.4f)), verticalArrangement = Arrangement.spacedBy(4.dp * s.space.coerceIn(0.5f, 1.5f))) {
         Text("Albums", style = TextStyle(fontSize = 16.sp * s.titleScale, fontFamily = s.titleFont, fontWeight = s.weight(600), color = C.fg))
         Box(Modifier.clip(s.pillShape).then(if (s.border > 0f) Modifier.border(1.dp * s.border, C.accent, s.pillShape) else Modifier)
@@ -157,6 +157,7 @@ fun ThemePreview(key: String, width: Dp = if (onPhone) 220.dp else 340.dp, heigh
             }
         }
     }
+    }
 }
 
 /** A layout: the app's main screen and Now playing side by side, as small phone screens in the look in use, showing where
@@ -170,9 +171,10 @@ fun LayoutPreview(lay: UiLayout, height: Dp = if (onPhone) 190.dp else 230.dp, l
             Canvas(Modifier.size(w, height)) { drawNowPlaying(lay) }
         } else {
             // In the look's own background too: its fade, stars and effects behind both screens
-            val back = C.gradient?.takeIf { it.size > 1 }?.let { Brush.linearGradient(it) } ?: Brush.linearGradient(listOf(C.bg, C.bg))
+            val seen = seenLook(org.omarchy.music.Music.look, here = true)
             listOf(true, false).forEach { main ->
-                Box(Modifier.size(w, height).clip(RoundedCornerShape(6.dp)).background(back)) {
+                Box(Modifier.size(w, height).clip(RoundedCornerShape(6.dp))) {
+                    SeenBack(seen, now = true)
                     if (C.stars) Stars()
                     LookEffects()
                     Canvas(Modifier.fillMaxSize()) { if (main) drawMainScreen(lay, fill = false) else drawNowPlaying(lay, fill = false) }
@@ -459,13 +461,13 @@ internal fun DrawScope.withSize(w: Float, h: Float, block: DrawScope.() -> Unit)
 fun NowVisPreview(style: String) {
     val wide = !onPhone
     val shape = RoundedCornerShape(12.dp)
-    val back = C.gradient?.takeIf { it.size > 1 }?.let { Brush.linearGradient(it) } ?: Brush.linearGradient(listOf(C.bg, C.bg))
-    Box(Modifier.size(if (wide) 360.dp else 220.dp, if (wide) 220.dp else 280.dp).clip(shape).background(back).border(1.dp, C.line, shape)) {
+    val seen = seenLook(org.omarchy.music.Music.look, here = true)
+    Box(Modifier.size(if (wide) 360.dp else 220.dp, if (wide) 220.dp else 280.dp).clip(shape).border(1.dp, C.line, shape)) {
+        SeenBack(seen, now = true)
         if (C.stars) Stars()
         LookEffects()
-        Box(Modifier.align(Alignment.Center).size(if (wide) 120.dp else 130.dp).clip(RoundedCornerShape(8.dp))
-            .background(Brush.linearGradient(listOf(C.accent, C.light, C.accent.copy(alpha = 0.5f)))))
-        NowVisSample(style, VIS_LOOK, Modifier.fillMaxSize())
+        SeenCover(seen, Modifier.align(Alignment.Center).size(if (wide) 120.dp else 130.dp).clip(RoundedCornerShape(8.dp)))
+        NowVisSample(style, VIS_NOW, Modifier.fillMaxSize())
     }
 }
 

@@ -134,6 +134,10 @@ object LyricsCards {
         own -> lookColour(t, art)
         else -> plain
     }
+    /** What a card's other effects are drawn in: with the Simple look (own), nearly white with a breath of the cover's
+     *  colour, as the app draws them there; else the style's own bright colour. */
+    fun fxAccent(own: Boolean, plain: Color, t: org.omarchy.music.Track, art: androidx.compose.ui.graphics.ImageBitmap?): Color =
+        if (!own) plain else coverRgbOf(t, art)?.let { Vibrancy.of(Looks.glassColors(it).accent) } ?: plain
     /** The colour of a card's effects that follow the look, on Your look: with a look in the cover's colours (Simple, Now
      *  playing) this song's cover's, as Now playing's visualizers have it, else the look's. */
     fun lookColour(t: org.omarchy.music.Track, art: androidx.compose.ui.graphics.ImageBitmap?): Color {

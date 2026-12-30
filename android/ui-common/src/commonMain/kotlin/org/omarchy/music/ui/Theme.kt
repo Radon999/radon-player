@@ -636,6 +636,13 @@ object Looks {
             if (grey) Color(0xFFFA2D48) else shade(0.74f, kotlin.math.min(1f, s + 0.15f)), listOf(shade(0.34f), shade(0.12f)), false, false)
     }
 
+    /** The Simple look's (and Simplistic mode's) for a cover's main colour, as [applyGlass] puts them on, for its preview. */
+    fun glassColors(rgb: Int): LookColors {
+        val hsl = FloatArray(3); colorToHsl(rgb, hsl); val s = hsl[1].coerceAtMost(0.75f); val p = coverColors(rgb)
+        return LookColors(p.bg, Color.White.copy(alpha = 0.11f), p.fg, lerp(Color(0xFFF5F5F7), Color(hslToColor(hsl[0], s, 0.30f)), 0.30f),
+            lerp(Color.White, Color(hslToColor(hsl[0], s, 0.74f)), 0.22f), null, false, false)
+    }
+
     /** The Now playing look: from a cover's main colour (null: none), else the fallback look. */
     fun applyCover(rgb: Int?, fallback: String) {
         if (rgb == null) { apply(fallback); return }

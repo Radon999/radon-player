@@ -95,24 +95,9 @@ private val coverLook: Boolean get() = Music.lookNow == Looks.NOW_PLAYING
 private val whiteText: Boolean get() = coverLook
 private val WHITE: Color get() = if (whiteText) Color.White else readable(C.accent, 3.2f)
 
-/** The visualizer's colour with a look: a colour that sets off the look's accent, its hue turned most of the way round
- *  the colour wheel (a purple look gets a warm yellow, a blue one an amber, a red one a teal), bright and clean so the
- *  two go together but the visualizer is never the colour of the song name, buttons and seek bar (in the accent). */
+/** The visualizer's colour with a look. */
 // The look's own colour (its accent), only nudged lighter or darker where it would be lost in the background
 internal val VIS_LOOK: Color get() = if (whiteText) Color.White else readableOn(C.accent, listOf(C.bg) + (C.gradient ?: emptyList()), 3.2f)
-
-/** A look's visualizer colour: its accent's hue turned 150° (so it sets the accent off), bright, and standing out from
- *  the look's background `backs`. Personalization's previews use it for looks that aren't in use. */
-internal fun visColourFor(a: Color, backs: List<Color>, light: Boolean): Color {
-    val mx = maxOf(a.red, a.green, a.blue); val mn = minOf(a.red, a.green, a.blue); val d = mx - mn
-    var h = when { d == 0f -> 0f; mx == a.red -> 60f * (((a.green - a.blue) / d) % 6f); mx == a.green -> 60f * ((a.blue - a.red) / d + 2f)
-        else -> 60f * ((a.red - a.green) / d + 4f) }
-    h = ((h + 150f) % 360f + 360f) % 360f
-    val sat = if (mx == 0f) 0f else d / mx
-    // A grey accent has no hue to turn: a lighter or darker grey instead
-    if (sat < 0.12f) return readableOn(androidx.compose.ui.graphics.lerp(a, if (light) Color.Black else Color.White, 0.45f), backs, 3.2f)
-    return readableOn(Color.hsv(h, sat.coerceIn(0.55f, 0.85f), mx.coerceAtLeast(0.85f)), backs, 3.2f)
-}
 
 /** A soft shadow in the background's colour under Now playing's words, so they read over the visualizer too. */
 private val LIFT: androidx.compose.ui.graphics.Shadow? get() = if (whiteText) null

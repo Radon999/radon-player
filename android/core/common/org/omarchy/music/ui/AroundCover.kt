@@ -280,14 +280,15 @@ fun AroundPreview(style: String, colour: String = "") {
     val cover = if (onPhone) 120.dp else 130.dp
     val corner = coverCorner(shapeKey, cover)
     Box(Modifier.size(PW, PH).clip(RoundedCornerShape(12.dp))
-        .background(C.gradient?.takeIf { it.size > 1 }?.let { Brush.linearGradient(it) } ?: Brush.linearGradient(listOf(C.bg, C.bg)))
         .border(1.dp, C.line, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+        val seen = seenLook(org.omarchy.music.Music.look, here = true)
+        SeenBack(seen, now = true)
         Canvas(Modifier.requiredSize(cover * (1f + 2f * Around.REACH)).graphicsLayer()) {
             if (s.frame < 0) return@Canvas
-            val pal = VisPalette.of(style, if (colour.isEmpty()) Vis.color() else "!$colour", VIS_LOOK, s.phase)
+            val pal = VisPalette.of(style, if (colour.isEmpty()) Vis.color() else "!$colour", VIS_NOW, s.phase)
             drawAround(style, s, pal, cover.toPx(), corner.toPx(), 0.9f)
         }
-        Box(Modifier.size(cover).clip(RoundedCornerShape(corner)).background(Brush.linearGradient(listOf(C.accent, C.light, C.accent.copy(alpha = 0.5f)))))
+        SeenCover(seen, Modifier.size(cover).clip(RoundedCornerShape(corner)))
     }
 }
 

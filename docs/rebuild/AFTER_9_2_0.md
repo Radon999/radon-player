@@ -36,5 +36,9 @@ this go into a version and get released, when they say so; they test this too; t
   tells the app how round they are (`screenCorners`, `edgeLine`); the PC follows its window's. Pulsing frame too.
 - **Neon frame round the cover bumps with the music** (the owner's, 30 Dec 2026): it followed the bass's level, always at the top in a
   loud song; now it follows how far the music rises above its own quiet moments (`LevelLift`).
+- **Previews are what you'd get, with the song playing** (the owner's, 30 Dec 2026): one place says how a look looks now (`SeenLook.kt`,
+  `seenLook`), and every preview is drawn from it: Simple's and Now playing's were a made-up cover's; every look's visualizer was in the
+  colour across the wheel; the visualizers', effects', themes' and layouts' pictures had a flat colour where Simple has the blurred
+  cover. Presets, Looks, Themes, Layouts, Effects, Colours, Visualizers, Wrapped's Your look, the preset's lyrics card, the menu's dots.
 - **Your queues' heading is whole** with a theme of round corners (`QHead`: the tap's shape cut the words).
 - Not compiled for the phone or the PC yet, and not tried on a real DAC.
