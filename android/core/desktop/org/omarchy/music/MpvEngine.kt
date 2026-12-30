@@ -104,6 +104,9 @@ class MpvEngine(private val main: Boolean = true) : Engine {
         val ins = input ?: return
         for ((n, prop) in listOf("time-pos", "duration", "pause", "idle-active", "eof-reached", "path", "audio-params", "audio-device-list").withIndex())
             sendRaw("""{"command":["observe_property",${n + 1},"$prop"]}""")
+        // (9.2.1) Windows: mpv signs up for the media buttons itself (since 2024), and took a speaker's or a keyboard's presses
+        // from the app: its own Pause and Next, not the queue's. An mpv without the setting only says no to it.
+        if (windows) send("set_property", "media-controls", false)
         keepDevice.takeIf { it.isNotEmpty() }?.let { send("set_property", "audio-device", it) }   // Ignore Bluetooth devices
         ins.bufferedReader().forEachLine { line -> runCatching { event(JSON.parseToJsonElement(line) as JsonObject) } }
     }
@@ -348,13 +351,13 @@ class MpvEngine(private val main: Boolean = true) : Engine {
     }
 
     /** The settings changed (or a new song's gain): the filters again, and how mpv resamples and opens the output. */
-    private fun applySound() {
+    @Synchronized private fun applySound() {
         applyGraph(graph())
         val q = Music.eqProcessor
         val sw = listOfNotNull(if (Prefs.on(Prefs.HQ_RESAMPLE)) "filter_size=64,phase_shift=12,cutoff=0.97" else null,
             if (q.dither && !q.bypass) "dither_method=shibata" else null).joinToString(",")
         if (sw != resample) { resample = sw; send("set_property", "audio-swresample-o", sw) }
-        val ex = Music.bitPerfect
+        val ex = Music.bitPerfect && !lent
         if (ex != exclusive) {   // bit-perfect: the output to itself at the song's rate (WASAPI exclusive on Windows)
             exclusive = ex
             send("set_property", "audio-exclusive", ex)
@@ -366,6 +369,30 @@ class MpvEngine(private val main: Boolean = true) : Engine {
     private var exclusive = false
 
     companion object {
+        /** (9.2.1) Bit-perfect on the PC holds the sound output to itself: nothing else is heard through it, the DJ's voice
+         *  and the beep included. Lent ([lend]): shared while they sound, then the music's own again. */
+        @Volatile var lent = false
+            private set
+        private var borrowers = 0
+        private val lending = Any()
+        private fun soundNow() = synchronized(all) { all.toList() }.filter { it.main }.forEach { it.applySound() }
+
+        /** (blocking, not on the screen's thread) f, with the output shared if bit-perfect has it. */
+        fun <T> lend(f: () -> T): T {
+            if (!Music.bitPerfect) return f()
+            synchronized(lending) {
+                borrowers++
+                if (!lent) { lent = true; runCatching { soundNow() }; Thread.sleep(400) }   // the output let go and opened again
+            }
+            try { return f() } finally {
+                synchronized(lending) { borrowers-- }
+                Music.scope.launch {
+                    delay(2500)   // another line may follow
+                    synchronized(lending) { if (borrowers == 0 && lent) { lent = false; runCatching { soundNow() } } }
+                }
+            }
+        }
+
         /** Said when mpv can't be run. Windows' installer brings its own; on Linux it comes from the system (the package
          *  asks for it, and it can be put in by hand). */
         val MISSING: String = if (System.getProperty("os.name").lowercase().contains("win"))

@@ -114,7 +114,8 @@ class UsbAudioSink(inner: AudioSink) : ForwardingAudioSink(inner) {
             convert(buffer.duplicate().order(ByteOrder.LITTLE_ENDIAN))
             pending = true; outRead = 0
         }
-        val n = UsbNative.write(h, out, outRead, out.limit() - outRead)
+        // (9.2.1) never between a voice or a beep taking the stream and giving it back: the music would be lost
+        val n = synchronized(UsbDirect.songLock) { if (UsbDirect.speaking) return false; UsbNative.write(h, out, outRead, out.limit() - outRead) }
         if (n < 0) throw AudioSink.WriteException(UsbNative.error(h), format ?: Format.Builder().build(), false)
         outRead += n
         val left = out.limit() - outRead
@@ -175,7 +176,7 @@ class UsbAudioSink(inner: AudioSink) : ForwardingAudioSink(inner) {
         if (!active) return super.getCurrentPositionUs(sourceEnded)
         if (startUs == C.TIME_UNSET) return AudioSink.CURRENT_POSITION_NOT_SET
         val h = mine
-        val played = if (h != 0L && h == UsbDirect.handle) UsbNative.played(h) else 0L
+        val played = if (h != 0L && h == UsbDirect.handle) UsbDirect.songFrames(h) else 0L
         return startUs + played * 1_000_000L / rate
     }
 
@@ -200,14 +201,14 @@ class UsbAudioSink(inner: AudioSink) : ForwardingAudioSink(inner) {
 
     override fun flush() {
         if (active) UsbDirect.waitSpeech()
-        if (active) { own()?.let { UsbNative.flush(it) }; clearState() }
+        if (active) { own()?.let { UsbNative.flush(it); UsbDirect.songFlushed() }; clearState() }
         super.flush()
     }
 
     override fun reset() {
         if (active) UsbDirect.waitSpeech()
         playing = false
-        if (active) { own()?.let { UsbNative.flush(it) }; clearState() }
+        if (active) { own()?.let { UsbNative.flush(it); UsbDirect.songFlushed() }; clearState() }
         super.reset()
     }
 

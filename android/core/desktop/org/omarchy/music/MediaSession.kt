@@ -21,6 +21,7 @@ object MediaSession {
         Thread({
             runCatching {
                 p.inputStream.bufferedReader().forEachLine { w ->
+                    if (!w.startsWith("seek ")) SoundLog.note("a button through Windows' media controls: $w")
                     Music.scope.launch(Dispatchers.Main) {
                         when {
                             w == "play" -> if (Music.paused) Music.togglePause()

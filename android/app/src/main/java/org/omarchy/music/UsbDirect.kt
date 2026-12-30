@@ -78,6 +78,7 @@ object UsbDirect {
         Voice.dacOn = { (active && stream != 0L) || (Music.bitPerfect && wanted()) }
         Voice.dacReport = { lastSpeak }
         Voice.dacRate = { dac?.rateNow ?: 0 }
+        Voice.volumeBack = { if (active) Music.bg({ synchronized(this@UsbDirect) { applyVolume() } }) }
         val f = IntentFilter().apply {
             addAction(ACTION_PERMISSION); addAction(UsbManager.ACTION_USB_DEVICE_DETACHED); addAction(UsbManager.ACTION_USB_DEVICE_ATTACHED)
             addAction("android.media.VOLUME_CHANGED_ACTION")
@@ -362,6 +363,7 @@ object UsbDirect {
         if (rate.toLong() * frameBytes / pktsPerSec + frameBytes > a.maxPacket) { note = "${dc.dev.productName}'s packets are too small for ${EqRules.khz(rate.toInt())} kHz"; return null }
         applyVolume()
         stream = UsbNative.start(c.fileDescriptor, a.ep, a.maxPacket, pktsPerSec, if (a.adaptive) 0 else a.fbEp, a.fbMax, fbScale, frameBytes, rate, STREAM_BUFFER_MS)
+        songBefore = 0L
         if (stream == 0L) { note = "Couldn't start streaming to ${dc.dev.productName}"; return null }
         report(stream, "$lastSetup; $pktsPerSec packets/s, $frameBytes bytes a frame")
         watch(stream)
@@ -555,7 +557,38 @@ object UsbDirect {
 
     /** Whether the player has the DAC's stream playing (see UsbAudioSink): the DJ's voice leaves it as it found it. */
     @Volatile var sinkPlaying = false
-        set(v) { field = v; if (v) watchWake.trySend(Unit) }   // the music started again: the watch looks closely at once
+        set(v) {
+            val began = v && !field
+            field = v
+            if (v) watchWake.trySend(Unit)   // the music started again: the watch looks closely at once
+            if (began && active) buttonsHere()
+        }
+
+    /** (9.2.1) Android gives a pause, skip or back button (a speaker's, a headset's) to the app it last heard playing.
+     *  Music sent straight to the DAC goes around Android, so it hears nothing of it, and the buttons could go to
+     *  another app. A fifth of a second of silence played its way as the music starts tells it this is the app playing. */
+    private fun buttonsHere() {
+        Thread({
+            runCatching {
+                val rate = 48000; val pcm = ShortArray(rate / 5)
+                val t = android.media.AudioTrack.Builder()
+                    .setAudioAttributes(android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC).build())
+                    .setAudioFormat(android.media.AudioFormat.Builder().setEncoding(android.media.AudioFormat.ENCODING_PCM_16BIT)
+                        .setSampleRate(rate).setChannelMask(android.media.AudioFormat.CHANNEL_OUT_MONO).build())
+                    .setTransferMode(android.media.AudioTrack.MODE_STATIC).setBufferSizeInBytes(pcm.size * 2).build()
+                try { t.write(pcm, 0, pcm.size); t.play(); Thread.sleep(400) } finally { t.release() }
+            }
+        }, "buttons-here").apply { isDaemon = true }.start()
+    }
+
+    /** The song's place in the stream, kept while a voice or a beep has the stream to itself: the frames of the song heard
+     *  before it ([songFrames]). [songLock]: held for the moment the stream changes hands, and by the player's writes. */
+    val songLock = Any()
+    @Volatile private var songBefore = 0L
+    fun songFrames(h: Long): Long = synchronized(songLock) { BeepRules.songFrames(songBefore, UsbNative.played(h), speaking) }
+    /** The player emptied the stream (a seek, a new song): the count starts again. */
+    fun songFlushed() { songBefore = 0L }
     /** The player has its volume at nothing (the DJ talking, a fade's start): the stream mutes the music then. */
     @Volatile var sinkMuted = false
     /** The DJ's voice is going to the DAC: the music player's samples wait (they'd be heard under it). */
@@ -572,6 +605,10 @@ object UsbDirect {
         // The music playing: her voice mixed into it as it goes to the DAC, the music turned down under her (as a radio
         // DJ talks over the song), so nothing waits or starts again. The music not flowing for a while (stopped,
         // paused): the rest of the line said on its own, as below.
+        // (9.2.1) The music paused a moment ago (for a question, for "Hey DJ"): waited for until the stream is paused too.
+        // Mixed into music about to stop, the beep went into the queue unheard and would have come out later.
+        var w0 = 0
+        while (Music.paused && sinkPlaying && w0 < 500) { Thread.sleep(10); w0 += 10 }
         val dc0 = dac
         val r0 = dc0?.rateNow ?: 0
         if (active && stream != 0L && sinkPlaying && r0 > 0) {
@@ -596,7 +633,7 @@ object UsbDirect {
                 Thread.sleep(20)
                 val p = voicePos
                 if (p == last) still += 20 else { still = 0; last = p }
-                if (still > 4000) break
+                if (BeepRules.stopMixing(sinkPlaying, still)) break
             }
             if (voice !== v) { lastSpeak = "${outFrames * 1000L / r0} ms of voice mixed over the music (${khz(r0)} kHz)"; return true }
             val done = voicePos
@@ -631,8 +668,15 @@ object UsbDirect {
         val slot = a.subslot; val ch = maxOf(1, channels)
         val frames = samples.size / ch
         if (frames == 0) return true
-        speaking = true; spokeAt = System.currentTimeMillis()
-        UsbNative.flush(h)   // whatever of the song was waiting (it starts again from the top after the DJ)
+        // (9.2.1) What of the song was waiting is kept and put back after, and its place with it: a beep while the music
+        // is paused lost the song's next second or so and moved the seek bar
+        var held: ByteArray? = null
+        synchronized(songLock) {
+            held = runCatching { UsbNative.unsent(h) }.getOrNull()
+            songBefore += UsbNative.played(h)
+            speaking = true; spokeAt = System.currentTimeMillis()
+            UsbNative.flush(h)
+        }
         UsbNative.setPaused(h, false); UsbNative.setMuted(h, false)
         try {
             val step = rate.toDouble() / outRate
@@ -686,10 +730,16 @@ object UsbDirect {
             lastSpeak = "${outFrames * 1000L / outRate} ms of voice sent (${khz(outRate)} kHz, from ${rate} Hz ${ch} ch), " +
                 "${UsbNative.played(h)} frames played, ${UsbNative.pending(h)} left${if (!go()) ", hushed" else ""}"
         } finally {
-            speaking = false; spokeAt = System.currentTimeMillis()
-            if (!go()) UsbNative.flush(h)
-            UsbNative.setPaused(h, !sinkPlaying)
-            UsbNative.setMuted(h, sinkMuted)
+            synchronized(songLock) {
+                UsbNative.flush(h)   // the voice's own frames aren't counted as the song's
+                UsbNative.setPaused(h, !sinkPlaying)
+                UsbNative.setMuted(h, sinkMuted)
+                held?.takeIf { it.isNotEmpty() && stream == h }?.let { b ->
+                    val d = java.nio.ByteBuffer.allocateDirect(b.size); d.put(b); d.flip()
+                    UsbNative.write(h, d, 0, b.size)
+                }
+                speaking = false; spokeAt = System.currentTimeMillis()
+            }
         }
         return true
     }
@@ -716,6 +766,8 @@ object UsbDirect {
      *  without one, [digitalGain] turns the music down in the app instead. */
     fun applyVolume() {
         val dc = dac ?: return
+        // (9.2.1) not while the app has the phone's sounds muted to listen: it reads 0 then, and the DJ's answer began silent
+        if (!BeepRules.readVolume(Voice.quieted, volumeInfo.isNotEmpty())) return
         val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
         val idx = am.getStreamVolume(AudioManager.STREAM_MUSIC)
         val frac = idx.toDouble() / max

@@ -46,7 +46,7 @@ object DjDirector {
     private val scope get() = Music.scope
     private val player get() = Music.player
     private val cast get() = Music.cast
-    private fun bitPerfectNow() = Music.bitPerfectNow()
+    private fun bitPerfectNow() = Music.bitPerfectNow() && !Voice.outputLent
     private fun toast(text: String) = Music.toast(text)
     private fun <T> bg(work: () -> T, done: (T?, Throwable?) -> Unit = { _, _ -> }) = Music.bg(work, done)
 

@@ -33,6 +33,13 @@ object Voice {
     @Volatile var dacRate: () -> Int = { 0 }
     /** How the line went to the DAC (UsbDirect.lastSpeak), for the note below. */
     @Volatile var dacReport: () -> String = { "" }
+    /** (9.2.1) The phone's volume is back after the listening: the DAC's is set from it at once. */
+    @Volatile var volumeBack: () -> Unit = {}
+    /** The app has the phone's sounds muted to listen ([quietRecognizer]). */
+    @Volatile var quieted = false
+        private set
+    /** The PC's bit-perfect output lent to the voice for a moment; never on the phone, where the voice goes to the DAC. */
+    const val outputLent = false
     private var dacNotes = 0
     /** How loud the voice is (the DJ's Voice settings): 1 as it's made. */
     private fun gain() = VoiceVolume.clamp(Prefs.num(VoiceVolume.KEY, 1f))
@@ -604,10 +611,11 @@ object Voice {
             .putExtra(android.speech.RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1500L)
 
         fun begin() {
-            Voice.beep()
-            began = System.currentTimeMillis() + 300
-            main.postDelayed({ listen() }, 300)
-            main.postDelayed({ deadline() }, Voice.WAIT_MS + 300)
+            Voice.beep {   // once it has been heard
+                began = System.currentTimeMillis()
+                listen()
+                main.postDelayed({ deadline() }, Voice.WAIT_MS)
+            }
         }
         fun end(t: String?) {
             if (finished) return
@@ -695,20 +703,50 @@ object Voice {
         if (on) {
             if (held.isNotEmpty() || callLink) return
             val mine = QUIET_STREAMS.filter { s -> runCatching { !am.isStreamMute(s) }.getOrDefault(false) }
+            quieted = true
             Prefs.setText(QUIETED, mine.joinToString(","))
             for (s in mine) runCatching { am.adjustStreamVolume(s, android.media.AudioManager.ADJUST_MUTE, 0) }
         } else {
+            quieted = false
             if (held.isEmpty()) return
             for (s in held) runCatching { am.adjustStreamVolume(s, android.media.AudioManager.ADJUST_UNMUTE, 0) }
             Prefs.setText(QUIETED, "")
+            volumeBack()
         }
     }
     /** At the start of the app: sounds left quiet by a listening that never ended are back. */
     fun unquiet() = runCatching { quietRecognizer(false) }
 
-    /** A short beep: the DJ is listening. */
-    fun beep() {
-        if (!callLink && tone(listOf(1200 to 250))) return
+    /** A short beep: the DJ is listening. then: on the main thread, once it has been heard. */
+    fun beep(then: () -> Unit = {}) {
+        if (!callLink && dacTone(BeepRules.LISTENING, then) { androidBeep(); after(300, then) }) return
+        androidBeep()
+        after(300, then)
+    }
+    private fun after(ms: Long, f: () -> Unit) { android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(f, ms) }
+
+    /** (9.2.1, the owner's: "I didn't hear the beep… on the speaker") With bit-perfect the app has the USB DAC to itself
+     *  and Android's tones can't be heard there: the beep goes to it the way the DJ's voice does. False: the app hasn't
+     *  the DAC. then: once it was heard; otherwise: it couldn't be, so Android's way. One of the two always comes, within
+     *  four seconds. */
+    private fun dacTone(notes: List<Pair<Int, Int>>, then: () -> Unit, otherwise: () -> Unit): Boolean {
+        val send = dac ?: return false
+        if (!runCatching { dacOn() }.getOrDefault(false)) return false
+        val told = java.util.concurrent.atomic.AtomicBoolean()
+        val since = System.currentTimeMillis()
+        Thread({
+            val rate = dacRate().takeIf { it in 8000..768000 } ?: 48000
+            val ok = runCatching { send(BeepRules.samples(notes, rate, BeepRules.LEAD_MS), rate, 1) { System.currentTimeMillis() - since < 3500 } }
+                .onFailure { Crashes.caught(it) }.getOrDefault(false)
+            dacNote("beep", ok)
+            if (told.compareAndSet(false, true)) after(0, if (ok) then else otherwise)
+        }, "dac-beep").apply { isDaemon = true }.start()
+        after(4000) { if (told.compareAndSet(false, true)) then() }
+        return true
+    }
+
+    private fun androidBeep() {
+        if (!callLink && tone(BeepRules.LISTENING)) return
         runCatching {
             // (8.4.35, the owner's: "the beep is not playing in the car") with the car's or headphones' microphone in
             // use, they're on the call link and the music's sound isn't heard there: the beep goes out as the call's
@@ -724,7 +762,10 @@ object Voice {
     /** (8.4.36, the owner's: "I want to make sure I always get a response on any command… some sort of confirmation
      *  sound") A two-note "done", for when the DJ's voice can't say so. */
     fun confirm() {
-        if (tone(listOf(1200 to 110, 0 to 50, 1600 to 140))) return
+        if (!dacTone(BeepRules.DONE, {}) { androidConfirm() }) androidConfirm()
+    }
+    private fun androidConfirm() {
+        if (tone(BeepRules.DONE)) return
         runCatching {
             val g = android.media.ToneGenerator(android.media.AudioManager.STREAM_MUSIC, android.media.ToneGenerator.MAX_VOLUME)
             g.startTone(android.media.ToneGenerator.TONE_PROP_ACK, 300)
@@ -739,13 +780,7 @@ object Voice {
         val to = BtRoute.voiceDevice() ?: return false
         return runCatching {
             val rate = 48_000
-            val pcm = notes.flatMap { (hz, ms) ->
-                val n = rate * ms / 1000; val edge = rate / 200
-                List(n) { i ->
-                    val fade = minOf(1.0, i / edge.toDouble(), (n - i) / edge.toDouble())
-                    (if (hz == 0) 0.0 else Math.sin(2 * Math.PI * hz * i / rate) * 0.8 * fade * 32767).toInt().toShort()
-                }
-            }.toShortArray()
+            val pcm = BeepRules.samples(notes, rate).let { s -> ShortArray(s.size) { (s[it] * 32767).toInt().toShort() } }
             val t = android.media.AudioTrack.Builder()
                 .setAudioAttributes(BtRoute.voice(android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_MEDIA)
                     .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)).build())

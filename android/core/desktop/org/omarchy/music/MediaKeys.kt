@@ -22,6 +22,7 @@ object MediaKeys {
         while (u.GetMessage(msg, null, 0, 0) > 0) {
             if (msg.message == 0x0312 /* WM_HOTKEY */) {
                 val act = ids[msg.wParam.toInt()] ?: continue
+                SoundLog.note("a media key: $act")
                 Music.scope.launch(Dispatchers.Main) {
                     when (act) {
                         "toggle" -> Music.togglePause()

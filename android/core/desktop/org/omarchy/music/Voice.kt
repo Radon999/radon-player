@@ -15,6 +15,9 @@ import androidx.compose.runtime.setValue
 object Voice {
     private val windows = System.getProperty("os.name").lowercase().contains("win")
 
+    /** (9.2.1) Bit-perfect's hold on the output lifted for the voice: the music is turned down under it, as without. */
+    val outputLent get() = MpvEngine.lent
+
     /** Bumped by every say and hush: a voice still going from an older turn stops and says nothing more. */
     @Volatile private var turn = 0L
     @Volatile private var proc: Process? = null
@@ -200,8 +203,7 @@ object Voice {
     private fun sayEleven(text: String, mine: Long, onStart: () -> Unit): Boolean = runCatching {
         val pcm = DjVoices.eleven(text, "pcm_24000")
         if (turn != mine) return@runCatching true   // hushed while it came: said nothing, and that's fine
-        main(onStart)
-        playPcm(pcm, 24000f, mine)
+        MpvEngine.lend { main(onStart); playPcm(pcm, 24000f, mine) }
         true
     }.getOrElse { e ->
         // Not the key, only what went wrong, and only once in a while (a toast for each line would be a lot)
@@ -231,8 +233,7 @@ object Voice {
         if (turn != mine) return@runCatching true
         val (samples, rate) = made ?: error("it made no sound")
         lastError = ""
-        main(onStart)
-        playPcm(pcm16(samples), rate.toFloat(), mine)
+        MpvEngine.lend { main(onStart); playPcm(pcm16(samples), rate.toFloat(), mine) }
         true
     }.getOrElse { e ->
         if (turn == mine) naturalFailed("${e.javaClass.simpleName}: ${e.message ?: ""}")
@@ -270,7 +271,7 @@ object Voice {
             if (hasNatural) { removePiper(); removeKokoro() }   // the voices from before, if they're still there
             val said = (DjVoices.elevenOn && sayEleven(text, mine, onStart)) ||
                 (turn == mine && hasNatural && sayNatural(text, mine, onStart))
-            if (!said && turn == mine && windows) { main(onStart); saySapi(text, mine) }
+            if (!said && turn == mine && windows) MpvEngine.lend { main(onStart); saySapi(text, mine) }
             finish(mine)
         }.apply { isDaemon = true }.start()
     }
@@ -343,7 +344,7 @@ object Voice {
 
     /** A short beep (880 Hz, a fifth of a second): the DJ is listening. */
     fun beep() {
-        runCatching {
+        runCatching { MpvEngine.lend {
             val rate = 44100f
             val n = (rate * 0.25).toInt()   // (8.4.34, the owner's) louder and a little longer
             val pcm = ByteArray(n * 2)
@@ -355,14 +356,14 @@ object Voice {
             val fmt = javax.sound.sampled.AudioFormat(rate, 16, 1, true, false)
             val line = javax.sound.sampled.AudioSystem.getSourceDataLine(fmt)
             line.open(fmt); line.start(); line.write(pcm, 0, pcm.size); line.drain(); line.close()
-        }
+        } }
     }
 
     /** (8.4.36, the owner's: "I want to make sure I always get a response on any command… some sort of confirmation
      *  sound") Two rising notes: done, for when the DJ's voice can't say so. */
     fun confirm() {
         Thread({
-            runCatching {
+            runCatching { MpvEngine.lend {
                 val rate = 44100f
                 val pcm = java.io.ByteArrayOutputStream()
                 for (f in listOf(660.0, 990.0)) {
@@ -377,7 +378,7 @@ object Voice {
                 val fmt = javax.sound.sampled.AudioFormat(rate, 16, 1, true, false)
                 val line = javax.sound.sampled.AudioSystem.getSourceDataLine(fmt)
                 line.open(fmt); line.start(); line.write(b, 0, b.size); line.drain(); line.close()
-            }
+            } }
         }, "confirm").apply { isDaemon = true }.start()
     }
 

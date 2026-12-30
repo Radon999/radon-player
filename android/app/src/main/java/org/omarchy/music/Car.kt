@@ -135,6 +135,15 @@ object Car {
             if (controller.packageName == GEARHEAD) { Outputs.carProjecting = Outputs.projecting(Music.ctx); runCatching { BtRoute.check() }; Music.outputChanged() }
         }
 
+        /** (9.2.1) A button pressed on a speaker, headphones or a car: written down (Settings › Details, Sound lately), so a
+         *  button that does nothing can be told apart: never reached the app, or reached it and was left alone. */
+        override fun onMediaButtonEvent(session: MediaSession, controllerInfo: MediaSession.ControllerInfo, intent: android.content.Intent): Boolean {
+            @Suppress("DEPRECATION") val key = intent.getParcelableExtra<android.view.KeyEvent>(android.content.Intent.EXTRA_KEY_EVENT)
+            if (key?.action == android.view.KeyEvent.ACTION_DOWN && key.repeatCount == 0)
+                SoundLog.note("a button outside the app: ${android.view.KeyEvent.keyCodeToString(key.keyCode).removePrefix("KEYCODE_")}")
+            return super.onMediaButtonEvent(session, controllerInfo, intent)
+        }
+
         override fun onCustomCommand(session: MediaSession, controller: MediaSession.ControllerInfo, command: SessionCommand,
                                      args: Bundle): ListenableFuture<SessionResult> {
             when (command.customAction) {
