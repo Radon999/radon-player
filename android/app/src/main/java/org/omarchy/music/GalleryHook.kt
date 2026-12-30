@@ -37,6 +37,8 @@ object GalleryHook {
             low == "hub" -> say(c, levels() + "\t" + org.omarchy.music.ui.SpectrumHub.state())
             // "ready on 40": Always show the player notification on or off, and how many seconds paused it lets go after without it (ci/phone-ready.sh)
             low.startsWith("ready ") -> { val (on, s) = low.drop(6).trim().split(" "); MusicService.keepPaused = s.toLong() * 1000; Prefs.set(Prefs.KEEP_READY, on == "on"); say(c, "ready $on") }
+            // "place": where the sound output says it plays, where the equalizer takes it to be, and where the app means it to be (ci/phone-sound.sh)
+            low == "place" -> { val (playing, d) = SoundPlace.now(); say(c, "output playing=$playing type=${d?.type} · equalizer on ${Outputs.now(c).key} (shown: ${Music.outputNow.key}) · meant ${Outputs.meant(c).key}") }
             // "update 99.0.0 http://…/app.apk": that taken for the newest release, and Update pressed (ci/phone-update.sh)
             low.startsWith("update ") -> { val (v, u) = ask.drop(7).trim().split(" "); Updater.pretend(v, u); say(c, "update $v") }
             low == "updating" -> say(c, Updater.state + " | " + Updater.words + " | " + Updater.part)
