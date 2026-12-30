@@ -172,7 +172,7 @@ object Vis {
     /** The Visualizer tab's "Same as Now playing": it draws Now playing's visualizer (its Dual bottom style too, and
      *  the slim bars), changing as soon as that's changed. Picking a style of its own turns it off. */
     const val SAME_AS_NOW = "vis_same_as_now"
-    fun sameAsNow(): Boolean = Prefs.on(SAME_AS_NOW) && nowStyle() != "off"
+    fun sameAsNow(): Boolean = Prefs.on(SAME_AS_NOW) && onNowNoCover().middle != "off"
     fun setSameAsNow(on: Boolean) = Prefs.set(SAME_AS_NOW, on)
     fun color(): String = if (CoverScene.now != null) CoverScene.now?.visColor.orEmpty().ifEmpty { "cover" } else Prefs.text(COLOR).ifEmpty { Music.visPreset.takeIf { Looks.NEON.containsKey(it) } ?: "auto" }
 
@@ -207,6 +207,20 @@ object Vis {
     fun nowBottom(): String = (scene()?.bottom ?: Prefs.text(NOW_BOTTOM, "slim")).let { k -> if (BOTTOM_STYLES.any { it.first == k }) k else "slim" }
     /** The bottom style drawn with the middle one now (Dual on, and a middle style picked), else null. */
     fun nowSecond(): String? = if (nowDual() && nowStyle() in OVER_COVER && !dual(nowStyle())) nowBottom() else null
+    /** What Now playing shows of all that: the one round or over the cover, or the only one ("off": none), and the one along the
+     *  bottom with it. One round the cover (Around) hides the middle style picked before it, which is still kept: a preview
+     *  that read [nowStyle] alone drew that one (9.2.2, the owner's: "it's showing the vinyl visualizer even though I don't
+     *  have that selected at all"). Everything that shows "yours" asks here. */
+    data class Shown(val middle: String, val bottom: String? = null)
+    fun onNow(): Shown {
+        val a = Around.style(); val now = nowStyle()
+        return if (a.isEmpty()) Shown(now, nowSecond())
+            else Shown(a, nowSecond() ?: now.takeIf { it != "off" && (dual(it) || isBottomStyle(it)) })
+    }
+    /** ... where there is no cover to go round (the Visualizer tab, its widget): then only the one along the bottom. */
+    fun onNowNoCover(): Shown = onNow().let { o -> if (Around.isAround(o.middle)) Shown(o.bottom ?: "off") else o }
+    /** The part of [style] to draw there: a Dual one's middle is hidden too by one round the cover. */
+    fun partNoCover(style: String): Int = if (Around.on() && dual(style)) MyVis.PART_BOTTOM else MyVis.PART_ALL
     /** Dual on or off: on, the style in use goes to the middle (a middle one if it isn't). */
     fun setNowDual(on: Boolean) {
         Prefs.set(NOW_DUAL, on)
@@ -2037,7 +2051,7 @@ fun VisualizerTab() {
             if (s.frame < 0) return@Canvas   // read, so it's drawn again each frame
             if (Vis.sameAsNow()) {
                 // As Now playing draws it: its style over the whole area, Dual's bottom style along the bottom under it
-                val main = Vis.nowStyle(); val second = Vis.nowSecond()
+                val (main, second) = Vis.onNowNoCover()
                 fun androidx.compose.ui.graphics.drawscope.DrawScope.one(st: String, part: Int) {
                     if (st == "slim") { drawSlim(s.levels, VisPalette.of("bars", colorKey, accent, s.phase).main, 2.6f); return }
                     // One that stands along the bottom is drawn as Now playing draws it: right down to the edge (5.3.17:
@@ -2046,7 +2060,7 @@ fun VisualizerTab() {
                     MyVis.drawingPart(part) { drawVis(st, s, VisPalette.of(st, colorKey, accent, s.phase), fg, backdrop = low) }
                 }
                 clipRect {
-                    if (second == null) one(main, MyVis.PART_ALL)
+                    if (second == null) one(main, Vis.partNoCover(main))
                     else {
                         // The middle one as high as it goes: in a square under the row of styles, not centred on the whole tab
                         val side = 16.dp.toPx(); val w = (size.width - 2 * side).coerceAtLeast(1f)

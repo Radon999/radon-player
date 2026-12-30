@@ -88,4 +88,41 @@ class PreviewsAsPlayingTest {
             Prefs.setNum(VibrancyRules.PREF, vib); Music.chooseLook(look); Music.coverRgb = rgbs.first; CoverColour.rgb = rgbs.second; Music.applyLook() }
             dir.deleteRecursively() }
     }
+
+    /** (The owner's, 9.2.1: "the previews are working, but for some reason it's showing the vinyl visualizer even though I don't have
+     *  that selected at all") Vinyl was picked once; the neon line round the cover took its place, with bars along the bottom. */
+    @Test fun aPreviewHasTheVisualizersNowPlayingShows() {
+        Harness.ctx
+        val texts = listOf(Vis.NOW, Vis.NOW_BOTTOM, Around.PREF, WidgetLook.VIS).associateWith { Prefs.text(it) }; val dual = Prefs.on(Vis.NOW_DUAL)
+        fun set(now: String, around: String, two: Boolean, below: String = "bars") = Harness.ui {
+            Prefs.setText(Vis.NOW, now); Around.set(around); Prefs.set(Vis.NOW_DUAL, two); Prefs.setText(Vis.NOW_BOTTOM, below); Prefs.setText(WidgetLook.VIS, "") }
+        fun shot(name: String?, content: @Composable () -> Unit): java.awt.image.BufferedImage {
+            val s = Harness.ui { ImageComposeScene(480, 600, Density(2f)) { Box { content() } } }
+            try { var img = java.awt.image.BufferedImage(1, 1, 1)
+                for (i in 1..40) img = Harness.ui { s.render(i * 30_000_000L).toComposeImageBitmap().toAwtImage() }
+                if (name != null) javax.imageio.ImageIO.write(img, "png", java.io.File(System.getProperty("user.dir"), "build").apply { mkdirs() }.let { java.io.File(it, "card-yourlook-$name.png") })
+                return img
+            } finally { Harness.ui { s.close() } } }
+        /** how much of what is round the cover, and along the bottom, isn't the same (0 to 1) */
+        fun apart(a: java.awt.image.BufferedImage, b: java.awt.image.BufferedImage): Double { var n = 0; var d = 0
+            for (y in 0 until a.height step 2) for (x in 0 until a.width step 2) if (y > 352 || x < 88 || x > 392) { n++
+                if (listOf(16, 8, 0).any { kotlin.math.abs((a.getRGB(x, y) shr it and 255) - (b.getRGB(x, y) shr it and 255)) > 24 }) d++ }
+            return d.toDouble() / n }
+        try {
+            set("vinyl", "ar-neon", true)
+            Harness.ui {
+                assertEquals(Vis.Shown("ar-neon", "bars"), Vis.onNow()); assertEquals(Vis.Shown("bars"), Vis.onNowNoCover()); assertEquals("the widget", "bars", WidgetLook.pick().main)
+            }
+            fun look(vis: String?, below: String?, name: String? = null) = shot(name) { LookPreview("apple-dark", wide = false, fx = emptySet(), visStyle = vis, bottom = below, pw = 240.dp, ph = 300.dp) }
+            val said = look(null, null, "prev-yourvis"); val right = look("ar-neon", "bars"); val vinyl = look("vinyl", null)
+            assertTrue("it is the neon line and the bars: ${apart(said, right)}", apart(said, right) < 0.01)
+            assertTrue("and not Vinyl: ${apart(said, vinyl)}", apart(said, vinyl) > 0.05)
+            set("vinyl", "ar-neon", false); Harness.ui { assertEquals(Vis.Shown("ar-neon"), Vis.onNow()); assertEquals("off", Vis.onNowNoCover().middle); assertEquals(Vis.style(), WidgetLook.pick().main) }
+            set("bars", "ar-neon", false); Harness.ui { assertEquals(Vis.Shown("ar-neon", "bars"), Vis.onNow()) }
+            set("off", "ar-neon", false); Harness.ui { assertEquals(Vis.Shown("ar-neon"), Vis.onNow()) }
+            // nothing round the cover: as it was
+            set("vinyl", "", true); Harness.ui { assertEquals(Vis.Shown("vinyl", "bars"), Vis.onNow()); assertEquals(Vis.onNow(), Vis.onNowNoCover()) }
+            set("vinyl", "", false); Harness.ui { assertEquals(Vis.Shown("vinyl"), Vis.onNow()) }
+        } finally { Harness.ui { texts.forEach { (k, v) -> Prefs.setText(k, v) }; Prefs.set(Vis.NOW_DUAL, dual) } }
+    }
 }

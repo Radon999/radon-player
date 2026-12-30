@@ -48,8 +48,12 @@ import androidx.compose.ui.unit.coerceAtLeast
  *  seek bar in the look's colour (made to stand out, as Now playing does) and the visualizer in the look's own colour.
  *  Wide like the PC's window on the PC, tall like a phone's screen on the phone. */
 @Composable
-fun LookPreview(key: String, wide: Boolean = !onPhone, fx: Set<String>? = null, visStyle: String = Vis.nowStyle(),
-                bottom: String? = null, visColor: String = Vis.color(), pw: Dp? = null, ph: Dp? = null, here: Boolean = false) {
+fun LookPreview(key: String, wide: Boolean = !onPhone, fx: Set<String>? = null, visStyle: String? = null,
+                bottom: String? = null, visColor: String = Vis.color(), pw: Dp? = null, ph: Dp? = null, here: Boolean = false,
+                layout: UiLayout = UiLayouts.current) {
+    // (none asked for: yours, exactly the ones Now playing shows)
+    val yours = if (visStyle == null) Vis.onNow() else null
+    val middle = visStyle ?: yours?.middle ?: "off"; val low = bottom ?: yours?.bottom
     val seen = seenLook(key, here); val c = seen.c
     val backs = listOf(c.bg) + (c.grad ?: emptyList())
     val word = seen.words
@@ -68,21 +72,21 @@ fun LookPreview(key: String, wide: Boolean = !onPhone, fx: Set<String>? = null, 
         if (effects.isNotEmpty()) LookEffects(effects, accent = c.accent, fg = c.fg, bg = c.bg, look = seen.follow)
         // The Now playing visualizer you use, in this look's own visualizer colour, behind the song as on Now playing
         // (a preset's: its own, and Dual's second one along the bottom)
-        val around = Around.isAround(visStyle)
+        val around = Around.isAround(middle)
         // (8.1: "off" is none at all: it was drawn as faint bars along the bottom, so a preset edited to have no visualizers still showed one)
-        if (!around && visStyle != "off") NowVisSample(visStyle, vis, Modifier.fillMaxSize(), visColor)
-        if (bottom != null) NowVisSample(bottom, vis, Modifier.fillMaxSize(), visColor, bottomOnly = true)
+        if (!around && middle != "off") NowVisSample(middle, vis, Modifier.fillMaxSize(), visColor)
+        if (low != null) NowVisSample(low, vis, Modifier.fillMaxSize(), visColor, bottomOnly = true)
         val title = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Bold, color = word,
             shadow = androidx.compose.ui.graphics.Shadow(c.bg.copy(alpha = 0.9f), blurRadius = 8f))
         val sub = TextStyle(fontSize = 11.sp, color = soft)
         val sample = if (around) rememberSampleVis() else null
-        val cover: @Composable (Dp) -> Unit = { s ->
+        val cover: @Composable (Dp) -> Unit = { s -> val corner = smallCorner(layout, s)
             Box(contentAlignment = Alignment.Center) {
                 if (sample != null) Canvas(Modifier.requiredSize(s * (1f + 2f * Around.REACH))) {
                     if (sample.frame < 0) return@Canvas
-                    drawAround(visStyle, sample, VisPalette.of(visStyle, visColor, vis, sample.phase), s.toPx(), 8.dp.toPx(), 0.9f)
+                    drawAround(middle, sample, VisPalette.of(middle, visColor, vis, sample.phase), s.toPx(), corner.toPx(), 0.9f)
                 }
-                SeenCover(seen, Modifier.size(s).clip(RoundedCornerShape(8.dp)))
+                SeenCover(seen, Modifier.size(s).clip(RoundedCornerShape(corner)))
             }
         }
         val song: @Composable () -> Unit = {
@@ -121,6 +125,9 @@ fun LookPreview(key: String, wide: Boolean = !onPhone, fx: Set<String>? = null, 
         if (c.glow) Box(Modifier.fillMaxSize().border(1.5.dp, c.accent.copy(alpha = 0.7f), shape))
     }
 }
+
+/** The corners of a preview's small cover, in the shape [layout] gives the cover on Now playing. */
+internal fun smallCorner(layout: UiLayout, side: Dp): Dp = when (layout.x("artShape")) { "square" -> 0.dp; "soft" -> 16.dp; "circle" -> side / 2; else -> 8.dp }
 
 /** A theme, in the look in use: two rows with their covers, a line between, a chip and a title in its type. */
 @Composable
@@ -435,7 +442,8 @@ internal fun NowVisSample(style: String, col: Color, modifier: Modifier, colorKe
                     when (style) {
                         "off" -> drawSlimIn(s.levels, col.copy(alpha = 0.35f), size.width / f, h / f)
                         "slim" -> drawSlimIn(s.levels, col, size.width / f, h / f)
-                        else -> drawVisIn(style, s, VisPalette.of(style, colorKey, col, s.phase), size.width / f, h / f)
+                        else -> MyVis.drawingPart(if (bottomOnly && Vis.dual(style)) MyVis.PART_BOTTOM else MyVis.PART_ALL) {
+                            drawVisIn(style, s, VisPalette.of(style, colorKey, col, s.phase), size.width / f, h / f) }
                     }
                 }
             }
@@ -466,7 +474,8 @@ fun NowVisPreview(style: String) {
         SeenBack(seen, now = true)
         if (C.stars) Stars()
         LookEffects()
-        SeenCover(seen, Modifier.align(Alignment.Center).size(if (wide) 120.dp else 130.dp).clip(RoundedCornerShape(8.dp)))
+        val side = if (wide) 120.dp else 130.dp
+        SeenCover(seen, Modifier.align(Alignment.Center).size(side).clip(RoundedCornerShape(smallCorner(UiLayouts.current, side))))
         NowVisSample(style, VIS_NOW, Modifier.fillMaxSize())
     }
 }

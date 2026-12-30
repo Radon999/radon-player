@@ -44,7 +44,8 @@ object WidgetLook {
     /** What the Visualizer widget draws now (it changes as soon as Now playing's visualizer is changed). */
     fun pick(): WidgetVisRules.Pick {
         val known = NP_VIS_STYLES.map { it.first }.toSet()
-        return WidgetVisRules.pick(Prefs.text(VIS), Vis.nowStyle(), Vis.nowSecond(), Vis.style()) { it in known }
+        val (now, second) = Vis.onNowNoCover()   // (one round the cover has no cover here: only the one along the bottom)
+        return WidgetVisRules.pick(Prefs.text(VIS), now, second, Vis.style()) { it in known }
     }
 
     /** The colour key a style is drawn in on the widget: the widget's own colour (over any set for the style), else the app's. */
@@ -82,7 +83,7 @@ fun DrawScope.drawWidgetVis(s: VisState, base: Color, fg: Color) {
         MyVis.drawingPart(part) { drawVis(style, s, VisPalette.of(style, key, base, s.phase), fg, backdrop = true) }
     }
     clipRect {
-        one(pick.main, if (pick.second != null) MyVis.PART_MIDDLE else MyVis.PART_ALL)
+        one(pick.main, if (pick.second != null) MyVis.PART_MIDDLE else if (Prefs.text(WidgetLook.VIS) == WidgetVisRules.FOLLOW) Vis.partNoCover(pick.main) else MyVis.PART_ALL)
         pick.second?.let { b ->
             val h = size.height * 0.4f
             translate(top = size.height - h) { withSize(size.width, h) { one(b, MyVis.PART_BOTTOM) } }

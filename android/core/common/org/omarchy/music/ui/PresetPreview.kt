@@ -28,7 +28,7 @@ fun PresetPreview(key: String) {
         when (i) {
             0 -> LookPreview(p.look, wide = false, fx = fx, visStyle = p.npVis.ifEmpty { Vis.nowStyle() },
                 bottom = if (p.dual) p.npBottom.takeIf { it.isNotEmpty() } else null,
-                visColor = p.visColor.ifEmpty { Vis.color() }, pw = pw, ph = ph)
+                visColor = p.visColor.ifEmpty { Vis.color() }, pw = pw, ph = ph, layout = lay)
             1 -> MusicPagePreview(p.look, p.theme, lay, fx, pw, ph)
             2 -> MusicPagePreview(p.look, p.theme, lay, fx, pw, ph, albums = true)
             3 -> WrapPresetSlide(wrap, p.look, Modifier.size(pw, ph), fx)

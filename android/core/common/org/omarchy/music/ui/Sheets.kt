@@ -2008,9 +2008,9 @@ private fun ColoursLines(ui: Ui) = SubGroup("Colours", ui) {
     val accent = C.accent
     Line("Every visualizer", "", false) {
         // Each colour shown first on the visualizer in use (tap once to see it, again to pick it), as the other menus
-        val shown = Vis.nowStyle().takeIf { it != "slim" && it != "off" } ?: Vis.style()
+        val shown = Vis.onNow().middle.takeIf { it != "slim" && it != "off" } ?: Vis.style()
         ChoicePill(Favs.sorted(Favs.VIS_COLOURS, VIS_COLORS), all.ifEmpty { Vis.color() }, group = { MenuGroups.visColour(it) }, subgroup = { MenuGroups.visColourFold(it) }, swatch = { visSwatch(it, accent) },
-            preview = { VisColourPages(shown, it) },
+            preview = { if (Around.isAround(shown)) AroundPreview(shown, it) else VisColourPages(shown, it) },
             kind = Favs.VIS_COLOURS, menu = { k, l -> Favs.menu(Favs.VIS_COLOURS, k, l) }) { CoverScene.letGo(); org.omarchy.music.Prefs.setText(Vis.COLOR, it); all = it }
     }
     // Each visualizer in use, once (one may be in two places)
@@ -2136,7 +2136,7 @@ private fun WidgetLines() {
         val accent = C.accent
         ChoicePill(WidgetLook.COLOR_CHOICES.take(1) + Favs.sorted(Favs.VIS_COLOURS, WidgetLook.COLOR_CHOICES.drop(1)), colour, group = { k -> if (k.isEmpty()) "Basics" else MenuGroups.visColour(k) }, subgroup = { MenuGroups.visColourFold(it) },
             swatch = { k -> if (k.isEmpty()) null else visSwatch(k, accent) },
-            preview = { k -> if (k.isNotEmpty()) VisColourPages(vis.takeIf { it.isNotEmpty() && it != org.omarchy.music.WidgetVisRules.TAB } ?: Vis.nowStyle(), k) }, favKind = Favs.VIS_COLOURS) {
+            preview = { k -> if (k.isNotEmpty()) VisColourPages(vis.takeIf { it.isNotEmpty() && it != org.omarchy.music.WidgetVisRules.TAB } ?: WidgetLook.pick().main, k) }, favKind = Favs.VIS_COLOURS) {
             colour = it; org.omarchy.music.Prefs.setText(WidgetLook.VIS_COLOR, it)
         }
     }

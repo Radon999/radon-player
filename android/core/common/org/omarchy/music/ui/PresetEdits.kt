@@ -185,7 +185,8 @@ fun PresetEditDialog(ui: Ui, keys: List<String>) {
                         LookPreview(one.look, wide = false, fx = if (one.own && off.isEmpty() && add.isEmpty() && tints.isEmpty()) null else has,
                             visStyle = middle.ifEmpty { one.npVis.ifEmpty { Vis.nowStyle() } },
                             bottom = bottom.ifEmpty { if (one.dual) one.npBottom else "" }.takeIf { it.isNotEmpty() && it != "off" },
-                            visColor = color.ifEmpty { one.visColor.ifEmpty { Vis.color() } }, pw = 220.dp, ph = 260.dp)
+                            visColor = color.ifEmpty { one.visColor.ifEmpty { Vis.color() } }, pw = 220.dp, ph = 260.dp,
+                            layout = UiLayouts.all().firstOrNull { it.key == one.layout } ?: UiLayouts.current)
                     }
                 }
             }
