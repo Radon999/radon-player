@@ -53,9 +53,9 @@ class EdgeAndHeadingTest {
         frame(floatArrayOf(r, r, r, r), "frame-pulsing", fx = "beat-frame").let { assertTrue("Pulsing frame too", light(it, 3, 3) < 6) }
     }
 
-    /** (The owner's, 9.2.1: "The big, thick line should stay how it is… There should be the little opacitated outline that moves
-     *  out with the music. The actual neon frame around the album cover shouldn't be lifting and moving off of it") In a loud
-     *  song, its bass at the top all the time: the bright line stays on the cover, and a faint outline leaps out with each beat. */
+    /** (The owner's, 9.2.1: "The big, thick line should stay how it is… The actual neon frame around the album cover shouldn't
+     *  be lifting and moving off of it", and its faint outline "shouldn't be detaching at all, just moving with the music") In a
+     *  loud song, its bass at the top all the time: the bright line stays on the cover, and its glow swells out with each beat. */
     @Test fun theNeonFrameRoundTheCoverBumpsWithTheMusic() {
         Harness.ctx
         val s = org.omarchy.music.ui.VisState(); val n = s.levels.size
@@ -68,9 +68,11 @@ class EdgeAndHeadingTest {
             if (t > 3f && f % 3 == 0) { val name = "neonring-$f".takeIf { outs.size in listOf(0, 1, 3, 6, 9) }
                 val pic = shot(400, 400, 1f, name) { Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = androidx.compose.ui.Alignment.Center) {
                     org.omarchy.music.ui.AroundTheCover("ar-neon", s, Color.White, 1f, androidx.compose.ui.unit.Dp(200f), androidx.compose.ui.unit.Dp(100f)) } }
-                lines += far(pic, 170); outs += far(pic, 60).max() } }
+                lines += far(pic, 170); val glow = far(pic, 20); outs += glow.max()
+                glow.forEachIndexed { k, d -> val a = Math.toRadians(k * 5.0)   // (joined to the line all the way out: no gap)
+                    for (x in 104..100 + d) assertTrue("a gap at $x, ${k * 5} degrees", light(pic, (200 + x * Math.cos(a)).toInt(), (200 + x * Math.sin(a)).toInt()) > 14) } } }
         assertTrue("the bright line never leaves the cover: $lines", lines.all { it in 3..7 })
-        assertTrue("the outline comes back in: $outs", outs.min() <= 14); assertTrue("and moves out: $outs", outs.max() >= 18); assertTrue("not off the screen: $outs", outs.max() <= 40)
+        assertTrue("the glow comes back in: $outs", outs.min() <= 14); assertTrue("and moves out: $outs", outs.max() >= 18); assertTrue("not off the screen: $outs", outs.max() <= 40)
     }
 
     @Test fun yourQueuesHeadingIsWhole() {

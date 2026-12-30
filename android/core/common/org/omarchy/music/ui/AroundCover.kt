@@ -186,23 +186,21 @@ private fun DrawScope.drawAroundStyle(style: String, spin: Float, amp: Float, s:
         "ar-ripples" -> for (k in 0 until 5) { val f = ((ph * (0.25f + bass * 0.3f)) + k / 5f) % 1f
             drawPath(rim.outline(4f + f * reach), col(k / 5f, bass, (1f - f) * 0.8f), style = Stroke(side * 0.008f)) }
         "ar-echo" -> for (k in 1..4) drawPath(rim.outline(k * reach * 0.2f * (0.3f + bass)), col(k / 4f, bass, 1f - k / 5f), style = Stroke(side * 0.006f))
-        // (9.2.2, the owner's: "The big, thick line should stay how it is… the little opacitated outline that moves out with
-        //  the music") The neon line stays on the cover, as it is in silence; only a faint outline leaves it with the music.
-        "ar-neon" -> { val up = (s.lift.all * amp).coerceIn(0f, 1f); val rest = 0.06f
-            val join = androidx.compose.ui.graphics.StrokeJoin.Round
-            val away = (up * 3f).coerceAtMost(1f)   // (not seen while it lies on the line)
-            if (away > 0f) { val out = Path()
-                for (i in 0..360) { val t = i / 360f; rim.at(t, p)
-                    val f = (((t + rim.turn) % 1f) + 1f) % 1f; val b = (s.lift.at(if (f < 0.5f) f * 2f else (1f - f) * 2f) * amp).coerceIn(0f, 1f)
-                    val o = reach * (rest + 0.28f * up + 0.24f * b * (0.35f + 0.65f * up))
-                    if (i == 0) out.moveTo(p[0] + p[2] * o, p[1] + p[3] * o) else out.lineTo(p[0] + p[2] * o, p[1] + p[3] * o) }
-                out.close()
-                drawPath(out, col(0.3f, up, 0.12f * away), style = Stroke(side * 0.045f, join = join))
-                drawPath(out, col(0.3f, up, 0.28f * away), style = Stroke(side * 0.018f, join = join)) }
-            val line = rim.outline(reach * rest)
-            drawPath(line, col(0.3f, 0f, 0.12f), style = Stroke(side * 0.045f, join = join))
-            drawPath(line, col(0.3f, 0f, 0.25f), style = Stroke(side * 0.03f, join = join))
-            drawPath(line, col(0.3f, 0f), style = Stroke(side * 0.013f, join = join)) }
+        // (9.2.2, the owner's: "The big, thick line should stay how it is…", and its faint outline "shouldn't be detaching at
+        //  all, just moving with the music") The neon line stays on the cover, as it is in silence; its glow, always joined to
+        //  it, swells out with the music and comes back.
+        "ar-neon" -> { val up = (s.lift.all * amp).coerceIn(0f, 1f); val rest = reach * 0.06f
+            val swell = FloatArray(361) { i -> val f = (((i / 360f + rim.turn) % 1f) + 1f) % 1f
+                val b = (s.lift.at(if (f < 0.5f) f * 2f else (1f - f) * 2f) * amp).coerceIn(0f, 1f)
+                reach * (0.24f * up + 0.22f * b * (0.35f + 0.65f * up)) }
+            // (from just inside the line out to edge past it, and on by a share of the swell)
+            fun glow(edge: Float, share: Float, a: Float) { val g = rim.outline((rest - side * edge).coerceAtLeast(0f))
+                g.fillType = androidx.compose.ui.graphics.PathFillType.EvenOdd
+                for (i in 0..360) { rim.at(i / 360f, p); val o = rest + side * edge + swell[i] * share
+                    if (i == 0) g.moveTo(p[0] + p[2] * o, p[1] + p[3] * o) else g.lineTo(p[0] + p[2] * o, p[1] + p[3] * o) }
+                g.close(); drawPath(g, col(0.3f, 0f, a)) }
+            glow(0.0225f, 1f, 0.12f + 0.04f * up); glow(0.015f, 0.5f, 0.25f)
+            drawPath(rim.outline(rest), col(0.3f, 0f), style = Stroke(side * 0.013f)) }
         "ar-march" -> drawPath(rim.outline(reach * 0.15f), col(ph * 0.05f, bass), style = Stroke(side * (0.01f + bass * 0.012f), cap = StrokeCap.Round,
             pathEffect = PathEffect.dashPathEffect(floatArrayOf(side * 0.03f, side * 0.04f), -ph * side * 0.15f)))
         "ar-spectrum" -> for (i in 0 until 48) { val t = i / 48f; val lv = levelAt(s, t + 0.5f / 48f); val path = Path()
