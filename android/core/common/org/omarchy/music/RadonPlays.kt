@@ -64,8 +64,8 @@ object RadonPlays {
     }
 
     /** What the page says under its name. */
-    fun about(): String = "Your history with Radon Player itself: only the songs you played in this app, as it counts them (the plays used when Last.fm isn't connected; it counts them " +
-        "with Last.fm connected too). Nothing from Last.fm or an imported history is here, and plays from your other device come over at a Sync." +
+    fun about(): String = "Every song you've actually played in the Radon Player app, and only that: nothing here comes from Last.fm or from an imported history (Spotify, Apple Music). " +
+        "This is the count the app uses for your stats when Last.fm isn't connected. It keeps counting while Last.fm is connected too, so it's always up to date. Plays on your other device come over at a Sync." +
         (made?.let { m -> if (m.plays == 0) "" else " %,d play%s".format(m.plays, if (m.plays != 1) "s" else "") +
             (if (m.since > 0) ", the first with a date on " + java.text.DateFormat.getDateInstance(java.text.DateFormat.LONG).format(java.util.Date(m.since * 1000)) else "") + "." } ?: "")
 }
