@@ -1,96 +1,62 @@
-commit ad4702ecfaef1308d5cec25559872b3b3db1d6cb · run 52704416888 · Wed Dec 30 07:40:16 UTC 2026
+commit 569490203b065c28af8da95e85b8f927b5cc9ef3 · run 52705067618 · Wed Dec 30 08:04:52 UTC 2026
 SHARED TESTS: 337 suites, 1645 tests, 0 failed
-APP TESTS: no results (it didn't get that far)
-PC TESTS (the app's logic, started without a window): no results (it didn't get that far)
+APP TESTS: 20 suites, 62 tests, 0 failed
+PC TESTS (the app's logic, started without a window): 90 suites, 347 tests, 0 failed
+YOUTUBE: streams: AAC 128 kbps m4a, Opus 160 kbps webm
+YOUTUBE: m4a, the whole file at once (as before): 200, 3449447 bytes
+YOUTUBE: m4a, a piece at a time: 3449447 bytes in 1.026 s
+YOUTUBE: webm, the whole file at once (as before): 200, 3433755 bytes
+YOUTUBE: webm, a piece at a time: 3433755 bytes in 1.018 s
+YOUTUBE: search “a-ha Take On Me”: songs 20 [Take on Me · a-ha · 226.0, Take on Me · a-ha · 228.0, I've Been Losing You · a-ha · 265.0], videos 20 [Take On Me · a-ha · 244.0, A-ha - Take On Me (stage mix) | 아하 - 테이크온미 · 김살구 · 230.0, A-ha  - Take On Me (Official 1984 Music Video) · Old But Gold - Musik Nostalgie · 203.0]
+YOUTUBE: search “jawed Me at the zoo”: songs 20 [Me at the Zoo (Live) · Jawed Karim · 154.0, Narayan Mil Jayega · Jubin Nautiyal · 281.0, KISS ME THRU THE PHONE · FREE.99 · 68.0], videos 20 [My First video!!!!:) · Zendaya · 35.0, Me at the Zoo - Jawed Karim (The first video ever on Youtube) · Kixjo · 20.0, "Me at the Zoo"  Before YouTube Became YouTube… There Was One Video | Jawed Kari —Original Fan Song · CreatorRiff · 178.0]
+YOUTUBE: “Never Gonna Give You Up”: saved, YouTube · AAC 128 kbps, 3449447 bytes in 1.448 s
+YOUTUBE: “Take On Me”: org.omarchy.music.YouTubeAudio$TurnedAway: YouTube is turning this connection away for now. Try again later
+YOUTUBE: “Me at the zoo”: org.omarchy.music.NoLosslessMatch: not on YouTube Music
 PC TESTS SKIPPED: 
-THE DJ'S VOICE (Pocket TTS, made for real): 
+THE DJ'S VOICE (Pocket TTS, made for real): POCKET VOICE: first line 2.3 s of speech in 1.2 s (with loading the voice); then 4.6 s of speech in 1.0 s (4.9x real time)
 PC COMPILES: yes
-LINUX PACKAGE: not built
-LINUX START: no package to start
+LINUX PACKAGE: radon-player_9.2.2_amd64.deb, 100M
+LINUX PACKAGE NEEDS: libasound2t64, libbrotli1, libbz2-1.0, libc6, libexpat1, libfontconfig1, libfreetype6, libgl1, libglvnd0, libglx0, libpng16-16t64, libx11-6, libxau6, libxcb1, libxdmcp6, libxext6, libxi6, libxrender1, libxtst6, xdg-utils, zlib1g, mpv, ffmpeg
+LINUX MPV: mpv v0.41.0 Copyright © 2000-2025 mpv/MPlayer/mplayer2 projects
+LINUX ICON: /opt/radon-player/lib/Radon_Player.png, the phone's
+LINUX START: the installed app started and was still running after 45 s
+LINUX PLAY: asked to play a 40 s tone. After 8 s: Playing: Linux test tone · Radon checks (0:07 of 0:40). After 14 s: Playing: Linux test tone · Radon checks (0:13 of 0:40)
+LINUX DISCORD: 14 s after the song started, Discord was shown: 46 s: connected;46 s: Linux test tone - Radon checks;
+LINUX MEDIA KEYS: the app is on the bus as a media player: (true,) 
+LINUX MEDIA KEYS: it says it is: (<'Playing'>,) 
+LINUX MEDIA KEYS: the song it shows: (<{'mpris:trackid': <objectpath '/org/radonplayer/track/f368e577e'>, 'mpris:length': <int64 40000000>, 'xesam:title': <'Linux test tone'>, 'xesam:artist': <['Radon checks']>}>,) 
+LINUX MEDIA KEYS: after the Pause key: (<'Paused'>,)  · the app: Paused: Linux test tone · Radon checks (0:14 of 0:40)
+LINUX MEDIA KEYS: after the Play/Pause key: (<'Playing'>,)  · the app: Playing: Linux test tone · Radon checks (0:17 of 0:40)
+LINUX MEDIA KEYS: the player's name: (<'Radon Player'>,) 
+LINUX START: a picture of its window was taken (linux-start.jpg)
+LINUX SCREENS: pictures of 12 tabs on one sheet (linux-screens.jpg): music albums singles artists folders unreleased downloads playlists top skips queue settings
+LINUX SCREENS: Settings' 10 sections pictured on one sheet (linux-settings.jpg)
+LINUX SCREENS: the 32 new presets pictured on one sheet (linux-presets.jpg)
+LINUX LINKS: Tidal's sign-in was asked for, and nothing was handed to the desktop's opener
 VOICE ALONE: made (24000 Hz)
 --- errors
-> Task :desktop:compileKotlin FAILED
-e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:60:18 Not enough information to infer type argument for 'T'.
-e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:60:44 Unresolved reference 'Track'.
-e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:60:52 Null cannot be a value of a non-null type 'T'.
-e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:61:75 Unresolved reference 'id'.
-e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:61:93 Smart cast to 'TypeVariable(K)' is impossible, because 'whose' is a delegated property.
-e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:88:67 Unresolved reference 'title'.
-e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:88:80 Unresolved reference 'artist'.
-e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:93:72 Argument type mismatch: actual type is 'kotlin.Any', but 'org.omarchy.music.Track' was expected.
-e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:95:74 Assignment type mismatch: actual type is 'kotlin.Pair<kotlin.Any, org.omarchy.music.Lyrics.Got>', but 'kotlin.Pair<org.omarchy.music.Track, org.omarchy.music.Lyrics.Got>?' was expected.
-e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:97:30 Argument type mismatch: actual type is 'kotlin.Any', but 'org.omarchy.music.Track' was expected.
-e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:136:109 Argument type mismatch: actual type is 'kotlin.Any', but 'org.omarchy.music.Track' was expected.
-e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:139:114 Argument type mismatch: actual type is 'kotlin.Any', but 'org.omarchy.music.Track' was expected.
-e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:139:141 Argument type mismatch: actual type is 'kotlin.Any', but 'org.omarchy.music.Track' was expected.
-e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:145:55 Argument type mismatch: actual type is 'kotlin.Any', but 'org.omarchy.music.Track' was expected.
-e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:162:58 Assignment type mismatch: actual type is 'kotlin.Pair<kotlin.Any, org.omarchy.music.Lyrics.Got>', but 'kotlin.Pair<org.omarchy.music.Track, org.omarchy.music.Lyrics.Got>?' was expected.
-e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:170:86 Argument type mismatch: actual type is 'kotlin.Any', but 'org.omarchy.music.Track' was expected.
-e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:175:118 Argument type mismatch: actual type is 'kotlin.Any', but 'org.omarchy.music.Track' was expected.
-e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:177:82 Unresolved reference 'title'.
-e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:178:65 Unresolved reference 'title'.
-e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:179:61 Argument type mismatch: actual type is 'kotlin.Any', but 'org.omarchy.music.Track' was expected.
-e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:182:43 Argument type mismatch: actual type is 'kotlin.Any', but 'org.omarchy.music.Track' was expected.
-e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:184:71 Unresolved reference 'id'.
-
-> Task :app:compileDebugKotlin FAILED
-e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:60:18 Not enough information to infer type argument for 'T'.
-e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:60:44 Unresolved reference 'Track'.
-e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:60:52 Null cannot be a value of a non-null type 'T'.
-e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:61:75 Unresolved reference 'id'.
-e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:61:93 Smart cast to 'TypeVariable(K)' is impossible, because 'whose' is a delegated property.
-e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:88:67 Unresolved reference 'title'.
-e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:88:80 Unresolved reference 'artist'.
-e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:93:72 Argument type mismatch: actual type is 'kotlin.Any', but 'org.omarchy.music.Track' was expected.
-e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:95:74 Assignment type mismatch: actual type is 'kotlin.Pair<kotlin.Any, org.omarchy.music.Lyrics.Got>', but 'kotlin.Pair<org.omarchy.music.Track, org.omarchy.music.Lyrics.Got>?' was expected.
-e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:97:30 Argument type mismatch: actual type is 'kotlin.Any', but 'org.omarchy.music.Track' was expected.
-e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:136:109 Argument type mismatch: actual type is 'kotlin.Any', but 'org.omarchy.music.Track' was expected.
-e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:139:114 Argument type mismatch: actual type is 'kotlin.Any', but 'org.omarchy.music.Track' was expected.
-e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:139:141 Argument type mismatch: actual type is 'kotlin.Any', but 'org.omarchy.music.Track' was expected.
-e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:145:55 Argument type mismatch: actual type is 'kotlin.Any', but 'org.omarchy.music.Track' was expected.
-e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:162:58 Assignment type mismatch: actual type is 'kotlin.Pair<kotlin.Any, org.omarchy.music.Lyrics.Got>', but 'kotlin.Pair<org.omarchy.music.Track, org.omarchy.music.Lyrics.Got>?' was expected.
-e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:170:86 Argument type mismatch: actual type is 'kotlin.Any', but 'org.omarchy.music.Track' was expected.
-e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:175:118 Argument type mismatch: actual type is 'kotlin.Any', but 'org.omarchy.music.Track' was expected.
-e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:177:82 Unresolved reference 'title'.
-e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:178:65 Unresolved reference 'title'.
-e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:179:61 Argument type mismatch: actual type is 'kotlin.Any', but 'org.omarchy.music.Track' was expected.
-e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:182:43 Argument type mismatch: actual type is 'kotlin.Any', but 'org.omarchy.music.Track' was expected.
-e: file:///home/runner/work/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:184:71 Unresolved reference 'id'.
-
-FAILURE: Build completed with 2 failures.
---
-* What went wrong:
-Execution failed for task ':desktop:compileKotlin'.
-> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
---
-* What went wrong:
-Execution failed for task ':app:compileDebugKotlin'.
-> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
---
-BUILD FAILED in 2m 39s
-50 actionable tasks: 50 executed
 --- the end of the log
+org.omarchy.music.YourFoldersTest > aMovedSongIsFollowedInYourPlaylists STARTED
 
-* Try:
-> Run with --stacktrace option to get the stack trace.
-> Run with --info or --debug option to get more log output.
-> Run with --scan to get full insights.
-> Get more help at https://help.gradle.org.
-==============================================================================
+org.omarchy.music.YourFoldersTest > aFileThatIsNotHereIsKnown STARTED
 
-2: Task failed with an exception.
------------
-* What went wrong:
-Execution failed for task ':app:compileDebugKotlin'.
-> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
-   > Compilation error. See log for more details
+org.omarchy.music.YourMusicTest > yourSongsByAlbumAndByFolderHoldEverySong STARTED
 
-* Try:
-> Run with --stacktrace option to get the stack trace.
-> Run with --info or --debug option to get more log output.
-> Run with --scan to get full insights.
-> Get more help at https://help.gradle.org.
-==============================================================================
+org.omarchy.music.YourMusicTest > theTabASongIsIn STARTED
+
+org.omarchy.music.YourPlaylistsTest > aSongIsInAPlaylistOnceAndSoundCloudSongsStayOut STARTED
+
+org.omarchy.music.YourPlaylistsTest > theSongsOfPlaylistsStillToDownloadAreEachOnceWithoutYourFiles STARTED
+
+org.omarchy.music.YourPlaylistsTest > aPlaylistInAFolderShowsInItsFolderOnlyAndFoldersAreDeletedTogether STARTED
+
+org.omarchy.music.YourPlaylistsTest > aDeletedPlaylistLeavesItsFoldersAndADeletedFolderKeepsItsPlaylists STARTED
+
+org.omarchy.music.YourPlaylistsTest > whatAddingSongsSays STARTED
+
+org.omarchy.music.YourPlaylistsTest > whatImportingSays STARTED
+
+org.omarchy.music.YourPlaylistsTest > aServicesPlaylistIsCopiedOnceAndImportedAgainOnlyGetsWhatsNew STARTED
 
 Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
 
@@ -98,5 +64,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 2m 39s
-50 actionable tasks: 50 executed
+BUILD SUCCESSFUL in 9m 32s
+61 actionable tasks: 61 executed
