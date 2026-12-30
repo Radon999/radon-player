@@ -9,39 +9,40 @@ import org.junit.Test
 class PersonalSendRulesTest {
     private val R = PersonalSendRules
 
-    @Test fun `each group has its own keys and none in common`() {
-        assertTrue("cover_scenes_mine" in R.keys(R.SCENES)); assertTrue("effects go with the looks", "hidden_fav_effects" in R.keys(R.PRESETS))
-        assertTrue("preset_edits" in R.keys(R.PRESETS)); assertTrue("ui_themes_mine" in R.keys(R.PRESETS))
-        assertTrue(R.keys(R.SCENES).intersect(R.keys(R.PRESETS).toSet()).isEmpty())
-        assertTrue(R.keys("other").isEmpty()); assertFalse(R.known("other"))
+    @Test fun `all of Personalization goes, what is worn now too`() {
+        for (k in listOf("my_presets", "my_vis_styles", "my_lyric_cards", "fav_effects", "hidden_fav_effects", "fav_blend_colours", "ui_theme", "ui_layout", "look_fx_own", "look_fx_pick",
+            "vibrancy", "np_cover_scene", "cover_scenes_mine", "np_vis_around", "preset_shuffle", "preset_time_morning", "look_playlists", "song_menu_hidden", "menu_hidden", "clip_length"))
+            assertTrue(k, k in R.KEYS)
+        assertEquals("each once", R.KEYS.size, R.KEYS.toSet().size)
+        assertTrue(R.known("all")); assertFalse("the two groups of before", R.known("scenes"))
     }
 
-    @Test fun `what each device wears now is never part of it`() {
-        val all = R.keys(R.SCENES) + R.keys(R.PRESETS)
-        for (k in listOf("ui_theme", "ui_layout", "look_fx_own", "look_fx_pick", "np_cover_scene", "ui_size")) assertFalse(k, k in all)
+    @Test fun `nothing else does`() {
+        for (k in listOf("ui_size", "np_size", "np_vis_size", "np_cover_size", "crossfade", "fav_settings", "mood_examples") + R.PC_ONLY + R.MERGED) assertFalse(k, k in R.KEYS)
+        for (k in R.KEYS) assertFalse(k, BackupMerge.isSignIn(k))
     }
 
-    @Test fun `the main device gives every key, empty for the unset ones`() {
-        val g = R.given(R.SCENES) { if (it == "cover_scenes_fav") "rain;snow" else "" }
-        assertEquals(R.keys(R.SCENES).toSet() - R.MERGED, g.keys); assertEquals("rain;snow", g["cover_scenes_fav"]); assertEquals("", g["cover_scenes_mine"])
+    @Test fun `the main device gives every key, nothing for the unset ones`() {
+        val g = R.given(mapOf("cover_scenes_fav" to "rain;snow", "look_fx_own" to false, "vibrancy" to 1f, "ui_size" to 2f))
+        assertEquals(R.KEYS.toSet(), g.keys); assertEquals("rain;snow", g["cover_scenes_fav"]); assertEquals(false, g["look_fx_own"]); assertEquals(1f, g["vibrancy"])
+        assertNull(g["cover_scenes_mine"]); assertFalse("ui_size" in g)
     }
 
-    @Test fun `only the group's keys are taken`() {
-        val t = R.taken(R.SCENES, mapOf("cover_scenes_fav" to "rain", "ui_theme" to "glass", "my_presets" to "p1|x"), "")
-        assertEquals(mapOf("cover_scenes_fav" to "rain"), t)
+    @Test fun `only Personalization's keys are taken, unset ones unset, ones not sent left`() {
+        val t = R.taken(mapOf("cover_scenes_fav" to "rain", "ui_theme" to null, "ui_size" to 2f), "")
+        assertEquals(mapOf("cover_scenes_fav" to "rain", "ui_theme" to null), t)
     }
 
     @Test fun `one deleted here that comes from the main device is no longer deleted`() {
-        val t = R.taken(R.PRESETS, mapOf("my_presets" to "p1|Mine\np2|Other", "fav_presets" to "p1"), "p1\nold-look")
+        val t = R.taken(mapOf("my_presets" to "p1|Mine\np2|Other", "fav_presets" to "p1"), "p1\nold-look")
         assertEquals("old-look", t[R.GONE]); assertEquals("p1|Mine\np2|Other", t["my_presets"])
         // nothing of what came was deleted here: the list is left alone
-        assertNull(R.taken(R.PRESETS, mapOf("my_presets" to "p2|Other"), "p1")[R.GONE])
+        assertFalse(R.GONE in R.taken(mapOf("my_presets" to "p2|Other"), "p1"))
     }
 
     @Test fun `the PC's ask is read back, and nothing else is`() {
-        assertEquals(R.SCENES to "pc", R.asked(R.ask(R.SCENES, "pc")))
-        assertEquals(R.PRESETS to "phone", R.asked("presets|phone"))
-        assertNull(R.asked("")); assertNull(R.asked(null)); assertNull(R.asked("presets|tablet")); assertNull(R.asked("all|pc"))
+        assertEquals("pc", R.asked(R.ask("pc"))); assertEquals("phone", R.asked("all|phone"))
+        assertNull(R.asked("")); assertNull(R.asked(null)); assertNull(R.asked("all|tablet")); assertNull(R.asked("scenes|pc"))
     }
 
     @Test fun `colour corrections of both devices are kept, the main one's where both corrected a song`() {
@@ -56,9 +57,8 @@ class PersonalSendRulesTest {
     }
 
     @Test fun `corrections are never copied over, only put together`() {
-        assertFalse(SceneFixRules.PREF in R.given(R.SCENES) { "x" })
-        assertNull(R.taken(R.SCENES, mapOf(SceneFixRules.PREF to "album a\t3"), "")[SceneFixRules.PREF])
-        assertEquals(listOf(SceneFixRules.PREF, SceneFixRules.QUEUE), R.mergedKeys(R.SCENES)); assertTrue(R.mergedKeys(R.PRESETS).isEmpty())
+        assertFalse(SceneFixRules.PREF in R.given(mapOf(SceneFixRules.PREF to "x")))
+        assertFalse(SceneFixRules.PREF in R.taken(mapOf(SceneFixRules.PREF to "album a\t3"), ""))
     }
 
     @Test fun `the songs put aside to correct are both lists, each song once`() {

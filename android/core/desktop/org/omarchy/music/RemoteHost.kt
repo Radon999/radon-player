@@ -196,7 +196,7 @@ object RemoteHost {
         // Send a playlist: one from the phone put with this PC's; and what the phone did with one sent from here
         if (path == "/playlist/send") return runCatching { PlaylistSend.received(body) }.fold(
             { answer(ex, 200, it) }, { answer(ex, 400, err(it.message ?: "error")) })
-        // Transfer (Settings › Personalization): one group of it from the phone put in place here, or this PC's given
+        // Personalization transfer: all of it from the phone put in place here, or this PC's given
         if (path == "/personal") return runCatching { onUi { PersonalSend.served(body) } }.fold(
             { answer(ex, 200, it) }, { answer(ex, 400, err(it.message ?: "error")) })
         // (9.1.2) Move examples from phone to PC / from PC to phone (the Moods tab)

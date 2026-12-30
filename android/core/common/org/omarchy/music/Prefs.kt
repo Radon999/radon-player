@@ -43,6 +43,8 @@ object Prefs {
     fun setNum(key: String, v: Float) { values[key] = v; put(key, v) }
     fun text(key: String, default: String = ""): String = values[key] as? String ?: default
     fun setText(key: String, v: String) { values[key] = v; put(key, v) }
+    /** As if it had never been set: back to how it starts. */
+    fun unset(key: String) { values.remove(key); (if (BackupMerge.isSignIn(key)) signIns else store)?.remove(key) }
     fun all(): Map<String, Any> = values.toMap()
     fun restore(m: Map<String, Any?>) {
         for ((k, v) in m) when (v) {

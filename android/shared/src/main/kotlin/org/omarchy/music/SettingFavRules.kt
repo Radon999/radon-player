@@ -6,8 +6,8 @@ package org.omarchy.music
 object SettingFavRules {
     /** Settings that were called something else once: one starred under its old name stays starred. */
     private val CALLED = mapOf("Queues" to "Multiple queues", "Presets by time of day" to "Presets, scenes and playlists by time of day",
-        "Transfer scenes and effects" to "Transfer scenes",
-        "Transfer presets, looks, themes and layouts" to "Transfer presets, looks, themes, layouts and effects")
+        "Transfer scenes and effects" to "Personalization transfer", "Transfer scenes" to "Personalization transfer",
+        "Transfer presets, looks, themes and layouts" to "Personalization transfer", "Transfer presets, looks, themes, layouts and effects" to "Personalization transfer")
     fun nowCalled(name: String): String = CALLED[name] ?: name
 
     fun read(text: String): Set<String> = text.lines().map { it.trim() }.filter { it.isNotEmpty() }.toCollection(LinkedHashSet())

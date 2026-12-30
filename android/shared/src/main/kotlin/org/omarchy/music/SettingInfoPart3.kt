@@ -327,31 +327,18 @@ With a big library the look takes a few minutes in the background; the artists y
 Off (as it starts): nothing is looked for until you press a look yourself on the New releases screen.
 """),
         // ---- Personalization › Presets, look, theme, layout and effects ----
-        "Transfer presets, looks, themes, layouts and effects" to Info("""
-Copies this group of Personalization from the phone to the PC or the other way, without syncing anything else.
+        "Personalization transfer" to Info("""
+Makes the other device look like this one, or this one like the other: all of Personalization is copied from the phone to the PC or the other way. It is like a sync, but only for Personalization; nothing else is touched.
 
-What goes across: the presets, looks, themes and layouts you made, the ready-made presets as you edited them, your saved look colours, and each menu's favourites and hidden choices (the effects' too).
+What goes across: everything in Settings › Personalization. How the app looks now (look, theme, layout, effects and their colours, vibrancy, scenes, visualizers), everything you made and saved (presets, looks, themes, layouts, visualizers, colours, scenes, Wrapped styles, lyrics cards, custom playlists), the ready-made ones you edited, every menu's favourites and hidden choices, the shuffle and time of day settings, the card and clip settings, and the menus' choices.
 
-You pick which device is the main one, the one to copy from. The other device's are replaced by the main one's: anything of this group that only the other device had is gone, so pick carefully. You are asked to confirm first.
+You pick which device is the main one, the one to copy from. The other device's Personalization is replaced by it: what only the other device had there is gone from it. You are asked to confirm first, and the device that was replaced then has an Undo the last transfer button here, which puts it back as it was.
 
-What each device is wearing now (its look, theme, layout and effects in use) stays as it is.
+Cover colours you corrected (Scene colour correction) are the exception: those of both devices are put together, so none is lost. A song corrected on both keeps the main device's correction.
 
-The phone must be paired with the PC (Settings › Remote & sync) and both on the same network, with the app open on both.
-""", pc = """
-Started on the PC, it waits up to five minutes for the phone: open Radon Player on the phone and it is done. Cancel stops the wait.
-"""),
-        "Transfer scenes" to Info("""
-Copies this group of Personalization from the phone to the PC or the other way, without syncing anything else.
+What stays each device's own: the sizes (Settings › General), and what only the PC has (its see-through window and its Visualizer widget).
 
-What goes across: the scenes you made and the ready-made ones you edited, the scenes you took out of the rotation, and your favourite scenes.
-
-You pick which device is the main one, the one to copy from. The other device's are replaced by the main one's: anything of this group that only the other device had is gone. You are asked to confirm first.
-
-The one exception is the cover colours you corrected (Scene colour correction): those of both devices are put together, so none is lost. A song corrected on both keeps the main device's correction.
-
-What each device is wearing now stays as it is.
-
-The phone must be paired with the PC (Settings › Remote & sync) and both on the same network, with the app open on both.
+The phone must be paired with the PC (Settings › Remote & sync) and both on the same network, with the app open on both and up to date.
 """, pc = """
 Started on the PC, it waits up to five minutes for the phone: open Radon Player on the phone and it is done. Cancel stops the wait.
 """),

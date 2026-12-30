@@ -9,7 +9,10 @@ release; the lines go in both changelogs.
 - **Scenes from the cover steps aside by itself:** picking another look (Simple too), an effect, one of Now playing's
   visualizers or a colour turns it off, with a note, so the pick shows. Before, another look was refused.
 - **Effects moved:** Look's own effects and Effects are now in Personalization › Presets, look, theme, layout and effects.
-  Scenes has a section of its own. Transfer moves the effects' favourites with the looks. Starred settings stay starred.
+  Scenes has a section of its own. Starred settings stay starred.
+- **Personalization transfer:** the two Transfer buttons are one, in Presets, look, theme, layout and effects. It copies all of
+  Personalization to the other device: what it wears now, everything made and saved, favourites, hidden choices, shuffle,
+  scenes, cards, menus. The device replaced can undo it. Sizes stay each device's own. Both apps need this version.
 - **Effects in presets:** saved with a preset (they were already), but not when Look's own effects is on as it's saved; such
   a preset no longer replaces the effects you had picked.
 - **Effects' colours:** each effect is Default (white, black for the vignette, or the colour it comes in) or in the Look's

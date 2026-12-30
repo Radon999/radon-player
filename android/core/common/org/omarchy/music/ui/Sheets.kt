@@ -548,7 +548,7 @@ object SettingFavs {
     fun of(): Set<String> = org.omarchy.music.SettingFavRules.read(org.omarchy.music.Prefs.text(PREF)).mapTo(LinkedHashSet(), org.omarchy.music.SettingFavRules::nowCalled)
     /** The drop-downs you made in Favorite settings ([org.omarchy.music.FavFoldRules]). */
     fun folds(): List<org.omarchy.music.FavFoldRules.Fold> = org.omarchy.music.FavFoldRules.parse(org.omarchy.music.Prefs.text(org.omarchy.music.FavFoldRules.PREF))
-        .map { f -> f.copy(items = f.items.map(org.omarchy.music.SettingFavRules::nowCalled)) }
+        .map { f -> f.copy(items = f.items.map(org.omarchy.music.SettingFavRules::nowCalled).distinct()) }
     fun saveFolds(f: List<org.omarchy.music.FavFoldRules.Fold>) { org.omarchy.music.Prefs.setText(org.omarchy.music.FavFoldRules.PREF, org.omarchy.music.FavFoldRules.write(f)); version++ }
     fun toggle(name: String) {
         val now = of(); val on = name !in now
@@ -1853,7 +1853,7 @@ private fun PersonalizationBody(ui: Ui) {
             CustomizeCurrentLine(ui)
             SubGroup("Simplistic mode", ui) { SimplisticLines() }
             SubGroup("Presets, look, theme, layout and effects", ui) {
-            TransferLine(ui, org.omarchy.music.PersonalSendRules.PRESETS)
+            TransferLine(ui)
             // Vibrancy: the app's own colours stronger, from as they are to as strong as they go
             run {
                 val pct = org.omarchy.music.VibrancyRules.percent(Vibrancy.amount)
@@ -1898,7 +1898,7 @@ private fun PersonalizationBody(ui: Ui) {
             }
             // (8.2) Presets by time of day and the shuffle, moved here, with your playlists of presets and scenes
             SubGroup("Shuffle and custom playlists", ui) { ShufflePlaylistLines(ui) }
-            SubGroup("Scenes", ui) { TransferLine(ui, org.omarchy.music.PersonalSendRules.SCENES); ScenesLines() }
+            SubGroup("Scenes", ui) { ScenesLines() }
             ColoursLines(ui)
             SubGroup("Now playing's visualizer", ui) { NowPlayingLookLines() }
             SubGroup("Wrapped, lyrics cards and clips", ui) { CardStyleLines() }
@@ -1920,25 +1920,20 @@ private fun SongMenuLine() {
     }
 }
 
-/** Transfer: this group of Personalization copied whole from the phone or the PC to the other, with nothing else synced
- *  (PersonalSend). You pick which one is the main one: the other's are replaced by its. */
+/** Personalization transfer: all of Personalization copied from the phone or the PC to the other, with nothing else
+ *  synced (PersonalSend). You pick which one is the main one: the other's is replaced by its, and can be undone there. */
 @Composable
-private fun TransferLine(ui: Ui, group: String) {
-    val R = org.omarchy.music.PersonalSendRules
+private fun TransferLine(ui: Ui) {
     val send = org.omarchy.music.PersonalSend
-    val scenes = group == R.SCENES
-    Line(if (scenes) "Transfer scenes" else "Transfer presets, looks, themes, layouts and effects",
-        "",
-        true, note = send.busy ?: "") {
+    Line("Personalization transfer", "", true, note = send.busy ?: "") {
         if (send.busy != null && !onPhone) Pill("Cancel", quiet = true) { send.cancel() }
         else Pill("Transfer…") {
-            fun go(main: String) {
-                val from = if (main == "phone") "the phone" else "the PC"; val to = if (main == "phone") "the PC" else "the phone"
-                ui.confirm = "Copy the ${R.name(group)} from $from to $to? The ones on $to are replaced by $from's; nothing else is synced." to { send.start(group, main) }
-            }
+            fun go(main: String) { ui.confirm = org.omarchy.music.PersonalSendRules.confirm(main) to { send.start(main) } }
             ui.choices = "Which one is the main one (the one to copy from)?" to listOf("The phone" to { go("phone") }, "The PC" to { go("pc") })
         }
     }
+    if (send.canUndo) Row(Modifier.padding(start = 8.dp, bottom = 6.dp)) { Pill("Undo the last transfer", quiet = true) {
+        ui.confirm = "Put this $DEVICE's Personalization back as it was before the last transfer? What you changed in it since then goes." to { send.undo() } } }
 }
 
 /** Settings › Personalization › Scenes. */
