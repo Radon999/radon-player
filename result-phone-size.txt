@@ -1,20 +1,40 @@
 Success
-PHONE READY: playing	Ready song 1
-PHONE READY: --- the switch off
-PHONE READY: playing: the music PLAYS, foreground: true, player notifications: 1, the app: running
-PHONE READY: paused past its time, the screen off: the music doesn't play (state=PAUSED(2)), foreground: , player notifications: 1, the app: running
-PHONE READY: …then Play on the headphones: the music PLAYS, foreground: true, player notifications: 1, the app: running
-PHONE READY: swiped away while paused: the music doesn't play (), foreground: , player notifications: 0, the app: running
-PHONE READY: …then Play on the headphones: the music doesn't play (), foreground: , player notifications: 0, the app: running
-PHONE READY: --- the switch on
-PHONE READY: playing: the music PLAYS, foreground: true, player notifications: 1, the app: running
-PHONE READY: paused past its time, the screen off: the music doesn't play (state=PAUSED(2)), foreground: true, player notifications: 1, the app: running
-PHONE READY: …then Play on the headphones: the music PLAYS, foreground: true, player notifications: 1, the app: running
-PHONE READY: swiped away while paused: the music doesn't play (state=PAUSED(2)), foreground: true, player notifications: 1, the app: running
-PHONE READY: …then Play on the headphones: the music PLAYS, foreground: true, player notifications: 1, the app: running
-PHONE READY: closed by the system, the switch turned on in this very run, 20 seconds ago (it was 2385, now: 2948)
-PHONE READY: …then Play on the headphones: the music PLAYS, foreground: true, player notifications: 1, the app: running
-PHONE READY: closed by the system, the app opened since the switch was turned on, 1 seconds ago (it was 3066, now: )
-PHONE READY: …then Play on the headphones: the music PLAYS, foreground: true, player notifications: 1, the app: running
-PHONE READY: closed by the system, again, 20 seconds ago (it was 3219, now: 3331)
-PHONE READY: …then Play on the headphones: the music PLAYS, foreground: true, player notifications: 1, the app: running
+PHONE UPDATE: in now: lastUpdateTime=2026-12-30 19:11:21
+PHONE UPDATE: update 99.0.0
+PHONE UPDATE: Update pressed | in front: org.omarchy.music/.MainActivity | the app runs: yes | notifications: 
+PHONE UPDATE: another app in front | in front: com.android.settings/.homepage.SettingsHomepageActivity | the app runs: yes | notifications: 
+PHONE UPDATE: swiped away | in front: com.android.settings/.homepage.SettingsHomepageActivity | the app runs: yes | notifications: android.title=String (Downloading Radon Player 99.0.0) android.text=String (31% (43 of 138 MB)) android.progress=Integer (31) 
+PHONE UPDATE: the screen off | in front: com.android.settings/.homepage.SettingsHomepageActivity | the app runs: yes | notifications: android.title=String (Downloading Radon Player 99.0.0) android.text=String (44% (61 of 138 MB)) android.progress=Integer (44) android.title=String (Downloading Radon Player 99.0.0) android.text=String (45% (62 of 138 MB)) android.progress=Integer (45) 
+PHONE UPDATE: the screen off | in front: com.android.settings/.homepage.SettingsHomepageActivity | the app runs: yes | notifications: android.title=String (Downloading Radon Player 99.0.0) android.text=String (62% (86 of 138 MB)) android.progress=Integer (62) 
+PHONE UPDATE: the screen off | in front: com.android.settings/.homepage.SettingsHomepageActivity | the app runs: yes | notifications: android.title=String (Downloading Radon Player 99.0.0) android.text=String (80% (110 of 138 MB)) android.progress=Integer (80) 
+PHONE UPDATE: done | in front: com.android.settings/.homepage.SettingsHomepageActivity | the app runs: yes | notifications: android.title=String (Radon Player 99.0.0 is downloaded) android.text=String (Tap to install it. The music stops while it goes in.) 
+PHONE UPDATE: the note tapped | in front: com.android.packageinstaller/.PackageInstallerActivity | the app runs: yes | notifications: 
+PHONE UPDATE: in now: lastUpdateTime=2026-12-30 19:12:54
+PHONE UPDATE: opened after | in front: org.omarchy.music/.MainActivity | the app runs: yes | notifications: 
+PHONE UPDATE: it says:  |  | null
+PHONE UPDATE: update 99.0.1
+PHONE UPDATE: on the screen the whole time | in front: com.android.packageinstaller/.PackageInstallerActivity | the app runs: yes | notifications: 
+PHONE UPDATE: the server was asked:
+/app.apk from 0
+cut at 55541298
+/app.apk from 55541298
+/app.apk from 0
+cut at 55541298
+/app.apk from 55541298
+12-30 19:11:52.097  2215  2215 I omarchy-music: update: installing http://10.0.2.2:8765/app.apk over 9.2.4
+12-30 19:11:52.166  2215  2489 I omarchy-music: update: installing 99.0.0 from http://10.0.2.2:8765/app.apk
+12-30 19:12:40.491  2215  2215 I omarchy-music: update: installer says -1 
+12-30 19:12:44.859  2666  2666 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-30 19:12:44.864  2666  2666 I AndroidRuntime: Using default boot image
+12-30 19:12:44.864  2666  2666 I AndroidRuntime: Leaving lock profiling enabled
+12-30 19:12:44.977  2666  2666 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 19:12:46.029  2666  2666 D AndroidRuntime: Shutting down VM
+12-30 19:12:52.430  2723  2723 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-30 19:12:52.433  2723  2723 I AndroidRuntime: Using default boot image
+12-30 19:12:52.433  2723  2723 I AndroidRuntime: Leaving lock profiling enabled
+12-30 19:12:52.511  2723  2723 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 19:12:53.531  2723  2723 D AndroidRuntime: Shutting down VM
+12-30 19:12:55.968  2763  2763 I omarchy-music: update: installer says 0 INSTALL_SUCCEEDED: Session installed
+12-30 19:13:18.798  2763  2763 I omarchy-music: update: installing http://10.0.2.2:8765/app.apk over 9.2.4
+12-30 19:13:18.882  2763  2891 I omarchy-music: update: installing 99.0.1 from http://10.0.2.2:8765/app.apk
+12-30 19:14:07.226  2763  2763 I omarchy-music: update: installer says -1 
