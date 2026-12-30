@@ -184,13 +184,8 @@ internal fun rememberClipMaker(): Pair<Boolean, (Any, ImageBitmap, ClipRules.Bar
                 // file: the song's file or, for a streamed song, its stream's address, looked up here (away from the screen)
                 val made = ClipSaves.lock.withLock { withContext(Dispatchers.IO) { runCatching {
                     val src = file()
-                    // The card's effects moving, as they do in the app (5.3.20); if that can't be made here, the card standing still, as before
-                    val frames = runCatching { moving(src) }.getOrNull()
-                    if (frames == null) makeClip(card, bar, src, start, end - start, name)
-                    else runCatching { makeClip(card, bar, src, start, end - start, name, frames) }.getOrElse { e ->
-                        runCatching { org.omarchy.music.Crashes.note("A clip's moving effects couldn't be made (the card stands still in it): " + (e.message ?: e.javaClass.simpleName)) }
-                        makeClip(card, bar, src, start, end - start, name)
-                    }
+                    // The card's effects moving, as they do in the app
+                    makeCardClip(card, bar, src, start, end - start, name, runCatching { moving(src) }.getOrNull())
                 } } }
                 busy = false
                 made.onSuccess { kept[0] = key; kept[1] = it; ClipSaves.made(key, it) }

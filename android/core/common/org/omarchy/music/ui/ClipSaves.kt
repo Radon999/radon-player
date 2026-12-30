@@ -77,11 +77,7 @@ object ClipSaves {
                             f.frame(i)
                         }
                     }
-                    val file = if (frames == null) makeClip(card, bar, src, start, end - start, name)
-                        else runCatching { makeClip(card, bar, src, start, end - start, name, frames) }.getOrElse { e ->
-                            runCatching { org.omarchy.music.Crashes.note("A clip's moving effects couldn't be made (the card stands still in it): " + (e.message ?: e.javaClass.simpleName)) }
-                            makeClip(card, bar, src, start, end - start, name)
-                        }
+                    val file = makeCardClip(card, bar, src, start, end - start, name, frames)
                     ClipSaves.made(key, file)
                     if (!saveClip(file)) error("it couldn't be saved")
                     file
@@ -102,3 +98,12 @@ object ClipSaves {
         ClipSaveService.keep(if (running > 0) (n?.first ?: "a clip") else null, n?.second, running, done)
     }
 }
+
+/** A card's clip with its effects moving; if that can't be made here, the card standing still (and why is kept in Problems). */
+internal fun makeCardClip(card: androidx.compose.ui.graphics.ImageBitmap, bar: org.omarchy.music.ClipRules.Bar?, src: String, start: Double, secs: Double,
+                          name: String, frames: ClipFrames?): java.io.File =
+    if (frames == null) makeClip(card, bar, src, start, secs, name)
+    else runCatching { makeClip(card, bar, src, start, secs, name, frames) }.getOrElse { e ->
+        runCatching { org.omarchy.music.Crashes.note("A clip's moving effects couldn't be made (the card stands still in it): " + (e.message ?: e.javaClass.simpleName)) }
+        makeClip(card, bar, src, start, secs, name)
+    }

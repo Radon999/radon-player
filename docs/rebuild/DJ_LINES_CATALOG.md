@@ -618,7 +618,7 @@ The owner asked for the same thing said in different ways, so a set that comes r
 ## Moods and the DJ (added December 2026, 8.4)
 
 New sets (mood journeys, night drive, same mood new artist, opposite day, tempo matched, songs about, your mood a year
-ago), what you say you feel, reading the room, the question after three songs of one mood and your answer, the mood
+ago), what you say you feel, the question after three songs of one mood and your answer, the mood
 calendar fact, and the DJ talking about a song's mood.
 
 | Key | Line |
