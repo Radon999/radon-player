@@ -1,19 +1,19 @@
-commit 3d20f599dce4be41520001238d22f6cb6f2120bc · run 52665095369 · Wed Dec 30 03:05:46 UTC 2026
+commit d6c7b2a72bde398133c97d8f1d7008c34f10f9a4 · run 52669820274 · Wed Dec 30 03:36:36 UTC 2026
 SHARED TESTS: 333 suites, 1624 tests, 0 failed
 APP TESTS: 20 suites, 62 tests, 0 failed
 PC TESTS (the app's logic, started without a window): 85 suites, 329 tests, 0 failed
 YOUTUBE: streams: AAC 128 kbps m4a, Opus 160 kbps webm
 YOUTUBE: m4a, the whole file at once (as before): 200, 3449447 bytes
-YOUTUBE: m4a, a piece at a time: 3449447 bytes in 0.131 s
+YOUTUBE: m4a, a piece at a time: 3449447 bytes in 0.134 s
 YOUTUBE: webm, the whole file at once (as before): 200, 3433755 bytes
-YOUTUBE: webm, a piece at a time: 3433755 bytes in 0.134 s
-YOUTUBE: search “a-ha Take On Me”: songs 20 [Take on Me · a-ha · 226.0, I've Been Losing You · a-ha · 265.0, Living a Boy's Adventure Tale · a-ha · 304.0], videos 20 [Take On Me · a-ha · 244.0, A Ha -  Take on me live in Lisbon @ Rock in Rio. FULL SHOW coming soon · acrfactor - Live Concerts in 4K · 314.0, A-ha - Take On Me (stage mix) | 아하 - 테이크온미 · 김살구 · 230.0]
-YOUTUBE: search “jawed Me at the zoo”: songs 20 [Me at the Zoo (Live) · Jawed Karim · 154.0, Narayan Mil Jayega · Jubin Nautiyal · 281.0, KISS ME THRU THE PHONE · FREE.99 · 68.0], videos 20 [Me at the Zoo - Jawed Karim (The first video ever on Youtube) · Kixjo · 20.0, My First video!!!!:) · Zendaya · 35.0, "Me at the Zoo"  Before YouTube Became YouTube… There Was One Video | Jawed Kari —Original Fan Song · CreatorRiff · 178.0]
-YOUTUBE: “Never Gonna Give You Up”: saved, YouTube · AAC 128 kbps, 3449447 bytes in 0.93 s
+YOUTUBE: webm, a piece at a time: 3433755 bytes in 0.12 s
+YOUTUBE: search “a-ha Take On Me”: songs 20 [Take on Me · a-ha · 226.0, I've Been Losing You · a-ha · 265.0, Living a Boy's Adventure Tale · a-ha · 304.0], videos 20 [Take On Me · a-ha · 244.0, A-ha - Take On Me (stage mix) | 아하 - 테이크온미 · 김살구 · 230.0, A-ha  - Take On Me (Official 1984 Music Video) · Old But Gold - Musik Nostalgie · 203.0]
+YOUTUBE: search “jawed Me at the zoo”: songs 20 [Me at the Zoo (Live) · Jawed Karim · 154.0, Narayan Mil Jayega · Jubin Nautiyal · 281.0, KISS ME THRU THE PHONE · FREE.99 · 68.0], videos 20 [My First video!!!!:) · Zendaya · 35.0, "Me at the Zoo"  Before YouTube Became YouTube… There Was One Video | Jawed Kari —Original Fan Song · CreatorRiff · 178.0, Me at the Zoo - Jawed Karim (The first video ever on Youtube) · Kixjo · 20.0]
+YOUTUBE: “Never Gonna Give You Up”: saved, YouTube · AAC 128 kbps, 3449447 bytes in 0.803 s
 YOUTUBE: “Take On Me”: org.omarchy.music.YouTubeAudio$TurnedAway: YouTube is turning this connection away for now. Try again later
 YOUTUBE: “Me at the zoo”: org.omarchy.music.NoLosslessMatch: not on YouTube Music
 PC TESTS SKIPPED: 
-THE DJ'S VOICE (Pocket TTS, made for real): POCKET VOICE: first line 2.3 s of speech in 1.9 s (with loading the voice); then 4.7 s of speech in 1.5 s (3.2x real time)
+THE DJ'S VOICE (Pocket TTS, made for real): POCKET VOICE: first line 2.2 s of speech in 2.0 s (with loading the voice); then 4.6 s of speech in 1.8 s (2.6x real time)
 PC COMPILES: yes
 LINUX PACKAGE: radon-player_9.2.0_amd64.deb, 100M
 LINUX PACKAGE NEEDS: libasound2t64, libbrotli1, libbz2-1.0, libc6, libexpat1, libfontconfig1, libfreetype6, libgl1, libglvnd0, libglx0, libpng16-16t64, libx11-6, libxau6, libxcb1, libxdmcp6, libxext6, libxi6, libxrender1, libxtst6, xdg-utils, zlib1g, mpv, ffmpeg
@@ -64,5 +64,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 11m 8s
+BUILD SUCCESSFUL in 9m 13s
 61 actionable tasks: 61 executed
