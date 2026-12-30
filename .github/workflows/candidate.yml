@@ -18,7 +18,7 @@ jobs:
       - working-directory: android
         run: |
           chmod +x gradlew; T=":desktop:testClasses"; [ "$GITHUB_JOB" = phone ] && T=":app:assembleDebugUnitTest"
-          ./gradlew --no-daemon $T > b.log 2>&1; r=$?
+          ./gradlew --no-daemon $T > b.log 2>&1 && r=0 || r=1
           grep -E "^(e|w): |What went wrong|BUILD" -A1 b.log | grep -E "^(e|w): |went wrong|BUILD|^Execution|^>" | sed 's#file:///home/runner/work/radon-player/radon-player/android/##' | sort -u | sed 's/^/COMPILE /'
           exit $r
       - if: inputs.reach != ''
