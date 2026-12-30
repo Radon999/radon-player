@@ -134,7 +134,7 @@ object BtMic {
     }
     private fun sent(d: BluetoothDevice) = runCatching { music?.isA2dpPlaying(d) }.getOrNull() == true
     /** While the music is known to be on (just before listening): does this phone say so? Then its "no" counts later. */
-    fun learn() { val d = meantFor() ?: return; if (Music.player?.isPlaying == true && sent(d)) told += d.address }
+    fun learn() { val d = meantFor() ?: return; if (Music.player?.isPlaying == true) { if (sent(d)) told += d.address else told -= d.address } }
 
     /** The music is on again (after listening, or your Play): a moment from now, is it sent to the headphones? If not, it is
      *  brought back, a step at a time. */
