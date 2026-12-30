@@ -1,0 +1,82 @@
+package org.omarchy.music
+
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** (9.2.4, the owner's: "I asked for hands-free to play more Owl City, and it said it couldn't find… I then asked it to
+ *  just play Owl City… and it perfectly found") What's said, all the way to the queue: more of an artist of yours is
+ *  found however it's said, a song of yours called "More" is still that song, and the DJ busy picking a set is waited
+ *  for. The band is made up, so nothing is found on a service. */
+class VoiceMoreTest {
+    private val engine: FakeEngine by lazy { FakeEngine().also { e -> Harness.ui { Music.player = e } } }
+    private val band = "Quillfeather Tandem"
+    private val scopeWas = Dj.scope
+    private val newWas = Dj.withNew
+    private var had = emptyList<Track>()
+
+    private fun ready() {
+        Harness.ctx
+        engine
+        val own = Harness.files("vmore", 8).map { it.copy(artist = band) }
+        val more = Harness.files("vmoresong", 1).map { it.copy(title = "More", artist = "Ostrel Vane") }
+        val rest = Harness.files("vrest", 6)
+        Harness.ui {
+            had = Music.local.files
+            Music.local.files = had + own + more + rest
+            Music.musicVersion++
+            Music.lyricsToFiles = false; Music.autoplay = false; Music.repeat = "off"
+            Music.chooseDjVoice(false)
+            Music.djStop()
+            Prefs.setText(DjCommandRules.BEHAVIOR_KEY, "")
+        }
+        // As with the DJ on "Only my songs": your library, and nothing from anywhere else
+        Dj.playFrom("your library", own + more + rest, whole = true)
+        Dj.withNew = false
+    }
+
+    @After fun back() {
+        Harness.ui { Music.djStop(); Music.local.files = had; Music.musicVersion++; DjDirector.djBusy = null }
+        Dj.playFrom(scopeWas?.first, scopeWas?.second)
+        Dj.withNew = newWas
+    }
+
+    private fun say(what: String): List<Track> {
+        val rest = Harness.files("vrest", 6)
+        Harness.ui { Music.playFrom(rest, 0, radio = false) }
+        Harness.until("the queue as it was") { Music.queue.size == rest.size }
+        Harness.ui { VoiceCommands.heard(what) }
+        Harness.until("something added for “$what”") { Music.queue.size > rest.size }
+        return Music.queue.filter { q -> rest.none { it.id == q.id } }
+    }
+
+    @Test fun moreOfAnArtistIsFoundHoweverItsSaid() {
+        ready()
+        for (s in listOf("play $band", "play more $band", "play some more $band", "more $band", "play more by $band", "play more songs by $band",
+            "play more from $band", "play another song by $band", "play another $band song", "add more $band"))
+            assertTrue("“$s” added only theirs", say(s).all { it.artist == band })
+    }
+
+    @Test fun aSongCalledMoreIsStillThatSong() {
+        ready()
+        assertEquals(listOf("More"), say("play More by Ostrel Vane").map { it.title })
+    }
+
+    @Test fun theDjBusyIsWaitedFor() {
+        ready()
+        val rest = Harness.files("vrest", 6)
+        Harness.ui {
+            Music.playFrom(rest, 0, radio = false)
+            DjDirector.dj = Dj.State(on = true)
+            DjDirector.djBusy = "Picking your next set…"
+            VoiceCommands.heard("play more $band")
+        }
+        Thread.sleep(1200)
+        fun asked() = DjDirector.dj.sets.filter { it.value.kind == "ask" }.keys.mapNotNull { it.toIntOrNull() }
+        assertTrue("nothing yet", asked().isEmpty())
+        Harness.ui { DjDirector.djBusy = null }
+        Harness.until("the set asked for") { asked().isNotEmpty() && Music.queue.any { it.dj in asked() } }
+        assertTrue("only theirs", Music.queue.filter { it.dj in asked() }.all { it.artist == band })
+    }
+}

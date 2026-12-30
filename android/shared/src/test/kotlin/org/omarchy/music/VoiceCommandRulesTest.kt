@@ -269,4 +269,42 @@ class VoiceCommandRulesTest {
         assertEquals(1, VoiceCommandRules.whichOne("Maroon five", listOf("Hoax", "Maroon 5")))
         assertEquals(0, VoiceCommandRules.whichOne("twenty one pilots", listOf("21 Pilots", "Hoax")))
     }
+
+    /** (9.2.4, the owner's: "play more Owl City… it said it couldn't find… then just play Owl City… perfectly found") */
+    @Test fun moreOfAnArtist() {
+        for (s in listOf("play more Owl City", "Hey DJ, play some more Owl City", "can you play more Owl City please", "more Owl City",
+            "give me more Owl City", "I want more Owl City", "I want to hear more Owl City", "play a little more Owl City", "play more Owl City songs",
+            "add more Owl City", "add more Owl City to the queue", "play more Owl City next", "queue up some more Owl City"))
+            assertEquals("“$s”", VoiceCommandRules.Cmd("ask", "owl city", "more"), p(s))
+        for (s in listOf("play more by Owl City", "play more songs by Owl City", "more songs by Owl City", "play more from Owl City",
+            "play more music by Owl City", "play some more of Owl City", "add more songs by Owl City next", "I want to hear more songs by Owl City"))
+            assertEquals("“$s”", VoiceCommandRules.Cmd("ask", "owl city", "more_by"), p(s))
+        for (s in listOf("play a song by Owl City", "play another song by Owl City", "play something else by Owl City", "play songs by Owl City", "I want to hear a song by Owl City"))
+            assertEquals("“$s”", VoiceCommandRules.Cmd("ask", "songs by owl city"), p(s))
+        assertEquals("the killers", p("play more The Killers").a)
+        // what "more" already meant stays
+        all("more_like", "more like this", "more of this")
+        all("this_artist", "more from this artist", "play more by them", "play more of them", "play more songs by him")
+        all("radio", "play more songs like this", "play more like this")
+        all("surprise", "play more", "play some more music")
+        all("favorites", "play more of my favorites")
+        assertEquals("samemood", p("more of this mood").a)
+        assertEquals(VoiceCommandRules.Cmd("set", "mood:Sad"), p("play more sad songs"))
+        assertEquals(VoiceCommandRules.Cmd("set", "mood:Happy"), p("give me more happy music"))
+        assertEquals("mood:Happy", p("switch it up to something more upbeat").a)
+        assertEquals("rock", p("play more rock").a)
+        // songs whose name begins with it
+        assertEquals(VoiceCommandRules.Cmd("ask", "more than a feeling", "title"), p("play More Than a Feeling"))
+        assertEquals(VoiceCommandRules.Cmd("play_song", "more than this", "roxy music"), p("play More Than This by Roxy Music"))
+        assertEquals("add_next", kind("add More Than This by Roxy Music next"))
+        assertEquals("unknown", kind("no more"))
+    }
+
+    @Test fun theNameInWhatsAsked() {
+        assertEquals("Owl City", DjCommandRules.askedName("from Owl City"))
+        assertEquals("Owl City", DjCommandRules.askedName("another Owl City"))
+        assertEquals("U2", DjCommandRules.askedName("by U2"))
+        assertEquals("Owl City", DjCommandRules.askedName("Owl City"))
+        assertEquals("Another", DjCommandRules.askedName("Another"))
+    }
 }

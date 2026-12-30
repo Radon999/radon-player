@@ -161,7 +161,7 @@ object VoiceCommands {
         when (c.kind) {
             // ---- only in the DJ ----
             "skip_set" -> { Music.djNextSet(); reply("skip_set") }
-            "switch" -> DjDirector.djSetAfter(null, null) { res -> if (res != null) reply("switch") else reply("not_found", name = "a new set") }
+            "switch" -> whenFree { DjDirector.djSetAfter(null, null) { res -> if (res != null) reply("switch") else reply("not_found", name = "a new set") } }
             "what_set" -> DjDirector.djWhatSet()?.let { reply("what_set", name = it) } ?: reply("no_info")
             "quiet" -> { Music.djHush(); Music.toast(line("quiet")) }
             "dj_stop" -> { reply("dj_stop"); Music.djStop() }
@@ -298,7 +298,13 @@ object VoiceCommands {
             }
             // ---- sets ----
             "set" -> set(c.a, null)
-            "ask" -> if (c.b == "title") byTitle(c.a, "play", orAsk = true) else set(null, c.a)
+            "ask" -> when (c.b) {
+                "title" -> byTitle(c.a, "play", orAsk = true)
+                // (9.2.4) more of an artist (a genre, a vibe), unless a song of yours is called just that
+                "more" -> byTitle("more ${c.a}", "play", orAsk = true, instead = c.a)
+                "more_by" -> byTitle("more", "play", orAsk = true, instead = c.a, by = c.a)
+                else -> set(null, c.a)
+            }
             "surprise" -> set(null, null, "surprise")
             else -> reply("unknown")
         }
@@ -356,9 +362,11 @@ object VoiceCommands {
     private fun set(kind: String?, ask: String?, key: String? = null) {
         val name = setName(kind, ask)
         if (inDj) {
-            DjDirector.djSetAfter(kind, ask) { res ->
-                if (res == null) reply("not_found", name = name)
-                else reply(key ?: if (ask != null) "ask_dj" else "set_dj", name = name)
+            whenFree {
+                DjDirector.djSetAfter(kind, ask) { res ->
+                    if (res == null) reply("not_found", name = name)
+                    else reply(key ?: if (ask != null) "ask_dj" else "set_dj", name = name)
+                }
             }
             return
         }
@@ -366,6 +374,17 @@ object VoiceCommands {
             if (b == null || b.songs.isEmpty()) { reply("not_found", name = name); return@bg }
             Dj.usedOutside(b)
             addSet(b.songs, name)
+        }
+    }
+
+    /** (9.2.4) Once the DJ isn't picking a set (20 seconds at most): asked while it was, it said it couldn't find it. */
+    private fun whenFree(then: () -> Unit) {
+        if (DjDirector.djBusy == null) { then(); return }
+        PlaybackCore.step("hands-free: the DJ is picking a set, waiting for it")
+        Music.scope.launch(kotlinx.coroutines.Dispatchers.Main) {
+            var w = 0
+            while (DjDirector.djBusy != null && w < 20_000) { delay(200); w += 200 }
+            then()
         }
     }
 
@@ -409,12 +428,13 @@ object VoiceCommands {
      *  just play the song") A song by its name alone: every song of that name of yours (the device and your library),
      *  one per artist. One: placed as asked. Several: the DJ names their artists and asks which, then listens. None:
      *  with orAsk ("play Radiohead", "play indie rock"), the words are asked of the DJ as a set; else not found. A name
-     *  that's one of your artists' is taken as the artist (orAsk). */
-    private fun byTitle(title: String, how: String, orAsk: Boolean) {
-        bg({ songsTitled(title, orAsk) }) { found ->
+     *  that's one of your artists' is taken as the artist (orAsk). (9.2.4) instead: what's asked of the DJ when no
+     *  song is called exactly title ("more Owl City": Owl City); by: only that artist's songs are looked at. */
+    private fun byTitle(title: String, how: String, orAsk: Boolean, instead: String? = null, by: String? = null) {
+        bg({ songsTitled(title, orAsk, near = instead == null, by = by) }) { found ->
             val songs = found.orEmpty()
             when {
-                songs.isEmpty() -> if (orAsk) set(null, title) else reply("not_found", name = title)
+                songs.isEmpty() -> if (orAsk) set(null, instead ?: title) else reply("not_found", name = title)
                 songs.size == 1 -> place(songs[0], how)
                 else -> {
                     val names = songs.map { WholeArtists.lead(it.artist) }
@@ -430,18 +450,18 @@ object VoiceCommands {
 
     /** (blocking) The songs of yours called title, one per artist (at most 5)
      *  (as your copy when you have it). Empty when title is one of your artists (with artistToo). */
-    private fun songsTitled(title: String, artistToo: Boolean): List<Track> {
+    private fun songsTitled(title: String, artistToo: Boolean, near: Boolean = true, by: String? = null): List<Track> {
         // (8.4.34, the owner's) numbers either way: "5" is "Five"
         val want = SpokenNumbers.key(cleanTitle(title))
         if (want.isEmpty()) return emptyList()
         fun same(t: Track) = SpokenNumbers.key(cleanTitle(t.title)) == want
         // (8.4.35, the owner's) yours only (on the device and in your library), never your streaming service's others
         val mine = (runCatching { Music.mySongs() }.getOrDefault(emptyList()) + runCatching { StreamLibrary.songs() }.getOrDefault(emptyList()))
-            .distinctBy { it.id }
+            .distinctBy { it.id }.filter { by == null || Music.creditsArtist(it, by) }
         if (artistToo && mine.any { SpokenNumbers.key(WholeArtists.lead(it.artist)) == want }) return emptyList()
         val own = mine.filter { same(it) || LibraryFind.titleKey(it.title) == LibraryFind.titleKey(title) }
             // (9.0.2, the owner's) none of just that title: the ones nearly it ("an american dream": Un-American Dream)
-            .ifEmpty { LibraryFind.nearTitles(title, mine.map { LibraryFind.Song(it.title, it.artist) }).map { mine[it] } }
+            .ifEmpty { if (near) LibraryFind.nearTitles(title, mine.map { LibraryFind.Song(it.title, it.artist) }).map { mine[it] } else emptyList() }
         PlaybackCore.step("songs of yours called \"${title.take(40)}\": ${own.size}")
         return own.distinctBy { norm(WholeArtists.lead(it.artist)) }.take(5)
     }
