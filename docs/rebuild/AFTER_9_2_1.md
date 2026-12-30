@@ -19,3 +19,4 @@ The owner's go-ahead (30 Dec 2026): release it if hands-free through the DAC wor
 - **A card's corners flickering:** 21 to 28 of the 1,848 pictures of the owner's 62 s video had the phone's round corners. `fxCorners`, `fxMid`, `starReach`, `Around.reachScale`
   and `MyVis.part` were one for the whole app, set by the screen's drawing while the video was drawn on another thread; each thread has its own now (`PerThread`).
 - **Seen, not done:** the effects that move to the beat (`FxSound`) follow what is playing while a card's video is made, not the video's own sound.
+- **Only Facebook gets the 30:** Instagram and the rest looked "really smooth" to the owner at 60, and they want to keep it there.

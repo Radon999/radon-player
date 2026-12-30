@@ -319,7 +319,7 @@ class ClipFrames(val w: Int, val h: Int, val fps: Int, val bits: Int = ClipRules
 fun movingCard(bar: ClipRules.Bar?, secs: Double,
                /** what the song sounds like at each picture (so many a second), for the card's visualizer; asked only when it has one */
                heard: (Int) -> List<FloatArray>? = { null },
-               /** made for Facebook or Instagram ([ClipRules.SHARED_FPS]): only one with the visualizer differs */
+               /** made for Facebook ([ClipRules.SHARED_FPS]): only one with the visualizer differs */
                shared: Boolean = false, draw: (CardLayer) -> ImageBitmap): ClipFrames? {
     val back = CardLayer(false); val bg = draw(back)
     val vis = back.vis

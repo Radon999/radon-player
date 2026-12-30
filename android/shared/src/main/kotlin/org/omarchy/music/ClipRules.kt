@@ -24,8 +24,8 @@ object ClipRules {
      *  24: the bars went two and a half times as far from each picture to the next as they do in the app). */
     const val VIS_FPS = 60
     fun movingFps(visualizer: Boolean): Int = if (visualizer) VIS_FPS else MOVING_FPS
-    /** …and one made for Facebook or Instagram: 30 (9.2.2, the owner's: smooth when the file is played, "a little choppy" on
-     *  Facebook). They are said to take 30 at most and to make every video over again: of 60 they leave half out, and the bars
+    /** …and one made for Facebook: 30 (9.2.2, the owner's: smooth when the file is played, "a little choppy" on
+     *  Facebook, and smooth on Instagram, which keeps getting 60). It is said to take 30 at most: of 60 it leaves half out, and the bars
      *  go twice as far from each picture to the next. Here each is two of the sixty blended, as a camera blurs what moves,
      *  and a leap of the bars is spread over a few of them ([Spectrum.spread]). */
     const val SHARED_FPS = 30

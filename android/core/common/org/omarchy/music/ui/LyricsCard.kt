@@ -328,7 +328,8 @@ fun LyricsCardDialog(ui: Ui, t: Track, got: Lyrics.Got) {
     var movingOn by remember { mutableStateOf(org.omarchy.music.Prefs.on(ClipRules.CARD_MOVING, true)) }
     // The bottom visualizer on the card (30 Dec 2026, the owner's)
     var visOn by remember { mutableStateOf(org.omarchy.music.Prefs.on(ClipRules.CARD_VIS)) }
-    // Made for Facebook and Instagram (9.2.2): whatever is saved or shared from here; their own buttons always do it
+    // Made for Facebook (9.2.2): whatever is saved or shared from here; its own button always does it, and Instagram's never
+    // (the owner's: "on Instagram and other platforms, it looks really smooth… I would like to have the 60 FPS version for the platforms that do work with it")
     var forShare by remember { mutableStateOf(org.omarchy.music.Prefs.on(ClipRules.CARD_SHARED)) }
     // The timed lyrics: the ones that came with the lyrics shown, else looked up when the sound is ticked (a song whose
     // words are in its file is shown those, with no times)
@@ -447,8 +448,8 @@ fun LyricsCardDialog(ui: Ui, t: Track, got: Lyrics.Got) {
                 }
                 if (visOn && visHere && sound && movingOn) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(forShare, { forShare = it; org.omarchy.music.Prefs.set(ClipRules.CARD_SHARED, it) }, colors = box)
-                    Text("Made for Facebook and Instagram: they show fewer pictures a second than this video has, which makes the bars choppy there. Tick this for a video with as many as they show, blended so the bars still flow" +
-                        (if (onPhone) ". The Facebook and Instagram buttons always make it so: tick it for a video you save and post yourself" else ", when you save one to post there"), style = T.sub.copy(color = C.muted), modifier = Modifier.weight(1f))
+                    Text("Made for Facebook: it shows fewer pictures a second than this video has, which makes the bars choppy there. Tick this for a video with as many as it shows, blended so the bars still flow. Leave it off for everywhere else" +
+                        (if (onPhone) ". The Facebook button always makes it so, and Instagram's never does: tick it for a video you save and post on Facebook yourself" else ". Tick it when you save one to post there"), style = T.sub.copy(color = C.muted), modifier = Modifier.weight(1f))
                 }
                 }
                 if (sound) {
@@ -494,7 +495,7 @@ fun LyricsCardDialog(ui: Ui, t: Track, got: Lyrics.Got) {
                 // (made for them or not: another video, so another key. One without the visualizer is the same either way)
                 val clip: (Boolean, (java.io.File) -> Unit) -> Unit = { them, then -> val sh = them && visOn && movingOn; make(listOf(lines.toList(), t.id, styleKey, movingOn, range.first, range.second, under, visOn, sh), bmp, null, { src -> if (movingOn) movingCard(null, range.second - range.first, { fps -> clipLevels(src, range.first, range.second - range.first, fps) }, sh) { l -> lyricsCard(lines.toList(), t, LyricsCards.of(styleKey), styleKey == LyricsCards.NOW, l, under, visOn) } else null }, { SongClips.source(t) }, range.first, range.second, clipName, then) }
                 if (onPhone) Row {
-                    TextButton({ if (sound) clip(true) { f -> if (!shareClip(f, clipName, "com.instagram.android")) Music.toast("Instagram isn't on this $DEVICE") }
+                    TextButton({ if (sound) clip(false) { f -> if (!shareClip(f, clipName, "com.instagram.android")) Music.toast("Instagram isn't on this $DEVICE") }
                         else if (!sharePicture(bmp, "${t.title} lyrics", "com.instagram.android")) Music.toast("Instagram isn't on this $DEVICE") }, enabled = !busy) {
                         Text("Instagram", color = C.accent) }
                     TextButton({ if (sound) clip(true) { f -> if (!shareClip(f, clipName, "com.facebook.katana")) Music.toast("Facebook isn't on this $DEVICE") }
