@@ -283,7 +283,7 @@ object RemoteHost {
     private fun status(qv: String?): JsonObject {
         val m = Music
         val t = m.current()
-        val version = java.security.MessageDigest.getInstance("SHA-1").digest(m.queue.joinToString("|") { "${it.id}:${it.queued}" }.toByteArray())
+        val version = java.security.MessageDigest.getInstance("SHA-1").digest(m.queue.joinToString("|") { "${it.id}:${it.queued}:${it.handsFree}" }.toByteArray())
             .joinToString("") { "%02x".format(it) }.take(16)
         val dj = m.shownDj()
         return buildJsonObject {
@@ -337,9 +337,10 @@ object RemoteHost {
             "move" -> m.moveInQueue(b["from"].long?.toInt() ?: -1, b["to"].long?.toInt() ?: -1)
             "clear_queued" -> m.clearQueued()
             "undo_queue" -> m.undoQueue()
+            "undo_hands_free" -> PlaybackCore.undoHandsFree()
             "unqueue" -> m.unqueueMany((b["indices"] as? JsonArray)?.mapNotNull { it.long?.toInt() } ?: emptyList())
             "play_from" -> { need(); m.playFrom(tracks, (b["index"].long?.toInt() ?: 0).coerceIn(0, tracks.size - 1), b["radio"].bool ?: false) }
-            "enqueue" -> { need(); m.enqueue(tracks, if (b["how"].str == "next") "next" else "queue") }
+            "enqueue" -> { need(); m.enqueue(tracks, if (b["how"].str == "next") "next" else "queue", handsFree = b["hands_free"].bool ?: false) }
             "handoff" -> got.firstOrNull()?.let { t ->   // Continue where you left off: the phone stopped in this song
                 val pos = b["position"].dbl ?: 0.0
                 if (Prefs.on(Prefs.CONTINUE) && m.paused) m.offers.trySend(Triple("Continue “${t.title}” at ${fmtTime(pos)}, where the phone stopped?", "Play") {

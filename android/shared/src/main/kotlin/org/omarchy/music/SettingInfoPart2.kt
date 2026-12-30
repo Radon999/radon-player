@@ -315,7 +315,7 @@ Off to begin with. Each device has its own switch: it is not synced and not put 
             phone = """On the phone it also comes on by itself whenever Android's own battery saver is on, whatever this switch says. The row says so when that is the case.""",
             pc = """On the PC it matters for a laptop running on its battery. A desktop PC always counts as plugged in, so there it changes nothing."""),
 
-        "Discord" to Info("""Shows the song you are playing on your Discord profile, the way Spotify does: the song's title and artist, its cover, and how many times you have played it. When the DJ put the song on, it says so. It is cleared when you pause or stop.
+        "Discord" to Info("""Shows the song you are playing on your Discord profile, the way Spotify does: the song's title and artist, its cover, and how many times you have played it. When the DJ put the song on, it says so. The end of the line says where it was queued from: “queued from” and the queue’s name (a playlist, an album, an artist, My music), or “queued with hands-free mode” for a song you asked for by voice. What you typed in a search is never shown, only “Search”. It is cleared when you pause or stop.
 
 It works without signing in: your songs go through the Discord app on this device, and show while it is running. Off to begin with on the phone, on to begin with on the PC, and each device has its own switch.
 

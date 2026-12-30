@@ -8,7 +8,7 @@ import org.junit.Test
 class VoiceReplyRulesTest {
     /** Every command the parser gives has something to say back. */
     @Test fun everyCommandHasReplies() {
-        val kinds = listOf("skip_set", "switch", "quiet", "dj_stop", "dj_start", "pause", "play", "next", "skip_n", "remove_next",
+        val kinds = listOf("skip_set", "switch", "quiet", "dj_stop", "dj_start", "pause", "play", "next", "skip_n", "remove_next", "undo_hands", "undo_hands_one", "undo_hands_none",
             "prev", "restart", "seek_ahead", "seek_back", "volume_up", "volume_down", "volume", "mute", "unmute", "sleep", "sleep_off",
             "reshuffle", "shuffle_on", "shuffle_off", "repeat_all", "repeat_one", "repeat_off", "play_song", "add_next", "add_end",
             "again_later", "album", "this_album", "this_artist", "playlist", "favorites", "play_later", "radio", "set_dj", "set_queue",

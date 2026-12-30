@@ -130,18 +130,22 @@ object Discord {
     fun typeOf(kind: String) = when (kind) { GAME -> 0; LISTEN -> 2; else -> 5 }
 
     /** The song's line: "DJ · " first when the DJ is playing it, its title, its artist, then your plays of it, with
-     *  dashes between ("DJ · Halo - Beyoncé - 12 plays"); cut to Discord's 128 characters from the title's end (then the
+     *  dashes between ("DJ · Halo - Beyoncé - 12 plays"), and where it was queued from ([DiscordRules.queued]); cut to Discord's 128 characters from the title's end (then the
      *  artist's) so the plays always show. No plays yet, or no artist known: that part is left out. */
-    fun details(title: String, plays: Int, artist: String = "", dj: Boolean = false, repeatOne: Boolean = false): String {
+    fun details(title: String, plays: Int, artist: String = "", dj: Boolean = false, repeatOne: Boolean = false, queued: String = ""): String {
         // (8.4.45, the owner's: "make it to where it shows if you have a song on repeat 1") "On repeat · " after the DJ's
         val head = (if (dj) "DJ · " else "") + (if (repeatOne) "On repeat · " else "")
         val tail = if (plays <= 0) "" else " - %,d play%s".format(plays, if (plays != 1) "s" else "")
-        val room = (128 - head.length - tail.length).coerceAtLeast(0)
-        val a = artist.trim()
-        // (the artist gets at most half the room, the title what is left of it)
-        val by = if (a.isEmpty()) "" else " - " + a.take((room / 2 - 3).coerceAtLeast(0)).trimEnd()
-        return head + title.trim().take(room - by.length).trimEnd() + by + tail
+        return DiscordRules.line(head, title, artist, tail, queued)
     }
+
+    /** (9.2.5) Whether the DJ chose the song that's on, and where it was queued from, as the line says them. */
+    private fun origin(t: Track): Pair<Boolean, String> = runCatching {
+        val on = Music.shownDj().on
+        val dj = on && t.dj > 0
+        // (with the DJ on, the queue's name is the DJ's or of what played before it)
+        dj to DiscordRules.queued(t.handsFree, dj, t.from, if (on) "" else Music.queueName)
+    }.getOrDefault(false to "")
 
     /** The playing song's plays (yours here and the stats', as Most played counts them), looked up again at most every
      *  half minute or when the song changes: song id to (count, when). */
@@ -196,7 +200,7 @@ object Discord {
         // up once, as Most played does), the app's icon until it's found; the icon stays small in the corner
         val cover = coverUrl(t) ?: ICON
         // (a song the DJ put on, while the DJ is on)
-        val dj = runCatching { Music.shownDj().on && t.dj > 0 }.getOrDefault(false)
+        val (dj, queued) = origin(t)
         val one = runCatching { Music.repeat == "one" }.getOrDefault(false)
         val act = buildJsonObject {
             put("type", typeOf(shownKind))
@@ -206,7 +210,7 @@ object Discord {
             // What the one line in Discord's lists says (Direct Messages, Friends, a server's members): 2 is the details
             // line, the song with its plays (5.3.19). It was 0, the application's name, which those lists showed as "Game".
             if (!basic) put("status_display_type", 2)
-            put("details", text(details(t.title, plays(t), t.artist, dj, one))); put("state", text(t.artist))
+            put("details", text(details(t.title, plays(t), t.artist, dj, one, queued))); put("state", text(t.artist))
             putJsonObject("timestamps") {
                 put("start", start)
                 if (dur > 0) put("end", start + (dur * 1000).toLong().coerceAtLeast(1000))
@@ -233,9 +237,9 @@ object Discord {
     }
     /** Changes only when what's shown should be sent again. */
     private fun keyOf(t: Track, start: Long, cover: String, plays: Int): String {
-        val dj = runCatching { Music.shownDj().on && t.dj > 0 }.getOrDefault(false)
+        val (dj, queued) = origin(t)
         val one = runCatching { Music.repeat == "one" }.getOrDefault(false)
-        return "${t.id}|${start / 3000}|$cover|$shownKind|$plays|$dj|$one"
+        return "${t.id}|${start / 3000}|$cover|$shownKind|$plays|$dj|$one|$queued"
     }
     /** "Nothing changed": stands for what was sent last. */
     private val SAME = buildJsonObject { }

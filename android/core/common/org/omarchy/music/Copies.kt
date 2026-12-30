@@ -150,7 +150,7 @@ object Copies {
         if (gone.isEmpty()) return
         val keep = new.slim()
         for (p in lists.all()) if (p.tracks.any { it.id in gone }) lists.replaceTracks(p.id, swapped(p.tracks, gone, keep))
-        queue = queue.mapIndexed { i, t -> if (t.id in gone && i != index) keep.copy(queued = t.queued) else t }
+        queue = queue.mapIndexed { i, t -> if (t.id in gone && i != index) keep.inPlaceOf(t) else t }
         plays.merge(gone, keep)
         saveState()
     }

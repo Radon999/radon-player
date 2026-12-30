@@ -125,4 +125,26 @@ class AutoIgnoredTest {
         org.junit.Assert.assertFalse("earbuds alone are no car", R.carPlays(false, false, false, emptySet(), listOf("Buds"), car))
         org.junit.Assert.assertTrue("Android Auto alone is the car", R.carPlays(true, false, false, emptySet(), emptyList(), car))
     }
+
+    /** (9.2.5, the owner's) Voice typing made the headphones on the dashboard the one that plays: the car is asked for. */
+    @Test fun theCarPushedAsideIsAskedFor() {
+        val cars = setOf("Truck"); val none = emptySet<String>()
+        org.junit.Assert.assertEquals("Truck", BtIgnoreRules.carToBring(cars, none, listOf("Buds"), listOf("Buds", "Truck")))
+        org.junit.Assert.assertNull("it has the music already", BtIgnoreRules.carToBring(cars, none, listOf("Truck"), listOf("Buds", "Truck")))
+        org.junit.Assert.assertNull("not connected", BtIgnoreRules.carToBring(cars, none, listOf("Buds"), listOf("Buds")))
+        org.junit.Assert.assertNull("ignored", BtIgnoreRules.carToBring(cars, cars, listOf("Buds"), listOf("Buds", "Truck")))
+        org.junit.Assert.assertNull("not said to be a car", BtIgnoreRules.carToBring(none, none, listOf("Buds"), listOf("Buds", "Truck")))
+    }
+
+    /** …and an app that left the phone set for a call doesn't send the music to the headphones. */
+    @Test fun afterACallTheMusicGoesToTheCar() {
+        fun side(outs: List<String?>, ignored: Set<String> = emptySet(), first: Boolean = false, auto: Boolean = false) =
+            BtIgnoreRules.musicSide(outs, ignored, first, auto) { it == "Truck" }.let { if (it < 0) null else outs[it] }
+        org.junit.Assert.assertEquals("Buds", side(listOf("Buds", "Truck")))
+        org.junit.Assert.assertEquals("Truck", side(listOf("Buds", "Truck"), first = true))
+        org.junit.Assert.assertEquals("Buds", side(listOf("Buds"), first = true))
+        org.junit.Assert.assertNull("Android Auto has it", side(listOf("Buds"), auto = true))
+        org.junit.Assert.assertEquals("Truck", side(listOf("Buds", "Truck"), auto = true))
+        org.junit.Assert.assertEquals("Buds", side(listOf("Truck", "Buds"), ignored = setOf("Truck"), first = true))
+    }
 }

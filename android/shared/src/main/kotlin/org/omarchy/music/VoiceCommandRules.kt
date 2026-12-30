@@ -68,6 +68,12 @@ object VoiceCommandRules {
     private val THIS = "(?:this|this song|this one|this track|it|the song|the playing song|the current song|the song playing|what's playing|the current track)"
     private val MY = "(?:my |the )?"
 
+    // ---- (9.2.5) "undo hands-free queue" ----
+    private const val UNDO_VERB = "(?:undo|remove|clear|clear out|cancel|delete|drop|empty|erase|wipe|reset|scrap|dump|ditch|unqueue|get rid of|take out|take away|take off|take back|throw out|end|stop|exit|leave|skip|forget)"
+    private const val HANDS_QUEUE = "hands free (?:mode )?(?:queue|queues|songs?|music|tracks?|ones|list|additions|requests|picks|stuff)"
+    private const val OF_QUEUE = "(?: (?:from|out of|off|in) (?:the |my )?queue)?"
+    private const val OWN_QUEUE = "(?:queue|list|songs|music|playlist)"
+
     /** label: which command it is, for the full list of ways to say each one (ALL_HELP). */
     private class Rule(val pattern: String, val label: String, val make: (MatchResult) -> Cmd?) { val re = Regex("^(?:$pattern)$") }
     private fun r(pattern: String, kind: String) = Rule(pattern, kind) { Cmd(kind) }
@@ -132,6 +138,11 @@ object VoiceCommandRules {
         .replace(Regex("\\b(lots?|tons?|loads?|heaps?|bunch|bunches)(?: (?:and )?(?:a )?\\1)+\\b"), "$1")
         .replace(Regex("\\b(lots?|tons?|loads?|heaps?|bunch|bunches) (?:a|o|o'|uh|off) (?=.)"), "$1 of ")
 
+    /** (9.2.5) "Hands-free" and "queue" however the listener writes them ("handsfree", "hand free", "hands-free cue", "Q"). */
+    private fun spokenHands(t: String): String = t
+        .replace(Regex("\\b(?:hands?|hand's|hans)[ -]?(?:free|3|three)\\b"), "hands free")
+        .let { x -> if ("hands free" in x || Regex("\\b(?:back to|return to|normal|regular|original|undo)\\b").containsMatchIn(x)) x.replace(Regex("\\b(?:cues?|q|kew|que|key)(?=$| (?:back|normal|with|using|by|from)\\b)"), "queue") else x }
+
     private val LISTS = setOf("set", "favorites", "playlist", "play_later", "this_album", "this_artist", "surprise")
 
     private val RULES: List<Rule> = listOf(
@@ -151,6 +162,17 @@ object VoiceCommandRules {
         r("(?:skip|go|jump|fast forward|move) (?:ahead|forward)(?: by)? $NUM seconds?|fast forward $NUM seconds?", "seek_ahead") { m -> num(g(m, 1))?.let { Cmd("seek", n = it) } },
         r("(?:skip|go|jump|move) back(?:wards)?(?: by)? $NUM seconds?|rewind(?: by)? $NUM seconds?|back $NUM seconds?", "seek_back") { m -> num(g(m, 1).ifEmpty { g(m, 2) }.ifEmpty { g(m, 3) })?.let { Cmd("seek", n = -it) } },
         r("skip $NUM (?:songs|tracks)(?: ahead)?|skip (?:the next )?$NUM(?: songs)?", "skip_n") { m -> num(g(m, 1).ifEmpty { g(m, 2) })?.takeIf { it in 2..20 }?.let { Cmd("skip_n", n = it) } },
+        r("$UNDO_VERB (?:all )?(?:of )?(?:the |my )?$HANDS_QUEUE$OF_QUEUE" +
+            "|(?:undo|clear|cancel|remove|reset) (?:the |my )?hands free(?: mode)?" +
+            "|take (?:all )?(?:of )?(?:the |my )?$HANDS_QUEUE (?:out|off|away|back|back out)(?: of (?:the |my )?queue)?" +
+            "|$UNDO_VERB (?:everything|all|what|whatever|(?:all )?(?:of )?(?:the )?(?:songs|music|tracks|stuff|ones|things)) (?:that )?i(?:'ve| have)? (?:just )?(?:added|queued|queued up|asked for|requested|put in|put on|played)$OF_QUEUE(?: to (?:the |my )?queue)? (?:with|using|by|through|via|in|on) (?:the )?(?:hands free(?: mode)?|my voice|voice|voice commands?)" +
+            "|$UNDO_VERB (?:everything|all|(?:all )?(?:of )?(?:the )?(?:songs|music|tracks|stuff|ones|things)) (?:that )?i(?:'ve| have)? (?:just )?(?:asked for|requested|asked you for|asked you to play|told you to play)$OF_QUEUE" +
+            "|(?:no more|enough|enough of the|i'm done with the|done with the) $HANDS_QUEUE" +
+            "|(?:(?:go|get|switch|take me|bring me|get me|put me) )?back to (?:my|the) (?:normal|regular|original|usual|old|main|first|real|other) $OWN_QUEUE" +
+            "|(?:return to|resume|play|continue|restore|bring back) (?:my|the) (?:normal|regular|original|usual|old|main|real) queue" +
+            "|(?:go |get |switch |take me |bring me )?back to (?:my|the) queue|return to (?:my|the) queue" +
+            "|(?:go |get |switch )?back to (?:the )?(?:dj's|djs) (?:set|songs|queue|picks|music|list)" +
+            "|(?:put|set) (?:my|the) queue back(?: (?:to normal|how it was|like it was|the way it was|to how it was))?|(?:make|get) (?:my|the) queue (?:back to )?normal(?: again)?", "undo_hands"),
         r("skip the next (?:song|one|track)|remove the next (?:song|one|track)|take (?:out )?the next (?:song|one) out|don't play the next (?:song|one)", "remove_next"),
         r("skip|next|next song|next track|skip (?:this|this song|this one|the song|it|song|track|this track|ahead a song)|play the next song|skip ahead|next one|i don't want this one|not this one|not feeling this(?: one| song)?|move on to the next song|go to the next song|change the song|change song|another song|a different song|next please|skip it|skip that|skip this one please|on to the next one|not this song|i'm not feeling this|i don't like this one", "next"),
         r("go back|previous|previous song|previous track|last song|back|play (?:that|the last song|the previous song|the last one|that last song|that last one) again|go back a song|go back one|the last one|back one|back a song|go to the previous song|go to the last song|play the previous (?:song|track|one)|play the last (?:song|track|one)|rewind a song|the song before|play the one before", "prev"),
@@ -340,6 +362,7 @@ object VoiceCommandRules {
         val bare = t.replace(Regex(" (?:with|in|on|for|from|through|using) (?:the )?(?:dj|d j|deejay|radon)$| (?:dj|deejay|radon)$"), "").trim()
         rules(t)?.let { return it }
         spokenLot(t).takeIf { it != t }?.let { x -> rules(x)?.let { return it } }   // ("a lotta my favorites")
+        spokenHands(t).takeIf { it != t }?.let { x -> rules(x)?.takeIf { it.kind == "undo_hands" }?.let { return it } }
         if (bare != t && bare.isNotEmpty()) rules(bare)?.let { return it }
         // (8.4.34, the owner's: "hey DJ, switch it up to something like focus", "give me a happy set") a set asked for
         // inside other words: in the DJ it's the next set, after the song that's on; anywhere else it's added
@@ -482,6 +505,8 @@ object VoiceCommandRules {
         cmd("Skip this song", "skip", "next song", "change the song", "not feeling this one")
         cmd("Skip several songs", "skip two songs", "skip 3 songs")
         cmd("Take the next song out", "skip the next song", "don't play the next song")
+        cmd("Undo the hands-free queue (every song you asked for hands-free that hasn't played yet is taken out, and your own queue, or the DJ's set, goes on; the song that's on finishes)",
+            "undo hands-free queue", "clear the hands-free songs", "take out the hands-free songs", "remove everything I asked for", "go back to my normal queue")
         cmd("The song before", "go back", "previous song", "back one", "the song before")
         cmd("This song from the start", "restart", "start over", "from the top", "run it back")
         cmd("Jump ahead or back", "skip ahead 30 seconds", "fast forward 15 seconds", "go back 10 seconds", "rewind 20 seconds")
@@ -581,6 +606,7 @@ object VoiceCommandRules {
         Entry("PLAYING", "Skip this song", listOf("next")),
         Entry("PLAYING", "Skip several songs (2 to 20)", listOf("skip_n")),
         Entry("PLAYING", "Take the next song out", listOf("remove_next")),
+        Entry("PLAYING", "Undo the hands-free queue (the songs you asked for that haven't played yet go, your own queue or the DJ's set goes on; the song that's on finishes)", listOf("undo_hands")),
         Entry("PLAYING", "The song before", listOf("prev")),
         Entry("PLAYING", "This song from the start", listOf("restart")),
         Entry("PLAYING", "Jump ahead", listOf("seek_ahead")),
@@ -682,7 +708,7 @@ object VoiceCommandRules {
         return RULES.map { it.label }.distinct().filter { it !in listed }
     }
 
-    private val MARKS: Map<String, String> get() = mapOf(LOTS to "<a lot>", ASK_VERB to "<play>", THINGS to "<songs>", NUM to "<number>", THIS to "<this song>", MY to "[my / the] ")
+    private val MARKS: Map<String, String> get() = mapOf(LOTS to "<a lot>", ASK_VERB to "<play>", THINGS to "<songs>", UNDO_VERB to "<undo>", HANDS_QUEUE to "<hands-free queue>", NUM to "<number>", THIS to "<this song>", MY to "[my / the] ")
 
     /** (tests) The ways a label's patterns are said, as the full list shows them. */
     internal fun waysOf(label: String): List<String> {
@@ -708,7 +734,7 @@ object VoiceCommandRules {
         note("(one / or another): say one of them.")
         note("<song>, <artist>, <album>, <name>, <mood>: say the real one. <number>: in figures or in words (one, two, ten, fifteen, forty five, a hundred, \"an hour\", \"half an hour\"…).")
         note("<this song> means any of: " + RegexWords.ways(THIS.removePrefix("(?:").removeSuffix(")")).joinToString(" · ") { "\"$it\"" } + ".")
-        for ((word, p) in listOf("<play>" to ASK_VERB, "<a lot>" to LOTS, "<songs>" to THINGS))
+        for ((word, p) in listOf("<play>" to ASK_VERB, "<a lot>" to LOTS, "<songs>" to THINGS, "<undo>" to UNDO_VERB, "<hands-free queue>" to HANDS_QUEUE))
             note("$word means any of: " + (if (p == ASK_VERB) RegexWords.ways(p.removePrefix("(?:").removeSuffix(")(?: me| us)?")) else RegexWords.ways(p.removePrefix("(?:").removeSuffix(")")))
                 .joinToString(" · ") { "\"$it\"" } + (if (p == ASK_VERB) ", with \"me\" or \"us\" after it or not." else "."))
         note("A letter in round brackets, \"second(s)\": with it or without it.")

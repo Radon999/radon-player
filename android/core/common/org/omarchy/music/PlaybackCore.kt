@@ -66,6 +66,8 @@ object PlaybackCore {
         val waiting: Boolean get() = false
         /** A song ran out by itself: the DJ sees to it that the music goes on. */
         fun songEnded()
+        /** (9.2.5) Songs to come were taken out: its next set picked, if few are left. */
+        fun thinned() {}
     }
     private object NoDj : DjSide {
         override val on: Boolean get() = false
@@ -84,24 +86,27 @@ object PlaybackCore {
 
     // ---- starting and switching queues ----
     /** Play tracks[i], then the rest of tracks; the songs you queued come first. */
-    fun playFrom(tracks: List<Track>, i: Int, radio: Boolean) {
+    fun playFrom(tracks: List<Track>, i: Int, radio: Boolean, handsFree: Boolean = false) {
         // SoundCloud is a service of its own: its songs play in a queue of SoundCloud songs only, and other songs never
         // share a queue with them (SoundCloud's rules)
         val tapped = tracks.getOrNull(i)
         if (tapped != null && tracks.any { (it.source == SoundCloud.KEY) != (tapped.source == SoundCloud.KEY) }) {
             val apart = tracks.filter { (it.source == SoundCloud.KEY) == (tapped.source == SoundCloud.KEY) }
-            playFrom(apart, apart.indexOf(tapped).coerceAtLeast(0), radio); return
+            playFrom(apart, apart.indexOf(tapped).coerceAtLeast(0), radio, handsFree); return
         }
         if (Remote.active) { Remote.playFrom(tracks, i, radio); return }
         forgetUndo()
         ListenLog.picked(tracks.getOrNull(i), listName)   // Wrapped's Most searched: a song tapped in search results
         val newQueue = multiQueue && listName.isNotEmpty() && listName != queueName
         if (multiQueue) startQueue(listName)
+        else if (listName.isNotEmpty() && listName != queueName) { queueName = listName; queueId = "" }   // (one queue only: it's still called what plays in it)
         val queued = if (newQueue) emptyList() else queue.drop(index + 1).filter { it.queued }
         val all = Music.localsOf(tracks)   // a service's song you have yourself plays from your file or download
         // (8.4.9) …and each song once: one in the list twice (often your file and the service's copy of it) came round again
         // (9.0.5) …and what plays is the very song tapped, never another of its name
-        val (mine, at) = QueueRules.tapped(all, i)
+        val (picked, at) = QueueRules.tapped(all, i)
+        // (picked from this very queue, say: how it got there before is no longer so)
+        val mine = if (handsFree || picked.none { it.handsFree || it.from.isNotEmpty() }) picked else picked.map { it.copy(handsFree = false, from = "") }
         queue = mine.take(at + 1) + queued + mine.drop(at + 1)
         index = at
         QueueHistory.startedWith(queue)
@@ -206,7 +211,7 @@ object PlaybackCore {
     }
 
     /** Something new was started (a song tapped, another queue): the queues kept are of what played before. */
-    private fun forgetUndo() { befores = emptyList(); undoLabel = "" }
+    private fun forgetUndo() { befores = emptyList(); undoLabel = ""; aside = emptyList() }
 
     /** The queue put back as it was before your last change to it. The song playing goes on untouched. */
     fun undoQueue() {
@@ -223,21 +228,22 @@ object PlaybackCore {
 
     // ---- what's in the queue ----
     /** "next" plays the songs right after this one, "queue" after the songs you queued before. */
-    fun enqueue(tracks: List<Track>, how: String = "queue") {
+    fun enqueue(tracks: List<Track>, how: String = "queue", handsFree: Boolean = false) {
         val cur = current()
         if (cur != null && tracks.any { (it.source == SoundCloud.KEY) != (cur.source == SoundCloud.KEY) }) {
             Music.toast(if (cur.source == SoundCloud.KEY) "A SoundCloud queue holds SoundCloud songs only: play this to start a queue of its own"
                 else "SoundCloud songs play in a queue of their own: play one to start it")
             val fit = tracks.filter { (it.source == SoundCloud.KEY) == (cur.source == SoundCloud.KEY) }
             if (fit.isEmpty()) return
-            enqueue(fit, how); return
+            enqueue(fit, how, handsFree); return
         }
-        if (Remote.active) { Remote.enqueue(tracks, how); return }
-        val ts = Music.localsOf(tracks).map { it.copy(queued = true) }   // your own copies of the songs you have
+        if (Remote.active) { Remote.enqueue(tracks, how, handsFree); return }
+        val ts = Music.localsOf(tracks).map { it.copy(queued = true, handsFree = handsFree, from = if (handsFree) "" else listName) }   // your own copies of the songs you have
         if (ts.isEmpty()) return
         ListenLog.queued(ts, listName)   // (where you took them from: Wrapped counts them as from there)
-        if (current() == null) { playFrom(ts, 0, false); return }
+        if (current() == null) { playFrom(ts, 0, false, handsFree); return }
         keepForUndo("add", ts.size)
+        if (handsFree && Prefs.on(Prefs.QUEUE_MOVE)) { val ids = ts.mapTo(HashSet()) { it.id }; setAside { it.id in ids } }
         // Settings › Playback › Move, don't duplicate: a song already waiting further on is moved up, not put in twice
         queue = QueueRules.enqueued(queue, index, ts, next = how == "next", move = Prefs.on(Prefs.QUEUE_MOVE))
         afterQueueChange()
@@ -267,6 +273,29 @@ object PlaybackCore {
         keepForUndo("clear")
         queue = queue.take(index + 1) + queue.drop(index + 1).filter { !it.queued }
         afterQueueChange()
+    }
+
+    /** What hands-free commands took out of its place ([QueueRules.SetAside]), while songs of theirs are still in the queue. */
+    private var aside = emptyList<QueueRules.SetAside>()
+    fun setAside(going: (Track) -> Boolean) {
+        if (queue.drop(maxOf(0, index)).none { it.handsFree }) aside = emptyList()
+        aside = aside + QueueRules.setAside(queue, index, going)
+    }
+
+    /** (9.2.5, the owner's) The songs still to come that hands-free commands put in the queue go, and the queue is as it was
+     *  without them; the song playing finishes. How many went. */
+    fun undoHandsFree(): Int {
+        val n = queue.drop(index + 1).count { it.handsFree }
+        if (Remote.active) { Remote.cmd("undo_hands_free"); return n }
+        if (n == 0) return 0
+        keepForUndo("hands_free", n)
+        // The DJ's songs that gave way come back only with the DJ on, and nothing it has picked since in their place
+        val djs = djSide.on && queue.drop(index + 1).none { it.dj > 0 && !it.handsFree }
+        queue = QueueRules.withoutHandsFree(queue, index, aside.filter { it.track.dj == 0 || djs })
+        aside = emptyList()
+        afterQueueChange()
+        djSide.thinned()
+        return n
     }
 
     /** The song at i, dragged to j (both after the one playing). */
@@ -664,7 +693,7 @@ object PlaybackCore {
         // moved or downloaded (such a song played from your file while Now playing showed the old names and no cover)
         val seen = looked === queue
         val t0 = if (Remote.active) c else runCatching { PlaySorts.asNow(c) }.getOrElse { Music.localOf(c) }
-            .let { n -> if (n === c) c else n.copy(queued = c.queued, dj = c.dj, plays = c.plays).let { m -> if (m == c) c else m } }
+            .let { n -> if (n === c) c else n.inPlaceOf(c).let { m -> if (m == c) c else m } }
         if (t0 !== c) {
             queue = queue.toMutableList().also { it[index] = t0 }
             if (radioFrom == c.id) radioFrom = t0.id

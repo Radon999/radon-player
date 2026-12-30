@@ -122,7 +122,7 @@ object YourCopies {
         val m = runCatching { mineOf(t, byLength = false) }.getOrNull() ?: return t
         if (m === t || m.id == t.id || !(m.isFile || lib.has(m.id))) return t
         if (versionWords(m.title) != versionWords(t.title)) return t   // "Song (Live)" isn't your "Song"
-        return m.copy(queued = t.queued, dj = t.dj, plays = t.plays)
+        return m.inPlaceOf(t)
     }
 
     /** (8.4.27, the owner's: Close to Gold had no Mood is right / wrong) Your own copy of a song with its file filled
@@ -254,7 +254,7 @@ object YourCopies {
 
     /** Your song as it is now, with the marks a list gave the one it kept (t itself when nothing differs). */
     private fun asKept(now: Track, t: Track): Track =
-        if (now === t) t else now.copy(queued = t.queued, dj = t.dj, plays = if (t.plays != 0) t.plays else now.plays).let { if (it == t) t else it }
+        if (now === t) t else now.inPlaceOf(t).let { if (t.plays != 0) it else it.copy(plays = now.plays) }.let { if (it == t) t else it }
     @Volatile private var localByTitle: Map<String, List<Track>> = emptyMap()
 
     private val NOT_LETTERS = Regex("[\\W_]+")

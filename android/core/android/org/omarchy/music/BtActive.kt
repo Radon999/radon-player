@@ -92,6 +92,34 @@ object BtActive {
         return name
     }
 
+    // ---- (9.2.5) Car always wins: the car asked for, when the headphones were made the one that plays ----
+    private val carAsks = HandBackAsks()
+
+    /** The Bluetooth devices connected for music, playing or pushed aside, by their own names. */
+    fun connected(): List<String> = otherNames(emptySet())
+
+    /** Ask Android to play on [name] (your car). True while it's asked or about to be; false: it can't be, or was asked enough. */
+    fun bring(name: String): Boolean {
+        val r = start() ?: return false
+        if (Build.VERSION.SDK_INT < 34) return false
+        val to = others(emptySet()).firstOrNull { own(it) == name } ?: return false
+        when (val wait = carAsks.next(android.os.SystemClock.elapsedRealtime())) {
+            HandBackAsks.ASK -> {}
+            HandBackAsks.BUSY -> return true
+            HandBackAsks.ENOUGH -> { SoundLog.note("Android won't play on $name: not asked again until you press Play"); return false }
+            else -> { lookIn(wait); return false }
+        }
+        SoundLog.note("asked Android to play on $name (Car always wins)")
+        runCatching { r.transferTo(to) }.onFailure { SoundLog.note("Android refused: ${it.javaClass.simpleName}") }
+        lookIn(HandBackAsks.EVERY_MS + 200)
+        return true
+    }
+    /** BtRoute looks again in ms. */
+    fun lookIn(ms: Long) { h.removeCallbacks(again); h.postDelayed(again, ms) }
+    /** The car has the music, or you pressed Play. */
+    fun carGoOn() = carAsks.goOn()
+    fun carFresh() = carAsks.fresh(android.os.SystemClock.elapsedRealtime())
+
     /** The headphones have the music, or a device came or went: asking may go on. */
     fun goOn() = asks.goOn()
     /** You pressed Play: they're asked for again at once. */
