@@ -13,19 +13,6 @@ object SetRules {
 
     private fun lead(t: Track) = t.artist.split(",")[0].trim()
 
-    /** The set's songs after its first (the one its line names) in an arc by their moods: building up from a calm
-     *  first song, easing down from a loud one, so it flows. Unchanged when few of them have a mood. */
-    fun arc(songs: List<Track>, moodOf: (Track) -> String?): List<Track> {
-        if (songs.size < 3) return songs
-        val e = songs.associate { songKey(it) to moodOf(it)?.let { m -> ENERGY[m] } }
-        if (e.values.count { it != null } < 3) return songs
-        val known = e.values.filterNotNull().sorted()
-        val mid = known[known.size / 2]
-        val start = e[songKey(songs[0])] ?: mid
-        val rest = songs.drop(1).sortedBy { (e[songKey(it)] ?: mid) * if (start >= 6) -1 else 1 }
-        return listOf(songs[0]) + rest
-    }
-
     /** (8.4, the owner's) The set's songs after its first in an arc by each song's one energy score (1–10, the same
      *  everywhere: [EnergySceneRules]): building up from a calm first song (6 or less), easing down from a lively one.
      *  A song that builds up (quiet start, big ending) is the peak of a set that builds. With five songs or more, the

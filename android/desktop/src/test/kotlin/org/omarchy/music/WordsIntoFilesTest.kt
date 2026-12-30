@@ -37,7 +37,7 @@ class WordsIntoFilesTest {
 
             // the moods: two at once, the paused song in the player not yet
             Harness.until("nothing else is going") { !Moods.writing }
-            Harness.ui { Moods.writeFiles(scannedOnly = true) }
+            Harness.ui { Moods.writeFiles() }
             Harness.until("the moods are written") { !Moods.writing && songs.drop(1).all { tags(it)[MoodTag.MOOD] == "Happy;Energetic" } }
             assertEquals("the one in the player is left alone", null, tags(songs[0])[MoodTag.MOOD])
             // the words

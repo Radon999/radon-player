@@ -34,7 +34,6 @@ object PlaybackCore {
     var ended = false              // the queue ran out (nothing came after its last song)
 
     fun current(): Track? = queue.getOrNull(index)
-    fun isRadio() = radioFrom != null
 
     // ---- the DJ, as the queue sees it ----
     /** The DJ's side of playback: all the core knows of the DJ ([Music] has the DJ's own part and answers these). */
@@ -52,8 +51,6 @@ object PlaybackCore {
         fun talksBefore(t: Track, next: Track): Boolean
         /** A song has started over with Repeat one, and there is something to say about it (RepeatFactsRules.remark). */
         fun loopRemark(t: Track, kind: String, run: Int, total: Int) {}
-        /** (8.4) You skipped a song (Next with more than a quarter of a minute left): the DJ reads the room. */
-        fun skipped(t: Track) {}
         /** Other songs were picked, or another queue: the DJ stops. */
         fun otherSongsPicked()
         /** It stops talking (Play, Pause, a skip): the music goes on. */
@@ -434,7 +431,6 @@ object PlaybackCore {
         if (PlayRules.isSkip(ls.played, dur, position, SongStats.SKIP_LEFT.toDouble())) {
             // (the lists that show skips are told once, a moment after the last skip: skipping through songs fast used to
             // have every list worked out again at each one)
-            runCatching { djSide.skipped(ls.track) }
             Music.bg({ Music.songStats.skipped(ls.track); Signals.skipped(ls.track) }) { _, _ ->
                 skipTold?.cancel()
                 skipTold = Music.scope.launch { delay(1200); Music.skipsVersion++ }

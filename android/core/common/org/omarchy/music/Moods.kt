@@ -80,26 +80,15 @@ object Moods {
     /** (done, total) while reading songs' moods, else null. */
     var reading by mutableStateOf<Pair<Int, Int>?>(null)
         private set
-    /** While reading: whether it's a Full scan, the song being heard ("Title · Artist"), about how many seconds are left (null: not known yet). */
-    var readingFull by mutableStateOf(false)
-        private set
     var readingNow by mutableStateOf("")
         private set
     var readingLeft by mutableStateOf<Long?>(null)
         private set
-    /** Songs whose mood could go into their file and isn't there yet (counted after each scan; 0 when writing is off). */
-    var toWrite by mutableStateOf(0)
-        private set
-    /** After a scan: that many files are waiting to be written, and the Moods tab should ask first (0: nothing to ask). */
-    var askWrite by mutableStateOf(0)
     /** Writing moods into files now. */
     var writing by mutableStateOf(false)
 
     /** While writing: files written so far and how many there are to write. */
     var writeProgress by mutableStateOf(0 to 0)
-        private set
-    /** About how many seconds are left of reading the words / writing the files (null: not known yet). */
-    var wordsLeft by mutableStateOf<Long?>(null)
         private set
     var writeLeft by mutableStateOf<Long?>(null)
         private set
@@ -171,7 +160,6 @@ object Moods {
         val any = synchronized(lock) { known.values.any { it.heard && it.rules >= RULES_NOW } }
         if (any && scanLeft().first == 0) { Prefs.set(RESCANNED_KEY, true); Prefs.set(RESCAN_PENDING_KEY, false) }
     }.onFailure { Crashes.caught(it) }
-    const val ASK_OVER = 25                              // more files than this to write: ask first
 
     private fun load() {
         if (loaded) return
@@ -822,8 +810,6 @@ object Moods {
             n
         }) { n, _ ->
             version++; done(n ?: 0)
-            // Kept scans: every file gets its moods worked out afresh written in, straight away
-            if (keepScans && writeOn()) writeFiles() else recount()
         }
     }
 
@@ -1032,7 +1018,7 @@ object Moods {
         val list = runCatching { moodSongs() }.getOrDefault(emptyList()).mapNotNull { t -> pathOf(t)?.let { it to t } }.distinctBy { it.first }
         if (list.isEmpty()) return
         running = true; stopAsked = false
-        reading = 0 to list.size; readingFull = true; readingNow = ""; readingLeft = null
+        reading = 0 to list.size; readingNow = ""; readingLeft = null
         Thread({
             var finished = false
             var wrote = 0
@@ -1134,10 +1120,6 @@ object Moods {
         return if (fixed == sound.bpm) e.copy(sound = sound, bpmHeard = 0.0) else e.copy(sound = sound.copy(bpm = fixed), bpmHeard = sound.bpm)
     }
 
-    /** (8.4.30) Songs heard whose tempo Tidal hasn't been asked about yet (Scan moods asks, signed in to Tidal). */
-    @Volatile var temposLeft = 0
-        private set
-
     /** (8.4.30) Asks Tidal the tempo of every song heard that it hasn't been asked about (once a song; songs Tidal
      *  doesn't have are asked again in a month), and uses it where the measured one is about twice or half of it.
      *  False when stopped. Tidal not answering (offline, signed out) just ends this part: the scan goes on. */
@@ -1148,7 +1130,6 @@ object Moods {
         val ask = list.filter { (p, _) -> synchronized(lock) { known[p] }?.let { e ->
             e.sound != null && e.sound.bpm > 0 && (e.tempoAt == 0L || (e.tidalBpm <= 0 && nowS - e.tempoAt > 30 * 24 * 3600L)) } == true }
             .distinctBy { it.first }
-        temposLeft = ask.size
         if (ask.isEmpty()) return true
         var changed = 0; var errors = 0
         for ((i, pt) in ask.withIndex()) {
@@ -1167,11 +1148,9 @@ object Moods {
                 if (n.sound?.bpm != e.sound?.bpm) changed++
                 known[p] = n
             }
-            temposLeft = ask.size - i - 1
             if (i % 20 == 19) save()
             Thread.sleep(if (Music.paused) 150 else 300)
         }
-        temposLeft = 0
         save()
         Music.scope.launch { version++; readingNow = "" }
         if (changed > 0) {
@@ -1491,8 +1470,6 @@ object Moods {
     /** A message with any key in it hidden, so it's never shown or logged. */
     fun hideKey(msg: String): String = msg.replace(Regex("sk-ant-[A-Za-z0-9_\\-]+"), "sk-ant-…")
     const val AI_ON = "moods_ai"
-    /** Set once "Read again with AI" has gone through the songs read on the device (or you chose to keep them). */
-    const val AI_AGAIN_DONE = "moods_ai_again_done"
     /** (8.4.28, the owner's) The model chosen in Settings (Cheapest, Balanced, Best: [AiModelRules]). */
     fun aiChoice(): AiModelRules.Choice = AiModelRules.of(Prefs.text(AiModelRules.PREF))
     /** A request to the chosen model: its thinking kept short (effort low; these models always think a little, and that
@@ -1511,117 +1488,6 @@ object Moods {
     fun aiSwitch(): Boolean = Prefs.on(AI_ON, Prefs.text(AI_KEY).isNotBlank())
     /** Whether songs' words are read by the AI (the switch on, and a key). */
     fun aiOn(): Boolean = aiSwitch() && Prefs.text(AI_KEY).isNotBlank()
-
-    /** Read moods from lyrics (the Moods tab): each song's words (from its file, kept in the app, or found online as the
-     *  Lyrics tab finds them) read for their mood, on the device (or by the AI, when it's on), and the result written
-     *  into the file's MOOD_LYRICS tag where the app may change the file (else kept in the app), so it's never read
-     *  again. Songs whose file has it already are skipped; songs with no words found are tried again after a month.
-     *  Readings by an older word reader are read again (by the new one, or the AI when it's on). again: also read again
-     *  by the AI the songs read on the device (Read again with AI); a song the AI has read is never read again. */
-    fun readWords(again: Boolean = false) {
-        if (wordsRunning || BatterySaver.holdsScan("reading your songs' words")) return
-        wordsRunning = true; wordsStop = false
-        wordsReading = 0 to 0; wordsNow = ""
-        Thread({
-            var stats = Triple(0, 0, 0)
-            var all = false
-            try { val (r, n, w, through) = wordsWork(again); stats = Triple(r, n, w); all = through } catch (e: Throwable) { Crashes.caught(e) }
-            finally {
-                wordsRunning = false
-                save()
-                if (again && all) Prefs.set(AI_AGAIN_DONE, true)   // offered once: done
-                if (all) checkRescanned()
-                val (read, none, wrote) = stats
-                Music.scope.launch {
-                    wordsReading = null; wordsNow = ""; version++
-                    if (read + none > 0) Music.toast("Words read for %,d song%s".format(read, if (read != 1) "s" else "") +
-                        (if (wrote > 0) " (%,d written into the files)".format(wrote) else "") +
-                        (if (none > 0) ". %,d have no lyrics to be found".format(none) else ""))
-                }
-            }
-        }, "moods-words").apply { isDaemon = true; priority = Thread.MIN_PRIORITY; start() }
-    }
-
-    private data class WordsDone(val read: Int, val none: Int, val wrote: Int, val through: Boolean)
-
-    /** (read, none found, written into files, went through them all). */
-    private fun wordsWork(again: Boolean): WordsDone {
-        load()
-        val list = runCatching { moodSongs() }.getOrDefault(emptyList()).mapNotNull { t -> pathOf(t)?.let { it to t } }.distinctBy { it.first }
-        val playing = runCatching { Music.current()?.let { pathOf(it) } }.getOrNull()
-        val todo = ArrayList<Triple<String, Track, Long>>()
-        var wrote = 0
-        var ai = aiOn()
-        val redoAll = again && ai
-        for ((p, t) in list) {
-            if (wordsStop) return WordsDone(0, 0, wrote, false)
-            val m = runCatching { modifiedOf(p) }.getOrNull() ?: continue
-            val e = fresh(p, t, m)
-            // Read before, by an older word reader (or on the device, and Read again with AI): read again. Never one the AI read.
-            val before = LyricsReading.parse(e.lyr)
-            if (before != null && !before.instrumental && ((before.by != "ai" && (before.outdated || redoAll)) || (redoAll && before.aiOutdated))) {
-                todo += Triple(p, t, m); continue
-            }
-            if (e.lyrInFile) continue   // in its file: read for good
-            if (e.lyr.isNotEmpty()) {   // read before (kept in the app): into the file now, if it can take it
-                if (p != playing && writeWords(p, e)) wrote++
-                continue
-            }
-            if (e.lyrTried > 0 && !again) continue   // no words found before: not looked for again till the file changes (or Read again)
-            todo += Triple(p, t, m)
-        }
-        Music.scope.launch { wordsReading = 0 to todo.size; wordsLeft = null; version++ }
-        val wordsBegan = System.currentTimeMillis()
-        var read = 0; var none = 0
-        for ((i, x) in todo.withIndex()) {
-            if (wordsStop) break
-            val (p, t, m) = x
-            Music.scope.launch { wordsNow = "${t.title} · ${t.artist.split(",")[0].trim()}" }
-            val (text, instrumental) = runCatching { LyricsScan.wordsFor(t) }.getOrDefault(null to false); val offline = text == null && LyricsScan.wordsUnreached.get()   // (no site answered: not "tried and none")
-            // (8.4.13, the owner's) an AI reading is never replaced by this device's; the AI saying no stops the reading here
-            val hadAi = LyricsReading.parse(synchronized(lock) { known[p] }?.lyr.orEmpty())?.by == "ai"
-            if (hadAi && !ai) continue
-            var aiGone = false
-            val reading: LyricsReading? = when {
-                instrumental -> LyricsReading(instrumental = true, confidence = 1.0, by = "words")
-                text == null -> null
-                ai -> try { aiRead(t, text).also { if (aiStatus.isNotEmpty()) Music.scope.launch { aiStatus = "" } } } catch (e: HttpError) {
-                    val why = aiWhy(e)
-                    Music.scope.launch { aiStatus = why }
-                    // A key that doesn't work, or no credits: stop asking (each song would fail the same way)
-                    if (e.code == 401 || e.code == 403 || (e.code == 400 && "credit" in e.body.lowercase())) { ai = false; aiGone = true }
-                    if (hadAi || aiGone) null else LyricsMood.read(text)
-                } catch (e: Exception) { Music.scope.launch { aiStatus = "couldn't reach Anthropic: ${hideKey(e.message.orEmpty()).take(100)}" }; if (hadAi) null else LyricsMood.read(text) }
-                else -> LyricsMood.read(text)
-            }
-            if (aiGone) {
-                Music.scope.launch { Music.toast("AI reading stopped: ${aiStatus.ifEmpty { "Anthropic said no" }}. Nothing was changed: every AI reading is kept. " +
-                    "It carries on from here once the AI works again (or turn AI reading off to read the rest on this ${org.omarchy.music.ui.DEVICE}, free)") }
-                save()
-                return WordsDone(read, none, wrote, false)
-            }
-            val e = synchronized(lock) { known[p] } ?: MoodEntry(mtime = m, looked = true)
-            if (reading == null && e.lyr.isNotEmpty()) {
-                // Being read again, but its words can't be found now: the old reading stays.
-            } else if (reading == null) {
-                none++
-                if (!offline) synchronized(lock) { known[p] = e.copy(lyrTried = now()) }
-            } else {
-                read++
-                val got = e.copy(lyr = reading.tag(), lyrInFile = false, lyrTried = 0.0)
-                synchronized(lock) { known[p] = got }
-                if (p != playing && writeWords(p, got)) wrote++
-            }
-            val done = i + 1
-            val spent = (System.currentTimeMillis() - wordsBegan) / 1000.0
-            val wl = if (done < 3) null else ((todo.size - done) * spent / done).toLong()
-            Music.scope.launch { wordsReading = done to todo.size; wordsLeft = wl; if (done % 10 == 0) version++ }
-            if (done >= 3 && done % 5 == 0) rate(if (ai) RATE_AI else RATE_WORDS, spent / done)
-            if (done % 25 == 0) save()
-            Thread.sleep(if (Music.paused) 30 else 150)
-        }
-        return WordsDone(read, none, wrote, !wordsStop)
-    }
 
     // ---- (8.4.31, the owner's) Read the words again (review) ----
 
@@ -1737,17 +1603,6 @@ object Moods {
         reviewFile.delete()
         Music.scope.launch { reviewCount = 0; version++ }
         return took
-    }
-
-    /** A song's words' reading written into its file's MOOD_LYRICS tag, if the app may change the file; true if it did. */
-    private fun writeWords(p: String, e: MoodEntry): Boolean {
-        if (!canWrite(p) || running) return false   // not while songs are being heard
-        val ok = runCatching { writeTagsTo(p, null, mapOf(MoodTag.MOOD_LYRICS to e.lyr)) }.getOrDefault(false)
-        if (ok) {
-            val mt = runCatching { modifiedOf(p) }.getOrNull()
-            synchronized(lock) { known[p] = (known[p] ?: e).copy(mtime = mt ?: e.mtime, lyrInFile = true) }
-        }
-        return ok
     }
 
     /** Why the AI reading last failed ("" when it last worked): shown under the key in Settings. */
@@ -1909,13 +1764,12 @@ object Moods {
     /** Give songs moods of your own (null: take them off, so they're worked out again): exactly those, kept in the app,
      *  and written into the files that can be written (on the PC all of yours; on the phone the app's own downloads).
      *  The songs that sound most like them, and their artists' other songs, learn a little from it (see [learn]). */
-    fun pick(tracks: List<Track>, moods: List<String>?, forGood: Boolean = true) =
-        pick(tracks, moods?.distinct()?.filter { it.isNotBlank() }?.ifEmpty { null }?.joinToString(";"), forGood)
+    fun pick(tracks: List<Track>, moods: List<String>?) =
+        pick(tracks, moods?.distinct()?.filter { it.isNotBlank() }?.ifEmpty { null }?.joinToString(";"))
 
     /** mood: one mood, or several joined with ";" ("Happy;Party"). (8.4.37, the owner's) Always kept for good: no scan,
-     *  rescan or reset ever changes them (forGood is no longer a choice; "until a rescan" was 8.4.3 to 8.4.36). */
-    @Suppress("UNUSED_PARAMETER")
-    fun pick(tracks: List<Track>, mood: String?, forGood: Boolean = true) {
+     *  rescan or reset ever changes them. */
+    fun pick(tracks: List<Track>, mood: String?) {
         load()
         val paths = tracks.mapNotNull { t -> pathOf(t)?.let { it to t } }.distinctBy { it.first }
         if (paths.isEmpty()) { Music.toast("Only songs in your library can have a mood: your files, downloads, favorites, playlists and songs you put in with Add to My Library"); return }
@@ -1994,36 +1848,8 @@ object Moods {
 
     // ---- moods into the files ----
 
-    /** Whether moods are written into the files: as you set it, else on once a Full scan has gone through every song. */
-    fun writeOn(): Boolean = false   // only Scan moods writes moods into the files now
-
-    /** Count the files waiting for their mood, in the background (0 when writing is off). */
-    fun recount() {
-        if (!writeOn()) { toWrite = 0; return }
-        Music.bg({ writable().size }) { n, _ -> toWrite = n ?: 0 }
-    }
-
     /** Whether the app may change the file: on the PC any of yours; on the phone only its own downloads. */
     private fun canWrite(path: String) = !isStream(path) && runCatching { FileTags.canWrite(path) }.getOrDefault(false)
-
-    /** (blocking) The songs whose mood should go into their file: a mood that's read (not only a guess from the
-     *  genre), not what the file says already, and a file the app may change. */
-    private fun writable(): List<Pair<String, String>> {
-        load()
-        val out = ArrayList<Pair<String, String>>()
-        val seen = HashSet<String>()
-        for (t in runCatching { moodSongs() }.getOrDefault(emptyList())) {
-            val p = pathOf(t) ?: continue
-            val e = synchronized(lock) { known[p] } ?: continue
-            if (!e.looked || !(e.heard || e.own.isNotEmpty() || e.kept.isNotEmpty())) continue
-            // Yours (one or several) as you picked them, else every mood worked out (main first, joined with ";"), so
-            // the file carries them all: your other device and other apps read the same moods, not just the main one
-            val m = e.own.ifEmpty { scored(t).take(MoodRules.MOST_TAGGED).joinToString(";") { it.first } }.ifEmpty { null } ?: continue
-            if (m == e.inFile || !seen.add(p)) continue
-            if (canWrite(p)) out += p to m
-        }
-        return out
-    }
 
     /** What Write moods into the files (the Moods tab's button) has to go on. Of your songs whose files have no moods
      *  in them: ready, the ones the app has moods for (it heard them, or you picked their moods) and may write, each
@@ -2077,9 +1903,9 @@ object Moods {
     fun toFill(): Int = runCatching { fillCheck().ready.size }.getOrDefault(0)
 
     /** Write the songs' moods into their files' MOOD tags, in the background (the playing song's waits till next time).
-     *  scannedOnly: the Moods tab's own button, pressed by hand: just the scanned songs whose files have no moods in
-     *  them yet (a file that has moods keeps them), nothing scanned. */
-    fun writeFiles(scannedOnly: Boolean = false, differingOnly: Boolean = false) {
+     *  The Moods tab's own button, pressed by hand: just the scanned songs whose files have no moods in them yet (a
+     *  file that has moods keeps them), nothing scanned. differingOnly: the files whose moods differ, overwritten. */
+    fun writeFiles(differingOnly: Boolean = false) {
         if (writing || running) return   // not while songs are being heard (a file isn't rewritten while it's read)
         writing = true
         Music.bg({
@@ -2092,8 +1918,8 @@ object Moods {
             // failure is never just a number
             val whys = LinkedHashMap<String, Int>()
             val examples = ArrayList<String>()
-            val check = if (scannedOnly) fillCheck() else null
-            val list = if (differingOnly) differing() else check?.ready ?: writable()
+            val check = if (differingOnly) null else fillCheck()
+            val list = check?.ready ?: differing()
             // (the button always answers: with nothing it can write, it says why)
             if (check != null && list.isEmpty()) Music.scope.launch { Music.toast(nothingToFill(check)) }
             Music.scope.launch { writeProgress = 0 to list.size; writeLeft = null }
@@ -2124,7 +1950,7 @@ object Moods {
             whenFree(waits, false)
             Triple(done, failed, MoodWriteRules.said(whys)) to MoodWriteRules.waits(waits.map { titleOf(it) }, "moods")
         }) { r, _ ->
-            writing = false; toWrite = 0; version++
+            writing = false; version++
             val (done, failed, why) = r?.first ?: Triple(0, 0, "")
             val waits = r?.second.orEmpty()
             if (done > 0 || failed > 0) Music.toast("Moods written into ${"%,d".format(done)} file${if (done != 1) "s" else ""}" +

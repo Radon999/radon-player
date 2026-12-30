@@ -135,8 +135,4 @@ object ClipRules {
 
     /** How far the bar has filled at a moment of the clip: pixels of [barWidth]. */
     fun filled(atSecs: Double, secs: Double, barWidth: Int): Int = (barWidth * (atSecs / secs).coerceIn(0.0, 1.0)).toInt()
-
-    /** Why a song can't be clipped ("": it can). */
-    fun whyNot(hasFile: Boolean): String = if (hasFile) "" else
-        "Only a song you have as a file (yours, or a download) can be clipped: this one plays as a stream, which has no file to take the sound from"
 }

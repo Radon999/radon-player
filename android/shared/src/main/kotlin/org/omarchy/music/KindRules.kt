@@ -115,12 +115,6 @@ object KindRules {
         else -> "at this hour" to "late night"
     }
 
-    /** One of a few things, the heavier likelier: roll is a number from 0 up to (not with) the weights' sum. */
-    fun <T> weighted(choices: List<Pair<T, Int>>, roll: Int): T {
-        var r = roll
-        return choices.first { r -= it.second; r < 0 }.first
-    }
-
     /** New for you: what each seed song brought, taken in turns (the first of each, then the second of each…), so no
      *  one seed fills the set. */
     fun <T> interleave(lists: List<List<T>>): List<T> =

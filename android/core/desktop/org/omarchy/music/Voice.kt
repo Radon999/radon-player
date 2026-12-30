@@ -5,10 +5,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
 /** The DJ's voice and voice typing on the PC (Windows and Linux). The DJ speaks with, in order:
- *  1. ElevenLabs, when it's on (DjVoices; it's off),
- *  2. Pocket TTS (Kyutai's, CC BY 4.0), a natural voice that runs on the PC inside the app, through sherpa-onnx's
+ *  1. Pocket TTS (Kyutai's, CC BY 4.0), a natural voice that runs on the PC inside the app, through sherpa-onnx's
  *     library: downloaded once when you ask for it (DjVoices.POCKET_URL), the same voice as on the phone,
- *  3. Windows' own speech (System.Speech, through PowerShell), on Windows.
+ *  2. Windows' own speech (System.Speech, through PowerShell), on Windows.
  *  Each falls back to the next when it can't. Lines are made ahead ([prepare]) so the DJ talks the moment a set begins.
  *  Dictation for the search bars is Windows' own.
  *  (Before 3.3 the natural voice was Kokoro, run by a separate program started for every line, on Windows only.) */
@@ -31,7 +30,7 @@ object Voice {
     val hasNatural get() = DjVoices.pocketReady(modelDir)
     /** The natural voice isn't on this PC yet (it can be fetched). */
     val needsNatural get() = !hasNatural
-    val canSpeak get() = hasNatural || windows || DjVoices.elevenOn
+    val canSpeak get() = hasNatural || windows
 
     /** The PC always uses the natural voice once it's here (the choice is the phone's). */
     val useNatural get() = true
@@ -162,7 +161,7 @@ object Voice {
     /** Make a line the DJ is about to say now, in the background: when its turn comes it's said at once. The last
      *  eight are kept. (A line said now doesn't wait behind these: only for the one being made.) */
     fun prepare(text: String) {
-        if (text.isBlank() || !hasNatural || DjVoices.elevenOn || ahead.containsKey(text)) return
+        if (text.isBlank() || !hasNatural || ahead.containsKey(text)) return
         if (ahead.size >= 8) ahead.keys.firstOrNull()?.let { ahead.remove(it) }
         val f = java.util.concurrent.CompletableFuture<Pair<FloatArray, Int>?>()
         ahead[text] = f
@@ -198,19 +197,6 @@ object Voice {
             return turn == mine
         } finally { runCatching { l.stop(); l.close() }; line = null }
     }
-
-    /** (blocking) text said by ElevenLabs; false if it couldn't. */
-    private fun sayEleven(text: String, mine: Long, onStart: () -> Unit): Boolean = runCatching {
-        val pcm = DjVoices.eleven(text, "pcm_24000")
-        if (turn != mine) return@runCatching true   // hushed while it came: said nothing, and that's fine
-        MpvEngine.lend { main(onStart); playPcm(pcm, 24000f, mine) }
-        true
-    }.getOrElse { e ->
-        // Not the key, only what went wrong, and only once in a while (a toast for each line would be a lot)
-        if (now() - elevenToldAt > 600) { elevenToldAt = now(); val why = e.message?.take(80); main { Music.toast("ElevenLabs voice: $why. Using the voice on this PC.") } }
-        false
-    }
-    @Volatile private var elevenToldAt = 0.0
 
     /** The natural voice didn't speak: say so once per run, so it isn't silently Windows' voice (or silence). */
     @Volatile private var toldFail = false
@@ -269,8 +255,7 @@ object Voice {
         onDone = done
         Thread {
             if (hasNatural) { removePiper(); removeKokoro() }   // the voices from before, if they're still there
-            val said = (DjVoices.elevenOn && sayEleven(text, mine, onStart)) ||
-                (turn == mine && hasNatural && sayNatural(text, mine, onStart))
+            val said = turn == mine && hasNatural && sayNatural(text, mine, onStart)
             if (!said && turn == mine && windows) MpvEngine.lend { main(onStart); saySapi(text, mine) }
             finish(mine)
         }.apply { isDaemon = true }.start()

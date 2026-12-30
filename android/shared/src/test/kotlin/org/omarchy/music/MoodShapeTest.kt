@@ -44,7 +44,7 @@ class MoodShapeTest {
         // (8.4.3, the owner's: their sad songs are calm, slow ones; until then a plainly sad song was Sad alone)
         val j = MoodRules.judge(slowSad, "", mapOf("sad" to 1.0, "heartbreak" to 0.8), lyrics = mapOf("Sad" to 0.95))
         assertEquals(listOf("Sad", "Calm"), j.moods.map { it.first })
-        assertTrue((j.scores["Sad"] ?: 0.0) >= MoodRules.ONLY_SAD)
+        assertTrue((j.scores["Sad"] ?: 0.0) >= 0.7)
     }
 
     @Test fun theSoundSaysHappyOrSadNotTheWords() {

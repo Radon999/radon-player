@@ -13,18 +13,6 @@ class SetRulesTest {
     private fun song(title: String, artist: String = "Artist $title") = Track(id = title, source = "file", title = title, artist = artist)
     private fun titles(l: List<Track>?) = l?.joinToString(" ") { it.title }
 
-    // ---- the mood arc ----
-    private val moods = mapOf("a" to "Calm", "b" to "Hype", "c" to "Sad", "d" to "Happy", "e" to "Party", "f" to "Chill")
-    private fun arc(vararg t: String) = titles(SetRules.arc(t.map { song(it) }) { moods[it.title] })
-
-    @Test fun fromACalmFirstSongTheSetBuildsUp() = assertEquals("a c f d e b", arc("a", "b", "c", "d", "e", "f"))
-    @Test fun fromALoudFirstSongItEasesDown() = assertEquals("b e d f c a", arc("b", "a", "c", "d", "e", "f"))
-    @Test fun aSongWithNoMoodGoesInTheMiddle() = assertEquals("a c x d b", arc("a", "b", "x", "c", "d"))
-    @Test fun withFewMoodsKnownTheOrderIsLeft() {
-        assertEquals("a x y b z", arc("a", "x", "y", "b", "z"))
-        assertEquals("b a", arc("b", "a"))
-    }
-
     // ---- (8.4) the energy arc: one energy score per song, songs that build as the peak, a soft landing ----
     private val energy = mapOf("a" to 2, "b" to 9, "c" to 3, "d" to 5, "e" to 7, "f" to 4, "g" to 8)
     private fun arcE(builds: Set<String> = emptySet(), vararg t: String) =

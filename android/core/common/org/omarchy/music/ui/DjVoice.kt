@@ -25,8 +25,7 @@ import org.omarchy.music.Prefs
 /** The natural voice's download, while it runs ("Getting the voice… 40%"). */
 private var naturalStatus by mutableStateOf<String?>(null)
 
-/** The DJ's voice settings, on the DJ screen: on the PC the natural voice (Kokoro: fetched once when you ask, then
- *  a choice of voices), and on both an ElevenLabs voice with your own API key. */
+/** The DJ's voice settings, on the DJ screen: the natural voice, fetched once when you ask, and how loud it is. */
 @Composable
 fun DjVoiceLines(ui: Ui) {
     var open by remember { mutableStateOf(false) }

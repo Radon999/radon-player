@@ -31,9 +31,6 @@ object SpokenNumbers {
     /** The numbers in text as words: "5" → "five", "Maroon 5" → "Maroon five" (numbers of up to two digits). */
     fun words(text: String): String = Regex("\\b\\d{1,2}\\b").replace(text) { m -> word(m.value.toInt()) ?: m.value }
 
-    /** text as said, with its numbers as digits, and as words: each different one once. */
-    fun variants(text: String): List<String> = listOf(text, digits(text), words(text)).distinct()
-
     /** Whether two names are the same once their numbers are written alike (and case, spaces and marks set aside). */
     fun same(a: String, b: String): Boolean = key(a) == key(b)
 

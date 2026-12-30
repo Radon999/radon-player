@@ -147,7 +147,6 @@ object Music {
     var visPreset by mutableStateOf("bars")    // the Visualizer tab's look
     var autoplay by mutableStateOf(true)       // ∞: when the queue runs out, songs like the last one play on
     var wrappedStyle by mutableStateOf("classic")   // Wrapped's look
-    var artistSort by mutableStateOf("album")   // an artist's page: their songs by album (unless you pick another: kept), most played, least, title, newest
     var skipOrder by mutableStateOf("most")    // how Skips was sorted before 9.0.5 (most, least, heard): what its Sort starts as
     var skipPeriod by mutableStateOf("all")    // …and over which time: week, month, year, all
     var bitPerfect by mutableStateOf(false)    // the DAC gets each song as it is: no EQ, no song volume, no speed
@@ -229,7 +228,6 @@ object Music {
         org.omarchy.music.ui.Themes.source = { Prefs.text(org.omarchy.music.ui.Themes.PREF, org.omarchy.music.ui.Themes.STANDARD) }
         org.omarchy.music.ui.Themes.mine = { org.omarchy.music.ui.MyThemes.styles() }   // themes you made (6.0)
         loadDownloadQuality()
-        artistSort = Prefs.text("artist_sort", "album").takeIf { it in setOf("album", "most", "least", "title", "added") } ?: "album"
         MusicTools.init()
         QualityCheck.init(ctx)
         eqProcessor.crossfeed = Prefs.on(Prefs.CROSSFEED)
@@ -322,7 +320,6 @@ object Music {
     fun genres(): List<Pair<String, List<Track>>> = YourMusic.genres()
     fun folderOf(t: Track): String = YourMusic.folderOf(t)
     fun folderSongs(): List<Pair<String, List<Track>>> = YourMusic.folderSongs()
-    fun songsBy(name: String): List<Track> = YourMusic.songsBy(name)
     fun artistSongs(name: String): List<Track> = YourMusic.artistSongs(name)
 
     var artistsVersion by mutableStateOf(0)   // bumps when an artist's picture or bio comes in
@@ -396,10 +393,6 @@ object Music {
 
     /** What the DJ plays from, as [Dj.From] keeps it: (name, songs), or null if it's gone. */
     fun djSource(f: Dj.From?): Pair<String, List<Track>>? = DjDirector.djSource(f)
-    fun djFromName(f: Dj.From?): String = DjDirector.djFromName(f)
-
-    /** What the DJ always plays from: every song of yours, in one group (see [librarySongs]). */
-    val DJ_LIBRARY get() = DjDirector.DJ_LIBRARY
 
     /** Every song in your library, for the DJ: your own files, your downloads and the songs you saved, and every song
      *  in your playlists (streams too), each once. */
@@ -440,8 +433,6 @@ object Music {
     fun djAskBox(ask: String) = DjDirector.djAskBox(ask)
 
     // ---- importing an .m3u8 playlist ----
-    // Reading an .m3u8, finding its songs and making the playlist are PlaylistImport's own: these hand on.
-    fun importM3u(uri: String): Triple<String, List<Track>, List<Missed>> = PlaylistImport.importM3u(uri)
 
     /** What an import didn't find, into the playlist id (see ImportReportDialog). */
     data class ImportReport(val id: String, val name: String, val missed: List<Missed>)
@@ -459,7 +450,6 @@ object Music {
     fun removeFolder(path: String) = YourFolders.remove(path)
     fun fileHere(t: Track): Boolean = YourFolders.fileHere(t)
     fun fileGone(): Boolean = YourFolders.fileGone()
-    fun hereCopy(t: Track): Track? = YourFolders.hereCopy(t)
     internal fun standIn(t: Track, autoplay: Boolean) = YourFolders.standIn(t, autoplay)
     fun filesMoved(moved: Map<String, String>) = YourFolders.filesMoved(moved)
 
@@ -596,7 +586,6 @@ object Music {
     // Copies of a song (a download you have already, your copy put away for it) and Duplicates are Copies' own.
     fun copiesOf(t: Track): List<Track> = Copies.copiesOf(t)
     fun autoSaveOk(t: Track): Boolean = Copies.autoSaveOk(t)
-    fun replaceCopies(old: List<Track>, new: Track, what: String) = Copies.replaceCopies(old, new, what)
     fun queueTrash(job: TrashJob) = Copies.queueTrash(job)
     fun trashed(job: TrashJob, ok: Boolean) = Copies.trashed(job, ok)
     fun retarget(oldIds: List<String>, new: Track) = Copies.retarget(oldIds, new)
@@ -710,13 +699,11 @@ object Music {
     fun sourceReady(key: String, src: Source?, err: Throwable?) = MusicServices.ready(key, src, err)
     fun tidalLoggedIn(redirect: String) = MusicServices.tidalLoggedIn(redirect)
     fun tidalDisconnect() = MusicServices.tidalDisconnect()
-    fun syncLibrary() = MusicServices.syncLibrary()
 
     // ---- what counts as played ----
 
     // ---- the queue ----
     fun current(): Track? = PlaybackCore.current()
-    fun isRadio() = PlaybackCore.isRadio()
 
     // What the screens show as playing: the phone's, or the desktop's while it's the remote.
     fun shownQueue() = if (Remote.active) Remote.status.queue else queue
@@ -815,9 +802,6 @@ object Music {
     }.getOrDefault(false)
     fun aboutToReload(): Boolean = PlaybackCore.aboutToReload()
 
-    /** The next of your other queues with songs still to play (the last one used first), or null. */
-    fun nextQueue(): SavedQueue? = PlaybackCore.nextQueue()
-
     fun previous() = PlaybackCore.previous()
 
     /** A song ran out and the next one is on its way: to the notification (and Android) it's still
@@ -871,7 +855,6 @@ object Music {
     // What the equalizer plays, each output's settings and the switch between outputs are EqControl's own: these
     // hand on. The settings (eq) and what the screens read (the output now, a song's own EQ in effect) stay here.
     fun setEq(f: (EqSettings) -> EqSettings) = EqControl.set(f)
-    fun songEqNow(t: Track? = current()): OutputEq? = EqControl.songEqNow(t)
     var songEqActive by mutableStateOf(false)   // the playing song's own EQ is in effect (Now playing's C EQ, red)
         internal set
     internal val songEqsReady get() = ::songEqs.isInitialized

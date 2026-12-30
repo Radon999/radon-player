@@ -116,19 +116,6 @@ object MoodSetRules {
         }
     }
 
-    /** Read the room: the last songs played (energy, skipped), newest last. Two skipped in a row, both calm (4 or
-     *  less): "lift"; both loud (7 or more): "ease"; else null. */
-    fun readRoom(recent: List<Pair<Int, Boolean>>): String? {
-        if (recent.size < 2) return null
-        val (a, b) = recent.takeLast(2)
-        if (!a.second || !b.second) return null
-        return when {
-            a.first <= 4 && b.first <= 4 -> "lift"
-            a.first >= 7 && b.first >= 7 -> "ease"
-            else -> null
-        }
-    }
-
     /** (8.4.12, the owner's: every mood counts, not only the main one) One mood several songs running share (each song
      *  with all its moods, newest last): the mood and how many, when three or more; the longest run wins. */
     fun runAny(moods: List<List<String>>): Pair<String, Int>? {

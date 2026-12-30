@@ -522,8 +522,8 @@ object DjDirector {
     }
 
     // ---- its voice ----
-    /** The DJ talks (Settings in the DJ: Voice): it says its line, the song waiting until it's done. With your
-     *  ElevenLabs key through ElevenLabs; else on the PC Kokoro (once fetched) or Windows' voice, on the phone Android's. */
+    /** The DJ talks (Settings in the DJ: Voice): it says its line, the song waiting until it's done. In the natural
+     *  voice once it's fetched; else Windows' own on the PC, Android's on the phone. */
     val djVoice get() = Prefs.text("dj_voice") != "off"
     fun chooseDjVoice(on: Boolean) { Prefs.setText("dj_voice", if (on) "on" else "off"); if (!on) djHush() }
     var djTalking by mutableStateOf(false)
@@ -605,8 +605,7 @@ object DjDirector {
         djDuck(false)
     }
 
-    // ---- (8.4, the owner's) reading the room, and asking you ----
-    private val room = ArrayList<Pair<Int, Boolean>>()   // the DJ's last songs: (energy 1–10, skipped)
+    // ---- (8.4, the owner's) asking you ----
     private var askedAt = 0.0
 
     /** Answer the DJ by voice: after a question, a beep and a few seconds of listening (on unless you turn it off). */
@@ -615,19 +614,6 @@ object DjDirector {
     /** The microphone kept ready for answers (the phone: a quiet notification) while the DJ plays with Answer by voice on;
      *  off otherwise. Best called while the app is on screen (Android only lets it start then). */
     fun djMicSync() { runCatching { Voice.keepListening((dj.on && djVoice && djAnswer) || WakeWord.on) } }
-
-    /** A song of the DJ's played out or skipped. Two skipped in a row, both calm (or both loud): the DJ changes course
-     *  and says so, at most every ten minutes. */
-    private fun roomNote(t: Track, skipped: Boolean) {
-        if (!dj.on || t.dj <= 0 || !Dj.moodSetsOn) return
-        room += runCatching { Moods.energy(t) }.getOrDefault(EnergySceneRules.UNKNOWN) to skipped
-        while (room.size > 6) room.removeAt(0)
-        if (!skipped) return
-        // (8.4.40, the owner's: "make it to where the DJ doesn't skip sets automatically if I skip a few songs in them.
-        // It doesn't mean I'm not in the mood for the set, just not the specific songs") skips never change the set: it
-        // plays on; only you change it (skip set, Switch it up, asking). (Skips still count for the songs: songs you skip
-        // early come up less.)
-    }
 
     /** The same mood three songs running or more (sad, calm, or loud ones): the DJ asks if you'd like a change, at most
      *  every half hour. */
@@ -902,8 +888,7 @@ object DjDirector {
             if (index >= queue.size - 2 || (t.dj > 0 && queue.lastOrNull()?.dj == t.dj)) djMore()
         }
         override fun queueRanOut() { djWaiting = true; djMore() }
-        override fun songEnded() { current()?.let { roomNote(it, false) }; djKeepGoing() }
-        override fun skipped(t: Track) = roomNote(t, true)
+        override fun songEnded() = djKeepGoing()
         override fun loopRemark(t: Track, kind: String, run: Int, total: Int) {
             if (dj.on) djSay(Spoken.humanize(Dj.loopLine(kind, t, run, total), filler = 0.0))
         }

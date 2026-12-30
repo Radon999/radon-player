@@ -38,8 +38,6 @@ class MusicFolderRulesTest {
     }
 
     @Test fun whatItSays() {
-        assertEquals("Found 1 moved song and linked them in your playlists", MusicFolderRules.movedText(1))
-        assertEquals("Found 3 moved songs and linked them in your playlists", MusicFolderRules.movedText(3))
         assertEquals("Matched 2 songs from your backup to your music here", MusicFolderRules.matchedText(2))
         assertEquals("Genres added to 1 download", MusicFolderRules.genresText(1))
     }

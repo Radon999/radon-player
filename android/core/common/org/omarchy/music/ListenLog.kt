@@ -206,9 +206,6 @@ object ListenLog {
         }
     }
 
-    /** (blocking) The entries from start to end (seconds). */
-    fun between(start: Long, end: Long): List<Entry> = all().filter { it.t in start until end }
-
     /** (blocking) When the diary begins (seconds), or 0 when it's empty. */
     fun since(): Long = all().firstOrNull()?.t ?: 0L
 }

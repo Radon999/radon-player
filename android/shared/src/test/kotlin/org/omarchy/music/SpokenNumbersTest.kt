@@ -25,6 +25,5 @@ class SpokenNumbersTest {
         assertTrue(SpokenNumbers.same("Twenty One Pilots", "twenty-one pilots"))
         assertTrue(SpokenNumbers.same("21 Pilots", "Twenty One Pilots"))
         assertTrue(SpokenNumbers.same("maroon five", "Maroon 5"))
-        assertEquals(listOf("5", "five"), SpokenNumbers.variants("5"))
     }
 }

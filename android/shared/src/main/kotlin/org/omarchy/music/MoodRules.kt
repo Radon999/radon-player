@@ -330,8 +330,6 @@ object MoodRules {
     /** (8.4.1) A song's own Last.fm tags say a mood when its mood words add up to this (a tag used by 15% of its
      *  taggers, say): enough to back a mood up, not to add one ([TAG_SURE]). */
     const val TAG_SAYS = 0.15
-    /** (8.4) A song this sad was Sad alone, until 8.4.3 (now Sad goes with Calm, Groovy, Dreamy and Romantic). */
-    const val ONLY_SAD = 0.7
 
     // ---- The sound check: moods the sound plainly says otherwise of (a loud, fast song only Calm; a soft, slow one Energetic) ----
     /** The calm-sounding moods and the lively one: a song that's plainly loud and lively isn't only calm, and the other

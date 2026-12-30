@@ -35,14 +35,6 @@ class TrackKeyTest {
         }
     }
 
-    @Test fun aSetOfSongsKnowsThemUnderEitherName() {
-        val set = KeySet.of(listOf(t("One", "A & B")))
-        assertTrue(set.has(t("One", "A & B")))
-        assertTrue("as Last.fm names it", set.has(t("One", "A")))
-        assertFalse(set.has(t("Two", "A & B")))
-        assertTrue(KeySet(listOf(statsKey("Four", "K.Flay"))).has(t("Four", "KFlay")))
-    }
-
     @Test fun aPlayedSongIsKeptWithBothKeys() {
         val k = TrackKey.of("Four", "K.Flay")
         assertEquals(listOf(k.song, k.stats), SetRules.recentKeys(k.entry()))

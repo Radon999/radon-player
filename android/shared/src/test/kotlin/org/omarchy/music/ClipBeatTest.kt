@@ -6,7 +6,6 @@ import org.junit.Test
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.exp
-import kotlin.math.pow
 import kotlin.math.sign
 import kotlin.math.sin
 

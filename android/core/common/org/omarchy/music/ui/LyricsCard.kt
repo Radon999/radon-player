@@ -89,11 +89,9 @@ fun lyricsCard(lines: List<String>, t: Track, asked: MyCard? = LyricsCards.of(Ly
     val coverLook = Music.look == Looks.NOW_PLAYING || nowPlaying
     // The cover's own bright colour (as the Now playing look makes its accent) when the look in use isn't the Now playing one
     val coverAccent = if (Music.look == Looks.NOW_PLAYING) LOOK_ACCENT else cover.accent
-    // The Now playing look's Lyrics screen is in the cover's colours, its words white: the card is too
-    val plain = false
     val grad = C.gradient
-    val top = if (plain) Rgb.rgb(0, 0, 0) else if (coverLook) coverTop else (grad?.firstOrNull() ?: C.bg).toArgb()
-    val bottom = if (plain) Rgb.rgb(0, 0, 0) else if (coverLook) coverBottom else (grad?.lastOrNull() ?: C.bg).toArgb()
+    val top = if (coverLook) coverTop else (grad?.firstOrNull() ?: C.bg).toArgb()
+    val bottom = if (coverLook) coverBottom else (grad?.lastOrNull() ?: C.bg).toArgb()
     // With the Now playing look on, the app's screen is already in the cover's colours (its scene's backdrop): the card
     // takes that very background, corner to corner as the screen has it, so it is as vivid as what you see in the app.
     val screen = grad?.takeIf { it.size > 1 && (Music.look == Looks.NOW_PLAYING || !coverLook) }
@@ -121,7 +119,6 @@ fun lyricsCard(lines: List<String>, t: Track, asked: MyCard? = LyricsCards.of(Ly
     val cardTop = pad + 132f + 56f; val cardBottom = h - 130f
     val cardLeft = 48f; val cardRight = w - 48f
     val panel = when {
-        plain -> androidx.compose.ui.graphics.Color.White.copy(alpha = 0.07f)
         coverLook -> androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.25f)
         C.isLight -> C.light.copy(alpha = 0.94f)
         else -> C.light.copy(alpha = 0.6f)
@@ -136,8 +133,8 @@ fun lyricsCard(lines: List<String>, t: Track, asked: MyCard? = LyricsCards.of(Ly
         left = pad + 132f + 32f
     }
     fun white(alpha: Int) = Rgb.argb(alpha, 255, 255, 255)
-    val words = if (plain) ink(coverAccent, 255) else if (coverLook) white(255) else ink(C.fg, 255)        // the lyrics: the look's text colour
-    val titleInk = if (plain) ink(coverAccent, 255) else if (coverLook) white(255) else ink(C.accent, 255) // the song's name: its accent
+    val words = if (coverLook) white(255) else ink(C.fg, 255)        // the lyrics: the look's text colour
+    val titleInk = if (coverLook) white(255) else ink(C.accent, 255) // the song's name: its accent
     val soft = if (coverLook) white(190) else ink(C.muted, 230)
     val th = pt.block(t.title, 44f, true, titleInk, left, pad + 18f, w - left - pad, maxLines = 4)
     pt.block(cardArtist(t), 36f, false, soft, left, pad + 26f + th, w - left - pad, maxLines = 4)
@@ -157,7 +154,7 @@ fun lyricsCard(lines: List<String>, t: Track, asked: MyCard? = LyricsCards.of(Ly
     pt.block(body, size, false, words, cardLeft + 48f, y, inner, spacing = cardGap(size))
     }
     // Under the website: the scene or preset this look is (the app's own look is what this card shows)
-    val brandInk = if (plain) ink(coverAccent, 200) else if (coverLook) white(140) else ink(C.accent, 200)
+    val brandInk = if (coverLook) white(140) else ink(C.accent, 200)
     val made = MyPresets.shareLabel()
     pt.text(org.omarchy.music.ShareLink.BRAND, 30f, true, brandInk, pad, h - (if (made != null) 88f else 72f), w - 2 * pad)
     if (made != null) pt.text(made, 24f, false, brandInk, pad, h - 48f, w - 2 * pad)

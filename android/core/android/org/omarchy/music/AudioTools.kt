@@ -22,8 +22,6 @@ object AudioTools {
     fun canRunNow(): Boolean = runCatching {
         (Music.ctx.getSystemService(android.content.Context.BATTERY_SERVICE) as android.os.BatteryManager).isCharging
     }.getOrDefault(false)
-    const val WHEN = ". The phone checks only while it's charging, so it never costs battery"
-
     /** When a song's file last changed (null: it's gone), for checking it again when it changes. */
     fun modified(path: String): Long? = if (path.startsWith("content:")) runCatching {
         Music.ctx.contentResolver.query(android.net.Uri.parse(path), arrayOf(android.provider.MediaStore.MediaColumns.DATE_MODIFIED), null, null, null)

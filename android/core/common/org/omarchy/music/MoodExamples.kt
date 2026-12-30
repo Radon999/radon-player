@@ -130,7 +130,7 @@ object MoodExamples {
 
     /** Mark songs' moods wrong: each gets the moods you ticked for it (song id to its moods) and is kept as an example
      *  of what it had and what it should be. A song left as it was (nothing changed) isn't marked. */
-    fun markWrong(should: List<Pair<Track, List<String>>>, forGood: Boolean) {
+    fun markWrong(should: List<Pair<Track, List<String>>>) {
         val now = System.currentTimeMillis()
         val changed = should.mapNotNull { (t, moods) ->
             val had = runCatching { Moods.all(t) }.getOrDefault(emptyList())
@@ -141,7 +141,7 @@ object MoodExamples {
         Prefs.setText(MoodExampleRules.PREF, MoodExampleRules.add(Prefs.text(MoodExampleRules.PREF),
             changed.map { (t, had, now2) -> MoodExampleRules.of(t, had, false, now2, now) }))
         // The songs given the same moods are set together (one save, one learning pass each)
-        changed.groupBy { it.third }.forEach { (moods, songs) -> Moods.pick(songs.map { it.first }, moods, forGood) }
+        changed.groupBy { it.third }.forEach { (moods, songs) -> Moods.pick(songs.map { it.first }, moods) }
         Moods.looksRightAll(changed.map { it.first })
         changed()
     }
@@ -270,10 +270,6 @@ object MoodExamples {
 
     // ---- for Claude ----
 
-    /** Your examples with what the app measured of each song (its sound, its words' reading, its tags; never where the
-     *  file is), as JSON: what the scan is tuned from. */
-    fun forClaude(): String = JsonObject(claudeParts()).toString()
-
     private fun claudeParts(): Map<String, kotlinx.serialization.json.JsonElement> {
         val index = runCatching { Music.songIndex() }.getOrDefault(emptyMap())
         // (all of yours not in the app's own file yet: ones moved by hand too, until they really are in it)
@@ -327,11 +323,11 @@ object MoodExamples {
         return MoodExampleFileRules.said(new, file)
     }
 
-    /** The file [forClaude] is saved to (on the PC: %APPDATA%\Radon Player\mood-examples.json). */
+    /** The file the examples are saved to (on the PC: %APPDATA%\Radon Player\mood-examples.json). */
     val file: File get() = File(Music.ctx.filesDir, "mood-examples.json")
 
-    /** (blocking) Saves [forClaude] to [file], with every example you and the base app have (9.1.8: the file is a backup too,
-     *  see [restore]); returns only [forClaude]'s text, to copy. */
+    /** (blocking) Saves the examples to [file], with every example you and the base app have (9.1.8: the file is a backup too,
+     *  see [restore]); returns the text to copy: only what the scan is taught by. */
     fun saveForClaude(): String {
         val parts = claudeParts()
         runCatching { writeAtomic(file, JsonObject(parts + MoodExampleFileRules.parts(held(true))).toString()) }
