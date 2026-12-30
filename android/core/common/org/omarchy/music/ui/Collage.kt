@@ -1,5 +1,6 @@
 package org.omarchy.music.ui
 
+import org.omarchy.music.MostPlayed as MP
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -43,14 +44,17 @@ object Collage {
             Item(l.track.title, l.track.artist, n, artModel(t, 600), "repeat") }
     }
 
+    /** The stats list it is made from: the one open (Albums' and Artists' own are every play's). */
+    private fun view(kind: String) = if (kind.endsWith("-all")) "top" else MP.viewing
+
     fun items(kind: String): List<Item> = when (kind.removeSuffix("-all")) {
         "repeats" -> repeats()
         "songs" -> org.omarchy.music.MostPlayed.viewed(period(kind)).map { Item(it.title, it.artist, it.plays, artModel(it, 600)) }
-        "albums" -> Music.topAlbums(period(kind)).map { Item(it.title, it.artist, it.plays, artModel(it.tracks.first(), 600)) }
+        "albums" -> MP.albumsFor(view(kind), period(kind)).map { Item(it.title, it.artist, it.plays, artModel(it.tracks.first(), 600)) }
         "eps" -> Music.topAlbums(period(kind)).filter { Music.releaseKind(it.title, it.tracks, byCount = false) == "ep" }.map { Item(it.title, it.artist, it.plays, artModel(it.tracks.first(), 600)) }
         "singles" -> Music.topAlbums(period(kind)).filter { al -> Music.releaseKind(al.title, al.tracks, byCount = false) == "single" }
             .map { Item(it.title, it.artist, it.plays, artModel(it.tracks.first(), 600)) }
-        else -> Music.topArtists(period(kind)).map { Item(it.name, "", it.plays, artistArt(it.name, it.thumb)) }
+        else -> MP.artistsFor(view(kind), period(kind)).map { Item(it.name, "", it.plays, artistArt(it.name, it.thumb)) }
     }
 
     /** (blocking) The collage of the first n×n items. */
@@ -201,12 +205,12 @@ fun CardSheet(ui: Ui, kind: String) {
         Music.bg({
             var lead: String? = null
             val rows = when (kind) {
-                "time", "time_artists" -> Stats.time[Music.topPeriod]?.let { t -> lead = fmtHours(t.secs); t.artists.take(15).map { (n, v) -> Card.Row(n, "", fmtHours(v), artistArt(n, "")) } }.orEmpty()
-                "time_songs", "time_albums" -> Stats.time[Music.topPeriod]?.let { t -> lead = fmtHours(t.secs)
-                    timeItemsOf(kind.removePrefix("time_"), t).take(15).map { Card.Row(it.title, it.artist, fmtHours(it.secs), artModel(it.tracks.first(), 600)) } }.orEmpty()
+                "time", "time_artists" -> MP.timeFor(MP.viewing, Music.topPeriod)?.let { t -> lead = fmtHours(t.secs); t.artists.take(15).map { (n, v) -> Card.Row(n, "", fmtHours(v), artistArt(n, "")) } }.orEmpty()
+                "time_songs", "time_albums" -> MP.timeFor(MP.viewing, Music.topPeriod)?.let { t -> lead = fmtHours(t.secs)
+                    timeItemsOf(kind.removePrefix("time_"), t, MP.viewing).take(15).map { Card.Row(it.title, it.artist, fmtHours(it.secs), artModel(it.tracks.first(), 600)) } }.orEmpty()
                 "songs" -> org.omarchy.music.MostPlayed.viewed(Music.topPeriod).take(15).map { Card.Row(it.title, it.artist, "%,d".format(it.plays), artModel(it, 600)) }
-                "albums" -> Music.topAlbums(Music.topPeriod).take(15).map { Card.Row(it.title, it.artist, "%,d".format(it.plays), artModel(it.tracks.first(), 600)) }
-                else -> Music.topArtists(Music.topPeriod).take(15).map { Card.Row(it.name, "", "%,d".format(it.plays), artistArt(it.name, it.thumb)) }
+                "albums" -> MP.albumsFor(MP.viewing, Music.topPeriod).take(15).map { Card.Row(it.title, it.artist, "%,d".format(it.plays), artModel(it.tracks.first(), 600)) }
+                else -> MP.artistsFor(MP.viewing, Music.topPeriod).take(15).map { Card.Row(it.name, "", "%,d".format(it.plays), artistArt(it.name, it.thumb)) }
             }
             if (rows.isEmpty()) null else Card.draw(title, period, rows, lead)
         }) { b, err -> bmp = b; status = if (b != null) "Share it to a story or a chat, or save it" else err?.message?.take(100) ?: "Nothing played in this time yet" }

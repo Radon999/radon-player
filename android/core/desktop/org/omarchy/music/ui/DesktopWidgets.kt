@@ -625,7 +625,7 @@ private fun SongMenu(menu: Pair<Track?, List<Track>>?, place: RowPlace, picks: W
 @Composable
 private fun ColumnScope.SongList(songs: List<Track>, kind: String, lead: (Int) -> String = { "" }, end: (Int) -> String = { "" }, queueAt: ((Int) -> Int)? = null,
                                  art: @Composable (Track) -> Any? = { songArt(it) }, move: ((Int, Int) -> Unit)? = null,
-                                 header: (androidx.compose.foundation.lazy.LazyListScope.() -> Unit)? = null, play: (Int) -> Unit) {
+                                 header: (androidx.compose.foundation.lazy.LazyListScope.() -> Unit)? = null, scrollTo: Int = -1, play: (Int) -> Unit) {
     val picks = remember(kind) { WPicks() }
     var menu by remember { mutableStateOf<Pair<Track?, List<Track>>?>(null) }
     var menuAt by remember { mutableStateOf(-1) }
@@ -638,6 +638,13 @@ private fun ColumnScope.SongList(songs: List<Track>, kind: String, lead: (Int) -
         WPill("Clear") { picks.at.clear() }
     }
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    // (Queue History opened: to the song that's on, the last ones played just above it; hidden, back to the top)
+    val scrolledTo = remember { intArrayOf(scrollTo) }
+    LaunchedEffect(scrollTo >= 0) {
+        if ((scrolledTo[0] >= 0) == (scrollTo >= 0)) return@LaunchedEffect
+        scrolledTo[0] = scrollTo
+        if (scrollTo >= 0) listState.scrollToItem(scrollTo, -(listState.layoutInfo.viewportSize.height * 6 / 10)) else listState.scrollToItem(0)
+    }
     // (a song dragged by its ≡ near the top or the foot: the list scrolls under it)
     val dragScroll = rememberDragScroll(listState)
     Box(Modifier.weight(1f)) {
@@ -810,9 +817,39 @@ private fun ColumnScope.NowAndQueue() {
     WHeader("Up next")
     if (upNext.isEmpty()) Text("Nothing queued after this song", style = wSub)
     val songs = remember(upNext) { upNext.map { it.value } }
+    var history by remember { mutableStateOf(false) }
+    val played = org.omarchy.music.QueueHistory.before
     SongList(songs, "queue", queueAt = { upNext[it].index },
         move = { from, to -> val a = upNext.getOrNull(from)?.index; val b = upNext.getOrNull(to)?.index; if (a != null && b != null) Music.moveInQueue(a, b) },
-        header = { yourQueues() }) { Music.playIndex(upNext[it].index) }
+        header = { historyButton(played.size, history) { history = !history }; yourQueues(); if (history) historyRows(played) { history = false } },
+        scrollTo = if (!history) -1 else (if (Music.queues.isEmpty()) 0 else if (Prefs.on(W_QUEUES_OPEN)) Music.queues.size + 2 else 1) + queueHistoryLines(played.size, true)) {
+        Music.playIndex(upNext[it].index) }
+}
+
+/** (9.2.4) Queue History, above Your queues, as Now playing's queue has it: a click shows the songs already played above the
+ *  ones to come, and another hides them. */
+private fun androidx.compose.foundation.lazy.LazyListScope.historyButton(n: Int, open: Boolean, flip: () -> Unit) {
+    item("hist") {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable(onClick = flip).padding(vertical = 4.dp, horizontal = 2.dp)) {
+            Text("Queue History · $n  " + if (open) "▾" else "▸", style = T.body.copy(color = W, fontSize = 13.sp, fontWeight = FontWeight.Bold), maxLines = 1)
+            Text(queueHistorySub(n, open), style = wSub.copy(fontSize = 12.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+private fun androidx.compose.foundation.lazy.LazyListScope.historyRows(played: List<org.omarchy.music.QueueHistoryRules.Played>, hide: () -> Unit) {
+    if (played.isNotEmpty()) item("histhead") { Text("Already played: click one to go back to it", style = wSub.copy(fontSize = 12.sp), modifier = Modifier.padding(vertical = 4.dp, horizontal = 2.dp)) }
+    items(played.size, key = { "h$it-" + played[it].at + played[it].track.id }) { i ->
+        val p = played[i]
+        WRow(songArt(p.track), p.track.title, p.track.artist, end = playedWhen(p.at)) { org.omarchy.music.QueueHistory.goBack(p) }
+    }
+    item("histnow") {
+        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp, horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Playing now · ${Music.current()?.title ?: "nothing"}", style = T.body.copy(color = W, fontSize = 13.sp, fontWeight = FontWeight.Bold), maxLines = 1,
+                overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            WPill("Hide history") { hide() }
+        }
+    }
 }
 
 /** The widget's Your queues open (its dropdown), or folded to its line: the widget's own, kept. */

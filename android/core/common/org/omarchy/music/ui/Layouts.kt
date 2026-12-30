@@ -51,7 +51,7 @@ import org.omarchy.music.Track
 
 /** The pages that can be a list, a grid or a compact grid (and searched on their own). */
 private val LAID_OUT = setOf("all", "recent", "favorites", "unfavorited", "top", "skips", "playlists", "smartlists", "moodlists", "playlist", "pinned",
-    "library", "albums", "eps", "singles", "soundtracks", "artists", "genres", "moods", "folders", "unreleased", "downloads", "flac24", "flac32", "type-flac", "type-mp3", "type-m4a", "type-wav", "type-ogg", "type-other", "artist-page", "album-page", "songs-page", "repeat", "repeats", "neglected", "newreleases", "followed", "strays", "allplays", "later", "theirs")
+    "library", "albums", "eps", "singles", "soundtracks", "artists", "genres", "moods", "folders", "unreleased", "downloads", "flac24", "flac32", "type-flac", "type-mp3", "type-m4a", "type-wav", "type-ogg", "type-other", "artist-page", "album-page", "songs-page", "repeat", "repeats", "neglected", "newreleases", "followed", "strays", "allplays", "radonplays", "later", "theirs")
 
 /** (9.0.5) The other pages that list something: no layout to pick, but a search of their own, like every list's. */
 private val SEARCHED = setOf("discovery", "milestones", "taste", "dupes", "twice", "notcopy", "moodqueue", "versionqueue", "lyricsqueue", "cutqueue", "colourqueue", "savedshares")

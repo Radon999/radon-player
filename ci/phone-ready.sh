@@ -30,8 +30,13 @@ round() {   # on or off
   now "swiped away while paused"; key play; sleep 8; now "…then Play on the headphones"; key pause; sleep 3
 }
 round off; app; round on; app 15
-key play; sleep 5; key pause; sleep 3; adb shell input keyevent KEYCODE_HOME; sleep 2
-P=$(adb shell pidof $PKG | tr -d '\r'); adb shell kill -9 $P; sleep 1; say "closed by the system (it was $P, now: $(adb shell pidof $PKG | tr -d '\r'))"; key play; sleep 25; now "…then Play on the headphones"
+closed() {   # what it's after, and how long after Android closed it the button is pressed
+  key play; sleep 5; key pause; sleep 3; adb shell input keyevent KEYCODE_HOME; sleep 2
+  P=$(adb shell pidof $PKG | tr -d '\r'); adb shell kill -9 $P; sleep $2; say "closed by the system, $1, $2 seconds ago (it was $P, now: $(adb shell pidof $PKG | tr -d '\r'))"
+  key play; sleep 25; now "…then Play on the headphones"; }
+closed "the switch turned on in this very run" 20
+adb shell am force-stop $PKG; sleep 2; app 25; closed "the app opened since the switch was turned on" 1
+closed "again" 20
 adb shell input keyevent KEYCODE_WAKEUP; adb shell cmd statusbar expand-notifications; sleep 3; adb exec-out screencap -p > "$T/g.png"; convert "$T/g.png" -quality 88 "$g/ready.jpg"; adb shell cmd statusbar collapse
 ask "ready off 600" >/dev/null
 adb logcat -d | grep -E "AndroidRuntime|not allowed|ForegroundServiceStart" | tail -20 | cut -c1-240 | tee -a "$O"; true

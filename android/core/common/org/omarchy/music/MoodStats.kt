@@ -37,7 +37,7 @@ object MoodStats {
         }
     }
 
-    private fun build(plays: List<Stats.Song>): List<Row> {
+    internal fun build(plays: List<Stats.Song>): List<Row> {
         val byKey = HashMap<Pair<String, String>, Track>()
         val byLoose = HashMap<Pair<String, String>, Track>()
         val byApart = HashMap<Pair<String, String>, Track>()

@@ -880,7 +880,7 @@ object DjDirector {
         override fun talksBefore(t: Track, next: Track) = dj.on && djVoice && ((next.dj > 0 && next.dj != t.dj) || !djComments[next.id].isNullOrEmpty())
         override fun otherSongsPicked() { step("the DJ stopped: other songs were picked"); offByYou(true); dj = dj.copy(on = false); djMicSync() }
         override fun backOnIfDropped(): Boolean {
-            if (dj.on || Remote.active || Prefs.text(OFF_BY_YOU) != "no" || (current()?.dj ?: 0) <= 0) return false
+            if (dj.on || Remote.active || Prefs.text(OFF_BY_YOU) != "no" || !DjRewindRules.djsQueue(queue.map { it.dj }, index)) return false
             step("the DJ was off without being stopped: back on, its queue goes on")
             dj = dj.copy(on = true); djMicSync()
             return true

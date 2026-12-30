@@ -426,7 +426,7 @@ private fun sectionsBuilt(): List<Triple<String, String, List<Entry>>> = listOf(
         Entry("Repeats", Ico.REPEAT_ONE, "music", "repeats"), Entry("Unplayed and neglected", Ico.CLOCK, "music", "neglected"),
         Entry("Plays not in your music", Ico.COPY, "music", "strays"), Entry("All plays", Ico.CHART, "music", "allplays"),
         Entry("Milestones", Ico.SPARKLE, "music", "milestones"), Entry("Taste", Ico.HEART, "music", "taste"),
-        Entry("Wrapped", Ico.SPARKLE, "wrapped"))),
+        Entry("Wrapped", Ico.SPARKLE, "wrapped"), Entry("Radon Player History", Ico.CLOCK, "music", "radonplays"))),
     Triple("utilities", "Utilities", listOf(Entry("Visualizer", Ico.VIS, "visualizer"),
         // New releases beside whose releases it looks for; your folders and unreleased songs (moved here from Music)
         Entry("New releases", Ico.SPARKLE, "music", "newreleases"), Entry("Followed artists", Ico.PERSON, "music", "followed"),

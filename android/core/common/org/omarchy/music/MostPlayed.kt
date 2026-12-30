@@ -208,8 +208,13 @@ object MostPlayed {
         "strays" -> strays(period).let { s -> othersMade?.takeIf { it.first === s }?.second ?: s.map { it.track }.also { othersMade = s to it } }
         "allplays" -> (shown(period) to strays(period)).let { (a, b) -> allMade?.takeIf { it.first === a && it.second === b }?.third
             ?: everything(period).also { allMade = Triple(a, b, it) } }
+        RadonPlays.VIEW -> RadonPlays.of(period).songs   // (9.2.4) only what this app counted itself
         else -> shown(period)
     }
+    /** The albums, artists and listening time of the list that's open: every play's, or this app's own ([RadonPlays]). */
+    fun albumsFor(view: String, period: String): List<TopAlbum> = if (view == RadonPlays.VIEW) RadonPlays.of(period).albums else albums(period)
+    fun artistsFor(view: String, period: String): List<TopArtist> = if (view == RadonPlays.VIEW) RadonPlays.of(period).artists else artists(period)
+    fun timeFor(view: String, period: String): Stats.Time? = if (view == RadonPlays.VIEW) RadonPlays.made?.time?.get(period) else Stats.time[period]
     /** Most played, Plays not in your music and All plays each keep their own tab (Songs, Albums…) and period: what
      *  is picked in one doesn't change the others. Called as one of them opens; Most played's is the one kept between
      *  runs of the app. */

@@ -104,6 +104,10 @@ internal val VIS_LOOK: Color get() = if (whiteText) Color.White else readableOn(
 private val LIFT: androidx.compose.ui.graphics.Shadow? get() = if (whiteText) null
     else androidx.compose.ui.graphics.Shadow(C.bg.copy(alpha = 0.9f), blurRadius = 10f)
 private val SOFT: Color get() = if (whiteText) Color.White.copy(alpha = 0.62f) else readable(C.muted, 2.6f)
+// (the same for the queue's rows kept in files of their own)
+internal val npWhite: Color get() = WHITE
+internal val npSoft: Color get() = SOFT
+internal val npLift: androidx.compose.ui.graphics.Shadow? get() = LIFT
 
 /** Contrast between two colours (1 to 21, as the web's guidelines measure it; 4.5 and up reads well). */
 internal fun contrast(a: Color, b: Color): Float {
@@ -823,8 +827,14 @@ private fun QueuePane(ui: Ui, n: Now) {
         // (↑ Top and ↓ Back come with the list: every list has them)
         // (a song dragged by its ≡ near the top or the foot: the queue scrolls under it)
         val dragScroll = rememberDragScroll(list)
+        // (9.2.4) Queue History: the songs already played, above the ones to come (the phone as the PC's remote: not sent across)
+        val played = if (n.remote) emptyList() else org.omarchy.music.QueueHistory.before
+        val others = if (n.remote) 0 else Music.queues.size
+        QueueHistoryScroll(list, 1 + (if (others == 0) 0 else if (org.omarchy.music.Prefs.on(QUEUES_OPEN)) others + 2 else 1) + (if (!n.remote && djQueueOn()) 1 else 0) +
+            (if (Music.queueUndoLabel.isNotEmpty()) 1 else 0) + queueHistoryLines(played.size, t != null) - 1)
         androidx.compose.runtime.CompositionLocalProvider(LocalDragScroll provides dragScroll) {
         LazyColumn(Modifier.weight(1f).fillMaxWidth().dragScrollArea(dragScroll), state = list) {
+            if (!n.remote) queueHistoryButton(played.size)
             // First, above the songs: there are far fewer queues than songs, and switching shouldn't need a scroll to the very
             // bottom (they had been after the last song). A dropdown: folded to its one line until you open it (kept)
             val queuesOpen = org.omarchy.music.Prefs.on(QUEUES_OPEN)
@@ -875,6 +885,7 @@ private fun QueuePane(ui: Ui, n: Now) {
             if (!n.remote && djQueueOn()) item("dj") { DjQueueNote(WHITE, SOFT, WHITE) }
             // Undo (the PC's queue too, from the phone that's its remote: as Up next & queues had it)
             if (Music.queueUndoLabel.isNotEmpty() || n.remote) item("undo") { QueueUndo() }
+            if (!n.remote) queueHistoryRows(played, t, ui)
             if (queued.isNotEmpty()) {
                 item("qh") { QHead("Queue", null, "Clear") { ui.confirm = "Clear the songs you queued?" to { Music.clearQueued() } } }
                 itemsIndexed(queued, key = { _, j -> "q$j-${q[j].id}" }) { _, j -> QueueSong(q[j], j, ui, n.remote) }

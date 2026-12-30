@@ -35,7 +35,7 @@ object PlayButtons {
             return
         }
         // (8.4.35) where you were, for Next then Previous
-        nextAt = System.currentTimeMillis(); fromId = Music.current()?.id; fromAt = Music.position
+        nextAt = System.currentTimeMillis(); fromId = Music.current()?.id; fromIndex = Music.index; fromAt = Music.position
         Music.next()
     }
 
@@ -51,6 +51,7 @@ object PlayButtons {
 
     private var nextAt = 0L
     private var fromId: String? = null
+    private var fromIndex = 0
     private var fromAt = 0.0
 
     /** Previous from the phone's headphones, the car or the lock screen (not the app's own buttons, nor the PC's media
@@ -59,7 +60,9 @@ object PlayButtons {
      *  DJ listens, as after "Hey DJ". Otherwise Previous as always. */
     fun previous() {
         val since = if (nextAt == 0L) -1L else System.currentTimeMillis() - nextAt
-        val back = fromId?.let { id -> Music.queue.indexOfFirst { it.id == id } } ?: -1
+        // (9.2.4: the place you were at. A song in the queue twice, asked for again hours later, had its first place taken,
+        // and the DJ went through all it had played since once more)
+        val back = QueueUndoRules.indexIn(Music.queue.map { it.id }, fromIndex, fromId) ?: -1
         if (PlayButtonRules.buttonsWake(WakeWord.on) && PlayButtonRules.previousWakes(Remote.active, since, Music.current() != null) && back >= 0) {
             nextAt = 0L
             PlaybackCore.step("hands-free: Next then Previous")

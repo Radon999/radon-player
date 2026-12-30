@@ -106,7 +106,7 @@ object Remembered {
     }
 
     /** Written now, not in the background (a backup is being made of it). */
-    fun saveNow() { later?.cancel(); later = null; if (!Music.restoring) writeAtomic(file, JSON.encodeToString(State.serializer(), snapshot())) }
+    fun saveNow() { later?.cancel(); later = null; if (!Music.restoring) { val n = ++asked; synchronized(writing) { writeAtomic(file, JSON.encodeToString(State.serializer(), snapshot())); written = n } } }
 
     /** Written in the background: what it holds is taken now, on the main thread. Not while a backup goes back in.
      *  One change is written at once, as ever. Changes that follow each other closely (skipping through songs fast: each
@@ -125,7 +125,18 @@ object Remembered {
     private const val SAVE_GAP_MS = 400L
     private var savedAt = 0L
     private var later: kotlinx.coroutines.Job? = null
-    private fun write() { val st = snapshot(); Music.bg({ writeAtomic(file, JSON.encodeToString(State.serializer(), st)) }) }
+    /** (9.2.4) One at a time, the newest last (two at once wrote the same file, and the older could be the one left), and
+     *  one that couldn't be written said in Problems: the app would open again on a queue from hours ago. */
+    private fun write() {
+        val st = snapshot(); val n = ++asked
+        Music.bg({ synchronized(writing) { if (n > written) { writeAtomic(file, JSON.encodeToString(State.serializer(), st)); written = n } } }) { _, err ->
+            if (err != null && !unsaidOnce) { unsaidOnce = true; Crashes.note("The queue and settings couldn't be saved: ${err.message?.take(160)}") }
+        }
+    }
+    private val writing = Any()
+    private var asked = 0L
+    private var written = 0L
+    private var unsaidOnce = false
 
     private fun snapshot(): State = with(Music) {
         val q = PlaybackCore.saved()   // the queue's part
