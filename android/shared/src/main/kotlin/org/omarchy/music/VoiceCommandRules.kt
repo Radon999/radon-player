@@ -78,7 +78,12 @@ object VoiceCommandRules {
     private fun name(s: String) = s.trim().replace(Regex("^(?:some|the|a|an) "), "").replace(Regex(" (?:songs|music|tracks)$"), "").trim()
 
     /** What "more" is asked with: "play more …", "I want to hear some more …", "add more …", or nothing before it. */
-    private const val MORE = "(?:(?:play|put on|give me|i want|i'd like|let me hear|can i get|can i hear|hear|throw on|play me|add|queue|queue up) )?(?:some |a little |a bit |a lot |even )?"
+    private const val MORE_VERB = "(?:(?:play|put on|give me|i want|i'd like|let me hear|can i get|can i hear|hear|listen to|throw on|play me|add|queue|queue up) )?"
+    private const val MORE = "$MORE_VERB(?:some |a little |a bit |even )?"
+    /** (9.2.4, the owner's: "play a lot of Owl City… or play a lot more of Owl City… it would queue up 10 songs") */
+    private const val LOTS = "(?:a lot|a whole lot|alot|lots|a bunch|a whole bunch|a ton|tons|loads)"
+    /** How many songs "a lot of" an artist is (a set is up to six). */
+    const val LOT = 10
     /** "… next", "… to the queue": where more of something goes anyway. */
     private val MORE_TAIL = Regex(" (?:(?:up )?next(?: up)?|after this(?: song| one)?|(?:to|in|on|into) (?:the |my )?queue|(?:to|at) the end(?: of the queue)?)$")
 
@@ -92,6 +97,16 @@ object VoiceCommandRules {
         if (!by && Regex("^(?:than|and|more|or)\\b").containsMatchIn(x)) return Cmd("ask", a = "more $said", b = "title")
         rules("play $said")?.takeIf { it.kind in LISTS }?.let { return it }
         return Cmd("ask", a = x, b = if (by) "more_by" else "more")
+    }
+    /** (9.2.4) "A lot of <what>", "a lot more of <what>": [LOT] songs of it; a list of yours as without it. b: "lot", or
+     *  "lot_by" for "a lot by …", as a song of yours may be called "A Lot". */
+    private fun lot(said: String, b: String): Cmd? {
+        val x = said.replace(Regex("^(?:some|a|an) "), "").replace(Regex(" (?:songs?|music|tracks|stuff)$"), "").trim()
+        if (x.isEmpty() || Regex("$THIS|that|those|these|the same|songs?|music|tracks|stuff").matches(x)) return null
+        if (Regex("^(?:(?:songs?|music|stuff|tracks|something) )?like\\b").containsMatchIn(x)) return rules("play more $x")
+        if (Regex("them|him|her|this artist|this band").matches(x)) return Cmd("this_artist")
+        rules("play $said")?.takeIf { it.kind in LISTS && !(it.kind == "set" && it.a.startsWith("mood:")) }?.let { return it }
+        return Cmd("ask", a = x, b = b, n = LOT)
     }
     private val LISTS = setOf("set", "favorites", "playlist", "play_later", "this_album", "this_artist", "surprise")
 
@@ -237,6 +252,8 @@ object VoiceCommandRules {
         r("(?:play|put on|give me|i want|hear|let me hear) (?:some |a |any |another |one more |a few |other |some other )?(?:songs?|music|tracks?|stuff|something|something else|anything) (?:by|from) (.+)", "ask_by") { m -> Cmd("ask", a = "songs by " + name(g(m, 1))) },
         // (9.2.4, the owner's: "play more Owl City… it said it couldn't find") more of an artist: "more" isn't part of the
         // name, and "more", "more songs" aren't a song's title. Before the song by an artist, which they'd be taken as
+        r("$MORE_VERB$LOTS (?:more(?: of| by| from)?|of) (?:(?:songs|music|tracks|stuff|hits) (?:by |from |of )?)?(.+)", "ask_lot") { m -> lot(g(m, 1), "lot") },
+        r("$MORE_VERB$LOTS by (.+)", "ask_lot") { m -> lot(g(m, 1), "lot_by") },
         r("${MORE}more (?:(?:songs|music|tracks|stuff|hits) )?(?:by|from|of) (.+)", "ask_more") { m -> more(g(m, 1), by = true) },
         r("play (?:the song )?(.+?) by (.+)", "play_song") { m -> Cmd("play_song", g(m, 1), g(m, 2)) },
         r("${MORE}more (.+)", "ask_more") { m -> more(g(m, 1), by = false) },
@@ -280,7 +297,7 @@ object VoiceCommandRules {
         val t = clean(said)
         if (t.isEmpty()) return Cmd("unknown")
         // (9.2.4) "add more songs by Owl City next": more of an artist, not a song called "more songs"
-        if (Regex("\\bmore\\b").containsMatchIn(t)) rules(t.replace(MORE_TAIL, ""))?.takeIf { it.kind == "ask" && it.b.startsWith("more") }?.let { return it }
+        moreOrLot(t)?.let { return it }
         DjCommandRules.addNext(t)?.let { if (!Regex("\\b(?:to the end|at the end|last|later|to the back)\\b").containsMatchIn(t)) return Cmd("add_next", it.title, it.artist) }
         // (8.4.34) "give me a happy set with the DJ": the DJ named at the end ("stop the DJ" is kept whole)
         val bare = t.replace(Regex(" (?:with|in|on|for|from|through|using) (?:the )?(?:dj|d j|deejay|radon)$| (?:dj|deejay|radon)$"), "").trim()
@@ -304,6 +321,14 @@ object VoiceCommandRules {
         }
         return Cmd("unknown", a = t)
     }
+
+    private fun moreOrLot(t: String): Cmd? {
+        if (!Regex("\\b(?:more|$LOTS)\\b").containsMatchIn(t)) return null
+        return rules(t.replace(MORE_TAIL, ""))?.takeIf { it.kind == "ask" && (it.b.startsWith("more") || it.b.startsWith("lot")) }
+    }
+
+    /** (9.2.4) What's asked for when it's "a lot of" something ("a lot of Owl City": Owl City), typed or as an answer; or null. */
+    fun lotOf(text: String): String? = moreOrLot(clean(text))?.takeIf { it.b.startsWith("lot") }?.a
 
     private fun rules(t: String): Cmd? {
         for (rule in RULES) {
@@ -344,6 +369,7 @@ object VoiceCommandRules {
     /** What's inside "switch it up to …": a mood, one of the DJ's sets, or anything else as a request. */
     private fun setNamed(said: String): Cmd? {
         var x = said.trim()
+        moreOrLot(x)?.takeIf { it.b == "lot" }?.let { return it }
         repeat(4) {
             x = x.replace(Regex("^(?:a |an |some |something |more |a bit more |a little more |kind of |sort of |like |something like |something more |the |some more |a few |few |more of a |that's |that is |songs that are |music that's |stuff that's |songs that make me feel |feeling |mood |vibe |type of |kind of )"), "")
             x = x.replace(Regex("(?: set| sets| songs| song| music| vibes?| mix| one| stuff| kind of thing| type of thing| tracks| mood| please| instead| for a while| for now| next| again| mode| energy| feeling| feels)$"), "")
@@ -446,6 +472,7 @@ object VoiceCommandRules {
         note("With just an album's name: if several artists have an album by that name, the DJ names them and you say which, as for songs.")
         cmd("The rest of this song's album", "play this album", "play the whole album")
         cmd("An artist", "play <artist>", "play more <artist>", "play songs by <artist>", "more songs by <artist>", "play another song by <artist>")
+        cmd("A lot of an artist ($LOT songs)", "play a lot of <artist>", "play a lot more of <artist>", "play a lot of songs by <artist>")
         cmd("More by this song's artist", "more from this artist", "play more by them")
         cmd("Songs like this one", "song radio", "songs like this", "similar songs")
         cmd("A playlist of yours", "play my <name> playlist", "shuffle my <name> playlist")
@@ -535,6 +562,7 @@ object VoiceCommandRules {
         Entry("ALBUMS, ARTISTS, PLAYLISTS", "An album", listOf("album"), listOf("album", "artist", "album", "artist", "album", "artist", "album", "artist")),
         Entry("ALBUMS, ARTISTS, PLAYLISTS", "The rest of this song's album", listOf("this_album")),
         Entry("ALBUMS, ARTISTS, PLAYLISTS", "Songs by an artist", listOf("ask_by"), listOf("artist")),
+        Entry("ALBUMS, ARTISTS, PLAYLISTS", "A lot of an artist: $LOT songs (or of a genre, a mood, a vibe)", listOf("ask_lot"), listOf("artist")),
         Entry("ALBUMS, ARTISTS, PLAYLISTS", "More of an artist (or of a genre, a mood, a vibe)", listOf("ask_more"), listOf("artist")),
         Entry("ALBUMS, ARTISTS, PLAYLISTS", "More by this song's artist", listOf("this_artist")),
         Entry("ALBUMS, ARTISTS, PLAYLISTS", "Songs like this one (a song radio)", listOf("radio")),

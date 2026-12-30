@@ -16,10 +16,10 @@ class VoiceMoreTest {
     private val newWas = Dj.withNew
     private var had = emptyList<Track>()
 
-    private fun ready() {
+    private fun ready(size: Int = 8) {
         Harness.ctx
         engine
-        val own = Harness.files("vmore", 8).map { it.copy(artist = band) }
+        val own = Harness.files("vmore$size", size).map { it.copy(artist = band) }
         val more = Harness.files("vmoresong", 1).map { it.copy(title = "More", artist = "Ostrel Vane") }
         val rest = Harness.files("vrest", 6)
         Harness.ui {
@@ -58,6 +58,50 @@ class VoiceMoreTest {
         for (s in listOf("play $band", "play more $band", "play some more $band", "more $band", "play more by $band", "play more songs by $band",
             "play more from $band", "play another song by $band", "play another $band song", "add more $band"))
             assertTrue("“$s” added only theirs", say(s).all { it.artist == band })
+    }
+
+    /** "A lot of" them is ten songs, "play" and "more" the small set; with fewer than ten of theirs, all of them. */
+    @Test fun aLotOfAnArtistIsTenSongs() {
+        ready(14)
+        for (s in listOf("play a lot of $band", "play a lot more of $band", "play a lot more songs by $band")) {
+            val got = say(s)
+            assertTrue("“$s” added only theirs", got.all { it.artist == band })
+            assertEquals("“$s”", 10, got.map { it.id }.distinct().size)
+        }
+        assertTrue("the small set stays small", say("play more $band").size in 1..Dj.SET)
+        back(); ready(7)
+        assertEquals("all seven of theirs", 7, say("play a lot of $band").size)
+    }
+
+    /** (9.2.4, the owner's: "once I finished with Owl City and it got back to the DJ set, it repeated the line") Play now:
+     *  the songs asked for go in the middle of the DJ's set; back in it, its line isn't said again, and the next set's is. */
+    @Test fun aSetsLineIsSaidOnce() {
+        ready(14)
+        val sets = Harness.files("vsets", 6).mapIndexed { i, t -> t.copy(dj = if (i < 4) 1 else 2) }
+        Harness.ui {
+            Prefs.setText(DjCommandRules.BEHAVIOR_KEY, "now")
+            Music.playFrom(sets, 0, radio = false)
+            DjDirector.dj = Dj.State(on = true, sets = mapOf("1" to Dj.Info("ask", "The first set's line."), "2" to Dj.Info("ask", "The second set's line.")))
+        }
+        fun on(n: Int) = Harness.until("set $n shown") { DjDirector.dj.shown == n.toString() }
+        fun next() { val was = Music.current()?.id; Harness.ui { Music.next() }; Harness.until("the next song") { Music.current()?.id != was && engine.loads.lastOrNull()?.id == Music.current()?.id } }
+        next(); on(1)
+        val before = DjDirector.introduced
+        Harness.ui { VoiceCommands.heard("play a lot of $band") }
+        Harness.until("their songs playing at once") { Music.current()?.artist == band }
+        on(3)
+        assertEquals("the set asked for is introduced", before + 1, DjDirector.introduced)
+        assertEquals(10, Music.queue.count { it.dj == 3 })
+        while (Music.current()?.dj == 3) next()
+        assertEquals("back in the first set, where it was", "file-vsets-3", Music.current()?.id)
+        on(1)
+        assertEquals("its line isn't said again", before + 1, DjDirector.introduced)
+        assertEquals(setOf("1", "3"), DjDirector.dj.said)
+        while (Music.current()?.dj == 1) next()
+        on(2)
+        assertEquals("the next set's line is said", before + 2, DjDirector.introduced)
+        assertTrue("2" in DjDirector.dj.said)
+        Harness.ui { Prefs.setText(DjCommandRules.BEHAVIOR_KEY, "") }
     }
 
     @Test fun aSongCalledMoreIsStillThatSong() {

@@ -104,10 +104,14 @@ object VoiceCommands {
         }
     }
 
+    /** What was heard and what was answered, kept on this device. (9.2.4: in Settings › Details too: the steps are only
+     *  kept while a song is changing, so what was misheard couldn't be read anywhere.) */
+    private fun noted(what: String) { PlaybackCore.step(what); SoundLog.note(what) }
+
     private fun run1(said: String) {
         val c = VoiceCommandRules.parse(said)
-        // (8.4.35) what was heard and how it was taken, in the steps (Settings › Problems), to see what it misheard
-        PlaybackCore.step("hands-free heard \"${said.take(80)}\": ${c.kind}" + (if (c.a.isNotBlank()) " ${c.a.take(40)}" else "") + (if (c.b.isNotBlank()) " / ${c.b.take(40)}" else ""))
+        // (8.4.35) what was heard and how it was taken, in the steps and in Settings › Details ("Sound lately"), to see what it misheard
+        noted("hands-free heard \"${said.take(80)}\": ${c.kind}" + (if (c.a.isNotBlank()) " ${c.a.take(40)}" else "") + (if (c.b.isNotBlank()) " / ${c.b.take(40)}" else ""))
         Music.scope.launch { run(c) }
     }
 
@@ -128,8 +132,8 @@ object VoiceCommands {
         // (8.4.36, the owner's: "It should always give an answer after a command, so I know that the command worked and
         // that it got the correct song") said in the DJ's voice; when it can't be (the voice off, or not ready), a "done"
         // sound and the words on screen; either way noted in Settings › Problems
-        if (DjDirector.voiceSay(text)) PlaybackCore.step("hands-free answer: \"${text.take(80)}\"")
-        else { PlaybackCore.step("hands-free answer (the voice can't say it: a sound): \"${text.take(80)}\""); Voice.confirm(); Music.toast(text) }
+        if (DjDirector.voiceSay(text)) noted("hands-free answer: \"${text.take(80)}\"")
+        else { noted("hands-free answer (the voice can't say it: a sound): \"${text.take(80)}\""); Voice.confirm(); Music.toast(text) }
     }
     private fun reply(key: String, t: Track, name: String = "", n: Int = 0) =
         reply(key, t.title, WholeArtists.lead(t.artist), name, n)
@@ -303,6 +307,9 @@ object VoiceCommands {
                 // (9.2.4) more of an artist (a genre, a vibe), unless a song of yours is called just that
                 "more" -> byTitle("more ${c.a}", "play", orAsk = true, instead = c.a)
                 "more_by" -> byTitle("more", "play", orAsk = true, instead = c.a, by = c.a)
+                // (9.2.4) a lot of them: ten songs
+                "lot" -> byTitle("a lot of ${c.a}", "play", orAsk = true, instead = c.a, n = c.n)
+                "lot_by" -> byTitle("a lot", "play", orAsk = true, instead = c.a, by = c.a, n = c.n)
                 else -> set(null, c.a)
             }
             "surprise" -> set(null, null, "surprise")
@@ -358,19 +365,20 @@ object VoiceCommands {
     private fun andList(xs: List<String>) = if (xs.size <= 1) xs.joinToString() else xs.dropLast(1).joinToString(", ") + " and " + xs.last()
 
     /** A set (kind), or what was asked (ask), or one of the DJ's choosing. In the DJ: its next set, after this song. Elsewhere:
-     *  added after this song (none of the last 300 songs played), the queue kept. */
-    private fun set(kind: String?, ask: String?, key: String? = null) {
+     *  added after this song (none of the last 300 songs played), the queue kept. n: that many songs of what was asked. */
+    private fun set(kind: String?, ask: String?, key: String? = null, n: Int = 0) {
         val name = setName(kind, ask)
         if (inDj) {
             whenFree {
-                DjDirector.djSetAfter(kind, ask) { res ->
+                DjDirector.djSetAfter(kind, ask, n = n) { res ->
                     if (res == null) reply("not_found", name = name)
                     else reply(key ?: if (ask != null) "ask_dj" else "set_dj", name = name)
                 }
             }
             return
         }
-        bg({ if (ask != null) Dj.ask(ask) else Dj.build(kind = kind) }) { b ->
+        val not = listOfNotNull(Music.current()) + PlaybackCore.queue.drop(PlaybackCore.index + 1).filter { it.queued }
+        bg({ if (ask != null) Dj.ask(ask, n, not) else Dj.build(kind = kind) }) { b ->
             if (b == null || b.songs.isEmpty()) { reply("not_found", name = name); return@bg }
             Dj.usedOutside(b)
             addSet(b.songs, name)
@@ -430,11 +438,11 @@ object VoiceCommands {
      *  with orAsk ("play Radiohead", "play indie rock"), the words are asked of the DJ as a set; else not found. A name
      *  that's one of your artists' is taken as the artist (orAsk). (9.2.4) instead: what's asked of the DJ when no
      *  song is called exactly title ("more Owl City": Owl City); by: only that artist's songs are looked at. */
-    private fun byTitle(title: String, how: String, orAsk: Boolean, instead: String? = null, by: String? = null) {
+    private fun byTitle(title: String, how: String, orAsk: Boolean, instead: String? = null, by: String? = null, n: Int = 0) {
         bg({ songsTitled(title, orAsk, near = instead == null, by = by) }) { found ->
             val songs = found.orEmpty()
             when {
-                songs.isEmpty() -> if (orAsk) set(null, instead ?: title) else reply("not_found", name = title)
+                songs.isEmpty() -> if (orAsk) set(null, instead ?: title, n = n) else reply("not_found", name = title)
                 songs.size == 1 -> place(songs[0], how)
                 else -> {
                     val names = songs.map { WholeArtists.lead(it.artist) }
