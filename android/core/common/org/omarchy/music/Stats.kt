@@ -225,7 +225,7 @@ object Stats {
         val sig = inputs()
         val fm = LastFm.connected
         val scrobbles = if (fm) lastFmPlays(kept) else emptyList()
-        val here = if (fm) emptyList() else Music.plays.items.values.map { it.track to it.plays }
+        val here = if (fm) emptyList() else Music.plays.all().filter { it.plays > 0 }.map { it.track to it.plays }
         // (the plays here with their times, for the periods and the listening times: without Last.fm they are the only
         // record of what you played in this app, and they were left out of both)
         val hereEntries = if (fm) emptyList() else Music.plays.items.values.toList()
@@ -281,7 +281,7 @@ object Stats {
         val counted = HashMap<Triple<String, String, String>, Int>()
         for (p in plays) counted.merge(Triple(p.title, p.artist, p.album), 1, Int::plus)
         for (r in AppleHistory.rows) if (r.t <= 0) counted.merge(Triple(r.title, r.artist, r.album), r.count, Int::plus)
-        if (!fm) for (e in Music.plays.items.values) counted.merge(Triple(e.track.title, e.track.artist, e.track.album), e.plays, Int::plus)
+        if (!fm) for (e in Music.plays.all()) if (e.plays > 0) counted.merge(Triple(e.track.title, e.track.artist, e.track.album), e.plays, Int::plus)
         return counted
     }
 

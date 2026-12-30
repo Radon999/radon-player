@@ -258,7 +258,9 @@ class SongStats(private val file: File) {
      *  Songs heard to the end are counted as ever; an import's skips are its own. */
     @Volatile var skipsFrom: Long = 0
 
-    private fun fresh(e: SkipEntry): SkipEntry {
+    private fun fresh(e0: SkipEntry): SkipEntry {
+        // (9.2.5) songs heard out by their times: the count without them was added again at some syncs ([PlayCountRules])
+        val e = PlayCountRules.trusted(e0.full, e0.full_at, 300).let { f -> if (f.count == e0.full) e0 else e0.copy(full = f.count) }
         if (skipsFrom <= 0 || (e.skips == 0 && e.skips_at.isEmpty())) return e
         val at = e.skips_at.filter { it >= skipsFrom }
         return e.copy(skips = at.size, skips_at = at, last_skip = at.maxOrNull()?.toDouble() ?: 0.0)

@@ -146,4 +146,29 @@ class HistoryPagesTest {
             }
         } finally { Harness.ui { Music.local.files = had; Music.musicVersion++; MostPlayed.enter("top") } }
     }
+
+    /** (9.2.5, the owner's: 200 plays of a song played 25 times, 32 of one never played) The counts put right as the app does it. */
+    @Test fun countsThatSyncsDoubledArePutRight() {
+        Harness.ctx
+        fun t(id: String, title: String, album: String = "First Lanterns", secs: Double = 200.0) = Track(id, "tidal", title, "Brindlewood Choir", album = album, duration = secs)
+        val at = (1L..25L).map { 1_700_000_000 + it * 9000 }
+        fun heard(from: Long, title: String, secs: Double, album: String = "First Lanterns") = ListenLog.Entry(from, secs, title, "Brindlewood Choir", album)
+        val p = Plays(Harness.ctx)
+        p.items.clear()
+        p.items["a"] = PlayEntry(203, 9.0, t("a", "Lantern One"), at)
+        p.items["b"] = PlayEntry(32, 8.0, t("b", "Lantern Two"))
+        // two songs of one name, one of them without its times: the diary's go to the one on that album
+        p.items["c"] = PlayEntry(3, 7.0, t("c", "Clouds", "First Lanterns", 200.0), listOf(1_700_000_100, 1_700_009_100, 1_700_018_100))
+        p.items["d"] = PlayEntry(16, 6.0, t("d", "Clouds", "Low Tide", 300.0))
+        assertTrue(p.doubtful())
+        val diary = listOf(heard(1_700_500_000, "Clouds", 290.0, "Low Tide"), heard(1_700_600_000, "Clouds", 20.0, "Low Tide"))
+        assertEquals(203 + 32 + 16 - 25 - 1, p.tidy(diary))
+        assertEquals(mapOf("a" to 25, "b" to 0, "c" to 3, "d" to 1), p.items.mapValues { it.value.plays })
+        assertFalse(p.doubtful()); assertEquals("again: nothing", 0, p.tidy(diary))
+        assertEquals("a song never played isn't in the lists", listOf("a", "c", "d"), p.top().map { it.id })
+        // a copy taking another's place keeps the time of every play
+        p.merge(setOf("a"), t("e", "Lantern One"))
+        assertEquals(25 to at, p.items.getValue("e").let { it.plays to it.at })
+        p.retire()
+    }
 }

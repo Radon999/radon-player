@@ -4,8 +4,10 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
-## 9.2.5: Updates that download in the background (Android, Windows and Linux)
+## 9.2.5: Updates that download in the background, and play counts put right (Android, Windows and Linux)
 
+- **Play counts that syncs had doubled are put right:** Radon Player History showed far more plays than there were (one play could become 2, 4, 8, 16, then 32). A sync could add plays the two devices already shared once more, after a backup was put back, a sync was undone, or the last sync wasn't noted. Every play has its own date and time, and the count now goes by those, so the same play can't count twice, however often you sync. The wrong counts are put right by themselves soon after the update, from those times and your listening history in the app. These are also the counts your stats use without Last.fm. Counts from Last.fm, Spotify and Apple Music were never affected. Songs heard to the end are counted by their times too.
+- **Plays keep their dates when a song's file is replaced:** they lost them when one copy of a song took another's place.
 - **An update downloads in the background, with a bar (new):** pick **Update** in Settings and carry on with something else. On the phone a notification's bar shows how far it is, with another app in front, the screen off or Radon Player closed. On the PC the bar is in Settings, and with the window closed the tray icon says how far it is. **Cancel** stops it.
 - **It asks when it's ready:** if you're in another app when the download is done, a notification says so, and tapping it brings Android's question to install it. On the PC a note by the clock says so, and **Install** is in Settings and in the tray icon's menu: the app is no longer closed while you're in another program.
 - **A dropped connection doesn't end it:** the download waits for the internet and goes on from where it was, where before it failed and started over. What goes wrong is said in plain words.
