@@ -368,6 +368,7 @@ fun MusicTab(ui: Ui) {
                                 }
                             } else Section(when (ui.musicView) {
                                 "recent" -> "RECENTLY PLAYED · THE LAST ${tracks.size} SONG${if (tracks.size != 1) "S" else ""}"
+                                org.omarchy.music.RadonPlays.VIEW -> "RADON PLAYER HISTORY"
                                 "favorites" -> "${tracks.size} FAVORITES"
                                 "unfavorited" -> "${tracks.size} SONGS NOT FAVORITED"
                                 "later" -> "LISTEN LATER · ${tracks.size} SONG${if (tracks.size != 1) "S" else ""}" +
