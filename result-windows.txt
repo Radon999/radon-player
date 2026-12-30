@@ -1,9 +1,16 @@
-commit 66db66d71c70d42511e8e11d85bd4d563ff3ab5f · run 52840461034 · Wed Dec 30 22:08:52 UTC 2026
+commit d7ba4c90340a51d2b4a521a62dea812b9d9e32b5 · run 52850402647 · Wed Dec 30 22:45:52 UTC 2026
 PC TESTS ON WINDOWS: 95 suites, tests 373, failed 0
-THE DJ'S VOICE ON WINDOWS: POCKET VOICE: first line 2.1 s of speech in 2.2 s (with loading the voice); then 4.5 s of speech in 1.6 s (2.9x real time)
+THE DJ'S VOICE ON WINDOWS: POCKET VOICE: first line 2.3 s of speech in 1.8 s (with loading the voice); then 4.9 s of speech in 1.4 s (3.6x real time)
 WINDOWS INSTALLER: Radon Player-9.2.5.msi, 107M
 WINDOWS ICON: taken from Radon Player.exe (windows-icon.png)
 --- errors
+e: The daemon has terminated unexpectedly on startup attempt #1 with error code: 0. The daemon process output:
+    1. Kotlin compile daemon is ready
+
+> Task :ui-common:assembleDesktopMainResources
+> Task :ui-common:desktopProcessResources
+> Task :desktop:assembleMainResources
+> Task :desktop:writeBuildInfo
 --- the end of the log
 
 org.omarchy.music.YourMusicTest > theTabASongIsIn STARTED
@@ -28,5 +35,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 15m 23s
+BUILD SUCCESSFUL in 12m 43s
 22 actionable tasks: 22 executed
