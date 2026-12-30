@@ -371,6 +371,10 @@ object VoiceCommands {
     /** A set (kind), or what was asked (ask), or one of the DJ's choosing. In the DJ: its next set, after this song. Elsewhere:
      *  added after this song (none of the last 300 songs played), the queue kept. n: that many songs of what was asked. */
     private fun set(kind: String?, ask: String?, key: String? = null, n: Int = 0) {
+        // (9.2.6) an artist's name heard a little wrong is put right first, so the answer says the one that plays
+        bg({ (ask ?: kind)?.let { HeardNames.right(it) } }) { r -> if (ask != null) setNow(kind, r ?: ask, key, n) else setNow(r ?: kind, null, key, n) }
+    }
+    private fun setNow(kind: String?, ask: String?, key: String?, n: Int) {
         val name = setName(kind, ask)
         if (inDj) {
             whenFree {

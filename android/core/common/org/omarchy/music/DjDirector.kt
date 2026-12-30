@@ -702,7 +702,8 @@ object DjDirector {
 
     /** (8.4.32) What you asked for after a question, as the next set: after the song that's on (and any you queued),
      *  not in place of it. */
-    private fun djAskNext(text: String) = djSetAfter(null, text, handsFree = true) { res ->
+    private fun djAskNext(text0: String) = bg({ HeardNames.right(text0) }) { r, _ -> djAskHeard(r ?: text0) }
+    private fun djAskHeard(text: String) = djSetAfter(null, text, handsFree = true) { res ->
         djSay(Spoken.humanize(if (res == null) Dj.askNothing(text.trim()) else if (VoiceCommands.playNow) Dj.askNow() else Dj.askQueued(), filler = 0.0))
     }
 

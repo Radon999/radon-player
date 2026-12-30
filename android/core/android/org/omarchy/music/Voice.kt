@@ -398,6 +398,7 @@ object Voice {
     fun answer(done: (String?) -> Unit) {
         // (8.4.33) hands-free's microphone let go while this listens
         WakeWord.hold(true)
+        HeardNames.prepare()
         // (8.4.33, the owner's: "it's important that the hands-free works with headphones") Bluetooth headphones (or a
         // car) with a microphone: the answer is heard through theirs, not the phone's, which may be in a pocket or across
         // the room. Android lends an app a Bluetooth microphone only over the call link, so the headphones switch to it
@@ -574,7 +575,7 @@ object Voice {
         var why = ""
         val intent: android.content.Intent = android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
             .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            .putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            .putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS, 5)
             .putExtra(android.speech.RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             // (8.4.36) done once you've stopped talking for a moment, not held to a minimum length
             .putExtra(android.speech.RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1500L)
@@ -611,7 +612,10 @@ object Voice {
             r = rec
             rec.setRecognitionListener(object : android.speech.RecognitionListener {
                 override fun onResults(b: android.os.Bundle?) {
-                    val t = b?.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
+                    // (9.2.6) its best guess, unless that names an artist who isn't yours and another of its guesses one who is
+                    val ways = b?.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION).orEmpty()
+                    val t = runCatching { ArtistHearing.pick(ways, HeardNames.known) }.getOrNull() ?: ways.firstOrNull()
+                    if (ways.size > 1) SoundLog.note("the phone heard: " + ways.take(5).joinToString(" / ") { "\"${it.take(50)}\"" })
                     if (!t.isNullOrBlank()) end(t) else again()
                 }
                 override fun onError(error: Int) {
@@ -630,6 +634,12 @@ object Voice {
                 }
                 override fun onEvent(t: Int, b: android.os.Bundle?) {}
             })
+            // (9.2.6) your artists' names, for it to listen for (Android 13 on; left out once it has given up at once, in case it's that)
+            if (android.os.Build.VERSION.SDK_INT >= 33) {
+                val names = HeardNames.known.take(NAMES).map { it.name }
+                if (quick == 0 && names.isNotEmpty()) intent.putStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_BIASING_STRINGS, ArrayList(names))
+                else intent.removeExtra(android.speech.RecognizerIntent.EXTRA_BIASING_STRINGS)
+            }
             runCatching { rec.startListening(intent) }.onFailure { again() }
         }
         /** Stopped with no words: what was half-heard if anything (it's done), else again while there's still time. */
@@ -660,6 +670,8 @@ object Voice {
     /** The phone hears answers with its own speech recognition: nothing to fetch. */
     fun prepareListening() {}
 
+    /** How many of your artists' names the listener is given. */
+    private const val NAMES = 100
     /** (8.4.36, the owner's) After the beep, this long to begin talking before it's taken that nothing was said. */
     const val WAIT_MS = 10_000L
     /** Once you've begun, at most this long (it's done as soon as you stop). */

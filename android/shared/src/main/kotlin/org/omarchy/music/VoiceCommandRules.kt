@@ -41,9 +41,9 @@ object VoiceCommandRules {
     private val NUMBERS = mapOf("one" to 1, "two" to 2, "three" to 3, "four" to 4, "five" to 5, "six" to 6, "seven" to 7,
         "eight" to 8, "nine" to 9, "ten" to 10, "fifteen" to 15, "twenty" to 20, "thirty" to 30, "forty" to 40,
         "forty five" to 45, "fifty" to 50, "sixty" to 60, "seventy" to 70, "eighty" to 80, "ninety" to 90,
-        "a hundred" to 100, "hundred" to 100, "an" to 1, "a" to 1, "half an" to 30)
+        "a hundred" to 100, "one hundred" to 100, "two hundred" to 200, "hundred" to 100, "an" to 1, "a" to 1, "half an" to 30)
     private fun num(s: String): Int? = s.trim().toIntOrNull() ?: NUMBERS[s.trim()]
-    private const val NUM = "(\\d+|one|two|three|four|five|six|seven|eight|nine|ten|fifteen|twenty|thirty|forty five|forty|fifty|sixty|seventy|eighty|ninety|a hundred|hundred|half an|an|a)"
+    private const val NUM = "(\\d+|one hundred|two hundred|one|two|three|four|five|six|seven|eight|nine|ten|fifteen|twenty|thirty|forty five|forty|fifty|sixty|seventy|eighty|ninety|a hundred|hundred|half an|an|a)"
 
     /** What was said, tidied: lower case, no punctuation, no wake word, no "please" or "can you". */
     fun clean(said: String): String {
@@ -127,9 +127,11 @@ object VoiceCommandRules {
     /** (9.2.5) "Play Owl City a lot", but not "Thanks a Lot" or "I Like You a Lot". */
     private fun lotAfter(said: String): Cmd? = if (Regex("thanks|thank you|.* (?:you|me|it|us|her|him|them)|you|me|it|us").matches(said)) null else lot(said)
 
+    /** (9.2.6, the owner's: "Can I ask it to play as many as I want?") As many as anyone has of an artist, and "every song by". */
+    const val MOST = 500
     private val DOZENS = mapOf("a dozen" to 12, "half a dozen" to 6, "two dozen" to 24)
-    /** (9.2.5) "Ten songs by <artist>": that many, 2 to 50. */
-    private fun many(n: String, said: String): Cmd? = (DOZENS[n] ?: num(n))?.takeIf { it >= 2 }?.let { lot(said, "lot", it.coerceAtMost(50)) }
+    /** (9.2.5) "Ten songs by <artist>": that many, 2 to [MOST]. */
+    private fun many(n: String, said: String): Cmd? = (DOZENS[n] ?: num(n))?.takeIf { it >= 2 }?.let { lot(said, "lot", it.coerceAtMost(MOST)) }
 
     /** (9.2.5) As it's said out loud, or written down by the listener: "a lotta", "lotsa", "a buncha", "a bunch a",
      *  "lots and lots of". ("Whole Lotta …", with no "a" before it, is a song's name.) */
@@ -312,6 +314,8 @@ object VoiceCommandRules {
         r("keep playing (.+)|keep (?:the |that )?(.+?) coming", "ask_lot") { m -> lot(g(m, 1) + g(m, 2)) },
         r("$ASK_VERB (.+?) (?:a lot|a whole lot|a bunch|a ton)", "ask_lot") { m -> lotAfter(g(m, 1)) },
         r("$MORE_VERB(?:$NUM|(a dozen|half a dozen|two dozen)) (?:more )?$THINGS (?:by|from|of) (.+)", "ask_n") { m -> many(g(m, 1) + g(m, 2), g(m, 3)) },
+        r("$MORE_VERB(?:every|every single|each) (?:song|track) (?:by|from|of) (.+)", "ask_n") { m -> lot(g(m, 1), "lot", MOST) },
+        r("$MORE_VERB(?:all|all of|all the|all of the) (?:songs|music|tracks) (?:by|from|of) (.+)", "ask_n") { m -> lot(g(m, 1), "lot", MOST) },
         r("$MORE_VERB(?:$NUM|(a dozen|half a dozen|two dozen)) more (.+?) $THINGS", "ask_n") { m -> many(g(m, 1) + g(m, 2), g(m, 3)) },
         r("${MORE}more (?:(?:songs|music|tracks|stuff|hits) )?(?:by|from|of) (.+)", "ask_more") { m -> more(g(m, 1), by = true) },
         r("play (?:the song )?(.+?) by (.+)", "play_song") { m -> Cmd("play_song", g(m, 1), g(m, 2)) },
@@ -538,7 +542,7 @@ object VoiceCommandRules {
         cmd("The rest of this song's album", "play this album", "play the whole album")
         cmd("An artist", "play <artist>", "play more <artist>", "play songs by <artist>", "more songs by <artist>", "play another song by <artist>")
         cmd("A lot of an artist ($LOT songs)", "play a lot of <artist>", "play a ton of <artist>", "play a bunch of <artist>", "play lots of <artist>", "play plenty of <artist>", "play a lot more <artist>", "play many songs by <artist>", "play as much <artist> as you can", "play an <artist> marathon", "keep playing <artist>")
-        cmd("A number of songs by an artist (2 to 50)", "play ten songs by <artist>", "play 20 songs by <artist>", "five more <artist> songs")
+        cmd("A number of songs by an artist, or all of them", "play ten songs by <artist>", "play 20 songs by <artist>", "five more <artist> songs", "play every song by <artist>", "play all songs by <artist>")
         cmd("More by this song's artist", "more from this artist", "play more by them")
         cmd("Songs like this one", "song radio", "songs like this", "similar songs")
         cmd("A playlist of yours", "play my <name> playlist", "shuffle my <name> playlist")
@@ -630,7 +634,7 @@ object VoiceCommandRules {
         Entry("ALBUMS, ARTISTS, PLAYLISTS", "The rest of this song's album", listOf("this_album")),
         Entry("ALBUMS, ARTISTS, PLAYLISTS", "Songs by an artist", listOf("ask_by"), listOf("artist")),
         Entry("ALBUMS, ARTISTS, PLAYLISTS", "A lot of an artist: $LOT songs (or of a genre, a mood, a vibe)", listOf("ask_lot"), List(4) { "artist" }),
-        Entry("ALBUMS, ARTISTS, PLAYLISTS", "A number of songs by an artist (2 to 50)", listOf("ask_n"), listOf("artist")),
+        Entry("ALBUMS, ARTISTS, PLAYLISTS", "A number of songs by an artist, or all of them", listOf("ask_n"), listOf("artist")),
         Entry("ALBUMS, ARTISTS, PLAYLISTS", "More of an artist (or of a genre, a mood, a vibe)", listOf("ask_more"), listOf("artist")),
         Entry("ALBUMS, ARTISTS, PLAYLISTS", "More by this song's artist", listOf("this_artist")),
         Entry("ALBUMS, ARTISTS, PLAYLISTS", "Songs like this one (a song radio)", listOf("radio")),
