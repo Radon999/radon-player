@@ -187,6 +187,7 @@ object BtRoute {
      *  having stirred lately, the sound output is made anew (a pause and play alone keeps the old one). */
     fun played() {
         BtMic.unstick()   // (whatever the switch: a call link left open mutes the car and the headphones alike)
+        BtMic.heard("after your Play")
         if (!IgnoreBt.on) return
         h.post {
             BtActive.fresh()
@@ -197,6 +198,16 @@ object BtRoute {
         }
     }
     private const val PLAY_ANEW_MS = 300_000L
+
+    /** (9.2.4) The outputs looked at afresh (your headphones asked for if they were pushed aside), the players asked onto the
+     *  one the music is kept on once more, and the sound started again there: after listening over Bluetooth, which can
+     *  leave them all as Android had them for the call link. */
+    fun again() {
+        BtActive.fresh()
+        check()
+        (device ?: afterCall)?.let { d -> players.keys.toList().forEach { p -> runCatching { p.setPreferredAudioDevice(d) } } }
+        runCatching { Outputs.onMoved?.invoke() }
+    }
 
     /** (9.1.10) Whether a Bluetooth device may be used: it isn't one you ignore (the car, with Android Auto the one ignored). */
     fun may(name: String?): Boolean = BtIgnoreRules.mayPlayOn(name, true, IgnoreBt.on, IgnoreBt.ignored().toSet()) { IgnoreBt.likelyCar(it) }

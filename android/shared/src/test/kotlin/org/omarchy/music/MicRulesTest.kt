@@ -22,9 +22,10 @@ class MicRulesTest {
 
     @Test fun theHeadphonesAreAskedForAndNotAWatch() {
         val may = may(setOf("Truck"))
-        assertEquals("Buds", MicRules.ask(listOf("Truck", "Watch", "Buds"), listOf("Buds"), may))
-        assertNull(MicRules.ask(listOf("Truck", "Watch"), listOf("Buds"), may))
-        assertNull(MicRules.ask(listOf("Truck"), listOf("Truck"), may))
+        fun ask(connected: List<String>, on: String) = MicRules.askOf(connected.map { listOf(it) }, listOf(on), may)
+        assertEquals(2, ask(listOf("Truck", "Watch", "Buds"), "Buds"))
+        assertEquals(-1, ask(listOf("Truck", "Watch"), "Buds"))
+        assertEquals(-1, ask(listOf("Truck"), "Truck"))
     }
 
     @Test fun onThePc() {
