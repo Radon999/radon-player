@@ -1895,13 +1895,15 @@ private fun PersonalizationBody(ui: Ui) {
             }
             // (29 Dec 2026, the owner's: effects go with any look, so they are here and not with the scenes)
             EffectsLines()
+            // (30 Dec 2026, the owner's: these are saved with a preset, so they are here; how cards and clips are made stays below)
+            ShareStyleLines()
             }
             // (8.2) Presets by time of day and the shuffle, moved here, with your playlists of presets and scenes
             SubGroup("Shuffle and custom playlists", ui) { ShufflePlaylistLines(ui) }
             SubGroup("Scenes", ui) { ScenesLines() }
             ColoursLines(ui)
             SubGroup("Now playing's visualizer", ui) { NowPlayingLookLines() }
-            SubGroup("Wrapped, lyrics cards and clips", ui) { CardStyleLines() }
+            SubGroup("Lyrics cards and clips settings", ui) { CardLines() }
             SubGroup("Widgets", ui) { WidgetLines() }
             SubGroup("Menus", ui) { SongMenuLine(); MenuEntriesLines() }
             SubGroup("Creation tools and sharing", ui) { MakerLines(ui) }
@@ -2223,9 +2225,9 @@ private fun SeeThroughLines(mode: Boolean) {
     }
 }
 
-/** Settings › Personalization › Wrapped, lyrics cards and clips: their styles, and what cards carry. */
+/** Settings › Personalization › Presets, look, theme, layout and effects: the styles of what you share, which a preset keeps. */
 @Composable
-private fun CardStyleLines() {
+private fun ShareStyleLines() {
     // Wrapped's look and the lyrics card's style, here too (they stay in Wrapped and the Lyrics card), so a preset keeps them
     Line("Wrapped style", "", false) {
         ChoicePill(Favs.sorted(Favs.WRAPPED, WS.STYLES), Music.wrappedStyle, group = { MenuGroups.wrapped(it) }, always = listOf(MenuGroups.COPIED, MenuGroups.YOURS), twice = true, kind = Favs.WRAPPED, menu = { k, l -> Favs.menu(Favs.WRAPPED, k, l) },
@@ -2244,9 +2246,15 @@ private fun CardStyleLines() {
         ChoicePill(listOf("" to "Same as the lyrics card") + Favs.sorted(Favs.CARDS, LyricsCards.menu()), clip, group = { if (it.isEmpty()) "Basics" else MenuGroups.card(it) }, subgroup = { MenuGroups.cardFold(it) }, always = listOf(MenuGroups.COPIED, MenuGroups.YOURS),
             describe = { if (it.isEmpty()) "Whatever style the lyrics card has" else LyricsCards.describe(it) }, twice = true, preview = { k -> PresetCard(k.ifEmpty { LyricsCards.picked() }) }, favKind = Favs.CARDS) { P.setText(CR.STYLE, it); clip = it }
     }
+}
+
+/** Settings › Personalization › Lyrics cards and clips settings: how long a clip is, and what cards carry. */
+@Composable
+private fun CardLines() {
+    val CR = org.omarchy.music.ClipRules; val P = org.omarchy.music.Prefs
     Line("Song clip length", "", false) {
         var len by remember { mutableStateOf(SongClips.length()) }
-        ChoicePill(CR.LENGTHS.map { it.toString() to "$it seconds" }, len.toString()) { len = it.toInt(); P.setNum(CR.LENGTH, len.toFloat()) }
+        ChoicePill(CR.LENGTHS.map { it.toString() to CR.lengthName(it) }, len.toString()) { len = it.toInt(); P.setNum(CR.LENGTH, len.toFloat()) }
     }
     var cardSound by remember { mutableStateOf(P.on(CR.CARD_SOUND)) }
     Line("Lyrics cards with sound", "", cardSound) {

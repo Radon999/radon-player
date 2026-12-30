@@ -17,12 +17,14 @@ object ClipRules {
     /** The video: 720 wide (the cards are drawn 1080 wide and brought down), 12 pictures a second (a bar filling). */
     const val WIDTH = 720
     const val FPS = 12
-    /** A clip whose card's effects move (snow, rain…): 24 pictures a second, and only up to a minute and a half (every
-     *  picture is drawn; longer than that the card stands still, as before). */
+    /** A clip whose card's effects move (snow, rain…): 24 pictures a second, however long it is (every
+     *  picture is drawn as it is asked for). */
     const val MOVING_FPS = 24
     /** How long a clip is when the box opens, if nothing else is set (Settings › Personalization › Song clip length). */
     const val LENGTH = "clip_length"
-    val LENGTHS = listOf(15, 30, 45, 60)
+    val LENGTHS = listOf(15, 30, 45, 60, 90, 120)
+    /** A length in the menu: "45 seconds", "2 minutes". */
+    fun lengthName(secs: Int): String = if (secs >= 120 && secs % 60 == 0) "${secs / 60} minutes" else "$secs seconds"
     /** The song clip's style, a lyrics card style's key ("": the one the lyrics card uses). */
     const val STYLE = "clip_style"
     /** Cards and clips say the song's plays beside the artist (on unless switched off). */

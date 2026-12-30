@@ -15,6 +15,13 @@ class ClipRulesTest {
         assertEquals("a song whose length isn't known", 10.0 to 25.0, ClipRules.bounds(10.0, 25.0, 0.0))
     }
 
+    /** (30 Dec 2026, the owner's) The Song clip length menu goes up to two minutes. */
+    @Test fun theLengthsGoUpToTwoMinutes() {
+        assertEquals(listOf("15 seconds", "30 seconds", "45 seconds", "60 seconds", "90 seconds", "2 minutes"), ClipRules.LENGTHS.map { ClipRules.lengthName(it) })
+        assertEquals("a two-minute clip is two minutes", 30.0 to 150.0, ClipRules.bounds(30.0, 30.0 + ClipRules.LENGTHS.last(), 240.0))
+        assertEquals("a shorter song: to its end", 0.0 to 100.0, ClipRules.bounds(0.0, 0.0 + ClipRules.LENGTHS.last(), 100.0))
+    }
+
     @Test fun aLyricsClipRunsFromTheFirstLineTickedToWhereTheLastStops() {
         val times = listOf(12.0, 15.5, 19.0, 24.0, 30.0)
         assertEquals("the last one ticked stops where the next line begins", 15.5 to 24.0, ClipRules.fromLyrics(times, listOf(2, 1), 200.0))

@@ -111,7 +111,7 @@ How strongly Now playing's visualizer shows, from faint (10%) to full (100%), in
 Turn it up if you want the visualizer to stand out, or down if it gets in the way of the cover or the words. It only changes how see-through the visualizer is, not its size (that is Now playing visualizer size, in Settings › General › Size) and not the Visualizer tab.
 """),
 
-        // ---- Settings › Personalization › Wrapped, lyrics cards and clips ----
+        // ---- Settings › Personalization › Presets, look, theme, layout and effects: the styles of what you share ----
         "Wrapped style" to Info("""
 How the slides of Wrapped look. It is the same choice as Style inside Wrapped: changing it in either place changes both. It is here as well so that a preset can keep it.
 
@@ -131,8 +131,9 @@ Same as the lyrics card (the usual) follows whatever Lyrics card style is set to
 
 The sound comes from your own file of the song when you have one, otherwise from its stream, which needs the internet.
 """),
+        // ---- Settings › Personalization › Lyrics cards and clips settings ----
         "Song clip length" to Info("""
-How long a song clip is when its box first opens: 15 (the usual), 30, 45 or 60 seconds.
+How long a song clip is when its box first opens: 15 (the usual), 30, 45, 60 or 90 seconds, or 2 minutes.
 
 This is only the starting length. In the clip's box, Starts and Ends set where the clip begins and stops, from 3 seconds up to the whole song.
 """),

@@ -44,7 +44,7 @@ object PersonalSendRules {
         SceneBookRules.DONE_81, SceneBookRules.DONE_82,
         // Now playing's visualizers and the colours
         "np_vis", "np_vis_strength", "np_vis_dual", "np_vis_bottom", "np_vis_around", "vis_color", "vis_color_for", "vis_same_as_now",
-        // Wrapped, lyrics cards and clips; the widgets' look; the menus
+        // Wrapped's, lyrics cards' and clips' styles and settings; the widgets' look; the menus
         "lyric_card_style", ClipRules.STYLE, ClipRules.LENGTH, ClipRules.CARD_PLAYS, ClipRules.CARD_SOUND, ClipRules.CARD_MOVING, ClipRules.CARD_VIS, "card_english",
         "widget_look", MenuOptionsRules.PREF, MenuOptionsRules.OLD, MenuOptionsRules.ORDER, MenuOrderRules.PREF)).distinct()
 

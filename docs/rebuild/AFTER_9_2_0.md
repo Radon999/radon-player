@@ -17,4 +17,8 @@ this go into a version and get released, when they say so; they test this too; t
   `dj_genre_history`: kept across restarts and in the backup; one asked for counts as its turn; Christmas only in December).
   "You've been playing a lot of it" is only said of the three played most, and "keeping the alternative going" between sets not
   for a genre said in the last three times. To add when it goes into a version: FEATURES.md (the DJ's sets of one kind), both changelogs.
+- **Song clip length up to 2 minutes** (the owner's, 30 Dec 2026): 90 seconds and 2 minutes added (`ClipRules.LENGTHS`).
+- **Wrapped style, Lyrics card style and Song clip style moved** into Presets, look, theme, layout and effects (a preset saves
+  them); the section they were in is now **Lyrics cards and clips settings** (Song clip length, Lyrics cards with sound, Plays on
+  cards). Stars go by the setting's name, so they stay. FEATURES.md's section names are done; the changelogs are to add.
 - Not compiled for the phone or the PC yet, and not tried on a real DAC.
