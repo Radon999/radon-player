@@ -31,7 +31,10 @@ Read through by two helpers (lists and screens; effects and visualizers), each f
 - **The whole window made again at each frame for 0.7 s a song:** the window's background colour was read while composing (Main.kt). It's read where it's painted now. The slim
   bars, the mini player's line and the timed lyrics had the same fault on a smaller scale.
 - **Measured on the check's phone** (no graphics card, so slower than a real one; skips 1.5 s, 0.4 s and 0.15 s apart, 55 in all): before, 1 cover of 55 came before the next skip and the
-  last one 7 to 10 s after stopping; with the above, 42 of 55, the last one within 0.8 s. Then small copies of twenty covers around the song (`SongLook.small`), shown until the sharp one is read.
+  last one 7 to 10 s after stopping; with the above, 42 of 55, the last one within 0.8 s. Then small copies of twenty covers around the song (`SongLook.small`), shown until the sharp one is read. With those: 55 of 55, the slowest 0.1 s.
+- **A fault of this work's own, caught before it went out:** `NowVisOver` recorded into a layer with `once.record { }`: inside a drawing, the layer's density then asks the drawing's and the
+  drawing's the layer's, without end (StackOverflowError), so any look with a visualizer over the cover stopped the app. All tests passed; the build's pictures showed an error box. Give
+  `record` a `Density` of its own. `DrawnEachFrameTest.everyVisualizerOverTheCoverIsDrawn` and `ci/pc-look.sh` (the PC app put through looks, its Problems printed) look for it now.
 - **A look is put on in one go** (`C.together`): it was set to a plain look, then to the cover's, twice a song, and with Scenes the last cover's colours showed behind the new one first.
 - **Functions too long to be compiled:** drawVis, drawVis2, drawVis3, drawFx, drawFx2, 3, 4, 6, 7 and 8 are in parts. `DrawnEachFrameTest` fails if one drawn each frame reaches
   8,000 bytes again (Java's limit; Android's is 10,000 instructions).

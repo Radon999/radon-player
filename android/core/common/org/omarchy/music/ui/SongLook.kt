@@ -91,6 +91,10 @@ object SongLook {
         if (made.size > KEPT) made.keys.toList().filter { it != key && it !in wanted }.take(made.size - KEPT).forEach { made.remove(it) }
     }
 
+    /** While you're skipping fast the small covers are enough: the sharp ones, slow to read, wait till you stop at a song for a moment,
+     *  instead of being read for each one passed (which held up the one you stopped at, and the picture with it). */
+    private suspend fun settle(key: Any) { if (made[key]?.cover == null && small[key]?.cover != null) delay(200) }
+
     /** The small one of it, unless the sharp one is there. */
     private suspend fun makeSmall(key: Any, t: Track) {
         if (made[key]?.cover != null || small[key]?.cover != null) return
@@ -122,6 +126,7 @@ object SongLook {
             coroutineScope {
                 if (t != null && key != "no cover") launch { makeSmall(key, t) }
                 val clock = launch { delay(PATIENCE); late = key }
+                settle(key)
                 make(key, t)
                 clock.cancel()
                 // (a cover that couldn't be had, the connection gone for a moment: once more)
@@ -156,6 +161,7 @@ object SongLook {
             suspend fun small(l: List<Pair<Any, Track>>) = l.forEach { (k, t) ->
                 runCatching { makeSmall(k, t) }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it } }
             small(near.take(4))
+            near.firstOrNull()?.let { settle(it.first) }
             launch { small(near.drop(4)) }
             // Two at a time, in order; one begun is finished even when you've skipped on meanwhile
             val next = java.util.concurrent.atomic.AtomicInteger()
