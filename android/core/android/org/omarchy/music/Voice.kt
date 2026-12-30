@@ -570,6 +570,8 @@ object Voice {
         var r: android.speech.SpeechRecognizer? = null
         var startedAt = 0L
         var starts = 0
+        var quick = 0   // how many gave up at once
+        var why = ""
         val intent: android.content.Intent = android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
             .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             .putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS, 1)
@@ -590,6 +592,7 @@ object Voice {
             finished = true
             runCatching { r?.destroy() }; r = null
             Voice.quietRecognizer(false)
+            if (quick > 0) SoundLog.note("the phone's speech recognition gave up at once $quick of $starts times ($why)")
             done(t?.takeIf { it.isNotBlank() })
         }
         fun listen() {
@@ -600,7 +603,11 @@ object Voice {
             // kept quiet while the DJ listens (ours, the beep before and the one after, are still heard)
             Voice.quietRecognizer(true)
             startedAt = System.currentTimeMillis(); starts++
-            val rec = runCatching { android.speech.SpeechRecognizer.createSpeechRecognizer(Music.ctx) }.getOrNull() ?: return end(null)
+            // (9.2.6) the usual one giving up at once (busy, no network): every other try is the phone's own, which needs neither
+            val own = VoiceRetryRules.onDevice(quick) && android.os.Build.VERSION.SDK_INT >= 31 &&
+                runCatching { android.speech.SpeechRecognizer.isOnDeviceRecognitionAvailable(Music.ctx) }.getOrDefault(false)
+            val rec = (if (own && android.os.Build.VERSION.SDK_INT >= 31) runCatching { android.speech.SpeechRecognizer.createOnDeviceSpeechRecognizer(Music.ctx) }.getOrNull() else null)
+                ?: runCatching { android.speech.SpeechRecognizer.createSpeechRecognizer(Music.ctx) }.getOrNull() ?: return end(null)
             r = rec
             rec.setRecognitionListener(object : android.speech.RecognitionListener {
                 override fun onResults(b: android.os.Bundle?) {
@@ -608,6 +615,7 @@ object Voice {
                     if (!t.isNullOrBlank()) end(t) else again()
                 }
                 override fun onError(error: Int) {
+                    why = VoiceRetryRules.why(error)
                     // no permission, or the recognizer can't be had: trying again won't help
                     if (error == android.speech.SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) end(null) else again()
                 }
@@ -632,6 +640,7 @@ object Voice {
             // (9.0.2) one that gave up straight away (the microphone busy, no network) is not started again at once:
             // it was started over and over, several times a second, each with its sound
             val now = System.currentTimeMillis()
+            if (now - startedAt < VoiceRetryRules.QUICK_MS) quick++
             val wait = VoiceRetryRules.waitMs(now - startedAt, starts)
             if (now + wait - began < Voice.WAIT_MS - 500) main.postDelayed({ listen() }, wait)
             else main.postDelayed({ end(null) }, maxOf(0L, began + Voice.WAIT_MS - now))
@@ -660,20 +669,25 @@ object Voice {
     @Volatile private var callLink = false
 
     /** (9.0.2) The sounds Android's own speech recognition makes when it starts and stops, off while the DJ listens and
-     *  back as they were after. Only what wasn't muted already is muted, and it is noted (a setting), so that if the app
+     *  back as they were after, whichever microphone it listens with. Only what wasn't muted already is muted, and it is noted (a setting), so that if the app
      *  is closed meanwhile the sounds come back when it next opens ([unquiet], at the start). The music is paused while
-     *  the DJ listens. Not on the call link (a headset's microphone): its sounds go another way. */
+     *  the DJ listens. (9.2.6, the owner's: "I hear Google beep over and over") On the call link (the headphones' or the
+     *  car's microphone) they were left on, and heard there: muting goes by the kind of sound, not by where it plays, so
+     *  it works there too. The app's own beep is the call's sound then, which isn't muted. */
     private val QUIET_STREAMS = listOf(android.media.AudioManager.STREAM_MUSIC, android.media.AudioManager.STREAM_NOTIFICATION, android.media.AudioManager.STREAM_SYSTEM)
+    private val QUIET_NAMES = mapOf(android.media.AudioManager.STREAM_MUSIC to "media", android.media.AudioManager.STREAM_NOTIFICATION to "notifications", android.media.AudioManager.STREAM_SYSTEM to "system sounds")
     private const val QUIETED = "voice_quieted_streams"
     @Synchronized fun quietRecognizer(on: Boolean) {
         val am = Music.ctx.getSystemService(android.media.AudioManager::class.java) ?: return
         val held = Prefs.text(QUIETED).split(",").mapNotNull { it.toIntOrNull() }
         if (on) {
-            if (held.isNotEmpty() || callLink) return
+            if (held.isNotEmpty()) return
             val mine = QUIET_STREAMS.filter { s -> runCatching { !am.isStreamMute(s) }.getOrDefault(false) }
             quieted = true
             Prefs.setText(QUIETED, mine.joinToString(","))
             for (s in mine) runCatching { am.adjustStreamVolume(s, android.media.AudioManager.ADJUST_MUTE, 0) }
+            val loud = mine.filter { s -> runCatching { !am.isStreamMute(s) }.getOrDefault(false) }
+            if (loud.isNotEmpty()) SoundLog.note("the phone wouldn't mute ${loud.joinToString { QUIET_NAMES[it] ?: "$it" }} while listening: its speech recognition can be heard")
         } else {
             quieted = false
             if (held.isEmpty()) return

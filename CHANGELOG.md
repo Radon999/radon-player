@@ -4,6 +4,11 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 9.2.6: Hands-free without Google's beeps, on headphones and in the car too (Android, Windows and Linux)
+
+- **Google's beeps stay quiet through headphones and the car too (the phone):** hands-free uses the phone's speech recognition, which makes its own sound every time it starts. Those sounds were muted only when the phone's own microphone was listening, so with your headphones' or the car's microphone they were heard, over and over when it kept giving up. They are now muted whichever microphone listens, and put back after. You hear the app's beep when it starts, and one more if nothing was said.
+- **When speech recognition keeps giving up, another is tried:** after two tries that stop at once, every other try uses the phone's own offline recognition, if it has one. Settings › Details for support now says why it gave up.
+
 ## 9.2.5: DJ History and DJ Coming Up, updates that download in the background, and play counts put right (Android, Windows and Linux)
 
 - **Play counts that syncs had doubled are put right:** Radon Player History showed far more plays than there were (one play could become 2, 4, 8, 16, then 32). A sync could add plays the two devices already shared once more, after a backup was put back, a sync was undone, or the last sync wasn't noted. Every play has its own date and time, and the count now goes by those, so the same play can't count twice, however often you sync. The wrong counts are put right by themselves soon after the update, from those times and your listening history in the app. These are also the counts your stats use without Last.fm. Counts from Last.fm, Spotify and Apple Music were never affected. Songs heard to the end are counted by their times too.

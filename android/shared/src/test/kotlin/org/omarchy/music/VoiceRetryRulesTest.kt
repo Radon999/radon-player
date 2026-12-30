@@ -8,6 +8,9 @@ import org.junit.Test
 class VoiceRetryRulesTest {
     @Test fun oneThatListenedIsStartedAgainAtOnce() = assertEquals(150L, VoiceRetryRules.waitMs(ranMs = 4000, starts = 5))
 
+    @Test fun afterTwoThatGaveUpAtOnceTheOtherKindGetsATurn() =
+        assertEquals(listOf(false, false, true, false, true), (0..4).map(VoiceRetryRules::onDevice))
+
     @Test fun oneThatGaveUpAtOnceWaitsLongerEachTime() {
         val waits = (1..8).map { VoiceRetryRules.waitMs(ranMs = 50, starts = it) }
         assertTrue(waits.all { it >= 600 })

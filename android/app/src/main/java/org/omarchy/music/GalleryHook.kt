@@ -39,6 +39,10 @@ object GalleryHook {
             low.startsWith("ready ") -> { val (on, s) = low.drop(6).trim().split(" "); MusicService.keepPaused = s.toLong() * 1000; Prefs.set(Prefs.KEEP_READY, on == "on"); say(c, "ready $on") }
             // "place": where the sound output says it plays, where the equalizer takes it to be, and where the app means it to be (ci/phone-sound.sh)
             low == "place" -> { val (playing, d) = SoundPlace.now(); say(c, "output playing=$playing type=${d?.type} · equalizer on ${Outputs.now(c).key} (shown: ${Music.outputNow.key}) · meant ${Outputs.meant(c).key}") }
+            // "quiet on" / "quiet off": what listening mutes, and back (ci/phone-sound.sh)
+            low.startsWith("quiet ") -> { Voice.quietRecognizer(low.endsWith("on"))
+                val am = c.getSystemService(android.media.AudioManager::class.java)
+                say(c, "muted: " + listOf(3 to "media", 5 to "notifications", 1 to "system", 0 to "calls", 4 to "alarms").filter { am.isStreamMute(it.first) }.joinToString { it.second }.ifEmpty { "nothing" }) }
             // "update 99.0.0 http://…/app.apk": that taken for the newest release, and Update pressed (ci/phone-update.sh)
             low.startsWith("update ") -> { val (v, u) = ask.drop(7).trim().split(" "); Updater.pretend(v, u); say(c, "update $v") }
             low == "updating" -> say(c, Updater.state + " | " + Updater.words + " | " + Updater.part)
