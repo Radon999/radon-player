@@ -1,7 +1,9 @@
-# (a try, not for keeping) Only: does it all compile, and what does the compiler warn about
+# (a try, not for keeping) Only: does it all compile, what does the compiler warn about, and (reach) what can the built app never reach
 name: Install-over build (not released)
 on:
   workflow_dispatch:
+    inputs:
+      reach: { description: "list what the app never reaches", default: "" }
 permissions:
   contents: read
 jobs:
@@ -19,6 +21,42 @@ jobs:
           ./gradlew --no-daemon $T > b.log 2>&1; r=$?
           grep -E "^(e|w): |What went wrong|BUILD" -A1 b.log | grep -E "^(e|w): |went wrong|BUILD|^Execution|^>" | sed 's#file:///home/runner/work/radon-player/radon-player/android/##' | sort -u | sed 's/^/COMPILE /'
           exit $r
+      - if: inputs.reach != ''
+        working-directory: android
+        run: |
+          curl -sL -o p.zip https://github.com/Guardsquare/proguard/releases/download/v7.6.1/proguard-7.6.1.zip; unzip -q p.zip; PG=$(ls -d proguard-7*/)
+          { for d in desktop/build/classes/kotlin/main app/build/tmp/kotlin-classes/debug app/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes; do [ -d "$d" ] && echo "-injars $d"; done
+            for j in $(ls shared/build/libs/*.jar); do echo "-injars $j(org/omarchy/**)"; done
+            for d in ui-common/build/classes/kotlin/desktop/main ui-common/build/tmp/kotlin-classes/debug; do [ -d "$d" ] && echo "-injars $d" && break; done
+            echo "-outjars out.jar"; echo "-libraryjars $JAVA_HOME/jmods/java.base.jmod(!**.jar;!module-info.class)"; echo "-libraryjars $JAVA_HOME/jmods/java.desktop.jmod(!**.jar;!module-info.class)"
+            [ -f "$ANDROID_HOME/platforms/android-35/android.jar" ] && [ "$GITHUB_JOB" = phone ] && echo "-libraryjars $ANDROID_HOME/platforms/android-35/android.jar"
+            for j in $(find ~/.gradle/caches/modules-2 -name "*.jar" | grep -E "runtime|foundation|ui-|material|coroutines|serialization|jna|dbus|media3|lifecycle|activity" | grep -v sources | head -400); do echo "-libraryjars $j(!META-INF/**,!module-info.class,**.class)"; done
+            cat <<'P'
+          -dontoptimize
+          -dontobfuscate
+          -ignorewarnings
+          -dontwarn **
+          -dontnote **
+          -printusage usage.txt
+          -keepattributes *
+          -keep class org.omarchy.music.desktop.MainKt { public static void main(...); }
+          -keep class * extends android.app.Activity { *; }
+          -keep class * extends android.app.Service { *; }
+          -keep class * extends android.app.Application { *; }
+          -keep class * extends android.content.BroadcastReceiver { *; }
+          -keep class * extends android.content.ContentProvider { *; }
+          -keep class **.MainActivity { *; }
+          -keep class **.MusicService { *; }
+          -keep class **.*Receiver { *; }
+          -keep class **.*Widget* { *; }
+          -keep class **.*Provider { *; }
+          -keep class **.CastSetup { *; }
+          -keep class **.App { *; }
+          -keepclasseswithmembernames class * { native <methods>; }
+          P
+          } > pg.pro
+          bash $PG/bin/proguard.sh @pg.pro > pg.log 2>&1 || tail -20 pg.log
+          wc -l usage.txt; gzip -9 -c usage.txt | base64 -w 180 | sed 's/^/USAGE /'
   phone:
     runs-on: ubuntu-latest
     steps: *s
