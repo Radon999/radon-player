@@ -2,6 +2,11 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 9.2.3: The code cleaned up, with nothing changed in how the app looks or works (Android, Windows and Linux)
+
+- **The code is cleaned up:** parts nothing used any more are gone, the same thing written in two places is now in one, and the biggest files are split by what they do. That makes the app easier to fix and add to.
+- **Nothing should look or work differently.** Your music, settings, moods, presets and stats stay as they are. If something does act differently from 9.2.2, it's a mistake in the clean, so please report it.
+
 ## 9.2.2: Smooth skipping, effects and lists, and a neon ring that stays on the cover (Android, Windows and Linux)
 
 - **Skipping is smooth:** the cover changes the moment you skip, however fast, in playlists too. Covers kept inside song files were read again each time, and in a playlist the wrong song's cover was got ready ahead, so the last one stayed up. Effects and visualizers keep moving while you skip, and songs you only pass by aren't started.
