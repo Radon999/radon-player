@@ -831,7 +831,7 @@ object Moods {
                 c
             }
             save(); n
-        }) { n, _ -> version++; recount(); done(n ?: 0) }
+        }) { n, _ -> version++; done(n ?: 0) }
     }
 
     /** While taking every mood off (removeAll): files done so far and how many. */
@@ -997,7 +997,7 @@ object Moods {
             save()
             Triple(changed, left, stuck)
         }) { r, _ ->
-            removing = null; version++; recount()
+            removing = null; version++
             wipeLeft()
             val (changed, left, stuck) = r ?: Triple(0, 0, 0)
             done(changed, left, stuck)

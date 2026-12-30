@@ -180,6 +180,13 @@ class EqProcessor : BaseAudioProcessor() {
     private var rate = 48000.0
     private var channels = 2
 
+    /** Another processor's settings and levels (crossfade's second player sounds the same as the first). */
+    fun copyFrom(o: EqProcessor) {
+        songGain = o.songGain; rgGain = o.rgGain; bypass = o.bypass; crossfeed = o.crossfeed; mono = o.mono; limiter = o.limiter
+        smooth = o.smooth; dither = o.dither; balance = o.balance; crossfeedK = o.crossfeedK; loudnessDb = o.loudnessDb; tilt = o.tilt; detail = o.detail
+        update(o.settings)
+    }
+
     fun update(s: EqSettings) {
         settings = s
         rebuild()
