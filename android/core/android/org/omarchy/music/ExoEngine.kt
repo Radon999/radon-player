@@ -172,7 +172,7 @@ class ExoEngine(val p: Player, private val ctx: Ctx, private val eq: EqProcessor
                     .setAudioProcessors(arrayOf(PeakRepairProcessor(eq), ResampleProcessor(context), eq))
                     .setEnableFloatOutput(enableFloatOutput)
                     .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
-                    .build()
+                    .build().also { SoundPlace.of(it) }   // (9.2.5) asked where it really plays, for the EQ
                 return EqSink(UsbAudioSink(inner), eq, inner)
             }
 

@@ -1,0 +1,131 @@
+package org.omarchy.music
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.runtime.remember
+import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.omarchy.music.ui.ApplePlayer
+import org.omarchy.music.ui.C
+import org.omarchy.music.ui.QHead
+import org.omarchy.music.ui.Ui
+import org.omarchy.music.ui.djSetRows
+import org.omarchy.music.ui.djSetsPlayed
+import java.io.File
+
+/** (9.2.5) DJ History and DJ Coming Up in the DJ's queue: what they show is what played, what plays next, and what Switch it
+ *  up plays. Now playing is drawn with them open: build/shown-dj-history.png and build/shown-dj-coming.png. */
+@OptIn(ExperimentalTestApi::class)
+class DjSetsShownTest {
+    private val engine: FakeEngine by lazy { FakeEngine().also { e -> Harness.ui { Music.player = e } } }
+    private fun loaded() = engine.loads.lastOrNull()?.id == Music.current()?.id
+    private fun closed() { DjHistory.shown = false; DjHistory.comingShown = false; DjHistory.switchShown = false }
+
+    @After fun backToUsual() {
+        Harness.ui { closed(); Music.djStop(); DjDirector.djNew = true }
+        Dj.withNew = false
+    }
+
+    private fun nowPlaying(name: String) = Harness.ui {
+        val s = ImageComposeScene(920, 1800, Density(2f)) { Box(Modifier.size(460.dp, 900.dp).background(C.bg)) { ApplePlayer(remember { Ui().apply { pane = "queue" } }) } }
+        try {
+            for (i in 0L..20L) { s.render(i * 50_000_000); Thread.sleep(20) }
+            File(System.getProperty("user.dir"), "build").apply { mkdirs() }.resolve("shown-$name.png").writeBytes(s.render(1_100_000_000).encodeToData()!!.bytes)
+        } finally { s.close() }
+    }
+
+    private fun startDj() {
+        Harness.ctx; engine
+        val songs = Harness.files("djsets", 120)
+        Harness.ui {
+            Music.lyricsToFiles = false; Music.autoplay = false; Music.repeat = "off"
+            val pl = Music.lists.named("DJ sets") ?: Music.lists.create("DJ sets")
+            Music.lists.replaceTracks(pl.id, songs)
+            Music.chooseDjVoice(false); Music.djStop(); Music.chooseDjNew(false)
+        }
+        Harness.until("the DJ free to start") { Music.djBusy == null }
+        val loads = engine.loads.size
+        Harness.ui { Music.djStart() }
+        Harness.until("the DJ's first set playing") { Music.dj.on && engine.loads.size > loads && Music.current()?.dj == 1 && loaded() }
+        Harness.until("the next sets picked") { Harness.ui { DjDirector.ahead() }.let { it.queued.isNotEmpty() && it.ready.size == 3 && !it.picking } }
+    }
+
+    @Test fun whatPlayedAndWhatComesNext() {
+        startDj()
+        val before = Harness.ui { djSetsPlayed().size }   // (those of other tests' runs)
+        val first = Music.dj.sets.getValue("1")
+        assertEquals("the set that's on is written down", first.line, DjHistory.all.last().line)
+        // the next set of the queue is the one that plays next, and the one that played is in the history with its line
+        val next = Harness.ui { DjDirector.ahead() }.queued.first()
+        assertEquals(Music.queue.count { it.dj == 2 }, next.songs)
+        Harness.ui { DjDirector.djNextSet() }
+        Harness.until("the second set introduced") { Music.dj.shown == "2" && loaded() }
+        assertEquals(next.kind, Music.dj.sets.getValue("2").kind)
+        val played = Harness.ui { djSetsPlayed() }
+        assertEquals(before + 1, played.size)
+        assertEquals(first.line, played.first().line)
+        assertEquals(Dj.kindName(first.kind), played.first().name)
+
+        // Switch it up plays the one it says it would
+        Harness.until("one ready to switch to") { Harness.ui { DjDirector.ahead() }.let { it.switch != null && it.ready.size == 3 && !it.picking } }
+        val to = Harness.ui { DjDirector.ahead() }.switch
+        assertNotNull(to)
+        assertEquals("looking changes nothing", to, Harness.ui { DjDirector.ahead() }.switch)
+        nowPlaying("dj-closed")
+        Harness.ui { DjHistory.shown = true }; nowPlaying("dj-history")
+        Harness.ui { DjHistory.shown = false; DjHistory.comingShown = true; DjHistory.switchShown = true }; nowPlaying("dj-coming")
+        Harness.ui { closed() }
+        val was = Music.dj.shown
+        Harness.ui { Music.djSwitch() }
+        Harness.until("switched") { Music.dj.shown != was && loaded() }
+        assertEquals(to!!.kind to to.detail, Music.dj.sets.getValue(Music.dj.shown!!).let { it.kind to it.detail })
+        assertEquals(before + 2, Harness.ui { djSetsPlayed().size })
+
+        // kept for the next run, and in a backup
+        Harness.until("written down") { File(Harness.ctx.filesDir, "dj-history.json").let { it.isFile && first.line.take(12) in it.readText() } }
+        assertTrue("dj-history.json" in Backup.HELD)
+        // only in the DJ's queue
+        Harness.ui { Music.djStop() }
+        assertEquals(DjSetRules.Ahead(), Harness.ui { DjDirector.ahead() })
+    }
+
+    @Test fun theButtonsOpenAndClose() {
+        Harness.ctx
+        Harness.ui { closed() }
+        val played = listOf(DjSetRules.Played("throwback", "Throwback", "2019", "Back to 2019.", at = 1_700_000_000, n = 1))
+        val ahead = DjSetRules.Ahead(listOf(DjSetRules.Coming("genre", "Your genre", "indie rock", 6)), listOf(DjSetRules.Coming("mood:Happy", "Happy songs", "Happy", 5)),
+            DjSetRules.Coming("mood:Happy", "Happy songs", "Happy", 5))
+        runComposeUiTest {
+            setContent { Box(Modifier.size(460.dp, 900.dp).background(C.bg)) { LazyColumn {
+                djSetRows(played, ahead, Color.White, Color.Gray) { t, s, tap -> QHead(t, s, null, onTitle = tap) {} } } } }
+            onNodeWithText("Throwback · 2019").assertDoesNotExist()
+            onNodeWithText("DJ History · 1", substring = true).performClick(); waitForIdle()
+            onNodeWithText("Throwback · 2019").assertExists()
+            onNodeWithText("Back to 2019.").assertExists()
+            onNodeWithText("DJ Coming Up · 2", substring = true).performClick(); waitForIdle()
+            onNodeWithText("1.  Your genre · indie rock").assertExists()
+            onNodeWithText("2.  Happy songs").assertExists()
+            onNodeWithText("Happy songs").assertDoesNotExist()
+            onNodeWithText("Switch it up", substring = true).performClick(); waitForIdle()
+            onNodeWithText("Happy songs").assertExists()
+            onNodeWithText("DJ Coming Up · 2", substring = true).performClick(); waitForIdle()
+            onNodeWithText("1.  Your genre · indie rock").assertDoesNotExist()
+        }
+        assertTrue(DjHistory.shown); assertFalse(DjHistory.comingShown)
+    }
+}

@@ -211,7 +211,7 @@ object DjDirector {
         // from that song to its first one, when their tags share one (the same artist, genre or decade).
         val b = Dj.bridged(Dj.asOfNow(made), after)
         val n = (dj.sets.keys.mapNotNull { it.toIntOrNull() }.maxOrNull() ?: 0) + 1
-        var sets = dj.sets + (n.toString() to Dj.Info(b.kind, b.line, b.fact))
+        var sets = dj.sets + (n.toString() to Dj.Info(b.kind, b.line, b.fact, b.detail))
         if (sets.size > 30) sets = sets - sets.keys.minBy { it.toInt() }
         dj = dj.copy(sets = sets, said = dj.said.filterTo(HashSet()) { it in sets })
         val songs = localsOf(b.songs)   // your own copies (Dj.build has found them already: this is quick)
@@ -339,7 +339,7 @@ object DjDirector {
     }
     private var djRetried = 0
     private var moreRetries = 0
-    private var djMoreBusy = false   // the next set being picked for the queue
+    private var djMoreBusy by mutableStateOf(false)   // the next set being picked for the queue
     private const val WAITING = "Picking the next set…"
 
     private fun djKind() = dj.sets[current()?.dj.toString()]?.kind
@@ -415,7 +415,21 @@ object DjDirector {
     /** Sets made ahead for Switch it up and the set button (each with its line made too), so switching is instant
      *  however fast you go: [SPARES] are kept ready, made one after another in the background and made again after
      *  each new set, so they never repeat what's coming. */
-    private val djSpares = ArrayList<Dj.Built>()
+    private val djSpares = androidx.compose.runtime.mutableStateListOf<Dj.Built>()   // (state: DJ Coming Up shows them)
+
+    /** (9.2.5, the owner's: DJ Coming Up) The sets to come: those in the queue already, then the ones made ahead. Those are for
+     *  both the queue's next set and Switch it up, each taking the first of another kind than the one that's on. Nothing is
+     *  let go by looking: the same choice as [djSpare]. */
+    fun ahead(): DjSetRules.Ahead {
+        fun coming(kind: String, detail: String, n: Int) = DjSetRules.Coming(kind, Dj.kindName(kind) ?: "", detail, n)
+        if (!dj.on || Remote.active) return DjSetRules.Ahead()
+        val queued = DjSetRules.queued(queue.drop(index + 1).map { it.dj }, current()?.dj?.takeIf { it > 0 } ?: dj.shown?.toIntOrNull() ?: 0)
+            .mapNotNull { (n, songs) -> dj.sets[n.toString()]?.let { coming(it.kind, it.detail, songs) } }
+        val ready = djSpares.filter { !Dj.stale(it) && (it.id in djForced || !clashes(it)) }
+        val next = ready.firstOrNull { it.kind != djKind() } ?: ready.firstOrNull()
+        return DjSetRules.Ahead(queued, ready.map { coming(it.kind, it.detail, it.songs.size) }, next?.let { coming(it.kind, it.detail, it.songs.size) },
+            picking = djMoreBusy || djSpareBusy)
+    }
 
     /** A set kept ready, to play now: of another kind than the one playing, if there is one. A set of what you play at
      *  this time of day that was made in another part of the day is let go first (it's no longer this time of day),
@@ -431,7 +445,7 @@ object DjDirector {
         return clean.firstOrNull { it.kind != djKind() } ?: clean.firstOrNull()
     }
     private var djSpareJob = 0
-    private var djSpareBusy = false
+    private var djSpareBusy by mutableStateOf(false)
     private const val SPARES = 3
 
     private fun djMakeSpare() {
@@ -509,6 +523,7 @@ object DjDirector {
             return
         }
         dj = dj.copy(shown = n, said = dj.said + listOfNotNull(dj.shown, n))
+        DjHistory.began(t.dj, set)
         Dj.announced(t.dj ?: 0)
         introduced++
         // (the line used to pop up at the bottom of the screen as well: taken out, it is heard, and it is on the DJ's screen)

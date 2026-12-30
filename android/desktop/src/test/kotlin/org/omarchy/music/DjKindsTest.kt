@@ -59,12 +59,12 @@ class DjKindsTest {
     @Test fun thisTimeOfDayIsWhatYouPlayAroundThisHour() = withHistory { only("hour", "Hour") }
 
     @Test fun onThisDayIsWhatYouPlayedThisWeekAYearAgo() = withHistory {
-        only("yearago", "Yearago") { assertTrue(it.line, it.line.contains("ne year ago")) }
+        only("yearago", "Yearago") { assertTrue(it.line, it.line.contains("ne year ago")); assertEquals("One year ago", it.detail) }
     }
 
     @Test fun aThrowbackIsAYearsMostPlayedNotPlayedLately() = withHistory {
         val year = java.time.LocalDate.now().year - 2
-        only("throwback", "Throwback") { assertTrue(it.line, it.line.contains(year.toString())) }
+        only("throwback", "Throwback") { assertTrue(it.line, it.line.contains(year.toString())); assertEquals(year.toString(), it.detail) }
     }
 
     @Test fun aSetMadeHasItsLineAndOneLetGoIsDropped() = withHistory {

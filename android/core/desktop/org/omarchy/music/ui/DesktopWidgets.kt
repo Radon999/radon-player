@@ -819,21 +819,30 @@ private fun ColumnScope.NowAndQueue() {
     val songs = remember(upNext) { upNext.map { it.value } }
     var history by remember { mutableStateOf(false) }
     val played = org.omarchy.music.QueueHistory.before
+    val djSets by remember { androidx.compose.runtime.derivedStateOf { djSetsHere() } }
+    val djPlayed by remember { androidx.compose.runtime.derivedStateOf { djSetsPlayed() } }
+    val djAhead by remember { androidx.compose.runtime.derivedStateOf { org.omarchy.music.DjDirector.ahead() } }
     SongList(songs, "queue", queueAt = { upNext[it].index },
         move = { from, to -> val a = upNext.getOrNull(from)?.index; val b = upNext.getOrNull(to)?.index; if (a != null && b != null) Music.moveInQueue(a, b) },
-        header = { historyButton(played.size, history) { history = !history }; yourQueues(); if (history) historyRows(played) { history = false } },
-        scrollTo = if (!history) -1 else (if (Music.queues.isEmpty()) 0 else if (Prefs.on(W_QUEUES_OPEN)) Music.queues.size + 2 else 1) + queueHistoryLines(played.size, true)) {
+        header = { historyButton(played.size, history) { history = !history }
+            if (djSets) djSetRows(djPlayed, djAhead, W, W.copy(alpha = 0.75f)) { title, sub, tap -> WidgetHead(title, sub, tap) }
+            yourQueues(); if (history) historyRows(played) { history = false } },
+        scrollTo = if (!history) -1 else (if (djSets) djSetLines(djPlayed.size, djAhead) else 0) + (if (Music.queues.isEmpty()) 0 else if (Prefs.on(W_QUEUES_OPEN)) Music.queues.size + 2 else 1) + queueHistoryLines(played.size, true)) {
         Music.playIndex(upNext[it].index) }
 }
 
 /** (9.2.4) Queue History, above Your queues, as Now playing's queue has it: a click shows the songs already played above the
  *  ones to come, and another hides them. */
 private fun androidx.compose.foundation.lazy.LazyListScope.historyButton(n: Int, open: Boolean, flip: () -> Unit) {
-    item("hist") {
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable(onClick = flip).padding(vertical = 4.dp, horizontal = 2.dp)) {
-            Text("Queue History · $n  " + if (open) "▾" else "▸", style = T.body.copy(color = W, fontSize = 13.sp, fontWeight = FontWeight.Bold), maxLines = 1)
-            Text(queueHistorySub(n, open), style = wSub.copy(fontSize = 12.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
+    item("hist") { WidgetHead("Queue History · $n  " + if (open) "▾" else "▸", queueHistorySub(n, open), flip) }
+}
+
+/** A heading of the queue widget that opens and closes what's under it. */
+@Composable
+private fun WidgetHead(title: String, sub: String, tap: () -> Unit) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable(onClick = tap).padding(vertical = 4.dp, horizontal = 2.dp)) {
+        Text(title, style = T.body.copy(color = W, fontSize = 13.sp, fontWeight = FontWeight.Bold), maxLines = 1)
+        Text(sub, style = wSub.copy(fontSize = 12.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
