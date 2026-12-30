@@ -1,6 +1,6 @@
 #!/bin/bash
 # (The owner's: "if you pause the song for too long, you then will hit the headphone buttons… and the music doesn't play") On an Android
-# emulator: Always show the player notification, off and on. Paused past the time it lets go (made 40 seconds here), swiped away, and
+# emulator: Always show the player notification, off and on. Paused past the time it lets go (made 15 seconds here), swiped away, and
 # closed by Android: is the notification there, and does a headphone's Play play? Saved as phone-size.sh's result is.
 APK=$1; PKG=org.omarchy.music
 T=$(mktemp -d); g="$RUNNER_TEMP/phone-size"; mkdir -p "$g"; O="$RUNNER_TEMP/result-phone-size.txt"; : > "$O"
@@ -21,10 +21,10 @@ note() { adb shell dumpsys notification --noredact | grep -A12 "NotificationReco
 now() { say "$1: the music $(music | grep -qE "PLAYING|state=3" && echo PLAYS || echo "doesn't play ($(music))"), foreground: $(fg | sed 's/.*=//'), player notifications: $(note), the app: $(adb shell pidof $PKG >/dev/null && echo running || echo closed)"; }
 key() { adb shell cmd media_session dispatch $1; }
 adb logcat -c; app 30
-for i in 1 2 3 4 5 6; do r=$(ask "play Ready song 1" 20); case "$r" in playing*) break;; esac; sleep 5; done; say "$r"
+for i in 1 2 3 4 5 6; do r=$(ask "play Ready" 20); case "$r" in playing*) break;; esac; sleep 5; done; say "$r"
 round() {   # on or off
-  say "--- the switch $1"; ask "ready $1 40" >/dev/null || say "the app didn't answer"
-  key play; sleep 4; now "playing"; adb shell input keyevent KEYCODE_HOME; key pause; sleep 2; adb shell input keyevent KEYCODE_SLEEP; sleep 75
+  say "--- the switch $1"; ask "ready $1 15" >/dev/null || say "the app didn't answer"
+  key play; sleep 4; now "playing"; adb shell input keyevent KEYCODE_HOME; key pause; sleep 2; adb shell input keyevent KEYCODE_SLEEP; sleep 35
   now "paused past its time, the screen off"; key play; sleep 6; now "…then Play on the headphones"; key pause; sleep 3
   t=$(adb shell am stack list 2>/dev/null | grep "$PKG" | grep -oE "taskId=[0-9]+" | head -1 | cut -d= -f2); adb shell am stack remove $t >/dev/null 2>&1; sleep 5
   now "swiped away while paused"; key play; sleep 8; now "…then Play on the headphones"; key pause; sleep 3
