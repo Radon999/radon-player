@@ -7,10 +7,6 @@ import kotlin.random.Random
  *  order they go in, and when a line no longer fits its songs. (What each kind of set is made of stays with the DJ:
  *  it needs your listening and the services.) */
 object SetRules {
-    /** How much energy a mood has (1 calm … 10 hype), for a set's arc. */
-    val ENERGY = mapOf("Calm" to 1, "Sad" to 2, "Dreamy" to 3, "Chill" to 3, "Focus" to 4, "Romantic" to 4, "Friendship" to 5, "Dark" to 5, "Groovy" to 5,
-        "Happy" to 6, "Energetic" to 8, "Intense" to 8, "Party" to 9, "Hype" to 10)
-
     private fun lead(t: Track) = t.artist.split(",")[0].trim()
 
     /** (8.4, the owner's) The set's songs after its first in an arc by each song's one energy score (1–10, the same

@@ -754,7 +754,6 @@ object T {
     val sub get() = quietStyle(13f)
     val body get() = style(14f, color = C.fg)
     val section get() = style(11f, 700, C.muted, spacing = 1.2.sp)
-    val brand get() = style(22f, 800, C.fg, title = true)
     val tab get() = style(13f, 500)
     val time get() = quietStyle(12f)
     /** The player's song title. */

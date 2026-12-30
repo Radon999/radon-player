@@ -1,12 +1,10 @@
 package org.omarchy.music.ui
 
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import org.omarchy.music.Music
 import org.omarchy.music.Track
 import org.omarchy.music.sizedThumb
 import java.io.File
-import kotlin.math.min
 import kotlin.math.roundToInt
 
 /** The cover inside a song file (on the phone, or Android's thumbnail of it; on the PC, the file's own picture, else its
@@ -135,17 +133,6 @@ object Tint {
         }
     }
 
-    /** The window and the player bar in the cover's colour, dark enough for the text. */
-    fun shades(rgb: Int): Pair<Color, Color> {
-        val hsl = FloatArray(3)
-        Rgb.toHsl(rgb, hsl)
-        hsl[1] = min(hsl[1], 0.6f)
-        fun shade(l: Float) = Color(Rgb.fromHsl(floatArrayOf(hsl[0], hsl[1], l)))
-        return shade(0.15f) to shade(0.09f)
-    }
-
     /** A cover's main colour (null: no picture). */
     suspend fun rgbOf(model: Any?): Int? = seen(model)?.let { s -> s.reading?.rgb?.let { it or (0xFF shl 24) } ?: Rgb.rgb(24, 24, 24) }
-
-    suspend fun of(model: Any?): Pair<Color, Color>? = rgbOf(model)?.let { shades(it) }
 }

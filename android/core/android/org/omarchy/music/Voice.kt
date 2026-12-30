@@ -540,7 +540,6 @@ object Voice {
         var finished = false
         var speaking = false
         var began = 0L
-        var spokeAt = 0L
         var partial = ""
         var r: android.speech.SpeechRecognizer? = null
         var startedAt = 0L
@@ -587,13 +586,13 @@ object Voice {
                     if (error == android.speech.SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) end(null) else again()
                 }
                 override fun onReadyForSpeech(p: android.os.Bundle?) {}
-                override fun onBeginningOfSpeech() { speaking = true; spokeAt = System.currentTimeMillis() }
+                override fun onBeginningOfSpeech() { speaking = true }
                 override fun onRmsChanged(v: Float) {}
                 override fun onBufferReceived(b: ByteArray?) {}
                 override fun onEndOfSpeech() {}
                 override fun onPartialResults(b: android.os.Bundle?) {
                     val t = b?.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
-                    if (!t.isNullOrBlank()) { partial = t; speaking = true; spokeAt = System.currentTimeMillis() }
+                    if (!t.isNullOrBlank()) { partial = t; speaking = true }
                 }
                 override fun onEvent(t: Int, b: android.os.Bundle?) {}
             })
