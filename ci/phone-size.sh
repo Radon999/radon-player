@@ -59,5 +59,6 @@ card() { # $1: what to ask for, $2: its name here
   [ -s "$T/clip.mp4" ] && { python3 "$(dirname "$0")/clip-beat.py" "$T/clip.mp4" 2>&1 | while read -r l; do say "$2: $l"; done
     ffmpeg -nostdin -loglevel error -y -ss 4.95 -i "$T/clip.mp4" -frames:v 9 -vf "scale=240:-2,tile=9x1" "$g/$3.jpg"; }; }
 card "clip 20" "CARD VIDEO" 9-card
+play "Radon beat"; sleep 3   # (over by now: the first video took longer to make than it lasts)
 card "clip 20 shared" "CARD VIDEO FOR FACEBOOK" 9-card-shared
 adb logcat -d | grep -iE "visualizer|AudioEffect|EffectModule|AudioFlinger.*effect|AndroidRuntime" | tail -60 | cut -c1-220
