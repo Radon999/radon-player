@@ -278,6 +278,12 @@ object Dj {
     private var bags: HashMap<String, List<Int>>? = null
     private val dead = ConcurrentHashMap<String, Double>()   // "history:kind": when that kind last couldn't make a set
 
+    /** (the tests) As after a restart: nothing remembered but what is written down. */
+    internal fun asAfterRestart() {
+        synchronized(lock) { saidCache.clear(); bags = null; holds.clear() }
+        synchronized(recentLock) { recentSongs = null; usedCache = null }
+    }
+
     /** Kept to Prefs on the main thread (sets are built in the background). */
     private fun keep(key: String, text: String) { runCatching { Music.scope.launch { Prefs.setText(key, text) } } }
 

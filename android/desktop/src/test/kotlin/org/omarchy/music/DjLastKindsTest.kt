@@ -102,4 +102,31 @@ class DjLastKindsTest {
             }
         } finally { Harness.ui { for (e in mine) Music.lib.items.remove(e.id) }; Dj.retaste() }
     }
+
+    /** (The owner's, 30 Dec 2026) "even after a restart, the DJ remembers… every set it's gone through": the app closed and
+     *  opened again after every set, the kinds still all have their turn before one comes back, and no song does. */
+    @Test fun aRestartDoesntStartTheKindsOver() {
+        Harness.ctx
+        val songs = Harness.files("restart", 90)
+        Dj.historyStandIn = { emptyList() }; Dj.retaste(); Dj.playFrom("the restart list", songs)
+        fun written() = PrefsStore(Harness.ctx, "radon-2").load()   // (what a new start of the app reads)
+        fun next(): Dj.Built {
+            val b = Dj.build()!!; Dj.commit(b.id)
+            Harness.until("${b.kind} is written down") { NoRepeat.decode(written()["dj_kind_history"] as? String ?: "").lastOrNull() == b.kind }
+            Dj.asAfterRestart(); return b
+        }
+        try {
+            // until one comes back: that many kinds can be made of these songs
+            val kinds = ArrayList<String>()
+            while (kinds.size < 60) { val k = next().kind; if (k in kinds) break; kinds += k }
+            assertTrue("several kinds: $kinds", kinds.size in 3..59)
+            val after = List(kinds.size) { next().kind }
+            assertEquals("each once, though the app was closed after every one: $after", after.size, after.toSet().size)
+            // the songs of a set played stay out too
+            val b = Dj.build()!!; Dj.commit(b.id); Dj.played(b.songs)
+            Harness.until("its songs are written down") { b.songs.all { t -> TrackKey.of(t).entry() in (written()["dj_recent_songs"] as? String ?: "").split('\n') } }
+            Dj.asAfterRestart(); Dj.loadRecent()
+            assertTrue("remembered", b.songs.all { Dj.anyUsed(listOf(it)) })
+        } finally { Dj.historyStandIn = null; Dj.playFrom(null, null); Dj.retaste() }
+    }
 }
