@@ -63,23 +63,24 @@ class PresetHoldsAllTest {
         val pick = Vis.BOTTOM_STYLES.map { it.first }.let { all -> all.firstOrNull { it == "neon" } ?: all.first { it.isNotBlank() && it != "off" && Vis.isBottomStyle(it) } }
         fun shot(name: String, words: List<String>, style: MyCard?, vis: Boolean) = lyricsCard(words, song, style, false, visualizer = vis).toAwtImage()
             .also { javax.imageio.ImageIO.write(it, "png", java.io.File(out, "card-yourlook-vis-$name.png")) }
-        /** how much of the card changed between two rows, and the colour it changed towards (red, green, blue) */
-        fun change(a: java.awt.image.BufferedImage, b: java.awt.image.BufferedImage, from: Int, to: Int): Pair<Double, IntArray> {
-            var n = 0; val sum = LongArray(3); var all = 0
+        /** how much of the card changed between two rows, which way its colour went, and the colour there now (red, green, blue) */
+        fun change(a: java.awt.image.BufferedImage, b: java.awt.image.BufferedImage, from: Int, to: Int): Triple<Double, IntArray, IntArray> {
+            var n = 0; val sum = LongArray(3); val now = LongArray(3); var all = 0
             for (y in from until to step 3) for (x in 0 until a.width step 3) { all++; val p = a.getRGB(x, y); val q = b.getRGB(x, y)
                 val d = IntArray(3) { i -> (q shr (16 - 8 * i) and 255) - (p shr (16 - 8 * i) and 255) }
-                if (d.maxOf { kotlin.math.abs(it) } > 12) { n++; for (i in 0..2) sum[i] += d[i].toLong() } }
-            return n.toDouble() / all to IntArray(3) { if (n == 0) 0 else (sum[it] / n).toInt() }
+                if (d.maxOf { kotlin.math.abs(it) } > 12) { n++; for (i in 0..2) { sum[i] += d[i].toLong(); now[i] += (q shr (16 - 8 * i) and 255).toLong() } } }
+            fun mean(s: LongArray) = IntArray(3) { if (n == 0) 0 else (s[it] / n).toInt() }
+            return Triple(n.toDouble() / all, mean(sum), mean(now))
         }
         Simplistic.set(false); Prefs.set(LookFx.OWN, false); Prefs.setText(LookFx.PICK, ""); Around.set(""); Prefs.set(Vis.NOW_DUAL, false); Prefs.setText(Vis.NOW, pick)
         Prefs.setText(Vis.COLOR_FOR, ""); Prefs.setText(Vis.COLOR, "auto"); Prefs.setNum(Vis.NOW_STRENGTH, 1f)
         Music.chooseLook(Looks.SIMPLISTIC); Music.coverRgb = 0x7030C0; Music.applyLook()
         val plain = shot("off", few, null, false); val with = shot("yours", few, null, true)
-        val (low, tint) = change(plain, with, 1500, 1920)
-        assertTrue("drawn along the bottom ($low)", low > 0.03); if (made) assertTrue("in its purple: ${tint.toList()}", tint[2] > tint[1])
+        val (low, _, tint) = change(plain, with, 1500, 1920)
+        assertTrue("drawn along the bottom ($low)", low > 0.03); if (made) assertTrue("in its purple: ${tint.toList()}", tint[2] > tint[0] && tint[0] > tint[1])
         assertEquals("nothing at the top", 0.0, change(plain, with, 0, 900).first, 0.001)
         // behind many words it is there, fainter
-        val (behind, _) = change(shot("many-off", many, null, false), shot("many", many, null, true), 1500, 1920); assertTrue("behind the words too ($behind)", behind > 0.01)
+        val behind = change(shot("many-off", many, null, false), shot("many", many, null, true), 1500, 1920).first; assertTrue("behind the words too ($behind)", behind > 0.01)
         // none along the bottom: none on the card
         Prefs.setText(Vis.NOW, "off"); assertFalse(CardVis.has(song, null, false))
         // a scene's card has the scene's, whatever yours is
