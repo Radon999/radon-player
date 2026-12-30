@@ -1,7 +1,7 @@
-commit 05624781354bcb420e0d1e25e90778d84bf5692f · run 52705890527 · Wed Dec 30 07:55:17 UTC 2026
+commit 5ad715ae9ac6ab0c04e13c2680a0de8ac8126a71 · run 52719922603 · Wed Dec 30 09:27:47 UTC 2026
 PC INSTALL-OVER: made, Radon Player-9.2.2.msi, 225M
 BRINGS: ffmpeg.exe mpv.exe radon-media.exe 
-DOWNLOAD: https://github.com/Radon999/radon-player/actions/runs/52705890527/artifacts/18220944898
+DOWNLOAD: https://github.com/Radon999/radon-player/actions/runs/52719922603/artifacts/18229255059
 --- errors
 --- the end of the log
 > Task :desktop:jar
@@ -14,5 +14,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 6m 40s
+BUILD SUCCESSFUL in 6m 38s
 19 actionable tasks: 19 executed
