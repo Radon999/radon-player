@@ -155,9 +155,9 @@ internal fun DrawScope.drawFx3(k: String, t: Float, s: List<FloatArray>, accent:
                 val x = cx + cos(ang) * v * age; val y = cy + sin(ang) * v * age + 160f * u * age * age
                 drawRect(shade(q).copy(alpha = (1f - age / 1.8f).coerceIn(0f, 1f) * 0.8f), Offset(x, y), Size(5f * u, 3f * u)) } }
         "beat-frame" -> { val w = (2f + 7f * a.loud + 4f * a.beat) * u
-            drawRoundRect(lerp(c, Color.White, a.beat * 0.5f).copy(alpha = 0.35f + 0.55f * a.loud), Offset(w / 2f, w / 2f),
-                Size(W - w, H - w), CornerRadius(18f * u), style = Stroke(w))
-            drawRoundRect(c.copy(alpha = 0.12f + 0.2f * a.loud), Offset(w * 2f, w * 2f), Size(W - w * 4f, H - w * 4f), CornerRadius(14f * u), style = Stroke(w * 2.5f)) }
+            // (along the screen's own corners, as Neon frame: 30 Dec 2026)
+            edgeLine(lerp(c, Color.White, a.beat * 0.5f).copy(alpha = 0.35f + 0.55f * a.loud), 0f, w)
+            edgeLine(c.copy(alpha = 0.12f + 0.2f * a.loud), w * 0.75f, w * 2.5f) }
         "beat-spots" -> for (i in 0 until 4) { val x0 = W * (0.15f + i * 0.233f); val ang = sin(t * (0.4f + i * 0.13f) + i * 1.7f) * 0.45f
             val len = H * 1.1f; val spread = 0.12f + a.mid * 0.1f
             val tip = Offset(x0 + sin(ang) * len, cos(ang) * len)

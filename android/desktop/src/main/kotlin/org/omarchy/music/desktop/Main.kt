@@ -191,6 +191,10 @@ private fun app(args: Array<String>) = application {
                 M.setFolders(Library.folders().map { it.path })
         }
         org.omarchy.music.ui.LayoutWindow("main", mainWindow)
+        // How round the window's bottom corners are, for the frames drawn along its edge
+        val edge = if (glass) (if (org.omarchy.music.ui.GlassWindow.full) 0f else 12f)
+            else if (org.omarchy.music.ui.WindowEdge.rounds && mainWindow.placement == androidx.compose.ui.window.WindowPlacement.Floating) 8f else 0f
+        androidx.compose.runtime.SideEffect { org.omarchy.music.ui.WindowEdge.bottom = edge }
         if (glass) GlassFrame(mainWindow, closeMain) { org.omarchy.music.ui.UiSized { OmarchyTheme { App() } } }
         else org.omarchy.music.ui.UiSized { OmarchyTheme { App() } }
     } }

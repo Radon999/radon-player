@@ -1,0 +1,68 @@
+package org.omarchy.music
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toAwtImage
+import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.unit.Density
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.omarchy.music.ui.LookEffects
+import org.omarchy.music.ui.QHead
+import org.omarchy.music.ui.Themes
+
+/** (The owner's, 30 Dec 2026) Neon frame follows the screen's round corners and is thick enough to be seen; Your queues'
+ *  heading isn't cut by a theme of round corners. */
+class EdgeAndHeadingTest {
+    private fun shot(w: Int, h: Int, d: Float, name: String?, content: @androidx.compose.runtime.Composable () -> Unit): java.awt.image.BufferedImage = Harness.ui {
+        val s = ImageComposeScene(w, h, Density(d), content = content)
+        try { s.render(0); s.render(100_000_000).toComposeImageBitmap().toAwtImage() } finally { s.close() }
+    }.also { if (name != null) javax.imageio.ImageIO.write(it, "png", java.io.File(System.getProperty("user.dir"), "build").apply { mkdirs() }.let { d2 -> java.io.File(d2, "card-yourlook-$name.png") }) }
+    private fun light(i: java.awt.image.BufferedImage, x: Int, y: Int) = i.getRGB(x, y).let { ((it shr 16 and 255) + (it shr 8 and 255) + (it and 255)) / 3 }
+
+    private fun frame(edge: FloatArray?, name: String?, w: Int = 1080, h: Int = 2340, d: Float = 3f, fx: String = "frame") = shot(w, h, d, name) {
+        Box(Modifier.fillMaxSize().background(Color.Black)) { LookEffects(setOf(fx), accent = Color(0xFFE0E0E0), fg = Color.White, bg = Color.Black, look = Color(0xFFE0E0E0), edge = edge) } }
+
+    @Test fun theNeonFrameFollowsTheScreensCorners() {
+        Harness.ctx
+        val r = 120f; val i = frame(floatArrayOf(r, r, r, r), "frame-round"); val w = i.width; val h = i.height
+        // The sides: bright from the very edge in, and the same on all four
+        for ((n, p) in listOf("left" to { k: Int -> light(i, k, h / 2) }, "right" to { k: Int -> light(i, w - 1 - k, h / 2) },
+                "top" to { k: Int -> light(i, w / 2, k) }, "bottom" to { k: Int -> light(i, w / 2, h - 1 - k) })) {
+            assertTrue("$n: nothing dark at the very edge (${p(0)})", p(0) > 150)
+            val thick = (0 until 40).count { p(it) > 150 }; assertTrue("$n: thick enough to see, and no more ($thick px of ${w})", thick in 8..14)
+            assertTrue("$n: a glow in from it", p(18) in 8..140); assertTrue("$n: and dark again further in (${p(60)})", p(60) < 6)
+        }
+        // The corners: the line is on the round edge itself, at every angle, and nothing is outside it
+        for ((cx, cy, sx, sy) in listOf(listOf(r, r, -1f, -1f), listOf(w - r, r, 1f, -1f), listOf(w - r, h - r, 1f, 1f), listOf(r, h - r, -1f, 1f))) for (deg in listOf(10, 30, 45, 60, 80)) {
+            val a = Math.toRadians(deg.toDouble()); fun at(q: Float) = light(i, (cx + sx * q * Math.cos(a)).toInt().coerceIn(0, w - 1), (cy + sy * q * Math.sin(a)).toInt().coerceIn(0, h - 1))
+            assertTrue("on the edge at $deg", at(r - 5f) > 150)
+            if (deg in 30..60) assertTrue("nothing past it at $deg", at(r + 6f) < 6)
+        }
+        val sq = frame(null, "frame-square"); assertTrue("a square screen's corner is filled", light(sq, 1, 1) > 150)
+        // A window with only its bottom corners round (the PC's)
+        val pc = frame(floatArrayOf(0f, 0f, 16f, 16f), "frame-pc", 1600, 1000, 1f)
+        assertTrue(light(pc, 1, 1) > 150); assertTrue(light(pc, 1, 998) < 6); assertTrue(light(pc, 0, 500) > 150)
+        // In a menu's small picture it is thinner
+        val small = frame(null, "frame-menu", 200, 300, 2f); val t = (0 until 40).count { light(small, it, 150) > 150 }; assertTrue("$t", t in 1..4)
+        frame(floatArrayOf(r, r, r, r), "frame-pulsing", fx = "beat-frame").let { assertTrue("Pulsing frame too", light(it, 3, 3) < 6) }
+    }
+
+    @Test fun yourQueuesHeadingIsWhole() {
+        Harness.ctx
+        val was = Prefs.text(Themes.PREF)
+        try { for (theme in listOf("standard", "rounded")) {
+            Harness.ui { Prefs.setText(Themes.PREF, theme) }
+            fun head(tap: Boolean, name: String? = null) = shot(800, 140, 2f, name) { Box(Modifier.fillMaxSize().background(Color(0xFF500010))) {
+                QHead("Your queues \u00B7 2  \u25BE", "Tap one to switch", "Remove all others", onTitle = if (tap) ({}) else null) {} } }
+            val plain = head(false); val tap = head(true, "queues-$theme")
+            var differ = 0; for (x in 0 until plain.width) for (y in 0 until plain.height) if (plain.getRGB(x, y) != tap.getRGB(x, y)) differ++
+            assertEquals("in $theme, nothing of it is cut", 0, differ)
+        } } finally { Harness.ui { Prefs.setText(Themes.PREF, was) } }
+    }
+}

@@ -33,6 +33,9 @@ object GalleryHook {
         val low = ask.lowercase()
         when {
             low == "colours" -> say(c, org.omarchy.music.ui.GalleryShow.colours())
+            // "hub": how the visualizer's listening stands; "size 125": Size of everything set to that, as its menu does
+            low == "hub" -> say(c, levels() + "\t" + org.omarchy.music.ui.SpectrumHub.state())
+            low.startsWith("size ") -> { Prefs.setText(UiSizeRules.PREF, ask.drop(5).trim()); say(c, "size\t" + ask.drop(5).trim()); org.omarchy.music.ui.uiSizeChanged() }
             low == "status" -> say(c, levels() + "\t" + (Music.current()?.title ?: "") + "\t" + Music.local.files.size + " songs")
             // "play A red cover": that song of the phone's, by its album's name
             low.startsWith("play ") -> {

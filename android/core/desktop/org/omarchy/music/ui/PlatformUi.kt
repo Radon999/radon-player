@@ -260,6 +260,22 @@ fun shouldExplain(activity: Any?, p: String) = false
 @Composable
 fun SystemBars(light: Boolean) {}
 
+/** How round the main window's two bottom corners are now, in points (its top ones are its title bar's): Windows 11 rounds
+ *  a window that doesn't fill the screen, and so does the app its see-through one. Set by the window (Main). */
+object WindowEdge {
+    var bottom by mutableStateOf(0f)
+    val rounds = System.getProperty("os.name").orEmpty().contains("Windows 11")
+}
+/** (the phone gives its screen's round corners here) The window's, in pixels: see [WindowEdge]. */
+@Composable
+fun screenCorners(): FloatArray? {
+    val b = WindowEdge.bottom
+    if (b <= 0f) return null
+    // (the window's corners don't grow with Size of everything)
+    val px = b * androidx.compose.ui.platform.LocalDensity.current.density / org.omarchy.music.UiSizeRules.factor(org.omarchy.music.Prefs.text(org.omarchy.music.UiSizeRules.PREF))
+    return remember(px) { floatArrayOf(0f, 0f, px, px) }
+}
+
 /** The PC's windows the screens can open: the mini player (a small window, always on top). */
 object PcWindows {
     var mini by mutableStateOf(false)

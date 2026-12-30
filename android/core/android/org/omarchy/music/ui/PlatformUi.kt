@@ -188,6 +188,11 @@ object SpectrumHub {
 
     private fun sessionNow() = ((Music.player as? org.omarchy.music.ExoEngine)?.p as? androidx.media3.exoplayer.ExoPlayer)?.audioSessionId ?: 0
 
+    /** How it stands, in words (the checks on an Android system read it: ci/phone-size.sh). */
+    fun state(): String = "users=$users open=${vis != null} on=${vis?.runCatching { enabled }?.getOrNull()} session=$session player=${sessionNow()} " +
+        "heard=${System.currentTimeMillis() - heard}ms tap=${tap?.isActive} watch=${watch?.isActive} shown=${org.omarchy.music.AppVisible.on} opened=$opened failed=$fails $lastFail"
+    private var opened = 0; private var fails = 0; private var lastFail = ""
+
     fun acquire(failed: (String) -> Unit) {
         onFail = failed
         users++
@@ -264,7 +269,8 @@ object SpectrumHub {
                 }, android.media.audiofx.Visualizer.getMaxCaptureRate(), false, true)
                 enabled = true
             }
-        }.onFailure { onFail(it.message ?: "Android's visualizer isn't available") }.getOrNull()
+        }.onFailure { fails++; lastFail = it.toString(); onFail(it.message ?: "Android's visualizer isn't available") }.getOrNull()
+        if (vis != null) opened++
     }
 }
 /** The PC's sound's levels while this phone is its remote: asked of the PC about 20 times a second, while the app is on
@@ -427,6 +433,24 @@ fun rememberVoiceInput(onText: (String) -> Unit): (() -> Unit)? {
             }
         }
     }
+}
+
+/** The phone's screen's own round corners (top left, top right, bottom right, bottom left, in pixels), as Android knows them
+ *  (12 on), for what is drawn along its edge; null when it has none, or the app's window isn't in the screen's corners. */
+@Composable
+fun screenCorners(): FloatArray? {
+    if (android.os.Build.VERSION.SDK_INT < 31) return null
+    val act = currentActivity() as? android.app.Activity ?: return null
+    val conf = androidx.compose.ui.platform.LocalConfiguration.current   // (turned on its side: read again)
+    fun read(): FloatArray? = act.window?.decorView?.rootWindowInsets?.let { wi ->
+        FloatArray(4) { i -> (wi.getRoundedCorner(when (i) { 0 -> android.view.RoundedCorner.POSITION_TOP_LEFT; 1 -> android.view.RoundedCorner.POSITION_TOP_RIGHT
+            2 -> android.view.RoundedCorner.POSITION_BOTTOM_RIGHT; else -> android.view.RoundedCorner.POSITION_BOTTOM_LEFT })?.radius ?: 0).toFloat() } }
+    var c by remember { androidx.compose.runtime.mutableStateOf(read()) }
+    // (the window is told of them a moment after it opens, or turns)
+    androidx.compose.runtime.LaunchedEffect(act, conf) {
+        repeat(12) { val n = read(); if (n != null && !n.contentEquals(c)) c = n; kotlinx.coroutines.delay(80) }
+    }
+    return c?.takeIf { it.any { r -> r > 0f } }
 }
 
 /** How tall the phone's own buttons (Back, Home, Recents, or the gesture bar) are at the bottom of the screen, so what

@@ -231,7 +231,7 @@ private fun NowPlayingScreen(ui: Ui, lock: (() -> Unit)?) {
     })) {
         if (lock != null && C.glass) SimplisticBackdrop()
         if (lock != null && C.stars) Stars()   // the look's stars on the lock screen too, as in the window
-        if (lock != null) LookEffects(LookFx.behind(C.fx))
+        if (lock != null) LookEffects(LookFx.behind(C.fx), edge = screenCorners())
         // (a Dual one over the cover: its bottom style still along the bottom here)
         if (vis != null && visStyle != "off" && !middleOff && (!onCover || Vis.dual(visStyle)) && (!fullOver || Vis.dual(visStyle))) NowVis(
             // A Dual one's bottom style (Full screen or not) stands right on the bottom edge, as a bottom style always does
@@ -328,7 +328,7 @@ private fun NowPlayingScreen(ui: Ui, lock: (() -> Unit)?) {
                 Spacer(Modifier.height(14.dp))   // where the sound goes shows in the Equalizer only (1.4)
             }
         }
-        if (!cover && lock != null) LookEffects(LookFx.over(C.fx))   // rain and snow over the buttons too (the lock screen)
+        if (!cover && lock != null) LookEffects(LookFx.over(C.fx), edge = screenCorners())   // rain and snow over the buttons too (the lock screen)
         // On top of it all, over the cover: a plain Canvas takes no taps, so the buttons under it still work
         if (fullOver) NowVisFull(visStyle, vis, visCol, strength,
             Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(16.dp))
@@ -912,15 +912,19 @@ private fun QueuePane(ui: Ui, n: Now) {
 private const val QUEUES_OPEN = "np_queues_open"
 
 @Composable
-private fun QHead(title: String, sub: String?, action: String?, onTitle: (() -> Unit)? = null, onAction: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 4.dp).then(if (onTitle != null) Modifier.clip(R.small).clickable(onClick = onTitle) else Modifier),
-        verticalAlignment = Alignment.CenterVertically) {
+internal fun QHead(title: String, sub: String?, action: String?, onTitle: (() -> Unit)? = null, onAction: () -> Unit) {
+    // (30 Dec 2026, the owner's) The tap's shape is behind the words, not cut around them: with a theme of very round corners
+    // it cut the start of "Your queues" and of the line under it
+    Box(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 4.dp)) {
+    if (onTitle != null) Box(Modifier.matchParentSize().clip(R.small).clickable(onClick = onTitle))
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(title, style = T.title.copy(shadow = LIFT, color = WHITE, fontSize = 16.sp, fontWeight = FontWeight.Bold))
             if (sub != null) Text(sub, style = T.sub.copy(shadow = LIFT, color = SOFT))
         }
         if (action != null) Text(action, style = T.body.copy(shadow = LIFT, color = SOFT, fontWeight = FontWeight.Medium),
             modifier = Modifier.clip(R.small).clickable(onClick = onAction).padding(horizontal = 6.dp, vertical = 4.dp))
+    }
     }
 }
 

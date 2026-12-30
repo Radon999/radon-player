@@ -248,7 +248,7 @@ fun App() {
             if (C.glass) SimplisticBackdrop()   // Simplistic mode or look: the cover, blurred, in its own colours
             if (CoverScene.glassNow) CoverGlassBackdrop()   // Glass cover: the cover blurred behind every screen
             if (C.stars) Stars()
-            LookEffects(LookFx.behind(C.fx))   // a look of yours: its effects (rain and snow go over everything, below)
+            LookEffects(LookFx.behind(C.fx), edge = screenCorners())   // a look of yours: its effects (rain and snow go over everything, below)
             val screens: @Composable (Modifier) -> Unit = { m -> Box(m) {
             if (ui.tab == "player" && page == null) {
                 ApplePlayer(ui)
@@ -316,7 +316,7 @@ fun App() {
                 NavKind.DRAWER -> screens(Modifier.fillMaxSize())
             }
             // Rain and snow fall over the screens, the seek bar and the buttons (a plain Canvas: taps go through to them)
-            LookEffects(LookFx.over(C.fx))
+            LookEffects(LookFx.over(C.fx), edge = screenCorners())
             // The app's notes (the white messages). They can sit over the play buttons, so a tap or a swipe to either
             // side sends one away at once: no waiting for it to go by itself.
             SnackbarHost(snack, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 90.dp)) { data ->

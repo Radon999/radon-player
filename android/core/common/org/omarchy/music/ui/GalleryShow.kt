@@ -19,6 +19,18 @@ object GalleryShow {
             goTo(ui, "player"); ui.pane = "art"
             return "preset\t" + key + "\t" + (MyPresets.of(key)?.name ?: "")
         }
+        // "player" (Now playing, nothing changed), "queue" (its queue, Your queues open), "settings", "fx frame;notes" (those
+        // effects of your own), "theme rounded"
+        if (low == "player" || low == "queue") {
+            ui.sheet = null; tidalNoticeOff = true
+            if (low == "queue") org.omarchy.music.Prefs.set("np_queues_open", true)
+            goTo(ui, "player"); ui.pane = if (low == "queue") "queue" else "art"; return ""
+        }
+        if (low == "settings") { ui.openSettings("Personalization"); return "" }
+        if (low.startsWith("fx ")) {
+            org.omarchy.music.Prefs.set(LookFx.OWN, false); org.omarchy.music.Prefs.setText(LookFx.PICK, rest.drop(3).trim()); org.omarchy.music.Music.applyLook(); return ""
+        }
+        if (low.startsWith("theme ")) { org.omarchy.music.Prefs.setText(Themes.PREF, rest.drop(6).trim()); return "" }
         if (low.startsWith("vis ")) {
             org.omarchy.music.Prefs.setText(Vis.NOW, rest.drop(4).trim())
             org.omarchy.music.Prefs.set(Vis.NOW_DUAL, false)

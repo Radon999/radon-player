@@ -193,6 +193,19 @@ object LookFx {
  *  have their middle while they are drawn: the big cover's middle on Now playing (6.0: wherever the cover is and
  *  whatever its size), else null and the screen's middle. Set by LookEffects around its drawing. */
 internal var fxMid: Offset? = null
+/** The screen's own round corners while an effect is drawn over the whole of it (top left, top right, bottom right, bottom
+ *  left, in pixels; null: square ones, as in a menu's picture): what the frames round the edge follow. Set by LookEffects. */
+internal var fxCorners: FloatArray? = null
+/** A line [w] wide round the edge, its outer side [inset] in from it, turning with the screen's own corners. */
+internal fun DrawScope.edgeLine(color: Color, inset: Float, w: Float) {
+    val E = org.omarchy.music.ScreenEdgeRules
+    val i = inset + w / 2f
+    if (size.width <= 2 * i || size.height <= 2 * i) return
+    val c = E.corners(fxCorners, size.width, size.height)
+    fun r(k: Int) = E.radius(c[k], i).let { androidx.compose.ui.geometry.CornerRadius(it, it) }
+    val p = Path(); p.addRoundRect(androidx.compose.ui.geometry.RoundRect(i, i, size.width - i, size.height - i, r(0), r(1), r(2), r(3)))
+    drawPath(p, color, style = Stroke(w))
+}
 /** The middle the spreading effects come out of (the cover's on Now playing, else the screen's). */
 internal fun DrawScope.fxCentre(): Offset = fxMid ?: Offset(size.width / 2f, size.height / 2f)
 /** From that middle to the farthest corner: how far a spreading effect has to reach to fill the screen. */
@@ -203,7 +216,8 @@ internal fun DrawScope.fxReach(): Float = fxCentre().let { c -> maxOf(kotlin.mat
 @Composable
 fun LookEffects(fx: Set<String> = C.fx, modifier: Modifier = Modifier.fillMaxSize(),
                 accent: Color = C.accent, fg: Color = C.fg, bg: Color = C.bg,   // a Wrapped style passes its own colours
-                look: Color = if (accent == C.accent) LookFx.lookColour() else accent) {   // the colour of the ones that follow the look
+                look: Color = if (accent == C.accent) LookFx.lookColour() else accent,   // the colour of the ones that follow the look
+                edge: FloatArray? = null) {   // over the whole screen: its own round corners (screenCorners), for the frames round its edge
     if (fx.isEmpty()) return
     // The time is read while drawing, not while composing: a moving effect redraws each frame without recomposing anything
     val time: androidx.compose.runtime.State<Float>? = if (LookFx.moves(fx)) {
@@ -237,6 +251,7 @@ fun LookEffects(fx: Set<String> = C.fx, modifier: Modifier = Modifier.fillMaxSiz
         if (hears) FxSound.take(spectrum)
         // The cover's middle, when Now playing shows it on this canvas (read here, so a cover that moves redraws them)
         fxMid = coverCentre?.let { Offset(it.x - at.x, it.y - at.y) }?.takeIf { it.x in 0f..size.width && it.y in 0f..size.height }
+        fxCorners = edge
         try {
             if (runs == null) for (k in keys) drawFx(k, t, seeds, accent, fg, bg, tints[k], together)
             else for ((i, run) in runs.withIndex()) {
@@ -272,7 +287,7 @@ fun LookEffects(fx: Set<String> = C.fx, modifier: Modifier = Modifier.fillMaxSiz
                 }
                 drawImage(pic.second)
             }
-        } finally { fxMid = null }
+        } finally { fxMid = null; fxCorners = null }
     }
 }
 
@@ -419,7 +434,13 @@ internal fun DrawScope.drawFx(k: String, t: Float, s: List<FloatArray>, lookAcce
             pts.forEach { drawCircle(m(Color.White).copy(alpha = 0.7f), 1.6f * d, it) } }
         "rings" -> for (i in 0 until 4) { val f = ((t * 0.08f + i / 4f) % 1f)
             drawCircle(accent.copy(alpha = 0.18f * (1 - f)), f * fxReach(), fxCentre(), style = Stroke(1.5f * d)) }
-        "frame" -> { drawRect(accent.copy(alpha = 0.25f), style = Stroke(6 * d)); drawRect(light.copy(alpha = 0.8f), style = Stroke(1.5f * d)) }
+        // (30 Dec 2026, the owner's: it follows the screen's round corners, all of it inside the edge, and thick enough to be
+        // seen: until then half of a thin line was past the edge, and square corners were cut off by the phone's round ones)
+        "frame" -> { val E = org.omarchy.music.ScreenEdgeRules
+            val u = d * E.small(minOf(W, H) / density); val line = E.LINE * u; val step = (E.GLOW - E.LINE) * u / 6f
+            for (i in 0 until 6) edgeLine(accent.copy(alpha = 0.42f * (1f - i / 6f) * (1f - i / 6f)), line + i * step, step)
+            edgeLine(accent.copy(alpha = 0.9f), 0f, line)
+            edgeLine(light.copy(alpha = 0.95f), line * 0.2f, line * 0.6f) }
         // ---- 3.2.3 ----
         "petals" -> for (i in 0 until 34) { val p = s[i + 10]
             val sp = 0.03f + p[2] * 0.04f; val f = (p[1] + t * sp) % 1.1f

@@ -7,6 +7,10 @@ on:
     branches: [rebuild]
     paths: ['ci/PHONE_GALLERY']
   workflow_dispatch:
+    inputs:
+      check:
+        description: "phone-size: no gallery, only ci/phone-size.sh (Size of everything and the visualizers)"
+        default: ""
 permissions:
   contents: write
 jobs:
@@ -48,13 +52,16 @@ jobs:
           profile: pixel_6
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none
-          script: bash ci/phone-gallery.sh android/app/build/outputs/apk/debug/app-debug.apk
+          script: bash ci/${{ inputs.check || 'phone-gallery' }}.sh android/app/build/outputs/apk/debug/app-debug.apk
       - name: Keep it (the rebuild-ci branch)
         if: always()
         run: |
           mkdir "$RUNNER_TEMP/r" && cd "$RUNNER_TEMP/r" && git init -q
           git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
           if git fetch -q origin rebuild-ci; then git checkout -q -b rebuild-ci FETCH_HEAD; else git checkout -q --orphan rebuild-ci; fi
+          if [ -n "${{ inputs.check }}" ]; then rm -rf phone-size; cp "$RUNNER_TEMP/result-phone-size.txt" . ; cp -r "$RUNNER_TEMP/phone-size" .; git add -A
+            git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m "ci: the phone's size check for ${GITHUB_SHA::7}"
+            for i in 1 2 3 4; do git push -q origin rebuild-ci && exit 0; git pull -q --rebase origin rebuild-ci; sleep 5; done; exit 1; fi
           cp "$RUNNER_TEMP/result-phone-gallery.txt" result-phone-gallery.txt 2>/dev/null || echo "no result" > result-phone-gallery.txt
           if [ -d "$RUNNER_TEMP/gallery/m" ]; then [ -f "$RUNNER_TEMP/gallery/m/list-only.tsv" ] || rm -rf gallery/m; mkdir -p gallery; mkdir -p gallery/m; cp -r "$RUNNER_TEMP/gallery/m/." gallery/m/; fi
           git add -A
