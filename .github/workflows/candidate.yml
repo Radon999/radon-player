@@ -29,13 +29,13 @@ jobs:
             for j in $(ls shared/build/libs/*.jar); do echo "-injars $j(org/omarchy/**)"; done
             for d in ui-common/build/classes/kotlin/desktop/main ui-common/build/tmp/kotlin-classes/debug; do [ -d "$d" ] && echo "-injars $d" && break; done
             echo "-outjars out.jar"; echo "-libraryjars $JAVA_HOME/jmods/java.base.jmod(!**.jar;!module-info.class)"; echo "-libraryjars $JAVA_HOME/jmods/java.desktop.jmod(!**.jar;!module-info.class)"
-            [ -f "$ANDROID_HOME/platforms/android-35/android.jar" ] && [ "$GITHUB_JOB" = phone ] && echo "-libraryjars $ANDROID_HOME/platforms/android-35/android.jar"
-            for j in $(find ~/.gradle/caches/modules-2 -name "*.jar" | grep -E "runtime|foundation|ui-|material|coroutines|serialization|jna|dbus|media3|lifecycle|activity" | grep -v sources | head -400); do echo "-libraryjars $j(!META-INF/**,!module-info.class,**.class)"; done
+            [ "$GITHUB_JOB" = phone ] && echo "-libraryjars $(ls -d $ANDROID_HOME/platforms/android-3[4-9]/android.jar | tail -1)"
+            for j in $(find ~/.gradle/caches/modules-2 -name "*.jar" | grep -vE "sources|gradle-plugin|compiler|/com.android.tools|lint|android-all"); do echo "-libraryjars $j(!META-INF/**,!module-info.class,**.class)"; done
+            [ "$GITHUB_JOB" = phone ] && for j in $(find ~/.gradle/caches -path "*transforms*" -name "classes.jar"); do echo "-libraryjars $j(!META-INF/**,!module-info.class,**.class)"; done
             cat <<'P'
           -dontoptimize
           -dontobfuscate
           -ignorewarnings
-          -dontwarn **
           -dontnote **
           -printusage usage.txt
           -keepattributes *
@@ -55,7 +55,7 @@ jobs:
           -keepclasseswithmembernames class * { native <methods>; }
           P
           } > pg.pro
-          bash $PG/bin/proguard.sh @pg.pro > pg.log 2>&1 || tail -20 pg.log
+          bash $PG/bin/proguard.sh @pg.pro > pg.log 2>&1 || tail -20 pg.log; grep -c library pg.pro; grep "find superclass\|find referenced class" pg.log | sed 's/.*class or interface\|.*referenced class//' | sort | uniq -c | sort -rn | head -40
           wc -l usage.txt; gzip -9 -c usage.txt | base64 -w 180 | sed 's/^/USAGE /'
   phone:
     runs-on: ubuntu-latest
