@@ -43,7 +43,7 @@ class UpdateInBackgroundTest {
     @After fun end() { go.release(9); server.stop(0); to.delete() }
 
     private fun shot(rows: String) = Harness.ui {
-        val s = ImageComposeScene(900, 160, Density(2f)) { Box(Modifier.width(450.dp).background(C.bg)) { Column(Modifier.padding(16.dp)) { UpdateRow("99.0.0", null) } } }
+        val s = ImageComposeScene(900, 300, Density(2f)) { Box(Modifier.width(450.dp).background(C.bg)) { Column(Modifier.padding(16.dp)) { UpdateRow("99.0.0", null) } } }
         try { for (i in 0L..5L) s.render(i * 50_000_000)
             File(System.getProperty("user.dir"), "build").apply { mkdirs() }.resolve("shown-update-$rows.png").writeBytes(s.render(400_000_000).encodeToData()!!.bytes)
         } finally { s.close() }

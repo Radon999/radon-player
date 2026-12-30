@@ -2,6 +2,12 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
+## 9.2.5: Updates that download in the background (Android, Windows and Linux)
+
+- **An update downloads in the background, with a bar (new):** pick **Update** in Settings and carry on with something else. On the phone a notification's bar shows how far it is, with another app in front, the screen off or Radon Player closed. On the PC the bar is in Settings, and with the window closed the tray icon says how far it is. **Cancel** stops it.
+- **It asks when it's ready:** if you're in another app when the download is done, a notification says so, and tapping it brings Android's question to install it. On the PC a note by the clock says so, and **Install** is in Settings and in the tray icon's menu: the app is no longer closed while you're in another program.
+- **A dropped connection doesn't end it:** the download waits for the internet and goes on from where it was, where before it failed and started over. What goes wrong is said in plain words.
+
 ## 9.2.4: A DJ that never goes back by itself, hands-free that keeps off an ignored car, Queue History and Radon Player History (Android, Windows and Linux)
 
 - **"Play more" of an artist is understood:** asking hands-free for more of an artist ("play more …", "more songs by …", "more from …", "another song by …") could answer that it couldn't find them. It now plays that artist. If you've already heard most of their songs lately, those come back instead of nothing, and if the DJ is busy picking a set it waits for that first.

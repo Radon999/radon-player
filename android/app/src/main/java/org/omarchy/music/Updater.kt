@@ -212,7 +212,7 @@ object Updater {
             when {
                 err == null -> Unit   // Android's answer comes in a moment (Answer)
                 err is UpdateDownload.Cancelled -> { over(""); Music.toast("The update was stopped: nothing was changed") }
-                else -> { android.util.Log.w(TAG, "update failed", err); failed("Couldn't update: ${err.message?.take(100)}") }
+                else -> { android.util.Log.w(TAG, "update failed", err); failed(UpdateDownload.why(err)) }
             }
         }
     }

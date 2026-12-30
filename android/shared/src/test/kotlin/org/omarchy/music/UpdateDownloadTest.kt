@@ -68,6 +68,9 @@ class UpdateDownloadTest {
 
     @Test fun aFileThatIsntThereIsSaidAtOnce() {
         val e = runCatching { UpdateDownload.fetch(serve { _, _ -> Triple(404, data, 0) }, file, waits = fast, unit = 1) }.exceptionOrNull()
+        assertEquals("Couldn't update: the new version's file isn't there yet. Try again in a few minutes", UpdateDownload.why(e!!))
+        assertTrue("no internet" in UpdateDownload.why(java.net.UnknownHostException("github.com")))
+        assertEquals("Couldn't update: there isn't enough room for it", UpdateDownload.why(java.io.IOException("there isn't enough room for it")))
         assertEquals(404, (e as HttpError).code); assertEquals(1, asked.size)
     }
 
