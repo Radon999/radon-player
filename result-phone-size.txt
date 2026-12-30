@@ -1,0 +1,11 @@
+Success
+PHONE SIZE: round corners on offer: [ ] com.android.internal.display.cutout.emulation.corner;[ ] com.android.internal.display.cutout.emulation.double;[ ] com.android.internal.emulation.pixel_3a_xl;[ ] com.android.internal.emulation.pixel_6_pro;[ ] com.android.internal.emulation.pixel_7_pro;[ ] com.android.internal.emulation.pixel_8_pro;[ ] com.android.internal.emulation.pixel_3a;[ ] com.android.internal.emulation.pixel_4a;[ ] com.android.internal.emulation.pixel_6a;[ ] com.android.internal.emulation.pixel_7a;[ ] com.android.internal.display.cutout.emulation.hole;[ ] com.android.internal.display.cutout.emulation.tall;[ ] com.android.internal.emulation.pixel_3;[ ] com.android.internal.emulation.pixel_4;[ ] com.android.internal.emulation.pixel_5;[x] com.android.internal.emulation.pixel_6;[ ] com.android.internal.emulation.pixel_7;[ ] com.android.internal.emulation.pixel_8;[ ] com.android.internal.display.cutout.emulation.emu0
+PHONE SIZE: the screen's corner: RoundedCorner{position=TopLeft, radius=28, center=Point(28, 28)}
+PHONE SIZE: at the start: SILENT (0 of 5) paused 0.00 0.00	users=1 open=true on=true session=81 player=81 heard=44823ms tap=true watch=true shown=true opened=1 failed=0 
+PHONE SIZE: after Size of everything 125: SILENT (0 of 5) paused 0.00 0.00	users=1 open=false on=null session=81 player=81 heard=71758ms tap=null watch=null shown=true opened=1 failed=0 
+PHONE SIZE: after Size of everything 90: SILENT (0 of 5) paused 0.00 0.00	users=1 open=false on=null session=81 player=81 heard=98525ms tap=null watch=null shown=true opened=1 failed=0 
+PHONE SIZE: after Size of everything 110: SILENT (0 of 5) paused 0.00 0.00	users=1 open=false on=null session=81 player=81 heard=125271ms tap=null watch=null shown=true opened=1 failed=0 
+PHONE SIZE: changed on Now playing: SILENT (0 of 5) paused 0.00 0.00	users=1 open=false on=null session=81 player=81 heard=144489ms tap=null watch=null shown=true opened=1 failed=0 
+PHONE SIZE: three in a row: SILENT (0 of 5) paused 0.00 0.00	users=1 open=false on=null session=81 player=81 heard=165559ms tap=null watch=null shown=true opened=1 failed=0 
+PHONE SIZE: out of the app and back: SILENT (0 of 5) paused 0.00 0.00	users=1 open=true on=true session=81 player=81 heard=8309ms tap=true watch=true shown=true opened=2 failed=0 
+PHONE SIZE: SUMMARY: 7 of 7 looks silent
