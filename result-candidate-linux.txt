@@ -1,6 +1,6 @@
-commit 5ad715ae9ac6ab0c04e13c2680a0de8ac8126a71 · run 52719922603 · Wed Dec 30 09:25:32 UTC 2026
+commit 0dffa5e27bf46773e8b78e4d843ba40416e49b76 · run 52722030935 · Wed Dec 30 09:38:39 UTC 2026
 LINUX INSTALL-OVER: made, radon-player_9.2.2_amd64.deb, 100M, needs: libasound2t64, libbrotli1, libbz2-1.0, libc6, libexpat1, libfontconfig1, libfreetype6, libgl1, libglvnd0, libglx0, libpng16-16t64, libx11-6, libxau6, libxcb1, libxdmcp6, libxext6, libxi6, libxrender1, libxtst6, xdg-utils, zlib1g, mpv, ffmpeg
-DOWNLOAD: https://github.com/Radon999/radon-player/actions/runs/52719922603/artifacts/18227193688
+DOWNLOAD: https://github.com/Radon999/radon-player/actions/runs/52722030935/artifacts/18229012041
 --- errors
 --- the end of the log
 > Task :desktop:jar
