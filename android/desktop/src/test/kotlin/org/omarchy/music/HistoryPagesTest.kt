@@ -139,6 +139,7 @@ class HistoryPagesTest {
                 waitUntil(timeoutMillis = 8000) { RadonPlays.made != null && !RadonPlays.busy }
                 waitUntil(timeoutMillis = 8000) { onAllNodes(androidx.compose.ui.test.hasText(mine[0].title, substring = true)).fetchSemanticsNodes().isNotEmpty() }
                 onNodeWithText("the count the app uses for your stats when Last.fm isn't connected", substring = true).assertExists()
+                onNodeWithText("RADON PLAYER HISTORY").assertExists()
                 onNodeWithText("Remembered merges").assertDoesNotExist()
                 shot(this, "radon-history")
                 for (k in listOf("Albums", "Artists", "Songs time", "Moods", "Songs")) { onNodeWithText(k).performClick(); waitForIdle() }
