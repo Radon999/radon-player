@@ -5,6 +5,9 @@ import java.io.File
 import java.io.RandomAccessFile
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+import org.omarchy.music.TagBytes.be32
+import org.omarchy.music.TagBytes.le32
+import org.omarchy.music.TagBytes.syncsafe
 
 /** Lyrics and our own named tags (MOOD_LYRICS) written into an ID3v2 tag by hand: an MP3's, or the ID3 chunk of a WAV.
  *  The lyrics go in a USLT frame (replacing the one there), a named tag in a TXXX frame of that name (replacing only
@@ -13,16 +16,6 @@ import java.nio.file.StandardCopyOption
 object TagWrite {
     /** An ID3v2.3/2.4 tag: its version and its frames (id, the two flag bytes, the data). */
     class Id3(val major: Int, val frames: MutableList<Triple<String, ByteArray, ByteArray>>)
-
-    private fun syncsafe(b: ByteArray, i: Int) = ((b[i].toInt() and 0x7f) shl 21) or ((b[i + 1].toInt() and 0x7f) shl 14) or
-        ((b[i + 2].toInt() and 0x7f) shl 7) or (b[i + 3].toInt() and 0x7f)
-    private fun be32(b: ByteArray, i: Int) = ((b[i].toInt() and 0xff) shl 24) or ((b[i + 1].toInt() and 0xff) shl 16) or
-        ((b[i + 2].toInt() and 0xff) shl 8) or (b[i + 3].toInt() and 0xff)
-    private fun syncsafe(n: Int) = byteArrayOf(((n shr 21) and 0x7f).toByte(), ((n shr 14) and 0x7f).toByte(), ((n shr 7) and 0x7f).toByte(), (n and 0x7f).toByte())
-    private fun be32(n: Int) = byteArrayOf((n shr 24).toByte(), (n shr 16).toByte(), (n shr 8).toByte(), n.toByte())
-    private fun le32(b: ByteArray, i: Int) = (b[i].toLong() and 0xff) or ((b[i + 1].toLong() and 0xff) shl 8) or
-        ((b[i + 2].toLong() and 0xff) shl 16) or ((b[i + 3].toLong() and 0xff) shl 24)
-    private fun le32(n: Long) = byteArrayOf(n.toByte(), (n shr 8).toByte(), (n shr 16).toByte(), (n shr 24).toByte())
 
     /** The ID3 tag at the start of b and its whole size (header and footer counted), or null when it's one we leave
      *  alone: ID3v2.2, unsynchronised, with an extended header, or with frames we can't walk to the end (then writing

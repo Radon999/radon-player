@@ -24,22 +24,7 @@ object ClipMaker {
         val pcm = decode(source, startSecs, secs)
         val audio = encodeAudio(pcm.first, pcm.second, pcm.third)
         val video = encodeVideo(card, bar, secs)
-        out.parentFile?.mkdirs(); out.delete()
-        val mux = MediaMuxer(out.path, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
-        try {
-            val vt = mux.addTrack(video.format); val at = mux.addTrack(audio.format)
-            mux.start()
-            // in the order of their times, as a player wants them
-            var v = 0; var a = 0; val info = MediaCodec.BufferInfo()
-            while (v < video.samples.size || a < audio.samples.size) {
-                val takeV = a >= audio.samples.size || (v < video.samples.size && video.samples[v].timeUs <= audio.samples[a].timeUs)
-                val s = if (takeV) video.samples[v++] else audio.samples[a++]
-                info.set(0, s.data.size, s.timeUs, s.flags)
-                mux.writeSampleData(if (takeV) vt else at, ByteBuffer.wrap(s.data), info)
-            }
-            mux.stop()
-        } finally { runCatching { mux.release() } }
-        if (!out.isFile || out.length() < 1000) error("the clip came out empty")
+        write(video, audio, out)
     }
 
     /** (blocking) A clip whose pictures are drawn one by one (the card's effects moving): [frame] gives the picture at
@@ -65,6 +50,7 @@ object ClipMaker {
         try {
             val vt = mux.addTrack(video.format); val at = mux.addTrack(audio.format)
             mux.start()
+            // in the order of their times, as a player wants them
             var v = 0; var a = 0; val info = MediaCodec.BufferInfo()
             while (v < video.samples.size || a < audio.samples.size) {
                 val takeV = a >= audio.samples.size || (v < video.samples.size && video.samples[v].timeUs <= audio.samples[a].timeUs)

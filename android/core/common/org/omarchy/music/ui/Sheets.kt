@@ -96,9 +96,9 @@ fun Sheets(ui: Ui) {
             ui.sheet = "accounts"; if (url != null) Services.deezerSignedIn()
         }
         "spotify-login" -> {
-            val loginAt = remember { Services.spotifyLoginUrl() }   // once, as Tidal's above
+            val loginAt = remember { org.omarchy.music.SpotifyLogin.loginUrl() }   // once, as Tidal's above
             WebLogin(loginAt, { it.startsWith(org.omarchy.music.Spotify.REDIRECT) }) { url ->
-                ui.settingsOpen += "Accounts"; ui.sheet = "accounts"; if (url != null) Services.spotifyFinish(url)
+                ui.settingsOpen += "Accounts"; ui.sheet = "accounts"; if (url != null) org.omarchy.music.SpotifyLogin.finish(url)
             }
         }
         "soundcloud-login" -> {
@@ -722,7 +722,7 @@ private fun SpotifyLine(ui: Ui) {
     val sp = Music.sources["spotify"] as? org.omarchy.music.Spotify
     if (sp?.signedIn == true) {
         Line("Spotify", if (sp.user.isNotEmpty()) "Connected as ${sp.user}" else "Connected", true) {
-            SyncSwitch("spotify"); Spacer(Modifier.width(6.dp)); Pill("Disconnect", quiet = true) { Services.spotifyDisconnect() }
+            SyncSwitch("spotify"); Spacer(Modifier.width(6.dp)); Pill("Disconnect", quiet = true) { org.omarchy.music.SpotifyLogin.disconnect() }
         }
         return
     }
@@ -732,7 +732,7 @@ private fun SpotifyLine(ui: Ui) {
     Field(cid, "Client ID") { cid = it }
     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
         Pill("Make an app", quiet = true) { Services.open("https://developer.spotify.com/dashboard/create") }
-        Pill("Connect") { if (Services.spotifySetClient(cid)) ui.sheet = "spotify-login" }
+        Pill("Connect") { if (org.omarchy.music.SpotifyLogin.setClient(cid)) ui.sheet = "spotify-login" }
     }
 }
 
@@ -846,14 +846,19 @@ private fun AppleHistoryLine() {
         if (h.count > 0) Pill("Clear", quiet = true) { asking = true }
         Pill("Import") { if (h.busy == null) pick.launch(arrayOf("*/*")) }
     }
-    if (asking) AlertDialog(onDismissRequest = { asking = false }, containerColor = C.light,
-        title = { Text("Clear your Apple Music history?", style = T.title) },
-        text = { Text("Its plays leave Most played, Artists and Wrapped. They come back if you import it again.", style = T.sub) },
-        confirmButton = { TextButton({ asking = false; Music.bg({ h.clear(); org.omarchy.music.Stats.refresh(force = true) }) }) { Text("Clear", color = C.accent) } },
-        dismissButton = { TextButton({ asking = false }) { Text("Cancel", color = C.muted) } })
+    if (asking) ClearHistory("Apple Music", { asking = false }) { h.clear() }
 }
 
-/** Your Deezer plays for Most played, Artists and Wrapped: the .xlsx from Deezer's privacy settings (My personal data). */
+/** Clear an imported history? [clear] takes its plays away (in the background), and the stats are added up again. */
+@Composable
+private fun ClearHistory(label: String, close: () -> Unit, clear: () -> Unit) {
+    AlertDialog(onDismissRequest = close, containerColor = C.light,
+        title = { Text("Clear your $label history?", style = T.title) },
+        text = { Text("Its plays leave Most played, Artists and Wrapped. They come back if you import it again.", style = T.sub) },
+        confirmButton = { TextButton({ close(); Music.bg({ clear(); org.omarchy.music.Stats.refresh(force = true) }) }) { Text("Clear", color = C.accent) } },
+        dismissButton = { TextButton(close) { Text("Cancel", color = C.muted) } })
+}
+
 /** An import of plays from a service's own data file (YouTube Music's, Tidal's): how to get it, Import, Clear. */
 @Composable
 private fun ImportLine(h: org.omarchy.music.PlaysImport, getAt: String, howTo: String, types: Array<String>) {
@@ -874,13 +879,10 @@ private fun ImportLine(h: org.omarchy.music.PlaysImport, getAt: String, howTo: S
         if (h.count > 0) Pill("Clear", quiet = true) { asking = true }
         Pill("Import") { if (h.busy == null) pick.launch(types) }
     }
-    if (asking) AlertDialog(onDismissRequest = { asking = false }, containerColor = C.light,
-        title = { Text("Clear your ${h.label} history?", style = T.title) },
-        text = { Text("Its plays leave Most played, Artists and Wrapped. They come back if you import it again.", style = T.sub) },
-        confirmButton = { TextButton({ asking = false; Music.bg({ h.clear(); org.omarchy.music.Stats.refresh(force = true) }) }) { Text("Clear", color = C.accent) } },
-        dismissButton = { TextButton({ asking = false }) { Text("Cancel", color = C.muted) } })
+    if (asking) ClearHistory("${h.label}", { asking = false }) { h.clear() }
 }
 
+/** Your Deezer plays for Most played, Artists and Wrapped: the .xlsx from Deezer's privacy settings (My personal data). */
 @Composable
 private fun DeezerHistoryLine() {
     val h = org.omarchy.music.DeezerHistory
@@ -902,11 +904,7 @@ private fun DeezerHistoryLine() {
         // didn't list was greyed out, so tapping it did nothing; the file is checked once it's picked
         Pill("Import") { if (h.busy == null) pick.launch(arrayOf("*/*")) }
     }
-    if (asking) AlertDialog(onDismissRequest = { asking = false }, containerColor = C.light,
-        title = { Text("Clear your Deezer history?", style = T.title) },
-        text = { Text("Its plays leave Most played, Artists and Wrapped. They come back if you import it again.", style = T.sub) },
-        confirmButton = { TextButton({ asking = false; Music.bg({ h.clear(); org.omarchy.music.Stats.refresh(force = true) }) }) { Text("Clear", color = C.accent) } },
-        dismissButton = { TextButton({ asking = false }) { Text("Cancel", color = C.muted) } })
+    if (asking) ClearHistory("Deezer", { asking = false }) { h.clear() }
 }
 
 /** This app's own play history: out to a file, and in from one made on another device (PlayExport). */

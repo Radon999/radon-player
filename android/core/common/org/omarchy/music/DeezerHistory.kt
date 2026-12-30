@@ -1,9 +1,5 @@
 package org.omarchy.music
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import kotlinx.serialization.Serializable
 import org.xmlpull.v1.XmlPullParser
 import java.io.File
 import java.io.InputStream
@@ -17,48 +13,10 @@ import java.util.zip.ZipInputStream
  *  file Deezer's privacy settings give you (My account › Privacy settings › My personal data), an .xlsx whose
  *  "10_listeningHistory" sheet lists every play (or the zip it came in). A play counts from 30 seconds; the same play
  *  isn't counted twice. The desktop's DeezerHistory. */
-object DeezerHistory {
-    @Serializable
-    private data class Saved(val plays: List<SpotifyHistory.Play> = emptyList())
-
-    private lateinit var file: File
-    private var saved: Saved? = null
-
-    @Synchronized private fun stored(): Saved = saved ?: (readText(file)?.let {
-        runCatching { JSON.decodeFromString(Saved.serializer(), it) }.getOrNull() } ?: Saved()).also { saved = it; count = it.plays.size }
-
-    val plays: List<SpotifyHistory.Play> get() = if (::file.isInitialized) stored().plays else emptyList()
-    var count by mutableStateOf(0)
-        private set
-    var busy by mutableStateOf<String?>(null)
-        private set
-
-    fun init(c: Ctx) {
-        file = File(c.filesDir, "deezer-history.json")
-        Music.bg({ stored() })
-    }
-
-    private fun keep(s: Saved) {
-        saved = s
-        writeAtomic(file, JSON.encodeToString(Saved.serializer(), s))
-        count = s.plays.size
-    }
-
+object DeezerHistory : KeptPlays("deezer-history.json") {
+    /** (when they ended counts too: Deezer's times aren't always a play's start) */
+    override fun same(a: SpotifyHistory.Play, b: SpotifyHistory.Play): Boolean = super.same(a, b) || Math.abs(a.end - b.end) < 120
     private val SpotifyHistory.Play.end get() = t + ms / 1000
-
-    @Synchronized private fun add(new: List<SpotifyHistory.Play>): Int {
-        val old = stored()
-        val have = HashMap<String, MutableList<SpotifyHistory.Play>>()
-        for (p in old.plays) have.getOrPut(cleanTitle(p.title)) { ArrayList() } += p
-        val fresh = new.filter { p ->
-            val same = have.getOrPut(cleanTitle(p.title)) { ArrayList() }
-            same.none { Math.abs(it.t - p.t) < 120 || Math.abs(it.end - p.end) < 120 }.also { if (it) same += p }
-        }
-        if (fresh.isNotEmpty()) keep(Saved((old.plays + fresh).sortedBy { it.t }))
-        return fresh.size
-    }
-
-    @Synchronized fun clear() = keep(Saved())
 
     private val TITLE = setOf("song title", "titre", "titre du morceau", "titre de la chanson", "song", "track", "track title",
         "track name", "song name", "title")

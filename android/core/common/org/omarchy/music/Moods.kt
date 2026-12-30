@@ -1276,7 +1276,7 @@ object Moods {
             val hadAi = LyricsReading.parse(e.lyr)?.by == "ai"
             var aiGone = false
             if (wordsNeeded(e) && !(hadAi && !ai)) {
-                val (text, instrumental) = runCatching { LyricsScan.wordsFor(t) }.getOrDefault(null to false); val offline = text == null && LyricsScan.wordsUnreached.get()   // (no site answered: not "tried and none")
+                val (text, instrumental) = runCatching { LyricsScan.wordsFor(t) }.getOrDefault(null to false); val offline = text == null && LyricsScan.wordsUnreached.get() == true   // (no site answered: not "tried and none")
                 val rd: LyricsReading? = when {
                     instrumental -> LyricsReading(instrumental = true, confidence = 1.0, by = "words")
                     text == null -> null

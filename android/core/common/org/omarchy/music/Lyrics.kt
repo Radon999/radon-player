@@ -238,7 +238,7 @@ object Lyrics {
     private val UNREACHED = ThreadLocal.withInitial { false }
     /** Whether the [get] just made on this thread found nothing because no site answered (offline), not because nobody
      *  has the lyrics: a scan must not write such a song down as having none. */
-    fun unreachedJustNow(): Boolean = UNREACHED.get()
+    fun unreachedJustNow(): Boolean = UNREACHED.get() == true
 
     /** The lyrics of track, or null if nobody has them. It blocks. */
     fun get(ctx: Ctx, t: Track, refresh: Boolean = false): Got? {

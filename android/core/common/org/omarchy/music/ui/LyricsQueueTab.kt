@@ -105,6 +105,19 @@ internal fun playFromLine(t: org.omarchy.music.Track, time: Double) {
     Music.scope.launch { kotlinx.coroutines.delay(900); if (Music.current()?.id == t.id) Music.seek(at) }
 }
 
+/** A song waiting in a queue (lyrics to edit, colours to correct): its cover (a tap plays it), its name and a line on it. */
+@Composable
+internal fun QueuedSongHead(t: Track, title: String, line: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        val art = remember(t) { artModel(t) }   // (it looks on disk: once, not at each redraw)
+        ArtImage(art, 44.dp, Modifier.clickable { Music.playList(listOf(t)) })
+        Column(Modifier.weight(1f).padding(start = 10.dp)) {
+            Text(title, style = T.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(line, style = T.sub, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
 @Composable
 private fun QueuedLyricsRow(ui: Ui, r: LyricsQueue.Shown) {
     val i = r.item; val t = r.track
@@ -115,14 +128,7 @@ private fun QueuedLyricsRow(ui: Ui, r: LyricsQueue.Shown) {
     var saving by remember(i.key) { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).clip(RoundedCornerShape(12.dp)).background(C.card)
         .border(1.dp, C.line, RoundedCornerShape(12.dp)).padding(12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            val art = remember(t) { artModel(t) }   // (it looks on disk: once, not at each redraw)
-            ArtImage(art, 44.dp, Modifier.clickable { Music.playList(listOf(t)) })
-            Column(Modifier.weight(1f).padding(start = 10.dp)) {
-                Text(i.title, style = T.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(i.artist + " · now: " + r.has + if (!r.yours) " · streamed" else "", style = T.sub, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            }
-        }
+        QueuedSongHead(t, i.title, i.artist + " · now: " + r.has + if (!r.yours) " · streamed" else "")
         // Listen while you read along: play it (or pause), and jump on
         val playing = Music.current()?.id == t.id
         Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {

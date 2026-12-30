@@ -14,10 +14,8 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.zip.ZipInputStream
 
-/** Plays imported from a service's own data file (YouTube Music's from Google Takeout, Tidal's from its privacy
- *  request), for Most played, Artists and Wrapped, as the Spotify, Apple Music and Deezer imports: kept in their own
- *  file, the same play never counted twice. */
-abstract class PlaysImport(private val fileName: String, val label: String) {
+/** Plays from a service's own data file, kept in a file of their own ([fileName]): the same play never counted twice. */
+abstract class KeptPlays(private val fileName: String) {
     @Serializable
     private data class Saved(val plays: List<SpotifyHistory.Play> = emptyList())
 
@@ -44,14 +42,14 @@ abstract class PlaysImport(private val fileName: String, val label: String) {
         count = s.plays.size
     }
 
-    /** The new plays added (one within two minutes of a play of the same song already here is that play); how many. */
+    /** The new plays added (one that is [same] as a play of that song already here is that play); how many. */
     @Synchronized protected fun add(new: List<SpotifyHistory.Play>): Int {
         val old = stored()
         val have = HashMap<String, MutableList<SpotifyHistory.Play>>()
         for (p in old.plays) have.getOrPut(cleanTitle(p.title)) { ArrayList() } += p
         val fresh = new.filter { p ->
-            val same = have.getOrPut(cleanTitle(p.title)) { ArrayList() }
-            same.none { Math.abs(it.t - p.t) < 120 }.also { if (it) same += p }
+            val here = have.getOrPut(cleanTitle(p.title)) { ArrayList() }
+            here.none { same(it, p) }.also { if (it) here += p }
         }
         if (fresh.isNotEmpty()) keep(Saved((old.plays + fresh).sortedBy { it.t }))
         return fresh.size
@@ -59,6 +57,13 @@ abstract class PlaysImport(private val fileName: String, val label: String) {
 
     @Synchronized fun clear() = keep(Saved())
 
+    /** Two plays of a song are one: they began within two minutes of each other. */
+    protected open fun same(a: SpotifyHistory.Play, b: SpotifyHistory.Play): Boolean = Math.abs(a.t - b.t) < 120
+}
+
+/** Plays imported from a service's own data file (YouTube Music's from Google Takeout, Tidal's from its privacy
+ *  request), for Most played, Artists and Wrapped, as the Spotify, Apple Music and Deezer imports. */
+abstract class PlaysImport(fileName: String, val label: String) : KeptPlays(fileName) {
     /** (blocking) Read the file at uri; how many plays were new. */
     fun importFile(ctx: Ctx, uri: String): Int {
         busy = "Reading your $label history…"

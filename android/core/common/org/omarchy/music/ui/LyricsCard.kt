@@ -383,11 +383,7 @@ fun LyricsCardDialog(ui: Ui, t: Track, got: Lyrics.Got) {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 // (a still picture, Moving effects ticked or not: the card moving here made the box slow)
                 Image(bmp, "The card", Modifier.size((260f * bmp.width / bmp.height).dp, 260.dp).align(Alignment.CenterHorizontally))
-                // (8.3) paused before the song ended, so the next one does not change the card: said, with a way on
-                if (CardHold.held) Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(org.omarchy.music.CardHoldRules.NOTE, style = T.sub, color = C.accent, modifier = Modifier.weight(1f))
-                    TextButton({ CardHold.held = false; if (Music.paused) Music.togglePause() }) { Text("Play on", color = C.accent) }
-                }
+                CardHeldNote()
                 // The lines first, right under the card: four or five of them show as the box opens (they were under the
                 // sound's switches and sliders, where one line showed and the rest took a scroll down and back to reach)
                 LyricsHelp(t, got, timed.isNotEmpty(), looking, onNo = { ui.lyricsCard = null }) { g -> if (ui.lyricsCard?.first?.id == t.id) ui.lyricsCard = t to g }
@@ -514,6 +510,15 @@ fun LyricsCardDialog(ui: Ui, t: Track, got: Lyrics.Got) {
         dismissButton = { TextButton({ ui.lyricsCard = null }) { Text("Close", color = C.muted) } })
 }
 
+/** (8.3) Paused before the song ended, so the next one does not change the card: said, with a way on. */
+@Composable
+private fun CardHeldNote() {
+    if (CardHold.held) Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(org.omarchy.music.CardHoldRules.NOTE, style = T.sub, color = C.accent, modifier = Modifier.weight(1f))
+        TextButton({ CardHold.held = false; if (Music.paused) Music.togglePause() }) { Text("Play on", color = C.accent) }
+    }
+}
+
 /** A song as a picture card (its Options › Share as a picture card): the song's cover, name and artist on a card in any
  *  lyrics card style, with a line of your own on it if you like, to save or share as a picture. No link is made. */
 @Composable
@@ -528,11 +533,7 @@ fun SongCardDialog(ui: Ui, t: Track) {
         text = {
             Column {
                 Image(bmp, "The card", Modifier.size((260f * bmp.width / bmp.height).dp, 260.dp).align(Alignment.CenterHorizontally))
-                // (8.3) paused before the song ended, so the next one does not change the card: said, with a way on
-                if (CardHold.held) Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(org.omarchy.music.CardHoldRules.NOTE, style = T.sub, color = C.accent, modifier = Modifier.weight(1f))
-                    TextButton({ CardHold.held = false; if (Music.paused) Music.togglePause() }) { Text("Play on", color = C.accent) }
-                }
+                CardHeldNote()
                 Text("A line of your own on it (leave it empty for “Listening to”):", style = T.sub, modifier = Modifier.padding(vertical = 6.dp))
                 Field(line, "Listening to") { line = it.take(80) }
             }

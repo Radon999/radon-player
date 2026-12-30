@@ -917,7 +917,7 @@ object PlaybackCore {
     private fun idleWatch(p: Engine) {
         val t = current()
         val stuck = t != null && !paused && !advancing && loadedFor == t.id && p.state == Engine.IDLE && !Remote.active && Music.cast == null
-        if (!stuck || t == null) { idleSince = 0L; return }
+        if (!stuck) { idleSince = 0L; return }
         val now = System.currentTimeMillis()
         if (idleSince == 0L) { idleSince = now; return }
         if (now - idleSince < 4000) return
@@ -1035,7 +1035,7 @@ object PlaybackCore {
         // (9.0, the owner's: "playback and crossfade share one download") On the phone the player keeps what it
         // streams as it plays, and the ending is opened from that: the song isn't downloaded a second time.
         val reopen = direct && whole == null && p.reopensStreams
-        if (direct && whole == null && !reopen && t != null && fetchAsked != t.id && Prefs.on(Prefs.CROSSFADE) && Prefs.on(STREAM_AHEAD, true) && !Remote.active && Music.cast == null && repeat != "one") {
+        if (direct && whole == null && !reopen && fetchAsked != t.id && Prefs.on(Prefs.CROSSFADE) && Prefs.on(STREAM_AHEAD, true) && !Remote.active && Music.cast == null && repeat != "one") {
             fetchAsked = t.id
             Music.bg({ Music.dl.fetchAhead(t) })
         }
