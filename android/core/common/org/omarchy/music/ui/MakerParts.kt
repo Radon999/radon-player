@@ -103,7 +103,7 @@ fun ColorPicker(value: Color, onChange: (Color) -> Unit) {
     }
 }
 
-private class LookColours(val bg: Color, val card: Color, val text: Color, val accent: Color, val grad: Color)
+internal class LookColours(val bg: Color, val card: Color, val text: Color, val accent: Color, val grad: Color)
 
 /** A look's colours at random, that can be read together: dark or light. */
 internal fun randomColours(r: kotlin.random.Random, dark: Boolean): LookColours {
