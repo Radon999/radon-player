@@ -120,8 +120,8 @@ class HistoryPagesTest {
             runComposeUiTest {
                 val ui = Ui().apply { tab = "music"; musicView = RadonPlays.VIEW }
                 setContent { Box(Modifier.size(900.dp, 800.dp).background(C.bg)) { MusicTab(ui) } }
-                Harness.until("added up") { RadonPlays.made != null && !RadonPlays.busy }
-                waitUntil(8000) { onAllNodes(androidx.compose.ui.test.hasText(mine[0].title, substring = true)).fetchSemanticsNodes().isNotEmpty() }
+                waitUntil(timeoutMillis = 8000) { RadonPlays.made != null && !RadonPlays.busy }
+                waitUntil(timeoutMillis = 8000) { onAllNodes(androidx.compose.ui.test.hasText(mine[0].title, substring = true)).fetchSemanticsNodes().isNotEmpty() }
                 onNodeWithText("Your history with Radon Player itself", substring = true).assertExists()
                 onNodeWithText("Remembered merges").assertDoesNotExist()
                 shot(this, "radon-history")
