@@ -17,7 +17,7 @@ jobs:
         with: { path: "~/.gradle/caches/modules-2", key: "try-gradle" }
       - working-directory: android
         run: |
-          chmod +x gradlew; T=":desktop:test --tests *VoiceMoreTest --tests *DjFlowTest --tests *DjBehaviourTest"; [ "$GITHUB_JOB" = phone ] && T=":app:assembleDebugUnitTest"
+          chmod +x gradlew; T=":desktop:test --tests *VoiceMoreTest --tests *DjFlowTest --tests *DjBehaviourTest --tests *DjNeverRewindsTest --tests *HistoryPagesTest --tests *BackupHoldsTest --tests *DrawnEachFrameTest --tests *Playback*"; [ "$GITHUB_JOB" = phone ] && T=":app:assembleDebugUnitTest"
           ./gradlew --no-daemon $T > b.log 2>&1 && r=0 || r=1
           grep -E "^(e|w): |What went wrong|BUILD" -A1 b.log | grep -E "^(e|w): |went wrong|BUILD|^Execution|^>" | sed 's#file:///home/runner/work/radon-player/radon-player/android/##' | sort -u | sed 's/^/COMPILE /'
           grep -E "FAILED|Error|Test.kt|tests completed" b.log | head -40 | sed 's/^/TEST /'; python3 - <<'Q'
@@ -27,6 +27,9 @@ jobs:
               for f in r.iter('failure'): print('TEST',(f.get('message') or '')[:400])
           Q
           exit $r
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "shown-${{ github.job }}", path: "android/desktop/build/shown-*.png", if-no-files-found: ignore }
       - if: inputs.reach != ''
         working-directory: android
         run: |
