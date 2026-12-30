@@ -1,63 +1,26 @@
-commit ad4702ecfaef1308d5cec25559872b3b3db1d6cb · run 52704416888 · Wed Dec 30 07:45:30 UTC 2026
-PC TESTS ON WINDOWS: 0 suites, tests 0, failed 0
-THE DJ'S VOICE ON WINDOWS: not made (skipped or failed)
-WINDOWS INSTALLER: not built
-WINDOWS ICON: not read
+commit 569490203b065c28af8da95e85b8f927b5cc9ef3 · run 52705067618 · Wed Dec 30 08:20:56 UTC 2026
+PC TESTS ON WINDOWS: 90 suites, tests 347, failed 0
+THE DJ'S VOICE ON WINDOWS: POCKET VOICE: first line 2.2 s of speech in 2.6 s (with loading the voice); then 4.7 s of speech in 2.0 s (2.4x real time)
+WINDOWS INSTALLER: Radon Player-9.2.2.msi, 106M
+WINDOWS ICON: taken from Radon Player.exe (windows-icon.png)
 --- errors
-e: file:///D:/a/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:60:18 Not enough information to infer type argument for 'T'.
-e: file:///D:/a/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:60:44 Unresolved reference 'Track'.
-e: file:///D:/a/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:60:52 Null cannot be a value of a non-null type 'T'.
-e: file:///D:/a/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:61:75 Unresolved reference 'id'.
-e: file:///D:/a/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:61:93 Smart cast to 'TypeVariable(K)' is impossible, because 'whose' is a delegated property.
-e: file:///D:/a/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:88:67 Unresolved reference 'title'.
-e: file:///D:/a/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:88:80 Unresolved reference 'artist'.
-e: file:///D:/a/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:93:72 Argument type mismatch: actual type is 'kotlin.Any', but 'org.omarchy.music.Track' was expected.
-e: file:///D:/a/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:95:74 Assignment type mismatch: actual type is 'kotlin.Pair<kotlin.Any, org.omarchy.music.Lyrics.Got>', but 'kotlin.Pair<org.omarchy.music.Track, org.omarchy.music.Lyrics.Got>?' was expected.
-e: file:///D:/a/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:97:30 Argument type mismatch: actual type is 'kotlin.Any', but 'org.omarchy.music.Track' was expected.
-e: file:///D:/a/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:136:109 Argument type mismatch: actual type is 'kotlin.Any', but 'org.omarchy.music.Track' was expected.
-e: file:///D:/a/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:139:114 Argument type mismatch: actual type is 'kotlin.Any', but 'org.omarchy.music.Track' was expected.
-e: file:///D:/a/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:139:141 Argument type mismatch: actual type is 'kotlin.Any', but 'org.omarchy.music.Track' was expected.
-e: file:///D:/a/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:145:55 Argument type mismatch: actual type is 'kotlin.Any', but 'org.omarchy.music.Track' was expected.
-e: file:///D:/a/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:162:58 Assignment type mismatch: actual type is 'kotlin.Pair<kotlin.Any, org.omarchy.music.Lyrics.Got>', but 'kotlin.Pair<org.omarchy.music.Track, org.omarchy.music.Lyrics.Got>?' was expected.
-e: file:///D:/a/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:170:86 Argument type mismatch: actual type is 'kotlin.Any', but 'org.omarchy.music.Track' was expected.
-e: file:///D:/a/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:175:118 Argument type mismatch: actual type is 'kotlin.Any', but 'org.omarchy.music.Track' was expected.
-e: file:///D:/a/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:177:82 Unresolved reference 'title'.
-e: file:///D:/a/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:178:65 Unresolved reference 'title'.
-e: file:///D:/a/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:179:61 Argument type mismatch: actual type is 'kotlin.Any', but 'org.omarchy.music.Track' was expected.
-e: file:///D:/a/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:182:43 Argument type mismatch: actual type is 'kotlin.Any', but 'org.omarchy.music.Track' was expected.
-e: file:///D:/a/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:184:71 Unresolved reference 'id'.
-
-> Task :desktop:compileKotlin FAILED
-
-FAILURE: Build failed with an exception.
-
-* What went wrong:
-Execution failed for task ':desktop:compileKotlin'.
-> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
-   > Compilation error. See log for more details
-
-* Try:
-> Run with --stacktrace option to get the stack trace.
---
-BUILD FAILED in 3m 27s
-18 actionable tasks: 18 executed
 --- the end of the log
-e: file:///D:/a/radon-player/radon-player/android/core/common/org/omarchy/music/ui/LyricsTab.kt:184:71 Unresolved reference 'id'.
 
-> Task :desktop:compileKotlin FAILED
+org.omarchy.music.YourMusicTest > theTabASongIsIn STARTED
 
-FAILURE: Build failed with an exception.
+org.omarchy.music.YourPlaylistsTest > aSongIsInAPlaylistOnceAndSoundCloudSongsStayOut STARTED
 
-* What went wrong:
-Execution failed for task ':desktop:compileKotlin'.
-> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
-   > Compilation error. See log for more details
+org.omarchy.music.YourPlaylistsTest > theSongsOfPlaylistsStillToDownloadAreEachOnceWithoutYourFiles STARTED
 
-* Try:
-> Run with --stacktrace option to get the stack trace.
-> Run with --info or --debug option to get more log output.
-> Run with --scan to get full insights.
-> Get more help at https://help.gradle.org.
+org.omarchy.music.YourPlaylistsTest > aPlaylistInAFolderShowsInItsFolderOnlyAndFoldersAreDeletedTogether STARTED
+
+org.omarchy.music.YourPlaylistsTest > aDeletedPlaylistLeavesItsFoldersAndADeletedFolderKeepsItsPlaylists STARTED
+
+org.omarchy.music.YourPlaylistsTest > whatAddingSongsSays STARTED
+
+org.omarchy.music.YourPlaylistsTest > whatImportingSays STARTED
+
+org.omarchy.music.YourPlaylistsTest > aServicesPlaylistIsCopiedOnceAndImportedAgainOnlyGetsWhatsNew STARTED
 
 Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
 
@@ -65,5 +28,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 3m 27s
-18 actionable tasks: 18 executed
+BUILD SUCCESSFUL in 14m 13s
+22 actionable tasks: 22 executed
