@@ -1034,7 +1034,7 @@ internal val RAIN_STYLES = setOf("rain", "matrix")
 /** A style around a middle (Vis.OVER_COVER) over the big cover: brighter than behind, still see-through so the cover shows.
  *  A plain Canvas takes no taps, so they reach the cover under it. */
 @Composable
-private fun NowVisOver(style: String, s: VisState, col: Color, strength: Float, modifier: Modifier) {
+internal fun NowVisOver(style: String, s: VisState, col: Color, strength: Float, modifier: Modifier) {
     val colorKey = Vis.color()
     val fg = WHITE
     // Clearly over the cover, in its middle: nearly opaque, and drawn twice for a bright,
@@ -1044,7 +1044,8 @@ private fun NowVisOver(style: String, s: VisState, col: Color, strength: Float, 
     Canvas(modifier.graphicsLayer(alpha = (0.7f + strength * 0.6f).coerceIn(0.75f, 1f))) {
         if (s.frame < 0) return@Canvas   // read, so it's drawn again each frame
         val pal = VisPalette.of(style, colorKey, col, s.phase)
-        once.record {
+        // (a density of its own: given this drawing's, the layer's asked this one's and this one's the layer's, without end)
+        once.record(androidx.compose.ui.unit.Density(density, fontScale), layoutDirection, androidx.compose.ui.unit.IntSize(size.width.roundToInt(), size.height.roundToInt())) {
             MyVis.drawingPart(MyVis.PART_MIDDLE) {   // a Dual one: its middle style here, its bottom one along the bottom
                 drawVis(style, s, pal, fg, backdrop = true)
             }

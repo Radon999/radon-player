@@ -429,7 +429,8 @@ jobs:
                 echo "--- what the app wrote as it started"
                 tail -25 "$RUNNER_TEMP/app.log" 2>/dev/null
                 echo "--- its Problems"
-                find "$RADON_DATA" -name 'problems*' -exec tail -15 {} \; 2>/dev/null
+                find "$RADON_DATA" -name 'problems*' -exec head -c 6000 {} \; 2>/dev/null
+                echo "LINUX START: faults in its Problems: $(cat $(find "$RADON_DATA" -name 'problems*') 2>/dev/null | grep -c "The app closed")"
                 echo "--- the files it made: $(find "$RADON_DATA" -type f 2>/dev/null | wc -l)"
               fi
             fi

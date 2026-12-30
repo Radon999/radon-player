@@ -4,7 +4,19 @@ import androidx.compose.runtime.snapshots.Snapshot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toAwtImage
+import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.unit.Density
 import org.omarchy.music.ui.C
+import org.omarchy.music.ui.NowVisOver
+import org.omarchy.music.ui.Vis
+import org.omarchy.music.ui.VisState
 import java.io.DataInputStream
 import java.io.File
 
@@ -64,6 +76,26 @@ class DrawnEachFrameTest {
         val h = Snapshot.registerApplyObserver { set, _ -> if (set.any { it in seen }) hit = true }
         try { change(); Snapshot.sendApplyNotifications() } finally { h.dispose() }
         return hit
+    }
+
+    /** (The one over the cover is worked out once and shown twice: the first try at that went round in circles and stopped the app, and
+     *  only the build's pictures of the app showed it.) */
+    @Test fun everyVisualizerOverTheCoverIsDrawn() {
+        val bad = ArrayList<String>()
+        for (style in Vis.MIDDLE_STYLES.map { it.first }) runCatching {
+            val seen = listOf(0.2f, 1f).map { strength ->
+                val s = VisState().also { v -> for (i in v.levels.indices) { v.levels[i] = 0.7f; v.peaks[i] = 0.8f }; v.hist.forEach { h -> h.fill(0.6f) } }
+                val scene = Harness.ui { ImageComposeScene(300, 300, Density(1f)) { Box(Modifier.fillMaxSize().background(Color.Black)) { NowVisOver(style, s, Color.Red, strength, Modifier.fillMaxSize()) } } }
+                try {
+                    val img = Harness.ui { scene.render(0L); scene.render(40_000_000L).toComposeImageBitmap().toAwtImage() }
+                    var lit = 0L; for (y in 0 until 300) for (x in 0 until 300) { val p = img.getRGB(x, y); lit += (p shr 16 and 255) + (p shr 8 and 255) + (p and 255) }
+                    lit
+                } finally { Harness.ui { scene.close() } }
+            }
+            if (seen[0] == 0L) bad += "$style: nothing drawn"
+            if (seen[1] <= seen[0]) bad += "$style: no brighter at full strength $seen"
+        }.onFailure { bad += "$style: $it" }
+        assertEquals("", bad.joinToString("; ").take(1500))
     }
 
     @Test fun aLookIsPutOnInOneGo() = Harness.ui {
