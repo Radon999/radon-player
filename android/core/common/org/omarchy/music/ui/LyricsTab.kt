@@ -49,6 +49,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import org.omarchy.music.Lyrics
 import org.omarchy.music.Music
+import org.omarchy.music.Track
 
 /** The Lyrics tab: Genius's text, or the lines timed to the music with the one being sung
  *  lit up and kept in view (tap a line to jump there). Follows the desktop while it's the remote. */
