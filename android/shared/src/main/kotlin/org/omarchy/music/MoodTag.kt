@@ -5,6 +5,9 @@ import java.io.EOFException
 import java.io.InputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import org.omarchy.music.TagBytes.be32u as be32
+import org.omarchy.music.TagBytes.le32
+import org.omarchy.music.TagBytes.syncsafe
 
 /** A song file's own MOOD tag, read straight from its start (no tag library, so it works the same on the phone and
  *  the PC, for any file the app can open): a FLAC's or Ogg's MOOD comment, an MP3's ID3 TMOO (or TXXX "MOOD"), the
@@ -100,13 +103,6 @@ object MoodTag {
             }
         }
     }
-
-    private fun be32(b: ByteArray, i: Int) = ((b[i].toLong() and 0xff) shl 24) or ((b[i + 1].toLong() and 0xff) shl 16) or
-        ((b[i + 2].toLong() and 0xff) shl 8) or (b[i + 3].toLong() and 0xff)
-    private fun le32(b: ByteArray, i: Int) = (b[i].toLong() and 0xff) or ((b[i + 1].toLong() and 0xff) shl 8) or
-        ((b[i + 2].toLong() and 0xff) shl 16) or ((b[i + 3].toLong() and 0xff) shl 24)
-    private fun syncsafe(b: ByteArray, i: Int) = ((b[i].toInt() and 0x7f) shl 21) or ((b[i + 1].toInt() and 0x7f) shl 14) or
-        ((b[i + 2].toInt() and 0x7f) shl 7) or (b[i + 3].toInt() and 0x7f)
 
     // ---- ID3v2 (MP3, and the ID3 chunk of a WAV or AIFF) ----
 

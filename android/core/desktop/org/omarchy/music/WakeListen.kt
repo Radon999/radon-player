@@ -10,10 +10,7 @@ object WakeListen {
 
     /** (blocking) The model's .tar.bz2 unpacked into home, with the PC's own tar (as the listening model is). */
     fun unpack(zip: java.io.File, home: java.io.File) {
-        val tar = System.getenv("SystemRoot")?.let { java.io.File(it, "System32\\tar.exe") }?.takeIf { it.isFile }?.path ?: "tar"
-        val p = ProcessBuilder(tar, "-xf", zip.path, "-C", home.path).redirectErrorStream(true).start()
-        val out = p.inputStream.bufferedReader().readText()
-        if (p.waitFor() != 0) error("couldn't unpack it: ${out.trim().take(120)}")
+        PcTar.unpack(zip, home)
     }
 
     /** (blocking) Listen until stop(): heard(keyword) for each one spotted. While paused() the microphone is let go. */

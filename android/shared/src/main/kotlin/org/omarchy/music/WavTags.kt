@@ -4,6 +4,9 @@ import java.io.File
 import java.io.RandomAccessFile
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+import org.omarchy.music.TagBytes.be32
+import org.omarchy.music.TagBytes.le32
+import org.omarchy.music.TagBytes.syncsafe
 
 /** A WAV's tags read and written by hand: its "ID3 " chunk (as players read it) and its LIST INFO chunk (as Windows
  *  reads it). For the WAVs the tag library won't take: studio files with chunks of their own (bext, regn, DGDA…) or
@@ -15,10 +18,6 @@ object WavTags {
         "tracknumber" to "ITRK")
 
     private class Chunk(val id: String, val at: Long, val size: Long)   // at: where its data starts
-
-    private fun le32(b: ByteArray, i: Int) = (b[i].toLong() and 0xff) or ((b[i + 1].toLong() and 0xff) shl 8) or
-        ((b[i + 2].toLong() and 0xff) shl 16) or ((b[i + 3].toLong() and 0xff) shl 24)
-    private fun le32(n: Long) = byteArrayOf(n.toByte(), (n shr 8).toByte(), (n shr 16).toByte(), (n shr 24).toByte())
 
     private fun chunks(f: RandomAccessFile): List<Chunk> {
         val head = ByteArray(12)
@@ -44,13 +43,6 @@ object WavTags {
     // ---- ID3 ----
 
     private class Id3(val major: Int, val frames: MutableList<Triple<String, ByteArray, ByteArray>>)   // id, flags, data
-
-    private fun syncsafe(b: ByteArray, i: Int) = ((b[i].toInt() and 0x7f) shl 21) or ((b[i + 1].toInt() and 0x7f) shl 14) or
-        ((b[i + 2].toInt() and 0x7f) shl 7) or (b[i + 3].toInt() and 0x7f)
-    private fun be32(b: ByteArray, i: Int) = ((b[i].toInt() and 0xff) shl 24) or ((b[i + 1].toInt() and 0xff) shl 16) or
-        ((b[i + 2].toInt() and 0xff) shl 8) or (b[i + 3].toInt() and 0xff)
-    private fun syncsafe(n: Int) = byteArrayOf(((n shr 21) and 0x7f).toByte(), ((n shr 14) and 0x7f).toByte(), ((n shr 7) and 0x7f).toByte(), (n and 0x7f).toByte())
-    private fun be32(n: Int) = byteArrayOf((n shr 24).toByte(), (n shr 16).toByte(), (n shr 8).toByte(), n.toByte())
 
     /** whole: null unless every frame could be read (for writing: a tag written back from only some of its frames
      *  would lose the rest, its artist or album among them). */

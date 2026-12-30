@@ -581,17 +581,22 @@ fun fixupPlan(
         if (on.isEmpty()) return isSingle(name, title)   // nothing else on it, and named for this song
         return on.size == 1 && isSingle(name, on.first())   // one song on it, and named for that one
     }
+    /** Its album, number and album artist back as they were (a fix of its artist stays). */
+    fun keepAlbum(t: FixupSong, cur: FixupTags) {
+        val f = t.file
+        cur.album = t.album
+        cur.tracknumber = t.track
+        val k = kinds[f]!!
+        if ("artist" !in k) cur.albumartist = t.albumartist
+        k.removeAll(setOf("single", "remix", "edition", "parts", "cover"))
+        why[f] = if ("artist" in k) mutableListOf("“${t.artist}” → “${cur.artist}”") else mutableListOf()
+        cover.remove(f)
+    }
     for (t in songs) {
         val f = t.file
         val cur = now[f]!!
         if (has(f) && cur.album != t.album && aSingle(cur.album, t.title)) {
-            cur.album = t.album   // back as it was: its album, number and album artist
-            cur.tracknumber = t.track
-            val k = kinds[f]!!
-            if ("artist" !in k) cur.albumartist = t.albumartist
-            k.removeAll(setOf("single", "remix", "edition", "parts", "cover"))
-            why[f] = if ("artist" in k) mutableListOf("“${t.artist}” → “${cur.artist}”") else mutableListOf()
-            cover.remove(f)
+            keepAlbum(t, cur)
         }
     }
     // A song on a release named as an EP or a single ("Title - EP", "Title - Single", as taggers write them) stays on
@@ -601,13 +606,7 @@ fun fixupPlan(
         val f = t.file
         val cur = now[f]!!
         if (has(f) && cur.album != t.album && (isEp(t.album) || isSingleRelease(t.album))) {
-            cur.album = t.album
-            cur.tracknumber = t.track
-            val k = kinds[f]!!
-            if ("artist" !in k) cur.albumartist = t.albumartist
-            k.removeAll(setOf("single", "remix", "edition", "parts", "cover"))
-            why[f] = if ("artist" in k) mutableListOf("“${t.artist}” → “${cur.artist}”") else mutableListOf()
-            cover.remove(f)
+            keepAlbum(t, cur)
         }
     }
 

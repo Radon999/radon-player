@@ -82,7 +82,7 @@ object PcSpectrum {
                 if (wait > 0) Thread.sleep(wait) else if (wait < -60) continue
                 if (step * hop < n) continue   // not a full window yet
                 for (i in 0 until n) { re[i] = ring[i] * window[i] * 2; im[i] = 0.0 }
-                transform(re, im)
+                SoundMood.fft(re, im)
                 // As Android's visualizer hands it over: DC, Nyquist, then (real, imaginary) pairs, a full-scale sine near 128
                 val k = 128.0 / (n / 2)
                 fft[0] = (re[0] * k).toInt().coerceIn(-128, 127).toByte(); fft[1] = (re[n / 2] * k).toInt().coerceIn(-128, 127).toByte()
@@ -93,37 +93,6 @@ object PcSpectrum {
                 Spectrum.bands(fft, 44100).copyInto(levels)
             }
         } catch (_: Exception) {
-        }
-    }
-
-    /** In-place radix-2 FFT. */
-    private fun transform(re: DoubleArray, im: DoubleArray) {
-        val n = re.size
-        var j = 0
-        for (i in 1 until n) {
-            var bit = n shr 1
-            while (j and bit != 0) { j = j xor bit; bit = bit shr 1 }
-            j = j xor bit
-            if (i < j) { var t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t }
-        }
-        var len = 2
-        while (len <= n) {
-            val ang = -2 * Math.PI / len
-            val wr = kotlin.math.cos(ang); val wi = kotlin.math.sin(ang)
-            var i = 0
-            while (i < n) {
-                var cr = 1.0; var ci = 0.0
-                for (k in 0 until len / 2) {
-                    val ur = re[i + k]; val ui = im[i + k]
-                    val vr = re[i + k + len / 2] * cr - im[i + k + len / 2] * ci
-                    val vi = re[i + k + len / 2] * ci + im[i + k + len / 2] * cr
-                    re[i + k] = ur + vr; im[i + k] = ui + vi
-                    re[i + k + len / 2] = ur - vr; im[i + k + len / 2] = ui - vi
-                    val nr = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = nr
-                }
-                i += len
-            }
-            len = len shl 1
         }
     }
 }

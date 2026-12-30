@@ -273,11 +273,8 @@ object Stats {
         return out
     }
 
-    /** (blocking) For Remembered merges: under each of these notes' keys (a song's [songPickKey], a song on an album's
-     *  [albumPlayKey], or a song's every-album key), the name its plays really have (the one most of them carry) and how
-     *  many plays there are, read from every source as it is before any merge. */
-    fun namesUnder(keys: Set<String>): Map<String, Pair<String, Int>> {
-        if (keys.isEmpty()) return emptyMap()
+    /** (blocking) Every play as your histories have it: how many of each (title, artist, album), before any merge. */
+    private fun rawCounts(): Map<Triple<String, String, String>, Int> {
         val fm = LastFm.connected
         val plays = (if (fm) lastFmPlays(kept = true) else emptyList()) +
             SpotifyHistory.plays + AppleHistory.timed() + OtherPlays.all
@@ -285,6 +282,15 @@ object Stats {
         for (p in plays) counted.merge(Triple(p.title, p.artist, p.album), 1, Int::plus)
         for (r in AppleHistory.rows) if (r.t <= 0) counted.merge(Triple(r.title, r.artist, r.album), r.count, Int::plus)
         if (!fm) for (e in Music.plays.items.values) counted.merge(Triple(e.track.title, e.track.artist, e.track.album), e.plays, Int::plus)
+        return counted
+    }
+
+    /** (blocking) For Remembered merges: under each of these notes' keys (a song's [songPickKey], a song on an album's
+     *  [albumPlayKey], or a song's every-album key), the name its plays really have (the one most of them carry) and how
+     *  many plays there are, read from every source as it is before any merge. */
+    fun namesUnder(keys: Set<String>): Map<String, Pair<String, Int>> {
+        if (keys.isEmpty()) return emptyMap()
+        val counted = rawCounts()
         val names = HashMap<String, HashMap<String, Int>>()
         for ((k, n) in counted) {
             val (title, artist, album) = k
@@ -316,13 +322,7 @@ object Stats {
      *  the name it ends up with; a merge has to be written under the names the plays came with, and Duplicates says
      *  from these why a merged row is still there. */
     fun rawGroups(): Map<String, Map<Triple<String, String, String>, Int>> {
-        val fm = LastFm.connected
-        val plays = (if (fm) lastFmPlays(kept = true) else emptyList()) +
-            SpotifyHistory.plays + AppleHistory.timed() + OtherPlays.all
-        val counted = HashMap<Triple<String, String, String>, Int>()
-        for (p in plays) counted.merge(Triple(p.title, p.artist, p.album), 1, Int::plus)
-        for (r in AppleHistory.rows) if (r.t <= 0) counted.merge(Triple(r.title, r.artist, r.album), r.count, Int::plus)
-        if (!fm) for (e in Music.plays.items.values) counted.merge(Triple(e.track.title, e.track.artist, e.track.album), e.plays, Int::plus)
+        val counted = rawCounts()
         val asYours = runCatching { YourCopies.renamer() }.getOrNull()
         val picks = runCatching { Music.artistPicks }.getOrDefault(emptyMap())
         fun moved(a: String) = if (picks.isEmpty()) a else picks[pairKey(a)]?.ifEmpty { null } ?: a

@@ -2,6 +2,9 @@ package org.omarchy.music
 
 import java.io.File
 import java.io.RandomAccessFile
+import org.omarchy.music.TagBytes.be32u as be32
+import org.omarchy.music.TagBytes.le32
+import org.omarchy.music.TagBytes.syncsafe
 
 /** Takes named tags (MOOD, MOOD_LYRICS) out of a song file in place, for when the usual writer couldn't: their values
  *  are blanked where they are, so the file keeps exactly its size and every other byte (the sound, the title, the
@@ -39,12 +42,6 @@ object MoodWipe {
         f.seek(at); val b = ByteArray(n); f.readFully(b); return String(b, Charsets.ISO_8859_1)
     }
     private fun bytes(f: RandomAccessFile, at: Long, n: Int): ByteArray { f.seek(at); return ByteArray(n).also { f.readFully(it) } }
-    private fun be32(b: ByteArray, i: Int) = ((b[i].toLong() and 0xff) shl 24) or ((b[i + 1].toLong() and 0xff) shl 16) or
-        ((b[i + 2].toLong() and 0xff) shl 8) or (b[i + 3].toLong() and 0xff)
-    private fun le32(b: ByteArray, i: Int) = (b[i].toLong() and 0xff) or ((b[i + 1].toLong() and 0xff) shl 8) or
-        ((b[i + 2].toLong() and 0xff) shl 16) or ((b[i + 3].toLong() and 0xff) shl 24)
-    private fun syncsafe(b: ByteArray, i: Int) = ((b[i].toLong() and 0x7f) shl 21) or ((b[i + 1].toLong() and 0x7f) shl 14) or
-        ((b[i + 2].toLong() and 0x7f) shl 7) or (b[i + 3].toLong() and 0x7f)
 
     // ---- FLAC: the Vorbis comment block's entries "KEY=value" ----
 
@@ -102,11 +99,11 @@ object MoodWipe {
         val major = h[3].toInt()
         val flags = h[5].toInt() and 0xff
         if (String(h, 0, 3, Charsets.ISO_8859_1) != "ID3" || major !in 3..4 || flags and 0x80 != 0) return 0   // (unsynchronised: left alone)
-        val size = syncsafe(h, 6)
+        val size = syncsafe(h, 6).toLong()
         if (size > MOST || at + 10 + size > f.length()) return 0
         val b = bytes(f, at + 10, size.toInt())
         var from = 0
-        if (flags and 0x40 != 0 && b.size >= 4) from = (if (major == 4) syncsafe(b, 0) else be32(b, 0) + 4).toInt().coerceIn(0, b.size)
+        if (flags and 0x40 != 0 && b.size >= 4) from = (if (major == 4) syncsafe(b, 0).toLong() else be32(b, 0) + 4).toInt().coerceIn(0, b.size)
         // ID3v2.4 frame sizes are syncsafe, but some taggers wrote them plain: whichever walks the frames further.
         val ways = if (major == 4) listOf(true, false) else listOf(false)
         val best = ways.map { walk(b, from, it) }.maxByOrNull { it.second } ?: return 0
@@ -147,7 +144,7 @@ object MoodWipe {
         while (i + 10 <= b.size && b[i] != 0.toByte()) {
             val id = String(b, i, 4, Charsets.ISO_8859_1)
             if (id.any { !(it in 'A'..'Z' || it in '0'..'9') }) break
-            val fs = (if (syncsafeSizes) syncsafe(b, i + 4) else be32(b, i + 4))
+            val fs = (if (syncsafeSizes) syncsafe(b, i + 4).toLong() else be32(b, i + 4))
             if (fs < 0 || i + 10 + fs > b.size) break
             out += Frame(id, i + 10, fs.toInt(), b[i + 9].toInt() and 0xff)
             i += 10 + fs.toInt()

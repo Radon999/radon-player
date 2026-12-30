@@ -2,6 +2,7 @@ package org.omarchy.music
 
 import java.io.DataInputStream
 import java.io.InputStream
+import org.omarchy.music.TagBytes.syncsafe
 
 /** Covers inside files that the phone's and the PC's own readers can miss: a WAV's (its "id3 " chunk, as taggers
  *  write it), and an ID3 tag's picture (APIC, or PIC in old tags). */
@@ -223,9 +224,6 @@ object EmbeddedArt {
         }
         return out.toByteArray()
     }
-
-    private fun syncsafe(b: ByteArray, i: Int) = ((b[i].toInt() and 0x7f) shl 21) or ((b[i + 1].toInt() and 0x7f) shl 14) or
-        ((b[i + 2].toInt() and 0x7f) shl 7) or (b[i + 3].toInt() and 0x7f)
 
     private fun int(b: ByteArray, i: Int) = ((b[i].toInt() and 0xff) shl 24) or ((b[i + 1].toInt() and 0xff) shl 16) or
         ((b[i + 2].toInt() and 0xff) shl 8) or (b[i + 3].toInt() and 0xff)

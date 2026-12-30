@@ -17,7 +17,7 @@ class FriendshipAndRomanticTest {
         try {
             Harness.ui { val id = Music.lists.create(name).id; Music.lists.add(id, listOf(a, b)); Music.musicVersion++ }
             // Mood is wrong, on this device
-            Harness.ui { MoodExamples.markWrong(listOf(a to both.toList()), forGood = true) }
+            Harness.ui { MoodExamples.markWrong(listOf(a to both.toList())) }
             assertEquals(both, MoodExamples.moodsOf(a)?.toSet())
             assertEquals(both, Moods.all(a).toSet())
             // one that came with a sync, then without the example: what was picked for the song has both by itself

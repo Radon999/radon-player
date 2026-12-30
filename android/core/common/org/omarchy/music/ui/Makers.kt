@@ -168,6 +168,21 @@ fun ColorPicker(value: Color, onChange: (Color) -> Unit) {
     }
 }
 
+private class LookColours(val bg: Color, val card: Color, val text: Color, val accent: Color, val grad: Color)
+
+/** A look's colours at random, that can be read together: dark or light. */
+private fun randomColours(r: kotlin.random.Random, dark: Boolean): LookColours {
+    val hue = r.nextFloat() * 360f
+    val bg = if (dark) Color.hsv(hue, 0.3f + r.nextFloat() * 0.5f, 0.06f + r.nextFloat() * 0.12f)
+        else Color.hsv(hue, 0.04f + r.nextFloat() * 0.2f, 0.9f + r.nextFloat() * 0.08f)
+    return LookColours(bg,
+        card = androidx.compose.ui.graphics.lerp(bg, if (dark) Color.White else Color.Black, 0.05f + r.nextFloat() * 0.08f),
+        text = if (dark) Color.hsv(hue, 0.06f, 0.95f) else Color.hsv(hue, 0.15f, 0.12f),
+        accent = Color.hsv(r.nextFloat() * 360f, 0.6f + r.nextFloat() * 0.4f, if (dark) 0.85f + r.nextFloat() * 0.15f else 0.5f + r.nextFloat() * 0.25f),
+        grad = if (dark) Color.hsv(r.nextFloat() * 360f, 0.4f + r.nextFloat() * 0.5f, 0.1f + r.nextFloat() * 0.25f)
+            else Color.hsv(r.nextFloat() * 360f, 0.1f + r.nextFloat() * 0.25f, 0.88f + r.nextFloat() * 0.1f))
+}
+
 /** A random colour that looks good as a start: vivid, or (dark) for a background. */
 fun randomColor(r: kotlin.random.Random = kotlin.random.Random, dark: Boolean = false): Color =
     if (dark) Color.hsv(r.nextFloat() * 360f, 0.3f + r.nextFloat() * 0.5f, 0.06f + r.nextFloat() * 0.14f)
@@ -459,14 +474,9 @@ fun LookMaker(ui: Ui, editing: String?) {
             Pill("Randomize") {
                 val r = kotlin.random.Random
                 val dark = r.nextFloat() < 0.75f
-                val bgHue = r.nextFloat() * 360f
-                bg = if (dark) Color.hsv(bgHue, 0.3f + r.nextFloat() * 0.5f, 0.06f + r.nextFloat() * 0.12f)
-                    else Color.hsv(bgHue, 0.04f + r.nextFloat() * 0.2f, 0.9f + r.nextFloat() * 0.08f)
-                card = androidx.compose.ui.graphics.lerp(bg, if (dark) Color.White else Color.Black, 0.05f + r.nextFloat() * 0.08f)
-                text = if (dark) Color.hsv(bgHue, 0.06f, 0.95f) else Color.hsv(bgHue, 0.15f, 0.12f)
-                accent = Color.hsv(r.nextFloat() * 360f, 0.6f + r.nextFloat() * 0.4f, if (dark) 0.85f + r.nextFloat() * 0.15f else 0.5f + r.nextFloat() * 0.25f)
-                grad = if (r.nextBoolean()) (if (dark) Color.hsv(r.nextFloat() * 360f, 0.4f + r.nextFloat() * 0.5f, 0.1f + r.nextFloat() * 0.25f)
-                    else Color.hsv(r.nextFloat() * 360f, 0.1f + r.nextFloat() * 0.25f, 0.88f + r.nextFloat() * 0.1f)) else null
+                val c = randomColours(r, dark)
+                bg = c.bg; card = c.card; text = c.text; accent = c.accent
+                grad = if (r.nextBoolean()) c.grad else null
                 glow = dark && r.nextFloat() < 0.4f
                 stars = dark && r.nextFloat() < 0.35f
                 fx = LookFx.ALL.shuffled(r).take(r.nextInt(0, 4)).map { it.key }.toSet()
@@ -480,14 +490,9 @@ fun LookMaker(ui: Ui, editing: String?) {
                 Pill("Randomize colours", quiet = true) {
                     val r = kotlin.random.Random
                     val dark = if (r.nextFloat() < 0.5f) contrast(Color.White, bg) > 4.5f else r.nextFloat() < 0.7f
-                    val bgHue = r.nextFloat() * 360f
-                    bg = if (dark) Color.hsv(bgHue, 0.3f + r.nextFloat() * 0.5f, 0.06f + r.nextFloat() * 0.12f)
-                        else Color.hsv(bgHue, 0.04f + r.nextFloat() * 0.2f, 0.9f + r.nextFloat() * 0.08f)
-                    card = androidx.compose.ui.graphics.lerp(bg, if (dark) Color.White else Color.Black, 0.05f + r.nextFloat() * 0.08f)
-                    text = if (dark) Color.hsv(bgHue, 0.06f, 0.95f) else Color.hsv(bgHue, 0.15f, 0.12f)
-                    accent = Color.hsv(r.nextFloat() * 360f, 0.6f + r.nextFloat() * 0.4f, if (dark) 0.85f + r.nextFloat() * 0.15f else 0.5f + r.nextFloat() * 0.25f)
-                    if (grad != null) grad = if (dark) Color.hsv(r.nextFloat() * 360f, 0.4f + r.nextFloat() * 0.5f, 0.1f + r.nextFloat() * 0.25f)
-                        else Color.hsv(r.nextFloat() * 360f, 0.1f + r.nextFloat() * 0.25f, 0.88f + r.nextFloat() * 0.1f)
+                    val c = randomColours(r, dark)
+                    bg = c.bg; card = c.card; text = c.text; accent = c.accent
+                    if (grad != null) grad = c.grad
                     tryIt()
                 }
             }

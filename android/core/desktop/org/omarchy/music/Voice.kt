@@ -84,15 +84,6 @@ object Voice {
         to.delete(); if (!part.renameTo(to)) error("$label: couldn't save it")
     }
 
-    /** Unpacks a .tar.bz2 into to, with the PC's own tar (in Windows 10 and 11, and every Linux). */
-    private fun untar(archive: java.io.File, to: java.io.File) {
-        to.mkdirs()
-        val tar = System.getenv("SystemRoot")?.let { java.io.File(it, "System32\\tar.exe") }?.takeIf { it.isFile }?.path ?: "tar"
-        val p = ProcessBuilder(tar, "-xf", archive.path, "-C", to.path).redirectErrorStream(true).start()
-        val out = p.inputStream.bufferedReader().readText()
-        if (p.waitFor() != 0) error("Couldn't unpack it: ${out.trim().take(120)}")
-    }
-
     /** (blocking) Fetch the natural voice (Pocket TTS). progress: what it's doing. Then the voices from before
      *  (Kokoro, Piper) are deleted. */
     fun getNatural(progress: (String) -> Unit) {
@@ -102,7 +93,7 @@ object Voice {
             fetch(DjVoices.POCKET_URL, zip, "Getting the voice", progress)
             progress("Unpacking the voice…")
             modelDir.deleteRecursively()
-            try { untar(zip, dir) } finally { zip.delete() }
+            try { PcTar.unpack(zip, dir) } finally { zip.delete() }
         }
         if (!hasNatural) error("The voice didn't install")
         removePiper(); removeKokoro()

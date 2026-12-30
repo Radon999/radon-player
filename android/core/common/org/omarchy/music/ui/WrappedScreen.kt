@@ -310,6 +310,13 @@ private fun SlideScaled(w: Dp, h: Dp, content: @Composable () -> Unit) {
         LocalSlideScale provides k, content = content)
 }
 
+/** A slide's colours over its background, w × h: [tint] from the top, [glow] in the top right corner, tint again at the
+ *  bottom left; [g] 0: none of it (the style has no gradients). */
+private fun Modifier.slideGlow(w: Float, h: Float, tint: Color, glow: Color, bg: Color, tintAlpha: Float, g: Float): Modifier =
+    background(Brush.linearGradient(0f to tint.copy(alpha = tintAlpha * g), 0.62f to bg.copy(alpha = 0f), start = Offset(w * 0.4f, 0f), end = Offset(w * 0.6f + h * 0.27f, h)))
+        .background(Brush.radialGradient(listOf(glow.copy(alpha = 0.30f * g), Color.Transparent), center = Offset(w * 0.92f, h * 0.08f), radius = maxOf(w, h) * 0.38f))
+        .background(Brush.radialGradient(listOf(tint.copy(alpha = 0.22f * g), Color.Transparent), center = Offset(0f, h), radius = maxOf(w, h) * 0.45f))
+
 /** A slide's column: centred, at most [SLIDE_MAX_WIDTH] wide, the top bar's room above it; a long slide (a top 15)
  *  scrolls, a short one sits in the middle. In [SlideScaled]. */
 @Composable
@@ -481,12 +488,7 @@ fun WrappedScreen(onClose: () -> Unit) {
                     Box(Modifier.fillMaxSize()
                         .drawWithContent { layer.record { this@drawWithContent.drawContent() }; drawLayer(layer) }
                         .background(WS.bg)
-                        .background(Brush.linearGradient(0f to tint.copy(alpha = WS.tintAlpha * g), 0.62f to WS.bg.copy(alpha = 0f),
-                            start = Offset(w * 0.4f, 0f), end = Offset(w * 0.6f + h * 0.27f, h)))
-                        .background(Brush.radialGradient(listOf(glow.copy(alpha = 0.30f * g), Color.Transparent),
-                            center = Offset(w * 0.92f, h * 0.08f), radius = maxOf(w, h) * 0.38f))
-                        .background(Brush.radialGradient(listOf(tint.copy(alpha = 0.22f * g), Color.Transparent),
-                            center = Offset(0f, h), radius = maxOf(w, h) * 0.45f))
+                        .slideGlow(w, h, tint, glow, WS.bg, WS.tintAlpha, g)
                         .pointerInput(i, slides.size) {
                             detectTapGestures { o ->
                                 val to = (if (o.x < size.width * 0.3f) i - 1 else i + 1).coerceIn(0, slides.size - 1)
@@ -1619,12 +1621,7 @@ fun WrapSlidesPreview(modifier: Modifier, fallback: @Composable () -> Unit) {
                             val w = constraints.maxWidth.toFloat(); val h = constraints.maxHeight.toFloat()
                             val tint = WS.tint(sl.color); val glow = WS.glow(sl.color); val g = if (WS.gradients) 1f else 0f
                             Box(Modifier.fillMaxSize().background(WS.bg)
-                                .background(Brush.linearGradient(0f to tint.copy(alpha = WS.tintAlpha * g), 0.62f to WS.bg.copy(alpha = 0f),
-                                    start = Offset(w * 0.4f, 0f), end = Offset(w * 0.6f + h * 0.27f, h)))
-                                .background(Brush.radialGradient(listOf(glow.copy(alpha = 0.30f * g), Color.Transparent),
-                                    center = Offset(w * 0.92f, h * 0.08f), radius = maxOf(w, h) * 0.38f))
-                                .background(Brush.radialGradient(listOf(tint.copy(alpha = 0.22f * g), Color.Transparent),
-                                    center = Offset(0f, h), radius = maxOf(w, h) * 0.45f))) {
+                                .slideGlow(w, h, tint, glow, WS.bg, WS.tintAlpha, g)) {
                                 if (WS.simple) SimplisticBackdrop(picture = true, vivid = WS.simpleLook)
                                 if (WS.stars) Stars()
                                 if (WS.fx.isNotEmpty()) LookEffects(WS.fx, accent = WS.accent, fg = WS.fg, bg = WS.bg, look = WS.follow)
@@ -1657,10 +1654,7 @@ fun WrapStylePreview(i: Int, modifier: Modifier) {
         val w = constraints.maxWidth.toFloat(); val h = constraints.maxHeight.toFloat()
         val tint = WS.tint(i); val glow = WS.glow(i); val g = if (WS.gradients) 1f else 0f
         Box(Modifier.fillMaxSize()
-            .background(Brush.linearGradient(0f to tint.copy(alpha = WS.tintAlpha * g), 0.62f to WS.bg.copy(alpha = 0f),
-                start = Offset(w * 0.4f, 0f), end = Offset(w * 0.6f + h * 0.27f, h)))
-            .background(Brush.radialGradient(listOf(glow.copy(alpha = 0.30f * g), Color.Transparent), center = Offset(w * 0.92f, h * 0.08f), radius = maxOf(w, h) * 0.38f))
-            .background(Brush.radialGradient(listOf(tint.copy(alpha = 0.22f * g), Color.Transparent), center = Offset(0f, h), radius = maxOf(w, h) * 0.45f))) {
+            .slideGlow(w, h, tint, glow, WS.bg, WS.tintAlpha, g)) {
             if (WS.simple) SimplisticBackdrop(picture = true, vivid = WS.simpleLook)
             if (WS.stars) Stars()
             if (WS.fx.isNotEmpty()) LookEffects(WS.fx, accent = WS.accent, fg = WS.fg, bg = WS.bg, look = WS.follow)   // in the Wrapped style's colours
@@ -1731,10 +1725,7 @@ fun WrapPresetSlide(style: String, look: String, modifier: Modifier, fx: Set<Str
         val w = constraints.maxWidth.toFloat(); val h = constraints.maxHeight.toFloat()
         val g = if (p.gradients) 1f else 0f
         Box(Modifier.fillMaxSize()
-            .background(Brush.linearGradient(0f to p.tint.copy(alpha = p.tintAlpha * g), 0.62f to p.bg.copy(alpha = 0f),
-                start = Offset(w * 0.4f, 0f), end = Offset(w * 0.6f + h * 0.27f, h)))
-            .background(Brush.radialGradient(listOf(p.glow.copy(alpha = 0.30f * g), Color.Transparent), center = Offset(w * 0.92f, h * 0.08f), radius = maxOf(w, h) * 0.38f))
-            .background(Brush.radialGradient(listOf(p.tint.copy(alpha = 0.22f * g), Color.Transparent), center = Offset(0f, h), radius = maxOf(w, h) * 0.45f))) {
+            .slideGlow(w, h, p.tint, p.glow, p.bg, p.tintAlpha, g)) {
             if (p.simple) SimplisticBackdrop(picture = true, vivid = p.vivid)
             if (p.stars) Stars()
             if (p.fx.isNotEmpty()) LookEffects(p.fx, accent = p.accent, fg = p.fg, bg = p.bg, look = follow)

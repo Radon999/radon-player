@@ -3,6 +3,7 @@ package org.omarchy.music
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.RandomAccessFile
+import org.omarchy.music.TagBytes.be32 as be
 
 /** The tags of the song files the tag library has no way into, read and written by hand (9.0.5, the owner's: every kind
  *  of file edited): Opus (.opus, and Opus in an .ogg), whose tags are comments in the file's second packet, and AAC on
@@ -70,9 +71,8 @@ object MoreTags {
 
     private val NAMES = listOf("title", "artist", "albumartist", "album", "tracknumber", "date", "genre", "mood", "lyrics")
     private fun ascii(b: ByteArray, at: Int, n: Int) = String(b, at, n, Charsets.ISO_8859_1)
-    private fun be(b: ByteArray, i: Int) = ((b[i].toInt() and 255) shl 24) or ((b[i + 1].toInt() and 255) shl 16) or ((b[i + 2].toInt() and 255) shl 8) or (b[i + 3].toInt() and 255)
-    private fun le(b: ByteArray, i: Int) = (b[i].toInt() and 255) or ((b[i + 1].toInt() and 255) shl 8) or ((b[i + 2].toInt() and 255) shl 16) or ((b[i + 3].toInt() and 255) shl 24)
-    private fun le4(v: Int) = ByteArray(4) { (v shr (8 * it)).toByte() }
+    private fun le(b: ByteArray, i: Int) = TagBytes.le32(b, i).toInt()
+    private fun le4(v: Int) = TagBytes.le32(v.toLong())
 
     // ---- Opus: its comments, over as many pages as they need, then the sound's pages numbered on from there ----
     /** The comments (each "NAME=value"), who wrote them, what follows them in their packet; and where the sound's pages begin. */

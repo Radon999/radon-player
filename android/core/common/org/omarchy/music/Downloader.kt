@@ -518,13 +518,32 @@ class Downloader(private val ctx: Ctx, private val lib: Library, val tidal: Tida
         }
     }
 
-    /** A DASH stream as it is (the init segment, then each media segment): an MP4 file (Tidal's AAC). */
-    private fun fetchDashRaw(mpd: String, dest: File, stop: () -> Boolean = { false }, httpBytes: (String) -> ByteArray = { org.omarchy.music.httpBytes(it) }) {
+    /** What a DASH manifest says: its init segment, its media segments' address ($Number$ in it), the first one's number,
+     *  how many there are, and their length in all (in the manifest's own time). */
+    private class Dash(mpd: String) {
         val init = Regex("initialization=\"([^\"]+)\"").find(mpd)!!.groupValues[1].replace("&amp;", "&")
         val media = Regex("media=\"([^\"]+)\"").find(mpd)!!.groupValues[1].replace("&amp;", "&")
         val start = Regex("startNumber=\"(\\d+)\"").find(mpd)?.groupValues?.get(1)?.toInt() ?: 1
-        var count = 0
-        for (m in Regex("<S\\s([^>]*)/>").findAll(mpd)) count += (Regex("r=\"(\\d+)\"").find(m.groupValues[1])?.groupValues?.get(1)?.toInt() ?: 0) + 1
+        var count = 0; private set
+        var samples = 0L; private set
+        init {
+            for (m in Regex("<S\\s([^>]*)/>").findAll(mpd)) {
+                val attrs = m.groupValues[1]
+                val d = Regex("d=\"(\\d+)\"").find(attrs)?.groupValues?.get(1)?.toLong() ?: 0
+                val r = Regex("r=\"(\\d+)\"").find(attrs)?.groupValues?.get(1)?.toInt() ?: 0
+                count += r + 1
+                samples += d * (r + 1)
+            }
+        }
+        operator fun component1() = init
+        operator fun component2() = media
+        operator fun component3() = start
+        operator fun component4() = count
+    }
+
+    /** A DASH stream as it is (the init segment, then each media segment): an MP4 file (Tidal's AAC). */
+    private fun fetchDashRaw(mpd: String, dest: File, stop: () -> Boolean = { false }, httpBytes: (String) -> ByteArray = { org.omarchy.music.httpBytes(it) }) {
+        val (init, media, start, count) = Dash(mpd)
         dest.outputStream().buffered().use { out ->
             out.write(httpBytes(init))
             for (n in start until start + count) { if (stop()) throw NotWanted(); out.write(httpBytes(media.replace("\$Number\$", n.toString()))) }
@@ -663,18 +682,7 @@ class Downloader(private val ctx: Ctx, private val lib: Library, val tidal: Tida
 
     /** Hi-res: the init segment and each media segment of the manifest, as one FLAC. */
     private fun fetchDash(mpd: String, dest: File, stop: () -> Boolean = { false }, httpBytes: (String) -> ByteArray = { org.omarchy.music.httpBytes(it) }) {
-        val init = Regex("initialization=\"([^\"]+)\"").find(mpd)!!.groupValues[1].replace("&amp;", "&")
-        val media = Regex("media=\"([^\"]+)\"").find(mpd)!!.groupValues[1].replace("&amp;", "&")
-        val start = Regex("startNumber=\"(\\d+)\"").find(mpd)?.groupValues?.get(1)?.toInt() ?: 1
-        var count = 0
-        var samples = 0L
-        for (m in Regex("<S\\s([^>]*)/>").findAll(mpd)) {
-            val attrs = m.groupValues[1]
-            val d = Regex("d=\"(\\d+)\"").find(attrs)?.groupValues?.get(1)?.toLong() ?: 0
-            val r = Regex("r=\"(\\d+)\"").find(attrs)?.groupValues?.get(1)?.toInt() ?: 0
-            count += r + 1
-            samples += d * (r + 1)
-        }
+        val dash = Dash(mpd); val (init, media, start, count) = dash; val samples = dash.samples
         val timescale = Regex("timescale=\"(\\d+)\"").find(mpd)?.groupValues?.get(1)?.toLong() ?: 0
         val rate = Regex("audioSamplingRate=\"(\\d+)\"").find(mpd)?.groupValues?.get(1)?.toLong() ?: timescale
         val total = if (timescale > 0) samples * rate / timescale else 0

@@ -117,14 +117,7 @@ private fun QueuedColourRow(ui: Ui, r: SceneFixQueue.Shown) {
     val i = r.item; val t = r.track
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).clip(RoundedCornerShape(12.dp)).background(C.card)
         .border(1.dp, C.line, RoundedCornerShape(12.dp)).padding(12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            val art = remember(t) { artModel(t) }   // (it looks on disk: once, not at each redraw)
-            ArtImage(art, 44.dp, Modifier.clickable { Music.playList(listOf(t)) })
-            Column(Modifier.weight(1f).padding(start = 10.dp)) {
-                Text(i.title, style = T.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(SceneFixRules.rowText(i.artist, r.corrected, r.yours), style = T.sub, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            }
-        }
+        QueuedSongHead(t, i.title, SceneFixRules.rowText(i.artist, r.corrected, r.yours))
         Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             val playing = Music.current()?.id == t.id
             if (!playing) Pill("▶ Listen", quiet = true) { Music.playList(listOf(t)) }

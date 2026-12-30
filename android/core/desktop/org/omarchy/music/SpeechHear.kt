@@ -14,10 +14,7 @@ object SpeechHear {
         progress("Unpacking the listening model…")
         LyricHearing.modelDir(Music.ctx).deleteRecursively()
         try {
-            val tar = System.getenv("SystemRoot")?.let { java.io.File(it, "System32\\tar.exe") }?.takeIf { it.isFile }?.path ?: "tar"
-            val p = ProcessBuilder(tar, "-xf", zip.path, "-C", home.path).redirectErrorStream(true).start()
-            val out = p.inputStream.bufferedReader().readText()
-            if (p.waitFor() != 0) error("couldn't unpack it: ${out.trim().take(120)}")
+            PcTar.unpack(zip, home)
         } finally { zip.delete() }
         if (!LyricHearing.ready(Music.ctx)) error("the listening model didn't unpack")
     }
