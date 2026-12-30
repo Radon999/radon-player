@@ -67,6 +67,19 @@ private val FX4_KEYS: Set<String> = SCENE_FX.map { it.key }.toHashSet()
 
 internal fun DrawScope.drawFx4(k: String, t: Float, s: List<FloatArray>, accent: Color, fg: Color, bg: Color, tint: Color?, together: Set<String> = emptySet()): Boolean {
     if (k !in FX4_KEYS) return false
+    // (9.2.2) In parts: as one it was longer than the phone (or the PC) will ever compile, so every picture was worked out the slow way
+    when (k) {
+        "horizon", "eclipse", "milkyway", "jellyfish", "koi", "bamboo", "branches", "cracks", "dust" -> drawFx4Part1(k, t, s, accent, fg, bg, tint, together)
+        "balloons", "crystals", "vines", "wetglass", "candles", "wheat", "arches", "pyramids" -> drawFx4Part2(k, t, s, accent, fg, bg, tint, together)
+        "icebergs", "palms", "birds", "butterflies", "dandelion", "gears", "filmstrip", "footlights", "marquee",
+            "ribbons" -> drawFx4Part3(k, t, s, accent, fg, bg, tint, together)
+        "frost", "snowflakes", "zen", "lilypads", "cacti", "web", "glitter", "lightleak", "neonrain" -> drawFx4Part4(k, t, s, accent, fg, bg, tint, together)
+        else -> return false
+    }
+    return true
+}
+
+private fun DrawScope.drawFx4Part1(k: String, t: Float, s: List<FloatArray>, accent: Color, fg: Color, bg: Color, tint: Color?, together: Set<String>) {
     val W = size.width; val H = size.height; val u = fxUnit()
     val tau = 2f * PI.toFloat()
     val light = lerp(accent, Color.White, 0.55f)
@@ -76,7 +89,7 @@ internal fun DrawScope.drawFx4(k: String, t: Float, s: List<FloatArray>, accent:
         "horizon" -> { val hz = H * 0.74f; val pulse = 0.85f + 0.15f * sin(t * 0.5f)
             drawRect(Brush.verticalGradient(listOf(Color.Transparent, accent.copy(alpha = a01(0.30f * pulse))), hz - H * 0.22f, hz), Offset(0f, hz - H * 0.22f), Size(W, H * 0.22f))
             drawRect(Brush.verticalGradient(listOf(accent.copy(alpha = a01(0.22f * pulse)), Color.Transparent), hz, hz + H * 0.14f), Offset(0f, hz), Size(W, H * 0.14f))
-            drawCircle(Brush.radialGradient(listOf(light.copy(alpha = 0.45f), Color.Transparent), Offset(W / 2f, hz), W * 0.42f), W * 0.42f, Offset(W / 2f, hz))
+            glowDot(light.copy(alpha = 0.45f), W * 0.42f, Offset(W / 2f, hz))
             drawLine(light.copy(alpha = 0.8f), Offset(0f, hz), Offset(W, hz), 1.4f * u)
             for (j in 0 until 14) { val p = s[j + 20]; val y = hz + (H - hz) * (0.08f + p[1] * 0.9f); val w0 = W * (0.05f + p[2] * 0.2f) * (0.4f + p[1])
                 val x = W / 2f + (p[0] - 0.5f) * W * 0.6f * (0.3f + p[1]) + sin(t * 0.6f + p[3] * tau) * 5f * u
@@ -99,7 +112,7 @@ internal fun DrawScope.drawFx4(k: String, t: Float, s: List<FloatArray>, accent:
             val r = (14f + p[2] * 16f) * u; val beat = 1f + 0.12f * sin(t * 1.6f + p[0] * tau)
             val x = (0.08f + p[0] * 0.84f) * W + sin(t * 0.2f + p[1] * tau) * 14f * u; val y = H + r * 4f - ph * (H + r * 8f)
             val o = Offset(x, y)
-            drawCircle(Brush.radialGradient(listOf(light.copy(alpha = 0.22f), Color.Transparent), o, r * 2.6f), r * 2.6f, o)
+            glowDot(light.copy(alpha = 0.22f), r * 2.6f, o)
             drawArc(Brush.verticalGradient(listOf(light.copy(alpha = 0.62f), accent.copy(alpha = 0.22f)), y - r, y), 180f, 180f, true,
                 topLeft = Offset(x - r * beat, y - r), size = Size(r * 2f * beat, r * 1.7f))
             for (j in 0 until 5) { val tx = x + (j - 2) * r * 0.36f * beat; val path = Path(); path.moveTo(tx, y - r * 0.1f)
@@ -150,6 +163,15 @@ internal fun DrawScope.drawFx4(k: String, t: Float, s: List<FloatArray>, accent:
             val x = ((p[0] + ph * 0.25f) % 1f) * W + sin(t * 0.3f + p[1] * tau) * 8f * u; val y = ((p[1] - ph + 1f) % 1f) * H
             val a = a01(0.10f + 0.28f * (0.5f + 0.5f * sin(t * 0.8f + p[3] * tau)))
             drawCircle(light.copy(alpha = a), (0.8f + p[2] * 2.2f) * u, Offset(x, y)) }
+    }
+}
+
+private fun DrawScope.drawFx4Part2(k: String, t: Float, s: List<FloatArray>, accent: Color, fg: Color, bg: Color, tint: Color?, together: Set<String>) {
+    val W = size.width; val H = size.height; val u = fxUnit()
+    val tau = 2f * PI.toFloat()
+    val light = lerp(accent, Color.White, 0.55f)
+    val dark = lerp(bg, Color.Black, 0.55f)
+    when (k) {
         "balloons" -> for (i in 0 until 5) { val p = s[i + 52]; val cyc = 160f + p[2] * 120f; val ph = ((t + p[3] * cyc) % cyc) / cyc
             val r = (11f + p[2] * 13f) * u; val x = (0.06f + ((i * 0.23f + p[0] * 0.1f) % 0.88f)) * W + sin(t * 0.12f + p[1] * tau) * 10f * u
             val y = H * 0.75f - ph * (H * 0.75f + r * 4f) + r * 2f; val c = lerp(accent, if (i % 2 == 0) Color.White else Color.Black, 0.25f)
@@ -183,7 +205,7 @@ internal fun DrawScope.drawFx4(k: String, t: Float, s: List<FloatArray>, accent:
                 drawCircle(light.copy(alpha = 0.4f), r, Offset(x, y)); drawCircle(Color.White.copy(alpha = 0.6f), r * 0.3f, Offset(x - r * 0.3f, y - r * 0.3f)) } }
         "candles" -> for (i in 0 until 8) { val p = s[i + 124]; val x = (i + 0.5f) * W / 8f + (p[0] - 0.5f) * W * 0.04f; val h0 = H * (0.05f + p[1] * 0.09f); val w0 = (7f + p[2] * 5f) * u
             val top = H - h0; val fl = 1f + 0.18f * sin(t * (7f + p[3] * 5f) + i) + 0.1f * sin(t * 13f + p[0] * 9f); val f = Offset(x + sin(t * 3f + i) * 1.2f * u, top - 8f * u * fl)
-            drawCircle(Brush.radialGradient(listOf(light.copy(alpha = a01(0.3f * fl)), Color.Transparent), f, 46f * u * fl), 46f * u * fl, f)
+            glowDot(light.copy(alpha = a01(0.3f * fl)), 46f * u * fl, f)
             drawRoundRect(lerp(fg, accent, 0.3f).copy(alpha = 0.5f), Offset(x - w0 / 2f, top), Size(w0, h0 + 4f * u), CornerRadius(2f * u, 2f * u))
             drawLine(Color.Black.copy(alpha = 0.6f), Offset(x, top), Offset(x, top - 3f * u), 1f * u)
             drawOval(light.copy(alpha = 0.9f), Offset(f.x - 2.6f * u, f.y - 6f * u * fl), Size(5.2f * u, 12f * u * fl))
@@ -213,6 +235,16 @@ internal fun DrawScope.drawFx4(k: String, t: Float, s: List<FloatArray>, accent:
                 val shade = Path(); shade.moveTo(cx + hw * 0.25f, base); shade.lineTo(top.x, top.y); shade.lineTo(cx + hw, base); shade.close()
                 drawPath(lit, lerp(dark, accent, 0.5f - i * 0.1f).copy(alpha = 0.88f)); drawPath(shade, lerp(dark, accent, 0.16f).copy(alpha = 0.92f))
                 for (j in 1..5) { val f = j / 6f; drawLine(Color.Black.copy(alpha = 0.14f), Offset(cx - hw + (top.x - cx + hw) * f, base - h0 * f), Offset(cx + hw * 0.25f + (top.x - cx - hw * 0.25f) * f, base - h0 * f), 0.8f * u) } } }
+    }
+}
+
+private fun DrawScope.drawFx4Part3(k: String, t: Float, s: List<FloatArray>, accent: Color, fg: Color, bg: Color, tint: Color?, together: Set<String>) {
+    val W = size.width; val H = size.height; val u = fxUnit()
+    val tau = 2f * PI.toFloat()
+    val light = lerp(accent, Color.White, 0.55f)
+    val dark = lerp(bg, Color.Black, 0.55f)
+    val small = minOf(W, H)
+    when (k) {
         "icebergs" -> { val wl = H * 0.84f
             drawRect(Brush.verticalGradient(listOf(lerp(dark, accent, 0.3f).copy(alpha = 0.7f), dark.copy(alpha = 0.9f)), wl, H), Offset(0f, wl), Size(W, H - wl))
             for (i in 0 until 4) { val p = s[i + 136]; val cx = W * (0.12f + i * 0.26f); val hw = W * (0.07f + p[0] * 0.07f); val h0 = H * (0.07f + p[1] * 0.1f)
@@ -287,6 +319,16 @@ internal fun DrawScope.drawFx4(k: String, t: Float, s: List<FloatArray>, accent:
             val c = if (i % 2 == 0) accent else light
             drawPath(path, Brush.horizontalGradient(listOf(Color.Transparent, c.copy(alpha = 0.26f), c.copy(alpha = 0.12f), c.copy(alpha = 0.28f), Color.Transparent), 0f, W), style = Stroke((9f + p[2] * 12f) * u, cap = StrokeCap.Round))
             drawPath(path, Color.White.copy(alpha = 0.14f), style = Stroke(1f * u)) }
+    }
+}
+
+private fun DrawScope.drawFx4Part4(k: String, t: Float, s: List<FloatArray>, accent: Color, fg: Color, bg: Color, tint: Color?, together: Set<String>) {
+    val W = size.width; val H = size.height; val u = fxUnit()
+    val tau = 2f * PI.toFloat()
+    val light = lerp(accent, Color.White, 0.55f)
+    val dark = lerp(bg, Color.Black, 0.55f)
+    val small = minOf(W, H)
+    when (k) {
         "frost" -> for (corner in 0 until 4) { val o = Offset(if (corner % 2 == 0) 0f else W, if (corner < 2) 0f else H)
             val base = when (corner) { 0 -> 0f; 1 -> PI.toFloat() / 2f; 2 -> -PI.toFloat() / 2f; else -> PI.toFloat() }
             for (i in 0 until 7) { val p = s[i + corner * 7 + 14]; val a = base + (i + 0.5f) * (PI.toFloat() / 2f) / 7f; val len = small * (0.12f + p[0] * 0.2f)
@@ -295,7 +337,7 @@ internal fun DrawScope.drawFx4(k: String, t: Float, s: List<FloatArray>, accent:
                 for (j in 1..7) { val f = j / 8f; val b = Offset(o.x + cos(a) * len * f, o.y + sin(a) * len * f); val bl = len * 0.2f * (1f - f * 0.6f)
                     for (sd in 0 until 2) { val ba = a + (if (sd == 0) 0.75f else -0.75f)
                         drawLine(lerp(Color.White, light, 0.4f).copy(alpha = 0.3f), b, Offset(b.x + cos(ba) * bl, b.y + sin(ba) * bl), 0.8f * u) } } }
-            drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.16f), Color.Transparent), o, small * 0.34f), small * 0.34f, o) }
+            glowDot(Color.White.copy(alpha = 0.16f), small * 0.34f, o) }
         "snowflakes" -> for (i in 0 until 13) { val p = s[i + 104]; val cyc = 45f + p[2] * 50f; val ph = ((t + p[3] * cyc) % cyc) / cyc
             val r = (7f + p[2] * 10f) * u; val x = p[0] * W + sin(t * 0.35f + p[1] * tau) * 16f * u; val y = -r * 2f + ph * (H + r * 4f); val o = Offset(x, y)
             val c = lerp(Color.White, light, 0.3f).copy(alpha = 0.3f + p[1] * 0.4f)
@@ -350,13 +392,11 @@ internal fun DrawScope.drawFx4(k: String, t: Float, s: List<FloatArray>, accent:
             val o = when (i) { 0 -> Offset(-W * 0.05f, H * 0.2f); 1 -> Offset(W * 1.05f, H * 0.35f); 2 -> Offset(W * 0.3f, -H * 0.04f); 3 -> Offset(W * 1.02f, H * 0.9f); else -> Offset(-W * 0.02f, H * 0.85f) }
             val c = when (i % 3) { 0 -> light; 1 -> accent; else -> lerp(accent, Color(0xFFFFB070), 0.5f) }
             val r = small * (0.45f + p[0] * 0.3f) * (0.9f + 0.1f * sin(t * 0.25f + p[1] * tau)); val q = Offset(o.x + sin(t * 0.1f + p[2] * tau) * W * 0.05f, o.y + cos(t * 0.08f + p[3] * tau) * H * 0.04f)
-            drawCircle(Brush.radialGradient(listOf(c.copy(alpha = a01(0.26f + 0.08f * sin(t * 0.4f + i))), Color.Transparent), q, r), r, q) }
+            glowDot(c.copy(alpha = a01(0.26f + 0.08f * sin(t * 0.4f + i))), r, q) }
         "neonrain" -> for (i in 0 until 46) { val p = s[i + 40]; val cyc = 1.6f + p[2] * 2.6f; val ph = ((t + p[3] * cyc) % cyc) / cyc
             val x = p[0] * W; val len = H * (0.08f + p[1] * 0.16f); val y = -len + ph * (H + len * 2f)
             val c = when (i % 3) { 0 -> accent; 1 -> light; else -> lerp(accent, Color.White, 0.25f) }
             drawLine(Brush.verticalGradient(listOf(Color.Transparent, c.copy(alpha = 0.2f + p[1] * 0.45f)), y - len, y), Offset(x, y - len), Offset(x, y), (1f + p[2] * 1.4f) * u, cap = StrokeCap.Round)
             drawCircle(Color.White.copy(alpha = 0.5f), (0.8f + p[2]) * u, Offset(x, y)) }
-        else -> return false
     }
-    return true
 }

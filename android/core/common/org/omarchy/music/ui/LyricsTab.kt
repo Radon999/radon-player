@@ -44,6 +44,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import org.omarchy.music.Lyrics
@@ -53,28 +54,35 @@ import org.omarchy.music.Music
  *  lit up and kept in view (tap a line to jump there). Follows the desktop while it's the remote. */
 @Composable
 fun LyricsTab(ui: Ui) {
-    val t = Music.shownTrack()
+    val playing = Music.shownTrack()
     var got by remember { mutableStateOf<Lyrics.Got?>(null) }
+    // (whose they are: the last song's stay for the moment this one's take to be found, and what is done with them is done to it)
+    var whose by remember { mutableStateOf<Track?>(null) }
+    val t = if (got != null && playing != null && whose != null && whose?.id != playing.id) whose else playing
     var state by remember { mutableStateOf("") }   // "", "loading", "none", or an error
     var refresh by remember { mutableStateOf(0) }
     // Only Try again looks on the web afresh. Read again after you save an edit (or time them again, or remove them), the
     // lyrics are what's kept: yours, the file's. (Any of those sent this song, and every song after it until the tab was
     // left, to the web: your edit looked lost, and songs with lyrics in their files showed none offline.)
     var fromWeb by remember { mutableStateOf(false) }
-    LaunchedEffect(t?.id, refresh, org.omarchy.music.LyricsAutoSync.oneVersion) {
-        got = null
-        if (t == null) return@LaunchedEffect
-        state = "loading"
+    LaunchedEffect(playing?.id, refresh, org.omarchy.music.LyricsAutoSync.oneVersion) {
+        val t = playing
+        if (t == null) { got = null; return@LaunchedEffect }
         val again = fromWeb
         fromWeb = false
+        // (the ones kept on this device are there at once: "Finding the lyrics…" only when it takes a moment, not a flash of it at
+        // every skip)
+        var done = false
+        if (got == null) state = "loading" else launch { delay(250); if (!done) { got = null; state = "loading" } }
         Music.bg({ Lyrics.get(Music.ctx, t, again) }) { g, err ->
             if (Music.shownTrack()?.id != t.id) return@bg
-            got = g
+            done = true
+            got = g; whose = t
             state = err?.message?.take(140) ?: if (g == null) "none" else ""
         }
     }
     // Search by hand: another artist and title, for songs whose names don't match (found ones are kept, offline too).
-    val searched: (Lyrics.Got?) -> Unit = { g -> got = g; state = if (g == null) "none" else ""; ui.lyricsSearch = false }
+    val searched: (Lyrics.Got?) -> Unit = { g -> got = g; whose = t; state = if (g == null) "none" else ""; ui.lyricsSearch = false }
     when {
         t == null -> { Empty("Nothing playing", "The lyrics of the song that's playing show up here."); return }
         state == "loading" -> { Empty("Finding the lyrics…", "${t.title} · ${t.artist}"); return }
@@ -173,7 +181,7 @@ fun LyricsTab(ui: Ui) {
         }
         if (ui.lyricsSearch) LyricsSearch(t, searched)
         val under = rememberTranslation(if (mode == "synced") lines.map { it.second } else g.plain!!.lines())
-        if (mode == "synced") Synced(lines, under = under) else Plain(g.plain!!, notes, g.url, under)
+        if (mode == "synced") Synced(lines, under = under, follow = t.id == playing?.id) else Plain(g.plain!!, notes, g.url, under)
     }
 }
 
@@ -255,7 +263,8 @@ internal fun Synced(lines: List<Pair<Double, String>>, ink: androidx.compose.ui.
     val times = remember(lines) { lines.map { it.first } }
     // The line being sung: a quarter second early, as you read ahead.
     // (follow off: another song is playing, so nothing is lit)
-    val cur = if (follow) times.indexOfLast { it <= pos + 0.25 } else -1
+    // (only another line redraws them: they were all made again eight times a second)
+    val cur by remember(times, follow) { androidx.compose.runtime.derivedStateOf { if (follow) times.indexOfLast { it <= pos + 0.25 } else -1 } }
     val list = rememberLazyListState()
     val dragged by list.interactionSource.collectIsDraggedAsState()
     var touched by remember { mutableLongStateOf(0L) }

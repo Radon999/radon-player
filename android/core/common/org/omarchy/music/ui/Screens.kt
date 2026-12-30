@@ -388,14 +388,22 @@ fun MusicTab(ui: Ui) {
     val songTab = "music-" + ui.musicView
     val songOpts = org.omarchy.music.songSorts(withOrder = ui.musicView != "all")
     val songSort = sortNow(songTab, songOpts, if (ui.musicView == "all") Music.musicSort.takeIf { it in songOpts } ?: "title" else "order")
+    // (9.2.2: put together when your music changes, not again at every redraw of the page)
+    val yoursNow = if (ui.musicView == "all") runCatching { Music.mySongs() }.getOrDefault(emptyList()) else emptyList()
+    val streamsNow = if (ui.musicView == "all") runCatching { org.omarchy.music.StreamLibrary.songs() }.getOrDefault(emptyList()) else emptyList()
+    val allOf = remember(yoursNow, streamsNow) { yoursNow + streamsNow }
+    val recentOf = if (ui.musicView != "recent") emptyList() else remember(Music.musicVersion, Music.savedVersion, TopArt.tick) {
+        runCatching { Music.plays.recent().map { TopArt.withCover(Music.mineOf(it)) } }.getOrDefault(emptyList()) }
+    val notFavs = if (ui.musicView != "unfavorited") emptyList() else remember(Music.musicVersion, Music.savedVersion, Music.favorites.size) {
+        runCatching { Music.mySongs().filter { !Music.favorites.has(it) }.sortedBy { norm(it.title) } }.getOrDefault(emptyList()) }
     val songBase = if (!songView) emptyList() else runCatching { when (ui.musicView) {
         // (9.0.3, the owner's) with every streamed song of your library: in your playlists, your favorites, or added
-        "all" -> Music.mySongs() + org.omarchy.music.StreamLibrary.songs()
-        "recent" -> Music.plays.recent().map { TopArt.withCover(Music.mineOf(it)) }   // your own files first
+        "all" -> allOf
+        "recent" -> recentOf   // your own files first
         "favorites" -> Music.favorites.tracks()
         "later" -> org.omarchy.music.ListenLater.tracks().map { TopArt.withCover(Music.mineOf(it)) }   // (your own copy of each one you have since got)
         "theirs" -> theirsList
-        else -> Music.mySongs().filter { !Music.favorites.has(it) }.sortedBy { norm(it.title) }
+        else -> notFavs
     } }.getOrDefault(emptyList())
     // Recently played and Listen later: the covers of songs that aren't yours and came with none, looked up online
     if (ui.musicView == "recent" || ui.musicView == "later") {
@@ -1513,7 +1521,7 @@ fun ArtistsTab(ui: Ui) {
     LaunchedEffect(Unit) { org.omarchy.music.Stats.refresh() }
     val stats = org.omarchy.music.Stats.artists
     // Your most played (120 of them), then every other artist you have songs of: by plays, then name.
-    val top = remember(stats, Music.musicVersion, Music.savedVersion, Music.artistPicks, org.omarchy.music.ArtistsMatch.version) {
+    val top = rememberAway("artists", listOf(stats, Music.songsVersion, Music.savedVersion, Music.artistPicks, org.omarchy.music.ArtistsMatch.version)) {
         val first = stats.take(120)
         val have = first.mapTo(HashSet()) { norm(it.name) }
         val plays = stats.associateBy { norm(it.name) }
@@ -1523,7 +1531,7 @@ fun ArtistsTab(ui: Ui) {
         val rest = org.omarchy.music.ArtistsMatch.shown(org.omarchy.music.ArtistSongs.others(songs, have, Music.artistPicks), songs)
             .map { n -> plays[norm(n)] ?: org.omarchy.music.Stats.ArtistPlays(n) }
         first + rest.sortedWith(compareBy({ -it.plays }, { norm(it.name) }))
-    }
+    } ?: return
     @Suppress("UNUSED_VARIABLE") val v = Music.artistsVersion   // redraw as pictures come in
     LaunchedEffect(top) { Music.lookUpArtists(top.map { it.name }) }
     if (top.isEmpty()) {
@@ -1683,7 +1691,9 @@ private fun ArtistPage(ui: Ui, page: Ui.Page.Artist) {
     val v = Music.artistsVersion
     val pics = remember(page, v) { org.omarchy.music.Pictures.known(page.name) }
     // (kept with the page's snapshot while your music hasn't changed: gathering them goes through all your songs)
-    val songs = remember(page, Music.musicVersion) { snap?.takeIf { it.musicVer == Music.musicVersion }?.songs ?: Music.artistSongs(page.name) }
+    // (9.2.2: away from the screen; meanwhile what the page showed last)
+    val kept = snap?.takeIf { it.musicVer == Music.musicVersion }
+    val songs = kept?.songs ?: rememberAway("artist songs ${page.name}", listOf(Music.musicVersion, Music.artistPicks)) { runCatching { Music.artistSongs(page.name) }.getOrDefault(emptyList()) } ?: snap?.songs ?: emptyList()
     // Songs that aren't yours and have no picture (ones only Last.fm or your history knows, demos): their covers looked
     // up one by one (each found shows at once; remembered, never looked up again), else the artist's picture.
     var coverTick by remember(page) { mutableStateOf(0) }
@@ -1726,8 +1736,7 @@ private fun ArtistPage(ui: Ui, page: Ui.Page.Artist) {
         }) { res, _ -> if (seq == everySeq) { every = res.orEmpty(); everyAt = null } }
     }
     fun yours(t: Track) = t.isFile || t.file != null || Music.lib.has(t.id)
-    val ownAlbums = remember(page, Music.musicVersion) {
-        snap?.takeIf { it.musicVer == Music.musicVersion }?.ownAlbums ?: runCatching { Music.artistOwnAlbums(page.name) }.getOrDefault(emptyList()) }
+    val ownAlbums = kept?.ownAlbums ?: rememberAway("artist albums ${page.name}", listOf(Music.songsVersion, Music.savedVersion, Music.artistPicks)) { runCatching { Music.artistOwnAlbums(page.name) }.getOrDefault(emptyList()) } ?: snap?.ownAlbums ?: emptyList()
     // Your songs are yours: only what is on this device (your files and downloads). Songs of theirs the app knows from
     // your listening history or a service's library but that you don't have are not listed there (with Only streaming
     // picked, those are what the list shows instead, under their own heading).
@@ -1914,7 +1923,9 @@ private fun ArtistPage(ui: Ui, page: Ui.Page.Artist) {
     // Kept for the next time the page is opened (coming back from an album, or the same artist again soon)
     androidx.compose.runtime.SideEffect {
         val i = info
-        if (i != null) {
+        // (only once the songs and albums are this music's, not what the page showed while they were gathered)
+        if (i != null && (kept != null || (awayReady("artist songs ${page.name}", listOf(Music.musicVersion, Music.artistPicks)) &&
+                awayReady("artist albums ${page.name}", listOf(Music.songsVersion, Music.savedVersion, Music.artistPicks))))) {
             if (artistSnaps.size > 12) artistSnaps.remove(artistSnaps.keys.first())
             artistSnaps[snapKey] = ArtistSnap(snap?.takeIf { it.info === i }?.at ?: System.currentTimeMillis(), i, choices, every, everyFor, gChoices, gPick, gId, gSongs, sorted, gAlbums, feats, folded, Music.musicVersion, songs, ownAlbums)
         }

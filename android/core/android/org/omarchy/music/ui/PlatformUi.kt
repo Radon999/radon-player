@@ -202,9 +202,12 @@ object SpectrumHub {
         "heard=${System.currentTimeMillis() - heard}ms tap=${tap?.isActive} watch=${watch?.isActive} shown=${org.omarchy.music.AppVisible.on} opened=$opened failed=$fails $lastFail"
     private var opened = 0; private var fails = 0; private var lastFail = ""
 
+    private var leaving: kotlinx.coroutines.Job? = null
+
     fun acquire(failed: (String) -> Unit) {
         onFail = failed
         users++
+        leaving?.cancel(); leaving = null
         if (users > 1) return
         // The app leaving the screen and coming back: let go, and taken up again (while a screen still wants it)
         if (following == null) following = Music.scope.launch {
@@ -221,7 +224,10 @@ object SpectrumHub {
     fun release() {
         users = (users - 1).coerceAtLeast(0)
         if (users > 0) return
-        stop()
+        // (9.2.2: a moment later: one scene going and the next coming, or a screen left for another, closed Android's visualizer
+        // and opened it again, and the bars stood still for it)
+        leaving?.cancel()
+        leaving = Music.scope.launch { kotlinx.coroutines.delay(3000); if (users == 0) stop() }
     }
 
     private fun start() {

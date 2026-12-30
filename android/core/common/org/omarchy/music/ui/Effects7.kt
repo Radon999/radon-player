@@ -45,12 +45,21 @@ private val SPECTRUM = listOf(Color(0xFFE5484D), Color(0xFFF08A3C), Color(0xFFF5
 /** Draws k if it is one of [NIGHT_FX] (true), else nothing (false). */
 internal fun DrawScope.drawFx7(k: String, t: Float, s: List<FloatArray>, accent: Color, fg: Color, bg: Color, tint: Color?, together: Set<String>): Boolean {
     if (k !in FX7_KEYS) return false
+    // (9.2.2) In parts: as one it was longer than the phone (or the PC) will ever compile, so every picture was worked out the slow way
+    when (k) {
+        "ferris", "mirrorball", "lasershow", "traffic", "neonsigns", "crowd" -> drawFx7Part1(k, t, s, accent, fg, bg, tint, together)
+        "skyrockets", "windmills", "sailboats", "caustics", "raindrops", "rainbow" -> drawFx7Part2(k, t, s, accent, fg, bg, tint, together)
+        "tulips", "moonpath", "castle", "pagoda", "stringlights" -> drawFx7Part3(k, t, s, accent, fg, bg, tint, together)
+        "dancefloor" -> drawFx7Part4(k, t, s, accent, fg, bg, tint, together)
+        else -> return false
+    }
+    return true
+}
+
+private fun DrawScope.drawFx7Part1(k: String, t: Float, s: List<FloatArray>, accent: Color, fg: Color, bg: Color, tint: Color?, together: Set<String>) {
     val W = size.width; val H = size.height; val u = fxUnit()
     val tau = 2f * PI.toFloat()
     val m = minOf(W, H)
-    val windy = "wind" in together
-    val g = if (windy) WindRules.gust(t) else 0f
-    fun tone(natural: Color, lean: Float = 0.35f): Color = if (tint != null) lerp(natural, tint, 0.65f) else lerp(natural, accent, lean)
     // The party colours: your colour and its neighbours when you gave it one, else the look's colour among the bright ones
     fun party(i: Int): Color = if (tint != null) lerp(tint, PARTY[i % PARTY.size], 0.3f) else if (i % 3 == 0) accent else lerp(PARTY[i % PARTY.size], accent, 0.25f)
     val dark = lerp(bg, Color.Black, 0.55f)
@@ -66,7 +75,7 @@ internal fun DrawScope.drawFx7(k: String, t: Float, s: List<FloatArray>, accent:
                 if (i % 2 == 0) drawRect(party(i / 2).copy(alpha = 0.9f), Offset(rim.x - 5f * u, rim.y + 2f * u), Size(10f * u, 8f * u))
                 drawCircle(party(i).copy(alpha = 0.55f + 0.45f * sin(t * 2f + i * 0.8f)), 2.2f * u, rim)
                 drawCircle(party(i + 3).copy(alpha = 0.7f), 1.4f * u, Offset(c.x + cos(a) * r * 0.5f, c.y + sin(a) * r * 0.5f)) }
-            drawCircle(Brush.radialGradient(listOf(accent.copy(alpha = 0.22f), Color.Transparent), c, r * 1.5f), r * 1.5f, c)
+            glowDot(accent.copy(alpha = 0.22f), r * 1.5f, c)
             drawCircle(frame, 5f * u, c)
         }
         "mirrorball" -> {
@@ -79,7 +88,7 @@ internal fun DrawScope.drawFx7(k: String, t: Float, s: List<FloatArray>, accent:
                 val p = Offset(c.x + cos(a) * rx, c.y + ry * 0.5f + sin(a) * ry * 0.5f)
                 if (p.x < 0f || p.x > W || p.y > H) continue
                 val col = party(i); val sz = (3f + q[2] * 5f) * u
-                drawCircle(Brush.radialGradient(listOf(col.copy(alpha = 0.6f), Color.Transparent), p, sz * 2.4f), sz * 2.4f, p)
+                glowDot(col.copy(alpha = 0.6f), sz * 2.4f, p)
                 drawCircle(lerp(col, Color.White, 0.6f).copy(alpha = 0.8f), sz * 0.45f, p) }
             // the ball: rows of little mirrors, a few flashing as it turns
             drawCircle(Brush.radialGradient(listOf(Color(0xFFEFF3F8), Color(0xFF8A94A6), Color(0xFF3A4252)), Offset(c.x - r * 0.3f, c.y - r * 0.35f), r * 1.5f), r, c)
@@ -149,6 +158,20 @@ internal fun DrawScope.drawFx7(k: String, t: Float, s: List<FloatArray>, accent:
                         drawLine(body, Offset(x + (q[0] - 0.5f) * hr, y + hr * 0.9f), hand, hr * 0.5f, cap = StrokeCap.Round)
                         if (q[2] > 0.9f) drawCircle(Color.White.copy(alpha = 0.85f), 2.2f * u, hand) } } }
         }
+    }
+}
+
+private fun DrawScope.drawFx7Part2(k: String, t: Float, s: List<FloatArray>, accent: Color, fg: Color, bg: Color, tint: Color?, together: Set<String>) {
+    val W = size.width; val H = size.height; val u = fxUnit()
+    val tau = 2f * PI.toFloat()
+    val m = minOf(W, H)
+    val windy = "wind" in together
+    val g = if (windy) WindRules.gust(t) else 0f
+    fun tone(natural: Color, lean: Float = 0.35f): Color = if (tint != null) lerp(natural, tint, 0.65f) else lerp(natural, accent, lean)
+    // The party colours: your colour and its neighbours when you gave it one, else the look's colour among the bright ones
+    fun party(i: Int): Color = if (tint != null) lerp(tint, PARTY[i % PARTY.size], 0.3f) else if (i % 3 == 0) accent else lerp(PARTY[i % PARTY.size], accent, 0.25f)
+    val dark = lerp(bg, Color.Black, 0.55f)
+    when (k) {
         "skyrockets" -> {
             for (i in 0 until 5) { val q = s[i * 9 + 14]
                 val cyc = 3.6f + q[2] * 2.4f; val ph = wrap(t / cyc + q[3], 1f); val round = kotlin.math.floor(t / cyc + q[3]).toInt()
@@ -164,7 +187,7 @@ internal fun DrawScope.drawFx7(k: String, t: Float, s: List<FloatArray>, accent:
                         val tail = Offset(cx + cos(a) * rr * 0.86f, cy + sin(a) * rr * 0.86f + d * d * m * 0.08f)
                         drawLine(col.copy(alpha = (1f - d) * 0.9f), tail, p, 1.7f * u, cap = StrokeCap.Round)
                         if (j % 3 == 0) drawCircle(Color.White.copy(alpha = (1f - d) * 0.9f), 1.3f * u, p) }
-                    if (d < 0.15f) drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.5f * (1f - d / 0.15f)), Color.Transparent), Offset(cx, cy), m * 0.2f), m * 0.2f, Offset(cx, cy)) } }
+                    if (d < 0.15f) glowDot(Color.White.copy(alpha = 0.5f * (1f - d / 0.15f)), m * 0.2f, Offset(cx, cy)) } }
         }
         "windmills" -> {
             val land = lerp(dark, tone(Color(0xFF3F5B33), 0.2f), 0.6f); val mill = lerp(dark, fg, 0.55f)
@@ -236,6 +259,18 @@ internal fun DrawScope.drawFx7(k: String, t: Float, s: List<FloatArray>, accent:
                 drawCircle(col.copy(alpha = 0.34f), r0 - i * band, c, style = Stroke(band * 1.08f)) }
             drawCircle(Brush.radialGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.08f), Color.Transparent), c, r0), r0, c)
         }
+    }
+}
+
+private fun DrawScope.drawFx7Part3(k: String, t: Float, s: List<FloatArray>, accent: Color, fg: Color, bg: Color, tint: Color?, together: Set<String>) {
+    val W = size.width; val H = size.height; val u = fxUnit()
+    val tau = 2f * PI.toFloat()
+    val m = minOf(W, H)
+    val windy = "wind" in together
+    val g = if (windy) WindRules.gust(t) else 0f
+    fun tone(natural: Color, lean: Float = 0.35f): Color = if (tint != null) lerp(natural, tint, 0.65f) else lerp(natural, accent, lean)
+    val dark = lerp(bg, Color.Black, 0.55f)
+    when (k) {
         "tulips" -> {
             val leaf = lerp(Color(0xFF2F7A3C), dark, 0.25f)
             for (row in 0 until 3) { val n = (W / ((16f + row * 5f) * u)).toInt().coerceIn(14, 140); val base = H - (2 - row) * H * 0.035f
@@ -254,7 +289,7 @@ internal fun DrawScope.drawFx7(k: String, t: Float, s: List<FloatArray>, accent:
         }
         "moonpath" -> {
             val moon = tone(Color(0xFFF4F1DE), 0.12f); val horizon = H * 0.68f; val c = Offset(W * 0.5f, H * 0.3f); val r = m * 0.09f
-            drawCircle(Brush.radialGradient(listOf(moon.copy(alpha = 0.3f), Color.Transparent), c, r * 4f), r * 4f, c)
+            glowDot(moon.copy(alpha = 0.3f), r * 4f, c)
             drawCircle(moon, r, c)
             for (i in 0 until 5) { val q = s[i + 33]; drawCircle(lerp(moon, Color.Black, 0.12f), r * (0.08f + q[2] * 0.14f), Offset(c.x + (q[0] - 0.5f) * r * 1.2f, c.y + (q[1] - 0.5f) * r * 1.2f)) }
             drawRect(Brush.verticalGradient(listOf(lerp(dark, accent, 0.28f).copy(alpha = 0.9f), lerp(dark, Color.Black, 0.4f)), horizon, H), Offset(0f, horizon), Size(W, H - horizon))
@@ -309,9 +344,18 @@ internal fun DrawScope.drawFx7(k: String, t: Float, s: List<FloatArray>, accent:
                         val bx = (1 - f) * (1 - f) * x0 + 2 * (1 - f) * f * ((x0 + x1) / 2f + g * 14f * u) + f * f * x1; val by = y0 + 2 * (1 - f) * f * sag * 2f
                         val a = 0.7f + 0.3f * sin(t * 1.3f + i * 1.7f + row * 2f + sp)
                         val p = Offset(bx, by + 4f * u)
-                        drawCircle(Brush.radialGradient(listOf(bulb.copy(alpha = 0.4f * a), Color.Transparent), p, 13f * u), 13f * u, p)
+                        glowDot(bulb.copy(alpha = 0.4f * a), 13f * u, p)
                         drawCircle(lerp(bulb, Color.White, 0.4f).copy(alpha = a), 2.6f * u, p) } } }
         }
+    }
+}
+
+private fun DrawScope.drawFx7Part4(k: String, t: Float, s: List<FloatArray>, accent: Color, fg: Color, bg: Color, tint: Color?, together: Set<String>) {
+    val W = size.width; val H = size.height; val u = fxUnit()
+    // The party colours: your colour and its neighbours when you gave it one, else the look's colour among the bright ones
+    fun party(i: Int): Color = if (tint != null) lerp(tint, PARTY[i % PARTY.size], 0.3f) else if (i % 3 == 0) accent else lerp(PARTY[i % PARTY.size], accent, 0.25f)
+    val dark = lerp(bg, Color.Black, 0.55f)
+    when (k) {
         "dancefloor" -> {
             val horizon = H * 0.66f; val vx = W * 0.5f; val cols = 10; val rows = 7
             for (r in 0 until rows) { val d0 = r / rows.toFloat(); val d1 = (r + 1) / rows.toFloat()
@@ -326,7 +370,5 @@ internal fun DrawScope.drawFx7(k: String, t: Float, s: List<FloatArray>, accent:
                     drawPath(tile, Color.Black.copy(alpha = 0.5f), style = Stroke(1f * u)) } }
             drawRect(Brush.verticalGradient(listOf(Color.Transparent, accent.copy(alpha = 0.12f)), horizon - H * 0.1f, horizon), Offset(0f, horizon - H * 0.1f), Size(W, H * 0.1f))
         }
-        else -> return false
     }
-    return true
 }

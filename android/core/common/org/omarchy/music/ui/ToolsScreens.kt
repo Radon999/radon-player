@@ -115,6 +115,7 @@ private fun FixupScreen(ui: Ui) {
                     "Change as shown, Leave alone, or pick another album" + if (p.third > 0) " · ${p.third} in folders left alone" else ""
             }, style = T.sub, modifier = Modifier.padding(bottom = 6.dp))
             if (report == null && moves == null) HiddenLine(ui, "fixup")
+            val byFile = songsByFile()
             when {
                 report != null -> LazyColumn(Modifier.weight(1f)) { items(report!!.drop(1)) { Text(it, style = T.body, modifier = Modifier.padding(vertical = 4.dp)) } }
                 moves != null -> LazyColumn(Modifier.weight(1f)) { items(moves!!) { (a, b) ->
@@ -126,7 +127,6 @@ private fun FixupScreen(ui: Ui) {
                 p != null && !working -> LazyColumn(Modifier.weight(1f)) {
                     items(p.first.size) { i ->
                         val names = libraryNames()
-                        val byFile = songsByFile()
                         val c = p.first[i]
                         if (hidden[i] == true) { HiddenUndo(c.title) {
                             org.omarchy.music.ScanIgnore.remove("fixup", org.omarchy.music.ScanIgnore.fixupKey(c)); hidden.remove(i); pick[i] = FixupPick.Change }
@@ -211,13 +211,14 @@ private fun LiveNamesScreen(ui: Ui, movie: Boolean = false, lone: Boolean = fals
                 else -> "${f.size} song${if (f.size != 1) "s are" else " is"} named as live recording${if (f.size != 1) "s" else ""}. Change makes the name plain; Leave alone keeps it as it is (not asked again)"
             }, style = T.sub, modifier = Modifier.padding(bottom = 6.dp))
             if (report == null) HiddenLine(ui, scan)
+            val byFile = songsByFile()   // (once for the list: each row that came into view went through all your songs)
             LazyColumn(Modifier.weight(1f)) {
                 items(if (report == null) f?.size ?: 0 else 0) { i ->
                     val l = f!![i]
                     if (hidden[i] == true) { HiddenUndo(l.title) {
                         org.omarchy.music.ScanIgnore.remove(scan, org.omarchy.music.ScanIgnore.fileKey(l.file)); hidden.remove(i); pick.remove(i) }
                         return@items }
-                    val song = songsByFile()[fileKey(l.file)]
+                    val song = byFile[fileKey(l.file)]
                     ScanSong(song, l.title, l.artist, art = song?.let { artModel(it) } ?: FileArt(l.file)) {
                         Text(if (lone) "Make it a single: “${l.name}”" else "Renamed to “${l.name}”", style = T.sub)
                         androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -801,7 +802,7 @@ private fun ScanSong(t: org.omarchy.music.Track?, title: String, sub: String, ar
 /** Your songs by their file, to show a scan's songs with their covers. */
 @Composable
 private fun songsByFile(): Map<String, org.omarchy.music.Track> =
-    remember(Music.musicVersion) { runCatching { Music.mySongs().filter { it.file != null }.associateBy { fileKey(it.file!!) } }.getOrDefault(emptyMap()) }
+    remember(Music.songsVersion) { runCatching { Music.mySongs().filter { it.file != null }.associateBy { fileKey(it.file!!) } }.getOrDefault(emptyMap()) }
 
 /** A file's address the same however it's written (C:\\Music\\x.flac, C:/Music/x.flac, file:///…, any case on Windows). */
 private fun fileKey(f: String): String = f.removePrefix("file:///").removePrefix("file://").replace('\\', '/').lowercase()

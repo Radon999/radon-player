@@ -4,7 +4,8 @@ package org.omarchy.music
  *  artist playlist. [Music] keeps the names the screens call and hands on. */
 object ArtistSongs {
     private fun toast(text: String) = Music.toast(text)
-    private fun bare(a: String) = norm(a).replace(Regex("[\\W_]+"), "")
+    private val NOT_LETTERS = Regex("[\\W_]+")
+    private fun bare(a: String) = norm(a).replace(NOT_LETTERS, "")
 
     /** (main thread only) Artists whose playlist is being made. */
     private val making = HashSet<String>()

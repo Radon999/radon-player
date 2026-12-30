@@ -75,6 +75,8 @@ internal object FxSound {
     private val vs = VisState()
     private var lastNs = 0L
     private var lastSince = 99f
+    /** 0: moving to the music, 1: resting. */
+    private var rest = 1f
 
     /** Once a frame, whichever effect asks first: the spectrum (null: not heard) moved on into the one music state. */
     fun take(target: FloatArray?) {
@@ -85,16 +87,20 @@ internal object FxSound {
         val n = levels.size
         val paused = if (org.omarchy.music.Remote.active) org.omarchy.music.Remote.status.paused else org.omarchy.music.Music.paused
         if (target != null) vs.step(target, paused, dt)
-        if (target != null && !paused) {
-            vs.levels.copyInto(levels)
+        val playing = target != null && !paused
+        // (9.2.2) From the music to resting and back over a third of a second: between two songs they leapt to rest and back
+        rest = (rest + (if (playing) -dt else dt) / 0.35f).coerceIn(0f, 1f)
+        fun swell(b: Int) = 0.06f + 0.05f * sin(now * 0.7f + b * 0.35f).let { it * it }
+        if (target != null && (playing || rest < 1f)) for (b in 0 until n) { val m = vs.levels.getOrElse(b) { 0f }; levels[b] = if (rest <= 0f) m else m + (swell(b) - m) * rest }
+        if (playing) {
             // A new beat: the time since the last one fell back to nothing
             if (vs.sinceBeat < lastSince - 0.05f) { beats++; beatAt[beats % beatAt.size] = now; power = vs.bass.coerceIn(0f, 1f) }
             lastSince = vs.sinceBeat
             beat = exp(-vs.sinceBeat * 5f).coerceIn(0f, 1f)
         } else {
             // Resting: a slow swell so nothing stands dead still, and no beats
-            for (b in 0 until n) levels[b] = 0.06f + 0.05f * sin(now * 0.7f + b * 0.35f).let { it * it }
-            beat *= 0.9f
+            if (target == null || rest >= 1f) for (b in 0 until n) levels[b] = swell(b)
+            beat *= exp(-6.3f * dt)
         }
         fun avg(a: Int, b: Int): Float { var s = 0f; for (i in a until b) s += levels[i]; return s / (b - a) }
         bass = avg(0, n / 8); mid = avg(n / 8, n / 2); high = avg(n / 2, n); loud = avg(0, n)
@@ -108,6 +114,20 @@ internal object FxSound {
 /** Draws k if it is one of [BEAT_FX] (true), else nothing (false). */
 internal fun DrawScope.drawFx3(k: String, t: Float, s: List<FloatArray>, accent: Color, fg: Color, tint: Color?): Boolean {
     if (!k.startsWith("beat-")) return false
+    // (9.2.2) In parts: as one it was longer than the phone (or the PC) will ever compile, so every picture was worked out the slow way
+    when (k) {
+        "beat-glow", "beat-rings", "beat-wave", "beat-flash", "beat-stars", "beat-orbs", "beat-sparks", "beat-confetti",
+            "beat-frame", "beat-spots", "beat-lasers", "beat-disco", "beat-speakers" -> drawFx3Part1(k, t, s, accent, fg, tint)
+        "beat-ripples", "beat-aurora", "beat-heart", "beat-tremor", "beat-bloom", "beat-burst", "beat-blobs",
+            "beat-comets", "beat-lava" -> drawFx3Part2(k, t, s, accent, fg, tint)
+        "beat-fountain", "beat-grid", "beat-radar", "beat-bolt", "beat-neon", "beat-fog", "beat-fireworks",
+            "beat-bubbles", "beat-fireflies" -> drawFx3Part3(k, t, s, accent, fg, tint)
+        else -> return false
+    }
+    return true
+}
+
+private fun DrawScope.drawFx3Part1(k: String, t: Float, s: List<FloatArray>, accent: Color, fg: Color, tint: Color?) {
     val W = size.width; val H = size.height; val u = fxUnit()
     val a = FxSound
     val c = tint ?: accent
@@ -143,7 +163,7 @@ internal fun DrawScope.drawFx3(k: String, t: Float, s: List<FloatArray>, accent:
         "beat-orbs" -> for (i in 0 until 6) { val p = s[i + 100]
             val pos = Offset((p[0] + 0.08f * sin(t * 0.13f + i)) * W, (p[1] + 0.08f * cos(t * 0.11f + i * 2)) * H)
             val r = (50f + 70f * p[2]) * u * (0.7f + a.bass * 0.9f)
-            drawCircle(Brush.radialGradient(listOf(shade(i).copy(alpha = 0.16f + 0.2f * a.bass), Color.Transparent), pos, r), r, pos) }
+            glowDot(shade(i).copy(alpha = 0.16f + 0.2f * a.bass), r, pos) }
         "beat-sparks" -> for (i in 0 until 70) { val p = s[i + 20]
             val y = H * (1f - ((p[1] + a.travel * (0.08f + p[2] * 0.12f)) % 1f))
             val x = p[0] * W + sin(t * (0.5f + p[3]) + i) * 14f * u
@@ -180,6 +200,22 @@ internal fun DrawScope.drawFx3(k: String, t: Float, s: List<FloatArray>, accent:
             drawCircle(c.copy(alpha = 0.2f + 0.3f * a.bass), R * 0.78f * push, ctr, style = Stroke(3f * u))
             drawCircle(Brush.radialGradient(listOf(light.copy(alpha = 0.5f), c.copy(alpha = 0.15f)), ctr, R * 0.5f * push), R * 0.5f * push, ctr)
             drawCircle(Color.Black.copy(alpha = 0.5f), R * 0.16f * push, ctr) }
+    }
+}
+
+private fun DrawScope.drawFx3Part2(k: String, t: Float, s: List<FloatArray>, accent: Color, fg: Color, tint: Color?) {
+    val W = size.width; val H = size.height; val u = fxUnit()
+    val a = FxSound
+    val c = tint ?: accent
+    val light = lerp(c, Color.White, 0.45f)
+    val tau = 2f * PI.toFloat()
+    val mid = fxCentre()   // the cover's middle on Now playing (6.0), else the screen's
+    val half = min(W, H) / 2f
+    fun shade(i: Int) = if (tint != null) lerp(tint, if (i % 2 == 0) Color.White else Color.Black, (i % 3) * 0.15f)
+        else Color.hsv(((i * 47f + t * 8f) % 360f + 360f) % 360f, 0.65f, 1f)
+    fun since(j: Int) = a.now - a.beatAt[((a.beats - j) % a.beatAt.size + a.beatAt.size) % a.beatAt.size]
+    fun hash(i: Int, salt: Int) = s[((i * 31 + salt * 7) % s.size + s.size) % s.size]
+    when (k) {
         "beat-ripples" -> for (j in 0 until a.beatAt.size) { val age = since(j); if (age < 0f || age > 2.5f) continue
             val b = a.beats - j; val o = hash(b, 9); val cx = (0.2f + o[0] * 0.6f) * W; val cy = H * (0.78f + o[1] * 0.15f)
             val r = 20f * u + age * W * 0.35f
@@ -254,6 +290,22 @@ internal fun DrawScope.drawFx3(k: String, t: Float, s: List<FloatArray>, accent:
                 drawOval(crust.copy(alpha = 0.55f), Offset(xf * W - wd / 2f, y), Size(wd, (5f + q[2] * 7f) * u)) }
             val top = Path(); for (i in 0..64) { val xf = i / 64f; if (i == 0) top.moveTo(0f, surf(0f)) else top.lineTo(xf * W, surf(xf)) }
             drawPath(top, lerp(hot, Color.White, 0.3f).copy(alpha = 0.7f + 0.3f * a.beat), style = Stroke(2.2f * u)) }
+    }
+}
+
+private fun DrawScope.drawFx3Part3(k: String, t: Float, s: List<FloatArray>, accent: Color, fg: Color, tint: Color?) {
+    val W = size.width; val H = size.height; val u = fxUnit()
+    val a = FxSound
+    val c = tint ?: accent
+    val light = lerp(c, Color.White, 0.45f)
+    val tau = 2f * PI.toFloat()
+    val mid = fxCentre()   // the cover's middle on Now playing (6.0), else the screen's
+    val half = min(W, H) / 2f
+    fun shade(i: Int) = if (tint != null) lerp(tint, if (i % 2 == 0) Color.White else Color.Black, (i % 3) * 0.15f)
+        else Color.hsv(((i * 47f + t * 8f) % 360f + 360f) % 360f, 0.65f, 1f)
+    fun since(j: Int) = a.now - a.beatAt[((a.beats - j) % a.beatAt.size + a.beatAt.size) % a.beatAt.size]
+    fun hash(i: Int, salt: Int) = s[((i * 31 + salt * 7) % s.size + s.size) % s.size]
+    when (k) {
         "beat-fountain" -> for (jet in 0 until 5) { val x0 = W * (0.1f + jet * 0.2f); val v = a.at(jet / 4f * 0.7f); val top = H * (0.12f + v * 0.5f)
             for (q in 0 until 18) { val p = hash(jet * 18 + q, 13); val ph = (p[0] + a.travel * 0.35f) % 1f
                 val x = x0 + (p[1] - 0.5f) * 60f * u * ph; val y = H - 4f * ph * (1f - ph) * top
@@ -289,7 +341,7 @@ internal fun DrawScope.drawFx3(k: String, t: Float, s: List<FloatArray>, accent:
                 val o = hash(a.beats - j, 23); if (o[2] < 0.35f) continue
                 val x = (0.1f + o[0] * 0.8f) * W; val rise = age / 6f
                 val y = H - rise * H * 0.45f; val r = (60f + 140f * rise) * u
-                drawCircle(Brush.radialGradient(listOf(light.copy(alpha = 0.22f * (1f - rise)), Color.Transparent), Offset(x, y), r), r, Offset(x, y)) }
+                glowDot(light.copy(alpha = 0.22f * (1f - rise)), r, Offset(x, y)) }
             drawRect(Brush.verticalGradient(listOf(Color.Transparent, c.copy(alpha = 0.08f + 0.12f * a.bass)), H * 0.75f, H), Offset(0f, H * 0.75f), Size(W, H * 0.25f)) }
         "beat-fireworks" -> for (j in 0 until 4) { val age = since(j); if (age < 0f || age > 2.2f || a.power < 0.35f) continue
             val b = a.beats - j; val o = hash(b, 29); val cx = (0.15f + o[0] * 0.7f) * W; val cy = (0.1f + o[1] * 0.35f) * H
@@ -308,9 +360,7 @@ internal fun DrawScope.drawFx3(k: String, t: Float, s: List<FloatArray>, accent:
             val x = (p[0] + 0.03f * sin(t * (0.3f + p[2] * 0.4f) + i)) * W; val y = (0.35f + p[1] * 0.6f + 0.03f * cos(t * (0.25f + p[3] * 0.3f) + i)) * H
             val glow = (0.08f + 0.85f * a.beat * (0.4f + 0.6f * p[3]) + 0.1f * a.high).coerceAtMost(1f)
             val col = tint ?: Color(0xFFFFF27A)
-            drawCircle(Brush.radialGradient(listOf(col.copy(alpha = 0.35f * glow), Color.Transparent), Offset(x, y), 14f * u), 14f * u, Offset(x, y))
+            glowDot(col.copy(alpha = 0.35f * glow), 14f * u, Offset(x, y))
             drawCircle(col.copy(alpha = glow), 2.2f * u, Offset(x, y)) }
-        else -> return false
     }
-    return true
 }

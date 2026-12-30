@@ -58,6 +58,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
@@ -983,7 +984,7 @@ private fun QueueSong(t: Track, j: Int, ui: Ui, remote: Boolean) {
 /** The bands' levels from the music's spectrum (rememberSpectrum), and a frame count that ticks
  *  while they move (null: the visualizer isn't allowed, or isn't there). */
 @Composable
-fun rememberLevels(on: Boolean): Pair<FloatArray, Int>? {
+fun rememberLevels(on: Boolean): Pair<FloatArray, () -> Int>? {
     val target = rememberSpectrum(on) ?: return null
     val levels = remember { FloatArray(Spectrum.BANDS) }
     var frame by remember { mutableIntStateOf(0) }
@@ -1002,7 +1003,7 @@ fun rememberLevels(on: Boolean): Pair<FloatArray, Int>? {
             if (moving && now - last > 16_000_000L) { last = now; frame++ }   // every screen frame: it keeps up with the beat
         }
     }
-    return levels to frame
+    return remember { levels to { frame } }   // (read while drawing: read here, all that shows them was made again each frame)
 }
 
 /** Now playing's visualizer, faint behind everything: the slim bars, or a Visualizer style (in the Visualizer's colour;
@@ -1013,7 +1014,7 @@ private fun NowVis(style: String, s: VisState, bars: Color, strength: Float, mod
     // Size of Now playing: the ones along the bottom as much taller or shorter as the rest of the screen (the ones that
     // fill the whole height, rain and those round a middle, keep filling it)
     val h = nowSize() * npVisSize()
-    if (style == "slim") { NowBars(s.levels, s.frame, bars, modifier, strength / 0.5f, heightK = h); return }
+    if (style == "slim") { NowBars(s.levels, { s.frame }, bars, modifier, strength / 0.5f, heightK = h); return }
     val colorKey = Vis.color()
     val dual = Vis.dual(style)
     // Rain and Code rain fall down the whole screen, as rain does; the ones around a middle get it all too
@@ -1038,21 +1039,26 @@ private fun NowVisOver(style: String, s: VisState, col: Color, strength: Float, 
     val fg = WHITE
     // Clearly over the cover, in its middle: nearly opaque, and drawn twice for a bright,
     // glowing look (the strength setting still turns it down)
+    // (9.2.2: worked out once and shown twice; it was worked out twice each frame)
+    val once = androidx.compose.ui.graphics.rememberGraphicsLayer()
     Canvas(modifier.graphicsLayer(alpha = (0.7f + strength * 0.6f).coerceIn(0.75f, 1f))) {
         if (s.frame < 0) return@Canvas   // read, so it's drawn again each frame
         val pal = VisPalette.of(style, colorKey, col, s.phase)
-        MyVis.drawingPart(MyVis.PART_MIDDLE) {   // a Dual one: its middle style here, its bottom one along the bottom
-            drawVis(style, s, pal, fg, backdrop = true)
-            if (strength >= 0.35f) drawVis(style, s, pal, fg, backdrop = true)
+        once.record {
+            MyVis.drawingPart(MyVis.PART_MIDDLE) {   // a Dual one: its middle style here, its bottom one along the bottom
+                drawVis(style, s, pal, fg, backdrop = true)
+            }
         }
+        drawLayer(once)
+        if (strength >= 0.35f) drawLayer(once)
     }
 }
 
 /** Twice as many slim bars as bands (each between two is their mix), spread out along the bottom (k: brighter or fainter). */
 @Composable
-private fun NowBars(levels: FloatArray, frame: Int, col: Color, modifier: Modifier, k: Float = 1f, heightK: Float = 1f) {
+private fun NowBars(levels: FloatArray, frame: () -> Int, col: Color, modifier: Modifier, k: Float = 1f, heightK: Float = 1f) {
     Canvas(modifier.fillMaxWidth().fillMaxHeight((0.28f * heightK).coerceAtMost(1f)).graphicsLayer()) {
-        @Suppress("UNUSED_EXPRESSION") frame
+        if (frame() < 0) return@Canvas   // read, so it's drawn again each frame
         drawSlim(levels, col, k)
     }
 }

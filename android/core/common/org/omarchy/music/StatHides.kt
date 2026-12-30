@@ -39,6 +39,7 @@ object StatHides {
     /** A play of something hidden: its song, its album or its (lead) artist. */
     fun play(title: String, artist: String, album: String): Boolean {
         val h = hidden
+        if (h.isEmpty()) return false
         return StatHideRules.song(title, artist) in h || StatHideRules.artist(artist) in h ||
             (album.isNotBlank() && StatHideRules.album(album, artist) in h)
     }

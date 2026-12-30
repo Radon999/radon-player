@@ -97,7 +97,25 @@ private val BUILT_VIS_STYLES: List<Pair<String, String>> = listOf("bars" to "Bar
 /** The built-in styles that the style maker can start from. */
 val VIS_BASES: List<Pair<String, String>> get() = BUILT_VIS_STYLES
 /** Every style: the built-in ones, then the ones you made (Make your own visualizer). */
-val VIS_STYLES: List<Pair<String, String>> get() = BUILT_VIS_STYLES + numbered(MyVis.styles().filter { !it.base.startsWith("ar-") }.map { it.key to it.name }).map { (k, n) -> k to "$n (yours)" }
+val VIS_STYLES: List<Pair<String, String>> get() = VisLists.now().all
+
+/** (9.2.2) The lists of styles, made once and again only when the ones you made change. They were put together anew each time one was
+ *  asked for, and the bottom ones asked for the middle ones once a style: a hundred lists of a hundred, in some places every frame. */
+private class VisLists(val of: Any) {
+    val all = BUILT_VIS_STYLES + numbered(MyVis.styles().filter { !it.base.startsWith("ar-") }.map { it.key to it.name }).map { (k, n) -> k to "$n (yours)" }
+    val now = listOf("slim" to "Slim bars", "off" to "Off") + all
+    val centred: Set<String> = Vis.BUILT_CENTRED + MyVis.styles().filter { it.base in Vis.BUILT_CENTRED || it.dual }.map { it.key }
+    val overCover: Set<String> = centred.filterNot { Vis.full(it) }.toSet()
+    val middle = now.filter { it.first in overCover && !Vis.dual(it.first) }
+    val bottom = now.filter { it.first != "off" && it.first !in centred && !Vis.full(it.first) }
+    val keys = all.mapTo(HashSet()) { it.first }
+    val nowKeys = now.mapTo(HashSet()) { it.first }
+    val bottomKeys = bottom.mapTo(HashSet()) { it.first }
+    companion object {
+        @Volatile private var kept: VisLists? = null
+        fun now(): VisLists { val s = MyVis.styles(); return kept?.takeIf { it.of === s } ?: VisLists(s).also { kept = it } }
+    }
+}
 
 /** Two of yours with the same name get a number after it ("My style", "My style 2"), so the menus tell them apart. */
 internal fun numbered(items: List<Pair<String, String>>): List<Pair<String, String>> {
@@ -138,12 +156,24 @@ object CoverColour {
     var rgb by mutableStateOf<Int?>(null)
     /** Its colour at its top, middle and bottom (Follows the cover's backdrop); null with no cover. */
     var bands by mutableStateOf<List<Int>?>(null)
+    /** Both of the song playing's cover (null: none), or as you corrected them. */
+    suspend fun read(cur: org.omarchy.music.Track?) {
+        // (the cover's main colour and sub-colours, read off it once: CoverReadRules)
+        val read = if (cur == null) null else runCatching { Tint.readingOf(if (Remote.active) Remote.artModel(cur) else artModel(cur)) }.getOrNull()
+        val fix = cur?.let { org.omarchy.music.SceneFix.of(it) }
+        rgb = if (cur == null) null else fix?.let { org.omarchy.music.SceneFixRules.rgb(it.primary) } ?: read?.rgb?.let { it or (0xFF shl 24) }
+        // ... and the scene's backdrop, top to bottom: the main colour first and most, then the sub-colours (the ones you gave
+        // it in Scene colour correction, when you did), or the main colour alone with Sub-colours off
+        val useSubs = CoverScene.subsOn()
+        bands = if (fix != null) org.omarchy.music.CoverReadRules.bands(org.omarchy.music.SceneFixRules.rgb(fix.primary), fix.subs.map { org.omarchy.music.SceneFixRules.rgb(it) }, useSubs)
+            else read?.let { org.omarchy.music.CoverReadRules.bands(it.rgb, it.subRgb, useSubs) }
+    }
     /** As it's drawn: bright enough to see ([org.omarchy.music.CoverColourRules]). */
     val color: Color? get() = rgb?.let { Color(org.omarchy.music.CoverColourRules.shown(it)) }
 }
 
 /** Now playing's own visualizer, behind the cover: the slim bars it always had, none, or any of the styles. */
-val NP_VIS_STYLES: List<Pair<String, String>> get() = listOf("slim" to "Slim bars", "off" to "Off") + VIS_STYLES
+val NP_VIS_STYLES: List<Pair<String, String>> get() = VisLists.now().now
 
 /** The visualizer's settings. The style stays in Music.visPreset (saved with the app's state); the rest are Prefs. */
 object Vis {
@@ -156,18 +186,18 @@ object Vis {
         "lissajous", "kaleido", "tunnel", "orbits", "spiral", "polygons", "radar", "lightrays", "atom", "mandala", "ripples", "nova",
         "honeycomb", "heart", "sunflower", "vortex", "iris", "clockwork") + MORE_VIS_CENTRED.map { it.first } + VIS3_CENTRED.map { it.first }
     /** ... and the styles you made from one of them. */
-    val CENTRED: Set<String> get() = BUILT_CENTRED + MyVis.styles().filter { it.base in BUILT_CENTRED || it.dual }.map { it.key }
+    val CENTRED: Set<String> get() = VisLists.now().centred
     /** Yours with Dual on: one style in the middle (over the cover on Now playing) and one along the bottom. */
     fun dual(key: String): Boolean = key.startsWith("myvis-") && MyVis.style(key)?.dual == true
     /** On Now playing these are drawn over the big cover (around and through it), not hidden behind it; the styles that
      *  stand on the bottom (bars, wave, glow, terrain…) stay behind, along the bottom of the screen. */
-    val OVER_COVER: Set<String> get() = CENTRED.filterNot { full(it) }.toSet()
+    val OVER_COVER: Set<String> get() = VisLists.now().overCover
     /** A style you made with Full screen on: on Now playing it fills the whole screen behind everything (at its normal
      *  size, the way the Visualizer tab draws it), instead of over the cover or along the bottom. */
     fun full(key: String): Boolean = key.startsWith("myvis-") && MyVis.style(key)?.full == true
 
     /** The style; an old colour preset ("red"…) is Bars in that colour. */
-    fun style(): String = Music.visPreset.let { p -> if (VIS_STYLES.any { it.first == p }) p else "bars" }
+    fun style(): String = Music.visPreset.let { p -> if (p in VisLists.now().keys) p else "bars" }
 
     /** The Visualizer tab's "Same as Now playing": it draws Now playing's visualizer (its Dual bottom style too, and
      *  the slim bars), changing as soon as that's changed. Picking a style of its own turns it off. */
@@ -186,9 +216,9 @@ object Vis {
     fun colorFor(style: String): String? = if (CoverScene.now != null) null else colorSet(style).takeIf { it.isNotEmpty() }
     fun setColorFor(style: String, color: String) = Prefs.setText(COLOR_FOR, org.omarchy.music.VisColourRules.set(Prefs.text(COLOR_FOR), style, color))
     /** Now playing's visualizers as you set them (the style, Dual, Dual's bottom style). */
-    fun stored() = org.omarchy.music.PresetVisRules.Trio(Prefs.text(NOW, "slim").let { k -> if (NP_VIS_STYLES.any { it.first == k }) k else "slim" },
+    fun stored() = org.omarchy.music.PresetVisRules.Trio(Prefs.text(NOW, "slim").let { k -> if (k in VisLists.now().nowKeys) k else "slim" },
         Prefs.on(NOW_DUAL), Prefs.text(NOW_BOTTOM, "slim"))
-    fun isBottomStyle(k: String): Boolean = BOTTOM_STYLES.any { it.first == k }
+    fun isBottomStyle(k: String): Boolean = k in VisLists.now().bottomKeys
     /** Follows the cover's scene on: its two visualizers, with yours kept where "Presets leave my … visualizer" is on. */
     private fun scene(): org.omarchy.music.PresetVisRules.Trio? = CoverScene.now?.let { sc ->
         // (a scene of your own may have None round the cover or along the bottom: then only the other is drawn, or neither)
@@ -201,10 +231,10 @@ object Vis {
     const val NOW_BOTTOM = "np_vis_bottom"
     fun nowDual(): Boolean = scene()?.dual ?: Prefs.on(NOW_DUAL)
     /** The styles for the middle (around the cover) and for the bottom, as Dual offers them. */
-    val MIDDLE_STYLES: List<Pair<String, String>> get() = NP_VIS_STYLES.filter { it.first in OVER_COVER && !dual(it.first) }
-    val BOTTOM_STYLES: List<Pair<String, String>> get() = NP_VIS_STYLES.filter { it.first != "off" && it.first !in CENTRED && !full(it.first) }
+    val MIDDLE_STYLES: List<Pair<String, String>> get() = VisLists.now().middle
+    val BOTTOM_STYLES: List<Pair<String, String>> get() = VisLists.now().bottom
     /** Dual's bottom style ("slim" until one's picked). */
-    fun nowBottom(): String = (scene()?.bottom ?: Prefs.text(NOW_BOTTOM, "slim")).let { k -> if (BOTTOM_STYLES.any { it.first == k }) k else "slim" }
+    fun nowBottom(): String = (scene()?.bottom ?: Prefs.text(NOW_BOTTOM, "slim")).let { k -> if (isBottomStyle(k)) k else "slim" }
     /** The bottom style drawn with the middle one now (Dual on, and a middle style picked), else null. */
     fun nowSecond(): String? = if (nowDual() && nowStyle() in OVER_COVER && !dual(nowStyle())) nowBottom() else null
     /** What Now playing shows of all that: the one round or over the cover, or the only one ("off": none), and the one along the
@@ -322,15 +352,17 @@ class VisPalette(val key: String, private val base: Color, private val shift: Fl
     fun at(t: Float, lv: Float): Color = vib.let { a -> if (a <= 0f) plain(t, lv) else Vibrancy.of(plain(t, lv), a) }
     // (read once for the palette, not once for every bar and dot of every frame: a palette is made afresh each frame)
     private val vib = Vibrancy.amount
+    // (and so are the two ends of the ones that go from a deeper shade to a bright one)
+    private val from = if (key == "cover") CoverColour.color ?: base else base
+    private val deep = if (key == "cover" || key == "lookglow") lerp(from, Color.Black, 0.2f) else from
+    private val bright = if (key == "cover" || key == "lookglow") lerp(from, Color.White, 0.5f) else from
     private fun plain(t: Float, lv: Float): Color = when (key) {
         "rainbow" -> { val f = ((t * 0.85f + shift) % 1f + 1f) % 1f; RAINBOW[(f * RAINBOW.size).toInt().coerceIn(0, RAINBOW.size - 1)] }
         "pastel" -> { val f = ((t * 0.85f + shift) % 1f + 1f) % 1f; PASTEL[(f * PASTEL.size).toInt().coerceIn(0, PASTEL.size - 1)] }
         "twilight" -> lerp(TW_A, TW_B, t.coerceIn(0f, 1f))
-        // Glow on the look's colour: the look's accent, from a deeper shade of it to a bright one
-        "lookglow" -> lerp(lerp(base, Color.Black, 0.2f), lerp(base, Color.White, 0.5f), (t * 0.7f + lv * 0.3f).coerceIn(0f, 1f))
-        // The album cover's colour, whatever the look: from a deeper shade of it to a bright one (the look's colour
-        // while there's no cover to take it from)
-        "cover" -> (CoverColour.color ?: base).let { c -> lerp(lerp(c, Color.Black, 0.2f), lerp(c, Color.White, 0.5f), (t * 0.7f + lv * 0.3f).coerceIn(0f, 1f)) }
+        // Glow on the look's colour: the look's accent, from a deeper shade of it to a bright one; and the album cover's
+        // colour, whatever the look (the look's colour while there's no cover to take it from)
+        "lookglow", "cover" -> lerp(deep, bright, (t * 0.7f + lv * 0.3f).coerceIn(0f, 1f))
         "fire" -> lerp(FIRE_LOW, FIRE_HIGH, (lv * 0.8f + (1f - t) * 0.2f).coerceIn(0f, 1f))
         "ice" -> lerp(ICE_LOW, ICE_HIGH, (lv * 0.7f + t * 0.3f).coerceIn(0f, 1f))
         else -> grad?.at(t, lv) ?: neon ?: base

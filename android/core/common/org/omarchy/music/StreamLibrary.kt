@@ -46,7 +46,7 @@ object StreamLibrary {
     fun takeOut(tracks: List<Track>) {
         if (tracks.isEmpty()) return
         val ids = tracks.mapTo(HashSet()) { it.id }
-        val owned = Owned()
+        val owned = ownedNow()
         val whole = tracks.filter { it !in owned }
         val gone = R.Songs(whole)   // (9.0.4: never another song of the same name)
         for (p in Music.lists.items.toList()) {
@@ -68,21 +68,31 @@ object StreamLibrary {
     private fun own(t: Track) = t.isFile || !t.file.isNullOrEmpty() || runCatching { Music.lib.has(t.id) }.getOrDefault(false)
 
     /** owned: your songs by name, worked out once for a list (else looked up for this one). */
-    private fun yours(t: Track, owned: Owned?): Boolean = own(t) || t in (owned ?: Owned())
+    private fun yours(t: Track, owned: Owned?): Boolean = own(t) || t in (owned ?: ownedNow())
 
     /** The songs of a list that aren't yours as files or downloads (worked out once for the list). */
-    fun notYours(tracks: List<Track>): List<Track> { if (tracks.isEmpty()) return tracks; val owned = Owned(); return tracks.filter { !yours(it, owned) } }
+    fun notYours(tracks: List<Track>): List<Track> {
+        val rest = tracks.filter { !own(it) }   // (nearly always all of them are your files: nothing more to look up)
+        if (rest.isEmpty()) return rest
+        val owned = ownedNow(); return rest.filter { it !in owned }
+    }
 
     /** Your songs (files and downloads) by name and lead artist. (9.0.4) A streamed song that's surely another one of
      *  that name ([StreamLibraryRules.fits]) isn't among them: it's a song of your streamed library of its own. */
-    private class Owned {
+    private class Owned(private val mine: List<Track>) {
+        fun isOf(l: List<Track>) = l === mine
         private val by = HashMap<Pair<String, String>, MutableList<Track>>()
         init {
-            for (t in runCatching { Music.mySongs() }.getOrDefault(emptyList()))
+            for (t in mine)
                 for (k in setOf(songKey(t), Stats.statsKey(t.title, t.artist))) by.getOrPut(k) { ArrayList(1) } += t
         }
         operator fun contains(t: Track) = (by[songKey(t)].orEmpty() + by[Stats.statsKey(t.title, t.artist)].orEmpty()).any { R.fits(it, t) }
     }
+
+    /** (kept while your songs are the same: each song's ⋮ menu made it anew) */
+    private fun ownedNow(): Owned { val l = runCatching { Music.mySongs() }.getOrDefault(emptyList())
+        return kept?.takeIf { it.isOf(l) } ?: Owned(l).also { kept = it } }
+    @Volatile private var kept: Owned? = null
 
     private fun now(): Memo {
         val text = Prefs.text(R.PREF)
@@ -93,7 +103,7 @@ object StreamLibrary {
         val favs = runCatching { Music.favorites.tracks() }.getOrDefault(emptyList())
         val later = runCatching { ListenLater.playlist()?.id }.getOrNull()
         val lists = runCatching { Music.lists.items.filter { R.countsAsLibrary(it.smart != null, it.discovery != null, it.name, it.id == later) }.flatMap { it.tracks } }.getOrDefault(emptyList())
-        val owned = Owned()
+        val owned = ownedNow()
         val songs = R.streamed(favs, lists, R.parse(text).map { it.track }) { yours(it, owned) }
         return Memo(stamp, songs, R.Songs(songs)).also { memo = it }
     }

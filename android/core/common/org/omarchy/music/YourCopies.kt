@@ -257,7 +257,8 @@ object YourCopies {
         if (now === t) t else now.copy(queued = t.queued, dj = t.dj, plays = if (t.plays != 0) t.plays else now.plays).let { if (it == t) t else it }
     @Volatile private var localByTitle: Map<String, List<Track>> = emptyMap()
 
-    private fun bare(a: String) = norm(a).replace(Regex("[\\W_]+"), "")
+    private val NOT_LETTERS = Regex("[\\W_]+")
+    private fun bare(a: String) = norm(a).replace(NOT_LETTERS, "")
 
     /** Of your copies of a song, the one on the album asked for, then the best file (FLAC first). */
     private fun bestCopy(copies: List<Track>, album: String): Track {

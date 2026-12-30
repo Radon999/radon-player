@@ -312,7 +312,8 @@ fun genreParts(tag: String?): List<String> =
 
 /** Not a genre to count: "Singer", "Songwriter" or "Singer-Songwriter" (what "Singer/Songwriter" in a tag comes to),
  *  which say who made a song, not what it sounds like. Left out of top genres (Wrapped, your library, the DJ's). */
-fun notAGenre(name: String): Boolean = name.lowercase().replace(Regex("[^\\p{L}]"), "") in setOf("singer", "songwriter", "singersongwriter", "singersongwriters")
+fun notAGenre(name: String): Boolean = name.lowercase().filter { it.isLetter() } in NOT_GENRES
+private val NOT_GENRES = setOf("singer", "songwriter", "singersongwriter", "singersongwriters")
 
 /** A song's genres as they're counted (top genres): its [genreParts], less the ones that aren't genres ([notAGenre]). */
 fun countedGenres(tag: String?): List<String> = genreParts(tag).filterNot { notAGenre(it) }

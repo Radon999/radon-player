@@ -58,11 +58,21 @@ private fun DrawScope.fillUnder(c: Color, steps: Int = 60, y: (Float) -> Float) 
 /** Draws k if it is one of [PLACE_FX] (true), else nothing (false). */
 internal fun DrawScope.drawFx6(k: String, t: Float, s: List<FloatArray>, accent: Color, fg: Color, bg: Color, tint: Color?, together: Set<String>): Boolean {
     if (k !in FX6_KEYS) return false
+    // (9.2.2) In parts: as one it was longer than the phone (or the PC) will ever compile, so every picture was worked out the slow way
+    when (k) {
+        "beach", "sunsetsea", "metropolis", "mesas", "waterfall" -> drawFx6Part1(k, t, s, accent, fg, bg, tint, together)
+        "lake", "campfire", "volcano", "meadow", "snowpeaks", "canyon" -> drawFx6Part2(k, t, s, accent, fg, bg, tint, together)
+        "harbour", "savanna", "bridge", "lavender", "torii" -> drawFx6Part3(k, t, s, accent, fg, bg, tint, together)
+        "pier", "reeds" -> drawFx6Part4(k, t, s, accent, fg, bg, tint, together)
+        else -> return false
+    }
+    return true
+}
+
+private fun DrawScope.drawFx6Part1(k: String, t: Float, s: List<FloatArray>, accent: Color, fg: Color, bg: Color, tint: Color?, together: Set<String>) {
     val W = size.width; val H = size.height; val u = fxUnit()
     val tau = 2f * PI.toFloat()
     val m = minOf(W, H)
-    val windy = "wind" in together
-    val g = if (windy) WindRules.gust(t) else 0f
     // A place's own colours leaning to the look's (a scene's cover colour), or mostly to the colour you gave it
     fun tone(natural: Color, lean: Float = 0.35f): Color = if (tint != null) lerp(natural, tint, 0.65f) else lerp(natural, accent, lean)
     val dark = lerp(bg, Color.Black, 0.55f)
@@ -181,9 +191,22 @@ internal fun DrawScope.drawFx6(k: String, t: Float, s: List<FloatArray>, accent:
             for (i in 0 until 12) { val q = s[i + 100]
                 val x = left + fw * 0.5f + (q[0] - 0.3f) * fw * 2.2f + sin(t * 0.4f + q[3] * tau) * 12f * u
                 val r = (26f + q[2] * 44f) * u * (0.8f + 0.2f * sin(t * 0.7f + q[1] * tau))
-                drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.22f), Color.Transparent), Offset(x, pool), r), r, Offset(x, pool)) }
+                glowDot(Color.White.copy(alpha = 0.22f), r, Offset(x, pool)) }
             drawRect(Brush.verticalGradient(listOf(water.copy(alpha = 0.45f), lerp(water, Color.Black, 0.5f).copy(alpha = 0.6f)), pool, H), Offset(0f, pool), Size(W, H - pool))
         }
+    }
+}
+
+private fun DrawScope.drawFx6Part2(k: String, t: Float, s: List<FloatArray>, accent: Color, fg: Color, bg: Color, tint: Color?, together: Set<String>) {
+    val W = size.width; val H = size.height; val u = fxUnit()
+    val tau = 2f * PI.toFloat()
+    val m = minOf(W, H)
+    val windy = "wind" in together
+    val g = if (windy) WindRules.gust(t) else 0f
+    // A place's own colours leaning to the look's (a scene's cover colour), or mostly to the colour you gave it
+    fun tone(natural: Color, lean: Float = 0.35f): Color = if (tint != null) lerp(natural, tint, 0.65f) else lerp(natural, accent, lean)
+    val dark = lerp(bg, Color.Black, 0.55f)
+    when (k) {
         "lake" -> {
             val water = tone(Color(0xFF3C6E8A), 0.4f); val trees = lerp(dark, tone(Color(0xFF1E3B2C), 0.25f), 0.7f)
             val shore = H * 0.7f
@@ -232,7 +255,7 @@ internal fun DrawScope.drawFx6(k: String, t: Float, s: List<FloatArray>, accent:
         "volcano" -> {
             val lava = tone(Color(0xFFFF5A1F), 0.25f); val cx = W * 0.56f; val peak = H * 0.5f; val base = H * 0.96f
             val half = (W * 0.46f).coerceAtLeast(m * 0.5f); val crater = half * 0.13f
-            drawCircle(Brush.radialGradient(listOf(lava.copy(alpha = 0.4f + 0.1f * sin(t * 1.7f)), Color.Transparent), Offset(cx, peak), m * 0.45f), m * 0.45f, Offset(cx, peak))
+            glowDot(lava.copy(alpha = 0.4f + 0.1f * sin(t * 1.7f)), m * 0.45f, Offset(cx, peak))
             val cone = Path(); cone.moveTo(cx - half, H); cone.quadraticTo(cx - half * 0.4f, base - (base - peak) * 0.62f, cx - crater, peak)
             cone.quadraticTo(cx, peak + crater * 0.5f, cx + crater, peak)
             cone.quadraticTo(cx + half * 0.4f, base - (base - peak) * 0.62f, cx + half, H); cone.close()
@@ -296,6 +319,19 @@ internal fun DrawScope.drawFx6(k: String, t: Float, s: List<FloatArray>, accent:
             for (i in 1..12) river.lineTo(W * (0.5f + sin(i * 1.1f) * 0.05f), H * 0.9f + i / 12f * H * 0.1f)
             drawPath(river, lerp(accent, Color.White, 0.6f).copy(alpha = 0.5f), style = Stroke(3f * u, cap = StrokeCap.Round))
         }
+    }
+}
+
+private fun DrawScope.drawFx6Part3(k: String, t: Float, s: List<FloatArray>, accent: Color, fg: Color, bg: Color, tint: Color?, together: Set<String>) {
+    val W = size.width; val H = size.height; val u = fxUnit()
+    val tau = 2f * PI.toFloat()
+    val m = minOf(W, H)
+    val windy = "wind" in together
+    val g = if (windy) WindRules.gust(t) else 0f
+    // A place's own colours leaning to the look's (a scene's cover colour), or mostly to the colour you gave it
+    fun tone(natural: Color, lean: Float = 0.35f): Color = if (tint != null) lerp(natural, tint, 0.65f) else lerp(natural, accent, lean)
+    val dark = lerp(bg, Color.Black, 0.55f)
+    when (k) {
         "harbour" -> {
             val water = tone(Color(0xFF244C63), 0.4f); val line = H * 0.84f
             drawRect(Brush.verticalGradient(listOf(lerp(water, Color.White, 0.14f), lerp(water, Color.Black, 0.5f)), line, H), Offset(0f, line), Size(W, H - line))
@@ -318,7 +354,7 @@ internal fun DrawScope.drawFx6(k: String, t: Float, s: List<FloatArray>, accent:
         "savanna" -> {
             val sun = tone(Color(0xFFFFA23A), 0.25f); val land = lerp(dark, tone(Color(0xFF4A2A14), 0.2f), 0.6f); val ground = H * 0.82f
             val sc = Offset(W * 0.5f, ground - m * 0.05f); val r = m * 0.24f
-            drawCircle(Brush.radialGradient(listOf(sun.copy(alpha = 0.4f), Color.Transparent), sc, r * 2.6f), r * 2.6f, sc)
+            glowDot(sun.copy(alpha = 0.4f), r * 2.6f, sc)
             drawCircle(Brush.verticalGradient(listOf(lerp(sun, Color.White, 0.35f), sun, lerp(sun, Color(0xFFD9442A), 0.6f)), sc.y - r, sc.y + r), r, sc)
             fillUnder(land, 50) { x -> ground + sin(x * 6f) * 4f * u }
             // acacias: a thin leaning trunk, a few branches, and a wide flat crown
@@ -392,6 +428,19 @@ internal fun DrawScope.drawFx6(k: String, t: Float, s: List<FloatArray>, accent:
                 val y = line + (0.08f + q[1] * 0.9f) * (H - line); val half = (10f + q[2] * 30f) * u; val x = wrap(q[0] * W + t * (3f + q[3] * 4f) * u, W)
                 drawLine(Color.White.copy(alpha = 0.06f + q[3] * 0.1f), Offset(x - half, y), Offset(x + half, y), 1f * u, cap = StrokeCap.Round) }
         }
+    }
+}
+
+private fun DrawScope.drawFx6Part4(k: String, t: Float, s: List<FloatArray>, accent: Color, fg: Color, bg: Color, tint: Color?, together: Set<String>) {
+    val W = size.width; val H = size.height; val u = fxUnit()
+    val tau = 2f * PI.toFloat()
+    val m = minOf(W, H)
+    val windy = "wind" in together
+    val g = if (windy) WindRules.gust(t) else 0f
+    // A place's own colours leaning to the look's (a scene's cover colour), or mostly to the colour you gave it
+    fun tone(natural: Color, lean: Float = 0.35f): Color = if (tint != null) lerp(natural, tint, 0.65f) else lerp(natural, accent, lean)
+    val dark = lerp(bg, Color.Black, 0.55f)
+    when (k) {
         "pier" -> {
             val wood = lerp(dark, tone(Color(0xFF8A6238), 0.2f), 0.7f); val water = tone(Color(0xFF2B5A75), 0.4f); val horizon = H * 0.7f
             drawRect(Brush.verticalGradient(listOf(lerp(water, Color.White, 0.2f).copy(alpha = 0.8f), lerp(water, Color.Black, 0.5f)), horizon, H), Offset(0f, horizon), Size(W, H - horizon))
@@ -406,7 +455,7 @@ internal fun DrawScope.drawFx6(k: String, t: Float, s: List<FloatArray>, accent:
             // the lamp at the end, and its light on the water
             val lamp = Offset(endX, endY - 20f * u); val a = 0.8f + 0.2f * sin(t * 1.6f)
             drawLine(lerp(wood, Color.Black, 0.3f), Offset(endX, endY), lamp, 1.6f * u)
-            drawCircle(Brush.radialGradient(listOf(Color(0xFFFFE9A8).copy(alpha = 0.55f * a), Color.Transparent), lamp, 46f * u), 46f * u, lamp)
+            glowDot(Color(0xFFFFE9A8).copy(alpha = 0.55f * a), 46f * u, lamp)
             drawCircle(Color(0xFFFFF3C4), 2.6f * u, lamp)
             for (i in 0 until 20) { val q = s[i + 140]
                 val y = horizon + (0.05f + q[1] * 0.9f) * (H - horizon); val half = (8f + q[2] * 30f) * u; val x = wrap(q[0] * W + t * (3f + q[3] * 4f) * u, W)
@@ -424,9 +473,7 @@ internal fun DrawScope.drawFx6(k: String, t: Float, s: List<FloatArray>, accent:
                 // every fourth one a cattail: a brown head near its tip
                 if (i % 4 == 0) drawLine(lerp(Color(0xFF5A3A22), dark, 0.2f), Offset(lerpF(mid.x, tip.x, 0.55f), lerpF(mid.y, tip.y, 0.55f)), Offset(lerpF(mid.x, tip.x, 0.9f), lerpF(mid.y, tip.y, 0.9f)), 4.2f * u, cap = StrokeCap.Round) }
         }
-        else -> return false
     }
-    return true
 }
 
 internal fun lerpF(a: Float, b: Float, f: Float) = a + (b - a) * f

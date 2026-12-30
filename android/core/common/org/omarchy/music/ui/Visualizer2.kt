@@ -29,16 +29,24 @@ internal val MORE_VIS_CENTRED: List<Pair<String, String>> = listOf(
 
 /** Draws style if it is one of the thirty (true), else nothing (false). */
 internal fun DrawScope.drawVis2(style: String, s: VisState, pal: VisPalette, fg: Color, backdrop: Boolean): Boolean {
+    // (9.2.2) In parts: as one it was longer than the phone (or the PC) will ever compile, so every picture was worked out the slow way
+    when (style) {
+        "glasstiles", "pipes", "draftbars", "abacus", "ziggurat", "coralbars", "inkstrokes", "stitches", "shards" -> drawVis2Part1(style, s, pal, fg, backdrop)
+        "pennants", "pianokeys", "lanternrow", "toadstools", "rosewindow", "compass", "decofan", "target" -> drawVis2Part2(style, s, pal, fg, backdrop)
+        "lotus", "anemone", "enso", "stringart", "crystal", "gem", "pinwheel", "peacockfan", "beacon", "whirlpool" -> drawVis2Part3(style, s, pal, fg, backdrop)
+        "kite" -> drawVis2Part4(style, s, pal, fg, backdrop)
+        else -> return false
+    }
+    return true
+}
+
+private fun DrawScope.drawVis2Part1(style: String, s: VisState, pal: VisPalette, fg: Color, backdrop: Boolean) {
     val lv = s.levels; val n = lv.size
     val w = size.width; val h = size.height; val u = density
     val base = if (backdrop) h else h * 0.8f
-    val c = Offset(w / 2, h / 2); val half = min(w, h) / 2
-    val tau = 2f * PI.toFloat()
-    fun t(b: Int) = b / (n - 1f)
     fun band(lo: Int, hi: Int): Float { var sum = 0f; for (b in lo until max(hi, lo + 1)) sum += lv[min(b, n - 1)]; return sum / max(hi - lo, 1) }
     /** The spectrum in k parts: part i's level. */
     fun part(i: Int, k: Int) = band(i * n / k, (i + 1) * n / k)
-    fun dir(a: Float) = Offset(cos(a), sin(a))
     when (style) {
         // ───── along the bottom ─────
         "glasstiles" -> { val cols = min(n, 22); val rows = 9; val cw = w / cols; val ch = base / rows; val lead = 1.5f * u
@@ -98,6 +106,21 @@ internal fun DrawScope.drawVis2(style: String, s: VisState, pal: VisPalette, fg:
                 val b = Path(); b.moveTo(x + pw * 0.3f, base); b.lineTo(x + pw * 1.2f, base); b.lineTo(x + pw * 0.95f, base - bh * 0.62f); b.close()
                 drawPath(a, col.copy(alpha = 0.35f + 0.5f * v)); drawPath(b, col.copy(alpha = 0.18f + 0.3f * v))
                 drawLine(Color.White.copy(alpha = 0.3f * v), Offset(x + pw * 0.3f, base), Offset(x + pw * 0.15f, base - bh), 1f * u) } }
+    }
+}
+
+private fun DrawScope.drawVis2Part2(style: String, s: VisState, pal: VisPalette, fg: Color, backdrop: Boolean) {
+    val lv = s.levels; val n = lv.size
+    val w = size.width; val h = size.height; val u = density
+    val base = if (backdrop) h else h * 0.8f
+    val c = Offset(w / 2, h / 2); val half = min(w, h) / 2
+    val tau = 2f * PI.toFloat()
+    fun t(b: Int) = b / (n - 1f)
+    fun band(lo: Int, hi: Int): Float { var sum = 0f; for (b in lo until max(hi, lo + 1)) sum += lv[min(b, n - 1)]; return sum / max(hi - lo, 1) }
+    /** The spectrum in k parts: part i's level. */
+    fun part(i: Int, k: Int) = band(i * n / k, (i + 1) * n / k)
+    fun dir(a: Float) = Offset(cos(a), sin(a))
+    when (style) {
         "pennants" -> { val k = min(n, 20); val y0 = base * 0.1f; val sag = base * (0.06f + 0.08f * s.bass)
             fun at(f: Float) = Offset(f * w, y0 + sag * 4f * f * (1f - f))
             val line = Path(); line.moveTo(0f, y0); for (j in 1..40) { val o = at(j / 40f); line.lineTo(o.x, o.y) }
@@ -154,6 +177,20 @@ internal fun DrawScope.drawVis2(style: String, s: VisState, pal: VisPalette, fg:
         "target" -> for (k in 0 until 7) { val v = if (k == 0) s.bass else part(k - 1, 6); val r = half * (0.1f + k * 0.13f)
             if (k == 0) drawCircle(pal.at(0f, v).copy(alpha = 0.5f + 0.5f * v), r * (0.7f + 0.5f * v), c)
             else drawCircle(pal.at(k / 6f, v).copy(alpha = 0.2f + 0.75f * v), r, c, style = Stroke(half * 0.11f * (0.15f + 0.85f * v))) }
+    }
+}
+
+private fun DrawScope.drawVis2Part3(style: String, s: VisState, pal: VisPalette, fg: Color, backdrop: Boolean) {
+    val lv = s.levels; val n = lv.size
+    val w = size.width; val h = size.height; val u = density
+    val c = Offset(w / 2, h / 2); val half = min(w, h) / 2
+    val tau = 2f * PI.toFloat()
+    fun t(b: Int) = b / (n - 1f)
+    fun band(lo: Int, hi: Int): Float { var sum = 0f; for (b in lo until max(hi, lo + 1)) sum += lv[min(b, n - 1)]; return sum / max(hi - lo, 1) }
+    /** The spectrum in k parts: part i's level. */
+    fun part(i: Int, k: Int) = band(i * n / k, (i + 1) * n / k)
+    fun dir(a: Float) = Offset(cos(a), sin(a))
+    when (style) {
         "lotus" -> for (layer in 2 downTo 0) { val petals = 8
             for (j in 0 until petals) { val v = lv[((j + layer * 3) * n / (petals * 2) + layer * n / 4) % n]
                 val a = j * tau / petals + layer * tau / (petals * 2) + sin(s.phase * 0.3f) * 0.05f
@@ -208,6 +245,17 @@ internal fun DrawScope.drawVis2(style: String, s: VisState, pal: VisPalette, fg:
             for (b in 0 until steps - 1) { val v = lv[b]; val f0 = b / (steps - 1f); val f1 = (b + 1) / (steps - 1f)
                 val a0 = s.phase * 0.5f + arm * tau / 3f + f0 * 5.2f; val a1 = s.phase * 0.5f + arm * tau / 3f + f1 * 5.2f
                 drawLine(pal.at(f0, v).copy(alpha = 0.3f + 0.65f * v), c + dir(a0) * (half * 0.06f + half * 0.9f * f0), c + dir(a1) * (half * 0.06f + half * 0.9f * f1), (1.5f + 9f * v) * u, cap = StrokeCap.Round) } }
+    }
+}
+
+private fun DrawScope.drawVis2Part4(style: String, s: VisState, pal: VisPalette, fg: Color, backdrop: Boolean) {
+    val lv = s.levels; val n = lv.size
+    val w = size.width; val h = size.height; val u = density
+    val c = Offset(w / 2, h / 2); val half = min(w, h) / 2
+    fun band(lo: Int, hi: Int): Float { var sum = 0f; for (b in lo until max(hi, lo + 1)) sum += lv[min(b, n - 1)]; return sum / max(hi - lo, 1) }
+    /** The spectrum in k parts: part i's level. */
+    fun part(i: Int, k: Int) = band(i * n / k, (i + 1) * n / k)
+    when (style) {
         "kite" -> { val sway = sin(s.phase * 0.8f) * half * 0.06f; val o = Offset(c.x + sway, c.y - half * 0.15f)
             for (k in 3 downTo 0) { val v = part(k, 4); val sc = half * (0.16f + k * 0.15f) * (1f + 0.2f * v)
                 val p = Path(); p.moveTo(o.x, o.y - sc * 1.15f); p.lineTo(o.x + sc * 0.8f, o.y); p.lineTo(o.x, o.y + sc * 1.4f); p.lineTo(o.x - sc * 0.8f, o.y); p.close()
@@ -215,9 +263,7 @@ internal fun DrawScope.drawVis2(style: String, s: VisState, pal: VisPalette, fg:
             val tail = Path(); val y0 = o.y + half * 0.62f * 1.4f; tail.moveTo(o.x, y0)
             for (b in 0 until n) { val f = b / (n - 1f); tail.lineTo(o.x - sway * 2f * f + (lv[b] - 0.3f) * half * 0.3f * sin(b * 0.9f + s.phase * 3f), y0 + f * half * 0.55f) }
             drawPath(tail, pal.brush(0.9f), style = Stroke(1.8f * u, cap = StrokeCap.Round)) }
-        else -> return false
     }
-    return true
 }
 
 internal fun lerpTo(a: Color, b: Color, f: Float): Color = androidx.compose.ui.graphics.lerp(a, b, f.coerceIn(0f, 1f))

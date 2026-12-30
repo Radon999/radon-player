@@ -13,8 +13,8 @@ object YourMusic {
     /** Every song you have: downloaded here (once each) and in your folders. */
     fun songs(): List<Track> {
         // (9.0, the owner's: the DJ used a lot of battery) the DJ asks for this many times while it makes each set, and
-        // each asking sorted every song again. Kept until your music changes (a song, a tag, a play counted).
-        val stamp = runCatching { listOf(Music.musicVersion, lib.items.size, local.files.size, System.identityHashCode(local.files)) }.getOrNull()
+        // each asking sorted every song again. Kept until your music changes (a song, a tag; 9.2.2: not a play counted).
+        val stamp = runCatching { listOf(Music.songsVersion, lib.items.size, local.files.size, System.identityHashCode(local.files)) }.getOrNull()
         kept?.let { (at, l) -> if (stamp != null && at == stamp) return l }
         return songsNow().also { if (stamp != null) kept = stamp to it }
     }
@@ -29,7 +29,15 @@ object YourMusic {
     }
 
     /** Your songs by album, the albums in name order (each with its songs in their order). */
-    fun albums(): List<Pair<Album, List<Track>>> = songs().groupBy { Covers.albumKey(it) }.values.map { songs ->
+    fun albums(): List<Pair<Album, List<Track>>> {
+        val mine = songs()
+        val stamp = listOf<Any?>(System.identityHashCode(mine), mine.size, Music.songsVersion, Music.savedVersion)
+        keptAlbums?.let { (at, l) -> if (at == stamp) return l }   // (each pinned album, each tap on an album gathered them all again)
+        return albumsNow(mine).also { keptAlbums = stamp to it }
+    }
+    @Volatile private var keptAlbums: Pair<List<Any?>, List<Pair<Album, List<Track>>>>? = null
+
+    private fun albumsNow(mine: List<Track>): List<Pair<Album, List<Track>>> = mine.groupBy { Covers.albumKey(it) }.values.map { songs ->
         val t = songs.first()
         // (billed to its album artist where the files name one; else to whoever most of its songs are by)
         val artist = songs.groupingBy { Covers.albumOwner(it) }.eachCount().maxByOrNull { it.value }?.key ?: t.artist

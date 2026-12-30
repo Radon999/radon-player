@@ -57,6 +57,17 @@ private val FX2_KEYS: Set<String> = MORE_FX.map { it.key }.toHashSet()
 
 internal fun DrawScope.drawFx2(k: String, t: Float, s: List<FloatArray>, accent: Color, fg: Color, bg: Color, tint: Color?): Boolean {
     if (k !in FX2_KEYS) return false
+    // (9.2.2) In parts: as one it was longer than the phone (or the PC) will ever compile, so every picture was worked out the slow way
+    when (k) {
+        "mosaic", "patina", "draft", "chips", "fans", "shapes", "swirls", "coral", "drops", "blots" -> drawFx2Part1(k, t, s, accent, fg, bg, tint)
+        "weave", "drapes", "icicles", "facets", "slices", "bunting", "cranes", "veins", "pebbles", "feathers" -> drawFx2Part2(k, t, s, accent, fg, bg, tint)
+        "beam", "steam", "scribbles", "lanterns", "pixels", "spores", "shimmer", "rivets", "eddy", "kites" -> drawFx2Part3(k, t, s, accent, fg, bg, tint)
+        else -> return false
+    }
+    return true
+}
+
+private fun DrawScope.drawFx2Part1(k: String, t: Float, s: List<FloatArray>, accent: Color, fg: Color, bg: Color, tint: Color?) {
     val W = size.width; val H = size.height; val u = fxUnit()
     fun m(def: Color) = tint ?: def
     val tau = 2f * PI.toFloat()
@@ -130,6 +141,14 @@ internal fun DrawScope.drawFx2(k: String, t: Float, s: List<FloatArray>, accent:
                 drawCircle(c.copy(alpha = 0.05f + 0.03f * q[2]), r * (0.35f + q[1] * 0.5f), Offset(o.x + cos(a) * r * 0.5f * q[3], o.y + sin(a) * r * 0.5f * q[3])) }
             for (j in 0 until 6) { val q = s[(i * 17 + j + 60) % s.size]; val a = q[0] * tau
                 drawCircle(c.copy(alpha = 0.16f), (0.8f + q[2] * 1.8f) * u, Offset(o.x + cos(a) * r * (1f + q[1]), o.y + sin(a) * r * (1f + q[1]))) } }
+    }
+}
+
+private fun DrawScope.drawFx2Part2(k: String, t: Float, s: List<FloatArray>, accent: Color, fg: Color, bg: Color, tint: Color?) {
+    val W = size.width; val H = size.height; val u = fxUnit()
+    fun m(def: Color) = tint ?: def
+    val tau = 2f * PI.toFloat()
+    when (k) {
         "weave" -> { val step = 5f * u; var x = -H
             while (x < W) { drawLine(fg.copy(alpha = 0.05f), Offset(x, 0f), Offset(x + H, H), 1f); x += step }
             val c = m(Color(0xFFF2A93B)); val dash = PathEffect.dashPathEffect(floatArrayOf(9f * u, 6f * u))
@@ -194,6 +213,14 @@ internal fun DrawScope.drawFx2(k: String, t: Float, s: List<FloatArray>, accent:
                     drawOval(Color(0xFFFFD166).copy(alpha = 0.3f), Offset(e.x - r * 0.68f, e.y - r * 1.05f), Size(r * 1.36f, r * 2.1f))
                     drawOval(Color(0xFF1E6BFF).copy(alpha = 0.42f), Offset(e.x - r * 0.42f, e.y - r * 0.7f), Size(r * 0.84f, r * 1.3f))
                     drawOval(Color(0xFF0A1440).copy(alpha = 0.6f), Offset(e.x - r * 0.2f, e.y - r * 0.4f), Size(r * 0.4f, r * 0.6f)) } } }
+    }
+}
+
+private fun DrawScope.drawFx2Part3(k: String, t: Float, s: List<FloatArray>, accent: Color, fg: Color, bg: Color, tint: Color?) {
+    val W = size.width; val H = size.height; val u = fxUnit()
+    fun m(def: Color) = tint ?: def
+    val tau = 2f * PI.toFloat()
+    when (k) {
         "beam" -> { val o = Offset(W * 0.82f, H * 0.2f); val c = m(Color(0xFFFFE28A)); val r = maxOf(W, H) * 1.3f
             for (side in 0 until 2) { val a = t * 0.22f + side * PI.toFloat(); val wd = 0.16f
                 val path = Path(); path.moveTo(o.x, o.y); path.lineTo(o.x + cos(a - wd) * r, o.y + sin(a - wd) * r); path.lineTo(o.x + cos(a + wd) * r, o.y + sin(a + wd) * r); path.close()
@@ -216,7 +243,7 @@ internal fun DrawScope.drawFx2(k: String, t: Float, s: List<FloatArray>, accent:
             val cyc = 50f + p[2] * 60f; val ph = ((t + p[3] * cyc) % cyc) / cyc
             val w0 = (12f + p[2] * 12f) * u; val h0 = w0 * 1.35f
             val x = p[0] * W + sin(t * 0.3f + p[1] * 6f) * 10f * u; val y = H + h0 - ph * (H + h0 * 3f)
-            drawCircle(Brush.radialGradient(listOf(c.copy(alpha = 0.28f), Color.Transparent), Offset(x, y), w0 * 2.2f), w0 * 2.2f, Offset(x, y))
+            glowDot(c.copy(alpha = 0.28f), w0 * 2.2f, Offset(x, y))
             drawRoundRect(c.copy(alpha = 0.62f), Offset(x - w0 / 2f, y - h0 / 2f), Size(w0, h0), CornerRadius(w0 * 0.3f, w0 * 0.3f))
             drawRect(Color.Black.copy(alpha = 0.3f), Offset(x - w0 * 0.3f, y - h0 / 2f - 2f * u), Size(w0 * 0.6f, 2.5f * u))
             drawRect(Color(0xFFFFF2C0).copy(alpha = 0.5f), Offset(x - w0 * 0.15f, y - h0 * 0.2f), Size(w0 * 0.3f, h0 * 0.4f)) }
@@ -230,7 +257,7 @@ internal fun DrawScope.drawFx2(k: String, t: Float, s: List<FloatArray>, accent:
         "spores" -> { val c = m(Color(0xFF5CF2E0))
             for (i in 0 until 6) { val p = s[i + 44]; val x = (i + 0.3f + p[0] * 0.5f) * W / 6f; val hh = H * (0.05f + p[1] * 0.08f); val r = (12f + p[2] * 16f) * u
                 drawRect(c.copy(alpha = 0.22f), Offset(x - r * 0.14f, H - hh), Size(r * 0.28f, hh))
-                drawCircle(Brush.radialGradient(listOf(c.copy(alpha = 0.3f), Color.Transparent), Offset(x, H - hh), r * 2.4f), r * 2.4f, Offset(x, H - hh))
+                glowDot(c.copy(alpha = 0.3f), r * 2.4f, Offset(x, H - hh))
                 drawArc(c.copy(alpha = 0.6f), 180f, 180f, true, Offset(x - r, H - hh - r * 0.7f), Size(r * 2f, r * 1.4f)) }
             for (i in 0 until 60) { val p = s[i + 60]; val cyc = 26f + p[2] * 30f; val ph = ((t + p[3] * cyc) % cyc) / cyc
                 drawCircle(c.copy(alpha = (1f - ph) * 0.6f), (1f + p[2] * 1.6f) * u, Offset(p[0] * W + sin(t * 0.5f + p[1] * 9f) * 14f * u, H * (0.95f - ph * 0.8f))) } }
@@ -261,7 +288,5 @@ internal fun DrawScope.drawFx2(k: String, t: Float, s: List<FloatArray>, accent:
             val tail = Path(); tail.moveTo(o.x, o.y + r * 1.5f)
             for (j in 1..14) { val f = j / 14f; tail.lineTo(o.x + sin(f * 6f + t * 0.8f + p[0] * 6f) * r * 0.6f * f - f * r, o.y + r * 1.5f + f * H * 0.3f) }
             drawPath(tail, fg.copy(alpha = 0.3f), style = Stroke(1f * u)) }
-        else -> return false
     }
-    return true
 }

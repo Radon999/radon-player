@@ -104,7 +104,8 @@ compose.desktop {
         // has tidied), the spare room kept small, and the same text kept once. No ceiling is set, so a big import or
         // an all-time Wrapped still has all the memory it needs while it runs.
         jvmArgs += listOf("-Xms48m", "-XX:+UseG1GC", "-XX:G1PeriodicGCInterval=60000", "-XX:MinHeapFreeRatio=10", "-XX:MaxHeapFreeRatio=25",
-            "-XX:+UseStringDeduplication", "-XX:SoftRefLRUPolicyMSPerMB=100")
+            "-XX:+UseStringDeduplication", "-XX:SoftRefLRUPolicyMSPerMB=100",
+            "-XX:-DontCompileHugeMethods")   // (9.2.2: Java leaves very long functions, some screens' own, uncompiled for good)
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Exe, TargetFormat.Deb)
             packageName = "Radon Player"

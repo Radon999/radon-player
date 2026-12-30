@@ -102,11 +102,15 @@ val LocalTileLayout = androidx.compose.runtime.compositionLocalOf { "grid" }
 @Composable
 fun tilePx(compact: Boolean): Int = when (LocalTileLayout.current) { "huge" -> 1080; "large" -> 640; else -> if (compact) 226 else 400 }
 
+// (what's typed taken apart once, not again for each of a list's thousands of rows)
+@Volatile private var typed: Pair<String, List<String>> = "" to emptyList()
+private fun wordsOf(q: String): List<String> = typed.takeIf { it.first == q }?.second ?: org.omarchy.music.searchWords(q).also { typed = q to it }
+
 /** What's typed in the page's search fits one of these. */
 fun fits(ui: Ui, vararg text: String): Boolean {
     val q = ui.filter?.trim().orEmpty()
     if (q.isEmpty()) return true
-    return org.omarchy.music.searchHit(org.omarchy.music.searchWords(q), text.joinToString(" "))   // symbols don't matter
+    return org.omarchy.music.searchHit(wordsOf(q), text.joinToString(" "))   // symbols don't matter
 }
 
 fun trackFits(ui: Ui, t: Track) = fits(ui, t.title, t.artist, t.album)

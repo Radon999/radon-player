@@ -30,27 +30,45 @@ import androidx.compose.ui.unit.sp
 // The look: Apple Music's (Light or Dark), or Now playing's: the cover's colours on every screen.
 // A sans-serif font, rounded corners, the accent for what's playing and what's on.
 object C {
-    var accent by mutableStateOf(Color(0xFF7AA2F7))
-    var selection by mutableStateOf(Color(0xFF414868))
-    var muted by mutableStateOf(Color(0xFF787C99))
-    var bg by mutableStateOf(Color(0xFF1A1B26))
-    var dark by mutableStateOf(Color(0xFF16161E))
-    var darker by mutableStateOf(Color(0xFF111118))
-    var light by mutableStateOf(Color(0xFF1F2335))
-    var fg by mutableStateOf(Color(0xFFC0CAF5))
-    var red by mutableStateOf(Color(0xFFF7768E))
-    var green by mutableStateOf(Color(0xFF9ECE6A))
-    var isLight by mutableStateOf(false)
-    var glow by mutableStateOf(false)   // a neon look: what's on glows
-    var gradient by mutableStateOf<List<Color>?>(null)   // a colourful look: the window is this gradient
-    var stars by mutableStateOf(false)                   // the galaxy looks: a few stars over it
-    var fx by mutableStateOf<Set<String>>(emptySet())    // a look of yours: its extras drawn over the background (LookEffects)
-    var apple by mutableStateOf(false)                   // the Apple Music looks: plain pages, thin lines between rows
+    /** (9.2.2) A look put on at once: what [put] sets is shown when it's done, each colour once and only if it's another one. The
+     *  look was set to a plain one first and then to the cover's, twice a song, and every screen was made again for each. */
+    fun together(put: () -> Unit) {
+        if (putting) { put(); return }
+        putting = true
+        try { put() } finally { putting = false; val w = waiting.toList(); waiting.clear(); w.forEach { it.show() } }
+    }
+    private var putting = false
+    private val waiting = LinkedHashSet<Held<*>>()
+    private class Held<T>(first: T) {
+        private val state = mutableStateOf(first)
+        private var next: List<T>? = null   // (one: what it is about to be)
+        operator fun getValue(c: Any?, p: kotlin.reflect.KProperty<*>): T = next.let { if (it != null && java.lang.Thread.currentThread() === by) it[0] else state.value }
+        operator fun setValue(c: Any?, p: kotlin.reflect.KProperty<*>, v: T) { if (putting) { by = java.lang.Thread.currentThread(); next = listOf(v); waiting += this } else state.value = v }
+        private var by: Thread? = null
+        fun show() { val n = next ?: return; next = null; if (n[0] != state.value) state.value = n[0] }
+    }
+
+    var accent by Held(Color(0xFF7AA2F7))
+    var selection by Held(Color(0xFF414868))
+    var muted by Held(Color(0xFF787C99))
+    var bg by Held(Color(0xFF1A1B26))
+    var dark by Held(Color(0xFF16161E))
+    var darker by Held(Color(0xFF111118))
+    var light by Held(Color(0xFF1F2335))
+    var fg by Held(Color(0xFFC0CAF5))
+    var red by Held(Color(0xFFF7768E))
+    var green by Held(Color(0xFF9ECE6A))
+    var isLight by Held(false)
+    var glow by Held(false)   // a neon look: what's on glows
+    var gradient by Held<List<Color>?>(null)   // a colourful look: the window is this gradient
+    var stars by Held(false)                   // the galaxy looks: a few stars over it
+    var fx by Held<Set<String>>(emptySet())    // a look of yours: its extras drawn over the background (LookEffects)
+    var apple by Held(false)                   // the Apple Music looks: plain pages, thin lines between rows
     /** Lines between rows and quiet borders (a theme can make them fainter, or take them away). */
     val line get() = if (glass) fg.copy(alpha = 0.12f * Themes.current.line) else selection.copy(alpha = 0.45f * Themes.current.line)
     /** (9.1) Simplistic mode, or the Simple look: the playing song's cover, blurred, is behind every screen, and bars, cards and boxes are
      *  see-through panes over it. */
-    var glass by mutableStateOf(false)
+    var glass by Held(false)
     /** What a card, bar or box on a page is filled with: the look's card colour, a light see-through pane in Simplistic mode. */
     val card: Color get() = cardAt(1f)
     /** The same, faded as the page asks for (a of 1: as strong as it goes). */

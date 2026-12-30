@@ -76,7 +76,7 @@ fun AlbumsTab(ui: Ui, kind: String = "albums") {
         // (not on singles: one song is all of it)
         listOfNotNull(if (singles || songs.any { runCatching { org.omarchy.music.Unreleased.has(it) }.getOrDefault(false) }) null else org.omarchy.music.ReleaseCounts.of(org.omarchy.music.ReleaseCounts.albumKey(al.title, leadOf(songs)))
             ?.let { org.omarchy.music.ReleaseCounts.text(it) })).filter { it.isNotBlank() }.joinToString(" · ")
-    val all = remember(Music.musicVersion, Music.savedVersion, kind) { runCatching { Music.albums() }.getOrDefault(emptyList())
+    val all = rememberAway("releases $kind", listOf(Music.songsVersion, Music.savedVersion)) { runCatching { Music.albums() }.getOrDefault(emptyList())
         .flatMap { (al, songs) ->
             if (songs.first().album.isEmpty() && songs.none { org.omarchy.music.folderKind(Music.folderOf(it)) != null })   // no album at all: each song is its own single
                 songs.map { t -> Album("single:" + (t.file ?: t.id), t.title, t.artist.split(",")[0].trim(), count = "1") to listOf(t) }
@@ -95,7 +95,7 @@ fun AlbumsTab(ui: Ui, kind: String = "albums") {
                 "singles" -> k == "single"
                 else -> k == "album"
             }
-        }.sortedBy { org.omarchy.music.norm(it.first.title) } }
+        }.sortedBy { org.omarchy.music.norm(it.first.title) } } ?: return
     if (all.isEmpty() && ost) { Empty("No soundtracks yet", "Albums with “soundtrack” or “OST” in their name show up here. " +
         "For one named otherwise: ${LONG_PRESS} it in Albums and pick Mark as a soundtrack. For a song on its own: its options › Mark as a soundtrack."); return }
     if (all.isEmpty()) { Empty(if (eps) "No EPs yet" else if (singles) "No singles yet" else "No albums yet",
@@ -297,7 +297,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.groups(ui: Ui, kind: 
 
 @Composable
 fun GenresTab(ui: Ui) {
-    val all = remember(Music.musicVersion, Music.savedVersion) { runCatching { Music.genres() }.getOrDefault(emptyList()) }
+    val all = rememberAway("genres", listOf(Music.songsVersion, Music.savedVersion)) { runCatching { Music.genres() }.getOrDefault(emptyList()) } ?: return
     if (all.isEmpty()) { Empty("No genres yet", "Your songs, by the genre their files give, show up here."); return }
     val genres = ranked(ui, sortedGroups("genres", all) { it }.filter { fits(ui, it.first) }) { it.first }
     PlaceColumn(Modifier.fillMaxSize()) {
@@ -957,10 +957,10 @@ private fun moodSix(songs: List<Track>): List<Track> {
 /** Artists › Folders: your artist folders (Artists/<Artist>), each with every song under it, as folders. */
 @Composable
 fun ArtistFoldersView(ui: Ui, viewMenu: @Composable () -> Unit) {
-    val all = remember(Music.musicVersion, Music.savedVersion) { runCatching {
+    val all = rememberAway("artist folders", listOf(Music.songsVersion, Music.savedVersion)) { runCatching {
         Music.mySongs().groupBy { org.omarchy.music.artistFolder(Music.folderOf(it)) }.filterKeys { it != null }
             .map { (f, songs) -> f!! to songs }.sortedBy { org.omarchy.music.norm(it.first.substringAfterLast('/')) }
-    }.getOrDefault(emptyList()) }
+    }.getOrDefault(emptyList()) } ?: return
     if (all.isEmpty()) {
         Column { Row(Modifier.padding(horizontal = 10.dp, vertical = 2.dp)) { viewMenu() }
             Empty("No artist folders", "Songs kept in an Artists folder (Artists / the artist / the album) show here, a folder per artist.") }
@@ -987,7 +987,7 @@ private fun sortedGroups(tab: String, all: List<Pair<String, List<Track>>>, name
 
 @Composable
 fun FoldersTab(ui: Ui) {
-    val all = remember(Music.musicVersion, Music.savedVersion) { runCatching { Music.folderSongs() }.getOrDefault(emptyList()) }
+    val all = rememberAway("folders", listOf(Music.songsVersion, Music.savedVersion)) { runCatching { Music.folderSongs() }.getOrDefault(emptyList()) } ?: return
     if (all.isEmpty()) { Empty("No folders yet", "The folders your songs are in show up here."); return }
     val folders = ranked(ui, sortedGroups("folders", all) { f -> f.trimEnd('/').substringAfterLast('/').ifEmpty { f } }.filter { fits(ui, it.first) }) { f -> f.first.trimEnd('/').substringAfterLast('/').ifEmpty { f.first } }
     PlaceColumn(Modifier.fillMaxSize()) {
@@ -1002,7 +1002,7 @@ fun FoldersTab(ui: Ui) {
 fun UnreleasedTab(ui: Ui) {
     val un = org.omarchy.music.Unreleased
     val chosen = un.chosen.toList()
-    val all = remember(Music.musicVersion, Music.savedVersion, chosen) { runCatching { un.folders() }.getOrDefault(emptyList()) }
+    val all = rememberAway("unreleased", listOf(Music.songsVersion, Music.savedVersion, chosen)) { runCatching { un.folders() }.getOrDefault(emptyList()) } ?: return
     var choosing by remember { androidx.compose.runtime.mutableStateOf(false) }
     val name = { f: String -> org.omarchy.music.UnreleasedRules.nameIn(f, chosen) }
     if (all.isEmpty()) Column(Modifier.fillMaxSize()) {
@@ -1442,7 +1442,7 @@ fun FlacTab(ui: Ui, bits: Int) {
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { org.omarchy.music.FlacDepths.scan() } }
     }
     val v = org.omarchy.music.FlacDepths.version
-    val all = remember(Music.musicVersion, Music.savedVersion, v, bits) { runCatching { org.omarchy.music.FlacDepths.songs(bits) }.getOrDefault(emptyList()) }
+    val all = remember(Music.songsVersion, Music.savedVersion, v, bits) { runCatching { org.omarchy.music.FlacDepths.songs(bits) }.getOrDefault(emptyList()) }
     val reading = org.omarchy.music.FlacDepths.reading
     if (all.isEmpty()) {
         Empty(if (reading != null) "Reading your FLAC files… ${reading.first} of ${reading.second}" else "No $bits-bit FLACs",
@@ -1476,7 +1476,7 @@ fun FileTypeTab(ui: Ui, key: String) {
     }
     val v = org.omarchy.music.FlacDepths.version
     val name = org.omarchy.music.FlacDepths.typeName(key)
-    val all = remember(Music.musicVersion, Music.savedVersion, v, key) { runCatching { org.omarchy.music.FlacDepths.ofType(key) }.getOrDefault(emptyList()) }
+    val all = remember(Music.songsVersion, Music.savedVersion, v, key) { runCatching { org.omarchy.music.FlacDepths.ofType(key) }.getOrDefault(emptyList()) }
     val reading = org.omarchy.music.FlacDepths.reading
     if (all.isEmpty()) {
         Empty(if (reading != null) "Reading your song files… ${reading.first} of ${reading.second}" else "No ${name.replaceFirstChar { it.lowercase() }.let { if (key == "type-other") it else name }}",

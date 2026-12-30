@@ -8,6 +8,8 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import kotlinx.coroutines.launch
@@ -228,71 +230,39 @@ fun LookEffects(fx: Set<String> = C.fx, modifier: Modifier = Modifier.fillMaxSiz
     val keys = remember(fx) { LookFx.keys(fx).let { on -> LookFx.ORDER.filter { it in on } } }
     val together = remember(keys) { keys.toSet() }
     val tints = remember(fx, look, Vibrancy.amount) { LookFx.tints(fx, look) }
-    // With something moving, the still ones are kept as pictures and not drawn again each frame (FxStillRules); with
-    // nothing moving the canvas is only drawn when something changes anyway
-    // (8.4.8, the owner's) Off: every effect is drawn live at every frame again, as before 7.0. Keeping the still ones as
-    // pictures had the scene stop for a moment at each new song (its new colours made a new picture), so a skip no
-    // longer flowed straight into the next scene. STILL_PICTURES brings it back.
-    val runs = remember(fx, time != null) {
-        if (time == null || !STILL_PICTURES) null else org.omarchy.music.FxStillRules.runs(keys, { k -> k in LookFx.STILL }).takeIf { r -> r.any { it.kept } }
-    }
-    val pictures = remember(runs) { HashMap<Int, Pair<FxStamp, androidx.compose.ui.graphics.ImageBitmap>>() }
-    val failed = remember(runs) { HashSet<Int>() }
-    val settling = remember(runs) { HashMap<Int, Pair<FxStamp, Long>>() }
-    val making = remember(runs) { HashMap<Int, FxStamp>() }
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    // With something moving, the still ones are drawings of their own (FxStillRules), kept by the screen and shown again as they are:
+    // worked out again only when their colours or the size change. No picture is made of them, so there is nothing to wait for at
+    // a new song (7.0's pictures had the scene stop for a moment then: 8.4.8). (9.2.2)
+    val runs = remember(keys, time != null) {
+        if (time == null) listOf(org.omarchy.music.FxStillRules.Run(keys, false)) else org.omarchy.music.FxStillRules.runs(keys, { k -> k in LookFx.STILL }) }
     // One that moves to the music: the visualizer's listening, shared with any visualizer on screen
     val hears = LookFx.hears(fx)
     val spectrum = if (hears) rememberSpectrum(true) else null
     // Where this canvas is on the screen, so the cover's middle (in the window) can be found on it
     var at by remember { mutableStateOf(Offset.Zero) }
-    Canvas(modifier.onGloballyPositioned { at = it.positionInWindow() }.graphicsLayer()) {
-        val t = time?.value ?: 0f
-        if (hears) FxSound.take(spectrum)
-        // The cover's middle, when Now playing shows it on this canvas (read here, so a cover that moves redraws them)
-        fxMid = coverCentre?.let { Offset(it.x - at.x, it.y - at.y) }?.takeIf { it.x in 0f..size.width && it.y in 0f..size.height }
-        fxCorners = edge
-        try {
-            if (runs == null) for (k in keys) drawFx(k, t, seeds, accent, fg, bg, tints[k], together)
-            else for ((i, run) in runs.withIndex()) {
-                val w = size.width.toInt(); val h = size.height.toInt()
-                if (!run.kept || i in failed || w <= 0 || h <= 0) { for (k in run.keys) drawFx(k, t, seeds, accent, fg, bg, tints[k], together); continue }
-                // A run of still effects: drawn once into a picture, drawn again only when what it is made of changes
-                // (the size, the colours, Vibrancy), and that picture shown each frame in its place in the order
-                val stamp = FxStamp(w, h, density, accent, fg, bg, Vibrancy.amount)
-                var pic = pictures[i]
-                if (pic == null || pic.first != stamp) {
-                    // …and only once it has stopped changing (colours fading from one song's to the next, a window
-                    // being dragged bigger): until then they are drawn as they always were
-                    val nowMs = System.nanoTime() / 1_000_000
-                    val seen = settling[i]
-                    if (seen == null || seen.first != stamp || nowMs - seen.second < org.omarchy.music.FxStillRules.SETTLE_MS) {
-                        if (seen == null || seen.first != stamp) settling[i] = stamp to nowMs
-                        for (k in run.keys) drawFx(k, t, seeds, accent, fg, bg, tints[k], together); continue
-                    }
-                    // Settled: the picture is made away from the screen's own thread (making it there held everything
-                    // up for a moment at each song's new colours, most of all in a big window), and until it is ready
-                    // they are drawn as they always were
-                    if (making[i] != stamp) {
-                        making[i] = stamp
-                        val its = run.keys; val dens = androidx.compose.ui.unit.Density(density, fontScale)
-                        scope.launch {
-                            val made = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-                                runCatching { fxPicture(w, h, dens) { for (k in its) drawFx(k, 0f, seeds, accent, fg, bg, tints[k], together) } }.getOrNull()
-                            }
-                            if (making[i] == stamp) { making.remove(i); if (made == null) failed += i else pictures[i] = stamp to made }
-                        }
-                    }
-                    for (k in run.keys) drawFx(k, t, seeds, accent, fg, bg, tints[k], together); continue
-                }
-                drawImage(pic.second)
-            }
-        } finally { fxMid = null; fxCorners = null }
+    Box(modifier.onGloballyPositioned { at = it.positionInWindow() }) {
+        for (run in runs) Canvas(Modifier.matchParentSize().graphicsLayer()) {
+            val t = if (run.kept) 0f else time?.value ?: 0f
+            if (hears && !run.kept) FxSound.take(spectrum)
+            // The cover's middle, when Now playing shows it on this canvas (read here, so a cover that moves redraws them)
+            fxMid = coverCentre?.let { Offset(it.x - at.x, it.y - at.y) }?.takeIf { it.x in 0f..size.width && it.y in 0f..size.height }
+            fxCorners = edge
+            try { for (k in run.keys) drawFx(k, t, seeds, accent, fg, bg, tints[k], together) }
+            finally { fxMid = null; fxCorners = null }
+        }
     }
 }
 
-/** What a picture of still effects was made of: another size or colour, and it is drawn again. */
-private data class FxStamp(val w: Int, val h: Int, val density: Float, val accent: Color, val fg: Color, val bg: Color, val vibrancy: Float)
+/** A soft round light of a colour (its alpha: how bright), gone at the edge. (9.2.2) The same as a radial gradient made for each, but one
+ *  is kept for each colour and moved about: dozens a frame, made anew each time, were a lot to make and to tidy up after. */
+internal fun DrawScope.glowDot(c: Color, r: Float, at: Offset) {
+    if (r <= 0f || c.alpha <= 0f) return
+    val full = c.copy(alpha = 1f)
+    if (GLOWS.size > 200) GLOWS.clear()
+    val b = GLOWS.getOrPut(full) { Brush.radialGradient(listOf(full, Color.Transparent), Offset.Zero, 100f) }
+    withTransform({ translate(at.x, at.y); scale(r / 100f, r / 100f, Offset.Zero) }) { drawCircle(b, 100f, Offset.Zero, alpha = c.alpha) }
+}
+private val GLOWS = java.util.concurrent.ConcurrentHashMap<Color, Brush>()
 
 /** The effects' unit: a point of the screen, bigger in a big window ([org.omarchy.music.FxScaleRules]), so blossoms,
  *  branches and petals are as much of a PC window as they are of a phone's screen. */
@@ -300,12 +270,9 @@ internal fun DrawScope.fxUnit(): Float = density * org.omarchy.music.FxScaleRule
 
 internal fun DrawScope.drawFx(k: String, t: Float, s: List<FloatArray>, lookAccent: Color, fg: Color, bg: Color, tint: Color? = null,
                                together: Set<String> = emptySet()) {   // every effect on with it (Wind blows the falling ones: drawFx5)
-    val W = size.width; val H = size.height; val d = fxUnit()
     // Its own colour (Effects › its colour) in place of its usual main colour
     // (already as strong as Personalization › Vibrancy says: LookFx.tints)
     val accent = tint ?: lookAccent
-    fun m(def: Color) = tint ?: def
-    val light = lerp(accent, Color.White, 0.5f)
     if (drawFx2(k, t, s, accent, fg, bg, tint)) return   // one of the thirty added in 4.0.14
     if (drawFx3(k, t, s, accent, fg, tint)) return   // one that moves to the music (4.5.3)
     if (drawFx4(k, t, s, accent, fg, bg, tint, together)) return   // one of the thirty-seven made for the scenes (5.3.15)
@@ -313,7 +280,27 @@ internal fun DrawScope.drawFx(k: String, t: Float, s: List<FloatArray>, lookAcce
     if (drawFx6(k, t, s, accent, fg, bg, tint, together)) return   // the places (8.0)
     if (drawFx7(k, t, s, accent, fg, bg, tint, together)) return   // nights out and sights (8.0)
     if (drawFx8(k, t, s, accent, fg, bg, tint, together)) return   // suns, the sea at night, caves and more (8.1)
-    val windy = "wind" in together
+    // (9.2.2) In parts: as one it was longer than the phone (or the PC) will ever compile, so every picture was worked out the slow way
+    when (k) {
+        "twinkle", "shooting", "aurora", "grid", "sun", "scanlines", "grain", "vignette", "bokeh", "rain", "snow",
+            "fireflies", "bubbles", "waves", "mountains", "skyline", "halftone" -> drawFxPart1(k, t, s, lookAccent, fg, bg, tint, together)
+        "stripes", "hexagons", "rays", "spotlight", "sheen", "nebula", "lava", "breathe", "drift", "digital", "confetti",
+            "constellation", "rings", "frame", "petals", "leaves" -> drawFxPart2(k, t, s, lookAccent, fg, bg, tint, together)
+        "embers", "lightning", "comets", "meteors", "moon", "planet", "clouds", "fog", "sea", "dunes", "pines" -> drawFxPart3(k, t, s, lookAccent, fg, bg, tint, together)
+        "graph", "polka", "checker", "plaid", "circuit", "topo", "burst", "prism", "sparkle", "hearts", "notes", "orbs",
+            "spiral", "crt", "glitch" -> drawFxPart4(k, t, s, lookAccent, fg, bg, tint, together)
+        "warp", "sunbeams" -> drawFxPart5(k, t, s, lookAccent, fg, bg, tint, together)
+        else -> Unit
+    }
+}
+
+private fun DrawScope.drawFxPart1(k: String, t: Float, s: List<FloatArray>, lookAccent: Color, fg: Color, bg: Color, tint: Color?, together: Set<String>) {
+    val W = size.width; val H = size.height; val d = fxUnit()
+    // Its own colour (Effects › its colour) in place of its usual main colour
+    // (already as strong as Personalization › Vibrancy says: LookFx.tints)
+    val accent = tint ?: lookAccent
+    fun m(def: Color) = tint ?: def
+    val light = lerp(accent, Color.White, 0.5f)
     when (k) {
         "twinkle" -> for (i in 0 until 90) { val p = s[i]
             val a = 0.15f + 0.75f * (0.5f + 0.5f * sin(t * (0.6f + p[2] * 1.4f) + p[3] * 6.28f))
@@ -354,8 +341,7 @@ internal fun DrawScope.drawFx(k: String, t: Float, s: List<FloatArray>, lookAcce
             sqrt(W * W + H * H) / 1.6f))
         "bokeh" -> for (i in 0 until 14) { val p = s[i + 20]
             val r = (30 + p[2] * 70) * d
-            drawCircle(Brush.radialGradient(listOf((if (i % 2 == 0) accent else (if (tint != null) light else fg)).copy(alpha = 0.16f), Color.Transparent), Offset(p[0] * W, p[1] * H), r),
-                r, Offset(p[0] * W, p[1] * H)) }
+            glowDot((if (i % 2 == 0) accent else (if (tint != null) light else fg)).copy(alpha = 0.16f), r, Offset(p[0] * W, p[1] * H)) }
         "rain" -> for (i in 0 until 80) { val p = s[i]
             val speed = 0.6f + p[2]; val y = ((p[1] + t * speed * 0.5f) % 1.2f - 0.1f) * H; val x = p[0] * W
             drawLine(m(fg).copy(alpha = if (tint != null) 0.4f else 0.18f), Offset(x, y), Offset(x - 3 * d, y + 16 * d), 1 * d) }
@@ -366,7 +352,7 @@ internal fun DrawScope.drawFx(k: String, t: Float, s: List<FloatArray>, lookAcce
         "fireflies" -> for (i in 0 until 24) { val p = s[i + 60]
             val x = (p[0] + 0.05f * sin(t * 0.3f + p[3] * 9)) * W; val y = (p[1] + 0.05f * cos(t * 0.25f + p[2] * 9)) * H
             val a = 0.3f + 0.6f * (0.5f + 0.5f * sin(t * 1.3f + p[3] * 7))
-            drawCircle(Brush.radialGradient(listOf(m(Color(0xFFFFF27A)).copy(alpha = a), Color.Transparent), Offset(x, y), 10 * d), 10 * d, Offset(x, y)) }
+            glowDot(m(Color(0xFFFFF27A)).copy(alpha = a), 10 * d, Offset(x, y)) }
         "bubbles" -> for (i in 0 until 26) { val p = s[i + 90]
             val y = H - ((p[1] + t * (0.02f + p[2] * 0.03f)) % 1.1f) * H * 1.05f
             val x = p[0] * W + sin(t * 0.7f + p[3] * 6) * 8 * d
@@ -396,6 +382,18 @@ internal fun DrawScope.drawFx(k: String, t: Float, s: List<FloatArray>, lookAcce
             while (y < H) { var x = 0f
                 while (x < W) { val f = 1f - ((x / W) + (y / H)) / 2f; if (f > 0.35f) drawCircle(accent.copy(alpha = 0.16f), step * 0.45f * (f - 0.35f) * 1.5f, Offset(x, y)); x += step }
                 y += step } }
+    }
+}
+
+private fun DrawScope.drawFxPart2(k: String, t: Float, s: List<FloatArray>, lookAccent: Color, fg: Color, bg: Color, tint: Color?, together: Set<String>) {
+    val W = size.width; val H = size.height; val d = fxUnit()
+    // Its own colour (Effects › its colour) in place of its usual main colour
+    // (already as strong as Personalization › Vibrancy says: LookFx.tints)
+    val accent = tint ?: lookAccent
+    fun m(def: Color) = tint ?: def
+    val light = lerp(accent, Color.White, 0.5f)
+    val windy = "wind" in together
+    when (k) {
         "stripes" -> { var x = -H; while (x < W) { drawLine(m(fg).copy(alpha = if (tint != null) 0.08f else 0.04f), Offset(x, H), Offset(x + H, 0f), 10 * d); x += 28 * d } }
         "hexagons" -> { val r = 22 * d; val hh = r * sqrt(3f); var row = 0; var y = 0f
             while (y < H + hh) { var x = if (row % 2 == 0) 0f else r * 1.5f
@@ -406,17 +404,16 @@ internal fun DrawScope.drawFx(k: String, t: Float, s: List<FloatArray>, lookAcce
         "rays" -> for (i in 0 until 9) { val a = -0.6f + i * 0.15f; val path = Path()
             path.moveTo(W / 2, -10 * d); path.lineTo(W / 2 + sin(a - 0.04f) * H * 1.4f, H); path.lineTo(W / 2 + sin(a + 0.04f) * H * 1.4f, H); path.close()
             drawPath(path, Brush.verticalGradient(listOf(light.copy(alpha = 0.10f), Color.Transparent), 0f, H)) }
-        "spotlight" -> drawCircle(Brush.radialGradient(listOf(light.copy(alpha = 0.16f), Color.Transparent), Offset(W / 2, H * 0.35f), minOf(W, H) * 0.6f),
-            minOf(W, H) * 0.6f, Offset(W / 2, H * 0.35f))
+        "spotlight" -> glowDot(light.copy(alpha = 0.16f), minOf(W, H) * 0.6f, Offset(W / 2, H * 0.35f))
         "sheen" -> drawRect(Brush.linearGradient(listOf(Color.Transparent, m(Color.White).copy(alpha = 0.07f), Color.Transparent),
             Offset(W * 0.2f, 0f), Offset(W * 0.6f, H * 0.4f)))
         "nebula" -> for (i in 0 until 6) { val p = s[i + 150]; val r = (90 + p[2] * 160) * d
             val col = if (tint != null) listOf(tint, light, lerp(tint, Color.Black, 0.3f))[i % 3] else listOf(accent, Color(0xFFFF4FD8), Color(0xFF4F7BFF))[i % 3]
-            drawCircle(Brush.radialGradient(listOf(col.copy(alpha = 0.14f), Color.Transparent), Offset(p[0] * W, p[1] * H), r), r, Offset(p[0] * W, p[1] * H)) }
+            glowDot(col.copy(alpha = 0.14f), r, Offset(p[0] * W, p[1] * H)) }
         "lava" -> for (i in 0 until 5) { val p = s[i + 160]
             val c = Offset((0.5f + 0.4f * sin(t * 0.07f * (1 + p[2]) + p[3] * 6)) * W, (0.5f + 0.4f * cos(t * 0.05f * (1 + p[0]) + p[1] * 6)) * H)
             val r = (110 + p[2] * 90) * d
-            drawCircle(Brush.radialGradient(listOf((if (i % 2 == 0) accent else light).copy(alpha = 0.18f), Color.Transparent), c, r), r, c) }
+            glowDot((if (i % 2 == 0) accent else light).copy(alpha = 0.18f), r, c) }
         "breathe" -> drawRect(accent.copy(alpha = 0.03f + 0.05f * (0.5f + 0.5f * sin(t * 0.6f))))
         "drift" -> { val a = t * 0.05f
             drawRect(Brush.linearGradient(listOf(accent.copy(alpha = 0.14f), Color.Transparent, light.copy(alpha = 0.10f)),
@@ -457,10 +454,21 @@ internal fun DrawScope.drawFx(k: String, t: Float, s: List<FloatArray>, lookAcce
                 rotate(t * 70f * (p[2] - 0.5f) + p[3] * 360f, c) {
                     val path = Path(); path.moveTo(x, y - 7 * d); path.quadraticTo(x + 6 * d, y, x, y + 7 * d); path.quadraticTo(x - 6 * d, y, x, y - 7 * d)
                     drawPath(path, cs[i % cs.size].copy(alpha = 0.55f)) } } }
+    }
+}
+
+private fun DrawScope.drawFxPart3(k: String, t: Float, s: List<FloatArray>, lookAccent: Color, fg: Color, bg: Color, tint: Color?, together: Set<String>) {
+    val W = size.width; val H = size.height; val d = fxUnit()
+    // Its own colour (Effects › its colour) in place of its usual main colour
+    // (already as strong as Personalization › Vibrancy says: LookFx.tints)
+    val accent = tint ?: lookAccent
+    fun m(def: Color) = tint ?: def
+    val light = lerp(accent, Color.White, 0.5f)
+    when (k) {
         "embers" -> for (i in 0 until 46) { val p = s[i + 50]
             val f = ((p[1] + t * (0.05f + p[2] * 0.06f)) % 1f)
             val x = p[0] * W + sin(t * 1.4f + p[3] * 7f) * 10 * d; val y = H * (1f - f * 0.8f)
-            drawCircle(Brush.radialGradient(listOf(m(Color(0xFFFF8A2A)).copy(alpha = 0.8f * (1 - f)), Color.Transparent), Offset(x, y), 5 * d), 5 * d, Offset(x, y)) }
+            glowDot(m(Color(0xFFFF8A2A)).copy(alpha = 0.8f * (1 - f)), 5 * d, Offset(x, y)) }
         "lightning" -> { val cycle = 9f; val ph = (t % cycle) / cycle
             if (ph < 0.03f || ph in 0.05f..0.07f) {
                 drawRect(m(Color.White).copy(alpha = 0.10f))
@@ -475,14 +483,14 @@ internal fun DrawScope.drawFx(k: String, t: Float, s: List<FloatArray>, lookAcce
             val cycle = 16f + p[2] * 10f; val ph = ((t + p[3] * cycle) % cycle) / cycle
             val head = Offset(W * (1.1f - ph * 1.3f), H * (0.1f + p[1] * 0.3f) + ph * H * 0.15f); val tail = Offset(head.x + 220 * d, head.y - 50 * d)
             drawLine(Brush.linearGradient(listOf(light.copy(alpha = 0.5f), Color.Transparent), head, tail), head, tail, 4 * d)
-            drawCircle(Brush.radialGradient(listOf(m(Color.White), Color.Transparent), head, 8 * d), 8 * d, head) }
+            glowDot(m(Color.White), 8 * d, head) }
         "meteors" -> for (i in 0 until 14) { val p = s[i + 120]
             val ph = ((t * (0.5f + p[2] * 0.6f) + p[3] * 5f) % 3f) / 3f
             if (ph < 0.4f) { val f = ph / 0.4f
                 val head = Offset(W * (p[0] * 1.2f) - f * W * 0.4f, H * p[1] * 0.6f + f * H * 0.4f); val tail = Offset(head.x + 60 * d, head.y - 60 * d)
                 drawLine(Brush.linearGradient(listOf(m(Color.White).copy(alpha = 0.8f * (1 - f)), Color.Transparent), head, tail), head, tail, 1.6f * d) } }
         "moon" -> { val r = minOf(W, H) * 0.12f; val c = Offset(W * 0.8f, H * 0.16f)
-            drawCircle(Brush.radialGradient(listOf(light.copy(alpha = 0.22f), Color.Transparent), c, r * 3), r * 3, c)
+            glowDot(light.copy(alpha = 0.22f), r * 3, c)
             drawCircle(m(Color(0xFFF4F1E4)).copy(alpha = 0.85f), r, c)
             for (j in 0 until 5) { val p = s[j + 140]; drawCircle(Color.Black.copy(alpha = 0.06f), r * (0.1f + p[2] * 0.15f), Offset(c.x + (p[0] - 0.5f) * r, c.y + (p[1] - 0.5f) * r)) } }
         "planet" -> { val r = minOf(W, H) * 0.09f; val c = Offset(W * 0.22f, H * 0.2f)
@@ -523,6 +531,17 @@ internal fun DrawScope.drawFx(k: String, t: Float, s: List<FloatArray>, lookAcce
                         drawPath(path, col)
                     } } }
             drawRect(ground.copy(alpha = 0.8f), Offset(0f, H - 3 * d), Size(W, 3 * d)) }
+    }
+}
+
+private fun DrawScope.drawFxPart4(k: String, t: Float, s: List<FloatArray>, lookAccent: Color, fg: Color, bg: Color, tint: Color?, together: Set<String>) {
+    val W = size.width; val H = size.height; val d = fxUnit()
+    // Its own colour (Effects › its colour) in place of its usual main colour
+    // (already as strong as Personalization › Vibrancy says: LookFx.tints)
+    val accent = tint ?: lookAccent
+    fun m(def: Color) = tint ?: def
+    val light = lerp(accent, Color.White, 0.5f)
+    when (k) {
         "graph" -> { val g = 22 * d; var x = 0f; while (x < W) { drawLine(m(fg).copy(alpha = 0.05f), Offset(x, 0f), Offset(x, H), 1f); x += g }
             var y = 0f; while (y < H) { drawLine(m(fg).copy(alpha = 0.05f), Offset(0f, y), Offset(W, y), 1f); y += g } }
         "polka" -> { val g = 26 * d; var row = 0; var y = 0f
@@ -561,7 +580,7 @@ internal fun DrawScope.drawFx(k: String, t: Float, s: List<FloatArray>, lookAcce
             drawLine(col, Offset(x + r * 0.9f, y - r * 3.2f), Offset(x + r * 2f, y - r * 2.4f), 1.6f * d) }
         "orbs" -> for (i in 0 until 7) { val p = s[i + 190]
             val c = Offset((p[0] + 0.12f * sin(t * 0.07f + p[3] * 9)) * W, (p[1] + 0.12f * cos(t * 0.06f + p[2] * 9)) * H); val r = (50 + p[2] * 90) * d
-            drawCircle(Brush.radialGradient(listOf((if (i % 2 == 0) accent else light).copy(alpha = 0.18f), Color.Transparent), c, r), r, c) }
+            glowDot((if (i % 2 == 0) accent else light).copy(alpha = 0.18f), r, c) }
         "spiral" -> { val o = fxCentre(); rotate(t * 2f, o) { for (arm in 0 until 2) for (j in 0 until 90) { val f = j / 90f
             val a = arm * PI.toFloat() + f * 9f; val r = f * minOf(W, H) * 0.45f
             drawCircle(light.copy(alpha = 0.22f * (1 - f)), (1f + (1 - f) * 2f) * d, Offset(o.x + cos(a) * r, o.y + sin(a) * r * 0.6f)) } } }
@@ -575,6 +594,13 @@ internal fun DrawScope.drawFx(k: String, t: Float, s: List<FloatArray>, lookAcce
         "glitch" -> { val slot = (t * 3f).toInt(); val r = java.util.Random(slot.toLong())
             if (r.nextFloat() < 0.35f) repeat(3) { val y = r.nextFloat() * H; val h = (4 + r.nextFloat() * 18) * d
                 drawRect((if (it % 2 == 0) Color(0xFFFF2A6D) else Color(0xFF14E4FF)).copy(alpha = 0.18f), Offset((r.nextFloat() - 0.5f) * 30 * d, y), Size(W, h)) } }
+    }
+}
+
+private fun DrawScope.drawFxPart5(k: String, t: Float, s: List<FloatArray>, lookAccent: Color, fg: Color, bg: Color, tint: Color?, together: Set<String>) {
+    val W = size.width; val H = size.height; val d = fxUnit()
+    fun m(def: Color) = tint ?: def
+    when (k) {
         "warp" -> for (i in 0 until 60) { val p = s[i + 40]
             val f = ((p[1] + t * (0.15f + p[2] * 0.2f)) % 1f); val a = p[0] * 2 * PI.toFloat(); val reach = fxReach()
             val r0 = f * f * reach; val r1 = r0 + (6 + f * 40) * d; val c = fxCentre()
@@ -586,5 +612,3 @@ internal fun DrawScope.drawFx(k: String, t: Float, s: List<FloatArray>, lookAcce
     }
 }
 
-/** Still effects kept as pictures (7.0.0): off since 8.4.8 (see the scene drawing above). */
-private const val STILL_PICTURES = false

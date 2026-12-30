@@ -9,6 +9,8 @@ object PcSpectrum {
     val levels = FloatArray(Spectrum.BANDS)
     @Volatile private var users = 0
     @Volatile private var proc: Process? = null
+    /** The next one, until its first sound is there: the one before goes on till then (the bars stood still at every skip). */
+    @Volatile private var coming: Process? = null
     private var key = ""
     private var startedAt = 0L
     private var startedPos = 0.0
@@ -30,17 +32,16 @@ object PcSpectrum {
             val drift = kotlin.math.abs(expected - Music.position)
             val k = if (playing) "$uri" else ""
             if (k != key || (playing && drift > 1.5)) {
-                stop()
                 key = k
                 if (playing) start(uri!!, Music.position)
-                else levels.fill(0f)
+                else { stop(); levels.fill(0f) }
             }
-            Thread.sleep(400)
+            Thread.sleep(150)
         }
         stop(); key = ""; levels.fill(0f)
     }
 
-    private fun stop() { proc?.destroy(); proc = null }
+    private fun stop() { val c = coming; coming = null; c?.destroy(); val p = proc; proc = null; p?.destroy() }
 
     private fun start(uri: String, pos: Double) {
         val src = if (uri.startsWith("file:")) java.net.URI(uri).path else uri
@@ -48,7 +49,8 @@ object PcSpectrum {
             ProcessBuilder(WinOutputRules.spectrumArgs(ffmpeg(), src, pos))
                 .redirectError(ProcessBuilder.Redirect.DISCARD).start()
         }.getOrNull() ?: return
-        proc = p; startedAt = System.currentTimeMillis(); startedPos = pos
+        val c = coming; coming = p; c?.destroy()
+        startedAt = System.currentTimeMillis(); startedPos = pos
         Thread({ read(p) }, "spectrum-read").apply { isDaemon = true }.start()
     }
 
@@ -66,9 +68,10 @@ object PcSpectrum {
         val began = startedAt
         var step = 0L
         try {
-            while (proc === p) {
+            while (proc === p || coming === p) {
                 var got = 0
                 while (got < buf.size) { val k = ins.read(buf, got, buf.size - got); if (k < 0) return; got += k }
+                if (coming === p) { val old = proc; proc = p; coming = null; old?.destroy() }
                 val bb = java.nio.ByteBuffer.wrap(buf).order(java.nio.ByteOrder.LITTLE_ENDIAN)
                 System.arraycopy(ring, hop, ring, 0, n - hop)
                 for (i in 0 until hop) ring[n - hop + i] = bb.getFloat(i * 4)

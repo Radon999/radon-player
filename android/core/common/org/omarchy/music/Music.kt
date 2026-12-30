@@ -642,7 +642,8 @@ object Music {
     var coverRgb: Int? = null
     /** The look as the screens go by it: Now playing's (the cover's colours) while Simplistic mode or its look is on. */
     val lookNow: String get() = if (org.omarchy.music.ui.Simplistic.shown) org.omarchy.music.ui.Looks.NOW_PLAYING else look
-    fun applyLook() {
+    fun applyLook() = org.omarchy.music.ui.C.together { putLook() }
+    private fun putLook() {
         // (9.1) Simplistic mode: its own colours, from the cover, and nothing of the look, effects, scenes or vibrancy
         if (org.omarchy.music.ui.Simplistic.on) { org.omarchy.music.ui.Looks.applyGlass(coverRgb); org.omarchy.music.ui.CoverScene.update(); return }
         // (9.1.12) the Simple look: the same colours, and then your effects and vibrancy as with any look

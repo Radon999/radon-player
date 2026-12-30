@@ -31,10 +31,21 @@ private val VIS3_KEYS: Set<String> = (VIS3_BOTTOM + VIS3_CENTRED).map { it.first
 /** Draws style if it is one of the twenty-five (true), else nothing (false). */
 internal fun DrawScope.drawVis3(style: String, s: VisState, pal: VisPalette, fg: Color, backdrop: Boolean): Boolean {
     if (style !in VIS3_KEYS) return false
+    // (9.2.2) In parts: as one it was longer than the phone (or the PC) will ever compile, so every picture was worked out the slow way
+    when (style) {
+        "surf", "litwindows", "candlerow", "tuliprow", "fountains", "faders", "bookshelf", "pinerow" -> drawVis3Part1(style, s, pal, fg, backdrop)
+        "stalagmites", "regatta", "cattails", "speakerrow", "neontubes", "ridges", "handsup", "discoball" -> drawVis3Part2(style, s, pal, fg, backdrop)
+        "dreamcatcher", "bigwheel", "halo", "turbine", "dahlia", "nautilus", "zodiac", "speakercone" -> drawVis3Part3(style, s, pal, fg, backdrop)
+        "ringedplanet" -> drawVis3Part4(style, s, pal, fg, backdrop)
+        else -> return false
+    }
+    return true
+}
+
+private fun DrawScope.drawVis3Part1(style: String, s: VisState, pal: VisPalette, fg: Color, backdrop: Boolean) {
     val lv = s.levels; val n = lv.size
     val w = size.width; val h = size.height; val u = density
     val base = if (backdrop) h else h * 0.8f
-    val c = Offset(w / 2, h / 2); val half = min(w, h) / 2
     val tau = 2f * PI.toFloat(); val ph = s.phase
     fun band(lo: Int, hi: Int): Float { var sum = 0f; for (b in lo until max(hi, lo + 1)) sum += lv[min(b, n - 1)]; return sum / max(hi - lo, 1) }
     fun part(i: Int, k: Int) = band(i * n / k, (i + 1) * n / k)
@@ -107,6 +118,20 @@ internal fun DrawScope.drawVis3(style: String, s: VisState, pal: VisPalette, fg:
                 for (tier in 0 until 3) { val y0 = base - th * (0.12f + tier * 0.27f); val y1 = base - th * (0.52f + tier * 0.24f).coerceAtMost(1f); val half2 = tw * (1f - tier * 0.25f)
                     val tri = Path(); tri.moveTo(x - half2, y0); tri.lineTo(x, y1); tri.lineTo(x + half2, y0); tri.close()
                     drawPath(tri, col.copy(alpha = 0.5f + 0.16f * tier + 0.2f * v)) } } }
+    }
+}
+
+private fun DrawScope.drawVis3Part2(style: String, s: VisState, pal: VisPalette, fg: Color, backdrop: Boolean) {
+    val lv = s.levels; val n = lv.size
+    val w = size.width; val h = size.height; val u = density
+    val base = if (backdrop) h else h * 0.8f
+    val c = Offset(w / 2, h / 2); val half = min(w, h) / 2
+    val tau = 2f * PI.toFloat(); val ph = s.phase
+    fun band(lo: Int, hi: Int): Float { var sum = 0f; for (b in lo until max(hi, lo + 1)) sum += lv[min(b, n - 1)]; return sum / max(hi - lo, 1) }
+    fun part(i: Int, k: Int) = band(i * n / k, (i + 1) * n / k)
+    /** The level at f along the spectrum (0..1), smooth between bands. */
+    fun at(f: Float): Float { val x = f.coerceIn(0f, 1f) * (n - 1); val i = x.toInt().coerceIn(0, n - 1); val j = min(i + 1, n - 1); return lv[i] + (lv[j] - lv[i]) * (x - i) }
+    when (style) {
         "stalagmites" -> { val k = min(n, 22); val pw = w / k
             for (i in 0 until k) { val v = part(i, k); val col = pal.at(i / (k - 1f), v); val x = (i + 0.5f) * pw; val sh = max(5f * u, v * base * 0.92f)
                 val sp = Path(); sp.moveTo(x - pw * 0.62f, base); sp.quadraticTo(x - pw * 0.14f, base - sh * 0.4f, x, base - sh); sp.quadraticTo(x + pw * 0.14f, base - sh * 0.4f, x + pw * 0.62f, base); sp.close()
@@ -177,6 +202,19 @@ internal fun DrawScope.drawVis3(style: String, s: VisState, pal: VisPalette, fg:
                     val v = lv[((j * 5 + row * 3) % n + n) % n]
                     drawRect(pal.at(j / (tiles - 1f), v).copy(alpha = 0.15f + 0.8f * v), Offset(x - tw * 0.45f, y - th * 0.42f), Size(tw * 0.9f, th * 0.84f)) } }
             drawCircle(Color.White.copy(alpha = 0.25f + 0.3f * s.bass), r * 0.18f, Offset(c.x - r * 0.35f, c.y - r * 0.4f)) }
+    }
+}
+
+private fun DrawScope.drawVis3Part3(style: String, s: VisState, pal: VisPalette, fg: Color, backdrop: Boolean) {
+    val lv = s.levels; val n = lv.size
+    val w = size.width; val h = size.height; val u = density
+    val c = Offset(w / 2, h / 2); val half = min(w, h) / 2
+    val tau = 2f * PI.toFloat(); val ph = s.phase
+    fun band(lo: Int, hi: Int): Float { var sum = 0f; for (b in lo until max(hi, lo + 1)) sum += lv[min(b, n - 1)]; return sum / max(hi - lo, 1) }
+    fun part(i: Int, k: Int) = band(i * n / k, (i + 1) * n / k)
+    /** The level at f along the spectrum (0..1), smooth between bands. */
+    fun at(f: Float): Float { val x = f.coerceIn(0f, 1f) * (n - 1); val i = x.toInt().coerceIn(0, n - 1); val j = min(i + 1, n - 1); return lv[i] + (lv[j] - lv[i]) * (x - i) }
+    when (style) {
         "dreamcatcher" -> { val r = half * 0.6f; val k = 14
             drawCircle(pal.at(0.5f, 0.6f).copy(alpha = 0.85f), r, c, style = Stroke(3.5f * u))
             // the web: loops between the hoop and smaller rings, pulled in by the sound
@@ -240,6 +278,17 @@ internal fun DrawScope.drawVis3(style: String, s: VisState, pal: VisPalette, fg:
             for (ring in 0 until 5) { val rr = r * (0.82f - ring * 0.14f) * (1f + 0.05f * push * (ring + 1))
                 drawCircle(pal.at(ring / 4f, push).copy(alpha = 0.18f + 0.1f * ring + 0.3f * push), rr, c, style = Stroke((1.5f + ring * 0.5f) * u)) }
             drawCircle(Brush.radialGradient(listOf(lerpTo(pal.at(0f, push), Color.White, 0.4f).copy(alpha = 0.85f), pal.at(0f, push).copy(alpha = 0.4f)), c, r * 0.24f), r * (0.2f + 0.06f * push), c) }
+    }
+}
+
+private fun DrawScope.drawVis3Part4(style: String, s: VisState, pal: VisPalette, fg: Color, backdrop: Boolean) {
+    val lv = s.levels; val n = lv.size
+    val w = size.width; val h = size.height; val u = density
+    val c = Offset(w / 2, h / 2); val half = min(w, h) / 2
+    val tau = 2f * PI.toFloat(); val ph = s.phase
+    /** The level at f along the spectrum (0..1), smooth between bands. */
+    fun at(f: Float): Float { val x = f.coerceIn(0f, 1f) * (n - 1); val i = x.toInt().coerceIn(0, n - 1); val j = min(i + 1, n - 1); return lv[i] + (lv[j] - lv[i]) * (x - i) }
+    when (style) {
         "ringedplanet" -> { val r = half * 0.34f; val k = 60 // a planet, and round it a tilted ring made of the spectrum
             // the far half of the ring, the planet, then the near half over it
             for (pass in 0..1) {
@@ -250,7 +299,5 @@ internal fun DrawScope.drawVis3(style: String, s: VisState, pal: VisPalette, fg:
                     drawLine(col.copy(alpha = (if (near) 0.5f else 0.25f) + 0.45f * v), a1, b1, max(1.5f * u, half * 0.035f), cap = StrokeCap.Round) }
                 if (pass == 0) { drawCircle(Brush.radialGradient(listOf(lerpTo(pal.at(0.2f, 0.8f), Color.White, 0.3f), pal.at(0.8f, 0.4f).copy(alpha = 0.9f)), Offset(c.x - r * 0.35f, c.y - r * 0.35f), r * 1.6f), r * (1f + 0.06f * s.bass), c)
                     for (b in -1..1) drawLine(Color.Black.copy(alpha = 0.14f), Offset(c.x - r * cos(b * 0.5f), c.y + b * r * 0.42f), Offset(c.x + r * cos(b * 0.5f), c.y + b * r * 0.42f), r * 0.1f) } } }
-        else -> return false
     }
-    return true
 }

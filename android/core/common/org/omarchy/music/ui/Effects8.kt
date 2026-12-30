@@ -77,75 +77,26 @@ internal fun sunHorizon(together: Set<String>): Float = when {
 /** Draws k if it is one of [VISTA_FX] (true), else nothing (false). */
 internal fun DrawScope.drawFx8(k: String, t: Float, s: List<FloatArray>, accent: Color, fg: Color, bg: Color, tint: Color?, together: Set<String>): Boolean {
     if (k !in FX8_KEYS) return false
+    // (9.2.2) In parts: as one it was longer than the phone (or the PC) will ever compile, so every picture was worked out the slow way
+    when (k) {
+        "sunset", "sunrise", "dawn", "eveningsun", "moonsea", "dusksea" -> drawFx8Part1(k, t, s, accent, fg, bg, tint, together)
+        "rosepetals", "sunflowerfall", "vapour", "frozenlake", "lighthouse" -> drawFx8Part2(k, t, s, accent, fg, bg, tint, together)
+        "solarsystem", "jungle", "stadium" -> drawFx8Part3(k, t, s, accent, fg, bg, tint, together)
+        "stage", "hammock", "cave", "seacave" -> drawFx8Part4(k, t, s, accent, fg, bg, tint, together)
+        else -> return true
+    }
+    return true
+}
+
+private fun DrawScope.drawFx8Part1(k: String, t: Float, s: List<FloatArray>, accent: Color, fg: Color, bg: Color, tint: Color?, together: Set<String>) {
     val W = size.width; val H = size.height; val u = fxUnit()
     val pi = PI.toFloat(); val tau = 2f * pi
     val m = minOf(W, H)
-    val windy = "wind" in together
-    val g = if (windy) WindRules.gust(t) else 0f
     fun tone(natural: Color, lean: Float = 0.35f): Color = if (tint != null) lerp(natural, tint, 0.65f) else lerp(natural, accent, lean)
-    val dark = lerp(bg, Color.Black, 0.55f)
     val hy = H * sunHorizon(together)
     // A sun's light over the whole window, strongest round the sun itself
     fun light(c: Color, at: Offset, strength: Float) =
         drawRect(Brush.radialGradient(listOf(c.copy(alpha = 0.42f * strength), c.copy(alpha = 0.15f * strength), Color.Transparent), at, maxOf(W, H) * 0.9f))
-    // The mouth of a cave: a ragged ring round (cx, cy)
-    fun mouth(cx: Float, cy: Float, rx: Float, ry: Float, a: Float): Offset {
-        val k2 = 1f + 0.10f * sin(3f * a + 1f) + 0.06f * sin(7f * a + 2f) + 0.035f * sin(13f * a + 0.5f)
-        return Offset(cx + cos(a) * rx * k2, cy + sin(a) * ry * k2)
-    }
-    fun cave(cx: Float, cy: Float, rx: Float, ry: Float, rock: Color) {
-        val p = Path(); p.fillType = PathFillType.EvenOdd
-        p.addRect(Rect(-2f, -2f, W + 2f, H + 2f))
-        val edge = Path()
-        for (i in 0..96) { val o = mouth(cx, cy, rx, ry, i / 96f * tau)
-            if (i == 0) { p.moveTo(o.x, o.y); edge.moveTo(o.x, o.y) } else { p.lineTo(o.x, o.y); edge.lineTo(o.x, o.y) } }
-        p.close(); edge.close()
-        val stone = Brush.radialGradient(listOf(lerp(rock, fg, 0.2f), rock, lerp(rock, Color.Black, 0.65f)), Offset(cx, cy), maxOf(W, H) * 0.8f)
-        drawPath(p, stone)
-        drawPath(edge, lerp(rock, fg, 0.45f).copy(alpha = 0.35f), style = Stroke(2f * u))   // (under the spikes: it runs on down them)
-        // (8.4.16, the owner's: the spikes looked like they were floating, "like the castle not fully in the ground") the
-        // stalactites and stalagmites grow out of the rock: each one's root runs along the mouth's own edge and on into
-        // the rock (in the rock's own stone, so that part isn't seen and no corner hangs in the air), it hangs (or stands)
-        // straight, tapering to its point on curved sides, with a lit side and a shadow side; none on a steep wall.
-        val rim = lerp(rock, fg, 0.45f).copy(alpha = 0.35f)
-        // (where each goes: CaveSpikeRules, by the edge of the roof and the floor)
-        // (worked out once for the window's size, not each frame)
-        val key = listOf(cx, cy, rx, ry, u, System.identityHashCode(s).toFloat())
-        val spikes = caveSpikes?.takeIf { it.first == key }?.second ?: run {
-            val roof = (0..400).map { val o = mouth(cx, cy, rx, ry, pi + pi * it / 400f); o.x to o.y }
-            val floor = (0..400).map { val o = mouth(cx, cy, rx, ry, pi * it / 400f); o.x to o.y }
-            (org.omarchy.music.CaveSpikeRules.place(roof, (0 until 11).map { s[it + 60] }, true, cx, rx, 0.85f, 22f..82f, 8f..18f, u).map { it to true } +
-                org.omarchy.music.CaveSpikeRules.place(floor, (0 until 7).map { s[it + 80] }, false, cx, rx, 0.8f, 16f..54f, 9f..21f, u).map { it to false })
-                .also { caveSpikes = key to it }
-        }
-        val looks = ArrayList<Triple<Path, Path, Path>>()   // each one's shadow side, lit edge and far edge
-        for ((sp, down) in spikes) {
-            val dir = if (down) 1f else -1f; val sink = org.omarchy.music.CaveSpikeRules.SINK * u
-            val x = sp.x; val w = sp.wd
-            val tip = Offset(x + sp.lean * w, sp.inner + dir * sp.len)
-            val l0 = Offset(x - w, sp.left); val r0 = Offset(x + w, sp.right)
-            val cl = Offset(x - w * 0.55f + sp.lean * w * 0.3f, sp.inner + dir * sp.len * 0.45f)
-            val cr = Offset(x + w * 0.55f + sp.lean * w * 0.3f, sp.inner + dir * sp.len * 0.45f)
-            val rootY = sp.outer - dir * sink   // (inside the rock, in the rock's own stone: not seen)
-            val body = Path(); body.moveTo(x - w, rootY); body.lineTo(l0.x, l0.y); body.quadraticTo(cl.x, cl.y, tip.x, tip.y)
-            body.quadraticTo(cr.x, cr.y, r0.x, r0.y); body.lineTo(x + w, rootY); body.close()
-            drawPath(body, stone)
-            val shade = Path(); shade.moveTo(x + sp.lean * w * 0.2f, rootY); shade.lineTo(x, sp.inner)
-            shade.quadraticTo((x + tip.x) / 2f + w * 0.08f, (sp.inner + tip.y) / 2f, tip.x, tip.y)
-            shade.quadraticTo(cr.x, cr.y, r0.x, r0.y); shade.lineTo(x + w, rootY); shade.close()
-            val lit = Path(); lit.moveTo(l0.x, l0.y); lit.quadraticTo(cl.x, cl.y, tip.x, tip.y)
-            val far = Path(); far.moveTo(tip.x, tip.y); far.quadraticTo(cr.x, cr.y, r0.x, r0.y)
-            looks += Triple(shade, lit, far)
-        }
-        // their shading only where they hang in the opening (inside the rock they are the rock)
-        clipPath(edge) {
-            for ((shade, lit, far) in looks) {
-                drawPath(shade, Color.Black.copy(alpha = 0.2f))
-                drawPath(lit, rim, style = Stroke(1.6f * u, cap = StrokeCap.Round))
-                drawPath(far, rim.copy(alpha = rim.alpha * 0.4f), style = Stroke(1.2f * u, cap = StrokeCap.Round))
-            }
-        }
-    }
     when (k) {
         "sunset" -> {
             val sun = tone(Color(0xFFFF7A2E), 0.15f); val deep = lerp(sun, Color(0xFFD9342B), 0.55f)
@@ -156,7 +107,7 @@ internal fun DrawScope.drawFx8(k: String, t: Float, s: List<FloatArray>, accent:
                 val y = hy - H * (0.07f + i * 0.055f); val half = W * (0.16f + q[0] * 0.24f); val x = W * (0.2f + q[1] * 0.6f) + sin(t * 0.05f + i) * W * 0.02f
                 drawLine(lerp(deep, Color.White, 0.25f).copy(alpha = 0.24f - i * 0.035f), Offset(x - half, y), Offset(x + half, y), (3f + q[2] * 4f) * u, cap = StrokeCap.Round) }
             clipRect(0f, 0f, W, hy) {
-                drawCircle(Brush.radialGradient(listOf(sun.copy(alpha = 0.55f), Color.Transparent), c, r * 3f), r * 3f, c)
+                glowDot(sun.copy(alpha = 0.55f), r * 3f, c)
                 drawCircle(Brush.verticalGradient(listOf(lerp(sun, Color(0xFFFFE08A), 0.6f), sun, deep), c.y - r, c.y + r), r, c)
             }
             // the haze along the horizon
@@ -171,7 +122,7 @@ internal fun DrawScope.drawFx8(k: String, t: Float, s: List<FloatArray>, accent:
                 for (i in 0 until 14) { val a = -pi * (i + 0.5f) / 14f + sin(t * 0.08f) * 0.12f; val len = m * (0.55f + 0.25f * sin(t * 0.3f + i * 1.7f))
                     val end = Offset(c.x + cos(a) * len, c.y + sin(a) * len)
                     drawLine(Brush.linearGradient(listOf(sun.copy(alpha = 0.26f), Color.Transparent), c, end), c, end, (10f + (i % 3) * 8f) * u, cap = StrokeCap.Round) }
-                drawCircle(Brush.radialGradient(listOf(sun.copy(alpha = 0.6f), Color.Transparent), c, r * 3.2f), r * 3.2f, c)
+                glowDot(sun.copy(alpha = 0.6f), r * 3.2f, c)
                 drawCircle(Brush.verticalGradient(listOf(lerp(sun, Color.White, 0.65f), sun, warm), c.y - r, c.y + r), r, c)
             }
             drawRect(Brush.verticalGradient(listOf(Color.Transparent, lerp(sun, Color.White, 0.3f).copy(alpha = 0.5f), Color.Transparent), hy - H * 0.03f, hy + H * 0.035f), Offset(0f, hy - H * 0.03f), Size(W, H * 0.065f))
@@ -228,7 +179,7 @@ internal fun DrawScope.drawFx8(k: String, t: Float, s: List<FloatArray>, accent:
             drawRect(Brush.verticalGradient(listOf(Color.Transparent, violet.copy(alpha = 0.38f), lerp(violet, sun, 0.6f).copy(alpha = 0.5f), sun.copy(alpha = 0.7f)), horizon - H * 0.46f, horizon), Offset(0f, horizon - H * 0.46f), Size(W, H * 0.46f))
             light(sun, Offset(c.x, horizon), 0.55f)
             clipRect(0f, 0f, W, horizon) {
-                drawCircle(Brush.radialGradient(listOf(sun.copy(alpha = 0.6f), Color.Transparent), c, r * 2.6f), r * 2.6f, c)
+                glowDot(sun.copy(alpha = 0.6f), r * 2.6f, c)
                 drawCircle(Brush.verticalGradient(listOf(lerp(sun, Color(0xFFFFE08A), 0.5f), lerp(sun, Color(0xFFD9342B), 0.5f)), c.y - r, c.y), r, c)
             }
             for (i in 0 until 3) { val q = s[i + 60]; val y = horizon - H * (0.06f + i * 0.06f); val half = W * (0.18f + q[0] * 0.22f); val x = W * (0.2f + q[1] * 0.6f) + sin(t * 0.04f + i) * W * 0.02f
@@ -240,6 +191,22 @@ internal fun DrawScope.drawFx8(k: String, t: Float, s: List<FloatArray>, accent:
                 val a = (0.18f + 0.4f * (0.5f + 0.5f * sin(t * (1.1f + q[2] * 1.5f) + q[3] * tau))) * (1f - d * 0.6f)
                 drawLine(lerp(sun, Color.White, 0.3f).copy(alpha = a), Offset(x - half, y), Offset(x + half, y), (1f + d * 2f) * u, cap = StrokeCap.Round) }
         }
+    }
+}
+
+private fun DrawScope.drawFx8Part2(k: String, t: Float, s: List<FloatArray>, accent: Color, fg: Color, bg: Color, tint: Color?, together: Set<String>) {
+    val W = size.width; val H = size.height; val u = fxUnit()
+    val pi = PI.toFloat(); val tau = 2f * pi
+    val m = minOf(W, H)
+    val windy = "wind" in together
+    val g = if (windy) WindRules.gust(t) else 0f
+    fun tone(natural: Color, lean: Float = 0.35f): Color = if (tint != null) lerp(natural, tint, 0.65f) else lerp(natural, accent, lean)
+    val dark = lerp(bg, Color.Black, 0.55f)
+    val hy = H * sunHorizon(together)
+    // A sun's light over the whole window, strongest round the sun itself
+    fun light(c: Color, at: Offset, strength: Float) =
+        drawRect(Brush.radialGradient(listOf(c.copy(alpha = 0.42f * strength), c.copy(alpha = 0.15f * strength), Color.Transparent), at, maxOf(W, H) * 0.9f))
+    when (k) {
         "rosepetals" -> for (i in 0 until 30) { val p = s[i + 12]
             val sp = 0.028f + p[2] * 0.035f; val f = (p[1] + t * sp) % 1.1f
             val y = (f - 0.05f) * H
@@ -341,6 +308,21 @@ internal fun DrawScope.drawFx8(k: String, t: Float, s: List<FloatArray>, accent:
             val roof = Path(); roof.moveTo(cx - wt * 1.1f, top - m * 0.022f); roof.lineTo(cx, top - m * 0.036f); roof.lineTo(cx + wt * 1.1f, top - m * 0.022f); roof.close()
             drawPath(roof, red)
         }
+    }
+}
+
+private fun DrawScope.drawFx8Part3(k: String, t: Float, s: List<FloatArray>, accent: Color, fg: Color, bg: Color, tint: Color?, together: Set<String>) {
+    val W = size.width; val H = size.height; val u = fxUnit()
+    val pi = PI.toFloat(); val tau = 2f * pi
+    val m = minOf(W, H)
+    val windy = "wind" in together
+    val g = if (windy) WindRules.gust(t) else 0f
+    fun tone(natural: Color, lean: Float = 0.35f): Color = if (tint != null) lerp(natural, tint, 0.65f) else lerp(natural, accent, lean)
+    val dark = lerp(bg, Color.Black, 0.55f)
+    // A sun's light over the whole window, strongest round the sun itself
+    fun light(c: Color, at: Offset, strength: Float) =
+        drawRect(Brush.radialGradient(listOf(c.copy(alpha = 0.42f * strength), c.copy(alpha = 0.15f * strength), Color.Transparent), at, maxOf(W, H) * 0.9f))
+    when (k) {
         "solarsystem" -> {
             val c = Offset(W * 0.5f, H * 0.36f); val sunC = tone(Color(0xFFFFD23F), 0.1f); val flat = 0.36f
             fun at(i: Int): Offset { val rx = m * (0.11f + i * 0.055f); val a = t * 0.5f / (1f + i * 0.75f) + i * 2.4f; return Offset(c.x + cos(a) * rx, c.y + sin(a) * rx * flat) }
@@ -386,7 +368,7 @@ internal fun DrawScope.drawFx8(k: String, t: Float, s: List<FloatArray>, accent:
             for (i in 0 until 7) { val q = s[i + 170]; drawCircle(leaf, (8f + q[1] * 9f) * u, Offset(cx - fw * 0.7f + (i / 6f) * fw * 1.4f, ledge - 4f * u)) }
             drawRect(Brush.verticalGradient(listOf(lerp(water, leaf, 0.45f).copy(alpha = 0.85f), lerp(leaf, Color.Black, 0.5f)), pool, H), Offset(0f, pool), Size(W, H - pool))
             for (i in 0 until 8) { val q = s[i + 180]; val r = (22f + q[2] * 30f) * u * (0.8f + 0.2f * sin(t * (0.8f + q[1]) + q[3] * tau)); val o = Offset(cx + (q[0] - 0.5f) * fw * 1.6f, pool - q[1] * 12f * u)
-                drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.22f), Color.Transparent), o, r), r, o) }
+                glowDot(Color.White.copy(alpha = 0.22f), r, o) }
             for (j in 0 until 3) { val ph = wrap(t * 0.25f + j / 3f, 1f); val rx = fw * (0.5f + ph * 1.4f)
                 drawOval(Color.White.copy(alpha = (1f - ph) * 0.3f), Offset(cx - rx, pool + (H - pool) * 0.3f - rx * 0.12f), Size(rx * 2f, rx * 0.24f), style = Stroke(1.2f * u)) }
             // ferns in the corners
@@ -431,6 +413,79 @@ internal fun DrawScope.drawFx8(k: String, t: Float, s: List<FloatArray>, accent:
                 drawOval(Color.White.copy(alpha = 0.45f), Offset(W * 0.5f - m * 0.13f, py + H * 0.09f), Size(m * 0.26f, m * 0.08f), style = Stroke(1.4f * u))
             }
         }
+    }
+}
+
+private fun DrawScope.drawFx8Part4(k: String, t: Float, s: List<FloatArray>, accent: Color, fg: Color, bg: Color, tint: Color?, together: Set<String>) {
+    val W = size.width; val H = size.height; val u = fxUnit()
+    val pi = PI.toFloat(); val tau = 2f * pi
+    val m = minOf(W, H)
+    val windy = "wind" in together
+    val g = if (windy) WindRules.gust(t) else 0f
+    fun tone(natural: Color, lean: Float = 0.35f): Color = if (tint != null) lerp(natural, tint, 0.65f) else lerp(natural, accent, lean)
+    val dark = lerp(bg, Color.Black, 0.55f)
+    // A sun's light over the whole window, strongest round the sun itself
+    fun light(c: Color, at: Offset, strength: Float) =
+        drawRect(Brush.radialGradient(listOf(c.copy(alpha = 0.42f * strength), c.copy(alpha = 0.15f * strength), Color.Transparent), at, maxOf(W, H) * 0.9f))
+    // The mouth of a cave: a ragged ring round (cx, cy)
+    fun mouth(cx: Float, cy: Float, rx: Float, ry: Float, a: Float): Offset {
+        val k2 = 1f + 0.10f * sin(3f * a + 1f) + 0.06f * sin(7f * a + 2f) + 0.035f * sin(13f * a + 0.5f)
+        return Offset(cx + cos(a) * rx * k2, cy + sin(a) * ry * k2)
+    }
+    fun cave(cx: Float, cy: Float, rx: Float, ry: Float, rock: Color) {
+        val p = Path(); p.fillType = PathFillType.EvenOdd
+        p.addRect(Rect(-2f, -2f, W + 2f, H + 2f))
+        val edge = Path()
+        for (i in 0..96) { val o = mouth(cx, cy, rx, ry, i / 96f * tau)
+            if (i == 0) { p.moveTo(o.x, o.y); edge.moveTo(o.x, o.y) } else { p.lineTo(o.x, o.y); edge.lineTo(o.x, o.y) } }
+        p.close(); edge.close()
+        val stone = Brush.radialGradient(listOf(lerp(rock, fg, 0.2f), rock, lerp(rock, Color.Black, 0.65f)), Offset(cx, cy), maxOf(W, H) * 0.8f)
+        drawPath(p, stone)
+        drawPath(edge, lerp(rock, fg, 0.45f).copy(alpha = 0.35f), style = Stroke(2f * u))   // (under the spikes: it runs on down them)
+        // (8.4.16, the owner's: the spikes looked like they were floating, "like the castle not fully in the ground") the
+        // stalactites and stalagmites grow out of the rock: each one's root runs along the mouth's own edge and on into
+        // the rock (in the rock's own stone, so that part isn't seen and no corner hangs in the air), it hangs (or stands)
+        // straight, tapering to its point on curved sides, with a lit side and a shadow side; none on a steep wall.
+        val rim = lerp(rock, fg, 0.45f).copy(alpha = 0.35f)
+        // (where each goes: CaveSpikeRules, by the edge of the roof and the floor)
+        // (worked out once for the window's size, not each frame)
+        val key = listOf(cx, cy, rx, ry, u, System.identityHashCode(s).toFloat())
+        val spikes = caveSpikes?.takeIf { it.first == key }?.second ?: run {
+            val roof = (0..400).map { val o = mouth(cx, cy, rx, ry, pi + pi * it / 400f); o.x to o.y }
+            val floor = (0..400).map { val o = mouth(cx, cy, rx, ry, pi * it / 400f); o.x to o.y }
+            (org.omarchy.music.CaveSpikeRules.place(roof, (0 until 11).map { s[it + 60] }, true, cx, rx, 0.85f, 22f..82f, 8f..18f, u).map { it to true } +
+                org.omarchy.music.CaveSpikeRules.place(floor, (0 until 7).map { s[it + 80] }, false, cx, rx, 0.8f, 16f..54f, 9f..21f, u).map { it to false })
+                .also { caveSpikes = key to it }
+        }
+        val looks = ArrayList<Triple<Path, Path, Path>>()   // each one's shadow side, lit edge and far edge
+        for ((sp, down) in spikes) {
+            val dir = if (down) 1f else -1f; val sink = org.omarchy.music.CaveSpikeRules.SINK * u
+            val x = sp.x; val w = sp.wd
+            val tip = Offset(x + sp.lean * w, sp.inner + dir * sp.len)
+            val l0 = Offset(x - w, sp.left); val r0 = Offset(x + w, sp.right)
+            val cl = Offset(x - w * 0.55f + sp.lean * w * 0.3f, sp.inner + dir * sp.len * 0.45f)
+            val cr = Offset(x + w * 0.55f + sp.lean * w * 0.3f, sp.inner + dir * sp.len * 0.45f)
+            val rootY = sp.outer - dir * sink   // (inside the rock, in the rock's own stone: not seen)
+            val body = Path(); body.moveTo(x - w, rootY); body.lineTo(l0.x, l0.y); body.quadraticTo(cl.x, cl.y, tip.x, tip.y)
+            body.quadraticTo(cr.x, cr.y, r0.x, r0.y); body.lineTo(x + w, rootY); body.close()
+            drawPath(body, stone)
+            val shade = Path(); shade.moveTo(x + sp.lean * w * 0.2f, rootY); shade.lineTo(x, sp.inner)
+            shade.quadraticTo((x + tip.x) / 2f + w * 0.08f, (sp.inner + tip.y) / 2f, tip.x, tip.y)
+            shade.quadraticTo(cr.x, cr.y, r0.x, r0.y); shade.lineTo(x + w, rootY); shade.close()
+            val lit = Path(); lit.moveTo(l0.x, l0.y); lit.quadraticTo(cl.x, cl.y, tip.x, tip.y)
+            val far = Path(); far.moveTo(tip.x, tip.y); far.quadraticTo(cr.x, cr.y, r0.x, r0.y)
+            looks += Triple(shade, lit, far)
+        }
+        // their shading only where they hang in the opening (inside the rock they are the rock)
+        clipPath(edge) {
+            for ((shade, lit, far) in looks) {
+                drawPath(shade, Color.Black.copy(alpha = 0.2f))
+                drawPath(lit, rim, style = Stroke(1.6f * u, cap = StrokeCap.Round))
+                drawPath(far, rim.copy(alpha = rim.alpha * 0.4f), style = Stroke(1.2f * u, cap = StrokeCap.Round))
+            }
+        }
+    }
+    when (k) {
         "stage" -> {
             val metal = lerp(dark, fg, 0.3f); val floor = lerp(dark, Color.Black, 0.35f); val stageY = H * 0.8f
             fun lightCol(i: Int): Color = if (tint != null) lerp(tint, STAGE_LIGHTS[i % STAGE_LIGHTS.size], 0.3f) else if (i % 3 == 0) accent else lerp(STAGE_LIGHTS[i % STAGE_LIGHTS.size], accent, 0.25f)
@@ -513,5 +568,4 @@ internal fun DrawScope.drawFx8(k: String, t: Float, s: List<FloatArray>, accent:
                 drawPath(p, lerp(sea, Color.White, 0.6f).copy(alpha = 0.1f + 0.14f * (0.5f + 0.5f * sin(t * (0.9f + q[2]) + q[3] * tau))), style = Stroke(1.4f * u, cap = StrokeCap.Round)) }
         }
     }
-    return true
 }

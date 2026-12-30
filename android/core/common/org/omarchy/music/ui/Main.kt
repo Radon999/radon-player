@@ -54,6 +54,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -128,6 +129,9 @@ fun App() {
         val same = rgb != null && old != null && kotlin.math.abs(Rgb.red(rgb) - Rgb.red(old)) +
             kotlin.math.abs(Rgb.green(rgb) - Rgb.green(old)) +
             kotlin.math.abs(Rgb.blue(rgb) - Rgb.blue(old)) < 18
+        // (9.2.2) with Scenes, the cover's own colours down the window first, so the scene changes once a song: it was put on with
+        // the last song's colours behind it, then again with this one's
+        if (CoverScene.on()) CoverColour.read(cur)
         if (!same) { Music.coverRgb = rgb; Music.applyLook() }
         else if (CoverScene.anotherAlbum()) Music.applyLook()   // 5.3.11: one of the colour's five scenes for each album
     }
@@ -143,15 +147,7 @@ fun App() {
     LaunchedEffect(Simplistic.on, Simplistic.shown) { if (Simplistic.shown != C.glass || Simplistic.look) Music.applyLook() }
     LaunchedEffect(cur?.id, Music.savedVersion, org.omarchy.music.SceneFix.version, CoverScene.subsVersion, CoverScene.pinVersion, Music.look) {
         if (CoverScene.pinRgb() != null) { CoverScene.pinColours(); return@LaunchedEffect }
-        // (the cover's main colour and sub-colours, read off it once: CoverReadRules)
-        val read = if (cur == null) null else runCatching { Tint.readingOf(if (Remote.active) Remote.artModel(cur) else artModel(cur)) }.getOrNull()
-        val fix = cur?.let { org.omarchy.music.SceneFix.of(it) }
-        CoverColour.rgb = if (cur == null) null else fix?.let { org.omarchy.music.SceneFixRules.rgb(it.primary) } ?: read?.rgb?.let { it or (0xFF shl 24) }
-        // ... and the scene's backdrop, top to bottom: the main colour first and most, then the sub-colours (the ones you gave
-        // it in Scene colour correction, when you did), or the main colour alone with Sub-colours off
-        val useSubs = CoverScene.subsOn()
-        CoverColour.bands = if (fix != null) org.omarchy.music.CoverReadRules.bands(org.omarchy.music.SceneFixRules.rgb(fix.primary), fix.subs.map { org.omarchy.music.SceneFixRules.rgb(it) }, useSubs)
-            else read?.let { org.omarchy.music.CoverReadRules.bands(it.rgb, it.subRgb, useSubs) }
+        CoverColour.read(cur)
         if (CoverScene.on()) Music.applyLook()
     }
     // A link shared from another app: search it on the service it's from.
@@ -166,7 +162,8 @@ fun App() {
     }
     // A place asked for by one of the phone's home screen widgets (Most played, Wrapped, the Lyrics, a pin…): opened.
     LaunchedEffect(AppLinks.asked) { val l = AppLinks.asked ?: return@LaunchedEffect; AppLinks.asked = null; AppLinks.open(ui, l) }
-    val bg by animateColorAsState(tint?.first ?: C.bg, tween(700), label = "bg")
+    // (read only where it's painted: read here, everything in the window was made again at every frame while it faded, 0.7 s a song)
+    val bg = animateColorAsState(tint?.first ?: C.bg, tween(700), label = "bg")
 
     // The ☰ menu: out only when you tap ☰ (a swipe on the player is for the cover).
     val drawer = rememberDrawerState(DrawerValue.Closed)
@@ -244,7 +241,7 @@ fun App() {
     ModalNavigationDrawer(drawerState = drawer, gesturesEnabled = ui.drawer, scrimColor = Color.Black.copy(alpha = 0.35f),
         drawerContent = { androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides ltr) { DrawerSheet(ui, lay.menuRight) } }) {
         androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides ltr) {
-        Box(Modifier.fillMaxSize().then(if (C.glass) Modifier else Modifier.background(bg)).then(C.gradient?.let { Modifier.background(Brush.linearGradient(it)) } ?: Modifier)) {
+        Box(Modifier.fillMaxSize().then(if (C.glass) Modifier else Modifier.drawBehind { drawRect(bg.value) }).then(C.gradient?.let { Modifier.background(Brush.linearGradient(it)) } ?: Modifier)) {
             if (C.glass) SimplisticBackdrop()   // Simplistic mode or look: the cover, blurred, in its own colours
             if (CoverScene.glassNow) CoverGlassBackdrop()   // Glass cover: the cover blurred behind every screen
             if (C.stars) Stars()
@@ -846,7 +843,9 @@ private fun MiniPlayer(ui: Ui, kind: MiniKind = MiniKind.FLOAT) {
         var dy = 0f
         detectVerticalDragGestures(onDragStart = { dy = 0f }, onDragEnd = { if (dy < -40f) open() }) { _, d -> dy += d }
     }
-    val frac = if (n.dur > 0) (n.pos / n.dur).toFloat().coerceIn(0f, 1f) else 0f
+    // (read only where the line is drawn: the whole bar, its cover and buttons, was made again twice a second)
+    val frac = { if (n.dur > 0) (n.pos / n.dur).toFloat().coerceIn(0f, 1f) else 0f }
+    val line = Modifier.fillMaxWidth().height(2.dp).drawBehind { drawRect(C.accent, size = size.copy(width = size.width * frac())) }
     val status = if (n.remote) Remote.status.message else Music.status
     when (kind) {
         MiniKind.NONE -> Unit
@@ -860,7 +859,7 @@ private fun MiniPlayer(ui: Ui, kind: MiniKind = MiniKind.FLOAT) {
                 Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
                     Canvas(Modifier.size(36.dp)) {   // how far it's got, as a ring around play/pause
                         drawArc(C.fg.copy(alpha = 0.12f), 0f, 360f, false, style = androidx.compose.ui.graphics.drawscope.Stroke(2.5f * density))
-                        drawArc(C.accent, -90f, 360f * frac, false, style = androidx.compose.ui.graphics.drawscope.Stroke(2.5f * density))
+                        drawArc(C.accent, -90f, 360f * frac(), false, style = androidx.compose.ui.graphics.drawscope.Stroke(2.5f * density))
                     }
                     IconButton(if (n.paused) Ico.PLAY else Ico.PAUSE, C.fg, 18.dp, 6.dp) { Music.togglePause() }
                 }
@@ -870,7 +869,7 @@ private fun MiniPlayer(ui: Ui, kind: MiniKind = MiniKind.FLOAT) {
         MiniKind.BAR, MiniKind.TOP -> Column(Modifier.fillMaxWidth().background(C.cardAt(if (C.isLight) 0.97f else 0.85f))
             .clickable(onClick = open).then(swipe)) {
             if (kind == MiniKind.BAR) Box(Modifier.fillMaxWidth().height(2.dp).background(C.fg.copy(alpha = 0.06f))) {
-                Box(Modifier.fillMaxWidth(frac).height(2.dp).background(C.accent))
+                Box(line)
             }
             Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 6.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 ArtImage(if (n.remote) Remote.artModel(t) else artModel(t, 300), 40.dp)
@@ -884,7 +883,7 @@ private fun MiniPlayer(ui: Ui, kind: MiniKind = MiniKind.FLOAT) {
                 IconButton(Ico.NEXT, C.fg, 18.dp, 8.dp) { Music.appNext() }
             }
             if (kind == MiniKind.TOP) Box(Modifier.fillMaxWidth().height(2.dp).background(C.fg.copy(alpha = 0.06f))) {
-                Box(Modifier.fillMaxWidth(frac).height(2.dp).background(C.accent))
+                Box(line)
             }
         }
         MiniKind.FLOAT -> Box(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp)) {
@@ -906,7 +905,7 @@ private fun MiniPlayer(ui: Ui, kind: MiniKind = MiniKind.FLOAT) {
                     IconButton(Ico.NEXT, C.fg, 20.dp, 8.dp) { Music.appNext() }
                 }
                 Box(Modifier.fillMaxWidth().height(2.dp).background(C.fg.copy(alpha = 0.06f))) {
-                    Box(Modifier.fillMaxWidth(frac).height(2.dp).background(C.accent))
+                    Box(line)
                 }
             }
         }

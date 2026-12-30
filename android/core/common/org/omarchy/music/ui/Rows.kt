@@ -429,7 +429,17 @@ object ShownPlays {
         return map[org.omarchy.music.PlaysApart.playKey(t)] ?: 0
     }
     /** A list's plays (a playlist's, a genre's, a folder's…): its songs' added up, each song once. */
-    fun ofAll(songs: List<Track>): Int = songs.distinctBy { org.omarchy.music.PlaysApart.playKey(it) }.sumOf { of(it) }
+    fun ofAll(songs: List<Track>): Int {
+        val m = map
+        all[System.identityHashCode(songs)]?.let { if (it.songs.get() === songs && it.map === m && it.size == songs.size) { songs.firstOrNull()?.let(::of); return it.plays } }
+        val n = songs.distinctBy { org.omarchy.music.PlaysApart.playKey(it) }.sumOf { of(it) }
+        if (all.size > 400) all.clear()
+        all[System.identityHashCode(songs)] = Added(java.lang.ref.WeakReference(songs), songs.size, m, n)
+        return n
+    }
+    // (9.2.2) added up once a list, not each time its row comes on the screen (a mood holds a thousand songs)
+    private class Added(val songs: java.lang.ref.WeakReference<List<Track>>, val size: Int, val map: Any, val plays: Int)
+    private val all = HashMap<Int, Added>()
     /** "1,204 plays", or "" when none of it has been played. */
     fun allText(songs: List<Track>): String = ofAll(songs).let { n -> if (n <= 0) "" else "%,d play%s".format(n, if (n != 1) "s" else "") }
     /** "24 songs · 1,204 plays" (the plays left off when there are none). */
@@ -456,10 +466,12 @@ internal fun downloadingIds(): Set<String> {
 /** Whether a song (as [Music.localOf] gives it) is on this device, a file of yours or a download; if not it plays as a stream. */
 fun onThisDevice(own: Track): Boolean = org.omarchy.music.FilesHere.here(own)
 
+private val BITS = Regex("(\\d+)-bit")
+
 /** A download's mark: its kind and, for FLAC, its bit depth from its quality ("24-bit/96 kHz"): "FLAC 24", "M4A". */
 fun formatBadge(format: String, quality: String): String? {
     if (format.isBlank()) return null
-    val bits = Regex("(\\d+)-bit").find(quality)?.groupValues?.get(1)
+    val bits = BITS.find(quality)?.groupValues?.get(1)
     return format.uppercase() + if (bits != null && format.lowercase() in setOf("flac", "wav")) " $bits" else ""
 }
 

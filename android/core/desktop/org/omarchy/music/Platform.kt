@@ -196,8 +196,9 @@ class PrefsStore(ctx: Ctx, name: String) {
     private val file = File(ctx.filesDir, "$name.json")
     private val values = java.util.concurrent.ConcurrentHashMap<String, Any>()
 
-    fun load(): Map<String, Any> {
-        val o = runCatching { JSON.parseToJsonElement(file.readText()) as kotlinx.serialization.json.JsonObject }.getOrNull() ?: return emptyMap()
+    fun load(): Map<String, Any> = synchronized(LOCK) {
+        for (s in WAITING.toList()) if (s.file == file) s.flush()
+        val o = runCatching { JSON.parseToJsonElement(file.readText()) as kotlinx.serialization.json.JsonObject }.getOrNull() ?: return@synchronized emptyMap()
         for ((k, v) in o) {
             val p = v as? kotlinx.serialization.json.JsonPrimitive ?: continue
             values[k] = when {
@@ -206,15 +207,25 @@ class PrefsStore(ctx: Ctx, name: String) {
                 else -> p.content.toFloatOrNull() ?: continue
             }
         }
-        return values.toMap()
+        values.toMap()
     }
 
     /** One at a time: two threads saving a switch at the same moment wrote the same temporary file, and one of them
      *  failed (or the file was left half written). The file always has the newest of every value. */
-    @Synchronized fun put(key: String, v: Any) { values[key] = v; write() }
+    fun put(key: String, v: Any) { values[key] = v; soon() }
+    // (9.2.2) Written a moment later on a thread of its own, once for all that changed meanwhile: a slider being dragged wrote the
+    // whole file at each step, on the thread that draws the window. As the app closes, what waits is written first.
+    private fun soon() { if (WAITING.add(this)) WRITER.schedule({ flush() }, 120, java.util.concurrent.TimeUnit.MILLISECONDS) }
+    private fun flush() = synchronized(LOCK) { if (WAITING.remove(this)) runCatching { write() }; Unit }
+    private companion object {
+        val LOCK = Any()
+        val WAITING: MutableSet<PrefsStore> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+        val WRITER = java.util.concurrent.Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "switches").apply { isDaemon = true } }
+        init { runCatching { Runtime.getRuntime().addShutdownHook(Thread { WAITING.toList().forEach { it.flush() } }) } }
+    }
     /** Whether it was written. */
-    fun putNow(key: String, v: Any): Boolean = runCatching { put(key, v) }.isSuccess
-    @Synchronized fun remove(key: String) { if (values.remove(key) != null) write() }
+    fun putNow(key: String, v: Any): Boolean = runCatching { synchronized(LOCK) { values[key] = v; write() } }.isSuccess
+    fun remove(key: String) { synchronized(LOCK) { if (values.remove(key) != null) write() } }
     private fun write() {
         val o = kotlinx.serialization.json.JsonObject(values.mapValues { (_, x) ->
             when (x) { is Boolean -> kotlinx.serialization.json.JsonPrimitive(x); is Number -> kotlinx.serialization.json.JsonPrimitive(x)

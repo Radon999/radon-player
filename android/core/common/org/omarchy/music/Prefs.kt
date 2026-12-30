@@ -1,13 +1,34 @@
 package org.omarchy.music
 
-import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.SnapshotMutationPolicy
+import androidx.compose.runtime.mutableStateOf
 
 /** 2.0's switches (crossfade, crossfeed, the lock screen player…), each kept on its own; all off until you
  *  turn them on (but the ones in ON_AT_FIRST: the sound ones, and Smart transitions). Read in Compose, a change shows straight away. */
 object Prefs {
     private var store: PrefsStore? = null
     private var signIns: PrefsStore? = null
-    private val values = mutableStateMapOf<String, Any>()
+    // (9.2.2) Each switch redraws what reads it, and only that. They were one map to Compose, so any of them written (what the DJ
+    // played last, a search's words, a slider being dragged) had every row, every effect and every visualizer worked out again.
+    private val values = Values()
+    private class Values {
+        private val at = java.util.concurrent.ConcurrentHashMap<String, Any>()
+        // (a fixed set of marks made at the start, a key's by its hash: one made later could be unknown to a drawing under way)
+        private val policy = object : SnapshotMutationPolicy<Int> {
+            override fun equivalent(a: Int, b: Int) = false
+            override fun merge(previous: Int, current: Int, applied: Int) = applied
+        }
+        private val marks = Array(1024) { mutableStateOf(0, policy) }
+        private val any = mutableStateOf(0, policy)
+        private fun mark(k: String) = marks[(k.hashCode() xor (k.hashCode() ushr 12)) and 1023]
+        private val turn = java.util.concurrent.atomic.AtomicInteger()
+        private fun changed(k: String) { val n = turn.incrementAndGet(); mark(k).value = n; any.value = n }
+        operator fun get(k: String): Any? { mark(k).value; return at[k] }
+        operator fun set(k: String, v: Any) { if (at.put(k, v) != v) changed(k) }
+        fun remove(k: String) { if (at.remove(k) != null) changed(k) }
+        fun putAll(m: Map<String, Any>) { for ((k, v) in m) set(k, v) }
+        fun toMap(): Map<String, Any> { any.value; return HashMap(at) }
+    }
 
     fun init(ctx: Ctx) {
         if (store != null) return
