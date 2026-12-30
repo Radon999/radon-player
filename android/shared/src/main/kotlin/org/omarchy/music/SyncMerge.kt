@@ -216,9 +216,10 @@ sealed class Rule {
     /** A text of one item a line, as a set (the artists you follow, your favorite artists): each line added on either
      *  side kept, one deleted on one side gone. As one value, a favorite added on each device before a sync lost one. */
     object Lines : Rule()
-    /** Counts with the times they happened (plays, skips): what each side added since the last sync, added up.
-     *  counts: (count field, its times field); latest: fields that keep the larger; the rest: [Own]. */
-    class Tally(val counts: List<Pair<String, String>>, val latest: List<String>, val cap: Int) : Rule()
+    /** Counts with the times they happened (plays, skips): both sides' times, each once ([PlayCountRules.together]).
+     *  counts: (count field, its times field); latest: fields that keep the larger; the rest: [Own]. dated: only what has
+     *  a time counts (plays: every one has). */
+    class Tally(val counts: List<Pair<String, String>>, val latest: List<String>, val cap: Int, val dated: Boolean = false) : Rule()
 }
 
 /** Bringing two devices' data together, newest change wins per item, nothing lost that only one side has. */
@@ -241,7 +242,7 @@ object SyncMerge {
         "playlist-folders.json" to Rule.ById({ it["id"].str ?: "" }, Rule.Fields(mapOf("playlists" to
             Rule.ById({ "${it["kind"].str}:${it["source"].str ?: ""}:${it["id"].str}" })))),
         "favorites.json" to Rule.ByKey(Rule.Fields(mapOf("track" to Rule.Own))),
-        "plays.json" to Rule.ByKey(Rule.Tally(listOf("plays" to "at"), listOf("last"), 500)),
+        "plays.json" to Rule.ByKey(Rule.Tally(listOf("plays" to "at"), listOf("last"), PlayCountRules.CAP, dated = true)),
         "skips.json" to Rule.ByKey(Rule.Tally(listOf("skips" to "skips_at", "full" to "full_at"), listOf("last_skip"), 300)),
         "song-speeds.json" to Rule.ByKey(),
         "taste.json" to Rule.ByKey(),
@@ -312,7 +313,7 @@ object SyncMerge {
      *  one file at a time: each is read, merged, counted and written out before the next is read, so only one file is ever
      *  open. All of them read three times over at once (as sent, as they are now, the other device's) didn't fit in the
      *  256 MB Android gives an app. sent: this device's as they were sent (the base); [local]: as they are now. A file that
-     *  can't be read is left out; running out of memory is never taken for that (a base left out counts plays twice). */
+     *  can't be read is left out; running out of memory is never taken for that (without a base, what was deleted here comes back). */
     fun mergeTexts(sent: Map<String, String>, local: Map<String, String>, remote: Map<String, String>, preferLocal: Boolean): Outcome {
         fun read(t: String?): JsonElement? = t?.let { try { org.omarchy.music.JSON.parseToJsonElement(it) } catch (e: Exception) { null } }
         val files = LinkedHashMap<String, String>(); val changed = LinkedHashSet<String>()
@@ -345,7 +346,7 @@ object SyncMerge {
                 is Rule.Fields -> if (l is JsonObject && r is JsonObject) fields(rule, base as? JsonObject, l, r, newer) else value(base, l, r, newer)
                 is Rule.ByKey -> byKey(rule, base as? JsonObject, l as? JsonObject, r as? JsonObject, newer)
                 is Rule.ById -> byId(rule, base as? JsonArray, l as? JsonArray, r as? JsonArray, newer)
-                is Rule.Tally -> if (l is JsonObject && r is JsonObject) tally(rule, base as? JsonObject, l, r) else l ?: r
+                is Rule.Tally -> if (l is JsonObject && r is JsonObject) tally(rule, l, r) else l ?: r
             }
         }
 
@@ -438,21 +439,16 @@ object SyncMerge {
             return JsonPrimitive((ls + rs).distinct().filter { (it in lset && it in rset) || it !in bs }.joinToString("\n"))
         }
 
-        fun tally(rule: Rule.Tally, b: JsonObject?, l: JsonObject, r: JsonObject): JsonObject {
+        /** (9.2.5) By the times themselves, never by what the last sync had ([PlayCountRules]): with that record missing or
+         *  an old one, the same plays were added again at every sync. */
+        fun tally(rule: Rule.Tally, l: JsonObject, r: JsonObject): JsonObject {
             val out = LinkedHashMap<String, JsonElement>()
             for (k in (l.keys + r.keys)) (l[k] ?: r[k])?.let { out[k] = it }   // the rest: this device's (its song)
             for ((countKey, atKey) in rule.counts) {
-                val lc = l[countKey].long ?: 0L; val rc = r[countKey].long ?: 0L
-                val la = times(l[atKey]); val ra = times(r[atKey])
-                val bc = b?.get(countKey).long
-                val count = if (bc != null) lc + rc - bc   // what each side added since the last sync
-                    else {   // never synced: the same plays (from a backup of the other) counted once, by their times
-                        val both = la.intersect(ra.toSet()).size
-                        val cappedAndSame = both > 0 && both == minOf(la.size, ra.size) && maxOf(la.size, ra.size) >= rule.cap
-                        if (cappedAndSame) maxOf(lc, rc) else maxOf(lc, rc, lc + rc - both)
-                    }
-                out[countKey] = JsonPrimitive(maxOf(0L, count))
-                if (la.isNotEmpty() || ra.isNotEmpty()) out[atKey] = JsonArray((la + ra).distinct().sorted().takeLast(rule.cap).map { JsonPrimitive(it) })
+                fun side(o: JsonObject) = PlayExportRules.Counted((o[countKey].long ?: 0L).toInt(), times(o[atKey])).let { if (rule.dated) PlayCountRules.trusted(it, rule.cap) else it }
+                val both = PlayCountRules.together(side(l), side(r), rule.cap)
+                out[countKey] = JsonPrimitive(both.count)
+                if (both.times.isNotEmpty()) out[atKey] = JsonArray(both.times.map { JsonPrimitive(it) })
             }
             for (k in rule.latest) listOfNotNull(l[k], r[k]).maxByOrNull { it.dbl ?: 0.0 }?.let { out[k] = it }
             return JsonObject(out)

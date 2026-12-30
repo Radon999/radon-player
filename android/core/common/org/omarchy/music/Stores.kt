@@ -173,7 +173,7 @@ class Plays(ctx: Ctx) {
     @Synchronized
     fun add(t: Track) {
         val e = items[t.id]
-        items[t.id] = PlayEntry((e?.plays ?: 0) + 1, now(), t.slim(), ((e?.at ?: emptyList()) + now().toLong()).takeLast(500))
+        items[t.id] = PlayEntry((e?.plays ?: 0) + 1, now(), t.slim(), ((e?.at ?: emptyList()) + now().toLong()).takeLast(PlayCountRules.CAP))
         save()
     }
 
@@ -186,7 +186,7 @@ class Plays(ctx: Ctx) {
     }
 
     /** Another device's plays (This app's own play history): each song's added to yours of the same name and artist
-     *  ([PlayExportRules.merge]), a song you never played here added as it is. (songs changed, plays added). */
+     *  ([PlayCountRules]), a song you never played here added as it is. (songs changed, plays added). */
     @Synchronized
     fun mergeIn(theirs: List<PlayEntry>): Pair<Int, Int> {
         // (9.0.4: two songs of one name are two: each one's plays go to its own)
@@ -199,8 +199,8 @@ class Plays(ctx: Ctx) {
             val copy = StreamLibraryRules.copyOf(e.track)
             val id = ids.getOrNull(StreamLibraryRules.which(copy, ids.map { StreamLibraryRules.copyOf(items.getValue(it).track) }))
             val old = id?.let { items[it] }
-            val m = PlayExportRules.merge(PlayExportRules.Counted(old?.plays ?: 0, old?.at ?: emptyList()),
-                PlayExportRules.Counted(e.plays, e.at), 500)
+            val m = PlayCountRules.together(PlayCountRules.trusted(old?.plays ?: 0, old?.at ?: emptyList()), PlayCountRules.trusted(e.plays, e.at))
+            if (old == null && m.count == 0) continue
             if (old != null && m.count == old.plays && m.times == old.at) continue
             songs++; plays += m.count - (old?.plays ?: 0)
             val t = old?.track ?: e.track
@@ -220,10 +220,42 @@ class Plays(ctx: Ctx) {
         val moved = gone.mapNotNull { items.remove(it) }
         if (moved.isEmpty()) return
         val e = items[keep.id]
-        items[keep.id] = PlayEntry((e?.plays ?: 0) + moved.sumOf { it.plays }, (listOfNotNull(e?.last) + moved.map { it.last }).max(), keep)
+        // (9.2.5: with the time of each play. They were dropped here, and a count without its times was added again at a sync)
+        val all = listOfNotNull(e) + moved
+        val at = all.flatMap { it.at }.distinct().sorted()
+        items[keep.id] = PlayEntry(at.size + all.sumOf { maxOf(0, it.plays - it.at.size) }, all.maxOf { it.last }, keep, at.takeLast(PlayCountRules.CAP))
         save()
     }
-    fun top(n: Int = 200) = items.values.sortedWith(compareByDescending<PlayEntry> { it.plays }.thenByDescending { it.last })
+
+    /** Whether some count can't be what was played: more than its times ([PlayCountRules]). */
+    @Synchronized
+    fun doubtful(): Boolean = items.values.any { it.at.size < PlayCountRules.CAP && it.plays != it.at.size }
+
+    /** (blocking) Every count put right by its times and the listening diary ([PlayCountRules.tidy]), song by song (all the
+     *  copies of one together). How many plays too many went. */
+    fun tidy(diary: List<ListenLog.Entry>): Int {
+        val heard = diary.groupBy { songKey(Track(it.id, title = it.title, artist = it.artist)) }
+        return synchronized(this) {
+            var less = 0; var any = false
+            val songs = StreamLibraryRules.bySong(items.entries.map { it.key to it.value }.sortedBy { it.first }) { it.second.track }
+            // (two songs of one name: each stretch of the diary is the one's whose album it has)
+            val named = songs.map { it[0].second.track }.groupBy { songKey(it) }
+            for (song in songs) {
+                val first = song[0].second.track
+                val t = song.map { it.second.track }.maxByOrNull { it.duration }!!
+                val twins = named.getValue(songKey(first))
+                val mine = heard[songKey(first)].orEmpty().filter { twins.size == 1 ||
+                    maxOf(0, StreamLibraryRules.which(StreamLibraryRules.Copy(it.album.trim()), twins.map { x -> StreamLibraryRules.copyOf(x) })) == twins.indexOf(first) }
+                val right = PlayCountRules.tidy(song.map { (_, e) -> PlayExportRules.Counted(e.plays, e.at) }, mine.map { PlayCountRules.Heard(it.t, it.secs) },
+                    t.duration, song.indices.maxByOrNull { song[it].second.last } ?: 0) ?: continue
+                any = true
+                for ((i, c) in right.withIndex()) { val (id, e) = song[i]; less += e.plays - c.count; items[id] = e.copy(plays = c.count, at = c.times) }
+            }
+            if (any) save()
+            less
+        }
+    }
+    fun top(n: Int = 200) = items.values.filter { it.plays > 0 }.sortedWith(compareByDescending<PlayEntry> { it.plays }.thenByDescending { it.last })
         .take(n).map { it.track.copy(plays = it.plays) }
 }
 

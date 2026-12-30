@@ -31,14 +31,14 @@ object RadonPlays {
         val now = listOf(Music.musicVersion, Moods.version)
         if (busy || (!force && stamp == now)) return
         busy = true
-        Music.bg({ add(Music.plays.all()) }) { m, err ->
+        Music.bg({ add(Music.plays.all().filter { it.plays > 0 }) }) { m, err ->
             busy = false
             stamp = now   // (one that went wrong isn't tried over and over: Refresh does)
             if (m != null) made = m else Crashes.note("Radon Player History couldn't be added up: ${err?.javaClass?.simpleName} ${err?.message?.take(120)}")
         }
     }
 
-    /** (blocking) The lists of these plays. A play counted before the app kept each one's time is in All time only. */
+    /** (blocking) The lists of these plays. */
     internal fun add(all: List<PlayEntry>, nowS: Long = System.currentTimeMillis() / 1000): Made {
         val asYours = YourCopies.renamer()
         val mine = Music.songIndex()
@@ -62,6 +62,23 @@ object RadonPlays {
         val timed = all.flatMap { e -> e.at.map { SpotifyHistory.Play(it, e.track.artist, e.track.title, e.track.album) } }
         return Made(lists, Stats.listenTime(timed, lengths, names), all.sumOf { it.plays }, timed.filter { it.t > 0 }.minOfOrNull { it.t } ?: 0L)
     }
+
+    /** (9.2.5) The counts put right where syncs had doubled them ([PlayCountRules]): once, after the update, and again when a
+     *  sync, a backup or an older version on the other device brings such counts back. The file as it was is kept beside
+     *  it the first time. */
+    fun putRight(afterSync: Boolean = false) {
+        Music.bg({
+            val kept = java.io.File(Music.ctx.filesDir, BEFORE)
+            if (!afterSync && kept.exists() && !Music.plays.doubtful()) return@bg 0
+            val file = java.io.File(Music.ctx.filesDir, "plays.json")
+            if (!kept.exists()) { Music.plays.flush(); if (file.exists()) file.copyTo(kept) else writeAtomic(kept, "{}") }
+            Music.plays.tidy(ListenLog.all())
+        }) { n, err ->
+            if (err != null) Crashes.caught(err, "The play counts couldn't be put right")
+            if (n != null && n != 0) { SoundLog.note("Play counts put right: $n too many taken off"); Music.musicVersion++; Music.savedVersion++ }
+        }
+    }
+    const val BEFORE = "plays-before-9.2.5.json"
 
     /** What the page says under its name. */
     fun about(): String = "Every song you've actually played in the Radon Player app, and only that: nothing here comes from Last.fm or from an imported history (Spotify, Apple Music). " +

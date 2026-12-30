@@ -50,7 +50,11 @@ class UpdateService : android.app.Service() {
             return Notification.Builder(c, CHANNEL).setSmallIcon(android.R.drawable.stat_sys_download)
                 .setContentTitle("Downloading Radon Player ${Updater.latest.orEmpty()}").setContentText(words)
                 .setProgress(100, ((p ?: 0f) * 100).toInt(), p == null)
-                .setOnlyAlertOnce(true).setOngoing(true).apply { open(c, ID)?.let { setContentIntent(it) } }.build()
+                .setOnlyAlertOnce(true).setOngoing(true).apply {
+                    // (at once: Android else keeps such a notification back for its first 10 seconds)
+                    if (android.os.Build.VERSION.SDK_INT >= 31) setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
+                    open(c, ID)?.let { setContentIntent(it) }
+                }.build()
         }
 
         /** How far it is, in words and as a part (null: not known); words null: over. */
