@@ -53,6 +53,7 @@ class MenusSameTest {
         }
     }
 
+    // (no moving pictures here: they never stand still, and waitForIdle waits until everything does, which held the checks up for good)
     /** The menu opened, ⋯ tapped on the first choice, Favourite tapped: it is a favourite, and nothing was put on. */
     private fun works(name: String, kind: String, options: List<Pair<String, String>>, menu: @Composable (List<Pair<String, String>>, (String) -> Unit) -> Unit) {
         Harness.ctx
@@ -78,12 +79,11 @@ class MenusSameTest {
     }
 
     @Test fun alongTheBottom() = works("bottom", Favs.VIS, Vis.BOTTOM_STYLES) { o, put ->
-        ChoicePill(o, o.last { Favs.choice(it.first) }.first, group = { MenuGroups.vis(it) }, preview = { NowVisPreview(it) }, favKind = Favs.VIS) { put(it) } }
+        ChoicePill(o, o.last { Favs.choice(it.first) }.first, group = { MenuGroups.vis(it) }, favKind = Favs.VIS) { put(it) } }
 
     @Test fun inTheMiddle() = works("middle", Favs.VIS, Vis.MIDDLE_STYLES) { o, put ->
-        ChoicePill(o, o.last { Favs.choice(it.first) }.first, group = { MenuGroups.vis(it) }, preview = { VisPages(it) }, favKind = Favs.VIS) { put(it) } }
+        ChoicePill(o, o.last { Favs.choice(it.first) }.first, group = { MenuGroups.vis(it) }, favKind = Favs.VIS) { put(it) } }
 
     @Test fun eachVisualizersColour() = works("colour", Favs.VIS_COLOURS, listOf("" to "As it comes") + VIS_COLORS) { o, put ->
-        ChoicePill(o, VIS_COLORS.first().first, group = { if (it.isEmpty()) "Basics" else MenuGroups.visColour(it) }, subgroup = { MenuGroups.visColourFold(it) },
-            preview = { VisColourPages("neon", it) }, kind = Favs.VIS_COLOURS) { put(it) } }
+        ChoicePill(o, VIS_COLORS.first().first, group = { if (it.isEmpty()) "Basics" else MenuGroups.visColour(it) }, subgroup = { MenuGroups.visColourFold(it) }, kind = Favs.VIS_COLOURS) { put(it) } }
 }

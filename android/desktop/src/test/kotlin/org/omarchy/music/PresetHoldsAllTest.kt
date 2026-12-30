@@ -56,7 +56,7 @@ class PresetHoldsAllTest {
         val dir = kotlin.io.path.createTempDirectory("cardvis").toFile(); val jpg = java.io.File(dir, "c.jpg"); val flac = java.io.File(dir, "song.flac")
         java.awt.image.BufferedImage(400, 400, java.awt.image.BufferedImage.TYPE_INT_RGB).also { b -> val g = b.createGraphics()
             g.paint = java.awt.GradientPaint(0f, 0f, java.awt.Color(0x4A, 0x20, 0x90), 400f, 400f, java.awt.Color(0x80, 0x38, 0xC8)); g.fillRect(0, 0, 400, 400); g.dispose(); javax.imageio.ImageIO.write(b, "jpg", jpg) }
-        val made = runCatching { ProcessBuilder("ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "sine=d=1", "-i", jpg.path, "-map", "0:a", "-map", "1:v", "-c:v", "copy",
+        val made = runCatching { ProcessBuilder("ffmpeg", "-nostdin", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "sine=d=1", "-i", jpg.path, "-map", "0:a", "-map", "1:v", "-c:v", "copy",
             "-disposition:v", "attached_pic", flac.path).inheritIO().start().waitFor() == 0 }.getOrDefault(false)
         val song = Track("test-cardvis", "ytm", "A made-up song", "Nobody").let { if (made) it.copy(file = flac.path) else it }
         val few = listOf("Made-up words go here", "one line under another"); val many = (1..30).map { "A made-up line of words, number $it" }
