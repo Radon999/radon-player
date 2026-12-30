@@ -251,7 +251,7 @@ object Music {
         dl.folder = { downloadFolder() }
         dl.onSaved = { id -> scope.launch { Copies.afterSaved(id); Tagger.start(listOf(id)) } }
         Remembered.load()
-        QueueHistory.load()
+        QueueHistory.load(); DjHistory.load()
         scope.launch { kotlinx.coroutines.delay(10_000); if (tidal.connected) Tagger.start() }
         if (tidal.connected) sources["tidal"] = tidal
         bg({ lib.prune() }) { _, _ -> savedVersion++ }

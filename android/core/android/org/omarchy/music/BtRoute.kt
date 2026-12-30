@@ -167,12 +167,12 @@ object BtRoute {
      *  A let-go still waiting for its second look and not asked for again is dropped. */
     fun check() {
         asked = false
-        val was = runCatching { Outputs.now(Music.ctx).key }.getOrDefault("")
+        val was = runCatching { Outputs.meant(Music.ctx).key }.getOrDefault("")
         look()
         if (holding && !asked) { holding = false; h.removeCallbacks(secondLook) }
         // (9.1.10) Moved by a look of its own (the switch, Android's answer, the second look), not by a device coming or
         // going (watchOutputs says that one): the sound is started again there too
-        if (was.isNotEmpty() && runCatching { Outputs.now(Music.ctx).key }.getOrDefault(was) != was) runCatching { Outputs.onMoved?.invoke() }
+        if (was.isNotEmpty() && runCatching { Outputs.meant(Music.ctx).key }.getOrDefault(was) != was) runCatching { Outputs.onMoved?.invoke() }
         runCatching { PauseOn.look() }
         runCatching { BtLeftOff.check() }
     }
@@ -376,8 +376,10 @@ object BtRoute {
         return BtActive.bring(name)
     }
 
-    /** Whether Android sends media to Bluetooth headphones now (Android 13 on; false when it can't be told). */
+    /** Whether the music goes to Bluetooth headphones now: as the sound output says, else where Android sends media (Android 13
+     *  on; false when it can't be told). */
     private fun onHeadphones(am: AudioManager): Boolean {
+        Outputs.onHeadphones()?.let { return it }
         if (android.os.Build.VERSION.SDK_INT < 33) return false
         val media = android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_MEDIA)
             .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC).build()

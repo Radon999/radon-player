@@ -142,11 +142,13 @@ fun closeApp(activity: Any?) { (activity as? android.app.Activity)?.finishAffini
 /** Outputs coming and going (headphones, Bluetooth, USB): run changed. */
 fun watchOutputs(ctx: Ctx, changed0: () -> Unit) {
     // Ignore Bluetooth devices looks first, so the EQ that follows sees where the music really plays
+    var meant = ""   // where the music should be, last (Outputs.meant): the sound is started again there when that changes
     val changed = {
-        val was = runCatching { Music.outputNow.key }.getOrDefault("")
+        val was = meant
         runCatching { BtRoute.check() }; changed0()
         // The music is on another output now: said, so the sound is started again there (see MusicService)
-        val now = runCatching { Music.outputNow.key }.getOrDefault("")
+        val now = runCatching { Outputs.meant(ctx).key }.getOrDefault(was)
+        meant = now
         if (was.isNotEmpty() && now != was) runCatching { Outputs.onMoved?.invoke() }
     }
     // Android Auto coming and going (wired or wireless): it says so with a broadcast, and its state is asked for
@@ -169,28 +171,28 @@ fun watchOutputs(ctx: Ctx, changed0: () -> Unit) {
     // turned off, Android switching by itself) adds and removes nothing, so Android says nothing: looked at every few
     // seconds while music plays, so the output's own EQ (its default preset) comes in at once, not at the next change
     // of devices, minutes later
+    // (9.2.5) and at once when the sound output itself says it plays on another device
+    SoundPlace.moved = { runCatching { if (Outputs.now(ctx).key != Music.outputNow.key) changed() } }
     val h = android.os.Handler(android.os.Looper.getMainLooper())
     h.postDelayed(object : Runnable {
         override fun run() {
             val playing = runCatching { !Music.paused }.getOrDefault(false)
-            if (playing) runCatching { if (Outputs.now(ctx).key != Music.outputNow.key) changed() }
+            if (playing) runCatching { if (Outputs.now(ctx).key != Music.outputNow.key || Outputs.meant(ctx).key != meant) changed() }
             h.postDelayed(this, if (playing) 2500L else 15_000L)
         }
     }, 2500L)
 }
 
-private val HEADPHONE_TYPES = setOf(android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, android.media.AudioDeviceInfo.TYPE_BLE_HEADSET,
-    android.media.AudioDeviceInfo.TYPE_USB_HEADSET, android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
-    android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET, android.media.AudioDeviceInfo.TYPE_USB_DEVICE)
-
 /** The headphones the sound goes to now (Bluetooth, USB, wired) by name, else "". */
 fun headphonesName(ctx: Ctx): String {
-    val am = ctx.getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager
-    val outs = am.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS).filter { it.type in HEADPHONE_TYPES }
-    val d = outs.firstOrNull { it.type == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || it.type == android.media.AudioDeviceInfo.TYPE_BLE_HEADSET }
-        ?: outs.firstOrNull()
-    return d?.let { it.productName?.toString()?.takeIf { n -> n.isNotBlank() && n != deviceName } ?: if (
-        it.type == android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES || it.type == android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET) "Wired headphones" else "" } ?: ""
+    // (9.2.5) The ones the music is really on (the first Bluetooth device connected was taken, playing or not)
+    val o = Outputs.now(ctx)
+    return when {
+        o.key.startsWith("bt:") -> o.label
+        o.kind == "usb" -> o.key.removePrefix("usb:")
+        o.kind == "wired" -> "Wired headphones"
+        else -> ""
+    }
 }
 
 fun xmlParser(): org.xmlpull.v1.XmlPullParser = android.util.Xml.newPullParser()

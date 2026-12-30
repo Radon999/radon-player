@@ -830,11 +830,16 @@ private fun QueuePane(ui: Ui, n: Now) {
         // (9.2.4) Queue History: the songs already played, above the ones to come (the phone as the PC's remote: not sent across)
         val played = if (n.remote) emptyList() else org.omarchy.music.QueueHistory.before
         val others = if (n.remote) 0 else Music.queues.size
-        QueueHistoryScroll(list, 1 + (if (others == 0) 0 else if (org.omarchy.music.Prefs.on(QUEUES_OPEN)) others + 2 else 1) + (if (!n.remote && djQueueOn()) 1 else 0) +
+        // (9.2.5) the DJ's sets, played and to come, while its queue is on
+        val djSets by remember { androidx.compose.runtime.derivedStateOf { djSetsHere() } }
+        val djPlayed by remember { androidx.compose.runtime.derivedStateOf { djSetsPlayed() } }
+        val djAhead by remember { androidx.compose.runtime.derivedStateOf { org.omarchy.music.DjDirector.ahead() } }
+        QueueHistoryScroll(list, 1 + (if (djSets) djSetLines(djPlayed.size, djAhead) else 0) + (if (others == 0) 0 else if (org.omarchy.music.Prefs.on(QUEUES_OPEN)) others + 2 else 1) + (if (!n.remote && djQueueOn()) 1 else 0) +
             (if (Music.queueUndoLabel.isNotEmpty()) 1 else 0) + queueHistoryLines(played.size, t != null) - 1)
         androidx.compose.runtime.CompositionLocalProvider(LocalDragScroll provides dragScroll) {
         LazyColumn(Modifier.weight(1f).fillMaxWidth().dragScrollArea(dragScroll), state = list) {
             if (!n.remote) queueHistoryButton(played.size)
+            if (djSets) djSetRows(djPlayed, djAhead, WHITE, SOFT) { title, sub, tap -> QHead(title, sub, null, onTitle = tap) {} }
             // First, above the songs: there are far fewer queues than songs, and switching shouldn't need a scroll to the very
             // bottom (they had been after the last song). A dropdown: folded to its one line until you open it (kept)
             val queuesOpen = org.omarchy.music.Prefs.on(QUEUES_OPEN)

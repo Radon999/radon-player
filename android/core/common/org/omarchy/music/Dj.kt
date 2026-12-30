@@ -60,7 +60,8 @@ object Dj {
     // …and with new songs too: the kinds of new ones like them too.
     val FROM_NEW_ORDER: List<String> get() = FROM_KINDS + ORDER.filter { it !in FROM_KINDS }
     /** A kind of set's name, as the DJ screen and the queue show it ("Happy songs" for a mood's set), or null. */
-    fun kindName(k: String?): String? = if (k == null) null else if (k.startsWith("mood:")) groupName(k.removePrefix("mood:").split("+")) + " songs" else KINDS[k]
+    fun kindName(k: String?): String? = if (k == null) null else if (k.startsWith("mood:")) groupName(k.removePrefix("mood:").split("+")) + " songs"
+        else KINDS[k] ?: DjSetRules.named(k)
     @Volatile var withNew = true   // with a scope: new songs like those too
     /** Which songs a set may have, as the queue will take them (DjDirector: with new music off, only yours); all, until
      *  it's set (the tests' songs). */
@@ -99,7 +100,7 @@ object Dj {
 
     /** The DJ's sets in the queue (a song's [Track.dj] is its number) and the one whose line was shown. */
     @Serializable
-    data class Info(val kind: String, val line: String, val fact: String = "")
+    data class Info(val kind: String, val line: String, val fact: String = "", val detail: String = "")   // detail (9.2.5): which year, genre, artist, mood… ([DjSetRules])
 
     /** What the DJ plays from: kind "all" (everything), "mine" (all your songs), "folder" (path, as
      *  "Music/Album/"), "playlist" (id, one of yours) or "songs" (an album's or a service playlist's). */
@@ -119,7 +120,11 @@ object Dj {
      *  timeKey: the part of the day it was made in ([timeKey]), so a set made ahead isn't said with another time's
      *  words ([asOfNow], [stale]). */
     data class Built(val kind: String, val songs: List<Track>, val line: String, val fact: String = "", val id: Long = 0,
-                     val opener: String = "", val first: Boolean = false, val timeKey: String = "")
+                     val opener: String = "", val first: Boolean = false, val timeKey: String = "", val detail: String = "")
+
+    /** (9.2.5) What the set being made on this thread is of (a throwback's year, a genre, an artist…), for DJ History. */
+    private val setIsOf = ThreadLocal<String>()
+    private fun of(what: String) { setIsOf.set(what) }
 
     // ---- the parts that don't need the app ----
 
@@ -618,6 +623,7 @@ object Dj {
             if (songs.size < 3) continue
             val s = songs[0]
             val n = num(s.plays)
+            of("$y")
             return songs to if (s.plays > 1) say("throwback-plays",
                     "Back to $y. You played ${q(s)} $n times that year, here it is again.",
                     "This one owned your $y. ${q(s)} by ${by(s)}, $n plays that year.",
@@ -664,6 +670,7 @@ object Dj {
         if (songs.size < 3) return null
         val s = songs[0]
         val (whenText, part) = KindRules.dayPart(clock().hour)
+        of(part)
         return songs to say("hour",
             "Here's what you usually play $whenText, starting with ${q(s)}.",
             "Your usual for this time of day: ${names(songs, 3)}.",
@@ -813,7 +820,7 @@ object Dj {
             // Known, known, new, known, new, known…
             val songs = KindRules.withNewOnes(knownPick, news, SET)
             if (songs.size < 3) continue
-            remember(MOODMIX_HISTORY, mood)
+            remember(MOODMIX_HISTORY, mood); of(groupName(group))
             val intro = if (group.size > 1) groupIntro(group, songs[0]) else moodIntro(mood, songs[0])
             val tail = if (news.isNotEmpty()) " " + say("moodmix-new",
                 "There are a couple of new ones in there too.",
@@ -880,6 +887,7 @@ object Dj {
         val songs = pick(mixed.take(30), SET, used)
         if (songs.size < 3) return null
         val from = names(seeds)
+        of("near $from")
         return songs to say("fresh",
             "Something new, picked because of $from. See what you think.",
             "Music you haven't heard yet, close to $from.",
@@ -897,6 +905,7 @@ object Dj {
             val known = known(taste) + used
             val songs = Signals.djNew(null, info.top.filter { newToYou(it, known) }).take(SET)
             val who = info.name.ifEmpty { name }
+            if (songs.size >= 3) of(who)
             if (songs.size >= 3) return songs to say("deep",
                 "Deep cuts from $who, songs of theirs you haven't played yet.",
                 "You play a lot of $who. Have you heard these?",
@@ -924,6 +933,7 @@ object Dj {
         remember(GENRE_HISTORY, key, keep = GENRES_KEPT)
         val tag = names.getValue(key)
         val a = lead[tags.indexOfFirst { l -> l.take(6).any { KindRules.genreKey(it.first) == key } }.coerceAtLeast(0)]   // whose tag it is
+        of(tag)
         return songs to say("genre",
             "Some $tag, since you've been playing so much $a.",
             "You've had $a on a lot lately, so let's stay with $tag.",
@@ -942,6 +952,7 @@ object Dj {
         for (seed in seeds.take(4)) for (key in services()) {
             val got = radio(seed, key).filter { songKey(it) != songKey(seed) && newToYou(it, known) }
             val songs = pick(Signals.djNew(seed, got).take(25), SET, used)
+            if (songs.size >= 3) of("${q(seed)} by ${by(seed)}")
             if (songs.size >= 3) return songs to say("like",
                 "More like ${q(seed)} by ${by(seed)}.",
                 "If ${q(seed)} did something for you, stay for these.",
@@ -979,6 +990,7 @@ object Dj {
             if (songs.size < 3) continue   // (its songs played lately: its turn is kept for the next time)
             remember(GENRE_HISTORY, k, keep = GENRES_KEPT)
             val name = names.getValue(k).lowercase()
+            of(name)
             return songs to if (k in lots) say("genre-mine",
                 "Some $name from your collection. You've been playing a lot of it lately.",
                 "You've been deep in $name lately. Here's more of yours.",
@@ -1408,6 +1420,7 @@ object Dj {
         val (a, why) = picked[0]
         val like = why.take(2).joinToString(" and ")
         val both = if (picked.size > 1) "$a and ${picked[1].first}" else a
+        of(both)
         return songs to say("discover",
             "Someone new for you: $a. If you like $like, start here.",
             "Meet $both. You play a lot of $like, and this sits close by.",
@@ -1474,6 +1487,7 @@ object Dj {
             if (songs.size < 4) continue
             val s = songs[0]
             remember(SPOT_HISTORY, norm(a), keep = 60)
+            of(a)
             return songs to say(if (n >= 20) "spotlight" else "spotlight-few",
                 if (n >= 20) "Artist spotlight: $a. ${num(n)} plays from you, so here are the big ones and a few deeper cuts, starting with ${q(s)}."
                     else "Artist spotlight: $a. Here are a few of theirs from your collection, starting with ${q(s)}.",
@@ -1500,6 +1514,7 @@ object Dj {
             saveTags()
             val s = run[0]
             val album = s.album
+            of("$album by ${by(s)}")
             return run to say("album",
                 "Three in a row from $album by ${by(s)}, in order, the way the record runs.",
                 "Let's stay with $album for a while. Three straight from the record, starting with ${q(s)}.",
@@ -1517,6 +1532,7 @@ object Dj {
             if (songs.size < 3) continue
             val s = songs[0]
             val ago = if (ya == 1) "One year ago" else "${ordinal(ya).replaceFirstChar { it.uppercase() }} years ago"
+            of(ago)
             return songs to say("yearago",
                 "$ago this week, this is what you were listening to. Starting with ${q(s)} by ${by(s)}.",
                 "This week, ${ago.lowercase()}, you had ${q(s)} on.",
@@ -1549,6 +1565,7 @@ object Dj {
         remember(DECADE_HISTORY, decade.toString())
         val d = KindRules.decadeName(decade)
         val s = songs[0]
+        of(d)
         return songs to say("decade",
             "Everything in this set came out in $d. It starts with ${q(s)}.",
             "Heading to $d now, with ${q(s)} by ${by(s)}.",
@@ -1705,6 +1722,7 @@ object Dj {
         val songs = pick(ok(taste, counts.take(30).map { it.first }), SET, used)
         if (songs.size < 3) return null
         val s = songs[0]
+        of("the last 30 days")
         return songs to say("loopsmonth",
             "This month's obsessions: the songs you've had on repeat lately, starting with ${q(s)}.",
             "You've been looping these this month. ${names(songs, 3)}.",
@@ -1718,6 +1736,7 @@ object Dj {
         val songs = pick(ok(taste, counts.take(30).map { it.first }), SET, used)
         if (songs.size < 3) return null
         val s = songs[0]
+        of("about a year ago")
         return songs to say("loopsthen",
             "About a year ago you had these on repeat. Starting with ${q(s)} by ${by(s)}.",
             "A year back, ${q(s)} was the song you couldn't stop playing. Here it is again, with the others from then.",
@@ -1731,6 +1750,7 @@ object Dj {
         val seeds = loopTracks().filter { it.second >= 3 }.take(6).map { it.first }.shuffled()
         for (seed in seeds.take(3)) for (key in services()) {
             val songs = pick(Signals.djNew(seed, radio(seed, key).filter { songKey(it) != songKey(seed) && RepeatLoopRules.key(it) !in looped }).take(25), SET, used)
+            if (songs.size >= 3) of("${q(seed)} by ${by(seed)}")
             if (songs.size >= 3) return songs to say("likeloops",
                 "You've had ${q(seed)} on repeat so often, so here are songs close to it that you haven't worn out yet.",
                 "If ${q(seed)} is worth playing again and again, these might be too.",
@@ -1799,7 +1819,7 @@ object Dj {
         for (name in order.take(3)) {
             val j = MoodSetRules.JOURNEYS.first { it.name == name }
             journeySongs(taste, j)?.let { songs ->
-                remember(JOURNEY_HISTORY, name)
+                remember(JOURNEY_HISTORY, name); of(name)
                 val s = songs[0]
                 return songs to say("journey",
                     "A little journey now, ${j.name}. We start with ${q(s)} by ${by(s)}.",
@@ -1858,6 +1878,7 @@ object Dj {
         }
         if (songs.size < 3) return null
         val s = songs[0]
+        of(mood)
         return songs to say("samemood",
             "Same ${Moods.adjective(mood)} mood as ${q(seed)}, different artists. ${q(s)} by ${by(s)} first.",
             "Staying ${Moods.adjective(mood)}, but with artists you don't play much. Here's ${by(s)}.",
@@ -1872,6 +1893,7 @@ object Dj {
         val songs = pick(moodSongs(taste, flip).take(60), SET, used)
         if (songs.size < 3) return null
         val s = songs[0]
+        of("$flip, as it has been $usual lately")
         return songs to say("opposite",
             "Opposite day. You've been playing a lot of $usual, so here's some $flip. ${q(s)} first.",
             "Lots of ${Moods.adjective(usual)} songs from you lately. Let's flip it: ${Moods.adjective(flip)}, starting with ${q(s)}.",
@@ -1888,6 +1910,7 @@ object Dj {
         val songs = pick(pool.shuffled().take(80), SET, used).sortedBy { Moods.sound(it)?.bpm ?: 0.0 }
         if (songs.size < 3) return null
         val b = bpm.roundToInt()
+        of("about $b beats a minute")
         return songs to say("tempo",
             "Everything here sits around $b beats a minute, like ${q(seed)}. ${q(songs[0])} first.",
             "Tempo matched at about $b BPM, so each song runs into the next. Starting with ${q(songs[0])}.",
@@ -1904,7 +1927,7 @@ object Dj {
         for (theme in MoodTally.moodOrder(usable, said(ABOUT_HISTORY)).take(3)) {
             val songs = pick(byTheme.getValue(theme).shuffled(), SET, used)
             if (songs.size < 3) continue
-            remember(ABOUT_HISTORY, theme)
+            remember(ABOUT_HISTORY, theme); of(theme)
             val s = songs[0]
             return songs to say("about",
                 "Songs about $theme. ${q(s)} by ${by(s)} first.",
@@ -1924,6 +1947,7 @@ object Dj {
         val songs = pick(pool.take(60), SET, used)
         if (songs.size < 3) return null
         val s = songs[0]
+        of(mood)
         return songs to say("moodyearago",
             "A year ago this week, you were mostly in a ${Moods.adjective(mood)} mood. Here's that feeling again, starting with ${q(s)}.",
             "This week last year leaned $mood for you. Back there for a few songs, ${q(s)} first.",
@@ -2102,6 +2126,7 @@ object Dj {
                     "There are songs in $name you haven't heard yet. Here's ${q(songs[0])}.")
             }
             "throwback" -> {
+                of("not played for three weeks or more")
                 songs = fresh.filter { playsOf(taste, it) > 0 && songKey(it) !in recent && t - lastPlayed(taste, it) > 21 * 86_400L }
                     .shuffled().take(n)
                 if (songs.isNotEmpty()) line = say("from-throwback",
@@ -2111,6 +2136,7 @@ object Dj {
                     "A few from $name that are overdue, starting with ${q(songs[0])} by ${by(songs[0])}.")
             }
             "hour" -> {
+                of(KindRules.dayPart(clock().hour).second)
                 val at = taste.hour.withIndex().associate { songKey(it.value) to it.index }
                 songs = pick(fresh.filter { songKey(it) in at }.sortedBy { at[songKey(it)] }, n, emptySet())
                 if (songs.isNotEmpty()) line = say("from-hour",
@@ -2125,6 +2151,7 @@ object Dj {
                 if (count.size > 1) {   // one artist in it all: that's not a set of its own
                     var r = Random.nextInt(count.values.sum())
                     val who = count.entries.first { r -= it.value; r < 0 }.key
+                    of(who)
                     songs = fresh.filter { lead(it) == who }.shuffled().take(n)
                     if (songs.isNotEmpty()) line = say("from-artist",
                         "A few from $who, from $name.",
@@ -2190,7 +2217,7 @@ object Dj {
         val much = if (n > 0) text else VoiceCommandRules.lotOf(text)
         if (much != null) lot.set(Lot(if (n > 0) n else VoiceCommandRules.LOT, not.mapTo(HashSet()) { songKey(it) }))
         try {
-            return askAny(much ?: text)?.let { it.copy(songs = Music.localsOf(it.songs).distinctBy { t -> t.id }) }   // your own copies (each once)
+            return askAny(much ?: text)?.let { it.copy(songs = Music.localsOf(it.songs).distinctBy { t -> t.id }, detail = text.trim()) }   // your own copies (each once)
         } finally { lot.remove() }
     }
 
@@ -2361,6 +2388,7 @@ object Dj {
         val songs = mostFirst(ranked)
         if (songs.size < 3) return null
         val who = WholeArtists.lead(songs[0].artist)
+        of(who)
         return songs to say("mostplayedby",
             "Your most played $who, starting with ${q(songs[0])}.",
             "All $who, all songs you keep coming back to. ${q(songs[0])} first.",
@@ -2375,6 +2403,7 @@ object Dj {
             .sortedByDescending { playsOf(taste, it) }.let(StreamLibraryRules::once).take(n.coerceIn(1, 50))
         if (songs.isEmpty()) return null
         val who = WholeArtists.lead(songs[0].artist)
+        of("top ${songs.size}, $who")
         return songs to say("topby",
             "Your top ${songs.size} $who, all time. Number one is ${q(songs[0])}.",
             "The $who songs you've played most, ever. ${q(songs[0])} leads.",
@@ -2389,6 +2418,7 @@ object Dj {
         val songs = allowed(counts.map { it.first }).let(StreamLibraryRules::once).take(SET)
         if (songs.size < 3) return null
         val who = WholeArtists.lead(songs[0].artist)
+        of(who)
         return songs to say("loopsby",
             "The $who songs you put on repeat most. ${q(songs[0])} leads.",
             "$who, the ones you couldn't let go of. Starting with ${q(songs[0])}.",
@@ -2422,6 +2452,7 @@ object Dj {
         life.planned(id)
         try {
         for (k in tries) {
+            setIsOf.remove()
             val sc = sc0   // (the songs it plays from, as they were when the set was begun: read again at each kind, a change half-way mixed two)
             val built = if (k.startsWith("mood:")) setMoodMix(taste, sc?.second, k.removePrefix("mood:"))   // the mood's songs, known and new
             else if (sc != null && k in FROM_KINDS) fromSet(k, taste, coming)
@@ -2490,7 +2521,7 @@ object Dj {
             }
             // Every song you have yourself (a file or a download) plays from your copy, its cover and tags shown from the start
             life.move(id, SetState.SCRIPTED)
-            return Built(k, Music.localsOf(songs), line, fact, id, opener, first, timeKey())
+            return Built(k, Music.localsOf(songs), line, fact, id, opener, first, timeKey(), detail = setIsOf.get().orEmpty())
         }
         } finally { outNow.set(null); building.set(null) }
         life.move(id, SetState.DROPPED)   // no kind could make a set
