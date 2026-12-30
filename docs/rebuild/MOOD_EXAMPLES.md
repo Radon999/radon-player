@@ -435,3 +435,25 @@ complete one. Each song guessed by a scan that wasn't given its answer. One scor
 - Tried with no gain: parts of a song as a distribution, 16 other questions about the words (better only for Romantic and
   Friendship), deciding all ten together, the artist's other songs.
 - Not built: the owner decides.
+
+### Every other way that could be thought of (30 Dec 2026)
+
+The owner's goal: at least 85% on every mood, Bittersweet too (80% "wouldn't be too bad"). Same 1,203 songs, each guessed
+without its own answer. **Not reachable by guessing**, on these examples or by the look of it on many more:
+
+- Tried on top of the best recipe: four more trained listeners (YAMNet's 521 sounds and its inner numbers, VGGish, two
+  MusiCNN music taggers; on 30-second previews, 871 songs), chords and key and how often major turns to minor, the
+  meaning of the lyrics by a sentence model, the words' feeling line by line (how it moves, how mixed it is). How well
+  each mood's songs are put in order (1 = perfect, 0.5 = by chance), all ten: 0.914 before, 0.912 to 0.916 with any of
+  them. Bittersweet 0.83 to 0.85 whatever is added; 85% would need about 0.97.
+- Seven ways of learning (two kinds of boosted trees, random trees, support vectors, logistic, neighbours, a small neural
+  net), alone, voted together, and with the vote itself learnt: 66 to 77 for all ten; none past the 78 above.
+- A strong AI judging 160 songs with the words, the measurements and the owner's marks on the most alike songs in front of
+  it: 76 for all ten (Bittersweet 57), no better than the measurements alone on the same songs (79, Bittersweet 61).
+- More examples (one kind of learner): Bittersweet 48, 57, 60, 61 at 125, 250, 501, 1,002 examples; Groovy 64, 67, 67, 69.
+  Each doubling adds 1 or 2 now. Friendship is the one that still grows fast (18, 30, 51 from 250 to 1,002).
+- Bittersweet's misses are at the borders: taken for or from Sad, Happy and no feeling at all, about a third each.
+- **Asking gets there.** The scan knows which songs it is unsure of. With the owner answering the least sure ones (an
+  answer gives all of a song's moods): about a third of the songs without an example for 80% or more on every mood, just
+  under half (45%) for 85% or more. Asking 1 in 10: Bittersweet 68, Groovy 73, the others 78 to 89.
+- Not built: the owner decides.
