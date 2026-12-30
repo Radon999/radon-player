@@ -107,7 +107,8 @@ object Dj {
     data class From(val kind: String, val id: String = "", val path: String = "", val name: String = "", val songs: List<Track> = emptyList())
 
     @Serializable
-    data class State(val on: Boolean = false, val sets: Map<String, Info> = emptyMap(), val shown: String? = null, val from: From? = null)
+    data class State(val on: Boolean = false, val sets: Map<String, Info> = emptyMap(), val shown: String? = null, val from: From? = null,
+                     val said: Set<String> = emptySet())   // (9.2.4) the sets whose line was said: never said again
 
     /** What the DJ screen shows: on, what it's doing, the kind of set playing and its line, what it plays from. */
     data class Shown(val on: Boolean = false, val busy: String = "", val kind: String = "", val line: String = "",
@@ -1005,6 +1006,7 @@ object Dj {
     private fun genreSongs(genre: String, taste: Taste): List<Track> {
         val fits = mySongs().filter { genreFits(Music.genreOf(it), genre) }
         if (fits.size < 3) return emptyList()
+        if (lot.get() != null) return askedOf(fits)
         return pick(ok(taste, fits).ifEmpty { fits }.shuffled(), SET, used)
     }
 
@@ -2147,7 +2149,16 @@ object Dj {
     /** (9.2.4) Of the songs that are what you asked for: the ones not heard lately, and when hardly any are left the
      *  others too (more of an artist you've been playing: "couldn't find" was said once all of theirs had been heard). */
     private fun askedOf(hits: List<Track>): List<Track> =
-        pick(hits.shuffled(), SET, used).let { if (it.size >= 3) it else SetRules.filled(it, hits, SET) }
+        lot.get()?.let { l ->
+            // (a lot of it: all of its songs, those not heard lately first, never the one on or one you've queued)
+            val may = hits.shuffled().filter { songKey(it) !in l.not }.ifEmpty { hits }
+            SetRules.filled(pick(may, l.n, used), may, l.n)
+        } ?: pick(hits.shuffled(), SET, used).let { if (it.size >= 3) it else SetRules.filled(it, hits, SET) }
+
+    /** (9.2.4, the owner's: "play a lot of Owl City… it would queue up 10 songs from the artist, instead of just the small
+     *  set") What's being asked for on this thread when it's a lot of it: how many songs, and the ones never to pick. */
+    private class Lot(val n: Int, val not: Set<Pair<String, String>>)
+    private val lot = ThreadLocal<Lot?>()
 
     /** A set of the songs the DJ plays from that match what you asked (artist, title, album). */
     private fun askFrom(text: String): Built? {
@@ -2157,13 +2168,16 @@ object Dj {
         // A mood ("something chill"): the ones of them with that mood
         Moods.fromWords(text)?.takeIf { words.size <= 2 }?.let { mood ->
             val hits = pool.filter { mood in Moods.all(it) }
-            val songs = pick(hits.shuffled(), SET, used)   // none of the last sets' songs: others of the mood in their place
+            val songs = if (lot.get() != null) askedOf(hits) else pick(hits.shuffled(), SET, used)   // none of the last sets' songs: others of the mood in their place
             if (songs.size >= minOf(3, hits.size) && songs.isNotEmpty())
                 return Built("ask", songs, "From $name, something ${Moods.adjective(mood)}: “${songs[0].title}” by ${names(songs.take(1))} first.")
         }
         fun having(ws: List<String>) = pool.filter { t -> val all = norm("${t.title} ${t.artist} ${t.album} ${genreOf(t)}"); ws.all { it in all } }
         // (9.2.4) as said, else without "by", "from", "another"… in front
-        val hits = having(words).ifEmpty { having(DjCommandRules.askedName(words.joinToString(" ")).split(" ")) }
+        val named = DjCommandRules.askedName(words.joinToString(" "))
+        val hits = having(words).ifEmpty { having(named.split(" ")) }
+            // (a lot of an artist: theirs only, not a song that only has their name in its title or album)
+            .let { h -> if (lot.get() == null) h else h.filter { byArtist(it, text) || byArtist(it, named) }.ifEmpty { h } }
         val songs = askedOf(hits)
         if (songs.isEmpty()) return null
         return Built("ask", songs, "From $name, you asked for ${text.trim()}: “${songs[0].title}” by ${names(songs.take(1))} first.")
@@ -2171,7 +2185,14 @@ object Dj {
 
     /** (blocking) A set for what you asked: an artist, a genre, a decade or a vibe; null if nothing fits.
      *  Playing from songs you picked: the ones of them that match, else from everywhere. */
-    fun ask(text: String): Built? = askAny(text)?.let { it.copy(songs = Music.localsOf(it.songs).distinctBy { t -> t.id }) }   // your own copies (each once)
+    fun ask(text: String, n: Int = 0, not: List<Track> = emptyList()): Built? {
+        // (9.2.4) "a lot of …", asked for by voice (n), or typed or answered to the DJ (in the words)
+        val much = if (n > 0) text else VoiceCommandRules.lotOf(text)
+        if (much != null) lot.set(Lot(if (n > 0) n else VoiceCommandRules.LOT, not.mapTo(HashSet()) { songKey(it) }))
+        try {
+            return askAny(much ?: text)?.let { it.copy(songs = Music.localsOf(it.songs).distinctBy { t -> t.id }) }   // your own copies (each once)
+        } finally { lot.remove() }
+    }
 
     /** "Play the 80s": your own songs that came out then, by the year in their files (the ones read so far, and some
      *  more read now); null when fewer than four are known (then it is looked for as before: a genre, a tag, a mix).
@@ -2186,7 +2207,7 @@ object Dj {
             info?.first?.let { KindRules.decadeOf(it) } == decade
         }
         if (read > 0) runCatching { saveTags() }
-        val songs = pick(hits, SET, used)
+        val songs = if (lot.get() != null) askedOf(hits) else pick(hits, SET, used)
         if (songs.size < 4) return null
         return Built("ask", songs, "You asked for ${KindRules.decadeName(decade)}: from your own music, “${songs[0].title}” by ${names(songs.take(1))} first.")
     }
@@ -2202,7 +2223,7 @@ object Dj {
     /** A set of your songs with mood, for what you asked; null when fewer than three have it. */
     private fun askMood(mood: String, asked: String, taste: Taste): Built? {
         val have = Moods.songs(mood)
-        val songs = pick(ok(taste, have).ifEmpty { have }.shuffled(), SET, used)
+        val songs = ok(taste, have).ifEmpty { have }.let { if (lot.get() != null) askedOf(it) else pick(it.shuffled(), SET, used) }
         if (songs.size < 3) return null
         return Built("ask", songs, "You asked for $asked: here's something ${Moods.adjective(mood)} from your music, starting with “${songs[0].title}” by ${names(songs.take(1))}.")
     }
@@ -2215,7 +2236,7 @@ object Dj {
         taste.artists.forEach { named[norm(it)] = it }
         taste.mine.values.forEach { val a = WholeArtists.lead(it.artist); if (a.isNotEmpty()) named[norm(a)] = a }
         // (8.4) How you feel ("I'm stressed", "pump me up", "sad but don't want to wallow"): a journey of your songs
-        askFeeling(asked, taste)?.let { return it }
+        if (lot.get() == null) askFeeling(asked, taste)?.let { return it }   // (a lot of a mood is that mood, not a journey)
         // A mood ("something chill", "sad songs"): your own songs with that mood first (Moods), when that's all you asked
         val mood = Moods.fromWords(words)
         val justMood = mood != null && words.split(" ").count { it.isNotBlank() } <= 2
@@ -2234,6 +2255,8 @@ object Dj {
         if (who != null) {
             val info = artistTop(who)
             val theirs = taste.mine.values.filter { t -> norm(who) in splitArtists(t.artist).map { norm(it) } }
+            // (9.2.4) a lot of them: ten of yours by them (all you have, if fewer)
+            if (lot.get() != null && theirs.isNotEmpty()) askedOf(theirs).let { return Built("ask", it, "A lot of ${info?.name?.ifEmpty { null } ?: who}, coming up, starting with “${it[0].title}”.") }
             val songs = pick(pick(theirs, 2, used) + (info?.top ?: emptyList()), SET, used).let { if (it.size >= 3) it else SetRules.filled(it, theirs, SET) }
             if (songs.isNotEmpty()) return Built("ask", songs, "${info?.name?.ifEmpty { null } ?: who}, coming up: some you know, and some you might not.")
         }

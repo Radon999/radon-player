@@ -300,6 +300,27 @@ class VoiceCommandRulesTest {
         assertEquals("unknown", kind("no more"))
     }
 
+    /** (9.2.4, the owner's: "play a lot of Owl City… or play a lot more of Owl City… it would queue up 10 songs") */
+    @Test fun aLotOfAnArtist() {
+        for (s in listOf("play a lot of Owl City", "play a lot more of Owl City", "play a lot more Owl City", "Hey DJ, can you play a lot of Owl City please",
+            "play a lot of songs by Owl City", "play a lot more songs by Owl City", "play a lot of Owl City songs", "play lots of Owl City", "a lot more Owl City",
+            "a lot of Owl City", "I want to listen to a lot of Owl City", "I want to hear a lot more of Owl City", "add a lot of Owl City to the queue",
+            "play a lot of Owl City next", "play alot of Owl City", "play a whole lot of Owl City", "I'm in the mood for a lot of Owl City"))
+            assertEquals("“$s”", VoiceCommandRules.Cmd("ask", "owl city", "lot", VoiceCommandRules.LOT), p(s))
+        assertEquals(10, VoiceCommandRules.LOT)
+        // a song can be called "A Lot"
+        assertEquals(VoiceCommandRules.Cmd("ask", "21 savage", "lot_by", 10), p("play A Lot by 21 Savage"))
+        // the small set stays
+        assertEquals(0, p("play Owl City").n)
+        assertEquals("more", p("play a little more Owl City").b)
+        assertEquals(VoiceCommandRules.Cmd("ask", "sad", "lot", 10), p("play a lot of sad songs"))
+        all("favorites", "play a lot of my favorites")
+        all("radio", "play a lot more like this")
+        assertEquals("owl city", VoiceCommandRules.lotOf("a lot of Owl City"))
+        assertEquals(null, VoiceCommandRules.lotOf("Owl City"))
+        assertEquals(null, VoiceCommandRules.lotOf("more Owl City"))
+    }
+
     @Test fun theNameInWhatsAsked() {
         assertEquals("Owl City", DjCommandRules.askedName("from Owl City"))
         assertEquals("Owl City", DjCommandRules.askedName("another Owl City"))

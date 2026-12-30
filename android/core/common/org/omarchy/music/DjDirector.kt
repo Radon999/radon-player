@@ -213,7 +213,7 @@ object DjDirector {
         val n = (dj.sets.keys.mapNotNull { it.toIntOrNull() }.maxOrNull() ?: 0) + 1
         var sets = dj.sets + (n.toString() to Dj.Info(b.kind, b.line, b.fact))
         if (sets.size > 30) sets = sets - sets.keys.minBy { it.toInt() }
-        dj = dj.copy(sets = sets)
+        dj = dj.copy(sets = sets, said = dj.said.filterTo(HashSet()) { it in sets })
         val songs = localsOf(b.songs)   // your own copies (Dj.build has found them already: this is quick)
             // Only my songs: never a stream, whatever the set found (Dj.build has kept them out already, see queueable)
             .filter { queueable(it) }
@@ -484,6 +484,10 @@ object DjDirector {
     }
 
     // ---- a set begins, and a word between songs ----
+    /** (tests) How many times a set has been introduced (its line said, or shown with the voice off). */
+    var introduced = 0
+        private set
+
     /** A set begins: its line, where you see it. */
     private fun djAnnounce(t: Track?) {
         val n = t?.dj?.toString() ?: return
@@ -496,8 +500,17 @@ object DjDirector {
             djCommentAhead()
             return
         }
-        dj = dj.copy(shown = n)
+        // (9.2.4, the owner's: "once it says the line for the set one time, it doesn't repeat it… it would simply just keep
+        // playing what was in that set") back in a set after songs you asked for in the middle of it: nothing said again
+        if (n in dj.said) {
+            step("back in the DJ's set $n: its line was said already")
+            dj = dj.copy(shown = n)
+            djCommentAhead()
+            return
+        }
+        dj = dj.copy(shown = n, said = dj.said + listOfNotNull(dj.shown, n))
         Dj.announced(t.dj ?: 0)
+        introduced++
         // (the line used to pop up at the bottom of the screen as well: taken out, it is heard, and it is on the DJ's screen)
         djCommentAhead()
         // Said the way a person talks (numbers in words, no symbols, contractions): Spoken, whatever the voice
@@ -681,12 +694,13 @@ object DjDirector {
     /** (8.4.33, the owner's: hands-free) A set of kind, or of what was asked (ask), or one of the DJ's choosing (both
      *  null), as the DJ's next set: after the song that's on and any you queued, never cutting it (that's its load
      *  time too). done(the set, or null: nothing found, or the DJ off or busy). */
-    fun djSetAfter(kind: String?, ask: String?, lead: String? = null, done: (Dj.Built?) -> Unit) {
+    fun djSetAfter(kind: String?, ask: String?, lead: String? = null, n: Int = 0, done: (Dj.Built?) -> Unit) {
         if (djBusy != null || !dj.on || Remote.active) { done(null); return }
         djBusy = if (ask != null) "Looking for ${ask.trim()}…" else "Picking your next set…"
         val coming = coming()
         val avoid = current()?.dj?.let { dj.sets[it.toString()]?.kind }
-        bg({ if (ask != null) Dj.ask(ask) else Dj.build(kind = kind, avoid = if (kind == null) avoid else null, coming = coming) }) { res0, _ ->
+        val not = listOfNotNull(current()) + queue.drop(index + 1).filter { it.queued }
+        bg({ if (ask != null) Dj.ask(ask, n, not) else Dj.build(kind = kind, avoid = if (kind == null) avoid else null, coming = coming) }) { res0, _ ->
             djBusy = null
             if (!dj.on || res0 == null) { done(null); return@bg }
             val res = if (lead != null) res0.copy(line = lead + " " + res0.line) else res0
