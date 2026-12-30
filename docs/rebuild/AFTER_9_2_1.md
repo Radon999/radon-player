@@ -30,6 +30,8 @@ Read through by two helpers (lists and screens; effects and visualizers), each f
   now, so its cover was got ready under another key. `CoverStamp` (a cover's edition), `FileArtFetcher.Key`, `SongLook` (what's around the song, read in order).
 - **The whole window made again at each frame for 0.7 s a song:** the window's background colour was read while composing (Main.kt). It's read where it's painted now. The slim
   bars, the mini player's line and the timed lyrics had the same fault on a smaller scale.
+- **Measured on the check's phone** (no graphics card, so slower than a real one; skips 1.5 s, 0.4 s and 0.15 s apart, 55 in all): before, 1 cover of 55 came before the next skip and the
+  last one 7 to 10 s after stopping; with the above, 42 of 55, the last one within 0.8 s. Then small copies of twenty covers around the song (`SongLook.small`), shown until the sharp one is read.
 - **A look is put on in one go** (`C.together`): it was set to a plain look, then to the cover's, twice a song, and with Scenes the last cover's colours showed behind the new one first.
 - **Functions too long to be compiled:** drawVis, drawVis2, drawVis3, drawFx, drawFx2, 3, 4, 6, 7 and 8 are in parts. `DrawnEachFrameTest` fails if one drawn each frame reaches
   8,000 bytes again (Java's limit; Android's is 10,000 instructions).
