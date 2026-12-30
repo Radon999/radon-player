@@ -15,7 +15,7 @@ faults() { cat "$T/app.log" $(find "$RADON_DATA" -name 'problems*') 2>/dev/null 
 was=$(faults); see() { n=$(faults); [ "$n" != "$was" ] && echo "PC LOOK: a fault after: $1"; was=$n; }
 do_ "$T/music/1.flac"; see "a song"
 for p in preset-31 preset-33 preset-35 preset-38 preset-41 preset-44 preset-47 preset-52 preset-58 preset-cover preset-glass; do do_ show preset $p; see "$p"; done
-do_ "$T/music/2.flac"; see "another song"; for v in slim blocks bars; do do_ show vis $v; see "visualizer $v"; done
+do_ "$T/music/2.flac"; see "another song"; for v in slim blocks bars ring vinyl heart; do do_ show vis $v; see "visualizer $v"; done
 do_ show scenes "Poppy field, Glacier lake"; see "scenes"; do_ show scenes off; for t in albums artists settings; do do_ show $t; see "$t"; done
 import -window root "$T/end.png" 2>/dev/null; kill -0 $pid 2>/dev/null && echo "PC LOOK: still running at the end" || echo "PC LOOK: it had stopped"
 echo "--- its own log"; grep -vE "YouTube|^ *<|HTTP 403" "$T/app.log" | grep -m3 -A25 -E "Exception|Error" | cut -c1-200
