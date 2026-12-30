@@ -11,11 +11,6 @@ object MicRules {
         return playsOn.firstNotNullOfOrNull { n -> ok.firstOrNull { named(it) == n } } ?: ok.firstOrNull()
     }
 
-    /** Of the headsets connected, the one to ask Android for: only one the music could play on ([playsOn]), so a watch
-     *  that also takes calls is never asked. */
-    fun ask(connected: List<String>, playsOn: List<String>, may: (String?) -> Boolean): String? =
-        playsOn.firstOrNull { it in connected && may(it) }
-
     /** (9.1.10, the owner's: no sound in the headphones nor the truck until Bluetooth was turned off and on) A Bluetooth
      *  call link (what a headset's or car's microphone is heard over) left open with nobody on it: the car takes it for a
      *  call and mutes the music, and Android holds back the music to headphones, whatever one pauses, plays or switches.
@@ -25,6 +20,17 @@ object MicRules {
         open && mineFor !in 0..LISTEN_MOST_MS && (mode == 0 || mode == 3) && !mic && !voice
     /** The longest the app listens (ten seconds to begin, a minute to speak), and the link's opening and closing. */
     const val LISTEN_MOST_MS = 90_000L
+
+    /** (9.2.4, the owner's: "the microphone went to the car again", with it ignored) The headphones of those connected to ask
+     *  for, each with every name it goes by (its own, the one you gave it): the first of [playsOn] with no name of an
+     *  ignored device's, so a watch that also takes calls is never asked. Its place in [connected], or -1. */
+    fun askOf(connected: List<List<String>>, playsOn: List<String>, may: (String?) -> Boolean): Int =
+        playsOn.firstNotNullOfOrNull { n -> connected.indexOfFirst { names -> n in names && names.all(may) }.takeIf { it >= 0 } } ?: -1
+
+    /** Whether the call link that opened is an ignored device's ([names]: every name of the one it is open on): Android opens
+     *  it on the device it would put a call on, whatever was asked for, and a car coming into range becomes that one.
+     *  mode: the phone's; anything but 0 is a call, or an app's, and is left alone. */
+    fun wrongLink(names: List<String>, mode: Int, may: (String?) -> Boolean): Boolean = mode == 0 && names.isNotEmpty() && !names.all(may)
 
     /** The PC: of its microphones by name, the one to listen with instead of its default one; null: the default. Only while
      *  an ignored device has a microphone among them: the one of the output the music is on, else one that is no

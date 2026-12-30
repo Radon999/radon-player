@@ -405,14 +405,17 @@ object Voice {
         // (9.1.10) …and with Ignore Bluetooth devices, never through the ignored one's ([headsetMic])
         headsetMic { mic ->
           callLink = mic?.link == true
+          BtMic.guard(true)
           answerNow { t ->
+            BtMic.guard(false)
             WakeWord.hold(false)
             callLink = false
-            if (mic == null) done(t)
+            // (9.2.4) the phone's own microphone was used, but its speech recognition can open a Bluetooth one itself: the sound looked at too
+            if (mic == null) { done(t); BtMic.unstick(); BtMic.heard("after listening") }
             // (8.4.36, the owner's, in the car: "sometimes… the AI doesn't respond… or it takes a while… then finally says
             // something") the reply waited until the car was back from the call link to music: said while it was still
             // switching, it was lost, or came seconds late
-            else { mic.undo(); whenBack { musicKick { done(t) } } }
+            else { mic.undo(); whenBack { if (IgnoreBt.on) BtRoute.check(); musicKick { done(t); BtMic.heard("after listening") } } }
           }
         }
     }
@@ -437,17 +440,40 @@ object Voice {
             ready0(m?.let { Mic(it.link) { it.undo(); micSince = 0L; BtMic.unstick() } })
         }
         main.post {
+            BtMic.learn()
             micSince = android.os.SystemClock.elapsedRealtime()
             if (!Prefs.on(WakeRules.HEADSET_MIC, true)) { ready(null); return@post }
             val undo = headsetMicOn()
-            if (undo != null) { taking(); main.postDelayed({ ready(Mic(true, undo)) }, SCO_MS); return@post }
-            val other = runCatching { BtMic.other() }.getOrNull()
-            if (other == null) { if (IgnoreBt.on) SoundLog.note("listening through the phone's microphone"); ready(null); return@post }
-            taking()
-            BtMic.take(other) { open ->
-                if (open) ready(Mic(true) { BtMic.give(other) })
-                else whenBack { ready(Mic(false) {}) }
+            // By name: your headphones', whatever Android has for calls. took: a Bluetooth one was tried already
+            fun byName(took: Boolean) {
+                val other = runCatching { BtMic.other() }.getOrNull()
+                if (other == null) {
+                    if (IgnoreBt.on) SoundLog.note("listening through the phone's microphone")
+                    if (took) whenBack { ready(Mic(false) {}) } else ready(null)
+                    return
+                }
+                if (!took) taking()
+                BtMic.take(other) { open ->
+                    // (9.2.4) open on the headphones, and not on the car you ignore as well
+                    if (open && BtMic.wrong() == null) ready(Mic(true) { BtMic.give(other) })
+                    else { if (open) BtMic.give(other); whenBack { ready(Mic(false) {}) } }
+                }
             }
+            if (undo != null) {
+                taking()
+                main.postDelayed({
+                    // (9.2.4, the owner's: "the microphone went to the car again") which one really opened: Android opens the link
+                    // on the device calls go to at that moment, and a car coming back into range takes that over
+                    val car = BtMic.wrong()
+                    if (car == null) ready(Mic(true, undo)) else {
+                        SoundLog.note("the ignored device's microphone opened instead of the headphones': closed")
+                        undo(); BtMic.give(car)
+                        main.postDelayed({ byName(true) }, 1_000)
+                    }
+                }, SCO_MS)
+                return@post
+            }
+            byName(false)
         }
     }
 
@@ -464,7 +490,7 @@ object Voice {
             val call = if (android.os.Build.VERSION.SDK_INT >= 31) am.communicationDevice?.let {
                 it.type == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO || it.type == android.media.AudioDeviceInfo.TYPE_BLE_HEADSET } == true
                 else @Suppress("DEPRECATION") am.isBluetoothScoOn
-            !call && am.mode == android.media.AudioManager.MODE_NORMAL
+            !call && am.mode == android.media.AudioManager.MODE_NORMAL && !BtMic.linked()   // (9.2.4: the link itself closed too)
         }.getOrDefault(true)
         val check = object : Runnable {
             override fun run() {

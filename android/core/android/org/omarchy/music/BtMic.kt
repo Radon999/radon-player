@@ -1,6 +1,7 @@
 package org.omarchy.music
 
 import android.annotation.SuppressLint
+import android.bluetooth.BluetoothA2dp
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothHeadset
 import android.bluetooth.BluetoothManager
@@ -19,8 +20,10 @@ import android.os.Build
 object BtMic {
     private val h by lazy { android.os.Handler(android.os.Looper.getMainLooper()) }
     @Volatile private var headset: BluetoothHeadset? = null
+    @Volatile private var music: BluetoothA2dp? = null
     private var asked = false
     private const val MOST_MS = 4_000L
+    private const val LINK_MS = 5_000L
 
     private fun allowed() = Build.VERSION.SDK_INT >= 31 && Music.ctx.checkSelfPermission(BtActive.CONNECT) == android.content.pm.PackageManager.PERMISSION_GRANTED
 
@@ -33,18 +36,25 @@ object BtMic {
                 override fun onServiceConnected(profile: Int, proxy: BluetoothProfile) { headset = proxy as? BluetoothHeadset }
                 override fun onServiceDisconnected(profile: Int) { headset = null }   // (Bluetooth off: it comes back with it)
             }, BluetoothProfile.HEADSET)
+            a.getProfileProxy(Music.ctx, object : BluetoothProfile.ServiceListener {
+                override fun onServiceConnected(profile: Int, proxy: BluetoothProfile) { music = proxy as? BluetoothA2dp }
+                override fun onServiceDisconnected(profile: Int) { music = null }
+            }, BluetoothProfile.A2DP)
         }
     }
 
     private fun name(d: BluetoothDevice) = runCatching { d.name }.getOrNull()?.trim().orEmpty()
+    /** Its own name and the one you gave it on the phone: Android's lists of outputs have either. */
+    private fun names(d: BluetoothDevice) = listOfNotNull(name(d), runCatching { if (Build.VERSION.SDK_INT >= 30) d.alias else null }.getOrNull()?.trim()).filter { it.isNotEmpty() }.distinct()
 
     /** The headphones to ask for, null when there are none, or it can't be done. */
     fun other(): BluetoothDevice? {
         if (!IgnoreBt.on) return null
         if (!allowed()) { SoundLog.note("the headphones' microphone can't be asked for: Nearby devices isn't allowed"); return null }
         val all = runCatching { headset?.connectedDevices }.getOrNull().orEmpty()
-        val n = MicRules.ask(all.map(::name), BtRoute.headphones(), BtRoute::may) ?: return null
-        return all.first { name(it) == n }
+        val i = MicRules.askOf(all.map(::names), BtRoute.headphones(), BtRoute::may)
+        if (i < 0) SoundLog.note("no headphones with a microphone to ask for (for calls: ${all.joinToString { name(it) }.ifEmpty { "none" }})")
+        return all.getOrNull(i)
     }
 
     /** Their microphone opened; done(false), with everything as it was, when it isn't within a few seconds. Main thread. */
@@ -60,7 +70,7 @@ object BtMic {
             h.post(object : Runnable {
                 override fun run() {
                     if (!set) runCatching {
-                        am.availableCommunicationDevices.firstOrNull { it.type in LINKS && it.productName?.toString()?.trim() == n }?.let { set = am.setCommunicationDevice(it) }
+                        am.availableCommunicationDevices.firstOrNull { it.type in LINKS && it.productName?.toString()?.trim() in names(d) }?.let { set = am.setCommunicationDevice(it) }
                     }
                     val open = runCatching { hs.isAudioConnected(d) }.getOrDefault(false)
                     val took = android.os.SystemClock.elapsedRealtime() - from
@@ -81,6 +91,90 @@ object BtMic {
     fun give(d: BluetoothDevice) {
         if (Build.VERSION.SDK_INT >= 31) runCatching { Music.ctx.getSystemService(AudioManager::class.java)?.clearCommunicationDevice() }
         runCatching { headset?.stopVoiceRecognition(d) }
+    }
+
+    /** (9.2.4, the owner's: "the microphone went to the car again") The device you ignore whose call link is open now, null: none,
+     *  or it is a call's. The one asked for isn't always the one that opens: Android opens it on the device calls go to,
+     *  which a car coming back into range takes over, and the phone's speech recognition may open one of its own. */
+    fun wrong(): BluetoothDevice? {
+        if (!IgnoreBt.on || !allowed()) return null
+        val d = open() ?: return null
+        val mode = runCatching { Music.ctx.getSystemService(AudioManager::class.java)!!.mode }.getOrDefault(-1)
+        return d.takeIf { MicRules.wrongLink(names(d), mode, BtRoute::may) }
+    }
+    /** Whether any Bluetooth call link is open (false where it can't be told). */
+    fun linked(): Boolean = allowed() && open() != null
+
+    private var guard: Runnable? = null
+    /** While the DJ listens: an ignored device's link that opens is closed at once, and the phone's own microphone hears the rest. */
+    fun guard(on: Boolean) {
+        guard?.let { h.removeCallbacks(it) }; guard = null
+        if (!on || !IgnoreBt.on || !allowed()) return
+        var shut = 0
+        guard = object : Runnable {
+            override fun run() {
+                wrong()?.let { d ->
+                    if (shut++ < 3) { SoundLog.note("${name(d)}'s microphone opened while listening, and you ignore it: closed, the phone's own instead"); give(d) }
+                }
+                h.postDelayed(this, 400)
+            }
+        }.also { h.postDelayed(it, 400) }
+    }
+
+    // ---- (9.2.4) whether the headphones really get the music: SoundBackRules ----
+    private val told = HashSet<String>()   // those the phone has said "playing" for, in this run
+    private var looks: Runnable? = null
+    private var step = 0                   // what was tried by the looks going on
+    /** The headphones the music is meant for now, as Android's music side has them; null: none, or not a matter of Bluetooth. */
+    private fun meantFor(): BluetoothDevice? {
+        if (!allowed() || runCatching { Music.usbDirect || Music.cast != null }.getOrDefault(false)) return null
+        val out = BtRoute.routed ?: runCatching { Outputs.now(Music.ctx) }.getOrNull() ?: return null
+        if (out.kind != "bluetooth") return null
+        return runCatching { music?.connectedDevices }.getOrNull().orEmpty().firstOrNull { out.label.trim() in names(it) }
+    }
+    private fun sent(d: BluetoothDevice) = runCatching { music?.isA2dpPlaying(d) }.getOrNull() == true
+    /** While the music is known to be on (just before listening): does this phone say so? Then its "no" counts later. */
+    fun learn() { val d = meantFor() ?: return; if (Music.player?.isPlaying == true && sent(d)) told += d.address }
+
+    /** The music is on again (after listening, or your Play): a moment from now, is it sent to the headphones? If not, it is
+     *  brought back, a step at a time. */
+    fun heard(why: String) {
+        if (looks != null && step > 0) return   // (being brought back now: its own pause and play comes by here too)
+        looks?.let { h.removeCallbacks(it) }; looks = null; step = 0
+        if (!allowed()) return
+        val am = Music.ctx.getSystemService(AudioManager::class.java) ?: return
+        var missed = 0
+        looks = object : Runnable {
+            override fun run() {
+                val d = meantFor()
+                val yes = d != null && sent(d)
+                if (d != null && yes) told += d.address
+                if (yes || d == null) missed = 0 else missed++
+                val busy = am.mode != AudioManager.MODE_NORMAL || Voice.micSince > 0
+                var after = SoundBackRules.EVERY_MS
+                val go = when (SoundBackRules.next(d != null && Music.player?.isPlaying == true, d != null && d.address in told, yes, open() != null, busy, missed, step)) {
+                    SoundBackRules.Do.DONE -> { if (step > 0 && yes) SoundLog.note("the music is heard on ${name(d!!)} again"); false }
+                    SoundBackRules.Do.WAIT -> true
+                    SoundBackRules.Do.ANEW -> {
+                        SoundLog.note("$why: the music plays, but the phone isn't sending it to ${name(d!!)}: its sound started anew")
+                        step = 1; missed = 0; BtRoute.again(); true
+                    }
+                    SoundBackRules.Do.LINK -> {
+                        SoundLog.note("still nothing on ${name(d!!)}: its call link opened and closed, for Android to let the music through")
+                        step = 2; missed = 0; after = LINK_MS   // (its pause and play are over by then)
+                        if (open() == null) runCatching { headset?.startVoiceRecognition(d) }
+                        h.postDelayed({ give(d); h.postDelayed({ Voice.musicKick() }, 1_200) }, 1_200)
+                        true
+                    }
+                    SoundBackRules.Do.SAY -> {
+                        SoundLog.note("the phone won't send the music to ${name(d!!)}")
+                        Music.toast("The phone isn't sending the music to ${name(d)}: turn its Bluetooth off and on")
+                        false
+                    }
+                }
+                if (go) h.postDelayed(this, after) else { looks = null; step = 0 }
+            }
+        }.also { h.postDelayed(it, SoundBackRules.FIRST_MS) }
     }
 
     /** The wake words' own recording (its audio session; 0: not listening). */
