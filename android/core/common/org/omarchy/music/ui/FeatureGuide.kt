@@ -379,6 +379,7 @@ val CHANGELOG: String = listOf(
     "## 9.2.2: The neon ring stays on the cover, and previews show the visualizers you really have (Android, Windows and Linux)",
     "",
     "- **Lyrics cards for Facebook and Instagram:** a card with the bottom visualizer is smooth when you play the file, but Facebook shows about half as many pictures a second, so its bars looked choppy there. The Facebook and Instagram buttons now make a version for them, with as many pictures as they show and the bars' jumps spread out so they still flow. For a card you save and post yourself (and on the PC), tick **Made for Facebook and Instagram**.",
+    "- **Fixed: corners flickering in a lyrics card's video.** With the Neon frame effect, some pictures of the video had the phone's round corners instead of the card's own.",
     "- **Neon frame around the cover:** the bright line now stays right on the cover however loud the song is. Its soft glow swells out with the music and settles back, and never comes away from the line.",
     "- **Fixed: previews showed a visualizer that isn't on.** With a visualizer around the cover, the previews in Personalization drew the middle one picked before it (Vinyl, for one). They now show exactly what Now playing shows, with the bottom visualizer too, and their cover has your layout's shape.",
     "- **Visualizer tab and Visualizer widget:** Same as Now playing had the same fault. There is no cover there to go around, so with a visualizer around the cover they show your bottom one, or the Visualizer tab's own style if there is none.",

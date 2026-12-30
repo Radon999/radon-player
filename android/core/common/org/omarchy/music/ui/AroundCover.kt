@@ -72,7 +72,7 @@ object Around {
     /** How far round the cover they reach, as a share of the cover's side (each side). */
     const val REACH = 0.32f
     /** How much farther (or less far) than [REACH] they reach while one is drawn: Now playing's visualizer size. */
-    var reachScale = 1f
+    var reachScale: Float by PerThread(1f)
 }
 
 /** The cover's edge: a rounded rectangle (a circle when its corners are half its side), walked round clockwise from

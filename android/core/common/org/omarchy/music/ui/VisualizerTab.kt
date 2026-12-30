@@ -654,7 +654,7 @@ fun rememberVis(on: Boolean, failed: (String) -> Unit = {}): VisState? {
 /** Draws a style. backdrop: behind Now playing (no solid backgrounds or faint unlit parts, everything to the bottom edge). */
 /** How much farther Starfield's stars fly than its area's half diagonal: Now playing's full screen sets it so they reach
  *  every edge of the screen from the cover's middle, wherever the cover is. */
-var starReach = 1f
+var starReach: Float by PerThread(1f)
 
 fun DrawScope.drawVis(style: String, s: VisState, pal: VisPalette, fg: Color, backdrop: Boolean) {
     MyVis.style(style)?.let { drawMyVis(it, s, pal, fg, backdrop); return }
@@ -2116,7 +2116,7 @@ object MyVis {
     const val SPREAD_ALONG = 0; const val SPREAD_LOUD = 1; const val SPREAD_STRIPES = 2
     /** Which part of a Dual one to draw next: ALL (the middle one, the bottom one in the lower part), MIDDLE or BOTTOM. */
     const val PART_ALL = 0; const val PART_MIDDLE = 1; const val PART_BOTTOM = 2
-    var part = PART_ALL
+    var part: Int by PerThread(PART_ALL)
     /** Draws a Dual one's part p (Now playing: the middle over the cover, the bottom along the bottom). */
     inline fun <T> drawingPart(p: Int, block: () -> T): T { val was = part; part = p; try { return block() } finally { part = was } }
 

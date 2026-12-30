@@ -16,3 +16,6 @@ The owner's go-ahead (30 Dec 2026): release it if hands-free through the DAC wor
   page of Meta's was found, and nobody has measured it here), and leaves out half of 60. `ClipRules.SHARED_FPS`: one made for it has 30, each two of the sixty
   blended, the sound's levels spread (`Spectrum.spread`). Measured on a made-up beat: the biggest leaps 0.25 of the height, 0.27 at 60, 0.45 with half left out.
   The phone's pictures are now all the same time apart (the first stood 45 ms longer). **To confirm: how it looks on Facebook itself.**
+- **A card's corners flickering:** 21 to 28 of the 1,848 pictures of the owner's 62 s video had the phone's round corners. `fxCorners`, `fxMid`, `starReach`, `Around.reachScale`
+  and `MyVis.part` were one for the whole app, set by the screen's drawing while the video was drawn on another thread; each thread has its own now (`PerThread`).
+- **Seen, not done:** the effects that move to the beat (`FxSound`) follow what is playing while a card's video is made, not the video's own sound.

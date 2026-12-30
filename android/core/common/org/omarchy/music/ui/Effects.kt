@@ -192,10 +192,10 @@ object LookFx {
 /** Where the effects that spread out from the middle (Rings, Burst, Spiral, Warp speed, Beat rings, the Disco ball…)
  *  have their middle while they are drawn: the big cover's middle on Now playing (6.0: wherever the cover is and
  *  whatever its size), else null and the screen's middle. Set by LookEffects around its drawing. */
-internal var fxMid: Offset? = null
+internal var fxMid: Offset? by PerThread<Offset?>(null)
 /** The screen's own round corners while an effect is drawn over the whole of it (top left, top right, bottom right, bottom
  *  left, in pixels; null: square ones, as in a menu's picture): what the frames round the edge follow. Set by LookEffects. */
-internal var fxCorners: FloatArray? = null
+internal var fxCorners: FloatArray? by PerThread<FloatArray?>(null)
 /** A line [w] wide round the edge, its outer side [inset] in from it, turning with the screen's own corners. */
 internal fun DrawScope.edgeLine(color: Color, inset: Float, w: Float) {
     val E = org.omarchy.music.ScreenEdgeRules

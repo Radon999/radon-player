@@ -13,6 +13,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.omarchy.music.ui.LookEffects
+import org.omarchy.music.ui.LookFx
+import org.omarchy.music.ui.lyricsCard
+import org.omarchy.music.ui.movingCard
 import org.omarchy.music.ui.QHead
 import org.omarchy.music.ui.Themes
 
@@ -86,5 +89,26 @@ class EdgeAndHeadingTest {
             var differ = 0; for (x in 0 until plain.width) for (y in 0 until plain.height) if (plain.getRGB(x, y) != tap.getRGB(x, y)) differ++
             assertEquals("in $theme, nothing of it is cut", 0, differ)
         } } finally { Harness.ui { Prefs.setText(Themes.PREF, was) } }
+    }
+
+    /** (The owner's, 9.2.1: "look at the bottom part of the screen, specifically in the left and right corner… It is kind of bugging
+     *  out", and the top ones) A card's video is drawn while the app draws the Neon frame with the screen's round corners. */
+    @Test fun aCardsVideoKeepsItsOwnCornersWhileTheScreenIsDrawn() {
+        Harness.ctx
+        val texts = listOf(LookFx.PICK).associateWith { Prefs.text(it) }; val own = LookFx.ownOn(); val look = Music.look
+        val stop = java.util.concurrent.atomic.AtomicBoolean(false); val drawn = java.util.concurrent.atomic.AtomicInteger(0)
+        try {
+            Harness.ui { Prefs.set(LookFx.OWN, false); Prefs.setText(LookFx.PICK, "frame;notes"); Music.applyLook() }
+            val f = movingCard(null, 2.0) { l -> lyricsCard(listOf("Made-up words"), Track("test-corners", "ytm", "A made-up song", "Nobody"), null, false, l) }!!
+            // the app's screen, over and over on its own thread, as it is while a card is saved
+            val round = floatArrayOf(110f, 110f, 110f, 110f)
+            val app = Harness.ui { ImageComposeScene(400, 800, Density(1f)) { Box(Modifier.fillMaxSize().background(Color.Black)) { LookEffects(setOf("frame", "notes"), edge = round) } } }
+            val screen = Thread { var t = 0L; while (!stop.get()) { t += 16_000_000; Harness.ui { app.render(t) }; drawn.incrementAndGet() }; Harness.ui { app.close() } }.apply { isDaemon = true; start() }
+            val corners = HashSet<List<Int>>()
+            for (i in 0 until f.fps * 2) { val p = f.frame(i).toAwtImage(); corners += listOf(4 to 4, f.w - 5 to 4, 4 to f.h - 5, f.w - 5 to f.h - 5).map { (x, y) -> p.getRGB(x, y) } }
+            assertTrue("the screen was drawn meanwhile: ${drawn.get()}", drawn.get() > 20)
+            assertEquals("every picture has the same corners", 1, corners.size)
+            stop.set(true); screen.join(5000)
+        } finally { stop.set(true); Harness.ui { texts.forEach { (k, v) -> Prefs.setText(k, v) }; Prefs.set(LookFx.OWN, own); Music.chooseLook(look); Music.applyLook() } }
     }
 }

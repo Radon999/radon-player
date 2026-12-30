@@ -41,7 +41,7 @@ private val BLOSSOM = listOf(Color(0xFFF7A8CF), Color(0xFFE86FA8), Color(0xFFFFD
 /** Draws k if it is one of [SEASON_FX] (true), else nothing (false). together: every effect on with it (Wind blows the others). */
 /** A tree's branches (x, y, x1, y1, width for each) and its crown's and leaves' colours, as worked out for one room. */
 private class TreeShape(val segs: FloatArray, val crown: LongArray, val leaves: LongArray)
-private val treeShapes = HashMap<String, TreeShape>()
+private val treeShapes = java.util.concurrent.ConcurrentHashMap<String, TreeShape>()   // (a card's video is drawn beside the screen)
 
 /** The effects drawn here: any other is passed by at once, before anything is worked out for it (6.0). */
 private val FX5_KEYS: Set<String> = SEASON_FX.map { it.key }.toHashSet()
