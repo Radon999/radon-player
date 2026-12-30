@@ -1,56 +1,26 @@
-commit 8838831d18d17e346dd4218c9f20a471844e7919 · run 52659597779 · Wed Dec 30 02:44:17 UTC 2026
-PC TESTS ON WINDOWS: 85 suites, tests 329, failed 2
-THE DJ'S VOICE ON WINDOWS: POCKET VOICE: first line 2.5 s of speech in 3.8 s (with loading the voice); then 4.8 s of speech in 2.3 s (2.1x real time)
+commit 3d20f599dce4be41520001238d22f6cb6f2120bc · run 52665095369 · Wed Dec 30 03:16:48 UTC 2026
+PC TESTS ON WINDOWS: 85 suites, tests 329, failed 0
+THE DJ'S VOICE ON WINDOWS: POCKET VOICE: first line 2.1 s of speech in 1.5 s (with loading the voice); then 4.8 s of speech in 0.9 s (5.4x real time)
 WINDOWS INSTALLER: Radon Player-9.2.0.msi, 106M
 WINDOWS ICON: taken from Radon Player.exe (windows-icon.png)
 --- errors
-org.omarchy.music.PersonalTransferTest > theOtherDeviceEndsUpTheSameAndCanUndo FAILED
-    kotlin.UninitializedPropertyAccessException: lateinit property ctx has not been initialized
-        at org.omarchy.music.Music.getCtx(Music.kt:22)
-        at org.omarchy.music.PersonalSend.getBefore(PersonalSend.kt:73)
-        at org.omarchy.music.PersonalSend.take$desktop(PersonalSend.kt:47)
-        at org.omarchy.music.PersonalSend.take$desktop$default(PersonalSend.kt:44)
-        at org.omarchy.music.PersonalTransferTest.theOtherDeviceEndsUpTheSameAndCanUndo$lambda$2(PersonalTransferTest.kt:43)
---
-org.omarchy.music.PresetHoldsAllTest > theBottomVisualizerIsOnTheCardAsNowPlayingHasIt FAILED
-    java.lang.AssertionError: in its purple: [43, 79, 12]
-        at org.junit.Assert.fail(Assert.java:89)
-        at org.junit.Assert.assertTrue(Assert.java:42)
-        at org.omarchy.music.PresetHoldsAllTest.theBottomVisualizerIsOnTheCardAsNowPlayingHasIt$lambda$24(PresetHoldsAllTest.kt:79)
-        at org.omarchy.music.PresetHoldsAllTest.kept$lambda$2(PresetHoldsAllTest.kt:22)
-
---
-> Task :desktop:test FAILED
-
-FAILURE: Build failed with an exception.
-
-* What went wrong:
-Execution failed for task ':desktop:test'.
-> There were failing tests. See the report at: file:///D:/a/radon-player/radon-player/android/desktop/build/reports/tests/test/index.html
-
-* Try:
-> Run with --scan to get full insights.
-
---
-BUILD FAILED in 12m 22s
-22 actionable tasks: 22 executed
 --- the end of the log
+
+org.omarchy.music.YourMusicTest > theTabASongIsIn STARTED
+
+org.omarchy.music.YourPlaylistsTest > aSongIsInAPlaylistOnceAndSoundCloudSongsStayOut STARTED
+
+org.omarchy.music.YourPlaylistsTest > theSongsOfPlaylistsStillToDownloadAreEachOnceWithoutYourFiles STARTED
+
+org.omarchy.music.YourPlaylistsTest > aPlaylistInAFolderShowsInItsFolderOnlyAndFoldersAreDeletedTogether STARTED
+
+org.omarchy.music.YourPlaylistsTest > aDeletedPlaylistLeavesItsFoldersAndADeletedFolderKeepsItsPlaylists STARTED
+
+org.omarchy.music.YourPlaylistsTest > whatAddingSongsSays STARTED
+
 org.omarchy.music.YourPlaylistsTest > whatImportingSays STARTED
 
 org.omarchy.music.YourPlaylistsTest > aServicesPlaylistIsCopiedOnceAndImportedAgainOnlyGetsWhatsNew STARTED
-
-329 tests completed, 2 failed
-
-> Task :desktop:test FAILED
-
-FAILURE: Build failed with an exception.
-
-* What went wrong:
-Execution failed for task ':desktop:test'.
-> There were failing tests. See the report at: file:///D:/a/radon-player/radon-player/android/desktop/build/reports/tests/test/index.html
-
-* Try:
-> Run with --scan to get full insights.
 
 Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
 
@@ -58,5 +28,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 12m 22s
+BUILD SUCCESSFUL in 9m 1s
 22 actionable tasks: 22 executed
