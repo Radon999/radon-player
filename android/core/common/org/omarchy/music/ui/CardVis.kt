@@ -12,7 +12,6 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import org.omarchy.music.CoverSceneRules
-import org.omarchy.music.Looks
 import org.omarchy.music.Music
 import org.omarchy.music.Prefs
 import org.omarchy.music.SceneBookRules
@@ -35,7 +34,8 @@ class CardVis private constructor(private val style: String, private val part: I
         val high = size.height * (if (tall) 1f else if (style == "slim") (0.28f * h).coerceAtMost(1f) else (0.32f * h).coerceAtMost(1f))
         val from = size.height - high
         val canvas = drawContext.canvas
-        canvas.saveLayer(Rect(0f, from, size.width, size.height), Paint().apply { alpha = if (style == "slim") 1f else strength })
+        val whole = if (style == "slim") 1f else strength
+        canvas.saveLayer(Rect(0f, from, size.width, size.height), Paint().apply { alpha = whole })
         translate(top = from) { clipRect(0f, 0f, size.width, high) { withSize(size.width, high) {
             if (style == "slim") drawSlim(s.levels, base, strength / 0.5f)
             else MyVis.drawingPart(part) { drawVis(style, s, palette(s.phase), Color.White, backdrop = true) }
