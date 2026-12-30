@@ -1,19 +1,21 @@
-commit d6c7b2a72bde398133c97d8f1d7008c34f10f9a4 · run 52669820274 · Wed Dec 30 03:36:36 UTC 2026
-SHARED TESTS: 333 suites, 1624 tests, 0 failed
+commit d6288c393f42d505e4c3d765b69e7997992df6a8 · run 52674946279 · Wed Dec 30 04:17:20 UTC 2026
+SHARED TESTS: 334 suites, 1633 tests, 0 failed
 APP TESTS: 20 suites, 62 tests, 0 failed
-PC TESTS (the app's logic, started without a window): 85 suites, 329 tests, 0 failed
+PC TESTS (the app's logic, started without a window): 85 suites, 333 tests, 2 failed
+  FAILED org.omarchy.music.DjLastKindsTest.aRestartDoesntStartTheKindsOver
+  FAILED org.omarchy.music.DjLastKindsTest.theGenresTakeTurns
 YOUTUBE: streams: AAC 128 kbps m4a, Opus 160 kbps webm
 YOUTUBE: m4a, the whole file at once (as before): 200, 3449447 bytes
-YOUTUBE: m4a, a piece at a time: 3449447 bytes in 0.134 s
+YOUTUBE: m4a, a piece at a time: 3449447 bytes in 0.135 s
 YOUTUBE: webm, the whole file at once (as before): 200, 3433755 bytes
-YOUTUBE: webm, a piece at a time: 3433755 bytes in 0.12 s
-YOUTUBE: search “a-ha Take On Me”: songs 20 [Take on Me · a-ha · 226.0, I've Been Losing You · a-ha · 265.0, Living a Boy's Adventure Tale · a-ha · 304.0], videos 20 [Take On Me · a-ha · 244.0, A-ha - Take On Me (stage mix) | 아하 - 테이크온미 · 김살구 · 230.0, A-ha  - Take On Me (Official 1984 Music Video) · Old But Gold - Musik Nostalgie · 203.0]
+YOUTUBE: webm, a piece at a time: 3433755 bytes in 0.102 s
+YOUTUBE: search “a-ha Take On Me”: songs 20 [Take on Me · a-ha · 226.0, I've Been Losing You · a-ha · 265.0, Take on Me (Video Version) · a-ha · 225.0], videos 20 [Take On Me · a-ha · 244.0, A-ha - Take On Me (stage mix) | 아하 - 테이크온미 · 김살구 · 230.0, A-ha  - Take On Me (Official 1984 Music Video) · Old But Gold - Musik Nostalgie · 203.0]
 YOUTUBE: search “jawed Me at the zoo”: songs 20 [Me at the Zoo (Live) · Jawed Karim · 154.0, Narayan Mil Jayega · Jubin Nautiyal · 281.0, KISS ME THRU THE PHONE · FREE.99 · 68.0], videos 20 [My First video!!!!:) · Zendaya · 35.0, "Me at the Zoo"  Before YouTube Became YouTube… There Was One Video | Jawed Kari —Original Fan Song · CreatorRiff · 178.0, Me at the Zoo - Jawed Karim (The first video ever on Youtube) · Kixjo · 20.0]
-YOUTUBE: “Never Gonna Give You Up”: saved, YouTube · AAC 128 kbps, 3449447 bytes in 0.803 s
+YOUTUBE: “Never Gonna Give You Up”: saved, YouTube · AAC 128 kbps, 3449447 bytes in 0.971 s
 YOUTUBE: “Take On Me”: org.omarchy.music.YouTubeAudio$TurnedAway: YouTube is turning this connection away for now. Try again later
 YOUTUBE: “Me at the zoo”: org.omarchy.music.NoLosslessMatch: not on YouTube Music
 PC TESTS SKIPPED: 
-THE DJ'S VOICE (Pocket TTS, made for real): POCKET VOICE: first line 2.2 s of speech in 2.0 s (with loading the voice); then 4.6 s of speech in 1.8 s (2.6x real time)
+THE DJ'S VOICE (Pocket TTS, made for real): POCKET VOICE: first line 2.1 s of speech in 1.8 s (with loading the voice); then 4.7 s of speech in 1.6 s (2.9x real time)
 PC COMPILES: yes
 LINUX PACKAGE: radon-player_9.2.0_amd64.deb, 100M
 LINUX PACKAGE NEEDS: libasound2t64, libbrotli1, libbz2-1.0, libc6, libexpat1, libfontconfig1, libfreetype6, libgl1, libglvnd0, libglx0, libpng16-16t64, libx11-6, libxau6, libxcb1, libxdmcp6, libxext6, libxi6, libxrender1, libxtst6, xdg-utils, zlib1g, mpv, ffmpeg
@@ -35,20 +37,25 @@ LINUX SCREENS: the 32 new presets pictured on one sheet (linux-presets.jpg)
 LINUX LINKS: Tidal's sign-in was asked for, and the desktop's opener was handed: https://login.tidal.com/authorize
 VOICE ALONE: made (24000 Hz)
 --- errors
+org.omarchy.music.DjLastKindsTest > aRestartDoesntStartTheKindsOver FAILED
+    java.lang.AssertionError: several kinds: [mix, unplayed]
+        at org.junit.Assert.fail(Assert.java:89)
+--
+org.omarchy.music.DjLastKindsTest > theGenresTakeTurns FAILED
+    java.lang.AssertionError: not played a lot lately: You've been deep in jazz lately. Here's more of yours.
+        at org.junit.Assert.fail(Assert.java:89)
+--
+> Task :desktop:test FAILED
+
+FAILURE: Build failed with an exception.
+--
+* What went wrong:
+Execution failed for task ':desktop:test'.
+> There were failing tests. See the report at: file:///home/runner/work/radon-player/radon-player/android/desktop/build/reports/tests/test/index.html
+--
+BUILD FAILED in 11m 20s
+61 actionable tasks: 61 executed
 --- the end of the log
-org.omarchy.music.YourFoldersTest > aMovedSongIsFollowedInYourPlaylists STARTED
-
-org.omarchy.music.YourFoldersTest > aFileThatIsNotHereIsKnown STARTED
-
-org.omarchy.music.YourMusicTest > yourSongsByAlbumAndByFolderHoldEverySong STARTED
-
-org.omarchy.music.YourMusicTest > theTabASongIsIn STARTED
-
-org.omarchy.music.YourPlaylistsTest > aSongIsInAPlaylistOnceAndSoundCloudSongsStayOut STARTED
-
-org.omarchy.music.YourPlaylistsTest > theSongsOfPlaylistsStillToDownloadAreEachOnceWithoutYourFiles STARTED
-
-org.omarchy.music.YourPlaylistsTest > aPlaylistInAFolderShowsInItsFolderOnlyAndFoldersAreDeletedTogether STARTED
 
 org.omarchy.music.YourPlaylistsTest > aDeletedPlaylistLeavesItsFoldersAndADeletedFolderKeepsItsPlaylists STARTED
 
@@ -58,11 +65,24 @@ org.omarchy.music.YourPlaylistsTest > whatImportingSays STARTED
 
 org.omarchy.music.YourPlaylistsTest > aServicesPlaylistIsCopiedOnceAndImportedAgainOnlyGetsWhatsNew STARTED
 
+333 tests completed, 2 failed
+
+> Task :desktop:test FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':desktop:test'.
+> There were failing tests. See the report at: file:///home/runner/work/radon-player/radon-player/android/desktop/build/reports/tests/test/index.html
+
+* Try:
+> Run with --scan to get full insights.
+
 Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
 
 You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 9m 13s
+BUILD FAILED in 11m 20s
 61 actionable tasks: 61 executed
