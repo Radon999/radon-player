@@ -25,4 +25,5 @@ sleep 6; say "playing: $(ask place)"; now "playing"
 key pause; sleep 3; say "paused: $(ask place)"
 key play; sleep 5; say "playing again: $(ask place)"
 ask "play Ready" >/dev/null; sleep 6; say "another song: $(ask place)"
+key pause; sleep 2; say "before listening: $(ask 'quiet off')"; say "listening: $(ask 'quiet on')"; say "after: $(ask 'quiet off')"
 adb logcat -d | grep -E "AndroidRuntime|FATAL" | tail -20 | cut -c1-240 | tee -a "$O"; true
