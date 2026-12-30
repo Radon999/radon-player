@@ -65,6 +65,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import org.omarchy.music.Music
 import org.omarchy.music.Prefs
+import org.omarchy.music.Remote
 import org.omarchy.music.Spectrum
 import kotlin.math.PI
 import kotlin.math.abs

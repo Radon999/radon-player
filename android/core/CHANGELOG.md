@@ -2,8 +2,12 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
-## 9.2.2: The neon ring stays on the cover, and previews show the visualizers you really have (Android, Windows and Linux)
+## 9.2.2: Smooth skipping, effects and lists, and a neon ring that stays on the cover (Android, Windows and Linux)
 
+- **Skipping is smooth:** the cover changes the moment you skip, however fast, in playlists too. Covers kept inside song files were read again each time, and in a playlist the wrong song's cover was got ready ahead, so the last one stayed up. Effects and visualizers keep moving while you skip, and songs you only pass by aren't started.
+- **Smoother effects and visualizers:** the whole screen was drawn again at every frame for a moment after each song change. It isn't now. Many effects and visualizer styles were too long for the phone or PC to run at full speed, and they are in shorter parts now. Effects that move to the beat no longer jump between songs.
+- **Smoother lists and pages:** artist pages, Albums, EPs, Singles, Genres, Folders and Artists open right away with what they showed last, and update when ready. They were put together again in the middle of every song, when its play was counted. Typing in a page's search, a song's options menu and the scan lists are quicker too.
+- **Smoother all round:** changing one setting no longer redraws everything else, moving a slider on the PC no longer writes a file at each step, lyrics don't flash "Finding the lyrics…" between songs, and the phone gets the parts you use most ready when the app is installed.
 - **Lyrics cards for Facebook:** a card with the bottom visualizer is smooth when you play the file and on Instagram, but Facebook shows about half as many pictures a second, so its bars looked choppy there. The Facebook button now makes a version for it, with as many pictures as it shows and the bars' jumps spread out so they still flow. Everywhere else still gets the full 60. For a card you save and post on Facebook yourself (and on the PC), tick **Made for Facebook**.
 - **A card names the preset you're using:** with a preset on the Simple look, a lyrics card or song clip said "Card style - Default - Simple" under the website. It now names your preset, as **Custom - your preset's name - Preset** (a ready-made one: **Default - its name - Preset**).
 - **Fixed: corners flickering in a lyrics card's video.** With the Neon frame effect, some pictures of the video had the phone's round corners instead of the card's own.

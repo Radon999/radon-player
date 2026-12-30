@@ -431,7 +431,7 @@ object ShownPlays {
     /** A list's plays (a playlist's, a genre's, a folder's…): its songs' added up, each song once. */
     fun ofAll(songs: List<Track>): Int {
         val m = map
-        all[System.identityHashCode(songs)]?.let { if (it.songs.get() === songs && it.map === m && it.size == songs.size) { songs.firstOrNull()?.let(::of); return it.plays } }
+        all[System.identityHashCode(songs)]?.let { if (it.songs.get() === songs && it.map === m && it.size == songs.size) { songs.firstOrNull()?.let { t -> of(t) }; return it.plays } }
         val n = songs.distinctBy { org.omarchy.music.PlaysApart.playKey(it) }.sumOf { of(it) }
         if (all.size > 400) all.clear()
         all[System.identityHashCode(songs)] = Added(java.lang.ref.WeakReference(songs), songs.size, m, n)
