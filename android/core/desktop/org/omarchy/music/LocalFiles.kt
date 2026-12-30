@@ -74,6 +74,7 @@ class LocalFiles(private val ctx: Ctx) {
                 if (path in saved || FileKeys.key(path) in savedKeys || path in keep) return@forEach   // (a file is one song, however it was come by)
                 val mod = f.lastModified()
                 val old = seen[path]
+                if (old != null && old.modified != mod) CoverStamp.changed(path)   // (changed since, here or elsewhere: its cover may be another)
                 // (9.0.5: an Opus or AAC file read before the app could read their tags has no length: read again)
                 val s = if (old != null && old.modified == mod && !again && (old.duration > 0 || f.extension.lowercase() !in setOf("opus", "ogg", "aac"))) old else read(f, mod, old?.added ?: if (first) mod / 1000.0 else now())
                 keep[path] = s

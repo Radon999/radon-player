@@ -38,9 +38,18 @@ const val NOW_COVER_PX = 1200
 /** (blocking-free) A picture as a bitmap at about px across, or null. */
 suspend fun loadImage(model: Any?, px: Int): ImageBitmap? {
     model ?: return null
-    val res = Music.ctx.imageLoader.execute(((model as? ImageRequest)?.newBuilder(Music.ctx) ?: ImageRequest.Builder(Music.ctx).data(model)).allowHardware(false).size(px).build())
+    val res = Music.ctx.imageLoader.execute(((model as? ImageRequest)?.newBuilder(Music.ctx) ?: ImageRequest.Builder(Music.ctx).data(model)).allowHardware(false).size(px)
+        // (a big one is kept by whoever asked for it, SongLook: in this memory each one pushed out fifty small ones of the lists)
+        .apply { if (px >= NOW_COVER_PX) memoryCachePolicy(coil.request.CachePolicy.READ_ONLY) }.build())
     return ((res as? SuccessResult)?.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap?.asImageBitmap()
 }
+
+/** (the background) The picture handed to the screen's own memory now, not at the moment it is first shown: a big cover took the
+ *  screen a frame or two to take in as the song changed. */
+fun readyToShow(img: ImageBitmap): ImageBitmap = runCatching {
+    val b = img.asAndroidBitmap()
+    if (b.config == android.graphics.Bitmap.Config.HARDWARE) img else b.copy(android.graphics.Bitmap.Config.HARDWARE, false)?.asImageBitmap()
+}.getOrNull() ?: img
 
 /** An image's pixels (ARGB), for the cover's colour. */
 fun pixelsOf(img: ImageBitmap): Triple<IntArray, Int, Int> {

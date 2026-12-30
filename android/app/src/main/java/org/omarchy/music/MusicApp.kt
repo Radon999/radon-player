@@ -69,7 +69,7 @@ class MusicApp : Application(), ImageLoaderFactory {
     }
 
     override fun newImageLoader(): ImageLoader = ImageLoader.Builder(this)
-        .components { add(FileArtFetcher.Factory()) }
+        .components { add(org.omarchy.music.ui.FileArtFetcher.Key()); add(FileArtFetcher.Factory()) }
         .memoryCache { MemoryCache.Builder(this).maxSizePercent(0.2).build() }
         // Every cover from the web kept on the phone after its first load (512 MB, the oldest go first), whatever the
         // server says about caching: shown from there after, never downloaded again.

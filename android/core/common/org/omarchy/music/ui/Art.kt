@@ -42,6 +42,13 @@ fun artModel(t: Track, px: Int = 226): Any? {
     return t.file?.let { FileArt(it, old) }
 }
 
+/** What a cover is kept under: the picture and its edition, so one changed since is read again. */
+fun coverKey(model: Any?): Any? = when (model) {
+    is FileArt -> model to org.omarchy.music.CoverStamp.of(model.uri)
+    is File -> model to model.lastModified()
+    else -> model
+}
+
 /** Colour sums without Android's helpers (the same maths as android.graphics.Color and ColorUtils). */
 object Rgb {
     fun red(c: Int) = (c shr 16) and 0xFF
@@ -111,7 +118,22 @@ object Tint {
         return org.omarchy.music.CoverReadRules.read(px, w, h)
     }
     /** A cover's main colour and sub-colours (null: no picture). */
-    suspend fun readingOf(model: Any?): org.omarchy.music.CoverReadRules.Reading? = loadImage(model, 64)?.let { reading(it) }
+    suspend fun readingOf(model: Any?): org.omarchy.music.CoverReadRules.Reading? = seen(model)?.reading
+
+    // (9.2.2) Each cover's colours worked out once, in the background: three places asked at every song, each on the screen's own
+    // thread, and the effects stood still while they were
+    private class Seen(val reading: org.omarchy.music.CoverReadRules.Reading?)
+    private val known = object : LinkedHashMap<Any, Seen>(64, 0.75f, true) {
+        override fun removeEldestEntry(e: MutableMap.MutableEntry<Any, Seen>?) = size > 400
+    }
+    private suspend fun seen(model: Any?): Seen? {
+        model ?: return null
+        val key = coverKey(model) ?: return null
+        synchronized(known) { known[key] }?.let { return it }
+        return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            loadImage(model, 64)?.let { img -> Seen(reading(img)).also { synchronized(known) { known[key] = it } } }
+        }
+    }
 
     /** The window and the player bar in the cover's colour, dark enough for the text. */
     fun shades(rgb: Int): Pair<Color, Color> {
@@ -123,7 +145,7 @@ object Tint {
     }
 
     /** A cover's main colour (null: no picture). */
-    suspend fun rgbOf(model: Any?): Int? = loadImage(model, 64)?.let { artColor(it) }
+    suspend fun rgbOf(model: Any?): Int? = seen(model)?.let { s -> s.reading?.rgb?.let { it or (0xFF shl 24) } ?: Rgb.rgb(24, 24, 24) }
 
     suspend fun of(model: Any?): Pair<Color, Color>? = rgbOf(model)?.let { shades(it) }
 }

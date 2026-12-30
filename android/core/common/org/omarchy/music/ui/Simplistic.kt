@@ -103,9 +103,9 @@ fun DrawScope.fillWith(img: ImageBitmap, alpha: Float = 1f, above: Float = 0f, b
 @Composable
 fun SimplisticBackdrop(modifier: Modifier = Modifier.fillMaxSize(), deeper: Float = 0f, picture: Boolean = false, vivid: Boolean = !picture) {
     val t = if (Remote.active) Remote.status.track else Music.current()
-    val plain = SongLook.of(t)?.back
+    val look = SongLook.of(t); val plain = look?.back
     val strong = if (!vivid || Simplistic.on) 0f else Vibrancy.amount
-    val img = remember(plain, strong) { if (plain == null || strong <= 0f) plain else Simplistic.vivid(plain, strong) }   // (always the whole of it at the slider's level: no fade, see SongLook)
+    val img = if (plain == null || strong <= 0f) plain else look.vivid(strong)   // (always the whole of it at the slider's level: no fade, see SongLook)
     val solid = if (picture) 1f else LocalSolid.current
     val above = if (picture) 0f else LocalGlassTop.current; val below = if (picture) 0f else LocalGlassBelow.current
     Canvas(modifier.clipToBounds()) {

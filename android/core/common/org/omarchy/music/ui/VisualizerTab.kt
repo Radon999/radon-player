@@ -660,6 +660,29 @@ fun DrawScope.drawVis(style: String, s: VisState, pal: VisPalette, fg: Color, ba
     MyVis.style(style)?.let { drawMyVis(it, s, pal, fg, backdrop); return }
     if (drawVis2(style, s, pal, fg, backdrop)) return   // one of the thirty added in 4.0.14
     if (drawVis3(style, s, pal, fg, backdrop)) return   // one of the twenty-five added in 8.0
+    // (9.2.2) In parts: as one, it was longer than Android will ever compile (21,376 instructions; its limit is 10,000), so on the
+    // phone every picture of these styles was worked out the slow way
+    if (drawVisPart1(style, s, pal, fg, backdrop) || drawVisPart2(style, s, pal, fg, backdrop) || drawVisPart3(style, s, pal, fg, backdrop) || drawVisPart4(style, s, pal, fg, backdrop) || drawVisPart5(style, s, pal, fg, backdrop) ||
+        drawVisPart6(style, s, pal, fg, backdrop) || drawVisPart7(style, s, pal, fg, backdrop) || drawVisPart8(style, s, pal, fg, backdrop) || drawVisPart9(style, s, pal, fg, backdrop) || drawVisPart10(style, s, pal, fg, backdrop)) return
+    val lv = s.levels
+    val n = lv.size
+    val w = size.width
+    val h = size.height
+    val gap = w / n * 0.25f
+    val bw = w / n - gap
+    val base = if (backdrop) h else h * 0.8f
+    fun t(b: Int) = b / (n - 1f)
+    for (b in 0 until n) {   // Bars: the one it had from the start
+        val v = lv[b]
+        val bh = max(2f, v * base * 0.95f)
+        val x = b * (bw + gap)
+        val col = pal.at(t(b), v)
+        drawRect(col.copy(alpha = 0.35f + 0.65f * v), Offset(x, base - bh), Size(bw, bh))
+        if (!backdrop) drawRect(col.copy(alpha = 0.12f * (0.4f + v)), Offset(x, base + 3f), Size(bw, bh * 0.25f))
+    }
+}
+
+private fun DrawScope.drawVisPart1(style: String, s: VisState, pal: VisPalette, fg: Color, backdrop: Boolean): Boolean {
     val lv = s.levels
     val n = lv.size
     val w = size.width
@@ -769,6 +792,23 @@ fun DrawScope.drawVis(style: String, s: VisState, pal: VisPalette, fg: Color, ba
                     strokeWidth = 2f * u, cap = StrokeCap.Round)
             }
         }
+        else -> return false
+    }
+    return true
+}
+
+private fun DrawScope.drawVisPart2(style: String, s: VisState, pal: VisPalette, fg: Color, backdrop: Boolean): Boolean {
+    val lv = s.levels
+    val n = lv.size
+    val w = size.width
+    val h = size.height
+    val u = density
+    val base = if (backdrop) h else h * 0.8f
+    val c = Offset(w / 2, h / 2)
+    val half = min(w, h) / 2
+    fun t(b: Int) = b / (n - 1f)
+    fun band(lo: Int, hi: Int): Float { var sum = 0f; for (b in lo until hi) sum += lv[b]; return sum / (hi - lo) }
+    when (style) {
         "particles" -> {   // sparks thrown out from the middle on each beat of the bass
             drawCircle(pal.main.copy(alpha = 0.12f + 0.35f * s.bass), half * (0.10f + 0.12f * s.bass), c)
             drawCircle(pal.main.copy(alpha = 0.06f + 0.12f * s.bass), half * (0.22f + 0.2f * s.bass), c)
@@ -859,6 +899,23 @@ fun DrawScope.drawVis(style: String, s: VisState, pal: VisPalette, fg: Color, ba
                 }
             }
         }
+        else -> return false
+    }
+    return true
+}
+
+private fun DrawScope.drawVisPart3(style: String, s: VisState, pal: VisPalette, fg: Color, backdrop: Boolean): Boolean {
+    val lv = s.levels
+    val n = lv.size
+    val w = size.width
+    val h = size.height
+    val u = density
+    val base = if (backdrop) h else h * 0.8f
+    val c = Offset(w / 2, h / 2)
+    val half = min(w, h) / 2
+    fun t(b: Int) = b / (n - 1f)
+    fun band(lo: Int, hi: Int): Float { var sum = 0f; for (b in lo until hi) sum += lv[b]; return sum / (hi - lo) }
+    when (style) {
         "pulse" -> {   // rings sent out on the bass, around a heart that beats with it
             for (i in 0 until VisState.MAXR) {
                 val a = s.ringA[i]
@@ -947,6 +1004,21 @@ fun DrawScope.drawVis(style: String, s: VisState, pal: VisPalette, fg: Color, ba
                     Offset(c.x + cos(ang) * r, c.y + sin(ang) * r))
             }
         }
+        else -> return false
+    }
+    return true
+}
+
+private fun DrawScope.drawVisPart4(style: String, s: VisState, pal: VisPalette, fg: Color, backdrop: Boolean): Boolean {
+    val lv = s.levels
+    val n = lv.size
+    val w = size.width
+    val h = size.height
+    val u = density
+    val c = Offset(w / 2, h / 2)
+    val half = min(w, h) / 2
+    fun band(lo: Int, hi: Int): Float { var sum = 0f; for (b in lo until hi) sum += lv[b]; return sum / (hi - lo) }
+    when (style) {
         "flower" -> {   // a flower: eight outer petals from the low half of the spectrum, six inner ones from the high half
             val pts = 144
             for (layer in 0..1) {
@@ -1040,6 +1112,21 @@ fun DrawScope.drawVis(style: String, s: VisState, pal: VisPalette, fg: Color, ba
                 drawCircle(fg.copy(alpha = 0.7f), 6f * u, pivot)
             }
         }
+        else -> return false
+    }
+    return true
+}
+
+private fun DrawScope.drawVisPart5(style: String, s: VisState, pal: VisPalette, fg: Color, backdrop: Boolean): Boolean {
+    val lv = s.levels
+    val n = lv.size
+    val w = size.width
+    val h = size.height
+    val u = density
+    val c = Offset(w / 2, h / 2)
+    val half = min(w, h) / 2
+    fun band(lo: Int, hi: Int): Float { var sum = 0f; for (b in lo until hi) sum += lv[b]; return sum / (hi - lo) }
+    when (style) {
         "lissajous" -> {   // an XY scope: a figure traced by two waves, the bass, mids and highs bending it
             val lo = band(0, max(1, n / 6)); val mi = band(n / 6, n / 2); val hi = band(n / 2, n)
             val rad = half * 0.82f
@@ -1132,6 +1219,21 @@ fun DrawScope.drawVis(style: String, s: VisState, pal: VisPalette, fg: Color, ba
                 drawPath(line, col.copy(alpha = 0.45f + 0.45f * v), style = Stroke(width = 1.5f * u, join = StrokeJoin.Round))
             }
         }
+        else -> return false
+    }
+    return true
+}
+
+private fun DrawScope.drawVisPart6(style: String, s: VisState, pal: VisPalette, fg: Color, backdrop: Boolean): Boolean {
+    val lv = s.levels
+    val n = lv.size
+    val w = size.width
+    val h = size.height
+    val u = density
+    val gap = w / n * 0.25f
+    val c = Offset(w / 2, h / 2)
+    fun band(lo: Int, hi: Int): Float { var sum = 0f; for (b in lo until hi) sum += lv[b]; return sum / (hi - lo) }
+    when (style) {
         "ecg" -> {   // a heart monitor: a beat for each kick of the bass, the trace sweeping across
             val mid = if (backdrop) h * 0.6f else h * 0.5f
             val amp = if (backdrop) h * 0.5f else h * 0.38f
@@ -1232,6 +1334,23 @@ fun DrawScope.drawVis(style: String, s: VisState, pal: VisPalette, fg: Color, ba
             }
         }
         // ───── 15 more along the bottom ─────
+        else -> return false
+    }
+    return true
+}
+
+private fun DrawScope.drawVisPart7(style: String, s: VisState, pal: VisPalette, fg: Color, backdrop: Boolean): Boolean {
+    val lv = s.levels
+    val n = lv.size
+    val w = size.width
+    val h = size.height
+    val u = density
+    val gap = w / n * 0.25f
+    val bw = w / n - gap
+    val base = if (backdrop) h else h * 0.8f
+    fun t(b: Int) = b / (n - 1f)
+    fun band(lo: Int, hi: Int): Float { var sum = 0f; for (b in lo until hi) sum += lv[b]; return sum / (hi - lo) }
+    when (style) {
         "skyline" -> {   // a city at night: buildings as tall as the bands, their windows lit by the music
             val groups = 24; val per = max(1, n / groups); val gw = w / groups
             for (g in 0 until groups) {
@@ -1320,6 +1439,25 @@ fun DrawScope.drawVis(style: String, s: VisState, pal: VisPalette, fg: Color, ba
                 drawPath(p, Brush.verticalGradient(listOf(Color(0xFFFFF3B0).copy(alpha = 0.9f), pal.at(t(b), v).copy(alpha = 0.8f), Color(0xFFB81F3D).copy(alpha = 0.2f)), base - fh, base))
             }
         }
+        else -> return false
+    }
+    return true
+}
+
+private fun DrawScope.drawVisPart8(style: String, s: VisState, pal: VisPalette, fg: Color, backdrop: Boolean): Boolean {
+    val lv = s.levels
+    val n = lv.size
+    val w = size.width
+    val h = size.height
+    val u = density
+    val gap = w / n * 0.25f
+    val bw = w / n - gap
+    val base = if (backdrop) h else h * 0.8f
+    val c = Offset(w / 2, h / 2)
+    val half = min(w, h) / 2
+    fun t(b: Int) = b / (n - 1f)
+    fun band(lo: Int, hi: Int): Float { var sum = 0f; for (b in lo until hi) sum += lv[b]; return sum / (hi - lo) }
+    when (style) {
         "tides" -> {   // three tides rolling in, the music of the last moment in each
             for (k in 2 downTo 0) {
                 val row = s.row(k * 8); val path = Path(); path.moveTo(0f, base)
@@ -1413,6 +1551,22 @@ fun DrawScope.drawVis(style: String, s: VisState, pal: VisPalette, fg: Color, ba
                 drawCircle(pal.at(t(b), v).copy(alpha = v), (2f + 4f * v) * u, c + Offset(cos(a), sin(a)) * r)
             }
         }
+        else -> return false
+    }
+    return true
+}
+
+private fun DrawScope.drawVisPart9(style: String, s: VisState, pal: VisPalette, fg: Color, backdrop: Boolean): Boolean {
+    val lv = s.levels
+    val n = lv.size
+    val w = size.width
+    val h = size.height
+    val u = density
+    val c = Offset(w / 2, h / 2)
+    val half = min(w, h) / 2
+    fun t(b: Int) = b / (n - 1f)
+    fun band(lo: Int, hi: Int): Float { var sum = 0f; for (b in lo until hi) sum += lv[b]; return sum / (hi - lo) }
+    when (style) {
         "lightrays" -> {   // beams of light fanning out from the middle, long and bright where it's loud
             for (b in 0 until n) {
                 val v = lv[b]; val a = b * 2f * PI.toFloat() / n + s.phase * 0.15f
@@ -1500,6 +1654,22 @@ fun DrawScope.drawVis(style: String, s: VisState, pal: VisPalette, fg: Color, ba
                 drawCircle(pal.at(t(b), v).copy(alpha = 0.25f + 0.75f * v), (1.5f + 4f * v) * u, c + Offset(cos(a), sin(a)) * r)
             }
         }
+        else -> return false
+    }
+    return true
+}
+
+private fun DrawScope.drawVisPart10(style: String, s: VisState, pal: VisPalette, fg: Color, backdrop: Boolean): Boolean {
+    val lv = s.levels
+    val n = lv.size
+    val w = size.width
+    val h = size.height
+    val u = density
+    val c = Offset(w / 2, h / 2)
+    val half = min(w, h) / 2
+    fun t(b: Int) = b / (n - 1f)
+    fun band(lo: Int, hi: Int): Float { var sum = 0f; for (b in lo until hi) sum += lv[b]; return sum / (hi - lo) }
+    when (style) {
         "vortex" -> {   // arms swirling into the middle, longer and brighter where it's loud
             val arms = 12
             for (k in 0 until arms) {
@@ -1533,15 +1703,9 @@ fun DrawScope.drawVis(style: String, s: VisState, pal: VisPalette, fg: Color, ba
                 }
             }
         }
-        else -> for (b in 0 until n) {   // Bars: the one it had from the start
-            val v = lv[b]
-            val bh = max(2f, v * base * 0.95f)
-            val x = b * (bw + gap)
-            val col = pal.at(t(b), v)
-            drawRect(col.copy(alpha = 0.35f + 0.65f * v), Offset(x, base - bh), Size(bw, bh))
-            if (!backdrop) drawRect(col.copy(alpha = 0.12f * (0.4f + v)), Offset(x, base + 3f), Size(bw, bh * 0.25f))
-        }
+        else -> return false
     }
+    return true
 }
 
 /** A whole turn, in radians. */

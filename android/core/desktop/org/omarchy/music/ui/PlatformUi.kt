@@ -52,16 +52,20 @@ private object Images {
     // while offline gets another go without restarting the app)
     private val failed = HashSet<Pair<Any, Int>>()
 
-    fun cached(model: Any, px: Int): ImageBitmap? = synchronized(cache) { cache[model to px] }
-    fun anyCached(model: Any): ImageBitmap? = synchronized(cache) { SIZES.firstNotNullOfOrNull { cache[model to it] } }
+    /** A song's own cover is kept by its file's edition too (9.2.2, CoverStamp): one changed in the file is read again. */
+    private fun named(model: Any): Any = if (model is FileArt) model to org.omarchy.music.CoverStamp.of(model.uri) else model
+    fun cached(model: Any, px: Int): ImageBitmap? { val m = named(model); return synchronized(cache) { cache[m to px] } }
+    fun anyCached(model: Any): ImageBitmap? { val m = named(model); return synchronized(cache) { SIZES.firstNotNullOfOrNull { cache[m to it] } } }
     private val SIZES = listOf(192, 400, 600)
 
     suspend fun load(model: Any?, px: Int): ImageBitmap? {
         model ?: return null
         if (model is Sized) return load(model.model, model.px)
-        val key = model to px
+        val m = named(model); val key = m to px
         synchronized(cache) { cache[key]?.let { return it }; if (key in failed) return null }
-        val img = withContext(Dispatchers.IO) { runCatching { picture(model, px) }.getOrNull() }
+        // (a song's own cover, a bigger one of it here already: made from that, not read out of the file again)
+        val bigger = if (model !is FileArt || px <= 0) null else synchronized(cache) { SIZES.firstNotNullOfOrNull { s -> if (s > px) cache[m to s] else null } }
+        val img = withContext(Dispatchers.IO) { runCatching { bigger?.let { shrunk(it, px) } ?: picture(model, px) }.getOrNull() }
         synchronized(cache) { if (img != null) keep(key, img) else { if (failed.size > 2000) failed.clear(); failed += key } }
         return img
     }
@@ -112,13 +116,21 @@ private object Images {
         org.jetbrains.skia.Image.makeFromEncoded(b).use { img ->
             val side = maxOf(img.width, img.height)
             if (px <= 0 || side <= px * 1.2) return img.toComposeImageBitmap()
-            val k = px.toFloat() / side
-            val w = (img.width * k).toInt().coerceAtLeast(1); val h = (img.height * k).toInt().coerceAtLeast(1)
-            org.jetbrains.skia.Surface.makeRasterN32Premul(w, h).use { surface ->
-                surface.canvas.drawImageRect(img, org.jetbrains.skia.Rect.makeWH(img.width.toFloat(), img.height.toFloat()),
-                    org.jetbrains.skia.Rect.makeWH(w.toFloat(), h.toFloat()), org.jetbrains.skia.SamplingMode.MITCHELL, null, true)   // smooth, not jagged
-                return surface.makeImageSnapshot().use { it.toComposeImageBitmap() }
-            }
+            return made(img, px)
+        }
+    }
+
+    /** A kept picture made smaller. */
+    private fun shrunk(b: ImageBitmap, px: Int): ImageBitmap =
+        org.jetbrains.skia.Image.makeFromBitmap(b.asSkiaBitmap()).use { made(it, px) }
+
+    private fun made(img: org.jetbrains.skia.Image, px: Int): ImageBitmap {
+        val k = px.toFloat() / maxOf(img.width, img.height)
+        val w = (img.width * k).toInt().coerceAtLeast(1); val h = (img.height * k).toInt().coerceAtLeast(1)
+        org.jetbrains.skia.Surface.makeRasterN32Premul(w, h).use { surface ->
+            surface.canvas.drawImageRect(img, org.jetbrains.skia.Rect.makeWH(img.width.toFloat(), img.height.toFloat()),
+                org.jetbrains.skia.Rect.makeWH(w.toFloat(), h.toFloat()), org.jetbrains.skia.SamplingMode.MITCHELL, null, true)   // smooth, not jagged
+            return surface.makeImageSnapshot().use { it.toComposeImageBitmap() }
         }
     }
 }
@@ -147,6 +159,9 @@ fun AsyncImage(model: Any?, contentDescription: String?, modifier: Modifier = Mo
 const val NOW_COVER_PX = 600
 
 suspend fun loadImage(model: Any?, px: Int): ImageBitmap? = Images.load(model, px)
+
+/** (the phone hands a big cover to the screen's memory ahead of time; the PC's window takes one in within a frame) */
+fun readyToShow(img: ImageBitmap): ImageBitmap = img
 
 fun pixelsOf(img: ImageBitmap): Triple<IntArray, Int, Int> {
     val px = IntArray(img.width * img.height)

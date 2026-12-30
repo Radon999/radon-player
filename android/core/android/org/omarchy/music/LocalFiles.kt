@@ -90,6 +90,7 @@ class LocalFiles(private val ctx: Context) {
                 if (aa.isNotEmpty() || no > 0 || disc > 0) extra[uri] = SongExtra(aa, no, disc)
             }
             val old = seen[uri]
+            if (old != null && old.modified != modified) CoverStamp.changed(uri)   // (changed since, here or elsewhere: its cover may be another)
             val added = old?.added ?: if (first) modified.toDouble() else now()
             // A WAV: Android's library reads no tags from one (its name is the file's, its album the folder's, its artist
             // unknown), so a WAV you tagged went back to "Unknown artist" at the next scan. Its tags are read from the

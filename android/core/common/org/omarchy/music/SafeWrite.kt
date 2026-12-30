@@ -137,7 +137,7 @@ object SafeWrite {
                 (ctx.openOut(key) ?: error("couldn't write the file")).use { o -> copy.inputStream().use { it.copyTo(o) }; o.flush() }
                 if (sizeAt(ctx, key) == copy.length()) return
             }
-        } finally { writing = null }
+        } finally { writing = null; CoverStamp.changed(key) }
         error("the file didn't take the whole of its new copy (it is kept, and written again at the next start)")
     }
 

@@ -114,7 +114,7 @@ object TagMatch {
     private fun keepCache() = synchronized(lock) { cache?.let { writeAtomic(cacheFile, JSON.encodeToString(readSer, it)) } }
 
     /** A file the app has just changed (its tags or cover): read again next time. */
-    fun touched(uri: String) { synchronized(lock) { cache?.remove(uri); appliedArt?.remove(uri) } }
+    fun touched(uri: String) { CoverStamp.changed(uri); synchronized(lock) { cache?.remove(uri); appliedArt?.remove(uri) } }
 
     /** When a file last changed, for the ones that have a path; content:// files (the phone's downloads) are only
      *  changed by the app, which says so ([touched]). */

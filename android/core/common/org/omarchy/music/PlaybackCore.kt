@@ -321,7 +321,12 @@ object PlaybackCore {
     private var restorePending = false       // the song from last time has to come from a service: wait for the player
     var loadedFor: String? = null            // the song the player has in now (its id)
     private var lastLoaded: Track? = null
-    private var loadSeq = 0
+    @Volatile private var loadSeq = 0
+    /** (9.2.2) When a song was last put on, and whether this one came right after another (you're skipping fast). */
+    private var loadAt = 0L
+    private const val FAST_MS = 600L
+    /** The queue last looked through for a song that is in it twice. */
+    private var looked: List<Track>? = null
     private var streamRetry = -1
     private var failedInARow = 0             // songs that couldn't be had, one after another (none played between)
     private var finishing = false            // the song playing ran out on its own (not a skip)
@@ -483,9 +488,11 @@ object PlaybackCore {
         // (8.4.9, the owner's) A song already played (or twice further on) never comes round again before the rest of the
         // list: a song's file moved or swapped for another copy (a FLAC, your own file) made its entries in the queue the
         // same song, and the queue (unlike your playlists) kept both, so it played twice in one go through the list.
-        if (!djSide.on) runCatching { QueueRules.withoutRepeats(queue, index) }.getOrNull()?.let { if (it.size != queue.size) { queue = it; Music.saveState() } }
+        // (9.2.2: only when the queue is another than the one looked through last, and again a moment after a song starts)
+        if (!djSide.on && looked !== queue) runCatching { QueueRules.withoutRepeats(queue, index) }.getOrNull()?.let { if (it.size != queue.size) { queue = it; Music.saveState() } }
         // (8.4.33, the owner's: "when you are in the DJ, it never switches queues") a DJ that went off by itself is put back
         if (!djSide.on) djSide.backOnIfDropped()
+        looked = if (djSide.on) null else queue
         val other = nextQueue()
         step("next: ${QueueRules.after(index, queue.size, djSide.on, repeat, other != null)}")
         when (QueueRules.after(index, queue.size, djSide.on, repeat, other != null)) {
@@ -596,6 +603,20 @@ object PlaybackCore {
         throw BeingWritten("Skipped “${t.title}”: its file was being changed by a scan or the Tagger at that moment, so it couldn't be played.")
     }
 
+    private class Passed : RuntimeException("skipped past")
+    private var repeatsJob: kotlinx.coroutines.Job? = null
+    /** The queue looked through in the background for a song that is in it twice, once the skipping is over. */
+    private fun repeatsSoon() {
+        repeatsJob?.cancel()
+        repeatsJob = Music.scope.launch {
+            delay(1200)
+            val q = queue; val i = index
+            if (djSide.on || Remote.active) return@launch
+            val r = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { runCatching { QueueRules.withoutRepeats(q, i) }.getOrNull() } ?: return@launch
+            if (r.size != q.size && queue === q && index == i) { queue = r; looked = r; Music.saveState() }
+        }
+    }
+
     fun loadCurrent(autoplay: Boolean = true) {
         val c = current() ?: return
         step("load “${c.title.take(30)}” play=$autoplay")
@@ -611,6 +632,7 @@ object PlaybackCore {
         if (!Remote.active) Copies.heal(c)   // a download whose file was moved (a tag change): your file of it is found again
         // …and as that copy is today: its file's tags and cover, not what a list kept of it from before it was tagged,
         // moved or downloaded (such a song played from your file while Now playing showed the old names and no cover)
+        val seen = looked === queue
         val t0 = if (Remote.active) c else runCatching { PlaySorts.asNow(c) }.getOrElse { Music.localOf(c) }
             .let { n -> if (n === c) c else n.copy(queued = c.queued, dj = c.dj, plays = c.plays).let { m -> if (m == c) c else m } }
         if (t0 !== c) {
@@ -619,6 +641,7 @@ object PlaybackCore {
         }
         val t = t0.copy(queued = false)   // playing now, not waiting in your queue
         if (t0.queued) queue = queue.toMutableList().also { it[index] = t }
+        if (seen && looked !== queue) { looked = queue; repeatsSoon() }   // (this song only put as it is today: looked through again when you've stopped skipping)
         if (t.isFile && !Music.fileHere(t)) { Music.standIn(t, autoplay); return }   // the other device's song file (a backup's)
         if (autoplay) noteLeaving()
         finishing = false; goingBack = false
@@ -628,8 +651,10 @@ object PlaybackCore {
         // The song before this one is done: its lyrics can go into its file now (never into the one playing).
         lastLoaded?.let { prev -> if (prev.id != t.id) Music.lyricsIntoFile(prev) }
         lastLoaded = t
-        if (Music.lyricsToFiles && !Remote.active) Music.bg({ Lyrics.get(Music.ctx, t) })   // found while it plays, kept for later
         val seq = ++loadSeq
+        val now = System.currentTimeMillis(); val fast = autoplay && now - loadAt < FAST_MS; loadAt = now
+        // the lyrics found while it plays, kept for later (not for a song only skipped past)
+        if (Music.lyricsToFiles && !Remote.active) Music.scope.launch { delay(700); if (seq == loadSeq) Music.bg({ Lyrics.get(Music.ctx, t) }) }
         val at = resumeAt
         resumeAt = 0.0
         position = at
@@ -645,7 +670,13 @@ object PlaybackCore {
         // opened half-written: a few seconds are given for the write to end, and if it hasn't the song is passed over
         // (said plainly, and without asking: you may be driving) and plays as ever the next time.
         val file = t.file ?: Music.lib.items[t.id]?.file
-        val work: () -> Downloader.Ready = { waitForWrite(file, t); get().also { if (!onDisk && Music.dl.standIn == null) runCatching { NowArt.warm(t) } } }
+        val work: () -> Downloader.Ready = {
+            // Skipping fast: the songs only passed over aren't opened, each one's sound, cover and notification for a tenth of a second
+            if (fast) { Thread.sleep(200); if (seq != loadSeq) throw Passed() }
+            waitForWrite(file, t)
+            // (and its picture for the lock screen ready before it starts: taken out of the file as it started, the screen stood still)
+            get().also { if (seq == loadSeq && Music.dl.standIn == null) runCatching { if (onDisk) Music.nowArt(t) else NowArt.warm(t) } }
+        }
         Music.bg(work) { ready, err ->
             if (seq != loadSeq) return@bg   // you moved on while it loaded
             step(if (err != null || ready == null) "couldn't get it: ${err?.message?.take(60)}" else "got it${if (Music.player == null) " (no player yet)" else ""}")
@@ -671,7 +702,7 @@ object PlaybackCore {
             val start = { play(t, ready, autoplay, at) }
             if (Music.player == null) pendingLoad = start else start()
             if (autoplay) beginListen(t)
-            Music.savedVersion++
+            if (!onDisk && ready.onDisk) Music.savedVersion++   // (it was saved just now; for any other song nothing changed)
             prefetch()
         }
         Music.saveState()
