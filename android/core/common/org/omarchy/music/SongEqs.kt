@@ -17,8 +17,6 @@ class SongEqs(private val file: File) {
 
     fun get(t: Track, output: String): OutputEq? = items[output]?.get(id(t))
     fun has(t: Track): Boolean { val k = id(t); return items.values.any { k in it } }
-    /** The outputs t has its own EQ on (their keys). */
-    fun outputsOf(t: Track): List<String> { val k = id(t); return items.filterValues { k in it }.keys.toList() }
 
     @Synchronized
     fun set(tracks: List<Track>, output: String, e: OutputEq?) {

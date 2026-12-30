@@ -153,15 +153,12 @@ class EqProcessor : BaseAudioProcessor() {
     /** Called (from the sound's own thread) when a song has gone silent though it should be sounding: where the sound
      *  stopped. MusicService notes it and starts the song again from the same place, which brings the sound back. */
     @Volatile var onDead: ((String) -> Unit)? = null
-    /** When real sound last left the processors for the sound output (the clock's milliseconds; 0: not yet). If a song
-     *  is silent to you while this keeps moving, the music was handed to Android whole and went quiet after the app. */
-    @Volatile var outLoudAt = 0L
 
     /** The end of the chain, every buffer: the decoder is giving music, yet silence arrives here: lost on the way
      *  (peak repair, resampling). Three seconds of that and the app starts the song again in place. */
     private fun watchEnd(inPeak: Double, outPeak: Double, frames: Int) {
         val now = System.currentTimeMillis()
-        if (outPeak > 0.02) { outLoudAt = now; SoundLog.outLoudAt = now }
+        if (outPeak > 0.02) SoundLog.outLoudAt = now
         if (inPeak < 0.0005 && decoderLoudAt > 0 && now - decoderLoudAt < 1500) {
             lostFrames += frames
             if (lostFrames > 3 * rate) { lostFrames = 0; onDead?.invoke("between the decoder and the equalizer (peak repair or resampling)") }

@@ -649,12 +649,6 @@ calendar fact, and the DJ talking about a song's mood.
 | moodyearago | A year ago this week, you were mostly in a ${Moods.adjective(mood)} mood. Here's that feeling again, starting with ${q(s)}. |
 | moodyearago | This week last year leaned $mood for you. Back there for a few songs, ${q(s)} first. |
 | moodyearago | Your mood a year ago? $mood. So here's some, led by ${q(s)} by ${by(s)}. |
-| room-lift | Not feeling the slow ones? Let's lift it. |
-| room-lift | Okay, too slow for right now. Something brighter. |
-| room-lift | You're skipping the quiet ones. Let's pick it up. |
-| room-ease | A bit much right now? Let's bring it down. |
-| room-ease | Too loud for the moment? Something calmer. |
-| room-ease | You're skipping the loud ones. Let's ease off. |
 | run-question | That's your $th ${Moods.adjective(mood)} song in a row. Want something ${Moods.adjective(other)}? |
 | run-question | $n ${Moods.adjective(mood)} songs running now. Should I switch to something ${Moods.adjective(other)}? |
 | run-question | We've been ${Moods.adjective(mood)} for a while. Fancy something ${Moods.adjective(other)}? |

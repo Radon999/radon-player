@@ -462,9 +462,6 @@ object Moods {
     /** The mood you picked for the song in the Tagger, or "" (it's worked out). */
     fun picked(t: Track): String = MoodRules.canonAll(pathOf(t)?.let { p -> load(); synchronized(lock) { known[p] }?.own }.orEmpty().split(";")).joinToString(";")
 
-    /** Whether the song's moods are yours for good (no scan changes them), not only until a scan. */
-    fun forGood(t: Track): Boolean = pathOf(t)?.let { p -> load(); synchronized(lock) { known[p] }?.picked?.isNotEmpty() } == true
-
     /** (blocking) The song's sound, heard now if it hasn't been: the whole song, always (the owner's, 29 Dec 2026: never a
      *  part of it, whichever scan it is). Only the sound: no words read and nothing asked of the AI or Last.fm. Kept with
      *  the song, its moods left as they are. For the sound check. [stop]: said to stop (checked as it hears). */
