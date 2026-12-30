@@ -306,19 +306,66 @@ class VoiceCommandRulesTest {
             "play a lot of songs by Owl City", "play a lot more songs by Owl City", "play a lot of Owl City songs", "play lots of Owl City", "a lot more Owl City",
             "a lot of Owl City", "I want to listen to a lot of Owl City", "I want to hear a lot more of Owl City", "add a lot of Owl City to the queue",
             "play a lot of Owl City next", "play alot of Owl City", "play a whole lot of Owl City", "I'm in the mood for a lot of Owl City"))
-            assertEquals("“$s”", VoiceCommandRules.Cmd("ask", "owl city", "lot", VoiceCommandRules.LOT), p(s))
+            assertEquals("“$s”", VoiceCommandRules.Cmd("ask", "owl city", "lot", VoiceCommandRules.LOT), p(s).copy(title = ""))
         assertEquals(10, VoiceCommandRules.LOT)
         // a song can be called "A Lot"
-        assertEquals(VoiceCommandRules.Cmd("ask", "21 savage", "lot_by", 10), p("play A Lot by 21 Savage"))
+        assertEquals(VoiceCommandRules.Cmd("ask", "21 savage", "lot_by", 10, "a lot"), p("play A Lot by 21 Savage"))
         // the small set stays
         assertEquals(0, p("play Owl City").n)
         assertEquals("more", p("play a little more Owl City").b)
-        assertEquals(VoiceCommandRules.Cmd("ask", "sad", "lot", 10), p("play a lot of sad songs"))
+        assertEquals(VoiceCommandRules.Cmd("ask", "sad", "lot", 10, "a lot of sad songs"), p("play a lot of sad songs"))
         all("favorites", "play a lot of my favorites")
         all("radio", "play a lot more like this")
         assertEquals("owl city", VoiceCommandRules.lotOf("a lot of Owl City"))
         assertEquals(null, VoiceCommandRules.lotOf("Owl City"))
         assertEquals(null, VoiceCommandRules.lotOf("more Owl City"))
+    }
+
+    /** (9.2.5, the owner's: "play a ton of Owl City, play a bunch of Owl City… so that the command always goes through") */
+    @Test fun aLotOfAnArtistSaidInOtherWords() {
+        val many = listOf("a ton of", "a bunch of", "tons of", "loads of", "a load of", "heaps of", "a heap of", "piles of", "plenty of", "stacks of", "a slew of",
+            "a whole bunch of", "a whole ton of", "a huge bunch of", "a good amount of", "a large amount of", "a great deal of", "a good bit of", "quite a bit of", "quite a lot of",
+            "an awful lot of", "bunch of", "ton of", "whole lot of", "a boatload of", "a big dose of", "lots and lots of", "tons and tons of", "a lotta", "a whole lotta", "lotsa",
+            "a buncha", "a bunch a", "a ton uh", "a ton more", "way more", "much more", "tons more", "a bunch more", "plenty more of", "loads more songs by", "many more songs by",
+            "a ton of songs by", "a bunch of songs from", "a bunch songs by", "a bunch of music by", "quite a few songs by", "many songs by", "so many songs by", "multiple songs by",
+            "a big set of", "a marathon of")
+        val said = many.flatMap { listOf("play $it Owl City", "Hey DJ, listen, can you play me $it Owl City please", "I want to hear $it Owl City", "$it Owl City", "queue up $it Owl City next") } +
+            many.filter { !it.endsWith("by") && !it.endsWith("from") }.map { "play $it Owl City songs" } +
+            listOf("play as much Owl City as you can", "play as many Owl City songs as possible", "play as many songs by Owl City as you can", "play many Owl City songs",
+                "play an Owl City marathon", "let's do an Owl City marathon", "let's have an Owl City marathon", "binge Owl City", "fill the queue with Owl City", "fill up my queue with a bunch of Owl City",
+                "load up on Owl City", "load me up with Owl City", "go heavy on Owl City", "keep playing Owl City", "keep the Owl City coming", "keep the Owl City songs coming", "play Owl City a lot", "play Owl City a bunch",
+                "blast a bunch of Owl City", "hit me with a ton of Owl City", "gimme a bunch of Owl City", "get me a ton of Owl City", "throw on a bunch of Owl City", "I need a ton of Owl City",
+                "I'd love to hear a bunch of Owl City", "I feel like hearing a ton of Owl City", "I'm in the mood for a ton of Owl City", "how about a bunch of Owl City", "play a bunch of Owl City tonight",
+                "play a ton of Owl City for a while", "play a bunch of Owl City's music", "play a ton of Owl City's best songs", "play a ton of Owl City right now", "add a bunch of Owl City to the queue")
+        val missed = said.filter { p(it).copy(title = "") != VoiceCommandRules.Cmd("ask", "owl city", "lot", 10) }.map { "$it -> ${p(it)}" }
+        assertEquals("every one of ${said.size}", emptyList<String>(), missed)
+        // the DJ asked, typed or answering its question
+        for (x in many) assertEquals(x, "owl city", VoiceCommandRules.lotOf("$x Owl City"))
+        assertEquals(VoiceCommandRules.Cmd("ask", "owl city", "lot_by", 10, "a bunch"), p("play a bunch by Owl City"))
+    }
+
+    @Test fun aNumberOfSongsByAnArtist() {
+        fun n(s: String) = p(s).let { if (it.kind == "ask" && it.a == "owl city" && it.b == "lot") it.n else -1 }
+        assertEquals(10, n("play ten songs by Owl City")); assertEquals(20, n("queue up 20 songs by Owl City")); assertEquals(5, n("give me five more Owl City songs"))
+        assertEquals(12, n("play a dozen songs by Owl City")); assertEquals(6, n("half a dozen songs by Owl City")); assertEquals(50, n("play a hundred songs by Owl City"))
+        // a number that is part of a name
+        assertEquals("21 savage", p("play a bunch of 21 Savage").a); assertEquals("21 savage", p("play ten songs by 21 Savage").a)
+        assertEquals("title", p("play Twenty One Pilots").b)
+        // a few of them: the small set
+        for (s in listOf("play a couple of songs by Owl City", "play a few songs by Owl City", "play several songs by Owl City", "add a song by Owl City"))
+            assertTrue(s, p(s).let { it.n == 0 && "owl city" in it.a })
+        assertEquals("more", p("play a few more Owl City songs").b)
+    }
+
+    @Test fun songsWhoseNamesSoundLikeALotStayThemselves() {
+        assertEquals(VoiceCommandRules.Cmd("ask", "whole lotta love", "title"), p("play Whole Lotta Love"))
+        assertEquals(VoiceCommandRules.Cmd("play_song", "whole lotta love", "led zeppelin"), p("play Whole Lotta Love by Led Zeppelin"))
+        assertEquals(VoiceCommandRules.Cmd("play_song", "lots of love", "somebody"), p("play Lots of Love by Somebody"))
+        for ((s, t) in listOf("Thanks a Lot" to "thanks a lot", "I Like You a Lot" to "i like you a lot", "So Much for Stardust" to "so much for stardust", "All of Me" to "all of me", "Marathon" to "marathon"))
+            assertEquals(VoiceCommandRules.Cmd("ask", t, "title"), p("play $s"))
+        assertEquals("a ton of bricks", p("play A Ton of Bricks").title)   // (looked for among your songs first)
+        assertEquals("nothing but thieves", p("play Nothing But Thieves").a)
+        all("play", "keep playing", "keep playing the music"); all("next", "next song")
     }
 
     @Test fun theNameInWhatsAsked() {
