@@ -30,9 +30,9 @@ fun PresetPreview(key: String) {
                 visColor = p.visColor.ifEmpty { Vis.color() }, pw = pw, ph = ph)
             1 -> MusicPagePreview(p.look, p.theme, lay, fx, pw, ph)
             2 -> MusicPagePreview(p.look, p.theme, lay, fx, pw, ph, albums = true)
-            3 -> WrapPresetSlide(wrap, p.look, Modifier.size(pw, ph))
-            4 -> WrapPresetSlide2(wrap, p.look, Modifier.size(pw, ph), artist = true)
-            5 -> WrapPresetSlide2(wrap, p.look, Modifier.size(pw, ph), artist = false)
+            3 -> WrapPresetSlide(wrap, p.look, Modifier.size(pw, ph), fx)
+            4 -> WrapPresetSlide2(wrap, p.look, Modifier.size(pw, ph), artist = true, fx = fx)
+            5 -> WrapPresetSlide2(wrap, p.look, Modifier.size(pw, ph), artist = false, fx = fx)
             else -> PresetCard(p.card.ifEmpty { LyricsCards.picked() })
         }
     }

@@ -21,4 +21,7 @@ this go into a version and get released, when they say so; they test this too; t
 - **Wrapped style, Lyrics card style and Song clip style moved** into Presets, look, theme, layout and effects (a preset saves
   them); the section they were in is now **Lyrics cards and clips settings** (Song clip length, Lyrics cards with sound, Plays on
   cards). Stars go by the setting's name, so they stay. FEATURES.md's section names are done; the changelogs are to add.
+- **Wrapped in Your look, its pictures in the Style menu** (the owner's, 30 Dec 2026): with the Simple look they came out as in
+  Simplistic mode, without the effects; with any look, effects you had picked were missing. They show the app as it is now
+  (`WrapPages`, live), and a preset's pictures show the preset's effects. The slides of Wrapped themselves had them already.
 - Not compiled for the phone or the PC yet, and not tried on a real DAC.

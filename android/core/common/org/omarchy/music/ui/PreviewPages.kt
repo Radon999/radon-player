@@ -255,8 +255,8 @@ fun VisPages(style: String) = PreviewPager(style, listOf("Now playing", "By itse
 @Composable
 fun WrapPages(style: String) = PreviewPager(style, listOf("Top songs", "Top artist", "Your year"), PW, PH) { i ->
     when (i) {
-        0 -> WrapPresetSlide(style, Music.look, Modifier.size(PW, PH))
-        1 -> WrapPresetSlide2(style, Music.look, Modifier.size(PW, PH), artist = true)
-        else -> WrapPresetSlide2(style, Music.look, Modifier.size(PW, PH), artist = false)
+        0 -> WrapPresetSlide(style, Music.look, Modifier.size(PW, PH), live = true)
+        1 -> WrapPresetSlide2(style, Music.look, Modifier.size(PW, PH), artist = true, live = true)
+        else -> WrapPresetSlide2(style, Music.look, Modifier.size(PW, PH), artist = false, live = true)
     }
 }

@@ -1680,15 +1680,29 @@ fun WrapStylePreview(i: Int, modifier: Modifier) {
  *  for the style in use, for style with look's colours. */
 private class WrapPal(val bg: Color, val fg: Color, val muted: Color, val accent: Color, val gradients: Boolean, val tintAlpha: Float,
                       val tint: Color, val glow: Color, val shadow: Shadow?, val heavy: Boolean, val scale: Float, val round: Boolean,
-                      val bar: Float, val fx: Set<String>, val stars: Boolean, val simple: Boolean = false)
+                      val bar: Float, val fx: Set<String>, val stars: Boolean, val simple: Boolean = false, val vivid: Boolean = false)
 
-private fun wrapPal(style: String, c: Looks.LookColors, key: String = ""): WrapPal {
+/** The look a sample slide is drawn in. live: the app as it is now, its effects, stars and the cover's colours too (Your
+ *  look in Wrapped's Style menu came out as plain as Simplistic mode with the Simple look: 30 Dec 2026, the owner's). */
+@Composable
+private fun wrapLook(look: String, live: Boolean): Looks.LookColors {
+    val made = remember(look) { Looks.colors(look) }
+    return if (live) Looks.LookColors(C.bg, C.light, C.fg, C.muted, C.accent, C.gradient, C.stars, C.glow, C.fx) else made
+}
+
+/** fx: the effects a preset has, in place of the look's own (null: the look's). */
+private fun wrapPal(style: String, c: Looks.LookColors, key: String = "", fx: Set<String>? = null): WrapPal {
+    val fxHere = fx?.filter { LookFx.keyOf(it) != "stars" }?.toSet() ?: c.fx
+    val starsHere = fx?.let { LookFx.has(it, "stars") } ?: c.stars
     val my = if (style.startsWith("mywrap-") || style.startsWith("wrap-")) MyWraps.style(style) else null
     if (my != null) return WrapPal(Color(my.bg), Color(my.fg), Color(my.muted), Color(my.accent), my.gradients, my.glow,
         Color(my.slides[0]), Color(my.slides[1 % my.slides.size]), if (my.neonText) Shadow(Color(my.accent).copy(alpha = 0.85f), blurRadius = 18f) else null,
         my.heavy, my.textScale, my.roundCovers, my.bar, my.fx, my.stars)
-    if (style == org.omarchy.music.SimplisticRules.STYLE || (style == "look" && (Simplistic.on || key == Looks.SIMPLISTIC))) return WrapPal(SIMPLE_BG, Color(0xFFF5F5F7), Color(0xFFC9CBD2), Color.White,
-        false, 0f, SIMPLE_TINT, SIMPLE_TINT, null, true, 1f, false, 5f, emptySet(), false, simple = true)
+    // (the Simple look, not the mode: your effects and stars are over it, as WS has them)
+    val simpleLook = style == "look" && key == Looks.SIMPLISTIC && !Simplistic.on
+    if (style == org.omarchy.music.SimplisticRules.STYLE || (style == "look" && Simplistic.on) || simpleLook) return WrapPal(SIMPLE_BG, Color(0xFFF5F5F7), Color(0xFFC9CBD2), Color.White,
+        false, 0f, SIMPLE_TINT, SIMPLE_TINT, null, true, 1f, false, 5f,
+        if (simpleLook) fxHere else emptySet(), simpleLook && starsHere, simple = true, vivid = simpleLook)
     val look = style == "look"
     val neon = if (look) null else Looks.NEON[style]?.second
     val black = !look && (style == "neon" || style == "mono" || neon != null)
@@ -1705,14 +1719,14 @@ private fun wrapPal(style: String, c: Looks.LookColors, key: String = ""): WrapP
     val tint = if (look) c.accent else neon ?: if (style == "neon") NEON_SLIDE[0] else c.accent
     val glow = if (look) c.accent else neon ?: if (style == "neon") NEON_GLOW[0] else MAGENTA
     return WrapPal(bg, fg, muted, accent, gradients, tintAlpha, tint, glow, shadow, true, 1f, false, 5f,
-        if (look) c.fx else emptySet(), look && c.stars)
+        if (look) fxHere else emptySet(), look && starsHere)
 }
 
 /** A preset's Wrapped: one slide (your top songs) in its Wrapped style and look, as a picture to swipe to. */
 @Composable
-fun WrapPresetSlide(style: String, look: String, modifier: Modifier) {
-    val c = remember(look) { Looks.colors(look) }
-    val p = wrapPal(style, c, look)
+fun WrapPresetSlide(style: String, look: String, modifier: Modifier, fx: Set<String>? = null, live: Boolean = false) {
+    val p = wrapPal(style, wrapLook(look, live), look, fx)
+    val follow = if (style == "look" && look == Music.look) LookFx.lookColour() else p.accent   // (the effects set to the look's colour)
     fun k(v: Float) = (v * p.scale).sp
     val wt = { heavy: FontWeight, light: FontWeight -> if (p.heavy) heavy else light }
     BoxWithConstraints(modifier.clip(RoundedCornerShape(18.dp)).background(p.bg)) {
@@ -1723,9 +1737,9 @@ fun WrapPresetSlide(style: String, look: String, modifier: Modifier) {
                 start = Offset(w * 0.4f, 0f), end = Offset(w * 0.6f + h * 0.27f, h)))
             .background(Brush.radialGradient(listOf(p.glow.copy(alpha = 0.30f * g), Color.Transparent), center = Offset(w * 0.92f, h * 0.08f), radius = maxOf(w, h) * 0.38f))
             .background(Brush.radialGradient(listOf(p.tint.copy(alpha = 0.22f * g), Color.Transparent), center = Offset(0f, h), radius = maxOf(w, h) * 0.45f))) {
-            if (p.simple) SimplisticBackdrop(picture = true)
+            if (p.simple) SimplisticBackdrop(picture = true, vivid = p.vivid)
             if (p.stars) Stars()
-            if (p.fx.isNotEmpty()) LookEffects(p.fx, accent = p.accent, fg = p.fg, bg = p.bg)
+            if (p.fx.isNotEmpty()) LookEffects(p.fx, accent = p.accent, fg = p.fg, bg = p.bg, look = follow)
             Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)) {
                 Text("YOUR TOP SONGS", style = T.body.copy(color = p.fg.copy(alpha = 0.72f), fontWeight = wt(FontWeight.ExtraBold, FontWeight.SemiBold),
                     letterSpacing = 2.sp, fontSize = k(10f)))
@@ -1761,9 +1775,9 @@ fun WrapPresetSlide(style: String, look: String, modifier: Modifier) {
 /** Two more sample slides in a Wrapped style, for the previews in Personalization: your top artist (a big round
  *  cover, the plays, the hours you listen at), or your year in numbers (minutes, songs, a mood, the months as bars). */
 @Composable
-fun WrapPresetSlide2(style: String, look: String, modifier: Modifier, artist: Boolean) {
-    val c = remember(look) { Looks.colors(look) }
-    val p = wrapPal(style, c, look)
+fun WrapPresetSlide2(style: String, look: String, modifier: Modifier, artist: Boolean, fx: Set<String>? = null, live: Boolean = false) {
+    val p = wrapPal(style, wrapLook(look, live), look, fx)
+    val follow = if (style == "look" && look == Music.look) LookFx.lookColour() else p.accent   // (the effects set to the look's colour)
     fun k(v: Float) = (v * p.scale).sp
     val wt = { heavy: FontWeight, light: FontWeight -> if (p.heavy) heavy else light }
     BoxWithConstraints(modifier.clip(RoundedCornerShape(18.dp)).background(p.bg)) {
@@ -1772,9 +1786,9 @@ fun WrapPresetSlide2(style: String, look: String, modifier: Modifier, artist: Bo
         Box(Modifier.fillMaxSize()
             .background(Brush.linearGradient(0f to p.glow.copy(alpha = p.tintAlpha * g), 0.62f to p.bg.copy(alpha = 0f), start = Offset(w * 0.6f, 0f), end = Offset(w * 0.2f, h)))
             .background(Brush.radialGradient(listOf(p.tint.copy(alpha = 0.28f * g), Color.Transparent), center = Offset(w * 0.1f, h * 0.12f), radius = maxOf(w, h) * 0.4f))) {
-            if (p.simple) SimplisticBackdrop(picture = true)
+            if (p.simple) SimplisticBackdrop(picture = true, vivid = p.vivid)
             if (p.stars) Stars()
-            if (p.fx.isNotEmpty()) LookEffects(p.fx, accent = p.accent, fg = p.fg, bg = p.bg)
+            if (p.fx.isNotEmpty()) LookEffects(p.fx, accent = p.accent, fg = p.fg, bg = p.bg, look = follow)
             Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
                 horizontalAlignment = if (artist) Alignment.CenterHorizontally else Alignment.Start) {
                 Text(if (artist) "YOUR TOP ARTIST" else "YOUR YEAR", style = T.body.copy(color = p.fg.copy(alpha = 0.72f), fontWeight = wt(FontWeight.ExtraBold, FontWeight.SemiBold),

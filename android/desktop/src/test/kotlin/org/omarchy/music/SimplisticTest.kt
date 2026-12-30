@@ -110,6 +110,43 @@ class SimplisticTest {
         dir.deleteRecursively()
     }
 
+    /** (The owner's, 30 Dec 2026) Wrapped in Your look with the Simple look: the sample slides in its Style menu, and the
+     *  slides themselves, have your effects over the cover, as a lyrics card has; Simplistic (the style, or the mode) has none. */
+    @Test fun wrappedInYourLookHasYourEffects() {
+        Harness.ctx
+        val was = Music.look; val own = Prefs.on(LookFx.OWN, true); val pick = Prefs.text(LookFx.PICK); val wrapped = Music.wrappedStyle
+        val out = java.io.File(System.getProperty("user.dir"), "build").apply { mkdirs() }
+        fun shot(name: String?, content: @androidx.compose.runtime.Composable () -> Unit): java.awt.image.BufferedImage {
+            val s = ImageComposeScene(480, 600, androidx.compose.ui.unit.Density(2f), content = content)
+            return try { s.render(0); s.render(500_000_000).toComposeImageBitmap().toAwtImage().also { if (name != null) javax.imageio.ImageIO.write(it, "png", java.io.File(out, "card-yourlook-wrapped-$name.png")) } } finally { s.close() }
+        }
+        fun differ(a: java.awt.image.BufferedImage, b: java.awt.image.BufferedImage): Int = (0 until a.width step 2).sumOf { x -> (0 until a.height step 2).count { y -> a.getRGB(x, y) != b.getRGB(x, y) } }
+        val all = 240 * 300
+        Harness.ui { try {
+            Simplistic.set(false); Prefs.set(LookFx.OWN, false); Prefs.setText(LookFx.PICK, "")
+            Music.chooseLook(Looks.SIMPLISTIC); Music.coverRgb = 0xA02020; Music.applyLook(); Music.chooseWrappedStyle("look")
+            val m = Modifier.fillMaxSize()
+            fun menu(style: String, name: String? = null) = shot(name) { org.omarchy.music.ui.WrapPresetSlide(style, Music.look, m, live = true) }
+            fun menu2(name: String? = null) = shot(name) { org.omarchy.music.ui.WrapPresetSlide2("look", Music.look, m, artist = true, live = true) }
+            fun slide(name: String? = null) = shot(name) { org.omarchy.music.ui.WrapStylePreview(0, m) }
+            val bare = menu("look"); val bare2 = menu2(); val bareSlide = slide(); val bareStyle = menu(SimplisticRules.STYLE)
+            Prefs.setText(LookFx.PICK, "facets@look;notes;frame@look"); Music.applyLook()
+            assertTrue("the menu's first picture", differ(bare, menu("look", "menu")) > all / 4)
+            assertTrue("its others", differ(bare2, menu2("menu-artist")) > all / 4)
+            assertTrue("a slide of Wrapped itself", differ(bareSlide, slide("slide")) > all / 4)
+            assertTrue("the Simplistic style stays without", differ(bareStyle, menu(SimplisticRules.STYLE)) == 0)
+            // a preset's sample slides: the preset's effects, whatever is on now
+            Prefs.setText(LookFx.PICK, ""); Music.applyLook()
+            assertTrue("a preset's own effects", differ(bare, shot("preset") { org.omarchy.music.ui.WrapPresetSlide("look", Looks.SIMPLISTIC, m, fx = setOf("facets", "notes")) }) > all / 4)
+            // another look with effects of your own picked: they were left out of its picture too
+            Music.chooseLook("apple-dark"); val dark = menu("look")
+            Prefs.setText(LookFx.PICK, "facets;notes"); Music.applyLook()
+            assertTrue("any other look with effects picked", differ(dark, menu("look", "menu-dark")) > all / 4)
+            Music.chooseLook(Looks.SIMPLISTIC); Simplistic.set(true)
+            assertTrue("in Simplistic mode: none", differ(menu("look"), menu(SimplisticRules.STYLE)) == 0)
+        } finally { Simplistic.set(false); Prefs.setText(LookFx.PICK, pick); Prefs.set(LookFx.OWN, own); Music.coverRgb = null; Music.chooseWrappedStyle(wrapped); Music.chooseLook(was) } }
+    }
+
     @Test fun anEffectsColourIsDefaultTheLooksOrItsOwn() {
         val fx = setOf("rain", "notes@ff112233", "frame")
         assertEquals(setOf("rain", "notes@ff112233", "frame@look"), LookFx.withLook(fx, "frame"))
