@@ -223,6 +223,12 @@ object HomeWidgets {
      *  every few minutes drew them all, all day); they're drawn as they should be the moment it comes on. */
     private val lit = kotlinx.coroutines.flow.MutableStateFlow(true)
     private suspend fun whenLit() { lit.first { it } }
+    /** (9.2.2) With the app itself on the screen the home screen isn't seen: its widgets, two pictures each, were drawn again at every
+     *  skip on the thread that draws the app. They wait until you leave it, or a few seconds after the last skip (Android's word for
+     *  "the app is in front" isn't to be counted on, and two apps can share a screen). */
+    private suspend fun whenSeen(ctx: Context) {
+        if (AppVisible.on && appInFront(ctx)) kotlinx.coroutines.withTimeoutOrNull(5000) { AppVisible.flow.first { !it } }
+    }
     private var jobs = emptyList<Job>()
     private var screenWatch: BroadcastReceiver? = null
 
@@ -256,8 +262,9 @@ object HomeWidgets {
             // moved or the queue shuffled changes neither its length nor the place playing)
             Music.scope.launch {
                 snapshotFlow { listOf(Music.shownTrack()?.id, Music.paused, Music.repeat, Music.index, Music.queue,
-                    if (Remote.active) listOf(Remote.status.paused, Remote.status.index, Remote.status.queue, Remote.status.repeat) else null) }.collect {
+                    if (Remote.active) listOf(Remote.status.paused, Remote.status.index, Remote.status.queue, Remote.status.repeat) else null) }.collectLatest {
                     delay(150)
+                    whenSeen(svc)
                     whenLit()
                     runCatching { PlayerWidget.update(svc) }
                 }
@@ -266,6 +273,7 @@ object HomeWidgets {
                 snapshotFlow { listOf(Music.shownTrack()?.id, Music.paused, Music.repeat, Music.dj.on, Music.djBusy, Music.djNew, Music.lyricsMode,
                     if (Remote.active) Remote.status.paused else null) }.collectLatest {
                     delay(150)
+                    whenSeen(svc)
                     whenLit()
                     runCatching { updateAll(svc, player = false) }
                 }

@@ -46,7 +46,8 @@ object NowArt {
         val bytes = runCatching { embeddedPicture(ctx, file) }.getOrNull() ?: FolderCover.bytes(file)
         val out = bytes?.let { b -> runCatching {
             val dir = File(ctx.cacheDir, "now-art").apply { mkdirs() }
-            File(dir, cacheName(file)).apply { writeBytes(b) }.path
+            // (9.2.2) a big one made smaller: Android opened a 3,000-pixel cover whole, 36 MB, for a notification at every song
+            File(dir, cacheName(file)).apply { writeBytes(if (b.size > 300_000) smallJpeg(b, 1080) ?: b else b) }.path
         }.getOrNull() }
         fileArts[file] = out ?: ""
         return out

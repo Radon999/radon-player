@@ -1,0 +1,16 @@
+# (9.2.2) What Android gets ready to run at full speed ahead of time, instead of learning it again after each update:
+# everything drawn, and what works a song change out.
+HSPLorg/omarchy/music/ui/**->**(**)**
+HSPLorg/omarchy/music/PlaybackCore;->**(**)**
+HSPLorg/omarchy/music/Prefs;->**(**)**
+HSPLorg/omarchy/music/QueueRules;->**(**)**
+HSPLorg/omarchy/music/NowArt;->**(**)**
+HSPLorg/omarchy/music/PlaySorts;->**(**)**
+HSPLorg/omarchy/music/YourCopies;->**(**)**
+HSPLorg/omarchy/music/Spectrum**->**(**)**
+HSPLorg/omarchy/music/VibrancyRules;->**(**)**
+HSPLorg/omarchy/music/SimplisticRules;->**(**)**
+HSPLorg/omarchy/music/CoverReadRules**->**(**)**
+HSPLorg/omarchy/music/LevelLift**->**(**)**
+HSPLorg/omarchy/music/MainActivity;->**(**)**
+HSPLcoil/**->**(**)**
