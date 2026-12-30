@@ -17,19 +17,19 @@ LINUX SCREENS: the 32 new presets pictured on one sheet (linux-presets.jpg)
 LINUX KEPT SCENE: keep Poppy field Red D8201C
 LINUX SCENES: 11 sheets of the new scenes pictured (linux-scenes-N.jpg)
 LINUX FILM: the window 2097159: Window 2097159   Position: 0,0 (screen: 0)   Geometry: 1280x800 
-LINUX FILM: Now playing with the Blocks visualizer filmed for 12 s (linux-vis.mp4, 352 KB)
+LINUX FILM: Now playing with the Blocks visualizer filmed for 12 s (linux-vis.mp4, 84 KB)
 LINUX NOW PLAYING SIZE: Now playing at 100%, 70%, and with the cover at 60% and the visualizer at 150% (linux-nowsize.jpg)
 LINUX SIMPLISTIC: the main screens in Simplistic mode (linux-simplistic.jpg)
 LINUX SIMPLISTIC LOOK: the main screens in the Simplistic look, with effects (linux-simplistic-look.jpg)
 LINUX LINKS: Tidal's sign-in was asked for, and the desktop's opener was handed: https://login.tidal.com/authorize
 --- what the app wrote as it started
-    <meta name="viewport" content
-radon-player: pictures: genius: org.omarchy.music.HttpError: HTTP 403 from https://genius.com/api/search/artist: <!DOCTYPE html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content
+radon-player: YouTube: org.schabi.newpipe.extractor.exceptions.SignInConfirmNotBotException: YouTube probably temporarily blocked anonymous watch access with this IP , got error LOGIN_REQUIRED: "Sign in to confirm that you're not a bot"
+radon-player: YouTube: org.schabi.newpipe.extractor.exceptions.SignInConfirmNotBotException: YouTube probably temporarily blocked anonymous watch access with this IP , got error LOGIN_REQUIRED: "Sign in to confirm that you're not a bot"
+radon-player: YouTube: org.schabi.newpipe.extractor.exceptions.SignInConfirmNotBotException: YouTube probably temporarily blocked anonymous watch access with this IP , got error LOGIN_REQUIRED: "Sign in to confirm that you're not a bot"
+radon-player: YouTube: org.schabi.newpipe.extractor.exceptions.SignInConfirmNotBotException: YouTube probably temporarily blocked anonymous watch access with this IP , got error LOGIN_REQUIRED: "Sign in to confirm that you're not a bot"
+radon-player: YouTube: org.schabi.newpipe.extractor.exceptions.SignInConfirmNotBotException: YouTube probably temporarily blocked anonymous watch access with this IP , got error LOGIN_REQUIRED: "Sign in to confirm that you're not a bot"
+radon-player: YouTube: org.schabi.newpipe.extractor.exceptions.SignInConfirmNotBotException: YouTube probably temporarily blocked anonymous watch access with this IP , got error LOGIN_REQUIRED: "Sign in to confirm that you're not a bot"
+radon-player: shown as paused while the player played (put right for the picture): java.lang.Exception: shown as paused while the player played (put right for the picture)
 radon-player: song covers: genius: org.omarchy.music.HttpError: HTTP 403 from https://genius.com/api/search/song: <!DOCTYPE html>
 <html lang="en">
   <head>
@@ -49,5 +49,57 @@ radon-player: song covers: genius: org.omarchy.music.HttpError: HTTP 403 from ht
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content
 --- its Problems
+30 Dec 2026, 14:41:06 · 9.2.3 · shown as paused while the player played (put right for the picture)
+java.lang.Exception: shown as paused while the player played (put right for the picture)
+	at org.omarchy.music.Crashes.note(Crashes.kt:77)
+	at org.omarchy.music.Instance.showIn(Instance.kt:313)
+	at org.omarchy.music.Instance.act$lambda$52(Instance.kt:246)
+	at org.omarchy.music.Instance.inWindow(Instance.kt:174)
+	at org.omarchy.music.Instance.act(Instance.kt:246)
+	at org.omarchy.music.desktop.MainKt$app$1$8.invokeSuspend$lambda$4(Main.kt:112)
+	at org.omarchy.music.Instance$listen$2$1$1$1.invokeSuspend(Instance.kt:104)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:104)
+	at java.desktop/java.awt.event.InvocationEvent.dispatch(Unknown Source)
+	at java.desktop/java.awt.EventQueue.dispatchEventImpl(Unknown Source)
+	at java.desktop/java.awt.EventQueue$4.run(Unknown Source)
+	at java.desktop/java.awt.EventQueue$4.run(Unknown Source)
+	at java.base/java.security.AccessController.doPrivileged(Unknown Source)
+	at java.base/java.security.ProtectionDomain$JavaSecurityAccessImpl.doIntersectionPrivilege(Unknown Source)
+	at java.desktop/java.awt.EventQueue.dispatchEvent(Unknown Source)
+	at java.desktop/java.awt.EventDispatchThread.pumpOneEventForFilters(Unknown Source)
+	at java.desktop/java.awt.EventDispatchThread.pumpEventsForFilter(Unknown Source)
+	at java.desktop/java.awt.EventDispatchThread.pumpEventsForHierarchy(Unknown Source)
+	at java.desktop/java.awt.EventDispatchThread.pumpEvents(Unknown Source)
+	at java.desktop/java.awt.EventDispatchThread.pumpEvents(Unknown Source)
+	at java.desktop/java.awt.EventDispatchThread.run(Unknown Source)
+
+
+30 Dec 2026, 14:37:37 · 9.2.3 · shown as paused while the player played (put right for the picture)
+java.lang.Exception: shown as paused while the player played (put right for the picture)
+	at org.omarchy.music.Crashes.note(Crashes.kt:77)
+	at org.omarchy.music.Instance.showIn(Instance.kt:313)
+	at org.omarchy.music.Instance.act$lambda$52(Instance.kt:246)
+	at org.omarchy.music.Instance.inWindow(Instance.kt:174)
+	at org.omarchy.music.Instance.act(Instance.kt:246)
+	at org.omarchy.music.desktop.MainKt$app$1$8.invokeSuspend$lambda$4(Main.kt:112)
+	at org.omarchy.music.Instance$listen$2$1$1$1.invokeSuspend(Instance.kt:104)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:104)
+	at java.desktop/java.awt.event.InvocationEvent.dispatch(Unknown Source)
+	at java.desktop/java.awt.EventQueue.dispatchEventImpl(Unknown Source)
+	at java.desktop/java.awt.EventQueue$4.run(Unknown Source)
+	at java.desktop/java.awt.EventQueue$4.run(Unknown Source)
+	at java.base/java.security.AccessController.doPrivileged(Unknown Source)
+	at java.base/java.security.ProtectionDomain$JavaSecurityAccessImpl.doIntersectionPrivilege(Unknown Source)
+	at java.desktop/java.awt.EventQueue.dispatchEvent(Unknown Source)
+	at java.desktop/java.awt.EventDispatchThread.pumpOneEventForFilters(Unknown Source)
+	at java.desktop/java.awt.EventDispatchThread.pumpEventsForFilter(Unknown Source)
+	at java.desktop/java.awt.EventDispatchThread.pumpEventsForHierarchy(Unknown Source)
+	at java.desktop/java.awt.EventDispatchThread.pumpEvents(Unknown Source)
+	at java.desktop/java.awt.EventDispatchThread.pumpEvents(Unknown Source)
+	at java.desktop/java.awt.EventDispatchThread.run(Unknown Source)
+
+
 LINUX START: faults in its Problems: 0
---- the files it made: 27
+--- the files it made: 75
