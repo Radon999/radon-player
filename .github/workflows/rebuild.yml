@@ -197,6 +197,17 @@ jobs:
                 DISPLAY=:99 timeout 20 "$exe" show settings "Personalization > Shuffle and custom playlists" >/dev/null 2>&1 || true
                 sleep 4
                 DISPLAY=:99 import -window root "$RUNNER_TEMP/scenes-8.png" 2>/dev/null && convert "$RUNNER_TEMP/scenes-8.png" -quality 86 "$RUNNER_TEMP/linux-scenes-8.jpg" 2>/dev/null || true
+                # (the version after 9.2.0) the styles of what you share, at the end of Presets, look, theme, layout and effects
+                # (linux-scenes-10.jpg), and Lyrics cards and clips settings (linux-scenes-11.jpg)
+                n=10
+                for sec in "Presets, look, theme, layout and effects" "Lyrics cards and clips settings"; do
+                  DISPLAY=:99 timeout 20 "$exe" show settings "Personalization > $sec" >/dev/null 2>&1 || true
+                  sleep 4
+                  DISPLAY=:99 xdotool mousemove 640 450 2>/dev/null || true
+                  [ $n = 10 ] && { DISPLAY=:99 xdotool click --repeat 8 --delay 80 5 2>/dev/null || true; sleep 1; }
+                  DISPLAY=:99 import -window root "$RUNNER_TEMP/scenes-$n.png" 2>/dev/null && convert "$RUNNER_TEMP/scenes-$n.png" -quality 86 "$RUNNER_TEMP/linux-scenes-$n.jpg" 2>/dev/null || true
+                  n=$((n + 1))
+                done
                 DISPLAY=:99 timeout 20 "$exe" show keep "Poppy field" >/dev/null 2>&1 || true
                 sleep 4
                 DISPLAY=:99 import -window root "$RUNNER_TEMP/scenes-9.png" 2>/dev/null && convert "$RUNNER_TEMP/scenes-9.png" -quality 86 "$RUNNER_TEMP/linux-scenes-9.jpg" 2>/dev/null || true
