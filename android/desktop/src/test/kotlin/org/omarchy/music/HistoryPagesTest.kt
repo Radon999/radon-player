@@ -1,0 +1,132 @@
+package org.omarchy.music
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toAwtImage
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.unit.dp
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.omarchy.music.ui.ApplePlayer
+import org.omarchy.music.ui.C
+import org.omarchy.music.ui.MusicTab
+import org.omarchy.music.ui.Ui
+import java.io.File
+
+/** (9.2.4) Queue History, above Your queues, and Radon Player History, at the bottom of Statistics: what they hold, and how
+ *  they look (build/shown-queue-history.png, build/shown-radon-history.png). */
+@OptIn(ExperimentalTestApi::class)
+class HistoryPagesTest {
+    private val engine: FakeEngine by lazy { FakeEngine().also { e -> Harness.ui { Music.player = e } } }
+
+    private fun shot(test: ComposeUiTest, name: String) = with(test) {
+        val out = File(System.getProperty("user.dir"), "build").apply { mkdirs() }
+        javax.imageio.ImageIO.write(onAllNodes(isRoot())[0].captureToImage().toAwtImage(), "png", File(out, "shown-$name.png"))
+    }
+    private fun go(what: () -> Unit) {
+        val n = engine.loads.size
+        Harness.ui(what)
+        Harness.until("the song loaded") { engine.loads.size > n && engine.loads.last().id == Music.current()?.id }
+        Harness.until("it began") { QueueHistory.before.lastOrNull()?.track?.id != Music.current()?.id }
+    }
+    private fun played() = QueueHistory.before.map { it.track.id }
+
+    @Test fun theQueueRemembersWhatPlayedAndGoesBackToIt() {
+        Harness.ctx; engine
+        val a = Harness.files("hista", 6); val b = Harness.files("histb", 3)
+        val multi = Music.multiQueue
+        try {
+            Harness.ui { Music.djStop(); Music.lyricsToFiles = false; Music.autoplay = false; Music.repeat = "off"; PlaybackCore.chooseMultiQueue(true); Music.listName = "History one" }
+            go { Music.playFrom(a, 0, radio = false) }
+            assertTrue("nothing before the first song", played().isEmpty())
+            repeat(3) { go { Music.next() } }
+            assertEquals(a.take(3).map { it.id }, played())
+            // another queue has its own, and the first one's is there again as you go back to it
+            Harness.ui { Music.listName = "History two" }
+            go { Music.playFrom(b, 0, radio = false) }
+            assertTrue(played().isEmpty())
+            go { Music.next() }
+            assertEquals(listOf(b[0].id), played())
+            val first = Music.queues.first { it.name == "History one" }.id
+            go { Music.switchQueue(first) }
+            assertEquals(a.take(3).map { it.id }, played())
+            // the page: shown, a song tapped in it, hidden again
+            runComposeUiTest {
+                val ui = Ui().apply { pane = "queue" }
+                setContent { Box(Modifier.size(460.dp, 900.dp).background(C.bg)) { ApplePlayer(ui) } }
+                onNodeWithText("Queue History · 3", substring = true).assertExists()
+                onNodeWithText("Already played").assertDoesNotExist()
+                onNodeWithText("Queue History · 3", substring = true).performClick(); waitForIdle()
+                assertTrue(QueueHistory.shown)
+                onNodeWithText("Playing now").assertExists()
+                onNodeWithText(a[2].title).assertExists()
+                shot(this, "queue-history")
+                val n = engine.loads.size
+                onNodeWithText(a[2].title).performClick(); waitForIdle()
+                Harness.until("back to the song tapped") { engine.loads.size > n && Music.current()?.id == a[2].id && Music.index == 2 }
+                onNodeWithText("Hide history").performClick(); waitForIdle()
+                assertFalse(QueueHistory.shown)
+                onNodeWithText("Already played").assertDoesNotExist()
+            }
+            Harness.until("going back is in the history too") { played() == a.take(4).map { it.id } }
+            // kept for the next run, and in a backup
+            Harness.until("written down") { File(Harness.ctx.filesDir, "queue-history.json").let { it.isFile && a[3].id in it.readText() } }
+            assertTrue("queue-history.json" in Backup.HELD)
+        } finally { Harness.ui { QueueHistory.shown = false; PlaybackCore.chooseMultiQueue(multi); Music.listName = "" } }
+    }
+
+    @Test fun aSongNoLongerInTheQueueIsPlayedAgain() {
+        Harness.ctx; engine
+        val a = Harness.files("histc", 4)
+        Harness.ui { Music.djStop(); Music.lyricsToFiles = false; Music.autoplay = false; Music.repeat = "off"; Music.listName = "History three" }
+        go { Music.playFrom(a, 0, radio = false) }
+        go { Music.next() }
+        val was = QueueHistory.before.single()
+        Harness.ui { PlaybackCore.queue = PlaybackCore.queue.drop(1); PlaybackCore.index = 0 }
+        go { QueueHistory.goBack(was) }
+        assertEquals(listOf(a[1].id, a[0].id, a[2].id, a[3].id), Music.queue.map { it.id })
+        assertEquals(1, Music.index)
+        Harness.ui { Music.listName = "" }
+    }
+
+    @Test fun onlyTheAppsOwnPlaysAreInItsHistory() {
+        Harness.ctx
+        val now = System.currentTimeMillis() / 1000
+        val mine = Harness.files("own", 3).mapIndexed { i, t -> t.copy(artist = if (i < 2) "Brindlewood Choir" else "Ostrel Vane", album = if (i < 2) "First Lanterns" else "Low Tide", duration = 200.0) }
+        val had = Music.local.files
+        try {
+            Harness.ui { Music.local.files = had + mine; Music.musicVersion++ }
+            fun e(t: Track, n: Int, vararg daysAgo: Int) = PlayEntry(n, 0.0, t, daysAgo.map { now - it * 86400L })
+            val m = RadonPlays.add(listOf(e(mine[0], 3, 1, 2, 20), e(mine[1], 4, 100), e(mine[2], 1, 3)), now)
+            assertEquals("every one, most played first", listOf(mine[1].id to 4, mine[0].id to 3, mine[2].id to 1), m.lists["all"]!!.songs.map { it.id to it.plays })
+            assertEquals(listOf(mine[0].id to 2, mine[2].id to 1), m.lists["week"]!!.songs.map { it.id to it.plays })
+            assertEquals(3, m.lists["month"]!!.songs.first { it.id == mine[0].id }.plays)
+            assertEquals(listOf("Brindlewood Choir" to 7, "Ostrel Vane" to 1), m.lists["all"]!!.artists.map { it.name to it.plays })
+            assertEquals(listOf("First Lanterns" to 7, "Low Tide" to 1), m.lists["all"]!!.albums.map { it.title to it.plays })
+            assertEquals(8, m.plays); assertEquals(now - 100 * 86400L, m.since)
+            assertEquals("the week's three plays, 200 seconds each", 600L, m.time["week"]!!.secs)
+            // the page itself
+            Harness.ui { mine.forEach { t -> repeat(3) { Music.plays.add(t) } }; Music.musicVersion++ }
+            runComposeUiTest {
+                val ui = Ui().apply { tab = "music"; musicView = RadonPlays.VIEW }
+                setContent { Box(Modifier.size(900.dp, 800.dp).background(C.bg)) { MusicTab(ui) } }
+                Harness.until("added up") { RadonPlays.made != null && !RadonPlays.busy }
+                waitUntil(8000) { onAllNodes(androidx.compose.ui.test.hasText(mine[0].title, substring = true)).fetchSemanticsNodes().isNotEmpty() }
+                onNodeWithText("Your history with Radon Player itself", substring = true).assertExists()
+                onNodeWithText("Remembered merges").assertDoesNotExist()
+                shot(this, "radon-history")
+                for (k in listOf("Albums", "Artists", "Songs time", "Moods", "Songs")) { onNodeWithText(k).performClick(); waitForIdle() }
+            }
+        } finally { Harness.ui { Music.local.files = had; Music.musicVersion++; MostPlayed.enter("top") } }
+    }
+}

@@ -166,7 +166,7 @@ fun MusicTab(ui: Ui) {
     var ask by remember { mutableStateOf("") }
     if (choosing) FolderBrowser { choosing = false }
     LaunchedEffect(Unit) { if (granted) Music.rescanSoon() }
-    LaunchedEffect(ui.musicView, Music.accountsVersion, SpotifyHistory.count, org.omarchy.music.OtherPlays.count, org.omarchy.music.YouTubeHistory.count, org.omarchy.music.TidalHistory.count) { if (ui.musicView in setOf("top", "strays", "allplays")) { org.omarchy.music.MostPlayed.enter(ui.musicView); Stats.refresh() } }
+    LaunchedEffect(ui.musicView, Music.accountsVersion, SpotifyHistory.count, org.omarchy.music.OtherPlays.count, org.omarchy.music.YouTubeHistory.count, org.omarchy.music.TidalHistory.count) { if (ui.musicView in STAT_LISTS) { org.omarchy.music.MostPlayed.enter(ui.musicView); Stats.refresh() } }
     // Smart playlists: their songs worked out again (in the background) as your music, moods and formats change.
     LaunchedEffect(ui.musicView, Music.musicVersion, org.omarchy.music.Moods.version, org.omarchy.music.FlacDepths.version) {
         if (ui.musicView == "smartlists") org.omarchy.music.SmartLists.refresh() }
@@ -216,10 +216,10 @@ fun MusicTab(ui: Ui) {
         // Most played, Plays not in your music and All plays: the covers of the songs that aren't yours and have none,
         // looked up online (Deezer, your service, Last.fm, iTunes, then Genius) from where the list is scrolled to, a
         // few hundred at a time, and kept. Scrolling on looks up the next ones.
-        if (ui.musicView in setOf("top", "strays", "allplays")) {
+        if (ui.musicView in STAT_LISTS) {
             val sort = sortNow("music-" + ui.musicView, TOP_SORTS, "plays")
             val at = remember(state) { androidx.compose.runtime.derivedStateOf { state.firstVisibleItemIndex / 40 } }.value
-            LaunchedEffect(ui.musicView, Music.topPeriod, Music.topKind, sort, at, org.omarchy.music.Stats.songs) {
+            LaunchedEffect(ui.musicView, Music.topPeriod, Music.topKind, sort, at, org.omarchy.music.Stats.songs, org.omarchy.music.RadonPlays.made) {
                 if (Music.topKind != "songs" && ui.musicView != "strays") return@LaunchedEffect
                 kotlinx.coroutines.delay(700)   // (not for rows only scrolled past)
                 TopArt.lookUp { org.omarchy.music.MostPlayed.sortedNow(org.omarchy.music.MostPlayed.songsFor(ui.musicView, Music.topPeriod), sort)
@@ -245,8 +245,9 @@ fun MusicTab(ui: Ui) {
             }
             // Most played, Plays not in your music and All plays are one kind of list (topLike): the same chips, periods,
             // Sort, Collage… and Share card…, each over its own songs. Plays not in your music › Duplicates is its own screen.
-            val topLike = ui.musicView in setOf("top", "strays", "allplays")
-            val topKinds = ui.musicView in setOf("top", "allplays")   // Albums, Artists, the times and Moods (they count every play)
+            val topLike = ui.musicView in STAT_LISTS
+            val ownPlays = ui.musicView == org.omarchy.music.RadonPlays.VIEW   // (9.2.4) Radon Player History: this app's own count
+            val topKinds = ui.musicView != "strays" && topLike   // Albums, Artists, the times and Moods (they count every play)
             val topSort = if (topLike) sortNow("music-" + ui.musicView, TOP_SORTS, "plays") else "plays"
             when (if (ui.musicView == "strays" && !org.omarchy.music.StrayPlays.dupesOn) "strays-list" else ui.musicView) {
                 "playlists" -> myPlaylists(ui) { importer.launch(arrayOf("*/*")) }
@@ -443,14 +444,15 @@ fun MusicTab(ui: Ui) {
                             if (ui.musicView == "allplays") Text("Every song your stats have a play of, from Last.fm and each history you imported: the songs on this $DEVICE and the ones that aren't, " +
                                 "even ones you never played in this app. It is Most played and Plays not in your music in one list. A song you have whose plays were also counted on another album has a second row for those, which says so.",
                                 style = T.sub, modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp))
+                            if (ownPlays) RadonHistoryAbout()
                             // How plays are merged, said on every stats list (the owner's, 6.0.2: the option's name alone doesn't say it)
-                            if (topLike) Text(when (ui.musicView) {
+                            if (topLike && !ownPlays) Text(when (ui.musicView) {
                                 "top" -> "Plays missing from a song of yours? They may be counted under another name or album. Open Plays not in your music (or All plays), " +
                                     "$LONG_PRESS that song and pick This is a song of mine…, then pick your song: its plays are merged into yours, and it leaves that list."
                                 else -> "To merge plays into a song of yours: $LONG_PRESS a song here (one you haven't got, or one counted on another album), pick This is a song of mine…, " +
                                     "then pick your song. Its plays are added to your song's count from then on, and it leaves Plays not in your music. Remembered merges undoes one; Duplicates does many at once."
                             }, style = T.sub.copy(color = C.accent), modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp))
-                            if (topLike && (org.omarchy.music.LastFm.connected || Music.mostPlayedFromStats)) {
+                            if (topLike && (ownPlays || org.omarchy.music.LastFm.connected || Music.mostPlayedFromStats)) {
                                 val st = org.omarchy.music.Stats
                                 if (topKinds) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 2.dp),
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -463,7 +465,8 @@ fun MusicTab(ui: Ui) {
                                         Chip(l, Music.topPeriod == k) { Music.chooseTopPeriod(k) }
                                     }
                                 }
-                                ActionRow(if (st.busy) "Refreshing…" else "Refresh  ↻  ${tracks.size} songs · ${st.sources.joinToString(" + ")}") {
+                                if (ownPlays) RadonHistoryRefresh(tracks.size)
+                                else ActionRow(if (st.busy) "Refreshing…" else "Refresh  ↻  ${tracks.size} songs · ${st.sources.joinToString(" + ")}") {
                                     if (!st.busy) st.refresh(force = true)
                                 }
                                 // (Plays not in your music has no Albums, Artists… of its own: its songs)
@@ -476,9 +479,9 @@ fun MusicTab(ui: Ui) {
                                     if (!kind.startsWith("time") && kind != "moods") Chip("Collage…", false) { org.omarchy.music.MostPlayed.viewing = ui.musicView; ui.collageFor = kind }
                                     if (kind != "moods") Chip("Share card…", false) { org.omarchy.music.MostPlayed.viewing = ui.musicView; ui.cardFor = kind }
                                     // (the search of Plays not in your music: plays that may be a song of yours under another name)
-                                    Chip("Duplicates", false) { org.omarchy.music.StrayPlays.notesOn = false; org.omarchy.music.StrayPlays.dupesOn = true; org.omarchy.music.StrayPlays.look(); goTo(ui, "music", "strays") }
+                                    if (!ownPlays) Chip("Duplicates", false) { org.omarchy.music.StrayPlays.notesOn = false; org.omarchy.music.StrayPlays.dupesOn = true; org.omarchy.music.StrayPlays.look(); goTo(ui, "music", "strays") }
                                     // (every merge the app remembers, to take any away again)
-                                    Chip("Remembered merges", false) { org.omarchy.music.StrayPlays.openNotes(); goTo(ui, "music", "strays") }
+                                    if (!ownPlays) Chip("Remembered merges", false) { org.omarchy.music.StrayPlays.openNotes(); goTo(ui, "music", "strays") }
                                 }
                                 if (ui.musicView == "top") { Milestones(); OnThisDay() }
                             }
@@ -490,7 +493,7 @@ fun MusicTab(ui: Ui) {
                         else if (ui.musicView == "all" && songSort in setOf("artist", "album") && layoutNow(ui) == "list" && ui.filter.isNullOrBlank()) grouped(tracks, ui, songSort == "artist")
                         else tracks(tracks, ui, if (topLike) "top" else ui.musicView) { t ->
                             when (ui.musicView) {
-                                "top" -> "${t.plays} play${if (t.plays != 1) "s" else ""}"
+                                "top", org.omarchy.music.RadonPlays.VIEW -> "${t.plays} play${if (t.plays != 1) "s" else ""}"
                                 // (a song you have, its plays on another album than your copy's: said first, where a narrow
                                 // phone doesn't cut it off, so it's plain why a song of yours is here. 6.0.5: it came last and
                                 // was cut to "yo…", and the row looked like a mistake.)
@@ -566,6 +569,9 @@ internal val PLAYLISTS_SORTS = org.omarchy.music.groupSorts(withOrder = true, ma
 
 /** Artists' sorts: your most played first, or any of these. */
 internal val ARTIST_SORTS = org.omarchy.music.groupSorts(withOrder = false)
+
+/** The lists of counted plays: one kind of list, each over its own songs. */
+private val STAT_LISTS = setOf("top", "strays", "allplays", org.omarchy.music.RadonPlays.VIEW)
 
 /** Show's key for a list of the stats: the songs' is the page's own, every other kind has one of its own. */
 internal fun topShowTab(view: String, kind: String) = "music-$view" + if (kind == "songs") "" else "-$kind"

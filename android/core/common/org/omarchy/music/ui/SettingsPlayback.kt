@@ -113,6 +113,11 @@ internal fun PlaybackLines(ui: Ui) {
     if (onPhone) Line("Keep playing", "", keepOn) {
         Switch(keepOn, { P.set(P.KEEP_PLAYING, it) }, colors = swColors())
     }
+    // (9.2.4, the owner's) paused for however long, the player's notification stays and the headphones' Play still works
+    val ready = P.on(P.KEEP_READY)
+    if (onPhone) Line("Always show the player notification", "", ready) {
+        Switch(ready, { P.set(P.KEEP_READY, it) }, colors = swColors())
+    }
     PauseOnLines()
     if (onPhone) SubGroup("Lock screen and notification", ui) {
     val lock = P.on(P.LOCK_SCREEN)

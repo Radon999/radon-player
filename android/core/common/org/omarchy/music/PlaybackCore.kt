@@ -104,6 +104,7 @@ object PlaybackCore {
         val (mine, at) = QueueRules.tapped(all, i)
         queue = mine.take(at + 1) + queued + mine.drop(at + 1)
         index = at
+        QueueHistory.startedWith(queue)
         radioFrom = null
         shuffled = false
         if (djSide.on) djSide.otherSongsPicked()   // you picked other songs: the DJ stops
@@ -118,6 +119,7 @@ object PlaybackCore {
         if (name == queueName && queueId.isNotEmpty()) return
         if (queue.isNotEmpty() && index >= 0 && queueName.isNotEmpty()) {
             val keep = SavedQueue(queueId.ifEmpty { randomHex(6) }, queueName, queue.map { it.copy(queued = false) }, index, Music.livePosition(), now())
+            if (queueId.isEmpty()) QueueHistory.named(keep.id)
             queues = QueueRules.putAside(queues, keep, MAX_QUEUES)
         }
         queueId = queues.firstOrNull { it.name == name }?.id ?: randomHex(6)
@@ -132,6 +134,7 @@ object PlaybackCore {
         forgetUndo()
         if (queue.isNotEmpty() && index >= 0) {
             val keep = SavedQueue(queueId.ifEmpty { randomHex(6) }, queueName.ifEmpty { "Queue" }, queue.map { it.copy(queued = false) }, index, Music.livePosition(), now())
+            if (queueId.isEmpty()) QueueHistory.named(keep.id)
             // The queue you leave takes the place of the one you go to: the order you put them in stays.
             queues = QueueRules.swap(queues, keep, id)
         } else queues = queues.filter { it.id != id }
@@ -277,7 +280,15 @@ object PlaybackCore {
 
     fun playIndex(i: Int) {
         if (Remote.active) { Remote.cmd("play_index", "index" to i); return }
-        if (i in queue.indices) { index = i; loadCurrent() }
+        if (i in queue.indices) { index = i; byYou = true; loadCurrent() }
+    }
+
+    /** A song of the queue's history that isn't in the queue any more: put after the song that's on, and played. */
+    fun playAgain(t: Track) {
+        if (Remote.active || queue.isEmpty()) return
+        keepForUndo("add")
+        queue = queue.take(index + 1) + t.copy(queued = false) + queue.drop(index + 1)
+        playIndex(index + 1)
     }
 
     fun cycleRepeat() {
@@ -390,6 +401,7 @@ object PlaybackCore {
 
     private fun beginListen(t: Track) {
         listen = Listen(t.id, t, sent = !LastFm.connected)
+        if (!Remote.active) QueueHistory.began(t, index)
         ListenLog.begin(t)   // Wrapped: where it's played from, shuffled or not, on which output
         if (LastFm.connected) Music.bg({ LastFm.nowPlaying(t) })
     }
@@ -521,7 +533,7 @@ object PlaybackCore {
             position = 0.0   // (paused, nothing else moves it: a second ⏮ then went nowhere)
             val t = current()
             if (t != null && listen?.let { it.sent || it.counted } == true) beginListen(t)   // listening again counts again
-        } else { index--; goingBack = true; loadCurrent() }
+        } else { index--; goingBack = true; byYou = true; loadCurrent() }
     }
 
     /** Done moving on (playing the next song, or stopped): the notification gets the player's real state. */
@@ -613,7 +625,28 @@ object PlaybackCore {
         }
     }
 
+    // (9.2.4, the owner's: "I want to make sure that the DJ never rewinds") the last song loaded, and where: DjRewindRules
+    private var byYou = false          // you went back, or picked a song in the queue
+    private var wasId: String? = null
+    private var wasAt = -1
+    private var wasContext = -1
+
+    /** The DJ sent back by itself: on to the song after the last one played. True: that is seen to (nothing to load here). */
+    private fun djSentBack(): Boolean {
+        val mine = byYou; byYou = false
+        if (!djSide.on || Remote.active) return false
+        val last = if (wasContext != context) null else QueueUndoRules.indexIn(queue.map { it.id }, wasAt, wasId)
+        val on = DjRewindRules.goesOnAt(true, mine, index, last) ?: return false
+        SoundLog.note("the DJ was sent back to song ${index + 1} of its queue from ${wasAt + 1}, not by you: on it goes")
+        step("sent back from ${wasAt + 1} to ${index + 1}, not by you: on at ${on + 1}")
+        if (on in queue.indices) { index = on; return false }
+        index = queue.size - 1
+        djSide.queueRanOut()
+        return true
+    }
+
     fun loadCurrent(autoplay: Boolean = true) {
+        if (djSentBack()) return
         val c = current() ?: return
         step("load “${c.title.take(30)}” play=$autoplay")
         // Settings › Playback › Transition pairs: this song is always followed by its other half, shuffled or not
@@ -647,6 +680,7 @@ object PlaybackCore {
         // The song before this one is done: its lyrics can go into its file now (never into the one playing).
         lastLoaded?.let { prev -> if (prev.id != t.id) Music.lyricsIntoFile(prev) }
         lastLoaded = t
+        wasId = t.id; wasAt = index; wasContext = context
         val seq = ++loadSeq
         val now = System.currentTimeMillis(); val fast = autoplay && now - loadAt < FAST_MS; loadAt = now
         // the lyrics found while it plays, kept for later (not for a song only skipped past)

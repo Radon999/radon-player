@@ -165,6 +165,20 @@ Off: Android's own way. The music pauses whenever another app takes the sound, e
 
 Turn it off if you would rather the music stopped whenever you start a video or another player.
 """),
+        "Always show the player notification" to Info("""
+For anyone who doesn't want to open their phone just to start the music again. If you've paused for a long time and want to play it with the buttons on your headphones, this keeps that working, to make it as hands-free as possible.
+
+On:
+• The player's notification (with pause, skip and the rest) stays for as long as there's a song in the player, however long it has been paused, and also when you swipe the app away.
+• Play, Next and Previous on your headphones, on a wire or Bluetooth, keep working after a long pause, with the screen off too.
+• If Android closes the app meanwhile, pressing Play on your headphones starts it again where you left off. That can take a few seconds.
+
+Off (as it starts): about 10 minutes after you pause, Android may put the player away, and your headphones' buttons do nothing until you open the app.
+
+Leave it off if you also use your headphones' buttons for YouTube or other apps: with it on, a press while nothing else is playing can start your music here.
+
+It uses very little battery, as nothing plays while it waits. If you force-stop the app, open it once for this to work again. After a restart of the phone, open the app once to see the notification again.
+"""),
         "Pause on these devices" to Info("""
 Pick the devices the music should pause for, instead of playing on, when the sound moves to them. Tap a name to pick it, tap it again to take it off. The list has this device's own speaker and every Bluetooth device that has been connected while the app was running.
 

@@ -158,6 +158,9 @@ class Plays(ctx: Ctx) {
             runCatching { if (!retired) writeAtomic(file, text) }
         }
     }
+    /** Every song played here, as it stands now. */
+    @Synchronized
+    fun all(): List<PlayEntry> = items.values.toList()
     /** (blocking) Everything counted is in the file now. */
     fun flush() { runCatching { WRITER.submit {}.get(20, java.util.concurrent.TimeUnit.SECONDS) } }
     /** (blocking) This one is being replaced (a sync or a backup put another file in its place): what it has is written,

@@ -70,7 +70,16 @@ object Car {
         val i = if (':' in id) id.substringAfterLast(':').toIntOrNull() ?: 0 else 0
         val ts = tracks(list)
         if (ts.isEmpty()) return
-        if (list == "queue") { Music.playIndex(i.coerceIn(0, ts.size - 1)); return }
+        if (list == "queue") {
+            val now = System.currentTimeMillis()
+            // (9.2.4, the owner's: the DJ went back to its first set and played it all again) the same for a song picked in
+            // the queue on the car's screen: asked for again by the car itself, hours later, it would rewind the DJ
+            if (DjRewindRules.carRepeats(Music.dj.on, i, Music.index, now - WakeWord.listenedAt, now - connectedAt)) {
+                SoundLog.note("the car asked again for song ${i + 1} of the queue (at ${Music.index + 1} now): left alone, the DJ goes on")
+                return
+            }
+            Music.playIndex(i.coerceIn(0, ts.size - 1)); return
+        }
         // (8.4.33, the owner's: the DJ went to the Only Bangers playlist by itself) just after the DJ listened (through the
         // car's microphone, its Bluetooth dropping and coming back), the car asks again for what was last picked on its
         // screen: not a pick of yours, so the DJ goes on
@@ -120,10 +129,11 @@ object Car {
     }
 
     private const val GEARHEAD = "com.google.android.projection.gearhead"   // Android Auto
+    private var connectedAt = 0L   // when the car last connected
 
     val callback = object : MediaLibrarySession.Callback {
         override fun onConnect(session: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult {
-            if (controller.packageName == GEARHEAD) { Outputs.carProjecting = true; runCatching { AutoHint.reachedNow() }; runCatching { BtRoute.check() }; Music.outputChanged() }
+            if (controller.packageName == GEARHEAD) { connectedAt = System.currentTimeMillis(); Outputs.carProjecting = true; runCatching { AutoHint.reachedNow() }; runCatching { BtRoute.check() }; Music.outputChanged() }
             val base = super.onConnect(session, controller)
             return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
                 .setAvailableSessionCommands(base.availableSessionCommands.buildUpon().add(FAVORITE).add(SHUFFLE).add(REPEAT).add(DOWNLOAD).add(HEY_DJ).build())

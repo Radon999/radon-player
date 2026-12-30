@@ -10,7 +10,7 @@ import java.util.zip.ZipOutputStream
  *  then this device's folders, audio output and own switches stay as they are, and songs that were files on the
  *  other device play from the same song of yours here (else the service's). */
 object Backup {
-    private val FILES: List<String> = listOf("state.json", "playlists.json", "playlist-folders.json", "favorites.json", "plays.json", "skips.json", "taste.json",
+    private val FILES: List<String> = listOf("state.json", "queue-history.json", "playlists.json", "playlist-folders.json", "favorites.json", "plays.json", "skips.json", "taste.json",
         "song-speeds.json", "song-volume.json", "song-volume-outputs.json", "song-eq.json", "spotify-history.json", "apple-history.json", "deezer-history.json", "youtube-history.json", "tidal-history.json", "new-releases.json",
         // (left out until 5.3: after a reinstall and a restore, Wrapped's listening diary, your mood lists and the Repeats were empty)
         "listen-log.jsonl", "mood-lists.json", "repeats.json",
