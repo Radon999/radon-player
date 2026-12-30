@@ -26,6 +26,10 @@ class AllCommandsTest {
         val all = VoiceCommandRules.ALL_HELP
         for (s in listOf("Deep cuts", "Most requested", "Night drive", "One-hit wonders", "\"spacey\"", "\"pump me up\"", "never mind", "keep"))
             assertTrue("the list names $s", s in all)
+        // (9.2.5) every way to say "a lot of", and what <a lot> and <play> stand for
+        for (s in listOf("\"plenty\"", "[a / an / quite a / such a]", "/ bunch / ton /", "\"put on\"", "<artist> marathon", "keep playing <artist>", "[<play>] <a lot> by <artist>"))
+            assertTrue("the list has $s", s in all)
+        assertTrue("play a bunch of <artist>" in VoiceCommandRules.HELP && "ten songs by" in VoiceCommandRules.HELP)
         assertTrue("it is long: every way (${all.length} letters)", all.length > VoiceCommandRules.HELP.length * 2)
         // Kept for the checks to show (the shared module's build folder)
         java.io.File(System.getProperty("user.dir"), "build").apply { mkdirs() }.resolve("all-commands.txt").writeText(all)

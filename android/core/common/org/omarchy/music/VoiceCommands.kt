@@ -307,9 +307,9 @@ object VoiceCommands {
                 // (9.2.4) more of an artist (a genre, a vibe), unless a song of yours is called just that
                 "more" -> byTitle("more ${c.a}", "play", orAsk = true, instead = c.a)
                 "more_by" -> byTitle("more", "play", orAsk = true, instead = c.a, by = c.a)
-                // (9.2.4) a lot of them: ten songs
-                "lot" -> byTitle("a lot of ${c.a}", "play", orAsk = true, instead = c.a, n = c.n)
-                "lot_by" -> byTitle("a lot", "play", orAsk = true, instead = c.a, by = c.a, n = c.n)
+                // (9.2.4) a lot of them: ten songs (or as many as was said), unless a song of yours is called what was said
+                "lot" -> byTitle(c.title, "play", orAsk = true, instead = c.a, n = c.n)
+                "lot_by" -> byTitle(c.title, "play", orAsk = true, instead = c.a, by = c.a, n = c.n)
                 else -> set(null, c.a)
             }
             "surprise" -> set(null, null, "surprise")

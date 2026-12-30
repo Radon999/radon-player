@@ -125,4 +125,21 @@ class VoiceMoreTest {
         Harness.until("the set asked for") { asked().isNotEmpty() && Music.queue.any { it.dj in asked() } }
         assertTrue("only theirs", Music.queue.filter { it.dj in asked() }.all { it.artist == band })
     }
+
+    /** (9.2.5, the owner's: "play a ton of Owl City, play a bunch of Owl City… so that the command always goes through") */
+    @Test fun aLotOfThemSaidOtherWaysIsTenSongs() {
+        ready(14)
+        for (s in listOf("play a ton of $band", "play a bunch of $band", "give me plenty of $band", "throw on loads of $band", "play a bunch by $band",
+            "play as much $band as you can", "play a $band marathon", "keep playing $band"))
+            say(s).let { got -> assertTrue("“$s” added only theirs", got.all { it.artist == band }); assertEquals("“$s”", 10, got.size) }
+        assertEquals("a number of them", 7, say("play seven songs by $band").size)
+    }
+
+    /** A song of yours called what was said is that song. */
+    @Test fun aSongCalledThatIsStillFound() {
+        ready()
+        val song = Harness.files("vmoreton", 1).map { it.copy(title = "A Ton of Feathers", artist = "Ostrel Vane") }
+        Harness.ui { Music.local.files = Music.local.files + song; Music.musicVersion++ }
+        assertEquals(listOf("A Ton of Feathers"), say("play a ton of feathers").map { it.title })
+    }
 }
