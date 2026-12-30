@@ -2144,6 +2144,11 @@ object Dj {
         return songs to line
     }
 
+    /** (9.2.4) Of the songs that are what you asked for: the ones not heard lately, and when hardly any are left the
+     *  others too (more of an artist you've been playing: "couldn't find" was said once all of theirs had been heard). */
+    private fun askedOf(hits: List<Track>): List<Track> =
+        pick(hits.shuffled(), SET, used).let { if (it.size >= 3) it else SetRules.filled(it, hits, SET) }
+
     /** A set of the songs the DJ plays from that match what you asked (artist, title, album). */
     private fun askFrom(text: String): Built? {
         val (name, pool) = scope ?: return null
@@ -2159,7 +2164,7 @@ object Dj {
         fun having(ws: List<String>) = pool.filter { t -> val all = norm("${t.title} ${t.artist} ${t.album} ${genreOf(t)}"); ws.all { it in all } }
         // (9.2.4) as said, else without "by", "from", "another"… in front
         val hits = having(words).ifEmpty { having(DjCommandRules.askedName(words.joinToString(" ")).split(" ")) }
-        val songs = pick(hits.shuffled(), SET, used)
+        val songs = askedOf(hits)
         if (songs.isEmpty()) return null
         return Built("ask", songs, "From $name, you asked for ${text.trim()}: “${songs[0].title}” by ${names(songs.take(1))} first.")
     }
@@ -2229,7 +2234,7 @@ object Dj {
         if (who != null) {
             val info = artistTop(who)
             val theirs = taste.mine.values.filter { t -> norm(who) in splitArtists(t.artist).map { norm(it) } }
-            val songs = pick(pick(theirs, 2, used) + (info?.top ?: emptyList()), SET, used)
+            val songs = pick(pick(theirs, 2, used) + (info?.top ?: emptyList()), SET, used).let { if (it.size >= 3) it else SetRules.filled(it, theirs, SET) }
             if (songs.isNotEmpty()) return Built("ask", songs, "${info?.name?.ifEmpty { null } ?: who}, coming up: some you know, and some you might not.")
         }
         if (mood != null) askMood(mood, asked, taste)?.let { return it }

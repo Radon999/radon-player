@@ -307,4 +307,12 @@ class VoiceCommandRulesTest {
         assertEquals("Owl City", DjCommandRules.askedName("Owl City"))
         assertEquals("Another", DjCommandRules.askedName("Another"))
     }
+
+    @Test fun aSetFilledFromSongsHeardLately() {
+        val all = (1..8).map { Track("t$it", title = "Song $it", artist = "Band") }
+        val got = SetRules.filled(all.take(1), all, 6)
+        assertEquals(6, got.size); assertEquals(6, got.distinct().size); assertEquals(all[0], got[0])
+        assertEquals(2, SetRules.filled(emptyList(), all.take(2), 6).size)
+        assertEquals(all.take(6), SetRules.filled(all.take(6), all, 6))
+    }
 }

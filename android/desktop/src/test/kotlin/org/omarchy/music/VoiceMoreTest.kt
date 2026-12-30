@@ -44,13 +44,15 @@ class VoiceMoreTest {
 
     private fun say(what: String): List<Track> {
         val rest = Harness.files("vrest", 6)
-        Harness.ui { Music.playFrom(rest, 0, radio = false) }
+        // (songs queued by the one before stay when something else is played: cleared first)
+        Harness.ui { Music.clearQueued(); Music.playFrom(rest, 0, radio = false) }
         Harness.until("the queue as it was") { Music.queue.size == rest.size }
         Harness.ui { VoiceCommands.heard(what) }
         Harness.until("something added for “$what”") { Music.queue.size > rest.size }
         return Music.queue.filter { q -> rest.none { it.id == q.id } }
     }
 
+    /** Ten times over with eight songs of theirs: the later ones are only songs heard lately, and still found. */
     @Test fun moreOfAnArtistIsFoundHoweverItsSaid() {
         ready()
         for (s in listOf("play $band", "play more $band", "play some more $band", "more $band", "play more by $band", "play more songs by $band",

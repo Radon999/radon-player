@@ -71,6 +71,10 @@ object SetRules {
         return out
     }
 
+    /** (9.2.4) songs filled up to n from [others] (any order), none of them twice. */
+    fun filled(songs: List<Track>, others: List<Track>, n: Int): List<Track> =
+        songs + pick(others, n - songs.size, songs.mapTo(HashSet()) { songKey(it) }).take(maxOf(0, n - songs.size))
+
     /** How many of the DJ's last songs are kept out now: all of gap, or playing from a few songs (a playlist of
      *  scopeSize), fewer, so there are always some to pick (the ones played longest ago come back first). */
     fun window(scopeSize: Int?, gap: Int, set: Int): Int = scopeSize?.let { minOf(gap, maxOf(0, it - 2 * set)) } ?: gap
