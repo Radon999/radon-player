@@ -51,4 +51,5 @@ this go into a version and get released, when they say so; they test this too; t
   Checked on Android by `ci/phone-size.sh` (phone-gallery.yml, check: phone-size).
 - **The DJ says "you've been playing a lot of it lately" only of genres you have**: the last 30 days' songs, a third or more of the first's.
 - **Your queues' heading is whole** with a theme of round corners (`QHead`: the tap's shape cut the words).
-- Not compiled for the phone or the PC yet, and not tried on a real DAC.
+- Compiled for the phone, the PC and Linux; not tried on a real DAC.
+- **9.2.0, tested by the owner on 30 Dec 2026:** moods, Personalization, cards and Wrapped, the DJ, Discord and the rest all work. Left to try at work: the car and headphones (hands-free with the car ignored, the sound staying in the earbuds, Pause on these devices, the volume after voice to text).

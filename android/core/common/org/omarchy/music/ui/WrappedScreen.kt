@@ -224,9 +224,9 @@ object WS {
     private val black get() = my == null && !look && !simple && (style == "neon" || style == "mono" || neon != null)
     val bg: Color get() = my?.let { Color(it.bg) } ?: if (simple) SIMPLE_BG else if (look) C.bg else if (style == "paper") Color(0xFFF2EBDD) else if (black) Color.Black else C.darker
     val fg: Color get() = my?.let { Color(it.fg) } ?: when { simple -> Color(0xFFF5F5F7); look -> C.fg; style == "paper" -> Color(0xFF1F1A14); style == "mono" -> Color.White; black -> Color(0xFFF5F2F2); else -> C.fg }
-    val muted: Color get() = my?.let { Color(it.muted) } ?: when { simple -> if (style == "look") C.muted else Color(0xFFC9CBD2); look -> C.muted; style == "paper" -> Color(0xFF6D6354); style == "mono" -> Color(0xFFB0B0B0)
+    val muted: Color get() = my?.let { Color(it.muted) } ?: when { simple -> if (simpleLook) C.muted else Color(0xFFC9CBD2); look -> C.muted; style == "paper" -> Color(0xFF6D6354); style == "mono" -> Color(0xFFB0B0B0)
         neon != null -> lerp(Color(0xFF9A9A9A), neon!!, 0.3f); else -> C.muted }
-    val accent: Color get() = my?.let { Color(it.accent) } ?: if (simple) (if (style == "look") C.accent else Color.White) else if (look) C.accent else when (style) { "paper" -> Color(0xFFC2410C); "mono" -> Color.White; "minimal" -> C.fg
+    val accent: Color get() = my?.let { Color(it.accent) } ?: if (simple) (if (simpleLook) C.accent else Color.White) else if (look) C.accent else when (style) { "paper" -> Color(0xFFC2410C); "mono" -> Color.White; "minimal" -> C.fg
         "neon" -> CYAN; else -> neon ?: C.accent }
     val card: Color get() = if (simple) Color.White.copy(alpha = 0.12f) else if (my != null || look) fg.copy(alpha = 0.06f) else if (style == "paper") Color.White.copy(alpha = 0.55f) else if (black) Color.Black else C.bg
     val line: Color get() = if (neon != null) neon!!.copy(alpha = 0.55f) else fg.copy(alpha = 0.15f)
@@ -1697,7 +1697,7 @@ private fun wrapPal(style: String, c: Looks.LookColors, key: String = "", fx: Se
         my.heavy, my.textScale, my.roundCovers, my.bar, my.fx, my.stars)
     // (the Simple look, not the mode: your effects and stars are over it, as WS has them)
     val simpleLook = style == "look" && key == Looks.SIMPLISTIC && !Simplistic.on
-    if (style == org.omarchy.music.SimplisticRules.STYLE || (style == "look" && Simplistic.on) || simpleLook) return WrapPal(SIMPLE_BG, Color(0xFFF5F5F7), if (style == "look") c.muted else Color(0xFFC9CBD2), if (style == "look") c.accent else Color.White,
+    if (style == org.omarchy.music.SimplisticRules.STYLE || (style == "look" && Simplistic.on) || simpleLook) return WrapPal(SIMPLE_BG, Color(0xFFF5F5F7), if (simpleLook) c.muted else Color(0xFFC9CBD2), if (simpleLook) c.accent else Color.White,
         false, 0f, SIMPLE_TINT, SIMPLE_TINT, null, true, 1f, false, 5f,
         if (simpleLook) fxHere else emptySet(), simpleLook && starsHere, simple = true, vivid = simpleLook)
     val look = style == "look"
@@ -1724,7 +1724,7 @@ private fun wrapPal(style: String, c: Looks.LookColors, key: String = "", fx: Se
 fun WrapPresetSlide(style: String, look: String, modifier: Modifier, fx: Set<String>? = null, live: Boolean = false) {
     val seen = wrapLook(look, live); val p = wrapPal(style, seen.c, look, fx)
     val follow = if (style == "look") seen.follow else p.accent   // (the effects set to the look's colour)
-    val thumb = if (style == "look" && seen.cover) seen.follow else p.accent   // (the sample covers: in the playing one's colour, not white)
+    val thumb = if (style == "look" && seen.cover && !Simplistic.on) seen.follow else p.accent   // (the sample covers: in the playing one's colour, not white)
     fun k(v: Float) = (v * p.scale).sp
     val wt = { heavy: FontWeight, light: FontWeight -> if (p.heavy) heavy else light }
     BoxWithConstraints(modifier.clip(RoundedCornerShape(18.dp)).background(p.bg)) {
@@ -1776,7 +1776,7 @@ fun WrapPresetSlide(style: String, look: String, modifier: Modifier, fx: Set<Str
 fun WrapPresetSlide2(style: String, look: String, modifier: Modifier, artist: Boolean, fx: Set<String>? = null, live: Boolean = false) {
     val seen = wrapLook(look, live); val p = wrapPal(style, seen.c, look, fx)
     val follow = if (style == "look") seen.follow else p.accent   // (the effects set to the look's colour)
-    val thumb = if (style == "look" && seen.cover) seen.follow else p.accent   // (the sample covers: in the playing one's colour, not white)
+    val thumb = if (style == "look" && seen.cover && !Simplistic.on) seen.follow else p.accent   // (the sample covers: in the playing one's colour, not white)
     fun k(v: Float) = (v * p.scale).sp
     val wt = { heavy: FontWeight, light: FontWeight -> if (p.heavy) heavy else light }
     BoxWithConstraints(modifier.clip(RoundedCornerShape(18.dp)).background(p.bg)) {

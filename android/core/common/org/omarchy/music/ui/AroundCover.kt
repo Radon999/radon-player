@@ -193,7 +193,7 @@ private fun DrawScope.drawAroundStyle(style: String, spin: Float, amp: Float, s:
             val tube = Path()
             for (i in 0..360) { val t = i / 360f; rim.at(t, p)
                 val f = (((t + rim.turn) % 1f) + 1f) % 1f; val b = (s.lift.at(if (f < 0.5f) f * 2f else (1f - f) * 2f) * amp).coerceIn(0f, 1f)
-                val o = reach * (0.08f + 0.36f * up + 0.40f * b * (0.35f + 0.65f * up))
+                val o = reach * (0.06f + 0.44f * up + 0.46f * b * (0.35f + 0.65f * up))
                 if (i == 0) tube.moveTo(p[0] + p[2] * o, p[1] + p[3] * o) else tube.lineTo(p[0] + p[2] * o, p[1] + p[3] * o) }
             tube.close()
             val join = androidx.compose.ui.graphics.StrokeJoin.Round
