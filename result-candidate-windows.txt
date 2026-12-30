@@ -1,12 +1,12 @@
-commit 0dffa5e27bf46773e8b78e4d843ba40416e49b76 · run 52722030935 · Wed Dec 30 09:38:16 UTC 2026
-PC INSTALL-OVER: made, Radon Player-9.2.2.msi, 225M
+commit ac8bdb3cfa19ca6e8da7bb64ef4b2a5781acca8f · run 52773037339 · Wed Dec 30 14:52:20 UTC 2026
+PC INSTALL-OVER: made, Radon Player-9.2.3.msi, 225M
 BRINGS: ffmpeg.exe mpv.exe radon-media.exe 
-DOWNLOAD: https://github.com/Radon999/radon-player/actions/runs/52722030935/artifacts/18228139102
+DOWNLOAD: https://github.com/Radon999/radon-player/actions/runs/52773037339/artifacts/18250872409
 --- errors
 --- the end of the log
 > Task :desktop:jar
 > Task :desktop:packageMsi
-The distribution is written to D:\a\radon-player\radon-player\android\desktop\build\compose\binaries\main\msi\Radon Player-9.2.2.msi
+The distribution is written to D:\a\radon-player\radon-player\android\desktop\build\compose\binaries\main\msi\Radon Player-9.2.3.msi
 
 Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
 
@@ -14,5 +14,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 4m 24s
+BUILD SUCCESSFUL in 6m 20s
 19 actionable tasks: 19 executed
