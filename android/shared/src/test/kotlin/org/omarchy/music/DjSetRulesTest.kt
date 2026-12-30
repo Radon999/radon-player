@@ -30,6 +30,16 @@ class DjSetRulesTest {
         assertEquals(emptyList<Pair<Int, Int>>(), DjSetRules.queued(listOf(3, 3), now = 3))
     }
 
+    @Test fun theOneSwitchItUpPlaysSaysSo() {
+        fun set(n: Int) = DjSetRules.Coming("k$n", "Kind $n", "", n)
+        val a = DjSetRules.Ahead(listOf(set(6)), listOf(set(5), set(1)), switchAt = 1)
+        assertEquals("6 songs, in the queue", a.note(0))
+        assertEquals("5 songs, picked and waiting", a.note(1))
+        assertEquals("1 song, picked and waiting · Switch it up plays this", a.note(2))
+        assertEquals("k1", a.switch!!.kind)
+        assertNull(a.copy(switchAt = -1).switch)
+    }
+
     @Test fun kindsAskedForWithAnArtistHaveANameToo() {
         assertEquals("Most played", DjSetRules.named("mostplayedby:Owl City"))
         assertEquals("Top songs", DjSetRules.named("topby:5:Owl City"))

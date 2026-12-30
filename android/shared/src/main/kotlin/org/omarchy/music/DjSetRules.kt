@@ -13,10 +13,15 @@ object DjSetRules {
     /** A set to come. songs: how many of its songs are still to play. */
     data class Coming(val kind: String, val name: String, val detail: String, val songs: Int)
 
-    /** What there is to come: queued behind this set; made ahead for after those; the one Switch it up would play now (null:
-     *  none made ahead, so it would pick one); picking: more are being picked. */
-    data class Ahead(val queued: List<Coming> = emptyList(), val ready: List<Coming> = emptyList(), val switch: Coming? = null, val picking: Boolean = false) {
+    /** What there is to come: queued behind this set; made ahead for after those; switchAt: which of those ready Switch it up would
+     *  play now (-1: none made ahead, so it would pick one); picking: more are being picked. */
+    data class Ahead(val queued: List<Coming> = emptyList(), val ready: List<Coming> = emptyList(), val switchAt: Int = -1, val picking: Boolean = false) {
         val size get() = queued.size + ready.size
+        val switch: Coming? get() = ready.getOrNull(switchAt)
+
+        /** What the i-th of them all says under its name. */
+        fun note(i: Int): String = (queued.getOrNull(i) ?: ready[i - queued.size]).let { count(it.songs) } +
+            if (i < queued.size) ", in the queue" else ", picked and waiting" + if (i - queued.size == switchAt) " · Switch it up plays this" else ""
     }
 
     /** How many sets are remembered. */
