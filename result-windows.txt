@@ -1,56 +1,26 @@
-commit 27c12b6fbc0e12435ec68f6bd7bc5d1226c77548 · run 52683742604 · Wed Dec 30 05:44:31 UTC 2026
-PC TESTS ON WINDOWS: 88 suites, tests 338, failed 1
-THE DJ'S VOICE ON WINDOWS: POCKET VOICE: first line 2.2 s of speech in 1.9 s (with loading the voice); then 5.0 s of speech in 1.2 s (4.3x real time)
+commit a25f2a6650fa1566aea8b41adee1ecfc65892631 · run 52689433227 · Wed Dec 30 06:23:27 UTC 2026
+PC TESTS ON WINDOWS: 88 suites, tests 338, failed 0
+THE DJ'S VOICE ON WINDOWS: POCKET VOICE: first line 2.1 s of speech in 2.3 s (with loading the voice); then 4.9 s of speech in 1.7 s (2.9x real time)
 WINDOWS INSTALLER: Radon Player-9.2.1.msi, 106M
 WINDOWS ICON: taken from Radon Player.exe (windows-icon.png)
 --- errors
-e: The daemon has terminated unexpectedly on startup attempt #1 with error code: 0. The daemon process output:
-    1. Kotlin compile daemon is ready
-
-> Task :desktop:assembleMainResources
-> Task :desktop:writeBuildInfo
-> Task :desktop:processResources
-> Task :desktop:convertXmlValueResourcesForTest NO-SOURCE
---
-org.omarchy.music.DiscordWebTest > aNoFromDiscordGoesBackToTheDiscordApp FAILED
-    java.lang.AssertionError
-        at org.junit.Assert.fail(Assert.java:87)
-        at org.junit.Assert.assertTrue(Assert.java:42)
-        at org.junit.Assert.assertFalse(Assert.java:65)
-        at org.junit.Assert.assertFalse(Assert.java:75)
-        at org.omarchy.music.DiscordWebTest.aNoFromDiscordGoesBackToTheDiscordApp(DiscordWebTest.kt:80)
---
-> Task :desktop:test FAILED
-
-FAILURE: Build failed with an exception.
-
-* What went wrong:
-Execution failed for task ':desktop:test'.
-> There were failing tests. See the report at: file:///D:/a/radon-player/radon-player/android/desktop/build/reports/tests/test/index.html
-
-* Try:
-> Run with --scan to get full insights.
-
---
-BUILD FAILED in 11m 43s
-22 actionable tasks: 22 executed
 --- the end of the log
+
+org.omarchy.music.YourMusicTest > theTabASongIsIn STARTED
+
+org.omarchy.music.YourPlaylistsTest > aSongIsInAPlaylistOnceAndSoundCloudSongsStayOut STARTED
+
+org.omarchy.music.YourPlaylistsTest > theSongsOfPlaylistsStillToDownloadAreEachOnceWithoutYourFiles STARTED
+
+org.omarchy.music.YourPlaylistsTest > aPlaylistInAFolderShowsInItsFolderOnlyAndFoldersAreDeletedTogether STARTED
+
+org.omarchy.music.YourPlaylistsTest > aDeletedPlaylistLeavesItsFoldersAndADeletedFolderKeepsItsPlaylists STARTED
+
+org.omarchy.music.YourPlaylistsTest > whatAddingSongsSays STARTED
+
 org.omarchy.music.YourPlaylistsTest > whatImportingSays STARTED
 
 org.omarchy.music.YourPlaylistsTest > aServicesPlaylistIsCopiedOnceAndImportedAgainOnlyGetsWhatsNew STARTED
-
-338 tests completed, 1 failed
-
-> Task :desktop:test FAILED
-
-FAILURE: Build failed with an exception.
-
-* What went wrong:
-Execution failed for task ':desktop:test'.
-> There were failing tests. See the report at: file:///D:/a/radon-player/radon-player/android/desktop/build/reports/tests/test/index.html
-
-* Try:
-> Run with --scan to get full insights.
 
 Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
 
@@ -58,5 +28,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 11m 43s
+BUILD SUCCESSFUL in 14m 4s
 22 actionable tasks: 22 executed
