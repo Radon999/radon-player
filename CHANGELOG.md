@@ -4,6 +4,14 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 9.2.4: "Play more" and "play a lot of" an artist, and a player that stays ready on the phone (Android, Windows and Linux)
+
+- **"Play more" of an artist is understood:** asking hands-free for more of an artist ("play more …", "more songs by …", "more from …", "another song by …") could answer that it couldn't find them. It now plays that artist. If you've already heard most of their songs lately, those come back instead of nothing, and if the DJ is busy picking a set it waits for that first.
+- **"Play a lot of" an artist (new):** say "play a lot of …" or "play a lot more of …" and 10 of their songs are queued instead of the usual small set, the ones you haven't heard lately first. If you have fewer than 10, you get all of them. "Play" and "play more" keep the small set.
+- **The DJ says a set's line once:** when songs you asked for play in the middle of the DJ's set, it goes on with that set afterwards without introducing it again. The next set gets its line as usual.
+- **Always show the player notification (new, the phone):** a switch in Settings › Playback, off at first. The player's notification stays however long you've paused, and when you swipe the app away, so Play on your headphones works without opening the phone. If Android closed the app meanwhile, Play on the headphones starts it again where you left off. Phone only: on a computer the keyboard's media keys work for as long as the app is open.
+- **What hands-free heard:** Settings › Details for support now lists what it heard and what it answered, so a misheard command can be looked into.
+
 ## 9.2.3: The code cleaned up, with nothing changed in how the app looks or works (Android, Windows and Linux)
 
 - **The code is cleaned up:** parts nothing used any more are gone, the same thing written in two places is now in one, and the biggest files are split by what they do. That makes the app easier to fix and add to.
