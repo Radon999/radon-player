@@ -1,7 +1,7 @@
-# For the version after 9.2.0 (on the branch claude/speaker-dac, not in 9.2.0)
+# What went into 9.2.1 (after 9.2.0)
 
-**Order the owner set (30 Dec 2026):** 9.2.0 comes out with a list of everything to test in it; they test it; only then does
-this go into a version and get released, when they say so; they test this too; then the code clean. Do not release this before.
+**The owner tested 9.2.0 and said to release this (30 Dec 2026).** They test 9.2.1 next; the deep code clean comes only once
+everything works.
 
 - **Hands-free through a USB DAC with bit-perfect:** the beep (and the "done" sound) goes to the DAC as the DJ's voice does
   (`BeepRules`, `Voice.dacTone`); listening starts once it was heard; the paused song keeps its queue and its place
@@ -53,3 +53,8 @@ this go into a version and get released, when they say so; they test this too; t
 - **Your queues' heading is whole** with a theme of round corners (`QHead`: the tap's shape cut the words).
 - Compiled for the phone, the PC and Linux; not tried on a real DAC.
 - **9.2.0, tested by the owner on 30 Dec 2026:** moods, Personalization, cards and Wrapped, the DJ, Discord and the rest all work. Left to try at work: the car and headphones (hands-free with the car ignored, the sound staying in the earbuds, Pause on these devices, the volume after voice to text).
+- **Friendship and rescans** (the owner's, 30 Dec 2026: "it never really seems to add songs to friendship when I do a rescan"): right. Friendship goes by
+  the words only, and AI_VERSION stayed 5 when Friendship was added to what the AI is asked (8.4.25), so the readings made before weren't made again. In the
+  owner's moods.json of 29 Dec: 3,626 songs read by the AI, 84 with a Friendship score; 59 songs whose themes name friendship or loyalty have none. Tried for
+  free instead: the app's own word reader on the 1,173 examples with words gives only wrong ones more (38 of 48 found either way). What helps is Read the
+  words again (review), or raising AI_VERSION, which would spend the owner's money without asking: not done.
