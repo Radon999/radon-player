@@ -4,7 +4,7 @@ import org.omarchy.music.SettingInfo.Info
 
 internal object SettingInfoPart4 {
     val all: Map<String, Info> = mapOf(
-        // ---- Settings › General › Size ----
+        // ---- Settings › Personalization › Size ----
         "Now playing visualizer size" to Info("""
 Makes the visualizers on the Now playing screen smaller or bigger, and nothing else: the ones drawn over the album cover, the ones that go round it and the ones along the bottom. A visualizer you made with Full screen on still fills the whole screen.
 
@@ -12,7 +12,7 @@ The slider goes from 25% to 200% in steps of 5. 100% is the usual size, and the 
 
 Moving this slider (or Album cover size) away from 100% switches Size of Now playing off, because the parts are then sized one by one. That setting keeps its value and is used again once both sliders are back at 100%.
 
-Each device keeps its own size: it is not synced between your phone and PC.
+Each device keeps its own size: it is not synced between your phone and PC. A preset you save holds it as well, for the phone and the PC apart.
 """),
         "Album cover size" to Info("""
 Makes the album cover on the Now playing screen smaller, and nothing else. At 100% the cover fills all the room it has, as it always did; the slider goes down to 30% in steps of 5. It cannot go above 100%, because there is no more room to fill. The 100% button beside the slider puts it back.
@@ -21,7 +21,7 @@ A visualizer that goes round the cover follows the cover's new size.
 
 Moving this slider (or Now playing visualizer size) away from 100% switches Size of Now playing off, because the parts are then sized one by one. That setting keeps its value and is used again once both sliders are back at 100%.
 
-Each device keeps its own size: it is not synced between your phone and PC.
+Each device keeps its own size: it is not synced between your phone and PC. A preset you save holds it as well, for the phone and the PC apart.
 """),
 
         // ---- Settings › Personalization › Widgets ----
@@ -63,7 +63,7 @@ Puts a visualizer round the album cover on Now playing: it starts at the cover's
 
 While it is on it takes the middle's place: visualizers that are normally drawn over the cover are not drawn. One that runs along the bottom still is.
 
-Turning it on starts with the first of the thirty (Glow); Round the cover, which appears just below, picks another. How far it reaches follows Now playing visualizer size (Settings › General › Size).
+Turning it on starts with the first of the thirty (Glow); Round the cover, which appears just below, picks another. How far it reaches follows Now playing visualizer size (Settings › Personalization › Size).
 
 This switch is hidden while Dual visualizer is on: there, In the middle offers the round-the-cover ones in its own menu. Each device keeps its own choice.
 """),
@@ -108,7 +108,7 @@ This row is only shown while Dual visualizer is on.
         "Visualizer strength" to Info("""
 How strongly Now playing's visualizer shows, from faint (10%) to full (100%), in steps of 5. 50% is the usual and is how faint it has always been; the 50% button beside the slider puts it back.
 
-Turn it up if you want the visualizer to stand out, or down if it gets in the way of the cover or the words. It only changes how see-through the visualizer is, not its size (that is Now playing visualizer size, in Settings › General › Size) and not the Visualizer tab.
+Turn it up if you want the visualizer to stand out, or down if it gets in the way of the cover or the words. It only changes how see-through the visualizer is, not its size (that is Now playing visualizer size, in Settings › Personalization › Size) and not the Visualizer tab.
 """),
 
         // ---- Settings › Personalization › Presets, look, theme, layout and effects: the styles of what you share ----

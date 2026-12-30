@@ -50,6 +50,37 @@ class PresetHoldsAllTest {
         MyPresets.apply(p.key); assertEquals(0.1f, Prefs.num(VibrancyRules.PREF, 0f), 0.001f); assertEquals(0.3f, Vis.nowStrength(), 0.001f)
     }
 
+    /** (The owner's, 30 Dec 2026) The four sizes are part of a preset of yours, this device's apart from the phone's. */
+    @Test fun theSizesComeBackWithItToo() = kept {
+        val N = NowSizeRules; val A = UiSizeRules
+        val all = Prefs.text(A.PREF); val np = Prefs.text(N.PREF); val v = Prefs.num(N.VIS_PREF, 100f); val c = Prefs.num(N.COVER_PREF, 100f)
+        fun size(a: Int, n: Int, vis: Int, cover: Int) { Prefs.setText(A.PREF, "$a"); Prefs.setText(N.PREF, "$n"); Prefs.setNum(N.VIS_PREF, vis.toFloat()); Prefs.setNum(N.COVER_PREF, cover.toFloat()) }
+        fun sizes() = listOf(A.percent(Prefs.text(A.PREF)), N.percent(Prefs.text(N.PREF)), N.visPercent(Prefs.num(N.VIS_PREF, 100f)), N.coverPercent(Prefs.num(N.COVER_PREF, 100f)))
+        try {
+            size(125, 90, 150, 60); val p = MyPresets.save("Sizes test")
+            assertTrue(MyPresets.holds(p), "everything 125%" in MyPresets.holds(p) && "the album cover 60%" in MyPresets.holds(p))
+            assertEquals("the one in use", p.key, MyPresets.current(listOf(MyPresets.of(p.key)!!))?.key)
+            size(100, 100, 100, 100); assertNull(MyPresets.current(listOf(MyPresets.of(p.key)!!)))
+            MyPresets.apply(p.key); assertEquals(listOf(125, 90, 150, 60), sizes())
+            size(100, 100, 100, 100); MyPresets.apply(p.key, setOf("size")); assertEquals("left out of the shuffle", listOf(100, 100, 100, 100), sizes())
+            // one saved on the phone: the PC's sizes stay as they are, and saving over it here keeps the phone's in it
+            val phone = PresetMoreRules.Sizes(110, 100, 120, 70)
+            val line = MyPresets.line(p).split("|").take(PresetMoreRules.AT) + PresetMoreRules.write(MyPresets.of(p.key)!!.more!!.copy(phone = phone, pc = null))
+            Prefs.setText(MyPresets.PREF, line.joinToString("|"))
+            size(80, 100, 100, 100); MyPresets.apply(p.key); assertEquals("the phone's sizes aren't put on the PC", listOf(80, 100, 100, 100), sizes())
+            MyPresets.save("Sizes test", p.key); val m = MyPresets.of(p.key)!!.more!!
+            assertEquals(phone, m.phone); assertEquals(PresetMoreRules.Sizes(80, 100, 100, 100), m.pc)
+            // shared by code: without them; a ready-made one: yours stay
+            assertNull(PresetMoreRules.read(MyPresets.shareLine(MyPresets.of(p.key)!!).split("|").drop(PresetMoreRules.AT))!!.pc)
+            MyPresets.apply("preset-1"); assertEquals(listOf(80, 100, 100, 100), sizes())
+            // the shuffle borrows them, and gives them back
+            size(100, 100, 130, 100); Prefs.setText(MyPresets.BEFORE, "size-pc=100,100,130,100\nsize-phone=250,50,25,30"); Prefs.set(MyPresets.SHUFFLE, true)
+            MyPresets.apply(p.key); assertEquals(listOf(80, 100, 100, 100), sizes())
+            MyPresets.apply("preset-1"); assertEquals("one without sizes: the ones you had", listOf(100, 100, 130, 100), sizes())
+            MyPresets.apply(p.key); MyPresets.setShuffle(false); assertEquals(listOf(100, 100, 130, 100), sizes())
+        } finally { Prefs.set(MyPresets.SHUFFLE, false); Prefs.setText(MyPresets.BEFORE, ""); Prefs.setText(A.PREF, all); Prefs.setText(N.PREF, np); Prefs.setNum(N.VIS_PREF, v); Prefs.setNum(N.COVER_PREF, c) }
+    }
+
     @Test fun theBottomVisualizerIsOnTheCardAsNowPlayingHasIt() = kept {
         val out = java.io.File(System.getProperty("user.dir"), "build").apply { mkdirs() }
         // a made-up purple cover, in a made-up song's file

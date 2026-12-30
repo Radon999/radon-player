@@ -40,6 +40,8 @@ The choices run from 80% to 250%. 100% is the usual size, and what a newly insta
 
 It is kept on this device only. It is not sent to your other device by Sync and is not in backups, because a size that suits one screen rarely suits another.
 
+A preset you save holds it too, for the phone and the PC apart: putting the preset on brings back the size it was saved with on that device.
+
 Now playing can be sized on its own as well: see Size of Now playing just below.""",
             phone = """On the phone the screen is drawn again when you change it, so it may flicker for a moment."""),
 
@@ -49,7 +51,7 @@ The choices run from 50% to 125%. 100% is the usual size.
 
 It switches itself off when either slider below it (Album cover size or Now playing visualizer size) is moved away from 100%, because those size the parts of Now playing themselves. The row then says Off. Your choice is kept: put both sliders back to 100% (each has a 100% button) and it is in use again.
 
-Like Size of everything, it is kept on this device only: not synced and not in backups."""),
+Like Size of everything, it is kept on this device only: not synced and not in backups. A preset you save holds it too, for the phone and the PC apart."""),
 
         "Details for support" to Info("""One block of text to paste into a message when something is wrong, so nobody has to ask you one question at a time. Copy puts it on the clipboard.
 

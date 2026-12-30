@@ -18,7 +18,7 @@ object ShareCodes {
     private fun find(key: String): Made? {
         val store = ShareCodeRules.STORES.entries.firstOrNull { key.startsWith(it.value) }?.key ?: return null
         val line = Prefs.text(PREFS.getValue(store)).lines().firstOrNull { ShareCodeRules.keyOf(it) == key } ?: return null
-        return Made(store, line)
+        return Made(store, if (store == "preset") org.omarchy.music.PresetMoreRules.withoutSizes(line) else line)
     }
 
     /** What a code for these choices of a menu holds (kind: the menu's favourites' kind). One you made goes as it is,
@@ -30,7 +30,7 @@ object ShareCodes {
             if (k.isEmpty()) continue
             val mine = find(k)
             if (mine != null) made += mine
-            else if (kind == Favs.PRESETS) MyPresets.of(k)?.let { made += Made("preset", MyPresets.line(it)) }
+            else if (kind == Favs.PRESETS) MyPresets.of(k)?.let { made += Made("preset", MyPresets.shareLine(it)) }
             else picks += kind to k
         }
         return Parts(ShareCodeRules.withUsed(made, ::find), picks)
@@ -52,7 +52,7 @@ object ShareCodes {
 
     /** Everything on now (look, theme, layout, effects, visualizers, colour, Wrapped style, lyrics card) as one preset. */
     fun copySetup() {
-        val now = Made("preset", MyPresets.line(MyPresets.now("Shared setup", "mypreset-shared")))
+        val now = Made("preset", MyPresets.shareLine(MyPresets.now("Shared setup", "mypreset-shared")))
         copyText("A Radon Player share code", ShareCodeRules.encode(Parts(ShareCodeRules.withUsed(listOf(now), ::find))))
         Music.toast("Copied the code of everything on now: it arrives as a preset called Shared setup")
     }

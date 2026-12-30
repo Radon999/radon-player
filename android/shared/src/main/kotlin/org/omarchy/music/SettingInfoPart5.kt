@@ -93,7 +93,7 @@ A playlist is different: it is gone through for as long as that part of the day 
 
 If you change things by hand, they stay until the next part of the day begins. Nothing is changed while you are editing a preset. The app has to be open for a change to happen; a preset due while it was closed is put on when you open it.
 
-The whole preset is put on, apart from the visualizers you have told presets to leave alone (the two Presets leave my … visualizer switches below).
+The whole preset is put on, apart from the visualizers you have told presets to leave alone (the two Presets leave my … visualizer switches, in Personalization › Now playing's visualizer).
 
 This and Personalization shuffle can't both be on, as they would undo each other: turning one on turns the other off."""),
 
@@ -152,7 +152,7 @@ A scene put on from a playlist looks exactly as its preview does, in its own col
 
         "Leave out of the shuffle" to Info("""A preset holds several kinds of choice. Here you can stop Personalization shuffle from changing some of them, so they stay as you set them while the shuffle changes the others. Shuffle the visualizers and effects but keep your own layout, for example.
 
-Tap a kind to leave it out (it gets a ✕); tap it again to let the shuffle change it. The kinds are: Look, Theme, Layout, Effects, Now playing visual (the look Now playing has while nothing is playing), Visualizer (both of Now playing's), Visualizer colour, Wrapped style and Lyrics card. Vibrancy goes with Look, how strongly the visualizers show goes with Visualizer, and the song clip's style with Lyrics card. To start with nothing is left out. With every kind left out the shuffle changes nothing.
+Tap a kind to leave it out (it gets a ✕); tap it again to let the shuffle change it. The kinds are: Look, Theme, Layout, Effects, Now playing visual (the look Now playing has while nothing is playing), Visualizer (both of Now playing's), Visualizer colour, Wrapped style, Lyrics card and Size. Vibrancy goes with Look, how strongly the visualizers show goes with Visualizer, and the song clip's style with Lyrics card. To start with nothing is left out. With every kind left out the shuffle changes nothing.
 
 This goes for the presets the shuffle puts on. A scene it puts on always brings its own effects, visualizers and colour. Picking a preset yourself still puts on all of it, and so does a preset put on by the time of day (a playlist gone through by the time of day follows this row, as the shuffle does).
 
@@ -174,13 +174,15 @@ This goes for every way a preset is put on: one you pick, Personalization shuffl
 
 With only this switch on, you get a preset's middle visualizer over your own bottom one. With Presets leave my middle visualizer (the switch above) on as well, presets change no visualizer at all: they bring just the look, theme, effects and the rest."""),
 
-        "Personalization presets" to Info("""A preset is everything on the Personalization tab at once, saved under a name: the look, theme, layout, effects and each one's colour, Vibrancy, Now playing's visualizer and Dual (a second one at the bottom), the visualizers' colours (each one's own too) and how strongly they show, and the styles of Wrapped, the lyrics card and the song clip. Pick one to put all of it back in one go. There are ready-made ones, and you can save your own. The line under the buttons says what a preset saved right now would hold.
+        "Personalization presets" to Info("""A preset is everything on the Personalization tab at once, saved under a name: the look, theme, layout, effects and each one's colour, Vibrancy, Now playing's visualizer and Dual (a second one at the bottom), the visualizers' colours (each one's own too) and how strongly they show, the styles of Wrapped, the lyrics card and the song clip, and the sizes. Pick one to put all of it back in one go. There are ready-made ones, and you can save your own. The line under the buttons says what a preset saved right now would hold.
 
 In the menu, tap a preset to see its pictures (Now playing, Wrapped and its lyrics card: swipe through them), and tap it again to put it on. If what is on now matches a preset, the menu shows its name; otherwise it says Pick one.
 
 Save as a preset keeps what is on now under a name you give. The effects you picked, and their colours, are saved with it, unless Look's own effects is on: then the preset uses its look's own, and putting it on leaves the effects you picked as they are. Save edits to… saves what is on now over one of your own presets, keeping its name; the one put on last is offered first.
 
-A preset you saved in version 9.1.12 or before doesn't hold Vibrancy, how strongly the visualizers show, a visualizer's own colour or the clip style: it leaves yours as they are until you save it again (put it on, set those as you want them, then Save edits to…). The ready-made ones leave them as they are too.
+The sizes (Size of everything, Size of Now playing, Now playing visualizer size and Album cover size) are held for the phone and for the PC apart: a preset saved on the phone holds the phone's and leaves the PC's as they are, until you save it on the PC too (Save edits to…). A preset you share by code goes without them.
+
+A preset you saved before it could hold the sizes leaves them as they are until you save it again, and so do the ready-made ones. A preset you saved in version 9.1.12 or before doesn't hold Vibrancy, how strongly the visualizers show, a visualizer's own colour or the clip style: it leaves yours as they are until you save it again (put it on, set those as you want them, then Save edits to…). The ready-made ones leave them as they are too.
 
 Hold a preset or tap its ⋯ to edit, favourite or delete it. While you edit one, change anything on the tab, then Save changes, Save as new, or Cancel. Favourites (★) come first in the menu and are the ones Personalization shuffle goes through.
 

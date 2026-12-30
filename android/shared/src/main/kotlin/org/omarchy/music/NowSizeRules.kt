@@ -1,6 +1,6 @@
 package org.omarchy.music
 
-/** Size of Now playing (Settings › General, under Size of everything): the Now playing screen drawn smaller or bigger
+/** Size of Now playing (Settings › Personalization › Size, under Size of everything): the Now playing screen drawn smaller or bigger
  *  as a whole (its cover, its words and its buttons together), for a big monitor where the cover takes up more room
  *  than it needs. Kept on each device (never synced), like Size of everything. 100% is the usual size. */
 object NowSizeRules {
@@ -15,7 +15,7 @@ object NowSizeRules {
     /** The menu: (what is kept, what is shown). */
     val OPTIONS: List<Pair<String, String>> get() = CHOICES.map { it.toString() to label(it) }
 
-    /** Now playing's visualizer size (a slider, Settings › General): every visualizer on Now playing (over the cover,
+    /** Now playing's visualizer size (a slider, Settings › Personalization › Size): every visualizer on Now playing (over the cover,
      *  round it, along the bottom) that much smaller or bigger, on top of the size of Now playing; full screen ones
      *  still fill the screen. Per cent, [VIS_MIN] to [VIS_MAX]; 100 is the usual size. */
     const val VIS_PREF = "np_vis_size"

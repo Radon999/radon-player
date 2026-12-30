@@ -1,6 +1,6 @@
 package org.omarchy.music
 
-/** Size of everything (Settings › General): the app's text and everything else drawn bigger or smaller together, for
+/** Size of everything (Settings › Personalization › Size): the app's text and everything else drawn bigger or smaller together, for
  *  a screen where it all comes out too small (a 4K monitor, a desktop that doesn't scale older apps) or too big. */
 object UiSizeRules {
     const val PREF = "ui_size"

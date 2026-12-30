@@ -200,7 +200,7 @@ jobs:
                 # (the version after 9.2.0) the styles of what you share, at the end of Presets, look, theme, layout and effects
                 # (linux-scenes-10.jpg), and Lyrics cards and clips settings (linux-scenes-11.jpg)
                 n=10
-                for sec in "Presets, look, theme, layout and effects" "Lyrics cards and clips settings"; do
+                for sec in "Presets, look, theme, layout and effects" "Lyrics cards and clips settings" "Size" "Colours" "Now playing's visualizer"; do
                   DISPLAY=:99 timeout 20 "$exe" show settings "Personalization > $sec" >/dev/null 2>&1 || true
                   sleep 4
                   DISPLAY=:99 xdotool mousemove 640 450 2>/dev/null || true

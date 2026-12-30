@@ -1419,6 +1419,8 @@ object MyPresets {
 
     /** A preset as the line it is kept in (a share code carries it). */
     fun line(p: Preset): String = encode(p)
+    /** The same for a share code: without your sizes, which are for your screens and not for theirs. */
+    fun shareLine(p: Preset): String = org.omarchy.music.PresetMoreRules.withoutSizes(encode(p))
     /** Yours, kept with the app's settings. */
     const val DONE_82 = "presets82_done"
     fun mine(): List<Preset> {
@@ -1440,7 +1442,7 @@ object MyPresets {
     }
     private fun stored(): List<Preset> = Prefs.text(PREF).lines().mapNotNull { l -> runCatching { val f = l.split("|")
         Preset(f[0], f[1], f[2], f[3], f[4], f[5] == "1", f[6], f[7], f[8], f.getOrNull(9) == "1", f.getOrElse(10) { "" },
-            f.getOrElse(11) { "" }, f.getOrElse(12) { "" }, f.getOrElse(13) { "" }, f.getOrElse(14) { "" }, org.omarchy.music.PresetMoreRules.read(f.drop(15))) }.getOrNull() }
+            f.getOrElse(11) { "" }, f.getOrElse(12) { "" }, f.getOrElse(13) { "" }, f.getOrElse(14) { "" }, org.omarchy.music.PresetMoreRules.read(f.drop(org.omarchy.music.PresetMoreRules.AT))) }.getOrNull() }
     /** The ready-made ones, then yours. */
     fun all(): List<Preset> = BUILT.map { edited(it) } + mine().map { followed(it) }
     /** A scene's effects and visualizers as a preset keeps them: (effects, visualizer, Dual, bottom). */
@@ -1502,9 +1504,26 @@ object MyPresets {
     private fun moreNow(): org.omarchy.music.PresetMoreRules.More {
         val one = Around.style().ifEmpty { Vis.nowStyle() }
         return org.omarchy.music.PresetMoreRules.More(percent(Vibrancy.amount), percent(Vis.nowStrength()), Prefs.text(org.omarchy.music.ClipRules.STYLE),
-            Vis.colorSet(one), if (Vis.dual(one)) Vis.colorSet("$one#bottom") else null, if (Vis.nowDual()) Vis.colorSet(Vis.nowBottom()) else null)
+            Vis.colorSet(one), if (Vis.dual(one)) Vis.colorSet("$one#bottom") else null, if (Vis.nowDual()) Vis.colorSet(Vis.nowBottom()) else null,
+            phone = if (onPhone) sizesNow() else null, pc = if (onPhone) null else sizesNow())
     }
     private fun percent(v: Float) = Math.round(v * 100)
+    /** The four sizes of this device (Settings › Personalization › Size), as they are now. */
+    private fun sizesNow(): org.omarchy.music.PresetMoreRules.Sizes {
+        val N = org.omarchy.music.NowSizeRules; val A = org.omarchy.music.UiSizeRules
+        return org.omarchy.music.PresetMoreRules.Sizes(A.percent(Prefs.text(A.PREF)), N.percent(Prefs.text(N.PREF)), N.visPercent(Prefs.num(N.VIS_PREF, 100f)), N.coverPercent(Prefs.num(N.COVER_PREF, 100f)))
+    }
+    /** Puts sizes on, on this device. The phone draws its screen again only when Size of everything is another one. */
+    private fun putSizes(s: org.omarchy.music.PresetMoreRules.Sizes) {
+        val was = sizesNow(); if (was == s) return
+        val N = org.omarchy.music.NowSizeRules
+        if (s.now != was.now) Prefs.setText(N.PREF, s.now.toString())
+        if (s.vis != was.vis) Prefs.setNum(N.VIS_PREF, s.vis.toFloat())
+        if (s.cover != was.cover) Prefs.setNum(N.COVER_PREF, s.cover.toFloat())
+        if (s.all != was.all) { Prefs.setText(org.omarchy.music.UiSizeRules.PREF, s.all.toString()); uiSizeChanged() }
+    }
+    /** What you had before the shuffle is kept by device: the note goes across with Personalization transfer. */
+    private val B_SIZE get() = if (onPhone) "size-phone" else "size-pc"
     /** What's picked on the tab now, as a preset (not saved). */
     fun now(name: String, key: String = "") = Preset(key, name, Music.look,
         Prefs.text(Themes.PREF, Themes.STANDARD).takeIf { Themes.known(it) } ?: Themes.STANDARD,
@@ -1532,8 +1551,11 @@ object MyPresets {
 
     /** The tab's choices saved under name (over the one with key, when it's given). */
     fun save(name: String, key: String? = null): Preset {
-        val p = now(name.trim().ifEmpty { "My preset" }, key ?: ("mypreset-" + System.currentTimeMillis().toString(36)))
         val list = mine()
+        val n = now(name.trim().ifEmpty { "My preset" }, key ?: ("mypreset-" + System.currentTimeMillis().toString(36)))
+        // (saved over: the sizes it has for your other device stay in it)
+        val p = Preset(n.key, n.name, n.look, n.theme, n.layout, n.own, n.fx, n.npFallback, n.npVis, n.dual, n.npBottom, n.wrapped, n.card, n.visColor,
+            more = n.more?.over(list.firstOrNull { it.key == n.key }?.more))
         val at = list.indexOfFirst { it.key == p.key }
         val next = if (at >= 0) list.toMutableList().also { it[at] = p } else list + p
         Prefs.setText(PREF, next.joinToString("\n") { encode(it) })
@@ -1617,6 +1639,9 @@ object MyPresets {
         if ("look" !in skip && Looks.known(p.look)) Music.chooseLook(p.look) else Music.applyLook()
         if ("layout" !in skip && UiLayouts.all().any { it.key == p.layout }) UiLayouts.choose(p.layout)
         applied++
+        // The sizes, this device's (one without them leaves yours; while the shuffle runs, the ones you had when it was turned
+        // on). Last: a new Size of everything has the phone draw its screen again
+        if ("size" !in skip) (p.more?.sizes(onPhone) ?: if (shuffleOn()) org.omarchy.music.PresetMoreRules.Sizes.read(before()[B_SIZE]) else null)?.let { putSizes(it) }
     }
 
     /** The kinds of choice Personalization Preset Shuffle leaves as you set them. */
@@ -1655,7 +1680,7 @@ object MyPresets {
             "own" to (if (LookFx.ownOn()) "1" else "0"), "fx" to clean(Prefs.text(LookFx.PICK)), "fallback" to Music.npFallback,
             "around" to Prefs.text(Around.PREF), "vis" to Prefs.text(Vis.NOW, "slim"), "dual" to (if (Prefs.on(Vis.NOW_DUAL)) "1" else "0"), "bottom" to Prefs.text(Vis.NOW_BOTTOM, "slim"),
             "wrapped" to Music.wrappedStyle, "card" to LyricsCards.picked(), "viscolor" to Prefs.text(Vis.COLOR),
-            "vib" to percent(Vibrancy.amount).toString(), "strength" to percent(Vis.nowStrength()).toString(), "clip" to Prefs.text(org.omarchy.music.ClipRules.STYLE), "viscolors" to Prefs.text(Vis.COLOR_FOR),
+            "vib" to percent(Vibrancy.amount).toString(), "strength" to percent(Vis.nowStrength()).toString(), "clip" to Prefs.text(org.omarchy.music.ClipRules.STYLE), "viscolors" to Prefs.text(Vis.COLOR_FOR), B_SIZE to sizesNow().write(),
             B_SCENES to (if (CoverScene.on()) "1" else "0"), "glass" to (if (CoverScene.glassOn()) "1" else "0"), "pin" to CoverScene.pinKey())
         Prefs.setText(BEFORE, m.entries.joinToString("\n") { it.key + "=" + it.value })
     }
@@ -1689,6 +1714,7 @@ object MyPresets {
         val pin = m["pin"].orEmpty()
         if (m[B_SCENES] == "1") CoverScene.set(true) else if (pin.isEmpty() || !CoverScene.pin(pin)) Music.applyLook()
         applied++
+        org.omarchy.music.PresetMoreRules.Sizes.read(m[B_SIZE])?.let { putSizes(it) }
     }
     /** The ones it goes through (8.2: presets, scenes, energy scenes or all of them; your favourites, or the playlists
      *  you chose): [LookLists.pool]. */
@@ -1766,7 +1792,8 @@ object MyPresets {
         return listOfNotNull("$look look", "${Themes.of(p.theme)?.name ?: p.theme} theme", "$lay layout", fx,
             "Now playing's visualizer: ${vis(p.npVis)}", if (p.dual) "a second one at the bottom: ${vis(p.npBottom)}" else null,
             "the visualizers' colours" + (p.more?.strength?.let { " and strength ($it%)" } ?: ""), p.more?.vibrancy?.let { "Vibrancy at $it%" },
-            if (p.more?.clip != null) "your Wrapped, lyrics card and song clip styles" else "your Wrapped and lyrics card styles").joinToString(" · ")
+            if (p.more?.clip != null) "your Wrapped, lyrics card and song clip styles" else "your Wrapped and lyrics card styles",
+            p.more?.sizes(onPhone)?.let { "this $DEVICE's sizes (everything ${it.all}%, Now playing ${it.now}%, its visualizer ${it.vis}%, the album cover ${it.cover}%)" }).joinToString(" · ")
     }
 
     /** One preset's short summary for its menu. */

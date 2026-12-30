@@ -336,7 +336,7 @@ You pick which device is the main one, the one to copy from. The other device's 
 
 Cover colours you corrected (Scene colour correction) are the exception: those of both devices are put together, so none is lost. A song corrected on both keeps the main device's correction.
 
-What stays each device's own: the sizes (Settings › General), and what only the PC has (its see-through window and its Visualizer widget).
+What stays each device's own: the sizes (Settings › Personalization › Size; a preset holds the phone's and the PC's apart), and what only the PC has (its see-through window and its Visualizer widget).
 
 The phone must be paired with the PC (Settings › Remote & sync) and both on the same network, with the app open on both and up to date.
 """, pc = """

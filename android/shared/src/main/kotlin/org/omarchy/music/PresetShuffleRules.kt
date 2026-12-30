@@ -8,7 +8,7 @@ object PresetShuffleRules {
     val PARTS = linkedMapOf(
         "look" to "Look", "theme" to "Theme", "layout" to "Layout", "effects" to "Effects",
         "nowplaying" to "Now playing visual", "visualizer" to "Visualizer", "viscolor" to "Visualizer colour",
-        "wrapped" to "Wrapped style", "card" to "Lyrics card")
+        "wrapped" to "Wrapped style", "card" to "Lyrics card", "size" to "Size")
 
     /** The kinds left out, as they're kept in the settings (their keys, comma-separated). */
     fun read(text: String?): Set<String> = text.orEmpty().split(',').map { it.trim() }.filterTo(LinkedHashSet()) { it in PARTS }

@@ -24,4 +24,10 @@ this go into a version and get released, when they say so; they test this too; t
 - **Wrapped in Your look, its pictures in the Style menu** (the owner's, 30 Dec 2026): with the Simple look they came out as in
   Simplistic mode, without the effects; with any look, effects you had picked were missing. They show the app as it is now
   (`WrapPages`, live), and a preset's pictures show the preset's effects. The slides of Wrapped themselves had them already.
+- **The sizes are in Personalization › Size and part of a preset** (the owner's, 30 Dec 2026): Size of everything, Size of Now
+  playing, Now playing visualizer size, Album cover size. A preset holds the phone's and the PC's apart (`PresetMoreRules.Sizes`,
+  the last two fields of its line), so the owner's rule stands: sizes aren't synced. Ready-made presets and ones saved before
+  leave them; a share code goes without; Size can be left out of the shuffle. FEATURES.md is done; the changelogs are to add.
+- **Vibrancy moved** to Personalization › Colours, and **the two Presets leave my … visualizer switches** to Now playing's
+  visualizer (the owner's, 30 Dec 2026).
 - Not compiled for the phone or the PC yet, and not tried on a real DAC.

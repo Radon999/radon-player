@@ -225,23 +225,6 @@ private fun AccountsSheet(ui: Ui) {
             Line("Back arrow", "", BackArrow.on) { Switch(BackArrow.on, { BackArrow.set(it) }, colors = swColors()) }
             // (9.1.7, the owner's) what a selection does once an option is used on it: goes away, or stays for another
             Line("Keep selections after an option", "", !ui.closeAfter) { Switch(!ui.closeAfter, { ui.closeAfter = !it }, colors = swColors()) }
-            SubGroup("Size", ui) {
-            // Size of everything: text and all the rest bigger or smaller together
-            val sizeKept = org.omarchy.music.UiSizeRules.percent(org.omarchy.music.Prefs.text(org.omarchy.music.UiSizeRules.PREF)).toString()
-            Line("Size of everything", "", sizeKept != "100") {
-                ChoicePill(org.omarchy.music.UiSizeRules.OPTIONS, sizeKept) { org.omarchy.music.Prefs.setText(org.omarchy.music.UiSizeRules.PREF, it); uiSizeChanged() }
-            }
-            // Size of Now playing: that screen alone (its cover, words and buttons) smaller or bigger; this $DEVICE's own
-            val npKept = org.omarchy.music.NowSizeRules.percent(org.omarchy.music.Prefs.text(org.omarchy.music.NowSizeRules.PREF)).toString()
-            // Off once the album cover's or the visualizer's slider (below) is moved: they size those parts themselves
-            val npOn = org.omarchy.music.NowSizeRules.overallOn((npVisSize() * 100).roundToInt(), (npCoverSize() * 100).roundToInt())
-            Line("Size of Now playing", if (npOn) ""
-                else "Off: the album cover's or the visualizer's size is set below instead (kept at $npKept%)", npOn && npKept != "100") {
-                if (npOn) ChoicePill(org.omarchy.music.NowSizeRules.OPTIONS, npKept) { org.omarchy.music.Prefs.setText(org.omarchy.music.NowSizeRules.PREF, it) }
-                else Text("Off", style = T.sub.copy(color = C.muted))
-            }
-            NowPartSizes()
-            }
             SubGroup("Support and clean-up", ui) {
             // Everything someone helping would ask for, in one go: the version, the device, how the app is set up and Problems
             val problems = org.omarchy.music.Crashes.last
@@ -1854,19 +1837,6 @@ private fun PersonalizationBody(ui: Ui) {
             SubGroup("Simplistic mode", ui) { SimplisticLines() }
             SubGroup("Presets, look, theme, layout and effects", ui) {
             TransferLine(ui)
-            // Vibrancy: the app's own colours stronger, from as they are to as strong as they go
-            run {
-                val pct = org.omarchy.music.VibrancyRules.percent(Vibrancy.amount)
-                Line("Vibrancy", "", pct != 0) {}
-                Row(Modifier.fillMaxWidth().padding(start = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Slider(pct.toFloat(), { Vibrancy.set(Math.round(it / 5f) * 5f / 100f) }, valueRange = 0f..100f, steps = 19,
-                        colors = SliderDefaults.colors(thumbColor = C.accent, activeTrackColor = C.accent, inactiveTrackColor = C.fg.copy(alpha = 0.1f)),
-                        modifier = Modifier.weight(1f))
-                    Text("$pct%", style = T.time, modifier = Modifier.width(52.dp).padding(start = 8.dp))
-                    if (pct != 0) Pill("0%", quiet = true) { Vibrancy.set(0f) }
-                }
-            }
-            PresetVisKeepLines()
             // Every theme and look of the app's screens in one place (the Visualizer's own looks stay on the Visualizer).
             PresetLines(ui)
             Line("Look", "",
@@ -1898,6 +1868,8 @@ private fun PersonalizationBody(ui: Ui) {
             // (30 Dec 2026, the owner's: these are saved with a preset, so they are here; how cards and clips are made stays below)
             ShareStyleLines()
             }
+            // (30 Dec 2026, the owner's: from General, and part of a preset)
+            SubGroup("Size", ui) { SizeLines() }
             // (8.2) Presets by time of day and the shuffle, moved here, with your playlists of presets and scenes
             SubGroup("Shuffle and custom playlists", ui) { ShufflePlaylistLines(ui) }
             SubGroup("Scenes", ui) { ScenesLines() }
@@ -2008,7 +1980,7 @@ private fun EffectsLines() {
 /** Bumped when the effects picked change, for Colours to list them again. */
 private var fxTick by mutableStateOf(0)
 
-/** Settings › Personalization › Colours: every colour you can change, in one place, without making anything again: each
+/** Settings › Personalization › Colours: Vibrancy, and every colour you can change, in one place, without making anything again: each
  *  visualizer in use (Now playing's, its bottom one with Dual, the Visualizer tab's), every visualizer at once, and each
  *  effect you have on. A visualizer's colour here goes over the one it was made with, which stays its default (As it
  *  comes puts that back). */
@@ -2020,6 +1992,18 @@ private fun ColoursLines(ui: Ui) = SubGroup("Colours", ui) {
         "Each visualizer in use has its own colour here, and Every visualizer sets them all at once. A visualizer's colour here goes over the one it was made with; As it comes puts that back.",
         if (LookFx.ownOn()) "Effects: each look's own effects keep the look's colours. Switch Look's own effects off (in Presets, look, theme, layout and effects) to pick effects of your own and colour each one here."
         else "Effects: the effects you have on each get their own colour here. Default is the colour an effect comes in (white for many, black for the vignette). Look's colour is the one the visualizers use; with the Simple look and Now playing it is the album cover's, and changes with each song. With none on, pick some under Effects (in Presets, look, theme, layout and effects) first.").filter { it.isNotEmpty() }.joinToString("\n\n"))
+    // Vibrancy: the app's own colours stronger, from as they are to as strong as they go
+    run {
+        val pct = org.omarchy.music.VibrancyRules.percent(Vibrancy.amount)
+        Line("Vibrancy", "", pct != 0) {}
+        Row(Modifier.fillMaxWidth().padding(start = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Slider(pct.toFloat(), { Vibrancy.set(Math.round(it / 5f) * 5f / 100f) }, valueRange = 0f..100f, steps = 19,
+                colors = SliderDefaults.colors(thumbColor = C.accent, activeTrackColor = C.accent, inactiveTrackColor = C.fg.copy(alpha = 0.1f)),
+                modifier = Modifier.weight(1f))
+            Text("$pct%", style = T.time, modifier = Modifier.width(52.dp).padding(start = 8.dp))
+            if (pct != 0) Pill("0%", quiet = true) { Vibrancy.set(0f) }
+        }
+    }
     var all by remember { mutableStateOf(org.omarchy.music.Prefs.text(Vis.COLOR)) }
     val accent = C.accent
     Line("Every visualizer", "", false) {
@@ -2084,7 +2068,29 @@ private fun lookDesc(k: String): String = Looks.describe(k).ifEmpty {
     if (k == Looks.NOW_PLAYING) "Every screen takes the colours of the cover of the song that's playing" else "" }
 
 /** Settings › Look for Now playing: its background, and the visualizer behind it. */
-/** Settings › General, under Size of Now playing: two sliders, Now playing's visualizer size and the album cover's size,
+/** Settings › Personalization › Size: how big things are on this device (each keeps its own; a preset of yours holds them
+ *  for the phone and for the PC apart). */
+@Composable
+private fun SizeLines() {
+    MyPresets.applied
+    // Size of everything: text and all the rest bigger or smaller together
+    val sizeKept = org.omarchy.music.UiSizeRules.percent(org.omarchy.music.Prefs.text(org.omarchy.music.UiSizeRules.PREF)).toString()
+    Line("Size of everything", "", sizeKept != "100") {
+        ChoicePill(org.omarchy.music.UiSizeRules.OPTIONS, sizeKept) { org.omarchy.music.Prefs.setText(org.omarchy.music.UiSizeRules.PREF, it); uiSizeChanged() }
+    }
+    // Size of Now playing: that screen alone (its cover, words and buttons) smaller or bigger; this $DEVICE's own
+    val npKept = org.omarchy.music.NowSizeRules.percent(org.omarchy.music.Prefs.text(org.omarchy.music.NowSizeRules.PREF)).toString()
+    // Off once the album cover's or the visualizer's slider (below) is moved: they size those parts themselves
+    val npOn = org.omarchy.music.NowSizeRules.overallOn((npVisSize() * 100).roundToInt(), (npCoverSize() * 100).roundToInt())
+    Line("Size of Now playing", if (npOn) ""
+        else "Off: the album cover's or the visualizer's size is set below instead (kept at $npKept%)", npOn && npKept != "100") {
+        if (npOn) ChoicePill(org.omarchy.music.NowSizeRules.OPTIONS, npKept) { org.omarchy.music.Prefs.setText(org.omarchy.music.NowSizeRules.PREF, it) }
+        else Text("Off", style = T.sub.copy(color = C.muted))
+    }
+    NowPartSizes()
+}
+
+/** Settings › Personalization › Size, under Size of Now playing: two sliders, Now playing's visualizer size and the album cover's size,
  *  each on its own (on top of Size of Now playing); this device's own, like the other sizes. */
 @Composable
 private fun NowPartSizes() {
@@ -2194,6 +2200,8 @@ private fun NowPlayingLookLines() {
             if (pct != 50) Pill("50%", quiet = true) { org.omarchy.music.Prefs.setNum(Vis.NOW_STRENGTH, 0.5f) }
         }
     }
+    // (30 Dec 2026, the owner's: with the visualizers they are about)
+    PresetVisKeepLines()
 }
 
 /** Settings › Personalization › Simplistic mode (9.1): its switch, and on the PC the see-through window. */
@@ -4241,7 +4249,7 @@ private fun ShufflePlaylistLines(ui: Ui) {
     }
 }
 
-/** Settings › Personalization › Presets, look, theme, layout and effects: what presets leave as you set it. */
+/** Settings › Personalization › Now playing's visualizer: what presets leave as you set it. */
 @Composable
 private fun PresetVisKeepLines() {
     // Presets and your visualizers: a preset (picked, shuffled, by the time of day, or a scene from the cover) leaves

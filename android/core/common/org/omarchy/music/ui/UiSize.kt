@@ -7,7 +7,7 @@ import androidx.compose.ui.unit.Density
 import org.omarchy.music.Prefs
 import org.omarchy.music.UiSizeRules
 
-/** Size of everything (Settings › General, [UiSizeRules]) on the PC: what is inside is drawn that much bigger or
+/** Size of everything (Settings › Personalization › Size, [UiSizeRules]) on the PC: what is inside is drawn that much bigger or
  *  smaller, text and all, its boxes and menus too, and changes the moment the setting does. (The phone does the same
  *  through its screen's own density, in MainActivity, so its system boxes follow as well.) */
 @Composable

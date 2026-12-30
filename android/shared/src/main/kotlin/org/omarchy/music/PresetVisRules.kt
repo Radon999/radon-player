@@ -1,6 +1,6 @@
 package org.omarchy.music
 
-/** Presets and your visualizers (Settings › Personalization, under Preset Shuffle): two switches, "Presets leave my
+/** Presets and your visualizers (Settings › Personalization › Now playing's visualizer): two switches, "Presets leave my
  *  middle visualizer" and "Presets leave my bottom visualizer". With one on, a preset (picked by hand, by the shuffle,
  *  by the time of day, or Follows the cover's scene) changes everything else and leaves that visualizer of Now
  *  playing's as you set it: none, if you have none. So: just the looks (both on), or the preset's bottom one under

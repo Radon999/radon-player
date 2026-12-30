@@ -174,7 +174,7 @@ private suspend fun loadNowColors(model: Any?): NowColors? = Tint.rgbOf(model)?.
  *  lock screen instead, which lock() goes to. */
 @Composable
 fun ApplePlayer(ui: Ui, lock: (() -> Unit)? = null) {
-    // Size of Now playing (Settings › General): the whole screen drawn smaller or bigger, its words and buttons through
+    // Size of Now playing (Settings › Personalization › Size): the whole screen drawn smaller or bigger, its words and buttons through
     // the density, its cover through nowSize() (it fills the room it's given, so it's made that much smaller itself)
     val f = nowSize()
     if (f == 1f) { NowPlayingScreen(ui, lock); return }
