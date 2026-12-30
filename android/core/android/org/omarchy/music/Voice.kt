@@ -7,10 +7,8 @@ import kotlinx.coroutines.launch
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
-/** The DJ's voice on the phone: ElevenLabs first when you've pasted your own API key (DjVoices; it spends your
- *  ElevenLabs credits), then the PC's natural voice, Kokoro (Kokoro-82M, Apache-2.0, the same "af_heart" voice), run
- *  on the phone by sherpa-onnx once you've fetched it (about 130 MB, once), else Android's text-to-speech with the most
- *  natural English voice installed. */
+/** The DJ's voice on the phone: the PC's natural voice (Pocket TTS, see [DjVoices]), run on the phone by sherpa-onnx
+ *  once you've fetched it, else Android's text-to-speech with the most natural English voice installed. */
 object Voice {
     /** Why the natural voice last failed ("" when it last worked). */
     var lastError by androidx.compose.runtime.mutableStateOf("")
@@ -127,11 +125,11 @@ object Voice {
 
     /** Deletes the natural voice (its own folder only), back to the phone's voice. */
     fun removeNatural() {
-        runCatching { kokoro?.release() }; kokoro = null
+        runCatching { natural?.release() }; natural = null
         dir.deleteRecursively(); naturalOk = false; like = null
     }
 
-    /** (blocking) Fetch the natural voice (the PC's Kokoro voice, made smaller for phones) and unpack it. */
+    /** (blocking) Fetch the natural voice (the same as the PC's) and unpack it. */
     fun getNatural(progress: (String) -> Unit) {
         dir.mkdirs()
         val zip = java.io.File(dir, "pocket.tar.bz2")
@@ -171,7 +169,7 @@ object Voice {
         runCatching { java.io.File(Music.ctx.filesDir, "dj-voice-kokoro").takeIf { it.isDirectory }?.deleteRecursively() }
     }
 
-    @Volatile private var kokoro: com.k2fsa.sherpa.onnx.OfflineTts? = null
+    @Volatile private var natural: com.k2fsa.sherpa.onnx.OfflineTts? = null
     @Volatile private var track: android.media.AudioTrack? = null
 
     /** The recording the voice is modelled on (its samples and their rate), read once. */
@@ -180,7 +178,7 @@ object Voice {
         ?: (wavSamples(java.io.File(modelDir, DjVoices.POCKET_VOICE).readBytes()) ?: error("The voice's recording couldn't be read")).also { like = it }
 
     private fun engine(): com.k2fsa.sherpa.onnx.OfflineTts {
-        kokoro?.let { return it }
+        natural?.let { return it }
         fun p(name: String) = java.io.File(modelDir, name).path
         // Two threads: with four, a four-core processor made speech half as fast (docs/rebuild/TTS_ENGINES.md)
         val cfg = com.k2fsa.sherpa.onnx.OfflineTtsConfig(model = com.k2fsa.sherpa.onnx.OfflineTtsModelConfig(
@@ -188,12 +186,12 @@ object Voice {
                 encoder = p(DjVoices.POCKET_ENCODER), decoder = p(DjVoices.POCKET_DECODER), textConditioner = p(DjVoices.POCKET_TEXT),
                 vocabJson = p(DjVoices.POCKET_VOCAB), tokenScoresJson = p(DjVoices.POCKET_SCORES)),
             numThreads = 2, provider = "cpu"))
-        return com.k2fsa.sherpa.onnx.OfflineTts(null, cfg).also { kokoro = it }
+        return com.k2fsa.sherpa.onnx.OfflineTts(null, cfg).also { natural = it }
     }
 
     // ---- lines made ahead (the next set's, while this one plays), so the DJ talks straight away ----
     private val ahead = java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.CompletableFuture<Any?>>()
-    // Kokoro makes one line at a time, on a thread of its own: a line to be said now goes ahead of every line being
+    // The natural voice makes one line at a time, on a thread of its own: a line to be said now goes ahead of every line being
     // made ahead (the sets made ahead each have one), so the DJ never waits behind lines for later
     private class Job(val text: String, val now: Boolean, val seq: Long, val f: java.util.concurrent.CompletableFuture<Any?>)
     private val jobs = java.util.concurrent.PriorityBlockingQueue<Job>(16, compareBy<Job>({ if (it.now) 0 else 1 }, { it.seq }))
@@ -211,7 +209,7 @@ object Voice {
         maker; jobs.add(Job(text, now, jobSeq.incrementAndGet(), f))
     }
 
-    /** (blocking) Kokoro's sound for a line, said now (ahead of the lines being made ahead), or null. */
+    /** (blocking) The natural voice's sound for a line, said now (ahead of the lines being made ahead), or null. */
     private fun makeNatural(text: String): com.k2fsa.sherpa.onnx.GeneratedAudio? {
         val f = java.util.concurrent.CompletableFuture<Any?>()
         queue(text, true, f)
@@ -227,24 +225,20 @@ object Voice {
     }
 
     /** Make a line the DJ is about to say (the next set's) now, in the background: when its turn comes it's said at
-     *  once, with no wait for the voice. Only the natural voice and ElevenLabs take time to make; the phone's own voice
-     *  is instant. The last eight are kept. */
+     *  once, with no wait for the voice. Only the natural voice takes time to make; the phone's own is
+     *  instant. The last eight are kept. */
     fun prepare(text: String) {
         if (text.isBlank() || ahead.containsKey(text)) return
-        val elevenOn = DjVoices.elevenOn
-        if (!elevenOn && !(hasNatural && useNatural)) return
+        if (!(hasNatural && useNatural)) return
         val f = java.util.concurrent.CompletableFuture<Any?>()
         if (ahead.size >= 8) ahead.keys.firstOrNull()?.let { ahead.remove(it) }
         ahead[text] = f
-        if (!elevenOn) { queue(text, false, f); return }
-        Thread {
-            f.complete(runCatching { DjVoices.eleven(text, "mp3_44100_128") }.getOrNull())
-        }.apply { isDaemon = true; priority = Thread.NORM_PRIORITY - 1 }.start()
+        queue(text, false, f)
     }
 
     /** (blocking) A line made ahead: waits for it if it's still being made. Null when it wasn't (or failed). */
     private fun madeAhead(text: String): Any? = ahead.remove(text)?.let { f ->
-        if (!f.isDone && !DjVoices.elevenOn) queue(text, true, f)   // still waiting its turn: made next
+        if (!f.isDone) queue(text, true, f)   // still waiting its turn: made next
         runCatching { f.get(90, java.util.concurrent.TimeUnit.SECONDS) }.getOrNull()
     }
 
@@ -256,7 +250,7 @@ object Voice {
     }
     @Volatile private var onStart: () -> Unit = {}
 
-    /** (blocking) text said by Kokoro; false if it couldn't (or was hushed). */
+    /** (blocking) text said by the natural voice; false if it couldn't (or was hushed). */
     private fun sayNatural(text: String, mine: Long): Boolean = runCatching {
         val audio = (madeAhead(text) as? com.k2fsa.sherpa.onnx.GeneratedAudio) ?: makeNatural(text) ?: return@runCatching false
         if (turn != mine) return@runCatching true
@@ -298,56 +292,7 @@ object Voice {
         false
     }
 
-    // ---- ElevenLabs ----
     @Volatile private var turn = 0L
-    @Volatile private var player: android.media.MediaPlayer? = null
-    @Volatile private var elevenToldAt = 0.0
-
-    /** (on a background thread) text said by ElevenLabs; else (it couldn't) by the phone's own voice. */
-    private fun sayEleven(text: String, mine: Long, onDone: () -> Unit) {
-        Thread {
-            val mp3 = runCatching { (madeAhead(text) as? ByteArray) ?: DjVoices.eleven(text, "mp3_44100_128") }.onFailure { e ->
-                if (now() - elevenToldAt > 600) { elevenToldAt = now(); Music.toast("ElevenLabs voice: ${e.message?.take(80)}. Using the phone's voice.") }
-            }.getOrNull()
-            // Through the DAC (bit-perfect straight to it): decoded here and heard there
-            if (mp3 != null && turn == mine && dacOn()) {
-                val f = java.io.File(Music.ctx.cacheDir, "dj-line-dac.mp3")
-                val ok = runCatching { f.writeBytes(mp3); began(onStart); turn == mine && dacFile(f.path, mine) }.getOrDefault(false)
-                dacNote("ElevenLabs", ok)
-                if (ok) { Music.scope.launch(kotlinx.coroutines.Dispatchers.Main) { onDone() }; return@Thread }
-            } else if (mp3 != null) dacNote("ElevenLabs", false)
-            Music.scope.launch(kotlinx.coroutines.Dispatchers.Main) {
-                if (turn != mine) { onDone(); return@launch }   // hushed (or another line began) while it came: nothing to say
-                if (mp3 == null) { sayTts(text, onDone); return@launch }
-                val ok = runCatching {
-                    val f = java.io.File(Music.ctx.cacheDir, "dj-line.mp3")
-                    f.writeBytes(mp3)
-                    val mp = android.media.MediaPlayer()
-                    mp.setAudioAttributes(BtRoute.voice(android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_MEDIA)
-                        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH)).build())
-                    BtRoute.voiceDevice()?.let { runCatching { mp.setPreferredDevice(it) } }
-                    mp.setDataSource(f.path)
-                    var finished = false
-                    var louder: android.media.audiofx.LoudnessEnhancer? = null
-                    val end = { if (!finished) { finished = true; runCatching { louder?.release() }; runCatching { mp.release() }; if (player === mp) player = null; onDone() } }
-                    mp.setOnCompletionListener { end() }
-                    mp.setOnErrorListener { _, _, _ -> end(); true }
-                    mp.prepare()
-                    // Its level: quieter by the player's own volume; louder (past 100%) by a loudness enhancer on it
-                    val g = gain()
-                    mp.setVolume(minOf(1f, g), minOf(1f, g))
-                    if (g > 1f) louder = runCatching { android.media.audiofx.LoudnessEnhancer(mp.audioSessionId).apply {
-                        setTargetGain(Math.round(2000 * kotlin.math.log10(g.toDouble())).toInt()); enabled = true } }.getOrNull()
-                    player = mp
-                    elevenEnd = end
-                    runCatching(onStart)
-                    mp.start()
-                }.isSuccess
-                if (!ok) sayTts(text, onDone)
-            }
-        }.apply { isDaemon = true }.start()
-    }
-    @Volatile private var elevenEnd: (() -> Unit)? = null
 
     private fun start() {
         if (tts != null) return
@@ -399,9 +344,7 @@ object Voice {
     fun say(text: String, onStart: () -> Unit = {}, onDone: () -> Unit = {}) {
         val mine = ++turn
         this.onStart = onStart
-        player?.let { mp -> runCatching { mp.stop() }; elevenEnd?.let { e -> elevenEnd = null; e() } }   // one line at a time
-        runCatching { track?.pause(); track?.flush() }
-        if (DjVoices.elevenOn) { sayEleven(text, mine, onDone); return }
+        runCatching { track?.pause(); track?.flush() }   // one line at a time
         if (hasNatural && useNatural) {   // the PC's voice, here too; the phone's own if it can't
             Thread {
                 val said = sayNatural(text, mine)
@@ -798,7 +741,6 @@ object Voice {
     fun hush() {
         turn++
         runCatching { track?.pause(); track?.flush() }
-        player?.let { mp -> runCatching { mp.stop() }; elevenEnd?.let { e -> elevenEnd = null; e() } }
         runCatching { tts?.stop() }
         val all = synchronized(done) { done.values.toList().also { done.clear() } }
         all.forEach { Music.scope.launch(kotlinx.coroutines.Dispatchers.Main) { it() } }

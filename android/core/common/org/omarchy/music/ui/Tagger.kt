@@ -307,8 +307,6 @@ private fun TaggerMood(tracks: List<Track>) {
         yours.singleOrNull()?.takeIf { it.isNotEmpty() }?.split(';')?.filter { it.isNotEmpty() } ?: one.orEmpty()
     }
     val byYou = yours.singleOrNull()?.isNotEmpty() == true
-    // (8.4.37, the owner's) moods picked by hand are always for good
-    val good = true
     var open by remember { mutableStateOf(false) }
     Box {
         // Drawn like Field (the same border and background), but a tap opens the list of moods
@@ -328,7 +326,7 @@ private fun TaggerMood(tracks: List<Track>) {
             for (m in moods.ALL) DropdownMenuItem({ Text((if (m in ticked) "✓  " else "     ") + m, style = T.body) }, {
                 val next = if (m in ticked) ticked - m else ticked + m
                 org.omarchy.music.MoodExamples.learnFrom(mine, next)   // (8.4.4) every change is an example the app learns from
-                moods.pick(mine, next.ifEmpty { null }, good)
+                moods.pick(mine, next.ifEmpty { null })
             })
             if (byYou)
                 DropdownMenuItem({ Text("     Clear (work it out again)", style = T.body) }, { open = false; moods.pick(mine, null as String?) })

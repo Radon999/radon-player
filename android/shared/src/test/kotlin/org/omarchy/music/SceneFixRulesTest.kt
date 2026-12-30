@@ -11,7 +11,6 @@ class SceneFixRulesTest {
         // (the app uses the picked colour's own colour for the cover: it must be read as that colour, each of the seventeen)
         for (i in 0 until R.COUNT) assertEquals(R.name(i), i, CoverSceneRules.slot(R.rgb(i)))
         assertEquals(17, R.COUNT)
-        assertEquals("Red", R.takenAs(0xD8201C)); assertNull(R.takenAs(null))
     }
     @Test fun aCorrectionIsKeptChangedAndTakenAway() {
         var s = R.set("", "a:saint motel|voyeur", SceneFixRules.Fix(4))

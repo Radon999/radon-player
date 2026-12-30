@@ -53,7 +53,7 @@ fun MoodVerdictSheet(ui: Ui, tracks: List<Track>, right: Boolean) {
     val saved = remember(songs) { mutableStateMapOf<String, Boolean>() }
     fun saveOne(t: Track) {
         when {
-            changedOf(t) -> { MoodExamples.markWrong(listOf(t to should[t.id].orEmpty()), KeepChoice.forGood); Music.toast("“${t.title}”: its new moods are saved") }
+            changedOf(t) -> { MoodExamples.markWrong(listOf(t to should[t.id].orEmpty())); Music.toast("“${t.title}”: its new moods are saved") }
             ticked[t.id] ?: right -> MoodExamples.markRight(listOf(t))
             else -> { Music.toast("Tick ✓ Right, or change its moods, then Save"); return }
         }
@@ -76,7 +76,7 @@ fun MoodVerdictSheet(ui: Ui, tracks: List<Track>, right: Boolean) {
                     if (rights.isEmpty() && changed.isEmpty()) { Music.toast(if (left.isEmpty()) "Every song here is saved" else "Nothing to save: tick ✓ Right, or change a song's moods"); return@Pill }
                     if (rights.isNotEmpty()) MoodExamples.markRight(rights)
                     if (changed.isNotEmpty()) {
-                        MoodExamples.markWrong(changed.map { it to should[it.id].orEmpty() }, KeepChoice.forGood)
+                        MoodExamples.markWrong(changed.map { it to should[it.id].orEmpty() })
                         Music.toast(if (changed.size == 1) "Its new moods are saved, and kept as an example" else "%,d songs' new moods saved, and kept as examples".format(changed.size))
                     }
                     close()

@@ -160,13 +160,6 @@ object AppleHistory {
 
     // ---- reading Apple's files ----
 
-    /** The rows of a CSV (quoted fields with commas and line breaks in them). */
-    internal fun csv(text: String): List<List<String>> {
-        val out = ArrayList<List<String>>()
-        csvRows(java.io.StringReader(text)) { out += it }
-        return out
-    }
-
     /** Each row of a CSV read from r, one at a time, so a file of hundreds of megabytes (Apple's Play Activity) is never
      *  held in memory whole: the whole file read at once ran the phone out of memory. */
     internal fun csvRows(r: java.io.Reader, each: (List<String>) -> Unit) {

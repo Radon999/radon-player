@@ -20,16 +20,6 @@ class DjSmallRulesTest {
         assertEquals("at this hour" to "late night", KindRules.dayPart(4))
     }
 
-    @Test fun theHeavierIsTheLikelier() {
-        val top = listOf("a" to 5, "b" to 3, "c" to 2)
-        assertEquals("a", KindRules.weighted(top, 0))
-        assertEquals("a", KindRules.weighted(top, 4))
-        assertEquals("b", KindRules.weighted(top, 5))
-        assertEquals("b", KindRules.weighted(top, 7))
-        assertEquals("c", KindRules.weighted(top, 8))
-        assertEquals("c", KindRules.weighted(top, 9))
-    }
-
     @Test fun newSongsAreTakenInTurns() {
         assertEquals(listOf(1, 10, 2, 20, 3), KindRules.interleave(listOf(listOf(1, 2, 3), listOf(10, 20))))
         assertEquals(listOf(7, 8), KindRules.interleave(listOf(emptyList(), listOf(7, 8))))

@@ -48,6 +48,4 @@ object KeyShortcuts {
         )),
     )
 
-    /** The list as plain text: a group's name, then a line a key. */
-    fun asText(): String = groups.joinToString("\n\n") { g -> g.name + "\n" + g.keys.joinToString("\n") { "${it.keys}:  ${it.does}" } }
 }

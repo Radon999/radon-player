@@ -60,9 +60,6 @@ object TransitionPairRules {
     /** The song that follows this one, if it is the first of a pair. */
     fun after(pairs: List<Pair>, title: String, artist: String, album: String): Song? = pairOf(pairs, title, artist, album)?.second
 
-    /** Whether b follows a as a pair. */
-    fun paired(pairs: List<Pair>, a: Song, b: Song): Boolean = after(pairs, a.title, a.artist, a.album)?.key == b.key
-
     /** Whether b follows a as a pair that isn't crossfaded (the pair's own choice: No crossfade). */
     fun unfaded(pairs: List<Pair>, a: Song, b: Song): Boolean = pairOf(pairs, a.title, a.artist, a.album)?.let { it.second.key == b.key && !it.fade } == true
 

@@ -187,8 +187,7 @@ private fun app(args: Array<String>) = application {
         }
         LaunchedEffect(Unit) {
             val M = Music
-            if (M.folders == listOf("Music/") && Library.folders().isNotEmpty())   // the Python app's folders, at the first start
-                M.setFolders(Library.folders().map { it.path })
+            if (M.folders == listOf("Music/")) FirstFolders.find().takeIf { it.isNotEmpty() }?.let { f -> M.setFolders(f.map { it.path }) }   // at the first start
         }
         org.omarchy.music.ui.LayoutWindow("main", mainWindow)
         // How round the window's bottom corners are, for the frames drawn along its edge

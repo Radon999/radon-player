@@ -35,8 +35,6 @@ object QualityCheck {
 
     private fun save() = writeAtomic(file, JSON.encodeToString(MapSerializer(String.serializer(), QualityEntry.serializer()), synchronized(done) { done.toMap() }))
 
-    val checked get() = synchronized(done) { done.size }
-
     /** The songs the check found something in, the most clipped first. */
     fun flagged(): List<Pair<String, QualityResult>> = synchronized(done) { done.map { it.key to it.value.res } }
         .filter { it.second.clipped > 0 || it.second.fake.isNotEmpty() }.sortedWith(compareBy({ -it.second.clipped }, { it.first }))

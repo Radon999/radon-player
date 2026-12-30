@@ -32,15 +32,12 @@ class Deezer(private val arl: String?) : Source {
     private var token = ""
     var user: Long = 0
         private set
-    var userName = ""
-        private set
     override val signedIn get() = user > 0
 
     init {
         if (!arl.isNullOrBlank()) runCatching {
             val d = gw("deezer.getUserData", null)
             user = d.path("USER", "USER_ID").long ?: 0
-            userName = d.path("USER", "BLOG_NAME").str ?: ""
             token = d["checkForm"].str ?: ""
         }
     }

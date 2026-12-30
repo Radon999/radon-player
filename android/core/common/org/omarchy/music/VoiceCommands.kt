@@ -253,7 +253,7 @@ object VoiceCommands {
                 if (c.a !in had) reply("cant")
                 else {
                     val left = had - c.a
-                    if (left.isNotEmpty()) MoodExamples.markWrong(listOf(o to left), forGood = true) else MoodQueue.add(listOf(o))
+                    if (left.isNotEmpty()) MoodExamples.markWrong(listOf(o to left)) else MoodQueue.add(listOf(o))
                     reply("not_mood", name = c.a)
                 }
             }

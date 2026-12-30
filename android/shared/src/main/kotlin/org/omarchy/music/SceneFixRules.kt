@@ -15,9 +15,6 @@ object SceneFixRules {
     /** The colour the app uses for a cover corrected to this one (0xRRGGBB): it is taken as that colour again. */
     fun rgb(slot: Int): Int = SceneBookRules.COLOURS[slot].second
 
-    /** What a cover's main colour is taken for ("Red"); null: no cover. */
-    fun takenAs(rgb: Int?): String? = CoverSceneRules.slot(rgb)?.let { name(it) }
-
     /** A correction: the cover's main colour, and up to [MAX_SUBS] more colours in it (a cover of several colours:
      *  the scene's backdrop runs from the main colour through them, top to bottom, as it does through a cover's own). */
     data class Fix(val primary: Int, val subs: List<Int> = emptyList()) {

@@ -22,8 +22,6 @@ object Dj {
     const val SET = 6   // songs in a set
     /** The most words in one break (a set's line with its hello and its fact), as said out loud: about 15 seconds. */
     const val MOST_WORDS = ScriptRules.MOST_WORDS
-    /** How many words text is when it's said (numbers and symbols as words, see Spoken). */
-    private fun wordsSaid(text: String): Int = ScriptRules.wordsSaid(text)
     /** The mood sets: one for each of these (moods alike share one), "mood:" and its moods joined by "+"
      *  ("mood:Happy"). Songs of any of its moods; the DJ says which ("let's switch it up: some happy songs"). */
     // (Happy, Chill and Calm were one set, and Sad and Dark another, from 3.2 until the rebuild: a chill song isn't
@@ -41,7 +39,7 @@ object Dj {
         "journey", "nightdrive", "samemood", "opposite", "tempo", "about", "moodyearago").filter { moodSetsOn || it !in MOOD_BASED } +
         (if (moodSetsOn) MOOD_KINDS else emptyList())
     /** (8.4.5, the owner's) Mood sets on (the DJ tab's switch; on at first): moods are in beta, so they can be left out
-     *  of the DJ: its mood sets, the sets made from a song's mood, its mood turns (read the room, "a change?"),
+     *  of the DJ: its mood sets, the sets made from a song's mood, its mood turns ("a change?"),
      *  and everything it says about a song's mood or yours ([MoodTalkRules]). */
     const val MOOD_SETS_KEY = "dj_mood_sets"
     val moodSetsOn: Boolean get() = Prefs.on(MOOD_SETS_KEY, true)
@@ -476,7 +474,6 @@ object Dj {
     // What your listening adds up to is TasteService's own (the plays it goes by, the counting, keeping it fresh): these hand on.
     fun moodPlays(): List<MoodPlay> = TasteService.moodPlays()
     fun moodSong(song: String): Track? = TasteService.moodSong(song)
-    fun lastHeard(): Map<Pair<String, String>, Long> = TasteService.lastHeard()
     private fun loadTaste(): Taste = TasteService.get()
     /** In a test: the plays the DJ goes by, in place of Last.fm, the imports and the plays here (null in the app). */
     var historyStandIn: (() -> List<Heard>)? get() = TasteService.historyStandIn; set(v) { TasteService.historyStandIn = v }
@@ -1931,16 +1928,7 @@ object Dj {
             "Your mood a year ago? $mood. So here's some, led by ${q(s)} by ${by(s)}.")
     }
 
-    // ---- (8.4, the owner's) what the DJ says reading the room and asking you ----
-    /** Changing course after two skips: "lift" (two calm ones skipped), else "ease" (two loud ones). */
-    fun roomLine(way: String): String = if (way == "lift") say("room-lift",
-        "Not feeling the slow ones? Let's lift it.",
-        "Okay, too slow for right now. Something brighter.",
-        "You're skipping the quiet ones. Let's pick it up.")
-    else say("room-ease",
-        "A bit much right now? Let's bring it down.",
-        "Too loud for the moment? Something calmer.",
-        "You're skipping the loud ones. Let's ease off.")
+    // ---- (8.4, the owner's) what the DJ says asking you ----
 
     /** The same mood several songs running: a question, and what a yes brings. */
     fun runQuestion(mood: String, n: Int, other: String): String {

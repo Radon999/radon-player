@@ -21,8 +21,6 @@ object MoodCheck {
     /** The last check's answer, and when (seconds; 0: none since the app started). */
     var found by mutableStateOf<MoodCheckRules.Found?>(null)
         private set
-    var foundAt by mutableStateOf(0L)
-        private set
     @Volatile private var askedAt = 0L   // (the PC) when it was tapped here, until the phone comes
     @Volatile private var askedFix = false
     private const val WAIT = 5 * 60L
@@ -53,7 +51,7 @@ object MoodCheck {
     /** (the phone) GET /sync/wanted said so. */
     fun fromPc(what: String?) { if (busy == null && (what == "check" || what == "fix")) run(what == "fix", true) }
 
-    private fun show(f: MoodCheckRules.Found) { found = f; foundAt = secs() }
+    private fun show(f: MoodCheckRules.Found) { found = f }
 
     /** (the phone) */
     private fun run(fix: Boolean, asked: Boolean) {

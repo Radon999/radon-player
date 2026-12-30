@@ -26,7 +26,6 @@ class TransitionPairRulesTest {
         assertEquals(b, R.after(pairs, "the hype", "twenty one pilots", "Trench"))
         assertEquals(b, R.after(pairs, "The Hype", "Twenty One Pilots", ""))
         assertNull(R.after(pairs, "Nico and the Niners", "Twenty One Pilots", "Trench"))
-        assertTrue(R.paired(pairs, a, b)); assertFalse(R.paired(pairs, b, a)); assertFalse(R.paired(pairs, a, c))
     }
 
     @Test fun `a song leads into one song only, and never into itself`() {
@@ -57,7 +56,6 @@ class TransitionPairRulesTest {
         val pairs = listOf(TP(a, b), TP(b, c, fade = true))
         assertEquals(pairs, R.parse(R.write(pairs)))
         assertTrue(R.unfaded(pairs, a, b)); assertFalse(R.unfaded(pairs, b, c)); assertFalse(R.unfaded(pairs, a, c))
-        assertTrue(R.paired(pairs, b, c))
         assertEquals(listOf(TP(a, b, fade = true), TP(b, c, fade = true)), R.faded(pairs, pairs[0], true))
         assertFalse("a list from before the choice: not crossfaded", R.parse(R.write(listOf(TP(a, b)))).single().fade)
     }

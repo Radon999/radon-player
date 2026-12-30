@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Text
 import androidx.compose.material3.DropdownMenu
@@ -51,7 +50,6 @@ import org.omarchy.music.SpotifyHistory
 import org.omarchy.music.Stats
 import org.omarchy.music.Found
 import org.omarchy.music.Music
-import org.omarchy.music.Remote
 import org.omarchy.music.SOURCES
 import org.omarchy.music.Track
 import org.omarchy.music.fmtTotal
@@ -1084,7 +1082,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.djView(ui: Ui, ask: S
                 InfoDot(false, "What songs are about") { about = true }
                 if (about) InfoDialog("What songs are about", SONG_ABOUT_INFO, "") { about = false }
             }
-            // The DJ's voice: the PC's natural voice (Kokoro), the voices to pick, an ElevenLabs key (ui/DjVoice.kt)
+            // The DJ's voice (ui/DjVoice.kt)
             DjVoiceLines(ui)
             // (8.4, the owner's) everything the DJ looks at, and what puts a song in each set
             InfoRow("What the DJ looks at", org.omarchy.music.MoodGuideRules.dj())
@@ -3454,7 +3452,7 @@ internal const val SONG_ABOUT_INFO = "Between songs, the DJ sometimes tells you 
     "whenever you like it."
 internal const val MOOD_SETS_INFO = "Moods are in beta. Want their sets in the DJ? If not, turn this off.\n\n" +
     "Off, the DJ leaves out its mood sets (Happy songs, Calm songs…), the sets made from a song's mood (more of the same mood, " +
-    "the opposite mood, a journey from one mood to another, the mood you played a year ago), and its mood turns (reading the room, asking if you'd like a change). " +
+    "the opposite mood, a journey from one mood to another, the mood you played a year ago), and its mood turns (asking if you'd like a change). " +
     "It also says nothing about moods: not that a song is bittersweet, not how calm or lively it is, not which moods you play most. Ask it by voice what a song's mood is, and it still tells you. " +
     "Every other set plays as before. Turn it on again whenever the moods suit you."
 

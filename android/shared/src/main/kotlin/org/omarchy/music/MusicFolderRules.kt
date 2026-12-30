@@ -152,7 +152,6 @@ object MusicFolderRules {
         "$removed taken out (not on this device or streaming)".takeIf { removed > 0 },
     ).joinToString(", ").let { "Songs whose files are gone, in your playlists, queue and favorites: $it" }
 
-    fun movedText(n: Int): String = "Found $n moved song${if (n != 1) "s" else ""} and linked them in your playlists"
     fun matchedText(n: Int): String = "Matched $n song${if (n != 1) "s" else ""} from your backup to your music here"
     fun genresText(n: Int): String = "Genres added to $n download${if (n != 1) "s" else ""}"
 }

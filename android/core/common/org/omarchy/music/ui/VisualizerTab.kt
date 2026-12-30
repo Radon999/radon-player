@@ -655,9 +655,6 @@ class VisState {
     }
 }
 
-/** Visualizers rest when paused (6.2.3): off since 8.4.8. */
-private const val VIS_RESTS = false
-
 /** The spectrum, eased frame by frame into a VisState for drawing (null: the visualizer isn't allowed, or isn't there). */
 @Composable
 fun rememberVis(on: Boolean, failed: (String) -> Unit = {}): VisState? {
@@ -666,18 +663,13 @@ fun rememberVis(on: Boolean, failed: (String) -> Unit = {}): VisState? {
     LaunchedEffect(target) {
         var last = 0L
         while (true) {
-            var still = false
+            // (asked for frames while paused too: the player is paused for a moment between songs, and a scene that rested
+            // then stood still at every skip: 8.4.8, the owner's)
             withFrameNanos { now ->
                 val dt = if (last == 0L) 1f / 60f else ((now - last) / 1e9f).coerceIn(0.001f, 0.1f)
                 last = now
                 val paused = if (org.omarchy.music.Remote.active) org.omarchy.music.Remote.status.paused else Music.paused
-                if (s.step(target, paused, dt)) s.frame++ else still = paused
-            }
-            // Paused and come to rest (6.2.3) stopped asking for frames until the music played again: off since 8.4.8 (the
-            // owner's), as the player is paused for a moment between songs and the scene stood still at every skip.
-            if (still && VIS_RESTS) {
-                androidx.compose.runtime.snapshotFlow { if (org.omarchy.music.Remote.active) org.omarchy.music.Remote.status.paused else Music.paused }.first { !it }
-                last = 0L
+                if (s.step(target, paused, dt)) s.frame++
             }
         }
     }

@@ -6,7 +6,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** (8.4) The DJ's mood rules: feelings, journeys, opposites, night drives, tempos, time of day, reading the room. */
+/** (8.4) The DJ's mood rules: feelings, journeys, opposites, night drives, tempos, time of day, moods in a row. */
 class MoodSetRulesTest {
     private fun to(text: String) = MoodSetRules.feeling(text)?.let { it.from + ">" + it.to }
 
@@ -62,11 +62,7 @@ class MoodSetRulesTest {
         assertFalse(MoodSetRules.fitsAfter(2, "Energetic")); assertTrue(MoodSetRules.fitsAfter(null, "Calm"))
     }
 
-    @Test fun readingTheRoom() {
-        assertEquals("lift", MoodSetRules.readRoom(listOf(5 to false, 3 to true, 2 to true)))
-        assertEquals("ease", MoodSetRules.readRoom(listOf(8 to true, 9 to true)))
-        assertNull(MoodSetRules.readRoom(listOf(3 to true, 3 to false)))
-        assertNull(MoodSetRules.readRoom(listOf(3 to true, 8 to true)))
+    @Test fun moodsInARow() {
         assertEquals("Sad" to 3, MoodSetRules.runAny(listOf(listOf("Happy"), listOf("Sad"), listOf("Sad"), listOf("Sad"))))
         assertNull(MoodSetRules.runAny(listOf(listOf("Sad"), listOf("Sad"))))
         // (8.4.12) a mood that isn't the songs' main one counts too: three songs in a row that are all Focus

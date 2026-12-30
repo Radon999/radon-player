@@ -26,12 +26,6 @@ import org.omarchy.music.Music
 import org.omarchy.music.Track
 import org.omarchy.music.fmtTime
 
-/** (8.4.3) Moods chosen by hand were kept for good or until a rescan. (8.4.37, the owner's: "I dont want a rescan to ever
- *  effect a mood example or users tagged moods") No longer a choice: always for good. */
-internal object KeepChoice {
-    const val forGood = true
-}
-
 /** (8.4.3, the owner's) A seek bar under a song's preview (Check these, the Mood quiz, Discovery…): while that song is
  *  the one playing, it shows where the song is and a drag moves it there. Nothing when another song is playing. */
 @Composable

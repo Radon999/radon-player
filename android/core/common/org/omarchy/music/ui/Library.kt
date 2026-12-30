@@ -36,7 +36,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -380,7 +379,7 @@ private fun MoodsReading(ui: Ui, reading: Pair<Int, Int>?, counts: org.omarchy.m
             // that have none, and never touches a file that has moods (those change only when you clear them with
             // the buttons for that and scan again). With nothing to write, it says why.
             if (!moods.writing) Chip("Write moods into the files" + (if (toFill > 0) " (%,d song%s)".format(toFill, if (toFill != 1) "s" else "") else ""), false) {
-                moods.writeFiles(scannedOnly = true) }
+                moods.writeFiles() }
             // The files that hold other moods than the app worked out since: counted, and yours to overwrite (asked first:
             // the moods in those files now are replaced)
             if (nums.differ > 0 && !moods.writing) Chip("Overwrite the moods that differ (%,d song%s)…".format(nums.differ, if (nums.differ != 1) "s" else ""), false) {
@@ -776,7 +775,7 @@ private fun MoodsCheck(ui: Ui, list: List<Pair<Track, org.omarchy.music.Moods.Ju
                     if (playing) Music.togglePause() else Music.playFrom(shown.map { it.first }, shown.indexOfFirst { it.first.id == t.id }, radio = false)
                 }
                 LyricsButton(t)
-                if (edits[t.id] != null) Pill("Save") { val got = edits.remove(t.id).orEmpty(); org.omarchy.music.MoodExamples.learnFrom(listOf(t), got); moods.pick(listOf(t), got.ifEmpty { null }, KeepChoice.forGood) }
+                if (edits[t.id] != null) Pill("Save") { val got = edits.remove(t.id).orEmpty(); org.omarchy.music.MoodExamples.learnFrom(listOf(t), got); moods.pick(listOf(t), got.ifEmpty { null }) }
                 Pill("Tagger…", quiet = true) { ui.taggerFor = listOf(t) }
                 Pill("Looks right", quiet = true) { edits.remove(t.id); org.omarchy.music.MoodExamples.markRight(listOf(t)) }
             }
