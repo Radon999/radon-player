@@ -57,6 +57,7 @@ jobs:
         if: always()
         run: |
           mkdir "$RUNNER_TEMP/r" && cd "$RUNNER_TEMP/r" && git init -q
+          git config user.name ci; git config user.email ci@users.noreply.github.com   # (the rebase after a refused push needs them too)
           git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
           if git fetch -q origin rebuild-ci; then git checkout -q -b rebuild-ci FETCH_HEAD; else git checkout -q --orphan rebuild-ci; fi
           if [ -n "${{ inputs.check }}" ]; then rm -rf phone-size; cp "$RUNNER_TEMP/result-phone-size.txt" . ; cp -r "$RUNNER_TEMP/phone-size" .; git add -A
