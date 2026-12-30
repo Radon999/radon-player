@@ -202,8 +202,10 @@ object LyricsCards {
     /** The colour (or energy) a scene's card is for (null: not a scene's). */
     fun sceneSlot(key: String): Int? = lentMenu().second[key]
 
-    /** (8.3.1) What a card in this style says under the website: the preset, scene, energy scene or card style it is. */
-    fun shareLabel(c: MyCard): String? = runCatching {
+    /** (8.3.1) What a card in this style says under the website: the preset, scene, energy scene or card style it is.
+     *  own: it is Your look, on the Simple look: the preset in use, if one is (9.2.2, the owner's: it said "Card style - Default -
+     *  Simple" with a preset of theirs on). */
+    fun shareLabel(c: MyCard, own: Boolean = false): String? = (if (own && c.key == SIMPLE) MyPresets.shareLabel() else null) ?: runCatching {
         // (8.4.53) a scene of yours that is still a ready-made preset's copy is named as a Default one
         val copy = c.key.takeIf { it.startsWith(FROM_SCENE + "c:") }?.let { k -> SceneBook.mine().firstOrNull { FROM_SCENE + it.key == k } }
             ?.takeIf { !org.omarchy.music.ShareLabelRules.sceneIsYours(it.from) }

@@ -19,8 +19,8 @@ class CardFavRulesTest {
     }
     @Test fun aCardInAStyleFromTheMenuSaysWhatItIs() {
         val R = ShareLabelRules
-        assertEquals("Preset - Default - Aurora", R.style("from-preset:preset-4", "Aurora"))
-        assertEquals("Preset - Custom - Mine", R.style("from-preset:mypreset-abc", "Mine"))
+        assertEquals("Default - Aurora - Preset", R.style("from-preset:preset-4", "Aurora"))
+        assertEquals("Custom - Mine - Preset", R.style("from-preset:mypreset-abc", "Mine"))
         assertEquals("Scene - Default - Eclipse", R.style("from-scene:d:Eclipse", "Eclipse"))
         assertEquals("Energy scene - Custom - Rave", R.style("from-scene:c:s3", "Rave", energy = true))
         assertEquals("Card style - Default - Synthwave", R.style("card-1", "Synthwave"))

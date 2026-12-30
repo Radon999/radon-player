@@ -50,6 +50,24 @@ class PresetHoldsAllTest {
         MyPresets.apply(p.key); assertEquals(0.1f, Prefs.num(VibrancyRules.PREF, 0f), 0.001f); assertEquals(0.3f, Vis.nowStrength(), 0.001f)
     }
 
+    /** (The owner's, 30 Dec 2026) A card made with a preset of yours on names it, on the Simple look too, where it said "Card style - Default - Simple". */
+    @Test fun aCardNamesThePresetYouAreUsing() = kept {
+        val v = Prefs.num(NowSizeRules.VIS_PREF, 100f)
+        fun says() = LyricsCards.drawn(null).let { c -> if (c == null) MyPresets.shareLabel() else LyricsCards.shareLabel(c, LyricsCards.asSimpleLook(null, false)) }
+        try {
+            for (look in listOf(Looks.SIMPLISTIC, "ocean")) {
+                Prefs.set(LookFx.OWN, false); Prefs.setText(LookFx.PICK, "rain@ff112233;frame@look"); Prefs.setNum(NowSizeRules.VIS_PREF, 100f); LyricsCards.pick(LyricsCards.LOOK); Music.chooseLook(look)
+                MyPresets.save("Made-up neon $look")
+                assertEquals(look, "Custom - Made-up neon $look - Preset", says())
+                // a size, or another card style picked for one card: neither shows on this one
+                Prefs.setNum(NowSizeRules.VIS_PREF, 150f); assertEquals("$look, another size", "Custom - Made-up neon $look - Preset", says())
+                LyricsCards.pick(LyricsCards.SIMPLE); assertEquals("$look, another card style", "Custom - Made-up neon $look - Preset", says()); LyricsCards.pick(LyricsCards.LOOK)
+                Prefs.setText(LookFx.PICK, "fog;rain"); assertFalse("$look, other effects: ${says()}", says().orEmpty().contains("Made-up neon"))
+            }
+            assertEquals("the style itself, picked", "Card style - Default - Simplistic", LyricsCards.shareLabel(LyricsCards.simple, LyricsCards.asSimpleLook(LyricsCards.simple, false)))
+        } finally { Prefs.setNum(NowSizeRules.VIS_PREF, v) }
+    }
+
     /** (The owner's, 30 Dec 2026) The four sizes are part of a preset of yours, this device's apart from the phone's. */
     @Test fun theSizesComeBackWithItToo() = kept {
         val N = NowSizeRules; val A = UiSizeRules

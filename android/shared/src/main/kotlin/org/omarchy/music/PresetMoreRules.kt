@@ -33,6 +33,8 @@ object PresetMoreRules {
         /** Saved over a preset that held [was]: the other device's sizes in it stay (this one doesn't know them). */
         fun over(was: More?): More = copy(phone = phone ?: was?.phone, pc = pc ?: was?.pc)
         val empty get() = this == More()
+        /** Only what a card shows: not the sizes, nor the clip style. */
+        fun onCard(): More = copy(clip = null, phone = null, pc = null)
         /** Whether what is on now ([here]) is what this holds (the sizes: this device's, the only ones [here] has). */
         fun matches(here: More?): Boolean = (vibrancy == null || vibrancy == here?.vibrancy) && (strength == null || strength == here?.strength) &&
             (clip == null || clip == here?.clip) && (one == null || one == here?.one) && (part == null || part == here?.part) && (bottom == null || bottom == here?.bottom) &&

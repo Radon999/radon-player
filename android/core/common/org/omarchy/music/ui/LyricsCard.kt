@@ -213,7 +213,7 @@ private fun styledCard(pt: Painter, w: Int, h: Int, pad: Float, lines: List<Stri
     pt.block(body, size, c.heavy, ink(c.words, 255), cardLeft + 48f, y, inner, spacing = cardGap(size))
     }
     // (8.3.1) under the website, as the look's card has it: the preset, scene or card style this one is
-    val made = LyricsCards.shareLabel(c)
+    val made = LyricsCards.shareLabel(c, simpleLook)
     pt.text(org.omarchy.music.ShareLink.BRAND, 30f, true, ink(c.brand, 200), pad, h - (if (made != null) 88f else 72f), w - 2 * pad)
     if (made != null) pt.text(made, 24f, false, ink(c.brand, 200), pad, h - 48f, w - 2 * pad)
     return pt.img
@@ -300,7 +300,7 @@ private fun cardWords(pt: Painter, lines: List<String>, under: List<String?>, st
 private fun cardStyles(): List<Pair<String, String>> {
     if (Simplistic.on) return LyricsCards.menu().map { if (it.first == LyricsCards.LOOK) it.first to org.omarchy.music.CardFavRules.lookLabel("Simplistic mode") else it }
     val scene = CoverScene.now?.takeIf { Music.look == Looks.NOW_PLAYING }?.name
-    val name = scene ?: remember(Music.look, C.bg, C.accent) { runCatching { if (CoverScene.on() || CoverScene.glassOn()) null else MyPresets.current()?.name }.getOrNull() }
+    val name = scene ?: remember(Music.look, C.bg, C.accent) { runCatching { if (CoverScene.on() || CoverScene.glassOn()) null else MyPresets.onCard()?.name }.getOrNull() }
     return LyricsCards.menu().map { if (it.first == LyricsCards.LOOK) it.first to org.omarchy.music.CardFavRules.lookLabel(name) else it }
 }
 
