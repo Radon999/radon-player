@@ -12,4 +12,9 @@ this go into a version and get released, when they say so; they test this too; t
   up for the media buttons itself. **Settled (30 Dec 2026):** the
   owner's speaker (wired, through a DAC) does the same in Tidal: Pause stops the sound while the seek bar goes on, skip and
   back do nothing. It silences itself and sends nothing over that cable, so there is nothing to fix in the app for it.
+- **The DJ's genre sets take turns** (the owner's, 30 Dec 2026): a genre set was always one of the three genres played most, so
+  nearly always Alternative. Now every genre with three songs or more has its set before one comes back (`KindRules.genreOrder`,
+  `dj_genre_history`: kept across restarts and in the backup; one asked for counts as its turn; Christmas only in December).
+  "You've been playing a lot of it" is only said of the three played most, and "keeping the alternative going" between sets not
+  for a genre said in the last three times. To add when it goes into a version: FEATURES.md (the DJ's sets of one kind), both changelogs.
 - Not compiled for the phone or the PC yet, and not tried on a real DAC.

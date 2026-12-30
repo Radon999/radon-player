@@ -146,8 +146,29 @@ object KindRules {
         return weight
     }
 
-    /** A genre set: the three heaviest of the genres (or tags) to choose among. */
+    /** The three heaviest of the genres: the ones the DJ may say you've been playing a lot of. */
     fun <K> topThree(weight: Map<K, Int>): List<K> = weight.entries.sortedByDescending { it.value }.take(3).map { it.key }
+
+    /** A genre as the turns know it: "Hip-Hop", "Hip Hop" and "hiphop" are one. */
+    fun genreKey(name: String): String = name.lowercase().filter { it.isLetterOrDigit() }.ifEmpty { name.trim().lowercase() }
+
+    private val NOT_A_SET = setOf("other", "unknown", "misc", "miscellaneous", "various", "none", "genre", "audiobook", "audiobooks", "podcast", "podcasts", "speech", "spokenword")
+    private val SEASON = Regex("christmas|xmas|holiday", RegexOption.IGNORE_CASE)
+    /** Whether a genre can have a set of its own in this month (1 to 12): not "Other" or a podcast, and Christmas only in December. */
+    fun genreHasSets(name: String, month: Int): Boolean = genreKey(name) !in NOT_A_SET && (month == 12 || !SEASON.containsMatchIn(name))
+
+    /** (The owner's, 30 Dec 2026: "it remembers which genre was last and makes sure to go through all of them before going to
+     *  that one again") The genres to try for the next genre set, best first: the ones that haven't had a set yet, at random
+     *  (the ones sharing a word with the last one after the others: not Alternative Rock right after Alternative), then the
+     *  rest, the one whose set was longest ago first. genres: key ([genreKey]) to name; history: the keys, oldest first. */
+    fun genreOrder(genres: Map<String, String>, history: List<String>, rng: kotlin.random.Random = kotlin.random.Random.Default): List<String> {
+        fun words(n: String) = n.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }.toSet()
+        val at = HashMap<String, Int>(); history.forEachIndexed { i, k -> at[k] = i }
+        val last = history.lastOrNull()?.let { genres[it] }?.let { words(it) }.orEmpty()
+        val (had, waiting) = genres.keys.partition { it in at }
+        val (near, other) = waiting.shuffled(rng).partition { k -> words(genres.getValue(k)).any { it in last } }
+        return other + near + had.sortedBy { at.getValue(it) }
+    }
 
     /** A tag's songs: the ones by artists you play (yours: names as [norm] makes them) first, the order kept
      *  otherwise. */

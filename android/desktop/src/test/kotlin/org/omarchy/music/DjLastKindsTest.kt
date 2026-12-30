@@ -74,4 +74,32 @@ class DjLastKindsTest {
             }
         } finally { Harness.ui { for (e in gaze + polka) Music.lib.items.remove(e.id) }; Dj.retaste() }
     }
+
+    /** (The owner's, 30 Dec 2026) Alternative is what's played most: every other genre still has its set before it comes back. */
+    @Test fun theGenresTakeTurns() {
+        Harness.ctx
+        val groups = mapOf("Alt" to "Alternative", "Jazzy" to "Jazz", "Folky" to "Folk", "Metals" to "Metal", "Poppy" to "Pop")
+        fun saved(group: String, i: Int) = LibEntry(id = "turns-${group.lowercase()}-$i", source = "ytm", title = "$group song $i", artist = "$group band $i",
+            file = "/music/test/turns-${group.lowercase()}-$i.flac", format = "flac", added = 1.0, genre = groups.getValue(group))
+        val mine = groups.keys.flatMap { g -> (1..8).map { saved(g, it) } }
+        val now = System.currentTimeMillis() / 1000
+        val history = mine.filter { it.genre == "Alternative" }.flatMap { e -> (2..9).map { k -> Heard(now - k * day, e.artist, e.title) } }
+        Harness.ui { for (e in mine) Music.lib.items[e.id] = e }
+        try {
+            withPlayed(emptyList(), history) {
+                val turns = List(groups.size * 2) {
+                    val b = Dj.build(kind = "genre")!!
+                    val g = groups.entries.single { (k, _) -> b.songs.all { s -> s.title.startsWith("$k song") } }.value
+                    assertTrue(b.line, b.line.lowercase().contains(g.lowercase()))
+                    if (g != "Alternative") assertTrue("not played a lot lately: ${b.line}", "lately" !in b.line)
+                    Dj.commit(b.id); g
+                }
+                assertEquals("$turns", groups.values.toSet(), turns.take(groups.size).toSet())
+                assertEquals("the same turns again", turns.take(groups.size), turns.drop(groups.size))
+                // a set let go unplayed doesn't use up a turn
+                val b = Dj.build(kind = "genre")!!; Dj.discard(b.id); val c = Dj.build(kind = "genre")!!
+                assertEquals(b.songs[0].title.substringBefore(" song"), c.songs[0].title.substringBefore(" song")); Dj.discard(c.id)
+            }
+        } finally { Harness.ui { for (e in mine) Music.lib.items.remove(e.id) }; Dj.retaste() }
+    }
 }

@@ -193,7 +193,11 @@ object Dj {
             return say("bridge-artist", "Staying with $artist for a moment.", "More $artist to start.")
         fun genres(t: Track) = genreParts(runCatching { Music.genreOf(t) }.getOrDefault("").takeIf { it != "Unknown genre" } ?: "").map { it.lowercase() }
         val theirs = genres(n).toSet()
-        genres(a).firstOrNull { it in theirs }?.let { g ->
+        // (not one it said this of the last few times: with one genre you play most, it was "keeping the alternative going" at
+        // nearly every set)
+        val lately = said(BRIDGE_HISTORY).takeLast(3)
+        genres(a).firstOrNull { it in theirs && it !in lately && !notAGenre(it) }?.let { g ->
+            remember(BRIDGE_HISTORY, g, keep = 3)
             return say("bridge-genre", "Staying with $g.", "More $g from here.", "Keeping the $g going.") }
         fun decade(t: Track) = t.file?.let { tagInfo[it] }?.first?.takeIf { it in 1950..2100 }?.let { it / 10 * 10 }
         val d = decade(a)
@@ -266,6 +270,7 @@ object Dj {
     private const val SPOT_HISTORY = "dj_spotlight_history"   // the artists in the spotlight lately
     private const val FROM_HISTORY = "dj_kind_history_from"
     private const val FACT_HISTORY = "dj_fact_history"
+    private const val BRIDGE_HISTORY = "dj_bridge_history"   // the genres it last said it was staying with
     private const val LINE_BAGS = "dj_line_bags"
     private const val NO_REPEAT = 15   // a kind of set (or a fact) comes back after about this many others
     private val lock = Any()
@@ -903,14 +908,18 @@ object Dj {
     private fun setGenre(taste: Taste): Pair<List<Track>, String>? {
         mineGenre(taste)?.let { return it }
         if (LastFm.key.isEmpty()) return null
-        val lead = taste.artists.take(3)
+        val lead = taste.artists.take(6)
         // An artist whose tags couldn't be had brings none: the other artists' tags then
-        val weight = KindRules.tagWeights(lead.map { name -> LastFmKept.tags(name).orEmpty() }, JUNK_TAGS)
-        if (weight.isEmpty()) return null
-        val tag = KindRules.topThree(weight).random()
-        val songs = tagSongs(tag, taste)
-        if (songs.size < 3) return null
-        val a = lead[0]
+        val tags = lead.map { name -> LastFmKept.tags(name).orEmpty() }
+        val month = clock().monthValue
+        val names = LinkedHashMap<String, String>()
+        KindRules.tagWeights(tags, JUNK_TAGS).keys.filter { KindRules.genreHasSets(it, month) }.forEach { names.putIfAbsent(KindRules.genreKey(it), it) }
+        // (each asks Last.fm: a few tries, then another kind of set)
+        val (key, songs) = KindRules.genreOrder(names, said(GENRE_HISTORY)).take(4).firstNotNullOfOrNull { k ->
+            tagSongs(names.getValue(k), taste).takeIf { it.size >= 3 }?.let { k to it } } ?: return null
+        remember(GENRE_HISTORY, key, keep = GENRES_KEPT)
+        val tag = names.getValue(key)
+        val a = lead[tags.indexOfFirst { l -> l.take(6).any { KindRules.genreKey(it.first) == key } }.coerceAtLeast(0)]   // whose tag it is
         return songs to say("genre",
             "Some $tag, since you've been playing so much $a.",
             "You've had $a on a lot lately, so let's stay with $tag.",
@@ -941,22 +950,41 @@ object Dj {
         return null
     }
 
-    /** A set from your own songs' genre tags: one of the genres you've been playing most lately (as your files name
-     *  them), its songs from your music. Null when your songs have no genres or too few of that one. */
+    private const val GENRE_HISTORY = "dj_genre_history"
+    private const val GENRES_KEPT = 500   // more than there are genres: a genre forgotten would have its turn early
+    /** A set from your own songs' genre tags, the genres taking turns: every one you have three songs of or more has its set
+     *  before one comes back (it was always one of the three you play most: nearly always the same one). Only of one of
+     *  those three does the DJ say you've been playing a lot of it. Null when no genre has enough songs now. */
     private fun mineGenre(taste: Taste): Pair<List<Track>, String>? {
+        val month = clock().monthValue
+        val songsOf = LinkedHashMap<String, MutableList<Track>>(); val spelt = HashMap<String, HashMap<String, Int>>()
+        for (t in mySongs()) for (g in countedGenres(Music.genreOf(t)).distinctBy { KindRules.genreKey(it) }) {
+            if (!KindRules.genreHasSets(g, month)) continue
+            val k = KindRules.genreKey(g)
+            songsOf.getOrPut(k) { ArrayList() } += t; spelt.getOrPut(k) { HashMap() }.merge(g, 1, Int::plus)
+        }
+        val names = songsOf.filter { it.value.size >= 3 }.keys.associateWith { k -> spelt.getValue(k).maxByOrNull { it.value }!!.key }
+        if (names.isEmpty()) return null
         val weight = HashMap<String, Int>()
-        for (t in (taste.recent + taste.all.take(100))) for (g in countedGenres(genreOf(t))) weight.merge(g, 1, Int::plus)
-        if (weight.isEmpty()) return null
-        for (g in KindRules.topThree(weight).shuffled()) {
-            val songs = genreSongs(g, taste)
-            if (songs.size < 3) continue
-            val name = g.lowercase()
-            return songs to say("genre-mine",
+        for (t in (taste.recent + taste.all.take(100))) for (g in countedGenres(genreOf(t))) weight.merge(KindRules.genreKey(g), 1, Int::plus)
+        val lots = KindRules.topThree(weight)
+        for (k in KindRules.genreOrder(names, said(GENRE_HISTORY))) {
+            val songs = pick(ok(taste, songsOf.getValue(k)).shuffled(), SET, used)
+            if (songs.size < 3) continue   // (its songs played lately: its turn is kept for the next time)
+            remember(GENRE_HISTORY, k, keep = GENRES_KEPT)
+            val name = names.getValue(k).lowercase()
+            return songs to if (k in lots) say("genre-mine",
                 "Some $name from your collection. You've been playing a lot of it lately.",
                 "You've been deep in $name lately. Here's more of yours.",
                 "Let's go through your $name, starting with ${q(songs[0])}.",
                 "${withArticle(name, true)} set, all from your own shelves.",
                 "$name for the next few, from your collection.")
+            else say("genre-turn",
+                "Time for some $name, from your own collection.",
+                "Let's go through your $name, starting with ${q(songs[0])}.",
+                "${withArticle(name, true)} set, all from your own shelves.",
+                "Switching over to $name for the next few.",
+                "It's $name's turn. ${q(songs[0])} first.")
         }
         return null
     }
@@ -2208,6 +2236,7 @@ object Dj {
         // Your own songs' genres first ("rock": your songs tagged Rock or Indie Rock), then Last.fm's
         for (g in (listOf(words) + tags).filter { it.isNotBlank() }.distinct()) {
             val songs = genreSongs(g, taste)
+            if (songs.size >= 3) remember(GENRE_HISTORY, KindRules.genreKey(g), keep = GENRES_KEPT)   // it has had its turn
             if (songs.size >= 3) return Built("ask", songs, "You asked for $asked: here's ${g.lowercase()} from your music, starting with “${songs[0].title}” by ${names(songs.take(1))}.")
         }
         for (tag in tags) {

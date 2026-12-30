@@ -49,6 +49,26 @@ class DjSmallRulesTest {
         assertTrue(KindRules.topThree(emptyMap<String, Int>()).isEmpty())
     }
 
+    @Test fun everyGenreHasItsTurnBeforeOneComesBack() {
+        val names = listOf("Alternative", "Alternative Rock", "Hip-Hop", "Jazz", "Pop", "Folk").associateBy { KindRules.genreKey(it) }
+        repeat(20) { seed ->
+            val rng = kotlin.random.Random(seed); val history = ArrayList<String>()
+            repeat(3) {
+                val round = List(names.size) { KindRules.genreOrder(names, history, rng).first().also { history += it } }
+                assertEquals("all of them, once each", names.keys, round.toSet())
+            }
+            history.zipWithNext().forEach { (a, b) -> assertTrue(a != b) }
+        }
+        assertEquals("not its near one straight after", "alternativerock",
+            KindRules.genreOrder(names.filterKeys { it != "alternative" } + ("alternative" to "Alternative"), listOf("alternative"))[4])
+        // one asked for has had its turn; a genre new to your music comes first
+        assertEquals("jazz", KindRules.genreOrder(names, listOf("alternative", "alternativerock", "hiphop", "pop", "folk")).first())
+        assertEquals(listOf("pop", "jazz"), KindRules.genreOrder(mapOf("jazz" to "Jazz", "pop" to "Pop"), listOf("jazz", "pop", "gone", "jazz")))
+        assertTrue(KindRules.genreOrder(emptyMap(), listOf("jazz")).isEmpty())
+        assertEquals(KindRules.genreKey("Hip Hop"), KindRules.genreKey("hip-hop"))
+        assertTrue(KindRules.genreHasSets("Christmas", 12)); assertTrue(!KindRules.genreHasSets("Christmas Music", 7)); assertTrue(!KindRules.genreHasSets("Other", 7)); assertTrue(KindRules.genreHasSets("Rock", 7))
+    }
+
     @Test fun aTagsSongsByYourArtistsComeFirst() {
         val pool = listOf(Track("1", title = "One", artist = "Stranger"), Track("2", title = "Two", artist = "Mine, Guest"),
             Track("3", title = "Three", artist = "Other"), Track("4", title = "Four", artist = "Mine"))
