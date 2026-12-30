@@ -488,9 +488,13 @@ So "can you please skip this song for me" is "skip this song".
 • Songs by an artist
    "(play / put on / give me / I want / hear / let me hear) [some / a / any / another / one more / a few / other / some other] (song(s) / music / track(s) / stuff / something / something else / anything) (by / from) <artist>"
 
+• A lot of an artist: 10 songs (or of a genre, a mood, a vibe)
+   "[(play / put on / give me / I want / I'd like / let me hear / can I get / can I hear / hear / listen to / throw on / play me / add / queue / queue up)] (a lot / a whole lot / alot / lots / a bunch / a whole bunch / a ton / tons / loads) (more [of / by / from] / of) [(songs / music / tracks / stuff / hits) [by / from / of]] <artist>"
+   "[(play / put on / give me / I want / I'd like / let me hear / can I get / can I hear / hear / listen to / throw on / play me / add / queue / queue up)] (a lot / a whole lot / alot / lots / a bunch / a whole bunch / a ton / tons / loads) by <artist>"
+
 • More of an artist (or of a genre, a mood, a vibe)
-   "[(play / put on / give me / I want / I'd like / let me hear / can I get / can I hear / hear / throw on / play me / add / queue / queue up)] [some / a little / a bit / a lot / even] more [(songs / music / tracks / stuff / hits)] (by / from / of) <artist>"
-   "[(play / put on / give me / I want / I'd like / let me hear / can I get / can I hear / hear / throw on / play me / add / queue / queue up)] [some / a little / a bit / a lot / even] more <artist>"
+   "[(play / put on / give me / I want / I'd like / let me hear / can I get / can I hear / hear / listen to / throw on / play me / add / queue / queue up)] [some / a little / a bit / even] more [(songs / music / tracks / stuff / hits)] (by / from / of) <artist>"
+   "[(play / put on / give me / I want / I'd like / let me hear / can I get / can I hear / hear / listen to / throw on / play me / add / queue / queue up)] [some / a little / a bit / even] more <artist>"
 
 • More by this song's artist
    "more (from / by) this artist"

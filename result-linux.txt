@@ -1,26 +1,26 @@
-commit 4c784ad3a2ca711a6dc7b92490bb8b60f8c907cf · run 52782068249 · Wed Dec 30 15:58:23 UTC 2026
-SHARED TESTS: 337 suites, 1642 tests, 0 failed
+commit b06b65eb0eb497e3f47587c69a68aac368fec8ee · run 52791278840 · Wed Dec 30 16:51:08 UTC 2026
+SHARED TESTS: 338 suites, 1647 tests, 0 failed
 APP TESTS: 20 suites, 62 tests, 0 failed
-PC TESTS (the app's logic, started without a window): 91 suites, 351 tests, 0 failed
+PC TESTS (the app's logic, started without a window): 91 suites, 353 tests, 0 failed
 YOUTUBE: streams: AAC 128 kbps m4a, Opus 160 kbps webm
 YOUTUBE: m4a, the whole file at once (as before): 200, 3449447 bytes
-YOUTUBE: m4a, a piece at a time: 3449447 bytes in 0.121 s
+YOUTUBE: m4a, a piece at a time: 3449447 bytes in 0.759 s
 YOUTUBE: webm, the whole file at once (as before): 200, 3433755 bytes
-YOUTUBE: webm, a piece at a time: 3433755 bytes in 0.125 s
-YOUTUBE: search “a-ha Take On Me”: songs 20 [Take on Me · a-ha · 226.0, Take on Me (Video Version) · a-ha · 225.0, Take on Me (1985 Single Mix) (1985 Single Mix; 2015 Remaster) · a-ha · 289.0], videos 20 [Take On Me · a-ha · 244.0, A-ha - Take On Me (stage mix) | 아하 - 테이크온미 · 김살구 · 230.0, A-ha  - Take On Me (Official 1984 Music Video) · Old But Gold - Musik Nostalgie · 203.0]
+YOUTUBE: webm, a piece at a time: 3433755 bytes in 0.751 s
+YOUTUBE: search “a-ha Take On Me”: songs 20 [Take on Me · a-ha · 226.0, I've Been Losing You · a-ha · 265.0, Living a Boy's Adventure Tale · a-ha · 304.0], videos 20 [A-ha - Take On Me (stage mix) | 아하 - 테이크온미 · 김살구 · 230.0, a-ha ➡️  Take On Me  (Unplugged)ᴴᴰ · Rewind 70s 80s 90s  · 214.0, A-ha  - Take On Me (Official 1984 Music Video) · Old But Gold - Musik Nostalgie · 203.0]
 YOUTUBE: search “jawed Me at the zoo”: songs 20 [Me at the Zoo (Live) · Jawed Karim · 154.0, Narayan Mil Jayega · Jubin Nautiyal · 281.0, KISS ME THRU THE PHONE · FREE.99 · 68.0], videos 20 [Me at the Zoo - Jawed Karim (The first video ever on Youtube) · Kixjo · 20.0, "Me at the Zoo"  Before YouTube Became YouTube… There Was One Video | Jawed Kari —Original Fan Song · CreatorRiff · 178.0, Me at the zoo part 2 · jawed · 213.0]
-YOUTUBE: “Never Gonna Give You Up”: saved, YouTube · AAC 128 kbps, 3449447 bytes in 0.966 s
+YOUTUBE: “Never Gonna Give You Up”: saved, YouTube · AAC 128 kbps, 3449447 bytes in 1.561 s
 YOUTUBE: “Take On Me”: org.omarchy.music.YouTubeAudio$TurnedAway: YouTube is turning this connection away for now. Try again later
 YOUTUBE: “Me at the zoo”: org.omarchy.music.NoLosslessMatch: not on YouTube Music
 PC TESTS SKIPPED: 
-THE DJ'S VOICE (Pocket TTS, made for real): POCKET VOICE: first line 2.2 s of speech in 2.3 s (with loading the voice); then 4.5 s of speech in 1.9 s (2.4x real time)
+THE DJ'S VOICE (Pocket TTS, made for real): POCKET VOICE: first line 2.5 s of speech in 2.9 s (with loading the voice); then 5.0 s of speech in 2.5 s (2.0x real time)
 PC COMPILES: yes
-LINUX PACKAGE: radon-player_9.2.3_amd64.deb, 100M
+LINUX PACKAGE: radon-player_9.2.4_amd64.deb, 100M
 LINUX PACKAGE NEEDS: libasound2t64, libbrotli1, libbz2-1.0, libc6, libexpat1, libfontconfig1, libfreetype6, libgl1, libglvnd0, libglx0, libpng16-16t64, libx11-6, libxau6, libxcb1, libxdmcp6, libxext6, libxi6, libxrender1, libxtst6, xdg-utils, zlib1g, mpv, ffmpeg
 LINUX MPV: mpv v0.41.0 Copyright © 2000-2025 mpv/MPlayer/mplayer2 projects
 LINUX ICON: /opt/radon-player/lib/Radon_Player.png, the phone's
 LINUX START: the installed app started and was still running after 45 s
-LINUX PLAY: asked to play a 40 s tone. After 8 s: Playing: Linux test tone · Radon checks (0:08 of 0:40). After 14 s: Playing: Linux test tone · Radon checks (0:14 of 0:40)
+LINUX PLAY: asked to play a 40 s tone. After 8 s: Playing: Linux test tone · Radon checks (0:07 of 0:40). After 14 s: Playing: Linux test tone · Radon checks (0:14 of 0:40)
 LINUX DISCORD: 14 s after the song started, Discord was shown: 46 s: connected;46 s: Linux test tone - Radon checks;
 LINUX MEDIA KEYS: the app is on the bus as a media player: (true,) 
 LINUX MEDIA KEYS: it says it is: (<'Playing'>,) 
@@ -65,5 +65,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 11m 50s
+BUILD SUCCESSFUL in 11m 33s
 61 actionable tasks: 61 executed
