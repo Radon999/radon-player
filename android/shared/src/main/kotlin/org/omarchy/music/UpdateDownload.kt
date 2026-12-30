@@ -15,6 +15,15 @@ object UpdateDownload {
     /** The waits before each new try (seconds), while nothing more comes; what came in between starts them over. About three minutes. */
     val WAITS = listOf(2, 4, 8, 15, 30, 30, 45, 45)
 
+    /** What went wrong, in plain words. */
+    fun why(e: Throwable): String = "Couldn't update: " + when {
+        e is HttpError && e.code == 404 -> "the new version's file isn't there yet. Try again in a few minutes"
+        e is HttpError -> "GitHub, where it comes from, had a problem (${e.code}). Try again in a few minutes"
+        e is java.net.UnknownHostException || e is java.net.ConnectException || e is java.net.SocketException || e is java.net.SocketTimeoutException ->
+            "there's no internet, or it is too weak. Try again when it's back"
+        else -> e.message?.take(120) ?: "something went wrong"
+    }
+
     /** 0 to 1; null while it can't be told (just starting, or a server that doesn't say how big it is). */
     fun part(got: Long, total: Long): Float? = if (total > 0) (got.toDouble() / total).toFloat().coerceIn(0f, 1f) else null
 

@@ -161,7 +161,7 @@ object Updater {
                 prepare(to).also { if (cancelled) throw UpdateDownload.Cancelled() }
             }
             Music.scope.launch(kotlinx.coroutines.Dispatchers.Main) {
-                r.onFailure { e -> if (e is UpdateDownload.Cancelled) stopped() else failed("Couldn't update: ${e.message?.take(120)}") }
+                r.onFailure { e -> if (e is UpdateDownload.Cancelled) stopped() else failed(UpdateDownload.why(e)) }
                     .onSuccess { x ->
                         if (inFront()) { over("installing"); then(x) } else {
                             ready = { over("installing"); then(x) }; over("confirm")
