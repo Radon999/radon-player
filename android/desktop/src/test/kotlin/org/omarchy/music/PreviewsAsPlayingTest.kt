@@ -44,6 +44,8 @@ class PreviewsAsPlayingTest {
                 return Triple(sum[0] / n, sum[1] / n, sum[2] / n)
             } finally { Harness.ui { s.close() } }
         }
+        // (picking a look forgets the cover's colour until it is read again)
+        fun wear(k: String, rgb: Int) { Music.chooseLook(k); Music.coverRgb = rgb; CoverColour.rgb = rgb or (0xFF shl 24); Music.applyLook() }
         fun warm(what: String, t: Triple<Double, Double, Double>) = assertTrue("$what is in the orange cover's colours: $t", t.first > t.second * 1.2 && t.second > t.third * 1.1)
         fun cold(what: String, t: Triple<Double, Double, Double>) = assertTrue("$what is in the blue cover's colours: $t", t.third > t.first * 1.3 && t.third > t.second * 1.2)
         try {
@@ -55,14 +57,14 @@ class PreviewsAsPlayingTest {
                     Prefs.setNum(VibrancyRules.PREF, v)
                     // what a look's preview says before it is put on is what the app has once it is
                     for (k in Looks.ALL.map { it.first }) {
-                        val said = SeenLooks.of(k, 0xB06010, v); Music.chooseLook(k)
+                        val said = SeenLooks.of(k, 0xB06010, v); wear(k, 0xB06010)
                         near("$k's background", said.c.bg, C.bg); near("$k's own colour", said.c.accent, C.accent); near("$k's words", said.c.fg, C.fg); near("$k's quiet words", said.c.muted, C.muted)
                         near("$k's visualizer", said.vis, VIS_NOW); near("$k's effects", said.follow, LookFx.lookColour())
                         if (k == Looks.SIMPLISTIC) near("a pane", said.c.card, C.card)
                         assertEquals("$k's fade", said.c.grad?.map { it.toArgb() }, C.gradient?.map { it.toArgb() })
                     }
                 }
-                Prefs.setNum(VibrancyRules.PREF, 0f); Music.chooseLook(Looks.SIMPLISTIC)
+                Prefs.setNum(VibrancyRules.PREF, 0f); wear(Looks.SIMPLISTIC, 0xB06010)
             }
             val p = Harness.ui { MyPresets.save("As playing test") }
             // Simple in use, the orange cover playing
@@ -74,16 +76,16 @@ class PreviewsAsPlayingTest {
             warm("Themes", shot("prev-theme", { ThemePreview(Themes.STANDARD) }))
             warm("Wrapped's Your look", shot("prev-wrapped", { WrapPages("look") }))
             // another look in use: Simple's and Now playing's are still this song's
-            Harness.ui { Music.chooseLook("apple-dark") }
+            Harness.ui { wear("apple-dark", 0xB06010) }
             warm("Simple from another look", shot("prev-simple-other", { LookPreview(Looks.SIMPLISTIC, wide = false, pw = 240.dp, ph = 300.dp) }))
             warm("Now playing from another look", shot("prev-now-other", { LookPreview(Looks.NOW_PLAYING, wide = false, pw = 240.dp, ph = 300.dp) }))
             // the next song: they follow it
-            Harness.ui { Music.index = 1; Music.coverRgb = 0x2040C0; CoverColour.rgb = 0xFF2040C0.toInt(); Music.chooseLook(Looks.SIMPLISTIC) }
+            Harness.ui { Music.index = 1; wear(Looks.SIMPLISTIC, 0x2040C0) }
             cold("the next song", shot("prev-simple-next", { LookPreview(Looks.SIMPLISTIC, wide = false, pw = 240.dp, ph = 300.dp) }))
             cold("a preset with the next song", shot(null, { PresetPreview(p.key) }))
         } finally { Harness.ui {
             Music.queue = was.first; Music.index = was.second; texts.forEach { (k, v) -> Prefs.setText(k, v) }; Prefs.set(LookFx.OWN, own); Prefs.set(Vis.NOW_DUAL, dual); Around.set(around)
-            Prefs.setNum(VibrancyRules.PREF, vib); Music.coverRgb = rgbs.first; CoverColour.rgb = rgbs.second; Music.chooseLook(look) }
+            Prefs.setNum(VibrancyRules.PREF, vib); Music.chooseLook(look); Music.coverRgb = rgbs.first; CoverColour.rgb = rgbs.second; Music.applyLook() }
             dir.deleteRecursively() }
     }
 }
