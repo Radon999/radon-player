@@ -187,8 +187,8 @@ object BtRoute {
      *  having stirred lately, the sound output is made anew (a pause and play alone keeps the old one). */
     fun played() {
         BtMic.unstick()   // (whatever the switch: a call link left open mutes the car and the headphones alike)
-        BtMic.heard("after your Play")
         if (!IgnoreBt.on) return
+        BtMic.heard("after your Play")
         h.post {
             BtActive.fresh()
             val said = Music.toastAt
