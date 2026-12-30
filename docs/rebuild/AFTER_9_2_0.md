@@ -30,4 +30,6 @@ this go into a version and get released, when they say so; they test this too; t
   leave them; a share code goes without; Size can be left out of the shuffle. FEATURES.md is done; the changelogs are to add.
 - **Vibrancy moved** to Personalization › Colours, and **the two Presets leave my … visualizer switches** to Now playing's
   visualizer (the owner's, 30 Dec 2026).
+- **Multiple queues moved** to Playback › Queue and shuffle, and **Folders** is in Your music by itself, in no drop-down of its own
+  (the owner's, 30 Dec 2026).
 - Not compiled for the phone or the PC yet, and not tried on a real DAC.

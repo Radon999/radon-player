@@ -358,7 +358,8 @@ private fun AccountsSheet(ui: Ui) {
             }
             Group("Your music", ui) {
             // ---- your music ----
-            SubGroup("Folders and queues", ui) {
+            // (30 Dec 2026, the owner's: the folders by themselves, in no drop-down; Multiple queues is in Playback)
+            run {
             val n = Music.local.files.size
             // Your downloads are files in those folders too, but the app keeps them as downloads, apart from the files
             // it finds: so the folders hold more songs than "found" used to say (the folder chooser counts them all).
@@ -376,8 +377,6 @@ private fun AccountsSheet(ui: Ui) {
                     Pill("Remove", quiet = true) { ui.confirm = "Stop reading “$f”? Its songs leave My music; the files stay where they are." to { Music.removeFolder(f) } }
                 }
             }
-            Line("Multiple queues", "",
-                Music.multiQueue) { Switch(Music.multiQueue, { Music.setMultiQueue(it) }, colors = swColors()) }
             }
             SubGroup("Lyrics", ui) {
             Line("Lyrics", "", false) {
@@ -1751,6 +1750,7 @@ private fun PlaybackLines(ui: Ui) {
     }
     }
     SubGroup("Queue and shuffle", ui) {
+    Line("Multiple queues", "", Music.multiQueue) { Switch(Music.multiQueue, { Music.setMultiQueue(it) }, colors = swColors()) }
     // How Shuffle picks: three ways (until 4.0.17 a Smart shuffle switch: on is Smart, off is Random)
     var shuffleWay by remember { mutableStateOf(org.omarchy.music.Neglected.mode()) }
     Line("Shuffle", "",
