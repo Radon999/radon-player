@@ -23,8 +23,8 @@ class SettingInfoTest {
 
     /** Every row of Settings with a plain name has its explanation written (the ⓘ would otherwise show only the row's text). */
     @Test fun everySettingsRowIsExplained() {
-        val src = listOf("../core/common/org/omarchy/music/ui/Sheets.kt", "core/common/org/omarchy/music/ui/Sheets.kt").map { File(it) }.firstOrNull { it.exists() } ?: return
-        val text = src.readText()
+        val dir = listOf("../core/common/org/omarchy/music/ui", "core/common/org/omarchy/music/ui").map { File(it) }.firstOrNull { it.isDirectory } ?: return
+        val text = dir.listFiles { f -> f.name == "Sheets.kt" || f.name.startsWith("Settings") }!!.joinToString("\n") { it.readText() }
         val named = Regex("""(?<![A-Za-z])Line\("([^"$]+)"\s*,""").findAll(text).map { it.groupValues[1] }.toSet()
         val keyed = Regex("""infoKey = "([^"]+)"""").findAll(text).map { it.groupValues[1] }.toSet()
         val missing = (named + keyed).filter { it !in SettingInfo.all }

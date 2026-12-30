@@ -582,7 +582,7 @@ fun fixupPlan(
         return on.size == 1 && isSingle(name, on.first())   // one song on it, and named for that one
     }
     /** Its album, number and album artist back as they were (a fix of its artist stays). */
-    fun keepAlbum(t: FixupSong, cur: FixupTags) {
+    fun keepAlbum(t: FixupSong, cur: FixupNow) {
         val f = t.file
         cur.album = t.album
         cur.tracknumber = t.track
