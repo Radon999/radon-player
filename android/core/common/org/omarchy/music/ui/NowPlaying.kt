@@ -105,8 +105,8 @@ private val LIFT: androidx.compose.ui.graphics.Shadow? get() = if (whiteText) nu
     else androidx.compose.ui.graphics.Shadow(C.bg.copy(alpha = 0.9f), blurRadius = 10f)
 private val SOFT: Color get() = if (whiteText) Color.White.copy(alpha = 0.62f) else readable(C.muted, 2.6f)
 
-/** Contrast between two colours (1 to 21, as the web's guidelines measure it). */
-private fun contrast(a: Color, b: Color): Float {
+/** Contrast between two colours (1 to 21, as the web's guidelines measure it; 4.5 and up reads well). */
+internal fun contrast(a: Color, b: Color): Float {
     val la = a.luminance(); val lb = b.luminance()
     return (maxOf(la, lb) + 0.05f) / (minOf(la, lb) + 0.05f)
 }
