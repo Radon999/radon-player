@@ -49,4 +49,9 @@ object DjCommandRules {
         "When it asks: as a set's last song begins (every set, every 2 or every 3: your choice here), and when three " +
         "songs running share a mood like Sad, Calm or Energetic (at most every half hour). Answer by voice must be on; " +
         "on the phone the app needs the Microphone permission (Settings › Permissions)."
+
+    private val ASK_LEAD = Regex("^(?:(?:by|from|an|another|any|only|just|lots|lot|little|bit|few|more|other|else) )+", RegexOption.IGNORE_CASE)
+    /** (9.2.4) What was asked for without the words in front that aren't its name: "from Owl City" and "another Owl City"
+     *  are Owl City. Looked for as said first (an artist can be called "Another Sunny Day"), then like this. */
+    fun askedName(words: String): String = words.replace(ASK_LEAD, "").trim().ifEmpty { words }
 }

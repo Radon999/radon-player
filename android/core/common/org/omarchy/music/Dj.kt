@@ -2156,7 +2156,9 @@ object Dj {
             if (songs.size >= minOf(3, hits.size) && songs.isNotEmpty())
                 return Built("ask", songs, "From $name, something ${Moods.adjective(mood)}: “${songs[0].title}” by ${names(songs.take(1))} first.")
         }
-        val hits = pool.filter { t -> val all = norm("${t.title} ${t.artist} ${t.album} ${genreOf(t)}"); words.all { it in all } }
+        fun having(ws: List<String>) = pool.filter { t -> val all = norm("${t.title} ${t.artist} ${t.album} ${genreOf(t)}"); ws.all { it in all } }
+        // (9.2.4) as said, else without "by", "from", "another"… in front
+        val hits = having(words).ifEmpty { having(DjCommandRules.askedName(words.joinToString(" ")).split(" ")) }
         val songs = pick(hits.shuffled(), SET, used)
         if (songs.isEmpty()) return null
         return Built("ask", songs, "From $name, you asked for ${text.trim()}: “${songs[0].title}” by ${names(songs.take(1))} first.")
@@ -2213,13 +2215,16 @@ object Dj {
         val mood = Moods.fromWords(words)
         val justMood = mood != null && words.split(" ").count { it.isNotBlank() } <= 2
         if (justMood) askMood(mood!!, asked, taste)?.let { return it }
-        var who = if (words.isNotEmpty()) bestNamed(named.values.toList(), words) { it } else null
+        // (9.2.4, the owner's: "play more Owl City") as said, else without "by", "from", "another"… in front
+        val asName = listOf(words, DjCommandRules.askedName(words)).distinct().filter { it.isNotEmpty() }
+        var who = asName.firstNotNullOfOrNull { w -> bestNamed(named.values.toList(), w) { it } }
         val vibe = justMood || words.lowercase().split(" ").any { it in WORDS } || Regex("\\d0s").containsMatchIn(words)
-        if (who == null && words.isNotEmpty() && !vibe) {
-            val info = runCatching { Music.artistInfo(words, null) }.getOrNull()   // else not an artist
+        if (!vibe) for (w in asName) {
+            if (who != null) break
+            val info = runCatching { Music.artistInfo(w, null) }.getOrNull()   // else not an artist
             // Only an artist called just that: "drum and bass" isn't DrymBass.
             val the = Regex("^the ", RegexOption.IGNORE_CASE)
-            if (info != null && norm(info.name.replace(the, "")) == norm(words.replace(the, ""))) who = info.name
+            if (info != null && norm(info.name.replace(the, "")) == norm(w.replace(the, ""))) who = info.name
         }
         if (who != null) {
             val info = artistTop(who)
