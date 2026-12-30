@@ -1236,7 +1236,7 @@ private fun allSongOptions(ui: Ui, one: Track?, picked: List<Track>, place: RowP
                     val rest = shownMoods - m
                     if (rest.isEmpty()) { Music.toast("$m was its only mood: pick the right one in the Tagger"); ui.taggerFor = listOf(one) }
                     // (8.4.37, the owner's) kept for good: a rescan never changes them
-                    else { org.omarchy.music.MoodExamples.learnFrom(listOf(one), rest); org.omarchy.music.Moods.pick(listOf(one), rest, true) }
+                    else { org.omarchy.music.MoodExamples.learnFrom(listOf(one), rest); org.omarchy.music.Moods.pick(listOf(one), rest) }
                 } }
             })
         }
