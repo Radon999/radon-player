@@ -358,6 +358,8 @@ class VisState {
     var bass = 0f                               // the bass's level now
         private set
     private var bassSlow = 0f
+    /** How far the music rises above its own quiet moments: what moves in a song whose bass is always at the top. */
+    val lift = org.omarchy.music.LevelLift(Spectrum.BANDS)
     private var cool = 0f
     private var sinceLoud = 99f
     private var ambient = 0f
@@ -551,6 +553,7 @@ class VisState {
             loud = max(loud, new)
             peaks[b] = if (new >= peaks[b]) new else max(0f, peaks[b] - 0.45f * dt)
         }
+        lift.step(levels, dt)
         phase += dt
         sinceLoud = if (loud > 0.01f) 0f else sinceLoud + dt
         histAcc += dt

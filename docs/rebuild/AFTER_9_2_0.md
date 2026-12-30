@@ -32,4 +32,9 @@ this go into a version and get released, when they say so; they test this too; t
   visualizer (the owner's, 30 Dec 2026).
 - **Multiple queues moved** to Playback › Queue and shuffle, and **Folders** is in Your music by itself, in no drop-down of its own
   (the owner's, 30 Dec 2026).
+- **Neon frame (the effect) follows the screen's round corners** and is thicker, with a glow (the owner's, 30 Dec 2026): Android 12 on
+  tells the app how round they are (`screenCorners`, `edgeLine`); the PC follows its window's. Pulsing frame too.
+- **Neon frame round the cover bumps with the music** (the owner's, 30 Dec 2026): it followed the bass's level, always at the top in a
+  loud song; now it follows how far the music rises above its own quiet moments (`LevelLift`).
+- **Your queues' heading is whole** with a theme of round corners (`QHead`: the tap's shape cut the words).
 - Not compiled for the phone or the PC yet, and not tried on a real DAC.

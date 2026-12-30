@@ -186,8 +186,20 @@ private fun DrawScope.drawAroundStyle(style: String, spin: Float, amp: Float, s:
         "ar-ripples" -> for (k in 0 until 5) { val f = ((ph * (0.25f + bass * 0.3f)) + k / 5f) % 1f
             drawPath(rim.outline(4f + f * reach), col(k / 5f, bass, (1f - f) * 0.8f), style = Stroke(side * 0.008f)) }
         "ar-echo" -> for (k in 1..4) drawPath(rim.outline(k * reach * 0.2f * (0.3f + bass)), col(k / 4f, bass, 1f - k / 5f), style = Stroke(side * 0.006f))
-        "ar-neon" -> { drawPath(rim.outline(reach * 0.08f), col(0.3f, bass, 0.25f), style = Stroke(side * 0.05f * (0.5f + bass)))
-            drawPath(rim.outline(reach * 0.08f), col(0.3f, bass), style = Stroke(side * 0.01f + bass * side * 0.02f)) }
+        // (30 Dec 2026, the owner's: "when music is really bumping… it doesn't really do much") The whole tube leaps out with
+        // each beat, and bulges where the sound is, as far as the others reach: it followed the bass's level alone, which in
+        // a loud song is at the top all the time
+        "ar-neon" -> { val up = (s.lift.all * amp).coerceIn(0f, 1f)
+            val tube = Path()
+            for (i in 0..360) { val t = i / 360f; rim.at(t, p)
+                val f = (((t + rim.turn) % 1f) + 1f) % 1f; val b = (s.lift.at(if (f < 0.5f) f * 2f else (1f - f) * 2f) * amp).coerceIn(0f, 1f)
+                val o = reach * (0.08f + 0.36f * up + 0.40f * b * (0.35f + 0.65f * up))
+                if (i == 0) tube.moveTo(p[0] + p[2] * o, p[1] + p[3] * o) else tube.lineTo(p[0] + p[2] * o, p[1] + p[3] * o) }
+            tube.close()
+            val join = androidx.compose.ui.graphics.StrokeJoin.Round
+            drawPath(tube, col(0.3f, up, 0.12f + 0.10f * up), style = Stroke(side * (0.045f + 0.045f * up), join = join))
+            drawPath(tube, col(0.3f, up, 0.25f), style = Stroke(side * (0.03f + 0.03f * up), join = join))
+            drawPath(tube, col(0.3f, up), style = Stroke(side * (0.013f + 0.014f * up), join = join)) }
         "ar-march" -> drawPath(rim.outline(reach * 0.15f), col(ph * 0.05f, bass), style = Stroke(side * (0.01f + bass * 0.012f), cap = StrokeCap.Round,
             pathEffect = PathEffect.dashPathEffect(floatArrayOf(side * 0.03f, side * 0.04f), -ph * side * 0.15f)))
         "ar-spectrum" -> for (i in 0 until 48) { val t = i / 48f; val lv = levelAt(s, t + 0.5f / 48f); val path = Path()

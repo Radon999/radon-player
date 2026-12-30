@@ -53,6 +53,24 @@ class EdgeAndHeadingTest {
         frame(floatArrayOf(r, r, r, r), "frame-pulsing", fx = "beat-frame").let { assertTrue("Pulsing frame too", light(it, 3, 3) < 6) }
     }
 
+    /** ("the neon frame middle visualizer doesn't bump out very much… can you fix that?") In a loud song, its bass at the top
+     *  all the time, the ring round the cover leaps out with each beat and comes back in between. */
+    @Test fun theNeonFrameRoundTheCoverBumpsWithTheMusic() {
+        Harness.ctx
+        val s = org.omarchy.music.ui.VisState(); val n = s.levels.size
+        fun at(t: Float) = Math.exp(-((t % 0.5f) / 0.12f).toDouble()).toFloat().let { b -> FloatArray(n) { i -> if (i < n / 3) 1f else (0.75f - 0.55f * i / n) * (0.55f + 0.45f * b * (0.6f + 0.4f * kotlin.math.sin(i * 0.9f + (t * 2).toInt() * 2.1f))) } }
+        fun out(i: java.awt.image.BufferedImage): Int { var most = 0   // how far the bright tube is out from the cover, right and left and up
+            for (a in 0 until 360 step 5) { val r = Math.toRadians(a.toDouble()); for (d in 160 downTo 100) { val x = (200 + d * Math.cos(r)).toInt(); val y = (200 + d * Math.sin(r)).toInt()
+                if (x in 0..399 && y in 0..399 && light(i, x, y) > 170) { most = maxOf(most, d); break } } }
+            return most - 100 }
+        val outs = ArrayList<Int>(); var t = 0f; var f = 0
+        while (t < 4f) { s.step(at(t), false, 1f / 60f); t += 1f / 60f; f++
+            if (t > 3f && f % 3 == 0) { val name = "neonring-$f".takeIf { outs.size in listOf(0, 1, 3, 6, 9) }
+                outs += out(shot(400, 400, 1f, name) { Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                    org.omarchy.music.ui.AroundTheCover("ar-neon", s, Color.White, 1f, androidx.compose.ui.unit.Dp(200f), androidx.compose.ui.unit.Dp(100f)) } }) } }
+        assertTrue("it comes back in: $outs", outs.min() <= 16); assertTrue("and leaps out: $outs", outs.max() >= 34); assertTrue("within its room: $outs", outs.max() <= 64)
+    }
+
     @Test fun yourQueuesHeadingIsWhole() {
         Harness.ctx
         val was = Prefs.text(Themes.PREF)
