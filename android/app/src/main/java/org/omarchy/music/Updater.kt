@@ -13,13 +13,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import okhttp3.Request
 import java.io.File
 
 /** New releases on GitHub. It looks at start, once a day and when you open the accounts
- *  menu (Check looks now); Update downloads the release's APK and hands it to Android's
- *  installer, which asks you. Android shows that question only while the app is on screen,
- *  so one that came while you were away is kept, and asked when you come back (or Install). */
+ *  menu (Check looks now); Update downloads the release's APK, in the background with a
+ *  notification that shows how far it is ([UpdateService]), and hands it to Android's
+ *  installer, which asks you. Android shows that question only while the app is on screen:
+ *  one that comes while you're elsewhere waits in a notification to tap, and is asked when
+ *  you come back (or Install). */
 @SuppressLint("StaticFieldLeak")
 object Updater {
     private const val REPO = "Radon999/radon-player"   // updates come from this one's releases
@@ -27,6 +28,12 @@ object Updater {
     var latest by mutableStateOf<String?>(null)   // the newer release ("1.2.0"), once there is one
         private set
     var state by mutableStateOf("")               // "", "working", "confirm" (Android's question is waiting), or what went wrong
+    /** While it downloads: how far it is, 0 to 1 (null: not known, or being got ready) and in words. */
+    var part by mutableStateOf<Float?>(null)
+        private set
+    var words by mutableStateOf("")
+        private set
+    @Volatile private var cancelled = false
     var checking by mutableStateOf(false)
         private set
     var checkError by mutableStateOf("")
@@ -44,17 +51,11 @@ object Updater {
     fun init(c: Context) {
         if (::ctx.isInitialized) return
         ctx = c.applicationContext
+        UpdateService.tidy(ctx, version)
         // At start: always says how it went (an update, or that this is the newest); then quietly once a day
         // (once the app itself is on the screen, 6.2.3: a start for a widget, a headset button or the player in the background
         // doesn't go to the network for it)
         Music.scope.launch { org.omarchy.music.AppVisible.awaitShown(); delay(4_000); check(quiet = false); while (true) { delay(24 * 3600_000L); check() } }
-    }
-
-    private fun parts(v: String) = Regex("\\d+").findAll(v).take(3).map { it.value.toInt() }.toList() + listOf(0, 0, 0)
-    private fun newer(a: String, b: String): Boolean {
-        val x = parts(a); val y = parts(b)
-        for (i in 0 until 3) if (x[i] != y[i]) return x[i] > y[i]
-        return false
     }
 
     private val APK_NAMES = listOf("RadonPlayer.apk", "OmarchyMusic.apk")
@@ -115,7 +116,7 @@ object Updater {
             Music.accountsVersion++
             if (err != null && !quiet) Music.toast("Couldn't check for an update (no internet?)")
             if (tag == null) return
-            if (!newer(tag, version)) { if (!quiet) Music.toast("No update: Radon Player $version is the newest"); return }
+            if (!UpdateRules.newer(tag, version)) { if (!quiet) Music.toast("No update: Radon Player $version is the newest"); return }
             if (url == null) {   // the release is still being put up: its APK comes a few minutes after
                 if (!quiet) Music.toast("Radon Player ${tag.removePrefix("v")} is on its way: its Android app isn't up yet")
                 Music.scope.launch { delay(5 * 60_000L); check() }
@@ -143,7 +144,7 @@ object Updater {
     /** The app is on screen again: ask Android's question that came while it wasn't. */
     fun resumed(activity: android.app.Activity) {
         val c = confirm ?: return
-        confirm = null
+        confirm = null; UpdateService.unsay()
         runCatching { activity.startActivity(c) }.onFailure { confirm = c; android.util.Log.w(TAG, "update: can't ask", it) }
     }
 
@@ -152,6 +153,16 @@ object Updater {
         if (confirm == null) { state = ""; install(); return }
         (activity as? android.app.Activity)?.let { resumed(it) }
     }
+
+    /** How it stands, on the screen and in the notification (the main thread). */
+    private fun show(w: String, p: Float?) { if (state != "working") return; words = w; part = p; UpdateService.keep(w, p) }
+    private fun showSoon(w: String, p: Float?) { Music.scope.launch(kotlinx.coroutines.Dispatchers.Main) { show(w, p) } }
+    /** Cancel, while it downloads. */
+    fun cancel() { if (state == "working") { cancelled = true; words = "Stopping…" } }
+    private fun over(s: String) { state = s; words = ""; part = null; UpdateService.keep(null, null) }
+
+    /** (a test build's checks) As if this were the newest release. */
+    fun pretend(version: String, url: String) { latest = version; apk = url; install() }
 
     fun install() {
         val url = apk ?: return
@@ -164,26 +175,28 @@ object Updater {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             return
         }
-        state = "working"
+        state = "working"; cancelled = false; confirm = null
+        show("Starting…", null)
+        Music.toast("Downloading the update: you can use other apps meanwhile. " +
+            if (UpdateService.seen()) "A notification shows how far it is" else "Notifications are off for Radon Player, so the bar shows only here: come back to install it")
         val known = latest?.let { v -> v to url }
-        var took: String? = null
         alone("update-install", {
             // Looked for again as you tap Update: the newest release now, not the one the last look found (that can be
             // hours old, and a newer one out since)
             val fresh = runCatching { lookUp() }.getOrNull()?.let { (t, u, _) -> if (t != null && u != null) t.removePrefix("v") to forThisApp(u) else null }
             val (v, get) = UpdateRules.toInstall(known, fresh) ?: (version to url)
-            if (v != latest) took = v
+            if (v != latest) { Music.scope.launch(kotlinx.coroutines.Dispatchers.Main) { latest = v; Music.accountsVersion++ } }
             android.util.Log.i(TAG, "update: installing $v from $get")
             val file = File(ctx.cacheDir, "update.apk")
-            HTTP.newCall(Request.Builder().url(get).build()).execute().use { r ->
-                if (!r.isSuccessful) throw HttpError(r.code, "", get)
-                file.outputStream().use { out -> r.body!!.byteStream().copyTo(out) }
-            }
+            UpdateDownload.fetch(get, file, stop = { cancelled }) { got, total, waiting ->
+                showSoon(if (waiting) "Waiting for the internet… " + UpdateDownload.words(got, total) else UpdateDownload.words(got, total), UpdateDownload.part(got, total)) }
+            showSoon("Getting it ready…", null)
             // Only ever this same app (same name, same package), so it installs over it and keeps your settings and
             // stats: a file for the other app (Radon Player vs Radon Player Next) is turned down here, not installed
             // beside it.
             val got = ctx.packageManager.getPackageArchiveInfo(file.path, 0)?.packageName
             if (got != null && got != ctx.packageName) { file.delete(); throw IllegalStateException("that file is for $got, not this app (${ctx.packageName}); nothing was changed") }
+            if (cancelled) { file.delete(); throw UpdateDownload.Cancelled() }
             val installer = ctx.packageManager.packageInstaller
             val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
                 .apply { setAppPackageName(ctx.packageName) }
@@ -196,9 +209,17 @@ object Updater {
             }
             file.delete()
         }) { _, err ->
-            took?.let { latest = it; Music.accountsVersion++ }
-            if (err != null) { android.util.Log.w(TAG, "update failed", err); state = "Couldn't update: ${err.message?.take(100)}" }
+            when {
+                err == null -> Unit   // Android's answer comes in a moment (Answer)
+                err is UpdateDownload.Cancelled -> { over(""); Music.toast("The update was stopped: nothing was changed") }
+                else -> { android.util.Log.w(TAG, "update failed", err); failed("Couldn't update: ${err.message?.take(100)}") }
+            }
         }
+    }
+
+    private fun failed(why: String) {
+        over(why)
+        if (MainActivity.visible) Music.toast(why) else UpdateService.say(latest.orEmpty(), null, why)
     }
 
     /** Android's installer answers here: it wants you to confirm, or it's done, or it failed. */
@@ -212,15 +233,16 @@ object Updater {
                     val ask = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) ?: return
                     // Kept until it's answered: Android drops it when the app isn't on screen.
                     confirm = ask
-                    state = "confirm"
+                    over("confirm")
                     if (MainActivity.visible) runCatching { context.startActivity(ask); confirm = null }
                         .onFailure { android.util.Log.w(TAG, "update: can't ask now", it) }
+                    if (confirm != null) UpdateService.say(latest.orEmpty(), ask)   // you're elsewhere: a note to tap
                 }
-                PackageInstaller.STATUS_SUCCESS -> state = ""
+                PackageInstaller.STATUS_SUCCESS -> { over(""); UpdateService.unsay() }
                 PackageInstaller.STATUS_FAILURE_CONFLICT, PackageInstaller.STATUS_FAILURE_INCOMPATIBLE ->
-                    state = "This copy is signed differently (built by hand?): uninstall it once, then install the release"
-                PackageInstaller.STATUS_FAILURE_ABORTED -> { state = ""; confirm = null }
-                else -> state = "Couldn't update: ${intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "the installer said no"}"
+                    failed("This copy is signed differently (built by hand?): uninstall it once, then install the release")
+                PackageInstaller.STATUS_FAILURE_ABORTED -> { over(""); confirm = null; UpdateService.unsay() }
+                else -> failed("Couldn't update: ${intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "the installer said no"}")
             }
         }
     }

@@ -6,13 +6,25 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.launch
 
 /** New releases on GitHub, for the PC (as the Python app): it looks at start, once a day and when Settings opens;
- *  Update downloads the release's installer, runs it and closes the app so it can be replaced (else the release's
- *  page opens). */
+ *  Update downloads the release's installer, saying how far it is (the window can be closed meanwhile: the tray icon says
+ *  so), runs it and closes the app so it can be replaced (else the release's page opens). With another program in front
+ *  by then, the app isn't closed under you: a note by the clock says it's downloaded, and Install (in Settings, or the
+ *  tray icon's menu) does the rest. */
 object Updater {
     private const val REPO = "Radon999/radon-player"
     var latest by mutableStateOf<String?>(null)
         private set
-    var state by mutableStateOf("")
+    var state by mutableStateOf("")   // as on the phone: "", "working", "confirm" (downloaded: Install does the rest), or what went wrong
+        private set
+    /** While it downloads: how far it is, 0 to 1 (null: not known, or being got ready) and in words. */
+    var part by mutableStateOf<Float?>(null)
+        private set
+    var words by mutableStateOf("")
+        private set
+    /** For the tray icon: "Downloading Radon Player 9.2.5: 43% (42 of 97 MB)"; null with nothing going. */
+    val line: String? get() = if (state == "working") "Downloading Radon Player ${latest.orEmpty()}: $words" else null
+    @Volatile private var cancelled = false
+    private var ready: (() -> Unit)? = null   // what Install does, once it's downloaded
     var checking by mutableStateOf(false)
         private set
     var checkError by mutableStateOf("")
@@ -33,14 +45,6 @@ object Updater {
     }
 
     val version: String get() = appVersion
-
-    private fun parts(v: String) = Regex("\\d+").findAll(v).take(3).map { it.value.toInt() }.toList() + listOf(0, 0, 0)
-    private fun newer(a: String, b: String): Boolean {
-        if (Regex("\\d").find(b) == null) return false   // a build of the code as it is ("next"): nothing to compare
-        val x = parts(a); val y = parts(b)
-        for (i in 0 until 3) if (x[i] != y[i]) return x[i] > y[i]
-        return false
-    }
 
     fun check(quiet: Boolean = true, announce: Boolean = false) {
         if (checking) return
@@ -92,7 +96,7 @@ object Updater {
         Music.accountsVersion++
         if (err != null && !quiet) Music.toast("Couldn't check for an update (no internet?)")
         if (tag == null) return
-        if (!newer(tag, version)) { if (!quiet) Music.toast("No update: Radon Player $version is the newest"); return }
+        if (!UpdateRules.newer(tag, version)) { if (!quiet) Music.toast("No update: Radon Player $version is the newest"); return }
         latest = tag.removePrefix("v"); page = pageUrl
         installer = file
         if (announce) Music.toast("Radon Player ${latest} is out: Settings › Update")
@@ -101,9 +105,20 @@ object Updater {
 
     fun checkSoon() { if (System.currentTimeMillis() - checkedAt > 600_000) check() }
 
+    private fun show(w: String, p: Float?) { Music.scope.launch(kotlinx.coroutines.Dispatchers.Main) { if (state == "working") { words = w; part = p } } }
+    private fun over(s: String) { state = s; words = ""; part = null }
+    private fun failed(why: String) {
+        over(why)
+        if (inFront()) Music.toast(why) else SongNotes.say("Radon Player wasn't updated", why)
+    }
+    /** Cancel, while it downloads. */
+    fun cancel() { if (state == "working") { cancelled = true; words = "Stopping…" } }
+    /** One of the app's own windows is the one in use. */
+    private fun inFront(): Boolean = runCatching { java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager().activeWindow != null }.getOrDefault(true)
+
     fun install() {
-        if (state.isNotEmpty()) return
-        state = "Looking for the newest version…"
+        if (state == "working") return
+        state = "working"; cancelled = false; ready = null; words = "Starting…"; part = null
         // Looked for again first (off the screen's thread), then installed
         Music.bg({ newestNow() }) { r, _ ->
             r?.let { f ->
@@ -111,35 +126,52 @@ object Updater {
                 val pick = UpdateRules.toInstall(known, f.tag!!.removePrefix("v") to f.file!!)
                 if (pick != null && pick.first != latest) { latest = pick.first; installer = pick.second; page = f.page }
             }
-            state = ""; installNow()
+            if (cancelled) stopped() else installNow()
         }
     }
+    private fun stopped() { over(""); Music.toast("The update was stopped: nothing was changed") }
 
     private fun installNow() {
-        val msi = installer
+        val file = installer
         val os = System.getProperty("os.name").lowercase()
-        val windows = os.contains("win")
-        if (msi != null && os.contains("linux")) { installOnLinux(msi); return }
-        if (msi == null || !windows) {
+        if (file != null && os.contains("linux")) { installOnLinux(file); return }
+        if (file == null || !os.contains("win")) {
+            over("")
             val url = page ?: return
             Opening.link(url)
             Music.toast("The release's page is open: run its installer (close Radon Player first)")
             return
         }
-        state = "Downloading the update…"
-        Music.bg({
-            val f = java.io.File(System.getProperty("java.io.tmpdir"), "Radon-Player-${latest ?: "update"}.msi")
-            java.net.URL(msi).openStream().use { inp -> f.outputStream().use { inp.copyTo(it) } }
-            f
-        }) { f, err ->
-            if (f == null) { state = ""; Music.toast("Couldn't download the update: ${err?.message?.take(80)}"); return@bg }
-            state = "Installing…"
+        get(file, java.io.File(System.getProperty("java.io.tmpdir"), "Radon-Player-${latest ?: "update"}.msi")) { f ->
             // The installer replaces the app; Radon Player closes so it can (start it again afterwards)
             runCatching { ProcessBuilder("msiexec", "/i", f.path, "/passive").start() }
-                .onFailure { state = ""; Music.toast("Couldn't start the installer: ${it.message?.take(80)}"); return@bg }
+                .onFailure { failed("Couldn't start the installer: ${it.message?.take(80)}"); return@get }
             closeApp(null)
         }
     }
+
+    /** The file downloaded in the background, got ready (off the screen's thread), then: at once with the app in front, else
+     *  as you choose Install. */
+    private fun <T> get(url: String, to: java.io.File, prepare: (java.io.File) -> T, then: (T) -> Unit) {
+        Thread({
+            val r = runCatching {
+                UpdateDownload.fetch(url, to, stop = { cancelled }) { got, total, waiting ->
+                    show(if (waiting) "Waiting for the internet… " + UpdateDownload.words(got, total) else UpdateDownload.words(got, total), UpdateDownload.part(got, total)) }
+                show("Getting it ready…", null)
+                prepare(to).also { if (cancelled) throw UpdateDownload.Cancelled() }
+            }
+            Music.scope.launch(kotlinx.coroutines.Dispatchers.Main) {
+                r.onFailure { e -> if (e is UpdateDownload.Cancelled) stopped() else failed("Couldn't update: ${e.message?.take(120)}") }
+                    .onSuccess { x ->
+                        if (inFront()) { over("installing"); then(x) } else {
+                            ready = { over("installing"); then(x) }; over("confirm")
+                            SongNotes.say("Radon Player ${latest.orEmpty()} is downloaded", "Install it from Settings, or from this icon's menu. Radon Player closes while it goes in.")
+                        }
+                    }
+            }
+        }, "update-download").apply { isDaemon = true }.start()
+    }
+    private fun get(url: String, to: java.io.File, then: (java.io.File) -> Unit) = get(url, to, { it }, then)
 
     /** Linux: the release's .deb is downloaded to your Downloads folder and opened with the system's own installer
      *  (it asks for your password; the app can't install over itself there). If nothing opens it, its folder is shown. */
@@ -148,15 +180,9 @@ object Updater {
         // updated by the app itself: the new version unpacked beside it, swapped in as the app closes, and started.
         val root = UpdateRules.ownCopyRoot(runCatching { ProcessHandle.current().info().command().orElse(null) }.getOrNull()) { runCatching { java.io.File(it).canWrite() }.getOrDefault(false) }
         if (root != null) { updateOwnCopy(url, root); return }
-        state = "Downloading the update…"
-        Music.bg({
-            val dir = java.io.File(System.getProperty("user.home"), "Downloads").takeIf { it.isDirectory } ?: java.io.File(System.getProperty("java.io.tmpdir"))
-            val f = java.io.File(dir, "radon-player_${latest ?: "update"}_amd64.deb")
-            java.net.URI(url).toURL().openStream().use { inp -> f.outputStream().use { inp.copyTo(it) } }
-            f
-        }) { f, err ->
-            state = ""
-            if (f == null) { Music.toast("Couldn't download the update: ${err?.message?.take(80)}"); return@bg }
+        val dir = java.io.File(System.getProperty("user.home"), "Downloads").takeIf { it.isDirectory } ?: java.io.File(System.getProperty("java.io.tmpdir"))
+        get(url, java.io.File(dir, "radon-player_${latest ?: "update"}_amd64.deb")) { f ->
+            over("")
             val opened = Opening.path(f)
             if (!opened) Opening.path(f.parentFile)
             Music.toast("The update is in ${f.parentFile.name}: install ${f.name} (close Radon Player first)")
@@ -167,12 +193,9 @@ object Updater {
      *  that swaps it in once the app has closed and starts it again. The version in use is kept once, as <folder>.old.
      *  Nothing is touched until the new version is unpacked whole. */
     private fun updateOwnCopy(url: String, root: String) {
-        state = "Downloading the update…"
-        Music.bg({
-            val work = java.io.File("$root.update-work").apply { deleteRecursively(); mkdirs() }
+        val work = java.io.File("$root.update-work").apply { deleteRecursively(); mkdirs() }
+        get(url, java.io.File(work, "update.deb"), {
             val fresh = java.io.File("$root.update").apply { deleteRecursively() }
-            val deb = java.io.File(work, "update.deb")
-            java.net.URI(url).toURL().openStream().use { inp -> deb.outputStream().use { inp.copyTo(it) } }
             fun run(vararg cmd: String): Boolean = runCatching {
                 val p = ProcessBuilder(*cmd).directory(work).redirectErrorStream(true).start()
                 p.inputStream.readBytes()
@@ -187,17 +210,21 @@ object Updater {
             val got = java.io.File(work, "data/opt/radon-player")
             if (!java.io.File(got, "bin/Radon Player").isFile) error("the update isn't what was expected")
             if (!got.renameTo(fresh)) error("the update couldn't be put beside the app")
-            val script = java.io.File(work, "swap.sh")
-            script.writeText(UpdateRules.swapScript(ProcessHandle.current().pid(), root, fresh.path))
-            script
-        }) { script, err ->
-            if (script == null) { state = ""; Music.toast("Couldn't update: ${err?.message?.take(120)}"); return@bg }
-            state = "Installing…"
+            java.io.File(work, "swap.sh").apply { writeText(UpdateRules.swapScript(ProcessHandle.current().pid(), root, fresh.path)) }
+        }) { script ->
             runCatching { ProcessBuilder("sh", script.path).redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start() }
-                .onFailure { state = ""; Music.toast("Couldn't start the update: ${it.message?.take(80)}"); return@bg }
+                .onFailure { failed("Couldn't start the update: ${it.message?.take(80)}"); return@get }
             closeApp(null)
         }
     }
 
-    fun askAgain(activity: Any?) = install()
+    /** Install, for an update that is downloaded and waits. */
+    @Suppress("UNUSED_PARAMETER")
+    fun askAgain(activity: Any?) { val go = ready; ready = null; if (go != null) go() else { over(""); install() } }
+
+    /** (the tests) As if this were the newest release: its installer [url] fetched to [to], and then done with it. */
+    internal fun tryOut(version: String, url: String, to: java.io.File, then: (java.io.File) -> Unit) {
+        latest = version; state = "working"; cancelled = false; ready = null; words = "Starting…"
+        get(url, to, then)
+    }
 }

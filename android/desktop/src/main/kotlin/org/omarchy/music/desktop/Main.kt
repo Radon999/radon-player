@@ -115,7 +115,7 @@ private fun app(args: Array<String>) = application {
     }
     // (8.4.33) hands-free: "Hey DJ" / "Hey Radon" listened for, if it's switched on (a few seconds in, the app ready)
     LaunchedEffect(Unit) { kotlinx.coroutines.delay(5000); runCatching { org.omarchy.music.WakeWord.sync() } }
-    Tray(icon = AppIcon, state = tray, tooltip = org.omarchy.music.ClipSaveService.line ?: Music.current()?.let { "${it.title} · ${it.artist}" } ?: "Radon Player",
+    Tray(icon = AppIcon, state = tray, tooltip = org.omarchy.music.ClipSaveService.line ?: org.omarchy.music.Updater.line ?: Music.current()?.let { "${it.title} · ${it.artist}" } ?: "Radon Player",
         onAction = { shown = true; PcWindows.mini = false; raise++ }) {
         Item(if (Music.paused) "Play" else "Pause", onClick = { Music.togglePause() })
         Item("Next", onClick = { Music.next() })
@@ -134,6 +134,7 @@ private fun app(args: Array<String>) = application {
             Item("Put widgets back", onClick = { org.omarchy.music.ui.DesktopWidgets.putBackLayout() })
         }
         Separator()
+        if (org.omarchy.music.Updater.state == "confirm") Item("Install Radon Player ${org.omarchy.music.Updater.latest.orEmpty()}", onClick = { org.omarchy.music.Updater.askAgain(null) })
         Item("Quit", onClick = { quit() })
     }
     // With no tray (some Linux desktops) a closed window would leave the app playing with no way back to it: there
@@ -144,8 +145,8 @@ private fun app(args: Array<String>) = application {
     LaunchedEffect(Unit) { kotlinx.coroutines.awaitCancellation() }
     val mainWindow = rememberWindowState(width = 1100.dp, height = 800.dp)
     val closeMain: () -> Unit = close@{
-            // (8.4.40) a card or clip being saved counts as playing: the app stays to finish it
-        when (org.omarchy.music.OpeningRules.onClose(hasTray, noMinimize, playing = (!Music.paused && Music.current() != null) || org.omarchy.music.ui.ClipSaves.running > 0)) {
+            // (8.4.40) a card or clip being saved counts as playing (the app's own update downloading too): the app stays to finish it
+        when (org.omarchy.music.OpeningRules.onClose(hasTray, noMinimize, playing = (!Music.paused && Music.current() != null) || org.omarchy.music.ui.ClipSaves.running > 0 || org.omarchy.music.Updater.line != null)) {
             "minimize" -> { mainWindow.isMinimized = true; return@close }
             "quit" -> { quit(); return@close }
             // No tray and no minimized windows: hidden, the music goes on. Said once, by the desktop's own notes

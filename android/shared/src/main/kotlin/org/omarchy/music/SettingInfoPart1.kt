@@ -8,11 +8,13 @@ internal object SettingInfoPart1 {
 
 Tap Update and the app first looks once more for the very newest version (the one it found earlier can be hours old), then downloads it. Your settings, playlists, stats and sign-ins all stay: the new version goes in over this one.
 
-If something goes wrong (no internet, the download cut short), the row says what, and you can tap Update again.""",
-            phone = """On the phone, Android does the installing and asks you to confirm. The first time, Android also asks whether Radon Player may install apps: allow it, come back and tap Update again. Android only shows its question while the app is on screen, so if it came while you were away the row says the update is downloaded and shows Install: tap it to be asked again.
+The download goes on in the background: a bar here shows how far it is, and you can use other apps meanwhile. If the internet drops, it waits and goes on from where it was. Cancel stops it, and nothing is changed.
+
+If something goes wrong, the row says what, and you can tap Update again.""",
+            phone = """A notification with a bar shows how far the download is, with another app in front or this one closed. Android does the installing and asks you to confirm, which it can only do on the screen: if you are elsewhere when the download is done, another notification says so. Tap it and Android asks; or open the app, which brings the question too (Install in this row asks again). The music stops while the update goes in. The first time, Android also asks whether Radon Player may install apps: allow it, come back and tap Update again.
 
 If the row says this copy is signed differently, the app on the phone was not installed from a release: uninstall it once and install the release, after making a backup (Settings › Backup).""",
-            pc = """On Windows the installer is downloaded and started, and Radon Player closes so it can be replaced: start it again once the installer has finished. On Linux the update is saved to your Downloads folder and opened with your system's own installer, which asks for your password: close Radon Player first. A copy of the app kept in your own folders (not installed by the system) updates and restarts by itself. If there is no installer for your system, the release's web page opens instead."""),
+            pc = """You can close the window while it downloads: the tray icon by the clock says how far it is (Quit, in its menu, stops the download). If another program is in front when it is done, a note says so and nothing is closed under you: Install, in this row or in the tray icon's menu, goes on with it. On Windows the installer is then started, and Radon Player closes so it can be replaced: start it again once the installer has finished. On Linux the update is saved to your Downloads folder and opened with your system's own installer, which asks for your password: close Radon Player first. A copy of the app kept in your own folders (not installed by the system) updates and restarts by itself. If there is no installer for your system, the release's web page opens instead."""),
 
         "Version" to Info("""The version of Radon Player you have now, and whether it is the latest.
 
