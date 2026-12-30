@@ -77,4 +77,18 @@ class PlayCountRulesTest {
             PlayCountRules.tidy(listOf(Counted(2, listOf(1000, 2000)), Counted(3, listOf(1000, 2000, 3000))), listOf(h(90000, 240.0)), 240.0, 1))
         assertNull(PlayCountRules.tidy(listOf(Counted(700, (1L..500L).toList())), emptyList(), 240.0, 0))
     }
+
+    @Test fun heardToTheEndGoesByItsTimes() {
+        val f = java.io.File(java.nio.file.Files.createTempDirectory("heard-out").toFile(), "skips.json")
+        f.writeText("""{"a|b":{"skips":64,"full":96,"last_skip":5,"track":{"id":"t","source":"local","title":"Lantern","artist":"Brindlewood"},"skips_at":[4,5],"full_at":[1,2,3]}}""")
+        val s = SongStats(f).also { it.skipsFrom = 1 }
+        assertEquals(listOf(2 to 3), s.rows().map { it.second to it.third })
+        assertEquals(3, s.kept().single().full)
+    }
+
+    @Test fun aSongDraggedToItsEndWasNotHeard() {
+        assertTrue(PlayRules.heardToEnd(200.0, 200.0)); assertTrue(!PlayRules.heardToEnd(5.0, 200.0))
+        assertTrue("picked up near its end, and heard from there", PlayRules.heardToEnd(48.0, 200.0, 150.0))
+        assertTrue(PlayRules.heardToEnd(0.0, 0.0))
+    }
 }

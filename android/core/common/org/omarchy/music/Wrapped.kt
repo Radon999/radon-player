@@ -976,7 +976,7 @@ object Wrapped {
         if (es.isEmpty()) return LogStats(since = since)
         val names = runCatching { Music.lists.all().associate { it.id to it.name } }.getOrDefault(emptyMap())
         val playlists = es.filter { it.kind == "playlist" }.groupBy { it.list.ifEmpty { it.from } }.map { (k, l) ->
-            ListTime(names[k] ?: l.last().from, l.sumOf { it.secs }, l.size, l.filter { it.shuffled }.sumOf { it.secs })
+            ListTime(names[k] ?: l.last().from, l.sumOf { it.secs }, ListenLog.songs(l).size, l.filter { it.shuffled }.sumOf { it.secs })
         }.sortedByDescending { it.secs }.take(TOP)
         val kinds = es.groupBy { it.kind.ifEmpty { "other" } }.map { (k, l) -> k to l.sumOf { it.secs } }.sortedByDescending { it.second }
         val devices = es.groupBy { it.out.ifEmpty { "Unknown output" } }.map { (k, l) ->

@@ -394,13 +394,13 @@ object PlaybackCore {
 
     // ---- what counts as played ----
     private class Listen(val id: String, val track: Track, var played: Double = 0.0, var counted: Boolean = false,
-                         var sent: Boolean = true, val start: Double = now())
+                         var sent: Boolean = true, val start: Double = now(), val from: Double = 0.0)
     private var listen: Listen? = null
     /** Seconds of the song playing that were really heard (a jump along it isn't): what a play and a skip go by. */
     val heardOfThis: Double get() = listen?.played ?: 0.0
 
     private fun beginListen(t: Track) {
-        listen = Listen(t.id, t, sent = !LastFm.connected)
+        listen = Listen(t.id, t, sent = !LastFm.connected, from = position)
         if (!Remote.active) QueueHistory.began(t, index)
         ListenLog.begin(t)   // Wrapped: where it's played from, shuffled or not, on which output
         if (LastFm.connected) Music.bg({ LastFm.nowPlaying(t) })
@@ -514,7 +514,7 @@ object PlaybackCore {
             }
             QueueRules.After.NEXT_QUEUE -> switchQueue(other!!.id)   // this queue is done: your next one goes on
             QueueRules.After.END -> {
-                ended = true
+                ended = true; skippedOn = false   // (nothing to go on to: leaving it later for a song you pick is no skip)
                 val more = Music.autoplay && repeat == "off" && current() != null
                 if (more && advancing) extendRadio(current()!!)   // ∞: songs like it, and on it goes (it stays "playing" meanwhile)
                 else {
@@ -572,7 +572,8 @@ object PlaybackCore {
         advancing = true
         if (djSide.on) djSide.songEnded()
         if (!faded && streaming && duration > 0 && position < duration - 5) { step("taken for a stream that broke"); streamBroke(); return }   // the network went away mid-song
-        current()?.let { t -> Music.bg({ Music.songStats.heardOut(t); Signals.heardOut(t) }); Music.discovered(t) }
+        val heard = listen?.let { it.counted || PlayRules.heardToEnd(it.played, duration.takeIf { d -> d > 0 } ?: it.track.duration, it.from) } ?: true
+        current()?.let { t -> Music.bg({ if (heard) Music.songStats.heardOut(t); Signals.heardOut(t) }); Music.discovered(t) }
         // (9.0, the owner's) A song that played straight off the network, heard to its end: kept with the songs fetched
         // ahead, from what the player kept of it as it played (the phone's), so playing it again downloads nothing.
         run {
@@ -673,7 +674,7 @@ object PlaybackCore {
         if (seen && looked !== queue) { looked = queue; repeatsSoon() }   // (this song only put as it is today: looked through again when you've stopped skipping)
         if (t.isFile && !Music.fileHere(t)) { Music.standIn(t, autoplay); return }   // the other device's song file (a backup's)
         if (autoplay) noteLeaving()
-        finishing = false; goingBack = false
+        finishing = false; goingBack = false; skippedOn = false
         restorePending = false
         ended = false
         listen = null

@@ -25,7 +25,7 @@ object RepeatLoops {
 
     @Synchronized private fun keep(s: RepeatLoopRules.Saved) {
         loaded = s; merged = null
-        runCatching { file()?.writeText(JSON.encodeToString(RepeatLoopRules.Saved.serializer(), s)) }
+        runCatching { file()?.let { writeAtomic(it, JSON.encodeToString(RepeatLoopRules.Saved.serializer(), s)) } }
     }
 
     private val zone get() = java.time.ZoneId.systemDefault()
@@ -73,7 +73,7 @@ object RepeatLoops {
     /** How much history there is to look through, as one word: it changes when something is imported (Spotify, Deezer,
      *  YouTube Music, Tidal) or Last.fm is connected (or another account is). What is played from now on doesn't change
      *  it: those repeats are counted as they happen. */
-    private fun historyNow(): String = listOf("albums",   // (9.0.4: looked through once more, two songs of one name each on its own)
+    private fun historyNow(): String = listOf("albums2",   // (9.0.4: looked through once more, two songs of one name each on its own; 9.2.5: again, a song that moved to another output is no repeat)
         runCatching { SpotifyHistory.plays.size }.getOrDefault(0), runCatching { DeezerHistory.plays.size }.getOrDefault(0),
         runCatching { YouTubeHistory.plays.size }.getOrDefault(0), runCatching { TidalHistory.plays.size }.getOrDefault(0), runCatching { AppleHistory.count }.getOrDefault(0), runCatching { AppleHistory.exactCount }.getOrDefault(0),
         if (LastFm.connected) "fm:" + LastFm.user.lowercase() else "").joinToString("|")
@@ -116,7 +116,7 @@ object RepeatLoops {
                 }.getOrDefault(emptyList()),
                 // What was played in this app before it counted repeats: its listening diary (when each play began and how
                 // long it was heard), and the times it keeps for each song's plays
-                runCatching { ListenLog.all().filter { it.t > 0 && it.title.isNotEmpty() }.sortedBy { it.t }.map { RepeatFactsRules.Play(it.title, it.artist, it.t, it.secs, it.album) } }.getOrDefault(emptyList()),
+                runCatching { ListenLog.songs(ListenLog.all()).filter { it.t > 0 && it.title.isNotEmpty() }.sortedBy { it.t }.map { RepeatFactsRules.Play(it.title, it.artist, it.t, it.secs, it.album) } }.getOrDefault(emptyList()),
                 runCatching { Music.plays.items.values.toList().flatMap { e -> e.at.map { RepeatFactsRules.Play(e.track.title, e.track.artist, it, album = e.track.album) } }.sortedBy { it.t } }.getOrDefault(emptyList()),
             ).filter { it.isNotEmpty() }
             val before = saved().since.ifEmpty { day() }
