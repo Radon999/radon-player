@@ -72,7 +72,8 @@ object RadonPlays {
             if (!afterSync && kept.exists() && !Music.plays.doubtful()) return@bg 0
             val file = java.io.File(Music.ctx.filesDir, "plays.json")
             if (!kept.exists()) { Music.plays.flush(); if (file.exists()) file.copyTo(kept) else writeAtomic(kept, "{}") }
-            Music.plays.tidy(ListenLog.all())
+            // (not the song playing now: its play is counted as it's heard)
+            Music.plays.tidy(ListenLog.songs(ListenLog.all()).filter { it.t + it.secs < now() - 120 })
         }) { n, err ->
             if (err != null) Crashes.caught(err, "The play counts couldn't be put right")
             if (n != null && n != 0) { SoundLog.note("Play counts put right: $n too many taken off"); Music.musicVersion++; Music.savedVersion++ }

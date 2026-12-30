@@ -7,6 +7,12 @@ package org.omarchy.music
  *  - A song played from one of your playlists was written as "other", from "Playlists" (the tab's name, not the
  *    playlist's). Which playlist is told from the sitting: the songs played one after another ([sittingPlaylist]). */
 object ListenKindRules {
+    /** (9.2.5) A song that went on when the sound moved to another output (the phone to the car) is two stretches in the
+     *  diary. They are one play of it, not two, and no repeat: the second began within [MOVED] seconds of where the first stopped. */
+    const val MOVED = 600L
+    fun goesOn(start: Long, secs: Double, out: String, nextStart: Long, nextOut: String): Boolean =
+        out != nextOut && nextStart >= start && nextStart - (start + secs.toLong()) <= MOVED
+
     /** The tab's name a playlist's plays were written under. */
     const val PLAYLISTS_TAB = "Playlists"
 

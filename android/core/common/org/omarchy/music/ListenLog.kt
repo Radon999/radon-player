@@ -65,7 +65,7 @@ object ListenLog {
      *  played that way: (title, artist) by [Stats.statsKey], most first. (8.4.41, the owner's: "the set will also include
      *  songs that you search for often, for people that don't have hands-free enabled") */
     fun voiceCounts(): List<Pair<Pair<String, String>, Int>> = runCatching {
-        all().filter { it.search || it.voice }.groupBy { Stats.statsKey(it.title, it.artist) }.map { (k, l) -> k to l.size }.sortedByDescending { it.second }
+        all().filter { it.search }.groupBy { Stats.statsKey(it.title, it.artist) }.map { (k, l) -> k to l.size }.sortedByDescending { it.second }
     }.getOrDefault(emptyList())
 
     // Radio and ∞ (autoplay) count only for the songs they themselves put in the queue: not for the song you picked
@@ -137,7 +137,7 @@ object ListenLog {
         val o = runCatching { Music.outputNow }.getOrNull()
         if (o != null && o.label != e.out) {
             close()
-            open = e.copy(t = now().toLong(), secs = 0.0, out = o.label, outKind = o.kind, search = false)
+            open = e.copy(t = now().toLong(), secs = 0.0, out = o.label, outKind = o.kind, search = false, voice = false)
         }
         open = open?.let { it.copy(secs = it.secs + seconds) }
         if (now() - savedAt > 30) {   // the song so far, in case the app is closed mid-song
@@ -204,6 +204,19 @@ object ListenLog {
                 sitting[x]?.takeIf { it in lists(e) })
             if (kind == e.kind && list == e.list) e else e.copy(kind = kind, list = list)
         }
+    }
+
+    /** (9.2.5) These stretches, a song that went on on another output as one ([ListenKindRules.goesOn]): one a play. */
+    fun songs(es: List<Entry>): List<Entry> {
+        val out = ArrayList<Entry>(es.size); var last: Entry? = null   // the stretch the one before ended with
+        for (e in es) {
+            val l = last
+            if (l != null && l.title == e.title && l.artist == e.artist && l.id == e.id && ListenKindRules.goesOn(l.t, l.secs, l.out, e.t, e.out))
+                out[out.lastIndex] = out.last().let { it.copy(secs = it.secs + e.secs) }
+            else out += e
+            last = e
+        }
+        return out
     }
 
     /** (blocking) When the diary begins (seconds), or 0 when it's empty. */

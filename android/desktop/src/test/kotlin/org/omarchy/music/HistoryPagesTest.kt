@@ -147,6 +147,17 @@ class HistoryPagesTest {
         } finally { Harness.ui { Music.local.files = had; Music.musicVersion++; MostPlayed.enter("top") } }
     }
 
+    /** (9.2.5) A song that went on in the car is one play of it, not two, and no repeat; played again after its end, it is one. */
+    @Test fun aSongThatMovedToAnotherOutputIsOnePlay() {
+        fun e(t: Long, secs: Double, out: String, title: String = "Lantern One") = ListenLog.Entry(t, secs, title, "Brindlewood Choir", out = out)
+        val diary = listOf(e(1000, 100.0, "Phone"), e(1100, 100.0, "Car"), e(1200, 200.0, "Car"), e(1400, 60.0, "Car", "Lantern Two"), e(1460, 90.0, "Phone", "Lantern Two"))
+        val songs = ListenLog.songs(diary)
+        assertEquals(listOf(200.0, 200.0, 150.0), songs.map { it.secs }); assertEquals(550.0, songs.sumOf { it.secs }, 0.01)
+        fun repeats(l: List<ListenLog.Entry>) = RepeatFactsRules.inferred(l.map { RepeatFactsRules.Play(it.title, it.artist, it.t, it.secs) }).map { it.first.t }
+        assertEquals("as it was: the move to the car taken for a repeat", listOf(1100L, 1200L, 1460L), repeats(diary))
+        assertEquals(listOf(1200L), repeats(songs))
+    }
+
     /** (9.2.5, the owner's: 200 plays of a song played 25 times, 32 of one never played) The counts put right as the app does it. */
     @Test fun countsThatSyncsDoubledArePutRight() {
         Harness.ctx

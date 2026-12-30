@@ -206,16 +206,20 @@ class SongStats(private val file: File) {
     }
 
     /** What is counted here, as it is in the file (This app's own play history writes it out). */
-    @Synchronized fun kept(): List<SkipEntry> = items.values.toList()
+    @Synchronized fun kept(): List<SkipEntry> = items.values.map { heardByTime(it) }
+
+    /** (9.2.5) Songs heard out by their times: the count without them was added again at some syncs ([PlayCountRules]). */
+    private fun heardByTime(e: SkipEntry): SkipEntry = PlayCountRules.trusted(e.full, e.full_at, 300).let { if (it.count == e.full) e else e.copy(full = it.count) }
 
     /** Another device's skips and songs heard out: added to yours of the same song ([PlayExportRules.merge]). How many
      *  were new. */
     @Synchronized fun mergeIn(theirs: List<SkipEntry>): Int {
         var added = 0
-        for (e in theirs) {
+        for (e0 in theirs) {
+            val e = heardByTime(e0)
             val t = e.track ?: continue
             val k = keyOf(t)
-            val old = items[k]
+            val old = items[k]?.let { heardByTime(it) }
             val sk = PlayExportRules.merge(PlayExportRules.Counted(old?.skips ?: 0, old?.skips_at ?: emptyList()), PlayExportRules.Counted(e.skips, e.skips_at), 300)
             val fu = PlayExportRules.merge(PlayExportRules.Counted(old?.full ?: 0, old?.full_at ?: emptyList()), PlayExportRules.Counted(e.full, e.full_at), 300)
             val was = (old?.skips ?: 0) + (old?.full ?: 0)
@@ -259,8 +263,7 @@ class SongStats(private val file: File) {
     @Volatile var skipsFrom: Long = 0
 
     private fun fresh(e0: SkipEntry): SkipEntry {
-        // (9.2.5) songs heard out by their times: the count without them was added again at some syncs ([PlayCountRules])
-        val e = PlayCountRules.trusted(e0.full, e0.full_at, 300).let { f -> if (f.count == e0.full) e0 else e0.copy(full = f.count) }
+        val e = heardByTime(e0)
         if (skipsFrom <= 0 || (e.skips == 0 && e.skips_at.isEmpty())) return e
         val at = e.skips_at.filter { it >= skipsFrom }
         return e.copy(skips = at.size, skips_at = at, last_skip = at.maxOrNull()?.toDouble() ?: 0.0)

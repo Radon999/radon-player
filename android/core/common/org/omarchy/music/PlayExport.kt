@@ -47,6 +47,7 @@ object PlayExport {
             SkipEntry(s.skips, s.full, s.last_skip, track(s.title, s.artist, s.album, s.length), s.skips_at, s.full_at) })
         val before = runCatching { ListenLog.all().size }.getOrDefault(0)
         if (w.diary.isNotBlank()) runCatching { ListenLog.mergeIn(w.diary) }
+        RadonPlays.putRight(afterSync = true)   // (9.2.5) the same play in the file and here already, under another of the song's names: once
         val diary = (runCatching { ListenLog.all().size }.getOrDefault(before) - before).coerceAtLeast(0)
         return PlayExportRules.done(songs, plays, skips, diary)
     }

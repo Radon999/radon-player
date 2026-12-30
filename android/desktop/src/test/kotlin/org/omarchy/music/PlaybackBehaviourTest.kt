@@ -409,9 +409,24 @@ class PlaybackBehaviourTest {
     /** A song that plays to its end is counted as heard to the end, not as skipped. */
     @Test fun aSongThatEndsIsCountedAsHeardOut() {
         val songs = start("heard", at = 2)
+        engine.durationMs = 3000
+        until("most of it heard") { ui { PlaybackCore.heardOfThis >= 1.6 } }
         engine.end()
         ui { Music.engineEnded() }
         until("it was counted") { Music.songStats.rows().any { it.first.title == songs[2].title && it.second == 0 && it.third == 1 } }
+    }
+
+    /** (9.2.5) A song dragged to its end wasn't heard to it, and it's no skip either. */
+    @Test fun aSongDraggedToItsEndIsNotHeardOut() {
+        val songs = start("dragged", at = 1)
+        engine.durationMs = 200_000
+        until("a second heard") { ui { PlaybackCore.heardOfThis >= 1.0 } }
+        engine.positionMs = 199_900
+        engine.end()
+        ui { Music.position = 199.9; Music.engineEnded() }
+        until("the next song loaded") { engine.loads.lastOrNull()?.id == songs[2].id }
+        Thread.sleep(800)   // (it would have been written by now)
+        assertEquals(null, Music.songStats.rows().firstOrNull { it.first.title == songs[1].title }?.let { it.second to it.third })
     }
 
     /** Repeat one: the song that ended is loaded again, from its very start. */
