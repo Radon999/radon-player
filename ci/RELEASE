@@ -1,5 +1,0 @@
-v9.2.3
-Radon Player 9.2.3: The code cleaned up, with nothing changed in how the app looks or works
-
-- **The code is cleaned up:** parts nothing used any more are gone, the same thing written in two places is now in one, and the biggest files are split by what they do. That makes the app easier to fix and add to.
-- **Nothing should look or work differently.** Your music, settings, moods, presets and stats stay as they are. If something does act differently from 9.2.2, it's a mistake in the clean, so please report it.
