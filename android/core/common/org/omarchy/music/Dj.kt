@@ -972,8 +972,10 @@ object Dj {
         val names = songsOf.filter { it.value.size >= 3 }.keys.associateWith { k -> spelt.getValue(k).maxByOrNull { it.value }!!.key }
         if (names.isEmpty()) return null
         val weight = HashMap<String, Int>()
-        for (t in (taste.recent + taste.all.take(100))) for (g in countedGenres(genreOf(t))) weight.merge(KindRules.genreKey(g), 1, Int::plus)
-        val lots = KindRules.topThree(weight)
+        // (the last 30 days' songs only: with your most played of all time, and your songs never played after them, a genre
+        // you only own was one you'd been "deep in lately")
+        for (t in taste.recent) for (g in countedGenres(genreOf(t))) weight.merge(KindRules.genreKey(g), 1, Int::plus)
+        val lots = KindRules.playedALot(weight)
         for (k in KindRules.genreOrder(names, said(GENRE_HISTORY))) {
             val songs = pick(ok(taste, songsOf.getValue(k)).shuffled(), SET, used)
             if (songs.size < 3) continue   // (its songs played lately: its turn is kept for the next time)

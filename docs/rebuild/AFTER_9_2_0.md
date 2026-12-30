@@ -40,5 +40,9 @@ this go into a version and get released, when they say so; they test this too; t
   `seenLook`), and every preview is drawn from it: Simple's and Now playing's were a made-up cover's; every look's visualizer was in the
   colour across the wheel; the visualizers', effects', themes' and layouts' pictures had a flat colour where Simple has the blurred
   cover. Presets, Looks, Themes, Layouts, Effects, Colours, Visualizers, Wrapped's Your look, the preset's lyrics card, the menu's dots.
+- **The visualizers go on after Size of everything is changed on the phone** (the owner's, 30 Dec 2026): Android remakes the screen in one
+  go, and Now playing asked for the sound in the moment the app wasn't "on the screen" yet: nothing asked again (`SpectrumHub.acquire`).
+  Checked on Android by `ci/phone-size.sh` (phone-gallery.yml, check: phone-size).
+- **The DJ says "you've been playing a lot of it lately" only of genres you have**: the last 30 days' songs, a third or more of the first's.
 - **Your queues' heading is whole** with a theme of round corners (`QHead`: the tap's shape cut the words).
 - Not compiled for the phone or the PC yet, and not tried on a real DAC.

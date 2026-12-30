@@ -146,8 +146,13 @@ object KindRules {
         return weight
     }
 
-    /** The three heaviest of the genres: the ones the DJ may say you've been playing a lot of. */
+    /** The three heaviest. */
     fun <K> topThree(weight: Map<K, Int>): List<K> = weight.entries.sortedByDescending { it.value }.take(3).map { it.key }
+
+    /** The genres the DJ may say you've been playing a lot of: of the three you play most, the ones with three songs or more
+     *  and at least a third as many as the first. songs: how many of the songs played lately are of each. */
+    fun <K> playedALot(songs: Map<K, Int>): List<K> { val top = topThree(songs); val most = top.firstOrNull()?.let { songs.getValue(it) } ?: 0
+        return top.filter { songs.getValue(it) >= 3 && songs.getValue(it) * 3 >= most } }
 
     /** A genre as the turns know it: "Hip-Hop", "Hip Hop" and "hiphop" are one. */
     fun genreKey(name: String): String = name.lowercase().filter { it.isLetterOrDigit() }.ifEmpty { name.trim().lowercase() }

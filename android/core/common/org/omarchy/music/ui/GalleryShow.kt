@@ -30,6 +30,7 @@ object GalleryShow {
         if (low.startsWith("fx ")) {
             org.omarchy.music.Prefs.set(LookFx.OWN, false); org.omarchy.music.Prefs.setText(LookFx.PICK, rest.drop(3).trim()); org.omarchy.music.Music.applyLook(); return ""
         }
+        if (low.startsWith("look ")) { org.omarchy.music.Music.chooseLook(rest.drop(5).trim()); return "" }
         if (low.startsWith("theme ")) { org.omarchy.music.Prefs.setText(Themes.PREF, rest.drop(6).trim()); return "" }
         if (low.startsWith("vis ")) {
             org.omarchy.music.Prefs.setText(Vis.NOW, rest.drop(4).trim())

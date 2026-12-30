@@ -49,6 +49,13 @@ class DjSmallRulesTest {
         assertTrue(KindRules.topThree(emptyMap<String, Int>()).isEmpty())
     }
 
+    @Test fun onlyWhatYouReallyPlayALotIsSaidSo() {
+        assertEquals(listOf("alternative", "rock"), KindRules.playedALot(mapOf("jazz" to 2, "alternative" to 30, "rock" to 12, "folk" to 9, "pop" to 1)))
+        assertEquals("one song of it isn't a lot", emptyList<String>(), KindRules.playedALot(mapOf("jazz" to 1, "pop" to 2)))
+        assertEquals(listOf("a"), KindRules.playedALot(mapOf("a" to 60, "b" to 19)))
+        assertTrue(KindRules.playedALot(emptyMap<String, Int>()).isEmpty())
+    }
+
     @Test fun everyGenreHasItsTurnBeforeOneComesBack() {
         val names = listOf("Alternative", "Alternative Rock", "Hip-Hop", "Jazz", "Pop", "Folk").associateBy { KindRules.genreKey(it) }
         repeat(20) { seed ->

@@ -119,9 +119,9 @@ class DjLastKindsTest {
             // until one comes back: that many kinds can be made of these songs
             val kinds = ArrayList<String>()
             while (kinds.size < 60) { val k = next().kind; if (k in kinds) break; kinds += k }
-            assertTrue("several kinds: $kinds", kinds.size in 3..59)
-            val after = List(kinds.size) { next().kind }
-            assertEquals("each once, though the app was closed after every one: $after", after.size, after.toSet().size)
+            assertTrue("several kinds: $kinds", kinds.size in 2..59)   // (of songs with no tags and never played: a mix, and the ones not played yet)
+            val after = List(kinds.size * 5) { next().kind }
+            for (round in after.chunked(kinds.size)) assertEquals("each once, though the app was closed after every one: $after", round.size, round.toSet().size)
             // the songs of a set played stay out too
             val b = Dj.build()!!; Dj.commit(b.id); Dj.played(b.songs)
             Harness.until("its songs are written down") { b.songs.all { t -> TrackKey.of(t).entry() in (written()["dj_recent_songs"] as? String ?: "").split('\n') } }

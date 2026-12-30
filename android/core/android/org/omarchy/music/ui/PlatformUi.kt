@@ -202,6 +202,11 @@ object SpectrumHub {
             org.omarchy.music.AppVisible.flow.collect { shown -> if (!shown) stop() else if (users > 0) start() }
         }
         if (org.omarchy.music.AppVisible.on) start()
+        // (30 Dec 2026, the owner's: Size of everything changed, and the visualizers stood still until the app was force
+        // stopped) Android remakes the screen in one go for that: the old one is stopped, the new one is drawn, and only
+        // then does the app count as on the screen again. Asked for in that moment it was "not on the screen" here, and the
+        // follower above never heard of it: it is only told of what lasts. So it is waited for.
+        else Music.scope.launch { org.omarchy.music.AppVisible.awaitShown(); if (users > 0 && org.omarchy.music.AppVisible.on) start() }
     }
 
     fun release() {
@@ -257,8 +262,9 @@ object SpectrumHub {
         session = sessionNow()
         heard = System.currentTimeMillis()
         if (session == 0) return   // no player's sound yet: tried again in a moment
+        var made: android.media.audiofx.Visualizer? = null
         vis = runCatching {
-            android.media.audiofx.Visualizer(session).apply {
+            android.media.audiofx.Visualizer(session).also { made = it }.apply {
                 captureSize = android.media.audiofx.Visualizer.getCaptureSizeRange()[1].coerceAtMost(1024)
                 setDataCaptureListener(object : android.media.audiofx.Visualizer.OnDataCaptureListener {
                     override fun onWaveFormDataCapture(v: android.media.audiofx.Visualizer, wave: ByteArray, rate: Int) {}
@@ -269,7 +275,8 @@ object SpectrumHub {
                 }, android.media.audiofx.Visualizer.getMaxCaptureRate(), false, true)
                 enabled = true
             }
-        }.onFailure { fails++; lastFail = it.toString(); onFail(it.message ?: "Android's visualizer isn't available") }.getOrNull()
+        }.onFailure { made?.runCatching { release() }   // (one that couldn't be set up isn't left open: the next one would find it in its way)
+            fails++; lastFail = it.toString(); onFail(it.message ?: "Android's visualizer isn't available") }.getOrNull()
         if (vis != null) opened++
     }
 }
