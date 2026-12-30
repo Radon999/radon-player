@@ -34,10 +34,10 @@ internal fun djSetsHere(): Boolean = DjDirector.dj.on && !org.omarchy.music.Remo
 
 /** How many lines [djSetRows] puts in the list. */
 internal fun djSetLines(played: Int, ahead: DjSetRules.Ahead): Int = 2 + (if (DjHistory.shown) played else 0) +
-    (if (DjHistory.comingShown) ahead.size + 1 + (if (DjHistory.switchShown) 1 else 0) else 0)
+    (if (DjHistory.comingShown) ahead.size else 0)
 
 internal fun LazyListScope.djSetRows(played: List<DjSetRules.Played>, ahead: DjSetRules.Ahead, text: Color, soft: Color, head: DjHead) {
-    val open = DjHistory.shown; val coming = DjHistory.comingShown; val switch = DjHistory.switchShown
+    val open = DjHistory.shown; val coming = DjHistory.comingShown
     item("djhist") {
         head("DJ History · ${played.size}  " + if (open) "▾" else "▸", when {
             open && played.isEmpty() -> "No set has played before this one yet"
@@ -59,19 +59,7 @@ internal fun LazyListScope.djSetRows(played: List<DjSetRules.Played>, ahead: DjS
     if (!coming) return
     items(ahead.size, key = { "djn$it" }) { i ->
         val s = ahead.queued.getOrNull(i) ?: ahead.ready[i - ahead.queued.size]
-        SetRow("${i + 1}.  " + DjSetRules.title(s.name, s.detail), DjSetRules.count(s.songs) + if (i < ahead.queued.size) ", in the queue" else ", picked and waiting", "", text, soft)
-    }
-    item("djswitch") {
-        Column(Modifier.padding(start = 14.dp)) {
-            head("Switch it up  " + if (switch) "▾" else "▸", if (switch) "What plays if you switch now" else "${TAP.cap()} to see what it would play") { DjHistory.switchShown = !switch }
-        }
-    }
-    if (switch) item("djswitchto") {
-        Column(Modifier.padding(start = 14.dp)) {
-            val s = ahead.switch
-            if (s == null) SetRow("Not picked yet", "Switch it up would pick a set when you tap it", "", text, soft)
-            else SetRow(DjSetRules.title(s.name, s.detail), DjSetRules.count(s.songs), "", text, soft)
-        }
+        SetRow("${i + 1}.  " + DjSetRules.title(s.name, s.detail), ahead.note(i), "", text, soft)
     }
 }
 

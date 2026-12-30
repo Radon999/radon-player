@@ -426,8 +426,8 @@ object DjDirector {
         val queued = DjSetRules.queued(queue.drop(index + 1).map { it.dj }, current()?.dj?.takeIf { it > 0 } ?: dj.shown?.toIntOrNull() ?: 0)
             .mapNotNull { (n, songs) -> dj.sets[n.toString()]?.let { coming(it.kind, it.detail, songs) } }
         val ready = djSpares.filter { !Dj.stale(it) && (it.id in djForced || !clashes(it)) }
-        val next = ready.firstOrNull { it.kind != djKind() } ?: ready.firstOrNull()
-        return DjSetRules.Ahead(queued, ready.map { coming(it.kind, it.detail, it.songs.size) }, next?.let { coming(it.kind, it.detail, it.songs.size) },
+        val next = ready.indexOfFirst { it.kind != djKind() }.takeIf { it >= 0 } ?: if (ready.isEmpty()) -1 else 0
+        return DjSetRules.Ahead(queued, ready.map { coming(it.kind, it.detail, it.songs.size) }, next,
             picking = djMoreBusy || djSpareBusy)
     }
 

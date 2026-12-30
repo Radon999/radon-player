@@ -34,7 +34,7 @@ import java.io.File
 class DjSetsShownTest {
     private val engine: FakeEngine by lazy { FakeEngine().also { e -> Harness.ui { Music.player = e } } }
     private fun loaded() = engine.loads.lastOrNull()?.id == Music.current()?.id
-    private fun closed() { DjHistory.shown = false; DjHistory.comingShown = false; DjHistory.switchShown = false }
+    private fun closed() { DjHistory.shown = false; DjHistory.comingShown = false }
 
     @After fun backToUsual() {
         Harness.ui { closed(); Music.djStop(); DjDirector.djNew = true }
@@ -88,7 +88,7 @@ class DjSetsShownTest {
         assertEquals("looking changes nothing", to, Harness.ui { DjDirector.ahead() }.switch)
         nowPlaying("dj-closed")
         Harness.ui { DjHistory.shown = true }; nowPlaying("dj-history")
-        Harness.ui { DjHistory.shown = false; DjHistory.comingShown = true; DjHistory.switchShown = true }; nowPlaying("dj-coming")
+        Harness.ui { DjHistory.shown = false; DjHistory.comingShown = true }; nowPlaying("dj-coming")
         Harness.ui { closed() }
         val was = Music.dj.shown
         Harness.ui { Music.djSwitch() }
@@ -108,8 +108,7 @@ class DjSetsShownTest {
         Harness.ctx
         Harness.ui { closed() }
         val played = listOf(DjSetRules.Played("throwback", "Throwback", "2019", "Back to 2019.", at = 1_700_000_000, n = 1))
-        val ahead = DjSetRules.Ahead(listOf(DjSetRules.Coming("genre", "Your genre", "indie rock", 6)), listOf(DjSetRules.Coming("mood:Happy", "Happy songs", "Happy", 5)),
-            DjSetRules.Coming("mood:Happy", "Happy songs", "Happy", 5))
+        val ahead = DjSetRules.Ahead(listOf(DjSetRules.Coming("genre", "Your genre", "indie rock", 6)), listOf(DjSetRules.Coming("mood:Happy", "Happy songs", "Happy", 5)), switchAt = 0)
         runComposeUiTest {
             setContent { Box(Modifier.size(460.dp, 900.dp).background(C.bg)) { LazyColumn {
                 djSetRows(played, ahead, Color.White, Color.Gray) { t, s, tap -> QHead(t, s, null, onTitle = tap) {} } } } }
@@ -120,9 +119,8 @@ class DjSetsShownTest {
             onNodeWithText("DJ Coming Up · 2", substring = true).performClick(); waitForIdle()
             onNodeWithText("1.  Your genre · indie rock").assertExists()
             onNodeWithText("2.  Happy songs").assertExists()
-            onNodeWithText("Happy songs").assertDoesNotExist()
-            onNodeWithText("Switch it up", substring = true).performClick(); waitForIdle()
-            onNodeWithText("Happy songs").assertExists()
+            onNodeWithText("6 songs, in the queue").assertExists()
+            onNodeWithText("5 songs, picked and waiting · Switch it up plays this").assertExists()
             onNodeWithText("DJ Coming Up · 2", substring = true).performClick(); waitForIdle()
             onNodeWithText("1.  Your genre · indie rock").assertDoesNotExist()
         }

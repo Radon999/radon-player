@@ -23,7 +23,6 @@ object DjHistory {
     /** Open in the queue, each until it's tapped again or the app closes. */
     var shown by mutableStateOf(false)
     var comingShown by mutableStateOf(false)
-    var switchShown by mutableStateOf(false)
 
     /** (the app starting) What was kept, read in the background; a set that began meanwhile comes after it. */
     fun load() {
