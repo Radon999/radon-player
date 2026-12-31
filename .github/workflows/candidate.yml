@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        t: [searchingPage, usualPage, searchingAlone, usualAlone, searchingThemed]
+        t: [noPictures, pictures, noPicturesThemed, sortedNoMenu, picturesNoMenu]
     defaults: { run: { shell: bash } }
     steps:
       - uses: actions/checkout@v6
@@ -20,5 +20,5 @@ jobs:
         run: |
           set +e
           timeout 900 ./gradlew --no-daemon :desktop:test --tests "*MenuOnWindowsTest.${{ matrix.t }}" > b.log 2>&1
-          grep -E "^e: |BUILD|went wrong|Error|MenuOnW" -A2 b.log | head -30 | sed 's/^/TEST /'
+          grep -E "^e: |BUILD|went wrong|Error:|MenuOnW" -A2 b.log | head -30 | sed 's/^/TEST /'
           cat desktop/build/menu-*.txt | sed 's/^/TEST /'
