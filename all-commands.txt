@@ -531,8 +531,10 @@ So "can you please skip this song for me" is "skip this song".
    "keep [the / that] <artist> coming"
    "<play> <artist> (a lot / a whole lot / a bunch / a ton)"
 
-• A number of songs by an artist (2 to 50)
+• A number of songs by an artist, or all of them
    "[<play>] (<number> / (a dozen / half a dozen / two dozen)) [more] <songs> (by / from / of) <artist>"
+   "[<play>] (every / every single / each) (song / track) (by / from / of) <artist>"
+   "[<play>] (all / all of / all the / all of the) (songs / music / tracks) (by / from / of) <artist>"
    "[<play>] (<number> / (a dozen / half a dozen / two dozen)) more <artist> <songs>"
 
 • More of an artist (or of a genre, a mood, a vibe)
