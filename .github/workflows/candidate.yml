@@ -1,26 +1,72 @@
-# (a try, not for keeping) where a test stops on Windows
+# (a try, not for keeping) Only: does it all compile, what does the compiler warn about, and (reach) what can the built app never reach
 name: Install-over build (not released)
 on:
   workflow_dispatch:
+    inputs:
+      reach: { description: "list what the app never reaches", default: "" }
 permissions:
   contents: read
 jobs:
-  win:
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { t: w, os: windows-latest, late: "" }
-          - { t: l, os: ubuntu-latest, late: "" }
-    defaults: { run: { shell: bash } }
-    steps:
+  pc:
+    runs-on: ubuntu-latest
+    steps: &s
       - uses: actions/checkout@v6
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: "21" }
+      - uses: actions/cache@v4
+        with: { path: "~/.gradle/caches/modules-2", key: "try-gradle" }
       - working-directory: android
         run: |
-          set +e; export LATE="${{ matrix.late }}"
-          timeout 900 ./gradlew --no-daemon :desktop:test --tests "*SearchThenSortTest" > b.log 2>&1
-          grep -E "^e: |BUILD|went wrong|Error:|MenuOnW" -A2 b.log | head -30 | sed 's/^/TEST /'
-          cat desktop/build/menu-*.txt | sed 's/^/TEST /'
+          chmod +x gradlew; T=":desktop:test --tests *VoiceMoreTest --tests *DiscordTest --tests *BackupTest --tests *Dj*Test --tests *UpdateInBackgroundTest --tests *HistoryPagesTest --tests *PlaybackBehaviourTest --tests *WrappedTest --tests *Repeat* --tests *PlaySortsTest --tests *PlaysOnYourCopyTest --tests *SyncTakesTest --tests *StatPicksTest --tests *MostPlayedTest --tests *DrawnEachFrameTest --tests *YourMusicTest --tests *NewReleasesListTest --tests *ReleaseLookupTest --tests *SearchThenSortTest --tests *SearchTest"; [ "$GITHUB_JOB" = phone ] && T=":app:assembleDebugUnitTest"
+          timeout 480 ./gradlew --no-daemon $T > b.log 2>&1 && r=0 || r=1
+          grep -E "^(e|w): |What went wrong|BUILD" -A1 b.log | grep -E "^(e|w): |went wrong|BUILD|^Execution|^>" | sed 's#file:///home/runner/work/radon-player/radon-player/android/##' | sort -u | sed 's/^/COMPILE /'
+          grep -E "FAILED|Error|Test.kt|tests completed" b.log | head -40 | sed 's/^/TEST /'; python3 - <<'Q'
+          import glob,xml.etree.ElementTree as E
+          for p in glob.glob('desktop/build/test-results/test/*.xml'):
+              r=E.parse(p).getroot(); print('TEST',r.get('name'),r.get('tests'),'failed',r.get('failures'),r.get('errors'))
+              for f in r.iter('failure'): print('TEST',(f.get('message') or '')[:400])
+          Q
+          sudo apt-get install -y imagemagick >/dev/null 2>&1; for f in desktop/build/shown-releases*.png; do [ -f $f ] && { convert $f -resize 50% -quality 70 o.jpg 2>/dev/null || python3 -c "import sys"; echo "PIC $(basename $f) $(base64 -w0 o.jpg)"; }; done
+          exit $r
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "shown-${{ github.job }}", path: "android/desktop/build/shown-*.png", if-no-files-found: ignore }
+      - if: inputs.reach != ''
+        working-directory: android
+        run: |
+          curl -sL -o p.zip https://github.com/Guardsquare/proguard/releases/download/v7.6.1/proguard-7.6.1.zip; unzip -q p.zip; PG=$(ls -d proguard-7*/)
+          { for d in desktop/build/classes/kotlin/main app/build/tmp/kotlin-classes/debug app/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes; do [ -d "$d" ] && echo "-injars $d"; done
+            for j in $(ls shared/build/libs/*.jar); do echo "-injars $j(org/omarchy/**)"; done
+            for d in ui-common/build/classes/kotlin/desktop/main ui-common/build/tmp/kotlin-classes/debug; do [ -d "$d" ] && echo "-injars $d" && break; done
+            echo "-outjars out.jar"; echo "-libraryjars $JAVA_HOME/jmods/java.base.jmod(!**.jar;!module-info.class)"; echo "-libraryjars $JAVA_HOME/jmods/java.desktop.jmod(!**.jar;!module-info.class)"
+            [ "$GITHUB_JOB" = phone ] && echo "-libraryjars $(ls -d $ANDROID_HOME/platforms/android-3[4-9]/android.jar | tail -1)"
+            for j in $(find ~/.gradle/caches/modules-2 -name "*.jar" | grep -vE "sources|gradle-plugin|compiler|/com.android.tools|lint|android-all"); do echo "-libraryjars $j(!META-INF/**,!module-info.class,**.class)"; done
+            [ "$GITHUB_JOB" = phone ] && for j in $(find ~/.gradle/caches -path "*transforms*" -name "classes.jar"); do echo "-libraryjars $j(!META-INF/**,!module-info.class,**.class)"; done
+            cat <<'P'
+          -dontoptimize
+          -dontobfuscate
+          -ignorewarnings
+          -dontnote **
+          -printusage usage.txt
+          -keepattributes *
+          -keep class org.omarchy.music.desktop.MainKt { public static void main(...); }
+          -keep class * extends android.app.Activity { *; }
+          -keep class * extends android.app.Service { *; }
+          -keep class * extends android.app.Application { *; }
+          -keep class * extends android.content.BroadcastReceiver { *; }
+          -keep class * extends android.content.ContentProvider { *; }
+          -keep class **.MainActivity { *; }
+          -keep class **.MusicService { *; }
+          -keep class **.*Receiver { *; }
+          -keep class **.*Widget* { *; }
+          -keep class **.*Provider { *; }
+          -keep class **.CastSetup { *; }
+          -keep class **.App { *; }
+          -keepclasseswithmembernames class * { native <methods>; }
+          P
+          } > pg.pro
+          bash $PG/bin/proguard.sh @pg.pro > pg.log 2>&1 || tail -20 pg.log; grep -c library pg.pro; grep "find superclass\|find referenced class" pg.log | sed 's/.*class or interface\|.*referenced class//' | sort | uniq -c | sort -rn | head -40
+          wc -l usage.txt; gzip -9 -c usage.txt | base64 -w 180 | sed 's/^/USAGE /'
+  phone:
+    runs-on: ubuntu-latest
+    steps: *s
