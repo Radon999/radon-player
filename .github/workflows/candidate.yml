@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        t: ["--tests *SearchThenSortTest"]
+        t: [searchingPage, usualPage, searchingAlone, usualAlone, searchingThemed]
     defaults: { run: { shell: bash } }
     steps:
       - uses: actions/checkout@v6
@@ -18,14 +18,7 @@ jobs:
         with: { distribution: temurin, java-version: "21" }
       - working-directory: android
         run: |
-          set +e +o pipefail; set -f; touch b.log
-          ( last=""; n=0; while sleep 15; do
-              now=$(grep "STARTED" b.log | tail -1)
-              if [ -n "$now" ] && [ "$now" = "$last" ]; then n=$((n+1)); else n=0; last="$now"; fi
-              case "$now" in *SearchThenSort*) [ $n -ge 5 ] && { for k in 1 2 3; do for p in $(jps -l | grep -i "GradleWorkerMain" | cut -d' ' -f1); do echo "#### dump $k of $p"; jstack -l $p; done; sleep 5; done > dump.txt 2>&1; for p in $(jps -l | grep -i GradleWorkerMain | cut -d' ' -f1); do taskkill //F //PID $p; done; break; };; esac
-            done ) > /dev/null 2>&1 &
-          timeout 700 ./gradlew --no-daemon :desktop:test ${{ matrix.t }} > b.log 2>&1 || true
-          grep -E "^e: |BUILD|went wrong" -A3 b.log | head -20 | sed 's/^/TEST /'
-          grep "SearchThenSort" -A6 b.log | head -40 | sed 's/^/TEST /'
-          set +f; for f in desktop/build/test-results/test/*SearchThenSort*.xml; do [ -f "$f" ] && head -c 1500 "$f" | sed 's/^/TEST /'; done
-          [ -f dump.txt ] && { grep -c "" dump.txt; grep -E "AWT-EventQueue|Test worker|compose|Default(Dispatcher|Executor)|pool-" -A45 dump.txt | head -420 | sed 's/^/DUMP /'; } || echo "TEST no stop seen"
+          set +e
+          timeout 900 ./gradlew --no-daemon :desktop:test --tests "*MenuOnWindowsTest.${{ matrix.t }}" > b.log 2>&1
+          grep -E "^e: |BUILD|went wrong|Error|MenuOnW" -A2 b.log | head -30 | sed 's/^/TEST /'
+          cat desktop/build/menu-*.txt | sed 's/^/TEST /'
