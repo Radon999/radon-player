@@ -1,26 +1,26 @@
-commit 19a9d978b4363c891aede8e191da4eb5ab05774f · run 52888714879 · Thu Dec 31 03:08:09 UTC 2026
+commit 945f16667a8a4b33372a913597d469b00a88c384 · run 52890044526 · Thu Dec 31 03:50:27 UTC 2026
 SHARED TESTS: 347 suites, 1711 tests, 0 failed
 APP TESTS: 20 suites, 62 tests, 0 failed
 PC TESTS (the app's logic, started without a window): 95 suites, 378 tests, 0 failed
 YOUTUBE: streams: AAC 128 kbps m4a, Opus 160 kbps webm
 YOUTUBE: m4a, the whole file at once (as before): 200, 3449447 bytes
-YOUTUBE: m4a, a piece at a time: 3449447 bytes in 0.244 s
+YOUTUBE: m4a, a piece at a time: 3449447 bytes in 0.134 s
 YOUTUBE: webm, the whole file at once (as before): 200, 3433755 bytes
-YOUTUBE: webm, a piece at a time: 3433755 bytes in 0.227 s
-YOUTUBE: search “a-ha Take On Me”: songs 20 [Take on Me · a-ha · 226.0, I've Been Losing You · a-ha · 265.0, Living a Boy's Adventure Tale · a-ha · 304.0], videos 20 [A-ha - Take On Me (stage mix) | 아하 - 테이크온미 · 김살구 · 230.0, A-ha  - Take On Me (Official 1984 Music Video) · Old But Gold - Musik Nostalgie · 203.0, Take On Me · a-ha · 244.0]
-YOUTUBE: search “jawed Me at the zoo”: songs 20 [Me at the Zoo (Live) · Jawed Karim · 154.0, Narayan Mil Jayega · Jubin Nautiyal · 281.0, KISS ME THRU THE PHONE · FREE.99 · 68.0], videos 20 [Me at the Zoo - Jawed Karim (The first video ever on Youtube) · Kixjo · 20.0, My First video!!!!:) · Zendaya · 35.0, "Me at the Zoo"  Before YouTube Became YouTube… There Was One Video | Jawed Kari —Original Fan Song · CreatorRiff · 178.0]
-YOUTUBE: “Never Gonna Give You Up”: saved, YouTube · AAC 128 kbps, 3449447 bytes in 1.249 s
+YOUTUBE: webm, a piece at a time: 3433755 bytes in 0.127 s
+YOUTUBE: search “a-ha Take On Me”: songs 20 [Take on Me · a-ha · 226.0, We're Looking for the Whales · a-ha · 224.0, I've Been Losing You · a-ha · 265.0], videos 20 [Take On Me · a-ha · 244.0, A-ha - Take On Me (stage mix) | 아하 - 테이크온미 · 김살구 · 230.0, A-ha  - Take On Me (Official 1984 Music Video) · Old But Gold - Musik Nostalgie · 203.0]
+YOUTUBE: search “jawed Me at the zoo”: songs 20 [Me at the Zoo (Live) · Jawed Karim · 154.0, Narayan Mil Jayega · Jubin Nautiyal · 281.0, KISS ME THRU THE PHONE · FREE.99 · 68.0], videos 20 [Me at the Zoo - Jawed Karim (The first video ever on Youtube) · Kixjo · 20.0, Me at the zoo part 2 · jawed · 213.0, My First video!!!!:) · Zendaya · 35.0]
+YOUTUBE: “Never Gonna Give You Up”: saved, YouTube · AAC 128 kbps, 3449447 bytes in 1.044 s
 YOUTUBE: “Take On Me”: org.omarchy.music.YouTubeAudio$TurnedAway: YouTube is turning this connection away for now. Try again later
 YOUTUBE: “Me at the zoo”: org.omarchy.music.NoLosslessMatch: not on YouTube Music
 PC TESTS SKIPPED: 
-THE DJ'S VOICE (Pocket TTS, made for real): POCKET VOICE: first line 2.3 s of speech in 2.1 s (with loading the voice); then 4.8 s of speech in 1.9 s (2.6x real time)
+THE DJ'S VOICE (Pocket TTS, made for real): POCKET VOICE: first line 2.2 s of speech in 2.0 s (with loading the voice); then 4.9 s of speech in 2.1 s (2.3x real time)
 PC COMPILES: yes
 LINUX PACKAGE: radon-player_9.2.7_amd64.deb, 100M
 LINUX PACKAGE NEEDS: libasound2t64, libbrotli1, libbz2-1.0, libc6, libexpat1, libfontconfig1, libfreetype6, libgl1, libglvnd0, libglx0, libpng16-16t64, libx11-6, libxau6, libxcb1, libxdmcp6, libxext6, libxi6, libxrender1, libxtst6, xdg-utils, zlib1g, mpv, ffmpeg
 LINUX MPV: mpv v0.41.0 Copyright © 2000-2025 mpv/MPlayer/mplayer2 projects
 LINUX ICON: /opt/radon-player/lib/Radon_Player.png, the phone's
 LINUX START: the installed app started and was still running after 45 s
-LINUX PLAY: asked to play a 40 s tone. After 8 s: Playing: Linux test tone · Radon checks (0:07 of 0:40). After 14 s: Playing: Linux test tone · Radon checks (0:14 of 0:40)
+LINUX PLAY: asked to play a 40 s tone. After 8 s: Playing: Linux test tone · Radon checks (0:08 of 0:40). After 14 s: Playing: Linux test tone · Radon checks (0:14 of 0:40)
 LINUX DISCORD: 14 s after the song started, Discord was shown: 46 s: connected;46 s: Linux test tone - Radon checks;
 LINUX MEDIA KEYS: the app is on the bus as a media player: (true,) 
 LINUX MEDIA KEYS: it says it is: (<'Playing'>,) 
@@ -65,5 +65,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 12m 56s
+BUILD SUCCESSFUL in 13m 48s
 61 actionable tasks: 61 executed
