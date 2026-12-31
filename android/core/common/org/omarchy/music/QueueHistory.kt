@@ -4,9 +4,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import java.io.File
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
@@ -18,7 +15,6 @@ object QueueHistory {
     private val FORM = MapSerializer(String.serializer(), ListSerializer(QueueHistoryRules.Played.serializer()))
     private var all by mutableStateOf<Map<String, List<QueueHistoryRules.Played>>>(emptyMap())
     private var read = false
-    private var saving: Job? = null
 
     /** Shown in Now playing's queue: until it's tapped again, or the app closes. */
     var shown by mutableStateOf(false)
@@ -59,16 +55,9 @@ object QueueHistory {
         if (i != null) Music.playIndex(i) else PlaybackCore.playAgain(p.track)
     }
 
-    /** Written a few seconds after the last change. */
-    private fun save() {
-        if (saving != null) return
-        saving = Music.scope.launch {
-            delay(4000)
-            saving = null
-            if (!read || Music.restoring) { if (!read) save(); return@launch }
-            all = QueueHistoryRules.kept(all, Music.queues.map { it.id }.toSet() + PlaybackCore.queueId)
-            val now = all
-            Music.bg({ synchronized(FORM) { writeAtomic(file, JSON.encodeToString(FORM, now)) } })
-        }
+    private val save = SaveSoon({ read }) {
+        all = QueueHistoryRules.kept(all, Music.queues.map { it.id }.toSet() + PlaybackCore.queueId)
+        val now = all
+        Music.bg({ synchronized(FORM) { writeAtomic(file, JSON.encodeToString(FORM, now)) } })
     }
 }

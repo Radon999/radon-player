@@ -356,6 +356,29 @@ object DjDirector {
         loadCurrent()
     }
 
+    /** (9.2.7, the owner's) DJ Coming Up's Skip to this set: on to that one now, past the rest of this set and any before it.
+     *  One in the queue: from its first song. One made ahead: in place of the rest of this set, as Switch it up puts it; the
+     *  others made ahead stay ready for after it. */
+    fun djSkipTo(set: DjSetRules.Coming) {
+        if (!dj.on || Remote.active) return
+        if (set.n > 0) {
+            val at = (index + 1 until queue.size).firstOrNull { queue[it].dj == set.n }
+            if (at == null) { toast("That set isn't in the queue any more"); return }
+            djHush()
+            index = at
+            loadCurrent()
+            return
+        }
+        val spare = djSpares.firstOrNull { it.id == set.made }
+        if (spare == null) { toast("That set isn't ready any more. Pick another."); return }
+        if (djBusy == WAITING) djBusy = null
+        djBusy?.let { toast("The DJ is busy: $it"); return }
+        djSpares.remove(spare)
+        djWaiting = false
+        djHush()
+        djSwitchTo(spare)
+    }
+
     /** (8.4.34) What you type or say in the DJ tab's ask box: with the DJ on, its next set (after the song that's on);
      *  with it off, the DJ starts with it. */
     fun djAskBox(ask: String) {
@@ -421,14 +444,15 @@ object DjDirector {
      *  both the queue's next set and Switch it up, each taking the first of another kind than the one that's on. Nothing is
      *  let go by looking: the same choice as [djSpare]. */
     fun ahead(): DjSetRules.Ahead {
-        fun coming(kind: String, detail: String, songs: List<Track>) = DjSetRules.Coming(kind, Dj.kindName(kind) ?: "", detail, songs.size, songs)
+        fun coming(kind: String, detail: String, songs: List<Track>, n: Int = 0, made: Long = 0) =
+            DjSetRules.Coming(kind, Dj.kindName(kind) ?: "", detail, songs.size, songs, n, made)
         if (!dj.on || Remote.active) return DjSetRules.Ahead()
         val rest = queue.drop(index + 1)
         val queued = DjSetRules.queued(rest.map { it.dj }, current()?.dj?.takeIf { it > 0 } ?: dj.shown?.toIntOrNull() ?: 0)
-            .mapNotNull { (n, _) -> dj.sets[n.toString()]?.let { coming(it.kind, it.detail, rest.filter { t -> t.dj == n }) } }
+            .mapNotNull { (n, _) -> dj.sets[n.toString()]?.let { coming(it.kind, it.detail, rest.filter { t -> t.dj == n }, n = n) } }
         val ready = djSpares.filter { !Dj.stale(it) && (it.id in djForced || !clashes(it)) }
         val next = ready.indexOfFirst { it.kind != djKind() }.takeIf { it >= 0 } ?: if (ready.isEmpty()) -1 else 0
-        return DjSetRules.Ahead(queued, ready.map { coming(it.kind, it.detail, it.songs) }, next,
+        return DjSetRules.Ahead(queued, ready.map { coming(it.kind, it.detail, it.songs, made = it.id) }, next,
             picking = djMoreBusy || djSpareBusy)
     }
 

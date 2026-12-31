@@ -15,20 +15,7 @@ object SpeechHear {
         LyricHearing.fetch(zip, stop, progress)
         progress("Unpacking the listening model… (a minute or two)")
         LyricHearing.modelDir(Music.ctx).deleteRecursively()
-        try {
-            org.apache.commons.compress.archivers.tar.TarArchiveInputStream(
-                org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream(zip.inputStream().buffered(1 shl 16))).use { tar ->
-                val root = home.canonicalPath + File.separator
-                while (true) {
-                    val e = tar.nextEntry ?: break
-                    val f = File(home, e.name)
-                    if (!f.canonicalPath.startsWith(root)) continue   // nothing outside its own folder
-                    if (e.isDirectory) { f.mkdirs(); continue }
-                    f.parentFile?.mkdirs()
-                    f.outputStream().use { tar.copyTo(it) }
-                }
-            }
-        } finally { zip.delete() }
+        try { PhoneTar.unpack(zip, home) } finally { zip.delete() }
         if (!LyricHearing.ready(Music.ctx)) error("the listening model didn't unpack")
     }
 

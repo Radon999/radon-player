@@ -1,5 +1,6 @@
 package org.omarchy.music.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -45,7 +47,7 @@ private fun DjSetRules.Ahead.all() = queued + ready
 /** How many lines [djSetRows] puts in the list. */
 internal fun djSetLines(played: List<DjSetRules.Played>, ahead: DjSetRules.Ahead): Int = 2 +
     (if (DjHistory.shown) played.sumOf { 1 + if (it.key in DjHistory.open) maxOf(1, it.songs.size) else 0 } else 0) +
-    (if (DjHistory.comingShown) ahead.all().sumOf { 1 + if (it.key in DjHistory.open) it.list.size else 0 } else 0)
+    (if (DjHistory.comingShown) ahead.all().sumOf { 1 + if (it.key in DjHistory.open) 1 + it.list.size else 0 } else 0)
 
 internal fun LazyListScope.djSetRows(played: List<DjSetRules.Played>, ahead: DjSetRules.Ahead, text: Color, soft: Color, song: DjSong, head: DjHead) {
     val open = DjHistory.shown; val coming = DjHistory.comingShown
@@ -74,7 +76,18 @@ internal fun LazyListScope.djSetRows(played: List<DjSetRules.Played>, ahead: DjS
     ahead.all().forEachIndexed { i, s ->
         val on = s.key in DjHistory.open
         item("djn$i") { SetRow("${i + 1}.  " + DjSetRules.title(s.name, s.detail), on, ahead.note(i), "", text, soft) { DjHistory.flip(s.key) } }
+        if (on) item("djn$i-skip") { SkipToSet(text) { DjHistory.flip(s.key); DjDirector.djSkipTo(s) } }
         if (on) items(s.list.size, key = { "djn$i-$it" }) { song(s.list[it]) }
+    }
+}
+
+/** (9.2.7, the owner's) At the top of an opened set to come: the DJ goes on to it now. */
+@Composable
+private fun SkipToSet(text: Color, tap: () -> Unit) {
+    Row(Modifier.padding(start = 14.dp, top = 2.dp, bottom = 6.dp).clip(R.small).background(text.copy(alpha = 0.14f)).clickable(onClick = tap)
+        .padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(Ico.SKIP, text, 16.dp)
+        Text("Skip to this set", style = T.body.copy(shadow = npLift, color = text, fontWeight = FontWeight.Medium), modifier = Modifier.padding(start = 8.dp))
     }
 }
 

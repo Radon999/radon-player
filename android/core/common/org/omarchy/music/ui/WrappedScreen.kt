@@ -55,12 +55,9 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -91,9 +88,7 @@ import org.omarchy.music.Covers
 import org.omarchy.music.Listening
 import org.omarchy.music.Music
 import org.omarchy.music.Pictures
-import org.omarchy.music.Prefs
 import org.omarchy.music.RepeatLoopRules
-import org.omarchy.music.SimplisticRules
 import org.omarchy.music.SongStats
 import org.omarchy.music.StatHides
 import org.omarchy.music.Track
@@ -107,182 +102,16 @@ import org.omarchy.music.randomHex
 
 // The slides' colours, a slide each in turn (the desktop's s0 to s7), and the second colour
 // each one glows with in its top corner.
-private val MAGENTA = Color(0xFFBB9AF7); private val YELLOW = Color(0xFFE0AF68); private val BLUE = Color(0xFF2AC3DE)
-private val CYAN = Color(0xFF7DCFFF); private val ORANGE = Color(0xFFFF9E64)
-private val SLIDE: List<Color> get() = listOf(C.accent, MAGENTA, C.green, YELLOW, C.red, BLUE, CYAN, ORANGE)
-private val GLOW: List<Color> get() = listOf(MAGENTA, CYAN, YELLOW, C.red, MAGENTA, C.green, BLUE, YELLOW)
-private val NEON_SLIDE = listOf(MAGENTA, CYAN, Color(0xFF1FFF6E), YELLOW, Color(0xFFFF2A6D), BLUE, CYAN, ORANGE)
-private val NEON_GLOW = listOf(CYAN, MAGENTA, BLUE, MAGENTA, CYAN, MAGENTA, Color(0xFF1FFF6E), MAGENTA)
+internal val MAGENTA = Color(0xFFBB9AF7)
+private val YELLOW = Color(0xFFE0AF68)
+private val BLUE = Color(0xFF2AC3DE)
+internal val CYAN = Color(0xFF7DCFFF)
+private val ORANGE = Color(0xFFFF9E64)
+internal val SLIDE: List<Color> get() = listOf(C.accent, MAGENTA, C.green, YELLOW, C.red, BLUE, CYAN, ORANGE)
+internal val GLOW: List<Color> get() = listOf(MAGENTA, CYAN, YELLOW, C.red, MAGENTA, C.green, BLUE, YELLOW)
+internal val NEON_SLIDE = listOf(MAGENTA, CYAN, Color(0xFF1FFF6E), YELLOW, Color(0xFFFF2A6D), BLUE, CYAN, ORANGE)
+internal val NEON_GLOW = listOf(CYAN, MAGENTA, BLUE, MAGENTA, CYAN, MAGENTA, Color(0xFF1FFF6E), MAGENTA)
 
-/** A Wrapped style you made (Settings › Personalization › Make your own › Wrapped): its colours (the background, text,
- *  muted text, accent, and a colour for each slide in turn), how the slides glow, its type, corners, covers, bars, and
- *  the stars and effects drawn behind every slide. */
-data class MyWrap(val key: String, val name: String, val bg: Long, val fg: Long, val muted: Long, val accent: Long,
-                  val slides: List<Long>, val gradients: Boolean = true, val glow: Float = 0.5f, val neonText: Boolean = false,
-                  val heavy: Boolean = true, val textScale: Float = 1f, val corners: Int = 6, val roundCovers: Boolean = false,
-                  val fx: Set<String> = emptySet(), val stars: Boolean = false, val bar: Float = 5f, val tiles: Boolean = true,
-                  val coverSize: Float = 1f, val spacing: Float = 1f) {
-    fun encode() = listOf(key, name.replace('|', '/'), bg.toString(16), fg.toString(16), muted.toString(16), accent.toString(16),
-        slides.joinToString(",") { it.toString(16) }, gradients, glow, neonText, heavy, textScale, corners, roundCovers,
-        fx.joinToString(","), stars, bar, tiles, coverSize, spacing).joinToString("|")
-}
-
-/** 4.0.14: thirty ready-made Wrapped styles, one for each of the new looks: its colours, a colour for each slide in
- *  turn, and its own effect behind every slide. They are styles like the ones you make, only they come with the app. */
-val WRAPS_BUILT: List<MyWrap> = listOf(
-    MyWrap("wrap-stainedglass", "Stained glass", 0xFF0F0B1E, 0xFFF3EEFF, 0xFF9A8FC0, 0xFFFFD23F, listOf(0xFFFFD23F, 0xFFE23D5A, 0xFF2F8FFF, 0xFF37D67A),
-        gradients = true, glow = 0.45f, heavy = true, corners = 3, roundCovers = false, fx = setOf("sunbeams"), bar = 12f, tiles = true, coverSize = 1.1f, spacing = 1.05f),
-    MyWrap("wrap-patina", "Copper patina", 0xFF2A1A12, 0xFFF6E9DD, 0xFFB89A84, 0xFF3FD0B0, listOf(0xFF3FD0B0, 0xFFC97B4A, 0xFF7FE3CF, 0xFFF2D0A9),
-        gradients = true, glow = 0.45f, heavy = false, corners = 7, roundCovers = false, fx = setOf("patina"), bar = 3f, tiles = true, coverSize = 0.9f, spacing = 1f),
-    MyWrap("wrap-blueprint", "Blueprint", 0xFF0F3D7A, 0xFFEAF2FF, 0xFF9DB9E0, 0xFFE8F1FF, listOf(0xFFE8F1FF, 0xFF7FB2FF, 0xFFFFFFFF, 0xFFBFD9FF),
-        gradients = true, glow = 0.45f, heavy = false, corners = 0, roundCovers = false, fx = setOf("draft"), bar = 5f, tiles = false, coverSize = 1f, spacing = 1.15f),
-    MyWrap("wrap-terrazzo", "Terrazzo", 0xFFF4EFE6, 0xFF2E2A26, 0xFF7C746A, 0xFFC8553D, listOf(0xFFC8553D, 0xFF3D7A8A, 0xFFE2A53B, 0xFF8C6BB1),
-        gradients = true, glow = 0.25f, heavy = true, corners = 10, roundCovers = true, fx = setOf("chips"), bar = 8f, tiles = true, coverSize = 1.1f, spacing = 0.9f),
-    MyWrap("wrap-artdeco", "Art deco", 0xFF0C1B1A, 0xFFF5EBD0, 0xFFA89F7E, 0xFFE8C25A, listOf(0xFFE8C25A, 0xFF1F8A7A, 0xFFF5EBD0, 0xFFB8862B),
-        gradients = false, glow = 0.45f, heavy = true, corners = 0, roundCovers = false, fx = setOf("fans"), bar = 12f, tiles = true, coverSize = 0.9f, spacing = 1.05f),
-    MyWrap("wrap-bauhaus", "Bauhaus", 0xFFF2EDE0, 0xFF1A1A1A, 0xFF6B6B6B, 0xFFE63329, listOf(0xFFE63329, 0xFF1F5FBF, 0xFFF5C518, 0xFF1A1A1A),
-        gradients = true, glow = 0.25f, heavy = true, corners = 0, roundCovers = false, fx = setOf("shapes"), bar = 3f, tiles = false, coverSize = 1f, spacing = 1f),
-    MyWrap("wrap-jade", "Jade", 0xFF0B2A22, 0xFFE8F7EE, 0xFF8DB5A2, 0xFF9FE8B8, listOf(0xFF9FE8B8, 0xFF3FBF8A, 0xFFD7F5E3, 0xFF1E8F6A),
-        gradients = true, glow = 0.45f, heavy = false, corners = 12, roundCovers = true, fx = setOf("swirls"), bar = 5f, tiles = true, coverSize = 1.1f, spacing = 1.15f),
-    MyWrap("wrap-coralreef", "Coral reef", 0xFF06283A, 0xFFEAF8FF, 0xFF86B4C8, 0xFFFF7A6B, listOf(0xFFFF7A6B, 0xFFFFC857, 0xFF2EC4B6, 0xFFFF4F79),
-        gradients = true, glow = 0.45f, heavy = false, corners = 16, roundCovers = true, fx = setOf("coral"), bar = 8f, tiles = true, coverSize = 0.9f, spacing = 0.9f),
-    MyWrap("wrap-amber", "Amber", 0xFF2B1500, 0xFFFFF3DC, 0xFFC9A36B, 0xFFFFB000, listOf(0xFFFFB000, 0xFFFF7A00, 0xFFFFE08A, 0xFFC85A00),
-        gradients = true, glow = 0.45f, heavy = true, corners = 13, roundCovers = true, fx = setOf("drops"), bar = 12f, tiles = false, coverSize = 1f, spacing = 1.05f),
-    MyWrap("wrap-inkwash", "Ink wash", 0xFFF3EFE7, 0xFF1D1D1D, 0xFF77736B, 0xFFB3261E, listOf(0xFFB3261E, 0xFF1D1D1D, 0xFF6B6B6B, 0xFFB3261E),
-        gradients = false, glow = 0.25f, heavy = false, corners = 1, roundCovers = false, fx = setOf("blots"), bar = 3f, tiles = true, coverSize = 1.1f, spacing = 1f),
-    MyWrap("wrap-denim", "Denim", 0xFF1E3557, 0xFFEDF2FA, 0xFF9FB2CC, 0xFFF2A93B, listOf(0xFFF2A93B, 0xFF6FA8FF, 0xFFFFFFFF, 0xFFF2A93B),
-        gradients = true, glow = 0.45f, heavy = true, corners = 4, roundCovers = false, fx = setOf("weave"), bar = 5f, tiles = true, coverSize = 0.9f, spacing = 1.15f),
-    MyWrap("wrap-velvet", "Velvet theatre", 0xFF3A0714, 0xFFFFEFE6, 0xFFC99AA0, 0xFFF2C14E, listOf(0xFFF2C14E, 0xFFC8102E, 0xFFFFD98A, 0xFF8A1030),
-        gradients = true, glow = 0.45f, heavy = true, corners = 6, roundCovers = false, fx = setOf("drapes"), bar = 8f, tiles = false, coverSize = 1f, spacing = 0.9f),
-    MyWrap("wrap-glacier", "Glacier cave", 0xFF061A2E, 0xFFEAF8FF, 0xFF8FB6CC, 0xFF7FE7FF, listOf(0xFF7FE7FF, 0xFF3FA9F5, 0xFFE6FBFF, 0xFF2B6CB0),
-        gradients = true, glow = 0.45f, heavy = false, corners = 2, roundCovers = false, fx = setOf("icicles"), bar = 12f, tiles = true, coverSize = 1.1f, spacing = 1.05f),
-    MyWrap("wrap-obsidian", "Obsidian", 0xFF0A0A0D, 0xFFEDEDF2, 0xFF8A8A96, 0xFFFF5A3C, listOf(0xFFFF5A3C, 0xFF8A8A96, 0xFFFFB199, 0xFFB01E0A),
-        gradients = true, glow = 0.45f, heavy = true, corners = 0, roundCovers = false, fx = setOf("facets"), bar = 3f, tiles = true, coverSize = 0.9f, spacing = 1f),
-    MyWrap("wrap-tropical", "Tropical punch", 0xFFFFF4D6, 0xFF3A2030, 0xFF8A6A70, 0xFFE8336D, listOf(0xFFE8336D, 0xFFFF9F1C, 0xFF2EC4B6, 0xFF8AC926),
-        gradients = false, glow = 0.25f, heavy = true, corners = 20, roundCovers = true, fx = setOf("slices"), bar = 5f, tiles = false, coverSize = 1f, spacing = 1.15f),
-    MyWrap("wrap-carnival", "Carnival", 0xFF1B1464, 0xFFFFF8E8, 0xFFB3ACD9, 0xFFFFD400, listOf(0xFFFFD400, 0xFFFF3B6B, 0xFF2ED1FF, 0xFF5BE36A),
-        gradients = true, glow = 0.45f, heavy = true, corners = 8, roundCovers = true, fx = setOf("bunting"), bar = 8f, tiles = true, coverSize = 1.1f, spacing = 0.9f),
-    MyWrap("wrap-origami", "Origami", 0xFFF7F5F0, 0xFF26282B, 0xFF7B7F85, 0xFFE8590C, listOf(0xFFE8590C, 0xFF2B6CB0, 0xFFF2B705, 0xFF26282B),
-        gradients = true, glow = 0.25f, heavy = false, corners = 0, roundCovers = false, fx = setOf("cranes"), bar = 12f, tiles = true, coverSize = 0.9f, spacing = 1.05f),
-    MyWrap("wrap-marble", "Marble hall", 0xFFEEEDEA, 0xFF222326, 0xFF7A7C82, 0xFF8A6D1D, listOf(0xFF8A6D1D, 0xFF6C7078, 0xFFC9A44A, 0xFF222326),
-        gradients = true, glow = 0.25f, heavy = false, corners = 2, roundCovers = false, fx = setOf("veins"), bar = 3f, tiles = false, coverSize = 1f, spacing = 1f),
-    MyWrap("wrap-moss", "Moss and stone", 0xFF22261F, 0xFFECEFE4, 0xFF9AA38C, 0xFFB5D46A, listOf(0xFFB5D46A, 0xFF7FA650, 0xFFD9E4B8, 0xFF8A8F7C),
-        gradients = true, glow = 0.45f, heavy = false, corners = 11, roundCovers = true, fx = setOf("pebbles"), bar = 5f, tiles = true, coverSize = 1.1f, spacing = 1.15f),
-    MyWrap("wrap-peacock", "Peacock", 0xFF0A1440, 0xFFEEF2FF, 0xFF97A2D6, 0xFF2FE0C2, listOf(0xFF2FE0C2, 0xFF1E6BFF, 0xFFB58CFF, 0xFFFFD166),
-        gradients = false, glow = 0.45f, heavy = true, corners = 14, roundCovers = true, fx = setOf("shimmer"), bar = 8f, tiles = true, coverSize = 0.9f, spacing = 0.9f),
-    MyWrap("wrap-lighthouse", "Lighthouse", 0xFF0B1626, 0xFFEEF3FA, 0xFF8FA3BD, 0xFFFFE28A, listOf(0xFFFFE28A, 0xFFFF6B5A, 0xFFFFFFFF, 0xFF5FA8D3),
-        gradients = true, glow = 0.45f, heavy = false, corners = 4, roundCovers = false, fx = setOf("lighthouse"), bar = 12f, tiles = false, coverSize = 1f, spacing = 1.05f),
-    MyWrap("wrap-teahouse", "Tea house", 0xFFF2EBDD, 0xFF2B2A22, 0xFF7C7766, 0xFF5E7D2B, listOf(0xFF5E7D2B, 0xFFA3B86C, 0xFFC46A3C, 0xFF2B2A22),
-        gradients = true, glow = 0.25f, heavy = false, corners = 6, roundCovers = false, fx = setOf("vapour"), bar = 3f, tiles = true, coverSize = 1.1f, spacing = 1f),
-    MyWrap("wrap-crayon", "Crayon box", 0xFFFFFDF7, 0xFF222222, 0xFF707070, 0xFF2F6FED, listOf(0xFF2F6FED, 0xFFF23B3B, 0xFFF7C325, 0xFF27AE60),
-        gradients = true, glow = 0.25f, heavy = true, corners = 12, roundCovers = true, fx = setOf("scribbles"), bar = 5f, tiles = true, coverSize = 0.9f, spacing = 1.15f),
-    MyWrap("wrap-lanternfest", "Lantern festival", 0xFF140A2E, 0xFFFFF2E6, 0xFFBFA6C9, 0xFFFF9F45, listOf(0xFFFF9F45, 0xFFFF5C8A, 0xFFFFD27A, 0xFFB26BFF),
-        gradients = true, glow = 0.45f, heavy = false, corners = 16, roundCovers = true, fx = setOf("lanterns"), bar = 8f, tiles = false, coverSize = 1f, spacing = 0.9f),
-    MyWrap("wrap-cartridge", "Game cartridge", 0xFF2B2D3A, 0xFFECECF4, 0xFFA2A5B8, 0xFF9D8CFF, listOf(0xFF9D8CFF, 0xFFE94F64, 0xFF53D8A8, 0xFFF2C94C),
-        gradients = false, glow = 0.45f, heavy = true, corners = 1, roundCovers = false, fx = setOf("pixels"), bar = 12f, tiles = true, coverSize = 1.1f, spacing = 1.05f),
-    MyWrap("wrap-glowshroom", "Glowshroom", 0xFF150B26, 0xFFF0EAFF, 0xFFA596C8, 0xFF5CF2E0, listOf(0xFF5CF2E0, 0xFFB46BFF, 0xFF9CFF6B, 0xFFFF7AD9),
-        gradients = true, glow = 0.45f, heavy = false, corners = 18, roundCovers = true, fx = setOf("spores"), bar = 3f, tiles = true, coverSize = 0.9f, spacing = 1f),
-    MyWrap("wrap-opal", "Opal", 0xFFF1F4F8, 0xFF262A36, 0xFF7C8497, 0xFF7A5CE0, listOf(0xFF7A5CE0, 0xFF5CC8D6, 0xFFF08FC0, 0xFFF2C879),
-        gradients = true, glow = 0.25f, heavy = false, corners = 15, roundCovers = true, fx = setOf("shimmer"), bar = 5f, tiles = false, coverSize = 1f, spacing = 1.15f),
-    MyWrap("wrap-foundry", "Rust and steel", 0xFF1C1F22, 0xFFE8EAEC, 0xFF949BA3, 0xFFFF7A2F, listOf(0xFFFF7A2F, 0xFFB0B6BD, 0xFFFFC08A, 0xFF8A4B1E),
-        gradients = true, glow = 0.45f, heavy = true, corners = 0, roundCovers = false, fx = setOf("rivets"), bar = 8f, tiles = true, coverSize = 1.1f, spacing = 0.9f),
-    MyWrap("wrap-plumwine", "Plum wine", 0xFF2A0A2E, 0xFFFCEBFA, 0xFFC29AC6, 0xFFFF8FB8, listOf(0xFFFF8FB8, 0xFFB03A8C, 0xFFFFD1E3, 0xFF7A1F6A),
-        gradients = true, glow = 0.45f, heavy = false, corners = 14, roundCovers = true, fx = setOf("eddy"), bar = 12f, tiles = true, coverSize = 0.9f, spacing = 1.05f),
-    MyWrap("wrap-kitesky", "Kite sky", 0xFFDDF1FF, 0xFF16324A, 0xFF5E7C96, 0xFFE8452C, listOf(0xFFE8452C, 0xFF2F80ED, 0xFFF2C94C, 0xFF27AE60),
-        gradients = false, glow = 0.25f, heavy = true, corners = 10, roundCovers = true, fx = setOf("kites"), bar = 3f, tiles = false, coverSize = 1f, spacing = 1f),
-) + WRAPS8   // 8.0: twenty-five more (Content8.kt)
-
-/** The Wrapped styles you made, kept with the settings (Sync and backups carry them, added to the other device's). */
-object MyWraps {
-    const val PREF = "my_wrapped"
-    private var from = "\u0000"; private var cache: List<MyWrap> = emptyList()
-    fun all(): List<MyWrap> {
-        val text = Prefs.text(PREF)
-        if (text != from) {
-            cache = text.lines().mapNotNull { l -> runCatching { val p = l.split("|")
-                MyWrap(p[0], p[1], p[2].toLong(16), p[3].toLong(16), p[4].toLong(16), p[5].toLong(16),
-                    p[6].split(",").filter { it.isNotBlank() }.map { it.toLong(16) }.ifEmpty { listOf(p[5].toLong(16)) },
-                    p[7].toBoolean(), p[8].toFloat(), p[9].toBoolean(), p[10].toBoolean(), p[11].toFloat(), p[12].toInt(), p[13].toBoolean(),
-                    p.getOrElse(14) { "" }.split(",").filter { it.isNotBlank() }.toSet(), p.getOrElse(15) { "false" }.toBoolean(),
-                    p.getOrElse(16) { "5" }.toFloat(), p.getOrElse(17) { "true" }.toBoolean(), p.getOrElse(18) { "1" }.toFloat(),
-                    p.getOrElse(19) { "1" }.toFloat()) }.getOrNull() }
-            from = text
-        }
-        return cache
-    }
-    fun style(key: String): MyWrap? = WRAPS_BUILT.firstOrNull { it.key == key } ?: all().firstOrNull { it.key == key }
-    fun save(w: MyWrap): MyWrap {
-        val keyed = if (w.key.startsWith("mywrap-")) w else w.copy(key = "mywrap-" + System.currentTimeMillis().toString(36))
-        Prefs.setText(PREF, (all().filter { it.key != keyed.key } + keyed).joinToString("\n") { it.encode() })
-        return keyed
-    }
-    fun delete(key: String) {
-        MadeSync.forget(key)
-        Prefs.setText(PREF, all().filter { it.key != key }.joinToString("\n") { it.encode() })
-        if (Music.wrappedStyle == key) Music.chooseWrappedStyle("classic")
-    }
-    /** The one being made: Wrapped's preview in the maker draws this. */
-    var draft by mutableStateOf<MyWrap?>(null)
-}
-
-/** Wrapped's styles: Classic (the one it had, and the default), Your look (the app's look in use, its stars and effects
- *  too), Neon, Minimal, Paper, Mono, a neon one per colour (black slides lit by it), and the ones you made. */
-object WS {
-    val STYLES: List<Pair<String, String>> get() = listOf("classic" to "Classic", "look" to "Your look", "neon" to "Neon",
-        "minimal" to "Minimal", "paper" to "Paper", "mono" to "Mono", SimplisticRules.STYLE to SimplisticRules.STYLE_NAME) + Looks.NEON.map { (k, v) -> k to "Neon ${v.first.lowercase()}" } +
-        WRAPS_BUILT.map { it.key to it.name } + MyWraps.all().map { it.key to "${it.name} (yours)" }
-    private val style get() = Music.wrappedStyle
-    private val my: MyWrap? get() = MyWraps.draft ?: if (style.startsWith("mywrap-") || style.startsWith("wrap-")) MyWraps.style(style) else null
-    /** (9.1) Simplistic: the playing cover blurred behind see-through tiles, white writing (Your look too in Simplistic mode). */
-    val simple: Boolean get() = my == null && (style == SimplisticRules.STYLE || (style == "look" && Simplistic.shown))
-    /** The Simple look (not the mode) as Your look: your stars and effects are over it. */
-    val simpleLook: Boolean get() = my == null && style == "look" && Simplistic.look && !Simplistic.on
-    private val look get() = my == null && style == "look" && !simple
-    private val neon get() = if (my != null || look) null else Looks.NEON[style]?.second
-    private val black get() = my == null && !look && !simple && (style == "neon" || style == "mono" || neon != null)
-    val bg: Color get() = my?.let { Color(it.bg) } ?: if (simple) SIMPLE_BG else if (look) C.bg else if (style == "paper") Color(0xFFF2EBDD) else if (black) Color.Black else C.darker
-    val fg: Color get() = my?.let { Color(it.fg) } ?: when { simple -> Color(0xFFF5F5F7); look -> C.fg; style == "paper" -> Color(0xFF1F1A14); style == "mono" -> Color.White; black -> Color(0xFFF5F2F2); else -> C.fg }
-    val muted: Color get() = my?.let { Color(it.muted) } ?: when { simple -> if (simpleLook) C.muted else Color(0xFFC9CBD2); look -> C.muted; style == "paper" -> Color(0xFF6D6354); style == "mono" -> Color(0xFFB0B0B0)
-        neon != null -> lerp(Color(0xFF9A9A9A), neon!!, 0.3f); else -> C.muted }
-    val accent: Color get() = my?.let { Color(it.accent) } ?: if (simple) (if (simpleLook) C.accent else Color.White) else if (look) C.accent else when (style) { "paper" -> Color(0xFFC2410C); "mono" -> Color.White; "minimal" -> C.fg
-        "neon" -> CYAN; else -> neon ?: C.accent }
-    val card: Color get() = if (simple) Color.White.copy(alpha = 0.12f) else if (my != null || look) fg.copy(alpha = 0.06f) else if (style == "paper") Color.White.copy(alpha = 0.55f) else if (black) Color.Black else C.bg
-    val line: Color get() = if (neon != null) neon!!.copy(alpha = 0.55f) else fg.copy(alpha = 0.15f)
-    val shadow: Shadow? get() = if (my?.neonText == true || (look && C.glow) || (my == null && !look && (style == "neon" || neon != null)))
-        Shadow(accent.copy(alpha = 0.85f), blurRadius = 18f) else null
-    val gradients get() = my?.gradients ?: (look || !simple && style !in setOf("minimal", "paper", "mono"))
-    val tintAlpha get() = my?.glow ?: if (look) 0.35f else if (neon != null) 0.20f else if (style == "neon") 0.30f else 0.5f
-    fun tint(i: Int): Color = my?.let { Color(it.slides[i % it.slides.size]) }
-        ?: if (simple) SIMPLE_TINT else if (look) hueStep(C.accent, i) else neon ?: if (style == "neon") NEON_SLIDE[i % 8] else SLIDE[i % 8]
-    fun glow(i: Int): Color = my?.let { Color(it.slides[(i + 1) % it.slides.size]) }
-        ?: if (simple) SIMPLE_TINT else if (look) hueStep(C.accent, i + 3) else neon ?: if (style == "neon") NEON_GLOW[i % 8] else GLOW[i % 8]
-    /** The look's accent turned round the colour wheel a little for each slide, so the slides differ but stay its colours. */
-    private fun hueStep(c: Color, i: Int): Color {
-        val hsv = FloatArray(3); android_like_hsv(c, hsv)
-        return Color.hsv((hsv[0] + (i % 8) * 24f) % 360f, hsv[1].coerceIn(0.35f, 1f), hsv[2].coerceIn(0.5f, 1f))
-    }
-    private fun android_like_hsv(c: Color, out: FloatArray) {
-        val r = c.red; val g = c.green; val b = c.blue
-        val max = maxOf(r, g, b); val min = minOf(r, g, b); val d = max - min
-        out[0] = when { d == 0f -> 0f; max == r -> 60f * (((g - b) / d) % 6f); max == g -> 60f * ((b - r) / d + 2f); else -> 60f * ((r - g) / d + 4f) }.let { if (it < 0) it + 360f else it }
-        out[1] = if (max == 0f) 0f else d / max; out[2] = max
-    }
-    // The finer choices of a style you made (the built-in ones as they always were)
-    val scale: Float get() = my?.textScale ?: 1f
-    val heavy: Boolean get() = my?.heavy ?: true
-    val corner: Int get() = my?.corners ?: 6
-    val roundCovers: Boolean get() = my?.roundCovers ?: false
-    val bar: Float get() = my?.bar ?: 5f
-    val tiles: Boolean get() = my?.tiles ?: true
-    val coverSize: Float get() = my?.coverSize ?: 1f
-    val spacing: Float get() = my?.spacing ?: 1f
-    /** The stars and effects behind every slide: yours, or the look's with Your look. */
-    val fx: Set<String> get() = my?.fx ?: if (look || simpleLook) C.fx else emptySet()
-    val stars: Boolean get() = my?.stars ?: ((look || simpleLook) && C.stars)
-    /** The colour of the effects that follow the look. */
-    val follow: Color get() = if (my == null && (look || simpleLook)) LookFx.lookColour() else accent
-}
-private val SIMPLE_BG = Color(0xFF1B1C21); private val SIMPLE_TINT = Color(0xFFE8E9EE)
 private val KINDS = listOf("week" to "Week", "month" to "Month", "year" to "Year", "all" to "All time")
 
 private object W {
@@ -330,7 +159,7 @@ private fun SlideScaled(w: Dp, h: Dp, content: @Composable () -> Unit) {
 
 /** A slide's colours over its background, w × h: [tint] from the top, [glow] in the top right corner, tint again at the
  *  bottom left; [g] 0: none of it (the style has no gradients). */
-private fun Modifier.slideGlow(w: Float, h: Float, tint: Color, glow: Color, bg: Color, tintAlpha: Float, g: Float): Modifier =
+internal fun Modifier.slideGlow(w: Float, h: Float, tint: Color, glow: Color, bg: Color, tintAlpha: Float, g: Float): Modifier =
     background(Brush.linearGradient(0f to tint.copy(alpha = tintAlpha * g), 0.62f to bg.copy(alpha = 0f), start = Offset(w * 0.4f, 0f), end = Offset(w * 0.6f + h * 0.27f, h)))
         .background(Brush.radialGradient(listOf(glow.copy(alpha = 0.30f * g), Color.Transparent), center = Offset(w * 0.92f, h * 0.08f), radius = maxOf(w, h) * 0.38f))
         .background(Brush.radialGradient(listOf(tint.copy(alpha = 0.22f * g), Color.Transparent), center = Offset(0f, h), radius = maxOf(w, h) * 0.45f))
@@ -1679,151 +1508,6 @@ fun WrapStylePreview(i: Int, modifier: Modifier) {
                 Ranked(listOf(Triple("A song you love", "Its artist", 120), Triple("Another one", "Someone else", 84), Triple("And a third", "A band", 52)),
                     listOf(null, null, null), meter = true)
                 Stats(listOf("214" to "artists", "38" to "day streak"))
-            }
-        }
-    }
-}
-
-/** A Wrapped style's colours worked out for any look (not only the one in use), for a preset's picture: what WS gives
- *  for the style in use, for style with look's colours. */
-private class WrapPal(val bg: Color, val fg: Color, val muted: Color, val accent: Color, val gradients: Boolean, val tintAlpha: Float,
-                      val tint: Color, val glow: Color, val shadow: Shadow?, val heavy: Boolean, val scale: Float, val round: Boolean,
-                      val bar: Float, val fx: Set<String>, val stars: Boolean, val simple: Boolean = false, val vivid: Boolean = false)
-
-/** The look a sample slide is drawn in. live: the app as it is now, its effects, stars and the cover's colours too (Your
- *  look in Wrapped's Style menu came out as plain as Simplistic mode with the Simple look: 30 Dec 2026, the owner's). */
-@Composable
-private fun wrapLook(look: String, live: Boolean): SeenLook = seenLook(look, here = live)
-
-/** fx: the effects a preset has, in place of the look's own (null: the look's). */
-private fun wrapPal(style: String, c: Looks.LookColors, key: String = "", fx: Set<String>? = null): WrapPal {
-    val fxHere = fx?.filter { LookFx.keyOf(it) != "stars" }?.toSet() ?: c.fx
-    val starsHere = fx?.let { LookFx.has(it, "stars") } ?: c.stars
-    val my = if (style.startsWith("mywrap-") || style.startsWith("wrap-")) MyWraps.style(style) else null
-    if (my != null) return WrapPal(Color(my.bg), Color(my.fg), Color(my.muted), Color(my.accent), my.gradients, my.glow,
-        Color(my.slides[0]), Color(my.slides[1 % my.slides.size]), if (my.neonText) Shadow(Color(my.accent).copy(alpha = 0.85f), blurRadius = 18f) else null,
-        my.heavy, my.textScale, my.roundCovers, my.bar, my.fx, my.stars)
-    // (the Simple look, not the mode: your effects and stars are over it, as WS has them)
-    val simpleLook = style == "look" && key == Looks.SIMPLISTIC && !Simplistic.on
-    if (style == SimplisticRules.STYLE || (style == "look" && Simplistic.on) || simpleLook) return WrapPal(SIMPLE_BG, Color(0xFFF5F5F7), if (simpleLook) c.muted else Color(0xFFC9CBD2), if (simpleLook) c.accent else Color.White,
-        false, 0f, SIMPLE_TINT, SIMPLE_TINT, null, true, 1f, false, 5f,
-        if (simpleLook) fxHere else emptySet(), simpleLook && starsHere, simple = true, vivid = simpleLook)
-    val look = style == "look"
-    val neon = if (look) null else Looks.NEON[style]?.second
-    val black = !look && (style == "neon" || style == "mono" || neon != null)
-    val darker = lerp(c.bg, Color.Black, if (c.bg.luminance() > 0.5f) 0.07f else 0.45f)
-    val bg = if (look) c.bg else if (style == "paper") Color(0xFFF2EBDD) else if (black) Color.Black else darker
-    val fg = when { look -> c.fg; style == "paper" -> Color(0xFF1F1A14); style == "mono" -> Color.White; black -> Color(0xFFF5F2F2); else -> c.fg }
-    val muted = when { look -> c.muted; style == "paper" -> Color(0xFF6D6354); style == "mono" -> Color(0xFFB0B0B0)
-        neon != null -> lerp(Color(0xFF9A9A9A), neon, 0.3f); else -> c.muted }
-    val accent = if (look) c.accent else when (style) { "paper" -> Color(0xFFC2410C); "mono" -> Color.White; "minimal" -> c.fg
-        "neon" -> CYAN; else -> neon ?: c.accent }
-    val shadow = if ((look && c.glow) || (!look && (style == "neon" || neon != null))) Shadow(accent.copy(alpha = 0.85f), blurRadius = 18f) else null
-    val gradients = look || style !in setOf("minimal", "paper", "mono")
-    val tintAlpha = if (look) 0.35f else if (neon != null) 0.20f else if (style == "neon") 0.30f else 0.5f
-    val tint = if (look) c.accent else neon ?: if (style == "neon") NEON_SLIDE[0] else c.accent
-    val glow = if (look) c.accent else neon ?: if (style == "neon") NEON_GLOW[0] else MAGENTA
-    return WrapPal(bg, fg, muted, accent, gradients, tintAlpha, tint, glow, shadow, true, 1f, false, 5f,
-        if (look) fxHere else emptySet(), look && starsHere)
-}
-
-/** A preset's Wrapped: one slide (your top songs) in its Wrapped style and look, as a picture to swipe to. */
-@Composable
-fun WrapPresetSlide(style: String, look: String, modifier: Modifier, fx: Set<String>? = null, live: Boolean = false) {
-    val seen = wrapLook(look, live); val p = wrapPal(style, seen.c, look, fx)
-    val follow = if (style == "look") seen.follow else p.accent   // (the effects set to the look's colour)
-    val thumb = if (style == "look" && seen.cover && !Simplistic.on) seen.follow else p.accent   // (the sample covers: in the playing one's colour, not white)
-    fun k(v: Float) = (v * p.scale).sp
-    val wt = { heavy: FontWeight, light: FontWeight -> if (p.heavy) heavy else light }
-    BoxWithConstraints(modifier.clip(RoundedCornerShape(18.dp)).background(p.bg)) {
-        val w = constraints.maxWidth.toFloat(); val h = constraints.maxHeight.toFloat()
-        val g = if (p.gradients) 1f else 0f
-        Box(Modifier.fillMaxSize()
-            .slideGlow(w, h, p.tint, p.glow, p.bg, p.tintAlpha, g)) {
-            if (p.simple) SimplisticBackdrop(picture = true, vivid = p.vivid)
-            if (p.stars) Stars()
-            if (p.fx.isNotEmpty()) LookEffects(p.fx, accent = p.accent, fg = p.fg, bg = p.bg, look = follow)
-            Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)) {
-                Text("YOUR TOP SONGS", style = T.body.copy(color = p.fg.copy(alpha = 0.72f), fontWeight = wt(FontWeight.ExtraBold, FontWeight.SemiBold),
-                    letterSpacing = 2.sp, fontSize = k(10f)))
-                Text("Your year in music", style = T.body.copy(color = p.fg, fontSize = k(21f), fontWeight = wt(FontWeight.ExtraBold, FontWeight.Medium), lineHeight = k(25f)))
-                Text("12,480 minutes", style = T.body.copy(color = p.fg, fontSize = k(27f), fontWeight = wt(FontWeight.Black, FontWeight.Light),
-                    lineHeight = k(31f), shadow = p.shadow))
-                listOf(Triple("A song you love", "Its artist", 1f), Triple("Another one", "Someone else", 0.7f), Triple("And a third", "A band", 0.43f))
-                    .forEachIndexed { i, (song, who, part) ->
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("${i + 1}", style = T.body.copy(color = p.accent, fontWeight = wt(FontWeight.Black, FontWeight.Medium), fontSize = k(14f), shadow = p.shadow))
-                            Box(Modifier.size(30.dp).clip(if (p.round) CircleShape else RoundedCornerShape(6.dp))
-                                .background(Brush.linearGradient(listOf(thumb, p.tint.copy(alpha = 0.6f), p.bg))))
-                            Column(Modifier.weight(1f)) {
-                                Text(song, style = T.body.copy(color = p.fg, fontWeight = wt(FontWeight.Bold, FontWeight.Normal), fontSize = k(12f)), maxLines = 1)
-                                Text(who, style = T.body.copy(color = p.muted, fontSize = k(10f)), maxLines = 1)
-                                Box(Modifier.padding(top = 3.dp).fillMaxWidth(part).height((p.bar * 0.8f).dp).clip(RoundedCornerShape(3.dp)).background(p.accent))
-                            }
-                        }
-                    }
-                Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("214" to "artists", "38" to "day streak").forEach { (n, what) ->
-                        Column(Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).background(p.fg.copy(alpha = 0.07f)).padding(8.dp)) {
-                            Text(n, style = T.body.copy(color = p.fg, fontWeight = wt(FontWeight.ExtraBold, FontWeight.Medium), fontSize = k(16f), shadow = p.shadow))
-                            Text(what, style = T.body.copy(color = p.muted, fontSize = k(10f)))
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** Two more sample slides in a Wrapped style, for the previews in Personalization: your top artist (a big round
- *  cover, the plays, the hours you listen at), or your year in numbers (minutes, songs, a mood, the months as bars). */
-@Composable
-fun WrapPresetSlide2(style: String, look: String, modifier: Modifier, artist: Boolean, fx: Set<String>? = null, live: Boolean = false) {
-    val seen = wrapLook(look, live); val p = wrapPal(style, seen.c, look, fx)
-    val follow = if (style == "look") seen.follow else p.accent   // (the effects set to the look's colour)
-    val thumb = if (style == "look" && seen.cover && !Simplistic.on) seen.follow else p.accent   // (the sample covers: in the playing one's colour, not white)
-    fun k(v: Float) = (v * p.scale).sp
-    val wt = { heavy: FontWeight, light: FontWeight -> if (p.heavy) heavy else light }
-    BoxWithConstraints(modifier.clip(RoundedCornerShape(18.dp)).background(p.bg)) {
-        val w = constraints.maxWidth.toFloat(); val h = constraints.maxHeight.toFloat()
-        val g = if (p.gradients) 1f else 0f
-        Box(Modifier.fillMaxSize()
-            .background(Brush.linearGradient(0f to p.glow.copy(alpha = p.tintAlpha * g), 0.62f to p.bg.copy(alpha = 0f), start = Offset(w * 0.6f, 0f), end = Offset(w * 0.2f, h)))
-            .background(Brush.radialGradient(listOf(p.tint.copy(alpha = 0.28f * g), Color.Transparent), center = Offset(w * 0.1f, h * 0.12f), radius = maxOf(w, h) * 0.4f))) {
-            if (p.simple) SimplisticBackdrop(picture = true, vivid = p.vivid)
-            if (p.stars) Stars()
-            if (p.fx.isNotEmpty()) LookEffects(p.fx, accent = p.accent, fg = p.fg, bg = p.bg, look = follow)
-            Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
-                horizontalAlignment = if (artist) Alignment.CenterHorizontally else Alignment.Start) {
-                Text(if (artist) "YOUR TOP ARTIST" else "YOUR YEAR", style = T.body.copy(color = p.fg.copy(alpha = 0.72f), fontWeight = wt(FontWeight.ExtraBold, FontWeight.SemiBold),
-                    letterSpacing = 2.sp, fontSize = k(10f)))
-                if (artist) {
-                    Box(Modifier.size(96.dp).clip(if (p.round) CircleShape else RoundedCornerShape(14.dp)).background(Brush.linearGradient(listOf(thumb, p.tint.copy(alpha = 0.6f), p.bg))))
-                    Text("An artist", style = T.body.copy(color = p.fg, fontSize = k(24f), fontWeight = wt(FontWeight.Black, FontWeight.Light), shadow = p.shadow))
-                    Text("1,204 plays · 61 hours", style = T.body.copy(color = p.muted, fontSize = k(11f)))
-                    // the hours of the day you listen at, as bars
-                    Row(Modifier.padding(top = 8.dp).fillMaxWidth().height(46.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                        listOf(0.2f, 0.12f, 0.08f, 0.3f, 0.55f, 0.4f, 0.62f, 0.8f, 1f, 0.72f, 0.5f, 0.34f).forEach { v ->
-                            Box(Modifier.weight(1f).fillMaxHeight(v).clip(RoundedCornerShape((p.bar * 0.4f).dp)).background(p.accent.copy(alpha = 0.45f + 0.55f * v))) }
-                    }
-                    Text("You listen most in the evening", style = T.body.copy(color = p.fg.copy(alpha = 0.85f), fontSize = k(10.5f)))
-                } else {
-                    Text("12,480", style = T.body.copy(color = p.fg, fontSize = k(40f), fontWeight = wt(FontWeight.Black, FontWeight.Light), lineHeight = k(44f), shadow = p.shadow))
-                    Text("minutes of music", style = T.body.copy(color = p.fg.copy(alpha = 0.85f), fontSize = k(13f)))
-                    Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("2,317" to "songs", "214" to "artists", "Chill" to "top mood").forEach { (n, what) ->
-                            Column(Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).background(p.fg.copy(alpha = 0.07f)).padding(8.dp)) {
-                                Text(n, style = T.body.copy(color = p.accent, fontWeight = wt(FontWeight.ExtraBold, FontWeight.Medium), fontSize = k(14f), shadow = p.shadow), maxLines = 1)
-                                Text(what, style = T.body.copy(color = p.muted, fontSize = k(9.5f)), maxLines = 1)
-                            }
-                        }
-                    }
-                    Row(Modifier.padding(top = 8.dp).fillMaxWidth().height(54.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        listOf(0.5f, 0.42f, 0.6f, 0.7f, 0.55f, 0.9f, 1f, 0.8f, 0.66f, 0.74f, 0.58f, 0.85f).forEachIndexed { i, v ->
-                            Box(Modifier.weight(1f).fillMaxHeight(v).clip(RoundedCornerShape((p.bar * 0.4f).dp)).background(if (i == 6) p.accent else p.tint.copy(alpha = 0.55f))) }
-                    }
-                    Text("July was your biggest month", style = T.body.copy(color = p.muted, fontSize = k(10f)))
-                }
             }
         }
     }

@@ -416,15 +416,21 @@ fun sharePicture(img: ImageBitmap, name: String, pkg: String? = null): Boolean =
     val dir = File(ctx.cacheDir, "shared").apply { mkdirs(); listFiles()?.forEach { it.delete() } }   // only the latest one is kept
     val file = File(dir, name.replace(Regex("[\\\\/:*?\"<>|]"), "") + ".png")
     file.outputStream().use { plainBitmap(img).compress(Bitmap.CompressFormat.PNG, 100, it) }
-    val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".files", file)
-    val send = Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM, uri)
+    sendFile(file, name, "image/png", pkg)
+    true
+}.getOrDefault(false)
+
+/** A file of the app's own to pkg, or to the app you pick in Android's share sheet. */
+private fun sendFile(f: File, name: String, type: String, pkg: String?) {
+    val ctx = Music.ctx
+    val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".files", f)
+    val send = Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, uri)
         .putExtra(Intent.EXTRA_TEXT, ShareLink.WORDS)   // the website, to tap (where the app takes words)
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     send.clipData = ClipData.newRawUri(name, uri)
     ctx.startActivity((if (pkg != null) send.setPackage(pkg) else Intent.createChooser(send, "Share"))
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-    true
-}.getOrDefault(false)
+}
 
 private fun plainBitmap(img: ImageBitmap): Bitmap = img.asAndroidBitmap().let {
     if (it.config == Bitmap.Config.HARDWARE) it.copy(Bitmap.Config.ARGB_8888, false) else it
@@ -575,14 +581,7 @@ fun uiSizeChanged() { remakeScreen?.invoke() }
 
 /** Send the clip to pkg (Instagram, Facebook), or to the app you pick in Android's share sheet. */
 fun shareClip(f: File, name: String, pkg: String? = null): Boolean = runCatching {
-    val ctx = Music.ctx
-    val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".files", f)
-    val send = Intent(Intent.ACTION_SEND).setType("video/mp4").putExtra(Intent.EXTRA_STREAM, uri)
-        .putExtra(Intent.EXTRA_TEXT, ShareLink.WORDS)   // the website, to tap (where the app takes words)
-        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    send.clipData = ClipData.newRawUri(name, uri)
-    ctx.startActivity((if (pkg != null) send.setPackage(pkg) else Intent.createChooser(send, "Share"))
-        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    sendFile(f, name, "video/mp4", pkg)
     true
 }.getOrDefault(false)
 

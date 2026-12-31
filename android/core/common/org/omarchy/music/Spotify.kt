@@ -1,8 +1,6 @@
 package org.omarchy.music
 
 import java.io.File
-import java.security.MessageDigest
-import java.security.SecureRandom
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 
@@ -56,8 +54,8 @@ class Spotify(ctx: Ctx) : Source {
 
     /** Spotify's consent page (PKCE: no secret). */
     fun loginUrl(): String {
-        verifier = b64url(ByteArray(48).also { SecureRandom().nextBytes(it) })
-        val challenge = b64url(MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray()))
+        verifier = loginSecret(48)
+        val challenge = loginChallenge(verifier)
         state = randomHex(12)
         return "https://accounts.spotify.com/authorize?client_id=${enc(clientId)}&response_type=code&redirect_uri=${enc(REDIRECT)}" +
             "&state=$state&scope=${enc(SCOPES)}&code_challenge_method=S256&code_challenge=$challenge"

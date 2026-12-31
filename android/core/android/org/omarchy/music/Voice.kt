@@ -170,20 +170,7 @@ object Voice {
         } }
         progress("Unpacking the voice… (a minute or two)")
         modelDir.deleteRecursively()
-        try {
-            org.apache.commons.compress.archivers.tar.TarArchiveInputStream(
-                org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream(zip.inputStream().buffered(1 shl 16))).use { tar ->
-                val root = dir.canonicalPath + File.separator
-                while (true) {
-                    val e = tar.nextEntry ?: break
-                    val f = File(dir, e.name)
-                    if (!f.canonicalPath.startsWith(root)) continue   // nothing outside the voice's own folder
-                    if (e.isDirectory) { f.mkdirs(); continue }
-                    f.parentFile?.mkdirs()
-                    f.outputStream().use { tar.copyTo(it) }
-                }
-            }
-        } finally { zip.delete() }
+        try { PhoneTar.unpack(zip, dir) } finally { zip.delete() }
         if (!modelReady()) error("The voice didn't unpack")
         naturalOk = true
         // The voice from before (Kokoro, about 130 MB): the app's own folder of it, and nothing else

@@ -10,21 +10,7 @@ object WakeListen {
     fun allowed(): Boolean = Music.ctx.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED
 
     /** (blocking) The model's .tar.bz2 unpacked into home (nothing outside it). */
-    fun unpack(zip: File, home: File) {
-        org.apache.commons.compress.archivers.tar.TarArchiveInputStream(
-            org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream(zip.inputStream().buffered(1 shl 16))).use { tar ->
-            val root = home.canonicalPath + File.separator
-            while (true) {
-                val e = tar.nextEntry ?: break
-                val f = File(home, e.name)
-                if (!f.canonicalPath.startsWith(root)) continue
-                if (e.isDirectory) { f.mkdirs(); continue }
-                if (e.name.contains("test_wavs") || e.name.endsWith(".md")) continue
-                f.parentFile?.mkdirs()
-                f.outputStream().use { tar.copyTo(it) }
-            }
-        }
-    }
+    fun unpack(zip: File, home: File) = PhoneTar.unpack(zip, home) { "test_wavs" in it || it.endsWith(".md") }
 
     /** (blocking) Listen until stop(): heard(keyword) for each one spotted. While paused() the microphone is let go. */
     @android.annotation.SuppressLint("MissingPermission")

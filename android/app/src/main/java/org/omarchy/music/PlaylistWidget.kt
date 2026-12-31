@@ -1,6 +1,5 @@
 package org.omarchy.music
 
-import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
@@ -96,23 +95,12 @@ class PlaylistWidget : AppWidgetProvider() {
             HomeWidgets.tap(ctx, PlaylistWidget::class.java, action, id) { putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id) }
 
         /** The widget's playlist picker, to pick (another) one. */
-        private fun setup(ctx: Context, id: Int) = PendingIntent.getActivity(ctx, id,
-            Intent(ctx, PlaylistWidgetSetup::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        private fun setup(ctx: Context, id: Int) = HomeWidgets.setup(ctx, PlaylistWidgetSetup::class.java, id)
 
-        fun update(ctx: Context) {
-            val ids = HomeWidgets.ids(ctx, PlaylistWidget::class.java)
-            if (ids.isEmpty()) return
-            Music.init(ctx)
-            val mgr = AppWidgetManager.getInstance(ctx)
-            for (id in ids) runCatching { mgr.updateAppWidget(id, views(ctx, id)) }
-        }
+        fun update(ctx: Context) = HomeWidgets.draw(ctx, PlaylistWidget::class.java, ::views)
 
         /** One widget, just set up (the home screen doesn't ask for it to be drawn then). */
-        fun update(ctx: Context, id: Int) {
-            Music.init(ctx)
-            runCatching { AppWidgetManager.getInstance(ctx).updateAppWidget(id, views(ctx, id)) }
-        }
+        fun update(ctx: Context, id: Int) = HomeWidgets.drawOne(ctx, id, ::views)
 
         private fun views(ctx: Context, id: Int): RemoteViews {
             val v = RemoteViews(ctx.packageName, R.layout.widget_playlist)
@@ -141,10 +129,7 @@ class PlaylistWidget : AppWidgetProvider() {
 class PlaylistWidgetSetup : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val id = intent?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID) ?: AppWidgetManager.INVALID_APPWIDGET_ID
-        // Backed out of: no widget is added
-        setResult(RESULT_CANCELED, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
-        if (id == AppWidgetManager.INVALID_APPWIDGET_ID) { finish(); return }
+        val id = widgetId() ?: return
         Music.init(this)
         enableEdgeToEdge()
         setContent {
@@ -177,7 +162,6 @@ class PlaylistWidgetSetup : ComponentActivity() {
         Prefs.setText(PlaylistWidget.listKey(id), list)
         Prefs.set(PlaylistWidget.shuffleKey(id), shuffled)
         PlaylistWidget.update(this, id)
-        setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
-        finish()
+        added(id)
     }
 }

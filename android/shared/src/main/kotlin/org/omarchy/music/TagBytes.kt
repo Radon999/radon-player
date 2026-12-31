@@ -17,4 +17,9 @@ internal object TagBytes {
     /** Smallest byte first, never negative. */
     fun le32(b: ByteArray, i: Int): Long = ((u(b, i + 3) shl 24) or (u(b, i + 2) shl 16) or (u(b, i + 1) shl 8) or u(b, i)).toLong() and 0xffffffffL
     fun le32(n: Long): ByteArray = byteArrayOf(n.toByte(), (n shr 8).toByte(), (n shr 16).toByte(), (n shr 24).toByte())
+
+    /** How a tag's words are written, from the byte in front of them. */
+    fun charset(enc: Int) = when (enc) { 1 -> Charsets.UTF_16; 2 -> Charsets.UTF_16BE; 3 -> Charsets.UTF_8; else -> Charsets.ISO_8859_1 }
+    /** The words of a text frame, from the byte at from (its first byte says how they're written). */
+    fun words(d: ByteArray, from: Int = 1): String = String(d, from, d.size - from, charset(d[0].toInt()))
 }

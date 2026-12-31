@@ -1,8 +1,6 @@
 package org.omarchy.music
 
 import java.io.File
-import java.security.MessageDigest
-import java.security.SecureRandom
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 
@@ -62,8 +60,8 @@ class SoundCloud(ctx: Ctx) : Source {
 
     /** SoundCloud's consent page (OAuth 2.1 with PKCE). */
     fun loginUrl(): String {
-        verifier = b64url(ByteArray(48).also { SecureRandom().nextBytes(it) })
-        val challenge = b64url(MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray()))
+        verifier = loginSecret(48)
+        val challenge = loginChallenge(verifier)
         state = randomHex(12)
         return "https://secure.soundcloud.com/authorize?client_id=${enc(clientId)}&redirect_uri=${enc(REDIRECT)}&response_type=code" +
             "&code_challenge=$challenge&code_challenge_method=S256&state=$state&display=popup"

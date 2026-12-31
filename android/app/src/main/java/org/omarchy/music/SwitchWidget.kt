@@ -1,6 +1,5 @@
 package org.omarchy.music
 
-import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
@@ -52,22 +51,11 @@ class SwitchWidget : AppWidgetProvider() {
     companion object {
         private const val TURN = "org.omarchy.music.switchwidget.turn"
 
-        private fun setup(ctx: Context, id: Int) = PendingIntent.getActivity(ctx, id,
-            Intent(ctx, SwitchWidgetSetup::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        private fun setup(ctx: Context, id: Int) = HomeWidgets.setup(ctx, SwitchWidgetSetup::class.java, id)
 
-        fun update(ctx: Context) {
-            val ids = HomeWidgets.ids(ctx, SwitchWidget::class.java)
-            if (ids.isEmpty()) return
-            Music.init(ctx)
-            val mgr = AppWidgetManager.getInstance(ctx)
-            for (id in ids) runCatching { mgr.updateAppWidget(id, views(ctx, id)) }
-        }
+        fun update(ctx: Context) = HomeWidgets.draw(ctx, SwitchWidget::class.java, ::views)
 
-        fun update(ctx: Context, id: Int) {
-            Music.init(ctx)
-            runCatching { AppWidgetManager.getInstance(ctx).updateAppWidget(id, views(ctx, id)) }
-        }
+        fun update(ctx: Context, id: Int) = HomeWidgets.drawOne(ctx, id, ::views)
 
         private fun views(ctx: Context, id: Int): RemoteViews {
             val v = RemoteViews(ctx.packageName, R.layout.widget_switch)
@@ -94,9 +82,7 @@ class SwitchWidget : AppWidgetProvider() {
 class SwitchWidgetSetup : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val id = intent?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID) ?: AppWidgetManager.INVALID_APPWIDGET_ID
-        setResult(RESULT_CANCELED, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))   // backed out of: no widget is added
-        if (id == AppWidgetManager.INVALID_APPWIDGET_ID) { finish(); return }
+        val id = widgetId() ?: return
         Music.init(this)
         enableEdgeToEdge()
         setContent {
@@ -127,7 +113,6 @@ class SwitchWidgetSetup : ComponentActivity() {
     private fun pick(id: Int, key: String) {
         Prefs.setText(SettingSwitchRules.widgetKey(id), key)
         SwitchWidget.update(this, id)
-        setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
-        finish()
+        added(id)
     }
 }

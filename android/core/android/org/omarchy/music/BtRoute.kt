@@ -36,8 +36,6 @@ object BtRoute {
     private var arrived: Map<String, Long> = emptyMap()   // when each connected device came (Newest Bluetooth device wins)
     private val gone = HashMap<String, Pair<Long, Long>>()   // devices that just went: (when they came, when they went)
     private const val BLIP_MS = 90_000L                        // back within this long: the same connection
-    /** A Bluetooth name that's plainly a car's (as Outputs names them). */
-
     /** Where the music's kept now, as Outputs names it (for the EQ): null while it isn't. */
     @Volatile var routed: Outputs.Out? = null
         private set
