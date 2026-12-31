@@ -170,7 +170,7 @@ fun ArtistsTab(ui: Ui) {
         if (sort !in setOf("name", "name-desc", "plays", "plays-least", "random"))
             for (t in Music.mySongs()) for (a in ownArtists(t.artist)) own.getOrPut(norm(a)) { ArrayList() }.add(t)
         sortGroups(listed, sort, d) { a -> GroupFacts(a.name, songs = own[norm(a.name)].orEmpty(), plays = a.plays) }
-    }.filter { fits(ui, it.name) }
+    }.filter { fits(ui, it.name) }.let { l -> ranked(ui, l) { it.name } }
     val picking = ui.pickingIn("artists")
     val picked = ui.albumsPicked
     fun menu(name: String, thumb: String) {
@@ -195,7 +195,7 @@ fun ArtistsTab(ui: Ui) {
     fun plays(n: Int) = "%,d play%s".format(n, if (n != 1) "s" else "")
     PlaceColumn(Modifier.fillMaxSize()) {
         item {
-            Section((listOf("${top.size} ARTISTS" + if (sort == "plays") ", YOUR MOST PLAYED FIRST" else "") + Stats.sources.joinToString(" + ").uppercase().ifEmpty { null })
+            Section((listOf("${top.size} ARTISTS" + if (mostRelevant(ui)) ", MOST RELEVANT FIRST" else if (sort == "plays") ", YOUR MOST PLAYED FIRST" else "") + Stats.sources.joinToString(" + ").uppercase().ifEmpty { null })
                 .filterNotNull().joinToString(" · "))
             // Which of an artist's songs are meant when artists are selected (for a playlist, the queue, a download…), and
             // on each artist's own page: everything, only your music, or only streaming. Changed here with artists already
@@ -704,7 +704,7 @@ private fun ArtistPage(ui: Ui, page: Ui.Page.Artist) {
             if (!(isOpen(fold) || picking)) continue
             if (picking && fold == kinds.firstOrNull { byKind[it.second].orEmpty().isNotEmpty() }?.first)
                 item { Section(if (pickedAlbums.isEmpty()) "PICK RELEASES: A TAP TICKS ONE" else "${pickedAlbums.size} PICKED") }
-            val shown = ShownGroups.of("artist-albums", these, key = "artist-albums|${page.name}|$kind") { { it.own?.second.orEmpty() } }.filter { fits(ui, it.al.title, it.al.sub) }
+            val shown = ShownGroups.of("artist-albums", these, key = "artist-albums|${page.name}|$kind") { { it.own?.second.orEmpty() } }.filter { fits(ui, it.al.title, it.al.sub) }.let { l -> ranked(ui, l, by = { it.al.sub }) { it.al.title } }
             if (!picking) item { Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Chip("Select", false) { ui.startPick("artist-albums") }; SortMenu("artist-albums", ARTIST_ALBUM_SORTS); FavMenu("artist-albums", noun = "releases")
                 // Only what the service and you have: the releases only Genius lists hidden (shown when there are some)

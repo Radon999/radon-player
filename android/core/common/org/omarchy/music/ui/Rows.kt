@@ -163,7 +163,28 @@ class Ui {
     var artistBioFor by mutableStateOf<String?>(null)   // Change bio…: this artist
     var mergeArtist by mutableStateOf<String?>(null)   // Merge into…: this artist
     var mySongFor by mutableStateOf<Track?>(null)       // This is a song of mine…: this song
-    var filter by mutableStateOf<String?>(null)        // the page's own search (null: closed)
+    private var typedHere by mutableStateOf<String?>(null)
+    /** The page's own search (null: closed). Emptied or closed, the next one starts on Most relevant again. */
+    var filter: String?
+        get() = typedHere
+        set(v) { typedHere = v; if (v.isNullOrBlank()) searchSorted = false }
+    /** (31 Dec 2026, the owner's) What the page's search found goes by the list's Sort, as Sort was tapped; else (each
+     *  search starts so) the most relevant first. */
+    var searchSorted by mutableStateOf(false)
+    /** The places searched and sorted, kept with [filters] for Back. */
+    val sortedPlaces = HashSet<String>()
+    /** The page's search, put by as you leave the place it is for. */
+    fun leaveSearch() {
+        val was = filter
+        if (was.isNullOrBlank()) filters.remove(filterPlace) else filters[filterPlace] = was
+        if (!was.isNullOrBlank() && searchSorted) sortedPlaces.add(filterPlace) else sortedPlaces.remove(filterPlace)
+    }
+    /** …and as it was left there: what was typed, and how it was sorted. */
+    fun comeToSearch(place: String) {
+        val sorted = sortedPlaces.remove(place)
+        filter = filters.remove(place)
+        searchSorted = sorted && !filter.isNullOrBlank()
+    }
     /** Each place's search, kept while you are further in: Back comes back to what you searched for there. */
     val filters = HashMap<String, String>()
     var filterPlace = ""                                // the place [filter] is for
@@ -177,7 +198,7 @@ class Ui {
 
     fun rememberPlace() {
         val f = HashMap(filters)
-        filter?.takeIf { it.isNotBlank() && filterPlace.isNotEmpty() }?.let { f[filterPlace] = it }
+        filter?.takeIf { it.isNotBlank() && filterPlace.isNotEmpty() }?.let { f[filterPlace] = it; if (searchSorted) sortedPlaces.add(filterPlace) }
         cameFrom = Place(tab, musicView, pages.toList(), openMine, openFolder, openList, f)
     }
 
@@ -552,7 +573,7 @@ fun LazyListScope.tracks(list: List<Track>, ui: Ui, kind: String = "", playlistI
     val src = if (fav != null) FavShown.only(fav, list) else list
     if (fav != null && src.isEmpty()) FavShownRules.none(FavShown.of(fav)).takeIf { it.isNotEmpty() }?.let { none ->
         item { Text(none, style = T.sub, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) } }
-    val shown = if (ui.filter.isNullOrBlank() || !searchable(ui)) src else src.filter { trackFits(ui, it) }
+    val shown = if (ui.filter.isNullOrBlank() || !searchable(ui)) src else ranked(ui, src.filter { trackFits(ui, it) }, by = { it.artist }, of = { it.album }) { it.title }
     // Keys unique on the page even when two lists of it hold the same song (an artist's songs of yours and their top songs)
     laidOutItems(shown, ui, key = { "$section:${shown[it].id}#$it" }, names = { shown[it].title },
         otherNames = listOf({ shown[it].artist }, { shown[it].album }), row = { i ->

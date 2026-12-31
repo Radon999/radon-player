@@ -163,7 +163,7 @@ internal fun LazyListScope.myPlaylists(ui: Ui, import: () -> Unit) {
         // A playlist in a folder shows in its folder only
         val inOrder = PlaylistOrder.sorted(YourPlaylists.outsideFolders(lists).let { l -> ShownGroups.of("playlists", l) { { it.tracks } } }) { pl -> pl.id }   // Your order: as you rearranged them
         val shown = SortedLists.of("playlists", inOrder, plSort) { d -> sortGroups(inOrder, plSort, d) { pl ->
-            GroupFacts(pl.name, songs = pl.tracks, created = pl.created, updated = pl.updated) } }.filter { fits(ui, it.name) }
+            GroupFacts(pl.name, songs = pl.tracks, created = pl.created, updated = pl.updated) } }.filter { fits(ui, it.name) }.let { l -> ranked(ui, l) { it.name } }
         val picking = ui.pickingIn("playlists")
         val picked = ui.albumsPicked
         fun menu(pl: Playlist) {

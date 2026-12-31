@@ -135,6 +135,7 @@ fun AlbumsTab(ui: Ui, kind: String = "albums") {
     val albums = rememberSorted(sized, sort) { d ->
         sortGroups(sized, sort, d) { (al, songs) ->
             GroupFacts(al.title, al.sub, songs) } }.filter { fits(ui, it.first.title, it.first.sub) }   // (sorted first: a letter typed only leaves rows out)
+        .let { l -> ranked(ui, l, by = { it.first.sub }) { it.first.title } }
     // The ones not counted yet (what of each is here, what you'd still only stream): their tracklists looked up in the
     // background, a few at a time, and kept
     LaunchedEffect(all, kind) {
@@ -321,7 +322,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.groups(ui: Ui, kind: 
 fun GenresTab(ui: Ui) {
     val all = rememberAway("genres", listOf(Music.songsVersion, Music.savedVersion)) { runCatching { Music.genres() }.getOrDefault(emptyList()) } ?: return
     if (all.isEmpty()) { Empty("No genres yet", "Your songs, by the genre their files give, show up here."); return }
-    val genres = sortedGroups("genres", all) { it }.filter { fits(ui, it.first) }
+    val genres = sortedGroups("genres", all) { it }.filter { fits(ui, it.first) }.let { l -> ranked(ui, l) { it.first } }
     PlaceColumn(Modifier.fillMaxSize()) {
         item { Section("${genres.size} GENRES") }
         groups(ui, "genre", genres, { it }) { _, songs -> songs.take(3).joinToString { it.artist.split(",")[0] } }
@@ -341,7 +342,7 @@ fun ArtistFoldersView(ui: Ui, viewMenu: @Composable () -> Unit) {
         return
     }
     val name = { f: String -> f.substringAfterLast('/') }
-    val folders = sortedGroups("artist-folders", all, name).filter { fits(ui, name(it.first)) }
+    val folders = sortedGroups("artist-folders", all, name).filter { fits(ui, name(it.first)) }.let { l -> ranked(ui, l) { name(it.first) } }
     PlaceColumn(Modifier.fillMaxSize()) {
         item { Section("${folders.size} ARTIST FOLDERS") }
         groups(ui, "folder", folders, name, sortTab = "artist-folders", pinnable = false, head = viewMenu) { _, songs -> "%,d songs".format(songs.size) }
@@ -364,6 +365,7 @@ fun FoldersTab(ui: Ui) {
     val all = rememberAway("folders", listOf(Music.songsVersion, Music.savedVersion)) { runCatching { Music.folderSongs() }.getOrDefault(emptyList()) } ?: return
     if (all.isEmpty()) { Empty("No folders yet", "The folders your songs are in show up here."); return }
     val folders = sortedGroups("folders", all) { f -> f.trimEnd('/').substringAfterLast('/').ifEmpty { f } }.filter { fits(ui, it.first) }
+        .let { l -> ranked(ui, l) { f -> f.first.trimEnd('/').substringAfterLast('/').ifEmpty { f.first } } }
     PlaceColumn(Modifier.fillMaxSize()) {
         item { Section("${folders.size} FOLDERS") }
         groups(ui, "folder", folders, { f -> f.trimEnd('/').substringAfterLast('/').ifEmpty { f } }) { f, _ -> fullFolderPath(f.trimEnd('/')) }
@@ -384,7 +386,7 @@ fun UnreleasedTab(ui: Ui) {
         Empty("No unreleased music yet", "Songs in a folder named Unreleased (and the folders inside it) show up here by themselves. " +
             "${TAP.cap()} Folders… to put other folders of yours here too.")
     } else {
-        val folders = sortedGroups("unreleased", all, name).filter { fits(ui, name(it.first)) }
+        val folders = sortedGroups("unreleased", all, name).filter { fits(ui, name(it.first)) }.let { l -> ranked(ui, l) { name(it.first) } }
         val songs = remember(folders) { folders.flatMap { it.second } }
         PlaceColumn(Modifier.fillMaxSize()) {
             item { ListActions(songs, onDj = { ui.djFrom(Dj.From("songs", name = "Unreleased", songs = songs)) }) }

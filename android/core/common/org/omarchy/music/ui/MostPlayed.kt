@@ -245,9 +245,9 @@ fun LazyListScope.timeItems(ui: Ui, what: String = "artists") {
     }
     val showTab = topShowTab(ui.musicView, "time_$what")
     if (what == "artists") {
-        val artists = ShownGroups.artists(showTab, t.artists) { it.first }.filter { fits(ui, it.first) && !StatHides.artist(it.first) }
+        val artists = ShownGroups.artists(showTab, t.artists) { it.first }.filter { fits(ui, it.first) && !StatHides.artist(it.first) }.let { l -> ranked(ui, l, noSort = true) { it.first } }
         item {
-            Section("${artists.size} ARTISTS · LISTENED TO LONGEST FIRST")
+            Section("${artists.size} ARTISTS · ${orderSaid(ui, "LISTENED TO LONGEST FIRST", noSort = true)}")
             LaunchedEffect(artists.size, Music.topPeriod) { Music.lookUpArtists(artists.take(400).map { it.first }) }
         }
         shownNote(showTab, "artists", artists)
@@ -262,6 +262,7 @@ fun LazyListScope.timeItems(ui: Ui, what: String = "artists") {
     }
     val list = ShownGroups.of(showTab, timeItemsOf(what, t, ui.musicView)) { { it.tracks } }.filter { fits(ui, it.title, it.artist) &&
         !(if (what == "songs") StatHides.song(it.tracks.first().copy(title = it.title, artist = it.artist)) else StatHides.album(it.title, it.artist)) }
+        .let { l -> ranked(ui, l, by = { it.artist }, noSort = true) { it.title } }
     fun hide(x: TimeItem) {
         if (what == "songs") ui.choices = x.title to listOf("Hide from stats" to {
             StatHides.hideSongs(listOf(x.tracks.first().copy(title = x.title, artist = x.artist))); Music.toast("${x.title} is hidden from the stats lists. Settings › Hidden from stats brings it back") })
@@ -270,7 +271,7 @@ fun LazyListScope.timeItems(ui: Ui, what: String = "artists") {
     // Each cover from your own copy of the song or album first (see TopArt); only else the online one.
     fun cover(x: TimeItem): Track = if (what == "songs") TopArt.song(x.tracks.first()) else TopArt.album(x.title, x.artist, x.tracks)
     item {
-        Section("${list.size} ${if (what == "songs") "SONGS" else "ALBUMS"} · LISTENED TO LONGEST FIRST")
+        Section("${list.size} ${if (what == "songs") "SONGS" else "ALBUMS"} · ${orderSaid(ui, "LISTENED TO LONGEST FIRST", noSort = true)}")
         LaunchedEffect(list.size, Music.topPeriod, what) { TopArt.lookUp { list.map { cover(it) } } }
     }
     fun open(i: Int) {
@@ -323,7 +324,7 @@ fun LazyListScope.moodPlaysItems(ui: Ui) {
         Section(when {
             rows == null -> "ADDING UP YOUR PLAYS BY MOOD…"
             rows.isEmpty() -> "NO PLAYS OF YOUR SONGS WITH A MOOD IN THIS TIME"
-            else -> "%d MOOD%s · MOST PLAYED FIRST".format(rows.size, if (rows.size != 1) "S" else "")
+            else -> "%d MOOD%s · ${orderSaid(ui, "MOST PLAYED FIRST", noSort = true)}".format(rows.size, if (rows.size != 1) "S" else "")
         })
         // A song can be in several moods: its plays count in each (so the moods' plays add up to more than the plays).
         if (!rows.isNullOrEmpty()) Text("A song in several moods counts in each of them.", style = T.sub,
@@ -332,7 +333,7 @@ fun LazyListScope.moodPlaysItems(ui: Ui) {
             "your own copy of the song, from all your play history.", style = T.sub, modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp))
     }
     val showTab = topShowTab(ui.musicView, "moods")
-    val list = ShownGroups.of(showTab, rows.orEmpty()) { { r -> r.songs.map { it.first } } }.filter { fits(ui, it.mood) }
+    val list = ShownGroups.of(showTab, rows.orEmpty()) { { r -> r.songs.map { it.first } } }.filter { fits(ui, it.mood) }.let { l -> ranked(ui, l, noSort = true) { it.mood } }
     fun plays(n: Int) = "%,d play%s".format(n, if (n != 1) "s" else "")
     fun open(r: MoodStats.Row) {
         // Each song with its plays in the period (shown on its row), most played first.
@@ -383,9 +384,9 @@ fun LazyListScope.topAlbumsItems(ui: Ui, sort: String = "plays") {
     val albums = runCatching { MostPlayed.albumsFor(ui.musicView, Music.topPeriod) }.getOrDefault(emptyList())
         .let { l -> ShownGroups.of(showTab, l) { { it.tracks } } }   // Show
         .let { l -> MostPlayed.sortedGroups("top-albums", l, sort) { { GroupFacts(it.title, it.artist, it.tracks, plays = it.plays) } } }   // the list's Sort
-        .filter { fits(ui, it.title, it.artist) && !StatHides.album(it.title, it.artist) }
+        .filter { fits(ui, it.title, it.artist) && !StatHides.album(it.title, it.artist) }.let { l -> ranked(ui, l, by = { it.artist }) { it.title } }
     item {
-        Section(if (albums.isEmpty()) "NO ALBUMS PLAYED IN THIS TIME" else "${albums.size} ALBUMS" + if (sort == "plays") " · MOST PLAYED FIRST" else "")
+        Section(if (albums.isEmpty()) "NO ALBUMS PLAYED IN THIS TIME" else "${albums.size} ALBUMS" + if (sort == "plays" || mostRelevant(ui)) " · " + orderSaid(ui, "MOST PLAYED FIRST") else "")
         LaunchedEffect(albums.size, Music.topPeriod) { TopArt.lookUp { albums.map { TopArt.album(it.title, it.artist, it.tracks) } } }
     }
     fun open(al: MostPlayed.TopAlbum) {
@@ -413,9 +414,9 @@ fun LazyListScope.topArtistsItems(ui: Ui, sort: String = "plays") {
             val own = HashMap<String, MutableList<Track>>()   // each artist's songs here
             for (t in Music.mySongs()) for (a in ownArtists(t.artist)) own.getOrPut(norm(a)) { ArrayList() }.add(t)
             ({ a: MostPlayed.TopArtist -> GroupFacts(a.name, songs = own[norm(a.name)].orEmpty(), plays = a.plays) }) } }   // the list's Sort
-        .filter { fits(ui, it.name) && !StatHides.artist(it.name) }
+        .filter { fits(ui, it.name) && !StatHides.artist(it.name) }.let { l -> ranked(ui, l) { it.name } }
     item {
-        Section(if (artists.isEmpty()) "NO ARTISTS PLAYED IN THIS TIME" else "${artists.size} ARTISTS" + if (sort == "plays") " · MOST PLAYED FIRST" else "")
+        Section(if (artists.isEmpty()) "NO ARTISTS PLAYED IN THIS TIME" else "${artists.size} ARTISTS" + if (sort == "plays" || mostRelevant(ui)) " · " + orderSaid(ui, "MOST PLAYED FIRST") else "")
         LaunchedEffect(artists.size, Music.topPeriod) { Music.lookUpArtists(artists.take(400).map { it.name }) }
     }
     fun plays(n: Int) = "%,d play%s".format(n, if (n != 1) "s" else "")
