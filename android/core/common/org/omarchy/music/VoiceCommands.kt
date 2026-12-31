@@ -117,7 +117,7 @@ object VoiceCommands {
 
     /** The reply for key, one of its lines (none twice running), names filled in. */
     private fun line(key: String, song: String = "", artist: String = "", name: String = "", n: Int = 0): String =
-        VoiceReplyRules.fill(Dj.line(key, VoiceReplyRules.LINES[key].orEmpty()), song, artist, name, n)
+        VoiceReplyRules.fill(Dj.line(key, VoiceReplyRules.LINES[key].orEmpty()), saidTitle(song), artist, name, n)
 
     /** Said in the DJ's voice; shown instead when the voice is off. */
     /** (8.4.35, the owner's) DJ tab › Command behavior is Play now: what's asked for plays at once, not after this song. */
@@ -316,6 +316,15 @@ object VoiceCommands {
                 "lot_by" -> byTitle(c.title, "play", orAsk = true, instead = c.a, by = c.a, n = c.n)
                 else -> set(null, c.a)
             }
+            "by_who" -> DjDirector.voiceAsk(line("by_who")) { heard ->
+                val who = heard?.let { VoiceCommandRules.whoSaid(it) }.orEmpty()
+                when {
+                    heard != null && MultiQueueRules.cancel(heard) -> reply("cancelled")
+                    who.isEmpty() -> reply("which_unclear")
+                    // (the whole of it said again: as a command)
+                    else -> VoiceCommandRules.parse(heard!!).let { again -> if (again.kind == "ask" && again.b.startsWith("lot")) set(null, again.a, n = again.n) else set(null, who, n = c.n) }
+                }
+            }
             "surprise" -> set(null, null, "surprise")
             else -> reply("unknown")
         }
@@ -417,6 +426,8 @@ object VoiceCommands {
     /** "Play / add <song> by <artist> (next / at the end)": found among yours only (the device and your library). */
     private fun song(c: Cmd) {
         bg({ DjDirector.findSong(DjCommandRules.AddNext(c.a, c.b)) }) { s ->
+            // (9.2.6) "<something misheard> songs by …", and no song of yours is called that: songs by them
+            if (s == null && c.b.isNotBlank() && Regex("(?:^| )(?:songs|tracks|music)$").containsMatchIn(c.a)) { set(null, "songs by " + c.b); return@bg }
             if (s == null) { reply("not_found", name = c.a + if (c.b.isNotBlank()) " by " + c.b else ""); return@bg }
             place(s, when (c.kind) { "add_end" -> "end"; "add_next" -> "next"; else -> "play" })
         }

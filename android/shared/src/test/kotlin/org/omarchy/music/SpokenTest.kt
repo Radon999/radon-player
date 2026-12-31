@@ -28,7 +28,8 @@ class SpokenTest {
 
     @Test fun symbolsAndFeaturing() {
         val s = say("Up next, “Get Lucky (feat. Pharrell Williams) - 2013 Remaster” by Daft Punk & friends.")
-        assertTrue(s, "featuring Pharrell Williams" in s)
+        assertFalse("who is featured isn't said (9.2.6)", "Pharrell" in s || "featuring" in s)
+        assertTrue(s, "Get Lucky by Daft Punk" in s)
         assertFalse(s, "feat." in s || "&" in s || "“" in s || "Remaster" in s)
         assertTrue(s, "Daft Punk and friends" in s)
         assertEquals("About twenty-three percent of it.", say("About 23% of it."))

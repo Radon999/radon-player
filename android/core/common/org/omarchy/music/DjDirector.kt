@@ -421,13 +421,14 @@ object DjDirector {
      *  both the queue's next set and Switch it up, each taking the first of another kind than the one that's on. Nothing is
      *  let go by looking: the same choice as [djSpare]. */
     fun ahead(): DjSetRules.Ahead {
-        fun coming(kind: String, detail: String, n: Int) = DjSetRules.Coming(kind, Dj.kindName(kind) ?: "", detail, n)
+        fun coming(kind: String, detail: String, songs: List<Track>) = DjSetRules.Coming(kind, Dj.kindName(kind) ?: "", detail, songs.size, songs)
         if (!dj.on || Remote.active) return DjSetRules.Ahead()
-        val queued = DjSetRules.queued(queue.drop(index + 1).map { it.dj }, current()?.dj?.takeIf { it > 0 } ?: dj.shown?.toIntOrNull() ?: 0)
-            .mapNotNull { (n, songs) -> dj.sets[n.toString()]?.let { coming(it.kind, it.detail, songs) } }
+        val rest = queue.drop(index + 1)
+        val queued = DjSetRules.queued(rest.map { it.dj }, current()?.dj?.takeIf { it > 0 } ?: dj.shown?.toIntOrNull() ?: 0)
+            .mapNotNull { (n, _) -> dj.sets[n.toString()]?.let { coming(it.kind, it.detail, rest.filter { t -> t.dj == n }) } }
         val ready = djSpares.filter { !Dj.stale(it) && (it.id in djForced || !clashes(it)) }
         val next = ready.indexOfFirst { it.kind != djKind() }.takeIf { it >= 0 } ?: if (ready.isEmpty()) -1 else 0
-        return DjSetRules.Ahead(queued, ready.map { coming(it.kind, it.detail, it.songs.size) }, next,
+        return DjSetRules.Ahead(queued, ready.map { coming(it.kind, it.detail, it.songs) }, next,
             picking = djMoreBusy || djSpareBusy)
     }
 
@@ -523,7 +524,7 @@ object DjDirector {
             return
         }
         dj = dj.copy(shown = n, said = dj.said + listOfNotNull(dj.shown, n))
-        DjHistory.began(t.dj, set)
+        DjHistory.began(t.dj, set, DjSetRules.songsOf(queue, index, t.dj))
         Dj.announced(t.dj ?: 0)
         introduced++
         // (the line used to pop up at the bottom of the screen as well: taken out, it is heard, and it is on the DJ's screen)

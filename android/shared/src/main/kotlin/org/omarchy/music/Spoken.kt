@@ -88,7 +88,7 @@ object Spoken {
 
     /** text as the DJ should say it. filler: the chance (0–1) of a little "alright" up front. */
     fun humanize(text: String, filler: Double = 0.3, rng: Random = Random.Default): String {
-        var s = " " + text.trim() + " "
+        var s = " " + withoutFeatures(text.trim()) + " "   // (9.2.6) who is featured on a song isn't said
         // Quotes and clutter out
         s = s.replace(Regex("[“”\"«»]"), "").replace(CLUTTER, "").replace(DASH_CLUTTER, "")
         // Names written in a way no voice reads right (AC/DC, CHVRCHES, R.E.M., U2), before their signs are touched

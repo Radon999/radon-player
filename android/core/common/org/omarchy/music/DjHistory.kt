@@ -23,6 +23,12 @@ object DjHistory {
     /** Open in the queue, each until it's tapped again or the app closes. */
     var shown by mutableStateOf(false)
     var comingShown by mutableStateOf(false)
+    /** (9.2.6) The sets opened to their songs, by their key. */
+    var open by mutableStateOf<Set<String>>(emptySet())
+    fun flip(key: String) { open = if (key in open) open - key else open + key }
+
+    /** A song of a set tapped: played, where it is in the queue, or after the song that's on when it isn't in it. */
+    fun play(t: Track) = QueueHistory.goBack(QueueHistoryRules.Played(t.copy(dj = 0), 0, PlaybackCore.index))
 
     /** (the app starting) What was kept, read in the background; a set that began meanwhile comes after it. */
     fun load() {
@@ -33,8 +39,8 @@ object DjHistory {
         }
     }
 
-    fun began(n: Int, set: Dj.Info) {
-        val now = DjSetRules.plus(all, DjSetRules.Played(set.kind, Dj.kindName(set.kind) ?: "", set.detail, set.line, set.fact, System.currentTimeMillis() / 1000, n))
+    fun began(n: Int, set: Dj.Info, songs: List<Track>) {
+        val now = DjSetRules.plus(all, DjSetRules.Played(set.kind, Dj.kindName(set.kind) ?: "", set.detail, set.line, set.fact, System.currentTimeMillis() / 1000, n, songs))
         if (now !== all) { all = now; save() }
     }
 

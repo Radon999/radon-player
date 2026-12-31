@@ -53,7 +53,7 @@ object SetRules {
     fun without(songs: List<Track>, line: String, out: (Track) -> Boolean): List<Track>? {
         val gone = songs.filter(out)
         if (gone.isEmpty()) return songs
-        if (gone.any { t -> t.title in line || lead(t).let { a -> a.isNotEmpty() && a in line } }) return null
+        if (gone.any { t -> t.title in line || saidTitle(t.title) in line || lead(t).let { a -> a.isNotEmpty() && a in line } }) return null
         return songs.filter { it !in gone }.takeIf { it.size >= 3 }
     }
 

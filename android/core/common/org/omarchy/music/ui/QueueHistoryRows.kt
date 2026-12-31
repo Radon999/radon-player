@@ -84,18 +84,24 @@ internal fun QueueHistoryScroll(list: LazyListState, nowAt: Int) {
 
 /** A song that played, with when: tapped, the queue goes back to it; held (a right-click), its options. */
 @Composable
-private fun PlayedSong(p: QueueHistoryRules.Played, ui: Ui) {
-    val t = p.track
+private fun PlayedSong(p: QueueHistoryRules.Played, ui: Ui) = OldSong(p.track, playedWhen(p.at), ui) { QueueHistory.goBack(p) }
+
+/** (9.2.6) A song of one of the DJ's sets, opened in DJ History or DJ Coming Up: a little further in; tapped, it plays. */
+@Composable
+internal fun DjSetSong(t: Track, ui: Ui) = OldSong(t, "", ui, Modifier.padding(start = 14.dp)) { org.omarchy.music.DjHistory.play(t) }
+
+@Composable
+private fun OldSong(t: Track, end: String, ui: Ui, modifier: Modifier = Modifier, tap: () -> Unit) {
     val place = RowPlace(listOf(t), 0)
     val checked = ui.selecting && ui.picked(t, place)
-    Row(Modifier.fillMaxWidth().height(60.dp).clip(R.card).background(if (checked) npWhite.copy(alpha = 0.14f) else Color.Transparent)
-        .pressable(onClick = { if (ui.selecting) ui.toggle(t, place) else QueueHistory.goBack(p) }, onLongClick = { ui.songMenu(t, place) }),
+    Row(modifier.fillMaxWidth().height(60.dp).clip(R.card).background(if (checked) npWhite.copy(alpha = 0.14f) else Color.Transparent)
+        .pressable(onClick = { if (ui.selecting) ui.toggle(t, place) else tap() }, onLongClick = { ui.songMenu(t, place) }),
         verticalAlignment = Alignment.CenterVertically) {
         ArtImage(remember(t.id, Music.musicVersion) { artModel(t) }, 46.dp)
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
             Text(t.title, style = T.title.copy(shadow = npLift, color = npWhite.copy(alpha = 0.86f), fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(t.artist, style = T.sub.copy(shadow = npLift, color = npSoft), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Text(playedWhen(p.at), style = T.time.copy(shadow = npLift, color = npSoft, fontSize = 11.sp), maxLines = 1, modifier = Modifier.padding(end = 6.dp))
+        if (end.isNotEmpty()) Text(end, style = T.time.copy(shadow = npLift, color = npSoft, fontSize = 11.sp), maxLines = 1, modifier = Modifier.padding(end = 6.dp))
     }
 }

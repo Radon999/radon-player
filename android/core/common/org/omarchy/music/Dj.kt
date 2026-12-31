@@ -382,7 +382,7 @@ object Dj {
         return SetRules.kindsToTry(order, said(KIND_HISTORY), { t - (dead["$key:$it"] ?: -1e12) <= 600 }, avoid)
     }
 
-    private fun q(t: Track) = "“${t.title}”"
+    private fun q(t: Track) = "“${saidTitle(t.title)}”"
     private fun by(t: Track) = names(listOf(t))
     private fun num(n: Int) = ScriptRules.num(n)
 
@@ -1168,7 +1168,7 @@ object Dj {
         // Your years
         val thisYear = java.time.LocalDate.now().year
         for ((y, top) in f.yearTop) if (y < thisYear && top.second >= 10)
-            out["year-top:$y"] = say("v-year-top", "Your number one song of $y was “${top.first.title}” by ${WholeArtists.lead(top.first.artist)}, with ${num(top.second)} plays.", "In $y, “${top.first.title}” by ${WholeArtists.lead(top.first.artist)} had more plays from you than any other song. ${num(top.second)} of them.")
+            out["year-top:$y"] = say("v-year-top", "Your number one song of $y was “${saidTitle(top.first.title)}” by ${WholeArtists.lead(top.first.artist)}, with ${num(top.second)} plays.", "In $y, “${saidTitle(top.first.title)}” by ${WholeArtists.lead(top.first.artist)} had more plays from you than any other song. ${num(top.second)} of them.")
         FactRules.busiestYear(f.yearPlays)?.let { (y, n) ->
             out["busiest-year"] = if (y == thisYear) say("v-busiest-year-now", "This is already your biggest year for music, with ${num(n)} plays so far.", "${num(n)} plays so far, and this is already your biggest year for music.")
                 else say("v-busiest-year", "Your biggest year for music was $y, with ${num(n)} plays.", "$y is still your biggest year for music. ${num(n)} plays.")
@@ -1972,8 +1972,8 @@ object Dj {
         "Got a request for the next one? Say it after the beep.",
         "Any requests? After the beep, or I'll keep picking.")
     fun openWhat(): String = say("open-what", "Sure, what would you like?", "Go ahead, what should I play?", "Okay, what are you in the mood for?")
-    fun addedNext(t: Track): String = say("add-next", "${t.title} by ${names(listOf(t))} comes on right after this one. Anything else?",
-        "Done, ${t.title} comes next. Anything else?", "Got it, ${t.title} after this one. Anything else?")
+    fun addedNext(t: Track): String = say("add-next", "${saidTitle(t.title)} by ${names(listOf(t))} comes on right after this one. Anything else?",
+        "Done, ${saidTitle(t.title)} comes next. Anything else?", "Got it, ${saidTitle(t.title)} after this one. Anything else?")
     fun addNotFound(title: String, artist: String): String = say("add-none", "Sorry, I couldn't find $title by $artist.",
         "I looked, but $title by $artist isn't anywhere I can play it.")
     fun askQueued(): String = say("ask-next", "You got it, that's coming up after this one.", "Okay, that's next.", "On it, right after this song.")
@@ -2197,7 +2197,7 @@ object Dj {
             val hits = pool.filter { mood in Moods.all(it) }
             val songs = if (lot.get() != null) askedOf(hits) else pick(hits.shuffled(), SET, used)   // none of the last sets' songs: others of the mood in their place
             if (songs.size >= minOf(3, hits.size) && songs.isNotEmpty())
-                return Built("ask", songs, "From $name, something ${Moods.adjective(mood)}: “${songs[0].title}” by ${names(songs.take(1))} first.")
+                return Built("ask", songs, "From $name, something ${Moods.adjective(mood)}: “${saidTitle(songs[0].title)}” by ${names(songs.take(1))} first.")
         }
         fun having(ws: List<String>) = pool.filter { t -> val all = norm("${t.title} ${t.artist} ${t.album} ${genreOf(t)}"); ws.all { it in all } }
         // (9.2.4) as said, else without "by", "from", "another"… in front
@@ -2207,7 +2207,7 @@ object Dj {
             .let { h -> if (lot.get() == null) h else h.filter { byArtist(it, text) || byArtist(it, named) }.ifEmpty { h } }
         val songs = askedOf(hits)
         if (songs.isEmpty()) return null
-        return Built("ask", songs, "From $name, you asked for ${text.trim()}: “${songs[0].title}” by ${names(songs.take(1))} first.")
+        return Built("ask", songs, "From $name, you asked for ${text.trim()}: “${saidTitle(songs[0].title)}” by ${names(songs.take(1))} first.")
     }
 
     /** (blocking) A set for what you asked: an artist, a genre, a decade or a vibe; null if nothing fits.
@@ -2236,7 +2236,7 @@ object Dj {
         if (read > 0) runCatching { saveTags() }
         val songs = if (lot.get() != null) askedOf(hits) else pick(hits, SET, used)
         if (songs.size < 4) return null
-        return Built("ask", songs, "You asked for ${KindRules.decadeName(decade)}: from your own music, “${songs[0].title}” by ${names(songs.take(1))} first.")
+        return Built("ask", songs, "You asked for ${KindRules.decadeName(decade)}: from your own music, “${saidTitle(songs[0].title)}” by ${names(songs.take(1))} first.")
     }
 
     private fun askAny(text: String): Built? {
@@ -2252,7 +2252,7 @@ object Dj {
         val have = Moods.songs(mood)
         val songs = ok(taste, have).ifEmpty { have }.let { if (lot.get() != null) askedOf(it) else pick(it.shuffled(), SET, used) }
         if (songs.size < 3) return null
-        return Built("ask", songs, "You asked for $asked: here's something ${Moods.adjective(mood)} from your music, starting with “${songs[0].title}” by ${names(songs.take(1))}.")
+        return Built("ask", songs, "You asked for $asked: here's something ${Moods.adjective(mood)} from your music, starting with “${saidTitle(songs[0].title)}” by ${names(songs.take(1))}.")
     }
 
     private fun askAll(text: String): Built? {
@@ -2283,7 +2283,7 @@ object Dj {
             val info = artistTop(who)
             val theirs = taste.mine.values.filter { t -> norm(who) in splitArtists(t.artist).map { norm(it) } }
             // (9.2.4) a lot of them: ten of yours by them (all you have, if fewer)
-            if (lot.get() != null && theirs.isNotEmpty()) askedOf(theirs).let { return Built("ask", it, "A lot of ${info?.name?.ifEmpty { null } ?: who}, coming up, starting with “${it[0].title}”.") }
+            if (lot.get() != null && theirs.isNotEmpty()) askedOf(theirs).let { return Built("ask", it, "A lot of ${info?.name?.ifEmpty { null } ?: who}, coming up, starting with “${saidTitle(it[0].title)}”.") }
             val songs = pick(pick(theirs, 2, used) + (info?.top ?: emptyList()), SET, used).let { if (it.size >= 3) it else SetRules.filled(it, theirs, SET) }
             if (songs.isNotEmpty()) return Built("ask", songs, "${info?.name?.ifEmpty { null } ?: who}, coming up: some you know, and some you might not.")
         }
@@ -2293,17 +2293,17 @@ object Dj {
         for (g in (listOf(words) + tags).filter { it.isNotBlank() }.distinct()) {
             val songs = genreSongs(g, taste)
             if (songs.size >= 3) remember(GENRE_HISTORY, KindRules.genreKey(g), keep = GENRES_KEPT)   // it has had its turn
-            if (songs.size >= 3) return Built("ask", songs, "You asked for $asked: here's ${g.lowercase()} from your music, starting with “${songs[0].title}” by ${names(songs.take(1))}.")
+            if (songs.size >= 3) return Built("ask", songs, "You asked for $asked: here's ${g.lowercase()} from your music, starting with “${saidTitle(songs[0].title)}” by ${names(songs.take(1))}.")
         }
         for (tag in tags) {
             val songs = tagSongs(tag, taste)
-            if (songs.size >= 3) return Built("ask", songs, "You asked for $asked, so here's some $tag, starting with “${songs[0].title}” by ${names(songs.take(1))}.")
+            if (songs.size >= 3) return Built("ask", songs, "You asked for $asked, so here's some $tag, starting with “${saidTitle(songs[0].title)}” by ${names(songs.take(1))}.")
         }
         // A playlist of it: named by its mood ("chill"), which finds a curated one more often than a sentence.
         for (q in (tags.take(1) + asked).distinct()) for (key in services()) {
             val found = runCatching { Music.sources[key]?.mixFor(q) ?: emptyList() }.getOrDefault(emptyList())   // else the other service
             val songs = pick(found, SET, used)
-            if (songs.size >= 3) return Built("ask", songs, "You asked for $asked. Here's a mix of it, starting with “${songs[0].title}” by ${names(songs.take(1))}.")
+            if (songs.size >= 3) return Built("ask", songs, "You asked for $asked. Here's a mix of it, starting with “${saidTitle(songs[0].title)}” by ${names(songs.take(1))}.")
         }
         return null
     }
@@ -2507,7 +2507,7 @@ object Dj {
             // …and the song the line names first is the one that plays first ("leads", "gets us going", "we start with")
             val songs = if (k in KEEP_ORDER || ownRule) got.first
                 else LeadRules.leadFirst(spread(flow(arc(got.first), taste), cap = k !in setOf("spotlight", "deep", "artist", "discover")), got.second,
-                    { leadOf(it) }) { it.title }
+                    { leadOf(it) }) { saidTitle(it.title) }
             lastSetEnergy = songs.lastOrNull()?.let { runCatching { Moods.energy(it) }.getOrNull() }   // (8.4) for the next set's mood
             val opener0 = if (first) hello() else timeFlavor()
             val (opener, line) = ScriptRules.opened(opener0, got.second, first)

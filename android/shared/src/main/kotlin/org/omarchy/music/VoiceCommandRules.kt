@@ -360,6 +360,7 @@ object VoiceCommandRules {
         val t = clean(said)
         if (t.isEmpty()) return Cmd("unknown")
         // (9.2.4) "add more songs by Owl City next": more of an artist, not a song called "more songs"
+        songsBy(t)?.let { return it }
         moreOrLot(t)?.let { return it }
         DjCommandRules.addNext(t)?.let { if (!Regex("\\b(?:to the end|at the end|last|later|to the back)\\b").containsMatchIn(t)) return Cmd("add_next", it.title, it.artist) }
         // (8.4.34) "give me a happy set with the DJ": the DJ named at the end ("stop the DJ" is kept whole)
@@ -386,6 +387,32 @@ object VoiceCommandRules {
         }
         return Cmd("unknown", a = t)
     }
+
+    // (what the listener writes for a number before "songs": "tin songs", "to songs", "for songs")
+    private val MISHEARD = mapOf("tin" to 10, "tan" to 10, "then" to 10, "than" to 10, "tent" to 10, "attend" to 10, "at ten" to 10, "a ten" to 10, "ten's" to 10, "10th" to 10,
+        "to" to 2, "too" to 2, "tree" to 3, "for" to 4, "fore" to 4, "sex" to 6, "ate" to 8, "nein" to 9)
+    private val SONGS = Regex("(?:$ASK_VERB )?(?:(the|my|some|them|those|these|in|their) )?(?:(?:$NUM|(${MISHEARD.keys.joinToString("|")})) ?)?(songs|songs'|song's|song|tracks|track)(?: (?:by|buy|bye|bi)(?: (.+))?)?")
+
+    /** (9.2.6, the owner's: "I said, play 10 songs by Hoax, and I happen to have a song named Songs… it played that
+     *  immediately") "Songs", with a number or not, is how many songs of an artist are wanted, never the title of one, however
+     *  the listener wrote the number or the "by". Only the number and the "songs" caught: asked by whom ("by_who"). A song that
+     *  is called Songs is "the song Songs". null: something else was said. */
+    private fun songsBy(t0: String): Cmd? {
+        val t = t0.replace(MORE_TAIL, "")
+        if (Regex("(?:$ASK_VERB )?the song songs").matches(t)) return Cmd("ask", a = "songs", b = "title")
+        val m = SONGS.matchEntire(t) ?: return null
+        val n = num(g(m, 2)) ?: MISHEARD[g(m, 3)] ?: 0
+        val one = g(m, 4) == "song" || g(m, 4) == "track"
+        val who = g(m, 5)
+        val verb = Regex("^$ASK_VERB ").containsMatchIn(t)
+        if (one && n < 2) return null                                  // "play the song by …", "a song by …": as before
+        if (who.isEmpty()) return if (verb || n >= 2) Cmd("by_who", n = if (n >= 2) n.coerceAtMost(MOST) else 0) else null
+        if (n >= 2) return lot(who, "lot", n.coerceAtMost(MOST))?.copy(title = "$n songs by $who")
+        return if (verb) Cmd("ask", a = "songs by " + name(who)) else null
+    }
+
+    /** The answer to "by who?": the artist's name in it. */
+    fun whoSaid(heard: String): String = clean(heard).replace(Regex("^(?:(?:it's|its|i said|i mean|i meant|play|songs|music|some|them) )*(?:(?:by|buy|bye|from) )?"), "").trim()
 
     private fun moreOrLot(t: String): Cmd? {
         val said = t.replace(MORE_TAIL, "")

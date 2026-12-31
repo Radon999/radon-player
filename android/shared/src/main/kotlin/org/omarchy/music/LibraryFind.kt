@@ -31,6 +31,8 @@ object LibraryFind {
         val titled = songs.indices.filter { keys[it] == want }
         // the title, by the artist said
         titled.firstOrNull { byArtist(artist, songs[it].artist) }?.let { return it }
+        // (9.2.6) "songs by …" is an artist's songs, not the one song you have that is called Songs
+        if (want == "songs" && artist.isNotBlank()) return null
         // the title, by the artist whose name sounds most like the one said ("Hopes": Hoax)
         if (titled.isNotEmpty()) {
             if (artist.isBlank()) return titled[0]
