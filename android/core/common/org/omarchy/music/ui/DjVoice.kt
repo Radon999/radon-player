@@ -17,10 +17,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import org.omarchy.music.DjVoices
 import org.omarchy.music.Music
+import org.omarchy.music.Prefs
 import org.omarchy.music.Spoken
 import org.omarchy.music.Voice
 import org.omarchy.music.VoiceVolume
-import org.omarchy.music.Prefs
 
 /** The natural voice's download, while it runs ("Getting the voice… 40%"). */
 private var naturalStatus by mutableStateOf<String?>(null)

@@ -4,7 +4,6 @@ package org.omarchy.music
  *  half the music's sample rate (a 22 kHz band on 44.1 kHz music), or no width at all, gives numbers that grow
  *  without end as the music plays, until there is no sound left. */
 object EqRules {
-    /** The frequency a filter is built at: its own, kept between 10 Hz and 45% of the sample rate. */
     /** Whether a Bluetooth device's name is a car's: a car word or make as a word of its own ("Ford SYNC", "My Car",
      *  "Audi MMI"), never inside another word ("Audio-Technica", "Nokia", "Oscar's Buds"). */
     fun carName(name: String): Boolean = CAR.containsMatchIn(name)
@@ -25,6 +24,7 @@ object EqRules {
     /** A sample rate said in kHz: "44.1", "96" (it was printed as 44.1000). */
     fun khz(rate: Int): String = if (rate % 1000 == 0) "${rate / 1000}" else "%.1f".format(java.util.Locale.ROOT, rate / 1000.0)
 
+    /** The frequency a filter is built at: its own, kept between 10 Hz and 45% of the sample rate. */
     fun safeHz(hz: Double, rate: Double): Double {
         val top = (rate * 0.45).coerceAtLeast(20.0)
         return if (hz.isNaN()) 1000.0.coerceAtMost(top) else hz.coerceIn(10.0, top)

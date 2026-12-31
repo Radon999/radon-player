@@ -1,5 +1,7 @@
 package org.omarchy.music
 
+import java.io.File
+
 /** A song's cover from its folder, for a song of yours with no picture inside its file: the picture beside it that
  *  [FolderCoverRules.pick] says is the cover (cover.jpg, folder.jpg…, or the folder's only picture). The same on the
  *  phone and the PC. On the phone the folder can only be read with All files access (Settings › Tagger asks for it). */
@@ -12,7 +14,7 @@ object FolderCover {
     }.getOrNull()
 
     /** The cover picture in dir (for album, if given), or null. */
-    fun file(dir: java.io.File, album: String = ""): java.io.File? {
+    fun file(dir: File, album: String = ""): File? {
         val files = dir.listFiles()?.filter { it.isFile } ?: return null
         val name = FolderCoverRules.pick(files.map { it.name }, album) ?: return null
         return files.firstOrNull { it.name == name }

@@ -1,14 +1,14 @@
 package org.omarchy.music
 
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlin.math.PI
-import kotlin.math.abs
-import kotlin.math.cos
-import kotlin.math.sin
 
 /** (8.4.16, the owner's: the cave's spikes were floating) Each spike grows out of the rock: rooted on the mouth's own edge. */
 class CaveSpikeRulesTest {

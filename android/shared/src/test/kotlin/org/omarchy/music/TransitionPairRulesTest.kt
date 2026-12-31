@@ -5,8 +5,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.omarchy.music.TransitionPairRules.Song
 import org.omarchy.music.TransitionPairRules.Pair as TP
+import org.omarchy.music.TransitionPairRules.Song
 
 class TransitionPairRulesTest {
     private val R = TransitionPairRules

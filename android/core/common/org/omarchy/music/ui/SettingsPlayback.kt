@@ -2,15 +2,19 @@ package org.omarchy.music.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
@@ -23,13 +27,33 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.size
 import androidx.compose.ui.draw.clip
-import org.omarchy.music.Music
-import kotlinx.coroutines.launch
+import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
+import org.omarchy.music.AutoMono
+import org.omarchy.music.AutoMonoSkip
+import org.omarchy.music.AutoMonoSkipRules
+import org.omarchy.music.BetweenSongs
+import org.omarchy.music.BitPerfectAutoRules
+import org.omarchy.music.CAN_MP3
+import org.omarchy.music.IgnoreBt
+import org.omarchy.music.LockScreen
+import org.omarchy.music.MonoRules
+import org.omarchy.music.Music
+import org.omarchy.music.Neglected
+import org.omarchy.music.PauseOn
+import org.omarchy.music.PauseOnRules
+import org.omarchy.music.PlaybackCore
+import org.omarchy.music.Prefs
+import org.omarchy.music.RestedRules
+import org.omarchy.music.SoundReset
+import org.omarchy.music.StreamQualityRules
+import org.omarchy.music.TransitionPairRules
+import org.omarchy.music.TransitionPairs
+import org.omarchy.music.WakeUp
+import org.omarchy.music.WakeUpRules
+import org.omarchy.music.platformName
 
 // Settings: playback, stream and download quality, sound, Bluetooth and the car.
 
@@ -41,9 +65,9 @@ internal fun TimeChoiceLine() {
         Box {
             var open by remember { mutableStateOf(false) }
             Pill("${names[TimeChoice.unit] ?: "Hours"} ▾", quiet = true) { open = true }
-            androidx.compose.material3.DropdownMenu(open, { open = false }, containerColor = C.light) {
+            DropdownMenu(open, { open = false }, containerColor = C.light) {
                 names.forEach { (k, l) ->
-                    androidx.compose.material3.DropdownMenuItem({ Text(l, style = T.body.copy(color = if (k == TimeChoice.unit) C.accent else C.fg)) },
+                    DropdownMenuItem({ Text(l, style = T.body.copy(color = if (k == TimeChoice.unit) C.accent else C.fg)) },
                         { open = false; TimeChoice.choose(k) })
                 }
             }
@@ -59,19 +83,19 @@ internal fun StreamQualityLine() {
     QualityPick("Stream quality on Wi-Fi", if (!Music.tidal.connected) "Tidal isn't connected: songs stream from YouTube" else "", Music.streamQuality) { Music.chooseStreamQuality(it) }
     // (9.0, the owner's) one for mobile data, picked by you: the same as Wi-Fi's until you pick another
     QualityPick("Stream quality on mobile data",
-        if (org.omarchy.music.platformName == "pc") "For a phone: this computer always uses the Wi-Fi one" else "Pick a smaller one to save mobile data; nothing is changed for you",
-        org.omarchy.music.StreamQualityRules.mobile(Music.streamQualityMobile, Music.streamQuality)) { Music.chooseStreamQualityMobile(it) }
+        if (platformName == "pc") "For a phone: this computer always uses the Wi-Fi one" else "Pick a smaller one to save mobile data; nothing is changed for you",
+        StreamQualityRules.mobile(Music.streamQualityMobile, Music.streamQuality)) { Music.chooseStreamQualityMobile(it) }
 }
 @Composable
 private fun QualityPick(title: String, sub: String, now: String, pick: (String) -> Unit) {
-    val names = org.omarchy.music.StreamQualityRules.NAMES
+    val names = StreamQualityRules.NAMES
     Line(title, sub, true) {
         Box {
             var open by remember { mutableStateOf(false) }
             Pill("${names[now] ?: "FLAC 24-bit"} ▾", quiet = true) { open = true }
-            androidx.compose.material3.DropdownMenu(open, { open = false }, containerColor = C.light) {
+            DropdownMenu(open, { open = false }, containerColor = C.light) {
                 names.forEach { (k, l) ->
-                    androidx.compose.material3.DropdownMenuItem({ Text(l, style = T.body.copy(color = if (k == now) C.accent else C.fg)) },
+                    DropdownMenuItem({ Text(l, style = T.body.copy(color = if (k == now) C.accent else C.fg)) },
                         { open = false; pick(k) })
                 }
             }
@@ -84,14 +108,14 @@ private fun QualityPick(title: String, sub: String, now: String, pick: (String) 
  *  YouTube's best (it has no FLAC). */
 @Composable
 internal fun DownloadQualityLine() {
-    val names = linkedMapOf("mp3" to (if (org.omarchy.music.CAN_MP3) "MP3 320 kbps" else "320 kbps (AAC)"), "flac16" to "FLAC 16-bit", "flac24" to "FLAC 24-bit")
+    val names = linkedMapOf("mp3" to (if (CAN_MP3) "MP3 320 kbps" else "320 kbps (AAC)"), "flac16" to "FLAC 16-bit", "flac24" to "FLAC 24-bit")
     Line("Download quality", if (!Music.tidal.connected) "Tidal isn't connected: downloads come from YouTube" else "", true) {
         Box {
             var open by remember { mutableStateOf(false) }
             Pill("${names[Music.downloadQuality] ?: "FLAC 24-bit"} ▾", quiet = true) { open = true }
-            androidx.compose.material3.DropdownMenu(open, { open = false }, containerColor = C.light) {
+            DropdownMenu(open, { open = false }, containerColor = C.light) {
                 names.forEach { (k, l) ->
-                    androidx.compose.material3.DropdownMenuItem({ Text(l, style = T.body.copy(color = if (k == Music.downloadQuality) C.accent else C.fg)) },
+                    DropdownMenuItem({ Text(l, style = T.body.copy(color = if (k == Music.downloadQuality) C.accent else C.fg)) },
                         { open = false; Music.chooseDownloadQuality(k) })
                 }
             }
@@ -104,7 +128,7 @@ internal fun DownloadQualityLine() {
 @Composable
 internal fun PlaybackLines(ui: Ui) {
     val ctx = Music.ctx
-    val P = org.omarchy.music.Prefs
+    val P = Prefs
     Music.resumed
     // (straight in Playback, above its drop-downs, since 7.0: it is about playing, not the lock screen)
     // Keep playing: no other app taking the sound pauses the music (Android's way paused it, even for an app that then
@@ -121,13 +145,13 @@ internal fun PlaybackLines(ui: Ui) {
     PauseOnLines()
     if (onPhone) SubGroup("Lock screen and notification", ui) {
     val lock = P.on(P.LOCK_SCREEN)
-    val allowed = org.omarchy.music.LockScreen.allowed(ctx)
+    val allowed = LockScreen.allowed(ctx)
     if (onPhone) Line("Lock screen player", when {
         lock && !allowed -> "Before this can work, Android needs you to allow the app full-screen notifications: tap Allow"
         else -> ""
     }, lock && allowed) {
-        if (lock && !allowed) { Pill("Allow", quiet = true) { org.omarchy.music.LockScreen.askAllowed(ctx) }; Spacer(Modifier.width(6.dp)) }
-        Switch(lock, { P.set(P.LOCK_SCREEN, it); if (it && !allowed) org.omarchy.music.LockScreen.askAllowed(ctx) }, colors = swColors())
+        if (lock && !allowed) { Pill("Allow", quiet = true) { LockScreen.askAllowed(ctx) }; Spacer(Modifier.width(6.dp)) }
+        Switch(lock, { P.set(P.LOCK_SCREEN, it); if (it && !allowed) LockScreen.askAllowed(ctx) }, colors = swColors())
     }
     val shuffleBtn = P.on(P.NOTIF_SHUFFLE, true)
     if (onPhone) Line("Shuffle button in the notification", if (shuffleBtn) ""
@@ -149,18 +173,18 @@ internal fun PlaybackLines(ui: Ui) {
     // (8.4.13, the owner's) Between songs: Normal, Gapless or Crossfade (crossfade was in the Equalizer, hard to find),
     // with crossfade's length, Smart transitions and Transition pairs beside it
     SubGroup("Between songs", ui) {
-    var way by remember { mutableStateOf(org.omarchy.music.BetweenSongs.mode(P.on(P.CROSSFADE), P.on(P.GAPLESS))) }
+    var way by remember { mutableStateOf(BetweenSongs.mode(P.on(P.CROSSFADE), P.on(P.GAPLESS))) }
     Line("Between songs", when {
-        way != org.omarchy.music.BetweenSongs.NORMAL && Music.bitPerfect -> "Not while bit-perfect is on: the music goes out untouched"
+        way != BetweenSongs.NORMAL && Music.bitPerfect -> "Not while bit-perfect is on: the music goes out untouched"
         else -> ""
-    }, way != org.omarchy.music.BetweenSongs.NORMAL) {
-        ChoicePill(org.omarchy.music.BetweenSongs.MODES, way) {
+    }, way != BetweenSongs.NORMAL) {
+        ChoicePill(BetweenSongs.MODES, way) {
             way = it
-            val (cross, gapless) = org.omarchy.music.BetweenSongs.switches(it)
+            val (cross, gapless) = BetweenSongs.switches(it)
             Music.setOpt(P.CROSSFADE, cross); Music.setOpt(P.GAPLESS, gapless)
         }
     }
-    if (org.omarchy.music.BetweenSongs.fades(way)) {
+    if (BetweenSongs.fades(way)) {
         var secs by remember { mutableStateOf(P.num(P.CROSSFADE_SECS, 6f)) }
         Row(Modifier.padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Crossfade length", style = T.sub, modifier = Modifier.width(110.dp))
@@ -172,8 +196,8 @@ internal fun PlaybackLines(ui: Ui) {
     }
     // Transition pairs: a song that is always followed by another
     run {
-        val n = org.omarchy.music.TransitionPairs.all().size
-        Line("Transition pairs", org.omarchy.music.TransitionPairRules.count(n), n > 0) { Pill(if (n > 0) "Edit…" else "Add…", quiet = n > 0) { ui.transitionPairs = true } }
+        val n = TransitionPairs.all().size
+        Line("Transition pairs", TransitionPairRules.count(n), n > 0) { Pill(if (n > 0) "Edit…" else "Add…", quiet = n > 0) { ui.transitionPairs = true } }
     }
     Line("Smart transitions", "", P.on(P.SMART_TRANSITIONS)) {
         Switch(P.on(P.SMART_TRANSITIONS), { Music.setOpt(P.SMART_TRANSITIONS, it) }, colors = swColors())
@@ -182,10 +206,10 @@ internal fun PlaybackLines(ui: Ui) {
     SubGroup("Queue and shuffle", ui) {
     Line("Multiple queues", "", Music.multiQueue) { Switch(Music.multiQueue, { Music.setMultiQueue(it) }, colors = swColors()) }
     // How Shuffle picks: three ways (until 4.0.17 a Smart shuffle switch: on is Smart, off is Random)
-    var shuffleWay by remember { mutableStateOf(org.omarchy.music.Neglected.mode()) }
+    var shuffleWay by remember { mutableStateOf(Neglected.mode()) }
     Line("Shuffle", "",
-        shuffleWay != org.omarchy.music.RestedRules.RANDOM) {
-        ChoicePill(org.omarchy.music.RestedRules.MODES, shuffleWay) { shuffleWay = it; org.omarchy.music.Neglected.setMode(it) }
+        shuffleWay != RestedRules.RANDOM) {
+        ChoicePill(RestedRules.MODES, shuffleWay) { shuffleWay = it; Neglected.setMode(it) }
     }
     Line("Move, don't duplicate", "", P.on(P.QUEUE_MOVE)) {
         Switch(P.on(P.QUEUE_MOVE), { P.set(P.QUEUE_MOVE, it) }, colors = swColors())
@@ -202,9 +226,9 @@ internal fun PlaybackLines(ui: Ui) {
             }
         }
     }
-    var streamAhead by remember { mutableStateOf(org.omarchy.music.Prefs.on(org.omarchy.music.PlaybackCore.STREAM_AHEAD, true)) }
+    var streamAhead by remember { mutableStateOf(Prefs.on(PlaybackCore.STREAM_AHEAD, true)) }
     Line("Fetch the next song ahead", "", streamAhead) {
-        Switch(streamAhead, { streamAhead = it; org.omarchy.music.Prefs.set(org.omarchy.music.PlaybackCore.STREAM_AHEAD, it) }, colors = swColors())
+        Switch(streamAhead, { streamAhead = it; Prefs.set(PlaybackCore.STREAM_AHEAD, it) }, colors = swColors())
     }
     Line("Continue where you left off", "", P.on(P.CONTINUE)) {
         Switch(P.on(P.CONTINUE), { P.set(P.CONTINUE, it) }, colors = swColors())
@@ -212,13 +236,13 @@ internal fun PlaybackLines(ui: Ui) {
     }
     SubGroup("Timers and automatic", ui) {
     // Wake-up timer: at a time you set, a playlist starts playing (while the app is running)
-    val W = org.omarchy.music.WakeUp; val PR = org.omarchy.music.Prefs
+    val W = WakeUp; val PR = Prefs
     var wakeOn by remember { mutableStateOf(PR.on(W.ON)) }
     var wakeTime by remember { mutableStateOf(PR.text(W.TIME)) }
     var wakeWhat by remember { mutableStateOf(PR.text(W.WHAT)) }
-    val wakeAt = org.omarchy.music.WakeUpRules.minutes(wakeTime)
+    val wakeAt = WakeUpRules.minutes(wakeTime)
     Line("Wake-up timer", "", wakeOn,
-        note = if (!wakeOn) "" else if (wakeAt == null) "Type a time like 7:30" else "Every day at ${org.omarchy.music.WakeUpRules.shown(wakeAt)}") {
+        note = if (!wakeOn) "" else if (wakeAt == null) "Type a time like 7:30" else "Every day at ${WakeUpRules.shown(wakeAt)}") {
         Switch(wakeOn, { wakeOn = it; PR.set(W.ON, it) }, colors = swColors())
     }
     if (wakeOn) Row(Modifier.fillMaxWidth().padding(start = 8.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -232,14 +256,14 @@ internal fun PlaybackLines(ui: Ui) {
 /** Mono by hand, as a switch (Now playing's headphones button is the same one): for turning it on or off without Auto mono. */
 @Composable
 private fun MonoLine() {
-    val P = org.omarchy.music.Prefs
-    val auto = onPhone && org.omarchy.music.AutoMono.active
+    val P = Prefs
+    val auto = onPhone && AutoMono.active
     val on = P.on(P.MONO)
     // The phone measures whether the two sides are really being mixed, and says so here (looked at each second)
-    val state by produceState(org.omarchy.music.MonoRules.State.OFF, on, auto) {
+    val state by produceState(MonoRules.State.OFF, on, auto) {
         while (true) { value = Music.eqProcessor.monoState(on || auto); kotlinx.coroutines.delay(1000) }
     }
-    val checked = if (onPhone) org.omarchy.music.MonoRules.said(state, Music.monoWhyNot()) else ""
+    val checked = if (onPhone) MonoRules.said(state, Music.monoWhyNot()) else ""
     Line("Mono", checked + (if (auto) "Auto mono has mono on now, whatever this switch says" else ""), on || auto) {
         Switch(on, { Music.setOpt(P.MONO, it) }, colors = swColors())
     }
@@ -249,8 +273,8 @@ private fun MonoLine() {
  *  mixed. The list goes across with Sync and is in backups; Auto mono itself is the phone's, so that is where it acts. */
 @Composable
 private fun AutoMonoSkipLine(ui: Ui) {
-    val n = org.omarchy.music.AutoMonoSkip.all().size
-    Line("Songs excluded from Auto mono", org.omarchy.music.AutoMonoSkipRules.count(n), n > 0) {
+    val n = AutoMonoSkip.all().size
+    Line("Songs excluded from Auto mono", AutoMonoSkipRules.count(n), n > 0) {
         Pill(if (n > 0) "Edit…" else "Add…", quiet = true) { ui.autoMonoSkip = true }
     }
 }
@@ -259,23 +283,23 @@ private fun AutoMonoSkipLine(ui: Ui) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AutoMonoLines() {
-    val P = org.omarchy.music.Prefs
+    val P = Prefs
     val auto = P.on(P.AUTO_MONO)
     val picked = P.text(P.AUTO_MONO_DEVICE)
     Line("Auto mono", when {
         !auto -> ""
         picked.isEmpty() -> "Connect your Bluetooth earbuds, then pick them below (none shows while no Bluetooth earbuds are connected)"
-        org.omarchy.music.AutoMono.skipping -> "Mono is off for this song: it is excluded from Auto mono"
-        org.omarchy.music.AutoMono.active -> "The music is playing on $picked, so mono is on"
+        AutoMono.skipping -> "Mono is off for this song: it is excluded from Auto mono"
+        AutoMono.active -> "The music is playing on $picked, so mono is on"
         else -> "Mono is off until the music plays on $picked"
     }, auto) {
         Switch(auto, { Music.setOpt(P.AUTO_MONO, it) }, colors = swColors())
     }
     if (auto) {
-        val now = remember(auto, org.omarchy.music.AutoMono.active) { org.omarchy.music.AutoMono.connected() }
-        androidx.compose.foundation.layout.FlowRow(Modifier.padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        val now = remember(auto, AutoMono.active) { AutoMono.connected() }
+        FlowRow(Modifier.padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             (now + listOf(picked)).filter { it.isNotEmpty() }.distinct().forEach { name ->
-                Chip(name, name == picked) { P.setText(P.AUTO_MONO_DEVICE, name); org.omarchy.music.AutoMono.check() }
+                Chip(name, name == picked) { P.setText(P.AUTO_MONO_DEVICE, name); AutoMono.check() }
             }
         }
     }
@@ -285,12 +309,12 @@ private fun AutoMonoLines() {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PauseOnLines() {
-    val on = org.omarchy.music.PauseOn
+    val on = PauseOn
     val picked = on.picked()
     val choices = on.choices()
-    Line("Pause on these devices", org.omarchy.music.PauseOnRules.said(choices.filter { it.first in picked }.map { (k, n) ->
-        if (k == org.omarchy.music.PauseOnRules.SPEAKER) n.replaceFirstChar { it.lowercase() } else n }), picked.isNotEmpty()) {}
-    androidx.compose.foundation.layout.FlowRow(Modifier.padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp),
+    Line("Pause on these devices", PauseOnRules.said(choices.filter { it.first in picked }.map { (k, n) ->
+        if (k == PauseOnRules.SPEAKER) n.replaceFirstChar { it.lowercase() } else n }), picked.isNotEmpty()) {}
+    FlowRow(Modifier.padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)) {
         choices.forEach { (key, name) -> Chip(name, key in picked) { on.pick(key, key !in picked) } }
     }
@@ -301,7 +325,7 @@ private fun PauseOnLines() {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun IgnoreBtLines(ui: Ui) {
-    val ign = org.omarchy.music.IgnoreBt
+    val ign = IgnoreBt
     val on = ign.on
     val picked = ign.ignored()
     val names = (ign.seen() + picked).distinct()
@@ -319,7 +343,7 @@ private fun IgnoreBtLines(ui: Ui) {
         .filter { it.isNotEmpty() }.joinToString("\n\n")) {
         Switch(on, { ign.setOn(it) }, colors = swColors())
     }
-    androidx.compose.foundation.layout.FlowRow(Modifier.padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp),
+    FlowRow(Modifier.padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)) {
         names.forEach { name ->
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -358,17 +382,17 @@ private fun CarMarkLine() {
     val out = Music.outputNow
     if (!out.key.startsWith("bt:")) return
     val name = out.key.removePrefix("bt:")
-    var car by remember(name, out.kind) { mutableStateOf(org.omarchy.music.IgnoreBt.isCar(name)) }
+    var car by remember(name, out.kind) { mutableStateOf(IgnoreBt.isCar(name)) }
     Line("Is “$name” a car?", if (car) "Yes: it uses the car's EQ" else "No: treated as headphones or a speaker", car,
         infoKey = "Is this a car?") {
-        Switch(car, { car = it; org.omarchy.music.IgnoreBt.markCar(name, it) }, colors = swColors())
+        Switch(car, { car = it; IgnoreBt.markCar(name, it) }, colors = swColors())
     }
 }
 
 /** Car always wins (the phone): a failsafe beside Newest Bluetooth device wins. */
 @Composable
 private fun CarFirstLine() {
-    val ign = org.omarchy.music.IgnoreBt
+    val ign = IgnoreBt
     val on = ign.carFirst
     val cars = ign.carNames()
     Line("Car always wins", when {
@@ -383,7 +407,7 @@ private fun CarFirstLine() {
 /** Newest Bluetooth device wins: beside Ignore Bluetooth devices, which it works with (an ignored one never wins). */
 @Composable
 private fun NewestBtLine() {
-    val ign = org.omarchy.music.IgnoreBt
+    val ign = IgnoreBt
     val on = ign.newestOn
     Line("Newest Bluetooth device wins", when {
         !on -> ""
@@ -399,7 +423,7 @@ private fun NewestBtLine() {
  *  since 8.4.13 (the owner couldn't find crossfade here); a line says so. */
 @Composable
 fun TransitionSwitches() {
-    val P = org.omarchy.music.Prefs
+    val P = Prefs
     @Composable
     fun row(name: String, about: String, key: String) {
         Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -427,9 +451,9 @@ fun TransitionSwitches() {
 @Composable
 internal fun SoundQuality(ui: Ui) {
     Line("Reset sound to defaults", "", false) {
-        Pill("Reset…", quiet = true) { ui.confirm = org.omarchy.music.SoundReset.ASK to { org.omarchy.music.SoundReset.now() } }
+        Pill("Reset…", quiet = true) { ui.confirm = SoundReset.ASK to { SoundReset.now() } }
     }
-    val P = org.omarchy.music.Prefs
+    val P = Prefs
     SubGroup("Bit-perfect and your DAC", ui) {
     Line("Bit-perfect", Music.dacNote, Music.bitPerfect) {
         Switch(Music.bitPerfect, { Music.chooseBitPerfect(it) }, colors = swColors())
@@ -437,7 +461,7 @@ internal fun SoundQuality(ui: Ui) {
     Line("Bit-perfect by itself", "", P.on(P.BP_AUTO)) {
         Switch(P.on(P.BP_AUTO), { v ->
             P.set(P.BP_AUTO, v)
-            if (v) org.omarchy.music.BitPerfectAutoRules.onSwitchedOn(Music.bitPerfect, Music.outputNow.kind)?.let { Music.chooseBitPerfect(it) }
+            if (v) BitPerfectAutoRules.onSwitchedOn(Music.bitPerfect, Music.outputNow.kind)?.let { Music.chooseBitPerfect(it) }
         }, colors = swColors())
     }
     DacEqRow()

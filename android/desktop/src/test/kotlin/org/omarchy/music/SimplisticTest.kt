@@ -1,7 +1,7 @@
 package org.omarchy.music
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ImageComposeScene
@@ -9,6 +9,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.graphics.toComposeImageBitmap
+import java.awt.GradientPaint
+import java.awt.image.BufferedImage
+import java.io.File
+import javax.imageio.ImageIO
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -24,6 +28,9 @@ import org.omarchy.music.ui.SimplisticBackdrop
 import org.omarchy.music.ui.SongClips
 import org.omarchy.music.ui.Ui
 import org.omarchy.music.ui.WS
+import org.omarchy.music.ui.WrapPresetSlide
+import org.omarchy.music.ui.WrapPresetSlide2
+import org.omarchy.music.ui.WrapStylePreview
 import org.omarchy.music.ui.lyricsCard
 import org.omarchy.music.ui.pickLook
 
@@ -79,17 +86,17 @@ class SimplisticTest {
     @Test fun yourLookOnACardIsInTheCoversColour() {
         Harness.ctx
         val was = Music.look; val own = Prefs.on(LookFx.OWN, true); val pick = Prefs.text(LookFx.PICK); val vib = Prefs.num(VibrancyRules.PREF, 0f)
-        val out = java.io.File(System.getProperty("user.dir"), "build").apply { mkdirs() }
-        val art = java.awt.image.BufferedImage(500, 500, java.awt.image.BufferedImage.TYPE_INT_RGB).also { b -> val g = b.createGraphics()
-            g.paint = java.awt.GradientPaint(0f, 0f, java.awt.Color(0x3A, 0x2A, 0x70), 500f, 500f, java.awt.Color(0x4A, 0x34, 0x88)); g.fillRect(0, 0, 500, 500)
+        val out = File(System.getProperty("user.dir"), "build").apply { mkdirs() }
+        val art = BufferedImage(500, 500, BufferedImage.TYPE_INT_RGB).also { b -> val g = b.createGraphics()
+            g.paint = GradientPaint(0f, 0f, java.awt.Color(0x3A, 0x2A, 0x70), 500f, 500f, java.awt.Color(0x4A, 0x34, 0x88)); g.fillRect(0, 0, 500, 500)
             g.color = java.awt.Color(0x70, 0x28, 0x20); g.fillOval(180, 180, 140, 140); g.dispose() }
-        val dir = kotlin.io.path.createTempDirectory("yourlook").toFile(); val jpg = java.io.File(dir, "c.jpg"); javax.imageio.ImageIO.write(art, "jpg", jpg)
-        val flac = java.io.File(dir, "song.flac")
+        val dir = kotlin.io.path.createTempDirectory("yourlook").toFile(); val jpg = File(dir, "c.jpg"); ImageIO.write(art, "jpg", jpg)
+        val flac = File(dir, "song.flac")
         val made = runCatching { ProcessBuilder("ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "sine=d=1", "-i", jpg.path, "-map", "0:a", "-map", "1:v", "-c:v", "copy",
             "-disposition:v", "attached_pic", flac.path).inheritIO().start().waitFor() == 0 }.getOrDefault(false)
         val song = Track("test-yourlook", "ytm", "A made-up song", "Nobody").let { if (made) it.copy(file = flac.path) else it }
         val words = listOf("Made-up words go here", "one line under another")
-        fun draw(name: String) = lyricsCard(words, song, null, false).toAwtImage().also { javax.imageio.ImageIO.write(it, "png", java.io.File(out, "card-yourlook-$name.png")) }
+        fun draw(name: String) = lyricsCard(words, song, null, false).toAwtImage().also { ImageIO.write(it, "png", File(out, "card-yourlook-$name.png")) }
         fun blue(c: Int) = (c and 255) - (c shr 8 and 255)   // how much more blue than green: a purple's, near nothing for white, grey and black
         Harness.ui { try {
             Simplistic.set(false); Prefs.setNum(VibrancyRules.PREF, 0f); Prefs.set(LookFx.OWN, false); Prefs.setText(LookFx.PICK, "vignette;frame;notes;facets")
@@ -101,7 +108,7 @@ class SimplisticTest {
             Prefs.setText(LookFx.PICK, "vignette;frame@look;notes@look;facets@look"); Music.applyLook()
             assertEquals("Default has no colour of its own; the others follow the look", setOf("frame", "notes", "facets"), LookFx.tints(C.fx, LookFx.lookColour()).keys)
             val purple = draw("follows-100")
-            javax.imageio.ImageIO.write(SongClips.card(song, LyricsCards.LOOK, 10.0, 25.0, 0.4f).first.toAwtImage(), "png", java.io.File(out, "card-yourlook-clip.png"))
+            ImageIO.write(SongClips.card(song, LyricsCards.LOOK, 10.0, 25.0, 0.4f).first.toAwtImage(), "png", File(out, "card-yourlook-clip.png"))
             // the neon frame's bright line is at the card's very edge
             assertTrue("Default: near white", blue(plain.getRGB(1, 960)) < 60)
             assertTrue("following the look: the cover's colour (${Integer.toHexString(purple.getRGB(1, 960))})", blue(purple.getRGB(1, 960)) > blue(plain.getRGB(1, 960)) + 25)
@@ -115,20 +122,20 @@ class SimplisticTest {
     @Test fun wrappedInYourLookHasYourEffects() {
         Harness.ctx
         val was = Music.look; val own = Prefs.on(LookFx.OWN, true); val pick = Prefs.text(LookFx.PICK); val wrapped = Music.wrappedStyle
-        val out = java.io.File(System.getProperty("user.dir"), "build").apply { mkdirs() }
-        fun shot(name: String?, content: @androidx.compose.runtime.Composable () -> Unit): java.awt.image.BufferedImage {
+        val out = File(System.getProperty("user.dir"), "build").apply { mkdirs() }
+        fun shot(name: String?, content: @androidx.compose.runtime.Composable () -> Unit): BufferedImage {
             val s = ImageComposeScene(480, 600, androidx.compose.ui.unit.Density(2f), content = content)
-            return try { s.render(0); s.render(500_000_000).toComposeImageBitmap().toAwtImage().also { if (name != null) javax.imageio.ImageIO.write(it, "png", java.io.File(out, "card-yourlook-wrapped-$name.png")) } } finally { s.close() }
+            return try { s.render(0); s.render(500_000_000).toComposeImageBitmap().toAwtImage().also { if (name != null) ImageIO.write(it, "png", File(out, "card-yourlook-wrapped-$name.png")) } } finally { s.close() }
         }
-        fun differ(a: java.awt.image.BufferedImage, b: java.awt.image.BufferedImage): Int = (0 until a.width step 2).sumOf { x -> (0 until a.height step 2).count { y -> a.getRGB(x, y) != b.getRGB(x, y) } }
+        fun differ(a: BufferedImage, b: BufferedImage): Int = (0 until a.width step 2).sumOf { x -> (0 until a.height step 2).count { y -> a.getRGB(x, y) != b.getRGB(x, y) } }
         val all = 240 * 300
         Harness.ui { try {
             Simplistic.set(false); Prefs.set(LookFx.OWN, false); Prefs.setText(LookFx.PICK, "")
             Music.chooseLook(Looks.SIMPLISTIC); Music.coverRgb = 0xA02020; Music.applyLook(); Music.chooseWrappedStyle("look")
             val m = Modifier.fillMaxSize()
-            fun menu(style: String, name: String? = null) = shot(name) { org.omarchy.music.ui.WrapPresetSlide(style, Music.look, m, live = true) }
-            fun menu2(name: String? = null) = shot(name) { org.omarchy.music.ui.WrapPresetSlide2("look", Music.look, m, artist = true, live = true) }
-            fun slide(name: String? = null) = shot(name) { org.omarchy.music.ui.WrapStylePreview(0, m) }
+            fun menu(style: String, name: String? = null) = shot(name) { WrapPresetSlide(style, Music.look, m, live = true) }
+            fun menu2(name: String? = null) = shot(name) { WrapPresetSlide2("look", Music.look, m, artist = true, live = true) }
+            fun slide(name: String? = null) = shot(name) { WrapStylePreview(0, m) }
             val bare = menu("look"); val bare2 = menu2(); val bareSlide = slide(); val bareStyle = menu(SimplisticRules.STYLE)
             Prefs.setText(LookFx.PICK, "facets@look;notes;frame@look"); Music.applyLook()
             assertTrue("the menu's first picture", differ(bare, menu("look", "menu")) > all / 4)
@@ -137,7 +144,7 @@ class SimplisticTest {
             assertTrue("the Simplistic style stays without", differ(bareStyle, menu(SimplisticRules.STYLE)) == 0)
             // a preset's sample slides: the preset's effects, whatever is on now
             Prefs.setText(LookFx.PICK, ""); Music.applyLook()
-            assertTrue("a preset's own effects", differ(bare, shot("preset") { org.omarchy.music.ui.WrapPresetSlide("look", Looks.SIMPLISTIC, m, fx = setOf("facets", "notes")) }) > all / 4)
+            assertTrue("a preset's own effects", differ(bare, shot("preset") { WrapPresetSlide("look", Looks.SIMPLISTIC, m, fx = setOf("facets", "notes")) }) > all / 4)
             // another look with effects of your own picked: they were left out of its picture too
             Music.chooseLook("apple-dark"); val dark = menu("look")
             Prefs.setText(LookFx.PICK, "facets;notes"); Music.applyLook()
@@ -182,7 +189,7 @@ class SimplisticTest {
     /** Vibrancy makes the look's background stronger too, never brighter: white writing still reads on it. */
     @Test fun vibrancyIsOnTheLooksBackground() {
         Harness.ctx
-        val cover = java.awt.image.BufferedImage(8, 8, java.awt.image.BufferedImage.TYPE_INT_RGB).also { b -> for (x in 0..7) for (y in 0..7) b.setRGB(x, y, 0x5070A0) }
+        val cover = BufferedImage(8, 8, BufferedImage.TYPE_INT_RGB).also { b -> for (x in 0..7) for (y in 0..7) b.setRGB(x, y, 0x5070A0) }
         val plain = Simplistic.backdropOf(cover.toComposeImageBitmap()); val a = plain.toAwtImage().getRGB(20, 20); val b = Simplistic.vivid(plain, 1f).toAwtImage().getRGB(20, 20)
         assertTrue("more colour: ${Integer.toHexString(a)} ${Integer.toHexString(b)}", (b and 255) - (b shr 16 and 255) > (a and 255) - (a shr 16 and 255))
         assertTrue(SimplisticRules.luminance(b) <= SimplisticRules.luminance(a) + 0.002)
@@ -205,20 +212,20 @@ class SimplisticTest {
 
     @Test fun theCardsAreDrawn() {
         Harness.ctx
-        val out = java.io.File(System.getProperty("user.dir"), "build").apply { mkdirs() }
+        val out = File(System.getProperty("user.dir"), "build").apply { mkdirs() }
         // a cover of two colours and a circle, in a song's own file when ffmpeg is here to make one
-        val art = java.awt.image.BufferedImage(500, 500, java.awt.image.BufferedImage.TYPE_INT_RGB).also { b -> val g = b.createGraphics()
-            g.paint = java.awt.GradientPaint(0f, 0f, java.awt.Color(0x2B, 0x7A, 0xC8), 500f, 500f, java.awt.Color(0xE8, 0x60, 0x3A)); g.fillRect(0, 0, 500, 500)
+        val art = BufferedImage(500, 500, BufferedImage.TYPE_INT_RGB).also { b -> val g = b.createGraphics()
+            g.paint = GradientPaint(0f, 0f, java.awt.Color(0x2B, 0x7A, 0xC8), 500f, 500f, java.awt.Color(0xE8, 0x60, 0x3A)); g.fillRect(0, 0, 500, 500)
             g.color = java.awt.Color(0xFF, 0xE0, 0x90); g.fillOval(150, 150, 200, 200); g.dispose() }
-        val dir = kotlin.io.path.createTempDirectory("simplistic").toFile(); val jpg = java.io.File(dir, "c.jpg"); javax.imageio.ImageIO.write(art, "jpg", jpg)
-        val flac = java.io.File(dir, "song.flac")
+        val dir = kotlin.io.path.createTempDirectory("simplistic").toFile(); val jpg = File(dir, "c.jpg"); ImageIO.write(art, "jpg", jpg)
+        val flac = File(dir, "song.flac")
         val made = runCatching { ProcessBuilder("ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "sine=d=1", "-i", jpg.path, "-map", "0:a", "-map", "1:v", "-c:v", "copy",
             "-disposition:v", "attached_pic", flac.path).inheritIO().start().waitFor() == 0 }.getOrDefault(false)
         val song = Track("test-simplistic", "ytm", "A made-up song", "Nobody").let { if (made) it.copy(file = flac.path) else it }
         Harness.ui {
             val card = lyricsCard(listOf("Made-up words go here", "one line under another", "and nothing moves behind them"), song, LyricsCards.simple, false).toAwtImage()
             val clip = SongClips.card(song, LyricsCards.SIMPLE, 10.0, 25.0, 0.4f).first.toAwtImage()
-            javax.imageio.ImageIO.write(card, "png", java.io.File(out, "card-simplistic-lyrics.png")); javax.imageio.ImageIO.write(clip, "png", java.io.File(out, "card-simplistic-clip.png"))
+            ImageIO.write(card, "png", File(out, "card-simplistic-lyrics.png")); ImageIO.write(clip, "png", File(out, "card-simplistic-clip.png"))
             // the frosted panel is lighter than what is round it; the background is never so bright that white is lost on it
             fun lum(x: Int, y: Int) = SimplisticRules.luminance(card.getRGB(x, y))
             assertTrue(lum(70, 900) > lum(20, 900))
@@ -231,7 +238,7 @@ class SimplisticTest {
     /** In the PC's see-through window the background takes the place of a page under it, and lets the desktop through. */
     @Test fun aSeeThroughWindowShowsWhatIsBehindItAndNotThePageUnder() {
         Harness.ctx
-        val cover = java.awt.image.BufferedImage(8, 8, java.awt.image.BufferedImage.TYPE_INT_RGB).also { b -> for (x in 0..7) for (y in 0..7) b.setRGB(x, y, 0x3060C0) }
+        val cover = BufferedImage(8, 8, BufferedImage.TYPE_INT_RGB).also { b -> for (x in 0..7) for (y in 0..7) b.setRGB(x, y, 0x3060C0) }
         assertEquals(SimplisticRules.SIDE, Simplistic.backdropOf(cover.toComposeImageBitmap()).width)
         fun shot(solid: Float) = Harness.ui {
             val scene = ImageComposeScene(200, 150) {

@@ -1,26 +1,21 @@
 package org.omarchy.music.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.DropdownMenu
-import kotlinx.coroutines.launch
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,10 +24,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import org.omarchy.music.Dj
+import org.omarchy.music.DjCommandRules
+import org.omarchy.music.DjDirector
+import org.omarchy.music.MoodGuideRules
 import org.omarchy.music.Music
+import org.omarchy.music.Prefs
 import org.omarchy.music.Track
+import org.omarchy.music.Voice
+import org.omarchy.music.VoiceCommandRules
+import org.omarchy.music.WakeRules
+import org.omarchy.music.WakeWord
+import org.omarchy.music.Wrapped
 
 // The DJ's screen, and what its switches' ⓘ say.
 
@@ -57,7 +66,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.djView(ui: Ui, ask: 
             Text((if (knows) "▾  " else "▸  ") + "What the DJ knows", style = T.sub.copy(color = C.accent),
                 modifier = Modifier.clickable { knows = !knows }.padding(vertical = 2.dp))
             if (knows) Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                org.omarchy.music.Wrapped.DJ_KNOWS.forEach { (head, what) ->
+                Wrapped.DJ_KNOWS.forEach { (head, what) ->
                     Text(head, style = T.title, modifier = Modifier.padding(top = 6.dp))
                     Text(what, style = T.sub)
                 }
@@ -76,39 +85,39 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.djView(ui: Ui, ask: 
                     }
                 }
             }
-            if (org.omarchy.music.Voice.canSpeak) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (Voice.canSpeak) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Chip(if (Music.djVoice) "Voice on: the DJ talks between sets" else "Voice off: the DJ's lines show only", Music.djVoice) {
                     Music.chooseDjVoice(!Music.djVoice) }
                 if (Music.djTalking) Chip("Skip the talk", false) { Music.djHush(); Music.togglePause() }
             }
             // (8.4, the owner's) after a question, a beep and a few seconds to answer out loud, the app staying where it is
-            if (org.omarchy.music.Voice.canSpeak && Music.djVoice) {
-                var answer by remember { mutableStateOf(org.omarchy.music.DjDirector.djAnswer) }
+            if (Voice.canSpeak && Music.djVoice) {
+                var answer by remember { mutableStateOf(DjDirector.djAnswer) }
                 // (the phone: the microphone kept ready while the DJ plays, started now, while the app is on screen)
                 LaunchedEffect(d.on, answer) {
-                    org.omarchy.music.DjDirector.djMicSync()
-                    if (answer) runCatching { org.omarchy.music.Voice.prepareListening() }   // Linux: the listening model, fetched ahead
+                    DjDirector.djMicSync()
+                    if (answer) runCatching { Voice.prepareListening() }   // Linux: the listening model, fetched ahead
                 }
                 var sayAbout by remember { mutableStateOf(false) }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Chip(if (answer) "Answer by voice: on (a beep after a question, then just talk)" else "Answer by voice: off", answer) {
-                        answer = !answer; org.omarchy.music.DjDirector.chooseDjAnswer(answer) }
+                        answer = !answer; DjDirector.chooseDjAnswer(answer) }
                     // (8.4.32, the owner's) everything you can say after the beep
                     InfoDot(false, "What you can say to the DJ") { sayAbout = true }
                 }
-                if (sayAbout) InfoDialog("What you can say to the DJ", org.omarchy.music.DjCommandRules.HELP, "") { sayAbout = false }
+                if (sayAbout) InfoDialog("What you can say to the DJ", DjCommandRules.HELP, "") { sayAbout = false }
                 // (8.4.32, the owner's) how often it asks what you'd like next
                 if (answer) {
-                    var every by remember { mutableStateOf(org.omarchy.music.Prefs.text(org.omarchy.music.DjCommandRules.EVERY_KEY).toIntOrNull()?.coerceIn(1, 3) ?: 1) }
+                    var every by remember { mutableStateOf(Prefs.text(DjCommandRules.EVERY_KEY).toIntOrNull()?.coerceIn(1, 3) ?: 1) }
                     var open by remember { mutableStateOf(false) }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Asks what you'd like next: ", style = T.sub)
                         Box {
-                            Chip(org.omarchy.music.DjCommandRules.everyName(every) + "  ▾", false) { open = true }
-                            androidx.compose.material3.DropdownMenu(open, { open = false }, containerColor = C.light) {
-                                for (n in org.omarchy.music.DjCommandRules.EVERY) androidx.compose.material3.DropdownMenuItem(
-                                    text = { Text((if (n == every) "✓ " else "") + org.omarchy.music.DjCommandRules.everyName(n), style = T.body) },
-                                    onClick = { every = n; open = false; org.omarchy.music.Prefs.setText(org.omarchy.music.DjCommandRules.EVERY_KEY, n.toString()) })
+                            Chip(DjCommandRules.everyName(every) + "  ▾", false) { open = true }
+                            DropdownMenu(open, { open = false }, containerColor = C.light) {
+                                for (n in DjCommandRules.EVERY) DropdownMenuItem(
+                                    text = { Text((if (n == every) "✓ " else "") + DjCommandRules.everyName(n), style = T.body) },
+                                    onClick = { every = n; open = false; Prefs.setText(DjCommandRules.EVERY_KEY, n.toString()) })
                             }
                         }
                     }
@@ -116,16 +125,16 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.djView(ui: Ui, ask: 
             }
             // (8.4.35, the owner's) Command behavior: what you ask for by voice, next in the queue or played now
             Row(verticalAlignment = Alignment.CenterVertically) {
-                var how by remember { mutableStateOf(org.omarchy.music.Prefs.text(org.omarchy.music.DjCommandRules.BEHAVIOR_KEY).ifBlank { "next" }) }
+                var how by remember { mutableStateOf(Prefs.text(DjCommandRules.BEHAVIOR_KEY).ifBlank { "next" }) }
                 var open by remember { mutableStateOf(false) }
                 var about by remember { mutableStateOf(false) }
                 Text("Command behaviors: ", style = T.sub)
                 Box {
-                    Chip(org.omarchy.music.DjCommandRules.behaviorName(how) + "  ▾", false) { open = true }
-                    androidx.compose.material3.DropdownMenu(open, { open = false }, containerColor = C.light) {
-                        for (b in org.omarchy.music.DjCommandRules.BEHAVIORS) androidx.compose.material3.DropdownMenuItem(
-                            text = { Text((if (b == how) "✓ " else "") + org.omarchy.music.DjCommandRules.behaviorName(b), style = T.body) },
-                            onClick = { how = b; open = false; org.omarchy.music.Prefs.setText(org.omarchy.music.DjCommandRules.BEHAVIOR_KEY, b) })
+                    Chip(DjCommandRules.behaviorName(how) + "  ▾", false) { open = true }
+                    DropdownMenu(open, { open = false }, containerColor = C.light) {
+                        for (b in DjCommandRules.BEHAVIORS) DropdownMenuItem(
+                            text = { Text((if (b == how) "✓ " else "") + DjCommandRules.behaviorName(b), style = T.body) },
+                            onClick = { how = b; open = false; Prefs.setText(DjCommandRules.BEHAVIOR_KEY, b) })
                     }
                 }
                 InfoDot(false, "Command behaviors") { about = true }
@@ -137,28 +146,28 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.djView(ui: Ui, ask: 
                 var allAbout by remember { mutableStateOf(false) }
                 Text("All commands", style = T.sub)
                 InfoDot(false, "All commands") { allAbout = true }
-                if (allAbout) InfoDialog("All commands: every way to say them", org.omarchy.music.VoiceCommandRules.ALL_HELP, "") { allAbout = false }
+                if (allAbout) InfoDialog("All commands: every way to say them", VoiceCommandRules.ALL_HELP, "") { allAbout = false }
             }
             // (8.4.33, the owner's) Hands-free: "Hey DJ" / "Hey Radon" anywhere in the app, with its ⓘ (every command)
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                var free by remember { mutableStateOf(org.omarchy.music.WakeWord.on) }
+                var free by remember { mutableStateOf(WakeWord.on) }
                 var about by remember { mutableStateOf(false) }
-                val askMic = rememberPermission { ok -> if (ok) { free = true; org.omarchy.music.WakeWord.choose(true) } }
+                val askMic = rememberPermission { ok -> if (ok) { free = true; WakeWord.choose(true) } }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Chip(if (free) "✓ Hands-free: say “Hey DJ, listen”" else "Hands-free: off", free) {
                         if (!free && !hasPermission(Perm.MIC)) askMic.launch(Perm.MIC)
-                        else { free = !free; org.omarchy.music.WakeWord.choose(free) }
+                        else { free = !free; WakeWord.choose(free) }
                     }
                     InfoDot(false, "Hands-free: everything you can say") { about = true }
                 }
-                if (free && org.omarchy.music.WakeWord.status.isNotEmpty()) Text(org.omarchy.music.WakeWord.status, style = T.sub)
+                if (free && WakeWord.status.isNotEmpty()) Text(WakeWord.status, style = T.sub)
                 // (9.0, the owner's: "deactivate wake word listening… to save battery") Hands-free by the buttons only
                 if (free) {
-                    var only by remember { mutableStateOf(org.omarchy.music.WakeWord.buttonsOnly) }
+                    var only by remember { mutableStateOf(WakeWord.buttonsOnly) }
                     var aboutOnly by remember { mutableStateOf(false) }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Chip(if (only) "Wake word listening: off (buttons only, saves battery)" else "✓ Wake word listening: on", !only) {
-                            only = !only; org.omarchy.music.WakeWord.chooseButtonsOnly(only) }
+                            only = !only; WakeWord.chooseButtonsOnly(only) }
                         InfoDot(false, "Wake word listening") { aboutOnly = true }
                     }
                     if (aboutOnly) InfoDialog("Wake word listening", WAKE_LISTENING_INFO, "") { aboutOnly = false }
@@ -166,39 +175,39 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.djView(ui: Ui, ask: 
                 // (8.4.34, the owner's: "Is it possible to make it to where it doesn't make things a call?") the phone only:
                 // Android lends an app a Bluetooth microphone only over the call link, so this chooses between them
                 if (onPhone) {
-                    var headset by remember { mutableStateOf(org.omarchy.music.Prefs.on(org.omarchy.music.WakeRules.HEADSET_MIC, true)) }
+                    var headset by remember { mutableStateOf(Prefs.on(WakeRules.HEADSET_MIC, true)) }
                     var aboutMic by remember { mutableStateOf(false) }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Chip(if (headset) "✓ Hear me through the headphones' or car's mic" else "Hear me through the phone's mic", headset) {
-                            headset = !headset; org.omarchy.music.Prefs.set(org.omarchy.music.WakeRules.HEADSET_MIC, headset) }
+                            headset = !headset; Prefs.set(WakeRules.HEADSET_MIC, headset) }
                         InfoDot(false, "Which microphone") { aboutMic = true }
                     }
                     if (aboutMic) InfoDialog("Which microphone", HEADSET_MIC_INFO, "") { aboutMic = false }
                 }
-                if (about) InfoDialog("Hands-free: everything you can say", org.omarchy.music.VoiceCommandRules.HELP, "") { about = false }
+                if (about) InfoDialog("Hands-free: everything you can say", VoiceCommandRules.HELP, "") { about = false }
             }
             // (8.4.5, the owner's) Mood sets: a tick to leave them out of the DJ (moods are in beta), with its ⓘ
             Row(verticalAlignment = Alignment.CenterVertically) {
-                var moodSets by remember { mutableStateOf(org.omarchy.music.Dj.moodSetsOn) }
+                var moodSets by remember { mutableStateOf(Dj.moodSetsOn) }
                 var about by remember { mutableStateOf(false) }
                 Chip(if (moodSets) "✓ Mood sets: on" else "Mood sets: off", moodSets) {
-                    moodSets = !moodSets; org.omarchy.music.Prefs.set(org.omarchy.music.Dj.MOOD_SETS_KEY, moodSets) }
+                    moodSets = !moodSets; Prefs.set(Dj.MOOD_SETS_KEY, moodSets) }
                 InfoDot(false, "Mood sets") { about = true }
                 if (about) InfoDialog("Mood sets", MOOD_SETS_INFO, "") { about = false }
             }
             // (8.4.42, the owner's) What songs are about: a switch to have the DJ stop telling you, with its ⓘ
             Row(verticalAlignment = Alignment.CenterVertically) {
-                var songAbout by remember { mutableStateOf(org.omarchy.music.Dj.songAboutOn) }
+                var songAbout by remember { mutableStateOf(Dj.songAboutOn) }
                 var about by remember { mutableStateOf(false) }
                 Chip(if (songAbout) "✓ What songs are about: on" else "What songs are about: off", songAbout) {
-                    songAbout = !songAbout; org.omarchy.music.Prefs.set(org.omarchy.music.Dj.SONG_ABOUT_KEY, songAbout) }
+                    songAbout = !songAbout; Prefs.set(Dj.SONG_ABOUT_KEY, songAbout) }
                 InfoDot(false, "What songs are about") { about = true }
                 if (about) InfoDialog("What songs are about", SONG_ABOUT_INFO, "") { about = false }
             }
             // The DJ's voice (ui/DjVoice.kt)
             DjVoiceLines(ui)
             // (8.4, the owner's) everything the DJ looks at, and what puts a song in each set
-            InfoRow("What the DJ looks at", org.omarchy.music.MoodGuideRules.dj())
+            InfoRow("What the DJ looks at", MoodGuideRules.dj())
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (d.on) {
                     Pill("↻  Switch it up") { Music.djSwitch() }

@@ -1,10 +1,10 @@
 package org.omarchy.music
 
+import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
-import kotlin.random.Random
 
 /** Counting plays by mood, for the DJ's mood facts and the Mood mix. */
 class MoodTallyTest {

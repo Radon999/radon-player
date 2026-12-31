@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,14 +22,18 @@ import org.omarchy.music.HabitRules
 import org.omarchy.music.Music
 import org.omarchy.music.SignalRules
 import org.omarchy.music.Signals
+import org.omarchy.music.StatHides
+import org.omarchy.music.StreamLibraryRules
 import org.omarchy.music.TasteService
+import org.omarchy.music.Track
+import org.omarchy.music.splitArtists
 
 private var tasteShow by mutableStateOf("phases")
 
 /** Stats › Taste: what autoplay, radios and the DJ learn from: your phases (new loves, rising, long-time favourites,
  *  faded), who you skip, the songs you always hear to the end, how the new songs they brought went, and everything
  *  you said (More like this, Less like this, Not for autoplay), each to undo with a tap. */
-fun androidx.compose.foundation.lazy.LazyListScope.tasteView(ui: Ui) {
+fun LazyListScope.tasteView(ui: Ui) {
     Music.musicVersion
     item {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 2.dp),
@@ -52,7 +57,7 @@ fun androidx.compose.foundation.lazy.LazyListScope.tasteView(ui: Ui) {
     }
 }
 
-private fun androidx.compose.foundation.lazy.LazyListScope.phases(ui: Ui) {
+private fun LazyListScope.phases(ui: Ui) {
     val taste = TasteService.current
     if (taste == null) {
         Music.bg({ TasteService.get() }) { _, _ -> Music.musicVersion++ }
@@ -69,7 +74,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.phases(ui: Ui) {
         Triple(HabitRules.FADED, "FADED", "Played a lot once, nothing in the last six months"))) {
         val who = habits.phase.filterValues { it == phase }.keys
             .map { k -> k to (habits.plays[k] ?: (0 to k)) }
-            .filter { (_, p) -> !org.omarchy.music.StatHides.artist(p.second) && fits(ui, p.second) }
+            .filter { (_, p) -> !StatHides.artist(p.second) && fits(ui, p.second) }
             .sortedByDescending { it.second.first }.take(30)
         if (who.isEmpty()) continue
         item { Section(title) }
@@ -83,13 +88,13 @@ private fun androidx.compose.foundation.lazy.LazyListScope.phases(ui: Ui) {
 
 /** The skips as the Skips page counts them (the counts since they began again, your imported ones too, less what you hid
  *  from your stats), one row a song of yours. They had been read straight from the file: old skips counted again. */
-private fun skipCounts(): List<Triple<org.omarchy.music.Track, Int, Int>> = Music.skipsVersion.let { _ -> runCatching { Music.songStats.rows(0) }.getOrDefault(emptyList()) }
-    .map { (t, k, f) -> Triple(Music.mineOf(t), k, f) }.filter { !org.omarchy.music.StatHides.song(it.first) }
-    .let { l -> org.omarchy.music.StreamLibraryRules.bySong(l) { it.first } }.map { g -> Triple(g.first().first, g.sumOf { it.second }, g.sumOf { it.third }) }
+private fun skipCounts(): List<Triple<Track, Int, Int>> = Music.skipsVersion.let { _ -> runCatching { Music.songStats.rows(0) }.getOrDefault(emptyList()) }
+    .map { (t, k, f) -> Triple(Music.mineOf(t), k, f) }.filter { !StatHides.song(it.first) }
+    .let { l -> StreamLibraryRules.bySong(l) { it.first } }.map { g -> Triple(g.first().first, g.sumOf { it.second }, g.sumOf { it.third }) }
 
-private fun androidx.compose.foundation.lazy.LazyListScope.skipsByArtist(ui: Ui) {
+private fun LazyListScope.skipsByArtist(ui: Ui) {
     // (by the lead artist, as the stats count them: "A & B" is A's)
-    val rows = skipCounts().groupBy { org.omarchy.music.splitArtists(it.first.artist).firstOrNull()?.ifEmpty { null } ?: it.first.artist }
+    val rows = skipCounts().groupBy { splitArtists(it.first.artist).firstOrNull()?.ifEmpty { null } ?: it.first.artist }
         .map { (a, es) -> Triple(a, es.sumOf { it.second }, es.sumOf { it.third }) }
         .filter { it.second + it.third >= 10 }.sortedByDescending { it.second.toDouble() / (it.second + it.third) }.take(60)
     val early = Signals.all().values.filter { it.early.isNotEmpty() && it.title.isNotEmpty() }.sortedByDescending { it.early.size }.take(30)
@@ -105,9 +110,9 @@ private fun androidx.compose.foundation.lazy.LazyListScope.skipsByArtist(ui: Ui)
     }
 }
 
-private fun androidx.compose.foundation.lazy.LazyListScope.finished(ui: Ui) {
+private fun LazyListScope.finished(ui: Ui) {
     val rows = skipCounts().filter { it.third >= 3 }
-        .sortedWith(compareByDescending<Triple<org.omarchy.music.Track, Int, Int>> { it.third * 1.0 / (it.third + it.second) }.thenByDescending { it.third }).take(80)
+        .sortedWith(compareByDescending<Triple<Track, Int, Int>> { it.third * 1.0 / (it.third + it.second) }.thenByDescending { it.third }).take(80)
     if (rows.isEmpty()) { item { Empty("Nothing yet", "Songs you hear to the end three times or more show here.") }; return }
     item { Section("ALWAYS HEARD TO THE END") }
     for ((t, skips, full) in rows.filter { trackFits(ui, it.first) }) item {
@@ -115,7 +120,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.finished(ui: Ui) {
     }
 }
 
-private fun androidx.compose.foundation.lazy.LazyListScope.discoveries(ui: Ui) {
+private fun LazyListScope.discoveries(ui: Ui) {
     val es = Signals.all().values.filter { it.introAt > 0 }.sortedByDescending { it.introAt }
     if (es.isEmpty()) { item { Empty("No discoveries yet", "Songs new to you that the DJ or autoplay plays show here, with how they went.") }; return }
     val kept = es.count { it.introOut == "kept" }; val heard = es.count { it.introOut == "heard" }; val skipped = es.count { it.introOut == "skipped" }
@@ -131,7 +136,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.discoveries(ui: Ui) {
     }
 }
 
-private fun androidx.compose.foundation.lazy.LazyListScope.said(ui: Ui) {
+private fun LazyListScope.said(ui: Ui) {
     val es = Signals.all().entries.filter { (_, e) -> e.up > 0 || e.down > 0 || e.noAuto > 0 }.sortedByDescending { maxOf(it.value.up, it.value.down, it.value.noAuto) }
     if (es.isEmpty()) { item { Empty("Nothing said yet", "A song's or an artist's Options: More like this, Less like this, Not for autoplay.") }; return }
     item { Text("Tap one to undo it.", style = T.sub, modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) }
@@ -141,7 +146,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.said(ui: Ui) {
             when (SignalRules.thumb(e)) { 1 -> "More like this"; -1 -> "Less like this"; else -> null },
             "Not for autoplay".takeIf { e.noAuto > 0 }).joinToString(" · ")
         Line(if (artist) e.artist else "“${e.title}”", (if (artist) "Artist" else e.artist) + " · " + what) {
-            val t = org.omarchy.music.Track("", title = e.title, artist = e.artist, album = e.album, duration = e.length)
+            val t = Track("", title = e.title, artist = e.artist, album = e.album, duration = e.length)
             if (artist) { if (e.noAuto > 0) Signals.artistNoAuto(e.artist, false); if (SignalRules.thumb(e) != 0) Signals.artistThumb(e.artist, null) }
             else { if (e.noAuto > 0) Signals.noAuto(t, false); if (SignalRules.thumb(e) != 0) Signals.thumb(t, null) }
         }

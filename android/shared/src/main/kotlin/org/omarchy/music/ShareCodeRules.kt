@@ -1,5 +1,7 @@
 package org.omarchy.music
 
+import java.util.Base64
+
 /** Share codes: anything from Personalization's menus as one line of text to send to someone (or to your other device)
  *  and paste in Settings › Personalization › Share. A code holds:
  *  - things made (a look, a layout, a visualizer, a colour blend, a Wrapped style, a lyrics card, a preset), each as
@@ -29,13 +31,13 @@ object ShareCodeRules {
             p.picks.forEach { append("P|").append(it.first).append('|').append(it.second).append('\n') }
             p.effects?.let { append("F|").append(it.replace("\n", " ")).append('\n') }
         }
-        return CODE + java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(text.toByteArray(Charsets.UTF_8))
+        return CODE + Base64.getUrlEncoder().withoutPadding().encodeToString(text.toByteArray(Charsets.UTF_8))
     }
 
     /** null: that isn't a share code. */
     fun decode(code: String): Parts? {
         val body = code.trim().substringAfter(CODE, "").trim().takeIf { it.isNotEmpty() } ?: return null
-        val text = runCatching { String(java.util.Base64.getUrlDecoder().decode(body.filter { !it.isWhitespace() }), Charsets.UTF_8) }.getOrNull() ?: return null
+        val text = runCatching { String(Base64.getUrlDecoder().decode(body.filter { !it.isWhitespace() }), Charsets.UTF_8) }.getOrNull() ?: return null
         val made = ArrayList<Made>(); val picks = ArrayList<Pair<String, String>>(); var fx: String? = null
         for (l in text.lines()) {
             val f = l.split("|", limit = 3)

@@ -1,11 +1,11 @@
 package org.omarchy.music
 
+import java.io.ByteArrayOutputStream
+import java.io.File
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.ByteArrayOutputStream
-import java.io.File
 
 /** Cut, for the other kinds of song file: M4A, AAC, Ogg (Opus), AIFF and DSF, each made here by hand, cut and read back. */
 class SongCutMoreTest {

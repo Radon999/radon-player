@@ -18,9 +18,6 @@ data class LyricsReading(val mood: String = "", val second: String = "", val con
 
     /** Read by an older word reader: worth reading again. */
     val outdated: Boolean get() = by == "words" && !instrumental && version < LyricsMood.VERSION
-    /** (8.4.3) Read by the AI before it had the owner's definitions of the moods (and before Groovy): read again, by the
-     *  AI, when it's on. */
-    val aiOutdated: Boolean get() = by == "ai" && !instrumental && version < LyricsMood.AI_VERSION
 
     /** Which of two readings of the same song to keep: the AI's, then the current reader's, then an old one's. */
     val rank: Int get() = when { by == "ai" -> 3; instrumental || version >= LyricsMood.VERSION -> 2; else -> 1 }
@@ -719,7 +716,6 @@ object LyricsOld {
         }
     }
 }
-
 
 /** (8.4.13) A song's words' reading after its file is looked at again: the file's, unless the app has one of its own
  *  that is better, or the file shows none. A reading the app has is never dropped because the file doesn't show it

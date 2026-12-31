@@ -3,9 +3,9 @@ package org.omarchy.music
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import java.io.File
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
-import java.io.File
 
 /** Hide from stats ([StatHideRules]): the entries you hid from the stats lists, each with the name it was hidden
  *  under, kept in stat-hides.json on this device. */

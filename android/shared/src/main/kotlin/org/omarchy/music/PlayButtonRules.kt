@@ -2,16 +2,16 @@ package org.omarchy.music
 
 /** The small rules behind the play buttons, casting and a song's radio. */
 object PlayButtonRules {
-    /** (8.4.34, the owner's: "pausing and skipping would cause the hey DJ wake word… that feature [switching the set]
-     *  is pointless now, as they can just use the hands-free after pausing and skipping to skip the set") Pause then Next
-     *  (headphones, the car, the lock screen, the media keys) is "Hey DJ": a beep, and the DJ listens (through the
-     *  headphones' microphone when they have one), in the DJ or any other queue. Not as the desktop's remote, nor while
-     *  the DJ talks, and only with a song there. Playing, Next skips one song as always. */
     /** (9.0.1, the owner's: "if hands-free is off, it should never try to listen to me at all") The buttons make the DJ
      *  listen only with Hands-free on: pause then Next (the app's and the headphones'), and Next then Previous. With it
      *  off they are plain buttons. (9.0 had them listen with Hands-free off too.) */
     fun buttonsWake(handsFree: Boolean): Boolean = handsFree
 
+    /** (8.4.34, the owner's: "pausing and skipping would cause the hey DJ wake word… that feature [switching the set]
+     *  is pointless now, as they can just use the hands-free after pausing and skipping to skip the set") Pause then Next
+     *  (headphones, the car, the lock screen, the media keys) is "Hey DJ": a beep, and the DJ listens (through the
+     *  headphones' microphone when they have one), in the DJ or any other queue. Not as the desktop's remote, nor while
+     *  the DJ talks, and only with a song there. Playing, Next skips one song as always. */
     fun nextWakes(remote: Boolean, paused: Boolean, djTalking: Boolean, hasSong: Boolean): Boolean =
         !remote && paused && !djTalking && hasSong
 

@@ -1,11 +1,11 @@
 package org.omarchy.music
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Test
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
 
 /** Lyrics and MOOD_LYRICS written into MP3s and WAVs by hand, and read back (with MOOD) from every kind of file. */
 class TagWriteTest {

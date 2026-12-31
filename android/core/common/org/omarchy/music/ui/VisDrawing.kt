@@ -31,6 +31,7 @@ import kotlin.math.sin
 
 // The first visualizer styles' drawing (in parts: one long function is never compiled by the phone or the PC, so it's slow).
 
+/** Draws a style. backdrop: behind Now playing (no solid backgrounds or faint unlit parts, everything to the bottom edge). */
 fun DrawScope.drawVis(style: String, s: VisState, pal: VisPalette, fg: Color, backdrop: Boolean) {
     MyVis.style(style)?.let { drawMyVis(it, s, pal, fg, backdrop); return }
     if (drawVis2(style, s, pal, fg, backdrop)) return   // one of the thirty added in 4.0.14

@@ -43,9 +43,17 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.omarchy.music.Album
+import org.omarchy.music.MoodExamples
+import org.omarchy.music.MoodLists
+import org.omarchy.music.Moods
 import org.omarchy.music.Music
 import org.omarchy.music.Pin
+import org.omarchy.music.SearchHistory
+import org.omarchy.music.SearchRank
+import org.omarchy.music.SmartLists
 import org.omarchy.music.Track
+import org.omarchy.music.searchHit
+import org.omarchy.music.searchWords
 
 // 1.4: list, grid and compact grid layouts, searching the page you're on, and Pinned.
 
@@ -104,13 +112,13 @@ fun tilePx(compact: Boolean): Int = when (LocalTileLayout.current) { "huge" -> 1
 
 // (what's typed taken apart once, not again for each of a list's thousands of rows)
 @Volatile private var typed: Pair<String, List<String>> = "" to emptyList()
-private fun wordsOf(q: String): List<String> = typed.takeIf { it.first == q }?.second ?: org.omarchy.music.searchWords(q).also { typed = q to it }
+private fun wordsOf(q: String): List<String> = typed.takeIf { it.first == q }?.second ?: searchWords(q).also { typed = q to it }
 
 /** What's typed in the page's search fits one of these. */
 fun fits(ui: Ui, vararg text: String): Boolean {
     val q = ui.filter?.trim().orEmpty()
     if (q.isEmpty()) return true
-    return org.omarchy.music.searchHit(wordsOf(q), text.joinToString(" "))   // symbols don't matter
+    return searchHit(wordsOf(q), text.joinToString(" "))   // symbols don't matter
 }
 
 fun trackFits(ui: Ui, t: Track) = fits(ui, t.title, t.artist, t.album)
@@ -121,7 +129,7 @@ fun trackFits(ui: Ui, t: Track) = fits(ui, t.title, t.artist, t.album)
 fun <T> ranked(ui: Ui, list: List<T>, by: (T) -> String = { "" }, of: (T) -> String = { "" }, name: (T) -> String): List<T> {
     val q = ui.filter?.trim().orEmpty()
     if (q.isEmpty() || list.size < 2) return list
-    return org.omarchy.music.SearchRank.sorted(list, org.omarchy.music.searchWords(q), name, by, of)
+    return SearchRank.sorted(list, searchWords(q), name, by, of)
 }
 
 /** A list laid out as the page's layout: rows, or rows of covers. (names and otherNames fed the jump-to-a-letter strip,
@@ -209,7 +217,7 @@ fun TrackTile(t: Track, place: RowPlace, ui: Ui, extra: String, modifier: Modifi
                     colors = CheckboxDefaults.colors(checkedColor = C.accent, checkmarkColor = C.darker, uncheckedColor = Color.White))
             },
             // (8.4.11, the owner's) a song that's a mood example: the mood face, beside its plays
-            mark = if (org.omarchy.music.MoodExamples.marked(own)) ({ MoodMark(own, if (compact) 11.dp else 13.dp) }) else null) {
+            mark = if (MoodExamples.marked(own)) ({ MoodMark(own, if (compact) 11.dp else 13.dp) }) else null) {
                 when {
                     !ui.selecting && (HeldKeys.ctrl || HeldKeys.shift) -> ui.startSelecting(place.group, place, t)
                     ui.selecting && HeldKeys.shift -> { ui.pick(t, place); ui.selectBetween() }
@@ -234,7 +242,7 @@ fun FilterField(ui: Ui, title: String) {
         val q = ui.filter?.trim().orEmpty()
         if (q.length < 2) return@LaunchedEffect
         kotlinx.coroutines.delay(1500)
-        org.omarchy.music.SearchHistory.add(place, q)
+        SearchHistory.add(place, q)
     }
     Column {
         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp).clip(R.pill)
@@ -244,13 +252,13 @@ fun FilterField(ui: Ui, title: String) {
                 if (ui.filter.isNullOrEmpty()) Text("Search $title", style = T.body.copy(color = C.muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 BasicTextField(ui.filter.orEmpty(), { ui.filter = it }, singleLine = true, textStyle = T.body, cursorBrush = SolidColor(C.accent),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { org.omarchy.music.SearchHistory.add(place, ui.filter.orEmpty()); focus.clearFocus() }),
+                    keyboardActions = KeyboardActions(onSearch = { SearchHistory.add(place, ui.filter.orEmpty()); focus.clearFocus() }),
                     modifier = Modifier.fillMaxWidth().focusRequester(ask).typing())
             }
-            MicButton { said -> ui.filter = said; org.omarchy.music.SearchHistory.add(place, said); focus.clearFocus() }
+            MicButton { said -> ui.filter = said; SearchHistory.add(place, said); focus.clearFocus() }
             Box(Modifier.clip(R.pill).clickable { ui.filter = null; focus.clearFocus() }.padding(12.dp)) { Icon(Ico.CLOSE, C.muted, 16.dp) }
         }
-        if (ui.filter.isNullOrBlank()) RecentSearches(place) { q -> ui.filter = q; org.omarchy.music.SearchHistory.add(place, q); focus.clearFocus() }
+        if (ui.filter.isNullOrBlank()) RecentSearches(place) { q -> ui.filter = q; SearchHistory.add(place, q); focus.clearFocus() }
     }
 }
 
@@ -299,7 +307,7 @@ fun openPin(ui: Ui, p: Pin) {
             else { ui.pages.clear(); ui.tab = "music"; ui.musicView = "playlists"; ui.openFolder = null; ui.openMine = p.id }
         "smart" -> if (Music.lists.get(p.id)?.smart == null) Music.toast("“${p.title}” was deleted")
             else { ui.pages.clear(); ui.tab = "music"; ui.musicView = "smartlists"; ui.openFolder = null; ui.openMine = p.id }
-        "mood" -> if (p.id !in org.omarchy.music.Moods.ALL) Music.toast("“${p.title}” isn't a mood list any more")
+        "mood" -> if (p.id !in Moods.ALL) Music.toast("“${p.title}” isn't a mood list any more")
             else { ui.pages.clear(); ui.tab = "music"; ui.musicView = "moodlists"; ui.openFolder = null; ui.openMine = p.id }
         "listfolder" -> if (Music.playlistFolders.get(p.id) == null) Music.toast("“${p.title}” was deleted")
             else { ui.pages.clear(); ui.tab = "music"; ui.musicView = "playlists"; ui.openMine = null; ui.openFolder = p.id }
@@ -323,12 +331,12 @@ fun openServicePlaylist(ui: Ui, id: String, title: String, thumb: String, source
 
 /** A pin's picture: the artist's, the album's cover, the first song's. */
 @Composable
-internal fun pinArt(p: Pin): Any? = remember(p.key, Music.musicVersion, Music.artistsVersion, org.omarchy.music.SmartLists.version, org.omarchy.music.MoodLists.version) {
+internal fun pinArt(p: Pin): Any? = remember(p.key, Music.musicVersion, Music.artistsVersion, SmartLists.version, MoodLists.version) {
     when (p.kind) {
         "artist" -> artistArt(p.id, p.thumb)
         "mine" -> Music.lists.get(p.id)?.tracks?.firstOrNull { it.thumb.isNotEmpty() || it.isFile }?.let { artModel(it) }
-        "smart" -> Music.lists.get(p.id)?.let { org.omarchy.music.SmartLists.songs(it) }?.firstOrNull { it.thumb.isNotEmpty() || it.isFile }?.let { artModel(it) }
-        "mood" -> org.omarchy.music.MoodLists.songs(p.id).firstOrNull { it.thumb.isNotEmpty() || it.isFile }?.let { artModel(it) }
+        "smart" -> Music.lists.get(p.id)?.let { SmartLists.songs(it) }?.firstOrNull { it.thumb.isNotEmpty() || it.isFile }?.let { artModel(it) }
+        "mood" -> MoodLists.songs(p.id).firstOrNull { it.thumb.isNotEmpty() || it.isFile }?.let { artModel(it) }
         "album" -> if (p.source == "local") runCatching { Music.albums() }.getOrNull()?.firstOrNull { it.first.id == p.id }?.second?.firstOrNull()?.let { artModel(it) }
             else p.thumb.ifEmpty { null }
         "genre" -> runCatching { Music.genres() }.getOrNull()?.firstOrNull { it.first == p.id }?.second?.firstOrNull()?.let { artModel(it) }

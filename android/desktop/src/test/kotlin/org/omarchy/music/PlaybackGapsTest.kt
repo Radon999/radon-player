@@ -1,5 +1,6 @@
 package org.omarchy.music
 
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.int
@@ -28,9 +29,9 @@ class PlaybackGapsTest {
     }
 
     private fun files(tag: String, n: Int = 3): List<Track> {
-        val dir = java.io.File(Harness.ctx.filesDir, "songs-$tag").apply { mkdirs() }
+        val dir = File(Harness.ctx.filesDir, "songs-$tag").apply { mkdirs() }
         return (1..n).map { i ->
-            val f = java.io.File(dir, "$tag-$i.flac").apply { writeBytes(ByteArray(0)) }
+            val f = File(dir, "$tag-$i.flac").apply { writeBytes(ByteArray(0)) }
             Track("file-$tag-$i", "file", "Gap $tag $i", "Group $tag", file = f.path)
         }
     }
@@ -171,7 +172,7 @@ class PlaybackGapsTest {
             Thread.sleep(400)   // (what was being written in the background is written)
             ui { Music.repeat = "all"; Music.shuffled = true; Music.saveStateNow() }
             // As it's written
-            val file = java.io.File(Harness.ctx.filesDir, "state.json")
+            val file = File(Harness.ctx.filesDir, "state.json")
             val st = kotlinx.serialization.json.Json.parseToJsonElement(file.readText()).jsonObject
             assertEquals(b.map { it.id }, st["queue"]!!.jsonArray.map { it.jsonObject["id"]!!.jsonPrimitive.content })
             assertEquals(1, st["index"]!!.jsonPrimitive.int)

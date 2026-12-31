@@ -1,5 +1,7 @@
 package org.omarchy.music
 
+import java.io.File
+
 /** The model auto-sync (LyricsAutoSync) listens with: NVIDIA's Parakeet TDT 110M, English speech recognition (CC BY 4.0),
  *  in sherpa-onnx's package of it (int8), run by sherpa-onnx as the DJ's voice is. Fetched once, when auto-sync is first
  *  started, into the app's own folder; it hears the words of a song and when each is sung. The same on the phone and
@@ -20,18 +22,18 @@ object LyricHearing {
     const val MAX_SECS = 15 * 60
 
     /** The app's own folder for it (inside it, [DIR] once unpacked). */
-    fun home(ctx: Ctx): java.io.File = java.io.File(appCtx(ctx).filesDir, "lyric-hearing")
-    fun modelDir(ctx: Ctx): java.io.File = java.io.File(home(ctx), DIR)
-    fun ready(ctx: Ctx): Boolean = listOf(ENCODER, DECODER, JOINER, TOKENS).all { java.io.File(modelDir(ctx), it).isFile }
+    fun home(ctx: Ctx): File = File(appCtx(ctx).filesDir, "lyric-hearing")
+    fun modelDir(ctx: Ctx): File = File(home(ctx), DIR)
+    fun ready(ctx: Ctx): Boolean = listOf(ENCODER, DECODER, JOINER, TOKENS).all { File(modelDir(ctx), it).isFile }
 
     /** (blocking) The archive fetched to [to], saying how far it's got; [stop] ends it (nothing kept). */
-    fun fetch(to: java.io.File, stop: () -> Boolean, progress: (String) -> Unit, url: String = URL, what: String = "the listening model") {
+    fun fetch(to: File, stop: () -> Boolean, progress: (String) -> Unit, url: String = URL, what: String = "the listening model") {
         val c = java.net.URI(url).toURL().openConnection() as java.net.HttpURLConnection
         c.instanceFollowRedirects = true; c.connectTimeout = 20_000; c.readTimeout = 60_000
         c.setRequestProperty("User-Agent", "RadonPlayer")
         if (c.responseCode !in 200..299) error("the download failed (${c.responseCode})")
         val total = c.contentLengthLong
-        val part = java.io.File(to.path + ".part")
+        val part = File(to.path + ".part")
         c.inputStream.use { ins -> part.outputStream().use { out ->
             val buf = ByteArray(1 shl 16); var got = 0L; var shown = -1L
             while (true) {

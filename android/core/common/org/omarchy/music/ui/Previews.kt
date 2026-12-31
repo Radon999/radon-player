@@ -1,8 +1,6 @@
 package org.omarchy.music.ui
 
-import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -14,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,13 +31,16 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.unit.coerceAtLeast
+import org.omarchy.music.Music
+import org.omarchy.music.Spectrum
 
 /** Little pictures of what a look, a theme or a layout looks like: shown in Personalization's menus beside each one,
  *  and big at the top of the menu for the one the pointer is over (or the one in use). Drawn, so they always match the
@@ -63,7 +65,7 @@ fun LookPreview(key: String, wide: Boolean = !onPhone, fx: Set<String>? = null, 
     val w = pw ?: if (wide) 360.dp else 200.dp; val h = ph ?: if (wide) 220.dp else 340.dp
     val effects = (fx ?: c.fx).filter { LookFx.keyOf(it) != "stars" }.toSet()
     Box(Modifier.size(w, h).clip(shape).border(1.dp, C.line, shape)) {
-        SeenBack(seen, now = here || key == org.omarchy.music.Music.look)
+        SeenBack(seen, now = here || key == Music.look)
         if (fx?.let { LookFx.has(it, "stars") } ?: c.stars) Canvas(Modifier.fillMaxSize()) {
             val r = java.util.Random(3)
             repeat(40) { drawCircle(Color.White.copy(alpha = 0.3f + r.nextFloat() * 0.6f), (0.5f + r.nextFloat()) * density,
@@ -178,7 +180,7 @@ fun LayoutPreview(lay: UiLayout, height: Dp = if (onPhone) 190.dp else 230.dp, l
             Canvas(Modifier.size(w, height)) { drawNowPlaying(lay) }
         } else {
             // In the look's own background too: its fade, stars and effects behind both screens
-            val seen = seenLook(org.omarchy.music.Music.look, here = true)
+            val seen = seenLook(Music.look, here = true)
             listOf(true, false).forEach { main ->
                 Box(Modifier.size(w, height).clip(RoundedCornerShape(6.dp))) {
                     SeenBack(seen, now = true)
@@ -390,7 +392,6 @@ private fun DrawScope.drawNowPlaying(lay: UiLayout, fill: Boolean = true) {
     if (!lay.toolsTop) tools((y + u * 7.5f).coerceAtMost(H - u * 2))
 }
 
-
 // ───────────────────────────── Moving samples ─────────────────────────────
 
 /** Made-up music at t seconds: a steady beat (120 a minute), the bass loudest. */
@@ -409,7 +410,7 @@ internal fun sampleLevels(t: Float, target: FloatArray) {
 @Composable
 internal fun rememberSampleVis(): VisState {
     val s = remember { VisState() }
-    val target = remember { FloatArray(org.omarchy.music.Spectrum.BANDS) }
+    val target = remember { FloatArray(Spectrum.BANDS) }
     androidx.compose.runtime.LaunchedEffect(Unit) {
         var last = 0L; var t = 0f
         while (true) androidx.compose.runtime.withFrameNanos { now ->
@@ -469,7 +470,7 @@ internal fun DrawScope.withSize(w: Float, h: Float, block: DrawScope.() -> Unit)
 fun NowVisPreview(style: String) {
     val wide = !onPhone
     val shape = RoundedCornerShape(12.dp)
-    val seen = seenLook(org.omarchy.music.Music.look, here = true)
+    val seen = seenLook(Music.look, here = true)
     Box(Modifier.size(if (wide) 360.dp else 220.dp, if (wide) 220.dp else 280.dp).clip(shape).border(1.dp, C.line, shape)) {
         SeenBack(seen, now = true)
         if (C.stars) Stars()

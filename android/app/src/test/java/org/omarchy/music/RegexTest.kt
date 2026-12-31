@@ -1,9 +1,9 @@
 package org.omarchy.music
 
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 
 class RegexTest {
     /** Android's ICU regex throws on (?U) (and UNICODE_CHARACTER_CLASS), though the JVM these tests

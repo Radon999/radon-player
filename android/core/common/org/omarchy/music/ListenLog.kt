@@ -1,7 +1,7 @@
 package org.omarchy.music
 
-import kotlinx.serialization.Serializable
 import java.io.File
+import kotlinx.serialization.Serializable
 
 /** A diary of listening, kept on this device from 3.0 on, for Wrapped: each stretch of a song you heard, how long,
  *  where it was played from (a playlist of yours, an album, an artist, a search, the DJ, a radio…), whether that list

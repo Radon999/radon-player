@@ -2,9 +2,9 @@ package org.omarchy.music
 
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 /** Synced playlists (⇄) in Sync: only they go to the other device; a device's own playlists stay its own. A playlist's
  *  "synced" is true (synced), false (just turned off: sent once more so the other device keeps its copy, as a normal

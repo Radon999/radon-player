@@ -1,10 +1,13 @@
 package org.omarchy.music
 
 import android.app.Application
+import android.os.Handler
+import androidx.compose.runtime.snapshots.Snapshot
 import coil.ImageLoader
 import coil.ImageLoaderFactory
 import coil.disk.DiskCache
 import coil.memory.MemoryCache
+import java.io.File
 import org.omarchy.music.ui.FileArtFetcher
 
 /** The process: the music and the services start with it, whether the window or the
@@ -19,13 +22,13 @@ class MusicApp : Application(), ImageLoaderFactory {
         MainActivity.watchScreens(this)
         // The last start closed with a crash within seconds: this time nothing starts but the report (the window shows
         // it, to send on), so a crash at start can always be seen and fixed.
-        val starting = java.io.File(filesDir, "starting")
-        val report = java.io.File(filesDir, "problems.txt")
+        val starting = File(filesDir, "starting")
+        val report = File(filesDir, "problems.txt")
         if (starting.exists() && report.isFile && System.currentTimeMillis() - report.lastModified() < 15 * 60_000L) {
             starting.delete(); safeMode = true; return
         }
         runCatching { starting.writeText("1") }
-        android.os.Handler(mainLooper).postDelayed({ starting.delete() }, 10_000)
+        Handler(mainLooper).postDelayed({ starting.delete() }, 10_000)
         appliesChanges()
         Music.init(this)
         LastFm.init(this)
@@ -59,17 +62,17 @@ class MusicApp : Application(), ImageLoaderFactory {
         if (applying) return
         applying = true
         val waiting = java.util.concurrent.atomic.AtomicBoolean(false)
-        val main = android.os.Handler(mainLooper)
-        androidx.compose.runtime.snapshots.Snapshot.registerGlobalWriteObserver {
+        val main = Handler(mainLooper)
+        Snapshot.registerGlobalWriteObserver {
             if (waiting.compareAndSet(false, true)) main.post {
                 waiting.set(false)
-                androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()
+                Snapshot.sendApplyNotifications()
             }
         }
     }
 
     override fun newImageLoader(): ImageLoader = ImageLoader.Builder(this)
-        .components { add(org.omarchy.music.ui.FileArtFetcher.Key()); add(FileArtFetcher.Factory()) }
+        .components { add(FileArtFetcher.Key()); add(FileArtFetcher.Factory()) }
         .memoryCache { MemoryCache.Builder(this).maxSizePercent(0.2).build() }
         // Every cover from the web kept on the phone after its first load (512 MB, the oldest go first), whatever the
         // server says about caching: shown from there after, never downloaded again.

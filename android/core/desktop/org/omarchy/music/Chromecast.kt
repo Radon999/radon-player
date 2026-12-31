@@ -1,23 +1,30 @@
 package org.omarchy.music
 
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.buildJsonArray
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
-import kotlinx.serialization.json.putJsonObject
-import kotlinx.coroutines.launch
+import com.sun.net.httpserver.HttpServer
+import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
 import java.io.File
 import java.io.OutputStream
+import java.net.DatagramSocket
+import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.security.SecureRandom
 import java.security.cert.X509Certificate
+import java.util.concurrent.ConcurrentHashMap
+import javax.jmdns.JmDNS
+import javax.jmdns.ServiceEvent
 import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLSocket
 import javax.net.ssl.TrustManager
 import javax.net.ssl.X509TrustManager
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonObject
 
 /** Cast… on the PC: the Chromecasts, Google speakers and TVs on the network (found the way the phone's Cast button
  *  finds them, by mDNS), and one of them as the player while casting. Google's Cast protocol spoken directly: a TLS
@@ -26,15 +33,15 @@ import javax.net.ssl.X509TrustManager
 object Chromecast {
     data class Device(val name: String, val host: String, val port: Int)
 
-    @Volatile private var mdns: javax.jmdns.JmDNS? = null
-    private val found = java.util.concurrent.ConcurrentHashMap<String, Device>()
+    @Volatile private var mdns: JmDNS? = null
+    private val found = ConcurrentHashMap<String, Device>()
 
     /** Start looking; changed() each time the list changes. */
     fun discover(changed: (List<Device>) -> Unit) {
         Thread({
             runCatching {
                 val addr = CastShare.lanAddress() ?: return@runCatching
-                val m = mdns ?: javax.jmdns.JmDNS.create(addr).also { mdns = it }
+                val m = mdns ?: JmDNS.create(addr).also { mdns = it }
                 fun add(info: javax.jmdns.ServiceInfo?) {
                     val i = info ?: return
                     val host = i.inet4Addresses.firstOrNull()?.hostAddress ?: return
@@ -43,9 +50,9 @@ object Chromecast {
                     changed(found.values.sortedBy { it.name.lowercase() })
                 }
                 m.addServiceListener("_googlecast._tcp.local.", object : javax.jmdns.ServiceListener {
-                    override fun serviceAdded(e: javax.jmdns.ServiceEvent) { m.requestServiceInfo(e.type, e.name, 3000) }
-                    override fun serviceRemoved(e: javax.jmdns.ServiceEvent) { found.remove(e.name); changed(found.values.sortedBy { it.name.lowercase() }) }
-                    override fun serviceResolved(e: javax.jmdns.ServiceEvent) = add(e.info)
+                    override fun serviceAdded(e: ServiceEvent) { m.requestServiceInfo(e.type, e.name, 3000) }
+                    override fun serviceRemoved(e: ServiceEvent) { found.remove(e.name); changed(found.values.sortedBy { it.name.lowercase() }) }
+                    override fun serviceResolved(e: ServiceEvent) = add(e.info)
                 })
                 m.list("_googlecast._tcp.local.", 4000).forEach { add(it) }
                 changed(found.values.sortedBy { it.name.lowercase() })
@@ -120,17 +127,17 @@ class CastEngine(private val d: Chromecast.Device) : Engine {
 
     // ---- the Cast messages: a 4-byte length, then a CastMessage (protobuf), its payload JSON ----
 
-    private fun varint(b: java.io.ByteArrayOutputStream, v: Long) {
+    private fun varint(b: ByteArrayOutputStream, v: Long) {
         var x = v
         while (x and 0x7FL.inv() != 0L) { b.write(((x and 0x7F) or 0x80).toInt()); x = x ushr 7 }
         b.write(x.toInt())
     }
-    private fun field(b: java.io.ByteArrayOutputStream, no: Int, s: String) {
+    private fun field(b: ByteArrayOutputStream, no: Int, s: String) {
         val bytes = s.toByteArray(); varint(b, (no shl 3 or 2).toLong()); varint(b, bytes.size.toLong()); b.write(bytes)
     }
 
     @Synchronized private fun send(dest: String, ns: String, payload: JsonObject) {
-        val b = java.io.ByteArrayOutputStream()
+        val b = ByteArrayOutputStream()
         varint(b, (1 shl 3).toLong()); varint(b, 0)            // protocol_version CASTV2_1_0
         field(b, 2, if (ns == NS_BEAT || dest == "receiver-0") "sender-0" else me)
         field(b, 3, dest); field(b, 4, ns)
@@ -266,22 +273,22 @@ class CastEngine(private val d: Chromecast.Device) : Engine {
  *  address with a random key, good only for this run of the app; seeking works (Range). */
 object CastShare {
     private const val PORT = 8900
-    private var server: com.sun.net.httpserver.HttpServer? = null
-    private val files = java.util.concurrent.ConcurrentHashMap<String, File>()
-    private val keys = java.util.concurrent.ConcurrentHashMap<String, String>()
+    private var server: HttpServer? = null
+    private val files = ConcurrentHashMap<String, File>()
+    private val keys = ConcurrentHashMap<String, String>()
 
-    fun lanAddress(): java.net.InetAddress? = runCatching {
-        java.net.DatagramSocket().use { it.connect(java.net.InetAddress.getByName("192.168.0.1"), 9); it.localAddress }
-    }.getOrNull()?.takeIf { !it.isAnyLocalAddress } ?: runCatching { java.net.InetAddress.getLocalHost() }.getOrNull()
+    fun lanAddress(): InetAddress? = runCatching {
+        DatagramSocket().use { it.connect(InetAddress.getByName("192.168.0.1"), 9); it.localAddress }
+    }.getOrNull()?.takeIf { !it.isAnyLocalAddress } ?: runCatching { InetAddress.getLocalHost() }.getOrNull()
 
     /** This PC's address as the device sees it (the way out to it). */
     private fun addressFor(host: String): String? = runCatching {
-        java.net.DatagramSocket().use { it.connect(java.net.InetAddress.getByName(host), 8009); it.localAddress.hostAddress }
+        DatagramSocket().use { it.connect(InetAddress.getByName(host), 8009); it.localAddress.hostAddress }
     }.getOrNull() ?: lanAddress()?.hostAddress
 
     @Synchronized private fun start(): Boolean {
         if (server != null) return true
-        val s = runCatching { com.sun.net.httpserver.HttpServer.create(InetSocketAddress("0.0.0.0", PORT), 8) }.getOrNull() ?: return false
+        val s = runCatching { HttpServer.create(InetSocketAddress("0.0.0.0", PORT), 8) }.getOrNull() ?: return false
         s.createContext("/f/") { ex -> runCatching { serve(ex) }; runCatching { ex.close() } }
         s.executor = java.util.concurrent.Executors.newFixedThreadPool(4) { r -> Thread(r, "cast-share").apply { isDaemon = true } }
         s.start(); server = s

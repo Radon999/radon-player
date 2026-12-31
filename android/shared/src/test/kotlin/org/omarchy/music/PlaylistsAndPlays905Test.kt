@@ -1,5 +1,6 @@
 package org.omarchy.music
 
+import kotlinx.serialization.json.JsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -33,9 +34,9 @@ class PlaylistsAndPlays905Test {
         fun list(id: String, at: Int, songs: String) = """{"id":"$id","name":"Gym","synced":true,"created":$at,"updated":$at,"tracks":[$songs]}"""
         fun song(id: String, album: String, secs: Int) = """{"id":"$id","title":"Clouds","artist":"Imagine Dragons","album":"$album","duration":$secs}"""
         val a = list("a", 1, song("1", "Evolve Sessions", 201)); val b = list("b", 2, song("2", "Speak to Me", 252) + "," + song("3", "Evolve Sessions", 201))
-        val out = SyncPlaylists.oneOfEach(listOf(a, b).map { JSON.parseToJsonElement(it) as kotlinx.serialization.json.JsonObject })
+        val out = SyncPlaylists.oneOfEach(listOf(a, b).map { JSON.parseToJsonElement(it) as JsonObject })
         assertEquals(1, out.size)
-        assertEquals(listOf("1", "2"), (out[0]["tracks"] as kotlinx.serialization.json.JsonArray).map { (it as kotlinx.serialization.json.JsonObject)["id"].str })
+        assertEquals(listOf("1", "2"), (out[0]["tracks"] as kotlinx.serialization.json.JsonArray).map { (it as JsonObject)["id"].str })
     }
 
     @Test fun theSongsAPlaylistLacks() {

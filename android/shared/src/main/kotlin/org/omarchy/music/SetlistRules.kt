@@ -1,5 +1,6 @@
 package org.omarchy.music
 
+import java.time.LocalDate
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -99,16 +100,16 @@ object SetlistRules {
      *  then (or without it), what they've been playing lately. */
     fun forShow(date: String, today: String, setlists: List<Setlist>): Setlist? {
         if (date.isNotEmpty() && date <= today) {
-            val d = runCatching { java.time.LocalDate.parse(date) }.getOrNull()
+            val d = runCatching { LocalDate.parse(date) }.getOrNull()
             if (d != null) setlists.firstOrNull { s ->
-                s.playable.isNotEmpty() && runCatching { Math.abs(java.time.temporal.ChronoUnit.DAYS.between(d, java.time.LocalDate.parse(s.date))) <= 1 }.getOrDefault(false)
+                s.playable.isNotEmpty() && runCatching { Math.abs(java.time.temporal.ChronoUnit.DAYS.between(d, LocalDate.parse(s.date))) <= 1 }.getOrDefault(false)
             }?.let { return it }
         }
         return lately(setlists)
     }
 
     private fun shortDay(date: String, pattern: String) =
-        runCatching { java.time.LocalDate.parse(date).format(java.time.format.DateTimeFormatter.ofPattern(pattern, java.util.Locale.ENGLISH)) }.getOrDefault(date)
+        runCatching { LocalDate.parse(date).format(java.time.format.DateTimeFormatter.ofPattern(pattern, java.util.Locale.ENGLISH)) }.getOrDefault(date)
 
     /** A show in a line: "Sun 14 Mar 2027 · The Fillmore, San Francisco". */
     fun line(s: Setlist): String =

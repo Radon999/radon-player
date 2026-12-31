@@ -1,11 +1,17 @@
 package org.omarchy.music
 
+import java.io.File
+import java.time.DayOfWeek
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.math.roundToInt
+import kotlin.random.Random
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.serializer
-import kotlinx.coroutines.launch
-import java.util.concurrent.ConcurrentHashMap
-import kotlin.random.Random
-import kotlin.math.roundToInt
 
 private typealias Taste = TasteService.Taste
 private typealias Facts = TasteService.Facts
@@ -156,7 +162,7 @@ object Dj {
     }
 
     /** The time the DJ goes by for what it says about the hour and the day (the clock's; a test sets its own). */
-    @Volatile var clock: () -> java.time.LocalDateTime = { java.time.LocalDateTime.now() }
+    @Volatile var clock: () -> LocalDateTime = { LocalDateTime.now() }
 
     /** The day and the part of it now (morning, afternoon, evening, night: as the hellos split it). */
     private fun timeKey(): String {
@@ -169,8 +175,7 @@ object Dj {
      *  morning still said good morning in the afternoon.) */
     fun asOfNow(b: Built): Built {
         val (line, opener) = ScriptRules.asOfNow(b.line, b.opener, b.first, b.timeKey, timeKey()) { hello() } ?: return b
-        
-        
+
         return b.copy(line = line, opener = opener, timeKey = timeKey())
     }
 
@@ -220,21 +225,21 @@ object Dj {
         if (Random.nextBoolean()) return null
         val d = clock().dayOfWeek
         return when {
-            d == java.time.DayOfWeek.FRIDAY && h in 17..23 -> say("hello-friday",
+            d == DayOfWeek.FRIDAY && h in 17..23 -> say("hello-friday",
                 "Friday evening, and the week's behind you. Let's play some records.",
                 "It's Friday night. The good stuff comes out now.",
                 "Friday night, finally. Let's start it properly.")
-            (d == java.time.DayOfWeek.SATURDAY || d == java.time.DayOfWeek.SUNDAY) && h in 6..12 -> say("hello-weekend-morning",
-                "Happy ${if (d == java.time.DayOfWeek.SATURDAY) "Saturday" else "Sunday"}. No alarms today, just records.",
+            (d == DayOfWeek.SATURDAY || d == DayOfWeek.SUNDAY) && h in 6..12 -> say("hello-weekend-morning",
+                "Happy ${if (d == DayOfWeek.SATURDAY) "Saturday" else "Sunday"}. No alarms today, just records.",
                 "Weekend morning, no rush. We'll start slow.",
                 "Good morning, and happy weekend. Plenty of time for music today.")
-            d == java.time.DayOfWeek.SATURDAY && h in 17..23 -> say("hello-saturday-night",
+            d == DayOfWeek.SATURDAY && h in 17..23 -> say("hello-saturday-night",
                 "Saturday night. Let's play the ones that fill a room.",
                 "It's Saturday night, the long one. Let's get into it.")
-            d == java.time.DayOfWeek.SUNDAY && h in 17..23 -> say("hello-sunday-night",
+            d == DayOfWeek.SUNDAY && h in 17..23 -> say("hello-sunday-night",
                 "Sunday evening, one more stretch of music before the week.",
                 "It's Sunday night. Let's make the weekend last a few more songs.")
-            d == java.time.DayOfWeek.MONDAY && h in 5..11 -> say("hello-monday",
+            d == DayOfWeek.MONDAY && h in 5..11 -> say("hello-monday",
                 "Good morning, it's Monday. We'll take it one song at a time.",
                 "Monday morning. Music first, everything else after.")
             else -> null
@@ -476,7 +481,6 @@ object Dj {
         dead.clear()   // other songs: every kind may work again
     }
 
-
     // What your listening adds up to is TasteService's own (the plays it goes by, the counting, keeping it fresh): these hand on.
     fun moodPlays(): List<MoodPlay> = TasteService.moodPlays()
     fun moodSong(song: String): Track? = TasteService.moodSong(song)
@@ -616,7 +620,7 @@ object Dj {
     /** A year you played something to death: that year's most played, the ones you haven't played in two months. */
     private fun setThrowback(taste: Taste): Pair<List<Track>, String>? {
         val t = now().toLong()
-        val thisYear = java.time.LocalDate.now().year
+        val thisYear = LocalDate.now().year
         for (y in taste.years.keys.filter { it < thisYear }.shuffled()) {
             val pool = ok(taste, taste.years.getValue(y)).filter { KindRules.longUnplayed(lastPlayed(taste, it), t) }
             val songs = pick(pool.take(80), SET, used)
@@ -1039,7 +1043,7 @@ object Dj {
 
     // ---- what the DJ tells you between sets ----
     // How the DJ says numbers and times is ScriptRules' own: these hand on.
-    private fun month(t: Long): String = ScriptRules.month(t, java.time.ZoneId.systemDefault())
+    private fun month(t: Long): String = ScriptRules.month(t, ZoneId.systemDefault())
     private fun hoursText(h: Double) = ScriptRules.hoursText(h)
     private fun hourName(h: Int) = ScriptRules.hourName(h)
     private fun ordinal(n: Int) = ScriptRules.ordinal(n)
@@ -1085,7 +1089,7 @@ object Dj {
             WholeArtists.lead(s.artist).takeIf { it.isNotEmpty() }?.let { a ->
                 f.artistFirst[a]?.let { t ->
                     val m = f.calArtist[a] ?: 0
-                    val monthStart = TasteRules.monthStarts(java.time.LocalDate.now(), java.time.ZoneId.systemDefault()).first
+                    val monthStart = TasteRules.monthStarts(LocalDate.now(), ZoneId.systemDefault()).first
                     // ("found this month": first played in this calendar month, and this month's plays)
                     when (FactRules.artistSince(nowS, t, m).takeIf { it != "new" || t >= monthStart }) {
                         "since" -> out["artist-since:$a"] = say("v-artist-since", "You've been listening to $a since ${month(t)}.", "$a has been with you since ${month(t)}.", "Your first play of $a was back in ${month(t)}.")
@@ -1126,7 +1130,7 @@ object Dj {
         }
         // Your moods
         FactRules.moodShare(f.calMood, MoodTally.plays(taste.moodPlays,
-            TasteRules.monthStarts(java.time.LocalDate.now(), java.time.ZoneId.systemDefault()).first, Long.MAX_VALUE))?.let { (m, percent) ->
+            TasteRules.monthStarts(LocalDate.now(), ZoneId.systemDefault()).first, Long.MAX_VALUE))?.let { (m, percent) ->
             out["mood-month"] = say("v-mood-month", "Lately it's been mostly ${Moods.adjective(m)} songs, $percent percent of what you played from your collection this month.", "$percent percent of what you played from your collection this month was ${Moods.adjective(m)}.")
         }
         taste.moodHour.maxByOrNull { it.value }?.takeIf { it.value >= 10 }?.let { (m, _) ->
@@ -1159,14 +1163,14 @@ object Dj {
         if (f.monthPlays >= 100) out["month-plays"] = say("fact-month-plays",
             "You've played ${num(f.monthPlays)} songs so far this month.",
             "${num(f.monthPlays)} plays this month, and it's not over.")
-        val calStart = TasteRules.monthStarts(java.time.LocalDate.now(), java.time.ZoneId.systemDefault()).first
+        val calStart = TasteRules.monthStarts(LocalDate.now(), ZoneId.systemDefault()).first
         f.artistFirst.entries.filter { it.value >= calStart && (f.calArtist[it.key] ?: 0) >= 15 && !StatHides.artist(it.key) }.maxByOrNull { f.calArtist[it.key] ?: 0 }?.let { (a, _) ->
             out["new-artist-month"] = say("v-new-artist-month", "Your discovery of the month is $a. ${num(f.calArtist[a] ?: 0)} plays since you found them.", "$a is this month's find. ${num(f.calArtist[a] ?: 0)} plays already.")
         }
         if (f.total >= 1000) out["total-plays"] = say("v-total-plays", "That's ${num(f.total)} plays, all told.", "All together, you're at ${num(f.total)} plays.")
         FactRules.yearsBack(nowS, f.since)?.let { years -> out["since"] = say("v-since", "Your listening goes back to ${month(f.since)}, over ${num(years)} years of music.", "Over ${num(years)} years of your music are on record, back to ${month(f.since)}.") }
         // Your years
-        val thisYear = java.time.LocalDate.now().year
+        val thisYear = LocalDate.now().year
         for ((y, top) in f.yearTop) if (y < thisYear && top.second >= 10)
             out["year-top:$y"] = say("v-year-top", "Your number one song of $y was “${saidTitle(top.first.title)}” by ${WholeArtists.lead(top.first.artist)}, with ${num(top.second)} plays.", "In $y, “${saidTitle(top.first.title)}” by ${WholeArtists.lead(top.first.artist)} had more plays from you than any other song. ${num(top.second)} of them.")
         FactRules.busiestYear(f.yearPlays)?.let { (y, n) ->
@@ -1236,7 +1240,7 @@ object Dj {
             out["playlists"] = if (big != null && big.tracks.size >= 10) say("v-playlists-biggest", "You keep ${num(lists.size)} playlists. The biggest is ${big.name}, with ${num(big.tracks.size)} songs.", "Of your ${num(lists.size)} playlists, ${big.name} is the biggest, with ${num(big.tracks.size)} songs.")
                 else say("v-playlists", "You keep ${num(lists.size)} playlists.", "You've built ${num(lists.size)} playlists.")
         }
-        val thisYear = java.time.LocalDate.now().year
+        val thisYear = LocalDate.now().year
         f.yearPlays[thisYear - 1]?.takeIf { it >= 100 }?.let { n -> out["year-plays:${thisYear - 1}"] = say("v-year-plays", "Last year you played ${num(n)} songs.", "Last year came to ${num(n)} plays.") }
         f.yearPlays[thisYear]?.takeIf { it >= 100 }?.let { n -> out["year-so-far"] = say("v-year-so-far", "${num(n)} plays so far this year.", "This year you're at ${num(n)} plays.") }
         // The songs coming up
@@ -1264,7 +1268,7 @@ object Dj {
         val day = 86_400L
         val week = MoodTally.counts(plays, nowS - 7 * day, nowS + 1)
         // This month and last: calendar months (not the last thirty days and the thirty before)
-        val (monthStart, lastStart) = TasteRules.monthStarts(java.time.LocalDate.now(), java.time.ZoneId.systemDefault())
+        val (monthStart, lastStart) = TasteRules.monthStarts(LocalDate.now(), ZoneId.systemDefault())
         val month = MoodTally.counts(plays, monthStart, nowS + 1)
         val before = MoodTally.counts(plays, lastStart, monthStart)
         val all = MoodTally.counts(plays, Long.MIN_VALUE, Long.MAX_VALUE)
@@ -1307,8 +1311,8 @@ object Dj {
             }
         }
         // The time of day you lean to a mood
-        val zone = java.time.ZoneId.systemDefault()
-        MoodTally.leanings(plays, { java.time.Instant.ofEpochSecond(it).atZone(zone).hour }).entries
+        val zone = ZoneId.systemDefault()
+        MoodTally.leanings(plays, { Instant.ofEpochSecond(it).atZone(zone).hour }).entries
             .maxByOrNull { it.value.second }?.let { (m, lean) ->
                 val part = lean.first
                 out["mood-time:$m"] = when (part) {
@@ -1323,9 +1327,9 @@ object Dj {
             val since = now().toLong() - 365L * 86_400
             val byMonth = HashMap<Int, HashMap<String, Int>>()
             for (p in plays) if (p.t >= since && p.mood.isNotBlank())
-                byMonth.getOrPut(java.time.Instant.ofEpochSecond(p.t).atZone(zone).monthValue - 1) { HashMap() }.merge(MoodRules.canon(p.mood), 1, Int::plus)
+                byMonth.getOrPut(Instant.ofEpochSecond(p.t).atZone(zone).monthValue - 1) { HashMap() }.merge(MoodRules.canon(p.mood), 1, Int::plus)
             val playsIn = plays.filter { it.t >= since && it.mood.isNotBlank() }.map { it.t to it.song }.toSet()
-                .groupingBy { java.time.Instant.ofEpochSecond(it.first).atZone(zone).monthValue - 1 }.eachCount()
+                .groupingBy { Instant.ofEpochSecond(it.first).atZone(zone).monthValue - 1 }.eachCount()
             MoodTally.moodiestMonth(byMonth, minPlays = 40, playsIn = playsIn)?.let { (m, mood, pct) ->
                 val month = Wrapped.MONTH_NAMES[m]
                 out["mood-month:$mood"] = say("fact-mood-month",
@@ -1349,7 +1353,7 @@ object Dj {
     private data class Similar(val at: Long, val names: List<Pair<String, Double>>)
     private val similarCache = ConcurrentHashMap<String, Similar>()
     private val SIMILAR_MAP by lazy { kotlinx.serialization.builtins.MapSerializer(String.serializer(), Similar.serializer()) }
-    private val similarFile get() = java.io.File(Music.ctx.filesDir, "similar-artists.json")
+    private val similarFile get() = File(Music.ctx.filesDir, "similar-artists.json")
     @Volatile private var similarLoaded = false
 
     private fun deezer(url: String) = runCatching { Pictures.deezerPace(); httpJson(url) }.getOrNull()
@@ -1442,7 +1446,7 @@ object Dj {
     // Album moment. A file read once is never read again.
     private val tagInfo = ConcurrentHashMap<String, Pair<Int, Int>>()
     @Volatile private var tagInfoLoaded = false
-    private val tagFile get() = java.io.File(Music.ctx.filesDir, "dj-tags.txt")
+    private val tagFile get() = File(Music.ctx.filesDir, "dj-tags.txt")
     private fun tagsLoaded() {
         if (tagInfoLoaded) return
         tagInfoLoaded = true
@@ -1593,8 +1597,8 @@ object Dj {
         // count again, so a song you once skipped isn't out for good. The more often you've heard one out (and the fewer
         // times you've ever skipped it), the likelier it comes up. Early in the month, with few plays yet, the last 30
         // days instead.
-        val zone = java.time.ZoneId.systemDefault()
-        val monthStart = java.time.LocalDate.now(zone).withDayOfMonth(1).atStartOfDay(zone).toEpochSecond()
+        val zone = ZoneId.systemDefault()
+        val monthStart = LocalDate.now(zone).withDayOfMonth(1).atStartOfDay(zone).toEpochSecond()
         fun heardOut(since: Long) = runCatching { Music.songStats.rows(since) }.getOrDefault(emptyList()).let { KindRules.heardOut(it) }
         var rows = heardOut(monthStart)
         if (rows.size < 12) rows = heardOut(now().toLong() - 30 * 86_400L)
@@ -1619,8 +1623,8 @@ object Dj {
         // month's skips, as Not skipped this month goes by this month's plays: a song skipped a lot long ago but heard
         // through lately isn't in it, and each month they all start again. Early in the month, with too few yet, the
         // last 30 days instead.
-        val zone = java.time.ZoneId.systemDefault()
-        val monthStart = java.time.LocalDate.now(zone).withDayOfMonth(1).atStartOfDay(zone).toEpochSecond()
+        val zone = ZoneId.systemDefault()
+        val monthStart = LocalDate.now(zone).withDayOfMonth(1).atStartOfDay(zone).toEpochSecond()
         fun skipped(since: Long) = KindRules.secondChances(runCatching { Music.songStats.rows(since) }.getOrDefault(emptyList()))
         var found = skipped(monthStart)
         if (found.size < 6) found = skipped(now().toLong() - 30 * 86_400L)
@@ -2017,7 +2021,7 @@ object Dj {
     /** (quick: from what's known already, nothing loaded) What the DJ might say before a song in the middle of a set:
      *  a milestone this play reaches (always), else now and then something about the song (your top ten, never skipped,
      *  a new obsession, an old friend). Null for nothing. */
-    private val milestonesAhead = java.util.concurrent.ConcurrentHashMap<String, String>()
+    private val milestonesAhead = ConcurrentHashMap<String, String>()
     /** The word made for this song ([songComment]) was said: a milestone in it is told now. */
     fun commentSaid(t: Track) { milestonesAhead.remove(t.id)?.let { runCatching { remember(FACT_HISTORY, it) } } }
 
@@ -2082,7 +2086,6 @@ object Dj {
         remember(FACT_HISTORY, key)
         out.getValue(key)
     }.getOrNull()
-
 
     // ---- playing from songs you picked ----
     /** A set of kind from the songs the DJ plays from, or null. coming: the song keys still to come in the queue. */
@@ -2368,14 +2371,14 @@ object Dj {
         return splitArtists(t.artist).any { a -> SpokenNumbers.key(a) == want } || SpokenNumbers.key(WholeArtists.lead(t.artist)) == want
     }
 
+    /** The songs the DJ may play (in scope, not "never in the DJ"), the ones played lately kept. */
+    private fun allowed(pool: List<Track>): List<Track> = pool.filter { inScope(it) && Signals.djMay(it) }
+
     /** (8.4.34, the owner's: "it should always choose the most played ones first, unless those are songs that you have
      *  heard within the last 300 songs… if there are no other options… it would then allow the other ones") Songs in
      *  order of how much you play them, most first, leaving out those played in your last 300 (in the DJ or added
      *  hands-free); only when too few are left do those come back, the most played of them first. Before, it picked at
      *  random among the top 40, so songs you rarely play came up. */
-    /** The songs the DJ may play (in scope, not "never in the DJ"), the ones played lately kept. */
-    private fun allowed(pool: List<Track>): List<Track> = pool.filter { inScope(it) && Signals.djMay(it) }
-
     private fun mostFirst(ranked: List<Track>): List<Track> {
         val all = ranked.let(StreamLibraryRules::once)
         val (fresh, lately) = all.partition { !isUsed(it, used) }
@@ -2512,7 +2515,7 @@ object Dj {
             val opener0 = if (first) hello() else timeFlavor()
             val (opener, line) = ScriptRules.opened(opener0, got.second, first)
             // A break is MOST_WORDS words at most, as said: a word about the day goes first if it's over (a hello stays)
-            
+
             // Now and then (and never on the first set: that has its hello) something the DJ knows about you
             var fact = if (!first && Random.nextInt(5) < 2) fact(songs) ?: "" else ""
             if (!ScriptRules.factFits(line, fact)) {   // no room for it: told another time

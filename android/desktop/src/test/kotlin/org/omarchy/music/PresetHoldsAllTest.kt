@@ -1,6 +1,10 @@
 package org.omarchy.music
 
 import androidx.compose.ui.graphics.toAwtImage
+import java.awt.Color
+import java.awt.image.BufferedImage
+import java.io.File
+import javax.imageio.ImageIO
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -100,20 +104,20 @@ class PresetHoldsAllTest {
     }
 
     @Test fun theBottomVisualizerIsOnTheCardAsNowPlayingHasIt() = kept {
-        val out = java.io.File(System.getProperty("user.dir"), "build").apply { mkdirs() }
+        val out = File(System.getProperty("user.dir"), "build").apply { mkdirs() }
         // a made-up purple cover, in a made-up song's file
-        val dir = kotlin.io.path.createTempDirectory("cardvis").toFile(); val jpg = java.io.File(dir, "c.jpg"); val flac = java.io.File(dir, "song.flac")
-        java.awt.image.BufferedImage(400, 400, java.awt.image.BufferedImage.TYPE_INT_RGB).also { b -> val g = b.createGraphics()
-            g.paint = java.awt.GradientPaint(0f, 0f, java.awt.Color(0x4A, 0x20, 0x90), 400f, 400f, java.awt.Color(0x80, 0x38, 0xC8)); g.fillRect(0, 0, 400, 400); g.dispose(); javax.imageio.ImageIO.write(b, "jpg", jpg) }
+        val dir = kotlin.io.path.createTempDirectory("cardvis").toFile(); val jpg = File(dir, "c.jpg"); val flac = File(dir, "song.flac")
+        BufferedImage(400, 400, BufferedImage.TYPE_INT_RGB).also { b -> val g = b.createGraphics()
+            g.paint = java.awt.GradientPaint(0f, 0f, Color(0x4A, 0x20, 0x90), 400f, 400f, Color(0x80, 0x38, 0xC8)); g.fillRect(0, 0, 400, 400); g.dispose(); ImageIO.write(b, "jpg", jpg) }
         val made = runCatching { ProcessBuilder("ffmpeg", "-nostdin", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "sine=d=1", "-i", jpg.path, "-map", "0:a", "-map", "1:v", "-c:v", "copy",
             "-disposition:v", "attached_pic", flac.path).inheritIO().start().waitFor() == 0 }.getOrDefault(false)
         val song = Track("test-cardvis", "ytm", "A made-up song", "Nobody").let { if (made) it.copy(file = flac.path) else it }
         val few = listOf("Made-up words go here", "one line under another"); val many = (1..30).map { "A made-up line of words, number $it" }
         val pick = Vis.BOTTOM_STYLES.map { it.first }.let { all -> all.firstOrNull { it == "neon" } ?: all.first { it.isNotBlank() && it != "off" && Vis.isBottomStyle(it) } }
         fun shot(name: String, words: List<String>, style: MyCard?, vis: Boolean) = lyricsCard(words, song, style, false, visualizer = vis).toAwtImage()
-            .also { javax.imageio.ImageIO.write(it, "png", java.io.File(out, "card-yourlook-vis-$name.png")) }
+            .also { ImageIO.write(it, "png", File(out, "card-yourlook-vis-$name.png")) }
         /** how much of the card changed between two rows, which way its colour went, and the colour there now (red, green, blue) */
-        fun change(a: java.awt.image.BufferedImage, b: java.awt.image.BufferedImage, from: Int, to: Int): Triple<Double, IntArray, IntArray> {
+        fun change(a: BufferedImage, b: BufferedImage, from: Int, to: Int): Triple<Double, IntArray, IntArray> {
             var n = 0; val sum = LongArray(3); val now = LongArray(3); var all = 0
             for (y in from until to step 3) for (x in 0 until a.width step 3) { all++; val p = a.getRGB(x, y); val q = b.getRGB(x, y)
                 val d = IntArray(3) { i -> (q shr (16 - 8 * i) and 255) - (p shr (16 - 8 * i) and 255) }

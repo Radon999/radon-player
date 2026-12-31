@@ -1,19 +1,18 @@
 package org.omarchy.music.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.size
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.Text
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -21,12 +20,33 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
 import org.omarchy.music.Album
-import org.omarchy.music.Stats
+import org.omarchy.music.GroupFacts
+import org.omarchy.music.MoodStats
+import org.omarchy.music.Moods
+import org.omarchy.music.MostPlayed
 import org.omarchy.music.Music
+import org.omarchy.music.Pictures
+import org.omarchy.music.Prefs
+import org.omarchy.music.RadonPlays
+import org.omarchy.music.SongCovers
+import org.omarchy.music.SongsApart
+import org.omarchy.music.StatHides
+import org.omarchy.music.Stats
+import org.omarchy.music.TasteService
 import org.omarchy.music.Track
+import org.omarchy.music.Wrapped
+import org.omarchy.music.albumEdition
+import org.omarchy.music.artistKey
+import org.omarchy.music.cleanTitle
 import org.omarchy.music.norm
+import org.omarchy.music.ownArtists
+import org.omarchy.music.songPickKey
+import org.omarchy.music.splitArtists
 
 // Most played: time listened, top songs, albums, artists and moods.
 
@@ -34,7 +54,7 @@ import org.omarchy.music.norm
 @Composable
 fun Milestones() {
     val now = org.omarchy.music.now().toLong()
-    val recent = org.omarchy.music.Stats.periodMilestones(now - 30 * 86400, now + 1, 5)
+    val recent = Stats.periodMilestones(now - 30 * 86400, now + 1, 5)
     if (recent.isEmpty()) return
     Section("MILESTONES")
     recent.forEach { m ->
@@ -50,8 +70,8 @@ fun Milestones() {
 @Composable
 fun OnThisDay() {
     val years by androidx.compose.runtime.produceState<List<Pair<Int, List<Track>>>>(emptyList(), Music.musicVersion) {
-        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-            runCatching { org.omarchy.music.TasteService.get().dayAgo.entries.sortedBy { it.key }.map { it.key to it.value.distinctBy { t -> t.id }.take(30) }
+        value = kotlinx.coroutines.withContext(Dispatchers.Default) {
+            runCatching { TasteService.get().dayAgo.entries.sortedBy { it.key }.map { it.key to it.value.distinctBy { t -> t.id }.take(30) }
                 .filter { it.second.size >= 3 } }.getOrDefault(emptyList()) }
     }
     if (years.isEmpty()) return
@@ -68,14 +88,14 @@ fun OnThisDay() {
     }
 }
 
-/** "312 h", "4 h 20 min", "45 min". */
 /** Settings › Last.fm & your stats › Time choice: listening time in "hours" or "minutes". */
 object TimeChoice {
-    var unit by mutableStateOf(org.omarchy.music.Prefs.text("time_unit", "hours").ifEmpty { "hours" })
+    var unit by mutableStateOf(Prefs.text("time_unit", "hours").ifEmpty { "hours" })
         private set
-    fun choose(u: String) { unit = u; org.omarchy.music.Prefs.setText("time_unit", u) }
+    fun choose(u: String) { unit = u; Prefs.setText("time_unit", u) }
 }
 
+/** "312 h", "4 h 20 min", "45 min". */
 fun fmtHours(secs: Long): String {
     val m = (secs + 30) / 60
     if (TimeChoice.unit == "minutes") return "%,d min".format(m)
@@ -87,7 +107,7 @@ class TimeItem(val title: String, val artist: String, val secs: Long, val tracks
 
 /** Listening time's songs or albums, each with your songs (or one to find), longest first. The desktop's time_items.
  *  Kept until the listening, your music or the choices change: the list redraws often, and this reads all your songs. */
-fun timeItemsOf(what: String, t: org.omarchy.music.Stats.Time, view: String = "top"): List<TimeItem> {
+fun timeItemsOf(what: String, t: Stats.Time, view: String = "top"): List<TimeItem> {
     val stamp = listOf<Any>(what, Music.topPeriod, Music.musicVersion)
     TimeItemsMemo.get(t, stamp)?.let { return it }
     val out = buildTimeItems(what, t, view)
@@ -97,27 +117,27 @@ fun timeItemsOf(what: String, t: org.omarchy.music.Stats.Time, view: String = "t
 
 /** The last listening-time list worked out, per kind (songs, albums), and what it was worked out from. */
 private object TimeItemsMemo {
-    private class Kept(val t: org.omarchy.music.Stats.Time, val stamp: List<Any>, val items: List<TimeItem>)
+    private class Kept(val t: Stats.Time, val stamp: List<Any>, val items: List<TimeItem>)
     private val kept = HashMap<String, Kept>()
-    @Synchronized fun get(t: org.omarchy.music.Stats.Time, stamp: List<Any>): List<TimeItem>? =
+    @Synchronized fun get(t: Stats.Time, stamp: List<Any>): List<TimeItem>? =
         kept[stamp[0] as String]?.takeIf { it.t === t && it.stamp == stamp }?.items
-    @Synchronized fun put(t: org.omarchy.music.Stats.Time, stamp: List<Any>, items: List<TimeItem>) { kept[stamp[0] as String] = Kept(t, stamp, items) }
+    @Synchronized fun put(t: Stats.Time, stamp: List<Any>, items: List<TimeItem>) { kept[stamp[0] as String] = Kept(t, stamp, items) }
 }
 
-private fun buildTimeItems(what: String, t: org.omarchy.music.Stats.Time, view: String): List<TimeItem> {
+private fun buildTimeItems(what: String, t: Stats.Time, view: String): List<TimeItem> {
     val mine = runCatching { Music.songIndex() }.getOrDefault(emptyMap())
     if (what == "songs") {
         // A song you haven't got: the picture its plays came with (Last.fm's), as Most played › Songs shows.
         val pics = HashMap<Pair<String, String>, String>()
         for (s in Stats.periods[Music.topPeriod].orEmpty() + Stats.songs)
             if (s.thumb.isNotEmpty()) pics.putIfAbsent(Stats.statsKey(s.title, s.artist), s.thumb)
-        val apart = org.omarchy.music.SongsApart.now   // (9.0.4: two songs of one name, each as itself)
+        val apart = SongsApart.now   // (9.0.4: two songs of one name, each as itself)
         return t.songs.map { s ->
             val tr = apart.song(s.title, s.artist, s.album) ?: Music.fmSong(s.title, s.artist, pics[Stats.statsKey(s.title, s.artist)].orEmpty(), mine, s.album)
             TimeItem(s.title, s.artist, s.secs, listOf(tr), "s-" + s.title + "|" + s.artist + "|" + s.album)
         }
     }
-    val byKey = runCatching { org.omarchy.music.MostPlayed.albumsFor(view, Music.topPeriod) }.getOrDefault(emptyList()).associateBy { it.key }
+    val byKey = runCatching { MostPlayed.albumsFor(view, Music.topPeriod) }.getOrDefault(emptyList()).associateBy { it.key }
     return t.albums.mapIndexed { i, (al, ar, v) ->
         val key = t.albumKeys.getOrElse(i) { "" }
         val tracks = byKey[key]?.tracks?.sortedBy { it.title }
@@ -137,7 +157,7 @@ object TopArt {
     var tick by mutableStateOf(0)
         private set
 
-    private fun albumKey(name: String) = norm(org.omarchy.music.cleanTitle(org.omarchy.music.albumEdition(org.omarchy.music.Wrapped.bareRelease(name)).first))
+    private fun albumKey(name: String) = norm(cleanTitle(albumEdition(Wrapped.bareRelease(name)).first))
 
     /** A song of yours (a file, or a download). */
     fun yours(t: Track) = t.isFile || !t.file.isNullOrEmpty() || Music.lib.has(t.id)
@@ -155,10 +175,10 @@ object TopArt {
             albums = m
             ver = v
         }
-        val theirs = (org.omarchy.music.splitArtists(artist).map { norm(it) } + norm(artist)).filter { it.isNotEmpty() }.toSet()
-        val ak = org.omarchy.music.artistKey(artist)
+        val theirs = (splitArtists(artist).map { norm(it) } + norm(artist)).filter { it.isNotEmpty() }.toSet()
+        val ak = artistKey(artist)
         return albums[albumKey(title)].orEmpty().filter { c ->
-            norm(c.artist) in theirs || org.omarchy.music.splitArtists(c.artist).any { norm(it) in theirs } || org.omarchy.music.artistKey(c.artist) == ak
+            norm(c.artist) in theirs || splitArtists(c.artist).any { norm(it) in theirs } || artistKey(c.artist) == ak
         }.distinctBy { it.id }
     }
 
@@ -172,7 +192,7 @@ object TopArt {
     /** A song that isn't yours and has no picture, with the cover looked up for it (else its artist's picture) once
      *  there is one: the row is then drawn again with it. */
     fun withCover(t: Track): Track = if (yours(t) || t.thumb.isNotEmpty()) t
-        else org.omarchy.music.SongCovers.shown(t.title, t.artist).let { if (it.isEmpty()) t else t.copy(thumb = it) }
+        else SongCovers.shown(t.title, t.artist).let { if (it.isEmpty()) t else t.copy(thumb = it) }
 
     /** [withCover] for a whole list, kept until the list changes or another cover is found (a list of thousands is
      *  drawn again many times; each row asked afresh made it slow). */
@@ -186,23 +206,23 @@ object TopArt {
     /** The covers of songs that aren't yours and have no picture, looked up online one by one (each shows as it's
      *  found and is remembered, so never looked up again). Run from a list's LaunchedEffect: leaving the list stops it. */
     suspend fun lookUp(make: () -> List<Track>) {
-        val todo = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+        val todo = kotlinx.coroutines.withContext(Dispatchers.Default) {
             runCatching { make() }.getOrDefault(emptyList())
-                .filter { !yours(it) && it.thumb.isEmpty() && !org.omarchy.music.SongCovers.settled(it.title, it.artist) }
-                .distinctBy { org.omarchy.music.songPickKey(it.title, it.artist) }.take(150)
+                .filter { !yours(it) && it.thumb.isEmpty() && !SongCovers.settled(it.title, it.artist) }
+                .distinctBy { songPickKey(it.title, it.artist) }.take(150)
         }
         for (t in todo) {
-            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching {
+            kotlinx.coroutines.withContext(Dispatchers.IO) { runCatching {
                 // Nothing has the song's cover (a demo, a song no shop sells): its artist's picture stands in, so that
                 // is looked up too when it never was
-                if (org.omarchy.music.SongCovers.look(t).isEmpty()) {
-                    val who = org.omarchy.music.ownArtists(t.artist).firstOrNull() ?: t.artist
-                    if (who.isNotBlank() && !org.omarchy.music.Pictures.settled(org.omarchy.music.Pictures.known(who))) org.omarchy.music.Pictures.artist(who)
+                if (SongCovers.look(t).isEmpty()) {
+                    val who = ownArtists(t.artist).firstOrNull() ?: t.artist
+                    if (who.isNotBlank() && !Pictures.settled(Pictures.known(who))) Pictures.artist(who)
                 }
             } }
             tick++
         }
-        if (todo.isNotEmpty()) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { org.omarchy.music.SongCovers.flush() } }
+        if (todo.isNotEmpty()) kotlinx.coroutines.withContext(Dispatchers.IO) { runCatching { SongCovers.flush() } }
     }
 }
 
@@ -215,8 +235,8 @@ fun topArt(t: Track, px: Int = 226): Any? {
 
 /** Most played › Songs time, Albums time, Artists time: how long you listened in the period and when, then your songs,
  *  albums or artists by listening time, in the grid (or list) as Most played's others, each with its time showing. */
-fun androidx.compose.foundation.lazy.LazyListScope.timeItems(ui: Ui, what: String = "artists") {
-    val t = org.omarchy.music.MostPlayed.timeFor(ui.musicView, Music.topPeriod)
+fun LazyListScope.timeItems(ui: Ui, what: String = "artists") {
+    val t = MostPlayed.timeFor(ui.musicView, Music.topPeriod)
     if (t == null || t.secs <= 0) { item { Section("NO LISTENING IN THIS TIME (OR TAP REFRESH)") }; return }
     item {
         Section("${fmtHours(t.secs)} OF MUSIC")
@@ -225,7 +245,7 @@ fun androidx.compose.foundation.lazy.LazyListScope.timeItems(ui: Ui, what: Strin
     }
     val showTab = topShowTab(ui.musicView, "time_$what")
     if (what == "artists") {
-        val artists = ranked(ui, ShownGroups.artists(showTab, t.artists) { it.first }.filter { fits(ui, it.first) && !org.omarchy.music.StatHides.artist(it.first) }) { it.first }
+        val artists = ranked(ui, ShownGroups.artists(showTab, t.artists) { it.first }.filter { fits(ui, it.first) && !StatHides.artist(it.first) }) { it.first }
         item {
             Section("${artists.size} ARTISTS · LISTENED TO LONGEST FIRST")
             LaunchedEffect(artists.size, Music.topPeriod) { Music.lookUpArtists(artists.take(400).map { it.first }) }
@@ -241,11 +261,11 @@ fun androidx.compose.foundation.lazy.LazyListScope.timeItems(ui: Ui, what: Strin
         return
     }
     val list = ShownGroups.of(showTab, timeItemsOf(what, t, ui.musicView)) { { it.tracks } }.filter { fits(ui, it.title, it.artist) &&
-        !(if (what == "songs") org.omarchy.music.StatHides.song(it.tracks.first().copy(title = it.title, artist = it.artist)) else org.omarchy.music.StatHides.album(it.title, it.artist)) }
+        !(if (what == "songs") StatHides.song(it.tracks.first().copy(title = it.title, artist = it.artist)) else StatHides.album(it.title, it.artist)) }
         .let { l -> ranked(ui, l, by = { it.artist }) { it.title } }
     fun hide(x: TimeItem) {
         if (what == "songs") ui.choices = x.title to listOf("Hide from stats" to {
-            org.omarchy.music.StatHides.hideSongs(listOf(x.tracks.first().copy(title = x.title, artist = x.artist))); Music.toast("${x.title} is hidden from the stats lists. Settings › Hidden from stats brings it back") })
+            StatHides.hideSongs(listOf(x.tracks.first().copy(title = x.title, artist = x.artist))); Music.toast("${x.title} is hidden from the stats lists. Settings › Hidden from stats brings it back") })
         else albumStatMenu(ui, x.title, x.artist)
     }
     // Each cover from your own copy of the song or album first (see TopArt); only else the online one.
@@ -294,13 +314,13 @@ private fun Bars(label: String, values: List<Long>, names: List<String>) {
 
 /** Most played › Moods: your plays over the period added up by your songs' moods (see MoodStats), most played first,
  *  each with its plays and about how long; a mood opens its songs, most played first. */
-fun androidx.compose.foundation.lazy.LazyListScope.moodPlaysItems(ui: Ui) {
-    val ms = org.omarchy.music.MoodStats
+fun LazyListScope.moodPlaysItems(ui: Ui) {
+    val ms = MoodStats
     val period = Music.topPeriod
-    val own = ui.musicView == org.omarchy.music.RadonPlays.VIEW   // (Radon Player History: its own plays only)
-    val rows = if (own) org.omarchy.music.RadonPlays.made?.lists?.get(period)?.moods else ms.rows[period]
+    val own = ui.musicView == RadonPlays.VIEW   // (Radon Player History: its own plays only)
+    val rows = if (own) RadonPlays.made?.lists?.get(period)?.moods else ms.rows[period]
     item {
-        LaunchedEffect(period, org.omarchy.music.Stats.songs, org.omarchy.music.Stats.periods, org.omarchy.music.Moods.version, Music.musicVersion) { if (!own) ms.refresh(period) }
+        LaunchedEffect(period, Stats.songs, Stats.periods, Moods.version, Music.musicVersion) { if (!own) ms.refresh(period) }
         Section(when {
             rows == null -> "ADDING UP YOUR PLAYS BY MOOD…"
             rows.isEmpty() -> "NO PLAYS OF YOUR SONGS WITH A MOOD IN THIS TIME"
@@ -315,7 +335,7 @@ fun androidx.compose.foundation.lazy.LazyListScope.moodPlaysItems(ui: Ui) {
     val showTab = topShowTab(ui.musicView, "moods")
     val list = ranked(ui, ShownGroups.of(showTab, rows.orEmpty()) { { r -> r.songs.map { it.first } } }.filter { fits(ui, it.mood) }) { it.mood }
     fun plays(n: Int) = "%,d play%s".format(n, if (n != 1) "s" else "")
-    fun open(r: org.omarchy.music.MoodStats.Row) {
+    fun open(r: MoodStats.Row) {
         // Each song with its plays in the period (shown on its row), most played first.
         val time = mapOf("week" to "this week", "month" to "this month", "year" to "this year")[period] ?: "all time"
         ui.pages += Ui.Page.Songs("${r.mood} · most played $time", r.songs.map { (t, n) -> t.copy(plays = n) }, "mood-plays", r.mood)
@@ -343,8 +363,8 @@ fun androidx.compose.foundation.lazy.LazyListScope.moodPlaysItems(ui: Ui) {
 /** (9.2.4) Radon Player History: what it is, added up as it opens and again as you play. */
 @Composable
 internal fun RadonHistoryAbout() {
-    val own = org.omarchy.music.RadonPlays
-    LaunchedEffect(Music.musicVersion, org.omarchy.music.Moods.version, own.busy) {
+    val own = RadonPlays
+    LaunchedEffect(Music.musicVersion, Moods.version, own.busy) {
         if (own.made != null) kotlinx.coroutines.delay(600)   // (changes that come one after another: once)
         own.refresh()
     }
@@ -354,22 +374,22 @@ internal fun RadonHistoryAbout() {
 /** Its Refresh, with how many songs are shown and where they are counted. */
 @Composable
 internal fun RadonHistoryRefresh(songs: Int) {
-    val own = org.omarchy.music.RadonPlays
+    val own = RadonPlays
     ActionRow(if (own.made == null) "Adding up your plays…" else "Refresh  ↻  %,d song%s · Radon Player".format(songs, if (songs != 1) "s" else "")) { own.refresh(force = true) }
 }
 
 /** Most played albums: Most played's songs added up by album; an album opens its songs. */
-fun androidx.compose.foundation.lazy.LazyListScope.topAlbumsItems(ui: Ui, sort: String = "plays") {
+fun LazyListScope.topAlbumsItems(ui: Ui, sort: String = "plays") {
     val showTab = topShowTab(ui.musicView, "albums")
-    val albums = runCatching { org.omarchy.music.MostPlayed.albumsFor(ui.musicView, Music.topPeriod) }.getOrDefault(emptyList())
+    val albums = runCatching { MostPlayed.albumsFor(ui.musicView, Music.topPeriod) }.getOrDefault(emptyList())
         .let { l -> ShownGroups.of(showTab, l) { { it.tracks } } }   // Show
-        .let { l -> org.omarchy.music.MostPlayed.sortedGroups("top-albums", l, sort) { { org.omarchy.music.GroupFacts(it.title, it.artist, it.tracks, plays = it.plays) } } }   // the list's Sort
-        .filter { fits(ui, it.title, it.artist) && !org.omarchy.music.StatHides.album(it.title, it.artist) }.let { l -> ranked(ui, l, by = { it.artist }) { it.title } }
+        .let { l -> MostPlayed.sortedGroups("top-albums", l, sort) { { GroupFacts(it.title, it.artist, it.tracks, plays = it.plays) } } }   // the list's Sort
+        .filter { fits(ui, it.title, it.artist) && !StatHides.album(it.title, it.artist) }.let { l -> ranked(ui, l, by = { it.artist }) { it.title } }
     item {
         Section(if (albums.isEmpty()) "NO ALBUMS PLAYED IN THIS TIME" else "${albums.size} ALBUMS" + if (sort == "plays") " · MOST PLAYED FIRST" else "")
         LaunchedEffect(albums.size, Music.topPeriod) { TopArt.lookUp { albums.map { TopArt.album(it.title, it.artist, it.tracks) } } }
     }
-    fun open(al: org.omarchy.music.MostPlayed.TopAlbum) {
+    fun open(al: MostPlayed.TopAlbum) {
         ui.pages += Ui.Page.AlbumPage(Album("top-" + al.key, al.title, al.artist, al.tracks.first().thumb), "local", al.tracks)
     }
     fun plays(n: Int) = "%,d play%s".format(n, if (n != 1) "s" else "")
@@ -386,15 +406,15 @@ fun androidx.compose.foundation.lazy.LazyListScope.topAlbumsItems(ui: Ui, sort: 
 }
 
 /** Most played artists: every play of theirs over the period; an artist opens their page. */
-fun androidx.compose.foundation.lazy.LazyListScope.topArtistsItems(ui: Ui, sort: String = "plays") {
+fun LazyListScope.topArtistsItems(ui: Ui, sort: String = "plays") {
     val showTab = topShowTab(ui.musicView, "artists")
-    val artists = runCatching { org.omarchy.music.MostPlayed.artistsFor(ui.musicView, Music.topPeriod) }.getOrDefault(emptyList())
+    val artists = runCatching { MostPlayed.artistsFor(ui.musicView, Music.topPeriod) }.getOrDefault(emptyList())
         .let { l -> ShownGroups.artists(showTab, l) { it.name } }   // Show
-        .let { l -> org.omarchy.music.MostPlayed.sortedGroups("top-artists", l, sort, artists = true) {
+        .let { l -> MostPlayed.sortedGroups("top-artists", l, sort, artists = true) {
             val own = HashMap<String, MutableList<Track>>()   // each artist's songs here
-            for (t in Music.mySongs()) for (a in org.omarchy.music.ownArtists(t.artist)) own.getOrPut(norm(a)) { ArrayList() }.add(t)
-            ({ a: org.omarchy.music.MostPlayed.TopArtist -> org.omarchy.music.GroupFacts(a.name, songs = own[norm(a.name)].orEmpty(), plays = a.plays) }) } }   // the list's Sort
-        .filter { fits(ui, it.name) && !org.omarchy.music.StatHides.artist(it.name) }.let { l -> ranked(ui, l) { it.name } }
+            for (t in Music.mySongs()) for (a in ownArtists(t.artist)) own.getOrPut(norm(a)) { ArrayList() }.add(t)
+            ({ a: MostPlayed.TopArtist -> GroupFacts(a.name, songs = own[norm(a.name)].orEmpty(), plays = a.plays) }) } }   // the list's Sort
+        .filter { fits(ui, it.name) && !StatHides.artist(it.name) }.let { l -> ranked(ui, l) { it.name } }
     item {
         Section(if (artists.isEmpty()) "NO ARTISTS PLAYED IN THIS TIME" else "${artists.size} ARTISTS" + if (sort == "plays") " · MOST PLAYED FIRST" else "")
         LaunchedEffect(artists.size, Music.topPeriod) { Music.lookUpArtists(artists.take(400).map { it.name }) }

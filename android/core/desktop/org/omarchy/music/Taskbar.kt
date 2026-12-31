@@ -1,7 +1,7 @@
 package org.omarchy.music
 
-import org.omarchy.music.DesktopWidgetRules.Taskbar as Rules
 import java.io.File
+import org.omarchy.music.DesktopWidgetRules.Taskbar as Rules
 
 /** The taskbar on Linux (Make desktop shortcuts…' "Add to the taskbar"): Omarchy's dock, through its omarchy-dock
  *  command, or GNOME's dash, through gsettings (org.gnome.shell favorite-apps). A launcher is pinned by its desktop id,

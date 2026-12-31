@@ -1,5 +1,6 @@
 package org.omarchy.music
 
+import org.junit.Assert
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -90,11 +91,11 @@ class StrayPlayRulesTest {
     @Test fun `a single's plays go onto your copy on the album`() {
         val (song, onto) = StrayPlayRules.merge("Enemy", "Imagine Dragons, JID", "Enemy (from the series Arcane League of Legends)",
             "Enemy", "Imagine Dragons, JID", "Mercury - Acts 1 & 2")
-        org.junit.Assert.assertNull(song)
-        org.junit.Assert.assertTrue(onto.isNotEmpty())
-        org.junit.Assert.assertTrue(onto.all { it.second == "Mercury - Acts 1 & 2" })
+        Assert.assertNull(song)
+        Assert.assertTrue(onto.isNotEmpty())
+        Assert.assertTrue(onto.all { it.second == "Mercury - Acts 1 & 2" })
         // on the very album your copy is on: nothing to write
         val same = StrayPlayRules.merge("Enemy", "Imagine Dragons", "Mercury – Acts 1 & 2 (Deluxe)", "Enemy", "Imagine Dragons", "Mercury - Acts 1 & 2")
-        org.junit.Assert.assertNull(same.first)
+        Assert.assertNull(same.first)
     }
 }

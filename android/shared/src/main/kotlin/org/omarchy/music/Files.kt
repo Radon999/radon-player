@@ -1,6 +1,8 @@
 package org.omarchy.music
 
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 
 fun writeAtomic(file: File, text: String) {
     file.parentFile?.mkdirs()
@@ -8,9 +10,9 @@ fun writeAtomic(file: File, text: String) {
     tmp.writeText(text)
     // Windows won't rename over a file that's there (renameTo just fails, and nothing was ever saved): replace it
     try {
-        java.nio.file.Files.move(tmp.toPath(), file.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE)
+        Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
     } catch (_: Exception) {
-        java.nio.file.Files.move(tmp.toPath(), file.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+        Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
     }
 }
 

@@ -30,7 +30,6 @@ class PlayButtonRulesTest {
         assertFalse(RadioRules.skips("ytm", signedIn = false))
     }
 
-
     @Test fun pauseThenNextIsTheWakeWord() {
         assertTrue(PlayButtonRules.nextWakes(remote = false, paused = true, djTalking = false, hasSong = true))
         assertFalse("playing: Next skips a song", PlayButtonRules.nextWakes(false, paused = false, djTalking = false, hasSong = true))

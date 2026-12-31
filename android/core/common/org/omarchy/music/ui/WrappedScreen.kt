@@ -1,10 +1,10 @@
 package org.omarchy.music.ui
 
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
@@ -27,20 +28,16 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.foundation.focusable
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onKeyEvent
-import androidx.compose.ui.input.key.type
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -49,43 +46,64 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.foundation.clickable
-import org.omarchy.music.openIn
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import kotlinx.coroutines.launch
-import org.omarchy.music.Music
-import org.omarchy.music.Listening
-import org.omarchy.music.Wrapped
 import java.io.File
+import java.net.URI
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlinx.coroutines.launch
+import org.omarchy.music.Covers
+import org.omarchy.music.Listening
+import org.omarchy.music.Music
+import org.omarchy.music.Pictures
+import org.omarchy.music.Prefs
+import org.omarchy.music.RepeatLoopRules
+import org.omarchy.music.SimplisticRules
+import org.omarchy.music.SongStats
+import org.omarchy.music.StatHides
+import org.omarchy.music.Track
+import org.omarchy.music.Wrapped
+import org.omarchy.music.apartByDash
+import org.omarchy.music.httpBytes
+import org.omarchy.music.looseTitle
+import org.omarchy.music.noArtistNamed
+import org.omarchy.music.openIn
+import org.omarchy.music.randomHex
 
 // The slides' colours, a slide each in turn (the desktop's s0 to s7), and the second colour
 // each one glows with in its top corner.
@@ -179,7 +197,7 @@ object MyWraps {
     const val PREF = "my_wrapped"
     private var from = "\u0000"; private var cache: List<MyWrap> = emptyList()
     fun all(): List<MyWrap> {
-        val text = org.omarchy.music.Prefs.text(PREF)
+        val text = Prefs.text(PREF)
         if (text != from) {
             cache = text.lines().mapNotNull { l -> runCatching { val p = l.split("|")
                 MyWrap(p[0], p[1], p[2].toLong(16), p[3].toLong(16), p[4].toLong(16), p[5].toLong(16),
@@ -195,12 +213,12 @@ object MyWraps {
     fun style(key: String): MyWrap? = WRAPS_BUILT.firstOrNull { it.key == key } ?: all().firstOrNull { it.key == key }
     fun save(w: MyWrap): MyWrap {
         val keyed = if (w.key.startsWith("mywrap-")) w else w.copy(key = "mywrap-" + System.currentTimeMillis().toString(36))
-        org.omarchy.music.Prefs.setText(PREF, (all().filter { it.key != keyed.key } + keyed).joinToString("\n") { it.encode() })
+        Prefs.setText(PREF, (all().filter { it.key != keyed.key } + keyed).joinToString("\n") { it.encode() })
         return keyed
     }
     fun delete(key: String) {
         MadeSync.forget(key)
-        org.omarchy.music.Prefs.setText(PREF, all().filter { it.key != key }.joinToString("\n") { it.encode() })
+        Prefs.setText(PREF, all().filter { it.key != key }.joinToString("\n") { it.encode() })
         if (Music.wrappedStyle == key) Music.chooseWrappedStyle("classic")
     }
     /** The one being made: Wrapped's preview in the maker draws this. */
@@ -211,12 +229,12 @@ object MyWraps {
  *  too), Neon, Minimal, Paper, Mono, a neon one per colour (black slides lit by it), and the ones you made. */
 object WS {
     val STYLES: List<Pair<String, String>> get() = listOf("classic" to "Classic", "look" to "Your look", "neon" to "Neon",
-        "minimal" to "Minimal", "paper" to "Paper", "mono" to "Mono", org.omarchy.music.SimplisticRules.STYLE to org.omarchy.music.SimplisticRules.STYLE_NAME) + Looks.NEON.map { (k, v) -> k to "Neon ${v.first.lowercase()}" } +
+        "minimal" to "Minimal", "paper" to "Paper", "mono" to "Mono", SimplisticRules.STYLE to SimplisticRules.STYLE_NAME) + Looks.NEON.map { (k, v) -> k to "Neon ${v.first.lowercase()}" } +
         WRAPS_BUILT.map { it.key to it.name } + MyWraps.all().map { it.key to "${it.name} (yours)" }
     private val style get() = Music.wrappedStyle
     private val my: MyWrap? get() = MyWraps.draft ?: if (style.startsWith("mywrap-") || style.startsWith("wrap-")) MyWraps.style(style) else null
     /** (9.1) Simplistic: the playing cover blurred behind see-through tiles, white writing (Your look too in Simplistic mode). */
-    val simple: Boolean get() = my == null && (style == org.omarchy.music.SimplisticRules.STYLE || (style == "look" && Simplistic.shown))
+    val simple: Boolean get() = my == null && (style == SimplisticRules.STYLE || (style == "look" && Simplistic.shown))
     /** The Simple look (not the mode) as Your look: your stars and effects are over it. */
     val simpleLook: Boolean get() = my == null && style == "look" && Simplistic.look && !Simplistic.on
     private val look get() = my == null && style == "look" && !simple
@@ -285,7 +303,7 @@ private fun n(i: Int) = "%,d".format(i)
 private class Slide(val color: Int, val content: @Composable ColumnScope.() -> Unit)
 
 /** The space a slide has on screen (the summary card fills it), in the slide's own (scaled) dp. */
-private val LocalSlideSize = androidx.compose.runtime.compositionLocalOf { androidx.compose.ui.unit.DpSize(400.dp, 800.dp) }
+private val LocalSlideSize = androidx.compose.runtime.compositionLocalOf { DpSize(400.dp, 800.dp) }
 /** Drawn small in Make your own Wrapped (no room kept for the phone's buttons). */
 private val LocalSlideInPreview = androidx.compose.runtime.compositionLocalOf { false }
 /** How many times bigger the slide is drawn (see [slideScale]). */
@@ -304,7 +322,7 @@ private val SLIDE_MAX_WIDTH = 800.dp
 private fun SlideScaled(w: Dp, h: Dp, content: @Composable () -> Unit) {
     val k = slideScale(w, h)
     val d = LocalDensity.current
-    val room = androidx.compose.ui.unit.DpSize(w / k, h / k)
+    val room = DpSize(w / k, h / k)
     if (k <= 1f) CompositionLocalProvider(LocalSlideSize provides room, LocalSlideScale provides 1f, content = content)
     else CompositionLocalProvider(LocalDensity provides Density(d.density * k, d.fontScale), LocalSlideSize provides room,
         LocalSlideScale provides k, content = content)
@@ -393,7 +411,7 @@ fun WrappedScreen(onClose: () -> Unit) {
     val label = period.name.uppercase()
     // What it shows: without what you hid from stats, made again the moment you hide something (held on a row here, or
     // anywhere else), each list's next one taking its place
-    val hidesNow = org.omarchy.music.StatHides.version
+    val hidesNow = StatHides.version
     val shown = remember(data, hidesNow) { data?.let { Wrapped.shown(it) } }
     val slides: List<Slide> = when {
         !chosen -> listOf(Slide(0) {
@@ -587,8 +605,8 @@ fun WrappedScreen(onClose: () -> Unit) {
 private fun picModel(art: Any?): Any? = when {
     art !is String -> art
     art.isEmpty() -> null
-    art.startsWith("file:") -> runCatching { java.io.File(java.net.URI(art)) }.getOrNull() ?: java.io.File(art.removePrefix("file://"))
-    art.startsWith("/") || (art.length > 2 && art[1] == ':') -> java.io.File(art)
+    art.startsWith("file:") -> runCatching { File(URI(art)) }.getOrNull() ?: File(art.removePrefix("file://"))
+    art.startsWith("/") || (art.length > 2 && art[1] == ':') -> File(art)
     else -> art
 }
 
@@ -596,29 +614,29 @@ private fun picModel(art: Any?): Any? = when {
 private fun rowPic(file: String, art: String): Any? = if (file.isNotEmpty()) FileArt(file, art.ifEmpty { MyCopies.savedArt(file) }) else picModel(art)
 private val Wrapped.Song.pic: Any? get() {
     // Your copy now (found by title and artist, as plays are counted): its own cover, then what the rest of the app shows
-    val mine = runCatching { MyCopies.of(org.omarchy.music.Track(id = "", source = "mine", title = title, artist = artist)) }.getOrNull()
-    if (mine?.file != null && (file.isEmpty() || !java.io.File(picPath(file)).exists()))
+    val mine = runCatching { MyCopies.of(Track(id = "", source = "mine", title = title, artist = artist)) }.getOrNull()
+    if (mine?.file != null && (file.isEmpty() || !File(picPath(file)).exists()))
         return FileArt(mine.file!!, art.ifEmpty { MyCopies.savedArt(mine.file!!) })
     return rowPic(file, art)
 }
 /** A file: address or path, as a path. */
-private fun picPath(f: String): String = if (f.startsWith("file:")) runCatching { java.io.File(java.net.URI(f)).path }.getOrDefault(f.removePrefix("file://")) else f
+private fun picPath(f: String): String = if (f.startsWith("file:")) runCatching { File(URI(f)).path }.getOrDefault(f.removePrefix("file://")) else f
 private val Wrapped.AlbumPlays.pic: Any? get() = rowPic(file, art)
 /** A song the app counted (skips, heard out): its own file's cover first, else what the app draws for it. */
-private fun trackPic(t: org.omarchy.music.Track): Any? {
+private fun trackPic(t: Track): Any? {
     // Your copy of it as it is now (the counted song may be an old copy, moved, or played from a service): its file's cover
     val mine = MyCopies.of(t)
-    if (mine != null) return FileArt(mine.file!!, artModel(mine)?.takeIf { it is java.io.File }?.let { (it as java.io.File).path } ?: t.thumb)
+    if (mine != null) return FileArt(mine.file!!, artModel(mine)?.takeIf { it is File }?.let { (it as File).path } ?: t.thumb)
     return t.file?.let { FileArt(it, t.thumb) } ?: artModel(t)   // not yours: its picture (downloaded once, then kept)
 }
 
 /** Your songs by title and artist (the way plays are counted), to find your own copy of a counted song. */
 private object MyCopies {
     private var ver = -1
-    private var map: Map<Pair<String, String>, org.omarchy.music.Track> = emptyMap()
-    private var loose: Map<Pair<String, String>, org.omarchy.music.Track> = emptyMap()
-    private fun looseKey(t: org.omarchy.music.Track) = org.omarchy.music.looseTitle(t.title) to org.omarchy.music.Stats.statsKey(t.title, t.artist).second
-    fun of(t: org.omarchy.music.Track): org.omarchy.music.Track? {
+    private var map: Map<Pair<String, String>, Track> = emptyMap()
+    private var loose: Map<Pair<String, String>, Track> = emptyMap()
+    private fun looseKey(t: Track) = looseTitle(t.title) to org.omarchy.music.Stats.statsKey(t.title, t.artist).second
+    fun of(t: Track): Track? {
         val v = Music.musicVersion
         if (v != ver) {
             map = runCatching { Music.mySongs().filter { !it.file.isNullOrEmpty() }
@@ -626,7 +644,7 @@ private object MyCopies {
             loose = map.values.associateBy { looseKey(it) }
             ver = v
         }
-        return map[org.omarchy.music.Stats.statsKey(t.title, t.artist)] ?: loose[looseKey(t)]?.takeIf { !org.omarchy.music.apartByDash(it.title, t.title) }
+        return map[org.omarchy.music.Stats.statsKey(t.title, t.artist)] ?: loose[looseKey(t)]?.takeIf { !apartByDash(it.title, t.title) }
     }
 
     /** The cover the rest of the app shows for your file (the one saved when it was scanned), as a path: Wrapped's
@@ -638,12 +656,12 @@ private object MyCopies {
             byFileVer = v
         }
         val t = byFile[same(file)] ?: return ""
-        return (runCatching { artModel(t) }.getOrNull() as? java.io.File)?.path ?: ""
+        return (runCatching { artModel(t) }.getOrNull() as? File)?.path ?: ""
     }
     /** A file's address as one form (file: or a path, either slash, any case), to match the same file. */
     private fun same(f: String) = picPath(f).replace('\\', '/').lowercase()
     private var byFileVer = -1
-    private var byFile: Map<String, org.omarchy.music.Track> = emptyMap()
+    private var byFile: Map<String, Track> = emptyMap()
 }
 
 @Composable
@@ -668,15 +686,15 @@ private object WrappedPick {
     fun over(name: String, artist: String): Any? {
         v.let { }
         if (artist.isBlank() || name.isBlank()) return null
-        return runCatching { org.omarchy.music.Pictures.cover(artist, name) }.getOrNull()?.takeIf { it.isNotEmpty() }?.let { picModel(it) }
+        return runCatching { Pictures.cover(artist, name) }.getOrNull()?.takeIf { it.isNotEmpty() }?.let { picModel(it) }
     }
     /** (blocking) Keep src (a web address, or a picture file) as the row's cover: a copy kept here, and put into your own
      *  file of it too when it is one of your songs. */
     fun keep(a: Ask, src: String) {
-        val raw = if (src.startsWith("http")) org.omarchy.music.httpBytes(src) else Music.ctx.openIn(src)!!.use { it.readBytes() }
-        val jpeg = org.omarchy.music.Covers.jpeg(raw)
-        val f = java.io.File(java.io.File(Music.ctx.filesDir, "covers").apply { mkdirs() }, "${org.omarchy.music.randomHex(8)}.jpg").apply { writeBytes(jpeg) }
-        org.omarchy.music.Pictures.chooseCover(a.artist, a.name, f.path)
+        val raw = if (src.startsWith("http")) httpBytes(src) else Music.ctx.openIn(src)!!.use { it.readBytes() }
+        val jpeg = Covers.jpeg(raw)
+        val f = File(File(Music.ctx.filesDir, "covers").apply { mkdirs() }, "${randomHex(8)}.jpg").apply { writeBytes(jpeg) }
+        Pictures.chooseCover(a.artist, a.name, f.path)
         val file = a.file ?: return
         val t = runCatching { Music.mySongs().firstOrNull { it.file == file } ?: Music.lib.items.values.firstOrNull { it.file == file }?.track() }.getOrNull() ?: return
         Music.scope.launch { Music.setCover(listOf(t), f.path, wholeAlbum = false) }
@@ -689,15 +707,15 @@ private object WrappedPick {
 private fun WrappedHoldDialog(h: WrappedPick.Held) {
     val close = { WrappedPick.held = null }
     val what = when (h.kind) { "artist" -> "the artist"; "album" -> "the release"; else -> "the song" }
-    androidx.compose.material3.AlertDialog(onDismissRequest = close, containerColor = C.light,
+    AlertDialog(onDismissRequest = close, containerColor = C.light,
         title = { Text(if (h.kind == "artist" || h.artist.isBlank()) "“${h.name}”" else "“${h.name}” · ${h.artist}", style = T.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         text = {
             Text("Hide from stats takes $what out of Wrapped, Most played and the other stats lists, and the next one moves " +
                 "up into its place. Its plays are still counted. Settings › Hidden from stats brings it back.", style = T.sub)
         },
         confirmButton = {
-            androidx.compose.material3.TextButton({
-                val H = org.omarchy.music.StatHides
+            TextButton({
+                val H = StatHides
                 when (h.kind) { "artist" -> H.hideArtist(h.name); "album" -> H.hideAlbum(h.name, h.artist); else -> H.hideSong(h.name, h.artist) }
                 close()
                 Music.toast("${h.name} is hidden from stats. Settings › Hidden from stats brings it back")
@@ -705,8 +723,8 @@ private fun WrappedHoldDialog(h: WrappedPick.Held) {
         },
         dismissButton = {
             Row {
-                h.cover?.let { c -> androidx.compose.material3.TextButton({ close(); WrappedPick.ask = c }) { Text("Pick its cover…", color = C.accent) } }
-                androidx.compose.material3.TextButton(close) { Text("Cancel", color = C.muted) }
+                h.cover?.let { c -> TextButton({ close(); WrappedPick.ask = c }) { Text("Pick its cover…", color = C.accent) } }
+                TextButton(close) { Text("Cancel", color = C.muted) }
             }
         })
 }
@@ -716,7 +734,7 @@ private fun WrappedHoldDialog(h: WrappedPick.Held) {
 private fun WrappedCoverDialog(a: WrappedPick.Ask) {
     var query by remember(a) { mutableStateOf("${a.artist} - ${a.name}") }
     var asked by remember(a) { mutableStateOf(query) }
-    var choices by remember(a) { mutableStateOf<List<org.omarchy.music.Pictures.Choice>?>(null) }
+    var choices by remember(a) { mutableStateOf<List<Pictures.Choice>?>(null) }
     var busy by remember(a) { mutableStateOf(false) }
     val close = { WrappedPick.ask = null }
     val use = { src: String ->
@@ -731,13 +749,13 @@ private fun WrappedCoverDialog(a: WrappedPick.Ask) {
     LaunchedEffect(asked) {
         choices = null
         val (ar, al) = if (" - " in asked) asked.substringBefore(" - ").trim() to asked.substringAfter(" - ").trim() else "" to asked.trim()
-        Music.bg({ org.omarchy.music.Pictures.coverChoices(ar, al) + runCatching { org.omarchy.music.Pictures.artistChoices(a.artist) }.getOrDefault(emptyList()) }) { c, _ -> choices = c ?: emptyList() }
+        Music.bg({ Pictures.coverChoices(ar, al) + runCatching { Pictures.artistChoices(a.artist) }.getOrDefault(emptyList()) }) { c, _ -> choices = c ?: emptyList() }
     }
-    androidx.compose.material3.AlertDialog(onDismissRequest = close, containerColor = C.light,
+    AlertDialog(onDismissRequest = close, containerColor = C.light,
         title = { Text("Cover of “${a.name}”", style = T.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         text = {
             Column {
-                androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     androidx.compose.foundation.text.BasicTextField(query, { query = it }, singleLine = true, textStyle = T.body,
                         cursorBrush = androidx.compose.ui.graphics.SolidColor(C.accent),
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
@@ -752,7 +770,7 @@ private fun WrappedCoverDialog(a: WrappedPick.Ask) {
                     modifier = Modifier.padding(bottom = 8.dp))
                 if (!busy && !c.isNullOrEmpty()) androidx.compose.foundation.lazy.LazyColumn(Modifier.heightIn(max = 340.dp)) {
                     items((c.size + 2) / 3) { row ->
-                        androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(bottom = 6.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(bottom = 6.dp)) {
                             for (ch in c.drop(row * 3).take(3)) Column(Modifier.clickable { use(ch.url) }) {
                                 ArtImage(ch.thumb, 84.dp)
                                 Text(ch.from, style = T.time)
@@ -762,8 +780,8 @@ private fun WrappedCoverDialog(a: WrappedPick.Ask) {
                 }
             }
         },
-        confirmButton = { androidx.compose.material3.TextButton({ pick.launch(arrayOf("image/*")) }) { Text("A picture of yours…", color = C.accent) } },
-        dismissButton = { androidx.compose.material3.TextButton(close) { Text("Cancel", color = C.muted) } })
+        confirmButton = { TextButton({ pick.launch(arrayOf("image/*")) }) { Text("A picture of yours…", color = C.accent) } },
+        dismissButton = { TextButton(close) { Text("Cancel", color = C.muted) } })
 }
 
 @Composable
@@ -1128,9 +1146,9 @@ private fun milestoneSlides(d: Wrapped.Data, whenText: String): List<Slide> {
 
 /** How you took your songs, from the app's own counts: skips, songs always heard out, the ones you starred. */
 private fun habitSlides(p: Wrapped.Period): List<Slide> {
-    val z = java.time.ZoneId.systemDefault()
+    val z = ZoneId.systemDefault()
     val h = Music.songStats.habits(p.start().atStartOfDay(z).toEpochSecond().toDouble(),
-        p.end().atStartOfDay(z).toEpochSecond().toDouble(), Music.favorites) { org.omarchy.music.StatHides.any && org.omarchy.music.StatHides.play(it.title, it.artist, it.album) }   // without what you hid from stats
+        p.end().atStartOfDay(z).toEpochSecond().toDouble(), Music.favorites) { StatHides.any && StatHides.play(it.title, it.artist, it.album) }   // without what you hid from stats
     val out = ArrayList<Slide>()
     if (h.skips + h.full > 0) out += Slide(5) {
         val heard = h.full * 100 / maxOf(1, h.skips + h.full)
@@ -1154,7 +1172,7 @@ private fun habitSlides(p: Wrapped.Period): List<Slide> {
         Text("“${t.title}” by ${t.artist}: heard to the end $f times, " + if (sk == 0) "not skipped once" else "skipped only ${if (sk == 1) "once" else "$sk times"}",
             style = W.small, maxLines = 2, overflow = TextOverflow.Ellipsis)
         // each one's share heard to the end (100: never skipped), its bar the same
-        Ranked(h.least.map { (s, k, f) -> Triple(s.title, s.artist, Math.round((1 - org.omarchy.music.SongStats.rate(k, f)) * 100).toInt()) },
+        Ranked(h.least.map { (s, k, f) -> Triple(s.title, s.artist, Math.round((1 - SongStats.rate(k, f)) * 100).toInt()) },
             h.least.map { if (found >= 0) trackPic(TopArt.withCover(it.first)) else null }, meter = true, hide = "song")
         Text("% of plays heard to the end (100: never skipped)", style = W.small)
     }
@@ -1165,7 +1183,7 @@ private fun habitSlides(p: Wrapped.Period): List<Slide> {
         Text("MOST SKIPPED", style = W.kicker)
         Text("“${t.title}” by ${t.artist}: skipped $k time${if (k != 1) "s" else ""}", style = W.small, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Ranked(h.mostSkipped.map { Triple(it.first.title, it.first.artist, it.second) }, h.mostSkipped.map { if (found >= 0) trackPic(TopArt.withCover(it.first)) else null }, meter = true, hide = "song")
-        Text("Skips: gone with more than ${org.omarchy.music.SongStats.SKIP_LEFT} seconds left", style = W.small)
+        Text("Skips: gone with more than ${SongStats.SKIP_LEFT} seconds left", style = W.small)
     }
     if (h.favsAdded.isNotEmpty()) out += Slide(7) {
         Text("NEW FAVORITES", style = W.kicker)
@@ -1207,21 +1225,21 @@ private fun summary(d: Wrapped.Data, title: String) = Slide(3) {
         Rule()
         // Top 15 artists and top 15 songs side by side (and your 15 most repeated songs, each with its repeats), then the top 5 genres, then the time in minutes and hours
         val obsessionLines = obsessions.map { (l, c) ->
-            val t = runCatching { org.omarchy.music.Music.mineOf(l.track) }.getOrDefault(l.track)
-            "${n(c)}×  ${t.title}" + (t.artist.split(",")[0].trim().takeIf { !org.omarchy.music.noArtistNamed(it) }?.let { " - $it" } ?: "") }
+            val t = runCatching { Music.mineOf(l.track) }.getOrDefault(l.track)
+            "${n(c)}×  ${t.title}" + (t.artist.split(",")[0].trim().takeIf { !noArtistNamed(it) }?.let { " - $it" } ?: "") }
         // Each with its count first, as the obsessions have theirs: an artist's plays, a song's plays
         val artistLines = d.artists.take(15).map { (name, plays) -> "${n(plays)}×  $name" }
         val songLines = d.songs.take(15).map { "${n(it.plays)}×  ${it.title} - ${it.artist.split(",")[0].trim()}" }
         // (8.4.48, the owner's: "increase the size as much as possible on the font… so that it is easier and clearer to
         // read") A tall card: the lists take all the room the card's other parts leave, measured, and their type is as
         // big as fits it (it was sized for a guess at that room, and came out small with space to spare).
-        if (tall) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(vertical = 6.dp)) {
+        if (tall) BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(vertical = 6.dp)) {
             val heads = if (obsessionLines.isEmpty()) 2 else 3
             val lines = 8 + songLines.size + obsessionLines.size + heads * 1.45f
-            val fs = androidx.compose.ui.platform.LocalDensity.current.fontScale
+            val fs = LocalDensity.current.fontScale
             val big = (maxHeight.value / lines / 1.16f / fs).coerceIn(7f, 24f)
-            val exact = androidx.compose.ui.text.style.LineHeightStyle(androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center,
-                androidx.compose.ui.text.style.LineHeightStyle.Trim.None)
+            val exact = LineHeightStyle(LineHeightStyle.Alignment.Center,
+                LineHeightStyle.Trim.None)
             val item = W.name.copy(fontSize = big.sp, lineHeight = (big * 1.16f).sp, lineHeightStyle = exact)
             val head = W.small.copy(fontSize = (big * 0.85f).sp, lineHeight = (big * 1.16f).sp, lineHeightStyle = exact)
             Column {
@@ -1270,9 +1288,6 @@ private fun summary(d: Wrapped.Data, title: String) = Slide(3) {
         Pill("Share…") { sharing?.open?.invoke() }
     }
 }
-
-
-
 
 // ---- the pages from your files, your history and the listening diary ----
 
@@ -1448,13 +1463,12 @@ private fun diarySlides(d: Wrapped.Data): List<Slide> {
     return out
 }
 
-/** The listener type: a fun name, a line, and what made it. */
 /** Repeats: the songs you let play again with Repeat one in this time (RepeatFactsRules.Summary). Nothing when there
  *  were none. */
 private fun loopSlides(d: Wrapped.Data): List<Slide> {
     val l = d.loops ?: return emptyList()
     val out = ArrayList<Slide>()
-    fun pic(t: org.omarchy.music.Track): Any? = trackPic(org.omarchy.music.Music.mineOf(t))
+    fun pic(t: Track): Any? = trackPic(Music.mineOf(t))
     val first = l.top.first()
     out += Slide(2) {
         Text("ON REPEAT ONE", style = W.kicker)
@@ -1473,7 +1487,7 @@ private fun loopSlides(d: Wrapped.Data): List<Slide> {
         Pic(pic(first.first.track), 220.dp)
         Text(first.first.track.title, style = W.big)
         Text(first.first.track.artist, style = W.sub)
-        Text(org.omarchy.music.RepeatLoopRules.times(first.second) + (if (first.first.best >= 3) " · ${first.first.best} times in a row at most" else ""), style = W.small)
+        Text(RepeatLoopRules.times(first.second) + (if (first.first.best >= 3) " · ${first.first.best} times in a row at most" else ""), style = W.small)
     }
     if (l.top.size >= 2) out += Slide(6) {
         Text("YOUR MOST REPEATED SONGS", style = W.kicker)
@@ -1508,11 +1522,11 @@ private fun loopSlides(d: Wrapped.Data): List<Slide> {
                     Text(Wrapped.MONTHS.getOrElse((month.drop(5).toIntOrNull() ?: 1) - 1) { "" }, style = W.rank, modifier = Modifier.widthIn(min = 42.dp))
                     // the song, then whose it is and how often it went round that month
                     // (as your own file names it when you have it: a history may have it under someone else)
-                    val t = remember(loop.track) { runCatching { org.omarchy.music.Music.mineOf(loop.track) }.getOrDefault(loop.track) }
-                    val who = t.artist.split(",")[0].trim().takeIf { !org.omarchy.music.noArtistNamed(it) }
+                    val t = remember(loop.track) { runCatching { Music.mineOf(loop.track) }.getOrDefault(loop.track) }
+                    val who = t.artist.split(",")[0].trim().takeIf { !noArtistNamed(it) }
                     Column(Modifier.weight(1f)) {
                         Text(t.title, style = W.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text((if (who != null) "$who · " else "") + org.omarchy.music.RepeatLoopRules.times(count), style = W.small,
+                        Text((if (who != null) "$who · " else "") + RepeatLoopRules.times(count), style = W.small,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
@@ -1522,6 +1536,7 @@ private fun loopSlides(d: Wrapped.Data): List<Slide> {
     return out
 }
 
+/** The listener type: a fun name, a line, and what made it. */
 private fun typeSlide(d: Wrapped.Data): List<Slide> {
     val k = d.type ?: return emptyList()
     return listOf(Slide(4) {
@@ -1584,7 +1599,6 @@ object WrappedAsk {
     @Volatile var period: Wrapped.Period? = null
     fun take(): Wrapped.Period? = period.also { period = null }
 }
-
 
 /** Your Wrapped (this year's) to try a style on, for Make your own Wrapped's pictures; loaded once. */
 private var previewData by mutableStateOf<Wrapped.Data?>(null)
@@ -1691,7 +1705,7 @@ private fun wrapPal(style: String, c: Looks.LookColors, key: String = "", fx: Se
         my.heavy, my.textScale, my.roundCovers, my.bar, my.fx, my.stars)
     // (the Simple look, not the mode: your effects and stars are over it, as WS has them)
     val simpleLook = style == "look" && key == Looks.SIMPLISTIC && !Simplistic.on
-    if (style == org.omarchy.music.SimplisticRules.STYLE || (style == "look" && Simplistic.on) || simpleLook) return WrapPal(SIMPLE_BG, Color(0xFFF5F5F7), if (simpleLook) c.muted else Color(0xFFC9CBD2), if (simpleLook) c.accent else Color.White,
+    if (style == SimplisticRules.STYLE || (style == "look" && Simplistic.on) || simpleLook) return WrapPal(SIMPLE_BG, Color(0xFFF5F5F7), if (simpleLook) c.muted else Color(0xFFC9CBD2), if (simpleLook) c.accent else Color.White,
         false, 0f, SIMPLE_TINT, SIMPLE_TINT, null, true, 1f, false, 5f,
         if (simpleLook) fxHere else emptySet(), simpleLook && starsHere, simple = true, vivid = simpleLook)
     val look = style == "look"

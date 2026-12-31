@@ -14,8 +14,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import org.omarchy.music.MostPlayed
 import org.omarchy.music.Music
 import org.omarchy.music.PlayEditRules
+import org.omarchy.music.PlaysApart
 import org.omarchy.music.Prefs
 import org.omarchy.music.Track
 
@@ -25,7 +27,7 @@ import org.omarchy.music.Track
 internal fun PlayEditDialog(ui: Ui, t: Track) {
     val R = PlayEditRules
     val close = { ui.playsFor = null }
-    val shown = remember(t.id) { runCatching { Music.playCounts()[org.omarchy.music.PlaysApart.playKey(t)] ?: 0 }.getOrDefault(0) }
+    val shown = remember(t.id) { runCatching { Music.playCounts()[PlaysApart.playKey(t)] ?: 0 }.getOrDefault(0) }
     val delta = remember(t.id) { R.deltaOf(R.parse(Prefs.text(R.PREF)), t.artist, t.title, t.album) }
     var text by remember(t.id) { mutableStateOf(shown.toString()) }
     val want = R.typed(text)
@@ -46,7 +48,7 @@ internal fun PlayEditDialog(ui: Ui, t: Track) {
             TextButton({
                 if (want != null && ok) {
                     Prefs.setText(R.PREF, R.write(R.set(R.parse(Prefs.text(R.PREF)), t.artist, t.title, t.album, shown, want)))
-                    org.omarchy.music.MostPlayed.edited(t.id, want - shown); Music.savedVersion++
+                    MostPlayed.edited(t.id, want - shown); Music.savedVersion++
                     Music.toast(R.doneText(t.title, want)); close()
                 }
             }, enabled = ok) { Text("Save", color = if (ok) C.accent else C.muted) }

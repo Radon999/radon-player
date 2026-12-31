@@ -1,11 +1,11 @@
 package org.omarchy.music
 
+import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlin.random.Random
 
 /** What the DJ tells you between songs takes turns by subject: skips don't come up again and again. */
 class FactTurnsTest {

@@ -23,9 +23,10 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import kotlin.reflect.KProperty
 
 // The look: Apple Music's (Light or Dark), or Now playing's: the cover's colours on every screen.
 // A sans-serif font, rounded corners, the accent for what's playing and what's on.
@@ -42,8 +43,8 @@ object C {
     private class Held<T>(first: T) {
         private val state = mutableStateOf(first)
         private var next: List<T>? = null   // (one: what it is about to be)
-        operator fun getValue(c: Any?, p: kotlin.reflect.KProperty<*>): T = next.let { if (it != null && java.lang.Thread.currentThread() === by) it[0] else state.value }
-        operator fun setValue(c: Any?, p: kotlin.reflect.KProperty<*>, v: T) { if (putting) { by = java.lang.Thread.currentThread(); next = listOf(v); waiting += this } else state.value = v }
+        operator fun getValue(c: Any?, p: KProperty<*>): T = next.let { if (it != null && java.lang.Thread.currentThread() === by) it[0] else state.value }
+        operator fun setValue(c: Any?, p: KProperty<*>, v: T) { if (putting) { by = java.lang.Thread.currentThread(); next = listOf(v); waiting += this } else state.value = v }
         private var by: Thread? = null
         fun show() { val n = next ?: return; next = null; if (n[0] != state.value) state.value = n[0] }
     }
@@ -764,7 +765,7 @@ object T {
 
 /** Corners: rounded, Poweramp-like, or the theme's (Sharp's square ones, Playful's round ones). Used as R.card etc.;
  *  the object itself can't be called R, since an Android library's build leaves out every class named R (it takes them
- *  for resource classes): the phone app then crashed at start (NoClassDefFoundError: org.omarchy.music.ui.R). */
+ *  for resource classes): the phone app then crashed at start (NoClassDefFoundError: R). */
 typealias R = Corners
 
 object Corners {

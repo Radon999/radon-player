@@ -1,5 +1,10 @@
 package org.omarchy.music
 
+import android.app.Notification
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Intent
+
 /** What Ignore Bluetooth devices: no stutter at all (Shizuku; taken out in 5.0.1) may have left switched off on the
  *  phone: the truck's Media audio and Calls connections (Android's Bluetooth settings keep those), and Android Auto
  *  stopped (it can't start by itself until it's opened once). The app can't switch them back without Shizuku, so the
@@ -25,16 +30,16 @@ object BtLeftOff {
         Crashes.note("Ignore Bluetooth devices: no stutter at all is gone (Shizuku). It may have left switched off: $text")
         Music.toast("Switch $truck back on: $text")
         val c = Music.ctx
-        val nm = c.getSystemService(android.app.NotificationManager::class.java) ?: return
+        val nm = c.getSystemService(NotificationManager::class.java) ?: return
         if (nm.getNotificationChannel(CHANNEL) == null)
             nm.createNotificationChannel(android.app.NotificationChannel(CHANNEL, "The car (Ignore Bluetooth devices)",
-                android.app.NotificationManager.IMPORTANCE_DEFAULT))
-        val open = android.content.Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-        val pi = android.app.PendingIntent.getActivity(c, NOTE_ID, open, android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
-        val n = android.app.Notification.Builder(c, CHANNEL).setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
+                NotificationManager.IMPORTANCE_DEFAULT))
+        val open = Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val pi = PendingIntent.getActivity(c, NOTE_ID, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val n = Notification.Builder(c, CHANNEL).setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
             .setContentTitle("Switch $truck back on")
             .setContentText(text)
-            .setStyle(android.app.Notification.BigTextStyle().bigText("Ignore Bluetooth devices: no stutter at all (Shizuku) is gone; " +
+            .setStyle(Notification.BigTextStyle().bigText("Ignore Bluetooth devices: no stutter at all (Shizuku) is gone; " +
                 "Ignore Bluetooth devices carries on as before. $text Tap here for Bluetooth settings. Shizuku isn't needed any more."))
             .setContentIntent(pi).setAutoCancel(true).build()
         runCatching { nm.notify(NOTE_ID, n) }

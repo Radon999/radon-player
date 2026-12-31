@@ -1,6 +1,7 @@
 package org.omarchy.music
 
 import java.io.File
+import java.net.URI
 
 /** Lyrics into the songs' own files, so they stay with them: a FLAC's LYRICS comment, an MP3's
  *  ID3 lyrics frame (USLT). Only the words go in (no annotations, no timings). A file that has
@@ -45,7 +46,7 @@ object LyricsTags {
                 mp3Edit(ctx, uri) { TagWrite.mp3(it, lyrics, named) }   // (null: a tag we leave alone, ID3v2.2…)
             }
             magic == "RIFF" && String(head, 8, 4, Charsets.ISO_8859_1) == "WAVE" ->
-                !uri.startsWith("content:") && SafeWrite.alone(uri) { TagWrite.wav(java.io.File(if (uri.startsWith("file:")) java.net.URI(uri).path else uri), lyrics, named) }
+                !uri.startsWith("content:") && SafeWrite.alone(uri) { TagWrite.wav(File(if (uri.startsWith("file:")) URI(uri).path else uri), lyrics, named) }
             else -> ExtraTags.write(ctx, uri, lyrics, named)
         }
     }
@@ -106,7 +107,7 @@ object LyricsTags {
             magic == "RIFF" && String(head, 8, 4, Charsets.ISO_8859_1) == "WAVE" ->
                 // (on the phone a song's address is not a file's path: its WAVs never got a mood this way)
                 if (uri.startsWith("content:")) byLibrary()
-                else SafeWrite.alone(uri) { TagWrite.wav(java.io.File(if (uri.startsWith("file:")) java.net.URI(uri).path else uri), null, emptyMap(), mood) } || error("WAV: its tags couldn't be written")
+                else SafeWrite.alone(uri) { TagWrite.wav(File(if (uri.startsWith("file:")) URI(uri).path else uri), null, emptyMap(), mood) } || error("WAV: its tags couldn't be written")
             else -> byLibrary()
         }
     }

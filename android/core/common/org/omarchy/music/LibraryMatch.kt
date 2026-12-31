@@ -1,10 +1,10 @@
 package org.omarchy.music
 
+import java.io.File
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.SetSerializer
 import kotlinx.serialization.builtins.serializer
-import java.io.File
-import kotlinx.coroutines.launch
 
 /** The songs your other device has that this one hasn't ([LibraryMatchRules]). At each Sync the phone and the PC send
  *  each other every song they have (names only: no files cross). What the other sent is kept here; Settings › Remote & sync › Other
@@ -112,8 +112,6 @@ object LibraryMatch {
         return Track("lfm-" + sha.joinToString("") { "%02x".format(it) }.take(16), "lastfm", s.title, s.artist, album = s.album, duration = s.duration)
     }
 
-    /** (blocking; 8.2.1) Why the two devices' song counts differ while little or nothing is missing: each one's songs
-     *  counted as listed and as different songs ("" before the other's list has come). */
     /** (blocking; 8.4.3, the owner's) The songs this device lists more than once, as the song count tells them (the
      *  same title, lead artist and kind of version): each group's best copy first, to play and keep the right one. */
     fun twiceHere(): List<List<Track>> = runCatching { Music.mySongs() }.getOrDefault(emptyList())
@@ -168,6 +166,8 @@ object LibraryMatch {
     private fun songMark(g: List<Track>): String = SONG + LibraryMatchRules.key(g[0].title, g[0].artist)
     private fun notCopy(g: List<Track>, no: Set<String>): Boolean = Music.dupeKey(g) in no || songMark(g) in no
 
+    /** (blocking; 8.2.1) Why the two devices' song counts differ while little or nothing is missing: each one's songs
+     *  counted as listed and as different songs ("" before the other's list has come). */
     fun tally(): Pair<String, String> {
         val t = loaded()
         if (t.songs.isEmpty()) return "" to ""

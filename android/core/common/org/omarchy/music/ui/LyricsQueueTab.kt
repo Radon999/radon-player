@@ -22,16 +22,21 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import org.omarchy.music.LyricEditRules
+import org.omarchy.music.Lyrics
 import org.omarchy.music.LyricsQueue
+import org.omarchy.music.LyricsScan
 import org.omarchy.music.Music
+import org.omarchy.music.PlaybackCore
+import org.omarchy.music.Prefs
 import org.omarchy.music.Track
 
 /** Utilities › Queued lyrics edits: the songs you put aside to fix their lyrics (Queue a lyrics edit), each with what it
  *  has now, Listen, and Edit: its lyrics to change (or type, or paste) and Save, which writes them as the Lyrics tab's
  *  Edit does and takes the song off the list. As Queued mood edits. */
 fun androidx.compose.foundation.lazy.LazyListScope.lyricsQueueView(ui: Ui) {
-    val queued = org.omarchy.music.Prefs.text(LyricsQueue.PREF)
-    val rows = LyricsQueue.shownNow(Triple(queued, org.omarchy.music.LyricsScan.version, Music.musicVersion))
+    val queued = Prefs.text(LyricsQueue.PREF)
+    val rows = LyricsQueue.shownNow(Triple(queued, LyricsScan.version, Music.musicVersion))
     val items = rows?.map { it.item } ?: LyricsQueue.items()
     item {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
@@ -56,8 +61,8 @@ fun androidx.compose.foundation.lazy.LazyListScope.lyricsQueueView(ui: Ui) {
 /** Whether a tap on a line in the lyrics editor moves the song to that line (on, until you untick it: kept). */
 internal object LyricsTapJump {
     const val PREF = "lyrics_edit_tap_jumps"
-    var on by mutableStateOf(org.omarchy.music.Prefs.on(PREF, true))
-    fun set(v: Boolean) { on = v; org.omarchy.music.Prefs.set(PREF, v) }
+    var on by mutableStateOf(Prefs.on(PREF, true))
+    fun set(v: Boolean) { on = v; Prefs.set(PREF, v) }
 }
 
 /** The tick above the lyrics editor: unticked, a tap on a line only puts the cursor there and the song plays on (for
@@ -78,7 +83,7 @@ internal fun LyricsTapSwitch() {
  *  (seconds) of the line gone to. playingSecs: the song's length while it is the one playing, else 0. */
 @Composable
 internal fun LyricsEditField(text: String, onChange: (String) -> Unit, modifier: Modifier, playingSecs: () -> Double = { 0.0 }, onLine: (Double) -> Unit) {
-    val R = org.omarchy.music.LyricEditRules
+    val R = LyricEditRules
     var tf by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(text)) }
     if (tf.text != text) tf = tf.copy(text = text)   // (changed from outside)
     var line by remember { mutableStateOf(-1) }
@@ -95,12 +100,12 @@ internal fun LyricsEditField(text: String, onChange: (String) -> Unit, modifier:
 }
 
 /** The song's length while it is the one playing (for [LyricsEditField]): 0 when another song, or none, is. */
-internal fun playingSecsOf(t: org.omarchy.music.Track): Double = if (Music.current()?.id == t.id) Music.duration else 0.0
+internal fun playingSecsOf(t: Track): Double = if (Music.current()?.id == t.id) Music.duration else 0.0
 
 /** Plays t from a line's time (see [LyricsEditField]): the song playing is moved there (and goes on if it was paused);
  *  another song playing, this one is started first. */
-internal fun playFromLine(t: org.omarchy.music.Track, time: Double) {
-    val at = org.omarchy.music.LyricEditRules.startFor(time)
+internal fun playFromLine(t: Track, time: Double) {
+    val at = LyricEditRules.startFor(time)
     if (Music.current()?.id == t.id) { Music.seek(at); if (Music.paused) Music.togglePause(); return }
     Music.playList(listOf(t))
     Music.scope.launch { kotlinx.coroutines.delay(900); if (Music.current()?.id == t.id) Music.seek(at) }
@@ -136,10 +141,10 @@ private fun QueuedLyricsRow(ui: Ui, r: LyricsQueue.Shown) {
             if (!playing) Pill("▶ Listen", quiet = text == null) { Music.playList(listOf(t)) }
             else {
                 Pill(if (Music.paused) "▶ Play" else "⏸ Pause") { Music.togglePause() }
-                val len = org.omarchy.music.PlaybackCore.duration
+                val len = PlaybackCore.duration
                 if (len > 30) {
-                    Pill("−10 s", quiet = true) { Music.seek((org.omarchy.music.PlaybackCore.position - 10).coerceAtLeast(0.0)) }
-                    Pill("+20 s", quiet = true) { Music.seek((org.omarchy.music.PlaybackCore.position + 20).coerceAtMost(len - 1)) }
+                    Pill("−10 s", quiet = true) { Music.seek((PlaybackCore.position - 10).coerceAtLeast(0.0)) }
+                    Pill("+20 s", quiet = true) { Music.seek((PlaybackCore.position + 20).coerceAtMost(len - 1)) }
                 }
             }
             if (text == null) {
@@ -155,12 +160,12 @@ private fun QueuedLyricsRow(ui: Ui, r: LyricsQueue.Shown) {
         }
         PreviewSeek(t)
         val editing = text ?: return@Column
-        Text((if (mark.isNotEmpty() || org.omarchy.music.Lyrics.parseLrc(editing).isNotEmpty()) "Each line starts with when it's sung ([minutes:seconds]): change the words, or the times. " else "") +
+        Text((if (mark.isNotEmpty() || Lyrics.parseLrc(editing).isNotEmpty()) "Each line starts with when it's sung ([minutes:seconds]): change the words, or the times. " else "") +
             (if (editing.isBlank()) "It has no lyrics yet: type or paste them. " else "") +
-            (if (org.omarchy.music.LyricEditRules.timed(editing)) "${TAP.replaceFirstChar { it.uppercase() }} a line to hear the song from there. "
+            (if (LyricEditRules.timed(editing)) "${TAP.replaceFirstChar { it.uppercase() }} a line to hear the song from there. "
                 else if (editing.isNotBlank()) (if (playing) "${TAP.replaceFirstChar { it.uppercase() }} a line to hear about where it's sung (these words have no times, so it's a close guess: −10 s and +20 s move it). "
                     else "Press Listen, then $TAP a line to hear about where it's sung. ") else "") +
-            "Saving puts them straight into the song's file" + (if (org.omarchy.music.LyricsScan.pathOf(t) == null) " (this one is streamed: kept in the app)" else "") + ".",
+            "Saving puts them straight into the song's file" + (if (LyricsScan.pathOf(t) == null) " (this one is streamed: kept in the app)" else "") + ".",
             style = T.sub, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
         LyricsTapSwitch()
         LyricsEditField(editing, { text = it }, Modifier.fillMaxWidth().heightIn(min = 160.dp, max = 380.dp).typing(), { playingSecsOf(t) }) { at -> playFromLine(t, at) }

@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.omarchy.music.Music
+import org.omarchy.music.Prefs
 
 /** A choice in a Personalization menu shown as several live screens to swipe through, not one picture: Now playing
  *  with its visualizer moving, the My music page, slides of Wrapped, the lyrics card. So you see what you would get
@@ -80,7 +81,7 @@ fun PreviewPager(key: Any, names: List<String>, w: Dp, h: Dp, page: @Composable 
 /** The My music page as it would look: in a look's colours (its fade, stars and effects behind), a theme's corners,
  *  type, cards and lines, and a layout's bar of buttons and mini player. Sample songs; nothing of yours is read. */
 @Composable
-fun MusicPagePreview(look: String, theme: String = org.omarchy.music.Prefs.text(Themes.PREF, Themes.STANDARD), layout: UiLayout = UiLayouts.current,
+fun MusicPagePreview(look: String, theme: String = Prefs.text(Themes.PREF, Themes.STANDARD), layout: UiLayout = UiLayouts.current,
                      fx: Set<String>? = null, w: Dp = 240.dp, h: Dp = 300.dp, albums: Boolean = false, here: Boolean = false) {
     val seen = seenLook(look, here); val c = seen.c
     val s = Themes.of(theme) ?: Themes.ALL.getValue(Themes.STANDARD)

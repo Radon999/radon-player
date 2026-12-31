@@ -27,20 +27,38 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.ViewConfiguration
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.graphics.graphicsLayer
+import java.lang.ref.WeakReference
 import org.omarchy.music.Album
+import org.omarchy.music.Covers
+import org.omarchy.music.Dj
+import org.omarchy.music.FavShownRules
+import org.omarchy.music.FilesHere
+import org.omarchy.music.FlacDepths
 import org.omarchy.music.FolderItem
+import org.omarchy.music.Found
+import org.omarchy.music.Lyrics
 import org.omarchy.music.Music
+import org.omarchy.music.NewReleases
+import org.omarchy.music.Playlist
+import org.omarchy.music.PlaysApart
+import org.omarchy.music.Prefs
 import org.omarchy.music.Remote
+import org.omarchy.music.SOURCES
+import org.omarchy.music.SelectRules
+import org.omarchy.music.SongCopy
+import org.omarchy.music.Stats
 import org.omarchy.music.Track
+import org.omarchy.music.bareTitle
 import org.omarchy.music.fmtTime
+import org.omarchy.music.norm
 import org.omarchy.music.splitArtists
 
 /** Where a song row sits, for its menu: a playlist of yours, the queue, the library… */
@@ -64,15 +82,15 @@ class Ui {
     var showQueues by mutableStateOf(false)            // the queues switcher is open
     var lyricsSearch by mutableStateOf(false)          // the lyrics' search box is open
     var lyricsEditAsk by mutableStateOf(false)         // the phone's Lyrics widget's ✎: open the Lyrics tab's Edit
-    var lyricsCard by mutableStateOf<Pair<org.omarchy.music.Track, org.omarchy.music.Lyrics.Got>?>(null)   // Card: making one of this song's
+    var lyricsCard by mutableStateOf<Pair<Track, Lyrics.Got>?>(null)   // Card: making one of this song's
     var menuOrder by mutableStateOf(false)                      // the ☰ menu's Change order: its entries being put in your order
     var rearrange by mutableStateOf<RearrangeWhat?>(null)       // Rearrange: your playlists, or a playlist's songs, being put in order
     var playlistCoverFor by mutableStateOf<String?>(null)       // a playlist's menu › Set a cover…: the playlist a picture is being picked for
-    var songClip by mutableStateOf<org.omarchy.music.Track?>(null)        // a song's Options › Share a clip with sound: the song
+    var songClip by mutableStateOf<Track?>(null)        // a song's Options › Share a clip with sound: the song
     var presetEdit by mutableStateOf<List<String>?>(null)                  // Personalization's Presets menu › Edit: the ready-made presets being edited
-    var songCard by mutableStateOf<org.omarchy.music.Track?>(null)        // a song's Options › Share as a picture card: the song
-    var discordCoverFor by mutableStateOf<List<org.omarchy.music.Track>?>(null)   // Options › Wrong Discord cover displayed: the album's songs
-    var creditsFor by mutableStateOf<org.omarchy.music.Track?>(null)      // a song's Options › Credits: the song
+    var songCard by mutableStateOf<Track?>(null)        // a song's Options › Share as a picture card: the song
+    var discordCoverFor by mutableStateOf<List<Track>?>(null)   // Options › Wrong Discord cover displayed: the album's songs
+    var creditsFor by mutableStateOf<Track?>(null)      // a song's Options › Credits: the song
     var makerEdit by mutableStateOf<String?>(null)    // the look, layout or visualizer of yours being changed (null: a new one)
     var pane by mutableStateOf("art")                  // what the player shows: art, lyrics, visualizer, queue
     var musicView by mutableStateOf("all")
@@ -88,12 +106,12 @@ class Ui {
     var selectPool by mutableStateOf(listOf<Track>())  // the list in front, to select from
     /** Whether an option used on what's picked closes the selection (Settings › General › Keep selections: the other way round). */
     var closeAfter: Boolean
-        get() = org.omarchy.music.Prefs.on(CLOSE_AFTER, true)
-        set(v) = org.omarchy.music.Prefs.set(CLOSE_AFTER, v)
+        get() = Prefs.on(CLOSE_AFTER, true)
+        set(v) = Prefs.set(CLOSE_AFTER, v)
     var showOptions by mutableStateOf(false)
     var selectPlace by mutableStateOf<RowPlace?>(null)
     var query by mutableStateOf("")
-    var found by mutableStateOf<org.omarchy.music.Found?>(null)
+    var found by mutableStateOf<Found?>(null)
     var foundIn by mutableStateOf("")                   // where it was searched: tidal, ytm, local…
     var searchSeq = 0
     var searched = ""   // the last query searched for (searching as you type skips it)
@@ -126,7 +144,7 @@ class Ui {
     var pairFirst by mutableStateOf<Track?>(null)  // a song's menu › Create a transition pair: the pair's first song
     var autoMonoSkip by mutableStateOf(false)      // Settings › Playback › Songs excluded from Auto mono…
     var transitionPairs by mutableStateOf(false)   // Settings › Playback › Transition pairs…
-    var identifyFor by mutableStateOf<org.omarchy.music.Track?>(null)   // Identify by sound…
+    var identifyFor by mutableStateOf<Track?>(null)   // Identify by sound…
     var guide by mutableStateOf(false)   // Features
     var changelog by mutableStateOf(false)   // Changelog
     var tool by mutableStateOf<String?>(null)   // Settings › Your music: "fixup", "live", "empty" or "skip"
@@ -175,16 +193,16 @@ class Ui {
         tab = p.tab
         drawer = false
     }
-    var reviewFor by mutableStateOf<org.omarchy.music.Playlist?>(null)
+    var reviewFor by mutableStateOf<Playlist?>(null)
     var castPick by mutableStateOf(false)               // Cast…: the devices to play on
-    var releasePick by mutableStateOf<List<org.omarchy.music.NewReleases.Release>?>(null)   // releases to make discovery playlists of   // a discovered list, being reviewed
+    var releasePick by mutableStateOf<List<NewReleases.Release>?>(null)   // releases to make discovery playlists of   // a discovered list, being reviewed
     var tagPreview by mutableStateOf<Pair<List<String>, Boolean>?>(null)   // Tag now…: these songs, from scratch or not
     var width by mutableStateOf(392f)                  // the lists' width, in dp: how many covers fit across
     var choices by mutableStateOf<Pair<String, List<Pair<String, () -> Unit>>>?>(null)   // a long-press's options
 
     /** Cover… for tracks: one album at a time. */
     fun pickCovers(tracks: List<Track>) {
-        coverFor = tracks.groupBy { org.omarchy.music.Covers.albumKey(it) }.values.toList().ifEmpty { null }
+        coverFor = tracks.groupBy { Covers.albumKey(it) }.values.toList().ifEmpty { null }
     }
     var askName by mutableStateOf<Triple<String, String, (String) -> Unit>?>(null)
     var confirm by mutableStateOf<Pair<String, () -> Unit>?>(null)
@@ -214,9 +232,9 @@ class Ui {
     fun useOption(single: Boolean, act: () -> Unit) { act(); if (!single) afterOption() }
 
     /** What a picked row is known by: the song, and in the queue its place too (the same song can wait there twice:
-     *  each is its own row, see [org.omarchy.music.SelectRules]). */
-    fun pickKey(t: Track, place: RowPlace?) = org.omarchy.music.SelectRules.key(t.id, place?.kind ?: "", place?.queueIndex ?: -1)
-    private fun poolKey(i: Int) = org.omarchy.music.SelectRules.key(selectPool[i].id, selectPlace?.kind ?: "", if (selectPlace?.kind == "queue") i else -1)
+     *  each is its own row, see [SelectRules]). */
+    fun pickKey(t: Track, place: RowPlace?) = SelectRules.key(t.id, place?.kind ?: "", place?.queueIndex ?: -1)
+    private fun poolKey(i: Int) = SelectRules.key(selectPool[i].id, selectPlace?.kind ?: "", if (selectPlace?.kind == "queue") i else -1)
     fun picked(t: Track, place: RowPlace?) = pickKey(t, place) in selected
     fun pick(t: Track, place: RowPlace?) { selected[pickKey(t, place)] = t }
     fun selectAllHere() { selectPool.indices.forEach { selected[poolKey(it)] = selectPool[it] } }
@@ -229,8 +247,8 @@ class Ui {
         for (i in at.first()..at.last()) selected[poolKey(i)] = selectPool[i]
     }
 
-    /** Start the DJ on f (see [org.omarchy.music.Dj.From]) and show it. */
-    fun djFrom(f: org.omarchy.music.Dj.From) {
+    /** Start the DJ on f (see [Dj.From]) and show it. */
+    fun djFrom(f: Dj.From) {
         Music.djStart(f)
         stopSelecting()
         tab = "music"; pages.clear(); openMine = null; musicView = "dj"; player = false
@@ -333,7 +351,7 @@ fun TrackRow(t: Track, place: RowPlace, ui: Ui, extra: String = "", onPlay: () -
     val remoteQueue = place.kind == "queue" && Remote.active   // the desktop's queue: its songs as they are
     // (a copy of yours whose file is no longer on this device isn't one: the song is shown as the stream it would be)
     val own = remember(t, remoteQueue, Music.musicVersion, Music.savedVersion) {
-        if (remoteQueue) t else Music.localOf(t).let { m -> if (m !== t && m.isFile && org.omarchy.music.FilesHere.gone(m.file)) t else m } }
+        if (remoteQueue) t else Music.localOf(t).let { m -> if (m !== t && m.isFile && FilesHere.gone(m.file)) t else m } }
     val nowId = Music.shownTrack()?.id
     val playing = nowId != null && (nowId == t.id || nowId == own.id) && (place.kind != "queue" || place.queueIndex == Music.shownIndex())
     var menu by remember { mutableStateOf(false) }
@@ -391,13 +409,13 @@ fun TrackRow(t: Track, place: RowPlace, ui: Ui, extra: String = "", onPlay: () -
             if (!remoteQueue) MoodMark(own, 14.dp, Modifier.padding(end = 8.dp))
             if (C.apple && own.duration > 0) Text(fmtTime(own.duration), style = T.time, modifier = Modifier.padding(end = 6.dp))
             // The file's format on every song of yours ("FLAC 24", "MP3"), and ⤓ on the ones downloaded from a service
-            org.omarchy.music.FlacDepths.version
-            val fmt = if (saved != null) formatBadge(saved.format, saved.quality) else org.omarchy.music.FlacDepths.badge(own.file)
+            FlacDepths.version
+            val fmt = if (saved != null) formatBadge(saved.format, saved.quality) else FlacDepths.badge(own.file)
             if (fmt != null) Badge(fmt)
             // ...and where it plays from when there is no format to show: a song that isn't on this device says so
             // (not the other device's queue: its songs are that device's)
             // Other device's songs: a file over there (it's copied, never streamed or downloaded), not "Streaming"
-            else if (place.kind == "theirs") Badge(org.omarchy.music.SongCopy.badge, true)
+            else if (place.kind == "theirs") Badge(SongCopy.badge, true)
             else if (!remoteQueue) { val here = onThisDevice(own); Badge(if (here) "Local" else STREAMING, here) }
             if (saved != null) Icon(Ico.DOWNLOAD, C.accent, 16.dp, Modifier.padding(start = 4.dp))
             else if (Music.dl.busy(t.id) || t.id in downloadingIds()) Text("…", style = T.time)
@@ -421,24 +439,24 @@ object ShownPlays {
     val stamp: Any get() = map
     /** The song's plays, or 0 (none, or not worked out yet). */
     fun of(t: Track): Int {
-        val v = Music.musicVersion; val s = org.omarchy.music.Stats.songs
+        val v = Music.musicVersion; val s = Stats.songs
         if ((v != forVersion || s !== forStats) && !busy) {
             busy = true; forVersion = v; forStats = s
             Music.bg({ Music.playCounts() }) { m, _ -> busy = false; if (m != null) map = m }
         }
-        return map[org.omarchy.music.PlaysApart.playKey(t)] ?: 0
+        return map[PlaysApart.playKey(t)] ?: 0
     }
     /** A list's plays (a playlist's, a genre's, a folder's…): its songs' added up, each song once. */
     fun ofAll(songs: List<Track>): Int {
         val m = map
         all[System.identityHashCode(songs)]?.let { if (it.songs.get() === songs && it.map === m && it.size == songs.size) { songs.firstOrNull()?.let { t -> of(t) }; return it.plays } }
-        val n = songs.distinctBy { org.omarchy.music.PlaysApart.playKey(it) }.sumOf { of(it) }
+        val n = songs.distinctBy { PlaysApart.playKey(it) }.sumOf { of(it) }
         if (all.size > 400) all.clear()
-        all[System.identityHashCode(songs)] = Added(java.lang.ref.WeakReference(songs), songs.size, m, n)
+        all[System.identityHashCode(songs)] = Added(WeakReference(songs), songs.size, m, n)
         return n
     }
     // (9.2.2) added up once a list, not each time its row comes on the screen (a mood holds a thousand songs)
-    private class Added(val songs: java.lang.ref.WeakReference<List<Track>>, val size: Int, val map: Any, val plays: Int)
+    private class Added(val songs: WeakReference<List<Track>>, val size: Int, val map: Any, val plays: Int)
     private val all = HashMap<Int, Added>()
     /** "1,204 plays", or "" when none of it has been played. */
     fun allText(songs: List<Track>): String = ofAll(songs).let { n -> if (n <= 0) "" else "%,d play%s".format(n, if (n != 1) "s" else "") }
@@ -464,7 +482,7 @@ internal fun downloadingIds(): Set<String> {
 }
 
 /** Whether a song (as [Music.localOf] gives it) is on this device, a file of yours or a download; if not it plays as a stream. */
-fun onThisDevice(own: Track): Boolean = org.omarchy.music.FilesHere.here(own)
+fun onThisDevice(own: Track): Boolean = FilesHere.here(own)
 
 private val BITS = Regex("(\\d+)-bit")
 
@@ -480,13 +498,13 @@ fun goToAlbum(ui: Ui, t: Track) {
     val album = t.album.trim()
     if (album.isEmpty()) { Music.toast("This song has no album in its tags"); return }
     if (ui.selecting) ui.stopSelecting()
-    val want = org.omarchy.music.norm(org.omarchy.music.bareTitle(album))
+    val want = norm(bareTitle(album))
     val mine = runCatching { Music.albums() }.getOrDefault(emptyList())
-    val key = org.omarchy.music.Covers.albumKey(t)
-    val names = splitArtists(t.artist).map { org.omarchy.music.norm(it) }.filter { it.isNotEmpty() }.toSet()
-    val hit = mine.firstOrNull { (_, songs) -> songs.any { org.omarchy.music.Covers.albumKey(it) == key } }
-        ?: mine.filter { org.omarchy.music.norm(org.omarchy.music.bareTitle(it.first.title)) == want }
-            .let { same -> same.firstOrNull { org.omarchy.music.norm(it.first.sub) in names } ?: same.singleOrNull() }
+    val key = Covers.albumKey(t)
+    val names = splitArtists(t.artist).map { norm(it) }.filter { it.isNotEmpty() }.toSet()
+    val hit = mine.firstOrNull { (_, songs) -> songs.any { Covers.albumKey(it) == key } }
+        ?: mine.filter { norm(bareTitle(it.first.title)) == want }
+            .let { same -> same.firstOrNull { norm(it.first.sub) in names } ?: same.singleOrNull() }
     if (hit != null) { ui.pages += Ui.Page.AlbumPage(hit.first, "local", hit.second); return }
     val name = listOf(t.source, "tidal", "ytm").firstOrNull { k -> Music.sources[k]?.let { k != "tidal" || it.signedIn } == true }
     val src = name?.let { Music.sources[it] }
@@ -494,9 +512,9 @@ fun goToAlbum(ui: Ui, t: Track) {
     val lead = splitArtists(t.artist).firstOrNull().orEmpty()
     Music.toast("Looking for “$album”…")
     Music.bg({ src.find("$album $lead".trim()).albums }) { albums, _ ->
-        val same = albums.orEmpty().filter { org.omarchy.music.norm(org.omarchy.music.bareTitle(it.title)) == want }
-        val pick = same.firstOrNull { org.omarchy.music.norm(lead) in org.omarchy.music.norm(it.sub) } ?: same.firstOrNull()
-        if (pick == null) Music.toast("Couldn't find “$album” on ${org.omarchy.music.SOURCES[name] ?: name}")
+        val same = albums.orEmpty().filter { norm(bareTitle(it.title)) == want }
+        val pick = same.firstOrNull { norm(lead) in norm(it.sub) } ?: same.firstOrNull()
+        if (pick == null) Music.toast("Couldn't find “$album” on ${SOURCES[name] ?: name}")
         else ui.pages += Ui.Page.AlbumPage(pick, name!!)
     }
 }
@@ -533,7 +551,7 @@ fun LazyListScope.tracks(list: List<Track>, ui: Ui, kind: String = "", playlistI
                          section: String = kind, fav: String? = null, extra: (Track) -> String = { "" }) {
     // fav: the list's key for Show: All / Favorites only / Non-favorites only (the menu beside its Sort)
     val src = if (fav != null) FavShown.only(fav, list) else list
-    if (fav != null && src.isEmpty()) org.omarchy.music.FavShownRules.none(FavShown.of(fav)).takeIf { it.isNotEmpty() }?.let { none ->
+    if (fav != null && src.isEmpty()) FavShownRules.none(FavShown.of(fav)).takeIf { it.isNotEmpty() }?.let { none ->
         item { Text(none, style = T.sub, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) } }
     val shown = if (ui.filter.isNullOrBlank() || !searchable(ui)) src else ranked(ui, src.filter { trackFits(ui, it) }, by = { it.artist }, of = { it.album }) { it.title }
     // Keys unique on the page even when two lists of it hold the same song (an artist's songs of yours and their top songs)

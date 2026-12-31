@@ -21,6 +21,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.text.DateFormat
+import java.time.Instant
+import java.util.Date
+import org.omarchy.music.DjHistory
 import org.omarchy.music.Music
 import org.omarchy.music.QueueHistory
 import org.omarchy.music.QueueHistoryRules
@@ -32,13 +36,13 @@ import org.omarchy.music.Track
 /** "3:42 PM" for today's, with the day before it for an earlier one. */
 internal fun playedWhen(at: Long, now: Long = System.currentTimeMillis()): String {
     val zone = java.time.ZoneId.systemDefault()
-    val t = java.time.Instant.ofEpochSecond(at).atZone(zone); val today = java.time.Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
-    val clock = java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(at * 1000))
+    val t = Instant.ofEpochSecond(at).atZone(zone); val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+    val clock = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(at * 1000))
     return when (val days = java.time.temporal.ChronoUnit.DAYS.between(t.toLocalDate(), today)) {
         0L -> clock
         1L -> "Yesterday $clock"
         in 2..6 -> t.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.getDefault()) + " " + clock
-        else -> if (days < 0) clock else java.text.DateFormat.getDateInstance(java.text.DateFormat.SHORT).format(java.util.Date(at * 1000)) + " " + clock
+        else -> if (days < 0) clock else DateFormat.getDateInstance(DateFormat.SHORT).format(Date(at * 1000)) + " " + clock
     }
 }
 
@@ -88,7 +92,7 @@ private fun PlayedSong(p: QueueHistoryRules.Played, ui: Ui) = OldSong(p.track, p
 
 /** (9.2.6) A song of one of the DJ's sets, opened in DJ History or DJ Coming Up: a little further in; tapped, it plays. */
 @Composable
-internal fun DjSetSong(t: Track, ui: Ui) = OldSong(t, "", ui, Modifier.padding(start = 14.dp)) { org.omarchy.music.DjHistory.play(t) }
+internal fun DjSetSong(t: Track, ui: Ui) = OldSong(t, "", ui, Modifier.padding(start = 14.dp)) { DjHistory.play(t) }
 
 @Composable
 private fun OldSong(t: Track, end: String, ui: Ui, modifier: Modifier = Modifier, tap: () -> Unit) {

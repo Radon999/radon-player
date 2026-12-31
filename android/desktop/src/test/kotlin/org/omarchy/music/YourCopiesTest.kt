@@ -3,6 +3,7 @@ package org.omarchy.music
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.omarchy.music.ui.onThisDevice
 
 /** Your copy of a song: a song named by Last.fm, an import or a service is your own file of it when you have one.
  *  The saved songs are the test's own, put in for the test and taken out after it. */
@@ -25,8 +26,8 @@ class YourCopiesTest {
     }
 
     @Test fun aSongSaysWhetherItIsOnThisDevice() = withSaved(saved("here", "Here Song", "Here Band", "Here Record", "flac")) {
-        assertTrue("a history's song you have: on this device", org.omarchy.music.ui.onThisDevice(Music.localOf(Track("repeat:h", title = "Here Song", artist = "Here Band"))))
-        assertTrue("a history's song you haven't got: a stream", !org.omarchy.music.ui.onThisDevice(Music.localOf(Track("repeat:s", title = "Nowhere Song", artist = "Here Band"))))
+        assertTrue("a history's song you have: on this device", onThisDevice(Music.localOf(Track("repeat:h", title = "Here Song", artist = "Here Band"))))
+        assertTrue("a history's song you haven't got: a stream", !onThisDevice(Music.localOf(Track("repeat:s", title = "Nowhere Song", artist = "Here Band"))))
     }
 
     @Test fun aSongAHistoryHasUnderAnotherArtistIsYourFileByTheLengthItsPlaysRanTo() = withSaved(

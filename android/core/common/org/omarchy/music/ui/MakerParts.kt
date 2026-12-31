@@ -4,26 +4,26 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -43,6 +43,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
@@ -50,6 +51,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.omarchy.music.Music
 import org.omarchy.music.Prefs
+import org.omarchy.music.SEARCH_IN
+import org.omarchy.music.SOURCES
+import org.omarchy.music.Track
+import org.omarchy.music.localMatches
 
 // What the makers are built from: the colour picker, saved colours, their rows and sliders.
 
@@ -81,8 +86,8 @@ fun ColorPicker(value: Color, onChange: (Color) -> Unit) {
         for (i in 0 until cols) for (j in 0 until rows)
             drawRect(Color(hslToColor(hue, (i + 0.5f) / cols, 1f - (j + 0.5f) / rows)), Offset(i * cw, j * rh), Size(cw + 1f, rh + 1f))
         val px = hsl[1] * size.width; val py = (1f - hsl[2]) * size.height
-        drawCircle(Color.White, 7f * density, Offset(px, py), style = androidx.compose.ui.graphics.drawscope.Stroke(2f * density))
-        drawCircle(Color.Black, 9f * density, Offset(px, py), style = androidx.compose.ui.graphics.drawscope.Stroke(1f * density))
+        drawCircle(Color.White, 7f * density, Offset(px, py), style = Stroke(2f * density))
+        drawCircle(Color.Black, 9f * density, Offset(px, py), style = Stroke(1f * density))
     }
     Spacer(Modifier.height(8.dp))
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -350,9 +355,9 @@ internal fun SliderLine(name: String, value: Float, range: ClosedFloatingPointRa
 @Composable
 internal fun TestSong() {
     var open by remember { mutableStateOf(false) }
-    var where by remember { mutableStateOf(if (Music.searchIn in org.omarchy.music.SEARCH_IN && Music.searchIn != "genius") Music.searchIn else "local") }
+    var where by remember { mutableStateOf(if (Music.searchIn in SEARCH_IN && Music.searchIn != "genius") Music.searchIn else "local") }
     var q by remember { mutableStateOf("") }
-    var hits by remember { mutableStateOf<List<org.omarchy.music.Track>>(emptyList()) }
+    var hits by remember { mutableStateOf<List<Track>>(emptyList()) }
     var busy by remember { mutableStateOf(false) }
     var said by remember { mutableStateOf("") }
     var seq by remember { mutableStateOf(0) }
@@ -365,10 +370,10 @@ internal fun TestSong() {
         busy = true
         val text = q.trim(); val key = where
         Music.bg({
-            if (key == "local") org.omarchy.music.localMatches(Music.mySongs(), text).songs
+            if (key == "local") localMatches(Music.mySongs(), text).songs
             else {
-                val src = Music.sources[key] ?: error("${org.omarchy.music.SOURCES[key] ?: key} isn't connected yet")
-                if (!src.signedIn && key in setOf("tidal", "spotify", "apple", "deezer")) error("connect ${org.omarchy.music.SOURCES[key]} in Settings first")
+                val src = Music.sources[key] ?: error("${SOURCES[key] ?: key} isn't connected yet")
+                if (!src.signedIn && key in setOf("tidal", "spotify", "apple", "deezer")) error("connect ${SOURCES[key]} in Settings first")
                 src.find(text).songs
             }
         }) { res, err ->
@@ -388,7 +393,7 @@ internal fun TestSong() {
         }
         if (open) {
             Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ChoicePill(org.omarchy.music.SEARCH_IN.toList().filter { it.first != "genius" }, where, prefix = "In ") { where = it }
+                ChoicePill(SEARCH_IN.toList().filter { it.first != "genius" }, where, prefix = "In ") { where = it }
                 Box(Modifier.weight(1f)) { Field(q, "A song, an artist\u2026") { q = it } }
             }
             if (busy) Text("Searching\u2026", style = T.sub, modifier = Modifier.padding(top = 4.dp))

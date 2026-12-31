@@ -1,5 +1,6 @@
 package org.omarchy.music
 
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.abs
 
 /** How a song's moods are worked out, from its clues, each adding points to the moods it suggests:
@@ -182,8 +183,8 @@ object MoodRules {
     private fun clean(s: String) = " " + s.lowercase().replace(Regex("[^\\p{L}\\p{N}&]+"), " ").trim() + " "
 
     // The same tags and genres come up again and again: what each one means is worked out once.
-    private val wordsSeen = java.util.concurrent.ConcurrentHashMap<String, Map<String, Double>>()
-    private val genresSeen = java.util.concurrent.ConcurrentHashMap<String, Map<String, Double>>()
+    private val wordsSeen = ConcurrentHashMap<String, Map<String, Double>>()
+    private val genresSeen = ConcurrentHashMap<String, Map<String, Double>>()
 
     /** Points from words (whole words of [text]). */
     private fun fromWords(text: String, weight: Double, into: MutableMap<String, Double>) {
@@ -485,10 +486,6 @@ object MoodRules {
         return null
     }
 
-    /** A song's moods are settled in its file: the file holds moods ([inFile]) that this device didn't write there
-     *  itself ([wrote]), and none you picked here ([picked], which go their own way). Such a song isn't waiting for
-     *  Scan moods and the scan leaves it alone (moods written on your other device, then the files copied over). A
-     *  reset makes the file's moods the app's own (wrote = inFile), so those songs are scanned again then. */
     /** (8.4.10) Two songs' mood texts ("Happy;Energetic") that say the same: the same main mood and the same moods
      *  (old names read as today's: Party is Energetic). A scan writes a file's moods only when they would really change. */
     fun sameMoods(a: String, b: String): Boolean {
@@ -503,17 +500,20 @@ object MoodRules {
     fun shouldWrite(follows: Boolean, hasMains: Boolean, now: String, inFile: String): Boolean =
         !(follows && hasMains) && now.isNotEmpty() && !sameMoods(now, inFile)
 
+    /** A song's moods are settled in its file: the file holds moods ([inFile]) that this device didn't write there
+     *  itself ([wrote]), and none you picked here ([picked], which go their own way). Such a song isn't waiting for
+     *  Scan moods and the scan leaves it alone (moods written on your other device, then the files copied over). A
+     *  reset makes the file's moods the app's own (wrote = inFile), so those songs are scanned again then. */
     fun settledInFile(picked: String, inFile: String, wrote: String): Boolean =
         picked.isEmpty() && inFile.isNotBlank() && inFile != wrote
     /** Words that say a mood at least this much (0–1) count even against a sound that says otherwise. */
     const val STRONG_WORDS = 0.6
 
-
-    /** What the sound says in a few plain numbers: energy, fast, major, minor, bright (each 0–1). */
     /** Words read surely enough to go by (not an instrumental, nor a guess). */
     private fun sureWordsFor(words: LyricsReading?, wl: Map<String, Double>): Boolean =
         if (words != null) !words.instrumental && words.confidence >= 0.45 else wl.isNotEmpty()
 
+    /** What the sound says in a few plain numbers: energy, fast, major, minor, bright (each 0–1). */
     private class Cues(f: SoundFeatures) {
         // (8.4.3) how much energy it has ([energy]: bright, loud and busy), not how loud it's mastered
         val e = clamp((MoodRules.energy(f) - 0.15) / 0.7)

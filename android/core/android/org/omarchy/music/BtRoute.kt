@@ -2,9 +2,12 @@ package org.omarchy.music
 
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
+import android.os.Build
+import android.os.SystemClock
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.exoplayer.ExoPlayer
+import java.util.WeakHashMap
 import org.omarchy.music.BtIgnoreRules.AUTO
 
 /** Ignore Bluetooth devices, the phone's side: when an ignored device (the car) is connected, the app's players are asked
@@ -23,8 +26,8 @@ object BtRoute {
     private val WIRED = setOf(AudioDeviceInfo.TYPE_USB_HEADSET, AudioDeviceInfo.TYPE_USB_DEVICE,
         AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_WIRED_HEADPHONES)
 
-    private val players = java.util.WeakHashMap<ExoPlayer, Boolean>()   // each with whether it handles audio focus
-    private val noFocus = java.util.Collections.newSetFromMap(java.util.WeakHashMap<ExoPlayer, Boolean>())
+    private val players = WeakHashMap<ExoPlayer, Boolean>()   // each with whether it handles audio focus
+    private val noFocus = java.util.Collections.newSetFromMap(WeakHashMap<ExoPlayer, Boolean>())
     private var device: AudioDeviceInfo? = null   // where the music's kept now (null: where Android puts it)
     /** Keeping the sound from Android Auto now (its players ask not to be captured). */
     @Volatile var hidden = false
@@ -49,7 +52,7 @@ object BtRoute {
     private var lastAll = emptySet<String>()
     private var lastIgnored = emptySet<String>()
     fun stirred(within: Long = BtIgnoreRules.STIR_MS): Boolean =
-        stirAt > 0 && android.os.SystemClock.elapsedRealtime() - stirAt < within
+        stirAt > 0 && SystemClock.elapsedRealtime() - stirAt < within
 
     // Letting go of a device that's still connected (the music "where Android puts it", or no longer kept from Android
     // Auto) waits HOLD_MS for a second look: Android Auto starting asks for that and, a moment later, for the opposite,
@@ -119,7 +122,7 @@ object BtRoute {
 
     /** The DJ's voice: kept off Android Auto and on your headphones too, while the music is. */
     fun voice(b: android.media.AudioAttributes.Builder): android.media.AudioAttributes.Builder {
-        if (hidden && android.os.Build.VERSION.SDK_INT >= 29) runCatching { b.setAllowedCapturePolicy(android.media.AudioAttributes.ALLOW_CAPTURE_BY_NONE) }
+        if (hidden && Build.VERSION.SDK_INT >= 29) runCatching { b.setAllowedCapturePolicy(android.media.AudioAttributes.ALLOW_CAPTURE_BY_NONE) }
         return b
     }
     fun voiceDevice(): AudioDeviceInfo? = device?.takeIf { hidden || it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
@@ -130,7 +133,7 @@ object BtRoute {
      *  Android sends media now (the one going). Android 13 on (it can't be told before). */
     fun heldThroughNoisy(): Boolean {
         val d = device ?: return false
-        if (android.os.Build.VERSION.SDK_INT < 33) return false
+        if (Build.VERSION.SDK_INT < 33) return false
         val am = Music.ctx.getSystemService(AudioManager::class.java) ?: return false
         val here = runCatching { am.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { it.id == d.id } }.getOrDefault(false)
         if (!here) return false
@@ -140,7 +143,7 @@ object BtRoute {
         return going.id != d.id
     }
 
-    private fun name(d: AudioDeviceInfo) = d.productName?.toString()?.trim()?.takeIf { it.isNotEmpty() && it != android.os.Build.MODEL }
+    private fun name(d: AudioDeviceInfo) = d.productName?.toString()?.trim()?.takeIf { it.isNotEmpty() && it != Build.MODEL }
 
     /** An output's name for the rules: a Bluetooth device's own name (as picked in Settings), else "usb:…" or "wired". */
     private fun key(d: AudioDeviceInfo): String? = when (d.type) {
@@ -153,7 +156,7 @@ object BtRoute {
 
     /** The output as Outputs.now names it (its key and label are the EQ's, so the name exactly as Android gives it). */
     private fun out(d: AudioDeviceInfo): Outputs.Out {
-        val n = d.productName?.toString()?.takeIf { it.isNotBlank() && it != android.os.Build.MODEL }
+        val n = d.productName?.toString()?.takeIf { it.isNotBlank() && it != Build.MODEL }
         return when (d.type) {
             in BT -> (n ?: "Bluetooth").let { Outputs.Out("bt:$it", it, "bluetooth") }
             AudioDeviceInfo.TYPE_USB_HEADSET, AudioDeviceInfo.TYPE_USB_DEVICE -> (n ?: "USB").let { Outputs.Out("usb:$it", "$it (USB)", "usb") }
@@ -248,7 +251,7 @@ object BtRoute {
         // of the truck's range Android Auto comes and goes again and again (the owner's cutting in and out).
         val carAhead = IgnoreBt.on && (AUTO in ignored || ignored.any(isCar))
         // The switch just went off: the car, here now or within NUDGE_WINDOW_MS, gets a pause and play (see nudge)
-        val nowEl = android.os.SystemClock.elapsedRealtime()
+        val nowEl = SystemClock.elapsedRealtime()
         if (wasOn == true && !IgnoreBt.on) offAt = nowEl
         if (IgnoreBt.on) offAt = 0L
         wasOn = IgnoreBt.on
@@ -273,7 +276,7 @@ object BtRoute {
         // a gap in the sound
         if (all != lastAll) SoundLog.note("connected: " + ((all - lastAll).map { "+$it" } + (lastAll - all).map { "-$it" }).joinToString(" "))
         if (BtIgnoreRules.stirs(lastAll, all, lastIgnored, ignoredHere)) {
-            stirAt = android.os.SystemClock.elapsedRealtime()
+            stirAt = SystemClock.elapsedRealtime()
             onStir?.let { runCatching { it() } }
         }
         if (ignoredHere != lastIgnored) BtActive.goOn()
@@ -380,7 +383,7 @@ object BtRoute {
      *  on; false when it can't be told). */
     private fun onHeadphones(am: AudioManager): Boolean {
         Outputs.onHeadphones()?.let { return it }
-        if (android.os.Build.VERSION.SDK_INT < 33) return false
+        if (Build.VERSION.SDK_INT < 33) return false
         val media = android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_MEDIA)
             .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC).build()
         val d = runCatching { am.getAudioDevicesForAttributes(media) }.getOrNull()?.firstOrNull() ?: return false

@@ -1,20 +1,34 @@
 package org.omarchy.music
 
+import androidx.compose.ui.graphics.Color
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.omarchy.music.ui.AROUND_STYLES
-import org.omarchy.music.ui.Vis
-import org.omarchy.music.ui.Looks
+import org.omarchy.music.ui.Around
+import org.omarchy.music.ui.BLENDS8
+import org.omarchy.music.ui.ColourLibrary
+import org.omarchy.music.ui.Convert
+import org.omarchy.music.ui.CoverScene
+import org.omarchy.music.ui.Favs
+import org.omarchy.music.ui.Hidden
 import org.omarchy.music.ui.LookFx
+import org.omarchy.music.ui.LookLists
+import org.omarchy.music.ui.Looks
 import org.omarchy.music.ui.LyricsCards
 import org.omarchy.music.ui.MenuGroups
+import org.omarchy.music.ui.MyColours
 import org.omarchy.music.ui.MyPresets
+import org.omarchy.music.ui.MyWraps
 import org.omarchy.music.ui.NP_VIS_STYLES
+import org.omarchy.music.ui.PLAIN8
+import org.omarchy.music.ui.Replaced
+import org.omarchy.music.ui.SceneBook
 import org.omarchy.music.ui.Themes
 import org.omarchy.music.ui.UiLayouts
 import org.omarchy.music.ui.VIS_COLORS
 import org.omarchy.music.ui.VIS_STYLES
+import org.omarchy.music.ui.Vis
 import org.omarchy.music.ui.WRAPS_BUILT
 import org.omarchy.music.ui.WS
 
@@ -88,7 +102,7 @@ class PersonalizationTest {
         assertEquals(setOf(MenuGroups.THEMES), Themes.MENU.map { MenuGroups.theme(it.first) }.toSet())
         // Presets: the first thirty and the music scenes are Basics, every other ready-made one a place or a moment
         assertEquals(setOf("Basics", MenuGroups.PLACES_MOMENTS), MyPresets.BUILT.map { MenuGroups.preset(it.key) }.toSet())
-        assertEquals("Basics", MenuGroups.preset("preset-1")); assertEquals("Basics", MenuGroups.preset("preset-70")); assertEquals("Basics", MenuGroups.preset(org.omarchy.music.ui.CoverScene.PRESET))
+        assertEquals("Basics", MenuGroups.preset("preset-1")); assertEquals("Basics", MenuGroups.preset("preset-70")); assertEquals("Basics", MenuGroups.preset(CoverScene.PRESET))
         assertEquals(MenuGroups.PLACES_MOMENTS, MenuGroups.preset("preset-45")); assertEquals(MenuGroups.PLACES_MOMENTS, MenuGroups.preset("preset-150"))
         assertEquals(MenuGroups.YOURS, MenuGroups.preset("mypreset-none"))
         // Lyrics cards: no "Scenes" or "Materials and places" of their own any more
@@ -102,7 +116,7 @@ class PersonalizationTest {
     @Test fun everySceneFromACoverCanBeDrawn() {
         Harness.ctx
         val fx = LookFx.ALL.map { it.key }.toSet()
-        val middle = org.omarchy.music.ui.Vis.BUILT_CENTRED
+        val middle = Vis.BUILT_CENTRED
         val all = VIS_STYLES.map { it.first }.toSet()
         for (s in CoverSceneRules.ALL) {
             for (e in s.fx) assertTrue("${s.name}: its effect $e", e in fx)
@@ -114,27 +128,27 @@ class PersonalizationTest {
     @Test fun theColourLibraryHasEveryColourAndBlendAndYours() {
         Harness.ctx
         val keys = VIS_COLORS.map { it.first }
-        assertEquals(30, org.omarchy.music.ui.PLAIN8.size); assertEquals(30, org.omarchy.music.ui.BLENDS8.size)
-        for (k in org.omarchy.music.ui.PLAIN8.map { it.first } + org.omarchy.music.ui.BLENDS8.map { it.key }) assertTrue("$k is in every colour list", k in keys)
+        assertEquals(30, PLAIN8.size); assertEquals(30, BLENDS8.size)
+        for (k in PLAIN8.map { it.first } + BLENDS8.map { it.key }) assertTrue("$k is in every colour list", k in keys)
         // the lists' three drop-downs (and Basics): the plain ones under Colours, every blend under Blends, yours under Custom
         assertTrue(keys.map { MenuGroups.visColour(it) }.toSet().let { it.containsAll(setOf("Basics", "Colours", "Blends")) && (it - setOf("Basics", "Colours", "Blends", "Custom")).isEmpty() })
         assertEquals("the ten there were and thirty more", 40, keys.count { MenuGroups.visColour(it) == "Colours" })
-        val lib = org.omarchy.music.ui.ColourLibrary
+        val lib = ColourLibrary
         assertEquals(40, lib.colours().size); assertTrue(lib.colours().all { it.colors.size == 1 })
-        val blends = lib.blends(androidx.compose.ui.graphics.Color.Red)
+        val blends = lib.blends(Color.Red)
         assertTrue("over ninety blends: ${blends.size}", blends.size > 90); assertTrue(blends.all { it.colors.size == 4 && it.fold.isNotEmpty() })
         // a colour of your own: kept, in the lists under Custom, drawn in its colour, and gone when deleted
-        val mine = org.omarchy.music.ui.MyColours.save("Test teal", androidx.compose.ui.graphics.Color(0xFF118877))
+        val mine = MyColours.save("Test teal", Color(0xFF118877))
         assertTrue(VIS_COLORS.any { it.first == mine.key }); assertEquals("Custom", MenuGroups.visColour(mine.key))
-        assertEquals(androidx.compose.ui.graphics.Color(0xFF118877), org.omarchy.music.ui.MyColours.plain(mine.key))
-        assertTrue(lib.custom(androidx.compose.ui.graphics.Color.Red).any { it.key == mine.key })
-        org.omarchy.music.ui.MyColours.delete(mine.key)
+        assertEquals(Color(0xFF118877), MyColours.plain(mine.key))
+        assertTrue(lib.custom(Color.Red).any { it.key == mine.key })
+        MyColours.delete(mine.key)
         assertTrue(VIS_COLORS.none { it.first == mine.key })
     }
 
     @Test fun everyKindCopiesToEveryOtherKind() {
         Harness.ctx
-        val C8 = org.omarchy.music.ui.Convert
+        val C8 = Convert
         val from = listOf(C8.ofPreset("preset-91"), C8.ofPreset("preset-5"), C8.ofCard("card-61"), C8.ofCard("clip-1"), C8.ofWrap("wrap-beachday"),
             C8.ofScene("d:" + CoverSceneRules.ALL.first().name), C8.ofScene("d:" + EnergySceneRules.ALL.first().name))
         from.forEachIndexed { i, r -> assertTrue("source $i can be read", r != null) }
@@ -150,9 +164,9 @@ class PersonalizationTest {
                 assertTrue("${r.name}: a scene's effects are plain ones (drawn in the cover's colours): ${m.fx}", m.fx.all { it in fx })
                 assertTrue("${r.name}: round the cover ${m.vis}", m.vis == CoverSceneRules.NONE || m.vis in Vis.BUILT_CENTRED || m.vis.startsWith(CoverSceneRules.AROUND))
                 assertTrue("${r.name}: along the bottom ${m.bottom}", m.bottom == CoverSceneRules.NONE || Vis.isBottomStyle(m.bottom))
-                org.omarchy.music.ui.SceneBook.delete(m.id)
+                SceneBook.delete(m.id)
             }
-            LyricsCards.delete(card.key); org.omarchy.music.ui.MyWraps.delete(wrap.key)
+            LyricsCards.delete(card.key); MyWraps.delete(wrap.key)
         }
         // the clips' own styles are lyrics cards too
         assertEquals(25, LyricsCards.CLIPS.size); assertTrue(LyricsCards.CLIPS.all { LyricsCards.of(it.key) != null && MenuGroups.card(it.key) == "Sound clips" })
@@ -160,25 +174,25 @@ class PersonalizationTest {
 
     @Test fun anEditOfAReadyMadeOneTakesItsPlace() {
         Harness.ctx
-        val R8 = org.omarchy.music.ui.Replaced
-        assertTrue(R8.canEdit(org.omarchy.music.ui.Favs.LOOKS, "beachdusk")); assertTrue(!R8.canEdit(org.omarchy.music.ui.Favs.VIS_COLOURS, "auto"))
-        assertTrue(!R8.canEdit(org.omarchy.music.ui.Favs.LOOKS, "mylook-1")); assertTrue(R8.canEdit(org.omarchy.music.ui.Favs.CARDS, "card-61"))
-        assertEquals("untouched: itself", "beachdusk", R8.of(org.omarchy.music.ui.Favs.LOOKS, "beachdusk"))
-        R8.from = "beachdusk"; R8.done(org.omarchy.music.ui.Favs.LOOKS, "mylook-test")
-        assertEquals("yours in its place", "mylook-test", R8.of(org.omarchy.music.ui.Favs.LOOKS, "beachdusk"))
-        assertTrue("the ready-made one leaves the menu", "beachdusk" in org.omarchy.music.ui.Hidden.of(org.omarchy.music.ui.Favs.LOOKS))
+        val R8 = Replaced
+        assertTrue(R8.canEdit(Favs.LOOKS, "beachdusk")); assertTrue(!R8.canEdit(Favs.VIS_COLOURS, "auto"))
+        assertTrue(!R8.canEdit(Favs.LOOKS, "mylook-1")); assertTrue(R8.canEdit(Favs.CARDS, "card-61"))
+        assertEquals("untouched: itself", "beachdusk", R8.of(Favs.LOOKS, "beachdusk"))
+        R8.from = "beachdusk"; R8.done(Favs.LOOKS, "mylook-test")
+        assertEquals("yours in its place", "mylook-test", R8.of(Favs.LOOKS, "beachdusk"))
+        assertTrue("the ready-made one leaves the menu", "beachdusk" in Hidden.of(Favs.LOOKS))
         R8.forget("mylook-test")
-        assertEquals("yours deleted: the ready-made one is back", "beachdusk", R8.of(org.omarchy.music.ui.Favs.LOOKS, "beachdusk"))
-        assertTrue("beachdusk" !in org.omarchy.music.ui.Hidden.of(org.omarchy.music.ui.Favs.LOOKS))
+        assertEquals("yours deleted: the ready-made one is back", "beachdusk", R8.of(Favs.LOOKS, "beachdusk"))
+        assertTrue("beachdusk" !in Hidden.of(Favs.LOOKS))
     }
 
     /** 8.2.2: Glass cover clears the effects and the visualizer round the cover the preset before it left on. */
     @Test fun glassCoverDoesNotWearTheLastPresetsEffects() {
         Harness.ctx
         MyPresets.apply("preset-190")   // Kite beach: kites, a beach, and a wave round the cover
-        assertTrue(org.omarchy.music.ui.Around.on()); assertTrue(LookFx.picked().isNotEmpty())
-        MyPresets.apply(org.omarchy.music.ui.CoverScene.GLASS_PRESET)
-        assertTrue("no visualizer round the cover is left", !org.omarchy.music.ui.Around.on())
+        assertTrue(Around.on()); assertTrue(LookFx.picked().isNotEmpty())
+        MyPresets.apply(CoverScene.GLASS_PRESET)
+        assertTrue("no visualizer round the cover is left", !Around.on())
         assertTrue("no effects are left", !LookFx.ownOn() && LookFx.picked().isEmpty())
         assertTrue("and there is still a visualizer", Prefs.text(Vis.NOW, "slim") != "off")
         MyPresets.apply("preset-1")
@@ -189,7 +203,7 @@ class PersonalizationTest {
         Harness.ctx
         val menu = LyricsCards.menu().map { it.first }
         unique("the Style menu", menu)
-        for (p in MyPresets.BUILT) if (p.key != org.omarchy.music.ui.CoverScene.PRESET && p.key != org.omarchy.music.ui.CoverScene.GLASS_PRESET) {
+        for (p in MyPresets.BUILT) if (p.key != CoverScene.PRESET && p.key != CoverScene.GLASS_PRESET) {
             val k = LyricsCards.FROM_PRESET + p.key
             assertTrue("${p.name} is in the Style menu", k in menu)
             assertEquals(MenuGroups.CARD_PRESETS, MenuGroups.card(k))
@@ -204,33 +218,33 @@ class PersonalizationTest {
         assertEquals("its effects are the scene's", first.fx.map { LookFx.keyOf(it) }.toSet(), LyricsCards.of(ks)?.fx?.map { LookFx.keyOf(it) }?.toSet())
         // one picked stays picked (it is a style like any other), and nothing is kept for it
         assertTrue(LyricsCards.mine().none { it.key == ks })
-        assertTrue(org.omarchy.music.ui.Favs.menu(org.omarchy.music.ui.Favs.CARDS, ks, first.name).none { it.first == "Delete" || it.first == "Edit" })
+        assertTrue(Favs.menu(Favs.CARDS, ks, first.name).none { it.first == "Delete" || it.first == "Edit" })
     }
 
     /** 8.2: a scene from a playlist or the shuffle is kept on as its preview shows it: its own colour, not the cover's. */
     @Test fun aSceneFromAPlaylistIsKeptOnInItsOwnColour() {
         Harness.ctx
-        val CS = org.omarchy.music.ui.CoverScene
+        val CS = CoverScene
         val look0 = Music.look; val on0 = CS.on()
         val slot = 5; val scene = CoverSceneRules.GROUPS[slot].first()
         assertTrue(CS.pin("fav:d:" + scene.name))
         assertEquals(scene, CS.now)
-        assertEquals("the colour it is for, whatever cover plays", org.omarchy.music.ui.SceneBook.slotRgb(slot), Music.coverRgb)
+        assertEquals("the colour it is for, whatever cover plays", SceneBook.slotRgb(slot), Music.coverRgb)
         assertTrue("Scenes from the cover is off while it is on", !CS.on())
         assertEquals(Looks.NOW_PLAYING, Music.look)
         Music.applyLook(); assertEquals("it stays through whatever puts the look on again", scene, CS.now)
         // a playlist's things put on: a scene the same way, a preset as ever (and the scene lets go)
         val item = LookListRules.scene("d:" + scene.name)
-        assertTrue(org.omarchy.music.ui.LookLists.exists(item)); assertTrue(org.omarchy.music.ui.LookLists.label(item).startsWith(scene.name))
-        assertTrue(org.omarchy.music.ui.LookLists.exists(LookListRules.preset("preset-5")))
+        assertTrue(LookLists.exists(item)); assertTrue(LookLists.label(item).startsWith(scene.name))
+        assertTrue(LookLists.exists(LookListRules.preset("preset-5")))
         // Scenes from the cover turned back on (or a preset, or another look, put on) lets it go
         CS.set(true)
         assertEquals("", CS.pinKey()); assertTrue(CS.pinRgb() == null)
-        assertTrue(org.omarchy.music.ui.LookLists.putOn(item)); assertEquals(scene, CS.now); assertTrue(!CS.on())
+        assertTrue(LookLists.putOn(item)); assertEquals(scene, CS.now); assertTrue(!CS.on())
         Music.chooseLook("apple-dark"); assertEquals("another look lets it go too", "", CS.pinKey())
-        assertTrue(!org.omarchy.music.ui.LookLists.putOn(LookListRules.scene("c:nothing")))
+        assertTrue(!LookLists.putOn(LookListRules.scene("c:nothing")))
         // a playlist made, filled and shuffled from
-        val LL = org.omarchy.music.ui.LookLists
+        val LL = LookLists
         val pl = LL.create("Test playlist 8.2")!!
         LL.add(pl.id, listOf(item, LookListRules.preset("preset-5"), LookListRules.preset("preset-gone")))
         assertEquals("the one that is gone isn't added", 2, LL.all().first { it.id == pl.id }.items.size)
@@ -249,14 +263,14 @@ class PersonalizationTest {
         }
         Music.chooseLook(Looks.NOW_PLAYING); assertTrue("Now playing itself leaves them on", CS.on())
         // a visualizer of yours that is kept over the scenes leaves them on; without that it turns them off
-        val KM = org.omarchy.music.PresetVisRules.KEEP_MIDDLE; val km = Prefs.on(KM)
+        val KM = PresetVisRules.KEEP_MIDDLE; val km = Prefs.on(KM)
         Prefs.set(KM, true); assertTrue(!CS.letGoFor("ring")); assertTrue(CS.on())
         Prefs.set(KM, false); assertTrue(CS.letGoFor("ring")); assertTrue(!CS.on()); assertTrue("nothing to turn off", !CS.letGo())
         Prefs.set(KM, km); CS.set(true)
-        org.omarchy.music.ui.MyPresets.apply("preset-5"); assertTrue("a preset turns it off and puts its own look on", !CS.on())
+        MyPresets.apply("preset-5"); assertTrue("a preset turns it off and puts its own look on", !CS.on())
         CS.set(false); Music.chooseLook("apple-dark"); assertEquals("apple-dark", Music.look)
         // a part of the day's playlist is what is gone through while By time of day is on
-        val MP = org.omarchy.music.ui.MyPresets; val TD = org.omarchy.music.TimeOfDayRules
+        val MP = MyPresets; val TD = TimeOfDayRules
         val part = TD.part(java.time.LocalDateTime.now().hour); val was = MP.todPreset(part); val todWas = MP.todOn()
         val day = LL.create("Test time of day 8.2")!!
         LL.add(day.id, listOf(item, LookListRules.preset("preset-5")))

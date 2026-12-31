@@ -8,13 +8,13 @@ import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
+import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.omarchy.music.ui.AppIcon
-import java.io.File
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
 
 /** (9.1.8, the owner's) The PC's icon: the phone's, the same on the tray, the windows and the desktop, whatever the theme. */
 class AppIconTest {

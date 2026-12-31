@@ -228,5 +228,5 @@ fun LookMaker(ui: Ui, editing: String?) {
         }
         }
     }
-    androidx.compose.runtime.LaunchedEffect(Unit) { tryIt() }
+    LaunchedEffect(Unit) { tryIt() }
 }

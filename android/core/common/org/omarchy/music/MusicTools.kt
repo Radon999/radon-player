@@ -3,7 +3,11 @@ package org.omarchy.music
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import org.omarchy.music.ui.decodeImage
+import org.omarchy.music.ui.fullFolderPath
+import org.omarchy.music.ui.pixelsOf
 
 /** The Python app's tools on your songs' files, on both: Fix albums and artists, Live in song names, Empty folders and
  *  the folders they all leave alone. The logic is in Fixup.kt, LiveNames.kt and EmptyFolders.kt; this reads the files,
@@ -35,15 +39,15 @@ object MusicTools {
     private fun n(p: String) = p.replace('\\', '/')
 
     /** Your music folders as full paths. */
-    fun roots(): List<String> = Music.folders.map { n(org.omarchy.music.ui.fullFolderPath(it.trimEnd('/'))) }
+    fun roots(): List<String> = Music.folders.map { n(fullFolderPath(it.trimEnd('/'))) }
 
-    /** (blocking) Your songs' files the tools may change, with their tags. */
     /** A song's file as the scans name it (its real path, so Folders to leave alone works on the phone, where a song's
      *  address isn't a path) -> the address it is written through. */
     private val addr = java.util.concurrent.ConcurrentHashMap<String, String>()
     /** The address to write a scan's file through. */
     private fun at(file: String): String = addr[file] ?: file
 
+    /** (blocking) Your songs' files the tools may change, with their tags. */
     fun songs(progress: (String) -> Unit = {}): List<FixupSong> {
         val files = Music.mySongs().mapNotNull { it.file ?: Music.lib.items[it.id]?.file }.filter { FileTags.canWrite(it) }.distinct()
         return files.mapIndexedNotNull { i, f ->
@@ -93,8 +97,8 @@ object MusicTools {
 
     /** A picture's look as 64 bits (a difference hash at 9×8, in grey): covers that look alike have bits nearly the same. */
     internal fun pictureHash(data: ByteArray): Long? = runCatching {
-        val img = org.omarchy.music.ui.decodeImage(data) ?: return null
-        val (px, w, h) = org.omarchy.music.ui.pixelsOf(img)
+        val img = decodeImage(data) ?: return null
+        val (px, w, h) = pixelsOf(img)
         val grey = Array(8) { y -> IntArray(9) { x ->
             val p = px[(y * h / 8).coerceAtMost(h - 1) * w + (x * w / 9).coerceAtMost(w - 1)]
             ((p shr 16) and 0xff) * 30 + ((p shr 8) and 0xff) * 59 + (p and 0xff) * 11
@@ -131,7 +135,7 @@ object MusicTools {
                 // too, so it shows, and stays after a rescan and a restart.
                 if ("artist" in c.new || "album" in c.new) Music.lib.items.values.filter { n(it.file) == n(at(c.file)) }.forEach { e ->
                     Music.lib.update(e.id) { it.copy(artist = c.new["artist"] ?: it.artist, album = c.new["album"] ?: it.album) }
-                    Music.scope.launch(kotlinx.coroutines.Dispatchers.Main) { Music.savedVersion++ }
+                    Music.scope.launch(Dispatchers.Main) { Music.savedVersion++ }
                 }
             } else failed += "${c.file.substringAfterLast('/')}: couldn't write its tags"
             c.cover?.let { from ->
@@ -154,7 +158,7 @@ object MusicTools {
             val to = FileTags.move(Music.ctx, addrOf, dest)
             if (to != null) moved[n(addrOf)] = to else failed += "${src.substringAfterLast('/')}: couldn't move it"
         }
-        if (moved.isNotEmpty()) Music.scope.launch(kotlinx.coroutines.Dispatchers.Main) { Music.filesMoved(moved) }
+        if (moved.isNotEmpty()) Music.scope.launch(Dispatchers.Main) { Music.filesMoved(moved) }
         FolderCleanup.after(moved.keys.map { it.substringBeforeLast('/') })   // the folders they left, if no music is left there
         return moved.size to failed
     }

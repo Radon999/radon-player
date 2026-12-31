@@ -33,7 +33,7 @@ class ArtistDuplicatesTest {
     private fun r(t: String, sub: String = "", kind: String = "album", g: Boolean = false, y: Boolean = false) =
         ArtistDuplicates.Release(t, sub, kind, g, y)
 
-    @org.junit.Test fun geniusCopiesOfWhatThePageHasAreDuplicates() {
+    @Test fun geniusCopiesOfWhatThePageHasAreDuplicates() {
         val list = listOf(
             r("Warped Tour Bootleg Single", "2005", "single"),
             r("Warped Tour Bootleg Series: Avenged Sevenfold (Live)", "2005 · on Genius", g = true),
@@ -47,7 +47,7 @@ class ArtistDuplicatesTest {
         assertEquals(setOf(1, 3, 5), ArtistDuplicates.hidden(list, "Avenged Sevenfold"))
     }
 
-    @org.junit.Test fun theDeluxeEditionHidesTheRegularOne() {
+    @Test fun theDeluxeEditionHidesTheRegularOne() {
         val list = listOf(r("The Stage", "2016"), r("The Stage (Deluxe Edition)", "2016"),
             r("Hail to the King", "2013", y = false), r("Hail to the King", "2013", y = true),
             r("Hail to the King: Deathbat (Original Video Game Soundtrack)", "2015"),
@@ -55,7 +55,7 @@ class ArtistDuplicatesTest {
         assertEquals(setOf(0, 2), ArtistDuplicates.hidden(list))
     }
 
-    @org.junit.Test fun yearsApartAreNotTheSame() {
+    @Test fun yearsApartAreNotTheSame() {
         assertEquals(false, ArtistDuplicates.sameRelease(r("Live at the Grammy Museum", "2017", g = true), r("Live in the LBC", "2008")))
         assertEquals(false, ArtistDuplicates.sameRelease(r("Greatest Hits Vol 2", "2019", g = true), r("Greatest Hits", "2009")))
     }

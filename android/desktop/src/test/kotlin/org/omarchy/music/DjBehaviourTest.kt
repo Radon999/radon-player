@@ -1,5 +1,7 @@
 package org.omarchy.music
 
+import java.io.File
+import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -12,7 +14,7 @@ import org.junit.Test
 object Harness {
     val ctx: Ctx by lazy {
         val dir = java.nio.file.Files.createTempDirectory("radon-test").toFile()
-        val c = Ctx(dir, java.io.File(dir, "cache").apply { mkdirs() })
+        val c = Ctx(dir, File(dir, "cache").apply { mkdirs() })
         // As PcApp.start, without the PC's own parts (the player, the tray, the remote, Discord, updates)
         Crashes.init(c)
         Music.init(c)
@@ -50,9 +52,9 @@ object Harness {
     /** Song files of the test's own (empty: nothing is decoded), each by its own artist: nothing is looked up. */
     fun files(tag: String, n: Int): List<Track> {
         foldersRead()
-        val dir = java.io.File(ctx.filesDir, "songs-$tag").apply { mkdirs() }
+        val dir = File(ctx.filesDir, "songs-$tag").apply { mkdirs() }
         return (1..n).map { i ->
-            val f = java.io.File(dir, "$tag-$i.flac").apply { writeBytes(ByteArray(0)) }
+            val f = File(dir, "$tag-$i.flac").apply { writeBytes(ByteArray(0)) }
             Track("file-$tag-$i", "file", "Filed $tag $i", "Band $tag $i", file = f.path)
         }
     }
@@ -104,8 +106,8 @@ class DjBehaviourTest {
     @Test fun theThreadFromTheSongBeforeIsSaidOnlyWhenThereIsOne() {
         Harness.ctx
         Dj.playFrom("the test songs", Harness.songs(40, from = 600))
-        Dj.clock = { java.time.LocalDateTime.of(2026, 11, 11, 14, 0) }   // a Wednesday afternoon: no word about the day
-        val b = try { Dj.build(kind = "mix")!! } finally { Dj.clock = { java.time.LocalDateTime.now() } }
+        Dj.clock = { LocalDateTime.of(2026, 11, 11, 14, 0) }   // a Wednesday afternoon: no word about the day
+        val b = try { Dj.build(kind = "mix")!! } finally { Dj.clock = { LocalDateTime.now() } }
         assertEquals("", b.opener)
         val first = b.songs[0]
         val sameArtist = Track("before-1", "ytm", "The song before", first.artist)

@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -51,10 +52,10 @@ internal val MORE_FX: List<LookFx.Fx> = listOf(
 private fun many(i: Int, tint: Color?, vararg cs: Long): Color =
     tint?.let { lerp(it, if (i % 2 == 0) Color.White else Color.Black, (i % 3) * 0.16f) } ?: Color(cs[((i % cs.size) + cs.size) % cs.size])
 
-/** Draws k if it is one of [MORE_FX] (true), else nothing (false). accent: the look's, or the effect's own colour. */
 /** The effects drawn here: any other is passed by at once, before anything is worked out for it (6.0). */
 private val FX2_KEYS: Set<String> = MORE_FX.map { it.key }.toHashSet()
 
+/** Draws k if it is one of [MORE_FX] (true), else nothing (false). accent: the look's, or the effect's own colour. */
 internal fun DrawScope.drawFx2(k: String, t: Float, s: List<FloatArray>, accent: Color, fg: Color, bg: Color, tint: Color?): Boolean {
     if (k !in FX2_KEYS) return false
     // (9.2.2) In parts: as one it was longer than the phone (or the PC) will ever compile, so every picture was worked out the slow way
@@ -231,14 +232,14 @@ private fun DrawScope.drawFx2Part3(k: String, t: Float, s: List<FloatArray>, acc
             for (j in 0..30) { val f = j / 30f; val y = H * (1f - f * 0.55f) - rise * H * 0.12f
                 val x = x0 + sin(f * 7f + t * 0.5f + p[0] * 6f) * W * 0.035f * (0.3f + f)
                 if (j == 0) path.moveTo(x, y) else path.lineTo(x, y) }
-            drawPath(path, Brush.verticalGradient(listOf(Color.Transparent, c.copy(alpha = 0.2f)), H * 0.3f, H), style = Stroke((5f + p[2] * 7f) * u, cap = androidx.compose.ui.graphics.StrokeCap.Round)) }
+            drawPath(path, Brush.verticalGradient(listOf(Color.Transparent, c.copy(alpha = 0.2f)), H * 0.3f, H), style = Stroke((5f + p[2] * 7f) * u, cap = StrokeCap.Round)) }
         "scribbles" -> for (i in 0 until 9) { val p = s[i + 3]; val c = many(i, tint, 0xFFF23B3B, 0xFF2F6FED, 0xFFF7C325, 0xFF27AE60, 0xFF9B51E0); val path = Path()
             val o = Offset(p[0] * W, p[1] * H); val len = (50f + p[2] * 70f) * u
             if (i % 3 == 2) { for (j in 0..40) { val a = j * 0.45f; val r = j * len / 110f; val x = o.x + cos(a) * r; val y = o.y + sin(a) * r; if (j == 0) path.moveTo(x, y) else path.lineTo(x, y) } }
             else { val a = (p[3] - 0.5f) * 1.2f
                 for (j in 0..10) { val f = j / 10f; val off = (if (j % 2 == 0) -1f else 1f) * len * 0.16f
                     val x = o.x + cos(a) * f * len - sin(a) * off; val y = o.y + sin(a) * f * len + cos(a) * off; if (j == 0) path.moveTo(x, y) else path.lineTo(x, y) } }
-            drawPath(path, c.copy(alpha = 0.4f), style = Stroke(3.2f * u, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)) }
+            drawPath(path, c.copy(alpha = 0.4f), style = Stroke(3.2f * u, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)) }
         "lanterns" -> for (i in 0 until 14) { val p = s[i + 16]; val c = m(Color(0xFFFF9F45))
             val cyc = 50f + p[2] * 60f; val ph = ((t + p[3] * cyc) % cyc) / cyc
             val w0 = (12f + p[2] * 12f) * u; val h0 = w0 * 1.35f
@@ -277,7 +278,7 @@ private fun DrawScope.drawFx2Part3(k: String, t: Float, s: List<FloatArray>, acc
             for (arm in 0 until 4) { val path = Path()
                 for (j in 0..70) { val f = j / 70f; val a = t * 0.08f + arm * tau / 4f + f * 6.5f; val rr = f * r
                     val x = o.x + cos(a) * rr; val y = o.y + sin(a) * rr * 0.8f; if (j == 0) path.moveTo(x, y) else path.lineTo(x, y) }
-                drawPath(path, c.copy(alpha = 0.05f), style = Stroke(26f * u, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+                drawPath(path, c.copy(alpha = 0.05f), style = Stroke(26f * u, cap = StrokeCap.Round))
                 drawPath(path, c.copy(alpha = 0.12f), style = Stroke(2f * u)) } }
         "kites" -> for (i in 0 until 6) { val p = s[i + 70]; val c = many(i, tint, 0xFFE8452C, 0xFF2F80ED, 0xFFF2C94C, 0xFF27AE60, 0xFF9B51E0)
             val o = Offset(p[0] * W * 0.8f + W * 0.1f + sin(t * 0.25f + p[2] * 6f) * W * 0.04f, p[1] * H * 0.5f + H * 0.08f + cos(t * 0.2f + p[3] * 6f) * H * 0.02f)

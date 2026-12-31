@@ -2,6 +2,7 @@ package org.omarchy.music.ui
 
 import org.omarchy.music.Music
 import org.omarchy.music.Prefs
+import org.omarchy.music.PresetMoreRules
 import org.omarchy.music.ShareCodeRules
 import org.omarchy.music.ShareCodeRules.Made
 import org.omarchy.music.ShareCodeRules.Parts
@@ -18,7 +19,7 @@ object ShareCodes {
     private fun find(key: String): Made? {
         val store = ShareCodeRules.STORES.entries.firstOrNull { key.startsWith(it.value) }?.key ?: return null
         val line = Prefs.text(PREFS.getValue(store)).lines().firstOrNull { ShareCodeRules.keyOf(it) == key } ?: return null
-        return Made(store, if (store == "preset") org.omarchy.music.PresetMoreRules.withoutSizes(line) else line)
+        return Made(store, if (store == "preset") PresetMoreRules.withoutSizes(line) else line)
     }
 
     /** What a code for these choices of a menu holds (kind: the menu's favourites' kind). One you made goes as it is,

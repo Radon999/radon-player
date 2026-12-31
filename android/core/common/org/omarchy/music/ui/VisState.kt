@@ -9,9 +9,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
-import org.omarchy.music.Music
-import org.omarchy.music.Remote
-import org.omarchy.music.Spectrum
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -19,6 +16,10 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.sin
+import org.omarchy.music.LevelLift
+import org.omarchy.music.Music
+import org.omarchy.music.Remote
+import org.omarchy.music.Spectrum
 
 // The visualizer's state from frame to frame: levels, sparks, rings, stars.
 
@@ -36,7 +37,7 @@ class VisState {
         private set
     private var bassSlow = 0f
     /** How far the music rises above its own quiet moments: what moves in a song whose bass is always at the top. */
-    val lift = org.omarchy.music.LevelLift(Spectrum.BANDS)
+    val lift = LevelLift(Spectrum.BANDS)
     private var cool = 0f
     private var sinceLoud = 99f
     private var ambient = 0f
@@ -298,7 +299,7 @@ fun rememberVis(on: Boolean, failed: (String) -> Unit = {}): VisState? {
             withFrameNanos { now ->
                 val dt = if (last == 0L) 1f / 60f else ((now - last) / 1e9f).coerceIn(0.001f, 0.1f)
                 last = now
-                val paused = if (org.omarchy.music.Remote.active) org.omarchy.music.Remote.status.paused else Music.paused
+                val paused = if (Remote.active) Remote.status.paused else Music.paused
                 if (s.step(target, paused, dt)) s.frame++
             }
         }
@@ -306,7 +307,6 @@ fun rememberVis(on: Boolean, failed: (String) -> Unit = {}): VisState? {
     return s
 }
 
-/** Draws a style. backdrop: behind Now playing (no solid backgrounds or faint unlit parts, everything to the bottom edge). */
 /** How much farther Starfield's stars fly than its area's half diagonal: Now playing's full screen sets it so they reach
  *  every edge of the screen from the cover's middle, wherever the cover is. */
 var starReach: Float by PerThread(1f)

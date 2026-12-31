@@ -3,10 +3,6 @@ package org.omarchy.music
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import kotlinx.serialization.ExperimentalSerializationApi
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.DecodeSequenceMode
-import kotlinx.serialization.json.decodeToSequence
 import java.io.BufferedInputStream
 import java.io.File
 import java.io.InputStream
@@ -15,6 +11,10 @@ import java.time.LocalDateTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.zip.ZipInputStream
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.DecodeSequenceMode
+import kotlinx.serialization.json.decodeToSequence
 
 /** What you played on Spotify, for Wrapped: from the data download Spotify gives you
  *  (the zip from your account's privacy page, the extended streaming history or the

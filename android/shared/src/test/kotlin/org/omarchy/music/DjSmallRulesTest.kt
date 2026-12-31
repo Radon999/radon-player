@@ -1,12 +1,13 @@
 package org.omarchy.music
 
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.DayOfWeek
-import java.time.ZoneId
 
 /** The DJ's smaller rules: the part of the day, which mood, new songs taken in turns, a word about the day, what it
  *  says before a song, how the songs it played are kept, and how it says numbers and times. */
@@ -128,14 +129,14 @@ class DjSmallRulesTest {
     }
 
     @Test fun aMonthIsTheCalendarMonth() {
-        val zone = java.time.ZoneId.of("UTC")
-        val today = java.time.LocalDate.of(2026, 12, 2)
+        val zone = ZoneId.of("UTC")
+        val today = LocalDate.of(2026, 12, 2)
         val (thisMonth, lastMonth) = TasteRules.monthStarts(today, zone)
-        assertEquals(java.time.LocalDate.of(2026, 12, 1).atStartOfDay(zone).toEpochSecond(), thisMonth)
-        assertEquals(java.time.LocalDate.of(2026, 11, 1).atStartOfDay(zone).toEpochSecond(), lastMonth)
+        assertEquals(LocalDate.of(2026, 12, 1).atStartOfDay(zone).toEpochSecond(), thisMonth)
+        assertEquals(LocalDate.of(2026, 11, 1).atStartOfDay(zone).toEpochSecond(), lastMonth)
         // 2 December: a play on 20 November is in the last thirty days, and not in this month
-        val nov = java.time.LocalDate.of(2026, 11, 20).atTime(12, 0).atZone(zone).toEpochSecond()
-        val dec = java.time.LocalDate.of(2026, 12, 1).atTime(12, 0).atZone(zone).toEpochSecond()
+        val nov = LocalDate.of(2026, 11, 20).atTime(12, 0).atZone(zone).toEpochSecond()
+        val dec = LocalDate.of(2026, 12, 1).atTime(12, 0).atZone(zone).toEpochSecond()
         val now = today.atTime(18, 0).atZone(zone).toEpochSecond()
         val c = TasteRules.count(listOf(Heard(nov, "A Band", "Old"), Heard(nov, "A Band", "Old"), Heard(dec, "A Band", "New")), now, 18, today, zone) { emptyList() }
         assertEquals("the last thirty days, for what it picks", 3, c.artistMonth["A Band"])

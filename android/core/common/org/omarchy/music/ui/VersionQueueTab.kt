@@ -26,7 +26,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.omarchy.music.Music
+import org.omarchy.music.Track
 import org.omarchy.music.VersionQueue
+import org.omarchy.music.fmtTime
 
 /** Utilities › Queued clean/explicit changes: the songs you put aside to change to their explicit or clean version
  *  (Queue a clean/explicit change), what it's for, the version to change them to beside Scan, and for each song the
@@ -84,7 +86,7 @@ fun androidx.compose.foundation.lazy.LazyListScope.versionQueueView(ui: Ui) {
 @Composable
 private fun QueuedVersionRow(i: VersionQueue.Item, want: String) {
     // Your copy, looked for off the screen's thread (it goes through your songs), again when your music changes
-    val mine by produceState<org.omarchy.music.Track?>(null, i.key, Music.musicVersion) {
+    val mine by produceState<Track?>(null, i.key, Music.musicVersion) {
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { VersionQueue.song(i) }
     }
     val f = VersionQueue.found[i.key]
@@ -98,7 +100,7 @@ private fun QueuedVersionRow(i: VersionQueue.Item, want: String) {
             Column(Modifier.weight(1f).padding(start = 10.dp)) {
                 Text(i.title, style = T.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(listOf(i.artist, i.album).filter { it.isNotEmpty() }.joinToString(" · ") +
-                    (t?.let { " · yours: " + org.omarchy.music.fmtTime(it.duration) } ?: " · not on this device"),
+                    (t?.let { " · yours: " + fmtTime(it.duration) } ?: " · not on this device"),
                     style = T.sub, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
@@ -107,7 +109,7 @@ private fun QueuedVersionRow(i: VersionQueue.Item, want: String) {
             f == null -> Text("Not scanned yet for the $want version", style = T.sub, modifier = Modifier.padding(top = 6.dp))
             f.track == null -> Text(f.note, style = T.sub, modifier = Modifier.padding(top = 6.dp))
             else -> Text("Found: ${f.track.title} · ${f.track.album} · ${if (f.explicit) "Explicit" else "Clean"} · " +
-                org.omarchy.music.fmtTime(f.track.duration), style = T.sub.copy(color = C.accent), modifier = Modifier.padding(top = 6.dp))
+                fmtTime(f.track.duration), style = T.sub.copy(color = C.accent), modifier = Modifier.padding(top = 6.dp))
         }
         FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             mine?.let { t -> Pill("▶ Yours", quiet = true) { VersionQueue.stopPreview(); Music.playList(listOf(t)) } }

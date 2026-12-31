@@ -3,6 +3,19 @@ package org.omarchy.music
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
+import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
+import java.net.URLEncoder
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -19,18 +32,7 @@ import kotlinx.serialization.json.put
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.asRequestBody
-import java.io.ByteArrayOutputStream
-import java.io.File
-import java.io.FileInputStream
-import java.io.FileOutputStream
-import java.io.IOException
-import java.io.InputStream
-import java.io.OutputStream
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicBoolean
-import java.util.zip.ZipEntry
-import java.util.zip.ZipInputStream
-import java.util.zip.ZipOutputStream
+import org.omarchy.music.ui.MadeSync
 
 /** Sync with phone/PC (Settings › Play on): over the phone remote's pairing, the two apps swap their data and merge
  *  it, like a backup and a restore both ways in one tap. The phone sends its side to the PC (POST /sync); the PC merges
@@ -99,7 +101,7 @@ object Sync {
     /** Bumped by [cancel]: a sync that began under another number was cancelled, and stops at its next step. */
     @Volatile private var gen = 0
     @Volatile private var call: okhttp3.Call? = null
-    private class Cancelled : java.io.IOException("it was cancelled on the PC")
+    private class Cancelled : IOException("it was cancelled on the PC")
     /** Stop the sync going now: this device can sync again at once. Nothing it would have changed is changed (one
      *  cancelled in its last moment, while the result was being put in place, finishes that). */
     fun cancel(fromPhone: Boolean = false) {
@@ -114,7 +116,7 @@ object Sync {
         running.set(false); busy = null; answerNone()
         failedNow(if (fromPhone) "it was cancelled on the phone" else "you cancelled it")
         tellPc?.let { (host, headers, made) -> Thread({ runCatching {
-            val req = Request.Builder().url("http://$host/sync/cancel?made=" + java.net.URLEncoder.encode(made, "UTF-8")).header("User-Agent", APP_UA)
+            val req = Request.Builder().url("http://$host/sync/cancel?made=" + URLEncoder.encode(made, "UTF-8")).header("User-Agent", APP_UA)
                 .apply { headers.forEach { (k, v) -> header(k, v) } }.get().build()
             checkClient.newCall(req).execute().close()
         } }, "sync-cancel").apply { isDaemon = true }.start() }
@@ -208,7 +210,7 @@ object Sync {
                 mine + listOfNotNull(moods?.let { SyncRules.MOODS to it }) + (DIARY to diary) + (DOWNLOADS to DownloadSync.mine()) +
                     (SONGS_HERE to runCatching { LibraryMatch.mine() }.getOrDefault("")) + (TAGS to TagSync.outgoing()) + (TagMatch.FILE to runCatching { TagMatch.outgoing(null) }.getOrDefault("")))
             pcWork = back["work"]?.toString()?.toLongOrNull() ?: -1L
-            pcTook = back["downloadsTaken"]?.toString()?.toIntOrNull()?.let { n -> n to (back["downloadsTitles"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { it.str }.orEmpty() }
+            pcTook = back["downloadsTaken"]?.toString()?.toIntOrNull()?.let { n -> n to (back["downloadsTitles"] as? JsonArray)?.mapNotNull { it.str }.orEmpty() }
             answer = back["made"]?.toString().orEmpty()
             // The PC's result, on top of what was sent: anything changed here meanwhile (a play counted) stays too.
             // (9.1.3) one file at a time ([SyncMerge.mergeTexts]): all at once was more than Android gives an app
@@ -370,7 +372,7 @@ object Sync {
             val myGen = gen
             // (8.4.15) once sent, this phone checks in with the PC every few seconds while it waits, so the PC knows it's
             // still there (and says so); a PC that stops answering is said to be quiet here
-            val waitingDone = java.util.concurrent.atomic.AtomicBoolean(false)
+            val waitingDone = AtomicBoolean(false)
             val madeNow = head["made"].toString()
             this.madeNow = madeNow
             Thread({
@@ -393,7 +395,7 @@ object Sync {
                     if (steps) step(SyncRules.stepBack(pc))
                     return readZip(r.body!!.byteStream())
                 }
-            } catch (e: java.io.IOException) {
+            } catch (e: IOException) {
                 waitingDone.set(true)
                 // (8.4.15, the owner's: "Connection reset" while the PC worked, and the sync was lost though the PC
                 // finished it) the PC had the whole side: it carries on and keeps its answer, so it's picked up
@@ -406,7 +408,7 @@ object Sync {
     /** (blocking) One check-in with the PC while waiting: what it says it's doing (its step, ms on it, ms in all: "" and
      *  0 from a PC from before 8.4.16), or null if it didn't answer as working on it or done. */
     private fun checkIn(host: String, headers: Map<String, String>, made: String): Triple<String, Long, Long>? {
-        val req = Request.Builder().url("http://$host/sync/result?made=" + java.net.URLEncoder.encode(made, "UTF-8")).header("User-Agent", APP_UA)
+        val req = Request.Builder().url("http://$host/sync/result?made=" + URLEncoder.encode(made, "UTF-8")).header("User-Agent", APP_UA)
             .apply { headers.forEach { (k, v) -> header(k, v) } }.get().build()
         return checkClient.newCall(req).execute().use { r ->
             when (r.code) {
@@ -426,9 +428,9 @@ object Sync {
     /** (blocking, 8.4.15) The PC's answer to a sync whose connection dropped after this phone's side was sent: asked for
      *  every few seconds while the PC works (it says so), for up to [SyncRules.PICK_UP_MS]. Gives up, with the first
      *  error, when the PC knows nothing of this sync (it was closed, or the sync failed there). */
-    private fun pickUp(host: String, headers: Map<String, String>, made: String, pc: String, first: java.io.IOException): Pair<JsonObject, Map<String, String>> {
+    private fun pickUp(host: String, headers: Map<String, String>, made: String, pc: String, first: IOException): Pair<JsonObject, Map<String, String>> {
         val from = System.currentTimeMillis()
-        val url = "http://$host/sync/result?made=" + java.net.URLEncoder.encode(made, "UTF-8")
+        val url = "http://$host/sync/result?made=" + URLEncoder.encode(made, "UTF-8")
         val ask = HTTP.newBuilder().connectTimeout(10, TimeUnit.SECONDS).readTimeout(5, TimeUnit.MINUTES).build()
         val myGen = gen
         var heardPc = System.currentTimeMillis()
@@ -451,7 +453,7 @@ object Sync {
                         SyncRules.PickUp.GIVE_UP -> throw first
                     }
                 }
-            } catch (e: java.io.IOException) { if (e === first) throw e; null }   // the PC out of reach a moment: asked again
+            } catch (e: IOException) { if (e === first) throw e; null }   // the PC out of reach a moment: asked again
             if (got != null) return got
         }
         throw first
@@ -587,7 +589,7 @@ object Sync {
             val (back, theirs) = post(host, headers, head("phone", songs, preview = if (forPc) "pc" else "phone"), mine)
             if (back["preview"].str == null) throw OldPc()
             Preview(SyncMerge.mergeTexts(mine, mine, theirs, preferLocal = false).lines,
-                (back["changes"] as? kotlinx.serialization.json.JsonArray).orEmpty().mapNotNull { it.str }, with)
+                (back["changes"] as? JsonArray).orEmpty().mapNotNull { it.str }, with)
         }) { p, err ->
             running.set(false); busy = null
             // Couldn't look: said in the same box the preview comes in (a passing message was easy to miss, and it looked
@@ -630,7 +632,7 @@ object Sync {
             val (back, theirs) = post(host, headers, head("phone", false, preview = "songs"),
                 mapOf(SONGS_HERE to LibraryMatch.mine(), DOWNLOADS to DownloadSync.mine()))
             if (back["songsOnly"].bool != true) throw OldPc()
-            pcTookC = back["downloadsTaken"]?.toString()?.toIntOrNull()?.let { k -> k to (back["downloadsTitles"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { it.str }.orEmpty() }
+            pcTookC = back["downloadsTaken"]?.toString()?.toIntOrNull()?.let { k -> k to (back["downloadsTitles"] as? JsonArray)?.mapNotNull { it.str }.orEmpty() }
             downloadsC = theirs[DOWNLOADS]
             LibraryMatch.take(theirs[SONGS_HERE], with)
         }) { n, err ->
@@ -692,7 +694,7 @@ object Sync {
                 val n = LibraryMatch.take(theirs[SONGS_HERE], peerName)
                 onMain { songsAskedAt = 0L; Music.musicVersion++; Music.toast(LibraryMatchRules.afterCompare(n, peerName) + DownloadSyncRules.cameText(took.size, peerName)) }
                 val back = buildJsonObject { put("app", "radon-player"); put("preview", look); put("songsOnly", true)
-                    put("downloadsTaken", took.size); put("downloadsTitles", kotlinx.serialization.json.JsonArray(took.take(100).map { JsonPrimitive(it) })) }
+                    put("downloadsTaken", took.size); put("downloadsTitles", JsonArray(took.take(100).map { JsonPrimitive(it) })) }
                 val mine = runCatching { LibraryMatch.mine() }.getOrDefault("")
                 return { os -> writeZip(os, back, mapOf(SONGS_HERE to mine, DOWNLOADS to DownloadSync.mine())) }
             }
@@ -715,7 +717,7 @@ object Sync {
                 }
                 val back = buildJsonObject {
                     put("app", "radon-player"); put("preview", look)
-                    put("changes", kotlinx.serialization.json.JsonArray(mine.map { kotlinx.serialization.json.JsonPrimitive(it) }))
+                    put("changes", JsonArray(mine.map { JsonPrimitive(it) }))
                 }
                 val out = merged.mapValues { it.value.toString() }
                 return { os -> writeZip(os, back, out) }
@@ -806,7 +808,7 @@ object Sync {
             val workMs = System.currentTimeMillis() - workFrom
             if (workMs >= SyncRules.SLOW_MS) runCatching { Crashes.note("Sync with $peerName took ${SyncRules.tookText(workMs, -1L, -1L).removePrefix("the PC worked ").removeSuffix(" on it")}: " + SyncRules.stepsText(steps)) }
             val back2 = JsonObject(back + ("work" to JsonPrimitive(workMs)) + ("downloadsTaken" to JsonPrimitive(pcTook.size)) +
-                ("downloadsTitles" to kotlinx.serialization.json.JsonArray(pcTook.take(100).map { JsonPrimitive(it) })))
+                ("downloadsTitles" to JsonArray(pcTook.take(100).map { JsonPrimitive(it) })))
             onMain { finished(summary + (if (tagged > 0) " · tags changed on $tagged song${if (tagged != 1) "s" else ""}" else "") +
                 (if (workMs >= SyncRules.SLOW_MS) " · " + SyncRules.tookText(workMs, -1L, -1L) else ""), peerName,
                 quiet = asked["auto"].bool == true && sum.changed == 0 && tagged == 0) }
@@ -1052,7 +1054,7 @@ object Sync {
             val v = if (k in SyncPaths.PREFS && v0 is String) SyncPaths.intoLines(v0, roots, ::hereNow) else v0
             if (!SyncRules.prefSyncs(k) || k in PERSONAL || now[k] == v) continue
             // Your own looks, layouts and visualizers: the other device's added to yours, not swapped for them
-            val made = if (v is String) org.omarchy.music.ui.MadeSync.incoming(k, now[k] as? String ?: "", v) else null
+            val made = if (v is String) MadeSync.incoming(k, now[k] as? String ?: "", v) else null
             if (made != null) { Prefs.setText(k, made); continue }
             when (v) {
                 is Boolean -> Music.setOpt(k, v)   // with what it takes to take effect (crossfeed…)

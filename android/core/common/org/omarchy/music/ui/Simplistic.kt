@@ -21,6 +21,7 @@ import org.omarchy.music.Music
 import org.omarchy.music.Prefs
 import org.omarchy.music.Remote
 import org.omarchy.music.SimplisticRules
+import org.omarchy.music.VibrancyRules
 
 /** (9.1) Simplistic mode (Settings › Personalization): one plain look for the whole app. The playing song's cover, blurred,
  *  in its own colours, is behind every screen, and everything sits over it on see-through panes with white writing. No
@@ -67,7 +68,7 @@ object Simplistic {
     /** The background with its colours as strong as Vibrancy says (the look only: the mode takes no vibrancy). */
     fun vivid(img: ImageBitmap, amount: Float): ImageBitmap = runCatching {
         val (px, _, _) = pixelsOf(img)
-        picture(IntArray(px.size) { org.omarchy.music.VibrancyRules.boost(px[it], amount) })
+        picture(IntArray(px.size) { VibrancyRules.boost(px[it], amount) })
     }.getOrDefault(img)
 
     private fun picture(colours: IntArray): ImageBitmap {

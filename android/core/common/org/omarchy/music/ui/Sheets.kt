@@ -2,6 +2,8 @@ package org.omarchy.music.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,39 +14,65 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.layoutId
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.size
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.foundation.layout.statusBarsPadding
+import org.omarchy.music.Crashes
+import org.omarchy.music.Credits
+import org.omarchy.music.Discord
+import org.omarchy.music.FavFoldRules
+import org.omarchy.music.Follows
 import org.omarchy.music.LastFm
 import org.omarchy.music.Music
+import org.omarchy.music.OneArtist
+import org.omarchy.music.Prefs
 import org.omarchy.music.Remote
-import org.omarchy.music.Updater
-import androidx.compose.runtime.LaunchedEffect
+import org.omarchy.music.RemoteHost
 import org.omarchy.music.SOURCES
+import org.omarchy.music.ScanIgnore
 import org.omarchy.music.Services
+import org.omarchy.music.SettingInfo
+import org.omarchy.music.SoundCloud
+import org.omarchy.music.SpaceCleanup
+import org.omarchy.music.Spotify
+import org.omarchy.music.SpotifyLogin
+import org.omarchy.music.Startup
+import org.omarchy.music.StatHideRules
+import org.omarchy.music.StatHides
+import org.omarchy.music.Stats
+import org.omarchy.music.SupportRules
 import org.omarchy.music.Tidal
+import org.omarchy.music.TidalHistory
+import org.omarchy.music.Updater
+import org.omarchy.music.WhatsNewRules
+import org.omarchy.music.YouTubeHistory
+import org.omarchy.music.appVersion
+import org.omarchy.music.pathPart
 
 @Composable
 fun Sheets(ui: Ui) {
@@ -78,15 +106,15 @@ fun Sheets(ui: Ui) {
             ui.sheet = "accounts"; if (url != null) Services.deezerSignedIn()
         }
         "spotify-login" -> {
-            val loginAt = remember { org.omarchy.music.SpotifyLogin.loginUrl() }   // once, as Tidal's above
-            WebLogin(loginAt, { it.startsWith(org.omarchy.music.Spotify.REDIRECT) }) { url ->
-                ui.settingsOpen += "Accounts"; ui.sheet = "accounts"; if (url != null) org.omarchy.music.SpotifyLogin.finish(url)
+            val loginAt = remember { SpotifyLogin.loginUrl() }   // once, as Tidal's above
+            WebLogin(loginAt, { it.startsWith(Spotify.REDIRECT) }) { url ->
+                ui.settingsOpen += "Accounts"; ui.sheet = "accounts"; if (url != null) SpotifyLogin.finish(url)
             }
         }
         "soundcloud-login" -> {
-            val loginAt = remember { (Music.sources[org.omarchy.music.SoundCloud.KEY] as? org.omarchy.music.SoundCloud)?.loginUrl() ?: "about:blank" }
-            WebLogin(loginAt, { it.startsWith(org.omarchy.music.SoundCloud.REDIRECT) }) { url ->
-                ui.settingsOpen += "Accounts"; ui.sheet = "accounts"; if (url != null) org.omarchy.music.SoundCloud.finish(url)
+            val loginAt = remember { (Music.sources[SoundCloud.KEY] as? SoundCloud)?.loginUrl() ?: "about:blank" }
+            WebLogin(loginAt, { it.startsWith(SoundCloud.REDIRECT) }) { url ->
+                ui.settingsOpen += "Accounts"; ui.sheet = "accounts"; if (url != null) SoundCloud.finish(url)
             }
         }
         "lastfm-login" -> WebLogin(LastFm.authUrl(), { LastFm.authDone(it) }) { url ->
@@ -138,7 +166,7 @@ fun Sheets(ui: Ui) {
     if (ui.damagedOpen) DamagedDialog(ui)
     Music.upgradeKept?.let { kept -> UpgradeKeptDialog(kept) }
     Music.dupePrompt?.let { (new, dupes) -> DupeDownloadDialog(new, dupes) }
-    if (org.omarchy.music.OneArtist.asks.isNotEmpty() && Music.dupePrompt == null) OneArtistDialog()
+    if (OneArtist.asks.isNotEmpty() && Music.dupePrompt == null) OneArtistDialog()
     Trasher()
     LaterDeleter()
     Exporter(ui)
@@ -173,23 +201,23 @@ private fun AccountsSheet(ui: Ui) {
                 if (!Updater.checking) Pill("Check", quiet = true) { Updater.check(quiet = false) }
             }
             // Follow artists by themselves: the artists of your songs and Radon Player playlists followed (New releases)
-            Line("Follow artists by themselves", "", org.omarchy.music.Follows.autoOn()) {
-                Switch(org.omarchy.music.Follows.autoOn(), { org.omarchy.music.Follows.setAuto(it) }, colors = swColors())
+            Line("Follow artists by themselves", "", Follows.autoOn()) {
+                Switch(Follows.autoOn(), { Follows.setAuto(it) }, colors = swColors())
             }
             // All at once, whatever the switch: every artist of your songs on this device and your Radon Player playlists
             Row(Modifier.fillMaxWidth().padding(start = 8.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Pill("Follow all my artists", quiet = true) {
-                    Music.bg({ org.omarchy.music.Follows.libraryArtists() }) { names, _ ->
+                    Music.bg({ Follows.libraryArtists() }) { names, _ ->
                         val n = names.orEmpty()
-                        if (n.isEmpty()) Music.toast("No artists in your songs or playlists yet") else org.omarchy.music.Follows.follow(n)
+                        if (n.isEmpty()) Music.toast("No artists in your songs or playlists yet") else Follows.follow(n)
                     }
                 }
                 Pill("Unfollow all my artists", quiet = true) {
-                    Music.bg({ org.omarchy.music.Follows.libraryArtists() }) { names, _ ->
+                    Music.bg({ Follows.libraryArtists() }) { names, _ ->
                         val n = names.orEmpty()
                         if (n.isEmpty()) Music.toast("No artists in your songs or playlists yet")
                         else ui.confirm = "Unfollow all ${n.size} artists of your songs and playlists? Their new releases won't show, and " +
-                            "following by themselves leaves them unfollowed (follow anyone again from their menu)." to { org.omarchy.music.Follows.unfollow(n) }
+                            "following by themselves leaves them unfollowed (follow anyone again from their menu)." to { Follows.unfollow(n) }
                     }
                 }
             }
@@ -199,26 +227,26 @@ private fun AccountsSheet(ui: Ui) {
             Line("Keep selections after an option", "", !ui.closeAfter) { Switch(!ui.closeAfter, { ui.closeAfter = !it }, colors = swColors()) }
             SubGroup("Support and clean-up", ui) {
             // Everything someone helping would ask for, in one go: the version, the device, how the app is set up and Problems
-            val problems = org.omarchy.music.Crashes.last
-            Line("Details for support", org.omarchy.music.SupportRules.holds(problems), false) {
+            val problems = Crashes.last
+            Line("Details for support", SupportRules.holds(problems), false) {
                 Pill("Copy", quiet = true) { copyText("Radon Player details", Music.supportReport()); Music.toast("Copied: paste it into your message") }
                 // The problems noted so far taken out of it (they are Settings › Problems'), once they are fixed
                 if (problems.isNotBlank()) Pill("Clear", quiet = true) {
-                    ui.confirm = "Clear the problems noted so far? The details will hold only what goes wrong from now on" to { org.omarchy.music.Crashes.clear(); Music.toast("Cleared: the details hold no problems now") }
+                    ui.confirm = "Clear the problems noted so far? The details will hold only what goes wrong from now on" to { Crashes.clear(); Music.toast("Cleared: the details hold no problems now") }
                 }
             }
             // Leftovers only (SpaceCleanup): found first and shown with their sizes, cleared once you say so
             Line("Clear unimportant cache and data", "", false) {
                 Pill("Look…", quiet = true) {
-                    Music.bg({ org.omarchy.music.SpaceCleanup.look(Music.ctx) }) { kinds, _ ->
+                    Music.bg({ SpaceCleanup.look(Music.ctx) }) { kinds, _ ->
                         val k = kinds.orEmpty()
                         if (k.isEmpty()) { Music.toast("Nothing to clear: there are no leftovers"); return@bg }
                         val total = k.sumOf { it.bytes }
-                        ui.confirm = ("Clear ${org.omarchy.music.SpaceCleanup.mb(total)} of leftovers?\n\n" +
-                            k.joinToString("\n") { "• ${it.what}: ${org.omarchy.music.SpaceCleanup.mb(it.bytes)}" } +
+                        ui.confirm = ("Clear ${SpaceCleanup.mb(total)} of leftovers?\n\n" +
+                            k.joinToString("\n") { "• ${it.what}: ${SpaceCleanup.mb(it.bytes)}" } +
                             "\n\nNothing else is touched.") to {
-                            Music.bg({ org.omarchy.music.SpaceCleanup.clear(Music.ctx) }) { freed, err ->
-                                Music.toast(if (freed != null) "Freed ${org.omarchy.music.SpaceCleanup.mb(freed)}" else "Couldn't clear it all: ${err?.message}")
+                            Music.bg({ SpaceCleanup.clear(Music.ctx) }) { freed, err ->
+                                Music.toast(if (freed != null) "Freed ${SpaceCleanup.mb(freed)}" else "Couldn't clear it all: ${err?.message}")
                             }
                         }
                     }
@@ -231,15 +259,15 @@ private fun AccountsSheet(ui: Ui) {
                         copyText("Radon Player problems", problems)
                         Music.toast("Copied what went wrong")
                     }
-                    Pill("Clear", quiet = true) { ui.confirm = "Clear the crash reports?" to { org.omarchy.music.Crashes.clear() } }
+                    Pill("Clear", quiet = true) { ui.confirm = "Clear the crash reports?" to { Crashes.clear() } }
                 }
             }
             // (8.4.18, the owner's) the PC's own Problems, fetched over the paired connection (Tailscale too), to copy from here
-            if (onPhone && org.omarchy.music.Remote.paired) {
+            if (onPhone && Remote.paired) {
                 Line("The PC's problems", "Its Settings › Problems, fetched from the PC to copy here", false) {
                     Pill("Copy", quiet = true) {
                         Music.toast("Asking the PC…")
-                        Music.bg({ org.omarchy.music.Remote.pcProblems() }) { text, err ->
+                        Music.bg({ Remote.pcProblems() }) { text, err ->
                             when {
                                 err != null -> Music.toast("Couldn't reach the PC: ${err.message?.take(80) ?: "no answer"} (its app must be running and up to date)")
                                 text.isNullOrBlank() -> Music.toast("The PC has no problems noted")
@@ -255,7 +283,7 @@ private fun AccountsSheet(ui: Ui) {
             if (onPhone) NotificationsLine(activity)
             BatterySaverLine()
             SmoothScreenLine()
-            if (org.omarchy.music.Startup.supported) StartupLine()
+            if (Startup.supported) StartupLine()
             if (!onPhone) KeyShortcutsLine()
             // The PC: its desktop widgets and Make desktop shortcuts… (PlatformSheets; nothing on the phone)
             PcWidgetLines(ui) { name, state, ok, actions -> Line(name, state, ok, actions = actions) }
@@ -277,15 +305,15 @@ private fun AccountsSheet(ui: Ui) {
             SyncedDownloadsLine()
             OtherDeviceSongsLine(ui)
             CopyFromOtherLine()
-            if (org.omarchy.music.RemoteHost.supported) PhoneRemoteLines()
+            if (RemoteHost.supported) PhoneRemoteLines()
             // ---- play on ----
             else Line("Play on", if (Remote.active) "Playing on the desktop (${Remote.name})" +
                 if (!Remote.reachable) " · it can't be reached right now: check the PC and the app are on, on the same network" else ""
                 else if (Remote.paired) "Playing here, on this $DEVICE" else "Not paired with the desktop app yet (below)", Remote.active,
-                more = if (Remote.paired && !org.omarchy.music.RemoteHost.supported) "Paired with ${Remote.host}" else "") {
+                more = if (Remote.paired && !RemoteHost.supported) "Paired with ${Remote.host}" else "") {
                 if (Remote.paired) Switch(Remote.on, { Remote.setOn(it) }, colors = swColors())
             }
-            if (org.omarchy.music.RemoteHost.supported) Unit
+            if (RemoteHost.supported) Unit
             else if (!Remote.paired) PairDesktop()
             else Row(Modifier.padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Spacer(Modifier.weight(1f))
@@ -300,14 +328,14 @@ private fun AccountsSheet(ui: Ui) {
             SyncIgnoreLines()
             }
             SubGroup("Discord, concerts and setlists", ui) {
-            if (org.omarchy.music.Discord.supported) DiscordLine()
+            if (Discord.supported) DiscordLine()
             ConcertLines()
             SetlistLines()
             }
             }
             Group("Accounts", ui) {
             // What must be read first (a red "!"): Tidal is the way to use the app, and the guide to coming from another service
-            InfoRow("Read first: Tidal and the other services", org.omarchy.music.SettingInfo.of("Coming from another service", onPhone), alert = true)
+            InfoRow("Read first: Tidal and the other services", SettingInfo.of("Coming from another service", onPhone), alert = true)
             InfoRow("Last playlist import", importSaid("playlists"), seen = importSeen("playlists"))   // how the last playlist import went
             // ---- services ----
             for (key in listOf("ytm", "apple", "deezer")) {
@@ -375,23 +403,23 @@ private fun AccountsSheet(ui: Ui) {
             OtherServicesLine()
             val space = remember(Music.downloadDir, Music.savedVersion) { runCatching { Music.downloadSpace() }.getOrDefault(-1L to 0L) }
             Line("Downloads", "Saved to ${Music.downloadFolder()}", true,
-                note = if (space.first < 0) "" else if (org.omarchy.music.SupportRules.lowSpace(space.first, space.second)) "Nearly full: only ${org.omarchy.music.SupportRules.size(space.first)} free. New downloads may fail"
-                    else "${org.omarchy.music.SupportRules.size(space.first)} free of ${org.omarchy.music.SupportRules.size(space.second)}") {
+                note = if (space.first < 0) "" else if (SupportRules.lowSpace(space.first, space.second)) "Nearly full: only ${SupportRules.size(space.first)} free. New downloads may fail"
+                    else "${SupportRules.size(space.first)} free of ${SupportRules.size(space.second)}") {
                 Box {
                     var open by remember { mutableStateOf(false) }
                     val other = rememberFolderPick { path -> if (path != null) Music.chooseDownloadDir(path) }
                     Pill("Change", quiet = true) { open = true }
                     androidx.compose.material3.DropdownMenu(open, { open = false }, containerColor = C.light) {
                         Music.folders.forEach { f ->
-                            androidx.compose.material3.DropdownMenuItem({ Text(f, style = T.body) }, { open = false; Music.chooseDownloadDir(f) })
+                            DropdownMenuItem({ Text(f, style = T.body) }, { open = false; Music.chooseDownloadDir(f) })
                         }
-                        androidx.compose.material3.DropdownMenuItem({ Text("A new folder in Music/…", style = T.body) }, {
+                        DropdownMenuItem({ Text("A new folder in Music/…", style = T.body) }, {
                             open = false
                             ui.askName = Triple("A folder in Music/ for downloads", "") { n ->
-                                Music.chooseDownloadDir("Music/" + org.omarchy.music.pathPart(n, "Downloads") + "/")
+                                Music.chooseDownloadDir("Music/" + pathPart(n, "Downloads") + "/")
                             }
                         })
-                        if (other != null) androidx.compose.material3.DropdownMenuItem({ Text("Another folder…", style = T.body) }, {
+                        if (other != null) DropdownMenuItem({ Text("Another folder…", style = T.body) }, {
                             open = false; other()
                         })
                     }
@@ -418,17 +446,17 @@ private fun AccountsSheet(ui: Ui) {
                     LyricsMoodsLines(ui)
                     // Song credits: your songs' looked up in the background, for a name's other songs in a song's Credits
                     Line("Song credits", "",
-                        org.omarchy.music.Credits.progress != null, note = creditsScanSaid()) { CreditsScanButton() }
+                        Credits.progress != null, note = creditsScanSaid()) { CreditsScanButton() }
                 }
                 SubGroup("Last.fm & your stats", ui) {
             run {
-                val undecided = remember(Music.artistPicks, org.omarchy.music.Stats.songs) { jointCreditsNow().count { it.third == null } }
+                val undecided = remember(Music.artistPicks, Stats.songs) { jointCreditsNow().count { it.third == null } }
                 Line("Similar artists", "", false) { Pill("Scan…", quiet = true) { ui.similarArtists = true } }
                 Line("Duplicates in Most played", "", false) { Pill("Scan…", quiet = true) { ui.duplicates = true } }
                 run {
-                    org.omarchy.music.StatHides.version
-                    val n = org.omarchy.music.StatHides.all().size
-                    Line("Hidden from stats", org.omarchy.music.StatHideRules.count(n), n == 0) { Pill("Show…", quiet = true) { ui.statHides = true } }
+                    StatHides.version
+                    val n = StatHides.all().size
+                    Line("Hidden from stats", StatHideRules.count(n), n == 0) { Pill("Show…", quiet = true) { ui.statHides = true } }
                 }
                 Line("Joint artists",
                     if (undecided > 0) "$undecided pairs aren't clear: pick whose plays each one's are" else "",
@@ -438,11 +466,11 @@ private fun AccountsSheet(ui: Ui) {
                 }
                 SubGroup("Never show", ui) {
             run {   // Never show, undone for every scan at once
-                org.omarchy.music.ScanIgnore.version
-                val hid = org.omarchy.music.ScanIgnore.total()
+                ScanIgnore.version
+                val hid = ScanIgnore.total()
                 Line("Reset Never show", if (hid == 0) "Nothing is hidden from the scans" else "$hid thing${if (hid != 1) "s are" else " is"} hidden from the scans", false) {
                     if (hid > 0) Pill("Reset", quiet = true) {
-                        ui.confirm = "Show everything you marked Never show in the scans again?" to { org.omarchy.music.ScanIgnore.clearAll(); Music.toast("Every scan shows everything again") }
+                        ui.confirm = "Show everything you marked Never show in the scans again?" to { ScanIgnore.clearAll(); Music.toast("Every scan shows everything again") }
                     }
                 }
             }
@@ -452,7 +480,7 @@ private fun AccountsSheet(ui: Ui) {
             SoundQuality(ui)
             }
             Group("Last.fm & your stats", ui) {
-            InfoRow("Read first: importing and Last.fm", org.omarchy.music.SettingInfo.of("Before you import", onPhone), alert = true)
+            InfoRow("Read first: importing and Last.fm", SettingInfo.of("Before you import", onPhone), alert = true)
             LastFmLine(ui)
             TimeChoiceLine()
             SubGroup("Import your history", ui) {
@@ -460,14 +488,14 @@ private fun AccountsSheet(ui: Ui) {
             AppleHistoryLine()
             DeezerHistoryLine()
             OwnHistoryLine()
-            ImportLine(org.omarchy.music.YouTubeHistory, "https://takeout.google.com",
+            ImportLine(YouTubeHistory, "https://takeout.google.com",
                 "Bring your YouTube Music listening into Most played, Artists and Wrapped, added alongside your Last.fm scrobbles " +
                     "(importing it again never adds a play twice). To get the file: tap Get the file (takeout.google.com) and sign in, tap Deselect all, " +
                     "tick \"YouTube and YouTube Music\", tap \"All YouTube data included\" and leave only history ticked, tap \"Multiple formats\" " +
                     "and set history to JSON, then Next step › Create export. Google emails you the zip (it can take a while): Import it " +
                     "here (or the watch-history.json inside). Only songs played in YouTube Music are counted, not videos",
                 arrayOf("application/zip", "application/json", "application/octet-stream"))
-            ImportLine(org.omarchy.music.TidalHistory, "https://tidal.com/privacy",
+            ImportLine(TidalHistory, "https://tidal.com/privacy",
                 "Bring your Tidal listening into Most played, Artists and Wrapped, added alongside your Last.fm scrobbles (importing " +
                     "it again never adds a play twice). To get the file: ask Tidal for a copy of your personal data (Get the file shows how: a " +
                     "data request, from Tidal's privacy page or support). Tidal emails it to you; Import the zip here, or the streaming " +
@@ -497,8 +525,8 @@ private fun AccountsSheet(ui: Ui) {
 @Composable
 private fun SearchLines(everything: @Composable () -> Unit, query: String) {
     var none by remember { mutableStateOf(false) }
-    androidx.compose.runtime.CompositionLocalProvider(LocalFavOnly provides true, LocalSettingSearch provides query) {
-        androidx.compose.ui.layout.Layout(content = everything) { measurables, constraints ->
+    CompositionLocalProvider(LocalFavOnly provides true, LocalSettingSearch provides query) {
+        Layout(content = everything) { measurables, constraints ->
             val lines = measurables.filter { it.layoutId == "favline" }.map { it.measure(constraints.copy(minHeight = 0)) }
             none = lines.isEmpty()
             layout(constraints.maxWidth, lines.sumOf { it.height }) { var y = 0; lines.forEach { it.placeRelative(0, y); y += it.height } }
@@ -510,8 +538,8 @@ private fun SearchLines(everything: @Composable () -> Unit, query: String) {
 /** The starred lines named in only, one under the other: every section gone through, the others left out. */
 @Composable
 private fun FavLines(everything: @Composable () -> Unit, only: Set<String>) {
-    androidx.compose.runtime.CompositionLocalProvider(LocalFavOnly provides true, LocalFavFilter provides only) {
-        androidx.compose.ui.layout.Layout(content = everything) { measurables, constraints ->
+    CompositionLocalProvider(LocalFavOnly provides true, LocalFavFilter provides only) {
+        Layout(content = everything) { measurables, constraints ->
             val lines = measurables.filter { it.layoutId == "favline" }.map { it.measure(constraints.copy(minHeight = 0)) }
             layout(constraints.maxWidth, lines.sumOf { it.height }) { var y = 0; lines.forEach { it.placeRelative(0, y); y += it.height } }
         }
@@ -520,8 +548,8 @@ private fun FavLines(everything: @Composable () -> Unit, only: Set<String>) {
 
 /** A drop-down of yours in Favorite settings: its name, and open, its settings and what you can do with it. */
 @Composable
-private fun FavFold(ui: Ui, fold: org.omarchy.music.FavFoldRules.Fold, favs: Set<String>, everything: @Composable () -> Unit) {
-    val F = org.omarchy.music.FavFoldRules
+private fun FavFold(ui: Ui, fold: FavFoldRules.Fold, favs: Set<String>, everything: @Composable () -> Unit) {
+    val F = FavFoldRules
     val key = "favfold:" + fold.name
     val open = key in ui.settingsOpen
     val shown = F.shown(fold, favs)
@@ -529,7 +557,7 @@ private fun FavFold(ui: Ui, fold: org.omarchy.music.FavFoldRules.Fold, favs: Set
     Row(Modifier.fillMaxWidth().padding(top = 4.dp).clip(R.card).background(C.accent.copy(alpha = 0.08f))
         .clickable { if (open) ui.settingsOpen -= key else ui.settingsOpen += key }
         .padding(horizontal = 12.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(fold.name, style = T.body.copy(fontSize = 15.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium), modifier = Modifier.weight(1f))
+        Text(fold.name, style = T.body.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium), modifier = Modifier.weight(1f))
         Text("${shown.size}  " + if (open) "▾" else "▸", style = T.sub)
     }
     if (open) Column(Modifier.fillMaxWidth().padding(start = 6.dp, bottom = 4.dp)) {
@@ -552,7 +580,7 @@ private fun FavFold(ui: Ui, fold: org.omarchy.music.FavFoldRules.Fold, favs: Set
             }
         }
     }
-    if (choosing) androidx.compose.material3.AlertDialog(onDismissRequest = { choosing = false }, containerColor = C.light,
+    if (choosing) AlertDialog(onDismissRequest = { choosing = false }, containerColor = C.light,
         title = { Text("In “${fold.name}”", style = T.head) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -593,7 +621,7 @@ private fun FavoriteSettings(ui: Ui, everything: @Composable () -> Unit) {
         if (favs.isEmpty()) Unit
         else {
             // The ones in no drop-down of yours first, then your drop-downs
-            val F = org.omarchy.music.FavFoldRules
+            val F = FavFoldRules
             val folds = SettingFavs.folds()
             val loose = F.loose(folds, favs)
             if (loose.isNotEmpty()) FavLines(everything, loose)
@@ -617,13 +645,13 @@ private fun FavoriteSettings(ui: Ui, everything: @Composable () -> Unit) {
 @Composable
 private fun Group(title: String, ui: Ui, content: @Composable () -> Unit) {
     // Favorite settings (and the search) go through every section, open or shut, for their lines
-    if (LocalFavOnly.current) { androidx.compose.runtime.CompositionLocalProvider(LocalSettingWhere provides title) { content() }; return }
+    if (LocalFavOnly.current) { CompositionLocalProvider(LocalSettingWhere provides title) { content() }; return }
     val open = title in ui.settingsOpen
     val bg = if (C.apple && C.isLight) androidx.compose.ui.graphics.Color(0xFFF2F2F7) else C.card
     Row(Modifier.fillMaxWidth().padding(top = 10.dp).clip(R.card).background(bg).glassEdge(R.card)
         .clickable { if (open) ui.settingsOpen -= title else ui.settingsOpen += title }
         .padding(horizontal = 16.dp, vertical = 15.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, style = T.body.copy(fontSize = 16.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), modifier = Modifier.weight(1f))
+        Text(title, style = T.body.copy(fontSize = 16.sp, fontWeight = FontWeight.SemiBold), modifier = Modifier.weight(1f))
         Text(if (open) "▾" else "▸", style = T.sub)
     }
     if (open) Column(Modifier.fillMaxWidth().padding(top = 6.dp).clip(R.card).background(bg)
@@ -635,14 +663,14 @@ private fun Group(title: String, ui: Ui, content: @Composable () -> Unit) {
 internal fun SubGroup(title: String, ui: Ui, content: @Composable () -> Unit) {
     if (LocalFavOnly.current) {
         val where = LocalSettingWhere.current.let { if (it.isEmpty()) title else "$it › $title" }
-        androidx.compose.runtime.CompositionLocalProvider(LocalSettingWhere provides where) { content() }; return
+        CompositionLocalProvider(LocalSettingWhere provides where) { content() }; return
     }
     val key = "sub:$title"
     val open = key in ui.settingsOpen
     Row(Modifier.fillMaxWidth().padding(top = 4.dp).clip(R.card).background(C.accent.copy(alpha = 0.08f))
         .clickable { if (open) ui.settingsOpen -= key else ui.settingsOpen += key }
         .padding(horizontal = 12.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, style = T.body.copy(fontSize = 15.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium), modifier = Modifier.weight(1f))
+        Text(title, style = T.body.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium), modifier = Modifier.weight(1f))
         Text(if (open) "▾" else "▸", style = T.sub)
     }
     if (open) Column(Modifier.fillMaxWidth().padding(start = 6.dp, bottom = 4.dp)) { content() }
@@ -659,7 +687,7 @@ fun FullScreen(title: String, close: () -> Unit, actions: @Composable () -> Unit
         .pointerInput(Unit) { detectTapGestures { } }.statusBarsPadding().navigationBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 8.dp, top = 6.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(Ico.BACK, onClick = close)
-            Text(title, style = T.head.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium), modifier = Modifier.weight(1f).padding(start = 4.dp))
+            Text(title, style = T.head.copy(fontWeight = FontWeight.Medium), modifier = Modifier.weight(1f).padding(start = 4.dp))
             actions()
         }
         content()
@@ -671,13 +699,13 @@ fun FullScreen(title: String, close: () -> Unit, actions: @Composable () -> Unit
 @Composable
 private fun WhatsNewCard(ui: Ui) {
     val key = "whats_new_seen"
-    val now = org.omarchy.music.appVersion
-    var show by remember { mutableStateOf(org.omarchy.music.WhatsNewRules.show(org.omarchy.music.Prefs.text(key), now).also {
-        if (!it) org.omarchy.music.Prefs.setText(key, now) }) }   // (a fresh install, or seen: noted for next time)
+    val now = appVersion
+    var show by remember { mutableStateOf(WhatsNewRules.show(Prefs.text(key), now).also {
+        if (!it) Prefs.setText(key, now) }) }   // (a fresh install, or seen: noted for next time)
     if (!show) { TidalNotice(ui); return }   // (after it, never both at once)
-    val heads = remember { org.omarchy.music.WhatsNewRules.headlines(CHANGELOG, now) }
-    val more = remember { org.omarchy.music.WhatsNewRules.more(CHANGELOG, now, heads.size) }
-    fun done() { org.omarchy.music.Prefs.setText(key, now); show = false }
+    val heads = remember { WhatsNewRules.headlines(CHANGELOG, now) }
+    val more = remember { WhatsNewRules.more(CHANGELOG, now, heads.size) }
+    fun done() { Prefs.setText(key, now); show = false }
     if (heads.isEmpty()) { done(); return }
     AlertDialog(onDismissRequest = { done() }, containerColor = C.light,
         title = { Text("Radon Player $now: what's new", style = T.title) },
@@ -698,8 +726,8 @@ private var tidalNoticeShown = false   // once each time the app starts (the scr
 @Composable
 private fun TidalNotice(ui: Ui) {
     val never = "tidal_notice_never"
-    var show by remember { mutableStateOf(!tidalNoticeShown && !org.omarchy.music.Prefs.on(never) &&
-        !org.omarchy.music.Remote.active && runCatching { !Music.tidal.signedIn }.getOrDefault(false)) }
+    var show by remember { mutableStateOf(!tidalNoticeShown && !Prefs.on(never) &&
+        !Remote.active && runCatching { !Music.tidal.signedIn }.getOrDefault(false)) }
     if (!show || tidalNoticeOff) return
     fun done() { tidalNoticeShown = true; show = false }
     AlertDialog(onDismissRequest = { done() }, containerColor = C.light,
@@ -708,7 +736,7 @@ private fun TidalNotice(ui: Ui) {
             "Sign in to Tidal to stream in FLAC. Your own music files always play in their full quality.", style = T.body) },
         confirmButton = { TextButton({ done(); ui.sheet = "tidal-login" }) { Text("Sign in to Tidal", color = C.accent) } },
         dismissButton = { Row {
-            TextButton({ done(); org.omarchy.music.Prefs.set(never, true) }) { Text("Don't show again", color = C.muted) }
+            TextButton({ done(); Prefs.set(never, true) }) { Text("Don't show again", color = C.muted) }
             TextButton({ done() }) { Text("Not now", color = C.muted) }
         } })
 }

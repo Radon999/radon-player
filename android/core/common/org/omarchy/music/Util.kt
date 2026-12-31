@@ -1,6 +1,5 @@
 package org.omarchy.music
 
-
 /** tracks in a new random order; after (the song that just played) isn't first.
  *  Shuffle set to Unheard and neglected (rested): fewer songs may come back than went in, as the ones heard in their
  *  round are left out until the others have been heard (never none: then the round begins again with all of them). */

@@ -11,6 +11,8 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.runComposeUiTest
+import java.io.File
+import javax.imageio.ImageIO
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume
@@ -19,7 +21,6 @@ import org.omarchy.music.ui.FavShown
 import org.omarchy.music.ui.ShownGroups
 import org.omarchy.music.ui.TaggerSheet
 import org.omarchy.music.ui.Ui
-import java.io.File
 
 /** (9.1, the owner's) One main artist: the question at a download, the Tagger's button and its list, and Show › Several artists. */
 class OneArtistTest {
@@ -96,7 +97,7 @@ class OneArtistTest {
                 assertEquals("beside Artist and Album artist", 2, onAllNodesWithText("One artist?").fetchSemanticsNodes().size)
                 box(1).performTextReplacement("Zed")
                 waitUntil("the names are listed", 4000) { shows("Zedd Fifty") && shows("Zed Six") }
-                javax.imageio.ImageIO.write(onAllNodes(isRoot()).onFirst().captureToImage().toAwtImage(), "png", File(out, "card-simplistic-tagger-list.png"))
+                ImageIO.write(onAllNodes(isRoot()).onFirst().captureToImage().toAwtImage(), "png", File(out, "card-simplistic-tagger-list.png"))
                 onAllNodesWithText("Genre").onFirst().performClick()   // away from the box
                 waitUntil("the list goes", 4000) { !shows("Zedd Fifty") }
                 box(1).assertTextContains("Zed")
@@ -108,7 +109,7 @@ class OneArtistTest {
                 onAllNodesWithText("One artist?")[1].performClick()
                 waitUntil("every artist named", 4000) { shows("Ann One") && shows("Ben Two") && shows("Cy Three") }
                 onAllNodes(isRoot()).fetchSemanticsNodes().indices.forEach { i -> runCatching {
-                    javax.imageio.ImageIO.write(onAllNodes(isRoot())[i].captureToImage().toAwtImage(), "png", File(out, "card-simplistic-tagger-one$i.png")) } }
+                    ImageIO.write(onAllNodes(isRoot())[i].captureToImage().toAwtImage(), "png", File(out, "card-simplistic-tagger-one$i.png")) } }
                 onAllNodesWithText("Cy Three").onFirst().performClick()
                 waitUntil("it is in the album artist's box", 4000) { runCatching { box(3).assertTextContains("Cy Three") }.isSuccess }
                 assertTrue("the list has closed", !shows("Ben Two"))

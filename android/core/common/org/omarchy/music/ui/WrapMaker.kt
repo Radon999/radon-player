@@ -19,6 +19,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -29,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import org.omarchy.music.Music
+import org.omarchy.music.Track
 
 // Make your own Wrapped style and lyrics card.
 
@@ -68,8 +71,8 @@ fun WrapMaker(ui: Ui, editing: String?) {
     // Made here, in the composition, so this recomposes (and the pictures follow) whenever any setting changes; made
     // inside the SideEffect it only caught the changes that happened to redraw this whole screen
     val now = draft()
-    androidx.compose.runtime.SideEffect { MyWraps.draft = now }
-    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { MyWraps.draft = null } }
+    SideEffect { MyWraps.draft = now }
+    DisposableEffect(Unit) { onDispose { MyWraps.draft = null } }
     val slideShown = picking.removePrefix("s").toIntOrNull() ?: 0
     FullScreen(if (start != null) "Change your Wrapped" else "Make your own Wrapped", { ui.sheet = null }, actions = {
         Pill("Save") {
@@ -237,9 +240,9 @@ fun CardMaker(ui: Ui, editing: String?) {
     fun draft(key: String = editing ?: "mycard-draft") = MyCard(key, name.ifBlank { "My lyrics card" }, top.long(), bottom.long(), panel.long(),
         panelAlpha, words.long(), title.long(), soft.long(), brand.long(), fx, stars, corners, heavy, round, textScale)
     val now = draft()
-    androidx.compose.runtime.SideEffect { LyricsCards.draft = now }
-    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { LyricsCards.draft = null } }
-    val song = Music.current() ?: org.omarchy.music.Track("sample", title = "Song title", artist = "Artist")
+    SideEffect { LyricsCards.draft = now }
+    DisposableEffect(Unit) { onDispose { LyricsCards.draft = null } }
+    val song = Music.current() ?: Track("sample", title = "Song title", artist = "Artist")
     val sample = listOf("Your words go here", "on the card you share", "in the colours you pick")
     val card = remember(now, song.id) { lyricsCard(sample, song, now, false) }
     FullScreen(if (start != null) "Change your lyrics card" else "Make your own lyrics card", { ui.sheet = null }, actions = {

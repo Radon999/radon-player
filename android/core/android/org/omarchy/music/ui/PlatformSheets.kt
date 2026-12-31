@@ -2,6 +2,7 @@ package org.omarchy.music.ui
 
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
+import android.provider.MediaStore
 import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.WebResourceRequest
@@ -79,7 +80,7 @@ fun rememberFileRemoval(trash: Boolean, done: (Boolean) -> Unit): (List<String>)
     return remember(l) { { uris ->
         val cr = Music.ctx.contentResolver
         val us = uris.map { android.net.Uri.parse(it) }
-        val req = if (trash) android.provider.MediaStore.createTrashRequest(cr, us, true) else android.provider.MediaStore.createDeleteRequest(cr, us)
+        val req = if (trash) MediaStore.createTrashRequest(cr, us, true) else MediaStore.createDeleteRequest(cr, us)
         l.launch(androidx.activity.result.IntentSenderRequest.Builder(req.intentSender).build())
     } }
 }

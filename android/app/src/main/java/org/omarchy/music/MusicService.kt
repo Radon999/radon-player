@@ -3,20 +3,31 @@ package org.omarchy.music
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
 import android.os.Handler
+import android.os.SystemClock
+import androidx.compose.runtime.snapshotFlow
+import androidx.core.content.ContextCompat
+import androidx.media3.cast.CastPlayer
+import androidx.media3.cast.SessionAvailabilityListener
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.Format
 import androidx.media3.common.ForwardingPlayer
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.Tracks
+import androidx.media3.exoplayer.ExoPlaybackException
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
-import androidx.compose.runtime.snapshotFlow
-import androidx.media3.cast.CastPlayer
-import androidx.media3.cast.SessionAvailabilityListener
 import com.google.android.gms.cast.framework.CastContext
+import java.io.File
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
@@ -35,24 +46,24 @@ class MusicService : MediaLibraryService() {
 
     /** Something other than the phone's own speaker is connected to play through: Bluetooth (earbuds, a car),
      *  wired headphones, a USB DAC, a hearing aid. */
-    private fun stillPlugged(am: android.media.AudioManager): Boolean = runCatching {
-        val kinds = setOf(android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET,
-            android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES, android.media.AudioDeviceInfo.TYPE_USB_HEADSET,
-            android.media.AudioDeviceInfo.TYPE_USB_DEVICE, android.media.AudioDeviceInfo.TYPE_HEARING_AID,
+    private fun stillPlugged(am: AudioManager): Boolean = runCatching {
+        val kinds = setOf(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_WIRED_HEADSET,
+            AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_USB_HEADSET,
+            AudioDeviceInfo.TYPE_USB_DEVICE, AudioDeviceInfo.TYPE_HEARING_AID,
             26 /* BLE headset */, 27 /* BLE speaker */)
-        am.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS).any { it.type in kinds }
+        am.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { it.type in kinds }
     }.getOrDefault(false)
 
     /** Somewhere to play that is neither the phone's own speaker nor a Bluetooth device you ignore: where the music may
      *  go on by itself after a pause that wasn't yours, and where a Play from the car may start it. (The ignored car
      *  itself counted, so the car leaving or coming "undid" pauses and obeyed its own Play, onto the phone's speaker.) */
-    private fun placeToPlay(am: android.media.AudioManager): Boolean = runCatching {
+    private fun placeToPlay(am: AudioManager): Boolean = runCatching {
         if (!IgnoreBt.on) return stillPlugged(am)
-        val bt = setOf(android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, 26, 27)
-        val other = setOf(android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET, android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
-            android.media.AudioDeviceInfo.TYPE_USB_HEADSET, android.media.AudioDeviceInfo.TYPE_USB_DEVICE, android.media.AudioDeviceInfo.TYPE_HEARING_AID)
+        val bt = setOf(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, 26, 27)
+        val other = setOf(AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+            AudioDeviceInfo.TYPE_USB_HEADSET, AudioDeviceInfo.TYPE_USB_DEVICE, AudioDeviceInfo.TYPE_HEARING_AID)
         val ignored = IgnoreBt.ignored().toSet()
-        am.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS).any { d ->
+        am.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { d ->
             (d.type in bt || d.type in other) && BtIgnoreRules.mayPlayOn(d.productName?.toString()?.trim(), d.type in bt, true, ignored) { IgnoreBt.likelyCar(it) }
         }
     }.getOrDefault(false)
@@ -78,8 +89,8 @@ class MusicService : MediaLibraryService() {
         var madeFor: String? = null
         var decoderFor: String? = null
         var movedAt = 0L   // when the song was last moved (by you, or the app starting it again in place): that makes a new output too
-        exo.addAnalyticsListener(object : androidx.media3.exoplayer.analytics.AnalyticsListener {
-            override fun onPositionDiscontinuity(eventTime: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime,
+        exo.addAnalyticsListener(object : AnalyticsListener {
+            override fun onPositionDiscontinuity(eventTime: AnalyticsListener.EventTime,
                                                  oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
                 // 5: the player itself jumped (not a seek, not the next song): heard as a skip in the sound
                 if (reason == Player.DISCONTINUITY_REASON_SEEK || reason == Player.DISCONTINUITY_REASON_SEEK_ADJUSTMENT) movedAt = System.currentTimeMillis()
@@ -90,7 +101,7 @@ class MusicService : MediaLibraryService() {
             // again in the middle of a song is the phone having taken the first one away: what it had decoded and not
             // yet played is lost (a jump of a second or two), and the sound output is left holding a buffer of the old
             // one's (seen 21 Nov 2026 on “Wake Up Call”: held an old buffer, then a 2-second jump in the timestamps).
-            override fun onAudioDecoderInitialized(eventTime: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime, decoderName: String,
+            override fun onAudioDecoderInitialized(eventTime: AnalyticsListener.EventTime, decoderName: String,
                                                    initializedTimestampMs: Long, initializationDurationMs: Long) {
                 val id = Music.current()?.id
                 val again = id != null && id == decoderFor && exo.currentPosition > 3000 && System.currentTimeMillis() - movedAt > 3000
@@ -98,20 +109,20 @@ class MusicService : MediaLibraryService() {
                 val what = "a decoder made ($decoderName, in $initializationDurationMs ms)"
                 if (again) SoundLog.hiccup("the decoder was made again mid-song: $what") else SoundLog.note(what)
             }
-            override fun onAudioDecoderReleased(eventTime: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime, decoderName: String) {
+            override fun onAudioDecoderReleased(eventTime: AnalyticsListener.EventTime, decoderName: String) {
                 SoundLog.note("a decoder let go ($decoderName)")
             }
-            override fun onAudioCodecError(eventTime: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime, audioCodecError: Exception) {
+            override fun onAudioCodecError(eventTime: AnalyticsListener.EventTime, audioCodecError: Exception) {
                 SoundLog.hiccup("the decoder failed: ${audioCodecError.javaClass.simpleName}: ${audioCodecError.message?.take(160)}")
             }
-            override fun onAudioUnderrun(eventTime: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime, bufferSize: Int, bufferSizeMs: Long, elapsedSinceLastFeedMs: Long) {
+            override fun onAudioUnderrun(eventTime: AnalyticsListener.EventTime, bufferSize: Int, bufferSizeMs: Long, elapsedSinceLastFeedMs: Long) {
                 SoundLog.hiccup("the sound output ran dry (not fed for $elapsedSinceLastFeedMs ms, buffer $bufferSizeMs ms)")
             }
-            override fun onAudioSinkError(eventTime: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime, audioSinkError: Exception) {
+            override fun onAudioSinkError(eventTime: AnalyticsListener.EventTime, audioSinkError: Exception) {
                 // (the player gets over it by itself: a hiccup, a problem only if the sound keeps cutting out)
                 SoundLog.hiccup("the sound output reported a fault: ${audioSinkError.message?.take(100)}")
             }
-            override fun onAudioTrackInitialized(eventTime: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime, c: androidx.media3.exoplayer.audio.AudioSink.AudioTrackConfig) {
+            override fun onAudioTrackInitialized(eventTime: AnalyticsListener.EventTime, c: AudioSink.AudioTrackConfig) {
                 // (a second one for the same song is the output made again mid-song: a gap you can hear)
                 val id = Music.current()?.id
                 val again = id != null && id == madeFor && exo.currentPosition > 3000 && System.currentTimeMillis() - movedAt > 3000
@@ -119,10 +130,10 @@ class MusicService : MediaLibraryService() {
                 val what = "a sound output made (${c.sampleRate} Hz, encoding ${c.encoding}, offload ${c.offload}, tunneling ${c.tunneling})"
                 if (again) SoundLog.hiccup("the sound output was made again mid-song: $what") else SoundLog.note(what)
             }
-            override fun onAudioTrackReleased(eventTime: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime, c: androidx.media3.exoplayer.audio.AudioSink.AudioTrackConfig) {
+            override fun onAudioTrackReleased(eventTime: AnalyticsListener.EventTime, c: AudioSink.AudioTrackConfig) {
                 SoundLog.note("a sound output let go")
             }
-            override fun onAudioSessionIdChanged(eventTime: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime, audioSessionId: Int) {
+            override fun onAudioSessionIdChanged(eventTime: AnalyticsListener.EventTime, audioSessionId: Int) {
                 SoundLog.note("the sound's session changed ($audioSessionId)")
             }
         })
@@ -160,7 +171,7 @@ class MusicService : MediaLibraryService() {
                 }
                 Music.paused = !playWhenReady
                 if (playWhenReady) { noisyPause = 0L; outsidePauseAt = 0L }   // playing again (by you, or by itself): nothing left to undo
-                if (!playWhenReady) pausedAt = android.os.SystemClock.elapsedRealtime()
+                if (!playWhenReady) pausedAt = SystemClock.elapsedRealtime()
                 // Keep playing: the app holds the sound while the music plays, so no other app taking it pauses it
                 keep.playChanged(playWhenReady)
             }
@@ -171,14 +182,14 @@ class MusicService : MediaLibraryService() {
                 if (state == Player.STATE_READY) exo.duration.takeIf { it > 0 }?.let { Music.duration = it / 1000.0 }
             }
 
-            override fun onTracksChanged(tracks: androidx.media3.common.Tracks) {
+            override fun onTracksChanged(tracks: Tracks) {
                 // What's really playing: the format, bit depth and kHz (or kbps), for the mark under the seek bar.
                 val f = tracks.groups.firstOrNull { it.type == C.TRACK_TYPE_AUDIO && it.isSelected }?.getTrackFormat(0)
                 Music.nowFormat = f?.let { formatLabel(it) } ?: ""
                 Music.nowFormatOf = Music.current()?.id ?: ""
                 // Bit-perfect: ask for the DAC at this song's own rate; else ReplayGain from its tags.
                 if (f != null) {
-                    val rate = f.sampleRate; val bits = if (f.pcmEncoding != androidx.media3.common.Format.NO_VALUE) pcmBits(f.pcmEncoding) else 0
+                    val rate = f.sampleRate; val bits = if (f.pcmEncoding != Format.NO_VALUE) pcmBits(f.pcmEncoding) else 0
                     if (Music.bitPerfect) Music.bg({ Music.dacNote = AudioQuality.applyBitPerfect(this@MusicService, true, rate, bits) })
                     Music.eqProcessor.rgGain = if (Music.bitPerfect || Music.replayGain == "off") 1.0 else
                         run {
@@ -205,7 +216,7 @@ class MusicService : MediaLibraryService() {
                 }
                 val audio = error.errorCode == PlaybackException.ERROR_CODE_AUDIO_TRACK_INIT_FAILED ||
                     error.errorCode == PlaybackException.ERROR_CODE_AUDIO_TRACK_WRITE_FAILED ||
-                    (error as? androidx.media3.exoplayer.ExoPlaybackException)?.type == androidx.media3.exoplayer.ExoPlaybackException.TYPE_RENDERER
+                    (error as? ExoPlaybackException)?.type == ExoPlaybackException.TYPE_RENDERER
                 if (audio && id != null && retriedFor != id) {
                     retriedFor = id
                     Crashes.caught(error, "The sound output refused “${Music.current()?.title}” (${error.errorCodeName}): played again without HQ resampling")
@@ -226,8 +237,8 @@ class MusicService : MediaLibraryService() {
                     // front of the sound saved first), its names written back if they were lost, and played.
                     Music.bg({
                         val path = t?.file?.let { FileTags.pathOf(it) } ?: Music.lib.items[id]?.file?.let { FileTags.pathOf(it) }
-                        val f = path?.let { java.io.File(it) }?.takeIf { it.isFile && it.canWrite() && it.extension.equals("flac", true) }
-                        val done = f?.let { SafeWrite.alone { FlacRepair.repair(it, java.io.File(filesDir, "repaired/${it.name}.${System.currentTimeMillis()}.front")) } }
+                        val f = path?.let { File(it) }?.takeIf { it.isFile && it.canWrite() && it.extension.equals("flac", true) }
+                        val done = f?.let { SafeWrite.alone { FlacRepair.repair(it, File(filesDir, "repaired/${it.name}.${System.currentTimeMillis()}.front")) } }
                         if (done != null && t != null) {
                             Crashes.note("“${t.title}” was a damaged file (its tags and cover no longer led to its music, as a tag write cut short leaves it): " +
                                 "put right in place, the music untouched" + (if (done.tagsKept) ", its tags kept" else ", its title and artist written back") +
@@ -238,7 +249,7 @@ class MusicService : MediaLibraryService() {
                         done != null
                     }) { repaired, _ ->
                         // (repaired, or perhaps only being written this moment: either way read again, a little later)
-                        android.os.Handler(mainLooper).postDelayed({ if (Music.current()?.id == id) { exo.prepare(); exo.play() } }, if (repaired == true) 300 else 2000)
+                        Handler(mainLooper).postDelayed({ if (Music.current()?.id == id) { exo.prepare(); exo.play() } }, if (repaired == true) 300 else 2000)
                     }
                     return
                 }
@@ -266,14 +277,14 @@ class MusicService : MediaLibraryService() {
             exo.setWakeMode(if (net) C.WAKE_MODE_NETWORK else C.WAKE_MODE_LOCAL)
         }
         exo.addListener(object : Player.Listener {
-            override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) = wakeMode()
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = wakeMode()
         })
         Music.scope.launch { snapshotFlow { Music.queue to Music.index }.collect { runCatching { wakeMode() } } }
         // A song gone silent partway though it plays on (seen with one 24-bit FLAC: sound for twenty seconds, then none
         // until the song was moved): moving it brings the sound back, so the app does that itself, in place, and notes
         // where the sound stopped. At most twice a song (a song with real silence in it is left alone after that).
         run {
-            val h = android.os.Handler(mainLooper)
+            val h = Handler(mainLooper)
             var deadFor: String? = null
             var heals = 0
             // The same for a song whose music has stopped reaching the sound output at all while it "plays" (seen 21 Nov
@@ -335,7 +346,7 @@ class MusicService : MediaLibraryService() {
         // Headphones unplugged (Android's "becoming noisy"): paused, as ExoPlayer did, except when it's bit-perfect taking
         // the USB DAC from Android or handing it back, which Android takes for the DAC being unplugged (that paused every
         // song a second in). Unplugging the DAC while the app has it: see UsbDirect.
-        androidx.core.content.ContextCompat.registerReceiver(this, object : android.content.BroadcastReceiver() {
+        ContextCompat.registerReceiver(this, object : android.content.BroadcastReceiver() {
             override fun onReceive(c: Context, i: Intent) {
                 if (UsbDirect.ownsOrJustMoved() && UsbDirect.device() != null) {
                     return
@@ -351,10 +362,10 @@ class MusicService : MediaLibraryService() {
                 // moment later, if headphones, a car or a DAC are still connected to play through, it goes on by itself.
                 // Around an ignored device coming or going (BtRoute.stirred) it keeps looking for twenty seconds, not
                 // four: earbuds the car pushed off come back after several seconds, and the music stayed paused.
-                val stoppedAt = android.os.SystemClock.elapsedRealtime()
+                val stoppedAt = SystemClock.elapsedRealtime()
                 noisyPause = stoppedAt
-                val am = getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
-                val h = android.os.Handler(mainLooper)
+                val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                val h = Handler(mainLooper)
                 fun look(tries: Int) {
                     if (noisyPause != stoppedAt || exo.playWhenReady) return   // started again, or paused again, meanwhile
                     if (placeToPlay(am) && !PauseOn.holdsBack()) {
@@ -365,7 +376,7 @@ class MusicService : MediaLibraryService() {
                 }
                 h.postDelayed({ look(0) }, 1200)
             }
-        }, android.content.IntentFilter(android.media.AudioManager.ACTION_AUDIO_BECOMING_NOISY), androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
+        }, android.content.IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY), ContextCompat.RECEIVER_NOT_EXPORTED)
         // A Pause from outside the app (see queueAware's pause) a moment before an ignored device came or went was the
         // car's or the earbuds' doing (Android Auto ending sends one, then lets go): the music plays on by itself, as
         // long as there's somewhere other than the phone's speaker to play.
@@ -374,7 +385,7 @@ class MusicService : MediaLibraryService() {
         // had been. So the song is started again in place a moment after the move (a seek to where it is: the output
         // is made anew, on the device the music is on now), as the pause and play did by hand.
         run {
-            val h = android.os.Handler(mainLooper)
+            val h = Handler(mainLooper)
             var kick: Runnable? = null
             Outputs.onMoved = {
                 kick?.let { h.removeCallbacks(it) }
@@ -391,7 +402,7 @@ class MusicService : MediaLibraryService() {
         }
         BtRoute.usbMoving = { UsbDirect.ownsOrJustMoved() && UsbDirect.device() != null }
         BtRoute.onStir = {
-            val am = getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
+            val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
             if (!exo.playWhenReady && BtIgnoreRules.near(outsidePauseAt, BtRoute.stirAt) && placeToPlay(am) && !PauseOn.holdsBack()) {
                 outsidePauseAt = 0L
                 SoundLog.note("a Pause from outside the app just as a device you ignore came or went: the music plays on")
@@ -485,9 +496,9 @@ class MusicService : MediaLibraryService() {
         // (the earbuds, a watch, the lock screen, the system) could until 4.0.22 also tell that player to Stop, or empty
         // or replace what it holds: the song then went silent partway while the app still took it for playing, and Play
         // started it from its beginning. From outside, Stop is now a Pause, and the song in the player is left alone.
-        private val own get() = p is androidx.media3.exoplayer.ExoPlayer
+        private val own get() = p is ExoPlayer
         private fun outside(what: String) {
-            org.omarchy.music.SoundLog.note("from outside the app: $what")
+            SoundLog.note("from outside the app: $what")
         }
 
         override fun stop() { if (own) { outside("Stop (taken as Pause)"); pause() } else super.stop() }
@@ -495,14 +506,14 @@ class MusicService : MediaLibraryService() {
         override fun removeMediaItem(index: Int) { if (own) outside("take the song out (left alone)") else super.removeMediaItem(index) }
         override fun removeMediaItems(fromIndex: Int, toIndex: Int) { if (own) outside("take the songs out (left alone)") else super.removeMediaItems(fromIndex, toIndex) }
 
-        override fun setMediaItems(items: MutableList<androidx.media3.common.MediaItem>, startIndex: Int, startPositionMs: Long) {
+        override fun setMediaItems(items: MutableList<MediaItem>, startIndex: Int, startPositionMs: Long) {
             val id = items.getOrNull(maxOf(0, startIndex))?.mediaId
             if (id != null && Car.isCarItem(id)) Car.play(id)
             else if (own) outside("play something else (${items.size} items; left alone)")
             else super.setMediaItems(items, startIndex, startPositionMs)
         }
 
-        override fun setMediaItems(items: MutableList<androidx.media3.common.MediaItem>, resetPosition: Boolean) {
+        override fun setMediaItems(items: MutableList<MediaItem>, resetPosition: Boolean) {
             val id = items.firstOrNull()?.mediaId
             if (id != null && Car.isCarItem(id)) Car.play(id)
             else if (own) outside("play something else (${items.size} items; left alone)")
@@ -518,13 +529,13 @@ class MusicService : MediaLibraryService() {
             // Ignore Bluetooth devices: a car tells the phone to play every time it connects. With the car ignored and no
             // headphones on, that Play started your music out of the phone's speaker (in your pocket, again each time
             // you walked out of the car's range and back): left alone. The app's own Play always plays.
-            if (p is androidx.media3.exoplayer.ExoPlayer && BtIgnoreRules.carsOwnPlay(IgnoreBt.on, p.playWhenReady,
-                    BtRoute.stirred(BtIgnoreRules.PLAY_STIRRED_MS), placeToPlay(getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager))) {
+            if (p is ExoPlayer && BtIgnoreRules.carsOwnPlay(IgnoreBt.on, p.playWhenReady,
+                    BtRoute.stirred(BtIgnoreRules.PLAY_STIRRED_MS), placeToPlay(getSystemService(Context.AUDIO_SERVICE) as AudioManager))) {
                 SoundLog.note("a Play from outside the app just as a device you ignore came or went, with nowhere to play but the phone's speaker: left alone")
                 return
             }
             // Pause on these devices: a car or a speaker you picked sends a Play of its own as it connects. Left alone.
-            if (p is androidx.media3.exoplayer.ExoPlayer && !p.playWhenReady && PauseOn.ownPlay()) {
+            if (p is ExoPlayer && !p.playWhenReady && PauseOn.ownPlay()) {
                 SoundLog.note("a Play from outside the app just as a device you picked to pause on connected: left alone")
                 return
             }
@@ -538,13 +549,13 @@ class MusicService : MediaLibraryService() {
             // Ignore Bluetooth devices: cars and earbuds send a Pause of their own as an ignored device comes or goes
             // (the car connecting or letting go, the earbuds as the car takes the sound). Seconds after such a moment
             // it's left alone; seconds before one, it's undone when the moment comes (BtRoute.onStir, above).
-            if (p is androidx.media3.exoplayer.ExoPlayer && p.playWhenReady && IgnoreBt.on) {
-                val am = getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
+            if (p is ExoPlayer && p.playWhenReady && IgnoreBt.on) {
+                val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
                 if (BtRoute.stirred() && placeToPlay(am)) {
                     SoundLog.note("a Pause from outside the app just as a device you ignore came or went: left alone, the music plays on")
                     return
                 }
-                outsidePauseAt = android.os.SystemClock.elapsedRealtime()
+                outsidePauseAt = SystemClock.elapsedRealtime()
             }
             if (p !is RemotePlayer && Music.djTalking) Music.djHush(); super.pause()
         }
@@ -566,7 +577,7 @@ class MusicService : MediaLibraryService() {
     }
 
     /** "FLAC 24-bit/96 kHz", "AAC 256 kbps/44.1 kHz". */
-    private fun formatLabel(f: androidx.media3.common.Format): String {
+    private fun formatLabel(f: Format): String {
         val mime = f.sampleMimeType ?: ""
         val name = when {
             "flac" in mime -> "FLAC"; "alac" in mime -> "ALAC"; "mpeg" in mime && "L3" in (f.codecs ?: "L3") -> "MP3"
@@ -610,7 +621,7 @@ class MusicService : MediaLibraryService() {
         val fromWidget = WidgetStart.waiting()
         if (fromWidget && !startInForegroundRequired) return
         val p = session.player
-        val since = android.os.SystemClock.elapsedRealtime() - pausedAt
+        val since = SystemClock.elapsedRealtime() - pausedAt
         val always = Prefs.on(Prefs.KEEP_READY)   // (9.2.4) Always show the player notification: never let go
         val keep = KeepReadyRules.foreground(startInForegroundRequired, p.mediaItemCount > 0 && p.playbackState != Player.STATE_IDLE,
             p.playWhenReady, if (pausedAt > 0) since else null, always, keepPaused)
@@ -664,10 +675,10 @@ class MusicService : MediaLibraryService() {
 private class MaskedListener(val l: Player.Listener, val mask: (Int) -> Int) : Player.Listener {
     override fun onEvents(player: Player, events: Player.Events) = l.onEvents(player, events)
     override fun onTimelineChanged(timeline: androidx.media3.common.Timeline, reason: Int) = l.onTimelineChanged(timeline, reason)
-    override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) = l.onMediaItemTransition(mediaItem, reason)
-    override fun onTracksChanged(tracks: androidx.media3.common.Tracks) = l.onTracksChanged(tracks)
-    override fun onMediaMetadataChanged(mediaMetadata: androidx.media3.common.MediaMetadata) = l.onMediaMetadataChanged(mediaMetadata)
-    override fun onPlaylistMetadataChanged(mediaMetadata: androidx.media3.common.MediaMetadata) = l.onPlaylistMetadataChanged(mediaMetadata)
+    override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = l.onMediaItemTransition(mediaItem, reason)
+    override fun onTracksChanged(tracks: Tracks) = l.onTracksChanged(tracks)
+    override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) = l.onMediaMetadataChanged(mediaMetadata)
+    override fun onPlaylistMetadataChanged(mediaMetadata: MediaMetadata) = l.onPlaylistMetadataChanged(mediaMetadata)
     override fun onIsLoadingChanged(isLoading: Boolean) = l.onIsLoadingChanged(isLoading)
     override fun onLoadingChanged(isLoading: Boolean) = l.onLoadingChanged(isLoading)
     override fun onAvailableCommandsChanged(availableCommands: Player.Commands) = l.onAvailableCommandsChanged(availableCommands)

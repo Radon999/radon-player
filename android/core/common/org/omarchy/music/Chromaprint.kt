@@ -19,6 +19,7 @@
  */
 package org.omarchy.music
 
+import java.io.ByteArrayOutputStream
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -503,7 +504,7 @@ class Chromaprint(sampleRate: Int, channels: Int) {
                 }
                 normal.put(0, 3)
             }
-            val bytes = java.io.ByteArrayOutputStream()
+            val bytes = ByteArrayOutputStream()
             bytes.write(ALGORITHM and 255)
             bytes.write((size shr 16) and 255); bytes.write((size shr 8) and 255); bytes.write(size and 255)
             normal.flushTo(bytes); exceptional.flushTo(bytes)
@@ -529,7 +530,7 @@ class Chromaprint(sampleRate: Int, channels: Int) {
 
     /** LSB-first bit packer (PackInt3Array / PackInt5Array). */
     private class Bits {
-        private val out = java.io.ByteArrayOutputStream()
+        private val out = ByteArrayOutputStream()
         private var acc = 0
         private var n = 0
         fun put(value: Int, width: Int) {
@@ -537,7 +538,7 @@ class Chromaprint(sampleRate: Int, channels: Int) {
             n += width
             while (n >= 8) { out.write(acc and 255); acc = acc ushr 8; n -= 8 }
         }
-        fun flushTo(dst: java.io.ByteArrayOutputStream) {
+        fun flushTo(dst: ByteArrayOutputStream) {
             if (n > 0) { out.write(acc and 255); acc = 0; n = 0 }
             out.writeTo(dst)
         }

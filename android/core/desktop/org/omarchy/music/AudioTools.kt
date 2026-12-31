@@ -1,6 +1,10 @@
 package org.omarchy.music
 
 import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.util.Locale
+import java.util.concurrent.TimeUnit
 
 /** What ffmpeg tells about a song's file on the PC (the Python app's quality_check and fingerprint): clipping, a
  *  hi-res file that isn't, and the song's sound as AcoustID knows it. ffmpeg: see Bins. */
@@ -20,7 +24,7 @@ object AudioTools {
     /** (blocking) src from [from] to [to] seconds written to out (a file of the same kind, by its ending) without
      *  decoding it: the sound, tags and cover are copied as they are. false: ffmpeg couldn't. */
     fun cutCopy(src: File, out: File, from: Double, to: Double): Boolean {
-        run("-v", "error", "-nostdin", "-y", "-ss", "%.3f".format(java.util.Locale.ROOT, from), "-to", "%.3f".format(java.util.Locale.ROOT, to),
+        run("-v", "error", "-nostdin", "-y", "-ss", "%.3f".format(Locale.ROOT, from), "-to", "%.3f".format(Locale.ROOT, to),
             "-i", src.path, "-map", "0", "-c", "copy", "-map_metadata", "0", out.path, timeoutS = 300)
         return out.isFile && out.length() > 1000
     }
@@ -30,7 +34,7 @@ object AudioTools {
         val err = StringBuilder()
         val t = Thread { err.append(p.errorStream.bufferedReader().readText()) }.apply { start() }
         val out = p.inputStream.bufferedReader().readText()
-        p.waitFor(timeoutS, java.util.concurrent.TimeUnit.SECONDS); t.join(2000)
+        p.waitFor(timeoutS, TimeUnit.SECONDS); t.join(2000)
         return out to err.toString()
     }
 
@@ -72,12 +76,12 @@ object AudioTools {
                 val n = ins.read(bytes, keep, bytes.size - keep)
                 if (n <= 0) break
                 val have = keep + n; val count = have / 4
-                java.nio.ByteBuffer.wrap(bytes, 0, count * 4).order(java.nio.ByteOrder.LITTLE_ENDIAN).asFloatBuffer().get(floats, 0, count)
+                ByteBuffer.wrap(bytes, 0, count * 4).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer().get(floats, 0, count)
                 song.feed(floats, count)
                 keep = have - count * 4
                 if (keep > 0) System.arraycopy(bytes, count * 4, bytes, 0, keep)
             }
-        } finally { p.destroy(); p.waitFor(5, java.util.concurrent.TimeUnit.SECONDS) }
+        } finally { p.destroy(); p.waitFor(5, TimeUnit.SECONDS) }
         return song.result()
     }
 
@@ -95,7 +99,7 @@ object AudioTools {
                 .redirectError(ProcessBuilder.Redirect.DISCARD).start()
             try {
                 val bytes = ByteArray(1 shl 16); val f = FloatArray(bytes.size / 4); var held = 0
-                val bb = java.nio.ByteBuffer.wrap(bytes).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+                val bb = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
                 while (true) {
                     val n = p.inputStream.read(bytes, held, bytes.size - held); if (n <= 0) break
                     held += n
@@ -105,7 +109,7 @@ object AudioTools {
                     val rest = held - whole * 4
                     System.arraycopy(bytes, whole * 4, bytes, 0, rest); held = rest
                 }
-                p.waitFor(30, java.util.concurrent.TimeUnit.SECONDS) && p.exitValue() == 0
+                p.waitFor(30, TimeUnit.SECONDS) && p.exitValue() == 0
             } finally { p.destroy() }
         }.getOrDefault(false)
         val peaks = w.result()
@@ -133,13 +137,13 @@ object AudioTools {
                 val n = p.inputStream.read(buf); if (n <= 0) break
                 out.write(buf, 0, n)
             }
-        } finally { p.destroy(); p.waitFor(5, java.util.concurrent.TimeUnit.SECONDS) }
+        } finally { p.destroy(); p.waitFor(5, TimeUnit.SECONDS) }
         val bytes = out.toByteArray()
         val n = bytes.size / 4
         if (n < rate) return null
         if (n >= maxSecs.toLong() * rate) return null   // cut at the limit: too long to listen to
         val f = FloatArray(n)
-        java.nio.ByteBuffer.wrap(bytes, 0, n * 4).order(java.nio.ByteOrder.LITTLE_ENDIAN).asFloatBuffer().get(f)
+        ByteBuffer.wrap(bytes, 0, n * 4).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer().get(f)
         return Pcm(f, rate)
     }
 
@@ -183,6 +187,6 @@ object AudioTools {
                 cp.feed(shorts, n / 2)
             }
             cp
-        } catch (_: java.io.EOFException) { null } finally { p.destroy(); p.waitFor(30, java.util.concurrent.TimeUnit.SECONDS) }
+        } catch (_: java.io.EOFException) { null } finally { p.destroy(); p.waitFor(30, TimeUnit.SECONDS) }
     }
 }

@@ -3,10 +3,10 @@ package org.omarchy.music
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import kotlinx.coroutines.launch
-import kotlinx.serialization.Serializable
 import java.io.File
 import java.time.LocalDate
+import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
 
 /** New releases of the artists in your songs, from Deezer's catalogue (free, no account; it says
  *  when each came out and whether it's an album, a single or an EP), as the desktop does it.

@@ -9,6 +9,9 @@ import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import java.awt.image.BufferedImage
+import java.io.File
+import javax.imageio.ImageIO
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -25,9 +28,9 @@ class PreviewsAsPlayingTest {
         Harness.ctx
         val dir = kotlin.io.path.createTempDirectory("asplaying").toFile()
         val songs = listOf(0xB06010 to 0x6A3000, 0x2040C0 to 0x101860).mapIndexed { i, (a, b) ->
-            val img = java.awt.image.BufferedImage(400, 400, java.awt.image.BufferedImage.TYPE_INT_RGB)
+            val img = BufferedImage(400, 400, BufferedImage.TYPE_INT_RGB)
             img.createGraphics().also { it.paint = java.awt.GradientPaint(0f, 0f, java.awt.Color(a), 400f, 400f, java.awt.Color(b)); it.fillRect(0, 0, 400, 400); it.dispose() }
-            val f = java.io.File(dir, "$i.png"); javax.imageio.ImageIO.write(img, "png", f)
+            val f = File(dir, "$i.png"); ImageIO.write(img, "png", f)
             Track("test-asplaying-$i", "ytm", "Made up $i", "Nobody $i", album = "Made up $i", thumb = f.path)
         }
         val was = Harness.ui { Music.queue to Music.index }; val look = Music.look; val own = LookFx.ownOn(); val dual = Prefs.on(Vis.NOW_DUAL)
@@ -36,9 +39,9 @@ class PreviewsAsPlayingTest {
         fun shot(name: String?, content: @Composable () -> Unit): Triple<Double, Double, Double> {
             val s = Harness.ui { ImageComposeScene(480, 600, Density(2f)) { Box { content() } } }
             try {
-                var img = java.awt.image.BufferedImage(1, 1, 1); var at = 0L; val end = System.currentTimeMillis() + 1500
+                var img = BufferedImage(1, 1, 1); var at = 0L; val end = System.currentTimeMillis() + 1500
                 while (System.currentTimeMillis() < end) { at += 30_000_000; img = Harness.ui { s.render(at).toComposeImageBitmap().toAwtImage() }; Thread.sleep(10) }
-                if (name != null) javax.imageio.ImageIO.write(img, "png", java.io.File(System.getProperty("user.dir"), "build").apply { mkdirs() }.let { java.io.File(it, "card-yourlook-$name.png") })
+                if (name != null) ImageIO.write(img, "png", File(System.getProperty("user.dir"), "build").apply { mkdirs() }.let { File(it, "card-yourlook-$name.png") })
                 val sum = DoubleArray(3); var n = 0
                 for (y in 0 until img.height step 4) for (x in 0 until img.width step 4) { val p = img.getRGB(x, y); n++; for (i in 0..2) sum[i] += (p shr (16 - 8 * i) and 255) }
                 return Triple(sum[0] / n, sum[1] / n, sum[2] / n)
@@ -96,15 +99,15 @@ class PreviewsAsPlayingTest {
         val texts = listOf(Vis.NOW, Vis.NOW_BOTTOM, Around.PREF, WidgetLook.VIS).associateWith { Prefs.text(it) }; val dual = Prefs.on(Vis.NOW_DUAL)
         fun set(now: String, around: String, two: Boolean, below: String = "bars") = Harness.ui {
             Prefs.setText(Vis.NOW, now); Around.set(around); Prefs.set(Vis.NOW_DUAL, two); Prefs.setText(Vis.NOW_BOTTOM, below); Prefs.setText(WidgetLook.VIS, "") }
-        fun shot(name: String?, content: @Composable () -> Unit): java.awt.image.BufferedImage {
+        fun shot(name: String?, content: @Composable () -> Unit): BufferedImage {
             val s = Harness.ui { ImageComposeScene(480, 600, Density(2f)) { Box { content() } } }
-            try { var img = java.awt.image.BufferedImage(1, 1, 1)
+            try { var img = BufferedImage(1, 1, 1)
                 for (i in 1..40) img = Harness.ui { s.render(i * 30_000_000L).toComposeImageBitmap().toAwtImage() }
-                if (name != null) javax.imageio.ImageIO.write(img, "png", java.io.File(System.getProperty("user.dir"), "build").apply { mkdirs() }.let { java.io.File(it, "card-yourlook-$name.png") })
+                if (name != null) ImageIO.write(img, "png", File(System.getProperty("user.dir"), "build").apply { mkdirs() }.let { File(it, "card-yourlook-$name.png") })
                 return img
             } finally { Harness.ui { s.close() } } }
         /** how much of what is round the cover, and along the bottom, isn't the same (0 to 1) */
-        fun apart(a: java.awt.image.BufferedImage, b: java.awt.image.BufferedImage): Double { var n = 0; var d = 0
+        fun apart(a: BufferedImage, b: BufferedImage): Double { var n = 0; var d = 0
             for (y in 0 until a.height step 2) for (x in 0 until a.width step 2) if (y > 352 || x < 88 || x > 392) { n++
                 if (listOf(16, 8, 0).any { kotlin.math.abs((a.getRGB(x, y) shr it and 255) - (b.getRGB(x, y) shr it and 255)) > 24 }) d++ }
             return d.toDouble() / n }

@@ -265,7 +265,7 @@ object SyncMerge {
         val out = LinkedHashMap<String, JsonObject>()
         for (line in (a.lineSequence() + b.lineSequence())) {
             if (line.isBlank()) continue
-            val o = runCatching { org.omarchy.music.JSON.parseToJsonElement(line) as? JsonObject }.getOrNull() ?: continue
+            val o = runCatching { JSON.parseToJsonElement(line) as? JsonObject }.getOrNull() ?: continue
             val t = o["t"].long ?: continue
             val k = "$t|${norm(cleanTitle(o["title"].str ?: ""))}|${norm((o["artist"].str ?: "").split(",")[0])}|${o["out"].str ?: ""}"
             val had = out[k]
@@ -315,7 +315,7 @@ object SyncMerge {
      *  256 MB Android gives an app. sent: this device's as they were sent (the base); [local]: as they are now. A file that
      *  can't be read is left out; running out of memory is never taken for that (without a base, what was deleted here comes back). */
     fun mergeTexts(sent: Map<String, String>, local: Map<String, String>, remote: Map<String, String>, preferLocal: Boolean): Outcome {
-        fun read(t: String?): JsonElement? = t?.let { try { org.omarchy.music.JSON.parseToJsonElement(it) } catch (e: Exception) { null } }
+        fun read(t: String?): JsonElement? = t?.let { try { JSON.parseToJsonElement(it) } catch (e: Exception) { null } }
         val files = LinkedHashMap<String, String>(); val changed = LinkedHashSet<String>()
         val totals = ArrayList<Pair<String, Int>>(); var changes = 0
         val lines = HashMap<String, List<String>>()

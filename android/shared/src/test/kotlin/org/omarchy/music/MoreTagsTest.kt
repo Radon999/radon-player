@@ -1,13 +1,13 @@
 package org.omarchy.music
 
+import java.io.ByteArrayOutputStream
+import java.io.File
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.ByteArrayOutputStream
-import java.io.File
 
 /** Tags in the files the tag library has no way into: Opus and AAC. The sound is made up: any bytes will do. */
 class MoreTagsTest {

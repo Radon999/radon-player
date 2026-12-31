@@ -2,47 +2,74 @@ package org.omarchy.music.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.size
-import androidx.compose.ui.draw.clip
-import org.omarchy.music.Eq
-import org.omarchy.music.Music
-import androidx.compose.runtime.LaunchedEffect
 import kotlinx.coroutines.launch
+import org.omarchy.music.AddToRules
+import org.omarchy.music.AppVisible
+import org.omarchy.music.ArtistBioRules
+import org.omarchy.music.ArtistLookups
+import org.omarchy.music.DeleteLaterRules
+import org.omarchy.music.DeletingSongs
+import org.omarchy.music.DupeChoiceRules
+import org.omarchy.music.Eq
+import org.omarchy.music.FileCheck
+import org.omarchy.music.FolderItem
+import org.omarchy.music.Music
+import org.omarchy.music.OneArtist
+import org.omarchy.music.OneArtistRules
+import org.omarchy.music.Pictures
+import org.omarchy.music.Prefs
+import org.omarchy.music.SongCopy
+import org.omarchy.music.SongDeleteRules
+import org.omarchy.music.SongDeletes
+import org.omarchy.music.StreamInstead
+import org.omarchy.music.StreamInsteadRules
+import org.omarchy.music.TagEdits
+import org.omarchy.music.Tags
+import org.omarchy.music.Track
+import org.omarchy.music.Upgrades
+import org.omarchy.music.fmtSpeed
+import org.omarchy.music.fmtTime
+import org.omarchy.music.pathPart
 
 // The boxes that open for songs: into a playlist, cover, artist, speed, volume, EQ, upgrade, damaged files, delete, tags.
 
 /** Add to a playlist…: a tick for each playlist the songs are to go into, then Add. */
 @Composable
-internal fun PlaylistPicker(ui: Ui, tracks: List<org.omarchy.music.Track>) {
+internal fun PlaylistPicker(ui: Ui, tracks: List<Track>) {
     val then = ui.pickPlaylistThen
     val close = { ui.pickPlaylistFor = null; ui.pickPlaylistThen = null }
     // (9.1.7, the owner's) ticks: the songs go into every playlist ticked, at once
@@ -61,14 +88,14 @@ internal fun PlaylistPicker(ui: Ui, tracks: List<org.omarchy.music.Track>) {
                 }
                 // Not the ones the app fills itself (discovery pairs, artist playlists, weekly mixes, smart playlists, Listen later): AddToRules
                 val lists = Music.lists.all().filter { pl ->
-                    org.omarchy.music.AddToRules.offered(pl.name, pl.discovery != null, pl.tracks.map { it.artist }, smart = pl.smart != null) }
+                    AddToRules.offered(pl.name, pl.discovery != null, pl.tracks.map { it.artist }, smart = pl.smart != null) }
                 items(lists.size) { i ->
                     val pl = lists[i]
                     val on = pl.id in ticked
                     fun flip() { if (on) ticked.remove(pl.id) else ticked.add(pl.id) }
                     Row(Modifier.fillMaxWidth().clickable { flip() }, verticalAlignment = Alignment.CenterVertically) {
-                        androidx.compose.material3.Checkbox(on, { flip() },
-                            colors = androidx.compose.material3.CheckboxDefaults.colors(checkedColor = C.accent, uncheckedColor = C.muted, checkmarkColor = C.light))
+                        Checkbox(on, { flip() },
+                            colors = CheckboxDefaults.colors(checkedColor = C.accent, uncheckedColor = C.muted, checkmarkColor = C.light))
                         Text("${pl.shown}  ·  ${pl.tracks.size}", style = T.body, modifier = Modifier.weight(1f))
                     }
                 }
@@ -81,7 +108,7 @@ internal fun PlaylistPicker(ui: Ui, tracks: List<org.omarchy.music.Track>) {
 
 /** Long-press on a playlist: which folder to put it in (or a new one). */
 @Composable
-internal fun FolderPicker(ui: Ui, item: org.omarchy.music.FolderItem) {
+internal fun FolderPicker(ui: Ui, item: FolderItem) {
     AlertDialog(onDismissRequest = { ui.folderFor = null }, containerColor = C.light,
         title = { Text("Put “${item.title}” in a folder", style = T.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         text = {
@@ -107,10 +134,10 @@ internal fun FolderPicker(ui: Ui, item: org.omarchy.music.FolderItem) {
 /** Cover…: covers of the first album left to pick from (Google's, Genius's, Wikipedia's), or a
  *  picture of yours; then the next album. Unreleased songs often have none: skip, or pick a file. */
 @Composable
-internal fun CoverDialog(ui: Ui, albums: List<List<org.omarchy.music.Track>>) {
+internal fun CoverDialog(ui: Ui, albums: List<List<Track>>) {
     val songs = albums[0]
     val t = songs[0]
-    var choices by remember(songs) { mutableStateOf<List<org.omarchy.music.Pictures.Choice>?>(null) }
+    var choices by remember(songs) { mutableStateOf<List<Pictures.Choice>?>(null) }
     var busy by remember(songs) { mutableStateOf(false) }
     var wholeAlbum by remember(songs) { mutableStateOf(true) }
     var allPicked by remember(albums.size) { mutableStateOf(true) }   // several albums: one cover for every song picked
@@ -127,15 +154,15 @@ internal fun CoverDialog(ui: Ui, albums: List<List<org.omarchy.music.Track>>) {
     val pick = rememberOpenFile { uri -> if (uri != null) use(uri) }
     // Pictures of the artist too: an unreleased song with no cover anywhere can wear one of them
     val lead = t.artist.split(",")[0].split(Regex(" & | x | feat\\.? | ft\\.? ", RegexOption.IGNORE_CASE))[0].trim()
-    var artistPics by remember(songs) { mutableStateOf<List<org.omarchy.music.Pictures.Choice>?>(null) }
+    var artistPics by remember(songs) { mutableStateOf<List<Pictures.Choice>?>(null) }
     LaunchedEffect(songs) {
         if (lead.isEmpty()) { artistPics = emptyList(); return@LaunchedEffect }
-        Music.bg({ org.omarchy.music.Pictures.artistChoices(lead) }) { c, _ -> artistPics = c ?: emptyList() }
+        Music.bg({ Pictures.artistChoices(lead) }) { c, _ -> artistPics = c ?: emptyList() }
     }
     LaunchedEffect(songs, asked) {
         choices = null
         val (a, al) = if (" - " in asked) asked.substringBefore(" - ").trim() to asked.substringAfter(" - ").trim() else "" to asked.trim()
-        Music.bg({ org.omarchy.music.Pictures.coverChoices(a, al) }) { c, _ -> choices = c ?: emptyList() }
+        Music.bg({ Pictures.coverChoices(a, al) }) { c, _ -> choices = c ?: emptyList() }
     }
     AlertDialog(onDismissRequest = { ui.coverFor = null }, containerColor = C.light,
         title = { Text("Cover of “${t.album.ifEmpty { t.title }}”" + if (albums.size > 1) " · ${albums.size} left" else "", style = T.title,
@@ -146,8 +173,8 @@ internal fun CoverDialog(ui: Ui, albums: List<List<org.omarchy.music.Track>>) {
                 // Search by hand: "Artist - Album", or anything.
                 Row(Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(R.pill).background(if (C.glass) C.field else C.bg), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Ico.SEARCH, C.muted, 18.dp, Modifier.padding(start = 12.dp))
-                    androidx.compose.foundation.text.BasicTextField(query, { query = it }, singleLine = true, textStyle = T.body,
-                        cursorBrush = androidx.compose.ui.graphics.SolidColor(C.accent),
+                    BasicTextField(query, { query = it }, singleLine = true, textStyle = T.body,
+                        cursorBrush = SolidColor(C.accent),
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
                         keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { asked = query }),
                         modifier = Modifier.weight(1f).padding(horizontal = 10.dp, vertical = 11.dp).typing())
@@ -163,7 +190,7 @@ internal fun CoverDialog(ui: Ui, albums: List<List<org.omarchy.music.Track>>) {
                 }, style = T.sub, modifier = Modifier.padding(bottom = 8.dp))
                 val pics = artistPics
                 if (!busy && (!c.isNullOrEmpty() || !pics.isNullOrEmpty() || lead.isNotEmpty())) LazyColumn(Modifier.heightIn(max = 360.dp)) {
-                    fun grid(list: List<org.omarchy.music.Pictures.Choice>) = items((list.size + 2) / 3) { row ->
+                    fun grid(list: List<Pictures.Choice>) = items((list.size + 2) / 3) { row ->
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(bottom = 6.dp)) {
                             for (ch in list.drop(row * 3).take(3)) Column(Modifier.clickable { use(ch.url) }) {
                                 ArtImage(ch.thumb, 84.dp)
@@ -184,13 +211,13 @@ internal fun CoverDialog(ui: Ui, albums: List<List<org.omarchy.music.Track>>) {
         confirmButton = {
             Column(horizontalAlignment = Alignment.End) {
                 if (several) Row(Modifier.clickable { allPicked = !allPicked }, verticalAlignment = Alignment.CenterVertically) {
-                    androidx.compose.material3.Checkbox(allPicked, { allPicked = it },
-                        colors = androidx.compose.material3.CheckboxDefaults.colors(checkedColor = C.accent))
+                    Checkbox(allPicked, { allPicked = it },
+                        colors = CheckboxDefaults.colors(checkedColor = C.accent))
                     Text("Use this cover for all ${albums.sumOf { it.size }} songs picked, not one album at a time", style = T.sub)
                 }
                 if (t.album.isNotEmpty() && !(several && allPicked)) Row(Modifier.clickable { wholeAlbum = !wholeAlbum }, verticalAlignment = Alignment.CenterVertically) {
-                    androidx.compose.material3.Checkbox(wholeAlbum, { wholeAlbum = it },
-                        colors = androidx.compose.material3.CheckboxDefaults.colors(checkedColor = C.accent))
+                    Checkbox(wholeAlbum, { wholeAlbum = it },
+                        colors = CheckboxDefaults.colors(checkedColor = C.accent))
                     Text("Apply the cover to all the songs on this album", style = T.sub)
                 }
                 Row {
@@ -204,11 +231,11 @@ internal fun CoverDialog(ui: Ui, albums: List<List<org.omarchy.music.Track>>) {
 /** Change picture…: pictures of the artist to pick from (Google's, Genius's, Wikipedia's), or one of yours. */
 @Composable
 internal fun ArtistPictureDialog(ui: Ui, name: String) {
-    var choices by remember(name) { mutableStateOf<List<org.omarchy.music.Pictures.Choice>?>(null) }
+    var choices by remember(name) { mutableStateOf<List<Pictures.Choice>?>(null) }
     val close = { ui.artistPictureFor = null }
     val use = { src: String -> close(); Music.setArtistPicture(name, src) }
     val pick = rememberOpenFile { uri -> if (uri != null) use(uri) }
-    LaunchedEffect(name) { Music.bg({ org.omarchy.music.Pictures.artistChoices(name) }) { c, _ -> choices = c ?: emptyList() } }
+    LaunchedEffect(name) { Music.bg({ Pictures.artistChoices(name) }) { c, _ -> choices = c ?: emptyList() } }
     AlertDialog(onDismissRequest = close, containerColor = C.light,
         title = { Text("A picture of $name", style = T.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         text = {
@@ -241,13 +268,13 @@ internal fun ArtistPictureDialog(ui: Ui, name: String) {
 internal fun ArtistBioDialog(ui: Ui, name: String) {
     var typed by remember(name) { mutableStateOf(name) }
     var asked by remember(name) { mutableStateOf(name) }
-    var found by remember(name) { mutableStateOf<List<org.omarchy.music.Pictures.Bio>?>(null) }
+    var found by remember(name) { mutableStateOf<List<Pictures.Bio>?>(null) }
     val close = { ui.artistBioFor = null }
-    val now = remember(name) { org.omarchy.music.Prefs.text(org.omarchy.music.ArtistBioRules.key(name)) }
-    val use = { pick: String? -> close(); org.omarchy.music.ArtistLookups.pickBio(name, pick) }
+    val now = remember(name) { Prefs.text(ArtistBioRules.key(name)) }
+    val use = { pick: String? -> close(); ArtistLookups.pickBio(name, pick) }
     LaunchedEffect(typed) { kotlinx.coroutines.delay(700); if (typed.isNotBlank()) asked = typed.trim() }
     LaunchedEffect(asked) { found = null; val q = asked
-        Music.bg({ org.omarchy.music.Pictures.bioChoices(q) }) { c, _ -> if (asked == q) found = c ?: emptyList() } }
+        Music.bg({ Pictures.bioChoices(q) }) { c, _ -> if (asked == q) found = c ?: emptyList() } }
     AlertDialog(onDismissRequest = close, containerColor = C.light,
         title = { Text("Whose bio is $name's?", style = T.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         text = {
@@ -270,8 +297,8 @@ internal fun ArtistBioDialog(ui: Ui, name: String) {
                             Text(b.text, style = T.sub, maxLines = 3, overflow = TextOverflow.Ellipsis)
                         }
                     }
-                    item { Text((if (now == org.omarchy.music.ArtistBioRules.NONE) "✓  " else "") + "No bio", style = T.body,
-                        modifier = Modifier.fillMaxWidth().clickable { use(org.omarchy.music.ArtistBioRules.NONE) }.padding(vertical = 10.dp)) }
+                    item { Text((if (now == ArtistBioRules.NONE) "✓  " else "") + "No bio", style = T.body,
+                        modifier = Modifier.fillMaxWidth().clickable { use(ArtistBioRules.NONE) }.padding(vertical = 10.dp)) }
                     if (now.isNotEmpty()) item { Text("Find it by itself again", style = T.body,
                         modifier = Modifier.fillMaxWidth().clickable { use(null) }.padding(vertical = 10.dp)) }
                 }
@@ -283,7 +310,7 @@ internal fun ArtistBioDialog(ui: Ui, name: String) {
 
 /** Speed…: how fast the songs play, from half to twice their speed. */
 @Composable
-internal fun SpeedDialog(ui: Ui, tracks: List<org.omarchy.music.Track>) {
+internal fun SpeedDialog(ui: Ui, tracks: List<Track>) {
     val start = remember(tracks) { Music.speeds.get(tracks[0]) }
     var speed by remember(tracks) { mutableStateOf(start.speed.toFloat()) }
     var pitch by remember(tracks) { mutableStateOf(start.pitch) }
@@ -294,7 +321,7 @@ internal fun SpeedDialog(ui: Ui, tracks: List<org.omarchy.music.Track>) {
             maxLines = 2, overflow = TextOverflow.Ellipsis) },
         text = {
             Column {
-                Text(org.omarchy.music.fmtSpeed(Math.round(speed * 20) / 20.0), style = T.title.copy(color = C.accent))
+                Text(fmtSpeed(Math.round(speed * 20) / 20.0), style = T.title.copy(color = C.accent))
                 Slider(speed, { speed = Math.round(it * 20) / 20f }, valueRange = 0.5f..2f, steps = 29,
                     colors = SliderDefaults.colors(thumbColor = C.accent, activeTrackColor = C.accent, inactiveTrackColor = C.fg.copy(alpha = 0.1f)))
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -315,7 +342,7 @@ internal fun SpeedDialog(ui: Ui, tracks: List<org.omarchy.music.Track>) {
 /** Volume…: a song's own volume (quiet unreleased songs), from -12 to +12 dB, kept for it: on the output it's playing
  *  through now (headphones a song is quiet on, so it doesn't blast in the car), or on every output. */
 @Composable
-internal fun VolumeDialog(ui: Ui, tracks: List<org.omarchy.music.Track>) {
+internal fun VolumeDialog(ui: Ui, tracks: List<Track>) {
     val here = Music.outputNow.key
     val first = tracks[0]
     // Where this change goes: this output (its own change, if it has one, or none yet) or every output
@@ -360,8 +387,8 @@ internal fun VolumeDialog(ui: Ui, tracks: List<org.omarchy.music.Track>) {
  *  that output's EQ whenever this song plays there; everywhere else, and every other song, keeps the usual one. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun SongEqDialog(ui: Ui, tracks: List<org.omarchy.music.Track>) {
-    val E = org.omarchy.music.Eq
+internal fun SongEqDialog(ui: Ui, tracks: List<Track>) {
+    val E = Eq
     val first = tracks[0]
     val had = Music.songEqs.get(first, Music.outputNow.key)
     val base = had ?: Music.eq.toOutput(Music.outputNow.label)
@@ -384,7 +411,7 @@ internal fun SongEqDialog(ui: Ui, tracks: List<org.omarchy.music.Track>) {
                 Slider(boost.toFloat(), { boost = Math.round(it * 2) / 2.0 }, valueRange = 0f..E.BOOST_MAX.toFloat(),
                     colors = SliderDefaults.colors(thumbColor = C.accent, activeTrackColor = C.accent, inactiveTrackColor = C.fg.copy(alpha = 0.1f)))
                 Text("Sound", style = T.time, modifier = Modifier.padding(top = 6.dp, bottom = 4.dp))
-                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     E.presets(Music.eq).forEach { (k, v) ->
                         Chip(v.first, preset == k) { preset = k; E.presetOf(Music.eq, k, count)?.let { bands = it } }
                     }
@@ -399,7 +426,7 @@ internal fun SongEqDialog(ui: Ui, tracks: List<org.omarchy.music.Track>) {
                     }
                 }
                 Text("Headphones correction", style = T.time, modifier = Modifier.padding(top = 6.dp, bottom = 4.dp))
-                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     E.headphones(Music.eq).forEach { (k, v) -> Chip(v.first, hp == k) { hp = k } }
                 }
             }
@@ -420,7 +447,7 @@ internal fun SongEqDialog(ui: Ui, tracks: List<org.omarchy.music.Track>) {
 
 /** Upgrade…: these songs (none: every song of yours) for Tidal's FLAC where it's better. */
 @Composable
-internal fun UpgradeDialog(ui: Ui, tracks: List<org.omarchy.music.Track>) {
+internal fun UpgradeDialog(ui: Ui, tracks: List<Track>) {
     val all = tracks.isEmpty()
     val n = if (all) Music.local.files.size else tracks.size
     var every by remember { mutableStateOf(false) }
@@ -453,15 +480,15 @@ internal fun UpgradeDialog(ui: Ui, tracks: List<org.omarchy.music.Track>) {
  *  and a search for it can bring another song of that name. */
 @Composable
 internal fun DamagedDialog(ui: Ui) {
-    val fc = org.omarchy.music.FileCheck
+    val fc = FileCheck
     val res = fc.result
     val close = { ui.damagedOpen = false }
-    if (res == null || res.damaged.isEmpty()) { androidx.compose.runtime.LaunchedEffect(Unit) { close() }; return }
+    if (res == null || res.damaged.isEmpty()) { LaunchedEffect(Unit) { close() }; return }
     var picked by remember { mutableStateOf(setOf<String>()) }
     val rows = res.tracks.indices.map { res.tracks[it] to res.damaged[it] }
     val spots = res.spots
     val chosen = rows.map { it.first }.filter { it.id in picked }
-    val up = org.omarchy.music.Upgrades
+    val up = Upgrades
     val again = chosen.filter { up.canGetAgain(it) }
     val unseen = again.filter { it.id !in up.plans }           // ticked, and not looked up yet
     val ready = again.filter { up.plans[it.id] != null }       // ticked, and what it'd be replaced with is shown
@@ -486,7 +513,7 @@ internal fun DamagedDialog(ui: Ui) {
                         val (t, d) = rows[i]
                         val on = t.id in picked
                         Row(Modifier.fillMaxWidth().clickable { picked = if (on) picked - t.id else picked + t.id }.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                            androidx.compose.material3.Checkbox(on, { picked = if (it) picked + t.id else picked - t.id })
+                            Checkbox(on, { picked = if (it) picked + t.id else picked - t.id })
                             Column(Modifier.weight(1f)) {
                                 Text(t.title + " – " + t.artist, style = T.body, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(d.first.substringBefore("  (") + ": " + d.second, style = T.sub, maxLines = 4, overflow = TextOverflow.Ellipsis)
@@ -496,9 +523,9 @@ internal fun DamagedDialog(ui: Ui) {
                                     horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Text("Listen:", style = T.sub)
                                     places.forEachIndexed { k, s ->
-                                        Pill((if (k < 26) ('A' + k).toString() else (k + 1).toString()) + " · " + org.omarchy.music.fmtTime(s), quiet = true) {
+                                        Pill((if (k < 26) ('A' + k).toString() else (k + 1).toString()) + " · " + fmtTime(s), quiet = true) {
                                             val from = fc.listen(t, s)
-                                            Music.toast(if (from > 0) "Playing from ${org.omarchy.music.fmtTime(from)}: the damage is a few seconds on" else "Playing it from the start")
+                                            Music.toast(if (from > 0) "Playing from ${fmtTime(from)}: the damage is a few seconds on" else "Playing it from the start")
                                         }
                                     }
                                 }
@@ -515,7 +542,7 @@ internal fun DamagedDialog(ui: Ui) {
                             val at = spots.getOrElse(i) { emptyList() }
                             if (at.size <= 1) Pill("Listen", quiet = true) {
                                 val from = fc.listen(t, at.firstOrNull())
-                                Music.toast(if (from > 0) "Playing from ${org.omarchy.music.fmtTime(from)}: the damage is a few seconds on" else "Playing it from the start")
+                                Music.toast(if (from > 0) "Playing from ${fmtTime(from)}: the damage is a few seconds on" else "Playing it from the start")
                             }
                         }
                     }
@@ -544,7 +571,7 @@ internal fun DamagedDialog(ui: Ui) {
 
 /** After Upgrade: the songs it left because yours are as good or better. Replace them anyway? */
 @Composable
-internal fun UpgradeKeptDialog(kept: List<Pair<org.omarchy.music.Track, String>>) {
+internal fun UpgradeKeptDialog(kept: List<Pair<Track, String>>) {
     val close = { Music.upgradeKept = null }
     val n = kept.size
     AlertDialog(onDismissRequest = close, containerColor = C.light,
@@ -566,8 +593,8 @@ internal fun UpgradeKeptDialog(kept: List<Pair<org.omarchy.music.Track, String>>
 /** Before downloading songs you may have: which ones, what you have of them, and for each one its own answer (6.0.2):
  *  keep both, replace yours, or leave it out. The chips at the top answer for all of them at once. */
 @Composable
-internal fun DupeDownloadDialog(new: List<org.omarchy.music.Track>, dupes: List<Pair<org.omarchy.music.Track, List<org.omarchy.music.Track>>>) {
-    val R = org.omarchy.music.DupeChoiceRules
+internal fun DupeDownloadDialog(new: List<Track>, dupes: List<Pair<Track, List<Track>>>) {
+    val R = DupeChoiceRules
     val n = dupes.size
     val choices = remember(dupes) { androidx.compose.runtime.mutableStateMapOf<String, String>() }
     val ids = remember(dupes) { dupes.map { it.first.id }.toSet() }
@@ -592,7 +619,7 @@ internal fun DupeDownloadDialog(new: List<org.omarchy.music.Track>, dupes: List<
                             Text("“${t.title}” — ${t.artist}" + (if (t.album.isNotEmpty()) " (${t.album})" else ""), style = T.body)
                             copies.take(3).forEach { c ->
                                 Text("you have: ${c.title} — ${c.artist}" + (if (c.album.isNotEmpty()) " (${c.album})" else "") +
-                                    "\n   " + listOf(Music.copyInfo(c), org.omarchy.music.fmtTime(c.duration), Music.whereIs(c)).filter { it.isNotEmpty() }.joinToString(" · "),
+                                    "\n   " + listOf(Music.copyInfo(c), fmtTime(c.duration), Music.whereIs(c)).filter { it.isNotEmpty() }.joinToString(" · "),
                                     style = T.sub)
                             }
                             Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 3.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -611,8 +638,8 @@ internal fun DupeDownloadDialog(new: List<org.omarchy.music.Track>, dupes: List<
  *  under. One answer for all the songs credited the same way; a tap answers. */
 @Composable
 internal fun OneArtistDialog() {
-    val O = org.omarchy.music.OneArtist
-    val groups = org.omarchy.music.OneArtistRules.grouped(O.asks) { it.credit }
+    val O = OneArtist
+    val groups = OneArtistRules.grouped(O.asks) { it.credit }
     // (only its buttons close it: a stray tap beside it would leave every song as it is)
     AlertDialog(onDismissRequest = {}, containerColor = C.light,
         title = { Text("Which artist?", style = T.title) },
@@ -626,7 +653,7 @@ internal fun OneArtistDialog() {
                         Column(Modifier.fillMaxWidth().padding(top = 10.dp)) {
                             Text(songs.take(3).joinToString(", ") { "“${it.song.title}”" } + (if (songs.size > 3) " and ${songs.size - 3} more" else ""), style = T.body)
                             Text(credit, style = T.sub)
-                            org.omarchy.music.OneArtistRules.names(credit).forEach { name ->
+                            OneArtistRules.names(credit).forEach { name ->
                                 Row(Modifier.padding(top = 5.dp)) { Pill(name) { O.answer(credit, name) } }
                             }
                             Row(Modifier.padding(top = 5.dp)) { Pill("Leave as it is", quiet = true) { O.answer(credit, "") } }
@@ -658,19 +685,19 @@ internal fun Trasher() {
 }
 
 /** A file of yours deleted while it played, where Android has to ask first: asked once another song is on and the app is
- *  on the screen ([org.omarchy.music.DeletingSongs.later]). */
+ *  on the screen ([DeletingSongs.later]). */
 @Composable
 internal fun LaterDeleter() {
-    var asked by remember { mutableStateOf<List<org.omarchy.music.DeleteLaterRules.Item>>(emptyList()) }
+    var asked by remember { mutableStateOf<List<DeleteLaterRules.Item>>(emptyList()) }
     val ask = rememberFileRemoval(trash = false) { ok ->
         val job = asked
         asked = emptyList()
-        if (job.isNotEmpty()) org.omarchy.music.DeletingSongs.answered(job, ok)
+        if (job.isNotEmpty()) DeletingSongs.answered(job, ok)
     }
-    val job = org.omarchy.music.DeletingSongs.toAsk
+    val job = DeletingSongs.toAsk
     LaunchedEffect(job) {
         if (job.isEmpty() || asked.isNotEmpty() || !canRemoveFiles) return@LaunchedEffect
-        org.omarchy.music.AppVisible.awaitShown()
+        AppVisible.awaitShown()
         val uris = job.mapNotNull { Music.phoneFile(it.track) }
         if (uris.isNotEmpty()) { asked = job; ask(uris) }
     }
@@ -679,7 +706,7 @@ internal fun LaterDeleter() {
 /** Export: a playlist as an .m3u8 file, where you pick. */
 @Composable
 internal fun Exporter(ui: Ui) {
-    var pending by remember { mutableStateOf<List<org.omarchy.music.Track>?>(null) }
+    var pending by remember { mutableStateOf<List<Track>?>(null) }
     val save = rememberSaveFile("audio/x-mpegurl") { uri ->
         val t = pending
         pending = null
@@ -690,7 +717,7 @@ internal fun Exporter(ui: Ui) {
         if (job == null) return@LaunchedEffect
         ui.exportFor = null
         pending = job.second
-        save.launch(org.omarchy.music.pathPart(job.first, "Playlist") + ".m3u8")
+        save.launch(pathPart(job.first, "Playlist") + ".m3u8")
     }
 }
 
@@ -699,7 +726,7 @@ internal fun Exporter(ui: Ui) {
  *  favorites and library too; if not, only the files go and the songs stream in the same places. */
 @Composable
 internal fun DeleteDialog(ui: Ui) {
-    var phone by remember { mutableStateOf<List<org.omarchy.music.Track>>(emptyList()) }
+    var phone by remember { mutableStateOf<List<Track>>(emptyList()) }
     var everywhere by remember { mutableStateOf(false) }
     val ask = rememberFileRemoval(trash = !onPhone) { ok ->   // the PC's go to the Recycle Bin, as the Python app's
         // (the PC: when one of them couldn't go, the ones that did are still said to be gone)
@@ -718,8 +745,8 @@ internal fun DeleteDialog(ui: Ui) {
     LaunchedEffect(tracks) {
         if (files.isEmpty() || files.size > 25) return@LaunchedEffect
         found = if (files.size == 1) "Looking for it to stream…" else "Looking for them to stream…"
-        val seen = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { files.map { it.title to org.omarchy.music.StreamInstead.find(it) } }
-        found = org.omarchy.music.StreamInsteadRules.foundText(files.size, seen.count { it.second?.track != null },
+        val seen = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { files.map { it.title to StreamInstead.find(it) } }
+        found = StreamInsteadRules.foundText(files.size, seen.count { it.second?.track != null },
             seen.filter { it.second != null && it.second?.track == null }.map { it.first }, seen.firstNotNullOfOrNull { it.second?.from?.ifEmpty { null } } ?: "")
     }
     fun delete(all: Boolean) {
@@ -728,7 +755,7 @@ internal fun DeleteDialog(ui: Ui) {
         Music.deleteDownloads(downloads, all)
         val playing = Music.current()?.id
         val todo = files.filter { it.id != playing }
-        files.firstOrNull { it.id == playing }?.let { org.omarchy.music.DeletingSongs.later(it, all) }   // once another song is on
+        files.firstOrNull { it.id == playing }?.let { DeletingSongs.later(it, all) }   // once another song is on
         if (todo.isNotEmpty() && canRemoveFiles) {
             phone = todo
             ask(todo.mapNotNull { Music.phoneFile(it) })
@@ -745,7 +772,7 @@ internal fun DeleteDialog(ui: Ui) {
                 (tracks.size - n).takeIf { it > 0 }?.let { left ->
                     if (left == 1) "1 of the songs you picked has no file here: it stays." else "$left of the songs you picked have no file here: they stay."
                 },
-                if (n > 0) org.omarchy.music.StreamInsteadRules.question(n) else null,
+                if (n > 0) StreamInsteadRules.question(n) else null,
                 found.ifEmpty { null },
             ).joinToString("\n\n"), style = T.body)
         },
@@ -761,10 +788,10 @@ internal fun DeleteDialog(ui: Ui) {
 @Composable
 internal fun DeleteThereDialog(ui: Ui) {
     val tracks = ui.deleteThereFor ?: return
-    val R = org.omarchy.music.SongDeleteRules
-    val other = org.omarchy.music.SongCopy.other
+    val R = SongDeleteRules
+    val other = SongCopy.other
     val close = { ui.deleteThereFor = null }
-    fun delete(everywhere: Boolean) { close(); ui.stopSelecting(); org.omarchy.music.SongDeletes.ask(tracks, everywhere) }
+    fun delete(everywhere: Boolean) { close(); ui.stopSelecting(); SongDeletes.ask(tracks, everywhere) }
     AlertDialog(onDismissRequest = close, containerColor = C.light,
         title = { Text(R.question(tracks.size, tracks.firstOrNull()?.title.orEmpty(), other), style = T.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         text = { Text(R.warning(tracks.size, other), style = T.body) },
@@ -778,12 +805,12 @@ internal fun DeleteThereDialog(ui: Ui) {
 /** Edit tags…: the downloaded FLACs' tags. With several songs, a field they disagree on is left
  *  as it is in each unless you type in it. */
 @Composable
-internal fun TagsDialog(ui: Ui, tracks: List<org.omarchy.music.Track>) {
-    val songs = remember(tracks) { tracks.filter { org.omarchy.music.Tags.editableAny(it) != null } }
+internal fun TagsDialog(ui: Ui, tracks: List<Track>) {
+    val songs = remember(tracks) { tracks.filter { Tags.editableAny(it) != null } }
     var have by remember { mutableStateOf<Map<String, String?>?>(null) }
     val typed = remember { androidx.compose.runtime.mutableStateMapOf<String, String>() }
     LaunchedEffect(songs) {
-        Music.bg({ org.omarchy.music.Tags.read(Music.ctx, songs.mapNotNull { org.omarchy.music.Tags.editableAny(it) }) }) { h, _ -> have = h ?: emptyMap() }
+        Music.bg({ Tags.read(Music.ctx, songs.mapNotNull { Tags.editableAny(it) }) }) { h, _ -> have = h ?: emptyMap() }
     }
     val close = { ui.editTagsFor = null }
     AlertDialog(onDismissRequest = close, containerColor = C.light,
@@ -796,15 +823,15 @@ internal fun TagsDialog(ui: Ui, tracks: List<org.omarchy.music.Track>) {
                     Text("Only songs downloaded here can be edited: ${tracks.size - songs.size} of them are left out.", style = T.sub,
                         modifier = Modifier.padding(bottom = 6.dp))
                 }
-                items(org.omarchy.music.Tags.FIELDS.size) { i ->
-                    val (k, label) = org.omarchy.music.Tags.FIELDS[i]
+                items(Tags.FIELDS.size) { i ->
+                    val (k, label) = Tags.FIELDS[i]
                     Text(label, style = T.sub, modifier = Modifier.padding(top = 4.dp))
                     Field(typed[k] ?: h[k] ?: "", if (h.containsKey(k) && h[k] == null) "Several (left as they are)" else "") { typed[k] = it }
                 }
             }
         },
         confirmButton = {
-            TextButton({ close(); Music.editTags(songs, org.omarchy.music.TagEdits.withAlbumArtist(songs, typed.toMap(), have.orEmpty())); ui.afterOption() }, enabled = have != null) {
+            TextButton({ close(); Music.editTags(songs, TagEdits.withAlbumArtist(songs, typed.toMap(), have.orEmpty())); ui.afterOption() }, enabled = have != null) {
                 Text("Save", color = C.accent)
             }
         },

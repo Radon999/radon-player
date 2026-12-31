@@ -3,6 +3,7 @@ package org.omarchy.music
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import java.io.File
 import kotlinx.coroutines.launch
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
@@ -21,8 +22,8 @@ object FileCheck {
     // other device too, and goes over with Sync. (4.0.33 kept them by the file's address, on the device only: those
     // are taken over at the next check.) ----
     private val leftSer = MapSerializer(String.serializer(), String.serializer())
-    private fun leftFile() = java.io.File(Music.ctx.filesDir, "damaged-left-out.json")
-    private fun oldLeftFile() = java.io.File(Music.ctx.filesDir, "damaged-left-out.txt")
+    private fun leftFile() = File(Music.ctx.filesDir, "damaged-left-out.json")
+    private fun oldLeftFile() = File(Music.ctx.filesDir, "damaged-left-out.txt")
     /** key -> the song's name. */
     var leftOut by mutableStateOf<Map<String, String>>(emptyMap())
         private set

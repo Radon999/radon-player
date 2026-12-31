@@ -30,10 +30,10 @@ object RepeatFactsRules {
         }
     }
 
-    /** A stretch of time's repeats, for Wrapped. */
     /** A song's length when nothing says it (3½ minutes): for the time a repeat adds. */
     const val USUAL_SECONDS = 210.0
 
+    /** A stretch of time's repeats, for Wrapped. */
     data class Summary(
         val total: Int, val songs: Int, val secs: Double,
         val top: List<Pair<Loop, Int>>,                 // the most repeated songs, each with its count

@@ -1,5 +1,6 @@
 package org.omarchy.music
 
+import java.util.concurrent.atomic.AtomicInteger
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -7,7 +8,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import java.util.concurrent.atomic.AtomicInteger
 
 /** (9.1.9, the owner's) Last.fm out of reach: what was got from it before is used, and what's new is read once it's back.
  *  A stand-in answers for Last.fm; nothing is asked of the real one. */

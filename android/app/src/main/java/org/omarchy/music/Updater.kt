@@ -1,6 +1,7 @@
 package org.omarchy.music
 
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -8,12 +9,14 @@ import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.net.Uri
 import android.provider.Settings
+import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import java.io.File
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.io.File
 
 /** New releases on GitHub. It looks at start, once a day and when you open the accounts
  *  menu (Check looks now); Update downloads the release's APK, in the background with a
@@ -55,7 +58,7 @@ object Updater {
         // At start: always says how it went (an update, or that this is the newest); then quietly once a day
         // (once the app itself is on the screen, 6.2.3: a start for a widget, a headset button or the player in the background
         // doesn't go to the network for it)
-        Music.scope.launch { org.omarchy.music.AppVisible.awaitShown(); delay(4_000); check(quiet = false); while (true) { delay(24 * 3600_000L); check() } }
+        Music.scope.launch { AppVisible.awaitShown(); delay(4_000); check(quiet = false); while (true) { delay(24 * 3600_000L); check() } }
     }
 
     private val APK_NAMES = listOf("RadonPlayer.apk", "OmarchyMusic.apk")
@@ -99,7 +102,7 @@ object Updater {
         // could stay up for good.
         Thread({
             val (t, u, e) = lookUp()
-            Music.scope.launch(kotlinx.coroutines.Dispatchers.Main) { if (mine == checkNo) checked(quiet, t, u, e) }
+            Music.scope.launch(Dispatchers.Main) { if (mine == checkNo) checked(quiet, t, u, e) }
         }, "update-check").apply { isDaemon = true }.start()
         // Whatever the network does, the looking ends
         Music.scope.launch {
@@ -134,7 +137,7 @@ object Updater {
     private fun <T> alone(name: String, work: () -> T, done: (T?, Throwable?) -> Unit) {
         Thread({
             val r = runCatching(work)
-            Music.scope.launch(kotlinx.coroutines.Dispatchers.Main) { done(r.getOrNull(), r.exceptionOrNull()) }
+            Music.scope.launch(Dispatchers.Main) { done(r.getOrNull(), r.exceptionOrNull()) }
         }, name).apply { isDaemon = true }.start()
     }
 
@@ -142,21 +145,21 @@ object Updater {
     fun checkSoon() { if (now() - checkedAt > 600) check() }
 
     /** The app is on screen again: ask Android's question that came while it wasn't. */
-    fun resumed(activity: android.app.Activity) {
+    fun resumed(activity: Activity) {
         val c = confirm ?: return
         confirm = null; UpdateService.unsay()
-        runCatching { activity.startActivity(c) }.onFailure { confirm = c; android.util.Log.w(TAG, "update: can't ask", it) }
+        runCatching { activity.startActivity(c) }.onFailure { confirm = c; Log.w(TAG, "update: can't ask", it) }
     }
 
     /** Install, for an update whose question is waiting. */
     fun askAgain(activity: Any?) {
         if (confirm == null) { state = ""; install(); return }
-        (activity as? android.app.Activity)?.let { resumed(it) }
+        (activity as? Activity)?.let { resumed(it) }
     }
 
     /** How it stands, on the screen and in the notification (the main thread). */
     private fun show(w: String, p: Float?) { if (state != "working") return; words = w; part = p; UpdateService.keep(w, p) }
-    private fun showSoon(w: String, p: Float?) { Music.scope.launch(kotlinx.coroutines.Dispatchers.Main) { show(w, p) } }
+    private fun showSoon(w: String, p: Float?) { Music.scope.launch(Dispatchers.Main) { show(w, p) } }
     /** Cancel, while it downloads. */
     fun cancel() { if (state == "working") { cancelled = true; words = "Stopping…" } }
     private fun over(s: String) { state = s; words = ""; part = null; UpdateService.keep(null, null) }
@@ -167,7 +170,7 @@ object Updater {
     fun install() {
         val url = apk ?: return
         if (state == "working") return
-        android.util.Log.i(TAG, "update: installing $url over $version")
+        Log.i(TAG, "update: installing $url over $version")
         if (!ctx.packageManager.canRequestPackageInstalls()) {
             // Android asks once whether this app may install apps; then pick Update again.
             Music.toast("Allow Radon Player to install apps, then pick Update again")
@@ -185,8 +188,8 @@ object Updater {
             // hours old, and a newer one out since)
             val fresh = runCatching { lookUp() }.getOrNull()?.let { (t, u, _) -> if (t != null && u != null) t.removePrefix("v") to forThisApp(u) else null }
             val (v, get) = UpdateRules.toInstall(known, fresh) ?: (version to url)
-            if (v != latest) { Music.scope.launch(kotlinx.coroutines.Dispatchers.Main) { latest = v; Music.accountsVersion++ } }
-            android.util.Log.i(TAG, "update: installing $v from $get")
+            if (v != latest) { Music.scope.launch(Dispatchers.Main) { latest = v; Music.accountsVersion++ } }
+            Log.i(TAG, "update: installing $v from $get")
             val file = File(ctx.cacheDir, "update.apk")
             UpdateDownload.fetch(get, file, stop = { cancelled }) { got, total, waiting ->
                 showSoon(if (waiting) "Waiting for the internet… " + UpdateDownload.words(got, total) else UpdateDownload.words(got, total), UpdateDownload.part(got, total)) }
@@ -212,7 +215,7 @@ object Updater {
             when {
                 err == null -> Unit   // Android's answer comes in a moment (Answer)
                 err is UpdateDownload.Cancelled -> { over(""); Music.toast("The update was stopped: nothing was changed") }
-                else -> { android.util.Log.w(TAG, "update failed", err); failed(UpdateDownload.why(err)) }
+                else -> { Log.w(TAG, "update failed", err); failed(UpdateDownload.why(err)) }
             }
         }
     }
@@ -226,7 +229,7 @@ object Updater {
     class Answer : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
-            android.util.Log.i(TAG, "update: installer says $status ${intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: ""}")
+            Log.i(TAG, "update: installer says $status ${intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: ""}")
             when (status) {
                 PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                     @Suppress("DEPRECATION")
@@ -235,7 +238,7 @@ object Updater {
                     confirm = ask
                     over("confirm")
                     if (MainActivity.visible) runCatching { context.startActivity(ask); confirm = null }
-                        .onFailure { android.util.Log.w(TAG, "update: can't ask now", it) }
+                        .onFailure { Log.w(TAG, "update: can't ask now", it) }
                     if (confirm != null) UpdateService.say(latest.orEmpty(), ask)   // you're elsewhere: a note to tap
                 }
                 PackageInstaller.STATUS_SUCCESS -> { over(""); UpdateService.unsay() }

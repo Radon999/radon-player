@@ -1,19 +1,8 @@
 package org.omarchy.music.ui
 
-import androidx.compose.ui.zIndex
-import androidx.compose.ui.layout.positionInWindow
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.foundation.layout.requiredSize
-
-
-
-
-import androidx.compose.ui.layout.onGloballyPositioned
-
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -31,14 +20,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -56,30 +48,47 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import org.omarchy.music.Music
-import org.omarchy.music.Prefs
-import org.omarchy.music.Remote
-import org.omarchy.music.Spectrum
-import org.omarchy.music.Track
-import org.omarchy.music.fmtTime
+import androidx.compose.ui.zIndex
+import java.text.DateFormat
 import kotlin.math.abs
 import kotlin.math.min
 import kotlin.math.roundToInt
+import org.omarchy.music.AppVisible
+import org.omarchy.music.AutoMono
+import org.omarchy.music.BitPerfectMarkRules
+import org.omarchy.music.DjDirector
+import org.omarchy.music.IgnoreBt
+import org.omarchy.music.Music
+import org.omarchy.music.NowSizeRules
+import org.omarchy.music.Prefs
+import org.omarchy.music.QueueHistory
+import org.omarchy.music.Remote
+import org.omarchy.music.Services
+import org.omarchy.music.SoundCloud
+import org.omarchy.music.Spectrum
+import org.omarchy.music.Track
+import org.omarchy.music.fmtTime
 
 // Now playing, Apple Music's way: the window in the cover's main colour (lighter at the top, deeper at
 // the bottom) with the cover itself faintly in it, slightly blurred, and bars rising and falling with the
@@ -101,13 +110,13 @@ private val WHITE: Color get() = if (whiteText) Color.White else readable(C.acce
 internal val VIS_LOOK: Color get() = if (whiteText) Color.White else readableOn(C.accent, listOf(C.bg) + (C.gradient ?: emptyList()), 3.2f)
 
 /** A soft shadow in the background's colour under Now playing's words, so they read over the visualizer too. */
-private val LIFT: androidx.compose.ui.graphics.Shadow? get() = if (whiteText) null
-    else androidx.compose.ui.graphics.Shadow(C.bg.copy(alpha = 0.9f), blurRadius = 10f)
+private val LIFT: Shadow? get() = if (whiteText) null
+    else Shadow(C.bg.copy(alpha = 0.9f), blurRadius = 10f)
 private val SOFT: Color get() = if (whiteText) Color.White.copy(alpha = 0.62f) else readable(C.muted, 2.6f)
 // (the same for the queue's rows kept in files of their own)
 internal val npWhite: Color get() = WHITE
 internal val npSoft: Color get() = SOFT
-internal val npLift: androidx.compose.ui.graphics.Shadow? get() = LIFT
+internal val npLift: Shadow? get() = LIFT
 
 /** Contrast between two colours (1 to 21, as the web's guidelines measure it; 4.5 and up reads well). */
 internal fun contrast(a: Color, b: Color): Float {
@@ -168,20 +177,20 @@ fun ApplePlayer(ui: Ui, lock: (() -> Unit)? = null) {
     // the density, its cover through nowSize() (it fills the room it's given, so it's made that much smaller itself)
     val f = nowSize()
     if (f == 1f) { NowPlayingScreen(ui, lock); return }
-    val d = androidx.compose.ui.platform.LocalDensity.current
-    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides
-        androidx.compose.ui.unit.Density(d.density * f, d.fontScale)) { NowPlayingScreen(ui, lock) }
+    val d = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides
+        Density(d.density * f, d.fontScale)) { NowPlayingScreen(ui, lock) }
 }
 
 /** Size of Now playing, as a factor (1: the usual size). Read in Compose: it changes the moment the setting does. */
-internal fun nowSize(): Float = org.omarchy.music.NowSizeRules.overall(org.omarchy.music.Prefs.text(org.omarchy.music.NowSizeRules.PREF),
+internal fun nowSize(): Float = NowSizeRules.overall(Prefs.text(NowSizeRules.PREF),
     (npVisSize() * 100).roundToInt(), (npCoverSize() * 100).roundToInt())   // off once either slider is moved
 
 /** Now playing's visualizer size (its slider), as a factor: over the cover, round it and along the bottom. */
-internal fun npVisSize(): Float = org.omarchy.music.NowSizeRules.visPercent(org.omarchy.music.Prefs.num(org.omarchy.music.NowSizeRules.VIS_PREF, 100f)) / 100f
+internal fun npVisSize(): Float = NowSizeRules.visPercent(Prefs.num(NowSizeRules.VIS_PREF, 100f)) / 100f
 
 /** The album cover's size on Now playing (its slider), as a factor: 1 fills the room it has. */
-internal fun npCoverSize(): Float = org.omarchy.music.NowSizeRules.coverPercent(org.omarchy.music.Prefs.num(org.omarchy.music.NowSizeRules.COVER_PREF, 100f)) / 100f
+internal fun npCoverSize(): Float = NowSizeRules.coverPercent(Prefs.num(NowSizeRules.COVER_PREF, 100f)) / 100f
 
 @Composable
 private fun NowPlayingScreen(ui: Ui, lock: (() -> Unit)?) {
@@ -330,7 +339,7 @@ private fun NowPlayingScreen(ui: Ui, lock: (() -> Unit)?) {
 @Composable
 private fun NowVisFull(style: String, s: VisState, col: Color, strength: Float, modifier: Modifier) {
     val colorKey = Vis.color()
-    var at by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+    var at by remember { mutableStateOf(Offset.Zero) }
     val round = style in Vis.CENTRED
     val dual = Vis.dual(style)
     Canvas(modifier.onGloballyPositioned { at = it.positionInWindow() }.graphicsLayer(alpha = (0.55f + strength * 0.5f).coerceIn(0.6f, 1f))) {
@@ -352,7 +361,7 @@ private fun NowVisFullMiddle(style: String, s: VisState, col: Color, strength: F
     val sz = npSize
     if (sz.width == 0 || sz.height == 0) return
     val colorKey = Vis.color()
-    val d = androidx.compose.ui.platform.LocalDensity.current
+    val d = LocalDensity.current
     Canvas(Modifier.requiredSize(with(d) { sz.width.toDp() }, with(d) { sz.height.toDp() })
         .graphicsLayer(alpha = (0.55f + strength * 0.5f).coerceIn(0.6f, 1f))) {
         if (s.frame < 0) return@Canvas   // read, so it's drawn again each frame
@@ -368,13 +377,13 @@ private fun NowVisFullMiddle(style: String, s: VisState, col: Color, strength: F
 }
 
 /** Now playing's size on the screen, for NowVisFullMiddle. */
-private var npSize by mutableStateOf(androidx.compose.ui.unit.IntSize.Zero)
+private var npSize by mutableStateOf(IntSize.Zero)
 
 /** The cover's middle on the screen (Now playing), for a full screen visualizer to come out of; null when it isn't showing. */
-private var coverCenter by mutableStateOf<androidx.compose.ui.geometry.Offset?>(null)
+private var coverCenter by mutableStateOf<Offset?>(null)
 /** The big cover's middle in the window while Now playing shows it (null when it doesn't): the effects that spread out
  *  from the middle come out of it (6.0), wherever the cover is and whatever its size. */
-internal val coverCentre: androidx.compose.ui.geometry.Offset? get() = coverCenter
+internal val coverCentre: Offset? get() = coverCenter
 
 /** On the lock screen: the time, where it plays from, and ⌄ to the phone's lock screen. */
 @Composable
@@ -382,8 +391,8 @@ private fun LockTop(n: Now, lock: () -> Unit) {
     var clock by remember { mutableStateOf("") }
     LaunchedEffect(Unit) {
         while (true) {
-            org.omarchy.music.AppVisible.awaitShown()   // (off the screen nothing shows it: put right the moment it's back)
-            clock = java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date())
+            AppVisible.awaitShown()   // (off the screen nothing shows it: put right the moment it's back)
+            clock = DateFormat.getTimeInstance(DateFormat.SHORT).format(java.util.Date())
             kotlinx.coroutines.delay(10_000)
         }
     }
@@ -445,11 +454,11 @@ private fun NowTop(ui: Ui, n: Now, lay: UiLayout = UiLayouts.current) {
             }
         }
         if (!n.remote) {   // Mono: both sides in each ear (one earbud in); red while it's on, the cover's colour while it's off
-            val auto = onPhone && org.omarchy.music.AutoMono.active   // Auto mono is the phone's only
-            val mono = org.omarchy.music.Prefs.on(org.omarchy.music.Prefs.MONO) || auto
+            val auto = onPhone && AutoMono.active   // Auto mono is the phone's only
+            val mono = Prefs.on(Prefs.MONO) || auto
             IconButton(Ico.HEADPHONES, if (mono) MONO_RED else LOOK_ACCENT, desc = if (mono) "Mono on" else "Mono off") {
                 if (auto) Music.toast("Auto mono has mono on while your earbuds are connected (Settings › Playback)")
-                else { Music.setOpt(org.omarchy.music.Prefs.MONO, !mono); Music.toast(if (mono) "Stereo" else "Mono: both sides in each ear") }
+                else { Music.setOpt(Prefs.MONO, !mono); Music.toast(if (mono) "Stereo" else "Mono: both sides in each ear") }
             }
         }
         // Custom volume ("C" and a speaker): always here, straight to the playing song's own volume; red while a change of it
@@ -467,7 +476,7 @@ private fun NowTop(ui: Ui, n: Now, lay: UiLayout = UiLayouts.current) {
         }
         // Ignore Bluetooth devices: on or off at a tap, red while on; a long-press (right-click) picks the devices (Settings)
         if (!n.remote) {
-            val ign = org.omarchy.music.IgnoreBt
+            val ign = IgnoreBt
             val on = ign.on
             val picked = ign.ignored()
             Box(Modifier.clip(R.pill).pressable(onClick = {
@@ -495,7 +504,7 @@ private fun NowTop(ui: Ui, n: Now, lay: UiLayout = UiLayouts.current) {
 /** The cover, big: swipe it for the next or the last song, up for the queue; tap for the lyrics, double-tap to pause.
  *  over: the visualizer drawn over it (a style around a middle, Vis.OVER_COVER), in visStyle, moving with the cover's swipe. */
 @Composable
-private fun BigCover(ui: Ui, t: org.omarchy.music.Track?, modifier: Modifier, over: VisState? = null, visStyle: String = "",
+private fun BigCover(ui: Ui, t: Track?, modifier: Modifier, over: VisState? = null, visStyle: String = "",
                      visCol: Color = Color.White, strength: Float = 0.5f, scale: Float = 1f, bleed: Boolean = false, around: VisState? = null) {
     val playing = t != null
     var dx by remember { mutableFloatStateOf(0f) }
@@ -518,7 +527,7 @@ private fun BigCover(ui: Ui, t: org.omarchy.music.Track?, modifier: Modifier, ov
                 AroundTheCover(aroundStyle, around, visCol, strength, side, if (bleed) 0.dp else coverCorner(lay.x("artShape"), side), reachK = npVisSize())
             }
             Box(Modifier.size(side)
-                .onGloballyPositioned { val p = it.positionInWindow(); coverCenter = androidx.compose.ui.geometry.Offset(p.x + it.size.width / 2f, p.y + it.size.height / 2f) }   // where a full screen visualizer centres
+                .onGloballyPositioned { val p = it.positionInWindow(); coverCenter = Offset(p.x + it.size.width / 2f, p.y + it.size.height / 2f) }   // where a full screen visualizer centres
                 .graphicsLayer(translationX = dx * 0.6f, rotationZ = if (bleed) 0f else dx / 90f, alpha = 1f - (abs(dx) / 900f).coerceIn(0f, 0.5f))
                 .then(if (bleed || lay.x("artShadow") == "off") Modifier else Modifier.shadow(26.dp, shape, ambientColor = Color.Black, spotColor = Color.Black))
                 .clip(shape).background(GLASS)
@@ -610,11 +619,11 @@ private fun SongLine(ui: Ui, n: Now, centered: Boolean = false, headline: Boolea
 /** A SoundCloud song's credit, as SoundCloud asks: its uploader, SoundCloud as the source, and a link to its page there. */
 @Composable
 private fun SoundCloudCredit(t: Track) {
-    if (t.source != org.omarchy.music.SoundCloud.KEY) return
+    if (t.source != SoundCloud.KEY) return
     Text("By ${t.artist} on SoundCloud  ↗", style = T.sub.copy(color = LOOK_ACCENT, fontWeight = FontWeight.SemiBold), maxLines = 1,
         overflow = TextOverflow.Ellipsis, modifier = Modifier.clip(R.small).clickable {
-            val sc = Music.sources[org.omarchy.music.SoundCloud.KEY] as? org.omarchy.music.SoundCloud ?: return@clickable
-            Music.bg({ sc.pageOf(t) }) { url, _ -> if (url != null) org.omarchy.music.Services.open(url) else Music.toast("Couldn't find its SoundCloud page") }
+            val sc = Music.sources[SoundCloud.KEY] as? SoundCloud ?: return@clickable
+            Music.bg({ sc.pageOf(t) }) { url, _ -> if (url != null) Services.open(url) else Music.toast("Couldn't find its SoundCloud page") }
         }.padding(vertical = 2.dp))
 }
 
@@ -690,7 +699,7 @@ private fun QualityMark() {
     }
     if (label.isEmpty()) return
     // (8.3) beside it, a little apart: "Bit-perfect - " and the DAC's name, while the song goes out bit-perfect
-    val perfect = org.omarchy.music.BitPerfectMarkRules.mark(Music.bitPerfectNow(), onPhone, Music.dacNote, Music.outputNow.label)
+    val perfect = BitPerfectMarkRules.mark(Music.bitPerfectNow(), onPhone, Music.dacNote, Music.outputNow.label)
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = T.time.copy(shadow = LIFT, color = SOFT, fontWeight = FontWeight.SemiBold), maxLines = 1,
             modifier = Modifier.clip(R.small).clickable(enabled = stream && !saving && lossy == null) { Music.saveCurrent() }
@@ -751,7 +760,7 @@ private fun VolumeLine() {
     LaunchedEffect(Unit) {   // the volume keys change it too (looked at while the app is on the screen, where it shows)
         while (true) {
             kotlinx.coroutines.delay(600)
-            org.omarchy.music.AppVisible.awaitShown()
+            AppVisible.awaitShown()
             if (!held) v = SysVolume.get()
         }
     }
@@ -828,25 +837,25 @@ private fun QueuePane(ui: Ui, n: Now) {
         // (a song dragged by its ≡ near the top or the foot: the queue scrolls under it)
         val dragScroll = rememberDragScroll(list)
         // (9.2.4) Queue History: the songs already played, above the ones to come (the phone as the PC's remote: not sent across)
-        val played = if (n.remote) emptyList() else org.omarchy.music.QueueHistory.before
+        val played = if (n.remote) emptyList() else QueueHistory.before
         val others = if (n.remote) 0 else Music.queues.size
         // (9.2.5) the DJ's sets, played and to come, while its queue is on
         val djSets by remember { androidx.compose.runtime.derivedStateOf { djSetsHere() } }
         val djPlayed by remember { androidx.compose.runtime.derivedStateOf { djSetsPlayed() } }
-        val djAhead by remember { androidx.compose.runtime.derivedStateOf { org.omarchy.music.DjDirector.ahead() } }
-        QueueHistoryScroll(list, 1 + (if (djSets) djSetLines(djPlayed, djAhead) else 0) + (if (others == 0) 0 else if (org.omarchy.music.Prefs.on(QUEUES_OPEN)) others + 2 else 1) + (if (!n.remote && djQueueOn()) 1 else 0) +
+        val djAhead by remember { androidx.compose.runtime.derivedStateOf { DjDirector.ahead() } }
+        QueueHistoryScroll(list, 1 + (if (djSets) djSetLines(djPlayed, djAhead) else 0) + (if (others == 0) 0 else if (Prefs.on(QUEUES_OPEN)) others + 2 else 1) + (if (!n.remote && djQueueOn()) 1 else 0) +
             (if (Music.queueUndoLabel.isNotEmpty()) 1 else 0) + queueHistoryLines(played.size, t != null) - 1)
-        androidx.compose.runtime.CompositionLocalProvider(LocalDragScroll provides dragScroll) {
+        CompositionLocalProvider(LocalDragScroll provides dragScroll) {
         LazyColumn(Modifier.weight(1f).fillMaxWidth().dragScrollArea(dragScroll), state = list) {
             if (!n.remote) queueHistoryButton(played.size)
             if (djSets) djSetRows(djPlayed, djAhead, WHITE, SOFT, { DjSetSong(it, ui) }) { title, sub, tap -> QHead(title, sub, null, onTitle = tap) {} }
             // First, above the songs: there are far fewer queues than songs, and switching shouldn't need a scroll to the very
             // bottom (they had been after the last song). A dropdown: folded to its one line until you open it (kept)
-            val queuesOpen = org.omarchy.music.Prefs.on(QUEUES_OPEN)
+            val queuesOpen = Prefs.on(QUEUES_OPEN)
             if (!n.remote && Music.queues.isNotEmpty()) item("yh") {
                 QHead("Your queues · ${Music.queues.size + 1}  " + if (queuesOpen) "▾" else "▸",
                     if (queuesOpen) "Tap one to switch" else "Tap to see them and switch",
-                    if (queuesOpen) "Remove all others" else null, onTitle = { org.omarchy.music.Prefs.set(QUEUES_OPEN, !queuesOpen) }) {
+                    if (queuesOpen) "Remove all others" else null, onTitle = { Prefs.set(QUEUES_OPEN, !queuesOpen) }) {
                     ui.confirm = "Delete all your other queues? Only the one playing stays." to { Music.removeOtherQueues() } }
             }
             if (!n.remote && Music.queues.isNotEmpty() && queuesOpen) {
@@ -1061,7 +1070,7 @@ internal fun NowVisOver(style: String, s: VisState, col: Color, strength: Float,
         if (s.frame < 0) return@Canvas   // read, so it's drawn again each frame
         val pal = VisPalette.of(style, colorKey, col, s.phase)
         // (a density of its own: given this drawing's, the layer's asked this one's and this one's the layer's, without end)
-        once.record(androidx.compose.ui.unit.Density(density, fontScale), layoutDirection, androidx.compose.ui.unit.IntSize(size.width.roundToInt(), size.height.roundToInt())) {
+        once.record(Density(density, fontScale), layoutDirection, IntSize(size.width.roundToInt(), size.height.roundToInt())) {
             MyVis.drawingPart(MyVis.PART_MIDDLE) {   // a Dual one: its middle style here, its bottom one along the bottom
                 drawVis(style, s, pal, fg, backdrop = true)
             }
@@ -1119,7 +1128,7 @@ fun MiniPlayer() {
 }
 
 /** Mono's colour while it is on (Now playing's button, the queue's badge). */
-val MONO_RED = androidx.compose.ui.graphics.Color(0xFFE5484D)
+val MONO_RED = Color(0xFFE5484D)
 
 /** The PC's mini player window: Now playing made small, in the look in use (its background, stars and effects, or the
  *  cover's colours with the Now playing look), with Now playing's visualizer (the ones around a middle over the cover,

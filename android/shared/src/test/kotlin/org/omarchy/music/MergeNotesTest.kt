@@ -1,8 +1,8 @@
 package org.omarchy.music
 
-import org.junit.Test
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Test
 
 class MergeNotesTest {
     private val zero = songPickKey("Zero (From the Original Motion Picture \"Ralph Breaks The Internet\")", "Imagine Dragons")

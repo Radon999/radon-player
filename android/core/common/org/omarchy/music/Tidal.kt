@@ -1,12 +1,12 @@
 package org.omarchy.music
 
-import kotlinx.coroutines.launch
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.JsonElement
 import java.io.File
 import java.security.MessageDigest
 import java.security.SecureRandom
 import kotlin.math.abs
+import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 
 /** Your Tidal account: finds each song in lossless, streams and downloads it in FLAC,
  *  and works as a library (favourites, playlists, search, radio). Signing in is

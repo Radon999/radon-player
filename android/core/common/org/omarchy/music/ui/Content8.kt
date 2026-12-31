@@ -1,5 +1,7 @@
 package org.omarchy.music.ui
 
+import androidx.compose.ui.graphics.Color
+
 /** 8.0: what came with the places and nights out: thirty plain colours and thirty blends for anything that takes a
  *  colour, twenty-five Wrapped styles, twenty-five lyrics cards, twenty-five styles made for sound clips (a clip's card
  *  is a lyrics card, so each kind can be used for the other), and a hundred presets. */
@@ -36,7 +38,7 @@ val PLAIN8: List<Triple<String, String, Long>> = listOf(
     Triple("c-scarlet", "Scarlet", 0xFFFF3B1F),
     Triple("c-rust", "Rust", 0xFFC8553A),
     Triple("c-cream", "Cream", 0xFFFFF3DC))
-internal val PLAIN8_BY_KEY: Map<String, androidx.compose.ui.graphics.Color> = PLAIN8.associate { it.first to androidx.compose.ui.graphics.Color(it.third) }
+internal val PLAIN8_BY_KEY: Map<String, Color> = PLAIN8.associate { it.first to Color(it.third) }
 
 /** Thirty more blends: key, name, how it spreads (0 along the spectrum, 1 by how loud, 2 in stripes), its colours. */
 class Blend8(val key: String, val name: String, val mode: Int, val stops: List<Long>)

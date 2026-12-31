@@ -1,10 +1,10 @@
 package org.omarchy.music
 
+import java.io.File
+import java.text.Normalizer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
-import java.io.File
-import java.text.Normalizer
 
 // The desktop's 1.2 additions, on the phone: favorites, skips, a song's own volume, telling
 // copies of a song apart, and where downloads go. The same files and rules as the desktop's.
@@ -406,8 +406,6 @@ fun artistFolder(folder: String?): String? {
     return parts.take(i + 2).joinToString("/")
 }
 
-/** A release's kind from where its song is: Artists/<Artist>/<Release>/… — a release folder ending in "EP" ("Spring EP",
- *  "South - EP") is an EP, one ending in "Single" ("Talk - Single") a single, any other an album. null outside an Artists folder. */
 /** A release's tab from where its songs are ([folderKind]; null outside an Artists folder) and what its album tag
  *  says (tagKind: "ep" or "single", null when it says neither): a folder named as an EP or a single decides; a folder
  *  with a plain name leaves it to the tag ("HandClap - Single" kept in Artists/…/HandClap is a single, not an album,
@@ -415,6 +413,8 @@ fun artistFolder(folder: String?): String? {
 fun releaseKindOf(folderKind: String?, tagKind: String?): String =
     if (folderKind == "ep" || folderKind == "single") folderKind else tagKind ?: "album"
 
+/** A release's kind from where its song is: Artists/<Artist>/<Release>/… — a release folder ending in "EP" ("Spring EP",
+ *  "South - EP") is an EP, one ending in "Single" ("Talk - Single") a single, any other an album. null outside an Artists folder. */
 fun folderKind(folder: String?): String? {
     val parts = (folder ?: return null).replace('\\', '/').trim('/').split('/')
     val i = parts.lastIndexOf(ARTISTS)
@@ -445,9 +445,8 @@ fun songPage(t: Track): String = when (t.source) {
     else -> "https://music.youtube.com/watch?v=${t.id}"
 }
 
-
 /** One of your queues, kept to come back to: its songs, where you were, and how far into that song. */
-@kotlinx.serialization.Serializable
+@Serializable
 data class SavedQueue(val id: String, val name: String, val tracks: List<Track>, val index: Int, val position: Double = 0.0,
                       val time: Double = 0.0)
 

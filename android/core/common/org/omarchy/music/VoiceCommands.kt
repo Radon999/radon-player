@@ -1,9 +1,11 @@
 package org.omarchy.music
 
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.omarchy.music.VoiceCommandRules.Cmd
+import org.omarchy.music.ui.SysVolume
 
 /** (8.4.33, the owner's) Hands-free: a command said after "Hey DJ, listen" (VoiceCommandRules reads it), carried
  *  out, and answered in the DJ's voice ("Okay, it's up next"; VoiceReplyRules has the replies).
@@ -96,7 +98,7 @@ object VoiceCommands {
     /** Another beep and listening: once the reply is said (wait) and nothing else is listening. */
     private fun again(wait: Boolean = true) {
         val before = replies
-        Music.scope.launch(kotlinx.coroutines.Dispatchers.Main) {
+        Music.scope.launch(Dispatchers.Main) {
             delay(if (wait) 1200 else 300)
             var w = 0
             while ((wait && replies == before || DjDirector.djTalking || DjDirector.hearing > 0) && w < 25_000) { delay(200); w += 200 }
@@ -119,10 +121,10 @@ object VoiceCommands {
     private fun line(key: String, song: String = "", artist: String = "", name: String = "", n: Int = 0): String =
         VoiceReplyRules.fill(Dj.line(key, VoiceReplyRules.LINES[key].orEmpty()), saidTitle(song), artist, name, n)
 
-    /** Said in the DJ's voice; shown instead when the voice is off. */
     /** (8.4.35, the owner's) DJ tab › Command behavior is Play now: what's asked for plays at once, not after this song. */
     val playNow get() = Prefs.text(DjCommandRules.BEHAVIOR_KEY) == "now"
 
+    /** Said in the DJ's voice; shown instead when the voice is off. */
     private fun reply(key: String, song: String = "", artist: String = "", name: String = "", n: Int = 0) {
         // (Play now) the line that says it's playing now, where there is one
         val k = if (playNow && VoiceReplyRules.LINES.containsKey(key + "_now")) key + "_now" else key
@@ -196,19 +198,19 @@ object VoiceCommands {
                 added.clear()   // (their sets are over: nothing to say about them any more)
                 when (val n = PlaybackCore.undoHandsFree()) { 0 -> reply("undo_hands_none"); 1 -> reply("undo_hands_one"); else -> reply("undo_hands", n = n) }
             }
-            "volume" -> { org.omarchy.music.ui.SysVolume.set(c.n / 100f); reply("volume", n = c.n) }
-            "volume_up" -> { val v = org.omarchy.music.ui.SysVolume.get(); org.omarchy.music.ui.SysVolume.set((v + 0.1f).coerceAtMost(1f)); reply("volume_up") }
-            "volume_down" -> { val v = org.omarchy.music.ui.SysVolume.get(); org.omarchy.music.ui.SysVolume.set((v - 0.1f).coerceAtLeast(0.05f)); reply("volume_down") }
+            "volume" -> { SysVolume.set(c.n / 100f); reply("volume", n = c.n) }
+            "volume_up" -> { val v = SysVolume.get(); SysVolume.set((v + 0.1f).coerceAtMost(1f)); reply("volume_up") }
+            "volume_down" -> { val v = SysVolume.get(); SysVolume.set((v - 0.1f).coerceAtLeast(0.05f)); reply("volume_down") }
             "mute" -> {
                 reply("mute")
                 Music.scope.launch {
                     delay(2500)   // (after the reply's been heard)
-                    val v = org.omarchy.music.ui.SysVolume.get()
+                    val v = SysVolume.get()
                     if (v > 0f) beforeMute = v
-                    org.omarchy.music.ui.SysVolume.set(0f)
+                    SysVolume.set(0f)
                 }
             }
-            "unmute" -> { org.omarchy.music.ui.SysVolume.set(beforeMute.coerceAtLeast(0.1f)); reply("unmute") }
+            "unmute" -> { SysVolume.set(beforeMute.coerceAtLeast(0.1f)); reply("unmute") }
             "sleep" -> {
                 sleepJob?.cancel()
                 sleepJob = Music.scope.launch {
@@ -406,7 +408,7 @@ object VoiceCommands {
     private fun whenFree(then: () -> Unit) {
         if (DjDirector.djBusy == null) { then(); return }
         PlaybackCore.step("hands-free: the DJ is picking a set, waiting for it")
-        Music.scope.launch(kotlinx.coroutines.Dispatchers.Main) {
+        Music.scope.launch(Dispatchers.Main) {
             var w = 0
             while (DjDirector.djBusy != null && w < 20_000) { delay(200); w += 200 }
             then()

@@ -1,7 +1,6 @@
 @file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 package org.omarchy.music.ui
 
-import kotlinx.coroutines.flow.first
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -10,15 +9,21 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
-import org.omarchy.music.Remote
 import kotlin.math.min
+import kotlinx.coroutines.flow.first
+import org.omarchy.music.CoverColourRules
+import org.omarchy.music.CoverReadRules
+import org.omarchy.music.Remote
+import org.omarchy.music.SceneFix
+import org.omarchy.music.SceneFixRules
+import org.omarchy.music.Track
 
 // The visualizer's colours: the built-in ones, blends and yours.
 
-/** The colours, for any style: the look's own (its accent; on Now playing the cover's), the blends, then plain ones
- *  (the colours that used to be styles of their own). The blends' keys never clash with the plain ones (Looks.NEON). */
 /** 4.0.14: thirty more blends, one in the colours of each of the new looks. */
 private val MORE_VIS_COLORS: List<Pair<String, String>> = listOf("stainedglass" to "Stained glass", "patina" to "Copper patina", "blueprint" to "Blueprint", "terrazzo" to "Terrazzo", "artdeco" to "Art deco", "bauhaus" to "Bauhaus", "jade" to "Jade", "coralreef" to "Coral reef", "amber" to "Amber", "inkwash" to "Ink wash", "denim" to "Denim", "velvet" to "Velvet theatre", "glacier" to "Glacier cave", "obsidian" to "Obsidian", "tropical" to "Tropical punch", "carnival" to "Carnival", "origami" to "Origami", "marble" to "Marble hall", "moss" to "Moss and stone", "peacock" to "Peacock", "lighthouse" to "Lighthouse", "teahouse" to "Tea house", "crayon" to "Crayon box", "lanternfest" to "Lantern festival", "cartridge" to "Game cartridge", "glowshroom" to "Glowshroom", "opal" to "Opal", "foundry" to "Rust and steel", "plumwine" to "Plum wine", "kitesky" to "Kite sky")
+/** The colours, for any style: the look's own (its accent; on Now playing the cover's), the blends, then plain ones
+ *  (the colours that used to be styles of their own). The blends' keys never clash with the plain ones (Looks.NEON). */
 private val BUILT_VIS_COLORS: List<Pair<String, String>> = listOf("auto" to "Look's colour", "cover" to "Album cover's colour", "rainbow" to "Rainbow", "twilight" to "Twilight",
     "fire" to "Fire", "ice" to "Ice", "ocean" to "Ocean", "sunset" to "Sunset", "aurora" to "Aurora", "neonpop" to "Neon pop",
     "forest" to "Forest", "magma" to "Magma", "candy" to "Candy", "goldleaf" to "Gold leaf", "synthwave" to "Synthwave",
@@ -49,19 +54,19 @@ object CoverColour {
     /** Its colour at its top, middle and bottom (Follows the cover's backdrop); null with no cover. */
     var bands by mutableStateOf<List<Int>?>(null)
     /** Both of the song playing's cover (null: none), or as you corrected them. */
-    suspend fun read(cur: org.omarchy.music.Track?) {
+    suspend fun read(cur: Track?) {
         // (the cover's main colour and sub-colours, read off it once: CoverReadRules)
         val read = if (cur == null) null else runCatching { Tint.readingOf(if (Remote.active) Remote.artModel(cur) else artModel(cur)) }.getOrNull()
-        val fix = cur?.let { org.omarchy.music.SceneFix.of(it) }
-        rgb = if (cur == null) null else fix?.let { org.omarchy.music.SceneFixRules.rgb(it.primary) } ?: read?.rgb?.let { it or (0xFF shl 24) }
+        val fix = cur?.let { SceneFix.of(it) }
+        rgb = if (cur == null) null else fix?.let { SceneFixRules.rgb(it.primary) } ?: read?.rgb?.let { it or (0xFF shl 24) }
         // ... and the scene's backdrop, top to bottom: the main colour first and most, then the sub-colours (the ones you gave
         // it in Scene colour correction, when you did), or the main colour alone with Sub-colours off
         val useSubs = CoverScene.subsOn()
-        bands = if (fix != null) org.omarchy.music.CoverReadRules.bands(org.omarchy.music.SceneFixRules.rgb(fix.primary), fix.subs.map { org.omarchy.music.SceneFixRules.rgb(it) }, useSubs)
-            else read?.let { org.omarchy.music.CoverReadRules.bands(it.rgb, it.subRgb, useSubs) }
+        bands = if (fix != null) CoverReadRules.bands(SceneFixRules.rgb(fix.primary), fix.subs.map { SceneFixRules.rgb(it) }, useSubs)
+            else read?.let { CoverReadRules.bands(it.rgb, it.subRgb, useSubs) }
     }
-    /** As it's drawn: bright enough to see ([org.omarchy.music.CoverColourRules]). */
-    val color: Color? get() = rgb?.let { Color(org.omarchy.music.CoverColourRules.shown(it)) }
+    /** As it's drawn: bright enough to see ([CoverColourRules]). */
+    val color: Color? get() = rgb?.let { Color(CoverColourRules.shown(it)) }
 }
 
 private val RAINBOW = Array(64) { Color(hslToColor(it * 360f / 64f, 0.85f, 0.62f)) }

@@ -8,7 +8,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  *  one. A new one that can't be made in the background leaves the old one in place, and is tried again at the next
  *  asking. What is given is never changed afterwards: a new one takes its place whole. */
 class KeptFresh<T : Any>(private val maxAge: Double, private val waitAfter: Double,
-                         private val clock: () -> Double = { org.omarchy.music.now() },
+                         private val clock: () -> Double = { now() },
                          private val inBackground: (() -> Unit) -> Unit,
                          private val make: () -> T) {
     @Volatile private var value: T? = null

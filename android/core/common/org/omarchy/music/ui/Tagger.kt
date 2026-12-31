@@ -1,30 +1,28 @@
 package org.omarchy.music.ui
 
-import org.omarchy.music.Ctx
-import org.omarchy.music.displayName
-import org.omarchy.music.openIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.ui.Alignment
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,17 +30,32 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Text
+import org.omarchy.music.Covers
+import org.omarchy.music.Ctx
+import org.omarchy.music.EditedSongs
+import org.omarchy.music.FileTags
 import org.omarchy.music.Flac
 import org.omarchy.music.Lyrics
 import org.omarchy.music.LyricsTags
+import org.omarchy.music.MoodExamples
+import org.omarchy.music.Moods
 import org.omarchy.music.Music
+import org.omarchy.music.OneArtistRules
+import org.omarchy.music.TagEdits
+import org.omarchy.music.TagFinder
 import org.omarchy.music.Tags
 import org.omarchy.music.Track
+import org.omarchy.music.creditPieces
+import org.omarchy.music.displayName
+import org.omarchy.music.norm
+import org.omarchy.music.openIn
+import org.omarchy.music.ownArtists
 
 /** What a song's file is, and its lyrics, for the Tagger (blocking). */
 object TaggerFiles {
@@ -116,7 +129,7 @@ fun TaggerSheet(ui: Ui, tracks: List<Track>) {
                 "tab" -> TaggerTab(tracks)
                 "cover" -> {
                     ArtImage(artModel(tracks[0], 640), 220.dp)
-                    val albums = tracks.map { org.omarchy.music.Covers.albumKey(it) }.distinct().size
+                    val albums = tracks.map { Covers.albumKey(it) }.distinct().size
                     Text(if (albums > 1) "$albums albums: one cover for all of them, or each its own, one after the other"
                         else "The cover of “${tracks[0].album.ifEmpty { tracks[0].title }}”", style = T.sub)
                     Pill("Find a new cover…") { ui.pickCovers(tracks) }
@@ -132,9 +145,9 @@ fun TaggerSheet(ui: Ui, tracks: List<Track>) {
 private fun suggestNames(): Pair<List<String>, List<String>> {
     val songs = runCatching { Music.mySongs() }.getOrDefault(emptyList())
     // (each artist of a song by several, by themselves: "Juice WRLD, Seezyn" isn't a name to pick)
-    val artists = songs.flatMap { s -> org.omarchy.music.creditPieces(s.artist).let { p -> p.flatMap { org.omarchy.music.ownArtists(it) } + p } }
-    return artists.filter { it.isNotBlank() }.distinctBy { org.omarchy.music.norm(it) } to
-        songs.map { it.album }.filter { it.isNotBlank() }.distinctBy { org.omarchy.music.norm(it) }
+    val artists = songs.flatMap { s -> creditPieces(s.artist).let { p -> p.flatMap { ownArtists(it) } + p } }
+    return artists.filter { it.isNotBlank() }.distinctBy { norm(it) } to
+        songs.map { it.album }.filter { it.isNotBlank() }.distinctBy { norm(it) }
 }
 
 /** One artist? beside Artist and Album artist: the artists the songs name, one tap puts that one alone in the box. */
@@ -177,9 +190,9 @@ private fun TaggerTags(ui: Ui, tracks: List<Track>) {
     val saved = remember { mutableStateMapOf<String, String>() }
     // (9.1, the owner's) every artist these songs name, for One artist?
     var artistsNamed by remember { mutableStateOf<List<String>>(emptyList()) }
-    LaunchedEffect(songs) { Music.bg({ org.omarchy.music.OneArtistRules.named(songs.map { t ->
+    LaunchedEffect(songs) { Music.bg({ OneArtistRules.named(songs.map { t ->
         val c: Map<String, String?> = if (songs.size > 1) emptyMap() else Tags.read(Music.ctx, listOfNotNull(Tags.editableAny(t)))   // one song: its file as it is now
-        Triple(t.title, c["artist"]?.ifBlank { null } ?: t.artist, c["albumartist"] ?: runCatching { org.omarchy.music.Covers.albumArtistOf(t) }.getOrNull().orEmpty()) }) }) { l, _ -> artistsNamed = l.orEmpty() } }
+        Triple(t.title, c["artist"]?.ifBlank { null } ?: t.artist, c["albumartist"] ?: runCatching { Covers.albumArtistOf(t) }.getOrNull().orEmpty()) }) }) { l, _ -> artistsNamed = l.orEmpty() } }
     LaunchedEffect(songs) { Music.bg({ Tags.read(Music.ctx, songs.mapNotNull { Tags.editableAny(it) }) }) { h, _ -> have = h ?: emptyMap() } }
     val h = have
     if (h == null) { Text("Reading the tags…", style = T.sub); return }
@@ -200,10 +213,10 @@ private fun TaggerTags(ui: Ui, tracks: List<Track>) {
         val q = typed[k]
         if (pool != null && listFor == k && !q.isNullOrBlank()) {
             val before = if (k == "artist") Regex("^(.*(?:,|\\s&)\\s*)[^,&]*$").find(q)?.groupValues?.get(1).orEmpty() else ""
-            val part = org.omarchy.music.norm(q.removePrefix(before).trim())
-            val hits = if (part.isEmpty()) emptyList() else pool.filter { part in org.omarchy.music.norm(it) && org.omarchy.music.norm(it) != org.omarchy.music.norm(q) }
-                .sortedWith(compareBy({ n -> org.omarchy.music.norm(n).let { if (it.startsWith(part)) 0 else if (it.split(" ").any { w -> w.startsWith(part) }) 1 else 2 } },
-                    { org.omarchy.music.norm(it) })).take(6)
+            val part = norm(q.removePrefix(before).trim())
+            val hits = if (part.isEmpty()) emptyList() else pool.filter { part in norm(it) && norm(it) != norm(q) }
+                .sortedWith(compareBy({ n -> norm(n).let { if (it.startsWith(part)) 0 else if (it.split(" ").any { w -> w.startsWith(part) }) 1 else 2 } },
+                    { norm(it) })).take(6)
             hits.forEach { n ->
                 Text(n, style = T.body, modifier = Modifier.fillMaxWidth()
                     .focusProperties { canFocus = false }   // (a press on a name mustn't leave the box first: the list would go from under it)
@@ -213,8 +226,8 @@ private fun TaggerTags(ui: Ui, tracks: List<Track>) {
         if (k == "tracknumber") TaggerMood(tracks)   // Mood: right under Track, like the other fields
     }
     var renameFiles by remember { mutableStateOf(true) }
-    if (org.omarchy.music.FileTags.canMove && typed["title"] != null) Row(verticalAlignment = Alignment.CenterVertically) {
-        androidx.compose.material3.Checkbox(renameFiles, { renameFiles = it })
+    if (FileTags.canMove && typed["title"] != null) Row(verticalAlignment = Alignment.CenterVertically) {
+        Checkbox(renameFiles, { renameFiles = it })
         Text("Rename the file${if (songs.size != 1) "s" else ""} too (the new title in the file name)", style = T.body)
     }
     // Find tags online: each song's title, artist, album, year, track and genre looked up; shown before anything is saved
@@ -223,8 +236,8 @@ private fun TaggerTags(ui: Ui, tracks: List<Track>) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Pill("Save the tags") {
             if (typed.isEmpty()) Music.toast("Nothing changed")
-            else { val ch = org.omarchy.music.TagEdits.withAlbumArtist(songs, typed.toMap(), h + saved)
-                Music.editTags(songs, ch, renameFiles && org.omarchy.music.FileTags.canMove); saved.putAll(ch); typed.clear() }
+            else { val ch = TagEdits.withAlbumArtist(songs, typed.toMap(), h + saved)
+                Music.editTags(songs, ch, renameFiles && FileTags.canMove); saved.putAll(ch); typed.clear() }
         }
         Pill(if (finding) "Finding tags…" else "Find tags online", quiet = true) {
             if (finding) return@Pill
@@ -233,7 +246,7 @@ private fun TaggerTags(ui: Ui, tracks: List<Track>) {
                 songs.map { s ->
                     val f = Tags.editableAny(s)!!
                     val cur = runCatching { Tags.read(Music.ctx, listOf(f)) }.getOrDefault(emptyMap())
-                    val got = org.omarchy.music.TagFinder.find(cur["title"] ?: s.title, cur["artist"] ?: s.artist, cur["album"] ?: s.album)
+                    val got = TagFinder.find(cur["title"] ?: s.title, cur["artist"] ?: s.artist, cur["album"] ?: s.album)
                     s to got.mapNotNull { (k, v) -> val was = cur[k].orEmpty(); if (was.trim() == v.trim()) null else k to (was to v) }.toMap()
                 }
             }) { res, err ->
@@ -265,7 +278,7 @@ private fun FoundTags(list: List<Pair<Track, Map<String, Pair<String, String>>>>
                     m.forEach { (k, v) ->
                         val key = t.id + "|" + k
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable { keep[key] = keep[key] != true }) {
-                            androidx.compose.material3.Checkbox(keep[key] == true, { keep[key] = it })
+                            Checkbox(keep[key] == true, { keep[key] = it })
                             Column {
                                 Text(Tags.FIELDS.firstOrNull { it.first == k }?.second ?: k, style = T.sub)
                                 Text("${v.first.ifEmpty { "(empty)" }}  →  ${v.second}", style = T.body)
@@ -275,7 +288,7 @@ private fun FoundTags(list: List<Pair<Track, Map<String, Pair<String, String>>>>
                 }
             }
         },
-        confirmButton = { androidx.compose.material3.TextButton({
+        confirmButton = { TextButton({
             var n = 0
             list.forEach { (t, m) ->
                 val ch = m.filterKeys { keep[t.id + "|" + it] == true }.mapValues { it.value.second }
@@ -284,7 +297,7 @@ private fun FoundTags(list: List<Pair<Track, Map<String, Pair<String, String>>>>
             if (n == 0) Music.toast("Nothing applied")
             onDone()
         }) { Text("Apply", color = C.accent) } },
-        dismissButton = { androidx.compose.material3.TextButton(onDone) { Text("Cancel", color = C.muted) } })
+        dismissButton = { TextButton(onDone) { Text("Cancel", color = C.muted) } })
 }
 
 /** Mood, a row of the Tags tab under Track that looks like the other fields: the songs' moods (every one that fits, the
@@ -294,7 +307,7 @@ private fun FoundTags(list: List<Pair<Track, Map<String, Pair<String, String>>>>
  *  own downloads). Any song that's a file can have one, even where its other tags can't be changed. */
 @Composable
 private fun TaggerMood(tracks: List<Track>) {
-    val moods = org.omarchy.music.Moods
+    val moods = Moods
     val mine = remember(tracks) { tracks.filter { it.isFile || Music.lib.has(it.id) } }
     Text("Mood", style = T.sub, modifier = Modifier.padding(top = 2.dp))
     if (mine.isEmpty()) { Text("Only songs that are files (yours or downloaded) have a mood", style = T.sub); return }
@@ -325,7 +338,7 @@ private fun TaggerMood(tracks: List<Track>) {
             Text("Tick every mood that fits", style = T.sub, modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp))
             for (m in moods.ALL) DropdownMenuItem({ Text((if (m in ticked) "✓  " else "     ") + m, style = T.body) }, {
                 val next = if (m in ticked) ticked - m else ticked + m
-                org.omarchy.music.MoodExamples.learnFrom(mine, next)   // (8.4.4) every change is an example the app learns from
+                MoodExamples.learnFrom(mine, next)   // (8.4.4) every change is an example the app learns from
                 moods.pick(mine, next.ifEmpty { null })
             })
             if (byYou)
@@ -424,7 +437,7 @@ private fun TaggerLyrics(tracks: List<Track>) {
             val words = text ?: ""
             Music.bg({ TaggerFiles.saveLyrics(Music.ctx, t, words) }) { _, err ->
                 status = if (err != null) "Couldn't save: ${err.message?.take(100)}" else "Saved into the file"
-                if (err == null) org.omarchy.music.EditedSongs.note(t)
+                if (err == null) EditedSongs.note(t)
             }
         }
     }

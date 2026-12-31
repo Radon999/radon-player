@@ -74,7 +74,6 @@ object YourMusic {
         Music.toast(ReleaseTabRules.movedText(kind))
     }
 
-    /** A song's genre, as its file says (songs without one: Unknown genre). */
     /** A song's genre as the app shows it (the Genres page, top genres, the DJ, smart playlists): its tag, less
      *  "Singer", "Songwriter" and "Singer-Songwriter", which say nothing about how it sounds ([notAGenre]). A tag of only
      *  those is Unknown genre. The file's tag itself stays as it is ([genreTagOf]). */

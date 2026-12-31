@@ -1,7 +1,7 @@
 package org.omarchy.music
 
-import org.junit.Test
 import org.junit.Assert.*
+import org.junit.Test
 import org.omarchy.music.PauseOnRules.Act.*
 import org.omarchy.music.PauseOnRules.SPEAKER
 

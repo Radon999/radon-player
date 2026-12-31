@@ -3,11 +3,11 @@ package org.omarchy.music
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import java.io.File
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
-import java.io.File
 
 /** What auto-sync did with one song: [state] (see [LyricsAutoSync]'s), why it couldn't when it couldn't. */
 @Serializable

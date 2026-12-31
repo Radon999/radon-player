@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.unit.dp
+import java.awt.image.BufferedImage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -24,7 +25,7 @@ class SongLookTest {
         Harness.ctx
         val dir = kotlin.io.path.createTempDirectory("songlook").toFile()
         val songs = listOf(0xC02020, 0x2040C0, 0x20A040, 0xC0A020, 0xA020A0, 0x20A0A0).mapIndexed { i, rgb ->
-            val img = java.awt.image.BufferedImage(300, 300, java.awt.image.BufferedImage.TYPE_INT_RGB)
+            val img = BufferedImage(300, 300, BufferedImage.TYPE_INT_RGB)
             img.createGraphics().also { it.color = java.awt.Color(rgb); it.fillRect(0, 0, 300, 300); it.dispose() }
             val f = java.io.File(dir, "$i.png"); javax.imageio.ImageIO.write(img, "png", f)
             Track("test-look-$i", "ytm", "Look $i", "Painter $i", album = "Look $i", thumb = f.path)

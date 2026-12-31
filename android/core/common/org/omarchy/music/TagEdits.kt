@@ -1,9 +1,10 @@
 package org.omarchy.music
 
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.io.File
+import org.omarchy.music.ui.fullFolderPath
 
 /** Changing a song's tags and cover by hand (Edit tags, the Tagger, Cover...): the changes written into the files, the
  *  new names shown wherever the song is, its file moved to its new artist's and album's folder, and what is asked for
@@ -24,8 +25,6 @@ object TagEdits {
     private var musicVersion: Int get() = Music.musicVersion; set(v) { Music.musicVersion = v }
     private var savedVersion: Int get() = Music.savedVersion; set(v) { Music.savedVersion = v }
 
-    /** Make source (a picture's web address, or a content:// one you picked) the cover of tracks' album:
-     *  into its downloaded FLACs (all but the playing one's), and shown for all of its songs. */
     /** Covers you picked for the song playing, waiting for its file to be free (written when another song starts). */
     private val coversWaiting = java.util.concurrent.ConcurrentHashMap<String, ByteArray>()
     private fun coverLater(file: String, jpeg: ByteArray) { coversWaiting[file] = jpeg }
@@ -49,6 +48,8 @@ object TagEdits {
         }) { _, _ -> }
     }
 
+    /** Make source (a picture's web address, or a content:// one you picked) the cover of tracks' album:
+     *  into its downloaded FLACs (all but the playing one's), and shown for all of its songs. */
     fun setCover(tracks: List<Track>, source: String, wholeAlbum: Boolean = true, done: () -> Unit = {}) {
         val t = tracks.firstOrNull() ?: return
         val playing = current()?.id
@@ -113,7 +114,7 @@ object TagEdits {
         val f = file.replace('\\', '/')
         if (f.startsWith("content:")) return if (download) downloadPlace(downloadFolder(), artist, album, null, null, "x").first else null
         if (!FileTags.canMove) return null
-        val root = if (download) org.omarchy.music.ui.fullFolderPath(downloadFolder().trimEnd('/')).replace('\\', '/')
+        val root = if (download) fullFolderPath(downloadFolder().trimEnd('/')).replace('\\', '/')
         else {
             val parts = f.split('/'); val i = parts.lastIndexOf(ARTISTS)
             if (i < 0) return null
@@ -199,7 +200,7 @@ object TagEdits {
             if (moves.isNotEmpty()) {
                 val (n, bad) = MusicTools.moveFiles(moves.distinct())
                 if (bad.isNotEmpty()) failed += bad
-                else if (n > 0) scope.launch(kotlinx.coroutines.Dispatchers.Main) { toast("$n file${if (n != 1) "s" else ""} moved to match ${if (n != 1) "their" else "its"} tags") }
+                else if (n > 0) scope.launch(Dispatchers.Main) { toast("$n file${if (n != 1) "s" else ""} moved to match ${if (n != 1) "their" else "its"} tags") }
             }
             renamed to failed
         }) { res, err ->

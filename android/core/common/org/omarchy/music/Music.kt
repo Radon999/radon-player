@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -12,7 +13,15 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
-import java.io.File
+import org.omarchy.music.ui.C
+import org.omarchy.music.ui.CoverScene
+import org.omarchy.music.ui.LookFx
+import org.omarchy.music.ui.Looks
+import org.omarchy.music.ui.MyLooks
+import org.omarchy.music.ui.MyThemes
+import org.omarchy.music.ui.Simplistic
+import org.omarchy.music.ui.Themes
+import org.omarchy.music.ui.Vibrancy
 
 /** The app: your queue and what's playing, your music, the services and the settings.
  *  The phone's counterpart of the desktop's MusicApp, with the same rules (what plays
@@ -52,10 +61,10 @@ object Music {
     val eqProcessor = EqProcessor()
 
     /** The player, while the playback service runs. */
-    /** The player that plays: the cast device's while casting (Cast), else this phone's (ExoPlayer). */
     var localPlayer: Engine? = null
     var cast by mutableStateOf<Engine?>(null)
     var castName by mutableStateOf("")
+    /** The player that plays: the cast device's while casting (Cast), else this phone's (ExoPlayer). */
     var player: Engine?
         get() = cast ?: localPlayer
         set(v) {
@@ -174,9 +183,7 @@ object Music {
 
     fun chooseBitPerfect(on: Boolean) = SoundSwitches.chooseBitPerfect(on)
 
-
     var downloadDir by mutableStateOf("")      // a folder of yours downloads go to ("Music/Mine/"); "": Music/Artists/
-    /** Where downloads go: the folder you picked, else the first folder the Music tab reads. */
     /** Where downloads go: each in its artist's folder there (Music/Artists/Sody/…) unless you picked another. */
     fun downloadFolder(): String = downloadDir.ifEmpty { DEFAULT_DOWNLOADS }
     const val DEFAULT_DOWNLOADS = "Music/Artists/"
@@ -217,16 +224,15 @@ object Music {
     var downloadNote by mutableStateOf("")   // "Downloading in FLAC · 3 of 40" while a Download runs
         internal set   // Downloads' to write
 
-
     fun init(c: Ctx) {
         if (::ctx.isInitialized) return
         ctx = appCtx(c)
         Prefs.init(ctx)
-        org.omarchy.music.ui.MyLooks.hook()   // the looks you made, known to the Look menu before the saved look is checked
+        MyLooks.hook()   // the looks you made, known to the Look menu before the saved look is checked
         bg({ SoundCloud(ctx) }) { src, err -> sourceReady(SoundCloud.KEY, src, err) }   // its own service: streams only
         // The theme (Settings › Personalization › Theme) is read from the settings, as Compose state, so a change redraws
-        org.omarchy.music.ui.Themes.source = { Prefs.text(org.omarchy.music.ui.Themes.PREF, org.omarchy.music.ui.Themes.STANDARD) }
-        org.omarchy.music.ui.Themes.mine = { org.omarchy.music.ui.MyThemes.styles() }   // themes you made (6.0)
+        Themes.source = { Prefs.text(Themes.PREF, Themes.STANDARD) }
+        Themes.mine = { MyThemes.styles() }   // themes you made (6.0)
         loadDownloadQuality()
         MusicTools.init()
         QualityCheck.init(ctx)
@@ -271,7 +277,6 @@ object Music {
         scope.launch { delay(6_000); RadonPlays.putRight() }   // (9.2.5) play counts that syncs had doubled
         PlaybackCore.start()   // the clock of what's playing: the position, what counts as played, crossfade, the watches
     }
-
 
     // ---- a song change that took too long, written down (Settings › Problems) ----
     // From a song ending by itself to the next one sounding should take a moment. When it takes more than 2.5 seconds
@@ -605,7 +610,6 @@ object Music {
     // ---- Upgrade: your files for Tidal's FLAC where it's better ----
     fun upgradeSongs(tracks: List<Track>? = null, force: Boolean = false) = Upgrades.songs(tracks, force)
 
-
     // ---- favorites, a song's volume, moods by hand, looks ----
     // A favorite and a song's own volume are SongMarks' own: these hand on.
     fun setFavorite(tracks: List<Track>, on: Boolean? = null) { SongMarks.favorite(tracks, on); if (on != false) bg({ Signals.kept(tracks) }) }
@@ -614,35 +618,33 @@ object Music {
     fun gainNow(t: Track): Double = SongMarks.gainNow(t)
     internal fun gainOf(t: Track) = SongMarks.gainOf(t)
 
-
-
     fun chooseLook(l: String) {
         // (8.2: Scenes from the cover only works with the Now playing look. The owner's, 29 Dec 2026: "If I select something
         //  that requires scenes from the cover to be off, I would like it to automatically turn it off")
-        if (l != org.omarchy.music.ui.Looks.NOW_PLAYING) org.omarchy.music.ui.CoverScene.letGo()
+        if (l != Looks.NOW_PLAYING) CoverScene.letGo()
         val was = lookNow
-        org.omarchy.music.ui.CoverScene.unpin(); org.omarchy.music.ui.Simplistic.reopening { look = l }
+        CoverScene.unpin(); Simplistic.reopening { look = l }
         // (from one look in the cover's colours to another: the colour is known already, and isn't read again until the next song)
-        val np = org.omarchy.music.ui.Looks.NOW_PLAYING
+        val np = Looks.NOW_PLAYING
         if (was != np || lookNow != np) coverRgb = null
         applyLook(); saveState()
-        if (org.omarchy.music.ui.Simplistic.on) toast("Kept. It shows once Simplistic mode is off (Personalization)")
+        if (Simplistic.on) toast("Kept. It shows once Simplistic mode is off (Personalization)")
     }
-    fun chooseNpFallback(l: String) { if (!org.omarchy.music.ui.Looks.knownFallback(l)) return; npFallback = l; if (look == "nowplaying") applyLook(); saveState() }
+    fun chooseNpFallback(l: String) { if (!Looks.knownFallback(l)) return; npFallback = l; if (look == "nowplaying") applyLook(); saveState() }
     /** The playing song's cover colour, for the Now playing look (null: none yet). */
     var coverRgb: Int? = null
     /** The look as the screens go by it: Now playing's (the cover's colours) while Simplistic mode or its look is on. */
-    val lookNow: String get() = if (org.omarchy.music.ui.Simplistic.shown) org.omarchy.music.ui.Looks.NOW_PLAYING else look
-    fun applyLook() = org.omarchy.music.ui.C.together { putLook() }
+    val lookNow: String get() = if (Simplistic.shown) Looks.NOW_PLAYING else look
+    fun applyLook() = C.together { putLook() }
     private fun putLook() {
         // (9.1) Simplistic mode: its own colours, from the cover, and nothing of the look, effects, scenes or vibrancy
-        if (org.omarchy.music.ui.Simplistic.on) { org.omarchy.music.ui.Looks.applyGlass(coverRgb); org.omarchy.music.ui.CoverScene.update(); return }
+        if (Simplistic.on) { Looks.applyGlass(coverRgb); CoverScene.update(); return }
         // (9.1.12) the Simple look: the same colours, and then your effects and vibrancy as with any look
-        if (org.omarchy.music.ui.Simplistic.look) org.omarchy.music.ui.Looks.applyGlass(coverRgb)
-        else if (look == "nowplaying") org.omarchy.music.ui.Looks.applyCover(org.omarchy.music.ui.CoverScene.pinRgb() ?: coverRgb, npFallback)
-        else org.omarchy.music.ui.Looks.apply(look)
-        org.omarchy.music.ui.LookFx.override()   // Personalization › Effects: your own pick over the look's
-        org.omarchy.music.ui.Vibrancy.apply()    // Personalization › Vibrancy: those colours as strong as its slider says
+        if (Simplistic.look) Looks.applyGlass(coverRgb)
+        else if (look == "nowplaying") Looks.applyCover(CoverScene.pinRgb() ?: coverRgb, npFallback)
+        else Looks.apply(look)
+        LookFx.override()   // Personalization › Effects: your own pick over the look's
+        Vibrancy.apply()    // Personalization › Vibrancy: those colours as strong as its slider says
     }
     fun chooseVisPreset(p: String) { visPreset = p; saveState() }
     fun chooseWrappedStyle(s: String) { wrappedStyle = s; saveState() }
@@ -666,7 +668,6 @@ object Music {
 
     /** Write tracks as an .m3u8 playlist to uri (a file you picked). */
     fun exportM3u8(uri: String, tracks: List<Track>) = YourPlaylists.exportM3u8(uri, tracks)
-
 
     // A cover picked by hand (and the ones waiting for the song playing to end) is TagEdits' own: these hand on.
     internal fun waitingCoversSoon(t: Track) = TagEdits.waitingCoversSoon(t)
@@ -788,7 +789,6 @@ object Music {
     /** Previous from the phone's headphones, the car and the lock screen: just after Next, "Hey DJ" ([PlayButtons.previous]).
      *  (8.4.35, the owner's) Not the app's own buttons, nor the PC: there's no need to be hands-free there. */
     fun sessionPrevious() = PlayButtons.previous()
-
 
     fun next() = PlaybackCore.next(byUser = true)
 

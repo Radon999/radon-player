@@ -1,10 +1,10 @@
 package org.omarchy.music
 
+import java.io.File
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import java.io.File
 
 /** The first start of the PC app on a computer that had the Python app (1.x / 2.1): everything it kept, brought
  *  over once, in the shapes this app reads. The old app's files are only read: nothing of theirs is changed,

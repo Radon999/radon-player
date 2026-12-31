@@ -1,11 +1,11 @@
 package org.omarchy.music
 
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume
 import org.junit.Test
-import java.io.File
 
 /** (The owner's, 29 Dec 2026) A song is always heard whole for its moods, whichever scan it is, never a part of it. A real
  *  file (ffmpeg) that is very quiet for 100 seconds and loud only for its last 40: a minute of its middle has none of that. */

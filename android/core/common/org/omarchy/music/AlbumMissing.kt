@@ -1,5 +1,6 @@
 package org.omarchy.music
 
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 
@@ -7,7 +8,7 @@ import kotlinx.serialization.json.JsonElement
  *  yours ([MissingSongs]), and Download missing tracks…. [Music] keeps the names the screens call and hands on. */
 object AlbumMissing {
     /** Tracklists read already, by (artist, album): read by several album pages at once, off the main thread. */
-    private val seen = java.util.concurrent.ConcurrentHashMap<Pair<String, String>, List<MissingSong>>()
+    private val seen = ConcurrentHashMap<Pair<String, String>, List<MissingSong>>()
 
     /** (blocking) The songs of your album (or EP: kind "ep") you haven't got, from its tracklist on Deezer, in order
      *  ([] if none or not found). */
@@ -57,7 +58,7 @@ object AlbumMissing {
     }
 
     /** The missing songs found on a service already, to play as streams: by (artist, album, title). */
-    private val streamed = java.util.concurrent.ConcurrentHashMap<String, Track>()
+    private val streamed = ConcurrentHashMap<String, Track>()
 
     /** (blocking) The missing songs as songs to stream: each found on Tidal (YouTube Music when Tidal isn't connected),
      *  in the album's order; one that isn't found is left out. They play, queue and go on playlists like any streamed

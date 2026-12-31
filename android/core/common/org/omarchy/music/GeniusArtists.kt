@@ -1,8 +1,8 @@
 package org.omarchy.music
 
+import java.io.File
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
-import java.io.File
 
 /** Genius as the judge of whose a song is. A streaming service sometimes puts two bands with the same name under one
  *  artist (their songs and albums all mixed together); Genius keeps them as two artists, each with its own list of

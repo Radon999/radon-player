@@ -10,10 +10,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -23,6 +22,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -380,7 +381,7 @@ fun BottomNav(ui: Ui, l: UiLayout) {
 }
 
 /** The bar's or rail's background: solid, see-through or none (Make your own layout › More). */
-private fun barFill(l: UiLayout, solid: Float): androidx.compose.ui.graphics.Color = C.cardAt(when (l.x("barFill")) {
+private fun barFill(l: UiLayout, solid: Float): Color = C.cardAt(when (l.x("barFill")) {
     "clear" -> solid * 0.45f; "none" -> 0f; else -> solid })
 
 /** A rail down the side: icons (with their names when labels is on). */
@@ -403,7 +404,7 @@ fun TopTabs(ui: Ui, l: UiLayout) {
             if (s.key == "menu" || !l.labels) IconButton(s.ico, if (on) C.accent else C.fg, 22.dp, 8.dp, desc = s.label) { s.open(ui) }
             else Text(s.label, style = T.tab.copy(color = if (on) C.accent else C.muted, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
                 fontSize = 15.sp, shadow = if (on) C.shadow else null),
-                modifier = Modifier.clip(R.pill).background(if (on) C.accent.copy(alpha = 0.14f) else androidx.compose.ui.graphics.Color.Transparent)
+                modifier = Modifier.clip(R.pill).background(if (on) C.accent.copy(alpha = 0.14f) else Color.Transparent)
                     .clickable { s.open(ui) }.padding(horizontal = 14.dp, vertical = 8.dp))
         }
     }
@@ -415,7 +416,7 @@ private fun NavButton(ui: Ui, s: Slot, l: UiLayout, modifier: Modifier) {
     val active = l.x("active")
     val labels = l.labels && (l.x("labelsOn") != "active" || on)
     val icon = when (l.x("iconSize")) { "small" -> 18.dp; "large" -> 27.dp; else -> 22.dp }
-    val clear = androidx.compose.ui.graphics.Color.Transparent
+    val clear = Color.Transparent
     Column(modifier.clip(R.card).clickable { s.open(ui) }.semantics { contentDescription = s.label }
         .padding(vertical = if (l.labels) 6.dp else 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         if (active == "line") Box(Modifier.width(22.dp).height(3.dp).clip(R.pill).background(if (on) C.accent else clear))
@@ -428,7 +429,6 @@ private fun NavButton(ui: Ui, s: Slot, l: UiLayout, modifier: Modifier) {
             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
     }
 }
-
 
 /** Make your own layout › More: each a choice with its options (the first is the standard). Read with UiLayout.x. */
 object LayoutExtras {

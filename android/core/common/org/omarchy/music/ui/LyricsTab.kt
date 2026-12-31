@@ -44,11 +44,17 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import org.omarchy.music.AppVisible
+import org.omarchy.music.LyricTranslate
+import org.omarchy.music.LyricTranslateRules
 import org.omarchy.music.Lyrics
+import org.omarchy.music.LyricsAutoSync
+import org.omarchy.music.LyricsScan
 import org.omarchy.music.Music
+import org.omarchy.music.Remote
 import org.omarchy.music.Track
 
 /** The Lyrics tab: Genius's text, or the lines timed to the music with the one being sung
@@ -66,7 +72,7 @@ fun LyricsTab(ui: Ui) {
     // lyrics are what's kept: yours, the file's. (Any of those sent this song, and every song after it until the tab was
     // left, to the web: your edit looked lost, and songs with lyrics in their files showed none offline.)
     var fromWeb by remember { mutableStateOf(false) }
-    LaunchedEffect(playing?.id, refresh, org.omarchy.music.LyricsAutoSync.oneVersion) {
+    LaunchedEffect(playing?.id, refresh, LyricsAutoSync.oneVersion) {
         val t = playing
         if (t == null) { got = null; return@LaunchedEffect }
         val again = fromWeb
@@ -120,9 +126,9 @@ fun LyricsTab(ui: Ui) {
     // Edit: what goes into the song's file, its timed lines when it has them (their times shown, to change too), else
     // its words. Lyrics the app made keep their mark (not shown here) so they're still said to be Radon's.
     var editing by remember(g) { mutableStateOf<String?>(null) }
-    val auto = org.omarchy.music.LyricsAutoSync.isAuto(g.synced)
-    val heard = org.omarchy.music.LyricsAutoSync.isHeard(g.synced)
-    val local = !org.omarchy.music.Remote.active   // the song's file is on this device
+    val auto = LyricsAutoSync.isAuto(g.synced)
+    val heard = LyricsAutoSync.isHeard(g.synced)
+    val local = !Remote.active   // the song's file is on this device
     // The Lyrics widget's ✎ (the phone's home screen can't type): straight into Edit
     LaunchedEffect(ui.lyricsEditAsk, g) {
         if (!ui.lyricsEditAsk) return@LaunchedEffect
@@ -134,7 +140,7 @@ fun LyricsTab(ui: Ui) {
         Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 4.dp)) {
             Text("EDIT THE LYRICS", style = T.section)
             Text((if (synced) "Each line starts with when it's sung ([minutes:seconds]): change the words, or the times. ${TAP.replaceFirstChar { it.uppercase() }} a line to hear the song from there. " else if (text.isNotBlank()) "These words have no times: ${TAP} a line while the song plays to hear about where it's sung (a close guess). " else "") +
-                "Saving puts them straight into the song's file" + (if (org.omarchy.music.LyricsScan.pathOf(t) == null) " (this one is streamed: kept in the app)" else "") +
+                "Saving puts them straight into the song's file" + (if (LyricsScan.pathOf(t) == null) " (this one is streamed: kept in the app)" else "") +
                 ".", style = T.sub, modifier = Modifier.padding(vertical = 4.dp))
             LyricsTapSwitch()
             LyricsEditField(text, { editing = it }, Modifier.fillMaxWidth().weight(1f).typing(), { playingSecsOf(t) }) { at -> playFromLine(t, at) }
@@ -143,7 +149,7 @@ fun LyricsTab(ui: Ui) {
                 Pill("Save") {
                     val mark = g.synced?.lines()?.filter { it.trim().startsWith("[re:Radon Player") }.orEmpty()
                     val body = if (synced && Lyrics.parseLrc(text).isNotEmpty()) (mark + text.trim()).joinToString("\n") else text
-                    org.omarchy.music.LyricsScan.edit(t, body) { ok -> if (ok) { editing = null; refresh++ } }
+                    LyricsScan.edit(t, body) { ok -> if (ok) { editing = null; refresh++ } }
                 }
             }
         }
@@ -173,11 +179,11 @@ fun LyricsTab(ui: Ui) {
         if (auto && mode == "synced" && local) Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(if (heard) "Written down by listening: Edit to correct them" else "Timed by listening", style = T.sub, modifier = Modifier.weight(1f))
-            Pill(if (heard) "Listen again" else "Time again", quiet = true) { org.omarchy.music.LyricsAutoSync.again(t) { refresh++ } }
+            Pill(if (heard) "Listen again" else "Time again", quiet = true) { LyricsAutoSync.again(t) { refresh++ } }
             Pill(if (heard) "Remove lyrics" else "Remove timing", quiet = true) {
                 ui.confirm = (if (heard) "Remove the lyrics Radon heard for “${t.title}”? It has no lyrics again; auto-sync won't listen to it again by itself."
                     else "Remove the timing Radon made for “${t.title}”? Its words stay; auto-sync won't time it again by itself.") to {
-                    org.omarchy.music.LyricsAutoSync.remove(t) { refresh++ } }
+                    LyricsAutoSync.remove(t) { refresh++ } }
             }
         }
         if (ui.lyricsSearch) LyricsSearch(t, searched)
@@ -187,7 +193,7 @@ fun LyricsTab(ui: Ui) {
 }
 
 @Composable
-private fun Plain(text: String, notes: List<Lyrics.Noted>, page: String?, under: Map<String, org.omarchy.music.LyricTranslate.Line>? = null) {
+private fun Plain(text: String, notes: List<Lyrics.Noted>, page: String?, under: Map<String, LyricTranslate.Line>? = null) {
     var open by remember(notes) { mutableStateOf<Int?>(null) }
     val noted = remember(text, notes) { Lyrics.placeNotes(text, notes) }
     val marked = TextLinkStyles(SpanStyle(textDecoration = TextDecoration.Underline, background = C.accent.copy(alpha = 0.10f)))
@@ -245,19 +251,19 @@ private fun NoteCard(n: Lyrics.Noted, page: String?, modifier: Modifier, close: 
 @Composable
 internal fun Synced(lines: List<Pair<Double, String>>, ink: androidx.compose.ui.graphics.Color = LOOK_ACCENT,
                     size: androidx.compose.ui.unit.TextUnit = 19.sp, follow: Boolean = true,
-                    under: Map<String, org.omarchy.music.LyricTranslate.Line>? = null,
+                    under: Map<String, LyricTranslate.Line>? = null,
                     tap: (Double) -> Unit = { Music.seek(it) }) {
     var pos by remember { mutableDoubleStateOf(Music.livePosition()) }
     LaunchedEffect(Unit) {
         while (true) {
-            org.omarchy.music.AppVisible.awaitShown()   // off the screen nothing shows it: caught up the moment it's back
+            AppVisible.awaitShown()   // off the screen nothing shows it: caught up the moment it's back
             pos = Music.livePosition()
             // Playing: about 8 times a second, as the lines go by. Paused, it only moves when it's moved (a tap on a line,
             // the seek bar): looked at then, and once a second in case it was moved some other way.
-            val moving = if (org.omarchy.music.Remote.active) !org.omarchy.music.Remote.status.paused else !Music.paused
+            val moving = if (Remote.active) !Remote.status.paused else !Music.paused
             if (moving) delay(120)
             else kotlinx.coroutines.withTimeoutOrNull(1000) {
-                androidx.compose.runtime.snapshotFlow { Triple(Music.position, Music.paused, org.omarchy.music.Remote.status) }.drop(1).first()
+                androidx.compose.runtime.snapshotFlow { Triple(Music.position, Music.paused, Remote.status) }.drop(1).first()
             }
         }
     }
@@ -298,10 +304,9 @@ internal fun Synced(lines: List<Pair<Double, String>>, ink: androidx.compose.ui.
     }
 }
 
-
 /** The lyrics' search box: artist and title, as you'd write them. */
 @Composable
-private fun LyricsSearch(t: org.omarchy.music.Track, found: (Lyrics.Got?) -> Unit) {
+private fun LyricsSearch(t: Track, found: (Lyrics.Got?) -> Unit) {
     var artist by remember(t.id) { mutableStateOf(t.artist.split(",")[0].trim()) }
     var title by remember(t.id) { mutableStateOf(t.title) }
     var busy by remember(t.id) { mutableStateOf(false) }
@@ -318,7 +323,7 @@ private fun LyricsSearch(t: org.omarchy.music.Track, found: (Lyrics.Got?) -> Uni
             Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(R.pill).background(if (C.glass) C.field else C.bg), verticalAlignment = Alignment.CenterVertically) {
                 Icon(if (i == 0) Ico.PERSON else Ico.NOTE, C.muted, 16.dp, Modifier.padding(start = 12.dp))
                 Box(Modifier.weight(1f).padding(horizontal = 10.dp, vertical = 10.dp)) {
-                    if (v.isEmpty()) androidx.compose.material3.Text(hint, style = T.body.copy(color = C.muted))
+                    if (v.isEmpty()) Text(hint, style = T.body.copy(color = C.muted))
                     androidx.compose.foundation.text.BasicTextField(v, { if (i == 0) artist = it else title = it }, singleLine = true,
                         textStyle = T.body, cursorBrush = androidx.compose.ui.graphics.SolidColor(C.accent),
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
@@ -334,17 +339,17 @@ private fun LyricsSearch(t: org.omarchy.music.Track, found: (Lyrics.Got?) -> Uni
 /** English under lyrics in another language (Settings › Lyrics › Translate other languages): the translations of
  *  [lines] by line, fetched once (LyricTranslate), or null (English already, switched off, or not reached). */
 @Composable
-internal fun rememberTranslation(lines: List<String>, on: Boolean = Music.lyricsTranslate): Map<String, org.omarchy.music.LyricTranslate.Line>? {
-    var tr by remember(lines) { mutableStateOf<Map<String, org.omarchy.music.LyricTranslate.Line>?>(null) }
+internal fun rememberTranslation(lines: List<String>, on: Boolean = Music.lyricsTranslate): Map<String, LyricTranslate.Line>? {
+    var tr by remember(lines) { mutableStateOf<Map<String, LyricTranslate.Line>?>(null) }
     LaunchedEffect(lines, on) {
-        if (on && lines.isNotEmpty() && org.omarchy.music.LyricTranslateRules.needs(lines))
-            Music.bg({ org.omarchy.music.LyricTranslate.get(lines) }) { m, _ -> if (m != null) tr = m }
+        if (on && lines.isNotEmpty() && LyricTranslateRules.needs(lines))
+            Music.bg({ LyricTranslate.get(lines) }) { m, _ -> if (m != null) tr = m }
     }
     return if (on) tr else null
 }
 
 /** A line's translation in words-only lyrics: on new lines under it, smaller and slanted. */
-private fun androidx.compose.ui.text.AnnotatedString.Builder.translated(tr: org.omarchy.music.LyricTranslate.Line) {
+private fun androidx.compose.ui.text.AnnotatedString.Builder.translated(tr: LyricTranslate.Line) {
     tr.sound?.let { append('\n'); withStyle(SpanStyle(fontSize = 11.sp, color = C.muted)) { append(it) } }
     tr.english?.let { append('\n'); withStyle(SpanStyle(fontSize = 13.sp, fontStyle = FontStyle.Italic, color = C.muted)) { append(it) } }
 }

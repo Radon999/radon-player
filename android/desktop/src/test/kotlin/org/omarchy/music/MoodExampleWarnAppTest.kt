@@ -1,10 +1,14 @@
 package org.omarchy.music
 
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.omarchy.music.MoodExampleWarnRules as R
+import org.omarchy.music.ui.FavShown
+import org.omarchy.music.ui.MoodExampleWarnRow
+import org.omarchy.music.ui.Ui
 
 /** (9.1.6, the owner's) In the app itself: the warning that more than 50 of your songs aren't a mood example yet. */
 class MoodExampleWarnAppTest {
@@ -45,8 +49,8 @@ class MoodExampleWarnAppTest {
             assertTrue(MoodExampleWarn.check("2027-01-03"))
             assertEquals(listOf(R.note(51)), SongNotes.take())
             // the same songs as Show › Not a mood example yet lists in My music
-            org.omarchy.music.ui.FavShown.set("warn-test", FavShownRules.NO_EXAMPLE)
-            assertEquals(Harness.ui { org.omarchy.music.ui.FavShown.only("warn-test", Music.mySongs() + StreamLibrary.songs()) }.map { it.id }.toSet(),
+            FavShown.set("warn-test", FavShownRules.NO_EXAMPLE)
+            assertEquals(Harness.ui { FavShown.only("warn-test", Music.mySongs() + StreamLibrary.songs()) }.map { it.id }.toSet(),
                 MoodExampleWarn.songs().map { it.id }.toSet())
 
             Harness.ui { MoodExampleWarn.set(false) }
@@ -57,7 +61,7 @@ class MoodExampleWarnAppTest {
             Harness.ui { MoodExampleWarn.set(true) }
             Harness.until("said as it's turned on") { SongNotes.take().any { it == R.note(51) } }
         } finally {
-            org.omarchy.music.ui.FavShown.set("warn-test", FavShownRules.ALL)
+            FavShown.set("warn-test", FavShownRules.ALL)
             Prefs.setText(MoodExampleRules.PREF, had)
             Harness.ui { MoodExampleWarn.set(false); MoodExamples.touched(); Music.local.files = files; Music.musicVersion++ }
         }
@@ -65,11 +69,11 @@ class MoodExampleWarnAppTest {
 
     /** How the row looks (kept for the checks: build/shown-example-warning-*.png). */
     private fun picture(name: String) {
-        val scene = Harness.ui { androidx.compose.ui.ImageComposeScene(900, 220) { org.omarchy.music.ui.MoodExampleWarnRow(org.omarchy.music.ui.Ui()) } }
+        val scene = Harness.ui { androidx.compose.ui.ImageComposeScene(900, 220) { MoodExampleWarnRow(Ui()) } }
         try {
             Harness.ui { scene.render(0) }; Thread.sleep(700)
             val img = Harness.ui { scene.render(700_000_000); scene.render(1_400_000_000) }
-            java.io.File("build").mkdirs(); java.io.File("build/shown-example-warning-$name.png").writeBytes(img.encodeToData()!!.bytes)
+            File("build").mkdirs(); File("build/shown-example-warning-$name.png").writeBytes(img.encodeToData()!!.bytes)
         } finally { Harness.ui { scene.close() } }
     }
 }

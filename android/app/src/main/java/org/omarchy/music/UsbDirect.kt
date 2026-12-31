@@ -10,8 +10,15 @@ import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbDeviceConnection
 import android.hardware.usb.UsbInterface
 import android.hardware.usb.UsbManager
+import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
+import android.media.AudioFormat
 import android.media.AudioManager
+import android.media.AudioTrack
 import android.os.Build
+import java.nio.ByteBuffer
+import java.util.Locale
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 
 /** The native half: streams to the DAC's endpoint (usbaudio.c). */
@@ -19,7 +26,7 @@ object UsbNative {
     val loaded: Boolean = runCatching { System.loadLibrary("radonusb"); true }.getOrDefault(false)
     @JvmStatic external fun start(fd: Int, ep: Int, maxPacket: Int, pktsPerSec: Int, fbEp: Int, fbMaxPacket: Int, fbScale: Int,
                                   frameBytes: Int, rate: Int, bufferMs: Int): Long
-    @JvmStatic external fun write(h: Long, buf: java.nio.ByteBuffer, off: Int, len: Int): Int
+    @JvmStatic external fun write(h: Long, buf: ByteBuffer, off: Int, len: Int): Int
     @JvmStatic external fun played(h: Long): Long
     @JvmStatic external fun pending(h: Long): Long
     @JvmStatic external fun error(h: Long): Int
@@ -131,7 +138,7 @@ object UsbDirect {
     fun androidHasBitPerfect(): Boolean {
         if (Build.VERSION.SDK_INT < 34) return false
         val out = am.getDevices(AudioManager.GET_DEVICES_OUTPUTS).firstOrNull {
-            it.type == android.media.AudioDeviceInfo.TYPE_USB_HEADSET || it.type == android.media.AudioDeviceInfo.TYPE_USB_DEVICE
+            it.type == AudioDeviceInfo.TYPE_USB_HEADSET || it.type == AudioDeviceInfo.TYPE_USB_DEVICE
         } ?: return false
         return runCatching { am.getSupportedMixerAttributes(out).any { it.mixerBehavior == android.media.AudioMixerAttributes.MIXER_BEHAVIOR_BIT_PERFECT } }.getOrDefault(false)
     }
@@ -376,7 +383,7 @@ object UsbDirect {
         Format(rate, channels, a.subslot, a.bits)
     }.getOrElse { e -> note = "Streaming to the DAC failed: ${e.message?.take(80)}"; Crashes.caught(e, "USB DAC: couldn't start streaming"); null } }
 
-    private fun khz(rate: Int) = if (rate % 1000 == 0) "${rate / 1000}" else "%.1f".format(java.util.Locale.ROOT, rate / 1000.0)
+    private fun khz(rate: Int) = if (rate % 1000 == 0) "${rate / 1000}" else "%.1f".format(Locale.ROOT, rate / 1000.0)
 
     @Volatile var lastSetup = ""; private set
 
@@ -419,8 +426,8 @@ object UsbDirect {
                 "player at ${earlyAt}ms · at 5 s: $played frames played, ${runCatching { UsbNative.pending(h) }.getOrDefault(-1L)} waiting, " +
                 "player at ${pl.positionMs}ms (state ${pl.state}) · ${v[0]} transfers, ${v[1]} failed, ${v[2]} with bad packets, " +
                 "last transfer back ${v.getOrNull(9)} ms ago, sent again ${v.getOrNull(12)} times; " +
-                "feedback ${v[3]} seen, ${v[4]} used, last 0x${v[5].toString(16)} (${v[6]} bytes); frames a packet ${"%.4f".format(java.util.Locale.ROOT, v[7] / 65536.0)} " +
-                "(nominal ${"%.4f".format(java.util.Locale.ROOT, v[8] / 65536.0)})")
+                "feedback ${v[3]} seen, ${v[4]} used, last 0x${v[5].toString(16)} (${v[6]} bytes); frames a packet ${"%.4f".format(Locale.ROOT, v[7] / 65536.0)} " +
+                "(nominal ${"%.4f".format(Locale.ROOT, v[8] / 65536.0)})")
         }
     }
 
@@ -431,7 +438,7 @@ object UsbDirect {
      *  second while the music plays; paused, once a second (only the phone's volume is followed then), woken at once
      *  when the music starts again ([watchWake]). */
     private val watching: MutableSet<Long> = java.util.Collections.synchronizedSet(HashSet())
-    private val watchWake = kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED)
+    private val watchWake = Channel<Unit>(Channel.CONFLATED)
     private fun watch(h: Long) {
         if (!watching.add(h)) return   // one watch for each stream
         Music.scope.launch {
@@ -571,12 +578,12 @@ object UsbDirect {
         Thread({
             runCatching {
                 val rate = 48000; val pcm = ShortArray(rate / 5)
-                val t = android.media.AudioTrack.Builder()
-                    .setAudioAttributes(android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_MEDIA)
-                        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC).build())
-                    .setAudioFormat(android.media.AudioFormat.Builder().setEncoding(android.media.AudioFormat.ENCODING_PCM_16BIT)
-                        .setSampleRate(rate).setChannelMask(android.media.AudioFormat.CHANNEL_OUT_MONO).build())
-                    .setTransferMode(android.media.AudioTrack.MODE_STATIC).setBufferSizeInBytes(pcm.size * 2).build()
+                val t = AudioTrack.Builder()
+                    .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+                    .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                        .setSampleRate(rate).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+                    .setTransferMode(AudioTrack.MODE_STATIC).setBufferSizeInBytes(pcm.size * 2).build()
                 try { t.write(pcm, 0, pcm.size); t.play(); Thread.sleep(400) } finally { t.release() }
             }
         }, "buttons-here").apply { isDaemon = true }.start()
@@ -682,7 +689,7 @@ object UsbDirect {
             val step = rate.toDouble() / outRate
             val outFrames = (frames / step).toInt()
             val chunk = 1024
-            val buf = java.nio.ByteBuffer.allocateDirect(chunk * 2 * slot).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            val buf = ByteBuffer.allocateDirect(chunk * 2 * slot).order(java.nio.ByteOrder.LITTLE_ENDIAN)
             var o = 0
             var stuck = 0
             while (o < outFrames && go()) {
@@ -735,7 +742,7 @@ object UsbDirect {
                 UsbNative.setPaused(h, !sinkPlaying)
                 UsbNative.setMuted(h, sinkMuted)
                 held?.takeIf { it.isNotEmpty() && stream == h }?.let { b ->
-                    val d = java.nio.ByteBuffer.allocateDirect(b.size); d.put(b); d.flip()
+                    val d = ByteBuffer.allocateDirect(b.size); d.put(b); d.flip()
                     UsbNative.write(h, d, 0, b.size)
                 }
                 speaking = false; spokeAt = System.currentTimeMillis()
@@ -804,7 +811,7 @@ object UsbDirect {
         }
         hwVolume = false
         digitalGain = if (frac >= 1.0) 1f else if (frac <= 0) 0f else Math.pow(10.0, db / 20).toFloat()
-        volumeInfo = "volume ${idx}/$max → ${"%.1f".format(java.util.Locale.ROOT, db)} dB in the app (DAC unit ${fu.first} ch ${fu.second} range $range held at ${v / 256} dB${if (setOk > 0) ", set" else ""})"
+        volumeInfo = "volume ${idx}/$max → ${"%.1f".format(Locale.ROOT, db)} dB in the app (DAC unit ${fu.first} ch ${fu.second} range $range held at ${v / 256} dB${if (setOk > 0) ", set" else ""})"
     }
 
     @Volatile var volumeInfo = ""; private set

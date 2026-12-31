@@ -4,6 +4,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
+import java.io.File
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -11,6 +13,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.omarchy.music.ClipRules
 import org.omarchy.music.ClipSaveService
+import org.omarchy.music.Crashes
 import org.omarchy.music.Music
 
 /** (8.4.40, the owner's: "make it to where you can save lyrics cards in the background. So you would be able to hit the
@@ -34,15 +37,15 @@ object ClipSaves {
     // made (by Save or by the box's Share) and what it was made of (key: the lines, the style, where it starts and
     // ends…): the same clip asked for again is that one, not made again. Being made by a Save: Share waits for it.
     @Volatile private var madeKey: Any? = null
-    @Volatile private var madeFile: java.io.File? = null
-    private val making = HashMap<Any, kotlinx.coroutines.CompletableDeferred<java.io.File?>>()
+    @Volatile private var madeFile: File? = null
+    private val making = HashMap<Any, CompletableDeferred<File?>>()
 
     /** The clip made of key, if it's still there. */
-    fun ready(key: Any): java.io.File? = madeFile?.takeIf { madeKey == key && it.isFile && it.length() > 0 }
+    fun ready(key: Any): File? = madeFile?.takeIf { madeKey == key && it.isFile && it.length() > 0 }
     /** A clip made of key: kept for the next Save or Share of the same. */
-    fun made(key: Any, file: java.io.File) { madeKey = key; madeFile = file }
+    fun made(key: Any, file: File) { madeKey = key; madeFile = file }
     /** A Save making the clip of key now: its clip when done (null: it failed). */
-    fun pending(key: Any): kotlinx.coroutines.Deferred<java.io.File?>? = synchronized(making) { making[key] }
+    fun pending(key: Any): kotlinx.coroutines.Deferred<File?>? = synchronized(making) { making[key] }
 
     /** Save a clip in the background. title: what it is, in words ("Shine On Top lyrics card"). key: what it's made of
      *  (the box's Share uses the same, so a clip made once isn't made again). */
@@ -57,7 +60,7 @@ object ClipSaves {
             return
         }
         if (pending(key) != null) { Music.toast("“$title” is being saved already"); return }
-        val done = kotlinx.coroutines.CompletableDeferred<java.io.File?>()
+        val done = CompletableDeferred<File?>()
         synchronized(making) { making[key] = done }
         running++
         keep()
@@ -100,10 +103,10 @@ object ClipSaves {
 }
 
 /** A card's clip with its effects moving; if that can't be made here, the card standing still (and why is kept in Problems). */
-internal fun makeCardClip(card: androidx.compose.ui.graphics.ImageBitmap, bar: org.omarchy.music.ClipRules.Bar?, src: String, start: Double, secs: Double,
-                          name: String, frames: ClipFrames?): java.io.File =
+internal fun makeCardClip(card: ImageBitmap, bar: ClipRules.Bar?, src: String, start: Double, secs: Double,
+                          name: String, frames: ClipFrames?): File =
     if (frames == null) makeClip(card, bar, src, start, secs, name)
     else runCatching { makeClip(card, bar, src, start, secs, name, frames) }.getOrElse { e ->
-        runCatching { org.omarchy.music.Crashes.note("A clip's moving effects couldn't be made (the card stands still in it): " + (e.message ?: e.javaClass.simpleName)) }
+        runCatching { Crashes.note("A clip's moving effects couldn't be made (the card stands still in it): " + (e.message ?: e.javaClass.simpleName)) }
         makeClip(card, bar, src, start, secs, name)
     }

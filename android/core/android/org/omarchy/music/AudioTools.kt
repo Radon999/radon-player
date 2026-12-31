@@ -4,10 +4,12 @@ import android.media.AudioFormat
 import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
+import android.net.Uri
+import java.io.File
 import java.nio.ByteOrder
+import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.log10
-import kotlin.math.PI
 
 /** The phone's side of the PC's ffmpeg checks, done with Android's own decoders: Loudness check (clipping, a hi-res file
  *  that isn't) and the song's sound as AcoustID knows it (Chromaprint, the same fingerprint ffmpeg makes on the PC). */
@@ -16,7 +18,7 @@ object AudioTools {
 
     /** The phone cuts what [SongCut] cuts (every kind but WMA); it has no ffmpeg for the rest. */
     const val CUTS_ANY = false
-    fun cutCopy(src: java.io.File, out: java.io.File, from: Double, to: Double): Boolean = false
+    fun cutCopy(src: File, out: File, from: Double, to: Double): Boolean = false
 
     /** The phone checks songs only while it's charging, so the check never costs battery. */
     fun canRunNow(): Boolean = runCatching {
@@ -24,16 +26,16 @@ object AudioTools {
     }.getOrDefault(false)
     /** When a song's file last changed (null: it's gone), for checking it again when it changes. */
     fun modified(path: String): Long? = if (path.startsWith("content:")) runCatching {
-        Music.ctx.contentResolver.query(android.net.Uri.parse(path), arrayOf(android.provider.MediaStore.MediaColumns.DATE_MODIFIED), null, null, null)
+        Music.ctx.contentResolver.query(Uri.parse(path), arrayOf(android.provider.MediaStore.MediaColumns.DATE_MODIFIED), null, null, null)
             ?.use { c -> if (c.moveToFirst()) c.getLong(0) * 1000 else null }
-    }.getOrNull() else java.io.File(path).takeIf { it.isFile }?.lastModified()
+    }.getOrNull() else File(path).takeIf { it.isFile }?.lastModified()
 
     /** Decode [path] to floats (-1..1), interleaved, a block at a time; stop after [maxSecs] (0: the whole song).
      *  [block] gets (samples, count, sampleRate, channels). [lastSecs]: only the song's end. */
     private fun decode(path: String, maxSecs: Int, lastSecs: Int = 0, block: (FloatArray, Int, Int, Int) -> Unit) {
         val ex = MediaExtractor()
         try {
-            ex.setDataSource(Music.ctx, android.net.Uri.parse(path), null)
+            ex.setDataSource(Music.ctx, Uri.parse(path), null)
             val track = (0 until ex.trackCount).firstOrNull { ex.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true }
                 ?: error("no sound in the file")
             ex.selectTrack(track)

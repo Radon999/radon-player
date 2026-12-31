@@ -1,8 +1,10 @@
 package org.omarchy.music
 
+import java.awt.Desktop
+import java.io.File
+import java.nio.file.Files
 import org.jaudiotagger.audio.AudioFileIO
 import org.jaudiotagger.tag.FieldKey
-import java.io.File
 
 /** Your songs' files, for the tools that fix them (Fix albums and artists, Live in song names, Empty folders): their
  *  tags read and written (any format, jaudiotagger: as mutagen on the Python app), moved, and empty folders found. */
@@ -104,9 +106,9 @@ object FileTags {
         val from = file(src); val to = File(dest)
         to.parentFile?.mkdirs()
         if (to.exists()) error("${to.name} is there already")
-        java.nio.file.Files.move(from.toPath(), to.toPath())
+        Files.move(from.toPath(), to.toPath())
         for (ext in listOf("lrc", "txt")) File(from.parentFile, from.nameWithoutExtension + ".$ext").takeIf { it.isFile }
-            ?.let { l -> runCatching { java.nio.file.Files.move(l.toPath(), File(to.parentFile, to.nameWithoutExtension + ".$ext").toPath()) } }
+            ?.let { l -> runCatching { Files.move(l.toPath(), File(to.parentFile, to.nameWithoutExtension + ".$ext").toPath()) } }
         to.path
     }.getOrNull()
 
@@ -126,8 +128,8 @@ object FileTags {
     /** A folder and what's left in it, into the Recycle Bin (or deleted where there's none). */
     fun removeFolder(path: String): Boolean = runCatching {
         val f = File(path)
-        val d = java.awt.Desktop.getDesktop()
-        if (java.awt.Desktop.isDesktopSupported() && d.isSupported(java.awt.Desktop.Action.MOVE_TO_TRASH)) d.moveToTrash(f) else f.deleteRecursively()
+        val d = Desktop.getDesktop()
+        if (Desktop.isDesktopSupported() && d.isSupported(Desktop.Action.MOVE_TO_TRASH)) d.moveToTrash(f) else f.deleteRecursively()
     }.getOrDefault(false)
 
     /** The folder a song's file is in (forward slashes), for tidying after it's gone; null if it has none. */
@@ -143,7 +145,7 @@ object FileTags {
             val kids = d.listFiles() ?: return false
             for (k in kids) {
                 val p = if (rel.isEmpty()) k.name else "$rel/${k.name}"
-                if (k.isDirectory && !java.nio.file.Files.isSymbolicLink(k.toPath())) { if (!walk(k, p)) return false } else out += p
+                if (k.isDirectory && !Files.isSymbolicLink(k.toPath())) { if (!walk(k, p)) return false } else out += p
             }
             return true
         }

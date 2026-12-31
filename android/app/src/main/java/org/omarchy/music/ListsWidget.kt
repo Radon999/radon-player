@@ -1,5 +1,6 @@
 package org.omarchy.music
 
+import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
@@ -94,8 +95,8 @@ class ListsWidget : AppWidgetProvider() {
             v.setViewVisibility(R.id.wls_empty, if (shown.isEmpty()) View.VISIBLE else View.GONE)
             v.setTextViewText(R.id.wls_empty, if (folder != null) "No playlists of yours in this folder" else "No playlists yet: make one in the app")
             @Suppress("DEPRECATION") v.setRemoteAdapter(R.id.wls_list, Intent(ctx, ListsWidgetRows::class.java))
-            v.setPendingIntentTemplate(R.id.wls_list, android.app.PendingIntent.getBroadcast(ctx, 0,
-                Intent(ctx, ListsWidget::class.java).setAction(ROW), android.app.PendingIntent.FLAG_MUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT))
+            v.setPendingIntentTemplate(R.id.wls_list, PendingIntent.getBroadcast(ctx, 0,
+                Intent(ctx, ListsWidget::class.java).setAction(ROW), PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
             runCatching {
                 val mgr = AppWidgetManager.getInstance(ctx)
                 mgr.updateAppWidget(ids, v)

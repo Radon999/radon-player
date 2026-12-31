@@ -15,19 +15,22 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import org.omarchy.music.CoverReadRules
 import org.omarchy.music.Music
+import org.omarchy.music.Prefs
 import org.omarchy.music.SceneFix
 import org.omarchy.music.SceneFixQueue
 import org.omarchy.music.SceneFixRules
@@ -40,7 +43,7 @@ import org.omarchy.music.Track
 fun SceneFixDialog(ui: Ui, t: Track) {
     val close = { ui.sceneFixFor = null }
     val art = remember(t.id) { artModel(t) }
-    val read by produceState<org.omarchy.music.CoverReadRules.Reading?>(null, t.id) { value = runCatching { Tint.readingOf(art) }.getOrNull() }
+    val read by produceState<CoverReadRules.Reading?>(null, t.id) { value = runCatching { Tint.readingOf(art) }.getOrNull() }
     val saved = remember(t.id, SceneFix.version) { SceneFix.of(t) }
     var primary by remember(t.id) { mutableStateOf(saved?.primary) }
     var subs by remember(t.id) { mutableStateOf(saved?.subs.orEmpty()) }
@@ -75,12 +78,12 @@ fun SceneFixDialog(ui: Ui, t: Track) {
                 }
             }
         },
-        confirmButton = { androidx.compose.material3.TextButton({ primary?.let { SceneFix.set(t, SceneFixRules.fix(it, subs)) }; close() }, enabled = primary != null) {
+        confirmButton = { TextButton({ primary?.let { SceneFix.set(t, SceneFixRules.fix(it, subs)) }; close() }, enabled = primary != null) {
             Text("Save", color = if (primary != null) C.accent else C.muted) } },
         dismissButton = {
             Row {
-                if (saved != null) androidx.compose.material3.TextButton({ SceneFix.set(t, null); close() }) { Text("As the app reads it", color = C.muted) }
-                androidx.compose.material3.TextButton(close) { Text("Cancel", color = C.muted) }
+                if (saved != null) TextButton({ SceneFix.set(t, null); close() }) { Text("As the app reads it", color = C.muted) }
+                TextButton(close) { Text("Cancel", color = C.muted) }
             }
         })
 }
@@ -89,7 +92,7 @@ fun SceneFixDialog(ui: Ui, t: Track) {
  *  correction), each with Listen and Correct…, which opens the same box as one song's options; a song that has been
  *  corrected comes off the list. As Queued song cuts. */
 fun androidx.compose.foundation.lazy.LazyListScope.sceneFixQueueView(ui: Ui) {
-    val queued = org.omarchy.music.Prefs.text(SceneFixQueue.PREF)
+    val queued = Prefs.text(SceneFixQueue.PREF)
     val rows = SceneFixQueue.shownNow(Triple(queued, Music.musicVersion, SceneFix.version))
     val count = rows?.size ?: SceneFixQueue.items().size
     item {

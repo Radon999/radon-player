@@ -3,6 +3,8 @@ package org.omarchy.music
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import java.io.File
+import java.text.DateFormat
 
 /** (9.2.4, the owner's: "specifically the stats that Radon Player counts for when Last.fm isn't connected, so you can see
  *  your full history with specifically this app") Radon Player History, at the bottom of the menu's Statistics: All plays'
@@ -68,9 +70,9 @@ object RadonPlays {
      *  it the first time. */
     fun putRight(afterSync: Boolean = false) {
         Music.bg({
-            val kept = java.io.File(Music.ctx.filesDir, BEFORE)
+            val kept = File(Music.ctx.filesDir, BEFORE)
             if (!afterSync && kept.exists() && !Music.plays.doubtful()) return@bg 0
-            val file = java.io.File(Music.ctx.filesDir, "plays.json")
+            val file = File(Music.ctx.filesDir, "plays.json")
             if (!kept.exists()) { Music.plays.flush(); if (file.exists()) file.copyTo(kept) else writeAtomic(kept, "{}") }
             // (not the song playing now: its play is counted as it's heard)
             Music.plays.tidy(ListenLog.songs(ListenLog.all()).filter { it.t + it.secs < now() - 120 })
@@ -85,5 +87,5 @@ object RadonPlays {
     fun about(): String = "Every song you've actually played in the Radon Player app, and only that: nothing here comes from Last.fm or from an imported history (Spotify, Apple Music). " +
         "This is the count the app uses for your stats when Last.fm isn't connected. It keeps counting while Last.fm is connected too, so it's always up to date. Plays on your other device come over at a Sync." +
         (made?.let { m -> if (m.plays == 0) "" else " %,d play%s".format(m.plays, if (m.plays != 1) "s" else "") +
-            (if (m.since > 0) ", the first with a date on " + java.text.DateFormat.getDateInstance(java.text.DateFormat.LONG).format(java.util.Date(m.since * 1000)) else "") + "." } ?: "")
+            (if (m.since > 0) ", the first with a date on " + DateFormat.getDateInstance(DateFormat.LONG).format(java.util.Date(m.since * 1000)) else "") + "." } ?: "")
 }

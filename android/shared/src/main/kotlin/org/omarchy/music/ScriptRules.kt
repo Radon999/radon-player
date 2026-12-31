@@ -1,5 +1,7 @@
 package org.omarchy.music
 
+import java.util.Locale
+
 /** How a DJ's break is put together from its parts: the set's own line, what may come before it (a hello on the first
  *  set, a word about the day, the thread from the song before) and the fact after it. A break is [MOST_WORDS] words
  *  at most, counted as said (numbers and signs as words). What the parts say is the DJ's; this is only what fits. */
@@ -36,17 +38,17 @@ object ScriptRules {
 
     // ---- how the DJ says numbers and times ----
     /** A count, with its thousands apart: 1,234. */
-    fun num(n: Int): String = String.format(java.util.Locale.ENGLISH, "%,d", n)
+    fun num(n: Int): String = String.format(Locale.ENGLISH, "%,d", n)
 
     /** A time as a month and its year: "March 2021". */
     fun month(seconds: Long, zone: java.time.ZoneId): String {
         val d = java.time.Instant.ofEpochSecond(seconds).atZone(zone)
-        return d.month.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.ENGLISH) + " " + d.year
+        return d.month.getDisplayName(java.time.format.TextStyle.FULL, Locale.ENGLISH) + " " + d.year
     }
 
     /** Hours of listening: whole from ten up ("12"), else to one place ("3.5", "4"). */
-    fun hoursText(h: Double): String = if (h >= 10) String.format(java.util.Locale.ENGLISH, "%.0f", h)
-        else String.format(java.util.Locale.ENGLISH, "%.1f", h).removeSuffix(".0")
+    fun hoursText(h: Double): String = if (h >= 10) String.format(Locale.ENGLISH, "%.0f", h)
+        else String.format(Locale.ENGLISH, "%.1f", h).removeSuffix(".0")
 
     /** An hour of the day: "midnight", "noon", "3 PM". */
     fun hourName(h: Int): String = when (h) { 0 -> "midnight"; 12 -> "noon"; else -> "${if (h % 12 == 0) 12 else h % 12} ${if (h < 12) "AM" else "PM"}" }

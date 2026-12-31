@@ -1,5 +1,8 @@
 package org.omarchy.music
 
+import java.io.File
+import java.text.Normalizer
+
 /** The natural voice the DJ can speak with, beyond the device's own (Voice, per platform, says the lines). */
 object DjVoices {
     // ---- Pocket TTS (Kyutai): the DJ's natural voice, the same on the phone and the PC ----
@@ -21,13 +24,13 @@ object DjVoices {
     const val POCKET_STEPS = 5
 
     /** The voice is all there in dir (the model's folder). */
-    fun pocketReady(dir: java.io.File): Boolean = listOf(POCKET_LM_FLOW, POCKET_LM_MAIN, POCKET_ENCODER, POCKET_DECODER, POCKET_TEXT,
-        POCKET_VOCAB, POCKET_SCORES, POCKET_VOICE).all { java.io.File(dir, it).isFile }
+    fun pocketReady(dir: File): Boolean = listOf(POCKET_LM_FLOW, POCKET_LM_MAIN, POCKET_ENCODER, POCKET_DECODER, POCKET_TEXT,
+        POCKET_VOCAB, POCKET_SCORES, POCKET_VOICE).all { File(dir, it).isFile }
 
     private val MARKS = Regex("\\p{M}+")
     private val SPACES = Regex("\\s+")
     /** text as it's given to the voice: plain letters (é is e), on one line. */
-    fun plain(text: String): String = java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFD).replace(MARKS, "").replace(SPACES, " ").trim()
+    fun plain(text: String): String = Normalizer.normalize(text, Normalizer.Form.NFD).replace(MARKS, "").replace(SPACES, " ").trim()
 
     /** What the DJ says to try a voice. */
     const val SAMPLE = "Hey. This is how I sound. Not bad, right? Alright, back to the music."

@@ -1,20 +1,20 @@
 package org.omarchy.music.ui
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Text
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -23,11 +23,32 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.time.Instant
+import java.time.ZoneId
 import org.omarchy.music.Album
-import org.omarchy.music.Stats
+import org.omarchy.music.FavShownRules
+import org.omarchy.music.Follows
+import org.omarchy.music.ListenLater
+import org.omarchy.music.MergeNotes
+import org.omarchy.music.MostPlayed
 import org.omarchy.music.Music
+import org.omarchy.music.Neglected
+import org.omarchy.music.NewReleases
+import org.omarchy.music.Prefs
+import org.omarchy.music.ReleaseLookup
+import org.omarchy.music.Repeat
+import org.omarchy.music.RepeatLoopRules
+import org.omarchy.music.RepeatLoops
+import org.omarchy.music.RestedRules
+import org.omarchy.music.ScanIgnore
+import org.omarchy.music.StatHides
+import org.omarchy.music.Stats
+import org.omarchy.music.StrayPlayRules
+import org.omarchy.music.StrayPlays
+import org.omarchy.music.Sync
 import org.omarchy.music.Track
 
 // Music's other lists: new releases, discovery, repeats, milestones, merges, plays not in your music, neglected.
@@ -35,13 +56,13 @@ import org.omarchy.music.Track
 // The pages that come with 1.4 (filled in as they're built).
 /** New releases: albums, singles and EPs of the artists in your songs, newest first, from the last
  *  Refresh (it looks only when you tap it). */
-fun androidx.compose.foundation.lazy.LazyListScope.newReleasesView(ui: Ui) {
-    val nr = org.omarchy.music.NewReleases
+fun LazyListScope.newReleasesView(ui: Ui) {
+    val nr = NewReleases
     item {
         Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             // The bell: what the app's own daily look found (Settings › Playback › New releases by themselves), with how
             // many are new since it was last opened. Tap it again to go back to the tabs
-            androidx.compose.foundation.layout.Box(contentAlignment = Alignment.TopEnd) {
+            Box(contentAlignment = Alignment.TopEnd) {
                 // The bell of the view shown: in Favorites, only your favorite artists' new releases and their count
                 val bellN = nr.bellCount()
                 IconButton(Ico.BELL, color = if (nr.bell || bellN > 0) C.accent else C.fg, pad = 6.dp,
@@ -81,24 +102,24 @@ fun androidx.compose.foundation.lazy.LazyListScope.newReleasesView(ui: Ui) {
     // (With Hide Deezer-only on, every one is looked up, so all those only on Deezer go)
     val hideDeezer = nr.hideDeezer()
     item { LaunchedEffect(nr.found, hideDeezer) { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-        runCatching { org.omarchy.music.ReleaseLookup.warm(nr.found.sortedByDescending { it.date }, if (hideDeezer) nr.found.size else 20) } } } }
+        runCatching { ReleaseLookup.warm(nr.found.sortedByDescending { it.date }, if (hideDeezer) nr.found.size else 20) } } } }
     // A release: its own page on Tidal or YouTube Music, straight away (your files aren't looked through).
-    fun find(r: org.omarchy.music.NewReleases.Release) {
+    fun find(r: NewReleases.Release) {
         if (nr.selecting) { nr.toggle(nr.key(r), r to r.artist); return }
         Music.toast("Opening “${r.title}”…")
         Music.bg({ Music.releaseFind(r) }) { found, err ->
             // Can't be opened: why (only on Deezer so far, Tidal not signed in, no connection), as the widgets say it
-            if (found == null) { Music.toast(org.omarchy.music.ReleaseLookup.whyNot(r)); return@bg }
+            if (found == null) { Music.toast(ReleaseLookup.whyNot(r)); return@bg }
             val (key, al, songs) = found
             ui.pages += if (al != null) Ui.Page.AlbumPage(al, key)
                 else Ui.Page.AlbumPage(Album("single-${songs[0].id}", r.title, "${r.artist} · Single", songs[0].thumb.ifEmpty { r.cover }), key, songs)
         }
     }
     // Long-press: a discovery playlist of it (its songs picked first), or Select to pick several.
-    fun menu(title: String, rs: List<org.omarchy.music.NewReleases.Release>, key: String, pick: Pair<org.omarchy.music.NewReleases.Release?, String>) {
+    fun menu(title: String, rs: List<NewReleases.Release>, key: String, pick: Pair<NewReleases.Release?, String>) {
         ui.choices = title to listOfNotNull("Discovery playlist…" to { ui.releasePick = rs },
             // To hear later: its songs (every release of the artist's, on Artists) on your Listen later playlist
-            (if (rs.size == 1) "Add to Listen later" else "Add these ${rs.size} releases to Listen later") to { org.omarchy.music.ListenLater.addReleases(rs) },
+            (if (rs.size == 1) "Add to Listen later" else "Add these ${rs.size} releases to Listen later") to { ListenLater.addReleases(rs) },
             if (!nr.selecting) "Select" to { nr.selecting = true; nr.toggle(key, pick) } else null,
             // Not an artist of yours (a name a scan once got wrong, someone you're done with): unfollowed, their releases gone
             // Someone else of the same name: that artist hidden for good, yours of the name still followed
@@ -109,7 +130,7 @@ fun androidx.compose.foundation.lazy.LazyListScope.newReleasesView(ui: Ui) {
             pick.second.takeIf { it.isNotBlank() }?.let { a -> if (nr.isFavorite(a)) "Remove $a from favorite artists" to { nr.setFavorite(listOf(a), false) }
                 else "Add $a to favorite artists" to { nr.setFavorite(listOf(a), true) } },
             pick.second.takeIf { it.isNotBlank() }?.let { a -> "Hide $a (unfollow)" to {
-                ui.confirm = "Hide $a from New releases? They're unfollowed (Utilities › Followed artists brings them back)." to { org.omarchy.music.Follows.unfollow(listOf(a)) } } })
+                ui.confirm = "Hide $a from New releases? They're unfollowed (Utilities › Followed artists brings them back)." to { Follows.unfollow(listOf(a)) } } })
     }
     if (nr.bell) {
         val told = ranked(ui, nr.told.filter { fits(ui, it.artist, it.title) && nr.shown(it) && nr.inView(it) }, by = { it.artist }) { it.title }
@@ -165,7 +186,7 @@ fun androidx.compose.foundation.lazy.LazyListScope.newReleasesView(ui: Ui) {
 
 /** Discovery: the artists you're discovering, each with its discovery playlist (the songs to hear)
  *  and its discovered one (the ones heard to the end), to review. */
-fun androidx.compose.foundation.lazy.LazyListScope.discoveryView(ui: Ui) {
+fun LazyListScope.discoveryView(ui: Ui) {
     val open = ui.openMine?.let { Music.lists.get(it) }
     if (open != null) { minePlaylist(ui, open); return }
     Music.musicVersion
@@ -204,7 +225,7 @@ fun androidx.compose.foundation.lazy.LazyListScope.discoveryView(ui: Ui) {
                     " · ${pl.tracks.size}"), cover?.let { artModel(it) },
                     onLongClick = { if (picking) picked[pl.id] = pl.tracks else ui.startPick("discovery", pl.id, pl.tracks) },
                     checked = if (picking) pl.id in picked else null,
-                    badge = org.omarchy.music.Sync.mark(pl), badgeOn = pl.synced == true) {
+                    badge = Sync.mark(pl), badgeOn = pl.synced == true) {
                     if (picking) { if (pl.id in picked) picked.remove(pl.id) else picked[pl.id] = pl.tracks } else ui.openMine = pl.id
                 }
             }
@@ -213,11 +234,11 @@ fun androidx.compose.foundation.lazy.LazyListScope.discoveryView(ui: Ui) {
 }
 
 /** Repeats: the songs you let play again with Repeat one (RepeatLoopRules), the most repeated first. */
-fun androidx.compose.foundation.lazy.LazyListScope.repeatsView(ui: Ui) {
-    val RR = org.omarchy.music.RepeatLoopRules
-    org.omarchy.music.RepeatLoops.version   // read, so the list is made again when a song repeats
+fun LazyListScope.repeatsView(ui: Ui) {
+    val RR = RepeatLoopRules
+    RepeatLoops.version   // read, so the list is made again when a song repeats
     TopArt.tick   // …and when a cover is found online
-    org.omarchy.music.StatHides.version
+    StatHides.version
     val periods = listOf("all" to ("All time" to 0), "year" to ("The last year" to 365), "month" to ("The last 30 days" to 30), "week" to ("The last 7 days" to 7))
     item {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 4.dp),
@@ -227,12 +248,12 @@ fun androidx.compose.foundation.lazy.LazyListScope.repeatsView(ui: Ui) {
         }
     }
     val days = periods.firstOrNull { it.first == Music.repeatsPeriod }?.second?.second ?: 0
-    val since = org.omarchy.music.RepeatLoops.since(days)
-    val saved = org.omarchy.music.RepeatLoops.all()
+    val since = RepeatLoops.since(days)
+    val saved = RepeatLoops.all()
     val top = RR.top(saved, since)   // every song repeated in that time (it stopped at 200, and a song further down couldn't be found by searching)
     // The repeats your imported history and scrobbles show, and the two things said about repeats
     item {
-        val RL = org.omarchy.music.RepeatLoops; val P = org.omarchy.music.Prefs
+        val RL = RepeatLoops; val P = Prefs
         var notes by remember { mutableStateOf(P.on(RL.NOTES, true)) }
         var nudge by remember { mutableStateOf(P.on(RL.NUDGE, true)) }
         Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp)) {
@@ -255,9 +276,9 @@ fun androidx.compose.foundation.lazy.LazyListScope.repeatsView(ui: Ui) {
         // yours, and it showed with no cover and as not on this device though its name matched your file exactly.
         // A song that isn't yours has no picture here (a history gives none): its cover is looked up, as on Most played.
         // (one you hid from the stats lists isn't shown: by the name it has here, or the one your file of it has)
-        val rows = top.filter { !org.omarchy.music.StatHides.song(it.first.track) }
+        val rows = top.filter { !StatHides.song(it.first.track) }
             .mapIndexed { i, p -> TopArt.withCover(Music.mineOf(p.first.track)) to RR.line(i + 1, p.second, p.first.best) }
-            .filter { !org.omarchy.music.StatHides.song(it.first) }
+            .filter { !StatHides.song(it.first) }
         item {
             Section(RR.summary(saved.songs.values.count { RR.count(it, since) > 0 }, RR.total(saved, since)).uppercase())
             LaunchedEffect(top.size, Music.repeatsPeriod, Music.musicVersion) { TopArt.lookUp { rows.map { it.first } } }
@@ -274,8 +295,8 @@ private var milestonesBiggest by mutableStateOf(false)
 /** Milestones (Statistics): every milestone you've reached, a song or an artist getting to 100, 250, 500, 1,000…
  *  plays, each dated by the play that got it there (Most played shows the last month's five). Songs, artists or both;
  *  newest first (by year) or biggest first (by how many plays). A song of yours plays when tapped; an artist opens. */
-fun androidx.compose.foundation.lazy.LazyListScope.milestonesView(ui: Ui) {
-    val all = org.omarchy.music.Stats.shownMilestones()   // (less what you hid from your stats)
+fun LazyListScope.milestonesView(ui: Ui) {
+    val all = Stats.shownMilestones()   // (less what you hid from your stats)
     item {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -303,10 +324,10 @@ fun androidx.compose.foundation.lazy.LazyListScope.milestonesView(ui: Ui) {
     val fit = rows.filter { fits(ui, it.name, it.artist) }
     if (fit.isEmpty()) noneFound(ui)
     // In sections: each year (newest first), or each number of plays (biggest first)
-    val zone = java.time.ZoneId.systemDefault()
+    val zone = ZoneId.systemDefault()
     var head = ""
     for (m in fit) {
-        val h = if (milestonesBiggest) "%,d PLAYS".format(m.plays) else if (m.at <= 0) "UNDATED" else java.time.Instant.ofEpochSecond(m.at).atZone(zone).year.toString()
+        val h = if (milestonesBiggest) "%,d PLAYS".format(m.plays) else if (m.at <= 0) "UNDATED" else Instant.ofEpochSecond(m.at).atZone(zone).year.toString()
         if (h != head) { head = h; item { Section(h) } }
         item { MilestoneRow(ui, m) }
     }
@@ -314,9 +335,9 @@ fun androidx.compose.foundation.lazy.LazyListScope.milestonesView(ui: Ui) {
 
 /** One milestone: ✦, how many plays of what, and when. */
 @Composable
-private fun MilestoneRow(ui: Ui, m: org.omarchy.music.Stats.Milestone) {
+private fun MilestoneRow(ui: Ui, m: Stats.Milestone) {
     val song = m.what == "song"
-    val day = if (m.at <= 0) "undated" else java.time.Instant.ofEpochSecond(m.at).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+    val day = if (m.at <= 0) "undated" else Instant.ofEpochSecond(m.at).atZone(ZoneId.systemDefault()).toLocalDate()
         .format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy"))
     Row(Modifier.fillMaxWidth().clickable {
             if (song) {
@@ -335,9 +356,9 @@ private fun MilestoneRow(ui: Ui, m: org.omarchy.music.Stats.Milestone) {
 /** Remembered merges: every merge the app keeps (one name's plays counted as another song's, or put on another
  *  album), each with the plays it carries. All are left as they are until ticked; the ticked ones are taken away and
  *  their plays counted where they were before. */
-private fun androidx.compose.foundation.lazy.LazyListScope.mergeNotesView(ui: Ui) {
-    val S = org.omarchy.music.StrayPlays
-    val N = org.omarchy.music.MergeNotes
+private fun LazyListScope.mergeNotesView(ui: Ui) {
+    val S = StrayPlays
+    val N = MergeNotes
     val every = S.notes()
     val notes = every.filter { n -> fits(ui, S.noteNames?.get(n.key)?.first ?: N.fromName(n), N.toName(n)) }   // (what the search leaves)
     val ticked = every.count { S.noteTicks[it.key] == true }
@@ -378,12 +399,12 @@ private fun androidx.compose.foundation.lazy.LazyListScope.mergeNotesView(ui: Ui
 /** Plays not in your music: the counted songs that are none of yours (not a file, a download or in a playlist), and
  *  Duplicates: the ones that may be a song of yours under another name, to merge or to leave. */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-fun androidx.compose.foundation.lazy.LazyListScope.strayPlaysView(ui: Ui) {
-    val S = org.omarchy.music.StrayPlays
-    Music.musicVersion; Music.savedVersion; org.omarchy.music.StatHides.version; org.omarchy.music.ScanIgnore.version
+fun LazyListScope.strayPlaysView(ui: Ui) {
+    val S = StrayPlays
+    Music.musicVersion; Music.savedVersion; StatHides.version; ScanIgnore.version
     if (S.notesOn) { mergeNotesView(ui); return }
-    val rows = runCatching { org.omarchy.music.MostPlayed.strays() }.getOrDefault(emptyList())
-        .filter { s -> s.counts.none { org.omarchy.music.StatHides.play(it.title, it.artist, it.album) } }
+    val rows = runCatching { MostPlayed.strays() }.getOrDefault(emptyList())
+        .filter { s -> s.counts.none { StatHides.play(it.title, it.artist, it.album) } }
     item {
         Text("Every play your stats know of (Last.fm and each history you imported) that is counted for no song of yours: " +
             "not a file or download on this $DEVICE, and not in a playlist. Most played lists your songs and this lists the songs you haven't got: " +
@@ -396,12 +417,12 @@ fun androidx.compose.foundation.lazy.LazyListScope.strayPlaysView(ui: Ui) {
             if (S.dupesOn && S.picks.isNotEmpty()) Pill("Merge ${S.picks.size} picked") { S.merge() }
             S.lastMerged.let { n -> if (S.dupesOn && n > 0 && S.picks.isEmpty()) Pill("Undo last merge ($n)", quiet = true) { S.undo() } }
             // The ones put away (Not the same): looked through, one shown again without the rest; or all of them
-            if (S.dupesOn && org.omarchy.music.ScanIgnore.count(S.SCAN) > 0) {
+            if (S.dupesOn && ScanIgnore.count(S.SCAN) > 0) {
                 var see by remember { mutableStateOf(false) }
-                Pill("Hidden (%,d)…".format(org.omarchy.music.ScanIgnore.count(S.SCAN)), quiet = true) { see = true }
-                Pill("Show all again", quiet = true) { org.omarchy.music.ScanIgnore.clear(S.SCAN); S.look() }
+                Pill("Hidden (%,d)…".format(ScanIgnore.count(S.SCAN)), quiet = true) { see = true }
+                Pill("Show all again", quiet = true) { ScanIgnore.clear(S.SCAN); S.look() }
                 if (see) {
-                    val names = remember { runCatching { org.omarchy.music.MostPlayed.strays() }.getOrDefault(emptyList()).associate { st ->
+                    val names = remember { runCatching { MostPlayed.strays() }.getOrDefault(emptyList()).associate { st ->
                         S.key(st) to st.counts.first().let { c -> "${c.title} · ${c.artist}" + (if (c.album.isNotBlank()) " · counted on ${c.album}" else "") + " · %,d plays".format(st.track.plays) } } }
                     ScanHiddenDialog(S.SCAN, { names[it] }, { S.look() }) { see = false }
                 }
@@ -409,9 +430,9 @@ fun androidx.compose.foundation.lazy.LazyListScope.strayPlaysView(ui: Ui) {
             if (S.dupesOn) Pill("Remembered merges", quiet = true) { S.openNotes() }
         }
         // A merge's recount is in: look again, so what merged leaves and what didn't says why
-        androidx.compose.runtime.LaunchedEffect(Music.musicVersion, org.omarchy.music.Stats.counting) { if (S.stale()) S.look() }
+        LaunchedEffect(Music.musicVersion, Stats.counting) { if (S.stale()) S.look() }
     }
-    if (org.omarchy.music.Stats.songs.isEmpty()) { item { Empty("No plays counted yet", "Connect Last.fm or import a history (Settings › Last.fm & your stats), and the plays of songs you haven't got show up here.") }; return }
+    if (Stats.songs.isEmpty()) { item { Empty("No plays counted yet", "Connect Last.fm or import a history (Settings › Last.fm & your stats), and the plays of songs you haven't got show up here.") }; return }
     val found = S.dupes
     if (found == null || S.looking) { item { Section("LOOKING THROUGH YOUR PLAYS…") }; return }
     // (what is still here: a song merged since has left the list, one marked Not the same isn't asked again)
@@ -431,7 +452,7 @@ fun androidx.compose.foundation.lazy.LazyListScope.strayPlaysView(ui: Ui) {
         }
     }
     // One drop-down for each kind of duplicate (why it was found), closed until tapped, with how many it holds
-    val DR = org.omarchy.music.StrayPlayRules
+    val DR = StrayPlayRules
     for (why in listOf(DR.APART, DR.WRITTEN, DR.SIMILAR)) {
         val list = shown.filter { it.found.first().second == why }
         if (list.isEmpty()) continue
@@ -477,9 +498,9 @@ fun androidx.compose.foundation.lazy.LazyListScope.strayPlaysView(ui: Ui) {
 
 /** Unplayed and neglected: the songs of yours you have never played, and the ones you haven't played in a long time
  *  (RestedRules; the counts and times are your stats' and the plays here). */
-fun androidx.compose.foundation.lazy.LazyListScope.neglectedView(ui: Ui) {
-    val N = org.omarchy.music.Neglected; val RR = org.omarchy.music.RestedRules
-    org.omarchy.music.StatHides.version
+fun LazyListScope.neglectedView(ui: Ui) {
+    val N = Neglected; val RR = RestedRules
+    StatHides.version
     item {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -490,7 +511,7 @@ fun androidx.compose.foundation.lazy.LazyListScope.neglectedView(ui: Ui) {
     val all = N.rowsNow()
     if (all == null) { item { Section("ADDING UP YOUR PLAYS…") }; return }
     val nowS = System.currentTimeMillis() / 1000
-    val found = N.shown(all, N.show, nowS).filter { !org.omarchy.music.StatHides.song(it.track) }
+    val found = N.shown(all, N.show, nowS).filter { !StatHides.song(it.track) }
     val left = FavShown.only("neglected", found.map { it.track }).let { l -> if (l.size == found.size) null else l.mapTo(HashSet()) { it.id } }   // Show
     val rows = if (left == null) found else found.filter { it.track.id in left }
     val never = N.show == "unplayed"
@@ -504,7 +525,7 @@ fun androidx.compose.foundation.lazy.LazyListScope.neglectedView(ui: Ui) {
         }
     }
     if (found.isNotEmpty()) item { Row(Modifier.padding(horizontal = 10.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        FavMenu("neglected", without = setOf(org.omarchy.music.FavShownRules.STALE)); SelectAll(ui, rows.map { it.track }) } }
+        FavMenu("neglected", without = setOf(FavShownRules.STALE)); SelectAll(ui, rows.map { it.track }) } }
     if (rows.isEmpty() && found.isNotEmpty()) { favNone("neglected", rows); return }
     if (rows.isEmpty()) { item { Empty(if (never) "Nothing unplayed" else "Nothing neglected that long",
         if (never) "Every song of yours has been played at least once." else "No song of yours has gone that long without a play. Try a shorter time.") }; return }
@@ -516,7 +537,7 @@ fun androidx.compose.foundation.lazy.LazyListScope.neglectedView(ui: Ui) {
 }
 
 /** Repeat: your top 50 of the last week, 100 of the month, 200 of the year. */
-fun androidx.compose.foundation.lazy.LazyListScope.repeatView(ui: Ui) {
+fun LazyListScope.repeatView(ui: Ui) {
     item {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -525,12 +546,12 @@ fun androidx.compose.foundation.lazy.LazyListScope.repeatView(ui: Ui) {
             }
         }
     }
-    val chart = org.omarchy.music.Repeat.chart(Music.repeatPeriod)
+    val chart = Repeat.chart(Music.repeatPeriod)
     when {
         chart == null -> item { Section("ADDING UP YOUR PLAYS…") }
         chart.isEmpty() -> item { Empty("Nothing played in this time yet", "Play some songs (or connect Last.fm, or import your Spotify or Apple Music history in Settings) and your charts show up here.") }
         else -> {
-            val days = org.omarchy.music.Repeat.PERIODS[Music.repeatPeriod]?.first ?: 7
+            val days = Repeat.PERIODS[Music.repeatPeriod]?.first ?: 7
             item { Section("YOUR TOP ${chart.size} · THE LAST $days DAYS") }
             val rank = chart.withIndex().associate { (i, t) -> t.id to i + 1 }
             item { Row(Modifier.padding(horizontal = 10.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { FavMenu("repeat"); SelectAll(ui, FavShown.only("repeat", chart)) } }
@@ -541,7 +562,7 @@ fun androidx.compose.foundation.lazy.LazyListScope.repeatView(ui: Ui) {
 
 /** Where a new release plays from, after its date: " · Tidal", " · YouTube Music", " · Deezer only: can't play yet", or
  *  nothing before it's been looked up. Read in Compose: it shows as soon as it's known. */
-internal fun releaseWhere(r: org.omarchy.music.NewReleases.Release): String {
-    org.omarchy.music.ReleaseLookup.version
-    return org.omarchy.music.ReleaseLookup.whereLabel(r).let { if (it.isEmpty()) "" else " · $it" }
+internal fun releaseWhere(r: NewReleases.Release): String {
+    ReleaseLookup.version
+    return ReleaseLookup.whereLabel(r).let { if (it.isEmpty()) "" else " · $it" }
 }

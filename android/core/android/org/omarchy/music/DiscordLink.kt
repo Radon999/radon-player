@@ -8,11 +8,11 @@ import android.os.IBinder
 import com.discord.socialsdk.rpc.IDiscordRpcCallback
 import com.discord.socialsdk.rpc.IDiscordRpcConnection
 import com.discord.socialsdk.rpc.IDiscordRpcService
-import kotlinx.serialization.json.JsonObject
 import java.io.IOException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
+import kotlinx.serialization.json.JsonObject
 
 /** The phone's way to the Discord app: the Rich Presence service inside it (see IDiscordRpcService.aidl). The Discord
  *  app must be installed, up to date and signed in on this phone; nothing is signed in to here, and what's sent is the

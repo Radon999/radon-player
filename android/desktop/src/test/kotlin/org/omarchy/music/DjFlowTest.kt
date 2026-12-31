@@ -1,9 +1,10 @@
 package org.omarchy.music
 
+import java.time.LocalDateTime
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.After
 import org.junit.Test
 
 /** The DJ in the queue, as it is today: starting it, its next set queued before this one runs out, the next set
@@ -24,7 +25,6 @@ class DjFlowTest {
         Harness.ui { Music.djStop(); DjDirector.djNew = true }
         Dj.withNew = false
     }
-
 
     /** The DJ started on a library of 80 songs; back once its first set's first song is in the player. */
     private fun startDj(before: () -> Unit = {}) {
@@ -116,7 +116,7 @@ class DjFlowTest {
      *  at: made in the morning, started in the afternoon, it still said good morning). Now it greets with the time
      *  it's started at. (A Wednesday, which has no hello of its own, so the hello is the hour's.) */
     @Test fun aFirstSetMadeAheadGreetsWithTheTimeItIsStartedAt() {
-        val morning = java.time.LocalDateTime.of(2026, 11, 11, 9, 0)
+        val morning = LocalDateTime.of(2026, 11, 11, 9, 0)
         Dj.clock = { morning }
         try {
             Harness.ctx   // (first: setting the tests up turns making ahead off)
@@ -138,7 +138,7 @@ class DjFlowTest {
                 Regex("morning|rise and shine", RegexOption.IGNORE_CASE).containsMatchIn(line))
             assertTrue("it greets with the afternoon: $line", line.contains("afternoon", ignoreCase = true))
             assertTrue("and still introduces its set: $line", line.length > 60)
-        } finally { Dj.clock = { java.time.LocalDateTime.now() }; DjDirector.warmAhead = false }
+        } finally { Dj.clock = { LocalDateTime.now() }; DjDirector.warmAhead = false }
     }
 
     /** A set that plays has had its kind's turn: starting the DJ writes its first set's kind to the history. */

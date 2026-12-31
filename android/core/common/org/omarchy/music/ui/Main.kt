@@ -1,7 +1,5 @@
 package org.omarchy.music.ui
 
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -17,21 +15,22 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -43,8 +42,10 @@ import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -60,24 +61,46 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.zIndex
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
+import org.omarchy.music.AppVisible
+import org.omarchy.music.Backup
+import org.omarchy.music.FlacDepths
+import org.omarchy.music.Follows
 import org.omarchy.music.LAYOUTS
+import org.omarchy.music.MenuOrderRules
+import org.omarchy.music.MoodLists
+import org.omarchy.music.Moods
 import org.omarchy.music.Music
+import org.omarchy.music.NewReleases
+import org.omarchy.music.Prefs
+import org.omarchy.music.RefreshRules
 import org.omarchy.music.Remote
+import org.omarchy.music.RepeatLoops
 import org.omarchy.music.SEARCH_IN
 import org.omarchy.music.SOURCES
+import org.omarchy.music.SceneFix
+import org.omarchy.music.SearchVersions
+import org.omarchy.music.SmartLists
+import org.omarchy.music.Stats
 import org.omarchy.music.Track
+import org.omarchy.music.WakeUp
 import org.omarchy.music.liveSearchWait
+import org.omarchy.music.quitApp
 
 // The layout, after Stellio: the player is the main screen. ☰ (top left) slides out the menu of
 // everything in your library (My music, Albums, Artists, Genres, Playlists, Folders, your queues…);
@@ -95,8 +118,8 @@ fun App() {
     // screen nothing there needs it that often: every five minutes (cut short the moment the app is back), but every
     // half minute still while the wake-up timer is set, so it goes off on time.
     LaunchedEffect(Unit) { while (true) {
-        org.omarchy.music.Backup.tick(); org.omarchy.music.WakeUp.tick(); if (!Simplistic.on) { CoverScene.keepLook(); MyPresets.todTick(); MyPresets.shuffleTick() }; org.omarchy.music.RepeatLoops.tick()
-        org.omarchy.music.AppVisible.nap(30_000, if (org.omarchy.music.Prefs.on(org.omarchy.music.WakeUp.ON)) 30_000 else 5 * 60_000)
+        Backup.tick(); WakeUp.tick(); if (!Simplistic.on) { CoverScene.keepLook(); MyPresets.todTick(); MyPresets.shuffleTick() }; RepeatLoops.tick()
+        AppVisible.nap(30_000, if (Prefs.on(WakeUp.ON)) 30_000 else 5 * 60_000)
     } }
     // Record slow frames (Settings › Problems), while it's on: each frame timed, with the screen on show
     FrameWatch.Watch { ui.sheet?.let { "the $it sheet" } ?: when (ui.pages.lastOrNull()) {
@@ -119,12 +142,12 @@ fun App() {
     // The Now playing look: every screen in the colours of what's playing's cover.
     val cur = if (Remote.active) Remote.status.track else Music.current()
     val tint: Pair<Color, Color>? = null
-    LaunchedEffect(cur?.id, Music.savedVersion, Music.lookNow, Music.npFallback, org.omarchy.music.SceneFix.version, CoverScene.pinVersion) {
+    LaunchedEffect(cur?.id, Music.savedVersion, Music.lookNow, Music.npFallback, SceneFix.version, CoverScene.pinVersion) {
         if (Music.lookNow != "nowplaying") return@LaunchedEffect
         // (8.2) a scene kept on from a playlist or the shuffle: its own colour, whatever the cover
         if (CoverScene.pinRgb() != null) { CoverScene.pinColours(); Music.applyLook(); return@LaunchedEffect }
         // (the colour you corrected its cover to, when you did: Scene colour correction)
-        val rgb = if (cur == null) null else org.omarchy.music.SceneFix.rgbOf(cur) ?: Tint.rgbOf(if (Remote.active) Remote.artModel(cur) else artModel(cur))
+        val rgb = if (cur == null) null else SceneFix.rgbOf(cur) ?: Tint.rgbOf(if (Remote.active) Remote.artModel(cur) else artModel(cur))
         val old = Music.coverRgb
         val same = rgb != null && old != null && kotlin.math.abs(Rgb.red(rgb) - Rgb.red(old)) +
             kotlin.math.abs(Rgb.green(rgb) - Rgb.green(old)) +
@@ -138,14 +161,14 @@ fun App() {
     // Follow artists by themselves: anyone new in your songs or playlists followed, a little after they change
     LaunchedEffect(Music.musicVersion) {
         kotlinx.coroutines.delay(4000)
-        Music.bg({ org.omarchy.music.Follows.refresh() }) { _, _ -> }
+        Music.bg({ Follows.refresh() }) { _, _ -> }
     }
     // The playing song's cover colour, for "Album cover's colour" (a visualizer in it under any look)
     // (8.2) Personalization shuffle set to change with every song
     LaunchedEffect(cur?.id) { if (!Simplistic.on) MyPresets.shuffleSong(cur?.id) }
     // (9.1) Simplistic mode turned on or off, here or by a restored backup: the colours put on afresh
     LaunchedEffect(Simplistic.on, Simplistic.shown) { if (Simplistic.shown != C.glass || Simplistic.look) Music.applyLook() }
-    LaunchedEffect(cur?.id, Music.savedVersion, org.omarchy.music.SceneFix.version, CoverScene.subsVersion, CoverScene.pinVersion, Music.look) {
+    LaunchedEffect(cur?.id, Music.savedVersion, SceneFix.version, CoverScene.subsVersion, CoverScene.pinVersion, Music.look) {
         if (CoverScene.pinRgb() != null) { CoverScene.pinColours(); return@LaunchedEffect }
         CoverColour.read(cur)
         if (CoverScene.on()) Music.applyLook()
@@ -235,12 +258,12 @@ fun App() {
     val lay = UiLayouts.current
     // The ☰ menu slides in from the right in a right-handed layout: the drawer is laid out right to left, its insides
     // (and the screens) left to right as always.
-    val ltr = androidx.compose.ui.platform.LocalLayoutDirection.current
+    val ltr = LocalLayoutDirection.current
     val drawerDir = if (lay.menuRight) androidx.compose.ui.unit.LayoutDirection.Rtl else ltr
-    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides drawerDir, LocalBackArrow provides backArrow) {
+    CompositionLocalProvider(LocalLayoutDirection provides drawerDir, LocalBackArrow provides backArrow) {
     ModalNavigationDrawer(drawerState = drawer, gesturesEnabled = ui.drawer, scrimColor = Color.Black.copy(alpha = 0.35f),
-        drawerContent = { androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides ltr) { DrawerSheet(ui, lay.menuRight) } }) {
-        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides ltr) {
+        drawerContent = { CompositionLocalProvider(LocalLayoutDirection provides ltr) { DrawerSheet(ui, lay.menuRight) } }) {
+        CompositionLocalProvider(LocalLayoutDirection provides ltr) {
         Box(Modifier.fillMaxSize().then(if (C.glass) Modifier else Modifier.drawBehind { drawRect(bg.value) }).then(C.gradient?.let { Modifier.background(Brush.linearGradient(it)) } ?: Modifier)) {
             if (C.glass) SimplisticBackdrop()   // Simplistic mode or look: the cover, blurred, in its own colours
             if (CoverScene.glassNow) CoverGlassBackdrop()   // Glass cover: the cover blurred behind every screen
@@ -253,13 +276,13 @@ fun App() {
             } else Column(Modifier.fillMaxSize().statusBarsPadding()) {
                 ScreenHeader(ui, page, title)
                 if (lay.mini == MiniKind.TOP && !ui.selecting && !(ui.pickingAlbums && page == null)) MiniPlayer(ui, lay.mini)
-                val density = androidx.compose.ui.platform.LocalDensity.current
+                val density = LocalDensity.current
                 Box(Modifier.weight(1f).fillMaxWidth().onSizeChanged { ui.width = it.width / density.density }) {
                     // The screen in front, for its list to keep its place under (PlaceColumn): a page is itself (the
                     // very one, at its depth: opened afresh it starts at its top), a tab is the tab and what's open in it
                     val placeKey = if (page != null) "page:${ui.pages.size}:${System.identityHashCode(page)}"
                         else "tab:${listOfNotNull(ui.openMine, ui.openFolder, ui.openList).size}:${ui.tab}:${ui.musicView}:${ui.openMine}:${ui.openFolder}:${ui.openList?.first?.id}"
-                    androidx.compose.runtime.CompositionLocalProvider(LocalPlace provides placeKey) {
+                    CompositionLocalProvider(LocalPlace provides placeKey) {
                     if (page != null) PageScreen(ui, page)
                     else when (ui.tab) {
                         "search" -> SearchTab(ui)
@@ -289,7 +312,7 @@ fun App() {
                         ui.selecting -> SelectBar(ui)
                         // (an artist's page picks its releases on the page itself; every other list picks with no page open)
                         ui.pickingAlbums && (page == null) != (ui.pickWhere == "artist-albums") -> PickDock(ui)
-                        org.omarchy.music.NewReleases.selecting && page == null && ui.tab == "music" && ui.musicView == "newreleases" -> ReleaseDock(ui)
+                        NewReleases.selecting && page == null && ui.tab == "music" && ui.musicView == "newreleases" -> ReleaseDock(ui)
                         lay.mini != MiniKind.TOP && lay.mini != MiniKind.NONE -> MiniPlayer(ui, lay.mini)
                     }
                 }
@@ -418,7 +441,7 @@ private fun sectionsBuilt(): List<Triple<String, String, List<Entry>>> = listOf(
         add(Entry("FLACs", Ico.NOTE, "type-flac"))
         add(Entry("24-bit FLACs", Ico.NOTE, "flac24"))
         add(Entry("32-bit FLACs", Ico.NOTE, "flac32"))
-        org.omarchy.music.FlacDepths.TYPES.drop(1).forEach { add(Entry(it.second, Ico.NOTE, it.first)) }
+        FlacDepths.TYPES.drop(1).forEach { add(Entry(it.second, Ico.NOTE, it.first)) }
     }),
     Triple("stats", "Statistics and favorites", listOf(Entry("Most played", Ico.CHART, "music", "top"),
         Entry("Skips", Ico.SKIP, "music", "skips"), Entry("Favorites", Ico.STAR, "music", "favorites"),
@@ -447,21 +470,21 @@ private fun sectionsBuilt(): List<Triple<String, String, List<Entry>>> = listOf(
 object MenuHidden {
     private const val PREF = "menu_hidden"
     private var version by androidx.compose.runtime.mutableStateOf(0)
-    fun all(): Set<String> = version.let { org.omarchy.music.Prefs.text(PREF).split(';').filter { '|' in it }.toSet() }   // (an entry's key has a |: the song menu's options were kept here too until 9.1.6)
+    fun all(): Set<String> = version.let { Prefs.text(PREF).split(';').filter { '|' in it }.toSet() }   // (an entry's key has a |: the song menu's options were kept here too until 9.1.6)
     fun toggle(key: String) {
-        val now = all(); org.omarchy.music.Prefs.setText(PREF, (if (key in now) now - key else now + key).joinToString(";")); version++
+        val now = all(); Prefs.setText(PREF, (if (key in now) now - key else now + key).joinToString(";")); version++
     }
 }
 private fun entryKey(e: Entry) = e.tab + "|" + (e.view ?: "")
 
-/** The ☰ menu's Change order: your own order of the entries inside each drop-down ([org.omarchy.music.MenuOrderRules]).
+/** The ☰ menu's Change order: your own order of the entries inside each drop-down ([MenuOrderRules]).
  *  Kept as a switch, as the hidden entries are. */
 object MenuOrder {
     private var version by androidx.compose.runtime.mutableStateOf(0)
-    fun saved(): List<String> = version.let { org.omarchy.music.MenuOrderRules.parse(org.omarchy.music.Prefs.text(org.omarchy.music.MenuOrderRules.PREF)) }
-    fun set(keys: List<String>) { org.omarchy.music.Prefs.setText(org.omarchy.music.MenuOrderRules.PREF, org.omarchy.music.MenuOrderRules.write(keys)); version++ }
+    fun saved(): List<String> = version.let { MenuOrderRules.parse(Prefs.text(MenuOrderRules.PREF)) }
+    fun set(keys: List<String>) { Prefs.setText(MenuOrderRules.PREF, MenuOrderRules.write(keys)); version++ }
 }
-private fun menuOrdered(list: List<Entry>) = org.omarchy.music.MenuOrderRules.sorted(list, MenuOrder.saved()) { entryKey(it) }
+private fun menuOrdered(list: List<Entry>) = MenuOrderRules.sorted(list, MenuOrder.saved()) { entryKey(it) }
 
 /** Change order (the ☰ menu's foot): each drop-down's entries, to drag into your own order (the ≡, or ▲ ▼). An entry
  *  stays in its drop-down: only the order inside each one changes. Done keeps it; ‹ leaves it as it was. */
@@ -488,10 +511,10 @@ fun MenuOrderScreen(ui: Ui) {
         }
         val hidden = MenuHidden.all()
         val rowH = 52.dp
-        val rowPx = with(androidx.compose.ui.platform.LocalDensity.current) { rowH.toPx() }
+        val rowPx = with(LocalDensity.current) { rowH.toPx() }
         val listState = androidx.compose.foundation.lazy.rememberLazyListState()
         val ds = rememberDragScroll(listState)
-        androidx.compose.runtime.CompositionLocalProvider(LocalDragScroll provides ds) {
+        CompositionLocalProvider(LocalDragScroll provides ds) {
         LazyColumn(Modifier.fillMaxWidth().padding(horizontal = 8.dp).dragScrollArea(ds), state = listState) {
             items(items.size, key = { at + "/" + entryKey(items[it]) }) { i ->
                 val item = items[i]; val k = entryKey(item)
@@ -529,8 +552,8 @@ internal fun menuEntryList(): List<List<String>> =
 @Composable
 private fun DrawerSheet(ui: Ui, right: Boolean = false) {
     ModalDrawerSheet(drawerContainerColor = if (C.glass) Color.Transparent else if (C.apple) (if (C.gradient != null) C.darker else C.bg) else C.light,
-        drawerShape = if (right) androidx.compose.foundation.shape.RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp)
-            else androidx.compose.foundation.shape.RoundedCornerShape(topEnd = 28.dp, bottomEnd = 28.dp),
+        drawerShape = if (right) RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp)
+            else RoundedCornerShape(topEnd = 28.dp, bottomEnd = 28.dp),
         modifier = Modifier.width(300.dp)) {
         Box {
         if (C.glass) SimplisticBackdrop(Modifier.matchParentSize(), deeper = 0.28f)
@@ -581,7 +604,7 @@ private fun DrawerSheet(ui: Ui, right: Boolean = false) {
             // Close the app for good (5.3.20, asked for on GitHub): no music in the background, nothing left in the tray
             DrawerItem("Close application", Ico.CLOSE, false, quiet = true) {
                 ui.drawer = false
-                ui.confirm = "Close Radon Player completely? The music stops, and it won't be in the ${if (onPhone) "background" else "tray"} any more." to { org.omarchy.music.quitApp() }
+                ui.confirm = "Close Radon Player completely? The music stops, and it won't be in the ${if (onPhone) "background" else "tray"} any more." to { quitApp() }
             }
             Text("This closes Radon Player completely: out of the background on Android, out of the tray on the PC, and the music stops. " +
                 "Only press it when you are done with the app and don't plan to listen in the background. To keep the music playing, " +
@@ -637,8 +660,8 @@ private fun SourceChips(ui: Ui, modifier: Modifier = Modifier) {
  *  Escape and the phone's Back do. Kept with your settings. */
 object BackArrow {
     const val PREF = "back_arrow"
-    val on: Boolean get() = org.omarchy.music.Prefs.on(PREF)
-    fun set(v: Boolean) = org.omarchy.music.Prefs.set(PREF, v)
+    val on: Boolean get() = Prefs.on(PREF)
+    fun set(v: Boolean) = Prefs.set(PREF, v)
 }
 /** The step back for the arrow; null: Back arrow is off. */
 internal val LocalBackArrow = androidx.compose.runtime.compositionLocalOf<(() -> Unit)?> { null }
@@ -670,7 +693,7 @@ private fun ScreenHeader(ui: Ui, page: Ui.Page?, title: String) {
                 textAlign = if (lay.titleCenter) TextAlign.Center else TextAlign.Start,
                 modifier = Modifier.weight(1f).padding(start = 4.dp))
             // Refresh, on every tab with something to read again (your files, your listening, your downloads…)
-            org.omarchy.music.RefreshRules.kind(ui.tab, ui.musicView, inside, Music.browseLocal)?.let { kind ->
+            RefreshRules.kind(ui.tab, ui.musicView, inside, Music.browseLocal)?.let { kind ->
                 IconButton(Ico.REFRESH, desc = "Refresh $title") { refreshTab(kind) }
             }
             // On a list, search looks through that list; Search in the menu looks through everything (9.0.5: on every list.
@@ -711,19 +734,19 @@ private fun AskForMusicFolder() {
         title = { Text("Where is your music?", style = T.head) },
         text = { Text("No folder of music is chosen, so My music, Albums and the rest are empty. Choose the folder your songs are in " +
             "(everything inside it comes too). You can add more, or change it, in Settings.", style = T.body) },
-        confirmButton = { androidx.compose.material3.TextButton({ if (pick != null) pick() else browsing = true }) { Text("Choose a folder…", color = C.accent) } },
-        dismissButton = { androidx.compose.material3.TextButton({ later = true }) { Text("Not now", color = C.muted) } })
+        confirmButton = { TextButton({ if (pick != null) pick() else browsing = true }) { Text("Choose a folder…", color = C.accent) } },
+        dismissButton = { TextButton({ later = true }) { Text("Not now", color = C.muted) } })
 }
 
 /** The header's Refresh: what the tab shows is read again (RefreshRules says which reading a tab needs). */
 private fun refreshTab(kind: String) {
-    val rules = org.omarchy.music.RefreshRules
+    val rules = RefreshRules
     when (kind) {
         rules.FILES -> { Music.toast(rules.text(kind)); Music.rescan(say = true) }
-        rules.STATS -> { Music.toast(rules.text(kind)); org.omarchy.music.Stats.refresh(force = true); Music.musicVersion++ }
+        rules.STATS -> { Music.toast(rules.text(kind)); Stats.refresh(force = true); Music.musicVersion++ }
         rules.DOWNLOADS -> Music.refreshDownloads()   // says what it found itself
-        rules.SMART -> { Music.toast(rules.text(kind)); org.omarchy.music.SmartLists.refresh(); Music.musicVersion++ }
-        rules.MOODLISTS -> org.omarchy.music.MoodLists.refresh(org.omarchy.music.Moods.ALL)   // says what changed itself
+        rules.SMART -> { Music.toast(rules.text(kind)); SmartLists.refresh(); Music.musicVersion++ }
+        rules.MOODLISTS -> MoodLists.refresh(Moods.ALL)   // says what changed itself
         rules.DUPES -> { Music.toast(rules.text(kind)); Music.findDupes() }
         else -> { Music.musicVersion++; Music.savedVersion++; Music.toast(rules.text(kind)) }
     }
@@ -749,7 +772,7 @@ private fun titleOf(ui: Ui, page: Ui.Page?): String = when (page) {
         "downloads" -> "Downloads"
         "flac24" -> "24-bit FLACs"
         "flac32" -> "32-bit FLACs"
-        "type-flac", "type-mp3", "type-m4a", "type-wav", "type-ogg", "type-other" -> org.omarchy.music.FlacDepths.typeName(ui.tab)
+        "type-flac", "type-mp3", "type-m4a", "type-wav", "type-ogg", "type-other" -> FlacDepths.typeName(ui.tab)
         "queue" -> "Now playing"
         "lyrics" -> "Lyrics"
         "visualizer" -> "Visualizer"
@@ -788,10 +811,10 @@ private fun SearchField(ui: Ui) {
         // Explicit or Clean, while searching Tidal: a song Tidal has in both versions is listed in the one picked only,
         // and downloads from Tidal are saved in it too (it was Settings › Clean or explicit). A tap switches.
         if (Music.searchIn == "tidal") {
-            val ex = org.omarchy.music.SearchVersions.explicit
+            val ex = SearchVersions.explicit
             Text(if (ex) "Explicit" else "Clean", style = T.tab.copy(color = if (ex) C.muted else C.accent),
                 modifier = Modifier.clip(R.pill).clickable {
-                    org.omarchy.music.SearchVersions.want(!ex)
+                    SearchVersions.want(!ex)
                     Music.toast(if (!ex) "Explicit: the search shows explicit versions, and downloads are saved explicit, where Tidal has both"
                         else "Clean: the search shows clean versions, and downloads are saved clean, where Tidal has both")
                     if (ui.query.isNotBlank() && ui.tab == "search") { ui.pages.clear(); runSearch(ui) }
@@ -858,8 +881,8 @@ private fun MiniPlayer(ui: Ui, kind: MiniKind = MiniKind.FLOAT) {
                     modifier = Modifier.widthIn(max = 180.dp).padding(horizontal = 10.dp))
                 Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
                     Canvas(Modifier.size(36.dp)) {   // how far it's got, as a ring around play/pause
-                        drawArc(C.fg.copy(alpha = 0.12f), 0f, 360f, false, style = androidx.compose.ui.graphics.drawscope.Stroke(2.5f * density))
-                        drawArc(C.accent, -90f, 360f * frac(), false, style = androidx.compose.ui.graphics.drawscope.Stroke(2.5f * density))
+                        drawArc(C.fg.copy(alpha = 0.12f), 0f, 360f, false, style = Stroke(2.5f * density))
+                        drawArc(C.accent, -90f, 360f * frac(), false, style = Stroke(2.5f * density))
                     }
                     IconButton(if (n.paused) Ico.PLAY else Ico.PAUSE, C.fg, 18.dp, 6.dp) { Music.togglePause() }
                 }

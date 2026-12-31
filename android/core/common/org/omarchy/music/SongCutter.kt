@@ -144,8 +144,6 @@ object SongCutter {
         return SeparateRules.gap(pcm.samples, pcm.rate)
     }
 
-    /** After a cut (on the main thread): the song's new length wherever the app keeps it, and, with its start cut off,
-     *  its timed lyrics moved as much sooner so they still light up as they are sung. */
     /** A song's length as it is to be shown: the one it was cut to here while the device still gives its old one ([CutLengthRules]). */
     fun shownLength(id: String, stored: Double): Double {
         val m = cutLengths ?: runCatching { CutLengthRules.parse(Prefs.text(CutLengthRules.PREF)) }.getOrDefault(emptyMap()).also { cutLengths = it }
@@ -153,6 +151,8 @@ object SongCutter {
     }
     @Volatile private var cutLengths: Map<String, Double>? = null
 
+    /** After a cut (on the main thread): the song's new length wherever the app keeps it, and, with its start cut off,
+     *  its timed lyrics moved as much sooner so they still light up as they are sung. */
     fun applied(t: Track, secs: Double, cutStart: Double) {
         runCatching { Prefs.setText(CutLengthRules.PREF, CutLengthRules.write(CutLengthRules.added(CutLengthRules.parse(Prefs.text(CutLengthRules.PREF)), t.id, secs))); cutLengths = null }
         runCatching { Music.plays.retime(t.id, secs) }

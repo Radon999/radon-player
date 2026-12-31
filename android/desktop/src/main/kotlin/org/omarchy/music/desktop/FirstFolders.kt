@@ -1,10 +1,10 @@
 package org.omarchy.music.desktop
 
+import java.io.File
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
 import org.omarchy.music.JSON
-import java.io.File
 
 /** Where your music is at the very first start, before you have chosen folders. */
 object FirstFolders {

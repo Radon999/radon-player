@@ -1,10 +1,10 @@
 package org.omarchy.music
 
+import java.io.ByteArrayOutputStream
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.ByteArrayOutputStream
 
 class OggOpusTest {
     /** An EBML element: its id's bytes, an 8-byte size (or "unknown"), its body. */

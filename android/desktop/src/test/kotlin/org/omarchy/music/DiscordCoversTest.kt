@@ -3,12 +3,16 @@ package org.omarchy.music
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.performClick
-import org.junit.Assert.assertEquals
-import org.junit.Test
 import java.awt.Color
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import java.io.File
+import javax.imageio.ImageIO
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import org.omarchy.music.ui.DiscordCoverDialog
+import org.omarchy.music.ui.Ui
+import org.omarchy.music.ui.songOptions
 
 /** The cover Discord is given for a song of yours. Nothing here goes online. */
 class DiscordCoversTest {
@@ -20,7 +24,7 @@ class DiscordCoversTest {
             val v = 128 + waves.sumOf { (a, b, c) -> 24 * Math.cos(6.28 * (a * x + b * y) / side + c) }
             img.setRGB(x, y, Color(v.toInt().coerceIn(0, 255), (v * 0.8).toInt().coerceIn(0, 255), (255 - v).toInt().coerceIn(0, 255)).rgb)
         }
-        return ByteArrayOutputStream().also { javax.imageio.ImageIO.write(img, type, it) }.toByteArray()
+        return ByteArrayOutputStream().also { ImageIO.write(img, type, it) }.toByteArray()
     }
 
     /** The web, made up: albums and songs on Deezer and Genius, and the pictures that open. */
@@ -124,13 +128,13 @@ class DiscordCoversTest {
             shown(t, "https://e/w.jpg")
             assertEquals(listOf("https://e/w.jpg"), DiscordCovers.choices(t).filter { it.from == "Deezer" }.map { it.url })
             androidx.compose.ui.test.runComposeUiTest {
-                val ui = org.omarchy.music.ui.Ui().apply { discordCoverFor = listOf(t) }
-                setContent { ui.discordCoverFor?.let { org.omarchy.music.ui.DiscordCoverDialog(ui, it) } }
+                val ui = Ui().apply { discordCoverFor = listOf(t) }
+                setContent { ui.discordCoverFor?.let { DiscordCoverDialog(ui, it) } }
                 fun has(s: String) = onAllNodes(androidx.compose.ui.test.hasText(s)).fetchSemanticsNodes().isNotEmpty()
                 waitUntil("the cover found", 15000) { has("Deezer") }
                 val out = File(System.getProperty("user.dir"), "build").apply { mkdirs() }
                 onAllNodes(androidx.compose.ui.test.isRoot()).fetchSemanticsNodes().indices.last().let { i ->
-                    javax.imageio.ImageIO.write(onAllNodes(androidx.compose.ui.test.isRoot())[i].captureToImage().toAwtImage(), "png", File(out, "shown-discord-cover.png")) }
+                    ImageIO.write(onAllNodes(androidx.compose.ui.test.isRoot())[i].captureToImage().toAwtImage(), "png", File(out, "shown-discord-cover.png")) }
                 onAllNodes(androidx.compose.ui.test.hasText("Deezer"))[0].performClick()
                 waitUntil("chosen, and closed", 8000) { ui.discordCoverFor == null }
             }
@@ -142,7 +146,7 @@ class DiscordCoversTest {
     @Test fun itIsInTheOptionsWithDiscordOn() {
         Harness.ctx
         val songs = Harness.files("discordopt", 1); val was = Discord.on
-        fun offered(on: Boolean) = Harness.ui { Discord.setOn(on); org.omarchy.music.ui.songOptions(org.omarchy.music.ui.Ui(), songs[0], songs, null).any { it.second == DiscordPickRules.OPTION } }
+        fun offered(on: Boolean) = Harness.ui { Discord.setOn(on); songOptions(Ui(), songs[0], songs, null).any { it.second == DiscordPickRules.OPTION } }
         try { assertEquals("on", true, offered(true)); assertEquals("off", false, offered(false)) } finally { Harness.ui { Discord.setOn(was) } }
     }
 

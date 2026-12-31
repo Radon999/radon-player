@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -20,12 +21,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.window.WindowDraggableArea
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -38,43 +42,73 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.zIndex
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.input.pointer.isCtrlPressed
 import androidx.compose.ui.input.pointer.isMetaPressed
 import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpSize
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.WindowPosition
+import androidx.compose.ui.window.WindowState
 import androidx.compose.ui.window.rememberWindowState
-import kotlinx.coroutines.delay
+import androidx.compose.ui.zIndex
+import com.sun.jna.Native
+import com.sun.jna.platform.win32.User32
+import com.sun.jna.platform.win32.WinDef
+import com.sun.jna.platform.win32.WinUser
+import java.awt.GraphicsEnvironment
+import java.awt.MouseInfo
+import java.time.LocalDate
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import androidx.compose.ui.graphics.toComposeImageBitmap
+import kotlinx.coroutines.withContext
+import org.omarchy.music.Album
+import org.omarchy.music.CoverColourRules
 import org.omarchy.music.DesktopWidgetRules
+import org.omarchy.music.Dj
+import org.omarchy.music.DjDirector
+import org.omarchy.music.DjHistory
+import org.omarchy.music.Follows
+import org.omarchy.music.Hyprland
 import org.omarchy.music.Instance
+import org.omarchy.music.ListenLater
 import org.omarchy.music.Lyrics
+import org.omarchy.music.LyricsScan
 import org.omarchy.music.Music
+import org.omarchy.music.NewReleases
 import org.omarchy.music.Playlist
 import org.omarchy.music.Prefs
+import org.omarchy.music.QueueHistory
+import org.omarchy.music.QueueHistoryRules
+import org.omarchy.music.ReleaseLookup
+import org.omarchy.music.Remote
+import org.omarchy.music.SceneFix
+import org.omarchy.music.SettingSwitchRules
+import org.omarchy.music.SettingSwitches
+import org.omarchy.music.Shortcuts
+import org.omarchy.music.SmartLists
 import org.omarchy.music.Track
-import kotlin.math.roundToInt
+import org.omarchy.music.logWarn
+import org.omarchy.music.splitArtists
 
 /** The PC's widgets: small windows of the app's own on the desktop (Windows and Linux have no widget board the app can
  *  join), each like a widget on the phone: the cover's colour, white text; on Windows (and macOS) a little see-through
@@ -82,7 +116,7 @@ import kotlin.math.roundToInt
  *  Hyprland with the graphics card drawing it, and the app stalled waiting on it), and the desktop rounds its corners
  *  if it does that. Each one is opened and closed from the tray's Widgets or Settings › General, moved by dragging its
  *  body, sized by its corner, and kept (open or not, where, how big, above other windows or not) across restarts. On
- *  Hyprland, which places new windows itself, it's put back where it was through hyprctl ([org.omarchy.music.Hyprland]).
+ *  Hyprland, which places new windows itself, it's put back where it was through hyprctl ([Hyprland]).
  *  Save widget layout keeps the whole arrangement (each widget's place, size, workspace, choices; the main window's and
  *  the mini player's places), and the app opens it again as it starts (or now, with Put widgets back).
  *  What a widget does in the main window goes through the same commands a second launch sends ([Instance]). */
@@ -148,7 +182,7 @@ object DesktopWidgets {
     var putBack by mutableStateOf(0)
         private set
     /** The app's own windows open now (main, mini), for Save widget layout. */
-    internal val windows = mutableMapOf<String, androidx.compose.ui.window.WindowState>()
+    internal val windows = mutableMapOf<String, WindowState>()
     const val MAIN_TITLE = "Radon Player"
     private const val MAIN_RULE = "radon-player-layout-main"
     /** The main window's target, when the app started with its saved place set up for Hyprland (see [atAppStart]). */
@@ -157,33 +191,33 @@ object DesktopWidgets {
 
     /** Java's own scale (dp to real pixels before a window is there to ask: what its density will be). */
     internal fun awtScale(): Double = runCatching {
-        java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().defaultScreenDevice.defaultConfiguration.defaultTransform.scaleX
+        GraphicsEnvironment.getLocalGraphicsEnvironment().defaultScreenDevice.defaultConfiguration.defaultTransform.scaleX
     }.getOrDefault(1.0)
 
     /** (blocking, once as the app starts, before its window opens) With Open this layout when the app starts on: on
      *  Hyprland the main window opens at its saved place (a window rule set for it now; not when it starts in the tray). */
     fun atAppStart(mainShown: Boolean) {
         places.size   // the widgets' places worked out now (the layout's, if it wins)
-        if (!mainShown || !org.omarchy.music.Hyprland.on || !Prefs.on(LAYOUT_ON)) return
+        if (!mainShown || !Hyprland.on || !Prefs.on(LAYOUT_ON)) return
         val p = layout()?.windows?.get("main") ?: return
-        mainTarget = runCatching { org.omarchy.music.Hyprland.prepare(MAIN_RULE, MAIN_TITLE, p, 0, awtScale()) }.getOrNull()
+        mainTarget = runCatching { Hyprland.prepare(MAIN_RULE, MAIN_TITLE, p, 0, awtScale()) }.getOrNull()
     }
 
     /** (off the main thread) Save widget layout: every widget open now as it is (its place, size, workspace and monitor
      *  as Hyprland has them, its choices), and the main window and the mini player if they're open. What to tell you. */
     fun saveLayout(): String {
-        val hypr = org.omarchy.music.Hyprland.on
+        val hypr = Hyprland.on
         val widgets = LinkedHashMap<String, DesktopWidgetRules.Place>()
         for ((k, _) in DesktopWidgetRules.KINDS) {
             val p = place(k).takeIf { it.open } ?: continue
-            widgets[k] = if (hypr) org.omarchy.music.Hyprland.kept(title(k), p) ?: p else p
+            widgets[k] = if (hypr) Hyprland.kept(title(k), p) ?: p else p
         }
         val wins = LinkedHashMap<String, DesktopWidgetRules.Place>()
         for ((role, st) in windows.toMap()) {
             val pos = st.position
             val p = DesktopWidgetRules.Place(open = true, x = if (pos.isSpecified) pos.x.value.roundToInt() else null,
                 y = if (pos.isSpecified) pos.y.value.roundToInt() else null, w = st.size.width.value.roundToInt(), h = st.size.height.value.roundToInt())
-            wins[role] = if (hypr) org.omarchy.music.Hyprland.kept(MAIN_TITLE, p) ?: p else p
+            wins[role] = if (hypr) Hyprland.kept(MAIN_TITLE, p) ?: p else p
         }
         val l = DesktopWidgetRules.Layout(System.currentTimeMillis(), widgets, wins)
         Music.scope.launch(Dispatchers.Main) {
@@ -222,7 +256,7 @@ object DesktopWidgets {
  *  widgets back. On Hyprland through hyprctl (the main window opens straight there: see [DesktopWidgets.atAppStart]);
  *  elsewhere through the window itself. */
 @Composable
-fun LayoutWindow(role: String, state: androidx.compose.ui.window.WindowState) {
+fun LayoutWindow(role: String, state: WindowState) {
     androidx.compose.runtime.DisposableEffect(role, state) {
         DesktopWidgets.windows[role] = state
         onDispose { DesktopWidgets.windows.remove(role) }
@@ -230,10 +264,10 @@ fun LayoutWindow(role: String, state: androidx.compose.ui.window.WindowState) {
     val tick = DesktopWidgets.putBack
     LaunchedEffect(tick) {
         val p = DesktopWidgets.windowPlace(role, afterPutBack = tick > 0)
-        if (org.omarchy.music.Hyprland.on) withContext(Dispatchers.IO) {
+        if (Hyprland.on) withContext(Dispatchers.IO) {
             val t = if (role == "main" && tick == 0) DesktopWidgets.takeMainTarget() else null
-            if (t != null) org.omarchy.music.Hyprland.settle(DesktopWidgets.MAIN_RULE_NAME, DesktopWidgets.MAIN_TITLE, t, false)
-            else if (p != null) org.omarchy.music.Hyprland.moveTo(DesktopWidgets.MAIN_TITLE, p, 0, DesktopWidgets.awtScale(), false)
+            if (t != null) Hyprland.settle(DesktopWidgets.MAIN_RULE_NAME, DesktopWidgets.MAIN_TITLE, t, false)
+            else if (p != null) Hyprland.moveTo(DesktopWidgets.MAIN_TITLE, p, 0, DesktopWidgets.awtScale(), false)
         } else if (p != null && !p.hypr) {
             val x = p.x; val y = p.y
             if (x != null && y != null) state.position = WindowPosition(x.dp, y.dp)
@@ -247,17 +281,17 @@ fun LayoutWindow(role: String, state: androidx.compose.ui.window.WindowState) {
 internal fun winToolWindow(w: java.awt.Window) {
     if (!System.getProperty("os.name").lowercase().contains("win")) return
     runCatching {
-        val u = com.sun.jna.platform.win32.User32.INSTANCE
-        val hwnd = com.sun.jna.platform.win32.WinDef.HWND(com.sun.jna.Native.getWindowPointer(w) ?: return)
-        val gwl = com.sun.jna.platform.win32.WinUser.GWL_EXSTYLE
+        val u = User32.INSTANCE
+        val hwnd = WinDef.HWND(Native.getWindowPointer(w) ?: return)
+        val gwl = WinUser.GWL_EXSTYLE
         val ex = u.GetWindowLong(hwnd, gwl)
         val want = (ex or 0x00000080 /* WS_EX_TOOLWINDOW */) and 0x00040000.inv() /* WS_EX_APPWINDOW */
         if (want == ex) return
         // The taskbar only looks again when the window is shown: hidden and shown again (without taking the focus)
-        u.ShowWindow(hwnd, com.sun.jna.platform.win32.WinUser.SW_HIDE)
+        u.ShowWindow(hwnd, WinUser.SW_HIDE)
         u.SetWindowLong(hwnd, gwl, want)
         u.ShowWindow(hwnd, 4 /* SW_SHOWNOACTIVATE */)
-    }.onFailure { org.omarchy.music.logWarn("a widget as a tool window", it) }
+    }.onFailure { logWarn("a widget as a tool window", it) }
 }
 
 /** A widget's full screen: its own place in the app's window, brought to the front. */
@@ -288,8 +322,8 @@ fun bringToFront(w: java.awt.Window) {
             w.isAlwaysOnTop = true
             w.toFront(); w.requestFocus()
             runCatching {
-                val hwnd = com.sun.jna.platform.win32.WinDef.HWND(com.sun.jna.Native.getWindowPointer(w))
-                com.sun.jna.platform.win32.User32.INSTANCE.SetForegroundWindow(hwnd)
+                val hwnd = WinDef.HWND(Native.getWindowPointer(w))
+                User32.INSTANCE.SetForegroundWindow(hwnd)
             }
             w.isAlwaysOnTop = was
         } else { w.toFront(); w.requestFocus() }
@@ -305,7 +339,7 @@ private val seeThrough = System.getProperty("os.name").lowercase().let { "win" i
 fun DesktopWidgetWindows(icon: Painter) {
     if (!DesktopWidgets.anyOpen || DesktopWidgets.hidden) return
     val t = Music.current()
-    LaunchedEffect(t?.id, org.omarchy.music.SceneFix.version) { DesktopWidgets.coverRgb = t?.let { org.omarchy.music.SceneFix.rgbOf(it) ?: runCatching { Tint.rgbOf(artModel(it, 200)) }.getOrNull() } }
+    LaunchedEffect(t?.id, SceneFix.version) { DesktopWidgets.coverRgb = t?.let { SceneFix.rgbOf(it) ?: runCatching { Tint.rgbOf(artModel(it, 200)) }.getOrNull() } }
     val look = DesktopWidgets.copied
     val bg = (look?.bg?.copy(alpha = 0xD9 / 255f) ?: backdropOf(DesktopWidgets.coverRgb)).let { if (seeThrough) it else it.copy(alpha = 1f) }
     DesktopWidgetRules.KINDS.forEachIndexed { i, (kind, name) ->
@@ -316,13 +350,13 @@ fun DesktopWidgetWindows(icon: Painter) {
 /** Where a widget goes the first time: down the right of the screen, each a little below and left of the one before.
  *  dpPerAwt: Java's units as dp (Linux: Java counts real pixels, the window's density scales them). */
 private fun firstPlace(i: Int, w: Int, dpPerAwt: Float): WindowPosition = runCatching {
-    val b = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds
+    val b = GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds
     WindowPosition(((b.x + b.width) * dpPerAwt - w - 24 - i * 28).dp, (b.y * dpPerAwt + 24 + i * 36).dp)
 }.getOrDefault(WindowPosition(Alignment.TopEnd))
 
 @Composable
 private fun WidgetWindow(kind: String, name: String, i: Int, icon: Painter, bg: Color) {
-    val hypr = org.omarchy.music.Hyprland.on
+    val hypr = Hyprland.on
     val start = remember { DesktopWidgets.place(kind) }
     val title = DesktopWidgets.title(kind)
     // Hyprland: where it goes worked out, and a window rule set for it, before it opens, so it opens straight there (at
@@ -331,7 +365,7 @@ private fun WidgetWindow(kind: String, name: String, i: Int, icon: Painter, bg: 
     var target by remember { mutableStateOf<DesktopWidgetRules.Hypr.Target?>(null) }
     var ready by remember { mutableStateOf(!hypr) }
     if (hypr) LaunchedEffect(Unit) {
-        target = withContext(Dispatchers.IO) { runCatching { org.omarchy.music.Hyprland.prepare(rule, title, start, i, DesktopWidgets.awtScale(), focus = false) }.getOrNull() }
+        target = withContext(Dispatchers.IO) { runCatching { Hyprland.prepare(rule, title, start, i, DesktopWidgets.awtScale(), focus = false) }.getOrNull() }
         ready = true
     }
     if (!ready) return
@@ -354,11 +388,11 @@ private fun WidgetWindow(kind: String, name: String, i: Int, icon: Painter, bg: 
         if (!hypr && (x == null || y == null)) LaunchedEffect(Unit) { state.position = firstPlace(i, start.w, dpPerAwt) }
         if (hypr) LaunchedEffect(Unit) {
             val t = target
-            withContext(Dispatchers.IO) { if (t != null) org.omarchy.music.Hyprland.settle(rule, title, t, onTop) }
+            withContext(Dispatchers.IO) { if (t != null) Hyprland.settle(rule, title, t, onTop) }
             delay(300)
             placed = true
         }
-        if (hypr) LaunchedEffect(onTop, placed) { if (placed) withContext(Dispatchers.IO) { org.omarchy.music.Hyprland.pin(title, onTop) } }
+        if (hypr) LaunchedEffect(onTop, placed) { if (placed) withContext(Dispatchers.IO) { Hyprland.pin(title, onTop) } }
         // Windows: a widget is a tool window, so the taskbar and Alt+Tab show only Radon Player itself (each widget had a
         // button of its own there, and it was hard to tell which was the player)
         LaunchedEffect(Unit) { delay(150); winToolWindow(window) }
@@ -367,7 +401,7 @@ private fun WidgetWindow(kind: String, name: String, i: Int, icon: Painter, bg: 
         LaunchedEffect(putBack) {
             if (putBack == 0) return@LaunchedEffect
             val p = DesktopWidgets.place(kind)
-            if (hypr) withContext(Dispatchers.IO) { org.omarchy.music.Hyprland.moveTo(title, p, i, density, p.onTop) }
+            if (hypr) withContext(Dispatchers.IO) { Hyprland.moveTo(title, p, i, density, p.onTop) }
             else if (!p.hypr) {
                 val px = p.x; val py = p.y
                 if (px != null && py != null) state.position = WindowPosition(px.dp, py.dp)
@@ -382,7 +416,7 @@ private fun WidgetWindow(kind: String, name: String, i: Int, icon: Painter, bg: 
             val p = DesktopWidgets.place(kind)
             val w = state.size.width.value.roundToInt(); val h = state.size.height.value.roundToInt()
             if (hypr) {
-                val kept = withContext(Dispatchers.IO) { org.omarchy.music.Hyprland.kept(title, p.copy(w = w, h = h)) }
+                val kept = withContext(Dispatchers.IO) { Hyprland.kept(title, p.copy(w = w, h = h)) }
                 if (kept != null) DesktopWidgets.save(kind, DesktopWidgets.place(kind).let { now -> kept.copy(open = now.open, onTop = now.onTop, choice = now.choice, shuffled = now.shuffled) })
             } else {
                 // (a size within a dp or two of the one asked for is the one asked for)
@@ -399,10 +433,10 @@ private fun WidgetWindow(kind: String, name: String, i: Int, icon: Painter, bg: 
             var from: java.awt.Point? = null
             var size0 = state.size
             var moved = Offset.Zero
-            detectDragGestures(onDragStart = { from = java.awt.MouseInfo.getPointerInfo()?.location; size0 = state.size; moved = Offset.Zero }) { change, drag ->
+            detectDragGestures(onDragStart = { from = MouseInfo.getPointerInfo()?.location; size0 = state.size; moved = Offset.Zero }) { change, drag ->
                 change.consume()
                 moved += drag / this.density
-                val now = java.awt.MouseInfo.getPointerInfo()?.location
+                val now = MouseInfo.getPointerInfo()?.location
                 val f = from
                 val dx = if (now != null && f != null) (now.x - f.x) * dpPerAwt else moved.x
                 val dy = if (now != null && f != null) (now.y - f.y) * dpPerAwt else moved.y
@@ -532,7 +566,7 @@ private fun WRow(art: Any?, title: String, sub: String, lead: String = "", parts
             if (parts != null) Row(verticalAlignment = Alignment.CenterVertically) {
                 parts.filter { it.first.isNotEmpty() }.forEachIndexed { i, (text, go) ->
                     if (i > 0) Text(" · ", style = wSub.copy(fontSize = 12.sp))
-                    Text(text, style = wSub.copy(fontSize = 12.sp, textDecoration = if (go != null) androidx.compose.ui.text.style.TextDecoration.Underline else null),
+                    Text(text, style = wSub.copy(fontSize = 12.sp, textDecoration = if (go != null) TextDecoration.Underline else null),
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false).then(if (go != null) Modifier.clickable(onClick = go) else Modifier))
                 }
@@ -555,7 +589,7 @@ private fun goArtist(name: String, source: String = "") = inApp { ui -> ui.pages
 /** A song's artists and album, as WRow's parts: each one opens its page in the app. */
 private fun songParts(t: Track, extra: String = ""): List<Pair<String, (() -> Unit)?>> = buildList {
     if (extra.isNotEmpty()) add(extra to null)
-    org.omarchy.music.splitArtists(t.artist).ifEmpty { listOf(t.artist) }.filter { it.isNotBlank() }.forEach { a -> add(a to { goArtist(a, t.source) }) }
+    splitArtists(t.artist).ifEmpty { listOf(t.artist) }.filter { it.isNotBlank() }.forEach { a -> add(a to { goArtist(a, t.source) }) }
     if (t.album.isNotBlank()) add(t.album to { inApp { ui -> goToAlbum(ui, t) } })
 }
 
@@ -600,10 +634,10 @@ private fun SongMenu(menu: Pair<Track?, List<Track>>?, place: RowPlace, picks: W
             IconButton(Ico.CLOSE, C.muted, 18.dp, 6.dp, desc = "Close") { close() }
         }
         // The list's own (a release's: Not my artist…), first
-        extra.forEach { (label, act) -> androidx.compose.material3.DropdownMenuItem({ Text(label, style = T.body) }, { close(); act() },
+        extra.forEach { (label, act) -> DropdownMenuItem({ Text(label, style = T.body) }, { close(); act() },
             leadingIcon = { Icon(Ico.PERSON, C.accent, 18.dp) }) }
         opts.forEach { (ico, label, _) ->
-            androidx.compose.material3.DropdownMenuItem({ Text(label, style = T.body.copy(color = if (label.startsWith("Delete")) C.red else C.fg)) }, {
+            DropdownMenuItem({ Text(label, style = T.body.copy(color = if (label.startsWith("Delete")) C.red else C.fg)) }, {
                 close()
                 // Those that open something open it in the app's window, with its screens; the rest are done here
                 val inWindow = (label.endsWith("…") && label != "Select…") || label.startsWith("Go to") || label.startsWith("Remove download") ||
@@ -621,15 +655,15 @@ private fun SongMenu(menu: Pair<Track?, List<Track>>?, place: RowPlace, picks: W
  *  move: the songs can be put in order (the queue's): each has ≡ to drag it up or down, as in Now playing's queue (the
  *  same drag: the others slide out of its way, and the list scrolls under it near its top or foot); it's told the
  *  row's place and the place it was dropped at. header: what comes above the songs in the same list (your queues). */
-@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun ColumnScope.SongList(songs: List<Track>, kind: String, lead: (Int) -> String = { "" }, end: (Int) -> String = { "" }, queueAt: ((Int) -> Int)? = null,
                                  art: @Composable (Track) -> Any? = { songArt(it) }, move: ((Int, Int) -> Unit)? = null,
-                                 header: (androidx.compose.foundation.lazy.LazyListScope.() -> Unit)? = null, scrollTo: Int = -1, play: (Int) -> Unit) {
+                                 header: (LazyListScope.() -> Unit)? = null, scrollTo: Int = -1, play: (Int) -> Unit) {
     val picks = remember(kind) { WPicks() }
     var menu by remember { mutableStateOf<Pair<Track?, List<Track>>?>(null) }
     var menuAt by remember { mutableStateOf(-1) }
-    val mods = androidx.compose.ui.platform.LocalWindowInfo.current.keyboardModifiers
+    val mods = LocalWindowInfo.current.keyboardModifiers
     LaunchedEffect(songs) { picks.at.removeAll { it >= songs.size } }
     if (picks.at.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -693,7 +727,7 @@ private fun ColumnScope.SongList(songs: List<Track>, kind: String, lead: (Int) -
 
 /** A widget's list, filling the rest of it, with ↑ Top and ↓ Back. */
 @Composable
-private fun ColumnScope.WList(content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) {
+private fun ColumnScope.WList(content: LazyListScope.() -> Unit) {
     val state = androidx.compose.foundation.lazy.rememberLazyListState()
     Box(Modifier.weight(1f)) {
         LazyColumn(Modifier.fillMaxSize(), state = state, content = content)
@@ -734,7 +768,6 @@ private fun BoxScope.WToTop(state: androidx.compose.foundation.lazy.LazyListStat
     }
 }
 
-
 /** Now playing, as the phone's widget has it: the cover (a click opens Now playing), the song, then shuffle, previous,
  *  play, next and repeat. */
 @Composable
@@ -758,7 +791,7 @@ private fun NowPlayingTop() {
             else Row(verticalAlignment = Alignment.CenterVertically) {
                 songParts(t).filter { it.first.isNotEmpty() }.forEachIndexed { i, (text, go) ->
                     if (i > 0) Text(" · ", style = wSub)
-                    Text(text, style = wSub.copy(textDecoration = if (go != null) androidx.compose.ui.text.style.TextDecoration.Underline else null), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    Text(text, style = wSub.copy(textDecoration = if (go != null) TextDecoration.Underline else null), maxLines = 1, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false).then(if (go != null) Modifier.clickable(onClick = go) else Modifier))
                 }
             }
@@ -789,12 +822,12 @@ private fun WVolume(modifier: Modifier = Modifier) {
     }
 }
 
-private fun playlistSongs(p: Playlist): List<Track> = if (p.smart != null) org.omarchy.music.SmartLists.songs(p).orEmpty() else p.tracks
+private fun playlistSongs(p: Playlist): List<Track> = if (p.smart != null) SmartLists.songs(p).orEmpty() else p.tracks
 private fun playlistArt(p: Playlist): Any? = playlistSongs(p).firstOrNull { it.thumb.isNotEmpty() || it.isFile }?.let { artModel(it) }
 private fun songCount(n: Int) = "%,d song%s".format(n, if (n != 1) "s" else "")
 
 @Composable
-private fun yourPlaylists(): List<Playlist> = remember(Music.musicVersion, org.omarchy.music.SmartLists.version) { Music.lists.all() + Music.lists.smart() }
+private fun yourPlaylists(): List<Playlist> = remember(Music.musicVersion, SmartLists.version) { Music.lists.all() + Music.lists.smart() }
 
 /** A song's cover, worked out once (artModel looks at files on the disk: not on every redraw). */
 @Composable
@@ -802,7 +835,7 @@ private fun songArt(t: Track): Any? = remember(t.id, Music.musicVersion) { artMo
 
 /** A playlist's cover and its number of songs, worked out once for each change of the playlist. */
 @Composable
-private fun listLook(p: Playlist): Pair<Any?, String> = remember(p.id, p.updated, Music.musicVersion, org.omarchy.music.SmartLists.version) {
+private fun listLook(p: Playlist): Pair<Any?, String> = remember(p.id, p.updated, Music.musicVersion, SmartLists.version) {
     playlistArt(p) to songCount(playlistSongs(p).size)
 }
 
@@ -818,14 +851,14 @@ private fun ColumnScope.NowAndQueue() {
     if (upNext.isEmpty()) Text("Nothing queued after this song", style = wSub)
     val songs = remember(upNext) { upNext.map { it.value } }
     var history by remember { mutableStateOf(false) }
-    val played = org.omarchy.music.QueueHistory.before
+    val played = QueueHistory.before
     val djSets by remember { androidx.compose.runtime.derivedStateOf { djSetsHere() } }
     val djPlayed by remember { androidx.compose.runtime.derivedStateOf { djSetsPlayed() } }
-    val djAhead by remember { androidx.compose.runtime.derivedStateOf { org.omarchy.music.DjDirector.ahead() } }
+    val djAhead by remember { androidx.compose.runtime.derivedStateOf { DjDirector.ahead() } }
     SongList(songs, "queue", queueAt = { upNext[it].index },
         move = { from, to -> val a = upNext.getOrNull(from)?.index; val b = upNext.getOrNull(to)?.index; if (a != null && b != null) Music.moveInQueue(a, b) },
         header = { historyButton(played.size, history) { history = !history }
-            if (djSets) djSetRows(djPlayed, djAhead, W, W.copy(alpha = 0.75f), { s -> Box(Modifier.padding(start = 14.dp)) { WRow(songArt(s), s.title, s.artist) { org.omarchy.music.DjHistory.play(s) } } }) { title, sub, tap -> WidgetHead(title, sub, tap) }
+            if (djSets) djSetRows(djPlayed, djAhead, W, W.copy(alpha = 0.75f), { s -> Box(Modifier.padding(start = 14.dp)) { WRow(songArt(s), s.title, s.artist) { DjHistory.play(s) } } }) { title, sub, tap -> WidgetHead(title, sub, tap) }
             yourQueues(); if (history) historyRows(played) { history = false } },
         scrollTo = if (!history) -1 else (if (djSets) djSetLines(djPlayed, djAhead) else 0) + (if (Music.queues.isEmpty()) 0 else if (Prefs.on(W_QUEUES_OPEN)) Music.queues.size + 2 else 1) + queueHistoryLines(played.size, true)) {
         Music.playIndex(upNext[it].index) }
@@ -833,7 +866,7 @@ private fun ColumnScope.NowAndQueue() {
 
 /** (9.2.4) Queue History, above Your queues, as Now playing's queue has it: a click shows the songs already played above the
  *  ones to come, and another hides them. */
-private fun androidx.compose.foundation.lazy.LazyListScope.historyButton(n: Int, open: Boolean, flip: () -> Unit) {
+private fun LazyListScope.historyButton(n: Int, open: Boolean, flip: () -> Unit) {
     item("hist") { WidgetHead("Queue History · $n  " + if (open) "▾" else "▸", queueHistorySub(n, open), flip) }
 }
 
@@ -846,11 +879,11 @@ private fun WidgetHead(title: String, sub: String, tap: () -> Unit) {
     }
 }
 
-private fun androidx.compose.foundation.lazy.LazyListScope.historyRows(played: List<org.omarchy.music.QueueHistoryRules.Played>, hide: () -> Unit) {
+private fun LazyListScope.historyRows(played: List<QueueHistoryRules.Played>, hide: () -> Unit) {
     if (played.isNotEmpty()) item("histhead") { Text("Already played: click one to go back to it", style = wSub.copy(fontSize = 12.sp), modifier = Modifier.padding(vertical = 4.dp, horizontal = 2.dp)) }
     items(played.size, key = { "h$it-" + played[it].at + played[it].track.id }) { i ->
         val p = played[i]
-        WRow(songArt(p.track), p.track.title, p.track.artist, end = playedWhen(p.at)) { org.omarchy.music.QueueHistory.goBack(p) }
+        WRow(songArt(p.track), p.track.title, p.track.artist, end = playedWhen(p.at)) { QueueHistory.goBack(p) }
     }
     item("histnow") {
         Row(Modifier.fillMaxWidth().padding(vertical = 4.dp, horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -867,7 +900,7 @@ private const val W_QUEUES_OPEN = "widget_queues_open"
 /** Your queues, above the songs up next, as Now playing's queue has them: a line that opens them (kept), the one playing
  *  first, then the others: a click goes back to one where you left it; ↑ ↓ and ≡ put them in order; rename, delete and
  *  Remove all others ask in the app's window, as the app does. */
-private fun androidx.compose.foundation.lazy.LazyListScope.yourQueues() {
+private fun LazyListScope.yourQueues() {
     if (Music.queues.isEmpty()) return
     val open = Prefs.on(W_QUEUES_OPEN)
     item("yh") {
@@ -946,7 +979,7 @@ private fun ColumnScope.DjWidget() {
     WHeader("DJ") { Instance.act(listOf("show", "dj")) }
     Text(when {
         Music.djBusy != null -> Music.djBusy!!
-        dj.on && set != null -> org.omarchy.music.Dj.kindName(set.kind) ?: set.kind
+        dj.on && set != null -> Dj.kindName(set.kind) ?: set.kind
         dj.on -> "On"
         else -> "Off"
     }, style = wTitle, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -974,7 +1007,7 @@ private fun ColumnScope.PlaylistWidget() {
     // Change: the choice again, in the widget itself (it was only in its ⚙)
     var choosing by remember { androidx.compose.runtime.mutableStateOf(false) }
     if (p == null || choosing) { PlaylistChoice(lists) { choosing = false }; return }
-    val songs = remember(p.id, p.updated, Music.musicVersion, org.omarchy.music.SmartLists.version) { playlistSongs(p) }
+    val songs = remember(p.id, p.updated, Music.musicVersion, SmartLists.version) { playlistSongs(p) }
     val (art, _) = listLook(p)
     fun play() { if (songs.isEmpty()) Music.toast("“${p.name}” has no songs") else Music.playList(songs, place.shuffled) }
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1017,12 +1050,12 @@ private fun ColumnScope.PlaylistChoice(lists: List<Playlist>, done: () -> Unit =
 @Composable
 private fun ColumnScope.SwitchesWidget() {
     val place = DesktopWidgets.place("switches")
-    val R = org.omarchy.music.SettingSwitchRules
+    val R = SettingSwitchRules
     val keys = R.parse(place.choice)
     var choosing by remember { androidx.compose.runtime.mutableStateOf(false) }
     var turned by remember { androidx.compose.runtime.mutableStateOf(0) }
     WHeader("Setting switches")
-    val all = org.omarchy.music.SettingSwitches.all()
+    val all = SettingSwitches.all()
     if (keys.isEmpty() || choosing) {
         Text("Choose the settings (click to add or take off):", style = wSub, modifier = Modifier.padding(bottom = 4.dp))
         WList {
@@ -1038,7 +1071,7 @@ private fun ColumnScope.SwitchesWidget() {
     WList {
         items(all.filter { it.key in keys }, key = { it.key }) { s ->
             val on = remember(turned, s.key) { runCatching { s.get() }.getOrDefault(false) }
-            WRow(null, s.name, R.state(on), picked = on) { org.omarchy.music.SettingSwitches.toggle(s.key); turned++ }
+            WRow(null, s.name, R.state(on), picked = on) { SettingSwitches.toggle(s.key); turned++ }
         }
     }
     Row(Modifier.padding(top = 6.dp)) { WChip("Change", false) { choosing = true } }
@@ -1126,7 +1159,7 @@ private fun ColumnScope.LyricsWidget() {
     if (t != null && editing != null) {
         val text = editing!!
         Text((if (synced) "Each line starts with when it's sung [minutes:seconds]: change the words or the times. " else "") +
-            if (org.omarchy.music.LyricsScan.pathOf(t) == null) "Streamed: saved in the app" else "Saved into the song's file",
+            if (LyricsScan.pathOf(t) == null) "Streamed: saved in the app" else "Saved into the song's file",
             style = wSub, maxLines = 2, overflow = TextOverflow.Ellipsis)
         androidx.compose.foundation.text.BasicTextField(text, { editing = it },
             textStyle = T.body.copy(color = W, fontSize = 14.sp, lineHeight = 21.sp),
@@ -1137,7 +1170,7 @@ private fun ColumnScope.LyricsWidget() {
             WPill("Save", strong = true) {
                 val mark = g?.synced?.lines()?.filter { it.trim().startsWith("[re:Radon Player") }.orEmpty()
                 val body = if (synced && Lyrics.parseLrc(text).isNotEmpty()) (mark + text.trim()).joinToString("\n") else text
-                org.omarchy.music.LyricsScan.edit(t, body) { ok ->
+                LyricsScan.edit(t, body) { ok ->
                     if (ok) {
                         editing = null
                         Music.bg({ Lyrics.get(Music.ctx, t) }) { g2, _ -> if (Music.current()?.id == t.id && g2 != null) got = g2 }
@@ -1164,7 +1197,7 @@ private fun ColumnScope.LyricsWidget() {
     Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         if (g != null && (g.plain != null || g.synced != null)) WPill("Lyrics card") { Instance.lyricsCard() }
         // Edit (or write them, when none were found), only for a song on this computer's app (not a remote's)
-        if (t != null && state != "loading" && !org.omarchy.music.Remote.active) WPill(if (g?.plain != null || synced) "Edit" else "Write lyrics") {
+        if (t != null && state != "loading" && !Remote.active) WPill(if (g?.plain != null || synced) "Edit" else "Write lyrics") {
             editing = if (synced) g!!.synced!!.lines().filterNot { it.trim().startsWith("[re:Radon Player") }.joinToString("\n").trim()
                 else g?.plain.orEmpty().trim()
         }
@@ -1176,10 +1209,10 @@ private fun ColumnScope.LyricsWidget() {
  *  singles (the widget's own choice, kept). A click plays one (found on your services then); a right-click gives its
  *  songs' options (the app's own), ctrl or shift picks several; its artist opens the artist's page and its kind (Single,
  *  EP, Album) the release's own page. The name opens New releases. */
-@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun ColumnScope.ReleasesWidget() {
-    val nr = org.omarchy.music.NewReleases
+    val nr = NewReleases
     val place = DesktopWidgets.place("releases")
     // The widget's own choices, kept: "range|kind|fav" (fav: only your favorite artists)
     val parts0 = place.choice.split('|')
@@ -1188,14 +1221,14 @@ private fun ColumnScope.ReleasesWidget() {
     val favOnly = parts0.getOrNull(2) == "fav"
     fun choose(r: String = range, k: String = kind, f: Boolean = favOnly) =
         DesktopWidgets.save("releases", place.copy(choice = "$r|$k" + if (f) "|fav" else ""))
-    val today = remember { java.time.LocalDate.now() }
+    val today = remember { LocalDate.now() }
     val hideDeezer = nr.hideDeezer()
-    org.omarchy.music.ReleaseLookup.version   // (read: a release found only on Deezer goes as soon as that's known)
+    ReleaseLookup.version   // (read: a release found only on Deezer goes as soon as that's known)
     val favs = nr.favorites()
-    val list = remember(nr.found, nr.told, range, kind, hideDeezer, favOnly, favs, org.omarchy.music.ReleaseLookup.version) {
+    val list = remember(nr.found, nr.told, range, kind, hideDeezer, favOnly, favs, ReleaseLookup.version) {
         val since = today.minusDays(nr.RANGES[range] ?: 30L)
         DesktopWidgetRules.newest(nr.told + nr.found, { nr.key(it) }, { it.date }, Int.MAX_VALUE)   // every one (the widget had stopped at 60)
-            .filter { r -> (kind == "all" || r.type == kind) && nr.shown(r) && (!favOnly || nr.isFavorite(r.artist)) && runCatching { !java.time.LocalDate.parse(r.date.take(10)).isBefore(since) }.getOrDefault(true) }
+            .filter { r -> (kind == "all" || r.type == kind) && nr.shown(r) && (!favOnly || nr.isFavorite(r.artist)) && runCatching { !LocalDate.parse(r.date.take(10)).isBefore(since) }.getOrDefault(true) }
     }
     val kinds = mapOf("single" to "Single", "ep" to "EP", "album" to "Album")
     WHeader("New releases") { Instance.act(listOf("show", "new releases")) }
@@ -1227,28 +1260,28 @@ private fun ColumnScope.ReleasesWidget() {
         return
     }
     // A release's page in the app (an album, an EP or a single), as New releases opens it
-    fun open(r: org.omarchy.music.NewReleases.Release) {
+    fun open(r: NewReleases.Release) {
         DesktopWidgets.say("Opening “${r.title}”…")
         Music.bg({ Music.releaseFind(r) }) { found, _ ->
-            if (found == null) { DesktopWidgets.say(org.omarchy.music.ReleaseLookup.whyNot(r)); return@bg }
+            if (found == null) { DesktopWidgets.say(ReleaseLookup.whyNot(r)); return@bg }
             val (key, al, songs) = found
             inApp { ui -> ui.pages += if (al != null) Ui.Page.AlbumPage(al, key)
-                else Ui.Page.AlbumPage(org.omarchy.music.Album("single-${songs[0].id}", r.title, "${r.artist} · Single", songs[0].thumb.ifEmpty { r.cover }), key, songs) }
+                else Ui.Page.AlbumPage(Album("single-${songs[0].id}", r.title, "${r.artist} · Single", songs[0].thumb.ifEmpty { r.cover }), key, songs) }
         }
     }
     // The first few looked up ahead, quietly, so a click plays at once instead of searching first
-    LaunchedEffect(nr.found, nr.told, range, kind, hideDeezer) { withContext(Dispatchers.IO) { runCatching { org.omarchy.music.ReleaseLookup.warm(if (hideDeezer) nr.told + nr.found else list, if (hideDeezer) 400 else 20) } } }
+    LaunchedEffect(nr.found, nr.told, range, kind, hideDeezer) { withContext(Dispatchers.IO) { runCatching { ReleaseLookup.warm(if (hideDeezer) nr.told + nr.found else list, if (hideDeezer) 400 else 20) } } }
     val picks = remember { WPicks() }
     var menu by remember { mutableStateOf<Pair<Track?, List<Track>>?>(null) }
     var menuAt by remember { mutableStateOf(-1) }
-    val mods = androidx.compose.ui.platform.LocalWindowInfo.current.keyboardModifiers
+    val mods = LocalWindowInfo.current.keyboardModifiers
     // A right-click: the songs of the release (or of every release picked) looked up, then their options
     fun options(i: Int) {
         val rs = if (i in picks.at && picks.at.size > 1) picks.at.sorted().mapNotNull { list.getOrNull(it) } else listOf(list[i])
         DesktopWidgets.say("Finding the songs of " + if (rs.size == 1) "“${rs[0].title}”…" else "${rs.size} releases…")
         Music.bg({ rs.flatMap { r -> runCatching { Music.releaseTracks(r) }.getOrNull().orEmpty() } }) { songs, _ ->
             if (songs.isNullOrEmpty()) {
-                DesktopWidgets.say(if (rs.size == 1) org.omarchy.music.ReleaseLookup.whyNot(rs[0]) else "None of them could be found on your services")
+                DesktopWidgets.say(if (rs.size == 1) ReleaseLookup.whyNot(rs[0]) else "None of them could be found on your services")
                 // Still its own options (Not my artist…), for a release that can't be played
                 if (rs.size == 1) { menuAt = i; menu = null to emptyList() }   // (Not my artist…, Hide the artist)
                 return@bg
@@ -1267,20 +1300,20 @@ private fun ColumnScope.ReleasesWidget() {
     LazyColumn(Modifier.fillMaxSize(), state = listState) {
         items(list.size, key = { nr.key(list[it]) }) { i ->
             val r = list[i]
-            org.omarchy.music.ReleaseLookup.version   // (read: the row says where it plays from as soon as that's known)
+            ReleaseLookup.version   // (read: the row says where it plays from as soon as that's known)
             val parts = listOfNotNull<Pair<String, (() -> Unit)?>>(
                 r.artist to { goArtist(r.artist) },
                 kinds[r.type]?.let { it to { open(r) } },
                 DesktopWidgetRules.whenOut(r.date, today).takeIf { it.isNotEmpty() }?.let { it to null },
                 // Where it plays from: Tidal first, else YouTube Music, else only on Deezer so far
-                org.omarchy.music.ReleaseLookup.whereLabel(r).takeIf { it.isNotEmpty() }?.let { it to null })
+                ReleaseLookup.whereLabel(r).takeIf { it.isNotEmpty() }?.let { it to null })
             Box {
                 WRow(r.cover.ifEmpty { null }, r.title, "", parts = parts, picked = i in picks.at, onRight = { options(i) }) {
                     if (picks.click(i, mods.isCtrlPressed || mods.isMetaPressed, mods.isShiftPressed)) return@WRow
                     DesktopWidgets.say("Finding “${r.title}”…")
                     Music.bg({ Music.releaseTracks(r) }) { songs, _ ->
                         // Can't be played: said, and why (not on your services, Tidal not signed in, no connection)
-                        if (songs.isNullOrEmpty()) DesktopWidgets.say(org.omarchy.music.ReleaseLookup.whyNot(r))
+                        if (songs.isNullOrEmpty()) DesktopWidgets.say(ReleaseLookup.whyNot(r))
                         else { DesktopWidgets.say("Playing “${r.title}”"); Music.playList(songs) }
                     }
                 }
@@ -1293,19 +1326,19 @@ private fun ColumnScope.ReleasesWidget() {
                         // Several picked: their artists hidden together, as the app's Hide these artists
                         val names = picks.at.mapNotNull { list.getOrNull(it)?.artist }.filter { it.isNotBlank() }.distinct()
                         val rs = picks.at.sorted().mapNotNull { list.getOrNull(it) }
-                        listOf("Add these ${rs.size} releases to Listen later" to { org.omarchy.music.ListenLater.addReleases(rs) { DesktopWidgets.say(it) }; picks.at.clear() },
+                        listOf("Add these ${rs.size} releases to Listen later" to { ListenLater.addReleases(rs) { DesktopWidgets.say(it) }; picks.at.clear() },
                             "Discovery playlists of these ${rs.size}…" to { inApp { ui -> ui.releasePick = rs }; picks.at.clear() },
                             "Add ${names.size} artists to favorite artists" to { nr.setFavorite(names, true); picks.at.clear() },
-                            "Hide these ${names.size} artists (unfollow)" to { org.omarchy.music.Follows.unfollow(names); picks.at.clear() })
+                            "Hide these ${names.size} artists (unfollow)" to { Follows.unfollow(names); picks.at.clear() })
                     } else listOfNotNull(
                         // To hear later, or to go through: the whole release on Listen later, or a discovery playlist of it
                         // (made in the app's window, its songs picked first, as New releases' own)
-                        "Add the release to Listen later" to { org.omarchy.music.ListenLater.addReleases(listOf(r)) { DesktopWidgets.say(it) } },
+                        "Add the release to Listen later" to { ListenLater.addReleases(listOf(r)) { DesktopWidgets.say(it) } },
                         "Discovery playlist…" to { inApp { ui -> ui.releasePick = listOf(r) } },
                         if (nr.isFavorite(r.artist)) "Remove ${r.artist} from favorite artists" to { nr.setFavorite(listOf(r.artist), false) }
                         else "Add ${r.artist} to favorite artists" to { nr.setFavorite(listOf(r.artist), true) },
                         if (nr.canSayNotMine(r)) "Not my ${r.artist} (someone else of that name)" to { nr.notMine(r) } else null,
-                        "Hide ${r.artist} (unfollow)" to { org.omarchy.music.Follows.unfollow(listOf(r.artist)) }))
+                        "Hide ${r.artist} (unfollow)" to { Follows.unfollow(listOf(r.artist)) }))
             }
         }
     }
@@ -1325,7 +1358,7 @@ private fun ColumnScope.VisualizerWidget() {
     val s = rememberVis(playing)
     val rgb = DesktopWidgets.coverRgb
     val base = DesktopWidgets.copied?.accent
-        ?: rgb?.let { androidx.compose.ui.graphics.lerp(Color(org.omarchy.music.CoverColourRules.shown(it)), W, 0.3f) } ?: W.copy(alpha = 0.9f)
+        ?: rgb?.let { androidx.compose.ui.graphics.lerp(Color(CoverColourRules.shown(it)), W, 0.3f) } ?: W.copy(alpha = 0.9f)
     val hover = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val hovered by hover.collectIsHoveredAsState()
     WHeader(t?.let { "${it.title} · ${it.artist}" } ?: "Visualizer")
@@ -1351,8 +1384,8 @@ private fun ColumnScope.VisualizerWidget() {
  *  no icons (Hyprland and the like), this is how they're on the screen. */
 @Composable
 private fun ColumnScope.ShortcutsWidget() {
-    val kept = Prefs.text(org.omarchy.music.Shortcuts.LIST)
-    val list = remember(kept) { org.omarchy.music.Shortcuts.made() }
+    val kept = Prefs.text(Shortcuts.LIST)
+    val list = remember(kept) { Shortcuts.made() }
     WHeader("Shortcuts")
     if (list.isEmpty()) {
         Text("No shortcuts yet", style = wTitle)

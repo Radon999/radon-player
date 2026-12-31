@@ -1,8 +1,13 @@
 package org.omarchy.music.ui
 
 import androidx.compose.foundation.layout.size
+import org.omarchy.music.CardFavRules
+import org.omarchy.music.CoverSceneRules
+import org.omarchy.music.LookListRules
 import org.omarchy.music.Music
 import org.omarchy.music.Prefs
+import org.omarchy.music.TimeOfDayRules
+import org.omarchy.music.WidgetVisRules
 
 // Favourites in the menus, and what you made kept the same on both devices.
 
@@ -16,7 +21,7 @@ object Favs {
     const val THEMES = "fav_themes"; const val EFFECTS = "fav_effects"; const val WRAPPED = "fav_wrapped"
     const val VIS_COLOURS = "fav_vis_colours"; const val PRESETS = "fav_presets"; const val CARDS = "fav_cards"
     private fun stored(kind: String): Set<String> = Prefs.text(kind).split(';').map { it.trim() }.filter { it.isNotEmpty() }.toSet()
-    private val CF = org.omarchy.music.CardFavRules
+    private val CF = CardFavRules
     /** A kind's favourites. (8.3) The lyrics card styles': their own, and your favourite presets, scenes and energy
      *  scenes too, as the cards the Style menu lists them as. */
     fun of(kind: String): Set<String> = if (kind == CARDS) CF.all(stored(kind), stored(PRESETS), runCatching { SceneBook.favs() }.getOrDefault(emptySet())) else stored(kind)
@@ -39,7 +44,7 @@ object Favs {
     /** Several made favourites (or taken off) at once: Select several in a menu. */
     fun setMany(kind: String, keys: List<String>, on: Boolean) {
         // (the time-of-day menus have scenes beside the presets: those are favourites of the scenes')
-        val TD = org.omarchy.music.TimeOfDayRules
+        val TD = TimeOfDayRules
         if (kind == PRESETS) keys.filter { TD.kind(it) == TD.SCENE_KIND }.takeIf { it.isNotEmpty() }?.let { sc ->
             SceneBook.favMany(sc.map { TD.keyOf(it) }, on); setMany(kind, keys - sc.toSet(), on); return }
         if (keys.isEmpty()) return
@@ -56,13 +61,13 @@ object Favs {
         return options.filter { it.first in f }.map { it.first to "★ ${it.second}" } + options.filter { it.first !in f }
     }
     /** Whether a menu's row is one of a kind's choices, to favourite and hide ("Pick one", "Off", "None", "Same as…" are not, nor a playlist). */
-    fun choice(key: String): Boolean = key.isNotBlank() && key != "off" && key != org.omarchy.music.CoverSceneRules.NONE && key != org.omarchy.music.WidgetVisRules.TAB &&
-        org.omarchy.music.TimeOfDayRules.kind(key) != org.omarchy.music.TimeOfDayRules.LIST_KIND
+    fun choice(key: String): Boolean = key.isNotBlank() && key != "off" && key != CoverSceneRules.NONE && key != WidgetVisRules.TAB &&
+        TimeOfDayRules.kind(key) != TimeOfDayRules.LIST_KIND
     /** The ⋯ of a row in any menu of a kind's choices. making: inside a maker or an editor, where Edit, Delete and Copy to… would
      *  leave what is being made, so they are left out. */
     fun rowMenu(kind: String, key: String, label: String, making: Boolean = false): List<Pair<String, () -> Unit>> {
         if (!choice(key)) return emptyList()
-        val TD = org.omarchy.music.TimeOfDayRules
+        val TD = TimeOfDayRules
         if (kind == PRESETS && TD.kind(key) == TD.SCENE_KIND) return SceneBook.menu(TD.keyOf(key))
         val all = menu(kind, key, label)
         return if (making) all.filter { it.first == "★ Favourite" || it.first == "☆ Take off favourites" || it.first == "Copy code" || it.first == "Hide" } else all
@@ -100,7 +105,7 @@ object Favs {
         // (8.2) a preset or a scene as a lyrics card (the Style menu's own sections): nothing of it to edit, share or delete
         if (kind == CARDS && LyricsCards.borrowed(key)) return listOf(fav) + copyTo + hide
         // (8.2) Shuffle and custom playlists: a preset into one of your playlists
-        val list: List<Pair<String, () -> Unit>> = if (kind == PRESETS) listOf("Add to a playlist…" to { LookLists.ask(listOf(org.omarchy.music.LookListRules.preset(key))) }) else emptyList()
+        val list: List<Pair<String, () -> Unit>> = if (kind == PRESETS) listOf("Add to a playlist…" to { LookLists.ask(listOf(LookListRules.preset(key))) }) else emptyList()
         val editCopy: List<Pair<String, () -> Unit>> = if (Replaced.canEdit(kind, key)) listOf("Edit" to { Replaced.edit(kind, key) }) else emptyList()
         if (!mine) return editBuilt + editCopy + listOf(fav) + list + copyTo + share + hide
         // Edit: straight to its maker, with every setting it has (and its name) to change

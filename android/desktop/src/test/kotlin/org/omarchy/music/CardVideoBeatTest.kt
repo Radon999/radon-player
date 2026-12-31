@@ -1,11 +1,11 @@
 package org.omarchy.music
 
+import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume
 import org.junit.Test
 import org.omarchy.music.ui.*
-import kotlin.math.abs
 
 /** (The owner's, 30 Dec 2026) A lyrics card's video as it comes out, on this computer: 60 pictures a second, and its bars jump
  *  when the beat is heard. The video is read back with ffmpeg: its sound, and how bright its foot is at each picture. */

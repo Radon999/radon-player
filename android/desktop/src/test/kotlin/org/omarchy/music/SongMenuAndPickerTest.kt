@@ -9,16 +9,17 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.runComposeUiTest
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.omarchy.music.ui.MenuHidden
 import org.omarchy.music.ui.OptionsSheet
 import org.omarchy.music.ui.PlaylistPicker
 import org.omarchy.music.ui.RowPlace
 import org.omarchy.music.ui.Ui
 import org.omarchy.music.ui.songOptions
-import java.io.File
 
 /** (9.1.7, the owner's) Every option of the song menu can be moved and left out, wherever the menu is; songs go into several
  *  playlists at once; and a selection stays or goes after an option, as you chose. */
@@ -46,9 +47,9 @@ class SongMenuAndPickerTest {
             Prefs.setText(MenuOptionsRules.ORDER, MenuOptionsRules.writeOrder(MenuOptionsRules.dragged(MenuOptionsRules.order(""), "unlist", -999)))
             for (several in listOf(false, true)) { assertEquals(own, menu(songs, "playlist", id, several)[0]); assertEquals("Play", menu(songs, "", id, several)[0]) }
             // left out, it is out; the ☰ menu's hidden entries are as they were
-            val main = org.omarchy.music.ui.MenuHidden.all()
-            SongMenu.hide(setOf("unlist")); assertFalse(own in menu(songs, "playlist", id, false)); assertEquals(main, org.omarchy.music.ui.MenuHidden.all())
-            org.omarchy.music.ui.MenuHidden.toggle("music|dupes"); assertEquals(setOf("unlist"), SongMenu.hidden()); org.omarchy.music.ui.MenuHidden.toggle("music|dupes")
+            val main = MenuHidden.all()
+            SongMenu.hide(setOf("unlist")); assertFalse(own in menu(songs, "playlist", id, false)); assertEquals(main, MenuHidden.all())
+            MenuHidden.toggle("music|dupes"); assertEquals(setOf("unlist"), SongMenu.hidden()); MenuHidden.toggle("music|dupes")
         } } finally { Harness.ui { Music.lists.delete(id); Prefs.setText(MenuOptionsRules.ORDER, had); Prefs.setText(MenuOptionsRules.PREF, hid) } }
     }
 

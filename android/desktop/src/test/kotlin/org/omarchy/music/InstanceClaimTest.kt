@@ -1,10 +1,10 @@
 package org.omarchy.music
 
-import org.junit.Assert.assertEquals
-import org.junit.Test
 import java.io.File
 import java.net.InetAddress
 import java.net.ServerSocket
+import org.junit.Assert.assertEquals
+import org.junit.Test
 
 /** One Radon Player at a time, whatever version: the lock in the data folder, and the port an older version holds. */
 class InstanceClaimTest {

@@ -1,16 +1,19 @@
 package org.omarchy.music
 
+import java.io.File
+import java.nio.file.Files
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
+import org.omarchy.music.ui.DesktopWidgets
+import org.omarchy.music.ui.ShortcutIcons
 
 /** One-click shortcuts on the PC: the Linux files Make desktop shortcuts writes (and takes away again), and the
  *  commands they and the desktop widgets send, done by the app. The files and the playlist are the test's own. */
 class DesktopShortcutsTest {
     @Test fun aLinuxShortcutStartsTheAppWithItsCommandAndOnlyOursAreTakenAway() {
-        val dir = java.nio.file.Files.createTempDirectory("radon-shortcuts").toFile()
+        val dir = Files.createTempDirectory("radon-shortcuts").toFile()
         try {
             val menu = File(dir, "applications"); val desk = File(dir, "Desktop")
             val notOurs = File(desk.apply { mkdirs() }, "${DesktopWidgetRules.LINUX_PREFIX}notes.desktop").apply { writeText("[Desktop Entry]\nName=Mine\n") }
@@ -41,7 +44,7 @@ class DesktopShortcutsTest {
 
     @Test fun launchersMadeBeforePlainNamesAreMadeAgainAsTheyAreNow() {
         Harness.ctx
-        val dir = java.nio.file.Files.createTempDirectory("radon-old-shortcuts").toFile()
+        val dir = Files.createTempDirectory("radon-old-shortcuts").toFile()
         try {
             val exe = "/home/me/.local/opt/radon-player/bin/Radon Player"
             // As 5.2.1 wrote them (this PC's own, copied)
@@ -59,13 +62,13 @@ class DesktopShortcutsTest {
 
     @Test fun eachShortcutHasAPictureOfItsOwn() {
         Harness.ctx
-        val pics = DesktopWidgetRules.SHORTCUTS.map { org.omarchy.music.ui.ShortcutIcons.draw(it) }
+        val pics = DesktopWidgetRules.SHORTCUTS.map { ShortcutIcons.draw(it) }
         pics.forEach { png ->
             val img = org.jetbrains.skia.Image.makeFromEncoded(png)
             assertEquals("a square PNG", 256 to 256, img.width to img.height)
         }
         assertEquals("each looks different", pics.size, pics.map { it.toList() }.distinct().size)
-        val ico = org.omarchy.music.ui.ShortcutIcons.ico(DesktopWidgetRules.SHORTCUTS[0])!!
+        val ico = ShortcutIcons.ico(DesktopWidgetRules.SHORTCUTS[0])!!
         assertTrue(ico.name.endsWith(".ico") && ico.length() > 22)
     }
 
@@ -83,24 +86,24 @@ class DesktopShortcutsTest {
                 assertEquals("in order, from the top", songs.map { it.id }, Music.queue.map { it.id })
                 assertEquals(0, Music.index)
                 Instance.act(listOf("widget", "lyrics"))
-                assertTrue(org.omarchy.music.ui.DesktopWidgets.isOpen("lyrics"))
+                assertTrue(DesktopWidgets.isOpen("lyrics"))
                 Instance.act(listOf("widget", "Lyrics", "off"))
-                assertFalse(org.omarchy.music.ui.DesktopWidgets.isOpen("lyrics"))
+                assertFalse(DesktopWidgets.isOpen("lyrics"))
                 // New releases and the Visualizer, by their names as the tray says them too
                 Instance.act(listOf("widget", "new", "releases"))
-                assertTrue(org.omarchy.music.ui.DesktopWidgets.isOpen("releases"))
+                assertTrue(DesktopWidgets.isOpen("releases"))
                 Instance.act(listOf("widget", "visualizer"))
-                assertTrue(org.omarchy.music.ui.DesktopWidgets.isOpen("visualizer"))
+                assertTrue(DesktopWidgets.isOpen("visualizer"))
                 Instance.act(listOf("widget", "visualizer", "off")); Instance.act(listOf("widget", "releases", "off"))
-                assertFalse(org.omarchy.music.ui.DesktopWidgets.isOpen("visualizer") || org.omarchy.music.ui.DesktopWidgets.isOpen("releases"))
+                assertFalse(DesktopWidgets.isOpen("visualizer") || DesktopWidgets.isOpen("releases"))
             }
             // Made for the Shortcuts widget only: kept (the widget shows them) and the widget opened
             val made = listOf(DesktopWidgetRules.SHORTCUTS[0], DesktopWidgetRules.playlistShortcut(name, shuffled = false))
             assertEquals("Made 2 shortcuts on the Shortcuts widget", Shortcuts.make(made, menu = false, desktop = false, widget = true))
-            Harness.until("the Shortcuts widget open with them") { org.omarchy.music.ui.DesktopWidgets.isOpen("shortcuts") && Shortcuts.made() == made }
+            Harness.until("the Shortcuts widget open with them") { DesktopWidgets.isOpen("shortcuts") && Shortcuts.made() == made }
             Harness.ui {
                 Instance.act(listOf("widget", "shortcuts", "off"))
-                assertFalse(org.omarchy.music.ui.DesktopWidgets.isOpen("shortcuts"))
+                assertFalse(DesktopWidgets.isOpen("shortcuts"))
                 Prefs.setText(Shortcuts.LIST, "")
             }
         } finally {

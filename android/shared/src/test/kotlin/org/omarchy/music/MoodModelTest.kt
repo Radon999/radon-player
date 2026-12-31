@@ -1,13 +1,13 @@
 package org.omarchy.music
 
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.sin
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlin.math.PI
-import kotlin.math.abs
-import kotlin.math.sin
 
 /** (The owner's, 30 Dec 2026) The new mood scan: what's measured of a whole song, kept small, and the moods given from it. */
 class MoodModelTest {

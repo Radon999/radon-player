@@ -1,11 +1,11 @@
 package org.omarchy.music
 
+import java.io.File
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 
 /** A song that is playing (or next) is never written under the player: a scan leaves it for another time, any other
  *  change is made on a copy that waits and goes into the file once the song is free. */

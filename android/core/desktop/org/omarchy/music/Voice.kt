@@ -1,8 +1,14 @@
 package org.omarchy.music
 
-import kotlinx.coroutines.launch
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import com.k2fsa.sherpa.onnx.OfflineTts
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.util.concurrent.CompletableFuture
+import javax.sound.sampled.AudioFormat
+import javax.sound.sampled.AudioSystem
+import kotlinx.coroutines.launch
 
 /** The DJ's voice and voice typing on the PC (Windows and Linux). The DJ speaks with, in order:
  *  1. Pocket TTS (Kyutai's, CC BY 4.0), a natural voice that runs on the PC inside the app, through sherpa-onnx's
@@ -23,8 +29,8 @@ object Voice {
     @Volatile private var line: javax.sound.sampled.SourceDataLine? = null
     @Volatile private var onDone: (() -> Unit)? = null
 
-    private val dir get() = java.io.File(Music.ctx.filesDir, "dj-voice-pocket")
-    private val modelDir get() = java.io.File(dir, DjVoices.POCKET_DIR)
+    private val dir get() = File(Music.ctx.filesDir, "dj-voice-pocket")
+    private val modelDir get() = File(dir, DjVoices.POCKET_DIR)
 
     /** The natural voice is on this PC. */
     val hasNatural get() = DjVoices.pocketReady(modelDir)
@@ -42,16 +48,16 @@ object Voice {
     const val naturalSize = DjVoices.POCKET_SIZE
 
     // ---- the voices before this one: removed once Pocket TTS is in, only the app's own folders ----
-    private val piperDir get() = java.io.File(Music.ctx.filesDir, "dj-voice")
+    private val piperDir get() = File(Music.ctx.filesDir, "dj-voice")
 
     /** Deletes the Piper program and Ryan voice the app downloaded before (its own "dj-voice" folder: piper/, the
      *  en_US-ryan-high model, a leftover piper.zip), and the folder when that leaves it empty. Nothing else. */
     private fun removePiper() = runCatching {
         val d = piperDir
         if (!d.isDirectory) return@runCatching
-        java.io.File(d, "piper").takeIf { it.isDirectory }?.deleteRecursively()
+        File(d, "piper").takeIf { it.isDirectory }?.deleteRecursively()
         for (n in listOf("en_US-ryan-high.onnx", "en_US-ryan-high.onnx.json", "piper.zip")) {
-            java.io.File(d, n).delete(); java.io.File(d, "$n.part").delete()
+            File(d, n).delete(); File(d, "$n.part").delete()
         }
         if (d.list()?.isEmpty() == true) d.delete()
     }
@@ -59,17 +65,17 @@ object Voice {
     /** Deletes Kokoro (3.0 to 3.2's natural voice: its program and its model, about 400 MB), the app's own
      *  "dj-voice-kokoro" folder and nothing else. */
     private fun removeKokoro() = runCatching {
-        java.io.File(Music.ctx.filesDir, "dj-voice-kokoro").takeIf { it.isDirectory }?.deleteRecursively()
+        File(Music.ctx.filesDir, "dj-voice-kokoro").takeIf { it.isDirectory }?.deleteRecursively()
     }
 
-    private fun fetch(url: String, to: java.io.File, label: String, progress: (String) -> Unit) {
+    private fun fetch(url: String, to: File, label: String, progress: (String) -> Unit) {
         val c = java.net.URI(url).toURL().openConnection() as java.net.HttpURLConnection
         c.instanceFollowRedirects = true
         c.connectTimeout = 20_000; c.readTimeout = 60_000
         c.setRequestProperty("User-Agent", "RadonPlayer")
         if (c.responseCode !in 200..299) error("$label: the download failed (${c.responseCode})")
         val total = c.contentLengthLong
-        val part = java.io.File(to.path + ".part")
+        val part = File(to.path + ".part")
         c.inputStream.use { ins -> part.outputStream().use { out ->
             val buf = ByteArray(1 shl 16); var done = 0L; var shown = -1L
             while (true) {
@@ -89,7 +95,7 @@ object Voice {
     fun getNatural(progress: (String) -> Unit) {
         dir.mkdirs()
         if (!hasNatural) {
-            val zip = java.io.File(dir, "pocket.tar.bz2")
+            val zip = File(dir, "pocket.tar.bz2")
             fetch(DjVoices.POCKET_URL, zip, "Getting the voice", progress)
             progress("Unpacking the voice…")
             modelDir.deleteRecursively()
@@ -101,20 +107,20 @@ object Voice {
 
     // ---- Pocket TTS, inside the app ----
     private val engineLock = Any()
-    private var tts: com.k2fsa.sherpa.onnx.OfflineTts? = null
+    private var tts: OfflineTts? = null
     private var ttsFrom: String? = null
     private var like: Pair<FloatArray, Int>? = null   // the recording the voice is modelled on (samples, rate)
 
     /** (blocking; one line at a time) text as sound, 24 kHz samples and their rate, made by the voice in from (its
      *  model's folder); null for no text or once go says to stop. The voice is loaded the first time and kept. */
-    fun synth(text: String, from: java.io.File = modelDir, go: () -> Boolean = { true }): Pair<FloatArray, Int>? {
+    fun synth(text: String, from: File = modelDir, go: () -> Boolean = { true }): Pair<FloatArray, Int>? {
         val plain = DjVoices.plain(text)
         if (plain.isEmpty()) return null
         synchronized(engineLock) {
             if (!go()) return null
             if (tts == null || ttsFrom != from.path) {
                 runCatching { tts?.release() }
-                fun p(name: String) = java.io.File(from, name).path
+                fun p(name: String) = File(from, name).path
                 val pocket = com.k2fsa.sherpa.onnx.OfflineTtsPocketModelConfig.builder()
                     .setLmMain(p(DjVoices.POCKET_LM_MAIN)).setLmFlow(p(DjVoices.POCKET_LM_FLOW))
                     .setEncoder(p(DjVoices.POCKET_ENCODER)).setDecoder(p(DjVoices.POCKET_DECODER))
@@ -122,9 +128,9 @@ object Voice {
                     .setVocabJson(p(DjVoices.POCKET_VOCAB)).setTokenScoresJson(p(DjVoices.POCKET_SCORES)).build()
                 // Two threads: on a four-core processor it made speech twice as fast as with four (docs/rebuild/TTS_ENGINES.md)
                 val model = com.k2fsa.sherpa.onnx.OfflineTtsModelConfig.builder().setPocket(pocket).setNumThreads(2).build()
-                tts = com.k2fsa.sherpa.onnx.OfflineTts(com.k2fsa.sherpa.onnx.OfflineTtsConfig.builder().setModel(model).build())
+                tts = OfflineTts(com.k2fsa.sherpa.onnx.OfflineTtsConfig.builder().setModel(model).build())
                 ttsFrom = from.path
-                like = wavSamples(java.io.File(from, DjVoices.POCKET_VOICE).readBytes()) ?: error("The voice's recording couldn't be read")
+                like = wavSamples(File(from, DjVoices.POCKET_VOICE).readBytes()) ?: error("The voice's recording couldn't be read")
             }
             val ref = like ?: error("The voice has no recording to go by")
             val how = com.k2fsa.sherpa.onnx.GenerationConfig()
@@ -146,7 +152,7 @@ object Voice {
         synth(text, go = go)?.let { (samples, rate) -> DjVoiceProcessor.process(samples, rate, OUT_RATE) to OUT_RATE }
 
     // ---- lines made ahead (the next set's, while this one plays), so the DJ talks straight away ----
-    private val ahead = java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.CompletableFuture<Pair<FloatArray, Int>?>>()
+    private val ahead = java.util.concurrent.ConcurrentHashMap<String, CompletableFuture<Pair<FloatArray, Int>?>>()
     private val maker by lazy { java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "dj-voice").apply { isDaemon = true } } }
 
     /** Make a line the DJ is about to say now, in the background: when its turn comes it's said at once. The last
@@ -154,7 +160,7 @@ object Voice {
     fun prepare(text: String) {
         if (text.isBlank() || !hasNatural || ahead.containsKey(text)) return
         if (ahead.size >= 8) ahead.keys.firstOrNull()?.let { ahead.remove(it) }
-        val f = java.util.concurrent.CompletableFuture<Pair<FloatArray, Int>?>()
+        val f = CompletableFuture<Pair<FloatArray, Int>?>()
         ahead[text] = f
         maker.execute { f.complete(if (f.isDone) null else runCatching { ready(text) }.getOrNull()) }
     }
@@ -173,8 +179,8 @@ object Voice {
 
     /** Plays 16-bit mono PCM at rate; false if stopped (hush) or it couldn't. */
     private fun playPcm(pcm: ByteArray, rate: Float, mine: Long): Boolean {
-        val fmt = javax.sound.sampled.AudioFormat(rate, 16, 1, true, false)
-        val l = javax.sound.sampled.AudioSystem.getSourceDataLine(fmt)
+        val fmt = AudioFormat(rate, 16, 1, true, false)
+        val l = AudioSystem.getSourceDataLine(fmt)
         l.open(fmt); line = l
         VoiceVolume.apply16(pcm, gain())
         try {
@@ -329,8 +335,8 @@ object Voice {
                 val v = (Math.sin(2 * Math.PI * 880 * k / rate) * 0.7 * fade * Short.MAX_VALUE).toInt()
                 pcm[2 * k] = (v and 0xff).toByte(); pcm[2 * k + 1] = (v shr 8).toByte()
             }
-            val fmt = javax.sound.sampled.AudioFormat(rate, 16, 1, true, false)
-            val line = javax.sound.sampled.AudioSystem.getSourceDataLine(fmt)
+            val fmt = AudioFormat(rate, 16, 1, true, false)
+            val line = AudioSystem.getSourceDataLine(fmt)
             line.open(fmt); line.start(); line.write(pcm, 0, pcm.size); line.drain(); line.close()
         } }
     }
@@ -341,7 +347,7 @@ object Voice {
         Thread({
             runCatching { MpvEngine.lend {
                 val rate = 44100f
-                val pcm = java.io.ByteArrayOutputStream()
+                val pcm = ByteArrayOutputStream()
                 for (f in listOf(660.0, 990.0)) {
                     val n = (rate * 0.14).toInt()
                     for (k in 0 until n) {
@@ -351,8 +357,8 @@ object Voice {
                     }
                 }
                 val b = pcm.toByteArray()
-                val fmt = javax.sound.sampled.AudioFormat(rate, 16, 1, true, false)
-                val line = javax.sound.sampled.AudioSystem.getSourceDataLine(fmt)
+                val fmt = AudioFormat(rate, 16, 1, true, false)
+                val line = AudioSystem.getSourceDataLine(fmt)
                 line.open(fmt); line.start(); line.write(b, 0, b.size); line.drain(); line.close()
             } }
         }, "confirm").apply { isDaemon = true }.start()
@@ -364,10 +370,10 @@ object Voice {
     private fun hearOffline(): String? {
         if (!LyricHearing.ready(Music.ctx)) return null
         val rate = LyricHearing.RATE.toFloat()
-        val fmt = javax.sound.sampled.AudioFormat(rate, 16, 1, true, false)
+        val fmt = AudioFormat(rate, 16, 1, true, false)
         val line = PcMic.line(fmt)
         val chunk = ByteArray((rate / 10).toInt() * 2)   // a tenth of a second
-        val all = java.io.ByteArrayOutputStream()
+        val all = ByteArrayOutputStream()
         try {
             line.open(fmt); line.start()
             var floor = -1.0; var spoke = false; var quiet = 0; var n = 0

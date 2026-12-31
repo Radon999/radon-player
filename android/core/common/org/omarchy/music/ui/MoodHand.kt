@@ -1,12 +1,15 @@
 package org.omarchy.music.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.height
-import kotlinx.coroutines.launch
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
@@ -19,9 +22,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.layout.heightIn
+import kotlinx.coroutines.launch
+import org.omarchy.music.Lyrics
+import org.omarchy.music.LyricsTags
+import org.omarchy.music.Moods
 import org.omarchy.music.Music
 import org.omarchy.music.Track
 import org.omarchy.music.fmtTime
@@ -46,13 +50,13 @@ internal fun PreviewSeek(t: Track?) {
 }
 
 /** (8.4.3, the owner's) In red, right in the Moods and DJ tabs (not behind an ⓘ): Scan moods is to be run once for the
- *  new scan, until every song has been heard by it ([org.omarchy.music.Moods.rescanDue]). */
+ *  new scan, until every song has been heard by it ([Moods.rescanDue]). */
 @Composable
 internal fun RescanNotice(inset: Boolean = true) {
-    val v = org.omarchy.music.Moods.version
-    val due by androidx.compose.runtime.produceState<Int?>(null, v, org.omarchy.music.Moods.reading == null) {
+    val v = Moods.version
+    val due by androidx.compose.runtime.produceState<Int?>(null, v, Moods.reading == null) {
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-            if (org.omarchy.music.Moods.rescanDue()) org.omarchy.music.Moods.toHearAgain() else null
+            if (Moods.rescanDue()) Moods.toHearAgain() else null
         }
     }
     val n = due ?: return
@@ -84,12 +88,12 @@ internal fun LyricsWindow(t: Track, play: (() -> Unit)? = null, close: () -> Uni
     var done by remember(t.id) { mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(t.id) {
         Music.bg({
-            val g = runCatching { org.omarchy.music.Lyrics.get(Music.ctx, t) }.getOrNull()
-            var lines = org.omarchy.music.Lyrics.parseLrc(g?.synced)
+            val g = runCatching { Lyrics.get(Music.ctx, t) }.getOrNull()
+            var lines = Lyrics.parseLrc(g?.synced)
             // Only the words here (the file's): their timing looked up as the Lyrics tab does
             if (lines.isEmpty() && g?.instrumental != true)
-                lines = org.omarchy.music.Lyrics.parseLrc(runCatching { org.omarchy.music.Lyrics.timed(Music.ctx, t) }.getOrNull())
-            Triple(lines, g?.let { org.omarchy.music.LyricsTags.words(it) }, g?.instrumental == true)
+                lines = Lyrics.parseLrc(runCatching { Lyrics.timed(Music.ctx, t) }.getOrNull())
+            Triple(lines, g?.let { LyricsTags.words(it) }, g?.instrumental == true)
         }) { r, _ ->
             timed = r?.first.orEmpty()
             words = r?.second ?: if (r?.third == true) "(An instrumental: no words.)" else null
@@ -109,7 +113,7 @@ internal fun LyricsWindow(t: Track, play: (() -> Unit)? = null, close: () -> Uni
                 }
                 PreviewSeek(t)
                 if (timed.isNotEmpty())
-                    androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(420.dp)) {
+                    Box(Modifier.fillMaxWidth().height(420.dp)) {
                         Synced(timed, ink = C.fg, size = 17.sp, follow = here, under = rememberTranslation(timed.map { it.second })) { at ->
                             if (Music.current()?.id == t.id) { Music.seek(at); if (Music.paused) Music.togglePause() }
                             else {
@@ -118,7 +122,7 @@ internal fun LyricsWindow(t: Track, play: (() -> Unit)? = null, close: () -> Uni
                             }
                         }
                     }
-                else androidx.compose.foundation.layout.Box(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                else Box(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
                     androidx.compose.foundation.text.selection.SelectionContainer {
                         val tr = rememberTranslation(words?.lines().orEmpty())
                         Text(words?.let { w -> if (tr == null) w else w.lines().joinToString("\n") { l ->

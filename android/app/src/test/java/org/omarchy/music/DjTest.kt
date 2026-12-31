@@ -1,9 +1,9 @@
 package org.omarchy.music
 
+import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlin.random.Random
 
 class DjTest {
     private fun song(title: String, artist: String = "A") = Track(title, "ytm", title, artist)

@@ -3,8 +3,8 @@ package org.omarchy.music
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import kotlinx.serialization.Serializable
 import java.io.File
+import kotlinx.serialization.Serializable
 
 /** One mood list as kept on disk: its songs (by file, or id when a song has no file) and when it was last made or refreshed. */
 @Serializable

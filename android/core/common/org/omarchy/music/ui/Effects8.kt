@@ -14,12 +14,13 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.lerp
-import org.omarchy.music.WindRules
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.pow
 import kotlin.math.sin
+import org.omarchy.music.CaveSpikeRules
+import org.omarchy.music.WindRules
 
 /** 8.1, the owner's list: the sun at each end of the day (a sunset, a sunrise, the dawn before it, a low evening sun),
  *  the moon and the last light over the sea, rose petals and sunflowers falling, steam, and places (a cave, a sea cave,
@@ -72,7 +73,7 @@ internal fun sunHorizon(together: Set<String>): Float = when {
 }
 
 /** The cave effects' spikes, as last placed (for the window's size and the effect's seeds). */
-@Volatile private var caveSpikes: Pair<List<Float>, List<Pair<org.omarchy.music.CaveSpikeRules.Spike, Boolean>>>? = null
+@Volatile private var caveSpikes: Pair<List<Float>, List<Pair<CaveSpikeRules.Spike, Boolean>>>? = null
 
 /** Draws k if it is one of [VISTA_FX] (true), else nothing (false). */
 internal fun DrawScope.drawFx8(k: String, t: Float, s: List<FloatArray>, accent: Color, fg: Color, bg: Color, tint: Color?, together: Set<String>): Boolean {
@@ -453,13 +454,13 @@ private fun DrawScope.drawFx8Part4(k: String, t: Float, s: List<FloatArray>, acc
         val spikes = caveSpikes?.takeIf { it.first == key }?.second ?: run {
             val roof = (0..400).map { val o = mouth(cx, cy, rx, ry, pi + pi * it / 400f); o.x to o.y }
             val floor = (0..400).map { val o = mouth(cx, cy, rx, ry, pi * it / 400f); o.x to o.y }
-            (org.omarchy.music.CaveSpikeRules.place(roof, (0 until 11).map { s[it + 60] }, true, cx, rx, 0.85f, 22f..82f, 8f..18f, u).map { it to true } +
-                org.omarchy.music.CaveSpikeRules.place(floor, (0 until 7).map { s[it + 80] }, false, cx, rx, 0.8f, 16f..54f, 9f..21f, u).map { it to false })
+            (CaveSpikeRules.place(roof, (0 until 11).map { s[it + 60] }, true, cx, rx, 0.85f, 22f..82f, 8f..18f, u).map { it to true } +
+                CaveSpikeRules.place(floor, (0 until 7).map { s[it + 80] }, false, cx, rx, 0.8f, 16f..54f, 9f..21f, u).map { it to false })
                 .also { caveSpikes = key to it }
         }
         val looks = ArrayList<Triple<Path, Path, Path>>()   // each one's shadow side, lit edge and far edge
         for ((sp, down) in spikes) {
-            val dir = if (down) 1f else -1f; val sink = org.omarchy.music.CaveSpikeRules.SINK * u
+            val dir = if (down) 1f else -1f; val sink = CaveSpikeRules.SINK * u
             val x = sp.x; val w = sp.wd
             val tip = Offset(x + sp.lean * w, sp.inner + dir * sp.len)
             val l0 = Offset(x - w, sp.left); val r0 = Offset(x + w, sp.right)

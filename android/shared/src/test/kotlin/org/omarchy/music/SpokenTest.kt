@@ -1,10 +1,10 @@
 package org.omarchy.music
 
+import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlin.random.Random
 
 /** The DJ's lines as they're said out loud: no symbols, numbers in words, contractions, short sentences. */
 class SpokenTest {

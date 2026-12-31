@@ -17,8 +17,9 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
@@ -70,7 +71,7 @@ class Painter(val w: Int, val h: Int) {
 
     private fun style(size: Float, bold: Boolean, lineHeight: Float? = null, italic: Boolean = false) = TextStyle(fontSize = size.sp,
         fontFamily = FontFamily.SansSerif, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
-        fontStyle = if (italic) androidx.compose.ui.text.font.FontStyle.Italic else androidx.compose.ui.text.font.FontStyle.Normal,
+        fontStyle = if (italic) FontStyle.Italic else FontStyle.Normal,
         lineHeight = lineHeight?.sp ?: androidx.compose.ui.unit.TextUnit.Unspecified)
 
     private fun measure(t: String, size: Float, bold: Boolean, width: Float, maxLines: Int, lineHeight: Float? = null, italic: Boolean = false): TextLayoutResult =

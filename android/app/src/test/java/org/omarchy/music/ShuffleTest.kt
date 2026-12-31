@@ -1,10 +1,10 @@
 package org.omarchy.music
 
+import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlin.random.Random
 
 class ShuffleTest {
     private fun songs(n: Int) = (0 until n).map { Track("$it", title = "Song $it", artist = "A") }

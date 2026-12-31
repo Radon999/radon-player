@@ -1,30 +1,36 @@
 package org.omarchy.music.ui
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import org.omarchy.music.ListenLater
 import org.omarchy.music.Music
+import org.omarchy.music.NewReleases
 import org.omarchy.music.Playlist
+import org.omarchy.music.StreamLibrary
+import org.omarchy.music.Tagger
 import org.omarchy.music.Track
+import org.omarchy.music.songKey
 
 /** The discovered songs, each with Download, Playlist (into a playlist of yours, and off this list), Library (8.4.28:
  *  into your library as a streaming song, and off this list) and Remove, and Apply. */
@@ -36,7 +42,7 @@ fun ReviewDialog(ui: Ui, pl: Playlist) {
     val lib = remember(pl.id) { mutableStateMapOf<String, Boolean>() }   // (8.4.28) into your library, off this list
     val box = CheckboxDefaults.colors(checkedColor = C.accent, checkmarkColor = C.darker, uncheckedColor = C.muted)
     // Listen later's Review: only the songs on it you haven't got (a song of yours has nothing to decide)
-    val later = pl.id == org.omarchy.music.ListenLater.playlist()?.id
+    val later = pl.id == ListenLater.playlist()?.id
     val songs = remember(pl.id, pl.tracks, later) { if (later) pl.tracks.filter { !onThisDevice(Music.mineOf(it)) } else pl.tracks }
     AlertDialog(onDismissRequest = { ui.reviewFor = null }, containerColor = C.light,
         title = { Text(pl.name, style = T.head, maxLines = 2, overflow = TextOverflow.Ellipsis) },
@@ -91,7 +97,7 @@ fun ReviewDialog(ui: Ui, pl: Playlist) {
                 val apply = {
                     Music.reviewDiscovered(pl.id, g, d); ui.reviewFor = null
                     if (keep.isNotEmpty()) {
-                        org.omarchy.music.StreamLibrary.add(keep)
+                        StreamLibrary.add(keep)
                         // off this list once in the library (one waiting for a playlist leaves it then)
                         val off = keep.filter { add[it.id] != true }.map { it.id }.toSet()
                         if (off.isNotEmpty()) Music.reviewDiscovered(pl.id, emptySet(), off)
@@ -117,10 +123,10 @@ fun showLocation(ui: Ui, t: Track) {
 /** Tag now, seen first: what the tagger would change in the first few songs (yours → new), then Tag all. */
 @Composable
 fun TagPreviewDialog(ui: Ui, ids: List<String>, full: Boolean) {
-    val tagger = org.omarchy.music.Tagger
-    var plans by androidx.compose.runtime.remember(ids) { androidx.compose.runtime.mutableStateOf<List<org.omarchy.music.Tagger.Plan>?>(null) }
+    val tagger = Tagger
+    var plans by androidx.compose.runtime.remember(ids) { androidx.compose.runtime.mutableStateOf<List<Tagger.Plan>?>(null) }
     var err by androidx.compose.runtime.remember(ids) { androidx.compose.runtime.mutableStateOf<String?>(null) }
-    androidx.compose.runtime.LaunchedEffect(ids) {
+    LaunchedEffect(ids) {
         Music.bg({ ids.take(3).mapNotNull { id ->
             tagger.plan(id, light = !full && (Music.lib.items[id]?.tagged ?: 0) >= 1) } }) { p, e ->
             plans = p ?: emptyList(); err = e?.message
@@ -169,11 +175,10 @@ fun TagPreviewDialog(ui: Ui, ids: List<String>, full: Boolean) {
         dismissButton = { TextButton({ ui.tagPreview = null }) { Text("Cancel", color = C.muted) } })
 }
 
-
 /** A discovery playlist for each release (“Persona (Extended) from half•alive”), its songs checked first, one release
  *  after another: each song Add or Leave out (the ones you have already start out left out). The desktop's release_picker. */
 @Composable
-fun ReleasePicker(ui: Ui, releases: List<org.omarchy.music.NewReleases.Release>) {
+fun ReleasePicker(ui: Ui, releases: List<NewReleases.Release>) {
     var at by remember(releases) { androidx.compose.runtime.mutableIntStateOf(0) }
     val made = remember(releases) { ArrayList<String>() }   // each release's playlist, made as soon as its songs are picked
     var songs by remember(releases) { androidx.compose.runtime.mutableStateOf<List<Track>?>(null) }
@@ -185,16 +190,16 @@ fun ReleasePicker(ui: Ui, releases: List<org.omarchy.music.NewReleases.Release>)
         if (made.isNotEmpty()) Music.toast(if (made.size == 1) "Made “${made[0]} Discovery playlist”"
             else "Made ${made.size} discovery playlists, one for each release")
     }
-    if (r == null) { androidx.compose.runtime.LaunchedEffect(Unit) { finish() }; return }
-    androidx.compose.runtime.LaunchedEffect(at) {
+    if (r == null) { LaunchedEffect(Unit) { finish() }; return }
+    LaunchedEffect(at) {
         songs = null; note = "Getting its songs…"; add.clear()
-        Music.bg({ Music.releaseTracks(r) to Music.mySongs().map { org.omarchy.music.songKey(it) }.toSet() }) { res, err ->
+        Music.bg({ Music.releaseTracks(r) to Music.mySongs().map { songKey(it) }.toSet() }) { res, err ->
             val (got, mine) = res ?: (emptyList<Track>() to emptySet())
             if (got.isEmpty()) {
                 note = "Couldn't find it on your services" + (err?.message?.let { ": ${it.take(80)}" } ?: "")
                 songs = emptyList(); return@bg
             }
-            got.forEach { add[it.id] = org.omarchy.music.songKey(it) !in mine }
+            got.forEach { add[it.id] = songKey(it) !in mine }
             note = "Add the songs you want in it, leave out the rest (the ones you have already are left out)."
             songs = got
         }

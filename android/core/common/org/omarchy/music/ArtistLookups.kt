@@ -3,7 +3,6 @@ package org.omarchy.music
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 
 /** Looking artists up: their pictures and bios (kept on this device), a picture of your own choosing, and an
  *  artist's page from the first service that knows them. The rules are in [ArtistLookupRules]. [Music] keeps the

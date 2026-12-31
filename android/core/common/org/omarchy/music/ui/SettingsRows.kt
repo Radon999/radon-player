@@ -2,8 +2,6 @@ package org.omarchy.music.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,10 +9,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -27,15 +26,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.layoutId
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.size
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.draw.clip
+import org.omarchy.music.FavFoldRules
+import org.omarchy.music.ImportNotes
 import org.omarchy.music.Music
+import org.omarchy.music.Prefs
+import org.omarchy.music.SettingFavRules
+import org.omarchy.music.SettingInfo
+import org.omarchy.music.SettingSearchRules
+import org.omarchy.music.Sync
 
 // What Settings is built from: its rows with their ⓘ, its favourites and its search.
 
@@ -45,16 +53,16 @@ object SettingFavs {
     var version by mutableStateOf(0)
         private set
     // ("Queues" is "Multiple queues" since 6.2.3: one starred under its old name stays starred)
-    fun of(): Set<String> = org.omarchy.music.SettingFavRules.read(org.omarchy.music.Prefs.text(PREF)).mapTo(LinkedHashSet(), org.omarchy.music.SettingFavRules::nowCalled)
-    /** The drop-downs you made in Favorite settings ([org.omarchy.music.FavFoldRules]). */
-    fun folds(): List<org.omarchy.music.FavFoldRules.Fold> = org.omarchy.music.FavFoldRules.parse(org.omarchy.music.Prefs.text(org.omarchy.music.FavFoldRules.PREF))
-        .map { f -> f.copy(items = f.items.map(org.omarchy.music.SettingFavRules::nowCalled).distinct()) }
-    fun saveFolds(f: List<org.omarchy.music.FavFoldRules.Fold>) { org.omarchy.music.Prefs.setText(org.omarchy.music.FavFoldRules.PREF, org.omarchy.music.FavFoldRules.write(f)); version++ }
+    fun of(): Set<String> = SettingFavRules.read(Prefs.text(PREF)).mapTo(LinkedHashSet(), SettingFavRules::nowCalled)
+    /** The drop-downs you made in Favorite settings ([FavFoldRules]). */
+    fun folds(): List<FavFoldRules.Fold> = FavFoldRules.parse(Prefs.text(FavFoldRules.PREF))
+        .map { f -> f.copy(items = f.items.map(SettingFavRules::nowCalled).distinct()) }
+    fun saveFolds(f: List<FavFoldRules.Fold>) { Prefs.setText(FavFoldRules.PREF, FavFoldRules.write(f)); version++ }
     fun toggle(name: String) {
         val now = of(); val on = name !in now
-        org.omarchy.music.Prefs.setText(PREF, org.omarchy.music.SettingFavRules.write(org.omarchy.music.SettingFavRules.toggled(now, name)))
+        Prefs.setText(PREF, SettingFavRules.write(SettingFavRules.toggled(now, name)))
         // (unstarred: out of the drop-down of yours it was in, too)
-        if (!on) org.omarchy.music.FavFoldRules.let { F -> val f = folds(); val g = F.without(f, name); if (g != f) org.omarchy.music.Prefs.setText(F.PREF, F.write(g)) }
+        if (!on) FavFoldRules.let { F -> val f = folds(); val g = F.without(f, name); if (g != f) Prefs.setText(F.PREF, F.write(g)) }
         version++
         Music.toast(if (on) "“$name” is in Favorite settings, at the top of Settings (and stays here too)" else "“$name” taken out of Favorite settings")
     }
@@ -66,7 +74,7 @@ internal val LocalFavOnly = androidx.compose.runtime.staticCompositionLocalOf { 
 internal val LocalFavFilter = androidx.compose.runtime.staticCompositionLocalOf<Set<String>?> { null }
 
 /** Inside Settings' search: what is typed (null: not searching). Every section is gone through as for Favorite
- *  settings, and only the lines it finds are drawn ([org.omarchy.music.SettingSearchRules]). */
+ *  settings, and only the lines it finds are drawn ([SettingSearchRules]). */
 internal val LocalSettingSearch = androidx.compose.runtime.staticCompositionLocalOf<String?> { null }
 /** The section a line is in ("General › Size"), for the search to look in and to show under what it finds. */
 internal val LocalSettingWhere = androidx.compose.runtime.compositionLocalOf { "" }
@@ -77,7 +85,7 @@ internal val LocalSettingWhere = androidx.compose.runtime.compositionLocalOf { "
 internal fun leftOutHere(name: String): Boolean {
     if (!LocalFavOnly.current) return false
     val q = LocalSettingSearch.current
-    return if (q != null) !org.omarchy.music.SettingSearchRules.matches(q, name, LocalSettingWhere.current) else name !in SettingFavs.of()
+    return if (q != null) !SettingSearchRules.matches(q, name, LocalSettingWhere.current) else name !in SettingFavs.of()
 }
 
 /** The search box at the top of Settings: type, and the settings found show at once. */
@@ -119,8 +127,8 @@ internal fun Line(name: String, state: String, ok: Boolean, note: String = "", i
     val query = LocalSettingSearch.current
     val where = LocalSettingWhere.current
     if (favOnly && query != null) {
-        val about = remember(infoKey) { org.omarchy.music.SettingInfo.of(infoKey, onPhone) }
-        if (!org.omarchy.music.SettingSearchRules.matches(query, name, where, about)) return
+        val about = remember(infoKey) { SettingInfo.of(infoKey, onPhone) }
+        if (!SettingSearchRules.matches(query, name, where, about)) return
     } else if (favOnly && (!fav || LocalFavFilter.current?.let { name !in it } == true)) return
     // The ⓘ beside the ☆ holds everything there is to read (6.2.2): what the setting does, in full (SettingInfo), and
     // what it is doing right now (note, state, more). The row itself is its name and its controls, nothing under it.
@@ -128,7 +136,7 @@ internal fun Line(name: String, state: String, ok: Boolean, note: String = "", i
     // (an import's result), and red again when the text is a new one.
     var asked by remember(name) { mutableStateOf(false) }
     val seenKey = "info_seen_$name"
-    val unseen = seen.isNotEmpty() && org.omarchy.music.Prefs.text(seenKey) != seen.hashCode().toString()
+    val unseen = seen.isNotEmpty() && Prefs.text(seenKey) != seen.hashCode().toString()
     // (8.4.13, the owner's) Its name and its buttons side by side; when the buttons need more than about half the width
     // (Other device's songs: Comparing…, Review…, Songs here twice…) they go on a line of their own under the name, which
     // before was squeezed to one letter a line
@@ -142,7 +150,7 @@ internal fun Line(name: String, state: String, ok: Boolean, note: String = "", i
                 modifier = Modifier.padding(start = 4.dp).clip(R.pill).clickable { SettingFavs.toggle(name) }.padding(horizontal = 8.dp, vertical = 2.dp))
             InfoDot(alert || unseen, name) {
                 asked = true
-                if (unseen) org.omarchy.music.Prefs.setText(seenKey, seen.hashCode().toString())
+                if (unseen) Prefs.setText(seenKey, seen.hashCode().toString())
             }
         }
     }) {
@@ -152,7 +160,7 @@ internal fun Line(name: String, state: String, ok: Boolean, note: String = "", i
         }
     }
     if (asked) {
-        val about = org.omarchy.music.SettingInfo.of(infoKey, onPhone)
+        val about = SettingInfo.of(infoKey, onPhone)
         val now = listOf(note, state).filter { it.isNotEmpty() }.joinToString("\n\n")
         InfoDialog(name, about, now, ok, more) { asked = false }
     }
@@ -167,10 +175,10 @@ private fun NameThenActions(modifier: Modifier, name: @Composable () -> Unit, ac
         // how wide the actions would be, given all the room (some can't say: then measured as they are)
         val want = try { ms[1].maxIntrinsicWidth(c.maxHeight) } catch (_: Exception) { -1 }
         val stack = want > w * ACTIONS_SHARE
-        val loose = androidx.compose.ui.unit.Constraints(maxWidth = w)
-        val a = ms[1].measure(if (stack || want < 0) loose else androidx.compose.ui.unit.Constraints(maxWidth = minOf(want, w)))
+        val loose = Constraints(maxWidth = w)
+        val a = ms[1].measure(if (stack || want < 0) loose else Constraints(maxWidth = minOf(want, w)))
         val stacked = stack || a.width > w * ACTIONS_SHARE
-        val n = ms[0].measure(androidx.compose.ui.unit.Constraints(maxWidth = if (stacked) w else (w - a.width).coerceAtLeast(0)))
+        val n = ms[0].measure(Constraints(maxWidth = if (stacked) w else (w - a.width).coerceAtLeast(0)))
         if (stacked) layout(w, n.height + a.height) { n.place(0, 0); a.place(w - a.width, n.height) }
         else {
             val h = maxOf(n.height, a.height)
@@ -222,12 +230,12 @@ internal fun InfoRow(name: String, text: String, alert: Boolean = false, seen: S
     if (LocalFavOnly.current || text.isEmpty()) return
     var asked by remember(name) { mutableStateOf(false) }
     val seenKey = "info_seen_$name"
-    val unseen = seen.isNotEmpty() && org.omarchy.music.Prefs.text(seenKey) != seen.hashCode().toString()
+    val unseen = seen.isNotEmpty() && Prefs.text(seenKey) != seen.hashCode().toString()
     Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(name, style = T.body.copy(fontSize = 16.sp, color = if (alert || unseen) C.red else C.fg), modifier = Modifier.weight(1f, fill = false))
         InfoDot(alert || unseen, name) {
             asked = true
-            if (unseen) org.omarchy.music.Prefs.setText(seenKey, seen.hashCode().toString())
+            if (unseen) Prefs.setText(seenKey, seen.hashCode().toString())
         }
     }
     if (asked) InfoDialog(name, text, "") { asked = false }
@@ -235,8 +243,8 @@ internal fun InfoRow(name: String, text: String, alert: Boolean = false, seen: S
 
 /** How the last import of this kind went, in words (empty: none yet), and what tells one result from the next. */
 internal fun importSaid(kind: String): String {
-    val (ok, at, text) = org.omarchy.music.ImportNotes.last(kind) ?: return ""
-    val ago = org.omarchy.music.Sync.ago(at.toLong())
+    val (ok, at, text) = ImportNotes.last(kind) ?: return ""
+    val ago = Sync.ago(at.toLong())
     return (if (ok) "\u2713 Last import worked ($ago): " else "\u2717 Last import failed ($ago): ") + text
 }
-internal fun importSeen(kind: String): String = org.omarchy.music.ImportNotes.last(kind)?.let { "${it.first}|${it.second}|${it.third}" }.orEmpty()
+internal fun importSeen(kind: String): String = ImportNotes.last(kind)?.let { "${it.first}|${it.second}|${it.third}" }.orEmpty()

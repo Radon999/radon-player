@@ -17,8 +17,8 @@ object PresetEditRules {
     /** The hidden choices of a menu: this and the menu's kind ("hidden_fav_themes"), keys joined with ";". */
     const val HIDDEN = "hidden_"
 
-    /** middle, bottom: null as the preset has it, "off" for none, else the style. */
-    /** (8.0) color: the visualizers' colour (null as the preset has it). tints: an effect's own colour, its key to
+    /** middle, bottom: null as the preset has it, "off" for none, else the style.
+     *  (8.0) color: the visualizers' colour (null as the preset has it). tints: an effect's own colour, its key to
      *  "AARRGGBB"; an effect with none keeps the look's. */
     data class Edit(val key: String, val fxOff: Set<String> = emptySet(), val fxAdd: Set<String> = emptySet(),
                     val middle: String? = null, val bottom: String? = null, val color: String? = null, val tints: Map<String, String> = emptyMap()) {

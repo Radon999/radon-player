@@ -1,8 +1,8 @@
 package org.omarchy.music
 
+import java.io.File
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
-import java.io.File
 
 /** Custom EQ (a song's menu, or several picked songs): a song's own Headphones correction, Sound preset (or bands) and
  *  Boost, kept for the output it was set on. Playing that song on that output, it's used instead of the output's EQ;

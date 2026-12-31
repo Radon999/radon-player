@@ -1,5 +1,7 @@
 package org.omarchy.music.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,9 +12,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.ui.draw.clip
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
@@ -24,10 +23,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import org.omarchy.music.Album
 import org.omarchy.music.Dj
 import org.omarchy.music.FolderItem
+import org.omarchy.music.GroupFacts
 import org.omarchy.music.Moods
 import org.omarchy.music.Music
 import org.omarchy.music.Pin
@@ -36,7 +37,11 @@ import org.omarchy.music.Smart
 import org.omarchy.music.SmartLists
 import org.omarchy.music.SmartRule
 import org.omarchy.music.SmartRules
+import org.omarchy.music.SortedLists
+import org.omarchy.music.Sync
+import org.omarchy.music.YourPlaylists
 import org.omarchy.music.norm
+import org.omarchy.music.sortGroups
 
 // ☰ › Smart playlists: playlists that fill themselves by rules. The list looks and works like Playlists (folders,
 // Select, Sort, list or grid); a smart playlist opens like one of yours; New smart playlist and Edit open the editor.
@@ -79,9 +84,9 @@ internal fun LazyListScope.smartPlaylists(ui: Ui) {
             modifier = Modifier.padding(horizontal = 12.dp))
     }
     val plSort = sortNow("smartlists", PLAYLISTS_SORTS)
-    val fitting = org.omarchy.music.YourPlaylists.outsideFolders(lists).let { l -> ShownGroups.of("smartlists", l) { { songsOf(it) } } }.filter { fits(ui, it.name) }
-    val shown = org.omarchy.music.SortedLists.of("smartlists", fitting, plSort, extra = SmartLists.version) { d -> org.omarchy.music.sortGroups(fitting, plSort, d) { pl ->
-        org.omarchy.music.GroupFacts(pl.name, songs = songsOf(pl), created = pl.created, updated = pl.updated) } }
+    val fitting = YourPlaylists.outsideFolders(lists).let { l -> ShownGroups.of("smartlists", l) { { songsOf(it) } } }.filter { fits(ui, it.name) }
+    val shown = SortedLists.of("smartlists", fitting, plSort, extra = SmartLists.version) { d -> sortGroups(fitting, plSort, d) { pl ->
+        GroupFacts(pl.name, songs = songsOf(pl), created = pl.created, updated = pl.updated) } }
         .let { l -> ranked(ui, l) { it.name } }
     val picking = ui.pickingIn("smartlists")
     val picked = ui.albumsPicked
@@ -129,7 +134,7 @@ internal fun LazyListScope.smartPlaylists(ui: Ui) {
         val cover = songs?.firstOrNull { it.thumb.isNotEmpty() || it.isFile }
         PlaylistRow(Album(pl.id, pl.name, if (songs == null) "…" else ShownPlays.allText(songs), "", songs?.size?.toString() ?: ""), cover?.let { artModel(it) },
             onLongClick = { menu(pl) }, checked = if (picking) pl.id in picked else null,
-            badge = org.omarchy.music.Sync.mark(pl), badgeOn = pl.synced == true) { tapList(pl) }
+            badge = Sync.mark(pl), badgeOn = pl.synced == true) { tapList(pl) }
     }) { i, mod, compact ->
         val pl = shown[i]
         val songs = SmartLists.songs(pl)

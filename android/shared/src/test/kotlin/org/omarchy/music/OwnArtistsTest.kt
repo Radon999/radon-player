@@ -1,5 +1,6 @@
 package org.omarchy.music
 
+import org.junit.Assert
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -26,10 +27,10 @@ class OwnArtistsTest {
     }
 
     @Test fun aCreditNamesItsWholeArtistAndEachOfItsArtists() {
-        org.junit.Assert.assertTrue(creditNames("Tyler, The Creator", "Tyler, The Creator"))
-        org.junit.Assert.assertTrue(creditNames("Earth, Wind & Fire", "Earth, Wind & Fire"))
-        org.junit.Assert.assertTrue(creditNames("Post Malone, Swae Lee", "Swae Lee"))
-        org.junit.Assert.assertTrue(creditNames("Juice WRLD feat. Halsey", "halsey"))
-        org.junit.Assert.assertFalse(creditNames("Post Malone", "Swae Lee"))
+        Assert.assertTrue(creditNames("Tyler, The Creator", "Tyler, The Creator"))
+        Assert.assertTrue(creditNames("Earth, Wind & Fire", "Earth, Wind & Fire"))
+        Assert.assertTrue(creditNames("Post Malone, Swae Lee", "Swae Lee"))
+        Assert.assertTrue(creditNames("Juice WRLD feat. Halsey", "halsey"))
+        Assert.assertFalse(creditNames("Post Malone", "Swae Lee"))
     }
 }

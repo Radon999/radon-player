@@ -16,6 +16,7 @@ import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
+import org.omarchy.music.WindRules
 
 /** 5.3.15: thirty-seven more effects, made for the second five scenes of every colour in Scenes from the cover (and free
  *  to use with any look, as every effect is). Places and living things: a horizon, an eclipse, jellyfish, koi, bamboo,
@@ -61,10 +62,10 @@ internal val SCENE_FX: List<LookFx.Fx> = listOf(
 
 private fun a01(x: Float) = x.coerceIn(0f, 1f)
 
-/** Draws k if it is one of [SCENE_FX] (true), else nothing (false). accent: the look's, or the effect's own colour. */
 /** The effects drawn here: any other is passed by at once, before anything is worked out for it (6.0). */
 private val FX4_KEYS: Set<String> = SCENE_FX.map { it.key }.toHashSet()
 
+/** Draws k if it is one of [SCENE_FX] (true), else nothing (false). accent: the look's, or the effect's own colour. */
 internal fun DrawScope.drawFx4(k: String, t: Float, s: List<FloatArray>, accent: Color, fg: Color, bg: Color, tint: Color?, together: Set<String> = emptySet()): Boolean {
     if (k !in FX4_KEYS) return false
     // (9.2.2) In parts: as one it was longer than the phone (or the PC) will ever compile, so every picture was worked out the slow way
@@ -212,7 +213,7 @@ private fun DrawScope.drawFx4Part2(k: String, t: Float, s: List<FloatArray>, acc
             drawOval(Color.White.copy(alpha = 0.9f), Offset(f.x - 1.2f * u, f.y - 1f * u), Size(2.4f * u, 5f * u)) }
         "wheat" -> for (i in 0 until 46) { val p = s[i + 20]; val x0 = (i + p[0]) * W / 46f; val h0 = H * (0.1f + p[1] * 0.1f)
             // With Wind on (5.3.39) each gust sweeps the field left to right and the stalks lean with it.
-            val gust = if ("wind" in together) org.omarchy.music.WindRules.gust(t - x0 / W * 0.9f) else 0f
+            val gust = if ("wind" in together) WindRules.gust(t - x0 / W * 0.9f) else 0f
             val bend = (sin(t * 0.9f + x0 / W * 5f) * 0.5f + sin(t * 0.37f + p[2] * tau) * 0.3f) * 14f * u * (1f + gust * 0.6f) +
                 gust * (h0 * 0.45f + p[1] * 10f * u)
             val tip = Offset(x0 + bend, H - h0 * (1f - gust * 0.12f)); val c = lerp(accent, Color.White, 0.2f + p[3] * 0.3f)
@@ -278,7 +279,7 @@ private fun DrawScope.drawFx4Part3(k: String, t: Float, s: List<FloatArray>, acc
                 drawLine(Color.Black.copy(alpha = 0.6f), Offset(x, y - r), Offset(x, y + r * 0.8f), 1.2f * u, cap = StrokeCap.Round) } }
         "dandelion" -> for (i in 0 until 28) { val p = s[i + 60]; val cyc = 40f + p[2] * 50f; val ph = ((t + p[3] * cyc) % cyc) / cyc
             // With Wind on (5.3.39) each gust carries the seeds off sideways (light, so they go further than leaves) and lifts them a little.
-            val windy = "wind" in together; val gust = if (windy) org.omarchy.music.WindRules.gust(t) else 0f
+            val windy = "wind" in together; val gust = if (windy) WindRules.gust(t) else 0f
             val x = wrap(((p[0] + ph * 0.7f) % 1f) * W * 1.1f + windPush(windy, t, ph * cyc, 1.5f + p[2] * 0.6f), W * 1.1f) - W * 0.05f
             val y = ((p[1] * 1.2f - ph * 0.6f + 1f) % 1f) * H + sin(t * 0.7f + p[0] * tau) * 8f * u - gust * (10f + p[1] * 14f) * u
             val r = (4f + p[2] * 4f) * u; val o = Offset(x, y); val lean = sin(t * 0.8f + p[1] * tau) * 0.25f + gust * 0.7f

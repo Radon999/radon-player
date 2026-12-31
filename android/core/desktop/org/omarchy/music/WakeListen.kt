@@ -1,21 +1,24 @@
 package org.omarchy.music
 
+import java.io.File
+import javax.sound.sampled.TargetDataLine
+
 /** (8.4.33) The PC's side of hands-free ([WakeWord]): the default microphone at 16 kHz (Java's sound), heard by the
  *  wake word model. */
 object WakeListen {
     private val format = javax.sound.sampled.AudioFormat(WakeRules.RATE.toFloat(), 16, 1, true, false)
 
     /** A microphone is there (the PC asks for no permission). */
-    fun allowed(): Boolean = runCatching { javax.sound.sampled.AudioSystem.isLineSupported(javax.sound.sampled.DataLine.Info(javax.sound.sampled.TargetDataLine::class.java, format)) }.getOrDefault(false)
+    fun allowed(): Boolean = runCatching { javax.sound.sampled.AudioSystem.isLineSupported(javax.sound.sampled.DataLine.Info(TargetDataLine::class.java, format)) }.getOrDefault(false)
 
     /** (blocking) The model's .tar.bz2 unpacked into home, with the PC's own tar (as the listening model is). */
-    fun unpack(zip: java.io.File, home: java.io.File) {
+    fun unpack(zip: File, home: File) {
         PcTar.unpack(zip, home)
     }
 
     /** (blocking) Listen until stop(): heard(keyword) for each one spotted. While paused() the microphone is let go. */
-    fun run(dir: java.io.File, keywords: java.io.File, stop: () -> Boolean, paused: () -> Boolean, heard: (String) -> Unit) {
-        fun p(n: String) = java.io.File(dir, n).path
+    fun run(dir: File, keywords: File, stop: () -> Boolean, paused: () -> Boolean, heard: (String) -> Unit) {
+        fun p(n: String) = File(dir, n).path
         val tr = com.k2fsa.sherpa.onnx.OnlineTransducerModelConfig.builder().setEncoder(p(WakeRules.ENCODER))
             .setDecoder(p(WakeRules.DECODER)).setJoiner(p(WakeRules.JOINER)).build()
         val model = com.k2fsa.sherpa.onnx.OnlineModelConfig.builder().setTransducer(tr).setTokens(p(WakeRules.TOKENS))
@@ -27,7 +30,7 @@ object WakeListen {
         var stream = ks.createStream()
         val n = WakeRules.RATE / 10
         val bytes = ByteArray(n * 2)
-        var line: javax.sound.sampled.TargetDataLine? = null
+        var line: TargetDataLine? = null
         val boost = WakeRules.Boost()   // (8.4.34) a far-away voice brought up
         val gate = WakeRules.Gate()
         fun close() { runCatching { line?.stop() }; runCatching { line?.close() }; line = null }

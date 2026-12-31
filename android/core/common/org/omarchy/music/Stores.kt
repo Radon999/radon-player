@@ -1,14 +1,13 @@
 package org.omarchy.music
 
+import java.io.File
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
-import java.io.File
 
 // The app's files, in the same shapes as the desktop's: library.json (songs saved here),
 // missing.json, playlists.json, plays.json and state.json, in the app's private folder.
-
 
 /** Whether a content:// (or file) address still opens: songs deleted by hand drop out. */
 fun uriExists(ctx: Ctx, uri: String): Boolean = ctx.uriExists(uri)

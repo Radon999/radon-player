@@ -1,5 +1,6 @@
 package org.omarchy.music
 
+import java.util.concurrent.atomic.AtomicReference
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -140,7 +141,7 @@ class YourPlaylistsTest {
         val name = "$mark from the service"
         fun mine() = Music.lists.all().filter { it.name.equals(name, ignoreCase = true) }
         fun import(pl: Album): Int {
-            val got = java.util.concurrent.atomic.AtomicReference<Int?>(null)
+            val got = AtomicReference<Int?>(null)
             Harness.ui { YourPlaylists.importFrom("ytm", pl, quiet = true) { got.set(it) } }
             Harness.until("the import of ${pl.title} to end") { got.get() != null }
             return got.get()!!
@@ -156,7 +157,7 @@ class YourPlaylistsTest {
 
             assertEquals("a playlist the service can't read: said so, nothing made", -1, import(Album("pl-gone", "$mark unreadable")))
             assertTrue(Harness.ui { Music.lists.all().none { it.name == "$mark unreadable" } })
-            val sc = java.util.concurrent.atomic.AtomicReference<Int?>(null)
+            val sc = AtomicReference<Int?>(null)
             Harness.ui { YourPlaylists.importFrom(SoundCloud.KEY, Album("pl-1", "$mark soundcloud"), quiet = true) { sc.set(it) } }
             assertEquals("SoundCloud's playlists aren't copied", -1, sc.get())
             assertTrue(Harness.ui { Music.lists.all().none { it.name == "$mark soundcloud" } })

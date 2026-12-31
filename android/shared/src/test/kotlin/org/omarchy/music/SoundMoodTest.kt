@@ -1,14 +1,14 @@
 package org.omarchy.music
 
+import kotlin.math.PI
+import kotlin.math.exp
+import kotlin.math.pow
+import kotlin.math.sin
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlin.math.PI
-import kotlin.math.exp
-import kotlin.math.pow
-import kotlin.math.sin
 
 /** The mood analyzer on made-up sounds: click tracks at known tempos, major and minor chords, quiet and loud, dull and bright. */
 class SoundMoodTest {

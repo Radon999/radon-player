@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import org.omarchy.music.FrameLogRules
+import org.omarchy.music.Music
 
 /** Record slow frames (Settings › Problems): while it is on, every frame the app draws is timed, and the ones that
  *  took too long are kept with the screen they were on, to copy and send. Off unless you turn it on, and off again by
@@ -34,7 +35,7 @@ object FrameWatch {
                 last = t
                 val now = System.currentTimeMillis()
                 if (now - shownAt > 1000) { shownAt = now; log = l }
-                if (now - began > FrameLogRules.RUN_MS) { on = false; org.omarchy.music.Music.toast("Recording slow frames stopped after ten minutes") }
+                if (now - began > FrameLogRules.RUN_MS) { on = false; Music.toast("Recording slow frames stopped after ten minutes") }
             }
             log = l
         }

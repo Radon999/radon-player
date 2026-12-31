@@ -206,10 +206,10 @@ object SceneBookRules {
     /** The list with this one saved (in its place if it was there, else at the end). */
     fun saved(mine: List<Mine>, m: Mine): List<Mine> = if (mine.any { it.id == m.id }) mine.map { if (it.id == m.id) m else it } else mine + m
 
-    /** A scene of yours deleted: (the list, your favourites) without it. An edited copy gone: its ready-made scene is
-     *  back in the rotation by itself (unless you took that out yourself: [out] isn't touched). */
     /** (a deleted scene's key is taken from [favs]; from the ones out of the rotation too: [outWithout]) */
     fun outWithout(out: Set<String>, id: String): Set<String> = out.filterTo(LinkedHashSet()) { it != "c:$id" }
+    /** A scene of yours deleted: (the list, your favourites) without it. An edited copy gone: its ready-made scene is
+     *  back in the rotation by itself (unless you took that out yourself: [out] isn't touched). */
     fun deleted(mine: List<Mine>, favs: Set<String>, id: String): Pair<List<Mine>, Set<String>> =
         mine.filter { it.id != id } to favs.filterTo(LinkedHashSet()) { it != "c:$id" }
 

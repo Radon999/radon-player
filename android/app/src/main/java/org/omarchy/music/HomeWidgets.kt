@@ -1,6 +1,6 @@
 package org.omarchy.music
 
-import org.omarchy.music.ui.artColor
+import android.app.ActivityManager
 import android.app.KeyguardManager
 import android.app.PendingIntent
 import android.app.Service
@@ -12,21 +12,30 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.media.AudioManager
 import android.widget.RemoteViews
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.toArgb
+import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.drawable.toBitmap
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import org.omarchy.music.ui.AppLinks
+import org.omarchy.music.ui.Tint
+import org.omarchy.music.ui.WidgetLook
+import org.omarchy.music.ui.artColor
+import org.omarchy.music.ui.artModel
+import org.xmlpull.v1.XmlPullParser
 
 /** What the home screen widgets share: their look (the playing song's cover colour, a little see-through, rounded, with
  *  white writing: the first widget's), the taps that open the app at a place (see ui.AppLinks), and keeping them all up
@@ -47,7 +56,7 @@ object HomeWidgets {
         if (cover.first != key) {   // the cover and its colour, once a song
             cover = key to null
             if (t != null) {
-                val model = if (Remote.active) Remote.artModel(t) else org.omarchy.music.ui.artModel(t, 400)
+                val model = if (Remote.active) Remote.artModel(t) else artModel(t, 400)
                 Music.bg({
                     val res = kotlinx.coroutines.runBlocking { coil.Coil.imageLoader(ctx).execute(coil.request.ImageRequest.Builder(ctx)
                         .data(model).size(400).allowHardware(false).build()) }
@@ -55,7 +64,7 @@ object HomeWidgets {
                 }) { bmp, _ ->
                     if (cover.first == key && bmp != null) {
                         cover = key to bmp
-                        colour = runCatching { org.omarchy.music.ui.Tint.artColor(bmp) }.getOrDefault(colour)
+                        colour = runCatching { Tint.artColor(bmp) }.getOrDefault(colour)
                         updateAll(ctx)
                     }
                 }
@@ -66,7 +75,7 @@ object HomeWidgets {
 
     /** The app's look as the widgets wear it, with Widgets in the app's look on (Settings › Personalization; a preset's
      *  look when one is on, the Now playing look in this cover's colours); null: off, the cover's colour as always. */
-    fun copied(): org.omarchy.music.ui.WidgetLook.Copied? = org.omarchy.music.ui.WidgetLook.colors(colour.takeIf { cover.first.isNotEmpty() })
+    fun copied(): WidgetLook.Copied? = WidgetLook.colors(colour.takeIf { cover.first.isNotEmpty() })
 
     /** The writing and icons' colour: the look's writing (dark on a light look), else white. */
     fun ink(): Int = copied()?.fg?.toArgb() ?: Color.WHITE
@@ -120,8 +129,8 @@ object HomeWidgets {
         runCatching {
             val x = ctx.resources.getLayout(layout)
             try {
-                while (x.next() != org.xmlpull.v1.XmlPullParser.END_DOCUMENT) {
-                    if (x.eventType != org.xmlpull.v1.XmlPullParser.START_TAG) continue
+                while (x.next() != XmlPullParser.END_DOCUMENT) {
+                    if (x.eventType != XmlPullParser.START_TAG) continue
                     if (x.name == "include") {   // a shared part (the volume row): its pieces too
                         val inner = x.getAttributeResourceValue(null, "layout", 0)
                         if (inner != 0) pieces(ctx, inner).let { (t, i) -> texts += t.toList(); icons += i.toList() }
@@ -146,9 +155,9 @@ object HomeWidgets {
     /** The volume row (widget_volume) on a widget with play/pause: the media volume now as the bar, and its buttons a
      *  step down and up (PlayerWidget does them). Home screen widgets can't hold a slider that's dragged. */
     fun volume(ctx: Context, v: RemoteViews) {
-        val am = ctx.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
-        val max = am.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC).coerceAtLeast(1)
-        v.setProgressBar(R.id.w_vol_bar, max, am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC), false)
+        val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+        v.setProgressBar(R.id.w_vol_bar, max, am.getStreamVolume(AudioManager.STREAM_MUSIC), false)
         v.setOnClickPendingIntent(R.id.w_vol_down, PlayerWidget.pi(ctx, PlayerWidget.VOL_DOWN, 11))
         v.setOnClickPendingIntent(R.id.w_vol_up, PlayerWidget.pi(ctx, PlayerWidget.VOL_UP, 12))
         // The bar in the look's writing colour, where Android lets a widget change it (12 and up); white elsewhere
@@ -186,7 +195,7 @@ object HomeWidgets {
      *  started without the app. Never again for the same intent (the window made again, or opened from Recents). */
     fun asked(ctx: Context, i: Intent?) {
         if (i == null || i.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
-        i.getStringExtra(OPEN)?.let { org.omarchy.music.ui.AppLinks.asked = it }
+        i.getStringExtra(OPEN)?.let { AppLinks.asked = it }
         i.getStringExtra(WidgetStart.EXTRA_DO)?.let { WidgetStart.fromApp(ctx, it) }
         i.removeExtra(OPEN); i.removeExtra(WidgetStart.EXTRA_DO)
     }
@@ -212,13 +221,13 @@ object HomeWidgets {
 
     /** Whether one of the app's own screens is in front (not just the music's service running): Android's word for it. */
     private fun appInFront(ctx: Context): Boolean = runCatching {
-        val me = android.app.ActivityManager.RunningAppProcessInfo()
-        android.app.ActivityManager.getMyMemoryState(me)
-        me.importance <= android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
+        val me = ActivityManager.RunningAppProcessInfo()
+        ActivityManager.getMyMemoryState(me)
+        me.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
     }.getOrDefault(true)
 
     /** The screen came on (or the phone was unlocked): wakes the check in [follow] from its rest. */
-    private val screenOn = kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED)
+    private val screenOn = Channel<Unit>(Channel.CONFLATED)
     /** (9.0, the owner's) The screen is on: with it off nothing of a widget can be seen, and none is drawn (a new song
      *  every few minutes drew them all, all day); they're drawn as they should be the moment it comes on. */
     private val lit = kotlinx.coroutines.flow.MutableStateFlow(true)
@@ -253,9 +262,9 @@ object HomeWidgets {
                 if (i.action != Intent.ACTION_SCREEN_OFF) screenOn.trySend(Unit)
             }
         }.also { r ->
-            runCatching { androidx.core.content.ContextCompat.registerReceiver(svc, r, IntentFilter().apply {
+            runCatching { ContextCompat.registerReceiver(svc, r, IntentFilter().apply {
                 addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_USER_PRESENT)
-            }, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED) }
+            }, ContextCompat.RECEIVER_NOT_EXPORTED) }
         }
         jobs = listOf(
             // The first widget: the song (the PC's, as its remote), playing or paused, repeat, and the queue itself (a song
@@ -328,8 +337,8 @@ object HomeWidgets {
             Music.scope.launch {
                 val changes = kotlinx.coroutines.flow.callbackFlow {
                     val r = object : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) { trySend(Unit) } }
-                    androidx.core.content.ContextCompat.registerReceiver(svc, r, IntentFilter("android.media.VOLUME_CHANGED_ACTION"),
-                        androidx.core.content.ContextCompat.RECEIVER_EXPORTED)
+                    ContextCompat.registerReceiver(svc, r, IntentFilter("android.media.VOLUME_CHANGED_ACTION"),
+                        ContextCompat.RECEIVER_EXPORTED)
                     awaitClose { runCatching { svc.unregisterReceiver(r) } }
                 }
                 changes.collectLatest { delay(250); runCatching { updateAll(svc) } }
@@ -337,7 +346,7 @@ object HomeWidgets {
             // Widgets in the app's look: drawn again as the look changes (a preset put on, another look picked, the
             // switch itself)
             Music.scope.launch {
-                snapshotFlow { listOf(org.omarchy.music.ui.WidgetLook.copyLook(), copied()?.let { listOf(it.bg, it.fg, it.accent, it.gradient) }) }.drop(1).collectLatest {
+                snapshotFlow { listOf(WidgetLook.copyLook(), copied()?.let { listOf(it.bg, it.fg, it.accent, it.gradient) }) }.drop(1).collectLatest {
                     delay(300)
                     runCatching { updateAll(svc) }
                 }

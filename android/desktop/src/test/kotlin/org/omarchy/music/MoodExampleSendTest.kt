@@ -1,6 +1,10 @@
 package org.omarchy.music
 
 import com.sun.net.httpserver.HttpServer
+import java.io.File
+import java.net.InetSocketAddress
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -10,8 +14,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.BeforeClass
 import org.junit.Test
-import java.io.File
-import java.net.InetSocketAddress
+import org.omarchy.music.ui.MoodPairCheck
 
 /** (9.1.2, the owner's) Mood examples moved between the phone and this PC by themselves, through the same request handler
  *  the phone talks to; and My music's count told apart by name. */
@@ -36,10 +39,10 @@ class MoodExampleSendTest {
         @AfterClass @JvmStatic fun stop() { server.stop(0) }
     }
 
-    private fun ask(path: String, body: String? = null, key: String = KEY): Pair<Int, kotlinx.serialization.json.JsonObject> {
+    private fun ask(path: String, body: String? = null, key: String = KEY): Pair<Int, JsonObject> {
         val b = Request.Builder().url("http://127.0.0.1:$port$path").header("Authorization", "Bearer $key")
         if (body != null) b.post(body.toRequestBody("application/json".toMediaType()))
-        return HTTP.newCall(b.build()).execute().use { it.code to (JSON.parseToJsonElement(it.body!!.string()) as kotlinx.serialization.json.JsonObject) }
+        return HTTP.newCall(b.build()).execute().use { it.code to (JSON.parseToJsonElement(it.body!!.string()) as JsonObject) }
     }
     private fun body(from: String, examples: String = "") = "{\"from\":\"$from\",\"examples\":${kotlinx.serialization.json.JsonPrimitive(examples)}}"
 
@@ -125,7 +128,7 @@ class MoodExampleSendTest {
             assertEquals(400, ask("/mood-check", "{}").first)
             // how it looks (kept for the checks: build/shown-mood-check.png)
             assertTrue(MoodCheck.possible)
-            val scene = Harness.ui { androidx.compose.ui.ImageComposeScene(900, 420) { org.omarchy.music.ui.MoodPairCheck() } }
+            val scene = Harness.ui { androidx.compose.ui.ImageComposeScene(900, 420) { MoodPairCheck() } }
             try {
                 val img = Harness.ui { scene.render(0); scene.render(500_000_000) }
                 File("build").mkdirs(); File("build/shown-mood-check.png").writeBytes(img.encodeToData()!!.bytes)
@@ -143,14 +146,14 @@ class MoodExampleSendTest {
         try {
             Harness.ui { Music.local.files = files + a; Music.musicVersion++ }
             // the phone's list: this PC's songs, and one streamed song more
-            val mine = JSON.parseToJsonElement(LibraryMatch.mine()) as kotlinx.serialization.json.JsonObject
+            val mine = JSON.parseToJsonElement(LibraryMatch.mine()) as JsonObject
             assertTrue("this PC tells its streamed songs too", "streams" in mine)
             val extra = JSON.encodeToJsonElement(Track.serializer(), Track("ytm-apart", "ytm", "Phone Only", "Apart Band"))
-            val streams = kotlinx.serialization.json.JsonArray((mine["streams"] as kotlinx.serialization.json.JsonArray) + extra)
-            LibraryMatch.take(kotlinx.serialization.json.JsonObject(mine + ("streams" to streams)).toString(), "My phone")
+            val streams = JsonArray((mine["streams"] as JsonArray) + extra)
+            LibraryMatch.take(JsonObject(mine + ("streams" to streams)).toString(), "My phone")
             assertTrue(LibraryMatch.tally().first, LibraryMatch.tally().first.startsWith("Counted only on My phone: Phone Only · Apart Band (streaming)."))
             // from a version that doesn't say its streamed songs: nothing claimed
-            LibraryMatch.take(kotlinx.serialization.json.JsonObject(mine - "streams").toString(), "My phone")
+            LibraryMatch.take(JsonObject(mine - "streams").toString(), "My phone")
             assertFalse("Counted only" in LibraryMatch.tally().first)
         } finally {
             LibraryMatch.take("{}", "")

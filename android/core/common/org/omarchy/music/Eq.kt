@@ -1,6 +1,6 @@
 package org.omarchy.music
 
-import kotlinx.serialization.Serializable
+import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.ceil
 import kotlin.math.cos
@@ -12,6 +12,7 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
+import kotlinx.serialization.Serializable
 
 // The equalizer: a correction for your headphones, then a 10-band EQ to taste, then bass
 // and treble shelves; the same filters, presets and pre-gain as the desktop app.
@@ -104,14 +105,14 @@ object Eq {
 
     /** gains at freqs as a GraphicEQ line (Wavelet, Equalizer APO, AutoEq read it). */
     fun graphicEqText(freqs: List<Int>, gains: List<Double>): String =
-        "GraphicEQ: " + freqs.zip(gains).joinToString("; ") { (f, g) -> "$f ${"%.1f".format(java.util.Locale.US, g)}" } + "\n"
+        "GraphicEQ: " + freqs.zip(gains).joinToString("; ") { (f, g) -> "$f ${"%.1f".format(Locale.US, g)}" } + "\n"
 
     /** A correction as a ParametricEQ file (AutoEq's, Equalizer APO's format), its pre-gain first. */
     fun parametricText(filters: List<Filter>): String = buildString {
-        append("Preamp: ${"%.1f".format(java.util.Locale.US, preamp(filters))} dB\n")
+        append("Preamp: ${"%.1f".format(Locale.US, preamp(filters))} dB\n")
         filters.forEachIndexed { i, f ->
             val k = when (f.kind) { "ls" -> "LSC"; "hs" -> "HSC"; else -> "PK" }
-            append("Filter ${i + 1}: ON $k Fc ${f.hz.toInt()} Hz Gain ${"%.1f".format(java.util.Locale.US, f.gain)} dB Q ${"%.2f".format(java.util.Locale.US, f.q)}\n")
+            append("Filter ${i + 1}: ON $k Fc ${f.hz.toInt()} Hz Gain ${"%.1f".format(Locale.US, f.gain)} dB Q ${"%.2f".format(Locale.US, f.q)}\n")
         }
     }
 

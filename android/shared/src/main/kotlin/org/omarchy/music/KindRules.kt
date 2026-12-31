@@ -1,5 +1,7 @@
 package org.omarchy.music
 
+import java.time.DayOfWeek
+
 /** What makes a song (or an artist, an album, a decade) fit one kind of DJ set: each kind's own rule, needing nothing
  *  but what it is told. (Where the songs and your listening come from stays with the DJ.) */
 object KindRules {
@@ -122,11 +124,11 @@ object KindRules {
 
     /** A word about the day before a set: which one fits now ("t-fri": Friday evening, "t-sat": Saturday, "t-sun":
      *  Sunday morning, "t-mon": Monday morning, "t-late": past midnight, "t-early": very early), null for none. */
-    fun timeFlavor(day: java.time.DayOfWeek, hour: Int): String? = when {
-        day == java.time.DayOfWeek.FRIDAY && hour >= 17 -> "t-fri"
-        day == java.time.DayOfWeek.SATURDAY -> "t-sat"
-        day == java.time.DayOfWeek.SUNDAY && hour < 13 -> "t-sun"
-        day == java.time.DayOfWeek.MONDAY && hour in 5..11 -> "t-mon"
+    fun timeFlavor(day: DayOfWeek, hour: Int): String? = when {
+        day == DayOfWeek.FRIDAY && hour >= 17 -> "t-fri"
+        day == DayOfWeek.SATURDAY -> "t-sat"
+        day == DayOfWeek.SUNDAY && hour < 13 -> "t-sun"
+        day == DayOfWeek.MONDAY && hour in 5..11 -> "t-mon"
         hour in 0..3 -> "t-late"
         hour in 5..7 -> "t-early"
         else -> null

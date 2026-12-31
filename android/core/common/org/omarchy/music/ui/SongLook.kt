@@ -14,6 +14,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -23,9 +25,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import org.omarchy.music.Music
+import org.omarchy.music.PlaySorts
 import org.omarchy.music.Remote
 import org.omarchy.music.Track
-import java.util.concurrent.ConcurrentHashMap
 
 /** (9.1.1, the owner's: "when you switch songs, it's always exactly what it's going to look like") What the playing song
  *  looks like: its cover and Simplistic mode's background made from it, read together and shown together, the songs
@@ -146,27 +148,27 @@ object SongLook {
             // Each as it will be when it plays: your own copy of a playlist's song, whose cover isn't the one the playlist kept (the
             // wrong picture was read ahead for those, which is why a playlist skipped worse than My music)
             val around = withContext(Dispatchers.Default) {
-                AROUND.mapNotNull { d -> q.getOrNull(i + d)?.let { t -> d to if (r || d == 0) t else runCatching { org.omarchy.music.PlaySorts.asNow(t) }.getOrDefault(t) } }
+                AROUND.mapNotNull { d -> q.getOrNull(i + d)?.let { t -> d to if (r || d == 0) t else runCatching { PlaySorts.asNow(t) }.getOrDefault(t) } }
                     .filter { (d, t) -> d in -1..2 || model(t, 1200).let { it != null && !(it is String && it.startsWith("http")) } }
                     .map { (_, t) -> keyOf(t) to t }.distinctBy { it.first }
             }
             wanted = around.mapTo(HashSet()) { it.first }
             // (the small ones first: they are what a quick skip shows)
             val near = withContext(Dispatchers.Default) {
-                AROUND_SMALL.mapNotNull { d -> q.getOrNull(i + d)?.let { t -> d to if (r || d == 0) t else runCatching { org.omarchy.music.PlaySorts.asNow(t) }.getOrDefault(t) } }
+                AROUND_SMALL.mapNotNull { d -> q.getOrNull(i + d)?.let { t -> d to if (r || d == 0) t else runCatching { PlaySorts.asNow(t) }.getOrDefault(t) } }
                     .filter { (d, t) -> d in -1..5 || model(t, 300).let { it != null && !(it is String && it.startsWith("http")) } }
                     .map { (_, t) -> keyOf(t) to t }.distinctBy { it.first }
             }
             wantedSmall = near.mapTo(HashSet()) { it.first }
             suspend fun small(l: List<Pair<Any, Track>>) = l.forEach { (k, t) ->
-                runCatching { makeSmall(k, t) }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it } }
+                runCatching { makeSmall(k, t) }.onFailure { if (it is CancellationException) throw it } }
             small(near.take(4))
             near.firstOrNull()?.let { settle(it.first) }
             launch { small(near.drop(4)) }
             // Two at a time, in order; one begun is finished even when you've skipped on meanwhile
             val next = java.util.concurrent.atomic.AtomicInteger()
             repeat(2) { launch { while (true) { val (k, t) = around.getOrNull(next.getAndIncrement()) ?: break
-                runCatching { make(k, t) }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it } } } }
+                runCatching { make(k, t) }.onFailure { if (it is CancellationException) throw it } } } }
         }
     }
 }

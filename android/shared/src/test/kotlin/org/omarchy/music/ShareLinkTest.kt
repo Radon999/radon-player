@@ -1,7 +1,7 @@
 package org.omarchy.music
 
-import org.junit.Test
 import org.junit.Assert.assertTrue
+import org.junit.Test
 
 class ShareLinkTest {
     @Test fun whatIsSharedCarriesTheWebsiteToTapAndToRead() {

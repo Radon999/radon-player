@@ -1,5 +1,10 @@
 package org.omarchy.music
 
+import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
+import android.os.Build
 import androidx.media3.common.C
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.BaseAudioProcessor
@@ -25,16 +30,16 @@ object Outputs {
 
     /** Whether Android Auto is connected now, wired or wireless: what Android Auto tells apps (androidx's CarConnection
      *  reads the same: 2 is projection). */
-    fun projecting(ctx: android.content.Context): Boolean = runCatching {
+    fun projecting(ctx: Context): Boolean = runCatching {
         ctx.contentResolver.query(android.net.Uri.parse("content://androidx.car.app.connection"), arrayOf("CarConnectionState"),
             null, null, null)?.use { c -> c.moveToFirst() && c.getInt(0) == 2 } ?: false
     }.getOrDefault(false)
 
     /** Where Android sends music now (Android 13 on; null before, or when it can't say). */
-    private fun routedTo(am: android.media.AudioManager): android.media.AudioDeviceInfo? {
-        if (android.os.Build.VERSION.SDK_INT < 33) return null
-        val media = android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_MEDIA)
-            .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC).build()
+    private fun routedTo(am: AudioManager): AudioDeviceInfo? {
+        if (Build.VERSION.SDK_INT < 33) return null
+        val media = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
         return runCatching { am.getAudioDevicesForAttributes(media) }.getOrNull()?.firstOrNull()
     }
 
@@ -42,29 +47,29 @@ object Outputs {
 
     /** Where the music is, for its equalizer: where the sound output says it really plays; while it can't say (paused, a song
      *  starting), where it last said, as long as nothing connected has changed; else what's [meant]. (9.2.5) */
-    fun now(ctx: android.content.Context): Out {
+    fun now(ctx: Context): Out {
         val meant = meant(ctx)
         if (runCatching { Music.usbDirect || Music.cast != null }.getOrDefault(false)) return meant   // (not through the phone's own sound output)
         val (playing, d) = runCatching { SoundPlace.now() }.getOrDefault(false to null)
-        val ids = runCatching { (ctx.getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager)
-            .getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS).map { it.id }.sorted() }.getOrDefault(emptyList())
+        val ids = runCatching { (ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager)
+            .getDevices(AudioManager.GET_DEVICES_OUTPUTS).map { it.id }.sorted() }.getOrDefault(emptyList())
         return memory.next(d?.let { real(it) ?: meant }, playing, "$ids $carProjecting ${BtRoute.routed?.key}", meant, android.os.SystemClock.elapsedRealtime())
     }
 
     /** The headphones, car, DAC or speaker the output names; null when it isn't one to go by ([SoundPlaceRules.goBy]). */
-    private fun real(d: android.media.AudioDeviceInfo): Out? {
-        val n = d.productName?.toString()?.takeIf { it.isNotBlank() && it != android.os.Build.MODEL }
+    private fun real(d: AudioDeviceInfo): Out? {
+        val n = d.productName?.toString()?.takeIf { it.isNotBlank() && it != Build.MODEL }
         val (kind, out) = when (d.type) {
-            android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO, android.media.AudioDeviceInfo.TYPE_HEARING_AID,
-            android.media.AudioDeviceInfo.TYPE_BLE_HEADSET, android.media.AudioDeviceInfo.TYPE_BLE_SPEAKER -> {
+            AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_BLUETOOTH_SCO, AudioDeviceInfo.TYPE_HEARING_AID,
+            AudioDeviceInfo.TYPE_BLE_HEADSET, AudioDeviceInfo.TYPE_BLE_SPEAKER -> {
                 val name = n ?: "Bluetooth"; val car = IgnoreBt.isCar(name)
                 (if (car) SoundPlaceRules.Kind.CAR else SoundPlaceRules.Kind.BLUETOOTH) to Out("bt:$name", name, if (car) "car" else "bluetooth")
             }
-            android.media.AudioDeviceInfo.TYPE_USB_HEADSET, android.media.AudioDeviceInfo.TYPE_USB_DEVICE ->
+            AudioDeviceInfo.TYPE_USB_HEADSET, AudioDeviceInfo.TYPE_USB_DEVICE ->
                 SoundPlaceRules.Kind.USB to (n ?: "USB").let { Out("usb:$it", "$it (USB)", "usb") }
-            android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET -> SoundPlaceRules.Kind.WIRED to Out("headset", "Headset (jack, with mic)", "wired")
-            android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES -> SoundPlaceRules.Kind.WIRED to Out("wired", "Headphones (jack)", "wired")
-            android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> SoundPlaceRules.Kind.SPEAKER to Out("speaker", "Built-in speaker", "speaker")
+            AudioDeviceInfo.TYPE_WIRED_HEADSET -> SoundPlaceRules.Kind.WIRED to Out("headset", "Headset (jack, with mic)", "wired")
+            AudioDeviceInfo.TYPE_WIRED_HEADPHONES -> SoundPlaceRules.Kind.WIRED to Out("wired", "Headphones (jack)", "wired")
+            AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> SoundPlaceRules.Kind.SPEAKER to Out("speaker", "Built-in speaker", "speaker")
             else -> return null
         }
         return out.takeIf { SoundPlaceRules.goBy(kind, carProjecting) }
@@ -74,10 +79,10 @@ object Outputs {
     fun onHeadphones(): Boolean? = runCatching { SoundPlace.now().second?.let { real(it)?.kind == "bluetooth" } }.getOrNull()
 
     /** Where the music should be, going by what's connected and where the app or Android puts it. */
-    fun meant(ctx: android.content.Context): Out {
-        val am = ctx.getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager
-        val outs = am.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS)
-        fun name(d: android.media.AudioDeviceInfo) = d.productName?.toString()?.takeIf { it.isNotBlank() && it != android.os.Build.MODEL }
+    fun meant(ctx: Context): Out {
+        val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        val outs = am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+        fun name(d: AudioDeviceInfo) = d.productName?.toString()?.takeIf { it.isNotBlank() && it != Build.MODEL }
         // Ignore Bluetooth devices is keeping the music on your headphones while the car's connected (Android Auto too): those, for the EQ
         BtRoute.routed?.let { return it }
         // Android Auto (the truck's screen, over USB or wireless after Bluetooth connects): first, as it carries the sound
@@ -86,22 +91,22 @@ object Outputs {
         // Android says (Android 13 on). It was the first in Android's list, whichever played: with the headphones still
         // connected the car played with the headphones' EQ, until they dropped out of range down the road and the car's
         // EQ came in, and its volume with it.
-        val bts = outs.filter { it.type == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || it.type == android.media.AudioDeviceInfo.TYPE_BLE_HEADSET ||
-            it.type == android.media.AudioDeviceInfo.TYPE_BLE_SPEAKER }
+        val bts = outs.filter { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || it.type == AudioDeviceInfo.TYPE_BLE_HEADSET ||
+            it.type == AudioDeviceInfo.TYPE_BLE_SPEAKER }
         ((if (bts.size > 1) routedTo(am)?.let { r -> bts.firstOrNull { it.id == r.id } } else null) ?: bts.firstOrNull())?.let { d ->
             val n = name(d) ?: "Bluetooth"
             val car = IgnoreBt.isCar(n)   // what you said of it, else its name   // (whole words: "audi" was found in Audio-Technica, "kia" in Nokia, "car" in Oscar's Buds)
             return Out("bt:$n", n, if (car) "car" else "bluetooth")
         }
-        outs.firstOrNull { it.type == android.media.AudioDeviceInfo.TYPE_USB_HEADSET || it.type == android.media.AudioDeviceInfo.TYPE_USB_DEVICE }?.let { d ->
+        outs.firstOrNull { it.type == AudioDeviceInfo.TYPE_USB_HEADSET || it.type == AudioDeviceInfo.TYPE_USB_DEVICE }?.let { d ->
             val n = name(d) ?: "USB"
             return Out("usb:$n", "$n (USB)", "usb").also { lastUsb = it }
         }
         // Bit-perfect has the USB DAC (the app took it from Android, so Android no longer lists it): still the DAC, with
         // its own EQ and Boost, not the phone's speaker
         if (Music.usbDirect) lastUsb?.let { return it }
-        outs.firstOrNull { it.type == android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET }?.let { return Out("headset", "Headset (jack, with mic)", "wired") }
-        outs.firstOrNull { it.type == android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES }?.let { return Out("wired", "Headphones (jack)", "wired") }
+        outs.firstOrNull { it.type == AudioDeviceInfo.TYPE_WIRED_HEADSET }?.let { return Out("headset", "Headset (jack, with mic)", "wired") }
+        outs.firstOrNull { it.type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES }?.let { return Out("wired", "Headphones (jack)", "wired") }
         return Out("speaker", "Built-in speaker", "speaker")
     }
 

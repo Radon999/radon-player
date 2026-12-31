@@ -1,7 +1,9 @@
 package org.omarchy.music
 
+import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.view.KeyEvent
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.session.CommandButton
@@ -147,10 +149,10 @@ object Car {
 
         /** (9.2.1) A button pressed on a speaker, headphones or a car: written down (Settings › Details, Sound lately), so a
          *  button that does nothing can be told apart: never reached the app, or reached it and was left alone. */
-        override fun onMediaButtonEvent(session: MediaSession, controllerInfo: MediaSession.ControllerInfo, intent: android.content.Intent): Boolean {
-            @Suppress("DEPRECATION") val key = intent.getParcelableExtra<android.view.KeyEvent>(android.content.Intent.EXTRA_KEY_EVENT)
-            if (key?.action == android.view.KeyEvent.ACTION_DOWN && key.repeatCount == 0)
-                SoundLog.note("a button outside the app: ${android.view.KeyEvent.keyCodeToString(key.keyCode).removePrefix("KEYCODE_")}")
+        override fun onMediaButtonEvent(session: MediaSession, controllerInfo: MediaSession.ControllerInfo, intent: Intent): Boolean {
+            @Suppress("DEPRECATION") val key = intent.getParcelableExtra<KeyEvent>(Intent.EXTRA_KEY_EVENT)
+            if (key?.action == KeyEvent.ACTION_DOWN && key.repeatCount == 0)
+                SoundLog.note("a button outside the app: ${KeyEvent.keyCodeToString(key.keyCode).removePrefix("KEYCODE_")}")
             return super.onMediaButtonEvent(session, controllerInfo, intent)
         }
 

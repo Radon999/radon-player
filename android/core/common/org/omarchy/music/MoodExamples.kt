@@ -3,10 +3,11 @@ package org.omarchy.music
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import java.io.File
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import java.io.File
 
 /** (8.4.4, the owner's) Your mood examples: songs you marked "Mood is right" or "Mood is wrong" (a song's options, one
  *  song or many selected). Each one is kept as an example ([MoodExampleRules], a setting a line each: synced, backed up):
@@ -270,13 +271,13 @@ object MoodExamples {
 
     // ---- for Claude ----
 
-    private fun claudeParts(): Map<String, kotlinx.serialization.json.JsonElement> {
+    private fun claudeParts(): Map<String, JsonElement> {
         val index = runCatching { Music.songIndex() }.getOrDefault(emptyMap())
         // (all of yours not in the app's own file yet: ones moved by hand too, until they really are in it)
         val items = MoodExampleRules.current(MoodExampleRules.yours(own(), shipped())).map { e ->
             // (9.0.4) the very song it was made on, when there are two of that name
             val t = (if (e.anyCopy) null else YourCopies.localCopies[e.song]?.firstOrNull { MoodExampleRules.sameAlbum(it.album, e.album) }) ?: index[e.song]
-            val m = LinkedHashMap<String, kotlinx.serialization.json.JsonElement>()
+            val m = LinkedHashMap<String, JsonElement>()
             m["title"] = JsonPrimitive(e.title); m["artist"] = JsonPrimitive(e.artist)
             m["verdict"] = JsonPrimitive(if (e.right) "right" else "wrong")
             m["had"] = JsonArray(e.had.map { JsonPrimitive(it) })

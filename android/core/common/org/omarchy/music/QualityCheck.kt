@@ -3,13 +3,15 @@ package org.omarchy.music
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
-import java.io.File
-import kotlinx.coroutines.launch
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
+import org.omarchy.music.ui.fileFacts
 
 /** A song file's check: clipped samples (0: none to speak of), its peak in dBFS, and why it isn't the hi-res it says ("" if it is). */
 @Serializable
@@ -47,17 +49,17 @@ object QualityCheck {
         busy = "looking…"
         Music.bg({
             val todo = files.mapNotNull { f -> AudioTools.modified(f)?.let { m -> if (done[f]?.mtime != m) f to m else null } }
-            Music.scope.launch(kotlinx.coroutines.Dispatchers.Main) { busy = if (todo.isEmpty()) null else "0 of ${"%,d".format(todo.size)}" }
+            Music.scope.launch(Dispatchers.Main) { busy = if (todo.isEmpty()) null else "0 of ${"%,d".format(todo.size)}" }
             for ((i, fm) in todo.withIndex()) {
                 if (!Prefs.on(Prefs.LOUDNESS_CHECK) || !AudioTools.canRunNow()) break
                 val (f, m) = fm
-                val facts = org.omarchy.music.ui.fileFacts(f)
+                val facts = fileFacts(f)
                 val q = facts.firstOrNull { it.first == "Quality" }?.second ?: ""
                 val bits = Regex("(\\d+)-bit").find(q)?.groupValues?.get(1)?.toIntOrNull() ?: 0
                 val rate = Regex("/([\\d.]+) kHz").find(q)?.groupValues?.get(1)?.toDoubleOrNull()?.let { (it * 1000).toInt() } ?: 0
                 val r = runCatching { AudioTools.quality(f, rate, bits) }.getOrDefault(QualityResult())
                 synchronized(done) { done[f] = QualityEntry(m, r) }
-                Music.scope.launch(kotlinx.coroutines.Dispatchers.Main) { busy = "${"%,d".format(i + 1)} of ${"%,d".format(todo.size)}"; version++ }
+                Music.scope.launch(Dispatchers.Main) { busy = "${"%,d".format(i + 1)} of ${"%,d".format(todo.size)}"; version++ }
                 if (i % 25 == 24) save()
             }
             save()

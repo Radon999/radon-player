@@ -1,11 +1,12 @@
 package org.omarchy.music.ui
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -18,13 +19,29 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.size
-import androidx.compose.ui.draw.clip
-import org.omarchy.music.Music
 import kotlin.math.roundToInt
+import org.omarchy.music.ClipRules
+import org.omarchy.music.CustomizeRules
+import org.omarchy.music.EnergySceneRules
+import org.omarchy.music.LookListRules
+import org.omarchy.music.MenuOptionsRules
+import org.omarchy.music.Music
+import org.omarchy.music.NowSizeRules
+import org.omarchy.music.PersonalSend
+import org.omarchy.music.PersonalSendRules
+import org.omarchy.music.Prefs
+import org.omarchy.music.PresetVisRules
+import org.omarchy.music.SceneBookRules
+import org.omarchy.music.ScreenRate
+import org.omarchy.music.SimplisticRules
+import org.omarchy.music.SongMenu
+import org.omarchy.music.UiSizeRules
+import org.omarchy.music.VibrancyRules
+import org.omarchy.music.WidgetVisRules
 
 // Settings › Personalization: looks, scenes, effects, colours, sizes and presets.
 
@@ -40,17 +57,17 @@ fun PersonalizationLines(ui: Ui) {
  *  from the shuffle, or come with the album's cover): a button straight to its editor. Nothing with none on. */
 @Composable
 private fun CustomizeCurrentLine(ui: Ui) {
-    val R = org.omarchy.music.SceneBookRules
+    val R = SceneBookRules
     val scene = CoverScene.now
     var label = ""; var open: (() -> Unit)? = null
     if (scene != null && Music.look == Looks.NOW_PLAYING) {
         val mine = SceneBook.mine()
         val m = mine.firstOrNull { it.scene == scene } ?: R.editOf(scene.name, mine)
-        if (m != null) { label = org.omarchy.music.CustomizeRules.label(scene.name, scene = true, energy = R.isEnergy(m.slot)); open = { SceneBook.editing = m } }
+        if (m != null) { label = CustomizeRules.label(scene.name, scene = true, energy = R.isEnergy(m.slot)); open = { SceneBook.editing = m } }
     } else if (scene == null && !CoverScene.on() && !CoverScene.glassOn()) {
         val p = MyPresets.current()
         if (p != null) {
-            label = org.omarchy.music.CustomizeRules.label(p.name, scene = false, energy = false)
+            label = CustomizeRules.label(p.name, scene = false, energy = false)
             open = if (p.mine) ({ MyPresets.editing = p.key; Music.toast("Change anything on the tab, then Save changes") })
                 else if (MyPresets.raw(p.key) != null) ({ ui.presetEdit = listOf(p.key) }) else null
         }
@@ -76,12 +93,12 @@ private fun PersonalizationBody(ui: Ui) {
             // (the Simple look's window: what you answered as you picked it, to change here)
             if (Simplistic.look && !Simplistic.on) SeeThroughLines(mode = false)
             // The app's style, apart from its colours: kept with the other settings (so backups and Sync carry it too).
-            val theme = org.omarchy.music.Prefs.text(Themes.PREF, Themes.STANDARD).takeIf { Themes.known(it) } ?: Themes.STANDARD
+            val theme = Prefs.text(Themes.PREF, Themes.STANDARD).takeIf { Themes.known(it) } ?: Themes.STANDARD
             Line("Theme", "",
                 false, note = Themes.of(theme)?.desc.orEmpty()) {
                 ChoicePill(Favs.sorted(Favs.THEMES, Themes.menu()), theme, group = { MenuGroups.theme(it) }, always = listOf(MenuGroups.YOURS), twice = true, describe = { Themes.of(it)?.desc.orEmpty() }, preview = { ThemePages(it) },
                     kind = Favs.THEMES, menu = { k, l -> Favs.menu(Favs.THEMES, k, l) }) {
-                    org.omarchy.music.Prefs.setText(Themes.PREF, it) }
+                    Prefs.setText(Themes.PREF, it) }
             }
             // Where things are on the screen, apart from colours and drawing: any layout goes with any look and theme
             val lay = UiLayouts.current
@@ -114,9 +131,9 @@ private fun PersonalizationBody(ui: Ui) {
 private fun SongMenuLine() {
     // Song options menu: the options you never use left out of it
     run {
-        val left = org.omarchy.music.SongMenu.hidden()
+        val left = SongMenu.hidden()
         Line("Song options menu", "",
-            left.isNotEmpty(), note = org.omarchy.music.MenuOptionsRules.note(left, org.omarchy.music.MenuOptionsRules.order(org.omarchy.music.Prefs.text(org.omarchy.music.MenuOptionsRules.ORDER)))) {
+            left.isNotEmpty(), note = MenuOptionsRules.note(left, MenuOptionsRules.order(Prefs.text(MenuOptionsRules.ORDER)))) {
             Pill("Choose…") { Ui.current?.menuEdit = true }
         }
     }
@@ -126,11 +143,11 @@ private fun SongMenuLine() {
  *  synced (PersonalSend). You pick which one is the main one: the other's is replaced by its, and can be undone there. */
 @Composable
 private fun TransferLine(ui: Ui) {
-    val send = org.omarchy.music.PersonalSend
+    val send = PersonalSend
     Line("Personalization transfer", "", true, note = send.busy ?: "") {
         if (send.busy != null && !onPhone) Pill("Cancel", quiet = true) { send.cancel() }
         else Pill("Transfer…") {
-            fun go(main: String) { ui.confirm = org.omarchy.music.PersonalSendRules.confirm(main) to { send.start(main) } }
+            fun go(main: String) { ui.confirm = PersonalSendRules.confirm(main) to { send.start(main) } }
             ui.choices = "Which one is the main one (the one to copy from)?" to listOf("The phone" to { go("phone") }, "The PC" to { go("pc") })
         }
     }
@@ -155,7 +172,7 @@ private fun ScenesLines() {
     // 8.0, the scene type: scenes by the cover's colour, or by how lively the song is (energy scenes)
     val energy = CoverScene.energyOn()
     Line("Change scene type", "", false, note = if (energy) "Energy scenes: picked by how lively the song is (now: energy ${CoverScene.stepNow()}), drawn in the cover's colours" else "Colour scenes: picked by the cover's colour") {
-        ChoicePill(org.omarchy.music.EnergySceneRules.TYPES, if (energy) org.omarchy.music.EnergySceneRules.ENERGY else org.omarchy.music.EnergySceneRules.COLOUR) { CoverScene.setType(it) }
+        ChoicePill(EnergySceneRules.TYPES, if (energy) EnergySceneRules.ENERGY else EnergySceneRules.COLOUR) { CoverScene.setType(it) }
     }
     // Sub-colours: the scene's backdrop through the cover's sub-colours, or its main colour alone
     val subs = CoverScene.subsOn()
@@ -168,19 +185,19 @@ private fun ScenesLines() {
         val rows = SceneBook.rows()
         val section = remember(rows) { rows.associate { it.key to it.section } }
         val colour = remember(rows) { rows.associate { it.key to it.colour } }
-        val nowKey = sc?.let { s -> rows.firstOrNull { r -> !r.key.startsWith("fav:") && org.omarchy.music.SceneBookRules.sceneOf(r.key, SceneBook.mine())?.first == s }?.key }.orEmpty()
+        val nowKey = sc?.let { s -> rows.firstOrNull { r -> !r.key.startsWith("fav:") && SceneBookRules.sceneOf(r.key, SceneBook.mine())?.first == s }?.key }.orEmpty()
         Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            ChoicePill(rows.map { it.key to it.label }, nowKey, title = "Preview", group = { section[it] ?: org.omarchy.music.SceneBookRules.DEFAULT }, subgroup = { colour[it].orEmpty() },
+            ChoicePill(rows.map { it.key to it.label }, nowKey, title = "Preview", group = { section[it] ?: SceneBookRules.DEFAULT }, subgroup = { colour[it].orEmpty() },
                 describe = { SceneBook.describe(it) }, preview = { ScenePreviewOf(it) }, menu = { k, _ -> SceneBook.menu(k) }, editor = { k, done -> SceneEditInline(k, done) }, starGroup = false,
                 // (8.2) Not favourites after Favourites (the ones out of the rotation aren't in it), and Custom scenes and Copied from other sources always there
-                favSection = org.omarchy.music.SceneBookRules.FAVS, notFavSkip = setOf(org.omarchy.music.SceneBookRules.FAVS, org.omarchy.music.SceneBookRules.OFF),
-                always = listOf(org.omarchy.music.SceneBookRules.CUSTOM, org.omarchy.music.SceneBookRules.COPIED),
+                favSection = SceneBookRules.FAVS, notFavSkip = setOf(SceneBookRules.FAVS, SceneBookRules.OFF),
+                always = listOf(SceneBookRules.CUSTOM, SceneBookRules.COPIED),
                 several = listOf<Pair<String, (List<String>) -> Unit>>("★ Favourite" to { SceneBook.favMany(it, true) }, "☆ Unfavourite" to { SceneBook.favMany(it, false) },
                     "Take out of the rotation" to { SceneBook.outMany(it, true) }, "Put back in the rotation" to { SceneBook.outMany(it, false) },
-                    "Add to a playlist…" to { keys: List<String> -> LookLists.ask(keys.map { org.omarchy.music.LookListRules.scene(it) }.distinct()) })) { k ->
+                    "Add to a playlist…" to { keys: List<String> -> LookLists.ask(keys.map { LookListRules.scene(it) }.distinct()) })) { k ->
                 // (a tap shows its picture; with Scenes from the cover on and a song playing, it is put on the whole app too, until the next album)
                 // (8.2.1: a ready-made one you edited: your edited one is what goes on; its row's picture still shows the original)
-                org.omarchy.music.SceneBookRules.sceneUsed(k, SceneBook.mine())?.first?.let { CoverScene.tryOn(it) }
+                SceneBookRules.sceneUsed(k, SceneBook.mine())?.first?.let { CoverScene.tryOn(it) }
             }
             ChoicePill(SceneBook.slotOptions(energy), "", title = "Custom", swatch = { SceneBook.colourSwatch(it) }) { k ->
                 k.toIntOrNull()?.let { SceneBook.choosing = it }   // (then: which of that colour's scenes to start from)
@@ -222,7 +239,7 @@ private fun ColoursLines(ui: Ui) = SubGroup("Colours", ui) {
         else "Effects: the effects you have on each get their own colour here. Default is the colour an effect comes in (white for many, black for the vignette). Look's colour is the one the visualizers use; with the Simple look and Now playing it is the album cover's, and changes with each song. With none on, pick some under Effects (in Presets, look, theme, layout and effects) first.").filter { it.isNotEmpty() }.joinToString("\n\n"))
     // Vibrancy: the app's own colours stronger, from as they are to as strong as they go
     run {
-        val pct = org.omarchy.music.VibrancyRules.percent(Vibrancy.amount)
+        val pct = VibrancyRules.percent(Vibrancy.amount)
         Line("Vibrancy", "", pct != 0) {}
         Row(Modifier.fillMaxWidth().padding(start = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Slider(pct.toFloat(), { Vibrancy.set(Math.round(it / 5f) * 5f / 100f) }, valueRange = 0f..100f, steps = 19,
@@ -232,14 +249,14 @@ private fun ColoursLines(ui: Ui) = SubGroup("Colours", ui) {
             if (pct != 0) Pill("0%", quiet = true) { Vibrancy.set(0f) }
         }
     }
-    var all by remember { mutableStateOf(org.omarchy.music.Prefs.text(Vis.COLOR)) }
+    var all by remember { mutableStateOf(Prefs.text(Vis.COLOR)) }
     val accent = C.accent
     Line("Every visualizer", "", false) {
         // Each colour shown first on the visualizer in use (tap once to see it, again to pick it), as the other menus
         val shown = Vis.onNow().middle.takeIf { it != "slim" && it != "off" } ?: Vis.style()
         ChoicePill(Favs.sorted(Favs.VIS_COLOURS, VIS_COLORS), all.ifEmpty { Vis.color() }, group = { MenuGroups.visColour(it) }, subgroup = { MenuGroups.visColourFold(it) }, swatch = { visSwatch(it, accent) },
             preview = { if (Around.isAround(shown)) AroundPreview(shown, it) else VisColourPages(shown, it) },
-            kind = Favs.VIS_COLOURS, menu = { k, l -> Favs.menu(Favs.VIS_COLOURS, k, l) }) { CoverScene.letGo(); org.omarchy.music.Prefs.setText(Vis.COLOR, it); all = it }
+            kind = Favs.VIS_COLOURS, menu = { k, l -> Favs.menu(Favs.VIS_COLOURS, k, l) }) { CoverScene.letGo(); Prefs.setText(Vis.COLOR, it); all = it }
     }
     // Each visualizer in use, once (one may be in two places)
     fun name(k: String) = NP_VIS_STYLES.firstOrNull { it.first == k }?.second ?: k
@@ -261,7 +278,7 @@ private fun ColoursLines(ui: Ui) = SubGroup("Colours", ui) {
     val picked = LookFx.picked()
     if (LookFx.ownOn()) Unit
     else if (LookFx.keys(picked).any { it != "stars" }) FxColors(picked) { p ->
-        CoverScene.letGo(); org.omarchy.music.Prefs.setText(LookFx.PICK, p.joinToString(";")); fxTick++; org.omarchy.music.Music.applyLook()
+        CoverScene.letGo(); Prefs.setText(LookFx.PICK, p.joinToString(";")); fxTick++; Music.applyLook()
     }
 }
 
@@ -295,24 +312,23 @@ internal fun pickLook(ui: Ui, k: String) {
 private fun lookDesc(k: String): String = Looks.describe(k).ifEmpty {
     if (k == Looks.NOW_PLAYING) "Every screen takes the colours of the cover of the song that's playing" else "" }
 
-/** Settings › Look for Now playing: its background, and the visualizer behind it. */
 /** Settings › Personalization › Size: how big things are on this device (each keeps its own; a preset of yours holds them
  *  for the phone and for the PC apart). */
 @Composable
 private fun SizeLines() {
     MyPresets.applied
     // Size of everything: text and all the rest bigger or smaller together
-    val sizeKept = org.omarchy.music.UiSizeRules.percent(org.omarchy.music.Prefs.text(org.omarchy.music.UiSizeRules.PREF)).toString()
+    val sizeKept = UiSizeRules.percent(Prefs.text(UiSizeRules.PREF)).toString()
     Line("Size of everything", "", sizeKept != "100") {
-        ChoicePill(org.omarchy.music.UiSizeRules.OPTIONS, sizeKept) { org.omarchy.music.Prefs.setText(org.omarchy.music.UiSizeRules.PREF, it); uiSizeChanged() }
+        ChoicePill(UiSizeRules.OPTIONS, sizeKept) { Prefs.setText(UiSizeRules.PREF, it); uiSizeChanged() }
     }
     // Size of Now playing: that screen alone (its cover, words and buttons) smaller or bigger; this $DEVICE's own
-    val npKept = org.omarchy.music.NowSizeRules.percent(org.omarchy.music.Prefs.text(org.omarchy.music.NowSizeRules.PREF)).toString()
+    val npKept = NowSizeRules.percent(Prefs.text(NowSizeRules.PREF)).toString()
     // Off once the album cover's or the visualizer's slider (below) is moved: they size those parts themselves
-    val npOn = org.omarchy.music.NowSizeRules.overallOn((npVisSize() * 100).roundToInt(), (npCoverSize() * 100).roundToInt())
+    val npOn = NowSizeRules.overallOn((npVisSize() * 100).roundToInt(), (npCoverSize() * 100).roundToInt())
     Line("Size of Now playing", if (npOn) ""
         else "Off: the album cover's or the visualizer's size is set below instead (kept at $npKept%)", npOn && npKept != "100") {
-        if (npOn) ChoicePill(org.omarchy.music.NowSizeRules.OPTIONS, npKept) { org.omarchy.music.Prefs.setText(org.omarchy.music.NowSizeRules.PREF, it) }
+        if (npOn) ChoicePill(NowSizeRules.OPTIONS, npKept) { Prefs.setText(NowSizeRules.PREF, it) }
         else Text("Off", style = T.sub.copy(color = C.muted))
     }
     NowPartSizes()
@@ -322,8 +338,8 @@ private fun SizeLines() {
  *  each on its own (on top of Size of Now playing); this device's own, like the other sizes. */
 @Composable
 private fun NowPartSizes() {
-    val R = org.omarchy.music.NowSizeRules
-    val P = org.omarchy.music.Prefs
+    val R = NowSizeRules
+    val P = Prefs
     val vis = R.visPercent(P.num(R.VIS_PREF, 100f))
     val cover = R.coverPercent(P.num(R.COVER_PREF, 100f))
     @Composable
@@ -346,26 +362,26 @@ private fun NowPartSizes() {
  *  look (the phone's home screen widgets and the PC's desktop ones alike). See [WidgetLook]. */
 @Composable
 private fun WidgetLines() {
-    var vis by remember { mutableStateOf(org.omarchy.music.Prefs.text(WidgetLook.VIS)) }
-    var colour by remember { mutableStateOf(org.omarchy.music.Prefs.text(WidgetLook.VIS_COLOR)) }
+    var vis by remember { mutableStateOf(Prefs.text(WidgetLook.VIS)) }
+    var colour by remember { mutableStateOf(Prefs.text(WidgetLook.VIS_COLOR)) }
     var look by remember { mutableStateOf(WidgetLook.copyLook()) }
     // (what it does is behind its ⓘ; the row says which look is being copied)
     Line("Widgets in the app's look", "", look, note = if (look) WidgetLook.copying() else "") {
-        Switch(look, { look = it; org.omarchy.music.Prefs.set(WidgetLook.LOOK, it) }, colors = swColors())
+        Switch(look, { look = it; Prefs.set(WidgetLook.LOOK, it) }, colors = swColors())
     }
     if (onPhone) return   // (the Visualizer widget is the PC's: the phone has none)
     Line("Visualizer widget", "", false) {
-        val group: (String) -> String = { k -> if (k == org.omarchy.music.WidgetVisRules.TAB) "Basics" else MenuGroups.vis(k) }
-        ChoicePill(WidgetLook.VIS_CHOICES.take(2) + Favs.sorted(Favs.VIS, WidgetLook.VIS_CHOICES.drop(2)), vis, group = group, preview = { k -> if (k.isNotEmpty() && k != org.omarchy.music.WidgetVisRules.TAB) VisPages(k) }, favKind = Favs.VIS) {
-            vis = it; org.omarchy.music.Prefs.setText(WidgetLook.VIS, it)
+        val group: (String) -> String = { k -> if (k == WidgetVisRules.TAB) "Basics" else MenuGroups.vis(k) }
+        ChoicePill(WidgetLook.VIS_CHOICES.take(2) + Favs.sorted(Favs.VIS, WidgetLook.VIS_CHOICES.drop(2)), vis, group = group, preview = { k -> if (k.isNotEmpty() && k != WidgetVisRules.TAB) VisPages(k) }, favKind = Favs.VIS) {
+            vis = it; Prefs.setText(WidgetLook.VIS, it)
         }
     }
     Line("Visualizer widget's colour", "", false) {
         val accent = C.accent
         ChoicePill(WidgetLook.COLOR_CHOICES.take(1) + Favs.sorted(Favs.VIS_COLOURS, WidgetLook.COLOR_CHOICES.drop(1)), colour, group = { k -> if (k.isEmpty()) "Basics" else MenuGroups.visColour(k) }, subgroup = { MenuGroups.visColourFold(it) },
             swatch = { k -> if (k.isEmpty()) null else visSwatch(k, accent) },
-            preview = { k -> if (k.isNotEmpty()) VisColourPages(vis.takeIf { it.isNotEmpty() && it != org.omarchy.music.WidgetVisRules.TAB } ?: WidgetLook.pick().main, k) }, favKind = Favs.VIS_COLOURS) {
-            colour = it; org.omarchy.music.Prefs.setText(WidgetLook.VIS_COLOR, it)
+            preview = { k -> if (k.isNotEmpty()) VisColourPages(vis.takeIf { it.isNotEmpty() && it != WidgetVisRules.TAB } ?: WidgetLook.pick().main, k) }, favKind = Favs.VIS_COLOURS) {
+            colour = it; Prefs.setText(WidgetLook.VIS_COLOR, it)
         }
     }
 }
@@ -377,6 +393,7 @@ private fun pickNowVis(style: String?, put: () -> Unit) {
     put(); if (let) MyPresets.applied++
 }
 
+/** Settings › Look for Now playing: its background, and the visualizer behind it. */
 @Composable
 private fun NowPlayingLookLines() {
     // Dual: a style in the middle and one along the bottom at once. With it on,
@@ -394,7 +411,7 @@ private fun NowPlayingLookLines() {
     if (!dual) Line("Now playing visualizer", "", false) {
         var now by remember { mutableStateOf(Vis.nowStyle()) }
         ChoicePill(Favs.sorted(Favs.VIS, NP_VIS_STYLES), now, group = { MenuGroups.vis(it) }, preview = { VisPages(it) },
-            kind = Favs.VIS) { pickNowVis(it) { org.omarchy.music.Prefs.setText(Vis.NOW, it); now = it } }
+            kind = Favs.VIS) { pickNowVis(it) { Prefs.setText(Vis.NOW, it); now = it } }
     }
     Line("Dual visualizer", if (around.isNotEmpty()) "With Around the cover on, only the bottom one is drawn" else "", dual) {
         Switch(dual, { pickNowVis(null) { dual = it; Vis.setNowDual(it) } }, colors = swColors())
@@ -407,25 +424,25 @@ private fun NowPlayingLookLines() {
             favKind = Favs.VIS) { k ->
             pickNowVis("ring") {
                 if (Around.isAround(k)) { Around.set(k); around = k }
-                else { org.omarchy.music.Prefs.setText(Vis.NOW, k); Around.set(""); around = "" }
+                else { Prefs.setText(Vis.NOW, k); Around.set(""); around = "" }
                 mid = k
             }
         }
     }
     if (dual) Line("Along the bottom", "", false) {
         var bottom by remember { mutableStateOf(Vis.nowBottom()) }
-        ChoicePill(Favs.sorted(Favs.VIS, Vis.BOTTOM_STYLES), bottom, group = { MenuGroups.vis(it) }, preview = { NowVisPreview(it) }, favKind = Favs.VIS) { pickNowVis("slim") { org.omarchy.music.Prefs.setText(Vis.NOW_BOTTOM, it); bottom = it } }
+        ChoicePill(Favs.sorted(Favs.VIS, Vis.BOTTOM_STYLES), bottom, group = { MenuGroups.vis(it) }, preview = { NowVisPreview(it) }, favKind = Favs.VIS) { pickNowVis("slim") { Prefs.setText(Vis.NOW_BOTTOM, it); bottom = it } }
     }
     // How strongly it shows (was on Now playing's visualizer button, which opens the Visualizer tab now): 10% … 100%
     run {
         val pct = Math.round(Vis.nowStrength() * 100)
         Line("Visualizer strength", "", pct != 50) {}
         Row(Modifier.fillMaxWidth().padding(start = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Slider(pct.toFloat(), { org.omarchy.music.Prefs.setNum(Vis.NOW_STRENGTH, Math.round(it / 5f) * 5f / 100f) }, valueRange = 10f..100f, steps = 17,
+            Slider(pct.toFloat(), { Prefs.setNum(Vis.NOW_STRENGTH, Math.round(it / 5f) * 5f / 100f) }, valueRange = 10f..100f, steps = 17,
                 colors = SliderDefaults.colors(thumbColor = C.accent, activeTrackColor = C.accent, inactiveTrackColor = C.fg.copy(alpha = 0.1f)),
                 modifier = Modifier.weight(1f))
             Text("$pct%", style = T.time, modifier = Modifier.width(52.dp).padding(start = 8.dp))
-            if (pct != 50) Pill("50%", quiet = true) { org.omarchy.music.Prefs.setNum(Vis.NOW_STRENGTH, 0.5f) }
+            if (pct != 50) Pill("50%", quiet = true) { Prefs.setNum(Vis.NOW_STRENGTH, 0.5f) }
         }
     }
     // (30 Dec 2026, the owner's: with the visualizers they are about)
@@ -448,7 +465,7 @@ private fun SeeThroughLines(mode: Boolean) {
     val see = Simplistic.sees(mode)
     Line("See-through window", "", see) { Switch(see, { Simplistic.setSees(mode, it) }, colors = swColors()) }
     if (see) {
-        val R = org.omarchy.music.SimplisticRules
+        val R = SimplisticRules
         var at by remember { mutableStateOf(Simplistic.seeAmount) }
         Line("How see-through", "", false) {}
         Row(Modifier.fillMaxWidth().padding(start = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -476,7 +493,7 @@ private fun ShareStyleLines() {
             kind = Favs.CARDS, menu = { k, l -> Favs.menu(Favs.CARDS, k, l) }) { LyricsCards.pick(it); card = it }
     }
     // Song clips (a song's Options › Share a clip with sound; the Lyrics card's With the song's sound)
-    val CR = org.omarchy.music.ClipRules; val P = org.omarchy.music.Prefs
+    val CR = ClipRules; val P = Prefs
     Line("Song clip style", "", false) {
         var clip by remember { mutableStateOf(P.text(CR.STYLE)) }
         ChoicePill(listOf("" to "Same as the lyrics card") + Favs.sorted(Favs.CARDS, LyricsCards.menu()), clip, group = { if (it.isEmpty()) "Basics" else MenuGroups.card(it) }, subgroup = { MenuGroups.cardFold(it) }, always = listOf(MenuGroups.COPIED, MenuGroups.YOURS),
@@ -487,7 +504,7 @@ private fun ShareStyleLines() {
 /** Settings › Personalization › Lyrics cards and clips settings: how long a clip is, and what cards carry. */
 @Composable
 private fun CardLines() {
-    val CR = org.omarchy.music.ClipRules; val P = org.omarchy.music.Prefs
+    val CR = ClipRules; val P = Prefs
     Line("Song clip length", "", false) {
         var len by remember { mutableStateOf(SongClips.length()) }
         ChoicePill(CR.LENGTHS.map { it.toString() to CR.lengthName(it) }, len.toString()) { len = it.toInt(); P.setNum(CR.LENGTH, len.toFloat()) }
@@ -505,10 +522,10 @@ private fun CardLines() {
 /** General › This phone › Smoothest screen: only on a phone whose screen can show more than 60 pictures a second. */
 @Composable
 internal fun SmoothScreenLine() {
-    val hz = org.omarchy.music.ScreenRate.maxHz()
-    val smooth = org.omarchy.music.Prefs.on(org.omarchy.music.ScreenRate.PREF)
+    val hz = ScreenRate.maxHz()
+    val smooth = Prefs.on(ScreenRate.PREF)
     if (onPhone && hz > 60) Line("Smoothest screen ($hz Hz)", "", smooth, infoKey = "Smoothest screen") {
-        Switch(smooth, { org.omarchy.music.Prefs.set(org.omarchy.music.ScreenRate.PREF, it); org.omarchy.music.ScreenRate.apply(); Music.resumed++ }, colors = swColors())
+        Switch(smooth, { Prefs.set(ScreenRate.PREF, it); ScreenRate.apply(); Music.resumed++ }, colors = swColors())
     }
 }
 
@@ -517,15 +534,15 @@ internal fun SmoothScreenLine() {
 private fun PresetVisKeepLines() {
     // Presets and your visualizers: a preset (picked, shuffled, by the time of day, or a scene from the cover) leaves
     // Now playing's middle one, its bottom one, or both as you set them
-    val VR = org.omarchy.music.PresetVisRules
-    var keepM by remember { mutableStateOf(org.omarchy.music.Prefs.on(VR.KEEP_MIDDLE)) }
-    var keepB by remember { mutableStateOf(org.omarchy.music.Prefs.on(VR.KEEP_BOTTOM)) }
+    val VR = PresetVisRules
+    var keepM by remember { mutableStateOf(Prefs.on(VR.KEEP_MIDDLE)) }
+    var keepB by remember { mutableStateOf(Prefs.on(VR.KEEP_BOTTOM)) }
     Line("Presets leave my middle visualizer", "", keepM,
         note = if (keepM && keepB) "Presets change no visualizer: just the look, theme, effects and the rest" else "") {
-        Switch(keepM, { keepM = it; org.omarchy.music.Prefs.set(VR.KEEP_MIDDLE, it); MyPresets.applied++ }, colors = swColors())
+        Switch(keepM, { keepM = it; Prefs.set(VR.KEEP_MIDDLE, it); MyPresets.applied++ }, colors = swColors())
     }
     Line("Presets leave my bottom visualizer", "", keepB) {
-        Switch(keepB, { keepB = it; org.omarchy.music.Prefs.set(VR.KEEP_BOTTOM, it); MyPresets.applied++ }, colors = swColors())
+        Switch(keepB, { keepB = it; Prefs.set(VR.KEEP_BOTTOM, it); MyPresets.applied++ }, colors = swColors())
     }
 }
 
@@ -543,7 +560,7 @@ fun PresetLines(ui: Ui) {
             val opts = Favs.sorted(Favs.PRESETS, presets.map { it.key to MyPresets.label(it) })
             ChoicePill(if (current.isEmpty()) listOf("" to "Pick one") + opts else opts, current, group = { MenuGroups.preset(it) },
                 always = listOf(MenuGroups.SCENE_PRESETS, MenuGroups.COPIED, MenuGroups.YOURS),
-                several = listOf<Pair<String, (List<String>) -> Unit>>("Add to a playlist…" to { keys: List<String> -> LookLists.ask(keys.filter { it.isNotEmpty() }.map { org.omarchy.music.LookListRules.preset(it) }) }),
+                several = listOf<Pair<String, (List<String>) -> Unit>>("Add to a playlist…" to { keys: List<String> -> LookLists.ask(keys.filter { it.isNotEmpty() }.map { LookListRules.preset(it) }) }),
                 describe = { MyPresets.describe(it) }, twice = true, preview = { k -> if (k.isNotEmpty()) PresetPreview(k) },
                 kind = Favs.PRESETS, menu = { k, l -> if (k.isEmpty()) emptyList() else Favs.menu(Favs.PRESETS, k, l) }) { if (it.isNotEmpty()) MyPresets.apply(it) }
         }

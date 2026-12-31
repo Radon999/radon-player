@@ -2,13 +2,14 @@ package org.omarchy.music.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -17,15 +18,27 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import java.awt.Desktop
+import java.io.File
+import java.net.URI
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import org.omarchy.music.DesktopWidgetRules
+import org.omarchy.music.LastFm
 import org.omarchy.music.Music
-import java.io.File
+import org.omarchy.music.Opening
+import org.omarchy.music.Prefs
+import org.omarchy.music.Services
+import org.omarchy.music.Shortcuts
+import org.omarchy.music.SoundCloud
+import org.omarchy.music.Spotify
+import org.omarchy.music.Taskbar
 
 // The PC's side of the sheets that are platform-specific: the sign-in, removing files.
 
@@ -49,7 +62,7 @@ fun WebLogin(url: String, isDone: (String) -> Boolean, desktop: Boolean = false,
         url.startsWith("https://www.deezer.com") -> "deezer"
         else -> null
     }
-    fun open() { org.omarchy.music.Opening.linkOrCopy(if (cookieKey == "ytm") "https://music.youtube.com" else url) }
+    fun open() { Opening.linkOrCopy(if (cookieKey == "ytm") "https://music.youtube.com" else url) }
     val serviceName = when (cookieKey) { "ytm" -> "YouTube Music"; "deezer" -> "Deezer"; else -> "Apple Music" }
     val site = when (cookieKey) { "ytm" -> "music.youtube.com"; "deezer" -> "www.deezer.com"; else -> "music.apple.com" }
     if (cookieKey != null) {
@@ -71,9 +84,9 @@ fun WebLogin(url: String, isDone: (String) -> Boolean, desktop: Boolean = false,
                 if (wrong) Text(if (cookieKey == "deezer") "That isn't an arl: copy the arl cookie's value after signing in."
                     else if (cookieKey == "ytm") "That doesn't hold the sign-in (it has no __Secure-3PAPISID): copy the whole Cookie value after signing in."
                     else "That isn't a media-user-token: copy its value after signing in.", style = T.sub.copy(color = C.red))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, androidx.compose.ui.Alignment.End)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
                     Pill("Cancel", quiet = true) { done(null) }
-                    Pill("Sign in") { if (org.omarchy.music.Services.setCookies(cookieKey, pasted)) done("cookies") else wrong = true }
+                    Pill("Sign in") { if (Services.setCookies(cookieKey, pasted)) done("cookies") else wrong = true }
                 }
             }
         }
@@ -81,8 +94,8 @@ fun WebLogin(url: String, isDone: (String) -> Boolean, desktop: Boolean = false,
     }
     if (spotify || soundcloud) DisposableEffect(url) {
         // Spotify (SoundCloud) sends the browser on to http://127.0.0.1:8898/callback?code=… (…:8899/soundcloud): answer it here
-        val redirect = if (soundcloud) org.omarchy.music.SoundCloud.REDIRECT else org.omarchy.music.Spotify.REDIRECT
-        val back = java.net.URI(redirect)
+        val redirect = if (soundcloud) SoundCloud.REDIRECT else Spotify.REDIRECT
+        val back = URI(redirect)
         val server = runCatching {
             com.sun.net.httpserver.HttpServer.create(java.net.InetSocketAddress("127.0.0.1", back.port), 4).apply {
                 createContext(back.path) { ex ->
@@ -105,7 +118,7 @@ fun WebLogin(url: String, isDone: (String) -> Boolean, desktop: Boolean = false,
         open()
         while (true) {
             kotlinx.coroutines.delay(3000)
-            val r = kotlinx.coroutines.withContext(Dispatchers.IO) { runCatching { org.omarchy.music.LastFm.approvedYet() } }
+            val r = kotlinx.coroutines.withContext(Dispatchers.IO) { runCatching { LastFm.approvedYet() } }
             r.onSuccess { if (it) { done("approved"); return@LaunchedEffect } }
                 .onFailure { problem = "Last.fm said: ${it.message?.take(80)}"; return@LaunchedEffect }
         }
@@ -122,7 +135,7 @@ fun WebLogin(url: String, isDone: (String) -> Boolean, desktop: Boolean = false,
                 Pill("Open the page again") { open() }
                 if (problem.isNotEmpty()) Text(problem, style = T.sub.copy(color = C.red))
                 else Text("Waiting for $who…", style = T.sub.copy(color = C.muted))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, androidx.compose.ui.Alignment.End)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
                     Pill("Cancel", quiet = true) { done(null) }
                 }
             } else {
@@ -131,7 +144,7 @@ fun WebLogin(url: String, isDone: (String) -> Boolean, desktop: Boolean = false,
                 Pill("Open the sign-in page") { open() }
                 Field(pasted, "The address it ended on") { pasted = it; wrong = false }
                 if (wrong) Text("That isn't the address the sign-in ends on: copy the whole address after signing in.", style = T.sub.copy(color = C.red))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, androidx.compose.ui.Alignment.End)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
                     Pill("Cancel", quiet = true) { done(null) }
                     Pill("Continue") { val u = pasted.trim(); if (isDone(u)) done(u) else wrong = true }
                 }
@@ -147,10 +160,10 @@ fun rememberFileRemoval(trash: Boolean, done: (Boolean) -> Unit): (List<String>)
     { uris ->
         Music.scope.launch(Dispatchers.IO) {
             val ok = uris.map { u ->
-                val f = File(if (u.startsWith("file:")) java.net.URI(u).path else u)
+                val f = File(if (u.startsWith("file:")) URI(u).path else u)
                 runCatching {
-                    if (trash && java.awt.Desktop.isDesktopSupported() && java.awt.Desktop.getDesktop().isSupported(java.awt.Desktop.Action.MOVE_TO_TRASH))
-                        java.awt.Desktop.getDesktop().moveToTrash(f)
+                    if (trash && Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.MOVE_TO_TRASH))
+                        Desktop.getDesktop().moveToTrash(f)
                     else f.delete()
                 }.getOrDefault(false)
             }.all { it }   // (every one is tried, though one couldn't go)
@@ -170,34 +183,34 @@ fun screenHeightDp(): Int = with(LocalDensity.current) { LocalWindowInfo.current
 @Composable
 fun PcWidgetLines(ui: Ui, line: @Composable (String, String, Boolean, @Composable () -> Unit) -> Unit) {
     line("Widgets", "", DesktopWidgets.anyOpen) {}
-    org.omarchy.music.DesktopWidgetRules.KINDS.forEach { (kind, name) ->
-        Row(Modifier.fillMaxWidth().padding(start = 8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+    DesktopWidgetRules.KINDS.forEach { (kind, name) ->
+        Row(Modifier.fillMaxWidth().padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(name, style = T.body, modifier = Modifier.weight(1f))
-            androidx.compose.material3.Switch(DesktopWidgets.isOpen(kind), { DesktopWidgets.open(kind, it) }, colors = swColors())
+            Switch(DesktopWidgets.isOpen(kind), { DesktopWidgets.open(kind, it) }, colors = swColors())
         }
     }
     // What a widget's X does: that widget closed, or the desktop cleared of all of them for now
-    var xAll by remember { mutableStateOf(org.omarchy.music.Prefs.on(DesktopWidgets.X_ALL)) }
-    Row(Modifier.fillMaxWidth().padding(start = 8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+    var xAll by remember { mutableStateOf(Prefs.on(DesktopWidgets.X_ALL)) }
+    Row(Modifier.fillMaxWidth().padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("A widget's X closes every widget", style = T.body, modifier = Modifier.weight(1f))
-        androidx.compose.material3.Switch(xAll, { xAll = it; org.omarchy.music.Prefs.set(DesktopWidgets.X_ALL, it) }, colors = swColors())
+        Switch(xAll, { xAll = it; Prefs.set(DesktopWidgets.X_ALL, it) }, colors = swColors())
     }
-    if (DesktopWidgets.hidden && DesktopWidgets.anyOpen) Row(Modifier.fillMaxWidth().padding(start = 8.dp, bottom = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+    if (DesktopWidgets.hidden && DesktopWidgets.anyOpen) Row(Modifier.fillMaxWidth().padding(start = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("Your widgets are off the desktop for now", style = T.body, modifier = Modifier.weight(1f))
         Pill("Show widgets again") { DesktopWidgets.hidden = false }
     }
     // The layout: where every open widget is (and the app's window), kept to come back to
     val layout = DesktopWidgets.layout()
-    line("Widget layout", (layout?.let { org.omarchy.music.DesktopWidgetRules.savedLabel(it.saved, System.currentTimeMillis(),
+    line("Widget layout", (layout?.let { DesktopWidgetRules.savedLabel(it.saved, System.currentTimeMillis(),
             java.time.ZoneId.systemDefault(), it.widgets.size) } ?: "Not saved yet"), layout != null) {
         Pill("Save widget layout", quiet = true) { Music.bg({ DesktopWidgets.saveLayout() }) { m, err -> Music.toast(m ?: "Couldn't: ${err?.message?.take(80)}") } }
         if (layout != null) { androidx.compose.foundation.layout.Spacer(Modifier.padding(start = 6.dp)); Pill("Put widgets back", quiet = true) { DesktopWidgets.putBackLayout() } }
     }
-    if (layout != null) Row(Modifier.fillMaxWidth().padding(start = 8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+    if (layout != null) Row(Modifier.fillMaxWidth().padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("Open this layout when the app starts", style = T.body, modifier = Modifier.weight(1f))
-        androidx.compose.material3.Switch(org.omarchy.music.Prefs.on(DesktopWidgets.LAYOUT_ON), { org.omarchy.music.Prefs.set(DesktopWidgets.LAYOUT_ON, it) }, colors = swColors())
+        Switch(Prefs.on(DesktopWidgets.LAYOUT_ON), { Prefs.set(DesktopWidgets.LAYOUT_ON, it) }, colors = swColors())
     }
-    if (!org.omarchy.music.Shortcuts.supported) return
+    if (!Shortcuts.supported) return
     var making by remember { mutableStateOf(false) }
     line("Desktop shortcuts", "", false) {
         Pill("Make desktop shortcuts…", quiet = true) { making = true }
@@ -210,8 +223,8 @@ fun PcWidgetLines(ui: Ui, line: @Composable (String, String, Boolean, @Composabl
  *  lets no app pin itself, it says how to pin one by hand and opens their folder. */
 @Composable
 private fun ShortcutsDialog(close: () -> Unit) {
-    val Rules = org.omarchy.music.DesktopWidgetRules
-    val S = org.omarchy.music.Shortcuts
+    val Rules = DesktopWidgetRules
+    val S = Shortcuts
     val picked = remember { androidx.compose.runtime.mutableStateMapOf<String, Boolean>() }   // by each one's key (its command)
     var menu by remember { mutableStateOf(true) }
     var desktop by remember { mutableStateOf(S.desktopWorks) }
@@ -225,12 +238,12 @@ private fun ShortcutsDialog(close: () -> Unit) {
     val pinWant = remember { androidx.compose.runtime.mutableStateMapOf<String, Boolean>() }   // by key; the app's: "app"
     LaunchedEffect(Unit) {
         kotlinx.coroutines.withContext(Dispatchers.IO) {
-            if (org.omarchy.music.Taskbar.supported) { appId = S.appTaskbarId(); pinnedNow = org.omarchy.music.Taskbar.pinned().toSet() }
+            if (Taskbar.supported) { appId = S.appTaskbarId(); pinnedNow = Taskbar.pinned().toSet() }
         }
     }
     val boxColors = androidx.compose.material3.CheckboxDefaults.colors(checkedColor = C.accent, uncheckedColor = C.muted, checkmarkColor = C.darker)
     @Composable fun Tick(text: String, on: Boolean, modifier: Modifier = Modifier, change: (Boolean) -> Unit) {
-        Row(modifier.then(Modifier.clickable { change(!on) }), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        Row(modifier.then(Modifier.clickable { change(!on) }), verticalAlignment = Alignment.CenterVertically) {
             androidx.compose.material3.Checkbox(on, change, colors = boxColors)
             Text(text, style = T.body)
         }
@@ -249,7 +262,7 @@ private fun ShortcutsDialog(close: () -> Unit) {
                 "Tick the ones you want." + if (pinnedNow != null) " The pin puts one on the taskbar (lit: it's there); click it again to take it off." else "", style = T.sub)
             androidx.compose.foundation.lazy.LazyColumn(Modifier.weight(1f, fill = false)) {
                 appId?.let { id -> if (pinnedNow != null) item {
-                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Radon Player itself", style = T.body, modifier = Modifier.weight(1f).padding(start = 12.dp, top = 6.dp, bottom = 6.dp))
                         Pin("app", id)
                     }
@@ -257,7 +270,7 @@ private fun ShortcutsDialog(close: () -> Unit) {
                 item { Text("THE APP", style = T.section, modifier = Modifier.padding(top = 6.dp)) }
                 items(Rules.SHORTCUTS.size) { i ->
                     val s = Rules.SHORTCUTS[i]
-                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Tick(s.name, picked[s.key] == true, Modifier.weight(1f)) { picked[s.key] = it }
                         Pin(s.key, S.taskbarId(s))
                     }
@@ -266,7 +279,7 @@ private fun ShortcutsDialog(close: () -> Unit) {
                 items(lists.size) { i ->
                     val p = lists[i]
                     val inOrder = Rules.playlistShortcut(p.name, false); val shuffled = Rules.playlistShortcut(p.name, true)
-                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(p.name, style = T.body, maxLines = 1, modifier = Modifier.weight(1f).padding(start = 12.dp))
                         Tick("In order", picked[inOrder.key] == true) { picked[inOrder.key] = it }
                         Pin(inOrder.key, S.taskbarId(inOrder))
@@ -283,15 +296,15 @@ private fun ShortcutsDialog(close: () -> Unit) {
             }
             Tick("Show them on the desktop as a Shortcuts widget", widget) { widget = it }
             // Windows lets no app pin itself to the taskbar: done by hand, from the Start menu's folder of them
-            if (S.menuName == "Start menu") Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (S.menuName == "Start menu") Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("On the taskbar: right-click a shortcut › Pin to taskbar, or drag it onto the taskbar.", style = T.sub, modifier = Modifier.weight(1f))
                 Pill("Open the shortcuts folder", quiet = true) { S.openStartFolder() }
             }
-            Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, androidx.compose.ui.Alignment.End)) {
+            Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
                 Pill("Take away the ones made here", quiet = true) {
                     Music.bg({ S.removeAll() }) { msg, err ->
                         Music.toast(msg ?: "Couldn't: ${err?.message?.take(80)}")
-                        pinWant.clear(); Music.bg({ org.omarchy.music.Taskbar.pinned().toSet() }) { p, _ -> if (p != null && pinnedNow != null) pinnedNow = p }
+                        pinWant.clear(); Music.bg({ Taskbar.pinned().toSet() }) { p, _ -> if (p != null && pinnedNow != null) pinnedNow = p }
                     }
                 }
                 Pill("Cancel", quiet = true) { close() }

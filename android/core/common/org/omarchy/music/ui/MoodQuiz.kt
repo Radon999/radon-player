@@ -26,6 +26,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import org.omarchy.music.MoodExamples
+import org.omarchy.music.MoodRules
+import org.omarchy.music.Moods
 import org.omarchy.music.Music
 import org.omarchy.music.Track
 
@@ -37,7 +40,7 @@ private const val CLIP_AT = 0.4
  *  Hear a 20-second clip from its middle or the whole song, tick the moods it should have, and Save (yours, as in the
  *  Tagger: songs like it learn from it), or Looks right. The same on the phone and the PC. */
 @Composable
-internal fun MoodQuizButton(ui: Ui, check: List<Pair<Track, org.omarchy.music.Moods.Judged>>, others: List<Track>) {
+internal fun MoodQuizButton(ui: Ui, check: List<Pair<Track, Moods.Judged>>, others: List<Track>) {
     var open by remember { mutableStateOf(false) }
     if (check.isEmpty() && others.isEmpty()) return
     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp).clip(R.card).background(C.cardAt(0.6f))
@@ -57,7 +60,7 @@ internal fun MoodQuizButton(ui: Ui, check: List<Pair<Track, org.omarchy.music.Mo
 
 @Composable
 private fun MoodQuiz(ui: Ui, songs: List<Track>, close: () -> Unit) {
-    val moods = org.omarchy.music.Moods
+    val moods = Moods
     var at by remember { mutableIntStateOf(0) }
     var done by remember { mutableIntStateOf(0) }
     var clipOf by remember { mutableStateOf<String?>(null) }   // the song whose clip is playing (it pauses after CLIP_SECS)
@@ -97,13 +100,13 @@ private fun MoodQuiz(ui: Ui, songs: List<Track>, close: () -> Unit) {
                     for (m in moods.ALL) Chip(m, m in ticked) {
                         ticked = if (m in ticked) ticked - m
                         // Moods that never go together: ticking one unticks the other (Happy and Sad, Calm and Energetic)
-                        else (ticked.filterNot { org.omarchy.music.MoodRules.apartByHand(it, m) } + m).take(org.omarchy.music.MoodRules.MOST)
+                        else (ticked.filterNot { MoodRules.apartByHand(it, m) } + m).take(MoodRules.MOST)
                     }
                 }
                 Text("Playing a clip or the song replaces what's playing.", style = T.sub)
                 Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (ticked != shown && ticked.isNotEmpty()) Pill("Save") { org.omarchy.music.MoodExamples.learnFrom(listOf(t), ticked); moods.pick(listOf(t), ticked); done++; next() }
-                    Pill("Looks right", quiet = true) { org.omarchy.music.MoodExamples.markRight(listOf(t)); next() }
+                    if (ticked != shown && ticked.isNotEmpty()) Pill("Save") { MoodExamples.learnFrom(listOf(t), ticked); moods.pick(listOf(t), ticked); done++; next() }
+                    Pill("Looks right", quiet = true) { MoodExamples.markRight(listOf(t)); next() }
                     Pill("Skip", quiet = true) { next() }
                 }
             }

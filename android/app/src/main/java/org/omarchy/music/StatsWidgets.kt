@@ -3,6 +3,7 @@ package org.omarchy.music
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
+import android.content.Intent
 import android.view.View
 import android.widget.RemoteViews
 import kotlinx.coroutines.delay
@@ -18,7 +19,7 @@ class TopWidget : AppWidgetProvider() {
     override fun onAppWidgetOptionsChanged(ctx: Context, mgr: AppWidgetManager, id: Int, options: android.os.Bundle) = update(ctx)
 
     /** A tap on the period (This week…): the next one, as Most played's own choices go round. */
-    override fun onReceive(ctx: Context, intent: android.content.Intent) {
+    override fun onReceive(ctx: Context, intent: Intent) {
         super.onReceive(ctx, intent)
         if (intent.action != CYCLE) return
         Music.init(ctx)
@@ -98,7 +99,7 @@ class TopWidget : AppWidgetProvider() {
             v.setTextViewText(R.id.wt_period, (PERIODS[made?.first ?: period()] ?: "") + "  ▾")   // a tap: the next period
             v.setOnClickPendingIntent(R.id.wt_period, HomeWidgets.tap(ctx, TopWidget::class.java, CYCLE, 7431))
             val songs = made?.second.orEmpty()
-            @Suppress("DEPRECATION") v.setRemoteAdapter(R.id.wt_list, android.content.Intent(ctx, TopWidgetRows::class.java))
+            @Suppress("DEPRECATION") v.setRemoteAdapter(R.id.wt_list, Intent(ctx, TopWidgetRows::class.java))
             v.setPendingIntentTemplate(R.id.wt_list, HomeWidgets.openTemplate(ctx, 7432))   // a song: Most played in the app
             v.setViewVisibility(R.id.wt_empty, if (made != null && songs.isEmpty()) View.VISIBLE else View.GONE)
             v.setOnClickPendingIntent(R.id.wt_root, HomeWidgets.open(ctx, "top", 7430))
@@ -109,7 +110,7 @@ class TopWidget : AppWidgetProvider() {
 
 /** The Most played widget's list: every song of the period, numbered, with its plays. */
 class TopWidgetRows : android.widget.RemoteViewsService() {
-    override fun onGetViewFactory(intent: android.content.Intent): RemoteViewsFactory = object : RemoteViewsFactory {
+    override fun onGetViewFactory(intent: Intent): RemoteViewsFactory = object : RemoteViewsFactory {
         private var rows = emptyList<Track>()
         override fun onCreate() {}
         override fun onDataSetChanged() { rows = runCatching { TopWidget.rowsNow(applicationContext) }.getOrDefault(emptyList()) }
@@ -122,7 +123,7 @@ class TopWidgetRows : android.widget.RemoteViewsService() {
                 setTextViewText(R.id.wtr_count, if (t.plays > 0) "%,d".format(t.plays) else "")
                 setTextColor(R.id.wtr_title, HomeWidgets.ink())
                 setTextColor(R.id.wtr_count, HomeWidgets.ink())
-                setOnClickFillInIntent(R.id.wtr_row, android.content.Intent().putExtra(HomeWidgets.OPEN, "top"))
+                setOnClickFillInIntent(R.id.wtr_row, Intent().putExtra(HomeWidgets.OPEN, "top"))
             }
         }
         override fun getLoadingView(): RemoteViews? = null

@@ -1,5 +1,7 @@
 package org.omarchy.music
 
+import java.io.File
+
 /** Setlists ([SetlistRules]): an artist's recent shows and the songs played at them, asked of setlist.fm with your own
  *  key. Setlists rarely change once written, so an artist's answer is kept for twelve hours, in memory and on disk (an
  *  artist's page opened again, or the app started again, doesn't ask again), and setlist.fm is asked at most twice a
@@ -12,13 +14,13 @@ object Setlists {
 
     private const val KEEP_MS = 12 * 3600_000L
     private val kept = HashMap<String, Pair<Long, List<SetlistRules.Setlist>>>()
-    private val cacheDir get() = java.io.File(Music.ctx.cacheDir, "setlists")
+    private val cacheDir get() = File(Music.ctx.cacheDir, "setlists")
 
     /** (blocking) The artist's recent shows, the newest first. Throws, with why in words, when setlist.fm can't be asked. */
     fun find(artist: String): List<SetlistRules.Setlist> {
         val k = norm(artist) + "|" + key().hashCode()
         synchronized(kept) { kept[k]?.takeIf { System.currentTimeMillis() - it.first < KEEP_MS }?.let { return it.second } }
-        val file = java.io.File(cacheDir, Integer.toHexString(norm(artist).hashCode()) + ".json")
+        val file = File(cacheDir, Integer.toHexString(norm(artist).hashCode()) + ".json")
         val saved = file.takeIf { it.isFile && System.currentTimeMillis() - it.lastModified() < KEEP_MS }?.let { f -> runCatching { f.readText() }.getOrNull() }
         val text = saved ?: ask(artist).also { t -> runCatching { cacheDir.mkdirs(); file.writeText(t) } }
         val got = SetlistRules.parse(runCatching { JSON.parseToJsonElement(text) }.getOrNull(), artist)

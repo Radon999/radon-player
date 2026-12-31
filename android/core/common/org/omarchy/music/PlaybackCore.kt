@@ -3,8 +3,13 @@ package org.omarchy.music
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import org.omarchy.music.ui.CardHold
 
 /** The queue and what's playing: the playback service (docs/rebuild/RADON_REBUILD_PLAN.md, Phase 9), taken out of
  *  [Music] piece by piece with nothing behaving differently. It owns the queue's own state; [Music] keeps every name
@@ -345,7 +350,7 @@ object PlaybackCore {
 
     // ---- what's playing (what the screens show) ----
     /** Wakes the clock ([start]) from its rest the moment the music plays again. */
-    private val clockWake = kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED)
+    private val clockWake = Channel<Unit>(Channel.CONFLATED)
     private var pausedState by mutableStateOf(true)
     var paused: Boolean
         get() = pausedState
@@ -379,7 +384,7 @@ object PlaybackCore {
     // A crossfade under way (see maybeCrossfade): the song fading out, and how the next one comes in
     private var fadingId: String? = null
     private var fadeIn = 0.0
-    private var fadeJob: kotlinx.coroutines.Job? = null
+    private var fadeJob: Job? = null
     /** A crossfade's ending song is still being read from its file. */
     val tailSounding: Boolean get() = fadingOut != null
     private var fadingOut: Engine? = null   // a crossfade's ending song, fading out in its own player
@@ -478,7 +483,7 @@ object PlaybackCore {
             }
         }
     }
-    private var skipTold: kotlinx.coroutines.Job? = null
+    private var skipTold: Job? = null
 
     // ---- the queue's radio (∞) ----
     private fun extendRadio(t: Track, keepUntil: Int? = null) {
@@ -642,7 +647,7 @@ object PlaybackCore {
     }
 
     private class Passed : RuntimeException("skipped past")
-    private var repeatsJob: kotlinx.coroutines.Job? = null
+    private var repeatsJob: Job? = null
     /** The queue looked through in the background for a song that is in it twice, once the skipping is over. */
     private fun repeatsSoon() {
         repeatsJob?.cancel()
@@ -916,10 +921,6 @@ object PlaybackCore {
     }
 
     // ---- the clock ----
-    /** Twice a second while music plays (or is about to): where the song is, what counts as played, a crossfade coming
-     *  up, a song stuck at its end, a song change that's taking too long. With the music paused for real every one of
-     *  those has nothing to do ([PowerRules.clockRests]), so it looks only every two seconds, and Play wakes it at
-     *  once: nothing waits on the longer step. Started once, by [Music.init]. */
     /** (9.0) Whether a streamed song's whole copy, being fetched, is still wanted ([StreamStoreRules.stillWanted]). */
     private fun aheadWanted(id: String): Boolean {
         val q = queue; val i = index
@@ -928,6 +929,10 @@ object PlaybackCore {
         return StreamStoreRules.stillWanted(id, cur, listOfNotNull(q.getOrNull(i + 1)?.id, q.getOrNull(i + 2)?.id), wholeOfCurrent)
     }
 
+    /** Twice a second while music plays (or is about to): where the song is, what counts as played, a crossfade coming
+     *  up, a song stuck at its end, a song change that's taking too long. With the music paused for real every one of
+     *  those has nothing to do ([PowerRules.clockRests]), so it looks only every two seconds, and Play wakes it at
+     *  once: nothing waits on the longer step. Started once, by [Music.init]. */
     fun start() {
         runCatching { Music.dl.aheadWanted = { id -> runCatching { aheadWanted(id) }.getOrDefault(true) } }
         Music.scope.launch {
@@ -940,11 +945,11 @@ object PlaybackCore {
                     if (moved in 0.0..1.5) { listened(moved); ListenLog.heard(moved) }   // (Wrapped's diary of listening time)
                     p.durationMs.takeIf { it > 0 }?.let { duration = maxOf(it / 1000.0, now) }   // a file longer than it says: its bar goes on to its real end
                     // (8.3) a lyrics card of this song is being made: paused before its end or its crossfade (CardHoldRules)
-                    val hold = org.omarchy.music.ui.CardHold.forId
+                    val hold = CardHold.forId
                     val stop = if (hold != null && hold == current()?.id && repeat != "one") CardHoldRules.stopAt(duration, Prefs.on(Prefs.CROSSFADE), Prefs.num(Prefs.CROSSFADE_SECS, 6f).toDouble()) else null
-                    val held = stop != null && CardHoldRules.step(now, stop, org.omarchy.music.ui.CardHold.armed).let { org.omarchy.music.ui.CardHold.armed = it.second; it.first }
-                    if (held) { p.pause(); org.omarchy.music.ui.CardHold.held = true }
-                    else { if (org.omarchy.music.ui.CardHold.held) org.omarchy.music.ui.CardHold.held = false; maybeCrossfade(p); maybeGapless(p) }   // (playing again: the note goes)
+                    val held = stop != null && CardHoldRules.step(now, stop, CardHold.armed).let { CardHold.armed = it.second; it.first }
+                    if (held) { p.pause(); CardHold.held = true }
+                    else { if (CardHold.held) CardHold.held = false; maybeCrossfade(p); maybeGapless(p) }   // (playing again: the note goes)
                 }
                 // (8.4.13) Paused during a crossfade: the ending song fading out in its own player stops too (it played on
                 // to its end while the music was paused)
@@ -969,15 +974,15 @@ object PlaybackCore {
     private var idleHealedFor: String? = null
     private var idleHeals = 0
 
-    /** A song that is meant to be playing while the player has let go of it (it sits idle with the song still loaded
-     *  for it, not paused, nothing moving on): heard as the music stopping partway with nothing said, and Play then
-     *  started the song from its beginning. After four seconds it is loaded again where it was, and noted (Settings ›
-     *  Problems). At most twice a song. */
     /** The player has stopped on a song meant to be playing and [idleWatch] is about to load it again: the phone goes
      *  on telling Android it is busy with music, so it stays the foreground player it must be to carry on in the
      *  background (once let go there, Android said "startForegroundService() not allowed"). */
     fun aboutToReload(): Boolean = current().let { t -> t != null && !paused && loadedFor == t.id && !(idleHealedFor == t.id && idleHeals >= 3) }
 
+    /** A song that is meant to be playing while the player has let go of it (it sits idle with the song still loaded
+     *  for it, not paused, nothing moving on): heard as the music stopping partway with nothing said, and Play then
+     *  started the song from its beginning. After four seconds it is loaded again where it was, and noted (Settings ›
+     *  Problems). At most twice a song. */
     private fun idleWatch(p: Engine) {
         val t = current()
         val stuck = t != null && !paused && !advancing && loadedFor == t.id && p.state == Engine.IDLE && !Remote.active && Music.cast == null
@@ -1358,7 +1363,7 @@ object PlaybackCore {
             runCatching { p.onQueuedStarted(null) }
             nativeNo = p; return false
         }
-        if (from > 0) step("gapless: “${nxt.title.take(30)}” starts ${"%.2f".format(java.util.Locale.ROOT, from / 1000.0)} s in, past the silence at its start")
+        if (from > 0) step("gapless: “${nxt.title.take(30)}” starts ${"%.2f".format(Locale.ROOT, from / 1000.0)} s in, past the silence at its start")
         step("gapless: “${nxt.title.take(30)}” in line in the player")
         return true
     }
@@ -1369,8 +1374,8 @@ object PlaybackCore {
     // player's own gapless played all of it. Now, with gapless on, the song's two ends are listened to as it starts
     // (AudioTools.silentEnds: only its first and last seconds, once per file), and the moment its last sound is out the
     // player goes straight to the next song in line, which starts at its first sound. The files aren't changed.
-    private val gapEnds = java.util.concurrent.ConcurrentHashMap<String, GapTrimRules.Ends>()
-    private val gapEndsAsked = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    private val gapEnds = ConcurrentHashMap<String, GapTrimRules.Ends>()
+    private val gapEndsAsked = ConcurrentHashMap.newKeySet<String>()
     private var gapCur: Pair<String, String?>? = null   // the song playing's file (its id, the file; null: none here)
     private var gapCurAsked: String? = null
     private var cutting: String? = null                 // the song whose end is being cut (watched to the moment)
@@ -1398,7 +1403,6 @@ object PlaybackCore {
         return GapTrimRules.cutAt(duration, gapEnds[path])
     }
 
-    /** Listens to the ends of the song playing and the next, and near the cut watches the song to the moment. */
     /** The song playing's two ends, listened to once (and the next song's, ahead). null: not known yet. */
     private fun warmEnds(t: Track): GapTrimRules.Ends? {
         val cur = gapCur?.takeIf { it.first == t.id }
@@ -1419,6 +1423,7 @@ object PlaybackCore {
     private fun nextLeadS(): Double = upNext()?.let { n -> gapUri?.takeIf { it.first == n.id }?.second }
         ?.let { GapTrimRules.startMs(gapEnds[it]?.lead) / 1000.0 } ?: 0.0
 
+    /** Listens to the ends of the song playing and the next, and near the cut watches the song to the moment. */
     private fun trimWatch(p: Engine, t: Track) {
         warmEnds(t) ?: return
         val nxt = upNext()
@@ -1439,7 +1444,7 @@ object PlaybackCore {
                     kotlinx.coroutines.delay((left - GaplessRules.LEAD_MS).coerceIn(5L, 20L))
                 }
                 done = true
-                step("gapless: ${"%.1f".format(java.util.Locale.ROOT, duration - cut)} s of silence at the end of “${t.title.take(30)}” skipped")
+                step("gapless: ${"%.1f".format(Locale.ROOT, duration - cut)} s of silence at the end of “${t.title.take(30)}” skipped")
                 if (nativeFor == t.id && runCatching { p.skipToQueued() }.getOrDefault(false)) return@launch   // the player goes on: queuedStarted
                 if (current()?.id == t.id) { endHow = "gapless: the silence at its end skipped"; trackEnded() }
             } finally { if (!done && cutting == t.id) cutting = null }

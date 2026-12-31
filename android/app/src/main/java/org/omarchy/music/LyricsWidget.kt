@@ -4,6 +4,7 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
+import android.os.SystemClock
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.style.RelativeSizeSpan
@@ -89,7 +90,7 @@ class LyricsWidget : AppWidgetProvider() {
         fun heal(ctx: Context) {
             if (!present || !screenOn) return
             val t = Music.shownTrack()
-            if (state == "loading" && t != null && forId == t.id && android.os.SystemClock.elapsedRealtime() - loadAt > 30_000) forId = null
+            if (state == "loading" && t != null && forId == t.id && SystemClock.elapsedRealtime() - loadAt > 30_000) forId = null
             if (stale || t?.id != forId || drawn != Triple(t?.id, playing(), state + "|" + mode())) update(ctx)
         }
 
@@ -122,7 +123,7 @@ class LyricsWidget : AppWidgetProvider() {
             synced = false
             if (t == null) { state = "nothing"; return }
             state = "loading"
-            loadAt = android.os.SystemClock.elapsedRealtime()
+            loadAt = SystemClock.elapsedRealtime()
             val id = t.id
             Music.bg({ Lyrics.get(Music.ctx, t) }) { g, err ->
                 if (forId != id) return@bg

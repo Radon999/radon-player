@@ -28,7 +28,6 @@ object SoundPresets {
     fun nameFromFile(file: String?, fallback: String): String =
         (file ?: fallback).substringBeforeLast('.').replace(Regex("\\s*(ParametricEQ|GraphicEQ)$"), "").trim().ifEmpty { fallback }
 
-    /** Keep an AutoEq profile among your headphones and use it. */
     /** An EQ file of yours (AutoEq, Squiglink, Wavelet, Equalizer APO), picked: among your headphones, and used. */
     fun importEqFile(uri: String) {
         bg({
@@ -141,6 +140,7 @@ object SoundPresets {
         setEq { it.copy(myPresets = it.myPresets + (key to MyPreset(o.label, Eq.deviceCurve(o.kind)))) }
     }
 
+    /** Keep an AutoEq profile among your headphones and use it. */
     fun addAutoEq(e: AutoEq.Entry, filters: List<Filter>) {
         val key = correctionKey(e)
         setEq { it.copy(profiles = it.profiles + (key to AutoEq.profileOf("${e.name} · ${e.source.ifEmpty { "AutoEq" }}", filters))) }
