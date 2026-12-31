@@ -105,18 +105,6 @@ object EqControl {
     /** Boost as it is kept: 0 to the most there is, in half decibels. */
     fun boost(db: Double): Double = kotlin.math.round(db.coerceIn(0.0, Eq.BOOST_MAX) * 2) / 2
 
-    /** ReplayGain's factor for a song tagged db (and its peak, when tagged), at the levelling target. Making a quiet
-     *  song louder stops where its loudest moment would reach full scale (with Clip guard, a little past it: the
-     *  limiter catches the odd peak), and at +6 dB at most when the file doesn't say its peak; without Clip guard a
-     *  song is never made louder. */
-    fun rgFactor(db: Double, peak: Double?, target: Double, clipGuard: Boolean): Double {
-        val g = Math.pow(10.0, (db + target + 18) / 20)
-        if (g <= 1.0) return g
-        if (!clipGuard) return 1.0
-        val most = peak?.let { 1.12 / it } ?: 2.0   // up to 1 dB over the peak, or +6 dB untagged
-        return g.coerceAtMost(most.coerceIn(1.0, 2.0))
-    }
-
     // ---- the settings, changed ----
 
     fun set(f: (EqSettings) -> EqSettings) {
@@ -165,9 +153,6 @@ object EqControl {
         val out = Music.output
         it.copy(headphones = key, on = true, devices = if (remember && out.isNotEmpty()) it.devices + (out to key) else it.devices)
     }
-
-    fun rgFactor(db: Double, peak: Double? = null): Double =
-        rgFactor(db, peak, Prefs.num(Prefs.RG_TARGET, -18f).toDouble(), Prefs.on(Prefs.CLIP_GUARD))
 
     /** A Sound preset put on. One of yours is remembered (soundFrom) so the bands changed from it can be saved over it;
      *  a built-in one forgets it (Custom keeps it: those are the bands changed from it). */

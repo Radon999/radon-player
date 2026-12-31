@@ -176,11 +176,7 @@ class LyricsMoodTest {
     @Test fun oldReadingsAreReadAgainButNotTheAIs() {
         val old = LyricsReading.parse("Sad;0.31;second=Happy;valence=-0.10;energy=0.40;by=words")!!
         assertEquals(1, old.version)
-        assertTrue(old.outdated)
         assertEquals(mapOf("Sad" to 0.31, "Happy" to 0.6 * 0.31), old.points())
-        assertFalse(LyricsMood.read(sad).outdated)
-        assertFalse(LyricsReading.parse("Sad;0.80;by=ai")!!.outdated)
-        assertFalse(LyricsReading.parse("Instrumental;1.00;by=words")!!.outdated)
         assertTrue(LyricsReading.parse("Sad;0.80;by=ai")!!.rank > LyricsMood.read(sad).rank)
         assertTrue(LyricsMood.read(sad).rank > old.rank)
     }

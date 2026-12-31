@@ -77,7 +77,6 @@ class Ui {
     var albumsLow by mutableStateOf(false)             // Albums tab: the ones with six songs or fewer
     var albumsAll by mutableStateOf(false)             // Albums tab: All, both kinds together (8.4.48)
     var tab by mutableStateOf("player")                // what's in front: the player, or a list (from the ☰ menu)
-    var player by mutableStateOf(false)                // (kept for the screens that close it: the player is a tab now)
     var drawer by mutableStateOf(false)                // the ☰ menu is out
     var showQueues by mutableStateOf(false)            // the queues switcher is open
     var lyricsSearch by mutableStateOf(false)          // the lyrics' search box is open
@@ -251,7 +250,7 @@ class Ui {
     fun djFrom(f: Dj.From) {
         Music.djStart(f)
         stopSelecting()
-        tab = "music"; pages.clear(); openMine = null; musicView = "dj"; player = false
+        tab = "music"; pages.clear(); openMine = null; musicView = "dj"
     }
 
     fun stopSelecting() {

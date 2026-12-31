@@ -7,7 +7,7 @@ package org.omarchy.music
  *  two folders it is in (artist and album), the same on both when the music was copied over as it is. */
 object ScanIgnoreRules {
     /** The scans that name what you hid by its file or folder. */
-    val BY_ADDRESS = setOf("fixup", "live", "movie", "lone", "empty")
+    val BY_ADDRESS = setOf("fixup", "live", "movie", "empty")
 
     /** The three stats screens' Never show (Similar artists, Duplicates in Most played, Joint artists): by name. */
     const val SIMILAR = "similar"

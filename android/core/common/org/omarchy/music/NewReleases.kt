@@ -28,7 +28,7 @@ object NewReleases {
     var range by mutableStateOf("month"); private set
     var status by mutableStateOf<String?>(null); private set   // the scan's progress (null: not scanning)
     var kind by mutableStateOf("album")   // the tab: album, single, ep, artists
-    // The bell: what the app's own daily look found that it hadn't told you about, newest first (the last 300), and how
+    // The bell: what the app's own daily look (taken out in 9.0) found that it hadn't told you about, newest first (the last 300), and how
     // many of them came since the bell was last opened. (Until 4.0.17 these were a notification on the phone.)
     var told by mutableStateOf(listOf<Release>()); private set
     var unseen by mutableStateOf(0); private set
@@ -216,29 +216,6 @@ object NewReleases {
         return out
     }
 
-    /** Look at each artist's releases from the last week, month or year (in the background). */
-    // ---- Look by itself: once a day while the app is open, and say when there is something new ----
-    const val AUTO = "new_releases_auto"
-    private const val AUTO_AT = "new_releases_auto_at"
-    private const val SEEN = "new_releases_seen"
-    // (9.0, the owner's: "new releases shouldn't scan unless I press the scan button") The daily look by itself is gone:
-    // nothing calls scan(quiet = true) any more, and the list stays as it is until Refresh… is pressed. The bell keeps
-    // what the daily look found before.
-    /** After a look by itself: the releases not told about before go under the bell on the New releases screen, which
-     *  shows how many are new. No notification is sent. */
-    private fun announce(res: List<Release>) {
-        val seen = Prefs.text(SEEN).split('\n').filter { it.isNotBlank() }
-        val new = NewReleaseRules.fresh(res.map { key(it) to (it.title to it.artist) }, seen.toSet())
-        if (new.isEmpty()) return
-        Prefs.setText(SEEN, (new.map { it.first } + seen).take(600).joinToString("\n"))
-        val keys = new.map { it.first }.toSet()
-        told = (res.filter { key(it) in keys } + told).distinctBy { key(it) }.sortedByDescending { it.date }.take(300)
-        unseen = if (bell && !favView()) 0 else unseen + new.size
-        val favNew = FollowRules.favoriteCount(new.map { it.second.second }, favorites())
-        favUnseen = if (bell && favView()) 0 else favUnseen + favNew
-        Music.bg({ save() })
-    }
-
     /** Hide Deezer-only (the New releases tab and its widget, one switch for both): the releases no service you can play
      *  from has (only on Deezer so far) aren't shown. Off at first: seeing them tells you there's something new to get
      *  some other way. */
@@ -262,7 +239,9 @@ object NewReleases {
     private fun yours(): List<Track> = Music.mySongs() +
         runCatching { Music.lists.all().filter { it.smart == null && it.discovery == null }.flatMap { it.tracks } }.getOrDefault(emptyList())
 
-    fun scan(period: String, quiet: Boolean = false) {
+    /** Look at each artist's releases from the last week, month or year (in the background): only when Refresh… is pressed
+     *  (9.0, the owner's). */
+    fun scan(period: String) {
         if (status != null) return
         val mine = yours()
         readArtists(mine)   // read again each time (how many songs of each: the order they're looked at in)
@@ -277,7 +256,7 @@ object NewReleases {
         val songsOf = artists.associateWith { songCounts[it] ?: 0 }   // (most songs first, as read)
         Music.bg({
             // The artists you play most, and the ones you've lately fallen for, are looked at first: a look stopped
-            // halfway (or the daily one) has found theirs
+            // halfway has found theirs
             val names = byTaste(songsOf)
             val out = ArrayList<Release>()
             val failed = HashSet<String>()   // the artists that couldn't be asked about (no connection, Deezer's limit)
@@ -303,22 +282,17 @@ object NewReleases {
         }) { got, err ->
             status = null
             if (got == null) {
-                if (!quiet) Music.toast("Couldn't look: ${err?.message?.take(100)}")
-                else Prefs.setText(AUTO_AT, (System.currentTimeMillis() / 1000 - 86_400L + 3600).toString())   // the daily look: again in an hour
+                Music.toast("Couldn't look: ${err?.message?.take(100)}")
                 return@bg
             }
             val (res, failedNow, sinceNow) = got
-            // What stays of the list from before: the releases of the artists who couldn't be asked this time, and, after
-            // the daily look (a week back), the older ones of the month or year you last looked at: it had replaced them
-            val wider = quiet && (RANGES[range] ?: 0) > (RANGES[period] ?: 0)
+            // What stays of the list from before: the releases of the artists who couldn't be asked this time
             val kept = NewReleaseRules.keptFromBefore(found.map { Triple(key(it), FollowRules.key(it.artist), it.date) }, res.map { key(it) }.toSet(),
-                failedNow, sinceNow, if (wider) LocalDate.now().minusDays(RANGES[range] ?: 30).toString() else null)
+                failedNow, sinceNow)
             found = (res + found.filter { key(it) in kept }).distinctBy { key(it) }.sortedByDescending { it.date }
-            scanned = now(); if (!wider) range = period
+            scanned = now(); range = period
             Music.bg({ save() })
-            // (a look you made yourself: you've seen these, so the daily look doesn't put them under the bell as new)
-            if (!quiet) Prefs.setText(SEEN, (res.map { key(it) } + Prefs.text(SEEN).split('\n').filter { it.isNotBlank() }).distinct().take(600).joinToString("\n"))
-            if (quiet) announce(res) else Music.toast("${res.size} new release${if (res.size != 1) "s" else ""}" +
+            Music.toast("${res.size} new release${if (res.size != 1) "s" else ""}" +
                 if (failedNow.isNotEmpty()) " (${failedNow.size} artist${if (failedNow.size != 1) "s" else ""} couldn't be asked: theirs are as before)" else "")
         }
     }

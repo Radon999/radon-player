@@ -27,7 +27,6 @@ import androidx.compose.ui.unit.sp
 import org.omarchy.music.AlbumMissing
 import org.omarchy.music.ArtistShown
 import org.omarchy.music.ArtistSongs
-import org.omarchy.music.AudioTools
 import org.omarchy.music.CutQueue
 import org.omarchy.music.Discord
 import org.omarchy.music.DiscordCovers
@@ -275,7 +274,7 @@ private fun allSongOptions(ui: Ui, one: Track?, picked: List<Track>, place: RowP
             // Only the rows picked: of a song waiting twice, the one you picked stays out, the other stays in
             Music.unqueueMany(SelectRules.queuePlaces(ui.selected.keys.toList(), Music.queue.map { it.id })) })
         val files = picked.mapNotNull { it.file ?: Music.lib.items[it.id]?.file }.filter { sharable(it) }
-        if (AudioTools.supported && picked.size == 1 && (picked[0].file ?: Music.lib.items[picked[0].id]?.file) != null)
+        if (picked.size == 1 && (picked[0].file ?: Music.lib.items[picked[0].id]?.file) != null)
             add(Triple(Ico.SEARCH, "Identify by sound…") { ui.identifyFor = picked[0] })
         if (one != null) add(Triple(Ico.PERSON, "Credits…") { ui.creditsFor = one })   // who wrote, produced and played on it
         // (9.1.7, the owner's) the picture Discord shows for the song's album, put right by hand: one song, or songs of one album

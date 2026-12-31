@@ -157,7 +157,6 @@ object Outputs {
 class EqProcessor {
     @Volatile var settings = EqSettings(); private set
     @Volatile var songGain = 1.0
-    @Volatile var rgGain = 1.0
     @Volatile var bypass = false
     @Volatile var crossfeed = false
     @Volatile var mono = false
@@ -167,10 +166,8 @@ class EqProcessor {
     @Volatile var limiter = false
     @Volatile var dither = false
     @Volatile var smooth = false   // Smooth distortion on loud songs: 3 dB of room and the limiter (see MpvEngine.graph)
-    @Volatile var balance = 0.0
     @Volatile var crossfeedK = 0.3
     @Volatile var loudnessDb = 0.0
-    @Volatile var tilt = 0.0
     @Volatile var detail = false
     /** Bumps when anything changes: the engine rebuilds its filters. */
     @Volatile var version = 0

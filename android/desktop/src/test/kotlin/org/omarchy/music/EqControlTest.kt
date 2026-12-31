@@ -69,14 +69,6 @@ class EqControlTest {
         assertEquals(Eq.BOOST_MAX, EqControl.boost(40.0), 0.0)
     }
 
-    @Test fun replayGainNeverPushesASongPastFullScale() {
-        assertEquals("a loud song is turned down as tagged", 0.5, EqControl.rgFactor(-6.02, null, -18.0, clipGuard = true), 0.01)
-        assertEquals("without Clip guard a quiet song is not made louder", 1.0, EqControl.rgFactor(9.0, 0.5, -18.0, clipGuard = false), 0.0)
-        assertEquals("with it: up to where its peak reaches full scale (and a little)", 1.12 / 0.8, EqControl.rgFactor(9.0, 0.8, -18.0, clipGuard = true), 0.001)
-        assertEquals("no peak tagged: +6 dB at most", 2.0, EqControl.rgFactor(12.0, null, -18.0, clipGuard = true), 0.0)
-        assertEquals("a song already at full scale stays", 1.0, EqControl.rgFactor(9.0, 1.2, -18.0, clipGuard = true), 0.0)
-    }
-
     @Test fun anOutputIsNamedFromItsKey() {
         assertEquals("Built-in speaker", EqControl.outLabel("speaker"))
         assertEquals("Built-in speaker", EqControl.outLabel(""))

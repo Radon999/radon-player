@@ -46,3 +46,16 @@ The owner asked for it once 9.2.6 was out ("go ahead and take a look at the code
 
 - **The four services' start in front** (`UpdateService`, `ClipSaveService`, `SyncService`, `DjMicService`): a few lines each, and what Android closes an app for.
 - **The queues' lists** (`CutQueue`, `LyricsQueue`, `MoodQueue`) and the kept answers (`SongYears`, `FlacDepths`, `LyricsScan`, `LyricsAutoSync`): alike in shape, each its own data.
+
+# What nothing reached (31 Dec 2026, 9.2.9)
+
+The owner asked for every unused screen and piece of code to go, after a scan the notes named turned out to have no button.
+
+- **Screens without a way in:** Albums, EPs and singles (`AlbumTruth` keeps the look-up Wrapped's top singles use), Songs alone in an album,
+  Loudness check (out since 3.0.0; what was left of its file is `IdentifySound`).
+- **Settings taken out in 3.0.0 whose sound code still ran, always neutral:** ReplayGain, Balance, Tilt (`EqProcessor`, `MpvEngine`, `EqControl`).
+- **New releases' daily look** (off since 9.0): only the bell with what it found before stays, as it still shows those.
+- Kept in state.json and read by nothing (`art_colors`, `mic_asked`, `replay_gain`, `top_mine_only`); an older file that has them still reads.
+- **How it was looked for:** every declaration, member by member, for a use outside itself and outside what is unused itself; every `ui.tool`, sheet and page
+  key for something that opens it; every ⓘ for its row; pictures, values and the compiler's warnings. Mind what only looks unused: names made up as they are
+  used (`"$key-login"`), objects under a short name (`import … as B`), and what the tests alone use (left, as above).

@@ -10,9 +10,7 @@ object SoundSwitches {
         eqProcessor.limiter = Prefs.on(Prefs.CLIP_GUARD)
         eqProcessor.dither = Prefs.on(Prefs.DITHER)
         eqProcessor.smooth = Prefs.on(Prefs.SMOOTH_PEAKS)
-        eqProcessor.balance = Prefs.num(Prefs.BALANCE, 0f).toDouble()
         eqProcessor.crossfeedK = Prefs.num(Prefs.CROSSFEED_K, 0.3f).toDouble()
-        eqProcessor.tilt = Prefs.num(Prefs.TILT, 0f).toDouble()
         eqProcessor.detail = Prefs.on(Prefs.DETAIL)
         Loudness.apply()
     }
@@ -49,7 +47,6 @@ object SoundSwitches {
     fun chooseBitPerfect(on: Boolean) {
         Music.bitPerfect = on
         eqProcessor.bypass = Music.bitPerfectNow()
-        if (on) eqProcessor.rgGain = 1.0
         Music.current()?.let { t -> SongMarks.playback(t).let { (sp, pi) -> Music.player?.setSpeed(sp, pi) } }
         val rate = Music.player?.audioRate ?: 0; val bits = Music.player?.audioBits ?: 0
         Music.bg({ Music.dacNote = AudioQuality.applyBitPerfect(Music.ctx, on, rate, bits) }) { _, _ ->

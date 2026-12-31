@@ -14,7 +14,6 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.serializer
 
 private typealias Taste = TasteService.Taste
-private typealias Facts = TasteService.Facts
 
 /** The DJ, like Spotify's, as on the desktop: sets of a few songs, each begun with a line from the DJ,
  *  made from your listening: what you've had on repeat, what you play at this time of day, your
@@ -507,8 +506,7 @@ object Dj {
     private fun lastPlayed(taste: Taste, t: Track) = taste.lastOf(t)
     /** The songs of a pool the DJ may play: all but its last 300 (see [SONG_GAP]). Skips never keep a song out of its
      *  sets (you may just not be in the mood for it); they're only counted, for Skips and the DJ's facts. */
-    @Suppress("UNUSED_PARAMETER")
-    private fun ok(taste: Taste, pool: List<Track>): List<Track> { val u = used; return pool.filter { inScope(it) && !isUsed(it, u) && Signals.djMay(it) } }
+    private fun ok(pool: List<Track>): List<Track> { val u = used; return pool.filter { inScope(it) && !isUsed(it, u) && Signals.djMay(it) } }
 
     /** While a set of a kind made for everything is made for songs you picked (on this thread: sets are made side
      *  by side), the songs it may have; null: any. */
@@ -616,7 +614,7 @@ object Dj {
     // ---- the kinds of set ----
     // Each returns its songs and the DJ's line for them (the first set's hello goes before it, in build).
     private fun setRepeat(taste: Taste): Pair<List<Track>, String>? {
-        val songs = pick(ok(taste, taste.recent.take(60)).take(25), SET, used)
+        val songs = pick(ok(taste.recent.take(60)).take(25), SET, used)
         if (songs.size < 3) return null
         val s = songs[0]
         return songs to say("repeat",
@@ -636,7 +634,7 @@ object Dj {
         val t = now().toLong()
         val thisYear = LocalDate.now().year
         for (y in taste.years.keys.filter { it < thisYear }.shuffled()) {
-            val pool = ok(taste, taste.years.getValue(y)).filter { KindRules.longUnplayed(lastPlayed(taste, it), t) }
+            val pool = ok(taste.years.getValue(y)).filter { KindRules.longUnplayed(lastPlayed(taste, it), t) }
             val songs = pick(pool.take(80), SET, used)
             if (songs.size < 3) continue
             val s = songs[0]
@@ -665,7 +663,7 @@ object Dj {
     private fun setRediscover(taste: Taste): Pair<List<Track>, String>? {
         val t = now().toLong()
         val recent = taste.recent.map { songKey(it) }.toSet()
-        val pool = ok(taste, taste.all).filter { KindRules.shelved(it.plays, lastPlayed(taste, it), t, songKey(it) in recent) }
+        val pool = ok(taste.all).filter { KindRules.shelved(it.plays, lastPlayed(taste, it), t, songKey(it) in recent) }
         val songs = pick(pool, SET, used)
         if (songs.size < 3) return null
         val s = songs[0]
@@ -684,7 +682,7 @@ object Dj {
 
     /** What you usually play around this hour. */
     private fun setHour(taste: Taste): Pair<List<Track>, String>? {
-        val songs = pick(ok(taste, taste.hour.take(60)), SET, used)
+        val songs = pick(ok(taste.hour.take(60)), SET, used)
         if (songs.size < 3) return null
         val s = songs[0]
         val (whenText, part) = KindRules.dayPart(clock().hour)
@@ -804,14 +802,14 @@ object Dj {
             val mood = group[0]
             // Known: your songs in the moods (or the ones you picked to play from), those not played lately first
             val mine = (pool?.filter { s -> Moods.all(s).any { it in group } } ?: group.flatMap { Moods.songs(it) }.let(StreamLibraryRules::once))
-            var have = ok(taste, mine).filter { songKey(it) !in used }.shuffled().sortedBy { (t0 - lastPlayed(taste, it)) < 7 * 86_400L }
+            var have = ok(mine).filter { songKey(it) !in used }.shuffled().sortedBy { (t0 - lastPlayed(taste, it)) < 7 * 86_400L }
             if (pool == null && have.size < 6) {
                 val more = streamed.filter { s ->
                     val k = norm(WholeArtists.lead(s.artist))
                     if (!artistMoodCache.containsKey(k)) { if (lookups >= 12) return@filter false; lookups++ }
                     group.any { fitsMood(s, it, unknownFits = false) }
                 }
-                have = have + ok(taste, more).filter { songKey(it) !in used }.shuffled()
+                have = have + ok(more).filter { songKey(it) !in used }.shuffled()
             }
             val knownPick = pick(have.take(60), if (withNewSongs) 4 else SET, used)
             if (knownPick.size < 2) continue
@@ -853,7 +851,7 @@ object Dj {
     /** Your most played songs: from well down the list too (the top 150 not played by the DJ lately), at random, so
      *  it's never just the same few at the top. */
     private fun setMostPlayed(taste: Taste): Pair<List<Track>, String>? {
-        val top = ok(taste, taste.all.filter { playsOf(taste, it) > 0 }).filter { !isUsed(it, used) }.take(150)
+        val top = ok(taste.all.filter { playsOf(taste, it) > 0 }).filter { !isUsed(it, used) }.take(150)
         if (top.size < 3) return null
         val songs = top.shuffled().take(SET)
         val s = songs[0]
@@ -1004,7 +1002,7 @@ object Dj {
         for (t in taste.recent) for (g in countedGenres(genreOf(t))) weight.merge(KindRules.genreKey(g), 1, Int::plus)
         val lots = KindRules.playedALot(weight)
         for (k in KindRules.genreOrder(names, said(GENRE_HISTORY))) {
-            val songs = pick(ok(taste, songsOf.getValue(k)).shuffled(), SET, used)
+            val songs = pick(ok(songsOf.getValue(k)).shuffled(), SET, used)
             if (songs.size < 3) continue   // (its songs played lately: its turn is kept for the next time)
             remember(GENRE_HISTORY, k, keep = GENRES_KEPT)
             val name = names.getValue(k).lowercase()
@@ -1037,7 +1035,7 @@ object Dj {
         val fits = mySongs().filter { genreFits(Music.genreOf(it), genre) }
         if (fits.size < 3) return emptyList()
         if (lot.get() != null) return askedOf(fits)
-        return pick(ok(taste, fits).ifEmpty { fits }.shuffled(), SET, used)
+        return pick(ok(fits).ifEmpty { fits }.shuffled(), SET, used)
     }
 
     /** Songs Last.fm files under tag, the ones by artists you play first. */
@@ -1546,7 +1544,7 @@ object Dj {
     /** One year ago today (or two, or five): what you were playing around this date back then. */
     private fun setYearAgo(taste: Taste): Pair<List<Track>, String>? {
         for (ya in taste.dayAgo.keys.shuffled()) {
-            val songs = pick(ok(taste, taste.dayAgo.getValue(ya)).take(30), SET, used)
+            val songs = pick(ok(taste.dayAgo.getValue(ya)).take(30), SET, used)
             if (songs.size < 3) continue
             val s = songs[0]
             val ago = if (ya == 1) "One year ago" else "${ordinal(ya).replaceFirstChar { it.uppercase() }} years ago"
@@ -1578,7 +1576,7 @@ object Dj {
         if (byDecade.isEmpty()) return null
         val decade = MoodTally.moodOrder(byDecade.keys.map { it.toString() }, said(DECADE_HISTORY)).firstOrNull()?.toIntOrNull()
             ?: byDecade.keys.random()
-        val songs = pick(ok(taste, byDecade.getValue(decade)).shuffled(), SET, used)
+        val songs = pick(ok(byDecade.getValue(decade)).shuffled(), SET, used)
         if (songs.size < 3) return null
         remember(DECADE_HISTORY, decade.toString())
         val d = KindRules.decadeName(decade)
@@ -1595,7 +1593,7 @@ object Dj {
     private fun setOneHit(taste: Taste): Pair<List<Track>, String>? {
         val few = KindRules.fewOfAnArtist(mySongs())
         if (few.size < 6) return null
-        val songs = pick(ok(taste, few).shuffled(), SET, used).distinctBy { norm(leadOf(it)) }
+        val songs = pick(ok(few).shuffled(), SET, used).distinctBy { norm(leadOf(it)) }
         if (songs.size < 3) return null
         val s = songs[0]
         return songs to say("onehit",
@@ -1621,7 +1619,7 @@ object Dj {
                 val w = KindRules.heardWeight(full, SongStats.rate(sk, all))
                 (taste.mine[songKey(t)]?.takeIf { StreamLibraryRules.fits(it, t) } ?: t) to Math.pow(Random.nextDouble(), 1.0 / w.coerceAtLeast(0.01))
             }.sortedByDescending { it.second }.map { it.first }
-        val songs = ok(taste, pool).filter { songKey(it) !in used }.take(SET)
+        val songs = ok(pool).filter { songKey(it) !in used }.take(SET)
         if (songs.size < 3) return null
         val s = songs[0]
         return songs to say("neverskip",
@@ -1643,7 +1641,7 @@ object Dj {
         var found = skipped(monthStart)
         if (found.size < 6) found = skipped(now().toLong() - 30 * 86_400L)
         val pool = found.map { t -> taste.mine[songKey(t)]?.takeIf { StreamLibraryRules.fits(it, t) } ?: t }
-        val songs = pick(ok(taste, pool).shuffled(), SET, used)
+        val songs = pick(ok(pool).shuffled(), SET, used)
         if (songs.size < 3) return null
         val s = songs[0]
         return songs to say("second",
@@ -1664,7 +1662,7 @@ object Dj {
         for (t in mySongs()) byKey.putIfAbsent(Stats.statsKey(t.title, t.artist), t)
         val pool = counts.mapNotNull { (k, n) -> byKey[k]?.let { t -> (taste.mine[songKey(t)]?.takeIf { StreamLibraryRules.fits(it, t) } ?: t) to Math.pow(Random.nextDouble(), 1.0 / n) } }
             .sortedByDescending { it.second }.map { it.first }
-        val songs = pick(ok(taste, pool), SET, used)
+        val songs = pick(ok(pool), SET, used)
         if (songs.size < 3) return null
         val s = songs[0]
         return songs to say("voiceasked",
@@ -1678,7 +1676,7 @@ object Dj {
     private fun setUnreleased(taste: Taste): Pair<List<Track>, String>? {
         val paths = runCatching { Music.local.paths }.getOrDefault(emptyMap())
         val pool = mySongs().filter { t -> KindRules.unreleased(paths[t.file ?: ""] ?: t.file ?: "") }
-        val songs = pick(ok(taste, pool).shuffled(), SET, used)
+        val songs = pick(ok(pool).shuffled(), SET, used)
         if (songs.size < 3) return null
         val s = songs[0]
         return songs to say("unreleased",
@@ -1691,7 +1689,7 @@ object Dj {
     /** Listening streaks: songs you've played on most days this past week. */
     private fun setStreak(taste: Taste): Pair<List<Track>, String>? {
         val days = taste.streak.associate { songKey(it.first) to it.second }
-        val songs = pick(ok(taste, taste.streak.map { it.first }), SET, used)
+        val songs = pick(ok(taste.streak.map { it.first }), SET, used)
         if (songs.size < 3) return null
         val s = songs[0]
         val n = days[songKey(s)] ?: 4
@@ -1721,7 +1719,7 @@ object Dj {
     private fun setLoops(taste: Taste): Pair<List<Track>, String>? {
         val counts = loopTracks()
         val times = counts.associate { songKey(it.first) to it.second }
-        val songs = pick(ok(taste, counts.take(40).map { it.first }), SET, used)
+        val songs = pick(ok(counts.take(40).map { it.first }), SET, used)
         if (songs.size < 3) return null
         val s = songs.maxByOrNull { times[songKey(it)] ?: 0 } ?: songs[0]
         val n = times[songKey(s)] ?: 2
@@ -1737,7 +1735,7 @@ object Dj {
     /** This month's obsessions: what you've had on Repeat one in the last thirty days. */
     private fun setLoopsMonth(taste: Taste): Pair<List<Track>, String>? {
         val counts = loopTracks(since = RepeatLoops.since(30))
-        val songs = pick(ok(taste, counts.take(30).map { it.first }), SET, used)
+        val songs = pick(ok(counts.take(30).map { it.first }), SET, used)
         if (songs.size < 3) return null
         val s = songs[0]
         of("the last 30 days")
@@ -1751,7 +1749,7 @@ object Dj {
     /** Old obsessions: what you had on Repeat one about a year ago. */
     private fun setLoopsThen(taste: Taste): Pair<List<Track>, String>? {
         val counts = loopTracks(since = RepeatLoops.since(425), until = RepeatLoops.since(305))
-        val songs = pick(ok(taste, counts.take(30).map { it.first }), SET, used)
+        val songs = pick(ok(counts.take(30).map { it.first }), SET, used)
         if (songs.size < 3) return null
         val s = songs[0]
         of("about a year ago")
@@ -1824,7 +1822,7 @@ object Dj {
     }
 
     /** Your songs in a mood, best fit first, those the DJ may play now. */
-    private fun moodSongs(taste: Taste, mood: String): List<Track> = ok(taste, Moods.songs(mood))   // (ok: none played lately)
+    private fun moodSongs(taste: Taste, mood: String): List<Track> = ok(Moods.songs(mood))   // (ok: none played lately)
     private fun energyOf(t: Track): Int = runCatching { Moods.energy(t) }.getOrDefault(EnergySceneRules.UNKNOWN)
     private const val JOURNEY_HISTORY = "dj_journey_history"
 
@@ -1873,7 +1871,7 @@ object Dj {
     /** Night drive: songs with a steady beat at a cruising pace and middling energy, in the evening and at night only. */
     private fun setNightDrive(taste: Taste): Pair<List<Track>, String>? {
         if (!MoodSetRules.nightTime(clock().hour)) return null
-        val pool = ok(taste, mySongs()).filter { t -> MoodSetRules.nightDrive(Moods.sound(t), energyOf(t), Moods.all(t)) }
+        val pool = ok(mySongs()).filter { t -> MoodSetRules.nightDrive(Moods.sound(t), energyOf(t), Moods.all(t)) }
         val songs = pick(pool.shuffled().take(80), SET, used)
         if (songs.size < 3) return null
         val s = songs[0]
@@ -1924,7 +1922,7 @@ object Dj {
         val now = runCatching { Music.current() }.getOrNull()
         val seed = listOfNotNull(now).plus(taste.recent.take(20).shuffled()).firstOrNull { (Moods.sound(it)?.bpm ?: 0.0) > 0 } ?: return null
         val bpm = Moods.sound(seed)?.bpm ?: return null
-        val pool = ok(taste, mine).filter { t -> songKey(t) != songKey(seed) && MoodSetRules.tempoMatch(bpm, Moods.sound(t)?.bpm ?: 0.0) }
+        val pool = ok(mine).filter { t -> songKey(t) != songKey(seed) && MoodSetRules.tempoMatch(bpm, Moods.sound(t)?.bpm ?: 0.0) }
         val songs = pick(pool.shuffled().take(80), SET, used).sortedBy { Moods.sound(it)?.bpm ?: 0.0 }
         if (songs.size < 3) return null
         val b = bpm.roundToInt()
@@ -1940,7 +1938,7 @@ object Dj {
     private fun setAbout(taste: Taste): Pair<List<Track>, String>? {
         val byTheme = HashMap<String, MutableList<Track>>()
         // (a sample: each song's reading is read from text)
-        for (t in ok(taste, mySongs()).shuffled().take(1500)) for (th in Moods.themes(t).take(3)) byTheme.getOrPut(th.lowercase().trim()) { ArrayList() } += t
+        for (t in ok(mySongs()).shuffled().take(1500)) for (th in Moods.themes(t).take(3)) byTheme.getOrPut(th.lowercase().trim()) { ArrayList() } += t
         val usable = byTheme.filter { it.key.isNotEmpty() && it.value.size >= 4 }.keys.toList()
         for (theme in MoodTally.moodOrder(usable, said(ABOUT_HISTORY)).take(3)) {
             val songs = pick(byTheme.getValue(theme).shuffled(), SET, used)
@@ -1961,7 +1959,7 @@ object Dj {
         val mood = then.flatMap { runCatching { Moods.all(it) }.getOrDefault(emptyList()) }.groupingBy { it }.eachCount()
             .maxByOrNull { it.value }?.takeIf { it.value >= 3 }?.key ?: return null
         val thenKeys = then.map { songKey(it) }.toSet()
-        val pool = ok(taste, then).filter { mood in Moods.all(it) } + moodSongs(taste, mood).filter { songKey(it) !in thenKeys }
+        val pool = ok(then).filter { mood in Moods.all(it) } + moodSongs(taste, mood).filter { songKey(it) !in thenKeys }
         val songs = pick(pool.take(60), SET, used)
         if (songs.size < 3) return null
         val s = songs[0]
@@ -2267,7 +2265,7 @@ object Dj {
     /** A set of your songs with mood, for what you asked; null when fewer than three have it. */
     private fun askMood(mood: String, asked: String, taste: Taste): Built? {
         val have = Moods.songs(mood)
-        val songs = ok(taste, have).ifEmpty { have }.let { if (lot.get() != null) askedOf(it) else pick(it.shuffled(), SET, used) }
+        val songs = ok(have).ifEmpty { have }.let { if (lot.get() != null) askedOf(it) else pick(it.shuffled(), SET, used) }
         if (songs.size < 3) return null
         return Built("ask", songs, "You asked for $asked: here's something ${Moods.adjective(mood)} from your music, starting with “${saidTitle(songs[0].title)}” by ${names(songs.take(1))}.")
     }

@@ -318,7 +318,7 @@ class MpvEngine(private val main: Boolean = true) : Engine {
         // peaks don't clip; the limiter at the end catches what's left (nothing is made up: it's 3 dB quieter). The PC
         // doesn't rebuild clipped peaks: ffmpeg's adeclip, tried on clipped test music, left them almost as they were.
         if (q.smooth) parts += "volume=volume=-3dB:precision=double"
-        val gain = 20 * kotlin.math.log10((q.songGain * q.rgGain).coerceAtLeast(1e-6))
+        val gain = 20 * kotlin.math.log10(q.songGain.coerceAtLeast(1e-6))
         if (s.on) {
             val fs = Eq.filters(s)
             parts += "volume=volume=${"%.2f".format(Locale.US, Eq.preamp(fs) + gain)}dB:precision=double"
@@ -338,11 +338,6 @@ class MpvEngine(private val main: Boolean = true) : Engine {
         }
         if (s.boost > 0) parts += "volume=volume=${s.boost}dB:precision=double"
         if (q.detail) parts += "volume=volume=-2.5dB,extrastereo=m=1.25:c=false,equalizer=f=3000:t=q:w=1.0:g=1.5,highshelf=f=10000:t=q:w=0.7:g=1.5"
-        if (q.tilt > 0) parts += "lowshelf=f=1000:t=q:w=0.5:g=${-q.tilt}" else if (q.tilt < 0) parts += "highshelf=f=1000:t=q:w=0.5:g=${q.tilt}"
-        if (q.balance != 0.0) {
-            val b = q.balance
-            parts += "pan=stereo|c0=${"%.3f".format(Locale.US, if (b > 0) 1 - b else 1.0)}*c0|c1=${"%.3f".format(Locale.US, if (b < 0) 1 + b else 1.0)}*c1"
-        }
         if (q.crossfeed) parts += "crossfeed=strength=${q.crossfeedK}:range=0.5"
         if (q.mono) parts += "pan=stereo|c0=0.5*c0+0.5*c1|c1=0.5*c0+0.5*c1"
         if (q.limiter || s.boost > 0 || q.smooth) parts += "alimiter=limit=0.97:attack=1:release=80:level=disabled"

@@ -60,7 +60,7 @@ fun LazyListScope.newReleasesView(ui: Ui) {
     val nr = NewReleases
     item {
         Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            // The bell: what the app's own daily look found (Settings › Playback › New releases by themselves), with how
+            // The bell: what the app's own daily look (taken out in 9.0) found, with how
             // many are new since it was last opened. Tap it again to go back to the tabs
             Box(contentAlignment = Alignment.TopEnd) {
                 // The bell of the view shown: in Favorites, only your favorite artists' new releases and their count

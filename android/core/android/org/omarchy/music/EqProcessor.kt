@@ -137,7 +137,6 @@ class EqProcessor : BaseAudioProcessor() {
     @Volatile private var gain = 1.0
     @Volatile private var boostGain = 1.0   // Boost (Equalizer): always with the limiter
     @Volatile var songGain = 1.0   // the playing song's own volume (Volume…), on top
-    @Volatile var rgGain = 1.0     // ReplayGain, on top of that
     /** Keep playing: how loud the music is while another app has the sound for a moment (1: full), eased to a buffer at
      *  a time so it doesn't click. */
     @Volatile var focusTarget = 1.0
@@ -161,8 +160,8 @@ class EqProcessor : BaseAudioProcessor() {
         if (wanted && playing && channels == 1 && !bypass) return MonoRules.State.MIXING   // (one channel: the same in each ear as it is)
         return MonoRules.state(wanted, playing, now - monoAt, now - fedSince)
     }
-    /** Clip guard (Settings › Sound): a peak limiter instead of hard clipping when a song's volume, ReplayGain or the
-     *  EQ would go over full scale. Only ever acts on a peak that would clip. */
+    /** Clip guard (Settings › Sound): a peak limiter instead of hard clipping when a song's volume or the EQ
+     *  would go over full scale. Only ever acts on a peak that would clip. */
     @Volatile var limiter = false
     /** Dither (Settings › Sound): TPDF dither when the result is cut to 16-bit, so quiet passages fade smoothly. */
     @Volatile var dither = false
@@ -170,17 +169,11 @@ class EqProcessor : BaseAudioProcessor() {
      *  peaks clipped in the master and takes 3 dB off; here, at the end, a soft knee instead of hard clipping (when the
      *  limiter isn't on: it already keeps everything under full scale). */
     @Volatile var smooth = false
-    /** Balance: -1 (all left) … 0 … 1 (all right); the other side is turned down, never up. */
-    @Volatile var balance = 0.0
     /** Crossfeed's strength: 0.2 light, 0.3 medium, 0.45 strong. */
     @Volatile var crossfeedK = 0.3
     /** Loudness compensation: how far (dB) the volume is turned down; bass and treble lifted to match (0: off). */
     @Volatile var loudnessDb = 0.0
         set(v) { if (kotlin.math.abs(v - field) >= 0.5) { field = v; rebuild() } }
-    /** Tilt (Settings › Sound), dB: brighter (> 0) turns everything below 1 kHz down, warmer (< 0) everything above.
-     *  Only ever down, so it can't clip. */
-    @Volatile var tilt = 0.0
-        set(v) { if (v != field) { field = v; rebuild() } }
     /** Detail (Settings › Sound): the sides (ambience, background parts) a touch louder, presence and air lifted a little. */
     @Volatile var detail = false
         set(v) { if (v != field) { field = v; rebuild() } }
@@ -220,8 +213,8 @@ class EqProcessor : BaseAudioProcessor() {
 
     /** Another processor's settings and levels (crossfade's second player sounds the same as the first). */
     fun copyFrom(o: EqProcessor) {
-        songGain = o.songGain; rgGain = o.rgGain; bypass = o.bypass; crossfeed = o.crossfeed; mono = o.mono; limiter = o.limiter
-        smooth = o.smooth; dither = o.dither; balance = o.balance; crossfeedK = o.crossfeedK; loudnessDb = o.loudnessDb; tilt = o.tilt; detail = o.detail
+        songGain = o.songGain; bypass = o.bypass; crossfeed = o.crossfeed; mono = o.mono; limiter = o.limiter
+        smooth = o.smooth; dither = o.dither; crossfeedK = o.crossfeedK; loudnessDb = o.loudnessDb; detail = o.detail
         update(o.settings)
     }
 
@@ -241,12 +234,7 @@ class EqProcessor : BaseAudioProcessor() {
     private fun rebuild() {
         val s = settings
         boostGain = 10.0.pow(s.boost.coerceIn(0.0, Eq.BOOST_MAX) / 20)
-        val t = tilt
-        val extra = loudnessFilters() + when {
-            t > 0 -> listOf(Filter("ls", 1000.0, -t, 0.5))
-            t < 0 -> listOf(Filter("hs", 1000.0, t, 0.5))
-            else -> emptyList()
-        } + if (detail) listOf(Filter("pk", 3000.0, 1.5, 1.0), Filter("hs", 10000.0, 1.5, 0.7)) else emptyList()
+        val extra = loudnessFilters() + if (detail) listOf(Filter("pk", 3000.0, 1.5, 1.0), Filter("hs", 10000.0, 1.5, 0.7)) else emptyList()
         if (!s.on && extra.isEmpty()) { stages = emptyList(); gain = 1.0; return }
         val fs = (if (s.on) Eq.filters(s) else emptyList()) + extra
         val old = stages
@@ -276,7 +264,7 @@ class EqProcessor : BaseAudioProcessor() {
     }
 
     /** Nothing to do: every sample would pass exactly as it came. */
-    fun idle() = (bypass && !mono) || (!bypass && stages.isEmpty() && songGain == 1.0 && rgGain == 1.0 && !crossfeed && !mono && !detail && balance == 0.0 && boostGain == 1.0 &&
+    fun idle() = (bypass && !mono) || (!bypass && stages.isEmpty() && songGain == 1.0 && !crossfeed && !mono && !detail && boostGain == 1.0 &&
         focusNow == 1.0 && focusTarget == 1.0)
 
     /** The float path (EqSink, for hi-res): set up for rate and channels outside the player's processor chain. */
@@ -289,7 +277,7 @@ class EqProcessor : BaseAudioProcessor() {
 
     fun resetFloat() = onFlush()
 
-    /** input's samples (16-bit or float), through gain, the EQ, balance, crossfeed, mono and the limiter (or Smooth
+    /** input's samples (16-bit or float), through gain, the EQ, crossfeed, mono and the limiter (or Smooth
      *  distortion's soft knee), into out. */
     fun process(input: ByteBuffer, out: ByteBuffer, float: Boolean) {
         val n = input.remaining()
@@ -323,10 +311,7 @@ class EqProcessor : BaseAudioProcessor() {
         // (towards Keep playing's level, a step a buffer: from full to turned down in about a fifth of a second)
         val ft = focusTarget
         if (focusNow != ft) focusNow = if (kotlin.math.abs(ft - focusNow) <= 0.08) ft else focusNow + (if (ft > focusNow) 0.08 else -0.08)
-        val g = (if (st.isEmpty()) 1.0 else gain) * songGain * rgGain * boostGain * focusNow
-        val b = balance
-        val gl = if (b > 0) 1.0 - b else 1.0
-        val gr = if (b < 0) 1.0 + b else 1.0
+        val g = (if (st.isEmpty()) 1.0 else gain) * songGain * boostGain * focusNow
         val lim = limiter || boostGain > 1.0
         val soft = smooth && !lim
         val rel = kotlin.math.exp(-1.0 / (0.08 * rate))   // the limiter lets go over 80 ms
@@ -348,7 +333,6 @@ class EqProcessor : BaseAudioProcessor() {
                 z[1] = c[2] * x - c[4] * y
                 x = y
             }
-            if (channels == 2) x *= if (ch == 0) gl else gr
             if (lim) {
                 val a = kotlin.math.abs(x)
                 env = if (a > env) a else env * rel
@@ -367,8 +351,8 @@ class EqProcessor : BaseAudioProcessor() {
         // sound returns within the same moment.
         if (ran || env.isNaN() || env.isInfinite() || lpL.isNaN() || lpR.isNaN()) {
             heal()
-            note("The equalizer's numbers ran away mid-song and were set back (gain %.3f: song %.3f, ReplayGain %.3f, boost %.3f; %d filters; EQ %s)"
-                .format(g, songGain, rgGain, boostGain, st.size, if (settings.on) "on" else "off"))
+            note("The equalizer's numbers ran away mid-song and were set back (gain %.3f: song %.3f, boost %.3f; %d filters; EQ %s)"
+                .format(g, songGain, boostGain, st.size, if (settings.on) "on" else "off"))
         }
         // Music coming in and nothing going out for three seconds: said, with what turned it down
         val frames = n / (if (float) 4 else 2) / maxOf(1, channels)
@@ -377,8 +361,8 @@ class EqProcessor : BaseAudioProcessor() {
             if (deadFrames > 3 * rate) {
                 deadFrames = 0
                 heal()
-                note("Music was coming in but silence going out (gain %.5f: song %.3f, ReplayGain %.3f, boost %.3f; balance %.2f; limiter %.3f; %d filters)"
-                    .format(g, songGain, rgGain, boostGain, balance, env, st.size))
+                note("Music was coming in but silence going out (gain %.5f: song %.3f, boost %.3f; limiter %.3f; %d filters)"
+                    .format(g, songGain, boostGain, env, st.size))
             }
         } else deadFrames = 0
         watchEnd(inPeak, outPeak, frames)

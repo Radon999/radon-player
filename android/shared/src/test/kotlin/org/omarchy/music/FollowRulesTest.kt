@@ -45,6 +45,5 @@ class FollowRulesTest {
         assertEquals(listOf("Forrest", "Radiohead"), fav)
         fav = R.favorites(fav, listOf("radiohead"), add = false)
         assertEquals(listOf("Forrest"), fav)
-        assertEquals("the favorites' bell counts only theirs", 2, R.favoriteCount(listOf("Forrest", "June", "FORREST"), fav))
     }
 }

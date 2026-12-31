@@ -187,17 +187,10 @@ class MusicService : MediaLibraryService() {
                 val f = tracks.groups.firstOrNull { it.type == C.TRACK_TYPE_AUDIO && it.isSelected }?.getTrackFormat(0)
                 Music.nowFormat = f?.let { formatLabel(it) } ?: ""
                 Music.nowFormatOf = Music.current()?.id ?: ""
-                // Bit-perfect: ask for the DAC at this song's own rate; else ReplayGain from its tags.
+                // Bit-perfect: ask for the DAC at this song's own rate.
                 if (f != null) {
                     val rate = f.sampleRate; val bits = if (f.pcmEncoding != Format.NO_VALUE) pcmBits(f.pcmEncoding) else 0
                     if (Music.bitPerfect) Music.bg({ Music.dacNote = AudioQuality.applyBitPerfect(this@MusicService, true, rate, bits) })
-                    Music.eqProcessor.rgGain = if (Music.bitPerfect || Music.replayGain == "off") 1.0 else
-                        run {
-                            val album = Music.replayGain == "album"
-                            val (db, peak) = AudioQuality.replayGain(f.metadata, album)?.let { it to AudioQuality.replayPeak(f.metadata, album) }
-                                ?: AudioQuality.replayGain(f.metadata, !album)?.let { it to AudioQuality.replayPeak(f.metadata, !album) } ?: (null to null)
-                            db?.let { Music.rgFactor(it, peak) } ?: 1.0
-                        }
                 }
             }
 

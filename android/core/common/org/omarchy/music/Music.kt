@@ -102,7 +102,6 @@ object Music {
     var position: Double get() = PlaybackCore.position; set(v) { PlaybackCore.position = v }
     var nowFormat by mutableStateOf("")     // what the player says it's playing: "FLAC 24-bit/96 kHz"
     var nowFormatOf = ""                    // …for this song
-    var micAsked = false                    // the bars' permission was asked for once (Now playing)
     var duration: Double get() = PlaybackCore.duration; set(v) { PlaybackCore.duration = v }
     var repeat: String get() = PlaybackCore.repeat; set(v) { PlaybackCore.repeat = v }
     var source by mutableStateOf("ytm")
@@ -126,7 +125,6 @@ object Music {
     fun notificationsOn(): Boolean = notificationsOn(ctx)
     var syncSources = mutableStateMapOf<String, Boolean>()
     var keepPlayed by mutableStateOf(false)
-    var artColors by mutableStateOf(true)
     var folders by mutableStateOf(listOf("Music/"))
     var eq by mutableStateOf(EqSettings())
     var lyricsMode by mutableStateOf("genius")
@@ -159,7 +157,6 @@ object Music {
     var skipOrder by mutableStateOf("most")    // how Skips was sorted before 9.0.5 (most, least, heard): what its Sort starts as
     var skipPeriod by mutableStateOf("all")    // …and over which time: week, month, year, all
     var bitPerfect by mutableStateOf(false)    // the DAC gets each song as it is: no EQ, no song volume, no speed
-    var replayGain by mutableStateOf("off")    // off, track or album: the files' ReplayGain tags (not in bit-perfect)
     var dacNote by mutableStateOf("")          // what bit-perfect is doing now, in words
 
     /** Bit-perfect is in force: on the PC whenever it's on; on the phone only while a USB DAC is the output (on the
@@ -235,7 +232,6 @@ object Music {
         Themes.mine = { MyThemes.styles() }   // themes you made (6.0)
         loadDownloadQuality()
         MusicTools.init()
-        QualityCheck.init(ctx)
         eqProcessor.crossfeed = Prefs.on(Prefs.CROSSFEED)
         bpTones = Prefs.on(Prefs.BP_TONES)
         eqProcessor.mono = Prefs.on(Prefs.MONO) || AutoMono.active
@@ -370,7 +366,6 @@ object Music {
     fun chooseTopPeriod(p: String) { topPeriod = p; MostPlayed.forget(); musicVersion++; saveState() }
 
     // Most played's lists (the songs, artists and albums of a period) are MostPlayed's own: these hand on.
-    fun topArtists(period: String = "all"): List<MostPlayed.TopArtist> = MostPlayed.artists(period)
     fun topAlbums(period: String = "all"): List<MostPlayed.TopAlbum> = MostPlayed.albums(period)
     fun mostPlayed(period: String = "all"): List<Track> = MostPlayed.shown(period)
     val mostPlayedFromStats get() = MostPlayed.fromStats
@@ -867,7 +862,6 @@ object Music {
     fun setEqOn(on: Boolean) = EqControl.setOn(on)
     fun setEqHeadphones(key: String, remember: Boolean = true) = EqControl.setHeadphones(key, remember)
     fun importEqFile(uri: String) = SoundPresets.importEqFile(uri)
-    fun rgFactor(db: Double, peak: Double? = null): Double = EqControl.rgFactor(db, peak)
 
     // Sound presets of yours and headphones corrections (saved, imported, exported, collected) are SoundPresets' own.
     fun savePreset(name: String, bands: List<Double> = eq.bands, count: Int = eq.count) = SoundPresets.savePreset(name, bands, count)

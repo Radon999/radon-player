@@ -86,11 +86,8 @@ object Prefs {
     const val CLIP_GUARD = "clip_guard"          // a peak limiter instead of hard clipping
     const val DITHER = "dither"                  // TPDF dither when cut to 16-bit
     const val SMOOTH_PEAKS = "smooth_peaks"      // Smooth distortion on loud songs: clipped peaks rebuilt, 3 dB of room
-    const val BALANCE = "balance"                // -1 … 1 (a number)
     const val CROSSFEED_K = "crossfeed_k"        // crossfeed's strength (a number: 0.2, 0.3, 0.45)
     const val DETAIL = "detail"                  // Detail: background sounds brought forward
-    const val TILT = "tilt"                      // dB: > 0 brighter, < 0 warmer (a number)
-    const val RG_TARGET = "rg_target"            // ReplayGain's levelling target, LUFS (a number: -23, -18, -16, -14)
     const val LOUDNESS = "loudness_comp"         // loudness compensation at low volume
     const val BP_AUTO = "bit_perfect_auto"       // bit-perfect turns itself on with a USB DAC and off without one (BitPerfectAutoRules)
     const val BP_TONES = "bp_tones"              // bit-perfect: the equalizer's Bass and Treble still heard (then not bit-perfect)
@@ -100,7 +97,6 @@ object Prefs {
     const val CONTINUE = "continue_across"       // continue where you left off, across the PC and the phone
     const val SMART_SHUFFLE = "smart_shuffle"
     const val QUEUE_MOVE = "queue_move"          // Play next / Add to queue: a song already waiting is moved up, not put in twice
-    const val LOUDNESS_CHECK = "loudness_check"
     const val LOCK_SCREEN = "lock_screen_player"
     /** The phone: Keep playing, no other app taking the sound pauses the music, only a call (KeepPlayingRules). On at first. */
     const val KEEP_PLAYING = "keep_playing"

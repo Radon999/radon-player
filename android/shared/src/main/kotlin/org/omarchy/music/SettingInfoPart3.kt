@@ -331,15 +331,6 @@ On the phone, leave the app open (on its stand, charging). If Android has closed
 """, pc = """
 On the PC the app must be open, or in the tray, and the computer awake, not asleep.
 """),
-        "New releases by themselves" to Info("""
-On: once a day, while the app is open, it looks by itself at what the artists you follow put out in the last week. What is new goes under the bell on the New releases screen, which shows how many there are. No notification is sent, and each release is listed once.
-
-Whose releases: the artists you follow (Utilities › Followed artists). With Follow artists by themselves on (Settings › General), those are the artists of the songs you have as files or downloads and of the songs in your Radon Player playlists. A playlist that exists only on a streaming service doesn't count, nor do the playlists the app makes itself.
-
-With a big library the look takes a few minutes in the background; the artists you play most are looked at first. If there is no connection it tries again in an hour.
-
-Off (as it starts): nothing is looked for until you press a look yourself on the New releases screen.
-"""),
         // ---- Personalization › Presets, look, theme, layout and effects ----
         "Personalization transfer" to Info("""
 Makes the other device look like this one, or this one like the other: all of Personalization is copied from the phone to the PC or the other way. It is like a sync, but only for Personalization; nothing else is touched.

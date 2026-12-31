@@ -268,14 +268,13 @@ Puts the sound back to plain in one go. It asks first. It changes:
 • The equalizer of the output that is playing now: switched off and flat, with Bass, Treble and Boost at 0 and no headphone correction.
 • Crossfeed, Mono and Loudness compensation: off.
 • Detail: on, as it is in a new install.
-• Balance and Tilt: back to the middle.
 
 It keeps your saved Sound presets, the headphone corrections you added, and the equalizer of every other output (each output, such as your headphones, the car or the speakers, has its own).
 
 It leaves alone bit-perfect, Clip guard, Smooth distortion on loud songs, Dither, High-quality resampling and crossfade.
 """),
         "Bit-perfect" to Info("""
-Sends each song to your DAC (an external sound card) exactly as it is in the file, at the song's own sample rate, for the purest sound. Nothing changes the music on the way: no equalizer, no song volume or ReplayGain, no speed change, no crossfade.
+Sends each song to your DAC (an external sound card) exactly as it is in the file, at the song's own sample rate, for the purest sound. Nothing changes the music on the way: no equalizer, no song volume, no speed change, no crossfade.
 
 Use it if you have a good DAC and want the file untouched. Leave it off if you want the equalizer and the other sound settings to work.
 
@@ -301,9 +300,9 @@ Turning this on sets bit-perfect at once to match where the sound is going right
 On the PC a DAC means any USB sound device. Bit-perfect to the built-in sound card is switched by hand.
 """),
         "Clip guard" to Info("""
-When a song's volume, ReplayGain or the equalizer would push the loudest moments (the peaks) past the highest level the sound can have, a limiter gently holds those peaks down instead of letting them be cut off, which is heard as crackle. It only ever touches a peak that would otherwise clip; the rest of the music passes unchanged.
+When a song's volume or the equalizer would push the loudest moments (the peaks) past the highest level the sound can have, a limiter gently holds those peaks down instead of letting them be cut off, which is heard as crackle. It only ever touches a peak that would otherwise clip; the rest of the music passes unchanged.
 
-On is the usual, and there is little reason to turn it off. It also matters for ReplayGain (volume levelling): with Clip guard on, a quiet song can be made louder, even a little past where its loudest moment would reach the top, because the limiter catches the odd peak. With it off, a song is never made louder, only quieter.
+On is the usual, and there is little reason to turn it off.
 
 Boost (in the Equalizer) always uses this limiter, whatever the switch says. Nothing is limited while bit-perfect is in force.
 """),
