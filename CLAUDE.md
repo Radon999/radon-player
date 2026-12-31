@@ -26,7 +26,7 @@ and Linux**, stays Kotlin, and is restructured into separate services with one s
 
 - `android/`: both apps. `shared/` and `core/common/` are shared (UI in `core/common/.../ui/`), `core/android/` and
   `app/` the phone, `core/desktop/` and `desktop/` the PC (Compose Desktop, mpv and ffmpeg bundled in the .msi).
-  What each screen file holds, and what the clean of 30 Dec 2026 left alone and why: `docs/rebuild/CODE_CLEAN.md`.
+  What each screen file holds, and what the cleans of 30 and 31 Dec 2026 did and left alone: `docs/rebuild/CODE_CLEAN.md`.
 - Version: `android/app/build.gradle.kts` (`versionCode` = major·10000 + minor·100 + patch, `versionName`) and
   `appVersion` in `android/desktop/build.gradle.kts`.
 - `android/core/FEATURES.md` (the Features tab) and `android/core/CHANGELOG.md` (the Changelog tab): run
