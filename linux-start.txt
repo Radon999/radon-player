@@ -2,7 +2,7 @@ LINUX PACKAGE NEEDS: libasound2t64, libbrotli1, libbz2-1.0, libc6, libexpat1, li
 LINUX MPV: mpv v0.41.0 Copyright © 2000-2025 mpv/MPlayer/mplayer2 projects
 LINUX ICON: /opt/radon-player/lib/Radon_Player.png, the phone's
 LINUX START: the installed app started and was still running after 45 s
-LINUX PLAY: asked to play a 40 s tone. After 8 s: Playing: Linux test tone · Radon checks (0:08 of 0:40). After 14 s: Playing: Linux test tone · Radon checks (0:14 of 0:40)
+LINUX PLAY: asked to play a 40 s tone. After 8 s: Playing: Linux test tone · Radon checks (0:07 of 0:40). After 14 s: Playing: Linux test tone · Radon checks (0:14 of 0:40)
 LINUX DISCORD: 14 s after the song started, Discord was shown: 46 s: connected;46 s: Linux test tone - Radon checks;
 LINUX MEDIA KEYS: the app is on the bus as a media player: (true,) 
 LINUX MEDIA KEYS: it says it is: (<'Playing'>,) 
@@ -17,7 +17,7 @@ LINUX SCREENS: the 32 new presets pictured on one sheet (linux-presets.jpg)
 LINUX KEPT SCENE: keep Poppy field Red D8201C
 LINUX SCENES: 11 sheets of the new scenes pictured (linux-scenes-N.jpg)
 LINUX FILM: the window 2097159: Window 2097159   Position: 0,0 (screen: 0)   Geometry: 1280x800 
-LINUX FILM: Now playing with the Blocks visualizer filmed for 12 s (linux-vis.mp4, 84 KB)
+LINUX FILM: Now playing with the Blocks visualizer filmed for 12 s (linux-vis.mp4, 88 KB)
 LINUX NOW PLAYING SIZE: Now playing at 100%, 70%, and with the cover at 60% and the visualizer at 150% (linux-nowsize.jpg)
 LINUX SIMPLISTIC: the main screens in Simplistic mode (linux-simplistic.jpg)
 LINUX SIMPLISTIC LOOK: the main screens in the Simplistic look, with effects (linux-simplistic-look.jpg)
@@ -49,7 +49,7 @@ radon-player: song covers: genius: org.omarchy.music.HttpError: HTTP 403 from ht
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content
 --- its Problems
-31 Dec 2026, 03:48:45 · 9.2.7 · shown as paused while the player played (put right for the picture)
+31 Dec 2026, 05:33:02 · 9.2.7 · shown as paused while the player played (put right for the picture)
 java.lang.Exception: shown as paused while the player played (put right for the picture)
 	at org.omarchy.music.Crashes.note(Crashes.kt:77)
 	at org.omarchy.music.Instance.showIn(Instance.kt:327)
@@ -75,7 +75,7 @@ java.lang.Exception: shown as paused while the player played (put right for the 
 	at java.desktop/java.awt.EventDispatchThread.run(Unknown Source)
 
 
-31 Dec 2026, 03:45:15 · 9.2.7 · shown as paused while the player played (put right for the picture)
+31 Dec 2026, 05:29:44 · 9.2.7 · shown as paused while the player played (put right for the picture)
 java.lang.Exception: shown as paused while the player played (put right for the picture)
 	at org.omarchy.music.Crashes.note(Crashes.kt:77)
 	at org.omarchy.music.Instance.showIn(Instance.kt:327)
@@ -102,4 +102,4 @@ java.lang.Exception: shown as paused while the player played (put right for the 
 
 
 LINUX START: faults in its Problems: 0
---- the files it made: 79
+--- the files it made: 74
