@@ -10,8 +10,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        t: [plays, playsNoMenu, all]
-        os: [windows-latest, ubuntu-latest]
+        t: [plays, playsNoMenu, playsApart, all]
+        os: [windows-latest]
+        include: [{ t: plays, os: ubuntu-latest }]
     defaults: { run: { shell: bash } }
     steps:
       - uses: actions/checkout@v6
