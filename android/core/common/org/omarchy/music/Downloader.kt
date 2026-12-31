@@ -543,7 +543,7 @@ class Downloader(private val ctx: Ctx, private val lib: Library, val tidal: Tida
     }
 
     /** A DASH stream as it is (the init segment, then each media segment): an MP4 file (Tidal's AAC). */
-    private fun fetchDashRaw(mpd: String, dest: File, stop: () -> Boolean = { false }, httpBytes: (String) -> ByteArray = { httpBytes(it) }) {
+    private fun fetchDashRaw(mpd: String, dest: File, stop: () -> Boolean = { false }, httpBytes: (String) -> ByteArray = { org.omarchy.music.httpBytes(it) }) {
         val (init, media, start, count) = Dash(mpd)
         dest.outputStream().buffered().use { out ->
             out.write(httpBytes(init))
@@ -682,7 +682,7 @@ class Downloader(private val ctx: Ctx, private val lib: Library, val tidal: Tida
     ).filterValues { it.isNotEmpty() }
 
     /** Hi-res: the init segment and each media segment of the manifest, as one FLAC. */
-    private fun fetchDash(mpd: String, dest: File, stop: () -> Boolean = { false }, httpBytes: (String) -> ByteArray = { httpBytes(it) }) {
+    private fun fetchDash(mpd: String, dest: File, stop: () -> Boolean = { false }, httpBytes: (String) -> ByteArray = { org.omarchy.music.httpBytes(it) }) {
         val dash = Dash(mpd); val (init, media, start, count) = dash; val samples = dash.samples
         val timescale = Regex("timescale=\"(\\d+)\"").find(mpd)?.groupValues?.get(1)?.toLong() ?: 0
         val rate = Regex("audioSamplingRate=\"(\\d+)\"").find(mpd)?.groupValues?.get(1)?.toLong() ?: timescale
