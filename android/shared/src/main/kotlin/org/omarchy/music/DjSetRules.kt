@@ -14,8 +14,10 @@ object DjSetRules {
         val key get() = "$at-$n"
     }
 
-    /** A set to come. songs: how many of its songs are still to play; list: which (9.2.6). */
-    data class Coming(val kind: String, val name: String, val detail: String, val songs: Int, val list: List<Track> = emptyList()) {
+    /** A set to come. songs: how many of its songs are still to play; list: which (9.2.6). n: its number, when it is in
+     *  the queue; made: else which of the sets made ahead it is (0: not known). For Skip to this set. */
+    data class Coming(val kind: String, val name: String, val detail: String, val songs: Int, val list: List<Track> = emptyList(),
+                      val n: Int = 0, val made: Long = 0) {
         /** The same for a set picked ahead once it is in the queue, so it stays open. */
         val key get() = kind + "|" + (list.firstOrNull()?.id ?: "")
     }

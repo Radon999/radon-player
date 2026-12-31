@@ -9,6 +9,8 @@ import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
@@ -114,6 +116,29 @@ class DjSetsShownTest {
         assertEquals(DjSetRules.Ahead(), Harness.ui { DjDirector.ahead() })
     }
 
+    /** (9.2.7) Skip to this set: one of those made ahead that isn't Switch it up's, then the one in the queue. */
+    @Test fun skipToASet() {
+        startDj()
+        val ahead = Harness.ui { DjDirector.ahead() }
+        val third = ahead.ready.last { it != ahead.switch }
+        Harness.ui { DjDirector.djSkipTo(third) }
+        Harness.until("on to the set picked") { Music.dj.shown != "1" && loaded() }
+        assertEquals(third.kind to third.detail, Music.dj.sets.getValue(Music.dj.shown!!).let { it.kind to it.detail })
+        assertEquals(third.list.map { it.id }, Music.queue.filter { it.dj.toString() == Music.dj.shown }.map { it.id })
+        assertEquals("from its first song", third.list.first().id, Music.current()?.id)
+        val left = Harness.ui { DjDirector.ahead() }.ready.map { it.made } + Harness.ui { DjDirector.ahead() }.queued.map { it.list.first().id }
+        assertFalse("not to come twice", third.made in left)
+        Harness.until("a next set in the queue") { Harness.ui { DjDirector.ahead() }.queued.isNotEmpty() }
+        val next = Harness.ui { DjDirector.ahead() }.queued.first()
+        Harness.ui { DjDirector.djSkipTo(next) }
+        Harness.until("on to the one in the queue") { Music.dj.shown == next.n.toString() && loaded() }
+        assertEquals(next.list.first().id, Music.current()?.id)
+        // one that has gone meanwhile: nothing changes
+        val at = Music.index
+        Harness.ui { DjDirector.djSkipTo(third) }
+        assertEquals(at, Music.index); assertTrue(Music.dj.on)
+    }
+
     @Test fun theButtonsOpenAndClose() {
         Harness.ctx
         Harness.ui { closed() }
@@ -141,6 +166,7 @@ class DjSetsShownTest {
             onNodeWithText("2 songs, in the queue").assertExists()
             onNodeWithText("1.  Your genre · indie rock", substring = true).performClick(); waitForIdle()
             onNodeWithText("Song c").assertExists(); onNodeWithText("Song d").assertExists()
+            onAllNodesWithText("Skip to this set").assertCountEquals(1)   // (the opened set's, not DJ History's)
             onNodeWithText("5 songs, picked and waiting · Switch it up plays this").assertExists()
             onNodeWithText("DJ Coming Up · 2", substring = true).performClick(); waitForIdle()
             onNodeWithText("1.  Your genre · indie rock", substring = true).assertDoesNotExist()
