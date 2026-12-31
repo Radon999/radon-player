@@ -1,69 +1,21 @@
-commit a8c31454347a9dc3ba75c812cedf379e0d06e651 · run 52918160990 · Thu Dec 31 07:28:52 UTC 2026
-SHARED TESTS: 347 suites, 1714 tests, 0 failed
-APP TESTS: 20 suites, 62 tests, 0 failed
-PC TESTS (the app's logic, started without a window): 95 suites, 379 tests, 0 failed
-YOUTUBE: streams: AAC 128 kbps m4a, Opus 160 kbps webm
-YOUTUBE: m4a, the whole file at once (as before): 200, 3449447 bytes
-YOUTUBE: m4a, a piece at a time: 3449447 bytes in 0.157 s
-YOUTUBE: webm, the whole file at once (as before): 200, 3433755 bytes
-YOUTUBE: webm, a piece at a time: 3433755 bytes in 0.148 s
-YOUTUBE: search “a-ha Take On Me”: songs 20 [Take on Me · a-ha · 226.0, We're Looking for the Whales · a-ha · 224.0, I've Been Losing You · a-ha · 265.0], videos 20 [Take On Me · a-ha · 244.0, A-ha - Take On Me (stage mix) | 아하 - 테이크온미 · 김살구 · 230.0, A-ha  - Take On Me (Official 1984 Music Video) · Old But Gold - Musik Nostalgie · 203.0]
-YOUTUBE: search “jawed Me at the zoo”: songs 20 [Me at the Zoo (Live) · Jawed Karim · 154.0, Narayan Mil Jayega · Jubin Nautiyal · 281.0, KISS ME THRU THE PHONE · FREE.99 · 68.0], videos 20 [Me at the Zoo - Jawed Karim (The first video ever on Youtube) · Kixjo · 20.0, Me at the zoo part 2 · jawed · 213.0, My First video!!!!:) · Zendaya · 35.0]
-YOUTUBE: “Never Gonna Give You Up”: saved, YouTube · AAC 128 kbps, 3449447 bytes in 0.879 s
-YOUTUBE: “Take On Me”: org.omarchy.music.YouTubeAudio$TurnedAway: YouTube is turning this connection away for now. Try again later
-YOUTUBE: “Me at the zoo”: org.omarchy.music.NoLosslessMatch: not on YouTube Music
+commit 2c067900c8e5292d5671a086881b9e62b2af4446 · run 52997610482 · Thu Dec 31 16:15:05 UTC 2026
+SHARED TESTS: no results (it didn't get that far)
+APP TESTS: no results (it didn't get that far)
+PC TESTS (the app's logic, started without a window): no results (it didn't get that far)
 PC TESTS SKIPPED: 
-THE DJ'S VOICE (Pocket TTS, made for real): POCKET VOICE: first line 2.3 s of speech in 1.9 s (with loading the voice); then 4.6 s of speech in 1.5 s (3.0x real time)
-PC COMPILES: yes
-LINUX PACKAGE: radon-player_9.2.8_amd64.deb, 100M
-LINUX PACKAGE NEEDS: libasound2t64, libbrotli1, libbz2-1.0, libc6, libexpat1, libfontconfig1, libfreetype6, libgl1, libglvnd0, libglx0, libpng16-16t64, libx11-6, libxau6, libxcb1, libxdmcp6, libxext6, libxi6, libxrender1, libxtst6, xdg-utils, zlib1g, mpv, ffmpeg
-LINUX MPV: mpv v0.41.0 Copyright © 2000-2025 mpv/MPlayer/mplayer2 projects
-LINUX ICON: /opt/radon-player/lib/Radon_Player.png, the phone's
-LINUX START: the installed app started and was still running after 45 s
-LINUX PLAY: asked to play a 40 s tone. After 8 s: Playing: Linux test tone · Radon checks (0:07 of 0:40). After 14 s: Playing: Linux test tone · Radon checks (0:14 of 0:40)
-LINUX DISCORD: 14 s after the song started, Discord was shown: 46 s: connected;46 s: Linux test tone - Radon checks;
-LINUX MEDIA KEYS: the app is on the bus as a media player: (true,) 
-LINUX MEDIA KEYS: it says it is: (<'Playing'>,) 
-LINUX MEDIA KEYS: the song it shows: (<{'mpris:trackid': <objectpath '/org/radonplayer/track/f368e577e'>, 'mpris:length': <int64 40000000>, 'xesam:title': <'Linux test tone'>, 'xesam:artist': <['Radon checks']>}>,) 
-LINUX MEDIA KEYS: after the Pause key: (<'Paused'>,)  · the app: Paused: Linux test tone · Radon checks (0:14 of 0:40)
-LINUX MEDIA KEYS: after the Play/Pause key: (<'Playing'>,)  · the app: Playing: Linux test tone · Radon checks (0:17 of 0:40)
-LINUX MEDIA KEYS: the player's name: (<'Radon Player'>,) 
-LINUX START: a picture of its window was taken (linux-start.jpg)
-LINUX SCREENS: pictures of 12 tabs on one sheet (linux-screens.jpg): music albums singles artists folders unreleased downloads playlists top skips queue settings
-LINUX SCREENS: Settings' 10 sections pictured on one sheet (linux-settings.jpg)
-LINUX SCREENS: the 32 new presets pictured on one sheet (linux-presets.jpg)
-LINUX LINKS: Tidal's sign-in was asked for, and the desktop's opener was handed: https://login.tidal.com/authorize
-LINUX START: faults in its Problems: 0
-VOICE ALONE: made (24000 Hz)
+THE DJ'S VOICE (Pocket TTS, made for real): 
+PC COMPILES: no
+LINUX PACKAGE: not built
+LINUX START: no package to start
+ci/voice-check/VoiceCheck.java:1: error: package com.k2fsa.sherpa.onnx does not exist
+import com.k2fsa.sherpa.onnx.*;
+                       ^
+ci/voice-check/VoiceCheck.java:8: error: cannot find symbol
+        var pocket = OfflineTtsPocketModelConfig.builder().setLmMain(d + "lm_main.int8.onnx").setLmFlow(d + "lm_flow.int8.onnx")
+                     ^
+  symbol:   variable OfflineTtsPocketModelConfig
+  location: class VoiceCheck
+ci/voice-check/VoiceCheck.java:11: error: cannot find symbol
+        var model = OfflineTtsModelConfig.builder().setPocket(pocket).setNumThreads(2).build();
 --- errors
 --- the end of the log
-org.omarchy.music.YourFoldersTest > aFileThatIsNotHereIsKnown STARTED
-
-org.omarchy.music.YourMusicTest > yourSongsByAlbumAndByFolderHoldEverySong STARTED
-
-org.omarchy.music.YourMusicTest > aSingleWithTwoSongsIsAnEp STARTED
-
-org.omarchy.music.YourMusicTest > theTabASongIsIn STARTED
-
-org.omarchy.music.YourPlaylistsTest > aSongIsInAPlaylistOnceAndSoundCloudSongsStayOut STARTED
-
-org.omarchy.music.YourPlaylistsTest > theSongsOfPlaylistsStillToDownloadAreEachOnceWithoutYourFiles STARTED
-
-org.omarchy.music.YourPlaylistsTest > aPlaylistInAFolderShowsInItsFolderOnlyAndFoldersAreDeletedTogether STARTED
-
-org.omarchy.music.YourPlaylistsTest > aDeletedPlaylistLeavesItsFoldersAndADeletedFolderKeepsItsPlaylists STARTED
-
-org.omarchy.music.YourPlaylistsTest > whatAddingSongsSays STARTED
-
-org.omarchy.music.YourPlaylistsTest > whatImportingSays STARTED
-
-org.omarchy.music.YourPlaylistsTest > aServicesPlaylistIsCopiedOnceAndImportedAgainOnlyGetsWhatsNew STARTED
-
-Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
-
-You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
-
-For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
-
-BUILD SUCCESSFUL in 13m 15s
-61 actionable tasks: 61 executed
