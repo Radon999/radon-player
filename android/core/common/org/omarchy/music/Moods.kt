@@ -2130,8 +2130,6 @@ object Moods {
         writeAtomic(restoreFile, text)
     }
 
-    /** The other device is the main one (Tags & covers match) and these moods came from it: its moods win. */
-
     // ---- (8.4, the owner's) safe rescans: the last big change can be undone ----
     private val beforeChange get() = File(Music.ctx.filesDir, "moods-before-change.json")
     private const val UNDO_WHAT = "moods_undo_what"

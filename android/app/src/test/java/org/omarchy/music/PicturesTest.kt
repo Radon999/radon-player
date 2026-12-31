@@ -1,5 +1,6 @@
 package org.omarchy.music
 
+import java.io.IOException
 import java.net.URLDecoder
 import kotlinx.serialization.json.JsonElement
 import org.junit.Assert.assertEquals

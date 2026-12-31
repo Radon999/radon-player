@@ -46,7 +46,6 @@ import org.omarchy.music.Wrapped
 // The DJ's screen, and what its switches' ⓘ say.
 
 /** The DJ: what it said last, Start or Switch it up, a box to ask it for something, and its songs to come. */
-
 internal fun androidx.compose.foundation.lazy.LazyListScope.djView(ui: Ui, ask: String, setAsk: (String) -> Unit) {
     val d = Music.shownDj()
     item(key = "dj") {
