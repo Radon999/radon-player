@@ -25,7 +25,7 @@ object TagSync {
     private fun applied(): MutableSet<String> =
         readText(appliedFile)?.let { runCatching { JSON.decodeFromString(setSer, it) }.getOrNull() }?.toMutableSet() ?: mutableSetOf()
 
-    /** A scan's tag write (Fix albums and artists, Live, Soundtrack notes, songs alone in an album, Fix genre names,
+    /** A scan's tag write (Fix albums and artists, Live, Soundtrack notes, Fix genre names,
      *  Identify by sound…): written, and noted for your other device as Edit tags' changes are, so it gets the same
      *  change at the next sync (with Tags match off too). */
     fun write(ctx: Ctx, uri: String, changes: Map<String, String>): Boolean {

@@ -11,8 +11,8 @@ import java.nio.ByteOrder
 /** What hi-res music (24-bit, 32-bit and float: your FLACs, Tidal's downloads) is handed to Android as.
  *
  *  Normally as 16-bit: the 24 or 32 bits come down to 16 here (with dither, so quiet passages fade smoothly) and the
- *  music then goes through the usual processor chain like any other song (EQ, song volume, ReplayGain, crossfeed,
- *  mono, balance, clip guard, resampling). Before, hi-res music went to Android as 32-bit float, and some sound
+ *  music then goes through the usual processor chain like any other song (EQ, song volume, crossfeed,
+ *  mono, clip guard, resampling). Before, hi-res music went to Android as 32-bit float, and some sound
  *  outputs refuse float: the phone's own and Android Auto's on the S26 Ultra stopped those songs with
  *  "AUDIO_TRACK_INIT_FAILED" while 16-bit songs (MP3s, CD-quality FLACs) played.
  *

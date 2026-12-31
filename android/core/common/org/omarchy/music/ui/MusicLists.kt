@@ -133,7 +133,7 @@ fun LazyListScope.newReleasesView(ui: Ui) {
                 ui.confirm = "Hide $a from New releases? They're unfollowed (Utilities › Followed artists brings them back)." to { Follows.unfollow(listOf(a)) } } })
     }
     if (nr.bell) {
-        val told = ranked(ui, nr.told.filter { fits(ui, it.artist, it.title) && nr.shown(it) && nr.inView(it) }, by = { it.artist }) { it.title }
+        val told = nr.told.filter { fits(ui, it.artist, it.title) && nr.shown(it) && nr.inView(it) }
         val kinds = mapOf("album" to "Album", "single" to "Single", "ep" to "EP")
         item {
             Section((if (nr.favView()) "FAVORITES' BELL" else "THE BELL") + if (told.isEmpty()) " · NOTHING NEW FOUND YET" else " · ${told.size} FOUND FOR YOU · NEWEST FIRST")
@@ -149,7 +149,7 @@ fun LazyListScope.newReleasesView(ui: Ui) {
         return
     }
     if (nr.kind == "artists") {
-        val by = nr.listed().filter { fits(ui, it.artist, it.title) && nr.shown(it) && nr.inView(it) }.sortedByDescending { it.date }.groupBy { it.artist }.toList().let { l -> ranked(ui, l) { it.first } }
+        val by = nr.listed().filter { fits(ui, it.artist, it.title) && nr.shown(it) && nr.inView(it) }.sortedByDescending { it.date }.groupBy { it.artist }.toList()
         item { Section("${by.size} ARTISTS WITH NEW MUSIC · $whenText") }
         items(by.size, key = { "nra-${by[it].first}" }) { i ->
             val (artist, rs) = by[i]
@@ -163,7 +163,7 @@ fun LazyListScope.newReleasesView(ui: Ui) {
         }
         return
     }
-    val rows = ranked(ui, nr.listed().filter { (nr.kind == "all" || it.type == nr.kind) && fits(ui, it.artist, it.title) && nr.shown(it) && nr.inView(it) }, by = { it.artist }) { it.title }
+    val rows = nr.listed().filter { (nr.kind == "all" || it.type == nr.kind) && fits(ui, it.artist, it.title) && nr.shown(it) && nr.inView(it) }
     // Favorites with none yet: how to add one
     if (nr.favView() && nr.favorites().isEmpty()) item { Empty("No favorite artists yet", "Right-click (or hold) a release and pick " +
         "Add to favorite artists: Favorites then shows only theirs, with a bell of its own. Your whole list stays as it is.") }

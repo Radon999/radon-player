@@ -24,8 +24,8 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
 
 /** The PC's engine: one mpv (the Python app's own, from its installer, or mpv on the PATH) running idle and told
- *  what to play over its JSON pipe. The sound settings (EQ, Boost, Detail, Tilt, Balance, crossfeed, mono, Clip guard)
- *  become mpv's audio filters, rebuilt whenever they change; the song's own volume and ReplayGain go in as a gain. */
+ *  what to play over its JSON pipe. The sound settings (EQ, Boost, Detail, crossfeed, mono, Clip guard)
+ *  become mpv's audio filters, rebuilt whenever they change; the song's own volume goes in as a gain. */
 class MpvEngine(private val main: Boolean = true) : Engine {
     private val windows = System.getProperty("os.name").lowercase().contains("win")
     private val id = COUNT.incrementAndGet()

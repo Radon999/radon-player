@@ -164,13 +164,13 @@ fun ArtistsTab(ui: Ui) {
         return
     }
     val sort = sortNow("artists", ARTIST_SORTS, "plays")
-    val fitting = ShownGroups.artists("artists", top) { it.name }.filter { fits(ui, it.name) }   // Show
-    val shown = rememberSorted(fitting, sort, away = sort !in setOf("name", "name-desc", "random")) { d ->
+    val listed = ShownGroups.artists("artists", top) { it.name }   // Show
+    val shown = rememberSorted(listed, sort, away = sort !in setOf("name", "name-desc", "random")) { d ->
         val own = HashMap<String, MutableList<Track>>()   // each artist's songs here
         if (sort !in setOf("name", "name-desc", "plays", "plays-least", "random"))
             for (t in Music.mySongs()) for (a in ownArtists(t.artist)) own.getOrPut(norm(a)) { ArrayList() }.add(t)
-        sortGroups(fitting, sort, d) { a -> GroupFacts(a.name, songs = own[norm(a.name)].orEmpty(), plays = a.plays) }
-    }.let { l -> ranked(ui, l) { it.name } }
+        sortGroups(listed, sort, d) { a -> GroupFacts(a.name, songs = own[norm(a.name)].orEmpty(), plays = a.plays) }
+    }.filter { fits(ui, it.name) }
     val picking = ui.pickingIn("artists")
     val picked = ui.albumsPicked
     fun menu(name: String, thumb: String) {
@@ -704,7 +704,7 @@ private fun ArtistPage(ui: Ui, page: Ui.Page.Artist) {
             if (!(isOpen(fold) || picking)) continue
             if (picking && fold == kinds.firstOrNull { byKind[it.second].orEmpty().isNotEmpty() }?.first)
                 item { Section(if (pickedAlbums.isEmpty()) "PICK RELEASES: A TAP TICKS ONE" else "${pickedAlbums.size} PICKED") }
-            val shown = ranked(ui, ShownGroups.of("artist-albums", these, key = "artist-albums|${page.name}|$kind") { { it.own?.second.orEmpty() } }.filter { fits(ui, it.al.title, it.al.sub) }, by = { it.al.sub }) { it.al.title }
+            val shown = ShownGroups.of("artist-albums", these, key = "artist-albums|${page.name}|$kind") { { it.own?.second.orEmpty() } }.filter { fits(ui, it.al.title, it.al.sub) }
             if (!picking) item { Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Chip("Select", false) { ui.startPick("artist-albums") }; SortMenu("artist-albums", ARTIST_ALBUM_SORTS); FavMenu("artist-albums", noun = "releases")
                 // Only what the service and you have: the releases only Genius lists hidden (shown when there are some)

@@ -49,7 +49,6 @@ import org.omarchy.music.Moods
 import org.omarchy.music.Music
 import org.omarchy.music.Pin
 import org.omarchy.music.SearchHistory
-import org.omarchy.music.SearchRank
 import org.omarchy.music.SmartLists
 import org.omarchy.music.Track
 import org.omarchy.music.searchHit
@@ -114,7 +113,9 @@ fun tilePx(compact: Boolean): Int = when (LocalTileLayout.current) { "huge" -> 1
 @Volatile private var typed: Pair<String, List<String>> = "" to emptyList()
 private fun wordsOf(q: String): List<String> = typed.takeIf { it.first == q }?.second ?: searchWords(q).also { typed = q to it }
 
-/** What's typed in the page's search fits one of these. */
+/** What's typed in the page's search fits one of these. (31 Dec 2026, the owner's) A list's search only leaves out what
+ *  doesn't fit: what's left stays in the order its Sort says. It used to put the best fits first, whatever the Sort was;
+ *  that is the Search tab's way (SearchRank), which has no Sort. */
 fun fits(ui: Ui, vararg text: String): Boolean {
     val q = ui.filter?.trim().orEmpty()
     if (q.isEmpty()) return true
@@ -122,15 +123,6 @@ fun fits(ui: Ui, vararg text: String): Boolean {
 }
 
 fun trackFits(ui: Ui, t: Track) = fits(ui, t.title, t.artist, t.album)
-
-/** What the page's search found, the best fits first (SearchRank, as the Search tab): the one named just what was
- *  typed, then names with the word whole, then names it starts, then the rest; ones that fit the same stay in the
- *  page's own order. Nothing typed: the list as it is. */
-fun <T> ranked(ui: Ui, list: List<T>, by: (T) -> String = { "" }, of: (T) -> String = { "" }, name: (T) -> String): List<T> {
-    val q = ui.filter?.trim().orEmpty()
-    if (q.isEmpty() || list.size < 2) return list
-    return SearchRank.sorted(list, searchWords(q), name, by, of)
-}
 
 /** A list laid out as the page's layout: rows, or rows of covers. (names and otherNames fed the jump-to-a-letter strip,
  *  taken out in 4.0.34; nothing reads them now.) */
@@ -351,7 +343,7 @@ private fun pinIco(p: Pin) = when (p.kind) {
 
 /** Pinned: what you pinned, the newest first; a tap opens it, a long-press unpins it or moves it up. */
 fun LazyListScope.pinnedView(ui: Ui) {
-    val pins = ranked(ui, Music.pins.filter { fits(ui, it.title, it.sub, PIN_KINDS[it.kind] ?: "") }, by = { it.sub }) { it.title }
+    val pins = Music.pins.filter { fits(ui, it.title, it.sub, PIN_KINDS[it.kind] ?: "") }
     if (Music.pins.isEmpty()) { item { Empty("Nothing pinned yet", "Long-press a playlist, artist, album, genre or folder and pick Pin, or tap Pin on its page.") }; return }
     item { Section("${pins.size} PINNED") }
     fun menu(p: Pin) {
