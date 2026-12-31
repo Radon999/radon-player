@@ -17,7 +17,7 @@ LINUX SCREENS: the 32 new presets pictured on one sheet (linux-presets.jpg)
 LINUX KEPT SCENE: keep Poppy field Red D8201C
 LINUX SCENES: 11 sheets of the new scenes pictured (linux-scenes-N.jpg)
 LINUX FILM: the window 2097159: Window 2097159   Position: 0,0 (screen: 0)   Geometry: 1280x800 
-LINUX FILM: Now playing with the Blocks visualizer filmed for 12 s (linux-vis.mp4, 88 KB)
+LINUX FILM: Now playing with the Blocks visualizer filmed for 12 s (linux-vis.mp4, 84 KB)
 LINUX NOW PLAYING SIZE: Now playing at 100%, 70%, and with the cover at 60% and the visualizer at 150% (linux-nowsize.jpg)
 LINUX SIMPLISTIC: the main screens in Simplistic mode (linux-simplistic.jpg)
 LINUX SIMPLISTIC LOOK: the main screens in the Simplistic look, with effects (linux-simplistic-look.jpg)
@@ -49,7 +49,7 @@ radon-player: song covers: genius: org.omarchy.music.HttpError: HTTP 403 from ht
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content
 --- its Problems
-31 Dec 2026, 02:25:54 · 9.2.7 · shown as paused while the player played (put right for the picture)
+31 Dec 2026, 03:06:33 · 9.2.7 · shown as paused while the player played (put right for the picture)
 java.lang.Exception: shown as paused while the player played (put right for the picture)
 	at org.omarchy.music.Crashes.note(Crashes.kt:77)
 	at org.omarchy.music.Instance.showIn(Instance.kt:327)
@@ -75,7 +75,7 @@ java.lang.Exception: shown as paused while the player played (put right for the 
 	at java.desktop/java.awt.EventDispatchThread.run(Unknown Source)
 
 
-31 Dec 2026, 02:22:36 · 9.2.7 · shown as paused while the player played (put right for the picture)
+31 Dec 2026, 03:03:05 · 9.2.7 · shown as paused while the player played (put right for the picture)
 java.lang.Exception: shown as paused while the player played (put right for the picture)
 	at org.omarchy.music.Crashes.note(Crashes.kt:77)
 	at org.omarchy.music.Instance.showIn(Instance.kt:327)
@@ -102,4 +102,4 @@ java.lang.Exception: shown as paused while the player played (put right for the 
 
 
 LINUX START: faults in its Problems: 0
---- the files it made: 94
+--- the files it made: 68
