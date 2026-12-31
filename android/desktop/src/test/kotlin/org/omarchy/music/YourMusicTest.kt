@@ -12,6 +12,34 @@ class YourMusicTest {
     private fun mine(id: String, album: String) =
         Track("ym-$id", "file", "Song $id", "Your Music Test Band", file = "/your-music-test/$id.flac").copy(album = album)
 
+    /** (9.2.8) A release labeled a single with two songs on it is an EP, in the tabs and for each of its songs; one with a
+     *  second version of its song stays a single; one put in Singles by hand stays there. */
+    @Test fun aSingleWithTwoSongsIsAnEp() {
+        Harness.ctx
+        val had = Music.local.files
+        val two = listOf(mine("two-a", "Your Two - Single"), mine("two-b", "Your Two - Single"))
+        val one = listOf(mine("one-a", "Your One - Single").copy(title = "Alone"), mine("one-b", "Your One - Single").copy(title = "Alone (Acoustic)"))
+        val album = mine("same-name", "Your One")
+        try {
+            Harness.ui {
+                Music.local.files = had + two + one + album; Music.musicVersion++
+                assertEquals(listOf("ep", "ep"), two.map(YourMusic::tabOf))
+                assertEquals("ep", YourMusic.releaseKind(two[0].album, two))
+                assertEquals("known from one of them", "ep", YourMusic.releaseKind(two[0].album, two.take(1)))
+                assertEquals(listOf("single", "single"), one.map(YourMusic::tabOf))
+                assertEquals("single", YourMusic.releaseKind(one[0].album, one))
+                YourMusic.setTab(two, "single")
+                assertEquals("put there by hand", listOf("single", "single"), two.map(YourMusic::tabOf))
+                assertEquals("single", YourMusic.releaseKind(two[0].album, two))
+            }
+        } finally {
+            Harness.ui {
+                two.forEach { Music.tabPicks.remove(YourMusic.tabKey(it)) }
+                Music.local.files = had; Music.musicVersion++; Music.saveState()
+            }
+        }
+    }
+
     @Test fun theTabASongIsIn() {
         Harness.ctx
         val had = Music.local.files

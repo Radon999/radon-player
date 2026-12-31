@@ -46,15 +46,27 @@ object YourMusic {
 
     /** Which tab a release of yours is in: "album", "ep" or "single", by its album tag as taggers write it ("… - EP",
      *  "… - Single", "… (Single)"); any other is an album, however few of its songs you have (Albums › Low song count
-     *  albums). Songs in an Artists folder (Artists/<Artist>/<Title - EP>…) go by their folder; songs with no album at
+     *  albums); a "single" with several songs here is an EP (9.2.8). Songs in an Artists folder (Artists/<Artist>/<Title - EP>…) go by their folder; songs with no album at
      *  all (single) are singles. */
     fun releaseKind(title: String, songs: List<Track>, single: Boolean = false): String {
         ReleaseTabRules.byHand(songs.mapNotNull { Music.tabPicks[tabKey(it)] }, songs.size)?.let { return it }   // put there by hand (Tagger › Tab)
         // Where most of its songs are, then what its album tag says: a folder named as an EP or a single decides, a
         // plainly named one leaves it to the tag (releaseKindOf)
         val folder = ReleaseTabRules.most(songs.mapNotNull { folderKind(folderOf(it)) })
-        return releaseKindOf(folder, ReleaseTabRules.ofTitle(title, single))
+        return releaseKindOf(folder, ReleaseTabRules.ofTitle(title, single)).let { k ->
+            if (k == "single") ReleaseTabRules.bySongs(k, songs.maxOfOrNull(::songsOnItsRelease) ?: 1) else k }
     }
+
+    /** How many songs of yours are on this one's release, as its album tag names it (1 for a song with no album). */
+    private fun songsOnItsRelease(t: Track): Int = if (t.album.isBlank()) 1 else {
+        val mine = songs()
+        val stamp = listOf<Any?>(System.identityHashCode(mine), mine.size, Music.songsVersion, Music.savedVersion)
+        val counts = keptCounts?.takeIf { it.first == stamp }?.second
+            ?: mine.filter { it.album.isNotBlank() }.groupBy(::releaseOf).mapValues { (_, l) -> ReleaseTabRules.songs(l.map { it.title }) }.also { keptCounts = stamp to it }
+        counts[releaseOf(t)] ?: 1
+    }
+    private fun releaseOf(t: Track): Pair<String, String> = norm(Covers.albumOwner(t)) to norm(t.album)
+    @Volatile private var keptCounts: Pair<List<Any?>, Map<Pair<String, String>, Int>>? = null
 
     /** A song's key for Tagger › Tab: its file, written one way. */
     fun tabKey(t: Track): String = ReleaseTabRules.key(t.file ?: lib.items[t.id]?.file ?: t.id)
@@ -64,7 +76,7 @@ object YourMusic {
         if (!t.isFile && !lib.has(t.id)) return null
         Music.tabPicks[tabKey(t)]?.let { return it }
         val folder = folderKind(folderOf(t))
-        return releaseKindOf(folder, ReleaseTabRules.ofSong(t.album, folder))
+        return releaseKindOf(folder, ReleaseTabRules.ofSong(t.album, folder)).let { k -> if (k == "single") ReleaseTabRules.bySongs(k, songsOnItsRelease(t)) else k }
     }
 
     /** Tagger › Tab: put the songs in Albums, EPs or Singles whatever their tags say (null: back to the usual way). */
