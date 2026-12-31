@@ -387,7 +387,7 @@ fun MoodsTab(ui: Ui) {
         return
     }
     val sortTab = "moods"
-    val moods = ranked(ui, sortedGroups(sortTab, all) { it }.filter { fits(ui, it.first) }) { it.first }
+    val moods = sortedGroups(sortTab, all) { it }.filter { fits(ui, it.first) }
     val picking = ui.pickingIn("mood")
     val picked = ui.albumsPicked
     fun open(mood: String, songs: List<Track>) {

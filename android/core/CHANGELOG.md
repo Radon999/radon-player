@@ -2,8 +2,9 @@
 
 What's new in each update of Radon Player, the newest at the top, from 4.0 on. Everything the app does is in **Features**; what the versions before 4.0 changed is kept on GitHub (CHANGELOG.md).
 
-## 9.2.9: Unused screens and old code taken out (Android, Windows and Linux)
+## 9.2.9: Searching a list keeps its Sort, and old code taken out (Android, Windows and Linux)
 
+- **Searching a list keeps its Sort:** with something typed in All plays, Most played, Albums, Artists or any other list, names that fit best were put first whatever the Sort was, so a song with 1 play could stand above one with 67. A list's search now only leaves out what doesn't fit. The Search tab still puts the best match first.
 - **Screens no button opened are gone:** Albums, EPs and singles (the 9.2.8 notes named it by mistake), Songs alone in an album, and Loudness check. Identify by sound, which shared a file with Loudness check, stays and works as before.
 - **Old sound settings' code is gone:** ReplayGain, Balance and Tilt lost their settings in 3.0, but the player still ran their steps on every song, always at "no change". Your music sounds the same.
 - **New releases' daily look is gone:** it stopped running in 9.0, and its code was still there. Refresh… works as before.

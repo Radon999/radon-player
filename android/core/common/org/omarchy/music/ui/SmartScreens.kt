@@ -84,10 +84,9 @@ internal fun LazyListScope.smartPlaylists(ui: Ui) {
             modifier = Modifier.padding(horizontal = 12.dp))
     }
     val plSort = sortNow("smartlists", PLAYLISTS_SORTS)
-    val fitting = YourPlaylists.outsideFolders(lists).let { l -> ShownGroups.of("smartlists", l) { { songsOf(it) } } }.filter { fits(ui, it.name) }
-    val shown = SortedLists.of("smartlists", fitting, plSort, extra = SmartLists.version) { d -> sortGroups(fitting, plSort, d) { pl ->
-        GroupFacts(pl.name, songs = songsOf(pl), created = pl.created, updated = pl.updated) } }
-        .let { l -> ranked(ui, l) { it.name } }
+    val listed = YourPlaylists.outsideFolders(lists).let { l -> ShownGroups.of("smartlists", l) { { songsOf(it) } } }
+    val shown = SortedLists.of("smartlists", listed, plSort, extra = SmartLists.version) { d -> sortGroups(listed, plSort, d) { pl ->
+        GroupFacts(pl.name, songs = songsOf(pl), created = pl.created, updated = pl.updated) } }.filter { fits(ui, it.name) }
     val picking = ui.pickingIn("smartlists")
     val picked = ui.albumsPicked
     fun menu(pl: Playlist) {

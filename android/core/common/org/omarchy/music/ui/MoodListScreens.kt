@@ -58,9 +58,9 @@ internal fun LazyListScope.moodLists(ui: Ui) {
     if (open != null) { moodListOpen(ui, open); return }
     val all = Moods.ALL.map { it to MoodLists.songs(it) }
     val sort = sortNow("moodlists", MOODLIST_SORTS)
-    val fitting = ShownGroups.of("moodlists", all) { { it.second } }.filter { fits(ui, it.first) }   // Show
-    val shown = SortedLists.of("moodlists", fitting, sort, extra = MoodLists.version) { d -> sortGroups(fitting, sort, d) { (mood, songs) ->
-        GroupFacts(mood, songs = songs, updated = MoodLists.refreshed(mood)) } }.let { l -> ranked(ui, l) { it.first } }
+    val listed = ShownGroups.of("moodlists", all) { { it.second } }   // Show
+    val shown = SortedLists.of("moodlists", listed, sort, extra = MoodLists.version) { d -> sortGroups(listed, sort, d) { (mood, songs) ->
+        GroupFacts(mood, songs = songs, updated = MoodLists.refreshed(mood)) } }.filter { fits(ui, it.first) }
     val picking = ui.pickingIn("moodlists")
     val picked = ui.albumsPicked
     fun menu(mood: String, songs: List<Track>) {
