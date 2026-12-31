@@ -59,6 +59,11 @@
   .wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; margin-top: 20px; }
   .film { display: flex; flex-wrap: wrap; gap: 22px; align-items: center; margin-top: 26px; }
   .film video { display: block; width: 260px; max-width: 100%; height: auto; border-radius: 16px; border: 1px solid var(--line); background: var(--chip); }
+  /* the moving one and the still one beside it: as tall as each other, side by side on a phone too */
+  .film.two { flex-wrap: nowrap; gap: clamp(10px, 3vw, 22px); }
+  .film.two video { flex: .5825 1 0; min-width: 0; max-width: 260px; width: auto; aspect-ratio: 480 / 824; }
+  .film.two .pv { display: block; flex: .4616 1 0; min-width: 0; max-width: 206px; }
+  .film.two .pv img { aspect-ratio: 1189 / 2576; border-radius: 12px; }
   .film p { flex: 1 1 260px; margin: 0; color: var(--muted); }
   .film p b { color: var(--fg); }
   figure { margin: 0; min-width: 0; }
@@ -198,13 +203,14 @@
 
     <p><a class="btn quiet" href="gallery.html">See every preset, scene and energy scene in pictures</a></p>
 
-    <div class="film"><video src="preview.mp4" poster="preview-poster.jpg" width="480" height="824" autoplay loop muted playsinline preload="metadata" aria-label="Now playing on the phone with the Blocks visualizer along the bottom, its columns rising and falling with the song"></video></div>
+    <div class="film two"><video src="preview.mp4" poster="preview-poster.jpg" width="480" height="824" autoplay loop muted playsinline preload="metadata" aria-label="Now playing on the phone with the Blocks visualizer along the bottom, its columns rising and falling with the song"></video>
+      <div class="pv"><a href="preview-look.jpg" data-name="Now playing in a look of your own"><img src="preview-look-small.jpg" width="640" height="1387" alt="Now playing on the phone in a look of its own: a round cover with rings round it, red bars along the bottom, a neon frame round the screen, and music notes drifting over a background of coloured facets"></a></div></div>
 
 
     <div class="folds">
     <details class="fold">
       <summary>What there is to choose from <small>9 counts</small></summary>
-      <p class="sub"><b>It moves with the music.</b> This is Now playing with the <b>Blocks</b> visualizer along the bottom, one of the visualizers you can put behind the cover, in the middle, or both. Any of them can be switched off, and a preset can be told to leave your visualizers alone.</p>
+      <p class="sub"><b>It moves with the music.</b> The moving picture above is Now playing with the <b>Blocks</b> visualizer along the bottom, one of the visualizers you can put behind the cover, in the middle, or both. Any of them can be switched off, and a preset can be told to leave your visualizers alone. The picture beside it is a look put together in Personalization: a round cover with rings round it, bars along the bottom, a neon frame, and music notes drifting over the background.</p>
     <div class="counts" aria-label="What there is to choose from">
       <div class="count"><b>187</b><span>presets</span></div>
       <div class="count"><b>322</b><span>scenes from the cover</span></div>
@@ -1103,7 +1109,7 @@
   addEventListener('popstate', () => { if (pushed) { pushed = false; big.hidden = true; } });
   let set = [], at = 0, name = '';
   function show(i) { at = (i + set.length) % set.length; const a = set[at];
-    bi.src = a.href; bi.alt = a.firstChild.alt; bp.textContent = name + '  ·  ' + (at + 1) + ' of ' + set.length;
+    bi.src = a.href; bi.alt = a.firstChild.alt; bp.textContent = name + (set.length > 1 ? '  ·  ' + (at + 1) + ' of ' + set.length : '');
     big.querySelectorAll('.nav').forEach(b => b.hidden = set.length < 2); seeBig(a); openBig(); }
   document.addEventListener('click', e => {
     if (e.target.closest('#big .shut')) { closeBig(); return; }
@@ -1112,8 +1118,8 @@
     const n = e.target.closest('#big .nav');
     if (n) { show(at + (n.classList.contains('next') ? 1 : -1)); return; }
     const a = e.target.closest('.pv a');
-    if (a) { e.preventDefault(); const card = a.closest('details, .card, section') || document.body; set = [...(card.id === 'simplistic' ? a.parentNode : card).querySelectorAll('.pv a, a')].filter(x => x.closest('.pv'));
-      const h = card.querySelector('summary, h3, h2'); name = h ? h.firstChild.textContent.trim() : ''; show(set.indexOf(a)); }
+    if (a) { e.preventDefault(); const card = a.closest('details, .card, section') || document.body; set = [...(card.id === 'simplistic' || a.closest('.film') ? a.parentNode : card).querySelectorAll('.pv a, a')].filter(x => x.closest('.pv'));
+      const h = card.querySelector('summary, h3, h2'); name = a.dataset.name || (h ? h.firstChild.textContent.trim() : ''); show(set.indexOf(a)); }
     else if (!big.hidden) closeBig();
   });
   document.addEventListener('keydown', e => { if (big.hidden) return;
