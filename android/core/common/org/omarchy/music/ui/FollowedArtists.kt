@@ -41,7 +41,7 @@ fun LazyListScope.followedView(ui: Ui) {
                     if (P.names.isEmpty()) Music.toast("Pick the artists to unfollow first")
                     else { val n = P.names.toList(); ui.confirm = "Unfollow ${n.size} artist${if (n.size != 1) "s" else ""}? Their new releases won't show." to { Follows.unfollow(n); P.done() } }
                 }
-                // The picked made favorites for New releases (a shorter list with its own bell), or not any more
+                // The picked made favorites for New releases (a shorter list), or not any more
                 if (P.names.isNotEmpty()) Pill("Add to favorites (${P.names.size})", quiet = true) { NR.setFavorite(P.names.toList(), true); P.done() }
                 if (P.names.any { NR.isFavorite(it) }) Pill("Remove from favorites", quiet = true) {
                     NR.setFavorite(P.names.filter { NR.isFavorite(it) }, false); P.done() }

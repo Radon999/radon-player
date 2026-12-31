@@ -19,7 +19,7 @@ object NewReleases {
     @Serializable
     private data class Saved(val artists: List<String> = emptyList(), val ids: Map<String, Long> = emptyMap(),
                              val found: List<Release> = emptyList(), val scanned: Double = 0.0, val range: String = "month",
-                             val told: List<Release> = emptyList(), val unseen: Int = 0, val favUnseen: Int = 0)
+                             val told: List<Release> = emptyList())   // told: what the bell held (taken out in 9.2.10), read once more
 
     val RANGES = linkedMapOf("week" to 7L, "month" to 30L, "year" to 365L)
     var artists by mutableStateOf(listOf<String>()); private set
@@ -28,23 +28,6 @@ object NewReleases {
     var range by mutableStateOf("month"); private set
     var status by mutableStateOf<String?>(null); private set   // the scan's progress (null: not scanning)
     var kind by mutableStateOf("album")   // the tab: album, single, ep, artists
-    // The bell: what the app's own daily look (taken out in 9.0) found that it hadn't told you about, newest first (the last 300), and how
-    // many of them came since the bell was last opened. (Until 4.0.17 these were a notification on the phone.)
-    var told by mutableStateOf(listOf<Release>()); private set
-    var unseen by mutableStateOf(0); private set
-    var bell by mutableStateOf(false); private set
-    /** The favorites' own bell: how many of what came since it was last opened are your favorite artists'. */
-    var favUnseen by mutableStateOf(0); private set
-    /** The bell opened (its count is then seen: the favorites' in Favorites, else the whole one's) or closed. */
-    fun openBell(on: Boolean) {
-        bell = on
-        if (!on) return
-        if (favView()) { if (favUnseen > 0) { favUnseen = 0; Music.bg({ save() }) } }
-        else if (unseen > 0) { unseen = 0; Music.bg({ save() }) }
-    }
-    fun clearBell() { told = emptyList(); unseen = 0; favUnseen = 0; Music.bg({ save() }) }
-    /** The count on the bell in the view shown (Favorites: only theirs). */
-    fun bellCount(): Int = if (favView()) favUnseen else unseen
 
     // ---- Favorites: a shorter list of artists you really want to hear about (beside all you follow) ----
     private const val FAV_VIEW = "new_releases_fav_view"
@@ -63,9 +46,9 @@ object NewReleases {
             else -> "${names.size} taken out of the favorites (still in the whole list)"
         })
     }
-    /** New releases showing only your favorites (and their own bell), or every artist you follow. */
+    /** New releases showing only your favorites, or every artist you follow. */
     fun favView(): Boolean = Prefs.on(FAV_VIEW)
-    fun setFavView(on: Boolean) { Prefs.set(FAV_VIEW, on); bell = false }
+    fun setFavView(on: Boolean) = Prefs.set(FAV_VIEW, on)
     /** In the view shown: everyone's, or (Favorites) a favorite's. Read in Compose. */
     fun inView(r: Release): Boolean = !favView() || isFavorite(r.artist)
     @Volatile var stop = false
@@ -75,11 +58,16 @@ object NewReleases {
     fun init(c: Ctx) {
         file = File(c.filesDir, "new-releases.json")
         Music.bg({ readText(file)?.let { runCatching { JSON.decodeFromString(Saved.serializer(), it) }.getOrNull() } }) { s, _ ->
-            if (s != null) { artists = s.artists; found = s.found; scanned = s.scanned; range = s.range; ids.putAll(s.ids); told = s.told; unseen = s.unseen; favUnseen = s.favUnseen }
+            if (s != null) { artists = s.artists; found = s.found; scanned = s.scanned; range = s.range; ids.putAll(s.ids) }
+            // (9.2.10, the owner's: the bell is gone) What it held of the time the tabs show was listed on them too: it stays there
+            if (s != null && s.told.isNotEmpty()) {
+                found = NewReleaseRules.withBell(s.found, s.told, ::key, { it.date }, LocalDate.now().minusDays(RANGES[s.range] ?: 30L).toString())
+                Music.bg({ save() })
+            }
         }
     }
 
-    private fun save() = writeAtomic(file, JSON.encodeToString(Saved.serializer(), Saved(artists, HashMap(ids), found, scanned, range, told, unseen, favUnseen)))
+    private fun save() = writeAtomic(file, JSON.encodeToString(Saved.serializer(), Saved(artists, HashMap(ids), found, scanned, range)))
 
     /** The artists to look for: the lead artist of every song of yours, the ones you have most songs of first. */
     fun readArtists(songs: List<Track>): Int {
@@ -106,20 +94,10 @@ object NewReleases {
     fun artistKey(name: String) = "a:" + norm(name)
     fun toggle(key: String, what: Pair<Release?, String>) { if (picked.remove(key) == null) picked[key] = what }
 
-    /** What the tabs list: what Refresh… found, and what the bell has found since that falls in the same time, each once
-     *  (the widgets list both too, so the two agree). */
-    fun listed(): List<Release> {
-        val since = LocalDate.now().minusDays(RANGES[range] ?: 30L)
-        val out = LinkedHashMap<String, Release>()
-        for (r in found) out.putIfAbsent(key(r), r)
-        for (r in told) if (runCatching { !LocalDate.parse(r.date.take(10)).isBefore(since) }.getOrDefault(false)) out.putIfAbsent(key(r), r)
-        return out.values.sortedByDescending { it.date }
-    }
-
     /** The releases picked (an artist picked: all of theirs found), each once. */
     fun pickedReleases(): List<Release> {
         val out = LinkedHashMap<String, Release>()
-        for ((r, artist) in picked.values) (if (r != null) listOf(r) else listed().filter { it.artist == artist }).forEach { out.putIfAbsent(key(it), it) }
+        for ((r, artist) in picked.values) (if (r != null) listOf(r) else found.filter { it.artist == artist }).forEach { out.putIfAbsent(key(it), it) }
         return out.values.toList()
     }
 
@@ -182,7 +160,7 @@ object NewReleases {
         Prefs.setText(NOT_MINE, (Prefs.text(NOT_MINE).lines().filter { it.isNotBlank() } + "$id|${r.artist}").distinct().joinToString("\n"))
         ids.remove("2|" + norm(r.artist))   // worked out again, without them
         fun keep(x: Release) = artistOf(x) != id && !(x.aid == 0L && x == r)
-        found = found.filter(::keep); told = told.filter(::keep)
+        found = found.filter(::keep)
         Music.bg({ save() })
         Music.toast("Hidden: that ${r.artist} isn't yours. Yours stays followed")
     }
@@ -229,7 +207,7 @@ object NewReleases {
     fun dropArtists(names: List<String>) {
         val out = names.mapTo(HashSet()) { FollowRules.key(it) }
         fun keep(r: Release) = FollowRules.key(r.artist) !in out
-        found = found.filter(::keep); told = told.filter(::keep)
+        found = found.filter(::keep)
         Music.bg({ save() })
     }
 

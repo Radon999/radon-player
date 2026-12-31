@@ -1224,9 +1224,9 @@ private fun ColumnScope.ReleasesWidget() {
     val hideDeezer = nr.hideDeezer()
     ReleaseLookup.version   // (read: a release found only on Deezer goes as soon as that's known)
     val favs = nr.favorites()
-    val list = remember(nr.found, nr.told, range, kind, hideDeezer, favOnly, favs, ReleaseLookup.version) {
+    val list = remember(nr.found, range, kind, hideDeezer, favOnly, favs, ReleaseLookup.version) {
         val since = today.minusDays(nr.RANGES[range] ?: 30L)
-        DesktopWidgetRules.newest(nr.told + nr.found, { nr.key(it) }, { it.date }, Int.MAX_VALUE)   // every one (the widget had stopped at 60)
+        DesktopWidgetRules.newest(nr.found, { nr.key(it) }, { it.date }, Int.MAX_VALUE)   // every one (the widget had stopped at 60)
             .filter { r -> (kind == "all" || r.type == kind) && nr.shown(r) && (!favOnly || nr.isFavorite(r.artist)) && runCatching { !LocalDate.parse(r.date.take(10)).isBefore(since) }.getOrDefault(true) }
     }
     val kinds = mapOf("single" to "Single", "ep" to "EP", "album" to "Album")
@@ -1269,7 +1269,7 @@ private fun ColumnScope.ReleasesWidget() {
         }
     }
     // The first few looked up ahead, quietly, so a click plays at once instead of searching first
-    LaunchedEffect(nr.found, nr.told, range, kind, hideDeezer) { withContext(Dispatchers.IO) { runCatching { ReleaseLookup.warm(if (hideDeezer) nr.told + nr.found else list, if (hideDeezer) 400 else 20) } } }
+    LaunchedEffect(nr.found, range, kind, hideDeezer) { withContext(Dispatchers.IO) { runCatching { ReleaseLookup.warm(if (hideDeezer) nr.found else list, if (hideDeezer) 400 else 20) } } }
     val picks = remember { WPicks() }
     var menu by remember { mutableStateOf<Pair<Track?, List<Track>>?>(null) }
     var menuAt by remember { mutableStateOf(-1) }

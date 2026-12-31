@@ -4,6 +4,10 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 9.2.10: New releases without the bell (Android, Windows and Linux)
+
+- **The bell in New releases is gone:** it only held what the app found by itself before 9.0, when it stopped looking on its own. Refresh…, Select, ★ Favorites and the tabs work as before, and what the bell held from the time you're looking at stays on the tabs.
+
 ## 9.2.9: Sort what you searched, and old code taken out (Android, Windows and Linux)
 
 - **Sort what you searched (new):** with something typed in All plays, Most played, Albums, Artists or any other list, the names that fit best came first and Sort did nothing you could see, so a song with 1 play stood above one with 67. A search still starts with the most relevant first, and the button now says so: **Sort: Most relevant**, in grey. Tap it and what you found is sorted the way that list is, with the drop-down open to pick any other sort, or Most relevant again. Each new search starts on Most relevant.

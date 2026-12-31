@@ -313,9 +313,9 @@ object HomeWidgets {
                     runCatching { ListsWidget.update(svc, rows = true); PinnedWidget.update(svc, rows = true); TopWidget.refresh(svc); PlaylistWidget.update(svc) }
                 }
             },
-            // New releases found (the app's own look, or Refresh… on its screen): the widget's list read again
+            // New releases found (Refresh… on its screen): the widget's list read again
             Music.scope.launch {
-                snapshotFlow { NewReleases.found to NewReleases.told }.drop(1).collectLatest {
+                snapshotFlow { NewReleases.found }.drop(1).collectLatest {
                     delay(1500)
                     whenLit()
                     runCatching { ReleasesWidget.update(svc, rows = true) }

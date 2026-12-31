@@ -54,7 +54,7 @@ The owner asked for every unused screen and piece of code to go, after a scan th
 - **Screens without a way in:** Albums, EPs and singles (`AlbumTruth` keeps the look-up Wrapped's top singles use), Songs alone in an album,
   Loudness check (out since 3.0.0; what was left of its file is `IdentifySound`).
 - **Settings taken out in 3.0.0 whose sound code still ran, always neutral:** ReplayGain, Balance, Tilt (`EqProcessor`, `MpvEngine`, `EqControl`).
-- **New releases' daily look** (off since 9.0): only the bell with what it found before stays, as it still shows those.
+- **New releases' daily look** (off since 9.0): the bell with what it had found before went in 9.2.10 (the owner's); what it held of the time shown is folded into the tabs' list once (`NewReleaseRules.withBell`).
 - Kept in state.json and read by nothing (`art_colors`, `mic_asked`, `replay_gain`, `top_mine_only`); an older file that has them still reads.
 - **How it was looked for:** every declaration, member by member, for a use outside itself and outside what is unused itself; every `ui.tool`, sheet and page
   key for something that opens it; every ⓘ for its row; pictures, values and the compiler's warnings. Mind what only looks unused: names made up as they are

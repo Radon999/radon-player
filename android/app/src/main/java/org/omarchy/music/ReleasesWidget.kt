@@ -87,8 +87,8 @@ class ReleasesWidget : AppWidgetProvider() {
         /** The day the rows' "Today" and "Yesterday" were written for. */
         @Volatile private var rowsDay = ""
 
-        /** Every release the app found (the bell's and the screen's). */
-        private fun all() = NewReleases.told + NewReleases.found
+        /** Every release the app found (Refresh… on its screen). */
+        private fun all() = NewReleases.found
 
         /** The newest ones, each once, the latest first. */
         fun newest(): List<NewReleases.Release> {

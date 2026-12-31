@@ -83,8 +83,7 @@ object PhoneWidgetRules {
 
     // ---- the New releases widget ----
 
-    /** The newest n releases of all the app found (the screen's Refresh…, and what its bell kept), each once (key: the
-     *  same release in both), the latest release date first. Dates are written year-month-day, so as text they
+    /** The newest n releases of all the app found (Refresh… on its screen), each once (by key), the latest release date first. Dates are written year-month-day, so as text they
      *  sort as dates do. */
     fun <T> newest(all: List<T>, key: (T) -> String, date: (T) -> String, n: Int): List<T> =
         all.distinctBy(key).sortedByDescending(date).take(n)
