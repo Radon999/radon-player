@@ -24,7 +24,6 @@ import androidx.compose.ui.unit.sp
 import java.text.DateFormat
 import java.time.Instant
 import java.util.Date
-import org.omarchy.music.DjHistory
 import org.omarchy.music.Music
 import org.omarchy.music.QueueHistory
 import org.omarchy.music.QueueHistoryRules

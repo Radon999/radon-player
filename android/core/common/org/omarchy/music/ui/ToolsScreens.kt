@@ -37,7 +37,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import org.omarchy.music.AlbumTruth
 import org.omarchy.music.AutoSyncSong
 import org.omarchy.music.CoverGuard
 import org.omarchy.music.EmptyFolder
@@ -78,7 +77,6 @@ fun ToolScreens(ui: Ui) {
         "savecovers" -> FolderCoversScreen(ui, apply = false)
         "applycovers" -> FolderCoversScreen(ui, apply = true)
         "lrc" -> LrcScreen(ui)
-        "truth" -> AlbumTruthScreen(ui)
         "empty" -> EmptyFoldersScreen(ui)
         "skip" -> SkipFoldersScreen(ui)
         "quality" -> QualityScreen(ui)
@@ -332,74 +330,6 @@ private fun GenreNamesScreen(ui: Ui) {
                     report = "Writing the genres…"
                     Music.bg({ MusicTools.genreApply(f, picks) }) { n, e ->
                         report = if (n != null) "Changed the genre of %,d song%s".format(n, if (n != 1) "s" else "") else "Couldn't: ${e?.message}"; Music.rescan() }
-                }
-            }
-        }
-    }
-}
-
-/** Albums, EPs and singles: each release looked up for what it really is; its name made to say so. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun AlbumTruthScreen(ui: Ui) {
-    val close = { ui.tool = null }
-    var status by remember { mutableStateOf("Looking up your releases…") }
-    var rows by remember { mutableStateOf<List<AlbumTruth.Row>?>(null) }
-    val pick = remember { mutableStateMapOf<Int, String>() }   // the kind to make it, or "" left alone
-    var report by remember { mutableStateOf<String?>(null) }
-    val hidden = remember { mutableStateMapOf<Int, Boolean>() }
-    LaunchedEffect(Unit) {
-        Music.bg({ AlbumTruth.scan { s -> Music.scope.launch(Dispatchers.Main) { status = s } }
-            .filter { !org.omarchy.music.ScanIgnore.has("truth", ScanIgnore.albumKey(it.artist, it.album)) } }) { r, e ->
-            rows = r ?: emptyList(); if (r == null) report = "Couldn't look them up: ${e?.message}"
-        }
-    }
-    fun label(k: String) = when (k) { "single" -> "Single"; "ep" -> "EP"; else -> "Album" }
-    FullScreen("Albums, EPs and singles", close) {
-        Column(Modifier.fillMaxSize().padding(horizontal = 14.dp).navigationBarsPadding()) {
-            val r = rows
-            Text(report ?: when {
-                r == null -> status
-                r.isEmpty() -> "Every release is named as what it is: nothing to change"
-                else -> "${r.size} release${if (r.size != 1) "s" else ""} to check. Change gives the name " +
-                    "“ - Single” or “ - EP” (or takes it off an album) so it shows in the right tab; the ones no service knows are left alone unless you pick"
-            }, style = T.sub, modifier = Modifier.padding(bottom = 6.dp))
-            if (report == null) HiddenLine(ui, "truth")
-            if (report == null && !r.isNullOrEmpty()) FlowRow(Modifier.padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Pill("Change all", quiet = true) { r.indices.forEach { i -> if (hidden[i] != true) r[i].truth?.let { pick[i] = it } } }
-                Pill("Leave all alone", quiet = true) { r.indices.forEach { pick[it] = "" } }
-            }
-            LazyColumn(Modifier.weight(1f)) {
-                items(if (report == null) r?.size ?: 0 else 0) { i ->
-                    val row = r!![i]
-                    if (hidden[i] == true) return@items
-                    val now = pick[i] ?: row.truth ?: ""
-                    ScanSong(null, row.album, "${row.artist} · ${row.songs.size} song${if (row.songs.size != 1) "s" else ""}",
-                        art = row.songs.firstOrNull()?.let { artModel(it) }) {
-                        Text("Now ${label(row.now)}", style = T.sub)
-                        Text(if (row.truth == null) "No service knows it: not sure. Pick what it is, or leave it"
-                            else "${row.source}: ${label(row.truth)}" + (row.tracks?.let { " of $it song${if (it != 1) "s" else ""}" } ?: "") +
-                                " → “${AlbumTruth.named(row.album, row.truth)}”", style = T.sub)
-                        FlowRow(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Chip("Leave alone", now.isEmpty()) { pick[i] = "" }
-                            for (k in listOf("album", "ep", "single")) Chip(label(k), now == k) { pick[i] = k }
-                            Chip("Never show", false) {
-                                ScanIgnore.add("truth", ScanIgnore.albumKey(row.artist, row.album)); pick[i] = ""; hidden[i] = true }
-                        }
-                    }
-                }
-            }
-            Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
-                Pill(if (report != null) "Done" else "Cancel", quiet = true) { close() }
-                if (report == null && !r.isNullOrEmpty()) Pill("Change") {
-                    var n = 0
-                    r.forEachIndexed { i, row ->
-                        val k = pick[i] ?: row.truth ?: ""
-                        if (k.isEmpty()) return@forEachIndexed
-                        val name = AlbumTruth.named(row.album, k)
-                        if (name != row.album) { Music.editTags(row.songs, mapOf("album" to name)); n++ }
-                    }
-                    report = if (n > 0) "Renaming $n release${if (n != 1) "s" else ""}: they move to the right tab as the tags are written" else "Nothing changed"
                 }
             }
         }

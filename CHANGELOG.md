@@ -4,6 +4,12 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 9.2.8: EPs stay out of Wrapped's top singles (Android, Windows and Linux)
+
+- **An EP you labeled is never a top single:** Wrapped looked each EP up online by its bare name, and when a single had the same name it moved your EP to Top singles. What you labeled an EP now stays one.
+- **A single with more than one song is an EP:** in the Singles and EPs tabs, on artist pages, in search and in Wrapped. Other versions of the same song (acoustic, a remix) don't count as more songs, and what you put in a tab by hand stays there.
+- **Singles no longer go missing from Wrapped:** one that shared its name with an album could be left out of every list.
+
 ## 9.2.7: Skip to any of the DJ's coming sets, or to a song in one (Android, Windows and Linux)
 
 - **Skip to this set (new):** open a set in DJ Coming Up and the button is at the top. The DJ goes straight to that set, and other sets it has picked and kept waiting stay for afterwards.

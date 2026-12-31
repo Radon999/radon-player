@@ -15,7 +15,7 @@ class YourMusicTest {
     /** (9.2.8) A release labeled a single with two songs on it is an EP, in the tabs and for each of its songs; one with a
      *  second version of its song stays a single; one put in Singles by hand stays there. */
     @Test fun aSingleWithTwoSongsIsAnEp() {
-        Harness.ctx
+        Harness.foldersRead()   // (else the read of the folders as the app starts can take the songs of the test away midway)
         val had = Music.local.files
         val two = listOf(mine("two-a", "Your Two - Single"), mine("two-b", "Your Two - Single"))
         val one = listOf(mine("one-a", "Your One - Single").copy(title = "Alone"), mine("one-b", "Your One - Single").copy(title = "Alone (Acoustic)"))
@@ -41,7 +41,7 @@ class YourMusicTest {
     }
 
     @Test fun theTabASongIsIn() {
-        Harness.ctx
+        Harness.foldersRead()   // (else the read of the folders as the app starts can take the songs of the test away midway)
         val had = Music.local.files
         val ep = mine("ep", "Your Music Test - EP"); val plain = mine("plain", "Your Music Test Album")
         try {
@@ -68,7 +68,7 @@ class YourMusicTest {
     }
 
     @Test fun yourSongsByAlbumAndByFolderHoldEverySong() {
-        Harness.ctx
+        Harness.foldersRead()   // (else the read of the folders as the app starts can take the songs of the test away midway)
         val had = Music.local.files
         val a = mine("a", "Your Music Test Album"); val b = mine("b", "Your Music Test Album")
         try {
