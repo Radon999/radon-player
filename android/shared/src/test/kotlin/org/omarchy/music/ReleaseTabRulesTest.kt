@@ -42,4 +42,26 @@ class ReleaseTabRulesTest {
         val groups = listOf("Unknown genre" to listOf(1, 2, 3, 4), "Rock" to listOf(1), "Pop" to listOf(1, 2))
         assertEquals(listOf("Pop", "Rock", "Unknown genre"), ReleaseTabRules.genreOrder(groups).map { it.first })
     }
+
+    // (9.2.8) a single has one song
+    @Test fun aSingleWithSeveralSongsIsAnEp() {
+        assertEquals("ep", ReleaseTabRules.bySongs("single", 2))
+        assertEquals("single", ReleaseTabRules.bySongs("single", 1))
+        assertEquals("album", ReleaseTabRules.bySongs("album", 9))
+        assertEquals(3, ReleaseTabRules.songs(listOf("First", "Second", "Third")))
+        assertEquals("versions of one song", 1, ReleaseTabRules.songs(listOf("First", "First (Acoustic)", "First - Night Remix", "first")))
+    }
+
+    @Test fun theReleaseOfItsOwnKindIsTheOneMeant() {
+        assertEquals(1, ReleaseTabRules.pick(listOf("single", "ep"), "ep"))
+        assertEquals("none of that kind: the first", 1, ReleaseTabRules.pick(listOf(null, "album"), "single"))
+        assertEquals(0, ReleaseTabRules.pick(listOf("single", "ep"), null))
+        assertEquals(-1, ReleaseTabRules.pick(listOf(null), "ep"))
+        assertEquals(-1, ReleaseTabRules.pick(emptyList(), null))
+    }
+
+    @Test fun yourOwnEpIsOneOnTheArtistsPageToo() {
+        assertEquals("ep", ReleaseTabRules.artistKind("Bangs", "SINGLE", "2020", own = "ep"))
+        assertEquals("single", ReleaseTabRules.artistKind("Bangs", "SINGLE", "2020", own = "single"))
+    }
 }

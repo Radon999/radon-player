@@ -52,7 +52,7 @@ object Wrapped {
         "Top moods" to "The mood the app finds for each of your own songs (from its sound, its genre tag and Last.fm's tags), " +
             "for every play of it.",
         "Singles and EPs" to "Plays of your songs that sit in Singles or EPs: by their album tag, their folder, or where you put " +
-            "them with Tagger › Tab.",
+            "them with Tagger › Tab. A single with more than one song here counts as an EP.",
         "Soundtracks" to "Plays of your songs in the Soundtracks tab (albums named as a soundtrack or OST, ones you marked, " +
             "and songs you marked one by one), the $TOP you played most. A soundtrack is only here: it's left out of Top albums, EPs and singles.",
         "When you listen" to "The time of every play: your top hour and weekday, your biggest day and month, your longest run of " +
@@ -914,15 +914,15 @@ object Wrapped {
                 (if (kind == "single") singles else eps).getOrPut(key) { Rel(name, lead, t) }.n++
             }
         }
-        // A release's tag can call it a single when it's really an EP (or the other way round): the most played of each
-        // checked against what Deezer or Apple Music says it is (looked up once, then remembered), and moved over
-        for ((from, to, kind) in listOf(Triple(singles, eps, "ep"), Triple(eps, singles, "single"))) {
-            for ((key, r) in from.entries.sortedByDescending { it.value.n }.take(TOP * 2).map { it.key to it.value }) {
-                val truth = runCatching { AlbumTruth.kindKnown(r.t.album, r.t.artist) }.getOrNull() ?: continue
-                if (truth == kind) { from.remove(key); val name = bareRelease(r.t.album.ifBlank { r.name })
-                    to.getOrPut(key) { Rel(name, r.artist, r.t) }.n += r.n }
-                else if (truth == "album") from.remove(key)
-            }
+        // A download's tag can call it a single when it's really an EP: the most played checked against what Deezer or Apple
+        // Music says (looked up once, then remembered), and moved over. (9.2.8, the owner's: "It's Time is labeled as an EP and
+        // is still showing up as a single") Never the other way: a service's single of the same name moved an EP here, and one's
+        // album of that name took a single out of both. What you labeled an EP is one, and so is what you put in a tab by hand.
+        for ((key, r) in singles.entries.sortedByDescending { it.value.n }.take(TOP * 2).map { it.key to it.value }) {
+            if (Music.tabPicks[Music.tabKey(r.t)] != null) continue
+            if (runCatching { AlbumTruth.kindKnown(r.t.album, r.t.artist, "single") }.getOrNull() != "ep") continue
+            singles.remove(key)
+            eps.getOrPut(key) { Rel(bareRelease(r.t.album.ifBlank { r.name }), r.artist, r.t) }.n += r.n
         }
         fun top(m: Map<String, Rel>) = m.values.sortedByDescending { it.n }.take(TOP + SPARE).map { r ->
             // its picture: the file's own cover (load's last step): a file in your folders, or one of the app's downloads

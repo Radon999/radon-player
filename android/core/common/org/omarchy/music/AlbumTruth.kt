@@ -31,29 +31,29 @@ object AlbumTruth {
 
     private fun deezer(url: String) = runCatching { Pictures.deezerPace(); httpJson(url) }.getOrNull()
 
-    /** (kind, tracks, source) from Deezer, else Apple Music; null if neither knows it. */
-    fun lookUp(album: String, artist: String): Triple<String, Int?, String>? {
+    /** (kind, tracks, source) from Deezer, else Apple Music; null if neither knows it. now: what its label says it is. A single
+     *  and an EP (or the album) often share a name: the one of that kind is the one meant, when either service has it. */
+    fun lookUp(album: String, artist: String, now: String? = null): Triple<String, Int?, String>? {
         val bare = bareTitle(SUFFIX.replace(album, "")).ifEmpty { album }
         val q = "artist:\"${lead(artist)}\" album:\"$bare\""
-        deezer("https://api.deezer.com/search/album?q=${enc(q)}&limit=10")?.get("data")?.list?.firstOrNull {
+        val onDeezer = deezer("https://api.deezer.com/search/album?q=${enc(q)}&limit=10")?.get("data")?.list?.filter {
             similar(norm(bareTitle(it["title"].str ?: "")), norm(bare)) > 0.9 && similar(norm(lead(it["artist"]["name"].str ?: "")), norm(lead(artist))) > 0.85
-        }?.let { d ->
-            val kind = when (d["record_type"].str) { "single" -> "single"; "ep" -> "ep"; "album", "compile" -> "album"; else -> null }
-            if (kind != null) return Triple(kind, d["nb_tracks"].long?.toInt(), "Deezer")
-        }
+        }.orEmpty().map { d ->
+            when (d["record_type"].str) { "single" -> "single"; "ep" -> "ep"; "album", "compile" -> "album"; else -> null } to d["nb_tracks"].long?.toInt()
+        }.let { l -> l.getOrNull(ReleaseTabRules.pick(l.map { it.first }, now))?.let { (kind, n) -> Triple(kind!!, n, "Deezer") } }
+        if (onDeezer != null && (now == null || onDeezer.first == now)) return onDeezer
         val res = runCatching { httpJson("https://itunes.apple.com/search?term=${enc("${lead(artist)} $bare")}&entity=album&limit=15") }.getOrNull()
-        res?.get("results")?.list?.firstOrNull {
+        val onApple = res?.get("results")?.list?.filter {
             similar(norm(bareTitle(SUFFIX.replace(it["collectionName"].str ?: "", ""))), norm(bare)) > 0.9 &&
                 similar(norm(lead(it["artistName"].str ?: "")), norm(lead(artist))) > 0.85
-        }?.let { r ->
+        }.orEmpty().map { r ->
             val name = r["collectionName"].str ?: ""
-            val kind = when { Regex("\\s-\\sSingle$").containsMatchIn(name) -> "single"; Regex("\\s-\\sEP$").containsMatchIn(name) -> "ep"; else -> "album" }
-            return Triple(kind, r["trackCount"].long?.toInt(), "Apple Music")
-        }
-        return null
+            when { Regex("\\s-\\sSingle$").containsMatchIn(name) -> "single"; Regex("\\s-\\sEP$").containsMatchIn(name) -> "ep"; else -> "album" } to r["trackCount"].long?.toInt()
+        }.let { l -> l.getOrNull(ReleaseTabRules.pick(l.map { it.first }, now))?.let { (kind, n) -> Triple(kind, n, "Apple Music") } }
+        return onApple?.takeIf { onDeezer == null || it.first == now } ?: onDeezer
     }
 
-    // ---- what a release really is, remembered (Wrapped's top singles and EPs) ----
+    // ---- what a release really is, remembered (Wrapped's top singles) ----
 
     private val KINDS_SER = kotlinx.serialization.builtins.MapSerializer(String.serializer(), String.serializer())
     private val known = java.util.concurrent.ConcurrentHashMap<String, String>()
@@ -61,17 +61,18 @@ object AlbumTruth {
     private val knownFile get() = java.io.File(Music.ctx.filesDir, "release-kinds.json")
 
     /** (blocking) What a service says a release is ("album", "ep", "single"), or null if none knows it: looked up once
-     *  and remembered (in release-kinds.json). A "single" of four songs or more is counted an EP, as the stores do. */
-    fun kindKnown(album: String, artist: String): String? {
+     *  and remembered (in release-kinds.json). A "single" of four songs or more is counted an EP, as the stores do. now: what
+     *  its label says (see [lookUp]). */
+    fun kindKnown(album: String, artist: String, now: String): String? {
         if (album.isBlank()) return null
-        val key = norm(bareTitle(SUFFIX.replace(album, ""))) + "|" + norm(lead(artist))
+        val key = now + "|" + norm(bareTitle(SUFFIX.replace(album, ""))) + "|" + norm(lead(artist))   // (9.2.8: what was remembered without the label could be another release's of that name)
         if (!knownRead) {
             knownRead = true
             runCatching { readText(knownFile)?.let { JSON.decodeFromString(KINDS_SER, it) } }
                 .getOrNull()?.let { known.putAll(it) }
         }
         known[key]?.let { return it.ifEmpty { null } }
-        val got = runCatching { lookUp(album, artist) }.getOrNull()
+        val got = runCatching { lookUp(album, artist, now) }.getOrNull()
         val kind = got?.let { (k, n, _) -> if (k == "single" && (n ?: 0) >= 4) "ep" else k }.orEmpty()
         known[key] = kind
         runCatching { writeAtomic(knownFile, JSON.encodeToString(KINDS_SER, known.toMap())) }
@@ -88,9 +89,9 @@ object AlbumTruth {
             progress("Looking up your releases… ${i + 1} of ${groups.size}")
             val first = g.first()
             val now = kindOf(first.album, first.title)
-            val found = runCatching { lookUp(first.album, first.artist) }.getOrNull()
-            // A service's single with more songs than one here, or an album you have one song of, is left to the name.
-            val truth = found?.first
+            val found = runCatching { lookUp(first.album, first.artist, now) }.getOrNull()
+            // (9.2.8) a service's single with more songs than one here is an EP
+            val truth = found?.first?.let { ReleaseTabRules.bySongs(it, ReleaseTabRules.songs(g.map { t -> t.title })) }
             if (truth == null) { if (now != "album" || g.size == 1) out += Row(first.album, first.artist, g, now, null, "", null); return@forEachIndexed }
             if (named(first.album, truth) != first.album) out += Row(first.album, first.artist, g, now, truth, found.third, found.second)
         }
