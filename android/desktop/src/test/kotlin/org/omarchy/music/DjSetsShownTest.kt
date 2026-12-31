@@ -23,6 +23,7 @@ import org.junit.Test
 import org.omarchy.music.ui.ApplePlayer
 import org.omarchy.music.ui.C
 import org.omarchy.music.ui.QHead
+import org.omarchy.music.ui.DjSetSong
 import org.omarchy.music.ui.Ui
 import org.omarchy.music.ui.djSetRows
 import org.omarchy.music.ui.djSetsPlayed
@@ -34,7 +35,7 @@ import java.io.File
 class DjSetsShownTest {
     private val engine: FakeEngine by lazy { FakeEngine().also { e -> Harness.ui { Music.player = e } } }
     private fun loaded() = engine.loads.lastOrNull()?.id == Music.current()?.id
-    private fun closed() { DjHistory.shown = false; DjHistory.comingShown = false }
+    private fun closed() { DjHistory.shown = false; DjHistory.comingShown = false; DjHistory.open = emptySet() }
 
     @After fun backToUsual() {
         Harness.ui { closed(); Music.djStop(); DjDirector.djNew = true }
@@ -80,6 +81,9 @@ class DjSetsShownTest {
         assertEquals(before + 1, played.size)
         assertEquals(first.line, played.first().line)
         assertEquals(Dj.kindName(first.kind), played.first().name)
+        // (9.2.6) with its songs, though none but the first was played, and the set to come with the ones it then plays
+        assertEquals("every song of the set", Music.queue.filter { it.dj == 1 }.map { it.id }, played.first().songs.map { it.id })
+        assertEquals("the songs that were to come", next.list.map { it.id }, Music.queue.filter { it.dj == 2 }.map { it.id })
 
         // Switch it up plays the one it says it would
         Harness.until("one ready to switch to") { Harness.ui { DjDirector.ahead() }.let { it.switch != null && it.ready.size == 3 && !it.picking } }
@@ -87,14 +91,20 @@ class DjSetsShownTest {
         assertNotNull(to)
         assertEquals("looking changes nothing", to, Harness.ui { DjDirector.ahead() }.switch)
         nowPlaying("dj-closed")
-        Harness.ui { DjHistory.shown = true }; nowPlaying("dj-history")
-        Harness.ui { DjHistory.shown = false; DjHistory.comingShown = true }; nowPlaying("dj-coming")
+        Harness.ui { DjHistory.shown = true; DjHistory.flip(played.first().key) }; nowPlaying("dj-history")
+        Harness.ui { DjHistory.shown = false; DjHistory.comingShown = true; DjDirector.ahead().let { DjHistory.flip(it.queued.first().key); DjHistory.flip(it.ready.first().key) } }; nowPlaying("dj-coming")
         Harness.ui { closed() }
         val was = Music.dj.shown
         Harness.ui { Music.djSwitch() }
         Harness.until("switched") { Music.dj.shown != was && loaded() }
         assertEquals(to!!.kind to to.detail, Music.dj.sets.getValue(Music.dj.shown!!).let { it.kind to it.detail })
         assertEquals(before + 2, Harness.ui { djSetsPlayed().size })
+        assertEquals("the songs Switch it up said it would play", to.list.map { it.id }, Music.queue.filter { it.dj.toString() == Music.dj.shown }.map { it.id })
+        // a song of an old set tapped plays, and the DJ goes on
+        val old = played.first().songs.last()
+        Harness.ui { DjHistory.play(old) }
+        Harness.until("the old song playing") { Music.current()?.id == old.id && loaded() }
+        assertTrue(Music.dj.on)
 
         // kept for the next run, and in a backup
         Harness.until("written down") { File(Harness.ctx.filesDir, "dj-history.json").let { it.isFile && first.line.take(12) in it.readText() } }
@@ -107,22 +117,33 @@ class DjSetsShownTest {
     @Test fun theButtonsOpenAndClose() {
         Harness.ctx
         Harness.ui { closed() }
-        val played = listOf(DjSetRules.Played("throwback", "Throwback", "2019", "Back to 2019.", at = 1_700_000_000, n = 1))
-        val ahead = DjSetRules.Ahead(listOf(DjSetRules.Coming("genre", "Your genre", "indie rock", 6)), listOf(DjSetRules.Coming("mood:Happy", "Happy songs", "Happy", 5)), switchAt = 0)
+        fun song(id: String) = Track(id, title = "Song $id", artist = "Band $id")
+        val played = listOf(DjSetRules.Played("throwback", "Throwback", "2019", "Back to 2019.", at = 1_700_000_000, n = 1, songs = listOf(song("a"), song("b"))),
+            DjSetRules.Played("mix", "Mix", "", "A mix.", at = 1_600_000_000, n = 1))
+        val ahead = DjSetRules.Ahead(listOf(DjSetRules.Coming("genre", "Your genre", "indie rock", 2, listOf(song("c"), song("d")))), listOf(DjSetRules.Coming("mood:Happy", "Happy songs", "Happy", 5)), switchAt = 0)
         runComposeUiTest {
             setContent { Box(Modifier.size(460.dp, 900.dp).background(C.bg)) { LazyColumn {
-                djSetRows(played, ahead, Color.White, Color.Gray) { t, s, tap -> QHead(t, s, null, onTitle = tap) {} } } } }
-            onNodeWithText("Throwback · 2019").assertDoesNotExist()
-            onNodeWithText("DJ History · 1", substring = true).performClick(); waitForIdle()
-            onNodeWithText("Throwback · 2019").assertExists()
+                djSetRows(played, ahead, Color.White, Color.Gray, { DjSetSong(it, remember { Ui() }) }) { t, s, tap -> QHead(t, s, null, onTitle = tap) {} } } } }
+            onNodeWithText("Throwback · 2019", substring = true).assertDoesNotExist()
+            onNodeWithText("DJ History · 2", substring = true).performClick(); waitForIdle()
+            onNodeWithText("Throwback · 2019", substring = true).assertExists()
             onNodeWithText("Back to 2019.").assertExists()
+            onNodeWithText("Song a").assertDoesNotExist()
+            onNodeWithText("Throwback · 2019", substring = true).performClick(); waitForIdle()
+            onNodeWithText("Song a").assertExists(); onNodeWithText("Song b").assertExists()
+            onNodeWithText("Throwback · 2019", substring = true).performClick(); waitForIdle()
+            onNodeWithText("Song a").assertDoesNotExist()
+            onNodeWithText("Mix", substring = true).performClick(); waitForIdle()
+            onNodeWithText("Its songs weren't kept", substring = true).assertExists()
             onNodeWithText("DJ Coming Up · 2", substring = true).performClick(); waitForIdle()
-            onNodeWithText("1.  Your genre · indie rock").assertExists()
-            onNodeWithText("2.  Happy songs").assertExists()
-            onNodeWithText("6 songs, in the queue").assertExists()
+            onNodeWithText("1.  Your genre · indie rock", substring = true).assertExists()
+            onNodeWithText("2.  Happy songs", substring = true).assertExists()
+            onNodeWithText("2 songs, in the queue").assertExists()
+            onNodeWithText("1.  Your genre · indie rock", substring = true).performClick(); waitForIdle()
+            onNodeWithText("Song c").assertExists(); onNodeWithText("Song d").assertExists()
             onNodeWithText("5 songs, picked and waiting · Switch it up plays this").assertExists()
             onNodeWithText("DJ Coming Up · 2", substring = true).performClick(); waitForIdle()
-            onNodeWithText("1.  Your genre · indie rock").assertDoesNotExist()
+            onNodeWithText("1.  Your genre · indie rock", substring = true).assertDoesNotExist()
         }
         assertTrue(DjHistory.shown); assertFalse(DjHistory.comingShown)
     }

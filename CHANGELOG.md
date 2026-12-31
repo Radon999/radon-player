@@ -4,13 +4,16 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
-## 9.2.6: Hands-free without Google's beeps, artists found when misheard, and as many songs as you ask for (Android, Windows and Linux)
+## 9.2.6: Hands-free without Google's beeps and with misheard artists found, and the songs of every DJ set (Android, Windows and Linux)
 
 - **Google's beeps stay quiet through headphones and the car too (the phone):** hands-free uses the phone's speech recognition, which makes its own sound every time it starts. Those sounds were muted only when the phone's own microphone was listening, so with your headphones' or the car's microphone they were heard, over and over when it kept giving up. They are now muted whichever microphone listens, and put back after. You hear the app's beep when it starts, and one more if nothing was said.
 - **When speech recognition keeps giving up, another is tried:** after two tries that stop at once, every other try uses the phone's own offline recognition, if it has one. Settings › Details for support now says why it gave up.
 - **Artists heard a little wrong are still found:** "10 songs by Hoax" was heard as "Hopes", and the app looked for an artist called that. A name that isn't one of your artists is now compared with all of yours by how they sound, and the closest one plays. Of two that sound alike, it's the one you play most. The DJ's answer says who it took it for. A mood, a genre, years, or an artist that sounds like none of yours is left as you said it.
 - **The phone listens for your artists:** the names you play most are given to its speech recognition ahead of time (Android 13 on), and when it isn't sure what it heard, the guess that names one of your artists is used.
 - **As many songs as you want:** "play 100 songs by …" works (it stopped at 50), and so does "play every song by …" or "play all songs by …". If you have fewer, you get all of them.
+- **"Play 10 songs by …" never plays a song called "Songs":** when the phone caught only part of it, the app took "songs" for a title and played the one song of that name. "Songs" now always means songs by an artist, even when the number is misheard ("tin songs by …"). If the artist's name wasn't heard at all, the DJ asks "By who?" and listens. For the song itself, say "play the song Songs".
+- **DJ History and DJ Coming Up show the songs (new):** tap a set to open it and see every song in it, played or skipped, and tap a song to play it. Sets that played before this version open without their songs, as those weren't kept.
+- **The DJ doesn't say who is featured:** only the song and its main artist, on screen and out loud. A song you had put under its featured artist's name was announced as that artist featuring themselves.
 
 ## 9.2.5: DJ History and DJ Coming Up, updates that download in the background, and play counts put right (Android, Windows and Linux)
 

@@ -344,6 +344,25 @@ class VoiceCommandRulesTest {
         assertEquals(VoiceCommandRules.Cmd("ask", "owl city", "lot_by", 10, "a bunch"), p("play a bunch by Owl City"))
     }
 
+    /** (9.2.6, the owner's: "I said, play 10 songs by Hoax… I happen to have a song… named Songs… it played that") */
+    @Test fun songsIsNeverTheTitle() {
+        for (s in listOf("play 10 songs by hoax", "play tin songs by Hoax", "play then songs by Hoax", "play tensongs by Hoax", "play 10 song by Hoax", "play 10 songs buy Hoax",
+            "play the 10 songs by Hoax", "queue 10 songs by Hoax", "10 songs by Hoax", "play ten song's by Hoax", "play attend songs by Hoax"))
+            p(s).let { assertEquals("$s: $it", listOf("ask", "hoax", "lot", 10), listOf(it.kind, it.a, it.b, it.n)) }
+        for (s in listOf("play songs by hoax", "play song's by hoax", "play the songs by hoax", "play my songs by hoax", "queue songs by hoax", "play them songs by hoax"))
+            p(s).let { assertEquals("$s: $it", listOf("ask", "songs by hoax", "", 0), listOf(it.kind, it.a, it.b, it.n)) }
+        for (s in listOf("play 10 songs", "play ten songs by", "play tin songs", "10 songs")) p(s).let { assertEquals(s, "by_who" to 10, it.kind to it.n) }
+        assertEquals("by_who" to 0, p("play songs").let { it.kind to it.n })
+        // the song of that name, and the titles that only end so
+        assertEquals("songs" to "title", p("play the song Songs").let { it.a to it.b })
+        assertEquals(listOf("play_song", "songs", "ostrel vane"), p("play the song Songs by Ostrel Vane").let { listOf(it.kind, it.a, it.b) })
+        assertEquals("play_song", p("play Sad Songs by Ostrel Vane").kind); assertEquals("play_song", p("play Swan Song by Ostrel Vane").kind)
+        for ((a, b) in listOf("Hoax" to "hoax", "by Hoax" to "hoax", "songs by Hoax" to "hoax", "I said Hoax" to "hoax", "it's by The Killers" to "the killers"))
+            assertEquals(a, b, VoiceCommandRules.whoSaid(a))
+        assertNull(LibraryFind.best("songs", "hopes", listOf(LibraryFind.Song("Songs", "half•alive"))))
+        assertEquals(0, LibraryFind.best("songs", "half alive", listOf(LibraryFind.Song("Songs", "half•alive"))))
+    }
+
     @Test fun aNumberOfSongsByAnArtist() {
         fun n(s: String) = p(s).let { if (it.kind == "ask" && it.a == "owl city" && it.b == "lot") it.n else -1 }
         assertEquals(10, n("play ten songs by Owl City")); assertEquals(20, n("queue up 20 songs by Owl City")); assertEquals(5, n("give me five more Owl City songs"))

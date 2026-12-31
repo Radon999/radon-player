@@ -21,10 +21,11 @@ class VoiceMoreTest {
         engine
         val own = Harness.files("vmore$size", size).map { it.copy(artist = band) }
         val more = Harness.files("vmoresong", 1).map { it.copy(title = "More", artist = "Ostrel Vane") }
+        val songs = Harness.files("vsongssong", 1).map { it.copy(title = "Songs", artist = "Merrow Lane") }
         val rest = Harness.files("vrest", 6)
         Harness.ui {
             had = Music.local.files
-            Music.local.files = had + own + more + rest
+            Music.local.files = had + own + more + songs + rest
             Music.musicVersion++
             Music.lyricsToFiles = false; Music.autoplay = false; Music.repeat = "off"
             Music.chooseDjVoice(false)
@@ -33,7 +34,7 @@ class VoiceMoreTest {
             Prefs.setText(DjCommandRules.BEHAVIOR_KEY, "")
         }
         // As with the DJ on "Only my songs": your library, and nothing from anywhere else
-        Dj.playFrom("your library", own + more + rest, whole = true)
+        Dj.playFrom("your library", own + more + songs + rest, whole = true)
         Dj.withNew = false
     }
 
@@ -144,6 +145,15 @@ class VoiceMoreTest {
         assertEquals("the answer names them as they are", band, HeardNames.right("quilfether tandem"))
         assertEquals("topby:5:$band", HeardNames.right("topby:5:quilfether tandem"))
         for (s in listOf("something chill", "the 90s", "indie rock", band.lowercase(), "taylor swift")) assertEquals(s, HeardNames.right(s))
+    }
+
+    /** (9.2.6, the owner's: "I happen to have a song… named Songs… it played that immediately") */
+    @Test fun aSongCalledSongsIsNotWhatSongsByMeans() {
+        ready(14)
+        for (s in listOf("play tin songs by $band", "play teen songs by $band", "play songs by $band", "play 10 songs buy quilfether tandem", "queue songs by quilfether tandem"))
+            assertTrue("“$s” added only theirs", say(s).all { it.artist == band })
+        assertEquals(listOf("Songs"), say("play the song Songs").map { it.title })
+        assertEquals(listOf("Songs"), say("play the song Songs by Merrow Lane").map { it.title })
     }
 
     /** (9.2.6, the owner's: "Can I ask it to play as many as I want?") */

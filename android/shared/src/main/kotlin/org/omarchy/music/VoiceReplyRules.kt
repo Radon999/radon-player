@@ -129,6 +129,8 @@ object VoiceReplyRules {
             "Which {song}? There's one by {name}.", "{song} by {name}? Which one would you like?"),
         "which_album" to listOf("There's more than one album called {song}. Do you mean the one by {name}?", "I found a few albums called {song}, by {name}. Which one?",
             "Which {song}? There's an album by {name}."),
+        // (9.2.6) "play ten songs", and no artist heard
+        "by_who" to listOf("Songs by who?", "Which artist?", "Sure, by who?"),
                 "which_unclear" to listOf("Sorry, I didn't catch which one. Ask me again with the artist's name.", "I didn't get which one. Try saying it with the artist too."),
         // (8.4.36, the owner's) multi-queue: listening for song after song until "stop listening"
         "multi_start" to listOf("Go ahead, name your songs. Say stop listening when you're done.", "Okay, list them. Say stop listening when that's all.", "Ready. Name the songs, then say stop listening."),

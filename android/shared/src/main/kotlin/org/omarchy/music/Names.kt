@@ -65,6 +65,19 @@ private val FEAT_TAIL = Regex("\\b(feat|ft)\\b\\.?\\s.*$")
 // No Unicode flag ("?U"): Android's ICU regex rejects it, and its \b knows Unicode letters anyway.
 private val FEATURING = Regex("\\b(?:feat|ft|with)\\b\\.?\\s*([^)\\]]+)", RegexOption.IGNORE_CASE)
 
+private const val IN_BRACKETS = "[^()\\[\\]]*(?:[(\\[][^()\\[\\]]*[)\\]][^()\\[\\]]*)*[)\\]]"
+private val FEAT_BRACKETS = Regex("\\s*[(\\[]\\s*(?:feat|ft|featuring)\\b\\.?$IN_BRACKETS", RegexOption.IGNORE_CASE)
+// "(with Juice WRLD)" is a credit; "(With You)", "(with my friends)" are the title's own words
+private val WITH_BRACKETS = Regex("\\s*[(\\[]\\s*with\\s+(?!(?:You|Your|U|Me|My|Myself|Us|Love|No|Or|Out)\\b)(?=[\\p{Lu}\\p{N}])$IN_BRACKETS")
+private val FEAT_LOOSE = Regex("\\s+(?:[-–]\\s+)?(?:feat\\.?|ft\\.?|featuring)\\s+[^(\\[]*", RegexOption.IGNORE_CASE)
+
+/** (9.2.6, the owner's: "just mention the main artist and not the feature") A song's title as the DJ says it: without who is
+ *  featured on it. A song put under its featured artist's name was "Song featuring X" by X. */
+fun saidTitle(title: String): String = title.replace(FEAT_BRACKETS, "").replace(WITH_BRACKETS, "").replace(FEAT_LOOSE, " ").trim().ifEmpty { title }
+
+/** The same in a line of the DJ's: in brackets anywhere, and in a “title”. */
+fun withoutFeatures(line: String): String = line.replace(Regex("“([^”]*)”")) { "“" + saidTitle(it.groupValues[1]) + "”" }.replace(FEAT_BRACKETS, "").replace(WITH_BRACKETS, "")
+
 /** A title without what YouTube adds: (Official Video), feat. credits, remaster notes, punctuation. */
 fun cleanTitle(s: String): String = if (s.isEmpty()) "" else CLEAN_TITLES.of(s) {
     var t = Censored.plain(s.lowercase())   // "F**k" is "Fuck": a censored copy is the same song
