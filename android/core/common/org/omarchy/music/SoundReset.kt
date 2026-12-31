@@ -17,7 +17,6 @@ object SoundReset {
         for (k in listOf(Prefs.CROSSFEED, Prefs.MONO, Prefs.LOUDNESS)) if (Prefs.on(k)) runCatching { Music.setOpt(k, false) }
         // (Detail is on in a new install, so that is its default: it was switched off here with the rest)
         if (!Prefs.on(Prefs.DETAIL)) runCatching { Music.setOpt(Prefs.DETAIL, true) }
-        Prefs.setNum(Prefs.BALANCE, 0f); Prefs.setNum(Prefs.TILT, 0f)
         runCatching { Music.applySound() }
         Music.toast("Sound is back to its defaults")
     }

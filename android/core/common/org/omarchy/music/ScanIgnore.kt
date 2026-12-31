@@ -46,10 +46,10 @@ object ScanIgnore {
         version++
     }
 
-    /** Every scan's hidden things: the scans' names (Fix albums and artists, Live, Soundtrack notes, songs alone in an
-     *  album, Songs without covers, Empty folders, Fix genre names, and the stats' Similar
+    /** Every scan's hidden things: the scans' names (Fix albums and artists, Live, Soundtrack notes, Songs
+     *  without covers, Empty folders, Fix genre names, and the stats' Similar
      *  artists, Duplicates in Most played and Joint artists). */
-    val SCANS = listOf("fixup", "live", "movie", "lone", "nocover", "empty", "genres",
+    val SCANS = listOf("fixup", "live", "movie", "nocover", "empty", "genres",
         ScanIgnoreRules.SIMILAR, ScanIgnoreRules.DUPE_SONGS, ScanIgnoreRules.JOINT)
 
     /** How many things are hidden across every scan. */

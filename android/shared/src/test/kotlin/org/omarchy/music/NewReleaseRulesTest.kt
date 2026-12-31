@@ -6,20 +6,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** New releases found by themselves, and the wake-up timer. */
+/** New releases, and the wake-up timer. */
 class NewReleaseRulesTest {
-    @Test fun onlyTheOnesNotToldAboutBefore() {
-        val found = listOf("a" to ("Persona" to "half•alive"), "b" to ("ARMS" to "HOAX"), "a" to ("Persona" to "half•alive"), "c" to ("Nectar" to "Joji"))
-        assertEquals(listOf("b", "c"), NewReleaseRules.fresh(found, setOf("a")).map { it.first })
-        assertEquals(listOf("a", "b", "c"), NewReleaseRules.fresh(found, emptySet()).map { it.first })
-    }
-
-    @Test fun whatIsSaid() {
-        assertEquals("A new release", NewReleaseRules.title(1)); assertEquals("5 new releases", NewReleaseRules.title(5))
-        assertEquals("Persona by half•alive", NewReleaseRules.said(listOf("Persona" to "half•alive")))
-        assertEquals("A by X; B by Y; C by Z; and 2 more", NewReleaseRules.said(listOf("A" to "X", "B" to "Y", "C" to "Z", "D" to "W", "E" to "V")))
-    }
-
     @Test fun theWakeUpTimerGoesOffOnceInItsMinutes() {
         assertEquals(450, WakeUpRules.minutes("7:30")); assertEquals(450, WakeUpRules.minutes(" 07.30 "))
         assertNull(WakeUpRules.minutes("25:00")); assertNull(WakeUpRules.minutes("seven"))

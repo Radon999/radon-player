@@ -4,6 +4,13 @@ Radon Player started as **Omarchy Music** (later called VarMusic), made by Xavie
 Radon999 forked it in 1.1.x and carries it on here as Radon Player. The full history of both is kept
 in this repository, so `git log` shows where every feature came from.
 
+## 9.2.9: Unused screens and old code taken out (Android, Windows and Linux)
+
+- **Screens no button opened are gone:** Albums, EPs and singles (the 9.2.8 notes named it by mistake), Songs alone in an album, and Loudness check. Identify by sound, which shared a file with Loudness check, stays and works as before.
+- **Old sound settings' code is gone:** ReplayGain, Balance and Tilt lost their settings in 3.0, but the player still ran their steps on every song, always at "no change". Your music sounds the same.
+- **New releases' daily look is gone:** it stopped running in 9.0, and its code was still there. Refresh… works as before.
+- **Descriptions put right:** the ⓘ texts of Clip guard, Bit-perfect and Reset sound no longer mention settings the app doesn't have.
+
 ## 9.2.8: EPs stay out of Wrapped's top singles (Android, Windows and Linux)
 
 - **An EP you labeled is never a top single:** Wrapped looked each EP up online by its bare name, and when a single had the same name it moved your EP to Top singles. What you labeled an EP now stays one.

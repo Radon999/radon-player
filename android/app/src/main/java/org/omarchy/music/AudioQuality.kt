@@ -6,11 +6,9 @@ import android.media.AudioDeviceInfo
 import android.media.AudioFormat
 import android.media.AudioManager
 import android.os.Build
-import androidx.media3.common.Metadata
 
 /** Sound quality, as the desktop has it: bit-perfect to a USB DAC (Android 14 and up: the DAC to
- *  the app, each song at its own rate and depth, with nothing in between), and ReplayGain from the
- *  files' tags. */
+ *  the app, each song at its own rate and depth, with nothing in between). */
 object AudioQuality {
     // ---- bit-perfect ----
 
@@ -60,28 +58,4 @@ object AudioQuality {
         AudioFormat.ENCODING_PCM_16BIT -> 16
         else -> 0
     }
-
-    /** ReplayGain from a song's tags (FLAC's Vorbis comments, MP3's TXXX frames): its gain in dB, or null. */
-    fun replayGain(metadata: Metadata?, album: Boolean): Double? =
-        rgTag(metadata, if (album) "REPLAYGAIN_ALBUM_GAIN" else "REPLAYGAIN_TRACK_GAIN")?.takeIf { it in -30.0..25.0 }
-
-    /** The song's (or album's) loudest sample as ReplayGain measured it (1.0 is full scale), so its boost can stop short
-     *  of clipping. */
-    fun replayPeak(metadata: Metadata?, album: Boolean): Double? =
-        rgTag(metadata, if (album) "REPLAYGAIN_ALBUM_PEAK" else "REPLAYGAIN_TRACK_PEAK")?.takeIf { it > 0.0 && it < 10.0 }
-
-    private fun rgTag(metadata: Metadata?, want: String): Double? {
-        metadata ?: return null
-        for (i in 0 until metadata.length()) {
-            val e = metadata[i]
-            val (k, v) = when (e) {
-                is androidx.media3.extractor.metadata.vorbis.VorbisComment -> e.key to e.value
-                is androidx.media3.extractor.metadata.id3.TextInformationFrame -> (e.description ?: "") to (e.values.firstOrNull() ?: "")
-                else -> continue
-            }
-            if (k.equals(want, true)) return v.replace("dB", "", true).trim().toDoubleOrNull()
-        }
-        return null
-    }
-
 }

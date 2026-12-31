@@ -52,7 +52,7 @@ import org.omarchy.music.LyricsAutoSync
 import org.omarchy.music.LyricsScan
 import org.omarchy.music.Music
 import org.omarchy.music.MusicTools
-import org.omarchy.music.QualityCheck
+import org.omarchy.music.IdentifySound
 import org.omarchy.music.ScanIgnore
 import org.omarchy.music.TagSync
 import org.omarchy.music.Track
@@ -72,14 +72,12 @@ fun ToolScreens(ui: Ui) {
         "fixup" -> FixupScreen(ui)
         "live" -> LiveNamesScreen(ui)
         "movie" -> LiveNamesScreen(ui, movie = true)
-        "lone" -> LiveNamesScreen(ui, lone = true)
         "nocover" -> NoCoversScreen(ui)
         "savecovers" -> FolderCoversScreen(ui, apply = false)
         "applycovers" -> FolderCoversScreen(ui, apply = true)
         "lrc" -> LrcScreen(ui)
         "empty" -> EmptyFoldersScreen(ui)
         "skip" -> SkipFoldersScreen(ui)
-        "quality" -> QualityScreen(ui)
         "genres" -> GenreNamesScreen(ui)
         "lyrics" -> LyricsScanScreen(ui)
     }
@@ -216,21 +214,20 @@ private fun FixupScreen(ui: Ui) {
 /** Live in song names: songs named as live recordings you'd rather have plain; the live part taken off, the rest kept. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun LiveNamesScreen(ui: Ui, movie: Boolean = false, lone: Boolean = false) {
+private fun LiveNamesScreen(ui: Ui, movie: Boolean = false) {
     val close = { ui.tool = null }
     var found by remember { mutableStateOf<List<LiveName>?>(null) }
     val pick = remember { mutableStateMapOf<Int, FixupPick>() }
     val hidden = remember { mutableStateMapOf<Int, Boolean>() }
-    val scan = if (lone) "lone" else if (movie) "movie" else "live"
+    val scan = if (movie) "movie" else "live"
     var report by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(Unit) { Music.bg({ MusicTools.songs().let { if (lone) MusicTools.loneFound(it) else if (movie) MusicTools.movieFound(it) else MusicTools.liveFound(it) } }) { r, e -> found = r ?: emptyList(); if (r == null) report = "Couldn't read them: ${e?.message}" } }
-    FullScreen(if (lone) "Songs alone in an album" else if (movie) "Soundtrack notes in names" else "Live in song names", close) {
+    LaunchedEffect(Unit) { Music.bg({ MusicTools.songs().let { if (movie) MusicTools.movieFound(it) else MusicTools.liveFound(it) } }) { r, e -> found = r ?: emptyList(); if (r == null) report = "Couldn't read them: ${e?.message}" } }
+    FullScreen(if (movie) "Soundtrack notes in names" else "Live in song names", close) {
         Column(Modifier.fillMaxSize().padding(horizontal = 14.dp).navigationBarsPadding()) {
             val f = found
             Text(report ?: when {
                 f == null -> "Reading your songs' tags…"
-                f.isEmpty() -> if (lone) "No song is alone in an album or EP" else if (movie) "No song has a soundtrack note in its name" else "No song is named as a live recording"
-                lone -> "${f.size} song${if (f.size != 1) "s are" else " is"} the only one you have of ${if (f.size != 1) "their" else "its"} album or EP. Make single turns the album tag into the song's name; Keep in album leaves it (not asked again)"
+                f.isEmpty() -> if (movie) "No song has a soundtrack note in its name" else "No song is named as a live recording"
                 movie -> "${f.size} song${if (f.size != 1) "s have" else " has"} a note like “(From the motion picture …)” in the name. Change takes it off; Leave alone keeps the name as it is (not asked again)"
                 else -> "${f.size} song${if (f.size != 1) "s are" else " is"} named as live recording${if (f.size != 1) "s" else ""}. Change makes the name plain; Leave alone keeps it as it is (not asked again)"
             }, style = T.sub, modifier = Modifier.padding(bottom = 6.dp))
@@ -244,11 +241,11 @@ private fun LiveNamesScreen(ui: Ui, movie: Boolean = false, lone: Boolean = fals
                         return@items }
                     val song = byFile[fileKey(l.file)]
                     ScanSong(song, l.title, l.artist, art = song?.let { artModel(it) } ?: FileArt(l.file)) {
-                        Text(if (lone) "Make it a single: “${l.name}”" else "Renamed to “${l.name}”", style = T.sub)
+                        Text("Renamed to “${l.name}”", style = T.sub)
                         FlowRow(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             val now = pick[i] ?: FixupPick.Change
-                            Chip(if (lone) "Make single" else "Change", now is FixupPick.Change) { pick[i] = FixupPick.Change }
-                            Chip(if (lone) "Keep in album" else "Leave alone", now is FixupPick.Leave) { pick[i] = FixupPick.Leave }
+                            Chip("Change", now is FixupPick.Change) { pick[i] = FixupPick.Change }
+                            Chip("Leave alone", now is FixupPick.Leave) { pick[i] = FixupPick.Leave }
                             if (now is FixupPick.Other) Chip(now.name, true) {}
                             ChooseYourself("Type the name", emptyList(), start = l.name) { pick[i] = FixupPick.Other(it, own = true) }
                             Chip("Never show", false) {
@@ -259,10 +256,10 @@ private fun LiveNamesScreen(ui: Ui, movie: Boolean = false, lone: Boolean = fals
             }
             Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
                 Pill(if (report != null) "Done" else "Cancel", quiet = true) { close() }
-                if (report == null && !f.isNullOrEmpty()) Pill(if (lone) "Make singles" else "Rename") {
+                if (report == null && !f.isNullOrEmpty()) Pill("Rename") {
                     val picks = f.indices.map { pick[it] ?: FixupPick.Change }
-                    Music.bg({ if (lone) MusicTools.loneApply(f, picks) else if (movie) MusicTools.movieApply(f, picks) else MusicTools.liveApply(f, picks) }) { n, e ->
-                        report = if (n != null) (if (lone) "Made $n single${if (n != 1) "s" else ""}" else "Renamed $n") else "Couldn't: ${e?.message}"; Music.rescan() }
+                    Music.bg({ if (movie) MusicTools.movieApply(f, picks) else MusicTools.liveApply(f, picks) }) { n, e ->
+                        report = if (n != null) "Renamed $n" else "Couldn't: ${e?.message}"; Music.rescan() }
                 }
             }
         }
@@ -673,36 +670,15 @@ private fun SkipFoldersScreen(ui: Ui) {
     }
 }
 
-/** Loudness check › Show…: the songs clipped or not the hi-res they say, the worst first. */
-@Composable
-private fun QualityScreen(ui: Ui) {
-    val list = remember { QualityCheck.flagged() }
-    ScanIgnore.version
-    FullScreen("Loudness check", { ui.tool = null }) {
-        LazyColumn(Modifier.fillMaxSize().padding(horizontal = 14.dp).navigationBarsPadding()) {
-            item { HiddenLine(ui, "quality") }
-            items(list.filter { !org.omarchy.music.ScanIgnore.has("quality", ScanIgnore.fileKey(it.first)) }) { (f, r) ->
-                Column(Modifier.padding(vertical = 6.dp)) {
-                    Pill("It's fine: hide it", quiet = true) { ScanIgnore.add("quality", ScanIgnore.fileKey(f)) }
-                    Text(f.substringAfterLast('/').substringAfterLast('\\'), style = T.title)
-                    Text(listOfNotNull(if (r.clipped > 0) "clipped (${"%,d".format(r.clipped)} samples at full scale)" else null,
-                        r.fake.ifEmpty { null }, r.peak?.let { "peak ${it} dBFS" }).joinToString(" · "), style = T.sub)
-                    Text(f.substringBeforeLast('/'), style = T.sub)
-                }
-            }
-        }
-    }
-}
-
 /** Identify by sound…: what the song is by its sound (AcoustID); Use these tags writes them into its file. */
 @Composable
 private fun IdentifyDialog(ui: Ui, t: Track) {
-    var got by remember { mutableStateOf<List<QualityCheck.Identified>?>(null) }
+    var got by remember { mutableStateOf<List<IdentifySound.Identified>?>(null) }
     var err by remember { mutableStateOf<String?>(null) }
     val file = t.file ?: Music.lib.items[t.id]?.file
     LaunchedEffect(t.id) {
         if (file == null) { err = "Only a song's file can be identified"; return@LaunchedEffect }
-        Music.bg({ QualityCheck.identify(file, t.duration.toInt()) }) { r, e -> got = r; err = e?.message?.take(160) }
+        Music.bg({ IdentifySound.identify(file, t.duration.toInt()) }) { r, e -> got = r; err = e?.message?.take(160) }
     }
     AlertDialog(onDismissRequest = { ui.identifyFor = null }, containerColor = C.light,
         title = { Text("Identify by sound", style = T.title) },

@@ -50,10 +50,6 @@ object MoodExamples {
 
     private const val CREATOR_KEY = "mood_examples_creator"   // the creator's password was given on this account (synced, backed up)
 
-    /** (8.4.4, the owner's) The creator's account: the password was given once (For the creator…). Then the base app's
-     *  examples are marked as the creator's own too (they're the ones the creator gave). */
-    val isCreator: Boolean get() { version; return Prefs.on(CREATOR_KEY) }
-
     /** (blocking) The creator's password given: true when it's right (this account is then the creator's, for good). */
     fun unlock(password: String): Boolean {
         if (!MoodExampleRules.isCreator(password)) return false

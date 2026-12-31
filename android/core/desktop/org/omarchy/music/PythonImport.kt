@@ -53,7 +53,6 @@ object PythonImport {
         val deezerHistory get() = File(stateDir, "omarchy-music-deezer-history.json")
         val appleHistory get() = File(stateDir, "omarchy-music-apple-history.json")
         val newReleases get() = File(stateDir, "omarchy-music-new-releases.json")
-        val qualityChecks get() = File(stateDir, "omarchy-music-quality-check.json")
         val library get() = File(music, "library.json")
         val missing get() = File(music, "missing.json")
         val playlists get() = File(music, "playlists.json")
@@ -83,7 +82,7 @@ object PythonImport {
                 "library" to ::library, "playlists" to ::playlists, "playlist folders" to ::playlistFolders,
                 "favorites" to ::favorites, "plays" to ::plays, "skips" to ::skips, "speeds" to ::speeds, "volumes" to ::gains,
                 "local index" to ::localIndex, "histories" to ::histories, "new releases" to ::newReleases,
-                "loudness checks" to ::qualityChecks, "pictures" to ::pictures, "wrapped" to ::wrapped, "last.fm" to ::lastFm,
+                "pictures" to ::pictures, "wrapped" to ::wrapped, "last.fm" to ::lastFm,
                 "tidal" to ::tidal, "spotify" to ::spotify, "apple" to ::apple, "caches" to ::caches,
                 "settings" to ::settings,   // state.json last: a start that stops half way imports again
             )
@@ -338,19 +337,6 @@ object PythonImport {
             })
         }
 
-        fun qualityChecks() {
-            val o = read(old.qualityChecks) as? JsonObject ?: return
-            val out = o.mapNotNull { (f, v) ->
-                val m = dbl(v["mtime"]) ?: return@mapNotNull null
-                val r = v["res"]
-                f to obj {
-                    l("mtime", Math.floor(m * 1000 + 0.001).toLong())
-                    e("res", obj { i("clipped", int(r["clipped"]) ?: 0); d("peak", dbl(r["peak"])); s("fake", text(r["fake"]) ?: "") })
-                }
-            }.toMap()
-            if (out.isNotEmpty() && put("quality-checks.json", JsonObject(out))) say("Loudness checks: ${n(out.size)} songs")
-        }
-
         fun pictures() {
             val o = read(old.pictures) as? JsonObject ?: return
             val artists = (o["artists"] as? JsonObject)?.mapNotNull { (k, a) ->
@@ -578,7 +564,7 @@ object PythonImport {
                 (st["drawer_folds"] as? JsonObject)?.let { m -> e("drawer_folds", JsonObject(m.mapNotNull { (k, v) -> flag(v)?.let { k to JsonPrimitive(it) } }.toMap())) }
                 e("pins", arr(st["pins"].list.mapNotNull { pin(it) }.distinctBy { it["kind"].str + ":" + it["source"].str + ":" + it["id"].str }))
                 (st["layouts"] as? JsonObject)?.let { e("layouts", strMap(it)) }
-                s("skip_period", text(st["skip_period"])); b("bit_perfect", flag(st["bitperfect"])); s("replay_gain", text(st["replaygain"]))
+                s("skip_period", text(st["skip_period"])); b("bit_perfect", flag(st["bitperfect"]))
                 b("dj_new", flag(st["dj_new"])); s("top_period", text(st["top_period"]))
                 s("top_kind", text(st["top_kind"])); i("collage_size", int(st["collage_size"]))
                 (st["artist_picks"] as? JsonObject)?.let { e("artist_picks", strMap(it)) }
@@ -632,7 +618,7 @@ object PythonImport {
     }
 
     private val EQ_COUNTS = setOf(3, 5, 10, 15, 31)
-    private val BOOL_OPTS = setOf("crossfade", "smart_transitions", "crossfeed", "continue_across", "smart_shuffle", "loudness_check",
+    private val BOOL_OPTS = setOf("crossfade", "smart_transitions", "crossfeed", "continue_across", "smart_shuffle",
         "mono", "clip_guard", "loudness_comp", "hq_resample", "detail", "dither", "auto_mono")
-    private val NUM_OPTS = setOf("crossfade_secs", "balance", "crossfeed_k", "tilt", "rg_target")
+    private val NUM_OPTS = setOf("crossfade_secs", "crossfeed_k")
 }

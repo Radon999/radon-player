@@ -15,7 +15,7 @@ object Remembered {
         val queue: List<Track> = emptyList(), val index: Int = -1, val radio_from: String? = null,
         val repeat: String = "off", val eq: EqSettings = EqSettings(), val source: String = "ytm",
         val sync_sources: Map<String, Boolean> = emptyMap(), val lyrics_mode: String = "genius",
-        val folders: List<String> = listOf("Music/"), val art_colors: Boolean = true, val keep_played: Boolean = false,
+        val folders: List<String> = listOf("Music/"), val keep_played: Boolean = false,
         val music_sort: String = "title", val search_in: String = "tidal", val dj: Dj.State = Dj.State(),
         val api_keys: Map<String, String> = emptyMap(), val shuffled: Boolean = false, val playlist_sort: String = "order",
         val browse_local: Boolean = false, val search_before_local: String = "tidal",
@@ -25,10 +25,9 @@ object Remembered {
         val multi_queue: Boolean = true, val styled: Boolean = false, val lyrics_to_files: Boolean = true,
         val apple_ui: Boolean = false, val autoplay: Boolean = true, val np_fallback: String = "apple-dark",
         val drawer_folds: Map<String, Boolean> = mapOf("music" to true),
-        val pins: List<Pin> = emptyList(), val layouts: Map<String, String> = emptyMap(), val mic_asked: Boolean = false,
-        val skip_period: String = "all", val bit_perfect: Boolean = false, val replay_gain: String = "off",
-        val dj_new: Boolean = true, val top_mine_only: Boolean = false,   // (Most played's "Only songs on this device", taken out in 5.3.1: kept so older files still read)
-        val top_period: String = "all",
+        val pins: List<Pin> = emptyList(), val layouts: Map<String, String> = emptyMap(),
+        val skip_period: String = "all", val bit_perfect: Boolean = false,
+        val dj_new: Boolean = true, val top_period: String = "all",
         val top_kind: String = "songs", val collage_size: Int = 25, val artist_picks: Map<String, String> = emptyMap(),
         val similar_kept: List<String> = emptyList(), val album_picks: Map<String, String> = emptyMap(),
         val song_picks: Map<String, String> = emptyMap(), val not_dupes: List<String> = emptyList(),
@@ -49,7 +48,6 @@ object Remembered {
         SOURCES.keys.forEach { syncSources[it] = st.sync_sources[it] ?: false }
         lyricsMode = st.lyrics_mode
         folders = st.folders
-        artColors = st.art_colors
         keepPlayed = false   // Keep (Accounts) was taken out in 3.0.0: songs you play are saved only when you pick Download
         musicSort = st.music_sort
         searchIn = st.search_in.takeIf { it in SEARCH_IN } ?: "tidal"
@@ -66,7 +64,6 @@ object Remembered {
         npFallback = st.np_fallback.takeIf { Looks.knownFallback(it) } ?: "apple-dark"
         drawerFolds.clear(); drawerFolds.putAll(st.drawer_folds)
         pins.clear(); pins.addAll(st.pins)
-        micAsked = st.mic_asked
         skipPeriod = RememberedRules.period(st.skip_period)
         bitPerfect = st.bit_perfect
         djNew = st.dj_new
@@ -79,9 +76,6 @@ object Remembered {
         songPicks = st.song_picks
         notDupes = st.not_dupes.toSet()
         Dj.withNew = djNew
-        replayGain = "off"   // ReplayGain, Balance and Tilt were taken out in 3.0.0: back to off, centre and neutral
-        if (Prefs.num(Prefs.BALANCE, 0f) != 0f) Prefs.setNum(Prefs.BALANCE, 0f)
-        if (Prefs.num(Prefs.TILT, 0f) != 0f) Prefs.setNum(Prefs.TILT, 0f)
         eqProcessor.bypass = bitPerfectNow()
         layouts.clear(); layouts.putAll(st.layouts.filterValues { it in LAYOUTS })
         autoplay = st.autoplay
@@ -141,9 +135,9 @@ object Remembered {
 
     private fun snapshot(): State = with(Music) {
         val q = PlaybackCore.saved()   // the queue's part
-        State(q.queue, q.index, q.radioFrom, q.repeat, eq, source, syncSources.toMap(), lyricsMode, folders, artColors, keepPlayed, musicSort, searchIn, dj, apiKeys, q.shuffled, playlistSort,
+        State(q.queue, q.index, q.radioFrom, q.repeat, eq, source, syncSources.toMap(), lyricsMode, folders, keepPlayed, musicSort, searchIn, dj, apiKeys, q.shuffled, playlistSort,
             browseLocal, searchBeforeLocal, look, visPreset, wrappedStyle, skipOrder, downloadDir, dupeAction,
-            q.queues, q.queueName, q.queueId, q.multiQueue, true, lyricsToFiles, true, autoplay, npFallback, drawerFolds.toMap(), pins.toList(), layouts.toMap(), micAsked, skipPeriod,
-            bitPerfect, replayGain, djNew, false, topPeriod, topKind, collageSize, artistPicks, similarKept, albumPicks, songPicks, notDupes.toList(), tabSorts.toMap(), tabPicks.toMap(), lyricsTranslate)
+            q.queues, q.queueName, q.queueId, q.multiQueue, true, lyricsToFiles, true, autoplay, npFallback, drawerFolds.toMap(), pins.toList(), layouts.toMap(), skipPeriod,
+            bitPerfect, djNew, topPeriod, topKind, collageSize, artistPicks, similarKept, albumPicks, songPicks, notDupes.toList(), tabSorts.toMap(), tabPicks.toMap(), lyricsTranslate)
     }
 }

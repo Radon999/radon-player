@@ -16,9 +16,6 @@ data class LyricsReading(val mood: String = "", val second: String = "", val con
                          val scores: Map<String, Double> = emptyMap(), val version: Int = LyricsMood.VERSION,
                          val meaning: String = "") {
 
-    /** Read by an older word reader: worth reading again. */
-    val outdated: Boolean get() = by == "words" && !instrumental && version < LyricsMood.VERSION
-
     /** Which of two readings of the same song to keep: the AI's, then the current reader's, then an old one's. */
     val rank: Int get() = when { by == "ai" -> 3; instrumental || version >= LyricsMood.VERSION -> 2; else -> 1 }
 

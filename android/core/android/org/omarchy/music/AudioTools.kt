@@ -7,14 +7,10 @@ import android.media.MediaFormat
 import android.net.Uri
 import java.io.File
 import java.nio.ByteOrder
-import kotlin.math.PI
-import kotlin.math.abs
-import kotlin.math.log10
 
-/** The phone's side of the PC's ffmpeg checks, done with Android's own decoders: Loudness check (clipping, a hi-res file
- *  that isn't) and the song's sound as AcoustID knows it (Chromaprint, the same fingerprint ffmpeg makes on the PC). */
+/** The phone's side of the PC's ffmpeg checks, done with Android's own decoders: the song's sound as AcoustID
+ *  knows it (Chromaprint, the same fingerprint ffmpeg makes on the PC), its silent ends, its moods' measures and its cutting. */
 object AudioTools {
-    val supported = true
 
     /** The phone cuts what [SongCut] cuts (every kind but WMA); it has no ffmpeg for the rest. */
     const val CUTS_ANY = false
@@ -110,46 +106,6 @@ object AudioTools {
                 codec.stop()
             } finally { codec.release() }
         } finally { ex.release() }
-    }
-
-    /** A 2-pole highpass at [f] Hz (ffmpeg's highpass=poles=2, Q 0.707), run twice, as on the PC. */
-    private class HighPass(f: Double, rate: Int) {
-        private val b0: Double; private val b1: Double; private val b2: Double; private val a1: Double; private val a2: Double
-        init {
-            val w = 2 * PI * f / rate; val alpha = kotlin.math.sin(w) / (2 * 0.707); val c = kotlin.math.cos(w); val a0 = 1 + alpha
-            b0 = (1 + c) / 2 / a0; b1 = -(1 + c) / a0; b2 = (1 + c) / 2 / a0; a1 = -2 * c / a0; a2 = (1 - alpha) / a0
-        }
-        private var x1 = 0.0; private var x2 = 0.0; private var y1 = 0.0; private var y2 = 0.0
-        fun run(x: Double): Double { val y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = x; y2 = y1; y1 = y; return y }
-    }
-
-    /** (blocking) clipped: samples at full scale (0: none to speak of); peak in dBFS; fake: "" or why it isn't the hi-res it says. */
-    fun quality(path: String, rate: Int, bits: Int): QualityResult {
-        var peak = 0.0; var peakCount = 0L; var sum = 0.0; var n = 0L; var deep = false
-        val hiRes = rate > 48000
-        var hp: Array<Pair<HighPass, HighPass>>? = null; var hpSum = 0.0
-        decode(path, 0) { buf, count, r, ch ->
-            if (hiRes && hp == null) hp = Array(ch) { HighPass(21000.0, r) to HighPass(21000.0, r) }
-            for (k in 0 until count) {
-                val x = buf[k].toDouble(); val a = abs(x)
-                if (a > peak + 1e-9) { peak = a; peakCount = 1 } else if (a >= peak - 1e-9) peakCount++
-                sum += x * x
-                if (bits >= 24 && !deep) { val v = Math.round(x * 8388608.0); if (v and 0xFF != 0L) deep = true }
-                hp?.let { h -> val p = h[k % h.size]; val y = p.second.run(p.first.run(x)); hpSum += y * y }
-            }
-            n += count
-        }
-        if (n == 0L) return QualityResult()
-        val peakDb = if (peak > 0) 20 * log10(peak) else null
-        val rmsDb = if (sum > 0) 10 * log10(sum / n) else null
-        val clipped = if (peakDb != null && peakDb >= -0.1 && peakCount >= 200) peakCount.toInt() else 0
-        val fake = ArrayList<String>()
-        if (bits >= 24 && !deep) fake += "16-bit music in a 24-bit file"
-        if (hiRes && rmsDb != null) {
-            val top = if (hpSum > 0) 10 * log10(hpSum / n) else -200.0
-            if (top - rmsDb < -80) fake += "upsampled: nothing above 21 kHz in a ${"%.1f".format(rate / 1000.0).removeSuffix(".0")} kHz file"
-        }
-        return QualityResult(clipped, peakDb?.let { Math.round(it * 100) / 100.0 }, fake.joinToString(", "))
     }
 
     /** (blocking) (8.4.17) Gapless's silence cut: seconds of silence before the song's first sound and after its last,

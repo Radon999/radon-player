@@ -67,10 +67,4 @@ object FollowRules {
         val have = now.mapTo(HashSet()) { key(it) }
         return now + names.map { it.trim() }.filter { it.isNotEmpty() && have.add(key(it)) }
     }
-
-    /** Of new releases' artists (one per new release), how many are favorites: the favorites' bell counts only those. */
-    fun favoriteCount(artists: List<String>, favorites: List<String>): Int {
-        val fs = favorites.mapTo(HashSet()) { key(it) }
-        return artists.count { key(it) in fs }
-    }
 }
