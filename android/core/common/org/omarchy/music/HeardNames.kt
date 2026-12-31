@@ -31,7 +31,7 @@ object HeardNames {
      *  one of yours already, or nothing that sounds like one of them. */
     fun right(asked: String): String {
         val kind = Regex("^(?:mostplayedby|loopsby|topby):").containsMatchIn(asked)
-        val said = if (kind) asked.substringAfterLast(':') else DjCommandRules.askedName(asked.trim())
+        val said = if (kind) asked.substringAfterLast(':') else ArtistHearing.asked(asked)
         if (!kind && (Moods.fromWords(said) != null || DecadeAsk.of(said) != null || said.lowercase().split(' ').any { it in Dj.WORDS })) return asked
         val m = ArtistHearing.meant(said, all()) ?: return asked
         if (!kind && runCatching { Music.mySongs() }.getOrDefault(emptyList()).any { genreFits(Music.genreOf(it), said) }) return asked

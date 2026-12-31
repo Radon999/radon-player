@@ -143,6 +143,7 @@ class VoiceMoreTest {
         for (s in listOf("play ten songs by quill feather tandom", "play a lot of quilfether tandem", "play 10 songs by quillfeather tandems"))
             say(s).let { got -> assertTrue("“$s” added only theirs", got.all { it.artist == band }); assertEquals("“$s”", 10, got.size) }
         assertEquals("the answer names them as they are", band, HeardNames.right("quilfether tandem"))
+        assertEquals(band, HeardNames.right("songs by quilfether tandem"))
         assertEquals("topby:5:$band", HeardNames.right("topby:5:quilfether tandem"))
         for (s in listOf("something chill", "the 90s", "indie rock", band.lowercase(), "taylor swift")) assertEquals(s, HeardNames.right(s))
     }

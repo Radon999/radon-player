@@ -104,9 +104,12 @@ object ArtistHearing {
         return near.filter { it.second >= top - AS_GOOD }.maxWith(compareBy<Pair<Artist, Double>>({ it.first.plays }, { it.second })).first
     }
 
+    /** The name in what's asked for: "songs by Hoax", "from Hoax" and "Hoax" are Hoax. */
+    fun asked(words: String): String = DjCommandRules.askedName(words.trim().replace(Regex("^(?:songs|music|tracks|stuff) (?:by|from|of) ", RegexOption.IGNORE_CASE), ""))
+
     /** The artist a command names, null: it names none. */
     fun of(c: VoiceCommandRules.Cmd): String? = when (c.kind) {
-        "ask" -> DjCommandRules.askedName(c.a).takeIf { c.b != "title" }
+        "ask" -> asked(c.a).takeIf { c.b != "title" }
         "play_song", "add_next", "add_end", "album" -> c.b.takeIf { it.isNotBlank() }
         "set" -> c.a.takeIf { Regex("^(?:mostplayedby|loopsby|topby):").containsMatchIn(it) }?.substringAfterLast(':')
         else -> null
