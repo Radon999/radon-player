@@ -41,13 +41,13 @@ object AppLinks {
             "releasedisc" -> {
                 goTo(ui, "music", "newreleases")
                 val nr = NewReleases
-                val r = (nr.told + nr.found).firstOrNull { nr.key(it) == rest }
+                val r = nr.found.firstOrNull { nr.key(it) == rest }
                 if (r == null) Music.toast("That release isn't in New releases any more") else ui.releasePick = listOf(r)
             }
             "release" -> {
                 goTo(ui, "music", "newreleases")
                 val nr = NewReleases
-                val r = (nr.told + nr.found).firstOrNull { nr.key(it) == rest } ?: run { Music.toast("That release isn't in New releases any more"); return }
+                val r = nr.found.firstOrNull { nr.key(it) == rest } ?: run { Music.toast("That release isn't in New releases any more"); return }
                 Music.toast("Opening “${r.title}”…")
                 Music.bg({ Music.releaseFind(r) }) { found, err ->
                     if (found == null) { Music.toast("Couldn't find “${r.title}” on your services" + (err?.message?.let { ": ${it.take(80)}" } ?: "")); return@bg }

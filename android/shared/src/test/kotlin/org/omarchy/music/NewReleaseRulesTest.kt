@@ -36,4 +36,13 @@ class NewReleaseRulesTest {
         assertEquals("Deezer only: can't play yet", NewReleaseRules.whereLabel("none"))
         assertEquals("not looked up yet: nothing said", "", NewReleaseRules.whereLabel(null))
     }
+
+    @Test fun whatTheBellHeldStaysOnTheTabs() {
+        // (key, date) of the last month: one in both, one only the bell had, one too old for the tabs and one with no date
+        val found = listOf("a" to "2026-12-20", "b" to "2026-12-05")
+        val bell = listOf("c" to "2026-12-22", "a" to "2026-12-20", "d" to "2026-10-01", "e" to "")
+        fun go(f: List<Pair<String, String>>, b: List<Pair<String, String>>) = NewReleaseRules.withBell(f, b, { it.first }, { it.second }, "2026-12-01").map { it.first }
+        assertEquals(listOf("c", "a", "b"), go(found, bell))
+        assertEquals(listOf("a", "b"), go(found, emptyList()))
+    }
 }

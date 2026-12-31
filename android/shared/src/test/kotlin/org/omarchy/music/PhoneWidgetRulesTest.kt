@@ -66,7 +66,7 @@ class PhoneWidgetRulesTest {
     }
 
     @Test fun newReleasesAreListedOnceNewestFirst() {
-        // (key, date): the app's daily look and the screen's Refresh… can both have found the same one
+        // (key, date): the same one can be in the list twice
         val told = listOf("a" to "2026-11-20", "b" to "2026-10-02")
         val found = listOf("c" to "2026-11-24", "a" to "2026-11-20", "d" to "2025-12-31")
         val got = R.newest(told + found, { it.first }, { it.second }, 3).map { it.first }

@@ -1,10 +1,8 @@
 package org.omarchy.music.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -25,7 +23,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import java.time.Instant
 import java.time.ZoneId
 import org.omarchy.music.Album
@@ -60,36 +57,25 @@ fun LazyListScope.newReleasesView(ui: Ui) {
     val nr = NewReleases
     item {
         Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            // The bell: what the app's own daily look (taken out in 9.0) found, with how
-            // many are new since it was last opened. Tap it again to go back to the tabs
-            Box(contentAlignment = Alignment.TopEnd) {
-                // The bell of the view shown: in Favorites, only your favorite artists' new releases and their count
-                val bellN = nr.bellCount()
-                IconButton(Ico.BELL, color = if (nr.bell || bellN > 0) C.accent else C.fg, pad = 6.dp,
-                    desc = if (bellN > 0) "$bellN new releases found for you" else "New releases found for you") { nr.openBell(!nr.bell) }
-                if (bellN > 0) Text(if (bellN > 99) "99+" else "$bellN",
-                    style = T.sub.copy(color = C.darker, fontSize = 10.sp, lineHeight = 14.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
-                    modifier = Modifier.background(C.accent, androidx.compose.foundation.shape.CircleShape).padding(horizontal = 4.dp))
-            }
             if (nr.status == null) Pill("Refresh…") {
                 ui.choices = "New releases: what the artists with songs on your $DEVICE put out in…" to listOf(
                     "The last week" to { nr.scan("week") }, "The last month" to { nr.scan("month") }, "The last year" to { nr.scan("year") })
             } else Pill("Stop", quiet = true) { nr.stop = true }
-            if (nr.scanned > 0 && (nr.found.isNotEmpty() || nr.told.isNotEmpty()))
+            if (nr.scanned > 0 && nr.found.isNotEmpty())
                 Pill(if (nr.selecting) "Done" else "Select", quiet = true) { nr.selecting = !nr.selecting; if (!nr.selecting) nr.picked.clear() }
-            // Your favorite artists only (a shorter list, with its own bell), or every artist you follow
+            // Your favorite artists only (a shorter list), or every artist you follow
             Pill(if (nr.favView()) "★ Favorites" else "All artists", quiet = !nr.favView()) { nr.setFavView(!nr.favView()) }
         }
         // Selecting: picks kept across Albums, Singles, EPs and Artists; what to do with them is on the bar at the bottom (ReleaseDock)
         if (nr.selecting) Section(if (nr.picked.isEmpty()) "PICK RELEASES OR ARTISTS, ON ANY TAB: A TAP TICKS ONE, ANOTHER UNTICKS IT" else "${nr.picked.size} PICKED (ON ANY TAB)")
         nr.status?.let { Section(it.uppercase()) }
     }
-    if (nr.scanned <= 0 && !nr.bell) {
+    if (nr.scanned <= 0) {
         item { Empty("New releases", "${TAP.cap()} Refresh… to look at every artist with songs on your $DEVICE for what they've put out in the last " +
             "week, month or year. Nothing is checked on its own.") }
         return
     }
-    if (!nr.bell) item {
+    item {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 2.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf("all" to "All", "album" to "Albums", "single" to "Singles", "ep" to "EPs", "artists" to "Artists").forEach { (k, l) -> Chip(l, nr.kind == k) { nr.kind = k } }
@@ -132,24 +118,8 @@ fun LazyListScope.newReleasesView(ui: Ui) {
             pick.second.takeIf { it.isNotBlank() }?.let { a -> "Hide $a (unfollow)" to {
                 ui.confirm = "Hide $a from New releases? They're unfollowed (Utilities › Followed artists brings them back)." to { Follows.unfollow(listOf(a)) } } })
     }
-    if (nr.bell) {
-        val told = ranked(ui, nr.told.filter { fits(ui, it.artist, it.title) && nr.shown(it) && nr.inView(it) }, by = { it.artist }) { it.title }
-        val kinds = mapOf("album" to "Album", "single" to "Single", "ep" to "EP")
-        item {
-            Section((if (nr.favView()) "FAVORITES' BELL" else "THE BELL") + if (told.isEmpty()) " · NOTHING NEW FOUND YET" else " · ${told.size} FOUND FOR YOU · ${orderSaid(ui, "NEWEST FIRST")}")
-            if (told.isEmpty()) Empty("Nothing under the bell yet", "The app used to look once a day by itself and list what it found here. " +
-                "Since 9.0 nothing is looked for by itself: New releases only looks when you press Refresh…, and the list stays as it is until then. ${TAP.cap()} the bell again for the tabs.")
-            else Row(Modifier.padding(horizontal = 12.dp, vertical = 2.dp)) { Pill("Clear the bell", quiet = true) { nr.clearBell() } }
-        }
-        items(told.size, key = { "nrb-${nr.key(told[it])}-$it" }) { i ->
-            val r = told[i]
-            PlaylistRow(Album(r.link, r.title, "${r.artist} · ${kinds[r.type] ?: "Album"} · ${r.date}" + releaseWhere(r), r.cover), onLongClick = { menu(r.title, listOf(r), nr.key(r), r to r.artist) },
-                checked = if (nr.selecting) nr.key(r) in nr.picked else null) { find(r) }
-        }
-        return
-    }
     if (nr.kind == "artists") {
-        val by = nr.listed().filter { fits(ui, it.artist, it.title) && nr.shown(it) && nr.inView(it) }.sortedByDescending { it.date }.groupBy { it.artist }.toList().let { l -> ranked(ui, l) { it.first } }
+        val by = nr.found.filter { fits(ui, it.artist, it.title) && nr.shown(it) && nr.inView(it) }.sortedByDescending { it.date }.groupBy { it.artist }.toList().let { l -> ranked(ui, l) { it.first } }
         item { Section("${by.size} ARTISTS WITH NEW MUSIC · $whenText") }
         items(by.size, key = { "nra-${by[it].first}" }) { i ->
             val (artist, rs) = by[i]
@@ -163,10 +133,10 @@ fun LazyListScope.newReleasesView(ui: Ui) {
         }
         return
     }
-    val rows = ranked(ui, nr.listed().filter { (nr.kind == "all" || it.type == nr.kind) && fits(ui, it.artist, it.title) && nr.shown(it) && nr.inView(it) }, by = { it.artist }) { it.title }
+    val rows = ranked(ui, nr.found.filter { (nr.kind == "all" || it.type == nr.kind) && fits(ui, it.artist, it.title) && nr.shown(it) && nr.inView(it) }, by = { it.artist }) { it.title }
     // Favorites with none yet: how to add one
     if (nr.favView() && nr.favorites().isEmpty()) item { Empty("No favorite artists yet", "Right-click (or hold) a release and pick " +
-        "Add to favorite artists: Favorites then shows only theirs, with a bell of its own. Your whole list stays as it is.") }
+        "Add to favorite artists: Favorites then shows only theirs. Your whole list stays as it is.") }
     val name = mapOf("all" to "RELEASES", "album" to "ALBUMS", "single" to "SINGLES", "ep" to "EPS")[nr.kind] ?: ""
     val kindName = mapOf("album" to "Album", "single" to "Single", "ep" to "EP")
     item { Section("${rows.size} ${if (rows.size == 1) name.dropLast(1) else name} · $whenText · ${orderSaid(ui, "NEWEST FIRST")}") }
