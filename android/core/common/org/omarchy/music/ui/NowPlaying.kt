@@ -848,7 +848,7 @@ private fun QueuePane(ui: Ui, n: Now) {
         CompositionLocalProvider(LocalDragScroll provides dragScroll) {
         LazyColumn(Modifier.weight(1f).fillMaxWidth().dragScrollArea(dragScroll), state = list) {
             if (!n.remote) queueHistoryButton(played.size)
-            if (djSets) djSetRows(djPlayed, djAhead, WHITE, SOFT, { DjSetSong(it, ui) }) { title, sub, tap -> QHead(title, sub, null, onTitle = tap) {} }
+            if (djSets) djSetRows(djPlayed, djAhead, WHITE, SOFT, { s, play -> DjSetSong(s, ui, play) }) { title, sub, tap -> QHead(title, sub, null, onTitle = tap) {} }
             // First, above the songs: there are far fewer queues than songs, and switching shouldn't need a scroll to the very
             // bottom (they had been after the last song). A dropdown: folded to its one line until you open it (kept)
             val queuesOpen = Prefs.on(QUEUES_OPEN)

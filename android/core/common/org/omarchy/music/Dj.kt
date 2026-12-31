@@ -106,7 +106,8 @@ object Dj {
 
     /** The DJ's sets in the queue (a song's [Track.dj] is its number) and the one whose line was shown. */
     @Serializable
-    data class Info(val kind: String, val line: String, val fact: String = "", val detail: String = "")   // detail (9.2.5): which year, genre, artist, mood… ([DjSetRules])
+    data class Info(val kind: String, val line: String, val fact: String = "", val detail: String = "",   // detail (9.2.5): which year, genre, artist, mood… ([DjSetRules])
+                    val bridge: String = "")   // (9.2.7) what the line begins with about the song before the set and its first one ([bridged])
 
     /** What the DJ plays from: kind "all" (everything), "mine" (all your songs), "folder" (path, as
      *  "Music/Album/"), "playlist" (id, one of yours) or "songs" (an album's or a service playlist's). */
@@ -191,6 +192,19 @@ object Dj {
         val t = runCatching { thread(after, next) }.getOrDefault("")
         if (!ScriptRules.threadFits(t, b.line, b.fact)) return b
         return b.copy(line = "$t ${b.line}")
+    }
+
+    /** (9.2.7, the owner's) A set begun from a song further in than its first: what's said of it, without what was about the
+     *  songs passed over (gone; left: those that play). */
+    fun startingAt(set: Info, gone: List<Track>, left: List<Track>): Info {
+        val t = left.firstOrNull() ?: return set
+        if (gone.isEmpty()) return set
+        fun of(l: List<Track>) = l.map { saidTitle(it.title) to leadOf(it) }
+        val it = "“${saidTitle(t.title)}” by ${names(listOf(t))}"
+        val first = say("starting-at", "We start with $it.", "First up, $it.", "$it goes first.")
+        val name = DjSetRules.title(kindName(set.kind) ?: "", set.detail).replace(" · ", ", ")
+        return set.copy(line = LeadRules.startingAt(set.line.removePrefix(set.bridge).trim(), of(gone), of(left), name, first), bridge = "",
+            fact = if (LeadRules.names(set.fact, of(gone), of(left))) "" else set.fact)
     }
 
     /** What links the song before a set to the set's first song, as the DJ says it, or "": the same artist, a genre

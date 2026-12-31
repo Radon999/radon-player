@@ -90,9 +90,9 @@ internal fun QueueHistoryScroll(list: LazyListState, nowAt: Int) {
 @Composable
 private fun PlayedSong(p: QueueHistoryRules.Played, ui: Ui) = OldSong(p.track, playedWhen(p.at), ui) { QueueHistory.goBack(p) }
 
-/** (9.2.6) A song of one of the DJ's sets, opened in DJ History or DJ Coming Up: a little further in; tapped, it plays. */
+/** (9.2.6) A song of one of the DJ's sets, opened in DJ History or DJ Coming Up: a little further in. */
 @Composable
-internal fun DjSetSong(t: Track, ui: Ui) = OldSong(t, "", ui, Modifier.padding(start = 14.dp)) { DjHistory.play(t) }
+internal fun DjSetSong(t: Track, ui: Ui, tap: () -> Unit) = OldSong(t, "", ui, Modifier.padding(start = 14.dp), tap)
 
 @Composable
 private fun OldSong(t: Track, end: String, ui: Ui, modifier: Modifier = Modifier, tap: () -> Unit) {

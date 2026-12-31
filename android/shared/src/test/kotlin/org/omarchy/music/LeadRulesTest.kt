@@ -38,4 +38,28 @@ class LeadRulesTest {
         assertEquals("Two", LeadRules.leadFirst(set, "Up next, Mt. Joy.", { it.first }) { it.second }[0].second)   // not "Joy"
         assertEquals(set, LeadRules.leadFirst(set, "Enjoying this?", { it.first }) { it.second })   // "Joy" inside a word
     }
+
+    // (9.2.7) a set begun from a song further in: nothing said of those passed over
+    private fun from(line: String, name: String = "Throwback, 2019") =
+        LeadRules.startingAt(line, listOf("Opener" to "Mt. Joy"), listOf("Second" to "Hozier", "Third" to "Noah Kahan"), name, "We start with “Second” by Hozier.")
+
+    @Test fun aLineThatNamesNoneOfThoseLeftOutStays() {
+        assertEquals("Back to 2019. Hozier and Noah Kahan.", from("Back to 2019. Hozier and Noah Kahan."))
+    }
+
+    @Test fun whatWasSaidBeforeTheSongLeftOutStays() {
+        assertEquals("Good evening. Back to 2019. We start with “Second” by Hozier.", from("Good evening. Back to 2019. “Opener” by Mt. Joy leads off. Enjoy."))
+        assertEquals("It's 2019 again. We start with “Second” by Hozier.", from("It's 2019 again. Some Mt. Joy, then more."))
+    }
+
+    @Test fun elseTheSetsNameIsSaid() {
+        assertEquals("Throwback, 2019. We start with “Second” by Hozier.", from("You played “Opener” 40 times in 2019."))
+        assertEquals("Throwback, 2019. We start with “Second” by Hozier.", from("This one owned your 2019. “Opener” by Mt. Joy, 40 plays."))
+        assertEquals("We start with “Second” by Hozier.", from("“Opener” first.", ""))
+    }
+
+    @Test fun aNameTheRestStillHasIsntGone() {
+        assertEquals("Hozier for you.", LeadRules.startingAt("Hozier for you.", listOf("A" to "Hozier"), listOf("B" to "Hozier"), "Artist spotlight", "x"))
+        assertEquals("“A” twice.", LeadRules.startingAt("“A” twice.", listOf("A" to "Hozier"), listOf("A" to "Bon Iver"), "Mix", "x"))
+    }
 }
