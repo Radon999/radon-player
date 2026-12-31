@@ -86,7 +86,6 @@ import org.omarchy.music.CoverColourRules
 import org.omarchy.music.DesktopWidgetRules
 import org.omarchy.music.Dj
 import org.omarchy.music.DjDirector
-import org.omarchy.music.DjHistory
 import org.omarchy.music.Follows
 import org.omarchy.music.Hyprland
 import org.omarchy.music.Instance

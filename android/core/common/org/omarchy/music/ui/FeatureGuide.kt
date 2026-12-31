@@ -390,7 +390,6 @@ val CHANGELOG: String = listOf(
     "- **An EP you labeled is never a top single:** Wrapped looked each EP up online by its bare name, and when a single had the same name it moved your EP to Top singles. What you labeled an EP now stays one.",
     "- **A single with more than one song is an EP:** in the Singles and EPs tabs, on artist pages, in search and in Wrapped. Other versions of the same song (acoustic, a remix) don't count as more songs, and what you put in a tab by hand stays there.",
     "- **Singles no longer go missing from Wrapped:** one that shared its name with an album could be left out of every list.",
-    "- **Settings › Albums, EPs and singles:** it looks for a release of the kind you labeled first, so it doesn't suggest making an EP a single because of another release with that name.",
     "",
     "## 9.2.7: Skip to any of the DJ's coming sets, or to a song in one (Android, Windows and Linux)",
     "",
