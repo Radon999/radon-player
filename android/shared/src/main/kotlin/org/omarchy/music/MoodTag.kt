@@ -160,27 +160,15 @@ object MoodTag {
         if (enc == 1 || enc == 2) { while (i + 1 < d.size && !(d[i] == 0.toByte() && d[i + 1] == 0.toByte())) i += 2; i += 2 }
         else { while (i < d.size && d[i] != 0.toByte()) i++; i++ }
         if (i > d.size) return null
-        val body = d.copyOfRange(i, d.size)
-        val s = when (enc) {
-            1 -> String(body, Charsets.UTF_16)
-            2 -> String(body, Charsets.UTF_16BE)
-            3 -> String(body, Charsets.UTF_8)
-            else -> String(body, Charsets.ISO_8859_1)
-        }
+        val s = TagBytes.words(d, i)
         return s.trimEnd('\u0000').removePrefix("\uFEFF").trim().ifEmpty { null }
     }
 
     /** A text frame's strings (split where it has several, as TXXX's name and value). */
     private fun id3Texts(d: ByteArray): List<String> {
         if (d.isEmpty()) return emptyList()
-        val body = d.copyOfRange(1, d.size)
-        val s = when (d[0].toInt()) {
-            1 -> String(body, Charsets.UTF_16)
-            2 -> String(body, Charsets.UTF_16BE)
-            3 -> String(body, Charsets.UTF_8)
-            else -> String(body, Charsets.ISO_8859_1)
-        }
-        return s.split('\u0000').map { it.trim().removePrefix("﻿") }.filter { it.isNotEmpty() }
+        val s = TagBytes.words(d)
+        return s.split('\u0000').map { it.trim().removePrefix("\uFEFF") }.filter { it.isNotEmpty() }
     }
 
     // ---- WAV and AIFF: chunks, the ID3 one read ----

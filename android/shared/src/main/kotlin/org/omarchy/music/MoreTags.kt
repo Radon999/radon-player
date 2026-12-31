@@ -186,8 +186,7 @@ object MoreTags {
 
     private fun text(d: ByteArray): String {
         if (d.isEmpty()) return ""
-        val cs = when (d[0].toInt()) { 1 -> Charsets.UTF_16; 2 -> Charsets.UTF_16BE; 3 -> Charsets.UTF_8; else -> Charsets.ISO_8859_1 }
-        return String(d, 1, d.size - 1, cs).split('\u0000').map { it.removePrefix("\uFEFF").trim() }.filter { it.isNotEmpty() }.joinToString(", ")
+        return TagBytes.words(d).split('\u0000').map { it.removePrefix("\uFEFF").trim() }.filter { it.isNotEmpty() }.joinToString(", ")
     }
 
     private fun get(t: TagWrite.Id3, k: String): String = when (k) {

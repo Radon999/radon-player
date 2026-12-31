@@ -4,9 +4,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import java.io.File
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlinx.serialization.builtins.ListSerializer
 
 /** (9.2.5, the owner's) DJ History: the DJ's sets that have played, over every run of it ([DjSetRules]), kept in
@@ -15,7 +12,6 @@ object DjHistory {
     private val file get() = File(Music.ctx.filesDir, "dj-history.json")
     private val FORM = ListSerializer(DjSetRules.Played.serializer())
     private var read = false
-    private var saving: Job? = null
 
     /** Every set that began, the oldest first (the one that's on is the last). */
     var all by mutableStateOf<List<DjSetRules.Played>>(emptyList())
@@ -44,15 +40,8 @@ object DjHistory {
         if (now !== all) { all = now; save() }
     }
 
-    /** Written a few seconds after the last change. */
-    private fun save() {
-        if (saving != null) return
-        saving = Music.scope.launch {
-            delay(4000)
-            saving = null
-            if (!read || Music.restoring) { if (!read) save(); return@launch }
-            val now = all
-            Music.bg({ synchronized(FORM) { writeAtomic(file, JSON.encodeToString(FORM, now)) } })
-        }
+    private val save = SaveSoon({ read }) {
+        val now = all
+        Music.bg({ synchronized(FORM) { writeAtomic(file, JSON.encodeToString(FORM, now)) } })
     }
 }

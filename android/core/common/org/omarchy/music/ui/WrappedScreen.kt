@@ -1727,104 +1727,102 @@ private fun wrapPal(style: String, c: Looks.LookColors, key: String = "", fx: Se
         if (look) fxHere else emptySet(), look && starsHere)
 }
 
-/** A preset's Wrapped: one slide (your top songs) in its Wrapped style and look, as a picture to swipe to. */
+/** What the sample slides are drawn with: the style's colours, the sample covers' colour, and its type (its sizes, and
+ *  heavy or light letters). */
+private class WrapSample(val p: WrapPal, val thumb: Color) {
+    fun k(v: Float) = (v * p.scale).sp
+    fun wt(heavy: FontWeight, light: FontWeight) = if (p.heavy) heavy else light
+}
+
+/** A sample slide's frame: its background and glow, the simple look's, the stars and the effects, and content on them. */
 @Composable
-fun WrapPresetSlide(style: String, look: String, modifier: Modifier, fx: Set<String>? = null, live: Boolean = false) {
+private fun WrapSampleFrame(style: String, look: String, modifier: Modifier, fx: Set<String>?, live: Boolean,
+                            glow: Modifier.(p: WrapPal, w: Float, h: Float, g: Float) -> Modifier, content: @Composable WrapSample.() -> Unit) {
     val seen = wrapLook(look, live); val p = wrapPal(style, seen.c, look, fx)
     val follow = if (style == "look") seen.follow else p.accent   // (the effects set to the look's colour)
     val thumb = if (style == "look" && seen.cover && !Simplistic.on) seen.follow else p.accent   // (the sample covers: in the playing one's colour, not white)
-    fun k(v: Float) = (v * p.scale).sp
-    val wt = { heavy: FontWeight, light: FontWeight -> if (p.heavy) heavy else light }
     BoxWithConstraints(modifier.clip(RoundedCornerShape(18.dp)).background(p.bg)) {
-        val w = constraints.maxWidth.toFloat(); val h = constraints.maxHeight.toFloat()
-        val g = if (p.gradients) 1f else 0f
-        Box(Modifier.fillMaxSize()
-            .slideGlow(w, h, p.tint, p.glow, p.bg, p.tintAlpha, g)) {
+        Box(Modifier.fillMaxSize().glow(p, constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat(), if (p.gradients) 1f else 0f)) {
             if (p.simple) SimplisticBackdrop(picture = true, vivid = p.vivid)
             if (p.stars) Stars()
             if (p.fx.isNotEmpty()) LookEffects(p.fx, accent = p.accent, fg = p.fg, bg = p.bg, look = follow)
-            Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)) {
-                Text("YOUR TOP SONGS", style = T.body.copy(color = p.fg.copy(alpha = 0.72f), fontWeight = wt(FontWeight.ExtraBold, FontWeight.SemiBold),
-                    letterSpacing = 2.sp, fontSize = k(10f)))
-                Text("Your year in music", style = T.body.copy(color = p.fg, fontSize = k(21f), fontWeight = wt(FontWeight.ExtraBold, FontWeight.Medium), lineHeight = k(25f)))
-                Text("12,480 minutes", style = T.body.copy(color = p.fg, fontSize = k(27f), fontWeight = wt(FontWeight.Black, FontWeight.Light),
-                    lineHeight = k(31f), shadow = p.shadow))
-                listOf(Triple("A song you love", "Its artist", 1f), Triple("Another one", "Someone else", 0.7f), Triple("And a third", "A band", 0.43f))
-                    .forEachIndexed { i, (song, who, part) ->
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("${i + 1}", style = T.body.copy(color = p.accent, fontWeight = wt(FontWeight.Black, FontWeight.Medium), fontSize = k(14f), shadow = p.shadow))
-                            Box(Modifier.size(30.dp).clip(if (p.round) CircleShape else RoundedCornerShape(6.dp))
-                                .background(Brush.linearGradient(listOf(thumb, p.tint.copy(alpha = 0.6f), p.bg))))
-                            Column(Modifier.weight(1f)) {
-                                Text(song, style = T.body.copy(color = p.fg, fontWeight = wt(FontWeight.Bold, FontWeight.Normal), fontSize = k(12f)), maxLines = 1)
-                                Text(who, style = T.body.copy(color = p.muted, fontSize = k(10f)), maxLines = 1)
-                                Box(Modifier.padding(top = 3.dp).fillMaxWidth(part).height((p.bar * 0.8f).dp).clip(RoundedCornerShape(3.dp)).background(p.accent))
-                            }
-                        }
-                    }
-                Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("214" to "artists", "38" to "day streak").forEach { (n, what) ->
-                        Column(Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).background(p.fg.copy(alpha = 0.07f)).padding(8.dp)) {
-                            Text(n, style = T.body.copy(color = p.fg, fontWeight = wt(FontWeight.ExtraBold, FontWeight.Medium), fontSize = k(16f), shadow = p.shadow))
-                            Text(what, style = T.body.copy(color = p.muted, fontSize = k(10f)))
-                        }
-                    }
-                }
-            }
+            WrapSample(p, thumb).content()
         }
     }
 }
 
-/** Two more sample slides in a Wrapped style, for the previews in Personalization: your top artist (a big round
- *  cover, the plays, the hours you listen at), or your year in numbers (minutes, songs, a mood, the months as bars). */
+/** A preset's Wrapped: one slide (your top songs) in its Wrapped style and look, as a picture to swipe to. */
 @Composable
-fun WrapPresetSlide2(style: String, look: String, modifier: Modifier, artist: Boolean, fx: Set<String>? = null, live: Boolean = false) {
-    val seen = wrapLook(look, live); val p = wrapPal(style, seen.c, look, fx)
-    val follow = if (style == "look") seen.follow else p.accent   // (the effects set to the look's colour)
-    val thumb = if (style == "look" && seen.cover && !Simplistic.on) seen.follow else p.accent   // (the sample covers: in the playing one's colour, not white)
-    fun k(v: Float) = (v * p.scale).sp
-    val wt = { heavy: FontWeight, light: FontWeight -> if (p.heavy) heavy else light }
-    BoxWithConstraints(modifier.clip(RoundedCornerShape(18.dp)).background(p.bg)) {
-        val w = constraints.maxWidth.toFloat(); val h = constraints.maxHeight.toFloat()
-        val g = if (p.gradients) 1f else 0f
-        Box(Modifier.fillMaxSize()
-            .background(Brush.linearGradient(0f to p.glow.copy(alpha = p.tintAlpha * g), 0.62f to p.bg.copy(alpha = 0f), start = Offset(w * 0.6f, 0f), end = Offset(w * 0.2f, h)))
-            .background(Brush.radialGradient(listOf(p.tint.copy(alpha = 0.28f * g), Color.Transparent), center = Offset(w * 0.1f, h * 0.12f), radius = maxOf(w, h) * 0.4f))) {
-            if (p.simple) SimplisticBackdrop(picture = true, vivid = p.vivid)
-            if (p.stars) Stars()
-            if (p.fx.isNotEmpty()) LookEffects(p.fx, accent = p.accent, fg = p.fg, bg = p.bg, look = follow)
-            Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
-                horizontalAlignment = if (artist) Alignment.CenterHorizontally else Alignment.Start) {
-                Text(if (artist) "YOUR TOP ARTIST" else "YOUR YEAR", style = T.body.copy(color = p.fg.copy(alpha = 0.72f), fontWeight = wt(FontWeight.ExtraBold, FontWeight.SemiBold),
-                    letterSpacing = 2.sp, fontSize = k(10f)))
-                if (artist) {
-                    Box(Modifier.size(96.dp).clip(if (p.round) CircleShape else RoundedCornerShape(14.dp)).background(Brush.linearGradient(listOf(thumb, p.tint.copy(alpha = 0.6f), p.bg))))
-                    Text("An artist", style = T.body.copy(color = p.fg, fontSize = k(24f), fontWeight = wt(FontWeight.Black, FontWeight.Light), shadow = p.shadow))
-                    Text("1,204 plays · 61 hours", style = T.body.copy(color = p.muted, fontSize = k(11f)))
-                    // the hours of the day you listen at, as bars
-                    Row(Modifier.padding(top = 8.dp).fillMaxWidth().height(46.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                        listOf(0.2f, 0.12f, 0.08f, 0.3f, 0.55f, 0.4f, 0.62f, 0.8f, 1f, 0.72f, 0.5f, 0.34f).forEach { v ->
-                            Box(Modifier.weight(1f).fillMaxHeight(v).clip(RoundedCornerShape((p.bar * 0.4f).dp)).background(p.accent.copy(alpha = 0.45f + 0.55f * v))) }
-                    }
-                    Text("You listen most in the evening", style = T.body.copy(color = p.fg.copy(alpha = 0.85f), fontSize = k(10.5f)))
-                } else {
-                    Text("12,480", style = T.body.copy(color = p.fg, fontSize = k(40f), fontWeight = wt(FontWeight.Black, FontWeight.Light), lineHeight = k(44f), shadow = p.shadow))
-                    Text("minutes of music", style = T.body.copy(color = p.fg.copy(alpha = 0.85f), fontSize = k(13f)))
-                    Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("2,317" to "songs", "214" to "artists", "Chill" to "top mood").forEach { (n, what) ->
-                            Column(Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).background(p.fg.copy(alpha = 0.07f)).padding(8.dp)) {
-                                Text(n, style = T.body.copy(color = p.accent, fontWeight = wt(FontWeight.ExtraBold, FontWeight.Medium), fontSize = k(14f), shadow = p.shadow), maxLines = 1)
-                                Text(what, style = T.body.copy(color = p.muted, fontSize = k(9.5f)), maxLines = 1)
-                            }
+fun WrapPresetSlide(style: String, look: String, modifier: Modifier, fx: Set<String>? = null, live: Boolean = false) =
+    WrapSampleFrame(style, look, modifier, fx, live, { p, w, h, g -> slideGlow(w, h, p.tint, p.glow, p.bg, p.tintAlpha, g) }) {
+        Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)) {
+            Text("YOUR TOP SONGS", style = T.body.copy(color = p.fg.copy(alpha = 0.72f), fontWeight = wt(FontWeight.ExtraBold, FontWeight.SemiBold),
+                letterSpacing = 2.sp, fontSize = k(10f)))
+            Text("Your year in music", style = T.body.copy(color = p.fg, fontSize = k(21f), fontWeight = wt(FontWeight.ExtraBold, FontWeight.Medium), lineHeight = k(25f)))
+            Text("12,480 minutes", style = T.body.copy(color = p.fg, fontSize = k(27f), fontWeight = wt(FontWeight.Black, FontWeight.Light),
+                lineHeight = k(31f), shadow = p.shadow))
+            listOf(Triple("A song you love", "Its artist", 1f), Triple("Another one", "Someone else", 0.7f), Triple("And a third", "A band", 0.43f))
+                .forEachIndexed { i, (song, who, part) ->
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("${i + 1}", style = T.body.copy(color = p.accent, fontWeight = wt(FontWeight.Black, FontWeight.Medium), fontSize = k(14f), shadow = p.shadow))
+                        Box(Modifier.size(30.dp).clip(if (p.round) CircleShape else RoundedCornerShape(6.dp))
+                            .background(Brush.linearGradient(listOf(thumb, p.tint.copy(alpha = 0.6f), p.bg))))
+                        Column(Modifier.weight(1f)) {
+                            Text(song, style = T.body.copy(color = p.fg, fontWeight = wt(FontWeight.Bold, FontWeight.Normal), fontSize = k(12f)), maxLines = 1)
+                            Text(who, style = T.body.copy(color = p.muted, fontSize = k(10f)), maxLines = 1)
+                            Box(Modifier.padding(top = 3.dp).fillMaxWidth(part).height((p.bar * 0.8f).dp).clip(RoundedCornerShape(3.dp)).background(p.accent))
                         }
                     }
-                    Row(Modifier.padding(top = 8.dp).fillMaxWidth().height(54.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        listOf(0.5f, 0.42f, 0.6f, 0.7f, 0.55f, 0.9f, 1f, 0.8f, 0.66f, 0.74f, 0.58f, 0.85f).forEachIndexed { i, v ->
-                            Box(Modifier.weight(1f).fillMaxHeight(v).clip(RoundedCornerShape((p.bar * 0.4f).dp)).background(if (i == 6) p.accent else p.tint.copy(alpha = 0.55f))) }
+                }
+            Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("214" to "artists", "38" to "day streak").forEach { (n, what) ->
+                    Column(Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).background(p.fg.copy(alpha = 0.07f)).padding(8.dp)) {
+                        Text(n, style = T.body.copy(color = p.fg, fontWeight = wt(FontWeight.ExtraBold, FontWeight.Medium), fontSize = k(16f), shadow = p.shadow))
+                        Text(what, style = T.body.copy(color = p.muted, fontSize = k(10f)))
                     }
-                    Text("July was your biggest month", style = T.body.copy(color = p.muted, fontSize = k(10f)))
                 }
             }
         }
     }
-}
+
+/** Two more sample slides in a Wrapped style, for the previews in Personalization: your top artist (a big round
+ *  cover, the plays, the hours you listen at), or your year in numbers (minutes, songs, a mood, the months as bars). */
+@Composable
+fun WrapPresetSlide2(style: String, look: String, modifier: Modifier, artist: Boolean, fx: Set<String>? = null, live: Boolean = false) =
+    WrapSampleFrame(style, look, modifier, fx, live, { p, w, h, g ->
+        background(Brush.linearGradient(0f to p.glow.copy(alpha = p.tintAlpha * g), 0.62f to p.bg.copy(alpha = 0f), start = Offset(w * 0.6f, 0f), end = Offset(w * 0.2f, h)))
+            .background(Brush.radialGradient(listOf(p.tint.copy(alpha = 0.28f * g), Color.Transparent), center = Offset(w * 0.1f, h * 0.12f), radius = maxOf(w, h) * 0.4f))
+    }) {
+        Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
+            horizontalAlignment = if (artist) Alignment.CenterHorizontally else Alignment.Start) {
+            Text(if (artist) "YOUR TOP ARTIST" else "YOUR YEAR", style = T.body.copy(color = p.fg.copy(alpha = 0.72f), fontWeight = wt(FontWeight.ExtraBold, FontWeight.SemiBold),
+                letterSpacing = 2.sp, fontSize = k(10f)))
+            if (artist) {
+                Box(Modifier.size(96.dp).clip(if (p.round) CircleShape else RoundedCornerShape(14.dp)).background(Brush.linearGradient(listOf(thumb, p.tint.copy(alpha = 0.6f), p.bg))))
+                Text("An artist", style = T.body.copy(color = p.fg, fontSize = k(24f), fontWeight = wt(FontWeight.Black, FontWeight.Light), shadow = p.shadow))
+                Text("1,204 plays · 61 hours", style = T.body.copy(color = p.muted, fontSize = k(11f)))
+                // the hours of the day you listen at, as bars
+                Row(Modifier.padding(top = 8.dp).fillMaxWidth().height(46.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                    listOf(0.2f, 0.12f, 0.08f, 0.3f, 0.55f, 0.4f, 0.62f, 0.8f, 1f, 0.72f, 0.5f, 0.34f).forEach { v ->
+                        Box(Modifier.weight(1f).fillMaxHeight(v).clip(RoundedCornerShape((p.bar * 0.4f).dp)).background(p.accent.copy(alpha = 0.45f + 0.55f * v))) }
+                }
+                Text("You listen most in the evening", style = T.body.copy(color = p.fg.copy(alpha = 0.85f), fontSize = k(10.5f)))
+            } else {
+                Text("12,480", style = T.body.copy(color = p.fg, fontSize = k(40f), fontWeight = wt(FontWeight.Black, FontWeight.Light), lineHeight = k(44f), shadow = p.shadow))
+                Text("minutes of music", style = T.body.copy(color = p.fg.copy(alpha = 0.85f), fontSize = k(13f)))
+                Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("2,317" to "songs", "214" to "artists", "Chill" to "top mood").forEach { (n, what) ->
+                        Column(Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).background(p.fg.copy(alpha = 0.07f)).padding(8.dp)) {
+                            Text(n, style = T.body.copy(color = p.accent, fontWeight = wt(FontWeight.ExtraBold, FontWeight.Medium), fontSize = k(14f), shadow = p.shadow), maxLines = 1)
+                            Text(what, style = T.body.copy(color = p.muted, fontSize = k(9.5f)), maxLines = 1)
+                        }
+                    }
+                }
+                Row(Modifier.padding(top = 8.dp).fillMaxWidth().height(54.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    listOf(0.5f, 0.42f, 0.6f, 0.7f, 0.55f, 0.9f, 1f, 0.8f, 0.66f, 0.74f, 0.58f, 0.85f).forEachIndexed { i, v ->
+                        Box(Modifier.weight(1f).fillMaxHeight(v).clip(RoundedCornerShape((p.bar * 0.4f).dp)).background(if (i == 6) p.accent else p.tint.copy(alpha = 0.55f))) }
+                }
+                Text("July was your biggest month", style = T.body.copy(color = p.muted, fontSize = k(10f)))
+            }
+        }
+    }

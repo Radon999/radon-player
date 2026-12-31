@@ -874,44 +874,30 @@ private fun libraryNames(): LibraryNames = remember(Music.musicVersion) {
         songs.flatMap { splitArtists(it.artist) }.map { it.trim() }.filter { it.isNotEmpty() }.distinct().sorted())
 }
 
-/** Save covers into folders / Covers from folders: one press, then what it did. */
+/** A tool that is one press, then what it did: before is what it says first, work does it (saying how far it is), counts
+ *  puts in words what came of it; notes: more to say of it. */
 @Composable
-private fun FolderCoversScreen(ui: Ui, apply: Boolean) {
+private fun <D : Any> OnePressScreen(ui: Ui, title: String, before: String, work: (progress: (String) -> Unit) -> D, failed: (String) -> D,
+                                     counts: (D) -> String, notes: (D) -> List<String>, warning: String? = null, after: (D?) -> Unit = {}) {
     val close = { ui.tool = null }
     var status by remember { mutableStateOf("") }
     var running by remember { mutableStateOf(false) }
-    var done by remember { mutableStateOf<FolderCovers.Done?>(null) }
-    val title = if (apply) "Covers from folders" else "Save covers into folders"
+    var done by remember { mutableStateOf<D?>(null) }
     FullScreen(title, close) {
         Column(Modifier.fillMaxSize().padding(horizontal = 14.dp).navigationBarsPadding()) {
-            if (apply && CoverGuard.prevented) Text(CoverGuard.NOTE, style = T.sub.copy(color = C.accent),
-                modifier = Modifier.padding(bottom = 6.dp))
+            if (warning != null) Text(warning, style = T.sub.copy(color = C.accent), modifier = Modifier.padding(bottom = 6.dp))
             val d = done
-            Text(when {
-                running -> status.ifEmpty { "Starting…" }
-                d != null && apply -> "%,d song%s got %s cover put into the file · %,d had one already · %,d with no cover picture to use · %,d couldn't be changed".format(
-                    d.saved, if (d.saved != 1) "s" else "", if (d.saved != 1) "their" else "its", d.had, d.none, d.failed)
-                d != null -> "%,d cover%s saved into folders · %,d had one already · %,d with no cover anywhere · %,d couldn't be saved".format(
-                    d.saved, if (d.saved != 1) "s" else "", d.had, d.none, d.failed)
-                apply -> "Each song with no cover in its file gets the cover picture in its folder (its album's, EP's or single's own " +
-                    "picture if the folder holds several, or the folder's only picture), or else the cover you picked for it in the " +
-                    "app. Each one is read back from the file after, so the count is of covers that are really in. Songs with a " +
-                    "cover already are left as they are."
-                else -> "One picture of each album, EP and single goes into its folder beside its songs, taken from a song's own " +
-                    "cover (one a release, however many songs). Releases with a picture there already are left as they are."
-            }, style = T.sub, modifier = Modifier.padding(bottom = 8.dp))
-            d?.notes?.forEach { Text(it, style = T.sub) }
+            Text(when { running -> status.ifEmpty { "Starting…" }; d != null -> counts(d); else -> before },
+                style = T.sub, modifier = Modifier.padding(bottom = 8.dp))
+            d?.let { notes(it).forEach { n -> Text(n, style = T.sub) } }
             Spacer(Modifier.weight(1f))
             Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
                 if (!running && d == null) Pill("Start") {
                     running = true
-                    Music.bg({
-                        val p: (String) -> Unit = { s -> Music.scope.launch(Dispatchers.Main) { status = s } }
-                        if (apply) FolderCovers.apply(p) else FolderCovers.save(p)
-                    }) { r, e ->
+                    Music.bg({ work { s -> Music.scope.launch(Dispatchers.Main) { status = s } } }) { r, e ->
                         running = false
-                        done = r ?: FolderCovers.Done(0, 0, 0, 0, listOf("Couldn't finish: ${e?.message}"))
-                        if (apply && (r?.saved ?: 0) > 0) Music.rescan()
+                        done = r ?: failed("Couldn't finish: ${e?.message}")
+                        after(r)
                     }
                 }
                 if (!running) Pill(if (d == null) "Cancel" else "Done", quiet = d == null) { close() }
@@ -920,38 +906,36 @@ private fun FolderCoversScreen(ui: Ui, apply: Boolean) {
     }
 }
 
-/** Lyrics files (.lrc): one press, then what it did. */
+/** Save covers into folders / Covers from folders. */
 @Composable
-private fun LrcScreen(ui: Ui) {
-    val close = { ui.tool = null }
-    var status by remember { mutableStateOf("") }
-    var running by remember { mutableStateOf(false) }
-    var done by remember { mutableStateOf<LrcFiles.Done?>(null) }
-    FullScreen("Lyrics files (.lrc)", close) {
-        Column(Modifier.fillMaxSize().padding(horizontal = 14.dp).navigationBarsPadding()) {
-            val d = done
-            Text(when {
-                running -> status.ifEmpty { "Starting…" }
-                d != null -> ("%,d lyrics file%s saved · %,d replaced with the song's lyrics · %,d the same already · " +
-                    "%,d with no lyrics in the file · %,d couldn't be saved").format(d.saved, if (d.saved != 1) "s" else "", d.replaced,
-                    d.same, d.none, d.failed) + if (d.timedKept > 0) " · %,d timed .lrc kept (the song's file has only the words)".format(d.timedKept) else ""
-                else -> "Each song with lyrics in its file gets a .lrc of the same name beside it: its timed lines when it has " +
-                    "them, else its words. A .lrc that's there already is replaced with the lyrics in the song's file, so " +
-                    "lyrics you've edited reach it (a timed .lrc isn't replaced by words without times)."
-            }, style = T.sub, modifier = Modifier.padding(bottom = 8.dp))
-            d?.notes?.forEach { Text(it, style = T.sub) }
-            Spacer(Modifier.weight(1f))
-            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
-                if (!running && d == null) Pill("Start") {
-                    running = true
-                    Music.bg({ LrcFiles.save { s -> Music.scope.launch(Dispatchers.Main) { status = s } } }) { r, e ->
-                        running = false
-                        done = r ?: LrcFiles.Done(0, 0, 0, 0, 0, 0, listOf("Couldn't finish: ${e?.message}"))
-                    }
-                }
-                if (!running) Pill(if (d == null) "Cancel" else "Done", quiet = d == null) { close() }
-            }
-        }
-    }
-}
+private fun FolderCoversScreen(ui: Ui, apply: Boolean) = OnePressScreen(ui, if (apply) "Covers from folders" else "Save covers into folders",
+    before = if (apply) "Each song with no cover in its file gets the cover picture in its folder (its album's, EP's or single's own " +
+        "picture if the folder holds several, or the folder's only picture), or else the cover you picked for it in the " +
+        "app. Each one is read back from the file after, so the count is of covers that are really in. Songs with a " +
+        "cover already are left as they are."
+    else "One picture of each album, EP and single goes into its folder beside its songs, taken from a song's own " +
+        "cover (one a release, however many songs). Releases with a picture there already are left as they are.",
+    work = { p -> if (apply) FolderCovers.apply(p) else FolderCovers.save(p) },
+    failed = { why -> FolderCovers.Done(0, 0, 0, 0, listOf(why)) },
+    counts = { d ->
+        if (apply) "%,d song%s got %s cover put into the file · %,d had one already · %,d with no cover picture to use · %,d couldn't be changed".format(
+            d.saved, if (d.saved != 1) "s" else "", if (d.saved != 1) "their" else "its", d.had, d.none, d.failed)
+        else "%,d cover%s saved into folders · %,d had one already · %,d with no cover anywhere · %,d couldn't be saved".format(
+            d.saved, if (d.saved != 1) "s" else "", d.had, d.none, d.failed)
+    },
+    notes = { it.notes }, warning = CoverGuard.NOTE.takeIf { apply && CoverGuard.prevented },
+    after = { r -> if (apply && (r?.saved ?: 0) > 0) Music.rescan() })
+
+/** Lyrics files (.lrc). */
+@Composable
+private fun LrcScreen(ui: Ui) = OnePressScreen(ui, "Lyrics files (.lrc)",
+    before = "Each song with lyrics in its file gets a .lrc of the same name beside it: its timed lines when it has " +
+        "them, else its words. A .lrc that's there already is replaced with the lyrics in the song's file, so " +
+        "lyrics you've edited reach it (a timed .lrc isn't replaced by words without times).",
+    work = { p -> LrcFiles.save(p) },
+    failed = { why -> LrcFiles.Done(0, 0, 0, 0, 0, 0, listOf(why)) },
+    counts = { d -> ("%,d lyrics file%s saved · %,d replaced with the song's lyrics · %,d the same already · " +
+        "%,d with no lyrics in the file · %,d couldn't be saved").format(d.saved, if (d.saved != 1) "s" else "", d.replaced,
+        d.same, d.none, d.failed) + if (d.timedKept > 0) " · %,d timed .lrc kept (the song's file has only the words)".format(d.timedKept) else "" },
+    notes = { it.notes })
 

@@ -1,8 +1,6 @@
 package org.omarchy.music
 
 import java.io.File
-import java.security.MessageDigest
-import java.security.SecureRandom
 import kotlin.math.abs
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -39,9 +37,8 @@ class Tidal(ctx: Ctx) : Source {
 
     /** Step 1: the page to sign in on. The app's web view watches for [REDIRECT]. */
     fun loginUrl(): String {
-        val raw = ByteArray(32).also { SecureRandom().nextBytes(it) }
-        verifier = b64url(raw)
-        val challenge = b64url(MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray()))
+        verifier = loginSecret(32)
+        val challenge = loginChallenge(verifier)
         uniqueKey = randomHex(8)
         return "https://login.tidal.com/authorize?response_type=code&redirect_uri=${enc(REDIRECT)}" +
             "&client_id=${Keys.tidalId}&lang=EN&appMode=android&client_unique_key=$uniqueKey" +

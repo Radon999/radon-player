@@ -68,14 +68,8 @@ object WavTags {
 
     private fun text(d: ByteArray): String {
         if (d.isEmpty()) return ""
-        val body = d.copyOfRange(1, d.size)
-        val s = when (d[0].toInt()) {
-            1 -> String(body, Charsets.UTF_16)
-            2 -> String(body, Charsets.UTF_16BE)
-            3 -> String(body, Charsets.UTF_8)
-            else -> String(body, Charsets.ISO_8859_1)
-        }
-        return s.split('\u0000').map { it.trim().removePrefix("﻿") }.filter { it.isNotEmpty() }.joinToString(", ")
+        val s = TagBytes.words(d)
+        return s.split('\u0000').map { it.trim().removePrefix("\uFEFF") }.filter { it.isNotEmpty() }.joinToString(", ")
     }
 
     private fun textFrame(major: Int, s: String): ByteArray =

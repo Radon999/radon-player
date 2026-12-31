@@ -123,9 +123,7 @@ object MoodWipe {
                 // The TXXX's name, then its value
                 val nameEnd = if (enc == 1 || enc == 2) { var k = s; while (k + 1 < end && !(b[k] == 0.toByte() && b[k + 1] == 0.toByte())) k += 2; k }
                     else { var k = s; while (k < end && b[k] != 0.toByte()) k++; k }
-                val raw = b.copyOfRange(s, nameEnd)
-                val name = when (enc) { 1 -> String(raw, Charsets.UTF_16); 2 -> String(raw, Charsets.UTF_16BE); 3 -> String(raw, Charsets.UTF_8)
-                    else -> String(raw, Charsets.ISO_8859_1) }.removePrefix("﻿").trim().uppercase()
+                val name = String(b, s, nameEnd - s, TagBytes.charset(enc)).removePrefix("\uFEFF").trim().uppercase()
                 if (name !in want) continue
                 s = nameEnd + (if (enc == 1 || enc == 2) 2 else 1)
             }

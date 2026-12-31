@@ -210,6 +210,24 @@ object HomeWidgets {
     fun ids(ctx: Context, cls: Class<*>): IntArray =
         runCatching { AppWidgetManager.getInstance(ctx).getAppWidgetIds(ComponentName(ctx, cls)) }.getOrNull() ?: IntArray(0)
 
+    /** Every widget of cls drawn again; and one of them, just set up (the home screen doesn't ask for it to be drawn then). */
+    fun draw(ctx: Context, cls: Class<*>, views: (Context, Int) -> RemoteViews) {
+        val ids = ids(ctx, cls)
+        if (ids.isEmpty()) return
+        Music.init(ctx)
+        val mgr = AppWidgetManager.getInstance(ctx)
+        for (id in ids) runCatching { mgr.updateAppWidget(id, views(ctx, id)) }
+    }
+    fun drawOne(ctx: Context, id: Int, views: (Context, Int) -> RemoteViews) {
+        Music.init(ctx)
+        runCatching { AppWidgetManager.getInstance(ctx).updateAppWidget(id, views(ctx, id)) }
+    }
+
+    /** A tap that opens a widget's own picker (cls), to pick (another) one for it. */
+    fun setup(ctx: Context, cls: Class<*>, id: Int): PendingIntent = PendingIntent.getActivity(ctx, id,
+        Intent(ctx, cls).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+
     /** Every widget of ours on the home screen, drawn again. */
     fun updateAll(ctx: Context, player: Boolean = true) {
         if (player) runCatching { PlayerWidget.update(ctx) }
