@@ -1,0 +1,6 @@
+v9.2.7
+Radon Player 9.2.7: Skip to any of the DJ's coming sets, or to a song in one
+
+- **Skip to this set (new):** open a set in DJ Coming Up and the button is at the top. The DJ goes straight to that set, and other sets it has picked and kept waiting stay for afterwards.
+- **A song tapped in a coming set no longer loses the rest of it:** the song used to play alone and the set was dropped. Now the set starts at that song, like a normal queue: the songs before it are left out, the ones after it play, and the DJ says what it has to say for that set. When its line was about a song you passed over, it says what the set is and which song starts it instead.
+- **The code tidied:** pieces written more than once are now one, two long screen files are split up, and leftovers are gone. Nothing should look or work differently.
