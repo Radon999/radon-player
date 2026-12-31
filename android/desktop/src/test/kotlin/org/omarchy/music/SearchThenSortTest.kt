@@ -51,11 +51,12 @@ class SearchThenSortTest {
         Harness.ctx
         val had = Music.local.files; val sorts = HashMap(Music.tabSorts); val counted = HashMap(Music.plays.items)
         val mine = Harness.files("sorthold", made.size).mapIndexed { i, t -> made[i].let { t.copy(title = it.title, artist = it.artist, album = it.album, duration = 200.0) } }
+        // (Radon Player History: the same list as All plays, which has its buttons only with Last.fm or an import connected)
         val names = made.map { it.title }
         try {
             Harness.ui { Music.local.files = had + mine; mine.forEachIndexed { i, t -> repeat(made[i].plays) { Music.plays.add(t) } }; Music.musicVersion++ }
-            for ((view, sort, sorted) in listOf(Triple("allplays", "plays", byPlays), Triple("allplays", "plays-least", byPlays.reversed()), Triple("all", "title", byPlays.sorted()))) {
-                Harness.ui { MostPlayed.enter(if (view == "allplays") view else "top"); Music.tabSorts["music-$view"] = sort }
+            for ((view, sort, sorted) in listOf(Triple(RadonPlays.VIEW, "plays", byPlays), Triple(RadonPlays.VIEW, "plays-least", byPlays.reversed()), Triple("all", "title", byPlays.sorted()))) {
+                Harness.ui { MostPlayed.enter(if (view == RadonPlays.VIEW) view else "top"); Music.tabSorts["music-$view"] = sort }
                 runComposeUiTest {
                     val ui = Ui().apply { tab = "music"; musicView = view; filter = "quillo" }
                     setContent { CompositionLocalProvider(LocalSearched provides ui) { Box(Modifier.size(900.dp, 900.dp).background(C.bg)) { MusicTab(ui) } } }
@@ -67,13 +68,13 @@ class SearchThenSortTest {
                     else if (view == "all") { waitUntil(timeoutMillis = 8000) { inOrder(names).size == 4 }; assertEquals(relevant.take(2).toSet(), inOrder(names).take(2).toSet()) }
                     else expect("a search starts with the most relevant", relevant)
                     onNodeWithText("Most relevant", substring = true).assertExists()
-                    if (view == "allplays" && sort == "plays") shot(this, "search-relevant")
+                    if (view == RadonPlays.VIEW && sort == "plays") shot(this, "search-relevant")
                     // Sort tapped: sorted at once, and its menu open
                     onNodeWithText("Sort: Most relevant", substring = true).performClick(); waitForIdle()
                     expect("Sort tapped", sorted)
                     onNodeWithText("Sort: Most relevant", substring = true).assertDoesNotExist()
                     onNodeWithText("Recently added", substring = true).assertExists()
-                    if (view == "allplays" && sort == "plays") shot(this, "search-sorted")
+                    if (view == RadonPlays.VIEW && sort == "plays") shot(this, "search-sorted")
                     // …with Most relevant in it, to go back
                     onNodeWithText("Most relevant", substring = true).performClick(); waitForIdle()
                     onNodeWithText("Sort: Most relevant", substring = true).assertExists()
