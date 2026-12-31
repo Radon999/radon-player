@@ -765,7 +765,7 @@ object T {
 
 /** Corners: rounded, Poweramp-like, or the theme's (Sharp's square ones, Playful's round ones). Used as R.card etc.;
  *  the object itself can't be called R, since an Android library's build leaves out every class named R (it takes them
- *  for resource classes): the phone app then crashed at start (NoClassDefFoundError: R). */
+ *  for resource classes): the phone app then crashed at start (NoClassDefFoundError: org.omarchy.music.ui.R). */
 typealias R = Corners
 
 object Corners {
