@@ -1,26 +1,40 @@
-commit 6280d891bf1e25e2effee26c54ce288c5a725842 · run 52999381888 · Thu Dec 31 16:56:11 UTC 2026
-PC TESTS ON WINDOWS: 96 suites, tests 379, failed 0
-THE DJ'S VOICE ON WINDOWS: POCKET VOICE: first line 2.6 s of speech in 3.0 s (with loading the voice); then 4.7 s of speech in 2.4 s (1.9x real time)
+commit ba3d34f254cc4e730d0b8ae4ca9a9d8faa4c1876 · run 53002751317 · Thu Dec 31 18:06:45 UTC 2026
+PC TESTS ON WINDOWS: 0 suites, tests 0, failed 0
+THE DJ'S VOICE ON WINDOWS: not made (skipped or failed)
 WINDOWS INSTALLER: Radon Player-9.2.9.msi, 107M
 WINDOWS ICON: taken from Radon Player.exe (windows-icon.png)
 --- errors
+> Task :desktop:test FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':desktop:test'.
+> Timeout has been exceeded
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+--
+BUILD FAILED in 44m 41s
+22 actionable tasks: 22 executed
 --- the end of the log
+org.omarchy.music.SearchThenSortTest > mostRelevantFirstThenAsSorted STARTED
+Requesting stop of task ':desktop:test' as it has exceeded its configured timeout of 40m.
 
-org.omarchy.music.YourMusicTest > theTabASongIsIn STARTED
+> Task :desktop:test FAILED
 
-org.omarchy.music.YourPlaylistsTest > aSongIsInAPlaylistOnceAndSoundCloudSongsStayOut STARTED
+FAILURE: Build failed with an exception.
 
-org.omarchy.music.YourPlaylistsTest > theSongsOfPlaylistsStillToDownloadAreEachOnceWithoutYourFiles STARTED
+* What went wrong:
+Execution failed for task ':desktop:test'.
+> Timeout has been exceeded
 
-org.omarchy.music.YourPlaylistsTest > aPlaylistInAFolderShowsInItsFolderOnlyAndFoldersAreDeletedTogether STARTED
-
-org.omarchy.music.YourPlaylistsTest > aDeletedPlaylistLeavesItsFoldersAndADeletedFolderKeepsItsPlaylists STARTED
-
-org.omarchy.music.YourPlaylistsTest > whatAddingSongsSays STARTED
-
-org.omarchy.music.YourPlaylistsTest > whatImportingSays STARTED
-
-org.omarchy.music.YourPlaylistsTest > aServicesPlaylistIsCopiedOnceAndImportedAgainOnlyGetsWhatsNew STARTED
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights.
+> Get more help at https://help.gradle.org.
 
 Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
 
@@ -28,5 +42,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 15m 10s
+BUILD FAILED in 44m 41s
 22 actionable tasks: 22 executed
