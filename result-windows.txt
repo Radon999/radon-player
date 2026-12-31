@@ -1,48 +1,26 @@
-commit 6cf3b0636709799562526450de64e98b39a993c6 · run 52907261889 · Thu Dec 31 05:51:34 UTC 2026
-PC TESTS ON WINDOWS: 95 suites, tests 379, failed 1
-THE DJ'S VOICE ON WINDOWS: POCKET VOICE: first line 2.3 s of speech in 2.5 s (with loading the voice); then 4.6 s of speech in 1.7 s (2.8x real time)
-WINDOWS INSTALLER: Radon Player-9.2.7.msi, 107M
+commit 5f82945c33f0ea4d1a3c9a424e7032519be948d2 · run 52911737147 · Thu Dec 31 06:31:30 UTC 2026
+PC TESTS ON WINDOWS: 95 suites, tests 379, failed 0
+THE DJ'S VOICE ON WINDOWS: POCKET VOICE: first line 2.3 s of speech in 2.2 s (with loading the voice); then 5.1 s of speech in 1.3 s (3.8x real time)
+WINDOWS INSTALLER: Radon Player-9.2.8.msi, 107M
 WINDOWS ICON: taken from Radon Player.exe (windows-icon.png)
 --- errors
-org.omarchy.music.YourMusicTest > aSingleWithTwoSongsIsAnEp FAILED
-    java.lang.AssertionError: expected:<[ep, ep]> but was:<[ep, single]>
-        at org.junit.Assert.fail(Assert.java:89)
-        at org.junit.Assert.failNotEquals(Assert.java:835)
-        at org.junit.Assert.assertEquals(Assert.java:120)
-        at org.junit.Assert.assertEquals(Assert.java:146)
-        at org.omarchy.music.YourMusicTest.aSingleWithTwoSongsIsAnEp$lambda$2(YourMusicTest.kt:26)
---
-> Task :desktop:test FAILED
-
-FAILURE: Build failed with an exception.
-
-* What went wrong:
-Execution failed for task ':desktop:test'.
-> There were failing tests. See the report at: file:///D:/a/radon-player/radon-player/android/desktop/build/reports/tests/test/index.html
-
-* Try:
-> Run with --scan to get full insights.
-
---
-BUILD FAILED in 15m 10s
-22 actionable tasks: 22 executed
 --- the end of the log
+
+org.omarchy.music.YourMusicTest > theTabASongIsIn STARTED
+
+org.omarchy.music.YourPlaylistsTest > aSongIsInAPlaylistOnceAndSoundCloudSongsStayOut STARTED
+
+org.omarchy.music.YourPlaylistsTest > theSongsOfPlaylistsStillToDownloadAreEachOnceWithoutYourFiles STARTED
+
+org.omarchy.music.YourPlaylistsTest > aPlaylistInAFolderShowsInItsFolderOnlyAndFoldersAreDeletedTogether STARTED
+
+org.omarchy.music.YourPlaylistsTest > aDeletedPlaylistLeavesItsFoldersAndADeletedFolderKeepsItsPlaylists STARTED
+
+org.omarchy.music.YourPlaylistsTest > whatAddingSongsSays STARTED
+
 org.omarchy.music.YourPlaylistsTest > whatImportingSays STARTED
 
 org.omarchy.music.YourPlaylistsTest > aServicesPlaylistIsCopiedOnceAndImportedAgainOnlyGetsWhatsNew STARTED
-
-379 tests completed, 1 failed
-
-> Task :desktop:test FAILED
-
-FAILURE: Build failed with an exception.
-
-* What went wrong:
-Execution failed for task ':desktop:test'.
-> There were failing tests. See the report at: file:///D:/a/radon-player/radon-player/android/desktop/build/reports/tests/test/index.html
-
-* Try:
-> Run with --scan to get full insights.
 
 Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
 
@@ -50,5 +28,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 15m 10s
+BUILD SUCCESSFUL in 13m 20s
 22 actionable tasks: 22 executed
