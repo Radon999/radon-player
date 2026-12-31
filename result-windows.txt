@@ -1,6 +1,6 @@
-commit bb1d89ece052038b6263ac9beade50a00b66ceb0 · run 52881175719 · Thu Dec 31 02:43:46 UTC 2026
+commit 19a9d978b4363c891aede8e191da4eb5ab05774f · run 52888714879 · Thu Dec 31 03:25:30 UTC 2026
 PC TESTS ON WINDOWS: 95 suites, tests 378, failed 0
-THE DJ'S VOICE ON WINDOWS: POCKET VOICE: first line 2.3 s of speech in 3.1 s (with loading the voice); then 5.0 s of speech in 2.3 s (2.2x real time)
+THE DJ'S VOICE ON WINDOWS: POCKET VOICE: first line 2.3 s of speech in 2.8 s (with loading the voice); then 5.0 s of speech in 2.1 s (2.4x real time)
 WINDOWS INSTALLER: Radon Player-9.2.7.msi, 107M
 WINDOWS ICON: taken from Radon Player.exe (windows-icon.png)
 --- errors
@@ -28,5 +28,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.7/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 14m 21s
+BUILD SUCCESSFUL in 15m 7s
 22 actionable tasks: 22 executed
